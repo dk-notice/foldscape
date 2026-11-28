@@ -22,6 +22,10 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     DebugViewDistance,    // the distance estimate on a plane through the camera's target
     DebugViewAlbedo,      // the surface colour the denoiser is given (a guide image)
     DebugViewMotion,      // how far each pixel moved since the last frame (a guide image)
+    // Not a view (never in the View menu): writes how far along the ray the surface is, or
+    // −1 for a miss, −2 if the camera is inside. Renderer+FocusProbe renders one pixel of it
+    // to find the surface under a double-click.
+    DebugViewFocusProbe,
 } DebugView;
 
 // Indices of the Metal function constants: values baked in when a pipeline is compiled,
@@ -66,8 +70,9 @@ typedef struct {
 
 // The camera, reduced to what generating a ray needs. The CPU keeps the camera in
 // Double (OrbitCamera); this float copy is made fresh each frame by the renderer.
-// Each pixel's ray starts at `position` and points along
-//   forward + x · right + y · up,  with x, y scaled by tanHalfFieldOfView (and aspect for x).
+// Through a pinhole, each pixel's ray starts at `position` and points along
+//   forward + x · right + y · up,  with x, y scaled by tanHalfFieldOfView (and aspect for x);
+// a lens moves the start to a point on the lens and aims it at the same point in focus.
 typedef struct {
     simd_float3 position;
     simd_float3 forward;     // unit vectors, mutually perpendicular
@@ -77,6 +82,10 @@ typedef struct {
     float targetDistance;      // from the camera to the point it orbits; scales the debug views
     float aspect;              // image width ÷ height
     float near;                // the near plane of the depth guide image (docs/math.md, "Guide images")
+    // The thin lens (Model/Lens, docs/math.md "Depth of field"), in world units. A radius of 0
+    // is a pinhole: no lens sample is drawn, so the picture is exactly the pinhole one.
+    float lensRadius;
+    float focusDistance;       // from the camera to the plane of sharp focus, along `forward`
 } CameraUniforms;
 
 // A rotation then a shift, applied to the point once per iteration (Model/FractalTransform).

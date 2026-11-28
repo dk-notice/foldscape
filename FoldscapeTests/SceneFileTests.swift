@@ -37,6 +37,24 @@ struct SceneFileTests {
         #expect(scene == expected)
     }
 
+    /// A file from before step 8 has no lens: it opens with a pinhole, so it looks as it did.
+    @Test func fileWithoutLensHasPinhole() throws {
+        let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lens": { "focus": 3 } } }"#
+        #expect(try SceneFile.scene(from: Data(json.utf8)).lens == Lens(aperture: 0, focus: 3))
+        let old = #"{ "format": "foldscape-scene", "version": 1, "scene": { "material": {} } }"#
+        #expect(try SceneFile.scene(from: Data(old.utf8)).lens == Lens())
+    }
+
+    @Test func badLensIsClampedOnLoad() throws {
+        let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lens": { "aperture": -1, "focus": 0 } } }"#
+        let lens = try SceneFile.scene(from: Data(json.utf8)).lens
+        #expect(lens.aperture == 0)
+        #expect(lens.focus == Lens.focusRange.lowerBound)
+        let wide = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lens": { "aperture": 9, "focus": 1e9 } } }"#
+        let clamped = try SceneFile.scene(from: Data(wide.utf8)).lens
+        #expect(clamped == Lens(aperture: Lens.apertureRange.upperBound, focus: Lens.focusRange.upperBound))
+    }
+
     /// Light and material values that would break the picture: colours past 1, negative
     /// brightness, bounces outside 1–8.
     @Test func badLightingIsClampedOnLoad() throws {

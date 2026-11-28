@@ -81,6 +81,36 @@ it sets the hit tolerance, the normal's offset and the line widths in the sky an
 **c** along right/up by (drag ÷ window height) × the visible height at the target, `2r·h`, so the scene
 tracks the cursor. Field of view also multiplies. Details and why: `docs/steps/01a-camera.md`.
 
+## Depth of field
+
+Code: `Model/Lens.swift`, `generateRay()` and `lensOffset()` in `Shaders/CameraRay.h`.
+
+A thin lens sends every ray from one pixel through one point: where the pinhole ray meets the
+**plane of focus**, perpendicular to `forward` at distance F. With the unnormalized pinhole
+direction d = forward + x·right + y·up (its forward part is 1):
+
+    inFocus   = camera + F·d
+    origin    = camera + R·(u·right + v·up)      (u, v) uniform in the unit disc
+    direction = normalize(inFocus − origin)
+
+(u, v) = √a·(cos 2πb, sin 2πb) for a, b uniform in [0, 1): the √ makes it uniform by area.
+Points on the focus plane land in one spot whatever (u, v) is: sharp. A point at distance D spreads
+over a disc about 2·R·|1/D − 1/F| radians wide.
+
+**Relative settings**, so a picture looks the same at any zoom:
+
+    F = focus × camera distance          (focus 1: the orbit target is sharp)
+    R = aperture × F                     (blur angle far behind the plane → 2 × aperture)
+
+Example: default camera (distance 2.3), focus 0.5, aperture 1 %: F = 1.15, R = 0.0115. The far
+background spreads over 0.02 rad, about 46 pixels in a 1800-pixel-tall window at 42°.
+
+**Rules that keep pictures stable:**
+- Aperture 0 draws no lens random numbers, so the image is bit-for-bit the pinhole one.
+- The lens point is the pixel's own random stream (after the sub-pixel point): renders repeat.
+- Debug views always use the lens centre (sharp). The shaded view uses a random lens point from
+  sample 0, so the denoiser's guide images (written by sample 0) blur like the colour does.
+
 ## Sphere tracing
 
 Step along each camera ray by d until `d < ε·t`, where t is the distance travelled and ε is about

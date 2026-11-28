@@ -133,9 +133,11 @@ final class Renderer {
     /// - `guides`: written by this sample if given, at the accumulation's size.
     /// - `previousCamera`: where the camera was last frame, for the motion guide and debug view
     ///   (nil: no motion).
+    /// - `camera`: rays from these uniforms instead of the scene's camera (the focus probe).
     func encodeSample(into accumulation: MTLTexture, sampleIndex: Int, on commandBuffer: MTLCommandBuffer,
                       scene: SceneModel, debugView: DebugView, randomOffset: Int = 0,
-                      jitter: SIMD2<Float>? = nil, guides: GuideImages? = nil, previousCamera: OrbitCamera? = nil) {
+                      jitter: SIMD2<Float>? = nil, guides: GuideImages? = nil, previousCamera: OrbitCamera? = nil,
+                      camera: CameraUniforms? = nil) {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         var frame = FrameUniforms(
             resolution: simd_uint2(UInt32(accumulation.width), UInt32(accumulation.height)),
@@ -146,8 +148,9 @@ final class Renderer {
             writesGuides: guides == nil ? 0 : 1
         )
         let aspect = Double(accumulation.width) / Double(accumulation.height)
-        var cameraUniforms = CameraUniforms(scene.camera, aspect: aspect)
-        var previousCameraUniforms = CameraUniforms(previousCamera ?? scene.camera, aspect: aspect)
+        var cameraUniforms = camera ?? CameraUniforms(scene.camera, lens: scene.lens, aspect: aspect)
+        // The motion guide uses only the previous camera's pinhole projection; the lens is irrelevant there.
+        var previousCameraUniforms = CameraUniforms(previousCamera ?? scene.camera, lens: scene.lens, aspect: aspect)
         var fractalUniforms = FractalUniforms(scene.fractal)
         var lightingUniforms = LightingUniforms(scene.lighting)
         var materialUniforms = MaterialUniforms(scene.material)

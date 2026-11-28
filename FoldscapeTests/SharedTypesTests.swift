@@ -24,8 +24,8 @@ struct SharedTypesTests {
 }
 
 /// Metal's float3 is 16 bytes (padded to 4 floats) and 16-byte aligned, and simd_float3
-/// matches it. So each vector takes 16 bytes, the four floats land at 64–76, and the
-/// struct is 80.
+/// matches it. So each vector takes 16 bytes, the six floats land at 64–84, and the
+/// struct rounds up to its 16-byte alignment, 96.
 struct CameraUniformsLayoutTests {
     @Test func cameraUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<CameraUniforms>.offset(of: \.position) == 0)
@@ -36,7 +36,9 @@ struct CameraUniformsLayoutTests {
         #expect(MemoryLayout<CameraUniforms>.offset(of: \.targetDistance) == 68)
         #expect(MemoryLayout<CameraUniforms>.offset(of: \.aspect) == 72)
         #expect(MemoryLayout<CameraUniforms>.offset(of: \.near) == 76)
-        #expect(MemoryLayout<CameraUniforms>.stride == 80)
+        #expect(MemoryLayout<CameraUniforms>.offset(of: \.lensRadius) == 80)
+        #expect(MemoryLayout<CameraUniforms>.offset(of: \.focusDistance) == 84)
+        #expect(MemoryLayout<CameraUniforms>.stride == 96)
     }
 }
 

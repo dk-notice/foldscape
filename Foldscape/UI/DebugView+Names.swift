@@ -2,6 +2,7 @@
 /// SharedTypes.h, because the shader switches on it.
 extension DebugView {
     /// Written out because Swift can't synthesise this for an enum imported from C.
+    /// `.focusProbe` is left out: it's the renderer's measurement, not something to look at.
     static let allCases: [DebugView] = [.shaded, .normals, .steps, .depth, .distance, .albedo, .motion]
 
     var name: String {
@@ -13,6 +14,7 @@ extension DebugView {
         case .distance: "Distance Estimate"
         case .albedo: "Albedo"
         case .motion: "Motion"
+        case .focusProbe: "Focus Probe"
         }
     }
 
@@ -26,6 +28,7 @@ extension DebugView {
         case .distance: "slice through the target · orange outside · blue inside · white: surface"
         case .albedo: "surface colour without light (the denoiser's guide) · sky as seen"
         case .motion: "move since last frame: red →, green ↓, full at 16 pixels · grey: still"
+        case .focusProbe: "internal: distance to the surface under a double-click"
         }
     }
 
@@ -35,7 +38,7 @@ extension DebugView {
         case .shaded: "dark red: camera inside"
         case .normals, .steps, .depth: "dark grey: missed · dark red: camera inside"
         case .albedo: "dark red: camera inside"
-        case .motion: nil
+        case .motion, .focusProbe: nil
         case .distance: nil  // the slice shows inside as blue, and has no misses
         }
     }

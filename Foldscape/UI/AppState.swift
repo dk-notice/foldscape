@@ -4,7 +4,7 @@ import Observation
 /// The live model the UI edits. SwiftUI views redraw when it changes, and the viewport
 /// hands the renderer a copy each frame.
 ///
-/// Undo covers the fractal, lighting and material: everything but the camera. The camera
+/// Undo covers the fractal, lighting, material and lens: everything but the camera. The camera
 /// is where you're looking, not part of the picture's content:
 /// orbiting for a minute shouldn't bury a shape change under dozens of undo steps, and
 /// undoing a single camera field after moving around would land on a view you never had.
@@ -83,11 +83,13 @@ final class AppState {
         var fractal: Fractal
         var lighting: Lighting
         var material: Material
+        var lens: Lens
 
         init(_ scene: SceneModel) {
             fractal = scene.fractal
             lighting = scene.lighting
             material = scene.material
+            lens = scene.lens
         }
     }
 
@@ -97,6 +99,7 @@ final class AppState {
             scene.fractal = newValue.fractal
             scene.lighting = newValue.lighting
             scene.material = newValue.material
+            scene.lens = newValue.lens
         }
     }
 
@@ -120,6 +123,13 @@ final class AppState {
     func setMaterial(_ material: Material, actionName: String) {
         var changed = undoable
         changed.material = material
+        set(changed, actionName: actionName)
+    }
+
+    /// Changes the lens, undoable like `setFractal`.
+    func setLens(_ lens: Lens, actionName: String) {
+        var changed = undoable
+        changed.lens = lens
         set(changed, actionName: actionName)
     }
 

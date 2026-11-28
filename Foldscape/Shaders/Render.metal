@@ -1,5 +1,5 @@
 // The main kernel: one GPU thread per pixel, one sample per pass, reading top to bottom
-// like the algorithm: generate ray → march → path trace (PathTracer.h) → accumulate.
+// like the algorithm: generate ray (CameraRay.h) → march → path trace (PathTracer.h) → accumulate.
 // The debug views (DebugViews.h) replace the path tracer with a picture of what the marcher did.
 //
 // Each pass adds one sample to a running sum per pixel (the accumulation image);
@@ -12,28 +12,11 @@
 #include "DistanceEstimate.h"
 #include "Random.h"
 #include "Marcher.h"
+#include "CameraRay.h"
 #include "PathTracer.h"
 #include "Guides.h"
 #include "DebugViews.h"
 using namespace metal;
-
-// A pinhole camera. The image is a rectangle one unit in front of the camera, spanning
-// ±tan(fov/2) vertically and ±aspect·tan(fov/2) horizontally; each pixel's ray goes from
-// the camera through a point inside that pixel on the rectangle. `subpixel` is that point,
-// 0…1 across the pixel (0.5, 0.5 is its centre).
-static Ray generateRay(uint2 pixel, float2 subpixel, uint2 resolution, constant CameraUniforms& camera)
-{
-    // ndc runs −1…1 across the image.
-    float2 ndc = (float2(pixel) + subpixel) / float2(resolution) * 2.0 - 1.0;
-    ndc.y = -ndc.y;  // texture rows count downwards; the camera's up is upwards
-    float aspect = float(resolution.x) / float(resolution.y);
-    float2 offset = ndc * camera.tanHalfFieldOfView * float2(aspect, 1.0);
-
-    Ray ray;
-    ray.origin = camera.position;
-    ray.direction = normalize(camera.forward + offset.x * camera.right + offset.y * camera.up);
-    return ray;
-}
 
 // Adds this sample to the pixel's running sum. The first sample after a reset overwrites
 // whatever an earlier scene left there. A sum (not a running average) in 32-bit float keeps
@@ -43,17 +26,6 @@ static void accumulate(texture2d<float, access::read_write> accumulation, uint2 
 {
     float3 sum = sampleIndex == 0 ? colour : accumulation.read(pixel).rgb + colour;
     accumulation.write(float4(sum, 1.0), pixel);
-}
-
-// Where inside the pixel this sample's ray goes. For the denoiser, the frame's one shift
-// (FrameUniforms.jitter). Otherwise the first sample after a reset aims at the centre, so a
-// one-sample image (every debug view, the Normals reference image) is exactly the
-// unjittered one, and later samples spread uniformly over the pixel, so the average
-// smooths edges: each pixel ends up as the mean of what it covers (anti-aliasing).
-static float2 subpixelOffset(constant FrameUniforms& frame, thread RandomStream& random)
-{
-    if (frame.jitter.x >= 0.0) return frame.jitter;
-    return frame.sampleIndex == 0 ? float2(0.5) : random.next2();
 }
 
 // The denoiser's guide images for this pixel (Guides.h). The sky gets the camera-facing
@@ -68,6 +40,17 @@ static void writeGuides(uint2 pixel, uint2 resolution, FirstHit hit, Ray ray, co
     motionImage.write(float4(motion(hit, ray.direction, camera, previousCamera) * float2(resolution), 0.0, 0.0), pixel);
     normal.write(float4(hit.normal, 0.0), pixel);
     albedo.write(float4(hit.albedo, 1.0), pixel);
+}
+
+// What the focus probe reads back (DebugViewFocusProbe): the distance along the ray to the
+// surface, or a negative code. Running out of steps counts as a hit, as everywhere else.
+static float3 focusProbe(March marched)
+{
+    switch (marched.end) {
+        case MarchEnd::leftBounds:    return float3(-1.0);
+        case MarchEnd::startedInside: return float3(-2.0);
+        default:                      return float3(marched.t);
+    }
 }
 
 // The motion guide as colour: red right, green down, full strength at 16 pixels, on grey
@@ -93,7 +76,9 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
 {
     // dispatchThreads never runs threads past the image's edge, so no bounds check.
     RandomStream random(pixel, frame.sampleIndex + frame.randomOffset);
-    Ray ray = generateRay(pixel, subpixelOffset(frame, random), frame.resolution, camera);
+    float2 subpixel = subpixelOffset(frame, random);
+    float2 lens = lensOffset(frame, camera, random);
+    Ray ray = generateRay(pixel, subpixel, lens, frame.resolution, camera);
     float pixelAngle = 2.0 * camera.tanHalfFieldOfView / float(frame.resolution.y);
 
     float3 colour;
@@ -105,6 +90,7 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
             case DebugViewNormals: colour = normalsView(ray, marched, fractal, pixelAngle); break;
             case DebugViewSteps:   colour = stepsView(marched); break;
             case DebugViewDepth:   colour = depthView(marched, camera); break;
+            case DebugViewFocusProbe: colour = focusProbe(marched); break;
             default: {
                 FirstHit hit;
                 colour = radiance(ray, marched, fractal, lighting, material, pixelAngle, random, hit);

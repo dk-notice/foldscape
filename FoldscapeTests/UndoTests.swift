@@ -151,6 +151,22 @@ struct UndoTests {
         #expect(state.scene.lighting.sunElevation == 50)
     }
 
+    @Test func lensDragIsOneUndoStepAndKeepsTheCamera() {
+        state.beginEditDrag()
+        for aperture in [0.01, 0.02, 0.03] {
+            var lens = state.scene.lens
+            lens.aperture = aperture
+            state.setLens(lens, actionName: "Change Aperture")
+        }
+        asOneEvent { state.endEditDrag(actionName: "Change Aperture") }
+        state.scene.camera.dolly(by: 0.5)
+        undoManager.undo()
+        #expect(state.scene.lens == Lens())
+        #expect(state.scene.camera.distance == OrbitCamera().distance * 0.5)
+        undoManager.redo()
+        #expect(state.scene.lens.aperture == 0.03)
+    }
+
     /// An accessibility menu press has no event group: the load must still be one step that
     /// restores both the shape and the file.
     @Test func loadOutsideAnEventIsStillOneStep() {

@@ -4,7 +4,8 @@ import MetalKit
 /// `draw(in:)`, which takes a snapshot of the scene and the viewing choices.
 ///
 /// - Anything changed since the last frame (scene, debug view, window size): throw the
-///   accumulated samples away and start again with the quick preview.
+///   accumulated samples away and start again with the quick preview. Post settings are the
+///   exception: they only change the present pass, so they never restart (`presentAgain`).
 /// - Preview: the shaded view at half the resolution in each direction (a quarter of the
 ///   pixels, so about four times the frame rate), stretched to fill the window. While the
 ///   camera or a slider keeps moving, every frame is a fresh one-sample preview.
@@ -41,7 +42,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// frame before it moves on.
     private static let stillDelay: CFTimeInterval = 0.15
 
-    /// Everything the picture depends on. Any change means a restart.
+    /// Everything the samples depend on (the scene without its post settings). Any change means a restart.
     private struct Inputs: Equatable {
         var scene: SceneModel
         var debugView: DebugView
@@ -128,9 +129,15 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
     func draw(in view: MTKView) {
+        // Post settings only change the present pass, so they're kept out of `Inputs`: a post
+        // change never restarts the picture. It's picked up by the next present, or, once
+        // nothing else is being drawn, by `presentAgain`.
+        var scene = sceneSnapshot()
+        let post = scene.post
+        scene.post = Post()
         // The drawable is measured in pixels, so on a Retina screen this is twice
         // the window's size in points. Using it keeps the image sharp.
-        let inputs = Inputs(scene: sceneSnapshot(), debugView: debugViewSnapshot(), denoise: denoiseSnapshot(),
+        let inputs = Inputs(scene: scene, debugView: debugViewSnapshot(), denoise: denoiseSnapshot(),
                             width: Int(view.drawableSize.width), height: Int(view.drawableSize.height))
         guard inputs.width > 0, inputs.height > 0 else { return }
         let now = CACurrentMediaTime()
@@ -147,7 +154,11 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         // The preview keeps refining (cheaply) until the full-resolution restart.
         let target = inputs.debugView == .shaded ? max(sampleTargetSnapshot(), 1) : 1
         progress.report(samples: sampleCount, target: target, isPreview: isPreview)
-        guard isPreview || sampleCount < target, !frameInFlight else { return }
+        guard !frameInFlight else { return }
+        guard isPreview || sampleCount < target else {
+            presentAgain(post: post, in: view)
+            return
+        }
 
         let accumulation = isPreview
             ? texture(&previewAccumulation, inputs.width / Self.previewScale, inputs.height / Self.previewScale)
@@ -160,6 +171,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         let previewDenoiser = isPreview && denoises
             ? self.previewDenoiser.denoiser(renderer, from: accumulation, toWidth: inputs.width, height: inputs.height)
             : nil
+        var presented = Presented(accumulation: accumulation, sampleCount: sampleCount + 1,
+                                  debugView: inputs.debugView, post: post)
         if let previewDenoiser {
             // A fresh one-sample frame every time: the denoiser does the averaging.
             let jitter = Denoiser.jitter(frame: frameCounter)
@@ -169,8 +182,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             previewDenoiser.encode(colour: accumulation, sampleCount: 1, camera: inputs.scene.camera, jitter: jitter,
                                    resetHistory: !previewHistoryIsValid || self.previewDenoiser.isNew,
                                    on: commandBuffer)
-            renderer.encodePresent(from: accumulation, sampleCount: 1, into: drawable.texture, on: commandBuffer,
-                                   debugView: inputs.debugView, denoised: previewDenoiser.output)
+            presented.sampleCount = 1
+            presented.denoised = previewDenoiser.output
             previewHistoryIsValid = true
             sampleCount = 0  // each frame stands alone; the count below makes it 1
         } else {
@@ -187,27 +200,64 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             if let stillDenoiser, weight > 0 {
                 stillDenoiser.encode(colour: accumulation, sampleCount: sampleCount + 1, camera: inputs.scene.camera,
                                      jitter: SIMD2(0.5, 0.5), resetHistory: sampleCount == 0, on: commandBuffer)
-                renderer.encodePresent(from: accumulation, sampleCount: sampleCount + 1, into: drawable.texture,
-                                       on: commandBuffer, debugView: inputs.debugView,
-                                       denoised: stillDenoiser.output, denoisedSampleCount: sampleCount + 1,
-                                       denoisedWeight: weight)
-            } else {
-                renderer.encodePresent(from: accumulation, sampleCount: sampleCount + 1, into: drawable.texture,
-                                       on: commandBuffer, debugView: inputs.debugView)
+                presented.denoised = stillDenoiser.output
+                presented.denoisedSampleCount = sampleCount + 1
+                presented.denoisedWeight = weight
             }
             previewHistoryIsValid = false  // the preview denoiser missed this frame
         }
+        encodePresent(presented, into: drawable.texture, on: commandBuffer)
         previousCamera = inputs.scene.camera
         frameCounter += 1
         sampleCount += 1
+        commit(commandBuffer, drawable, recordingTimeFor: isPreview)
+    }
+
+    /// What the last present pass drew from: enough to draw it again with other post settings.
+    /// The textures aren't written again until the next sample, which restarts or adds to them.
+    private struct Presented {
+        var accumulation: MTLTexture
+        var sampleCount: Int
+        var debugView: DebugView
+        var post: Post
+        var denoised: MTLTexture?
+        var denoisedSampleCount = 1
+        var denoisedWeight: Float = 1
+    }
+    private var lastPresented: Presented?
+
+    private func encodePresent(_ presented: Presented, into output: MTLTexture, on commandBuffer: MTLCommandBuffer) {
+        renderer.encodePresent(from: presented.accumulation, sampleCount: presented.sampleCount, into: output,
+                               on: commandBuffer, debugView: presented.debugView, post: presented.post,
+                               denoised: presented.denoised, denoisedSampleCount: presented.denoisedSampleCount,
+                               denoisedWeight: presented.denoisedWeight)
+        lastPresented = presented
+    }
+
+    /// The picture is finished (or resting at its target) but the post settings changed: run
+    /// only the present pass again on the samples already gathered. Nothing is lost, and it
+    /// costs a fraction of a millisecond, so a post slider follows the mouse at full speed.
+    private func presentAgain(post: Post, in view: MTKView) {
+        guard var presented = lastPresented, presented.post != post,
+              let drawable = view.currentDrawable,
+              drawable.texture.width == lastInputs?.width, drawable.texture.height == lastInputs?.height,
+              let commandBuffer = renderer.commandQueue.makeCommandBuffer()
+        else { return }
+        presented.post = post
+        encodePresent(presented, into: drawable.texture, on: commandBuffer)
+        commit(commandBuffer, drawable, recordingTimeFor: nil)
+    }
+
+    /// Presents and commits, one frame at a time. `recordingTimeFor`: whether the frame was a
+    /// preview, for the GPU-time readout; nil for a frame that drew no sample.
+    private func commit(_ commandBuffer: MTLCommandBuffer, _ drawable: CAMetalDrawable, recordingTimeFor preview: Bool?) {
         // The handler runs on a Metal thread once the GPU is done; the report lives on the main thread.
-        let preview = isPreview
         frameInFlight = true
         commandBuffer.addCompletedHandler { @Sendable [weak self, progress] buffer in
             let milliseconds = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
             Task { @MainActor in
                 self?.frameInFlight = false
-                progress.recordGPUTime(milliseconds: milliseconds, isPreview: preview)
+                if let preview { progress.recordGPUTime(milliseconds: milliseconds, isPreview: preview) }
             }
         }
         commandBuffer.present(drawable)
@@ -217,6 +267,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private func restart(preview: Bool) {
         isPreview = preview
         sampleCount = 0
+        lastPresented = nil
     }
 
     /// How much of the still picture is the denoised image after `samples` samples; the rest

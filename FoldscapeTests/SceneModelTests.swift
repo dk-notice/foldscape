@@ -17,7 +17,8 @@ struct SceneModelTests {
                            sunColour: [1, 0.9, 0.8], skyBrightness: 1.2, skyHorizon: [0.9, 0.8, 0.7],
                            skyZenith: [0.2, 0.3, 0.6], bounces: 5),
         material: Material(dark: [0.3, 0.3, 0.3], light: [0.7, 0.6, 0.5], top: [1, 1, 1]),
-        lens: Lens(aperture: 0.02, focus: 0.6))
+        lens: Lens(aperture: 0.02, focus: 0.6),
+        post: Post(exposure: 1.5, toneMap: .agx))
 
     @Test func codableRoundTrip() throws {
         let data = try JSONEncoder().encode(Self.edited)
@@ -30,6 +31,7 @@ struct SceneModelTests {
         #expect(Self.edited.lighting != Lighting())
         #expect(Self.edited.material != Material())
         #expect(Self.edited.lens != Lens())
+        #expect(Self.edited.post != Post())
     }
 }
 

@@ -1,0 +1,57 @@
+import SwiftUI
+
+/// The post stack: what happens to the light on its way to the screen. Part of the scene, so
+/// every change is undoable (through `AppState.setPost`), but it never restarts the picture:
+/// the samples already gathered are shown again with the new settings.
+extension Inspector {
+    var postSection: some View {
+        Section {
+            postRow("Exposure", get: { $0.exposure }, set: { $0.exposure = $1 },
+                    range: Post.exposureRange, slider: -4...4, unit: "EV")
+            Picker("Tone map", selection: Binding(get: { state.scene.post.toneMap },
+                                                  set: { toneMap in
+                                                      var post = state.scene.post
+                                                      post.toneMap = toneMap
+                                                      state.setPost(post, actionName: "Change Tone Map")
+                                                  })) {
+                ForEach(Post.ToneMap.allCases, id: \.self) { Text($0.name).tag($0) }
+            }
+        } header: {
+            header("Post") { state.setPost(Post(), actionName: "Reset Post") }
+        }
+    }
+
+    /// One post number, clamped to `range`, written through `setPost` so it can be undone.
+    func postRow(_ label: String, get: @escaping (Post) -> Double,
+                 set: @escaping (inout Post, Double) -> Void,
+                 range: ClosedRange<Double>, slider: ClosedRange<Double>,
+                 scale: SliderRow.Scale = .linear, unit: String = "",
+                 format: FloatingPointFormatStyle<Double> = .number.precision(.fractionLength(0...2))) -> some View {
+        let actionName = "Change \(label)"
+        return SliderRow(
+            label: label,
+            value: Binding(get: { get(state.scene.post) },
+                           set: { newValue in
+                               var post = state.scene.post
+                               set(&post, newValue.clamped(to: range))
+                               state.setPost(post, actionName: actionName)
+                           }),
+            sliderRange: slider,
+            scale: scale,
+            format: format,
+            unit: unit,
+            onDrag: drag(actionName))
+    }
+}
+
+extension Post.ToneMap {
+    var name: String {
+        switch self {
+        case .aces: "ACES"
+        case .agx: "AgX"
+        case .filmic: "Filmic"
+        case .reinhard: "Reinhard"
+        case .none: "None (clip)"
+        }
+    }
+}

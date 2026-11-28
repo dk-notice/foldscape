@@ -60,12 +60,24 @@ typedef struct {
     uint32_t writesGuides;  // 1: write the guide images at texture(1…4) for the denoiser
 } FrameUniforms;
 
+// The tone curves of the post stack (Model/Post.ToneMap, Present.metal).
+typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
+    ToneCurveACES = 0,
+    ToneCurveAgX,
+    ToneCurveFilmic,
+    ToneCurveReinhard,
+    ToneCurveNone,
+} ToneCurve;
+
 // What presentImage needs to turn the accumulated sum into the picture on screen.
+// Everything after the first four values is the post stack (Model/Post); the debug views skip it.
 typedef struct {
     uint32_t sampleCount;   // how many samples the accumulation holds (at least 1)
-    DebugView debugView;    // only the shaded view is tone mapped; debug colours are shown as they are
+    DebugView debugView;    // only the shaded view gets post; debug colours are shown as they are
     float denoisedWeight;   // 0…1: how much of the picture is the denoised image (texture 2), the rest raw
     uint32_t denoisedSampleCount;  // the denoised image is scaled like a sum of this many samples
+    float exposureScale;    // 2^exposure, applied to linear light before the tone curve
+    ToneCurve toneCurve;
 } PresentUniforms;
 
 // The camera, reduced to what generating a ray needs. The CPU keeps the camera in

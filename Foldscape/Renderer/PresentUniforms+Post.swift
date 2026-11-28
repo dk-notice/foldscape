@@ -1,0 +1,27 @@
+import Foundation
+
+extension ToneCurve {
+    /// The shader's name for the model's choice.
+    nonisolated init(_ toneMap: Post.ToneMap) {
+        switch toneMap {
+        case .aces: self = .ACES
+        case .agx: self = .agX
+        case .filmic: self = .filmic
+        case .reinhard: self = .reinhard
+        case .none: self = .none
+        }
+    }
+}
+
+extension PresentUniforms {
+    /// The present pass's settings: how to average the accumulation (and blend the denoised
+    /// image), then the post stack's settings as the GPU wants them.
+    nonisolated init(sampleCount: Int, debugView: DebugView, denoisedWeight: Float, denoisedSampleCount: Int,
+                     post: Post) {
+        self.init(sampleCount: UInt32(clamping: max(sampleCount, 1)), debugView: debugView,
+                  denoisedWeight: denoisedWeight,
+                  denoisedSampleCount: UInt32(clamping: max(denoisedSampleCount, 1)),
+                  exposureScale: Float(exp2(post.exposure)),
+                  toneCurve: ToneCurve(post.toneMap))
+    }
+}

@@ -175,18 +175,19 @@ final class Renderer {
     }
 
     /// Encodes the present pass: the average of the `sampleCount` samples in `accumulation`,
-    /// tone mapped for the shaded view, written into `output` (a writable texture in
-    /// `pixelFormat`, the same size or larger: a smaller accumulation is stretched).
+    /// through the post stack (`post`) for the shaded view, written into `output` (a writable
+    /// texture, the same size or larger: a smaller accumulation is stretched).
     /// With `denoised` (the denoiser's output, at the output's size, scaled like a sum of
     /// `denoisedSampleCount` samples), the picture is `denoisedWeight` of it and the rest the
-    /// raw average.
+    /// raw average. Nothing here changes the samples, so it can run again on the same
+    /// accumulation with different post settings.
     func encodePresent(from accumulation: MTLTexture, sampleCount: Int, into output: MTLTexture,
-                       on commandBuffer: MTLCommandBuffer, debugView: DebugView,
+                       on commandBuffer: MTLCommandBuffer, debugView: DebugView, post: Post,
                        denoised: MTLTexture? = nil, denoisedSampleCount: Int = 1, denoisedWeight: Float = 1) {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
-        var present = PresentUniforms(sampleCount: UInt32(clamping: max(sampleCount, 1)), debugView: debugView,
+        var present = PresentUniforms(sampleCount: sampleCount, debugView: debugView,
                                       denoisedWeight: denoised == nil ? 0 : denoisedWeight,
-                                      denoisedSampleCount: UInt32(clamping: max(denoisedSampleCount, 1)))
+                                      denoisedSampleCount: denoisedSampleCount, post: post)
         encoder.setComputePipelineState(presentPipeline)
         encoder.setTexture(accumulation, index: 0)
         encoder.setTexture(output, index: 1)
@@ -252,7 +253,7 @@ final class Renderer {
               let commandBuffer = commandQueue.makeCommandBuffer()
         else { fatalError("Could not create an offscreen texture") }
         encodePresent(from: accumulation, sampleCount: samples, into: output,
-                      on: commandBuffer, debugView: debugView)
+                      on: commandBuffer, debugView: debugView, post: scene.post)
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
         return output

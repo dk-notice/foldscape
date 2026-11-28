@@ -40,23 +40,31 @@ static float2 imagePosition(float3 v, float w, constant CameraUniforms& camera)
 
 // Reversed depth with no far plane: near ÷ distance ahead of the camera. Standard for
 // denoisers and upscalers (MetalFX's default, `depthReversed`), and it keeps float precision
-// where it's needed, close up. The sky is 0.
+// where it's needed, close up. The sky is 0. Not clamped at 1, so a surface inside the near
+// plane still matches the projection matrix MetalFX is given.
 static float reversedDepth(FirstHit hit, constant CameraUniforms& camera)
 {
     if (!hit.hitSurface) return 0.0;
     float ahead = dot(hit.position - camera.position, camera.forward);
-    return saturate(camera.near / max(ahead, 1e-30));
+    return camera.near / max(ahead, 1e-30);
 }
 
 // The point's shift on screen from last frame to this one, reversed: last frame's image
 // position minus this one's. Both come from the same point projected through the unjittered
 // cameras, so the frame's jitter isn't in it (what MetalFX expects). The sky moves only with
 // the camera's turning, so it's projected as a direction.
+// A point that was beside or behind last frame's camera (after dollying out through the
+// shape, or turning more than 90° in one frame) has no position in that image: projecting it
+// would divide by zero or flip. It gets no motion, which the denoiser treats as new content
+// once it finds the colours don't match.
 static float2 motion(FirstHit hit, float3 rayDirection, constant CameraUniforms& camera,
                      constant CameraUniforms& previousCamera)
 {
     float3 v = hit.hitSurface ? hit.position : rayDirection;
     float w = hit.hitSurface ? 1.0 : 0.0;
+    float aheadBefore = dot(v - w * previousCamera.position, previousCamera.forward);
+    float minimumAhead = hit.hitSurface ? previousCamera.near : 0.01;  // a direction: cos of the angle
+    if (aheadBefore < minimumAhead) return 0.0;
     return imagePosition(v, w, previousCamera) - imagePosition(v, w, camera);
 }
 

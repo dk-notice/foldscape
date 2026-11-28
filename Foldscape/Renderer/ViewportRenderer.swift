@@ -76,24 +76,27 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private var frameCounter = 0
     private var previewDenoiser = DenoiserSlot()
     private var stillDenoiser = DenoiserSlot()
+    /// True while the preview denoiser's memory holds frames of the picture now being drawn.
+    /// (The still denoiser starts fresh with each refine, at sample 0.)
+    private var previewHistoryIsValid = false
 
-    /// A denoiser made when its sizes are first seen, and again when they change, plus whether
-    /// its memory holds frames of the picture now being drawn.
+    /// A denoiser made when its sizes are first seen, and again when they change.
     private struct DenoiserSlot {
         /// Nil if MetalFX can't denoise at these sizes (the picture is then shown raw).
         var denoiser: Denoiser?
         /// Input width, height, output width, height: a size MetalFX refuses isn't retried every frame.
         var sizes: [Int] = []
-        var historyIsValid = false
+        /// True on the frame a new denoiser was made: its memory is empty.
+        var isNew = false
 
         mutating func denoiser(_ renderer: Renderer, from input: MTLTexture, toWidth width: Int, height: Int) -> Denoiser? {
             let wanted = [input.width, input.height, width, height]
-            if wanted == sizes { return denoiser }
+            isNew = wanted != sizes
+            if !isNew { return denoiser }
             sizes = wanted
             denoiser = Denoiser(device: renderer.device, commandQueue: renderer.commandQueue,
                                 inputWidth: input.width, inputHeight: input.height,
                                 outputWidth: width, outputHeight: height)
-            historyIsValid = false
             return denoiser
         }
     }
@@ -132,7 +135,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         guard inputs.width > 0, inputs.height > 0 else { return }
         let now = CACurrentMediaTime()
         if inputs != lastInputs {
-            if let lastInputs, inputs.changedMoreThanCamera(since: lastInputs) { previewDenoiser.historyIsValid = false }
+            if let lastInputs, inputs.changedMoreThanCamera(since: lastInputs) { previewHistoryIsValid = false }
             lastInputs = inputs
             lastChange = now
             restart(preview: inputs.debugView == .shaded)
@@ -164,10 +167,11 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                   scene: inputs.scene, debugView: inputs.debugView, randomOffset: frameCounter,
                                   jitter: jitter, guides: previewDenoiser.guides, previousCamera: previousCamera)
             previewDenoiser.encode(colour: accumulation, sampleCount: 1, camera: inputs.scene.camera, jitter: jitter,
-                                   resetHistory: !self.previewDenoiser.historyIsValid, on: commandBuffer)
+                                   resetHistory: !previewHistoryIsValid || self.previewDenoiser.isNew,
+                                   on: commandBuffer)
             renderer.encodePresent(from: accumulation, sampleCount: 1, into: drawable.texture, on: commandBuffer,
                                    debugView: inputs.debugView, denoised: previewDenoiser.output)
-            self.previewDenoiser.historyIsValid = true
+            previewHistoryIsValid = true
             sampleCount = 0  // each frame stands alone; the count below makes it 1
         } else {
             let stillDenoiser = !isPreview && denoises
@@ -191,7 +195,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                 renderer.encodePresent(from: accumulation, sampleCount: sampleCount + 1, into: drawable.texture,
                                        on: commandBuffer, debugView: inputs.debugView)
             }
-            self.previewDenoiser.historyIsValid = false  // the preview denoiser missed this frame
+            previewHistoryIsValid = false  // the preview denoiser missed this frame
         }
         previousCamera = inputs.scene.camera
         frameCounter += 1

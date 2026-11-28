@@ -9,10 +9,24 @@
 
 #include <simd/simd.h>
 
+// What the kernel writes for each pixel: the lit image, or one of the debug views that
+// show what the marcher did. A plain value rather than a Metal function constant: it only
+// picks the colour written after marching and every pixel takes the same branch, so it
+// changes nothing about the loops and switching is instant.
+// `enum_extensibility(closed)` makes Swift import it as a real enum (.shaded, .normals, …).
+typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
+    DebugViewShaded = 0,  // sun and sky lighting
+    DebugViewNormals,     // surface direction as colour
+    DebugViewSteps,       // how many distance estimates each ray took
+    DebugViewDepth,       // how far along the ray the surface is
+    DebugViewDistance,    // the distance estimate on a plane through the camera's target
+} DebugView;
+
 // Per-frame values the renderer hands to the shader.
 typedef struct {
     simd_uint2 resolution;  // size of the output image, in pixels (not points)
     float time;             // seconds since the renderer started
+    DebugView debugView;
 } FrameUniforms;
 
 // The camera, reduced to what generating a ray needs. The CPU keeps the camera in
@@ -25,6 +39,7 @@ typedef struct {
     simd_float3 right;
     simd_float3 up;
     float tanHalfFieldOfView;  // tan(vertical field of view / 2)
+    float targetDistance;      // from the camera to the point it orbits; scales the debug views
 } CameraUniforms;
 
 #endif

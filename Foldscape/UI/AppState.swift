@@ -6,6 +6,9 @@ import Observation
 @Observable
 final class AppState {
     var camera = OrbitCamera()
+    /// Which picture the viewport shows. A viewing choice, not part of the scene: it won't
+    /// be saved with a scene or undone.
+    var debugView = DebugView.shaded
 
     func resetCamera() { camera = OrbitCamera() }
 }

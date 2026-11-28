@@ -1,7 +1,7 @@
 import MetalKit
 
 /// Owns every Metal object. Once per frame the view calls `draw(in:)`, which takes a
-/// snapshot of the camera, fills the uniforms and runs the main kernel straight into the
+/// snapshot of the camera and debug view, fills the uniforms and runs the main kernel straight into the
 /// window's drawable.
 final class Renderer: NSObject, MTKViewDelegate {
     private let commandQueue: MTLCommandQueue
@@ -10,9 +10,13 @@ final class Renderer: NSObject, MTKViewDelegate {
     /// Hands the renderer a copy of the current camera each frame. The renderer only ever
     /// reads it; edits happen in the UI, so data flows one way.
     private let cameraSnapshot: () -> OrbitCamera
+    private let debugViewSnapshot: () -> DebugView
 
-    init(view: MTKView, cameraSnapshot: @escaping () -> OrbitCamera) {
+    init(view: MTKView,
+         cameraSnapshot: @escaping () -> OrbitCamera,
+         debugViewSnapshot: @escaping () -> DebugView) {
         self.cameraSnapshot = cameraSnapshot
+        self.debugViewSnapshot = debugViewSnapshot
         // No Metal means no app, so failing loudly beats limping on with a blank window.
         guard let device = MTLCreateSystemDefaultDevice() else { fatalError("Metal is not available") }
         guard let queue = device.makeCommandQueue() else { fatalError("Could not create a command queue") }
@@ -51,7 +55,8 @@ final class Renderer: NSObject, MTKViewDelegate {
         let output = drawable.texture
         var frame = FrameUniforms(
             resolution: simd_uint2(UInt32(output.width), UInt32(output.height)),
-            time: Float(CACurrentMediaTime() - startTime)
+            time: Float(CACurrentMediaTime() - startTime),
+            debugView: debugViewSnapshot()
         )
         var camera = CameraUniforms(cameraSnapshot())
 

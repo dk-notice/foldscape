@@ -9,7 +9,8 @@ extension CameraUniforms {
             forward: simd_float3(camera.forward),
             right: simd_float3(camera.right),
             up: simd_float3(camera.up),
-            tanHalfFieldOfView: Float(tan(camera.fieldOfView * .pi / 360))
+            tanHalfFieldOfView: Float(tan(camera.fieldOfView * .pi / 360)),
+            targetDistance: Float(camera.distance)
         )
     }
 }

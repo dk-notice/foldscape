@@ -1,5 +1,6 @@
 // The main kernel: one GPU thread per pixel, reading top to bottom like the algorithm:
 // generate ray → march → shade (or sky, if the ray missed) → write the pixel.
+// The debug views replace the shade stage with a picture of what the marcher did.
 //
 // Colours here are linear light (proportional to physical brightness), which is what
 // lighting maths needs. The drawable is an sRGB texture, so the GPU converts to the
@@ -115,11 +116,16 @@ static float normalOffset(float t, float3 p, float pixelAngle)
     return max(pixelAngle * t, 1e-5 * (1.0 + length(p)));
 }
 
-enum class MarchEnd { hitSurface, leftBounds, ranOutOfSteps };
+enum class MarchEnd {
+    hitSurface,
+    leftBounds,      // a miss: the ray passed the shape (or never reached the bounding ball)
+    ranOutOfSteps,   // counted as a hit, so crevices don't show pinholes
+    startedInside,   // the very first distance was negative: the camera is inside the shape
+};
 
 struct March {
     float t;        // distance along the ray where marching stopped
-    uint steps;     // distance estimates taken (step 1c shows this as a debug view)
+    uint steps;     // distance estimates taken (shown by the steps debug view)
     MarchEnd end;
 };
 
@@ -140,6 +146,12 @@ static March march(Ray ray, float pixelAngle)
         float3 p = ray.origin + t * ray.direction;
         float d = distanceEstimate(p);
         result.steps = step;
+        // Inside on the first sample: there is no surface in front to find. (If the camera is
+        // outside the bounding ball this would mean the ball doesn't hold the whole shape.)
+        if (step == 1 && d < 0.0) {
+            result.end = MarchEnd::startedInside;
+            return result;
+        }
         if (d < surfaceTolerance(t, p, pixelAngle)) {
             result.t = t;
             result.end = MarchEnd::hitSurface;
@@ -182,6 +194,107 @@ static float3 shade(float3 normal)
     return albedo * (sunLight * sunFacing + skyLight * skyFacing);
 }
 
+// Shown wherever the camera is inside the shape, in every view, so it can't be mistaken
+// for a rendering bug. Linear light.
+constant float3 insideColour = float3(0.25, 0.0, 0.0);
+
+// The normal at the point where the march stopped.
+static float3 normalAtEnd(Ray ray, March marched, float pixelAngle)
+{
+    float3 p = ray.origin + marched.t * ray.direction;
+    return surfaceNormal(p, normalOffset(marched.t, p, pixelAngle));
+}
+
+// The ordinary image: sky for a miss, lighting for a hit.
+static float3 shadeOrSky(Ray ray, March marched, float pixelAngle)
+{
+    switch (marched.end) {
+        case MarchEnd::leftBounds:    return sky(ray.direction, pixelAngle);
+        case MarchEnd::startedInside: return insideColour;
+        case MarchEnd::hitSurface:
+        case MarchEnd::ranOutOfSteps: return shade(normalAtEnd(ray, marched, pixelAngle));
+    }
+}
+
+// MARK: Debug views
+//
+// They show what the marcher did, using only what march() returns and the normal, so they
+// work for any formula. Shared conventions: a miss is a flat dark background, inside the
+// shape is insideColour.
+
+constant float3 debugBackground = float3(0.02, 0.02, 0.03);
+
+// Matplotlib's "inferno" colour map (black → purple → orange → pale yellow), which reads as
+// "more" from dark to bright and survives colour blindness. A polynomial fit by Matt Zucker
+// (shadertoy.com/view/WlfXRN, CC0). Output is sRGB-encoded, x in 0…1.
+static float3 inferno(float x)
+{
+    const float3 c0 = float3(0.0002189403691192265, 0.001651004631001012, -0.01948089843709184);
+    const float3 c1 = float3(0.1065134194856116, 0.5639564367884091, 3.932712388889277);
+    const float3 c2 = float3(11.60249308247187, -3.972853965665698, -15.9423941062914);
+    const float3 c3 = float3(-41.70399613139459, 17.43639888205313, 44.35414519872813);
+    const float3 c4 = float3(77.162935699427, -33.40235894210092, -81.80730925738993);
+    const float3 c5 = float3(-71.31942824499214, 32.62606426397723, 73.20951985803202);
+    const float3 c6 = float3(25.13112622477341, -12.24266895238567, -23.07032500287172);
+    x = saturate(x);
+    return saturate(c0 + x * (c1 + x * (c2 + x * (c3 + x * (c4 + x * (c5 + x * c6))))));
+}
+
+// Normals as colour: each axis −1…1 becomes 0…1, so right-facing is red, up-facing green,
+// +z-facing blue. The usual convention, picked as screen values.
+static float3 normalsView(Ray ray, March marched, float pixelAngle)
+{
+    if (marched.end == MarchEnd::leftBounds) return debugBackground;
+    if (marched.end == MarchEnd::startedInside) return insideColour;
+    return linearFromSRGB(normalAtEnd(ray, marched, pixelAngle) * 0.5 + 0.5);
+}
+
+// Steps on a log scale, so 4, 16, 64, 256 are evenly spaced: a linear scale would leave
+// a sphere's 10–30 steps all black. Misses that marched show their steps too (grazing rays
+// are expensive); a ray that never reached the bounding ball took none and stays background.
+static float3 stepsView(March marched)
+{
+    if (marched.end == MarchEnd::startedInside) return insideColour;
+    if (marched.end == MarchEnd::ranOutOfSteps) return float3(0.0, 1.0, 0.25);
+    if (marched.steps == 0) return debugBackground;
+    return linearFromSRGB(inferno(log2(float(marched.steps)) / log2(float(maxSteps))));
+}
+
+// Depth relative to the camera's target distance, on a log scale: white at 0.7× the target
+// distance, black at 1.4× (half an octave either side). A surface usually sits within that
+// range of the target; a wider range left a sphere one flat grey. Following the target
+// means the view still has contrast when the camera is a millionth of a unit away.
+static float3 depthView(March marched, constant CameraUniforms& camera)
+{
+    if (marched.end == MarchEnd::leftBounds) return debugBackground;
+    if (marched.end == MarchEnd::startedInside) return insideColour;
+    float relative = log2(marched.t / camera.targetDistance);  // −½ … ½ is 0.7× … 1.4×
+    float brightness = saturate(0.5 - relative);
+    return float3(brightness * brightness);  // squared ≈ sRGB → linear, so grey steps look even
+}
+
+// The distance estimate itself, on a plane through the camera's target facing the camera:
+// orange outside, blue inside, a white line on the surface (d = 0) and contour lines at a
+// round spacing (1, 0.1, 0.01, …) about a tenth of the screen height apart. Evenly spaced
+// lines mean the estimate grows at the right rate; bunched or missing lines mean it's off.
+// Doesn't march: every pixel just evaluates the formula once on the plane.
+static float3 distanceView(Ray ray, constant CameraUniforms& camera, float pixelAngle)
+{
+    float t = camera.targetDistance / dot(ray.direction, camera.forward);
+    float d = distanceEstimate(ray.origin + t * ray.direction);
+
+    float visibleHeight = 2.0 * camera.tanHalfFieldOfView * camera.targetDistance;
+    float spacing = pow(10.0, floor(log10(visibleHeight))) / 10.0;
+    float pixelSize = pixelAngle * t;  // world units per pixel on the plane
+
+    float3 colour = linearFromSRGB(d < 0.0 ? float3(0.30, 0.50, 0.85) : float3(0.85, 0.55, 0.30));
+    float toContour = abs(d - spacing * round(d / spacing));
+    float contour = 1.0 - smoothstep(0.0, pixelSize, toContour);
+    float surface = 1.0 - smoothstep(pixelSize, 2.5 * pixelSize, abs(d));
+    colour = mix(colour, colour * 0.35, contour);
+    return mix(colour, float3(1.0), surface);
+}
+
 kernel void renderFrame(texture2d<float, access::write> output [[texture(0)]],
                         constant FrameUniforms& frame [[buffer(0)]],
                         constant CameraUniforms& camera [[buffer(1)]],
@@ -189,14 +302,18 @@ kernel void renderFrame(texture2d<float, access::write> output [[texture(0)]],
 {
     Ray ray = generateRay(pixel, frame.resolution, camera);
     float pixelAngle = 2.0 * camera.tanHalfFieldOfView / float(frame.resolution.y);
-    March marched = march(ray, pixelAngle);
 
     float3 colour;
-    if (marched.end == MarchEnd::leftBounds) {
-        colour = sky(ray.direction, pixelAngle);
+    if (frame.debugView == DebugViewDistance) {
+        colour = distanceView(ray, camera, pixelAngle);
     } else {
-        float3 p = ray.origin + marched.t * ray.direction;
-        colour = shade(surfaceNormal(p, normalOffset(marched.t, p, pixelAngle)));
+        March marched = march(ray, pixelAngle);
+        switch (frame.debugView) {
+            case DebugViewNormals: colour = normalsView(ray, marched, pixelAngle); break;
+            case DebugViewSteps:   colour = stepsView(marched); break;
+            case DebugViewDepth:   colour = depthView(marched, camera); break;
+            default:               colour = shadeOrSky(ray, marched, pixelAngle); break;
+        }
     }
     output.write(float4(colour, 1.0), pixel);
 }

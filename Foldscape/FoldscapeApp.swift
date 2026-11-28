@@ -21,6 +21,15 @@ struct FoldscapeApp: App {
                 Button("Reset Camera") { state.resetCamera() }
                     .keyboardShortcut("0", modifiers: .command)
                 Divider()
+                // ⌘1…⌘5, in menu order. Toggles show a checkmark on the current view.
+                ForEach(Array(DebugView.allCases.enumerated()), id: \.offset) { index, view in
+                    Toggle(view.name, isOn: Binding(
+                        get: { state.debugView == view },
+                        set: { if $0 { state.debugView = view } }
+                    ))
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
+                }
+                Divider()
             }
         }
     }

@@ -24,3 +24,10 @@ One line each, with the step it relates to. Not part of the plan until promoted 
   - Fly-through path with a tunnel carved along it so the camera never hits geometry → with the fly camera idea / step 12.
   - Fold parameters that glide between saved keyframes → step 11 (mixer) and 12 (video).
   - Orange horizon sky with a glowing halo, distance fog → step 9 (post) / sky settings.
+- Symmetry picker: choose tetrahedral / octahedral / icosahedral and the app fills in the fold planes (Wythoff
+  triangle); then vertex / edge / face places the centre (cube vs octahedron vs truncated "football").
+  Octahedral numbers in the Jos Leys article (`docs/references.md`); icosahedral needs φ, derive them → after step 4.
+- Repeat the fold planes within an iteration (the article's footnote): one pass is enough for 90°/45° planes,
+  maybe not for icosahedral 36° ones. Workaround today: list the 3 planes twice. Test before building → with the symmetry picker.
+- Presets from the Jos Leys KIFS gallery: Sierpinski octahedron (s = 2), fractal dodecahedron (s ≈ 2.75),
+  Sierpinski icosahedron, his conditional-z Menger, a rotated "strange object" → after the symmetry picker.

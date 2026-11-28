@@ -29,22 +29,45 @@ final class ViewportView: MTKView {
     // Let the first click in an inactive window start a drag straight away.
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+    /// Where the cursor was at the last mouse event, in view points (origin bottom-left).
+    /// Movement is measured from cursor positions rather than the event's deltaX/deltaY,
+    /// because synthesized events (screen recorders, remote control, test tools) often
+    /// leave those deltas at zero.
+    private var lastDragPoint: CGPoint?
+
+    override func mouseDown(with event: NSEvent) { lastDragPoint = point(of: event) }
+    override func rightMouseDown(with event: NSEvent) { lastDragPoint = point(of: event) }
+
     override func mouseDragged(with event: NSEvent) {
+        let (dx, dy) = dragDelta(of: event)
         if event.modifierFlags.contains(.shift) {
-            pan(with: event)
+            pan(dx: dx, dy: dy)
         } else {
-            // deltaY is positive when the mouse moves down: dragging the scene down tips
-            // its top towards us, which means the camera rises.
-            state.camera.orbit(yawBy: -event.deltaX * orbitSpeed, pitchBy: event.deltaY * orbitSpeed)
+            // dy is positive when the cursor moves up: dragging the scene up tips its top
+            // away from us, which means the camera sinks.
+            state.camera.orbit(yawBy: -dx * orbitSpeed, pitchBy: -dy * orbitSpeed)
         }
     }
 
-    override func rightMouseDragged(with event: NSEvent) { pan(with: event) }
+    override func rightMouseDragged(with event: NSEvent) {
+        let (dx, dy) = dragDelta(of: event)
+        pan(dx: dx, dy: dy)
+    }
+
+    private func point(of event: NSEvent) -> CGPoint { convert(event.locationInWindow, from: nil) }
+
+    /// Cursor movement since the last event, in points, with +y upwards.
+    private func dragDelta(of event: NSEvent) -> (dx: Double, dy: Double) {
+        let now = point(of: event)
+        defer { lastDragPoint = now }
+        guard let last = lastDragPoint else { return (0, 0) }
+        return (now.x - last.x, now.y - last.y)
+    }
 
     /// Moves the target opposite to the drag, scaled so the scene tracks the cursor.
-    private func pan(with event: NSEvent) {
+    private func pan(dx: Double, dy: Double) {
         let height = max(bounds.height, 1)
-        state.camera.pan(rightFraction: -event.deltaX / height, upFraction: event.deltaY / height)
+        state.camera.pan(rightFraction: -dx / height, upFraction: -dy / height)
     }
 
     override func scrollWheel(with event: NSEvent) {

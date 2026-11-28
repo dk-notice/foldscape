@@ -28,7 +28,8 @@ final class Renderer: NSObject, MTKViewDelegate {
         commandQueue = queue
 
         view.device = device
-        view.colorPixelFormat = .bgra8Unorm
+        // sRGB: the shader writes linear light and the GPU encodes it for the screen.
+        view.colorPixelFormat = .bgra8Unorm_srgb
         // A compute kernel writes into the drawable directly, which needs it to be
         // an ordinary writable texture rather than a display-only one.
         view.framebufferOnly = false

@@ -1,9 +1,25 @@
-// The main kernel: one GPU thread per pixel, reading top to bottom like the algorithm.
-// Step 1a: generate ray → colour the sky it sees. Step 1b adds march → shade in between.
+// The main kernel: one GPU thread per pixel, reading top to bottom like the algorithm:
+// generate ray → march → shade (or sky, if the ray missed) → write the pixel.
+//
+// Colours here are linear light (proportional to physical brightness), which is what
+// lighting maths needs. The drawable is an sRGB texture, so the GPU converts to the
+// screen's encoding when the pixel is written.
 
 #include <metal_stdlib>
 #include "SharedTypes.h"
+#include "DistanceEstimate.h"
 using namespace metal;
+
+// Where the debug sky draws its sun, and where light comes from. One definition keeps
+// the visible sun and the lighting in agreement.
+static float3 sunDirection() { return normalize(float3(0.6, 0.45, -0.65)); }
+
+// sRGB-encoded value (as picked in a colour picker) → linear light. The exact sRGB curve,
+// so the GPU's encode on write gives back the original value.
+static float3 linearFromSRGB(float3 c)
+{
+    return select(pow((c + 0.055) / 1.055, 2.4), c / 12.92, c <= 0.04045);
+}
 
 struct Ray {
     float3 origin;
@@ -58,11 +74,112 @@ static float3 sky(float3 direction, float pixelAngle)
     colour = mix(colour, float3(1.0), 0.35 * line);
     colour = mix(colour, float3(1.0, 0.95, 0.6), horizon);
 
-    float3 sunDirection = normalize(float3(0.6, 0.45, -0.65));
-    float sunGlow = smoothstep(0.995, 0.9995, dot(direction, sunDirection));
+    float sunGlow = smoothstep(0.995, 0.9995, dot(direction, sunDirection()));
     colour = mix(colour, float3(1.0, 0.95, 0.8), sunGlow);
 
-    return colour;
+    // The colours above were picked by eye as screen values; convert so the sky looks
+    // the same as before the drawable became sRGB.
+    return linearFromSRGB(colour);
+}
+
+// Where a ray is inside the bounding ball: false if it misses, else the distances along
+// the ray where it enters and leaves (entry clamped to 0 when the camera is inside).
+// Solved via the ray's closest approach to the origin rather than the textbook quadratic,
+// which loses all precision in float when the camera is far away (b² − c cancels).
+static bool intersectBounds(Ray ray, thread float& tEnter, thread float& tExit)
+{
+    float tClosest = -dot(ray.origin, ray.direction);
+    float3 closest = ray.origin + tClosest * ray.direction;
+    float halfChordSquared = boundingRadius * boundingRadius - dot(closest, closest);
+    if (halfChordSquared < 0.0) return false;
+    float halfChord = sqrt(halfChordSquared);
+    tEnter = max(tClosest - halfChord, 0.0);
+    tExit = tClosest + halfChord;
+    return tExit > 0.0;
+}
+
+// How close counts as "on the surface" at distance t along a ray: about one pixel's
+// width there (from docs/math.md), so near detail stays sharp and far detail doesn't
+// waste steps. The floor stops it shrinking below what float can resolve near p:
+// floats carry about 7 significant digits, so the floor grows with |p|.
+static float surfaceTolerance(float t, float3 p, float pixelAngle)
+{
+    return max(pixelAngle * t, 1e-6 * (1.0 + length(p)));
+}
+
+// Size of the tetrahedron used for the normal: one pixel, like the hit tolerance, but with
+// a floor 10× higher. The normal is a difference of nearly equal distances, so it needs
+// more headroom above float rounding than the hit test does.
+static float normalOffset(float t, float3 p, float pixelAngle)
+{
+    return max(pixelAngle * t, 1e-5 * (1.0 + length(p)));
+}
+
+enum MarchEnd { hitSurface, leftBounds, ranOutOfSteps };
+
+struct March {
+    float t;        // distance along the ray where marching stopped
+    uint steps;     // distance estimates taken (step 1c shows this as a debug view)
+    MarchEnd end;
+};
+
+// Enough for fractal crevices, where rays crawl along close to the surface.
+// A sphere needs 10–30.
+constant uint maxSteps = 256;
+
+// Sphere tracing (John C. Hart, 1996): the distance estimate says no surface is closer
+// than d, so stepping d along the ray can never overshoot. Repeat until close enough.
+static March march(Ray ray, float pixelAngle)
+{
+    March result = { 0.0, 0, leftBounds };
+    float tEnter, tExit;
+    if (!intersectBounds(ray, tEnter, tExit)) return result;
+
+    float t = tEnter;
+    for (uint step = 1; step <= maxSteps; step++) {
+        float3 p = ray.origin + t * ray.direction;
+        float d = distanceEstimate(p);
+        result.steps = step;
+        if (d < surfaceTolerance(t, p, pixelAngle)) {
+            result.t = t;
+            result.end = hitSurface;
+            return result;
+        }
+        t += d;
+        if (t > tExit) {
+            result.t = t;
+            return result;  // leftBounds
+        }
+    }
+    result.t = t;
+    result.end = ranOutOfSteps;
+    return result;
+}
+
+// The surface normal is the direction in which the distance grows fastest (its gradient).
+// The "tetrahedron" finite difference samples the distance at four corners of a tiny
+// tetrahedron instead of six axis points: same accuracy, two fewer evaluations.
+// Source: Inigo Quilez, "Normals for an SDF" (iquilezles.org/articles/normalsSDF).
+static float3 surfaceNormal(float3 p, float offset)
+{
+    const float2 k = float2(1.0, -1.0);
+    return normalize(k.xyy * distanceEstimate(p + k.xyy * offset) +
+                     k.yyx * distanceEstimate(p + k.yyx * offset) +
+                     k.yxy * distanceEstimate(p + k.yxy * offset) +
+                     k.xxx * distanceEstimate(p + k.xxx * offset));
+}
+
+// Plain matte lighting: direct sun, by how squarely the surface faces it (Lambert's
+// cosine law), plus a weak sky fill that is strongest on upward-facing surfaces, so the
+// shadow side isn't black. No shadows yet. Values are linear light.
+static float3 shade(float3 normal)
+{
+    float3 albedo = float3(0.8);  // fraction of light the surface reflects
+    float3 sunLight = float3(1.0, 0.95, 0.85);
+    float3 skyLight = float3(0.25, 0.32, 0.45);
+    float sunFacing = max(dot(normal, sunDirection()), 0.0);
+    float skyFacing = 0.5 + 0.5 * normal.y;
+    return albedo * (sunLight * sunFacing + skyLight * skyFacing);
 }
 
 kernel void renderFrame(texture2d<float, access::write> output [[texture(0)]],
@@ -72,5 +189,14 @@ kernel void renderFrame(texture2d<float, access::write> output [[texture(0)]],
 {
     Ray ray = generateRay(pixel, frame.resolution, camera);
     float pixelAngle = 2.0 * camera.tanHalfFieldOfView / float(frame.resolution.y);
-    output.write(float4(sky(ray.direction, pixelAngle), 1.0), pixel);
+    March marched = march(ray, pixelAngle);
+
+    float3 colour;
+    if (marched.end == leftBounds) {
+        colour = sky(ray.direction, pixelAngle);
+    } else {
+        float3 p = ray.origin + marched.t * ray.direction;
+        colour = shade(surfaceNormal(p, normalOffset(marched.t, p, pixelAngle)));
+    }
+    output.write(float4(colour, 1.0), pixel);
 }

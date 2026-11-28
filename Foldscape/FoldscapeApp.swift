@@ -12,7 +12,7 @@ struct FoldscapeApp: App {
         WindowGroup("Foldscape") {
             ContentView(state: state)
         }
-        .defaultSize(width: 1000, height: 700)
+        .defaultSize(width: 1440, height: 930)
         .commands {
             // No File → New Window: every window would share the one camera above.
             CommandGroup(replacing: .newItem) {}

@@ -37,6 +37,8 @@ final class ViewportView: MTKView {
 
     override func mouseDown(with event: NSEvent) { lastDragPoint = point(of: event) }
     override func rightMouseDown(with event: NSEvent) { lastDragPoint = point(of: event) }
+    override func mouseUp(with event: NSEvent) { lastDragPoint = nil }
+    override func rightMouseUp(with event: NSEvent) { lastDragPoint = nil }
 
     override func mouseDragged(with event: NSEvent) {
         let (dx, dy) = dragDelta(of: event)

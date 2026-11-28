@@ -22,9 +22,12 @@ struct FoldscapeApp: App {
                     .keyboardShortcut("0", modifiers: .command)
                 Divider()
                 // ⌘1…⌘5, in menu order. Toggles show a checkmark on the current view.
+                // Reading debugView here, in the body, makes the menu rebuild when it changes;
+                // a read inside the Binding's closure alone isn't tracked.
+                let current = state.debugView
                 ForEach(Array(DebugView.allCases.enumerated()), id: \.offset) { index, view in
                     Toggle(view.name, isOn: Binding(
-                        get: { state.debugView == view },
+                        get: { current == view },
                         set: { if $0 { state.debugView = view } }
                     ))
                     .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)

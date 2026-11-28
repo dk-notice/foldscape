@@ -250,14 +250,16 @@ static float3 normalsView(Ray ray, March marched, float pixelAngle)
 }
 
 // Steps on a log scale, so 4, 16, 64, 256 are evenly spaced: a linear scale would leave
-// a sphere's 10–30 steps all black. Misses that marched show their steps too (grazing rays
+// a sphere's 10–30 steps all black. The ramp starts at 0.1, dark purple, so even one step
+// stands apart from the background. Misses that marched show their steps too (grazing rays
 // are expensive); a ray that never reached the bounding ball took none and stays background.
 static float3 stepsView(March marched)
 {
     if (marched.end == MarchEnd::startedInside) return insideColour;
     if (marched.end == MarchEnd::ranOutOfSteps) return float3(0.0, 1.0, 0.25);
     if (marched.steps == 0) return debugBackground;
-    return linearFromSRGB(inferno(log2(float(marched.steps)) / log2(float(maxSteps))));
+    float x = log2(float(marched.steps)) / log2(float(maxSteps));
+    return linearFromSRGB(inferno(mix(0.1, 1.0, x)));
 }
 
 // Depth relative to the camera's target distance, on a log scale: white at 0.7× the target
@@ -275,7 +277,7 @@ static float3 depthView(March marched, constant CameraUniforms& camera)
 
 // The distance estimate itself, on a plane through the camera's target facing the camera:
 // orange outside, blue inside, a white line on the surface (d = 0) and contour lines at a
-// round spacing (1, 0.1, 0.01, …) about a tenth of the screen height apart. Evenly spaced
+// round spacing (1, 0.1, 0.01, …) chosen so 10–100 lines cross the screen. Evenly spaced
 // lines mean the estimate grows at the right rate; bunched or missing lines mean it's off.
 // Doesn't march: every pixel just evaluates the formula once on the plane.
 static float3 distanceView(Ray ray, constant CameraUniforms& camera, float pixelAngle)

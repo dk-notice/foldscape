@@ -1,8 +1,10 @@
 # State
 
 Updated: 2026-11-27
-Current step: **1b — Ray-march a sphere** (done: checked by screenshot near and far, tests pass, reviewed, merged)
-Next step: **1c — Debug views** (normals, step count, depth; `march` already returns steps and `MarchEnd`)
+Current step: **1c — Debug views** (done: every view checked by screenshot, tests pass, reviewed, merged).
+**Step 1 is complete.**
+Next step: **2 — First KIFS** (Menger-style `distanceEstimate()`, iteration count as a function constant,
+first reference-image test). Steps 2 and 3 were swapped; see `docs/plan.md`.
 
 ## Decided
 
@@ -35,7 +37,14 @@ Next step: **1c — Debug views** (normals, step count, depth; `march` already r
 - **1b marcher** (details in `docs/steps/01b-sphere.md`): the formula lives only in
   `Shaders/DistanceEstimate.h` (`distanceEstimate()` + `boundingRadius`); rays are clipped to the bounding
   ball instead of a max distance; hit tolerance is one pixel's width; 256 max steps, running out counts as a
-  hit; tetrahedron normals; simple sun + sky-fill lighting. Normal-colour shading is left for 1c.
+  hit; tetrahedron normals; simple sun + sky-fill lighting.
+- **1c debug views** (details in `docs/steps/01c-debug-views.md`): Shaded, Normals, Steps, Depth, Distance
+  Estimate on View → ⌘1–⌘5, with a key overlay bottom-left. The choice is a plain uniform
+  (`FrameUniforms.debugView`), not a function constant, because it changes no loop. It lives in `AppState`, not the
+  model (not saved, not undone). Camera inside the shape is detected (`MarchEnd::startedInside`) and shown dark red.
+- **Plan order (2026-11-27):** First KIFS is now step 2, scene model + inspector is step 3, so the marcher meets
+  a real fractal sooner. Step 3's model includes the fractal settings from step 2.
+- **Camera math** is documented in `docs/math.md`, "The camera".
 - **Colour:** shading is in linear light; the drawable is sRGB, so the GPU encodes on write.
 - **Default window 1440×930 points**, the shape of the owner's screen (1728×1117 points).
 - **Trying a change:** Claude builds, then gives the owner a one-line `open …/Foldscape.app` command to run, not "open Xcode and press ⌘R".
@@ -48,7 +57,10 @@ Next step: **1c — Debug views** (normals, step count, depth; `march` already r
 
 - The step 0 code was reviewed along with step 1a (`/code-review` on the 1a branch).
 - Step 4 (save/load) must clamp camera values on load: a saved pitch of ±90° gives NaN rays.
-- Inside the shape the screen is one flat colour (march hits at t=0). Consider showing "inside" in 1c's debug views.
+- The owner should confirm ⌘1–⌘5 and the View-menu checkmark: Claude can't press ⌘-shortcuts or read
+  checkmarks in the background (it switched views through the menu items, which work).
+- If the path tracer (step 5) shares the main kernel, check whether the debug-view branch costs registers;
+  if so, make the debug view a function constant.
 - `maxSteps` is a plain shader constant. If it becomes user-adjustable, make it a function constant (CLAUDE.md rule).
 - `FrameUniforms.time` is unused since the gradient went; kept for later animation. Remove it if still unused at step 5.
 - Shift/right-drag pan, Option-scroll and pinch can't be driven by Claude's automation; the owner checked

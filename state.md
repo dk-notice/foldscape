@@ -1,8 +1,9 @@
 # State
 
 Updated: 2026-11-27
-Current step: **3 — Scene model and inspector** (done: checked by screenshot, tests pass, reviewed, merged).
-Next step: **4 — Editable fold stack** (fold planes, pre/post transforms, inspector UI, presets,
+Current step: **4 — Editable fold stack**, in progress on branch `step-4` (plan approved 2026-11-27:
+4a model + shader, 4b inspector, 4c files + presets).
+Previous: step 3 done. Step 4 is **4 — Editable fold stack** (fold planes, pre/post transforms, inspector UI, presets,
 save/load JSON). Details in `docs/plan.md`; step 3's note is `docs/steps/03-scene-model.md`.
 
 ## Decided
@@ -69,6 +70,10 @@ save/load JSON). Details in `docs/plan.md`; step 3's note is `docs/steps/03-scen
   - All iteration pipelines are built in the background at launch.
   - **Tests never touch the source folder** (~/Documents is guarded; ad-hoc signing makes every build a
     "new app", so macOS asked for folder access after each build). Owner confirmed the prompts stopped.
+- **Function-constant rule (2026-11-27):** combinations multiply (21 → 126 in step 4), so a new
+  function constant needs a measured speed reason; otherwise a uniform with a fixed maximum loop.
+  Pipelines are built on demand plus likely neighbours, not all at launch, once there are hundreds. In `CLAUDE.md`.
+- **Video export** is planned as step 11 (AVFoundation, plus a PNG-sequence option; no ffmpeg).
 - **Camera math** is documented in `docs/math.md`, "The camera".
 - **Colour:** shading is in linear light; the drawable is sRGB, so the GPU encodes on write.
 - **Default window 1440×930 points**, the shape of the owner's screen (1728×1117 points).

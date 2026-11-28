@@ -64,3 +64,10 @@ At this point Foldscape is a real exploration tool.
 ## 10 — Mixer and animation
 - Mixer channels: weighted transform groups for morphing between shapes.
 - Then timeline and keyframes.
+
+## 11 — Video export
+- Render an animation frame by frame with the step 9 final renderer, at a chosen quality.
+- Encode with AVFoundation (H.264, HEVC or ProRes, hardware encoders, no ffmpeg), plus a
+  PNG-sequence option for encoding elsewhere.
+- Progress display, cancel and resume (long renders take hours). A fixed noise pattern per frame
+  so grain doesn't flicker. A quick preview-quality mode.

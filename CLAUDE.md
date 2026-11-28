@@ -39,8 +39,11 @@ Three layers that never mix. Code lives in `Foldscape/`:
   Never redefine one in Swift.
 - **Formula boundary:** the only fractal-specific shader code is `distanceEstimate()` (plus its colour/trap
   output). The marcher, lighting, lens and post code must not know which formula is in use.
-- **Function constants:** settings that change shader structure (iteration count, path depth,
-  Fresnel on/off) are Metal function constants. Cache one pipeline per combination.
+- **Function constants:** settings that change shader structure (iteration count, fold-plane count,
+  path depth, Fresnel on/off) are Metal function constants. Cache one pipeline per combination.
+  Combinations multiply, so a new one must earn it: only when a measured speed gain justifies it,
+  otherwise use a uniform with a fixed maximum loop. Build pipelines when first needed plus the
+  likely next ones in the background, never every combination at launch once that's more than a few hundred.
 - **Platform:** Apple Silicon, macOS 26+, current Swift and Xcode. Classic Metal API (not Metal 4).
   No third-party dependencies without asking.
 - **Precision:** GPU math is `float`. The camera position is kept as `Double` on the CPU.

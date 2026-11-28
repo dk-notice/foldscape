@@ -1,0 +1,58 @@
+import AppKit
+import SwiftUI
+
+/// The Presets menu: the built-in presets, the user's own, Save as Preset… and Show Presets
+/// Folder. Choosing one loads it like opening a file (one undo step for the shape). Where
+/// presets live: `PresetLibrary`.
+struct PresetsMenu: Commands {
+    let state: AppState
+
+    var body: some Commands {
+        CommandMenu("Presets") {
+            // Read here, in the body, so the menu rebuilds when the lists change.
+            let builtIn = state.builtInPresets, user = state.userPresets
+            ForEach(builtIn, id: \.name) { preset in
+                Button(preset.name) { choose(preset) }
+            }
+            if !user.isEmpty {
+                Divider()
+                ForEach(user, id: \.name) { preset in
+                    Button(preset.name) { choose(preset) }
+                }
+            }
+            Divider()
+            Button("Save as Preset…") { saveAsPreset() }
+            Button("Show Presets Folder") { showFolder() }
+        }
+    }
+
+    private func choose(_ preset: Preset) {
+        // No file: a preset isn't the user's to overwrite, so Save asks where to put it.
+        state.load(preset.scene, from: nil, actionName: "Choose Preset")
+    }
+
+    private func saveAsPreset() {
+        let alert = NSAlert()
+        alert.messageText = "Save as Preset"
+        alert.informativeText = "The preset appears in the Presets menu."
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
+        field.stringValue = state.fileURL?.deletingPathExtension().lastPathComponent ?? "My Preset"
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Save")
+        alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            try state.presetLibrary.saveUserPreset(state.scene, named: field.stringValue)
+            state.reloadPresets()
+        } catch {
+            FileMenu.showError("Couldn't save the preset.", error)
+        }
+    }
+
+    private func showFolder() {
+        let folder = state.presetLibrary.userFolder
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        NSWorkspace.shared.activateFileViewerSelecting([folder])
+    }
+}

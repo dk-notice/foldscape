@@ -32,3 +32,40 @@ nonisolated struct Fractal: Codable, Equatable {
     static let centreRange: ClosedRange<Double> = -2...2
     static let shapeSizeRange: ClosedRange<Double> = 0.1...2
 }
+
+// MARK: Loading
+
+nonisolated extension Fractal {
+    /// A field missing from a saved file keeps its default, so older files still open.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = Fractal()
+        iterations = try c.decodeIfPresent(Int.self, forKey: .iterations) ?? d.iterations
+        planes = try c.decodeIfPresent([FoldPlane].self, forKey: .planes) ?? d.planes
+        preTransform = try c.decodeIfPresent(FractalTransform.self, forKey: .preTransform) ?? d.preTransform
+        postTransform = try c.decodeIfPresent(FractalTransform.self, forKey: .postTransform) ?? d.postTransform
+        scale = try c.decodeIfPresent(Double.self, forKey: .scale) ?? d.scale
+        centre = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .centre) ?? d.centre
+        shapeSize = try c.decodeIfPresent(Double.self, forKey: .shapeSize) ?? d.shapeSize
+    }
+
+    /// The fractal with every value inside what the renderer handles: negative iterations
+    /// would crash building the pipeline, scale ≤ 1 breaks the distance estimate and the
+    /// bounding ball, more than 7 planes don't fit the GPU struct. Planes are rescaled to
+    /// unit length; too few are topped up from the defaults.
+    func clamped() -> Fractal {
+        var fractal = self
+        fractal.iterations = iterations.clamped(to: Self.iterationRange)
+        var planes = Array(self.planes.prefix(Self.planeCountRange.upperBound)).map { $0.normalized() }
+        while planes.count < Self.planeCountRange.lowerBound {
+            planes.append(FoldPlane.mengerStyle[planes.count])
+        }
+        fractal.planes = planes
+        fractal.preTransform = preTransform.clamped()
+        fractal.postTransform = postTransform.clamped()
+        fractal.scale = scale.clamped(to: Self.scaleRange)
+        fractal.centre = centre.clampedComponents(to: Self.centreRange)
+        fractal.shapeSize = shapeSize.clamped(to: Self.shapeSizeRange)
+        return fractal
+    }
+}

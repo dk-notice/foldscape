@@ -1,0 +1,117 @@
+import Foundation
+import Testing
+@testable import Foldscape
+
+/// Saving and loading scene files: the format, versioning, defaults for missing fields and
+/// clamping of bad values. Nothing here touches the disk.
+struct SceneFileTests {
+    @Test func roundTripKeepsEveryValue() throws {
+        let scene = SceneModelTests.edited
+        #expect(try SceneFile.scene(from: SceneFile.data(for: scene)) == scene)
+    }
+
+    @Test func fileStartsWithFormatAndVersion() throws {
+        let json = try #require(String(data: SceneFile.data(for: SceneModel()), encoding: .utf8))
+        #expect(json.contains("\"format\" : \"foldscape-scene\""))
+        #expect(json.contains("\"version\" : 1"))
+    }
+
+    @Test func newerVersionIsRefused() {
+        let json = #"{ "format": "foldscape-scene", "version": 2, "scene": { "somethingNew": true } }"#
+        #expect(throws: SceneFile.ReadError.newerVersion(2)) { try SceneFile.scene(from: Data(json.utf8)) }
+    }
+
+    @Test func otherJSONIsRefused() {
+        for json in [#"{ "hello": 1 }"#, "not json", #"{ "format": "something-else", "version": 1, "scene": {} }"#,
+                     #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "iterations": "many" } } }"#] {
+            #expect(throws: SceneFile.ReadError.notAScene) { try SceneFile.scene(from: Data(json.utf8)) }
+        }
+    }
+
+    /// An older file lacks fields added later: they keep their defaults.
+    @Test func missingFieldsKeepDefaults() throws {
+        let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "scale": 2.5 } } }"#
+        let scene = try SceneFile.scene(from: Data(json.utf8))
+        var expected = SceneModel()
+        expected.fractal.scale = 2.5
+        #expect(scene == expected)
+    }
+
+    /// The values state.md warned about: pitch ±90° (NaN rays), negative iterations (crash),
+    /// scale ≤ 1 (broken estimate), plus too many planes and unnormalized normals.
+    @Test func badValuesAreClampedOnLoad() throws {
+        let json = #"""
+        { "format": "foldscape-scene", "version": 1, "scene": {
+            "camera": { "pitch": 90, "distance": -3, "fieldOfView": 500, "yaw": 540 },
+            "fractal": { "iterations": -4, "scale": 0.5, "shapeSize": 0,
+                         "planes": [ { "normal": [2, 0, 0] }, { "normal": [0, 0, 0] }, { "normal": [0, 3, 4] },
+                                     { "normal": [1, 0, 0] }, { "normal": [1, 0, 0] }, { "normal": [1, 0, 0] },
+                                     { "normal": [1, 0, 0] }, { "normal": [1, 0, 0] }, { "normal": [1, 0, 0] } ],
+                         "postTransform": { "translation": [9, 0, -9] } } } }
+        """#
+        let scene = try SceneFile.scene(from: Data(json.utf8))
+        #expect(scene.camera.pitch == OrbitCamera.pitchLimit)
+        #expect(scene.camera.distance == OrbitCamera.distanceRange.lowerBound)
+        #expect(scene.camera.fieldOfView == OrbitCamera.fieldOfViewRange.upperBound)
+        #expect(abs(scene.camera.yaw) == 180)
+        #expect(scene.fractal.iterations == 0)
+        #expect(scene.fractal.scale == Fractal.scaleRange.lowerBound)
+        #expect(scene.fractal.shapeSize == Fractal.shapeSizeRange.lowerBound)
+        #expect(scene.fractal.planes.count == 7)
+        #expect(scene.fractal.planes[0].normal == [1, 0, 0])
+        #expect(scene.fractal.planes[1].normal == [1, 0, 0])  // a zero vector can't be a plane
+        #expect(scene.fractal.planes[2].normal == [0, 0.6, 0.8])
+        #expect(scene.fractal.postTransform.translation == [2, 0, -2])
+    }
+
+    @Test func tooFewPlanesAreToppedUp() {
+        var fractal = Fractal()
+        fractal.planes = []
+        #expect(fractal.clamped().planes == Array(FoldPlane.mengerStyle.prefix(2)))
+    }
+
+    @Test func defaultSceneIsAlreadyClamped() {
+        #expect(SceneModel().clamped() == SceneModel())
+    }
+}
+
+/// Presets read from and write to folders the test chooses (in the temp folder), never the
+/// user's real presets folder.
+struct PresetLibraryTests {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "FoldscapePresetTests-\(UUID().uuidString)")
+
+    var library: PresetLibrary {
+        PresetLibrary(builtInFolder: folder.appending(path: "builtIn"), userFolder: folder.appending(path: "user"))
+    }
+
+    @Test func savedPresetComesBackByName() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try library.saveUserPreset(SceneModelTests.edited, named: "Coral / reef")
+        try library.saveUserPreset(SceneModel(), named: "Arches")
+        let presets = library.userPresets()
+        #expect(presets.map(\.name) == ["Arches", "Coral - reef"])
+        #expect(presets[1].scene == SceneModelTests.edited)
+    }
+
+    @Test func unreadableFilesAreSkipped() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try library.saveUserPreset(SceneModel(), named: "Good")
+        try Data("junk".utf8).write(to: library.userFolder.appending(path: "Bad.json"))
+        #expect(library.userPresets().map(\.name) == ["Good"])
+    }
+
+    @Test func missingFolderMeansNoPresets() {
+        #expect(library.userPresets().isEmpty)
+        #expect(library.builtInPresets().isEmpty)
+    }
+
+    /// The presets shipped in the app all read, have distinct names, and need no clamping.
+    @Test func builtInPresetsAllLoad() throws {
+        let presets = PresetLibrary.standard.builtInPresets()
+        #expect(presets.count >= 4)
+        #expect(Set(presets.map(\.name)).count == presets.count)
+        for preset in presets {
+            #expect(preset.scene == preset.scene.clamped(), "\(preset.name)")
+        }
+    }
+}

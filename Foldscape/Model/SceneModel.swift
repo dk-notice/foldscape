@@ -8,3 +8,20 @@ nonisolated struct SceneModel: Codable, Equatable {
     var camera = OrbitCamera()
     var fractal = Fractal()
 }
+
+// MARK: Loading
+
+nonisolated extension SceneModel {
+    /// A section missing from a saved file keeps its defaults: a step-4 file opened after
+    /// step 5 adds lights simply gets the default lights.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        camera = try c.decodeIfPresent(OrbitCamera.self, forKey: .camera) ?? OrbitCamera()
+        fractal = try c.decodeIfPresent(Fractal.self, forKey: .fractal) ?? Fractal()
+    }
+
+    /// Every value made safe to draw. Used on everything loaded from a file.
+    func clamped() -> SceneModel {
+        SceneModel(camera: camera.clamped(), fractal: fractal.clamped())
+    }
+}

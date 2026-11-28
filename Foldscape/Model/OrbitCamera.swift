@@ -84,3 +84,35 @@ nonisolated struct OrbitCamera: Codable, Equatable {
         fieldOfView = (fieldOfView * factor).clamped(to: Self.fieldOfViewRange)
     }
 }
+
+// MARK: Loading
+
+nonisolated extension OrbitCamera {
+    /// A field missing from a saved file keeps its default, so older files still open.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = OrbitCamera()
+        target = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .target) ?? d.target
+        distance = try c.decodeIfPresent(Double.self, forKey: .distance) ?? d.distance
+        yaw = try c.decodeIfPresent(Double.self, forKey: .yaw) ?? d.yaw
+        pitch = try c.decodeIfPresent(Double.self, forKey: .pitch) ?? d.pitch
+        fieldOfView = try c.decodeIfPresent(Double.self, forKey: .fieldOfView) ?? d.fieldOfView
+    }
+
+    /// The camera with every value made safe to draw: a file or a hand edit can hold
+    /// anything. Pitch ±90° would make `right` zero and every ray NaN.
+    func clamped() -> OrbitCamera {
+        var camera = self
+        camera.target = SIMD3(target.x.clamped(to: Self.targetRange),
+                              target.y.clamped(to: Self.targetRange),
+                              target.z.clamped(to: Self.targetRange))
+        camera.distance = distance.clamped(to: Self.distanceRange)
+        camera.yaw = remainder(yaw, 360)
+        camera.pitch = pitch.clamped(to: -Self.pitchLimit...Self.pitchLimit)
+        camera.fieldOfView = fieldOfView.clamped(to: Self.fieldOfViewRange)
+        return camera
+    }
+
+    /// Far beyond any shape (the bounding ball is a few units), short of float trouble.
+    static let targetRange: ClosedRange<Double> = -1e4...1e4
+}

@@ -11,7 +11,10 @@ import Testing
 /// call that records a step by mistake fails the test loudly.
 @MainActor
 struct UndoTests {
-    let state = AppState()
+    // Empty preset folders in the temp folder: tests never read the user's real presets.
+    let state = AppState(presetLibrary: PresetLibrary(
+        builtInFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets"),
+        userFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")))
     let undoManager = UndoManager()
 
     init() {
@@ -90,5 +93,22 @@ struct UndoTests {
         #expect(state.scene.fractal == Fractal())
         undoManager.redo()
         #expect(state.scene.fractal.planes.last == FoldPlane.added)
+    }
+
+    /// Opening a file or choosing a preset is one undo step for the shape and the current
+    /// file; the camera stays.
+    @Test func loadingASceneUndoesShapeAndFile() {
+        let loaded = SceneModelTests.edited
+        let url = URL(filePath: "/nowhere/B.json")
+        asOneEvent { state.load(loaded, from: url, actionName: "Open Scene") }
+        #expect(state.scene == loaded)
+        #expect(state.fileURL == url)
+        undoManager.undo()
+        #expect(state.scene.fractal == Fractal())
+        #expect(state.scene.camera == loaded.camera)
+        #expect(state.fileURL == nil)
+        undoManager.redo()
+        #expect(state.scene.fractal == loaded.fractal)
+        #expect(state.fileURL == url)
     }
 }

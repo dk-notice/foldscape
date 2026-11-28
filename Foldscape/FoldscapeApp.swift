@@ -4,8 +4,7 @@ import SwiftUI
 @main
 struct FoldscapeApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
-    // A single window for now, so one state is enough. Multiple windows, each with its
-    // own scene, can come with save/load in step 4.
+    // A single window, so one state is enough. Files are opened into it (File menu).
     @State private var state = AppState()
 
     var body: some Scene {
@@ -14,8 +13,9 @@ struct FoldscapeApp: App {
         }
         .defaultSize(width: 1440, height: 930)
         .commands {
-            // No File → New Window: every window would share the one camera above.
-            CommandGroup(replacing: .newItem) {}
+            // Open/Save (and no New Window: every window would share the one scene above).
+            FileMenu(state: state)
+            PresetsMenu(state: state)
             // Sits in the View menu. ⌘0 is the usual "back to the default view" shortcut.
             CommandGroup(before: .toolbar) {
                 Button("Reset Camera") { state.resetCamera() }

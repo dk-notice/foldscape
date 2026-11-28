@@ -20,7 +20,46 @@ final class AppState {
     /// The fractal as it was when a slider drag began; nil when no drag is under way.
     @ObservationIgnored private var fractalBeforeDrag: Fractal?
 
+    /// The file the scene was last opened from or saved to; nil for a new or preset scene,
+    /// so Save asks where to put it rather than overwriting something.
+    var fileURL: URL?
+    var builtInPresets: [Preset] = []
+    var userPresets: [Preset] = []
+    @ObservationIgnored let presetLibrary: PresetLibrary
+
+    init(presetLibrary: PresetLibrary = .standard) {
+        self.presetLibrary = presetLibrary
+        reloadPresets()
+    }
+
     func resetCamera() { scene.camera = OrbitCamera() }
+
+    // MARK: Whole scenes (files and presets)
+
+    /// Replaces the scene with a loaded one, from `url` (nil for a preset). The shape change
+    /// is one undo step, so an open by mistake loses nothing; the camera jumps to the loaded
+    /// view and, as always, isn't undone. `scene` must already be clamped (SceneFile and
+    /// PresetLibrary do it).
+    func load(_ scene: SceneModel, from url: URL?, actionName: String) {
+        self.scene.camera = scene.camera
+        setFractal(scene.fractal, actionName: actionName)
+        setFileURL(url)
+    }
+
+    /// Undoing a load also puts back which file is current. Otherwise, after opening file B
+    /// by mistake and undoing, Save would write the old shape over B.
+    private func setFileURL(_ url: URL?) {
+        let before = fileURL
+        fileURL = url
+        // Loads come from menu commands, inside an event's undo group (or undo's own).
+        guard before != url, let undoManager, undoManager.groupingLevel > 0 else { return }
+        undoManager.registerUndo(withTarget: self) { $0.setFileURL(before) }
+    }
+
+    func reloadPresets() {
+        builtInPresets = presetLibrary.builtInPresets()
+        userPresets = presetLibrary.userPresets()
+    }
 
     // MARK: Fractal edits, with undo
 

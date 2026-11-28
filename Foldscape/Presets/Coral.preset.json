@@ -1,0 +1,74 @@
+{
+  "format" : "foldscape-scene",
+  "scene" : {
+    "camera" : {
+      "distance" : 5,
+      "fieldOfView" : 42,
+      "pitch" : 24,
+      "target" : [
+        0,
+        0,
+        0
+      ],
+      "yaw" : -126
+    },
+    "fractal" : {
+      "centre" : [
+        1,
+        1,
+        1
+      ],
+      "iterations" : 12,
+      "planes" : [
+        {
+          "normal" : [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "normal" : [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "normal" : [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "postTransform" : {
+        "rotation" : [
+          20,
+          10,
+          30
+        ],
+        "translation" : [
+          0,
+          0,
+          0
+        ]
+      },
+      "preTransform" : {
+        "rotation" : [
+          0,
+          0,
+          0
+        ],
+        "translation" : [
+          0,
+          0,
+          0
+        ]
+      },
+      "scale" : 1.8,
+      "shapeSize" : 1
+    }
+  },
+  "version" : 1
+}

@@ -25,6 +25,8 @@ struct ContentView: View {
                 }
                 .help("Show or hide the inspector")
             }
+            // The open file's name, like any Mac document window.
+            .navigationTitle(state.fileURL?.deletingPathExtension().lastPathComponent ?? "Foldscape")
             .onAppear { state.undoManager = undoManager }
             .onChange(of: undoManager) { state.undoManager = undoManager }
     }

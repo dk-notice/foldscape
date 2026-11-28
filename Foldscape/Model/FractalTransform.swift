@@ -17,3 +17,26 @@ nonisolated struct FractalTransform: Codable, Equatable {
     /// so a big shift means slower marching; ±2 is already far outside the useful shapes.
     static let translationRange: ClosedRange<Double> = -2...2
 }
+
+// MARK: Loading
+
+nonisolated extension FractalTransform {
+    /// A field missing from a saved file keeps its default (no rotation, no shift).
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        rotation = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .rotation) ?? .zero
+        translation = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .translation) ?? .zero
+    }
+
+    func clamped() -> FractalTransform {
+        FractalTransform(
+            rotation: rotation.clampedComponents(to: Self.rotationRange),
+            translation: translation.clampedComponents(to: Self.translationRange))
+    }
+}
+
+nonisolated extension SIMD3 where Scalar == Double {
+    func clampedComponents(to range: ClosedRange<Double>) -> SIMD3<Double> {
+        SIMD3(x.clamped(to: range), y.clamped(to: range), z.clamped(to: range))
+    }
+}

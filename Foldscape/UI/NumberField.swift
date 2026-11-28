@@ -1,33 +1,47 @@
 import SwiftUI
 
-/// A box for typing an exact number. The value is only sent on Return or when the box loses
-/// focus, never while typing: SwiftUI's own number field sends every keystroke, so typing
-/// "0.6" would draw the shape at 0 first and leave three undo steps (1 → 0 → 0.6).
+/// A box for typing an exact number. The value is sent only on Return or when the box loses
+/// focus, and only if the user typed something.
+///
+/// Why not SwiftUI's own number field (`TextField(value:format:)`): it sends every keystroke,
+/// so typing "0.6" drew the shape at 0 first and left three undo steps (1 → 0 → 0.6). And while
+/// it has focus it stops showing outside changes (a slider, a scroll dolly, undo), then writes
+/// its stale number back when focus leaves. Here the box edits plain text: outside changes
+/// replace the text until the user starts typing, and the text is parsed only at the end.
 struct NumberField: View {
     let label: String
     @Binding var value: Double
     var format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...3))
 
-    /// What the box shows: the typed number while editing, otherwise a copy of `value`.
-    @State private var draft = 0.0
-    @FocusState private var isTyping: Bool
+    @State private var text = ""
+    /// What the box showed when the user last had it untouched; any difference is their typing.
+    @State private var untouchedText = ""
+    @FocusState private var isFocused: Bool
 
     var body: some View {
-        TextField(label, value: $draft, format: format)
+        TextField(label, text: $text)
             .labelsHidden()
             .multilineTextAlignment(.trailing)
-            .focused($isTyping)
+            .focused($isFocused)
             // Return also ends editing. While a box is being edited, Edit → Undo steps back
             // through its typing rather than the scene's changes.
-            .onSubmit { isTyping = false }
-            .onChange(of: isTyping) { if !isTyping { commit() } }
-            .onAppear { draft = value }
-            // Follow outside changes (a slider, undo) unless the user is mid-edit.
-            .onChange(of: value) { if !isTyping { draft = value } }
+            .onSubmit { isFocused = false }
+            .onChange(of: isFocused) { if !isFocused { commit() } }
+            .onAppear { show(value) }
+            .onChange(of: value) { if text == untouchedText { show(value) } }
     }
 
+    private func show(_ number: Double) {
+        text = number.formatted(format)
+        untouchedText = text
+    }
+
+    /// Sends the typed number, if any and if it parses; then shows the value as the owner
+    /// kept it (it may have clamped it, or rejected nonsense by leaving it unchanged).
     private func commit() {
-        if draft != value { value = draft }
-        draft = value  // the owner may have clamped it
+        if text != untouchedText, let typed = try? format.parseStrategy.parse(text), typed.isFinite {
+            value = typed
+        }
+        show(value)
     }
 }

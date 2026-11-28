@@ -60,11 +60,12 @@ final class AppState {
             // aren't events at all. Left to itself the undo manager would open an automatic
             // group that stays open until the next event ends, and the next edit would join
             // this step. So make a complete group of its own, without the automatic one.
+            let groupsByEvent = undoManager.groupsByEvent
             undoManager.groupsByEvent = false
             undoManager.beginUndoGrouping()
             register()
             undoManager.endUndoGrouping()
-            undoManager.groupsByEvent = true
+            undoManager.groupsByEvent = groupsByEvent
         }
     }
 }

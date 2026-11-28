@@ -183,6 +183,8 @@ before step 11 (mixer), given their taste for architectural shapes.
 - ⌘1–⌘5 and the View-menu checkmark can't be driven by Claude's automation; the owner checked them by hand
   (2026-11-27) and they work.
 - Re-approve the Shaded reference image only after showing the owner. Step 9 left it unchanged.
+- Never put a failing-prone `#expect` inside a per-pixel loop: thousands of recorded issues each get
+  symbolicated and the test run looks hung for minutes. Count mismatches and expect once.
 - The furnace and reference tests check the raw (undenoised) image; offscreen renders never denoise.
 - Measuring the denoiser: warm it up first (it compiles in the background for its first frames), and
   remember its output is scaled by `preExposure` (step 6 note, "Gotchas").

@@ -31,3 +31,6 @@ One line each, with the step it relates to. Not part of the plan until promoted 
   maybe not for icosahedral 36° ones. Workaround today: list the 3 planes twice. Test before building → with the symmetry picker.
 - Presets from the Jos Leys KIFS gallery: Sierpinski octahedron (s = 2), fractal dodecahedron (s ≈ 2.75),
   Sierpinski icosahedron, his conditional-z Menger, a rotated "strange object" → after the symmetry picker.
+- Mandelbulb formula family (power q, default 8; optional Julia mode with a fixed c). Own settings panel; only
+  `distanceEstimate()` changes. Slower per step, less exact distance estimate → after step 5, with Mandelbox.
+- Hybrid formulas: alternate KIFS and Mandelbulb (or Mandelbox) iterations, as Mandelbulber does → after a second formula family exists.

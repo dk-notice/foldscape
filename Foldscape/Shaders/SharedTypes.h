@@ -25,8 +25,12 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
 // Indices of the Metal function constants: values baked in when a pipeline is compiled,
 // for settings that change a loop's length. The renderer caches one pipeline per combination.
 typedef enum : uint32_t {
-    FunctionConstantIterations = 0,  // fractal iterations (uint)
+    FunctionConstantIterations = 0,      // fractal iterations (uint)
+    FunctionConstantFoldPlaneCount = 1,  // how many of FractalUniforms.planes are used (uint)
 } FunctionConstant;
+
+// The most fold planes a fractal can have (Fractal.planeCountRange must agree).
+#define MaxFoldPlanes 7
 
 // Per-frame values the renderer hands to the shader.
 typedef struct {
@@ -48,16 +52,23 @@ typedef struct {
     float targetDistance;      // from the camera to the point it orbits; scales the debug views
 } CameraUniforms;
 
-// The fractal's settings other than the iteration count (a function constant), which
-// change values in the formula but not the shape of its loop. Only DistanceEstimate.h
-// reads the fields; everything else passes the struct through unopened.
-// Rotations arrive as (cos, sin) pairs, worked out once per frame on the CPU rather than
-// once per distance estimate on the GPU.
+// A rotation then a shift, applied to the point once per iteration (Model/FractalTransform).
+// The rotation arrives as a matrix, built once per frame on the CPU from the three angles.
 typedef struct {
-    simd_float3 centre;          // the point each iteration scales about
-    float scale;                 // enlargement per iteration, above 1
-    simd_float2 rotationAboutZ;  // (cos, sin) of the twist in the xy plane
-    simd_float2 rotationAboutX;  // (cos, sin) of the twist in the yz plane
+    simd_float3x3 rotation;
+    simd_float3 translation;
+} FractalTransformUniforms;
+
+// The fractal's settings other than the two counts (iterations and planes, both function
+// constants), which change values in the formula but not the shape of its loops. Only
+// DistanceEstimate.h reads the fields; everything else passes the struct through unopened.
+typedef struct {
+    simd_float3 planes[MaxFoldPlanes];   // unit normals; only the first FoldPlaneCount are used
+    FractalTransformUniforms preTransform;   // before the folds
+    FractalTransformUniforms postTransform;  // after the folds
+    simd_float3 centre;                  // the point each iteration scales about
+    float scale;                         // enlargement per iteration, above 1
+    float shapeSize;                     // half the side of the final box
 } FractalUniforms;
 
 #endif

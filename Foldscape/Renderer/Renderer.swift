@@ -9,10 +9,15 @@ final class Renderer {
     let device: MTLDevice
     private let library: MTLLibrary
     let commandQueue: MTLCommandQueue
-    /// One compiled kernel per iteration count, because the count is a function constant.
-    /// Built the first time a count is drawn (a short pause), or ahead of time by
-    /// `buildAllPipelinesInBackground`, then reused.
-    private var pipelines: [Int: MTLComputePipelineState] = [:]
+    /// One compiled kernel per (iteration count, plane count), because both are function
+    /// constants: 21 × 6 = 126 of them. Built the first time a combination is drawn (a short
+    /// pause), or ahead of time by `buildAllPipelinesInBackground`, then reused.
+    private var pipelines: [PipelineKey: MTLComputePipelineState] = [:]
+
+    struct PipelineKey: Hashable {
+        var iterations: Int
+        var planeCount: Int
+    }
 
     /// sRGB: the shader writes linear light and the GPU encodes it for the screen.
     static let pixelFormat = MTLPixelFormat.bgra8Unorm_srgb
@@ -28,40 +33,48 @@ final class Renderer {
         commandQueue = queue
     }
 
-    /// The kernel compiled for this iteration count, from the cache or built now.
-    private func pipeline(iterations: Int) -> MTLComputePipelineState {
-        if let cached = pipelines[iterations] { return cached }
-        let built = Self.makePipeline(iterations: iterations, library: library, device: device)
-        pipelines[iterations] = built
+    /// The kernel compiled for these counts, from the cache or built now.
+    private func pipeline(_ key: PipelineKey) -> MTLComputePipelineState {
+        if let cached = pipelines[key] { return cached }
+        let built = Self.makePipeline(key, library: library, device: device)
+        pipelines[key] = built
         return built
     }
 
-    /// Builds the kernel for every iteration count the model allows, off the main thread,
-    /// so dragging the iterations slider doesn't stall on each new count. A count drawn
-    /// before its turn here is built on the spot as usual, and the later copy is dropped.
-    func buildAllPipelinesInBackground() {
+    /// Builds the kernel for every combination the model allows, off the main thread, so
+    /// dragging the iterations slider or adding a plane doesn't stall on a new combination.
+    /// The current plane count goes first (that's what the iterations slider needs), then the
+    /// counts nearest it. A combination drawn before its turn is built on the spot as usual,
+    /// and the later copy is dropped.
+    func buildAllPipelinesInBackground(startingWithPlaneCount current: Int) {
         let library = library, device = device
+        let planeCounts = Fractal.planeCountRange.sorted { abs($0 - current) < abs($1 - current) }
         Task.detached(priority: .utility) { [weak self] in
-            for iterations in Fractal.iterationRange {
-                let built = Self.makePipeline(iterations: iterations, library: library, device: device)
-                await MainActor.run {
-                    guard let self, self.pipelines[iterations] == nil else { return }
-                    self.pipelines[iterations] = built
+            for planeCount in planeCounts {
+                for iterations in Fractal.iterationRange {
+                    let key = PipelineKey(iterations: iterations, planeCount: planeCount)
+                    let built = Self.makePipeline(key, library: library, device: device)
+                    await MainActor.run {
+                        guard let self, self.pipelines[key] == nil else { return }
+                        self.pipelines[key] = built
+                    }
                 }
             }
         }
     }
 
-    nonisolated private static func makePipeline(iterations: Int, library: MTLLibrary,
+    nonisolated private static func makePipeline(_ key: PipelineKey, library: MTLLibrary,
                                                  device: MTLDevice) -> MTLComputePipelineState {
         let constants = MTLFunctionConstantValues()
-        var count = UInt32(iterations)
-        constants.setConstantValue(&count, type: .uint, index: Int(FunctionConstantIterations.rawValue))
+        var iterations = UInt32(key.iterations)
+        var planeCount = UInt32(key.planeCount)
+        constants.setConstantValue(&iterations, type: .uint, index: Int(FunctionConstantIterations.rawValue))
+        constants.setConstantValue(&planeCount, type: .uint, index: Int(FunctionConstantFoldPlaneCount.rawValue))
         do {
             let function = try library.makeFunction(name: "renderFrame", constantValues: constants)
             return try device.makeComputePipelineState(function: function)
         } catch {
-            fatalError("Could not build the render pipeline for \(iterations) iterations: \(error)")
+            fatalError("Could not build the render pipeline for \(key): \(error)")
         }
     }
 
@@ -78,7 +91,9 @@ final class Renderer {
         var cameraUniforms = CameraUniforms(scene.camera)
         var fractalUniforms = FractalUniforms(scene.fractal)
 
-        let renderPipeline = pipeline(iterations: scene.fractal.iterations)
+        let renderPipeline = pipeline(PipelineKey(iterations: scene.fractal.iterations,
+                                                  // Never more than the uniforms hold, whatever the model says.
+                                                  planeCount: min(scene.fractal.planes.count, Int(MaxFoldPlanes))))
         encoder.setComputePipelineState(renderPipeline)
         encoder.setTexture(output, index: 0)
         encoder.setBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)

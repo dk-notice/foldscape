@@ -11,21 +11,31 @@
 #include "SharedTypes.h"
 using namespace metal;
 
-// How many times the folds are applied: each one adds a level of detail. A function
-// constant, so the loop below has a fixed length the compiler can unroll.
+// How many times the iteration is applied: each one adds a level of detail. And how many
+// fold planes each iteration uses. Function constants, so both loops below have fixed
+// lengths the compiler can unroll; the renderer keeps one pipeline per combination.
 constant uint iterations [[function_constant(FunctionConstantIterations)]];
+constant uint foldPlaneCount [[function_constant(FunctionConstantFoldPlaneCount)]];
 
 // Radius of a ball centred on the origin that contains the whole shape. Rays that miss
 // it are sky without marching; rays that hit it are only marched while inside it.
-// Why the shape fits: undoing one iteration (unscale about the centre c, then unrotate and
-// unfold, which keep distances from the origin) takes a point at radius r to at most
-// (r + (s − 1)|c|) / s. Starting from the final box (radius √3), repeating that never
-// passes max(√3, |c|). The 3% margin keeps the estimate on the ball clearly positive.
-// At the default settings this is 1.8 (|c| ≈ 1.746), the radius measured in step 2, where
-// the shape reaches about 1.74 and the estimate on the ball is at least 0.057.
+//
+// Why the shape fits. Folds and rotations keep a point's distance from the origin; each shift
+// t moves it by at most |t|; scaling by s about c gives |s·q − (s − 1)c| ≥ s|q| − (s − 1)|c|.
+// So with T = |t_pre| + |t_post|, one iteration takes radius r to at least
+//     s(r − T) − (s − 1)|c|,
+// which is more than r whenever r > R = |c| + T·s/(s − 1). A point outside both R and the
+// final box's corner radius √3·size therefore moves outward every iteration, and ends outside
+// the box: it isn't part of the shape. The margin (1.8 for √3 ≈ 1.73, 3% on R) keeps the
+// estimate on the ball clearly positive.
+// At the default settings (no shifts, |c| ≈ 1.746, size 1) this is exactly 1.8, the radius
+// measured in step 2.
 static inline float boundingRadius(constant FractalUniforms& fractal)
 {
-    return max(1.8, 1.03 * length(fractal.centre));
+    const float s = fractal.scale;
+    const float shift = length(fractal.preTransform.translation) + length(fractal.postTransform.translation);
+    const float spread = length(fractal.centre) + shift * s / max(s - 1.0, 1e-3);
+    return max(1.8 * fractal.shapeSize, 1.03 * spread);
 }
 
 // Exact distance to an axis-aligned box with half-size b (Inigo Quilez, "distance functions").
@@ -36,50 +46,47 @@ static inline float boxDistance(float3 p, float3 b)
 }
 
 // Mirror p to the side the plane's unit normal n faces (plane through the origin).
-// docs/math.md, "A fold".
+// docs/math.md, "A fold". With n = (1, 0, 0) this is exactly p.x = abs(p.x).
 static inline float3 fold(float3 p, float3 n)
 {
     return p - 2.0 * min(0.0, dot(p, n)) * n;
 }
 
-// Rotate a 2D vector anticlockwise by the angle whose (cosine, sine) is cs.
-static inline float2 rotate(float2 v, float2 cs)
+static inline float3 transform(float3 p, constant FractalTransformUniforms& t)
 {
-    return float2(cs.x * v.x - cs.y * v.y, cs.y * v.x + cs.x * v.y);
+    return t.rotation * p + t.translation;
 }
 
-// A Menger-style KIFS: the map() in reference/shadertoy/kifs_preview.glsl, minus its slow
-// drift over time. Each iteration folds the point into one wedge of the cube's symmetry
-// (3 axis folds and 3 diagonal folds, as in the Menger sponge), rotates it slightly, then
-// scales about an off-centre point (by default 2 about (1, 1.08, 0.94)). The small
+// A KIFS with an editable fold stack: the map() in reference/shadertoy/kifs_preview.glsl,
+// minus its slow drift over time, with its fixed folds and twist made settings. Each
+// iteration: pre-transform, fold through each plane in turn (by default the reference's
+// three axis and three diagonal folds, one wedge of the cube's symmetry), post-transform
+// (by default the reference's small twist), then scale about an off-centre point. The small
 // rotations and the uneven centre are what turn a plain box pattern into the organic,
-// terraced look of the target. The settings arrive in FractalUniforms.
-// Folds and rotations don't change distances; the scaling stretches them by exactly the
-// scale s per iteration, so dividing the box distance by sⁿ gives a safe distance estimate.
+// terraced look of the target.
+// Folds and rotations don't change distances, and shifts move every point alike; only the
+// scaling stretches distances, by exactly the scale s per iteration, so dividing the box
+// distance by sⁿ gives a safe distance estimate.
 //
 // Also records the orbit trap: the smallest |p|² the point reached while iterating, a
 // record of its fold history that the shading turns into colour variation.
 static inline float iterate(float3 p, constant FractalUniforms& fractal, thread float& trap)
 {
     const float scale = fractal.scale;
-    const float3 diagonal1 = float3(M_SQRT1_2_F, -M_SQRT1_2_F, 0.0);
-    const float3 diagonal2 = float3(M_SQRT1_2_F, 0.0, -M_SQRT1_2_F);
-    const float3 diagonal3 = float3(0.0, M_SQRT1_2_F, -M_SQRT1_2_F);
 
     float stretch = 1.0;
     trap = 1e9;
     for (uint i = 0; i < iterations; i++) {
-        p = abs(p);                      // 3 axis folds
-        p = fold(p, diagonal1);          // 3 diagonal folds
-        p = fold(p, diagonal2);
-        p = fold(p, diagonal3);
-        p.xy = rotate(p.xy, fractal.rotationAboutZ); // the rotation ("post-transform")
-        p.yz = rotate(p.yz, fractal.rotationAboutX);
+        p = transform(p, fractal.preTransform);
+        for (uint j = 0; j < foldPlaneCount; j++) {
+            p = fold(p, fractal.planes[j]);
+        }
+        p = transform(p, fractal.postTransform);
         p = scale * p - (scale - 1.0) * fractal.centre;
         stretch *= scale;
         trap = min(trap, dot(p, p));
     }
-    return boxDistance(p, float3(1.0)) / stretch;
+    return boxDistance(p, float3(fractal.shapeSize)) / stretch;
 }
 
 // How far the nearest surface is from p (never more than the true distance).

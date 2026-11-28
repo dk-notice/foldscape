@@ -26,8 +26,10 @@ struct ReferenceImageTests {
     /// The fractal is step 2's, which had these values fixed in the shader.
     static let scene = SceneModel(
         camera: OrbitCamera(target: [0, 0, 0], distance: 5, yaw: -126, pitch: 24, fieldOfView: 42),
-        fractal: Fractal(iterations: 11, scale: 2, centre: [1, 1.08, 0.94],
-                         rotationAboutZ: 0.20 * 180 / .pi, rotationAboutX: 0.12 * 180 / .pi))
+        fractal: Fractal(iterations: 11, planes: FoldPlane.mengerStyle,
+                         preTransform: FractalTransform(),
+                         postTransform: FractalTransform(rotation: [0.12 * 180 / .pi, 0, 0.20 * 180 / .pi]),
+                         scale: 2, centre: [1, 1.08, 0.94], shapeSize: 1))
     static let width = 400
     static let height = 300
 

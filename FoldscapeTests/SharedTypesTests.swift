@@ -1,3 +1,6 @@
+import Foundation
+import simd
+@testable import Foldscape
 import Testing
 
 /// Metal lays out FrameUniforms as: resolution (uint2, 8 bytes) at offset 0, time (float)
@@ -27,14 +30,42 @@ struct CameraUniformsLayoutTests {
     }
 }
 
-/// centre (float3) takes 16 bytes; scale follows at 16; the float2 pairs are 8-byte aligned,
-/// at 24 and 32; the struct rounds up to its 16-byte alignment, 48.
+/// float3x3 is three 16-byte columns (48 bytes), then the float3 shift: 64 per transform.
+/// FractalUniforms: 7 plane normals (112 bytes), the two transforms at 112 and 176, centre at
+/// 240, scale and size at 256 and 260, rounded up to its 16-byte alignment, 272.
 struct FractalUniformsLayoutTests {
     @Test func fractalUniformsMatchesMetalLayout() {
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.centre) == 0)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scale) == 16)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.rotationAboutZ) == 24)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.rotationAboutX) == 32)
-        #expect(MemoryLayout<FractalUniforms>.stride == 48)
+        #expect(MemoryLayout<FractalTransformUniforms>.offset(of: \.translation) == 48)
+        #expect(MemoryLayout<FractalTransformUniforms>.stride == 64)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.planes) == 0)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.preTransform) == 112)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.postTransform) == 176)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.centre) == 240)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scale) == 256)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.shapeSize) == 260)
+        #expect(MemoryLayout<FractalUniforms>.stride == 272)
+    }
+
+    /// The model's plane limit and the GPU struct's slots must agree.
+    @Test func planeLimitMatchesSharedTypes() {
+        #expect(Fractal.planeCountRange.upperBound == Int(MaxFoldPlanes))
+    }
+
+    /// The default post-rotation (z then x) matches step 2's two twists, and the default
+    /// planes are the six reference folds sent as exact floats.
+    @Test func defaultUniformsMatchStepTwo() {
+        let uniforms = FractalUniforms(Fractal())
+        let diagonal = (0.5 as Double).squareRoot()
+        let (cz, sz) = (cos(0.20), sin(0.20)), (cx, sx) = (cos(0.12), sin(0.12))
+        let expected = simd_double3x3(rows: [[cz, -sz, 0], [cx * sz, cx * cz, -sx], [sx * sz, sx * cz, cx]])
+        let actual = uniforms.postTransform.rotation
+        for column in 0..<3 {
+            for row in 0..<3 {
+                #expect(abs(Double(actual[column][row]) - expected[column][row]) < 1e-6)
+            }
+        }
+        #expect(uniforms.planes.0 == simd_float3(1, 0, 0))
+        #expect(uniforms.planes.3 == simd_float3(Float(diagonal), -Float(diagonal), 0))
+        #expect(uniforms.planes.6 == simd_float3(0, 0, 0))
     }
 }

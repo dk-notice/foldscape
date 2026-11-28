@@ -75,8 +75,8 @@ struct Inspector: View {
                            slider: Fractal.centreRange)
             }
             // The slider covers the small twists that give useful shapes; the box takes any angle.
-            fractalRow("Rotation about z", \.rotationAboutZ, Fractal.rotationRange, slider: -45...45, unit: "°")
-            fractalRow("Rotation about x", \.rotationAboutX, Fractal.rotationRange, slider: -45...45, unit: "°")
+            fractalRow("Rotation about z", \.postTransform.rotation.z, FractalTransform.rotationRange, slider: -45...45, unit: "°")
+            fractalRow("Rotation about x", \.postTransform.rotation.x, FractalTransform.rotationRange, slider: -45...45, unit: "°")
         } header: {
             header("Fractal") { state.setFractal(Fractal(), actionName: "Reset Fractal") }
         }

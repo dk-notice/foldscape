@@ -27,6 +27,9 @@ nonisolated struct Post: Codable, Equatable {
     /// Lift, gamma and gain, overall and per colour, after the tone curve.
     var grade = Grade()
 
+    /// The factor the light is multiplied by: 2^exposure.
+    var exposureScale: Double { exp2(exposure) }
+
     static let referenceExposure = log2(1.1)
     static let exposureRange: ClosedRange<Double> = -10...10
     static let vignetteRange: ClosedRange<Double> = 0...4

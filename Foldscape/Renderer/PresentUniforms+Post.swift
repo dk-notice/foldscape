@@ -23,7 +23,7 @@ extension PresentUniforms {
         self.init(sampleCount: UInt32(clamping: max(sampleCount, 1)), debugView: debugView,
                   denoisedWeight: denoisedWeight,
                   denoisedSampleCount: UInt32(clamping: max(denoisedSampleCount, 1)),
-                  exposureScale: Float(exp2(post.exposure)),
+                  exposureScale: Float(post.exposureScale),
                   toneCurve: ToneCurve(post.toneMap),
                   vignette: Float(post.vignette),
                   grain: Float(post.grain),

@@ -16,7 +16,7 @@ final class Denoiser {
     let inputWidth: Int, inputHeight: Int
     let outputWidth: Int, outputHeight: Int
     let guides: GuideImages
-    /// The clean picture, linear light like the input; `Renderer.encodePresent` tone maps it.
+    /// The clean picture, linear light like the input; `Renderer.encodePresent` runs the post stack on it.
     let output: MTLTexture
     private let scaler: any MTLFXTemporalDenoisedScaler
     private let exposure: MTLTexture
@@ -49,16 +49,14 @@ final class Denoiser {
             pixelFormat: Self.outputPixelFormat, width: outputWidth, height: outputHeight, mipmapped: false)
         outputDescriptor.usage = scaler.outputTextureUsage.union(.shaderRead)
         outputDescriptor.storageMode = .private  // MetalFX requires it
-        // The brightness the denoiser should judge the picture at: our tone map's exposure
-        // (Present.metal). Apple warns a mismatch causes flicker and ghosting.
+        // The brightness the denoiser should judge the picture at: the post stack's exposure
+        // (Present.metal), kept current by `encode`. Apple warns a mismatch causes flicker and ghosting.
         let exposureDescriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .r16Float, width: 1, height: 1, mipmapped: false)
         exposureDescriptor.storageMode = .shared
         guard let output = device.makeTexture(descriptor: outputDescriptor),
               let exposure = device.makeTexture(descriptor: exposureDescriptor)
         else { return nil }
-        var value = Float16(Self.toneMapExposure)
-        exposure.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: &value, bytesPerRow: 2)
 
         self.inputWidth = inputWidth
         self.inputHeight = inputHeight
@@ -70,8 +68,8 @@ final class Denoiser {
         self.exposure = exposure
     }
 
-    /// Must match `toneMap` in Present.metal.
-    static let toneMapExposure: Float = 1.1
+    /// The value in `exposure`; nil until the first `encode` writes it.
+    private var exposureScale: Float?
 
     /// Encodes one denoise of `colour` (an accumulation image at the input size, with the guide
     /// images written by the same scene and camera) into `output`.
@@ -81,8 +79,16 @@ final class Denoiser {
     /// - `jitter`: where in each pixel the rays went (0…1, the value given to the kernel);
     ///   (0.5, 0.5) for an average of many samples spread over the pixel.
     /// - `resetHistory`: forget earlier frames, whenever they no longer show the same thing.
+    /// - `exposureScale`: the post stack's exposure (`Post.exposureScale`), the brightness the
+    ///   picture will be shown at. Written into the 1×1 exposure texture when it changes; safe
+    ///   because the viewport keeps one frame in flight, so no GPU work is reading it now.
     func encode(colour: MTLTexture, sampleCount: Int, camera: OrbitCamera, jitter: SIMD2<Float>,
-                resetHistory: Bool, on commandBuffer: MTLCommandBuffer) {
+                resetHistory: Bool, exposureScale: Float, on commandBuffer: MTLCommandBuffer) {
+        if exposureScale != self.exposureScale {
+            var value = Float16(exposureScale)
+            exposure.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: &value, bytesPerRow: 2)
+            self.exposureScale = exposureScale
+        }
         let aspect = Double(inputWidth) / Double(inputHeight)
         scaler.colorTexture = colour
         scaler.depthTexture = guides.depth

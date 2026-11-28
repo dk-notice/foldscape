@@ -138,8 +138,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
 
     func draw(in view: MTKView) {
         // Post settings and the screen's HDR headroom only change the present pass, so they're
-        // kept out of `Inputs`: changing them never restarts the picture. It's picked up by the next present, or, once
-        // nothing else is being drawn, by `presentAgain`.
+        // kept out of `Inputs`: changing them never restarts the picture. The next present
+        // picks them up, or, once nothing else is being drawn, `presentAgain`.
         var scene = sceneSnapshot()
         let look = Look(post: scene.post, headroom: headroom(of: view))
         scene.post = Post()
@@ -189,7 +189,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                   jitter: jitter, guides: previewDenoiser.guides, previousCamera: previousCamera)
             previewDenoiser.encode(colour: accumulation, sampleCount: 1, camera: inputs.scene.camera, jitter: jitter,
                                    resetHistory: !previewHistoryIsValid || self.previewDenoiser.isNew,
-                                   on: commandBuffer)
+                                   exposureScale: Float(look.post.exposureScale), on: commandBuffer)
             presented.sampleCount = 1
             presented.denoised = previewDenoiser.output
             previewHistoryIsValid = true
@@ -207,7 +207,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             let weight = Self.denoisedWeight(samples: sampleCount + 1)
             if let stillDenoiser, weight > 0 {
                 stillDenoiser.encode(colour: accumulation, sampleCount: sampleCount + 1, camera: inputs.scene.camera,
-                                     jitter: SIMD2(0.5, 0.5), resetHistory: sampleCount == 0, on: commandBuffer)
+                                     jitter: SIMD2(0.5, 0.5), resetHistory: sampleCount == 0,
+                                     exposureScale: Float(look.post.exposureScale), on: commandBuffer)
                 presented.denoised = stillDenoiser.output
                 presented.denoisedSampleCount = sampleCount + 1
                 presented.denoisedWeight = weight

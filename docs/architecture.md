@@ -4,12 +4,22 @@
 
 | Layer | Folder | Owns | Talks to |
 |---|---|---|---|
-| Model | `Foldscape/Model/` | The scene as plain data: camera, fractal, materials, lights, lens, post. *Empty until step 1.* | Nothing. No Metal, no SwiftUI. |
+| Model | `Foldscape/Model/` | The scene as plain data. Now: `OrbitCamera`. Later: fractal, materials, lights, lens, post. | Nothing. No Metal, no SwiftUI. |
 | Renderer | `Foldscape/Renderer/` | Every Metal object: device, command queue, pipelines, textures. | Reads a model snapshot each frame. Never writes back. |
-| UI | `Foldscape/UI/` | SwiftUI views that edit the model. | Only `MetalViewport` touches the renderer. |
+| UI | `Foldscape/UI/` | `AppState` (the live model), the viewport and its mouse controls (`ViewportView`), overlays. | Only `MetalViewport` touches the renderer. |
 
 Shaders live in `Foldscape/Shaders/`. Every struct shared by Swift and Metal is defined once in
 `SharedTypes.h`. Swift sees it through `Foldscape-Bridging-Header.h`, and Metal `#include`s it directly.
+
+## Data flow
+
+```
+mouse/trackpad → ViewportView → edits AppState.camera (an OrbitCamera, Double)
+                                       │
+SwiftUI overlays (CameraReadout) ◄─────┤ observe and redraw
+                                       │
+Renderer.draw ── cameraSnapshot() ─────┘ copies it once per frame, never writes back
+```
 
 ## One frame
 
@@ -17,15 +27,14 @@ Shaders live in `Foldscape/Shaders/`. Every struct shared by Swift and Metal is 
 MTKView (about 60 times a second)
   └─ Renderer.draw(in:)
        1. take the window's next drawable (a texture, sized in pixels)
-       2. fill FrameUniforms: resolution, time
-       3. encode the compute kernel: one GPU thread per pixel
+       2. fill FrameUniforms (resolution, time) and CameraUniforms (float copy of the camera)
+       3. encode renderFrame: one GPU thread per pixel
        4. present the drawable, commit
-GPU
-  └─ drawGradient: pixel → uv (0…1) → colour → write into the drawable
+GPU (Render.metal)
+  └─ renderFrame: generateRay → sky(direction) → write the pixel
 ```
 
-Step 1 swaps `drawGradient` for the ray-marcher and adds the camera to `FrameUniforms`, but the
-shape of the frame stays the same.
+Step 1b inserts march → shade between `generateRay` and the sky (the sky becomes the miss colour).
 
 ## Project setup
 

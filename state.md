@@ -1,8 +1,8 @@
 # State
 
 Updated: 2026-11-27
-Current step: **0 — Skeleton** (done: gradient renders and resizes correctly, checked by screenshot)
-Next step: **1a — Orbit camera in the model**
+Current step: **1a — Orbit camera** (done: controls checked by screenshot, tests pass, reviewed, merged)
+Next step: **1b — Ray-march a sphere** (compute kernel, shade by normal; sky becomes the miss colour)
 
 ## Decided
 
@@ -27,16 +27,22 @@ Next step: **1a — Orbit camera in the model**
   it has had `/simplify` or `/code-review`, and docs are current. Docs are written for future sessions.
   Glossary dropped. Licensing rules dropped (private project, not shared or sold). Details in `CLAUDE.md`.
 - A 2D Fractint-style app is a separate project for later.
+- **1a visibility:** a live camera readout plus a debug sky (grid, horizon, sun), not 1a+1b together.
+- **Camera controls:** drag orbit, right/Shift-drag pan, scroll or pinch dolly, Option-scroll field of view,
+  View → Reset Camera (⌘0). Double-click is kept free for focus in step 7. Details in `docs/steps/01a-camera.md`.
+- One window for now (New Window removed); the camera readout stays as a debug view.
 
 ## Open questions
 
-- Step 1a on its own (camera in the model plus mouse controls) has nothing new to see until the
-  ray-marcher arrives in 1b. Settle at the start of 1a: show the camera some other way (for example,
-  live camera values on screen), or do 1a and 1b together.
+- Scroll direction for dolly: scroll/swipe "up" currently moves closer. Owner to say if it feels reversed.
 
 ## Notes
 
-- The step 0 code was written before the review rule existed and hasn't been through `/simplify` or `/code-review`.
+- The step 0 code was reviewed along with step 1a (`/code-review` on the 1a branch).
+- Step 4 (save/load) must clamp camera values on load: a saved pitch of ±90° gives NaN rays.
+- `FrameUniforms.time` is unused since the gradient went; kept for later animation. Remove it if still unused at step 5.
+- Not checked by Claude with tools: Shift/right-drag pan, Option-scroll and pinch (the automation can't hold
+  modifiers or pinch). Pan math is unit-tested.
 - Opening the project in the Xcode app doesn't change the hand-made project file (checked 2026-11-27).
 
 ## Machine setup notes
@@ -44,3 +50,4 @@ Next step: **1a — Orbit camera in the model**
 - `xcode-select` points at `/Applications/Xcode.app` (Xcode 27.2).
 - Metal Toolchain downloaded (`xcodebuild -downloadComponent MetalToolchain`).
 - The Claude app has Screen Recording permission, so Claude can screenshot and resize the app window to check visuals.
+- Background computer-use can drag, scroll and use menus in Foldscape (bundle `local.foldscape.Foldscape`). Launch the built app from `build/Build/Products/Debug/Foldscape.app`.

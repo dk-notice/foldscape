@@ -125,6 +125,26 @@ other useful colour sources.
 - **Furnace test:** albedo 1 in a sky of 1 must give exactly 1 everywhere; more means light is
   created, less that it leaks.
 
+## Guide images
+
+What the denoiser is told about each pixel's first hit (`Shaders/Guides.h`). The projection must
+match the matrices it gets (`CameraUniforms+OrbitCamera.swift`); `GuideImageTests` checks both.
+
+- **Image position** of a point p: from = p − camera, ahead = from·forward,
+  ndc = (from·right ÷ aspect, from·up) ÷ (ahead · tan(fov/2)); texture coordinates
+  (ndc.x/2 + ½, ½ − ndc.y/2), y downwards. The inverse of `generateRay`. The sky is a direction
+  (no camera position subtracted), so it moves only when the camera turns.
+- **Depth**, reversed with no far plane: near ÷ ahead, near = camera distance × 10⁻³. 1 at the near
+  plane, 0 at infinity (the sky). Matrix: view = rows (right, up, −forward) with −R·position;
+  clip = (f/aspect·x, f·y, near, −z), f = 1/tan(fov/2), so z/w = near ÷ ahead.
+- **Motion**, in input pixels: last frame's image position minus this frame's, both from the same
+  point through unjittered cameras (so no jitter in it). An object moving right by 10 pixels has
+  motion −10. MetalFX motion scale 1. A point not in front of last frame's camera gets 0.
+- **Jitter** (preview only): every pixel's ray goes through the same Halton (2, 3) point j in the
+  pixel; MetalFX gets jitterOffset = ½ − j (opposite sign to ours, measured).
+- **Normal**: world space, unit length, signed format. The sky gets −direction.
+- **Albedo**: the surface colour at the hit; the sky gets its own colour.
+
 ## The key design rule
 
 The only fractal-specific code is the distance estimate. Everything else (marching, lighting, lens, post)

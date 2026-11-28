@@ -13,4 +13,5 @@
 | Custom fractal steps + path tracer (three.js) | fractos — https://github.com/Martinusius/fractos | |
 | Interaction feel and polish | Frax (App Store, Apple Silicon Macs) | Closed. Study the interaction. |
 | A working Metal SDF path tracer | ShaderMania Pro (Mac App Store) | Closed. Compare behaviour. |
+| MetalFX denoiser inputs and advice | WWDC25 "Go further with Metal 4 games" — https://developer.apple.com/videos/play/wwdc2025/211/ ; WWDC26 session 359 — https://developer.apple.com/videos/play/wwdc2026/359/ | Albedo is the strongest signal; signed normals; noisy one-sample input. Headers: `MetalFX.framework/Headers/MTLFXTemporalDenoisedScaler.h`. What we measured is in the step 6 note. |
 | Our own working shaders | `reference/shadertoy/` | Known-good `map()` and lighting. |

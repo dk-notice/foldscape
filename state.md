@@ -1,12 +1,9 @@
 # State
 
 Updated: 2026-11-28
-Current step: **6 — Denoiser**, on branch `step-6`. 6a done (guide images, denoised preview while
-moving, Denoise switch, Albedo/Motion debug views, guide-image tests). 6b done (still picture fades
-from denoised to raw by 128 samples, owner chose this over always-denoised on 2026-11-28; View →
-Denoise ⌘D; denoiser tests). Next: 6c (timings table, history wipe for light edits, /code-review,
-step note, architecture, merge). Sub-steps reordered with the owner
-(2026-11-28) so the denoiser's look on fractals was judged first. Step 5's note is `docs/steps/05-path-tracing.md`.
+Current step: **6 — Denoiser** (done: checked by screenshot, tests pass, reviewed, merged).
+Next step: **7 — Materials** (one colour per fold plane from fold history; orbit-trap and slope colour
+sources). Details in `docs/plan.md`; step 6's note is `docs/steps/06-denoiser.md`.
 
 ## Decided
 
@@ -97,6 +94,18 @@ step note, architecture, merge). Sub-steps reordered with the owner
   - Random numbers from pixel + sample index only: offscreen renders repeat exactly. Shaded reference = 256
     samples, re-approved by the owner 2026-11-28. Furnace tests in `FurnaceTests`.
   - `FrameUniforms.time` removed (replaced by the sample index).
+- **Step 6** (details in `docs/steps/06-denoiser.md`):
+  - MetalFX `MTLFXTemporalDenoisedScaler`, all seven inputs required; specular albedo 0 and
+    roughness 1 constant (matte). Guide images from the first hit in the main kernel, behind a
+    uniform (cost not measurable), formula-independent (`Shaders/Guides.h`).
+  - Preview: fresh one-sample frames (per-frame random offset, Halton jitter) denoised ½ → full size.
+    Still: full-size denoiser on the running sum, faded to raw by 1 − log₂(samples)/7 (raw from 128;
+    owner chose this over always-denoised, 2026-11-28).
+  - Last frame's camera kept in `ViewportRenderer` for motion. Preview history wiped when anything
+    but the camera changes (measured: keeping it helps only brightness drags).
+  - Denoise is a viewing choice (Render section, View → Denoise ⌘D), on by default, not saved or
+    undone; toggling restarts the picture. Debug views never denoised. Albedo ⌘6, Motion ⌘7 debug views.
+  - Tests stay on the raw image; no stored denoised image (MetalFX may change with macOS).
 - **Function-constant rule (2026-11-27):** combinations multiply (21 → 126 in step 4), so a new
   function constant needs a measured speed reason; otherwise a uniform with a fixed maximum loop.
   Pipelines are built on demand plus likely neighbours, not all at launch, once there are hundreds. In `CLAUDE.md`.
@@ -121,9 +130,11 @@ step note, architecture, merge). Sub-steps reordered with the owner
   full-screen control. Saving works by typing a plain name and expanding the panel first.
 - ⌘1–⌘5 and the View-menu checkmark can't be driven by Claude's automation; the owner checked them by hand
   (2026-11-27) and they work.
-- The Shaded reference image will need re-approving when the look changes (steps 6 if the denoiser touches
-  it, 7, 9). Re-approve only after showing the owner.
-- Step 6: the furnace and reference tests must keep checking the raw (undenoised) image.
+- The Shaded reference image will need re-approving when the look changes (steps 7, 9). Re-approve only
+  after showing the owner.
+- The furnace and reference tests check the raw (undenoised) image; offscreen renders never denoise.
+- Measuring the denoiser: warm it up first (it compiles in the background for its first frames), and
+  remember its output is scaled by `preExposure` (step 6 note, "Gotchas").
 - Temporary measurements: put timing code in a throwaway test file, and back up any shader file before a
   temporary edit (copy to the scratchpad, restore from there). Never `git checkout` a file with uncommitted work.
 - `maxSteps` (256) and `maxBounceSteps` (160) are plain shader constants. If one becomes user-adjustable, measure before making it a function constant (CLAUDE.md rule).

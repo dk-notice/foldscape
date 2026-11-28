@@ -1,0 +1,29 @@
+import Foundation
+import simd
+
+extension MaterialUniforms {
+    /// The GPU's float copy of the material, with the two friendly settings turned into
+    /// what the shader uses: fold detail into a weight ratio between iterations, the slope
+    /// angle into the two normal heights of its fade.
+    nonisolated init(_ material: Material) {
+        self.init()
+        dark = simd_float3(material.dark)
+        light = simd_float3(material.light)
+        top = simd_float3(material.top)
+        withUnsafeMutableBytes(of: &palette) { slots in
+            let colours = slots.bindMemory(to: simd_float3.self)
+            for (index, colour) in material.planeColours.prefix(colours.count).enumerated() {
+                colours[index] = simd_float3(colour)
+            }
+        }
+        foldAmount = Float(material.foldAmount)
+        // Detail 0…1 → ratio ½…2: early folds count most, all alike at ½, late ones most.
+        foldFalloff = Float(pow(2, 2 * material.foldDetail - 1))
+        // The fade runs from the slope angle up to 0.3 of it (60° → 18°: the reference's
+        // smoothstep from 0.5 to 0.95).
+        let angle = material.slopeAngle * .pi / 180
+        slopeStart = Float(cos(angle))
+        slopeFull = Float(cos(0.3 * angle))
+        slopeAmount = Float(material.slopeAmount)
+    }
+}

@@ -44,7 +44,8 @@ struct SceneFileTests {
         { "format": "foldscape-scene", "version": 1, "scene": {
             "lighting": { "sunAzimuth": 270, "sunElevation": 200, "sunSize": -1, "sunBrightness": -5, "sunColour": [2, 0.5, -1],
                           "skyBrightness": 99, "bounces": 50 },
-            "material": { "dark": [1.5, -0.2, 0.5] } } }
+            "material": { "dark": [1.5, -0.2, 0.5], "planeColours": [[2, 0.5, 0.5]], "foldAmount": 3,
+                          "foldDetail": -1, "slopeAngle": 0 } } }
         """#
         let scene = try SceneFile.scene(from: Data(json.utf8))
         #expect(scene.lighting.sunAzimuth == -90)
@@ -56,6 +57,12 @@ struct SceneFileTests {
         #expect(scene.lighting.bounces == 8)
         #expect(scene.material.dark == [1, 0, 0.5])
         #expect(scene.material.light == Material().light)
+        #expect(scene.material.planeColours.count == Material.planeColourCount)
+        #expect(scene.material.planeColours[0] == [1, 0.5, 0.5])
+        #expect(scene.material.planeColours[1] == Material.defaultPlaneColours[1])
+        #expect(scene.material.foldAmount == 1)
+        #expect(scene.material.foldDetail == 0)
+        #expect(scene.material.slopeAngle == Material.slopeAngleRange.lowerBound)
     }
 
     /// The values state.md warned about: pitch ±90° (NaN rays), negative iterations (crash),

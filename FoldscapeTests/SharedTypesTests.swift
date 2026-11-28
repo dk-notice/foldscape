@@ -40,8 +40,9 @@ struct CameraUniformsLayoutTests {
     }
 }
 
-/// Four float3 (16 bytes each), then the cone's cosine and the bounce count, 80 in all;
-/// the material is three float3.
+/// Four float3 (16 bytes each), then the cone's cosine and the bounce count, 80 in all.
+/// The material: three float3, the 7-colour palette from 48 to 160, then five 4-byte values,
+/// rounded up to its 16-byte alignment, 192.
 struct LightingUniformsLayoutTests {
     @Test func lightingUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<LightingUniforms>.offset(of: \.sunLight) == 16)
@@ -50,7 +51,16 @@ struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<LightingUniforms>.offset(of: \.bounces) == 68)
         #expect(MemoryLayout<LightingUniforms>.stride == 80)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.top) == 32)
-        #expect(MemoryLayout<MaterialUniforms>.stride == 48)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.palette) == 48)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.foldAmount) == 160)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.slopeAmount) == 176)
+        #expect(MemoryLayout<MaterialUniforms>.stride == 192)
+    }
+
+    /// One model colour per palette slot on the GPU.
+    @Test func planeColourCountMatchesSharedTypes() {
+        #expect(Material.planeColourCount == Int(MaxPaletteColours))
+        #expect(Material.defaultPlaneColours.count == Material.planeColourCount)
     }
 
     /// The model's bounce limit and the shader's fixed loop must agree.

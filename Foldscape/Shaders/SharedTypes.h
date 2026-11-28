@@ -108,11 +108,22 @@ typedef struct {
     uint32_t bounces;          // 1…MaxBounces surfaces per path
 } LightingUniforms;
 
-// The surface (Model/Material): reflectance, 0…1 per channel.
+// How many colours the formula can choose between (ColourSources in DistanceEstimate.h).
+// The KIFS formula uses one per fold plane. Material.planeColourCount must agree.
+#define MaxPaletteColours 7
+
+// The surface (Model/Material): colours are reflectance, 0…1 per channel.
+// surfaceColour() in PathTracer.h layers trap banding, palette, slope.
 typedef struct {
     simd_float3 dark;   // low orbit trap
     simd_float3 light;  // high orbit trap
     simd_float3 top;    // blended in on upward-facing surfaces
+    simd_float3 palette[MaxPaletteColours];  // chosen by the formula's colour weights
+    float foldAmount;   // 0…1: how much of the palette colour covers the banding
+    float foldFalloff;  // each iteration's fold weight is this times the one before
+    float slopeStart;   // normal.y (cos of the tilt from up) where the top colour begins…
+    float slopeFull;    // …and where it reaches full strength
+    float slopeAmount;  // 0…1: how much top colour at full strength
 } MaterialUniforms;
 
 #endif

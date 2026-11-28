@@ -30,12 +30,17 @@ struct ReferenceImageTests {
                          preTransform: FractalTransform(),
                          postTransform: FractalTransform(rotation: [0.12 * 180 / .pi, 0, 0.20 * 180 / .pi]),
                          scale: 2, centre: [1, 1.08, 0.94], shapeSize: 1),
-        // The reference path tracer's light and sandstone (kifs_pt_bufferA.glsl), as in step 5.
+        // The reference path tracer's light (kifs_pt_bufferA.glsl), as in step 5; its
+        // sandstone with step 7's fold colours over it.
         lighting: Lighting(sunAzimuth: Lighting.referenceSunAzimuth, sunElevation: Lighting.referenceSunElevation,
                            sunSize: 2 * atan(0.04) * 180 / .pi, sunBrightness: 2.6, sunColour: [1, 0.82, 0.62],
                            skyBrightness: 0.55, skyHorizon: [0.78, 0.70, 0.62], skyZenith: [0.36, 0.46, 0.62],
                            bounces: 3),
-        material: Material(dark: [0.55, 0.36, 0.26], light: [0.86, 0.75, 0.61], top: [0.92, 0.89, 0.83]))
+        material: Material(dark: [0.55, 0.36, 0.26], light: [0.86, 0.75, 0.61], top: [0.92, 0.89, 0.83],
+                           planeColours: [[0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25],
+                                          [0.25, 0.38, 0.58], [0.90, 0.82, 0.62], [0.55, 0.18, 0.10],
+                                          [0.55, 0.52, 0.30]],
+                           foldAmount: 0.8, foldDetail: 0.1, slopeAmount: 0.45, slopeAngle: 60))
     static let width = 400
     static let height = 300
 

@@ -1,19 +1,46 @@
-/// What the surface is made of: a matte (Lambertian) sandstone whose colour runs from
-/// `dark` to `light` with the orbit trap, whitening towards `top` on upward-facing surfaces.
-/// The reference's albedo() in reference/shadertoy/kifs_pt_bufferA.glsl.
+/// What the surface is made of: a matte (Lambertian) surface coloured from three sources,
+/// layered in this order (`surfaceColour()` in Shaders/PathTracer.h):
+/// 1. **Orbit trap:** `dark` to `light`, the reference's sandstone banding.
+/// 2. **Fold history:** one colour per fold plane, picked by which planes mirrored the point
+///    while the formula ran. `foldAmount` of it is laid over the banding, keeping the
+///    banding's light and dark.
+/// 3. **Slope:** `top` blended in on surfaces facing up (moss, dust, snow).
 ///
-/// No inspector controls yet: step 7 (materials) redesigns this. It is in the model now so
-/// the renderer reads it like everything else, and the furnace test can make the surface white.
 /// Colours are linear reflectance, 0…1: the share of light a surface reflects.
+/// The trap and slope defaults are the reference's albedo() in
+/// reference/shadertoy/kifs_pt_bufferA.glsl.
 ///
 /// `nonisolated` because the model is plain data (see `OrbitCamera`).
 nonisolated struct Material: Codable, Equatable {
     var dark = SIMD3<Double>(0.55, 0.36, 0.26)
     var light = SIMD3<Double>(0.86, 0.75, 0.61)
     var top = SIMD3<Double>(0.92, 0.89, 0.83)
+    /// Colour `i` belongs to fold plane `i`. Always `planeColourCount` long, whatever the
+    /// plane count, so adding and removing planes never loses a colour.
+    var planeColours = Material.defaultPlaneColours
+    /// 0: plain banding. 1: the plane colours replace the banding's hue entirely.
+    var foldAmount = 0.8
+    /// Which folds choose the colour: 0 mostly the first (big patches), 1 mostly the
+    /// last (fine detail), ½ all alike.
+    var foldDetail = 0.1
+    /// How much of `top` covers fully up-facing surfaces.
+    var slopeAmount = 0.45
+    /// The tilt from straight up, in degrees, where the top colour starts to appear.
+    var slopeAngle = 60.0
 
     /// Above 1 a surface would reflect more light than reaches it.
     static let colourRange: ClosedRange<Double> = 0...1
+    static let amountRange: ClosedRange<Double> = 0...1
+    static let slopeAngleRange: ClosedRange<Double> = 1...90
+    /// One per possible fold plane (`MaxPaletteColours` in SharedTypes.h; a test checks).
+    static let planeColourCount = 7
+
+    /// Earth tones that sit well with the sandstone: terracotta, ochre, moss, slate,
+    /// cream, rust, olive.
+    static let defaultPlaneColours: [SIMD3<Double>] = [
+        [0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25], [0.25, 0.38, 0.58],
+        [0.90, 0.82, 0.62], [0.55, 0.18, 0.10], [0.55, 0.52, 0.30],
+    ]
 }
 
 // MARK: Loading
@@ -26,11 +53,29 @@ nonisolated extension Material {
         dark = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .dark) ?? d.dark
         light = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .light) ?? d.light
         top = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .top) ?? d.top
+        planeColours = try c.decodeIfPresent([SIMD3<Double>].self, forKey: .planeColours) ?? d.planeColours
+        foldAmount = try c.decodeIfPresent(Double.self, forKey: .foldAmount) ?? d.foldAmount
+        foldDetail = try c.decodeIfPresent(Double.self, forKey: .foldDetail) ?? d.foldDetail
+        slopeAmount = try c.decodeIfPresent(Double.self, forKey: .slopeAmount) ?? d.slopeAmount
+        slopeAngle = try c.decodeIfPresent(Double.self, forKey: .slopeAngle) ?? d.slopeAngle
     }
 
+    /// Every value inside what the renderer handles. A plane colour list of the wrong
+    /// length is cut or topped up from the defaults.
     func clamped() -> Material {
-        Material(dark: dark.clampedComponents(to: Self.colourRange),
-                 light: light.clampedComponents(to: Self.colourRange),
-                 top: top.clampedComponents(to: Self.colourRange))
+        var material = self
+        material.dark = dark.clampedComponents(to: Self.colourRange)
+        material.light = light.clampedComponents(to: Self.colourRange)
+        material.top = top.clampedComponents(to: Self.colourRange)
+        var colours = Array(planeColours.prefix(Self.planeColourCount))
+        while colours.count < Self.planeColourCount {
+            colours.append(Self.defaultPlaneColours[colours.count])
+        }
+        material.planeColours = colours.map { $0.clampedComponents(to: Self.colourRange) }
+        material.foldAmount = foldAmount.clamped(to: Self.amountRange)
+        material.foldDetail = foldDetail.clamped(to: Self.amountRange)
+        material.slopeAmount = slopeAmount.clamped(to: Self.amountRange)
+        material.slopeAngle = slopeAngle.clamped(to: Self.slopeAngleRange)
+        return material
     }
 }

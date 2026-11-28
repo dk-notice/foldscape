@@ -2,7 +2,7 @@
 // ray from surface to surface. A port of radiance() in reference/shadertoy/kifs_pt_bufferA.glsl.
 //
 // Like the marcher, it knows nothing about the formula: it only calls distanceEstimate()
-// (through march() and surfaceNormal()) and orbitTrap() (for colour).
+// (through march() and surfaceNormal()) and colourSources() (for colour).
 
 #ifndef PathTracer_h
 #define PathTracer_h
@@ -70,13 +70,37 @@ static float3 towardsSun(constant LightingUniforms& lighting, thread RandomStrea
     return normalize(sinTheta * (cos(angle) * u + sin(angle) * v) + cosTheta * w);
 }
 
-// Sandstone: dark to light with the orbit trap, whitening on upward-facing surfaces.
-// The reference's albedo(). Reflectance, 0…1 per channel.
+// Relative brightness, for keeping the trap banding under the palette colour (Rec. 709 weights).
+static float luminance(float3 c)
+{
+    return dot(c, float3(0.2126, 0.7152, 0.0722));
+}
+
+// The surface's reflectance, 0…1 per channel, in three layers (Model/Material):
+//   1. trap banding: dark to light with the orbit trap (the reference's sandstone albedo())
+//   2. palette: the colours the formula's weights pick, laid over by foldAmount. Scaled by the
+//      banding's brightness relative to its middle, so the terraces still read through.
+//   3. slope: the top colour on surfaces facing up, fading in between slopeStart and slopeFull.
 static float3 surfaceColour(float3 p, float3 normal, constant FractalUniforms& fractal,
                             constant MaterialUniforms& material)
 {
-    float3 colour = mix(material.dark, material.light, orbitTrap(p, fractal));
-    return mix(colour, material.top, 0.45 * smoothstep(0.5, 0.95, normal.y));
+    ColourSources sources = colourSources(p, fractal, material.foldFalloff);
+    float3 colour = mix(material.dark, material.light, sources.trap);
+
+    float3 paletteColour = 0.0;
+    float total = 0.0;
+    for (uint j = 0; j < MaxPaletteColours; j++) {
+        paletteColour += sources.weights[j] * material.palette[j];
+        total += sources.weights[j];
+    }
+    if (total > 0.0) {
+        float middle = luminance(mix(material.dark, material.light, 0.5));
+        float shade = middle > 1e-4 ? luminance(colour) / middle : 1.0;
+        colour = mix(colour, saturate(paletteColour * shade), material.foldAmount);
+    }
+
+    float slope = smoothstep(material.slopeStart, material.slopeFull, normal.y);
+    return mix(colour, material.top, material.slopeAmount * slope);
 }
 
 // A shadow ray: does anything block the way from `origin` out of the bounding ball?

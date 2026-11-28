@@ -28,7 +28,8 @@ struct FurnaceTests {
             fractal: fractal,
             lighting: Lighting(sunBrightness: 0, skyBrightness: 1, skyHorizon: white, skyZenith: white,
                                bounces: Lighting.bounceRange.upperBound),
-            material: Material(dark: surface, light: surface, top: surface))
+            material: Material(dark: surface, light: surface, top: surface,
+                               planeColours: Array(repeating: surface, count: Material.planeColourCount)))
     }
 
     /// The average brightness (mean of red, green, blue) of every pixel.

@@ -4,13 +4,13 @@
 
 | Layer | Folder | Owns | Talks to |
 |---|---|---|---|
-| Model | `Foldscape/Model/` | The scene as plain data: `SceneModel` = `OrbitCamera` + `Fractal` (iterations, `FoldPlane`s, pre/post `FractalTransform`, scale, centre, shape size) + `Lighting` (sun, sky, bounces) + `Material` (sandstone colours, no UI yet). Each part has a `clamped()` and tolerant decoding. Also the file format (`SceneFile`, versioned JSON) and `PresetLibrary` (built-in and user preset folders; Foundation file I/O only). Later: lens, post. | Nothing. No Metal, no SwiftUI. |
+| Model | `Foldscape/Model/` | The scene as plain data: `SceneModel` = `OrbitCamera` + `Fractal` (iterations, `FoldPlane`s, pre/post `FractalTransform`, scale, centre, shape size) + `Lighting` (sun, sky, bounces) + `Material` (trap banding, one colour per fold plane, slope tint; no UI yet). Each part has a `clamped()` and tolerant decoding. Also the file format (`SceneFile`, versioned JSON) and `PresetLibrary` (built-in and user preset folders; Foundation file I/O only). Later: lens, post. | Nothing. No Metal, no SwiftUI. |
 | Renderer | `Foldscape/Renderer/` | Every Metal object. `Renderer` adds one sample of a `SceneModel` snapshot to an accumulation image (`encodeSample`, optionally writing the denoiser's guide images) and turns the sum into a picture (`encodePresent`, optionally blended with a denoised image), into the window or offscreen. It caches one pipeline per (iteration count, plane count), 126 in all, built in the background at launch, starting with the current plane count; the present pass has one. `Denoiser` wraps MetalFX's temporal denoised scaler; `GuideImages` holds its six input images. `ViewportRenderer` is the window's `MTKViewDelegate`: restarts, preview vs refine, the sample target, the two denoisers (preview 2×, still 1×), last frame's camera for motion. It reports progress to `RenderProgress`. | Reads a scene snapshot each frame. Never writes the scene; only writes `RenderProgress`. |
 | UI | `Foldscape/UI/` | `AppState` (the live scene, the viewing choices: debug view, sample target and Denoise, the current file, the preset lists, undo, `renderProgress`), the viewport and its mouse controls (`ViewportView`), the `Inspector` panel (Render, Light, Camera, Fractal, Fold Planes, transforms: `Inspector+Lighting`, `Inspector+FoldPlanes`, `Inspector+Transforms`, `SliderRow`, `NumberField`), the debug key overlay (with the sample count), the View, File (`FileMenu`) and Presets (`PresetsMenu`) menus. | Only `MetalViewport` touches the renderer. |
 
 Shaders live in `Foldscape/Shaders/`. Every struct shared by Swift and Metal is defined once in
 `SharedTypes.h`. Swift sees it through `Foldscape-Bridging-Header.h`, and Metal `#include`s it directly.
-`DistanceEstimate.h` holds the formula and nothing else: `distanceEstimate()`, `orbitTrap()` (for colour),
+`DistanceEstimate.h` holds the formula and nothing else: `distanceEstimate()`, `colourSources()` (for colour: trap value and palette weights from the fold history),
 `boundingRadius()`, and the `iterations` and `foldPlaneCount` function constants. Every other shader function only passes the
 `FractalUniforms` struct through. The formula-independent stages:
 
@@ -19,7 +19,7 @@ Shaders live in `Foldscape/Shaders/`. Every struct shared by Swift and Metal is 
 | `Render.metal` | the main kernel `renderSample`: camera ray, then path tracer or debug view, then accumulate (and the guide images, when asked) |
 | `Guides.h` | the denoiser's guide images from the first hit: image position, reversed depth, motion (`docs/math.md`, "Guide images") |
 | `Marcher.h` | rays, the bounding ball, sphere tracing (`march`), normals; shared by camera, bounce and shadow rays |
-| `PathTracer.h` | sky, sun cone sampling, cosine bounces, surface colour, `radiance()` |
+| `PathTracer.h` | sky, sun cone sampling, cosine bounces, surface colour (mixes the material's colours by `colourSources()`), `radiance()` |
 | `DebugViews.h` | Normals, Steps, Depth, Distance Estimate (Albedo and Motion are in `Render.metal`, from the path tracer's first hit) |
 | `Random.h` | per-pixel, per-sample random numbers (PCG hash); no clock, so renders repeat exactly |
 | `Present.metal` | `presentImage`: sum ÷ samples, stretch if smaller, blend with the denoised image, tone map (Shaded only) |

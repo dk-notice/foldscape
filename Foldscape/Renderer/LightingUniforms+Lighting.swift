@@ -14,10 +14,3 @@ extension LightingUniforms {
             bounces: UInt32(clamping: lighting.bounces))
     }
 }
-
-extension MaterialUniforms {
-    nonisolated init(_ material: Material) {
-        self.init(dark: simd_float3(material.dark), light: simd_float3(material.light),
-                  top: simd_float3(material.top))
-    }
-}

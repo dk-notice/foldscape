@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// The light: sun position, size and brightness, sky brightness, bounces. Part of the scene,
-/// so every change is undoable (through `AppState.setLighting`). Colours have no controls yet:
-/// a colour picker reports a stream of changes with no clear start and end, which doesn't fit
-/// one-drag-one-undo-step; they're editable in a saved file.
+/// so every change is undoable (through `AppState.setLighting`). The sun and sky colours have
+/// no controls yet (editable in a saved file); `ColourSwatch` would fit them, parked in
+/// docs/ideas.md.
 extension Inspector {
     var lightingSection: some View {
         Section {

@@ -10,7 +10,7 @@ extension Inspector {
             LabeledContent("Plane colours") {
                 HStack(spacing: 4) {
                     ForEach(0..<min(state.scene.fractal.planes.count, Material.planeColourCount), id: \.self) { index in
-                        swatch("Plane \(index + 1) Colour", planeColour(index))
+                        planeSwatch(index)
                     }
                 }
             }
@@ -62,7 +62,20 @@ extension Inspector {
             onDrag: drag(actionName))
     }
 
-    private func planeColour(_ index: Int) -> WritableKeyPath<Material, SIMD3<Double>> {
-        \Material.planeColours[index]
+    /// Plane `index`'s swatch. Guarded like the fold plane rows: a material that somehow has
+    /// fewer colours shows the default and gains the colour when edited.
+    private func planeSwatch(_ index: Int) -> some View {
+        let title = "Plane \(index + 1) Colour"
+        let actionName = "Change \(title)"
+        let colours = state.scene.material.planeColours
+        return ColourSwatch(
+            label: title,
+            colour: colours.indices.contains(index) ? colours[index] : Material.defaultPlaneColours[index],
+            set: { newValue in
+                var material = state.scene.material.clamped()  // pads the list to every plane
+                material.planeColours[index] = newValue.clampedComponents(to: Material.colourRange)
+                state.setMaterial(material, actionName: actionName)
+            },
+            onDrag: drag(actionName))
     }
 }

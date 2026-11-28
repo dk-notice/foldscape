@@ -127,7 +127,9 @@ static_assert(MaxFoldPlanes <= MaxPaletteColours, "one palette colour per fold p
 // step 7a against the average of the planes (muddy: every point is mirrored by most planes)
 // and the last plane to mirror it (nearly this with late folds weighted most).
 // `falloff`: how much each iteration's folds count relative to the one before; small values
-// let the first folds decide (big patches), large ones the last (fine veins).
+// let the first folds decide (big patches), large ones the last (fine veins). A tie goes to
+// the first plane in the list. Ties are rare except at falloff 1 (Fold detail ½), where the
+// counts are whole numbers; any other tie rule would only favour a different plane.
 static inline ColourSources colourSources(float3 p, constant FractalUniforms& fractal, float falloff)
 {
     FoldHistory history;

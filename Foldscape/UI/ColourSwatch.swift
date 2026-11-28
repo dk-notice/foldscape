@@ -47,6 +47,10 @@ struct ColourSwatch: View {
         .padding()
         .frame(width: 260)
         .onAppear { hsb = HSBColour(linear: colour) }
+        // If the popover closes while a slider is held, the slider may never report its
+        // drag's end, and undo would stay waiting for it. Ending it here is harmless when
+        // no drag is under way (AppState ignores an end without a start).
+        .onDisappear { onDrag(false) }
         .onChange(of: colour) {
             if !Self.matches(hsb.linear, colour) { hsb = HSBColour(linear: colour) }
         }

@@ -31,18 +31,20 @@ Next step: **1b — Ray-march a sphere** (compute kernel, shade by normal; sky b
 - **Camera controls:** drag orbit, right/Shift-drag pan, scroll or pinch dolly, Option-scroll field of view,
   View → Reset Camera (⌘0). Double-click is kept free for focus in step 7. Details in `docs/steps/01a-camera.md`.
 - One window for now (New Window removed); the camera readout stays as a debug view.
+- Scroll/swipe "up" dollies closer (owner confirmed it feels right).
+- **Trying a change:** Claude builds, then gives the owner a one-line `open …/Foldscape.app` command to run, not "open Xcode and press ⌘R".
 
 ## Open questions
 
-- Scroll direction for dolly: scroll/swipe "up" currently moves closer. Owner to say if it feels reversed.
+- None.
 
 ## Notes
 
 - The step 0 code was reviewed along with step 1a (`/code-review` on the 1a branch).
 - Step 4 (save/load) must clamp camera values on load: a saved pitch of ±90° gives NaN rays.
 - `FrameUniforms.time` is unused since the gradient went; kept for later animation. Remove it if still unused at step 5.
-- Not checked by Claude with tools: Shift/right-drag pan, Option-scroll and pinch (the automation can't hold
-  modifiers or pinch). Pan math is unit-tested.
+- Shift/right-drag pan, Option-scroll and pinch can't be driven by Claude's automation; the owner checked
+  them by hand (2026-11-27) and they work.
 - Opening the project in the Xcode app doesn't change the hand-made project file (checked 2026-11-27).
 
 ## Machine setup notes

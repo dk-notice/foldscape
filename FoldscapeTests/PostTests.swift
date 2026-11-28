@@ -143,6 +143,42 @@ struct PostTests {
         #expect(close(grade.gain, [1, 0.5, 0.5]))
     }
 
+    /// The shared accumulation as the window gets it: 16-bit float, linear, values past 1 allowed.
+    static func presentForWindow(_ post: Post, headroom: Float) -> [Float] {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: Renderer.windowPixelFormat, width: width, height: height, mipmapped: false)
+        descriptor.usage = [.shaderWrite]
+        descriptor.storageMode = .shared
+        let output = renderer.device.makeTexture(descriptor: descriptor)!
+        let commandBuffer = renderer.commandQueue.makeCommandBuffer()!
+        renderer.encodePresent(from: accumulation, sampleCount: 16, into: output, on: commandBuffer,
+                               debugView: .shaded, post: post, headroom: headroom)
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        var halves = [Float16](repeating: 0, count: width * height * 4)
+        output.getBytes(&halves, bytesPerRow: width * 8, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        return halves.map(Float.init)
+    }
+
+    /// HDR stretches only the brightest part: anything at or below half white is untouched,
+    /// nothing passes the headroom, and some highlights go past white. Headroom 1 is the
+    /// ordinary picture, never past white.
+    @Test func hdrStretchesOnlyTheHighlights() {
+        var post = Post()
+        post.exposure = 1.5  // so the small test image has highlights
+        let ordinary = Self.presentForWindow(post, headroom: 1)
+        let hdr = Self.presentForWindow(post, headroom: 4)
+        #expect(ordinary.max()! <= 1)
+        #expect(hdr.max()! > 1.5 && hdr.max()! <= 4.01)
+        for pixel in stride(from: 0, to: ordinary.count, by: 4) {
+            let brightest = ordinary[pixel..<pixel + 3].max()!
+            if brightest <= 0.5 {
+                #expect(hdr[pixel..<pixel + 3] == ordinary[pixel..<pixel + 3])
+                if hdr[pixel..<pixel + 3] != ordinary[pixel..<pixel + 3] { return }  // one failure is enough
+            }
+        }
+    }
+
     /// Debug colours are shown exactly as they are.
     @Test func debugViewsIgnorePost() {
         var post = Post()

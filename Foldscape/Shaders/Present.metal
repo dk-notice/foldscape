@@ -3,7 +3,7 @@
 //
 // Reads top to bottom like the post stack (docs/math.md, "Post"):
 //   average (+ denoised blend, at three points for chromatic aberration) → exposure → vignette
-//   → tone curve → grade → grain → write
+//   → tone curve → grade → grain → HDR highlights → write
 // Everything up to the tone curve is linear light; the grade and grain work on screen values
 // (sRGB-encoded), where equal steps look equal, as in photo and video editors. The output is the window's drawable or an
 // offscreen sRGB texture; the GPU converts linear light to the texture's encoding on write.
@@ -171,5 +171,18 @@ kernel void presentImage(texture2d<float, access::sample> accumulation [[texture
         screen += noise * present.grain;
     }
     colour = decodeSRGB(saturate(screen));
+
+    // HDR: on a screen that can show light brighter than white, stretch the top half of the
+    // picture's brightness (linear 0.5…1, the brightest quarter of screen values) up to the
+    // headroom. Below 0.5 nothing moves, so midtones, shadows and the grade look exactly as on
+    // an ordinary screen; the stretch grows as t⁴, so it starts flat (no visible kink) and
+    // only the brightest highlights reach the full headroom. It scales all three channels by
+    // the same factor, judged on the brightest one, so highlights keep their hue.
+    if (present.headroom > 1.0) {
+        float brightest = max(colour.r, max(colour.g, colour.b));
+        float t = saturate((brightest - 0.5) / 0.5);
+        float stretched = brightest + (present.headroom - 1.0) * (t * t) * (t * t);
+        colour *= brightest > 0.0 ? stretched / brightest : 1.0;
+    }
     output.write(float4(colour, 1.0), pixel);
 }

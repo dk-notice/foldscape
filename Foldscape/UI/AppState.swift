@@ -23,6 +23,10 @@ final class AppState {
     /// Whether the window's picture goes through the MetalFX denoiser. A viewing choice like
     /// the debug view: not saved, not undone. Tests and saved renders always use the raw image.
     var denoise = true
+    /// Whether highlights may be brighter than white on a screen that can show it (HDR, or
+    /// "EDR" in Apple's terms). A viewing choice like Denoise: not saved, not undone. Saved
+    /// images and tests are always standard range.
+    var hdr = true
     /// What the viewport's renderer reports back: samples so far, GPU time.
     let renderProgress = RenderProgress()
 

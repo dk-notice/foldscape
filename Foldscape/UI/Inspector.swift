@@ -44,7 +44,15 @@ struct Inspector: View {
                 ForEach(AppState.sampleTargetChoices, id: \.self) { Text("\($0)").tag($0) }
             }
             Toggle("Denoise", isOn: Binding(get: { state.denoise }, set: { state.denoise = $0 }))
+            // Greyed out where no screen can go past white (macOS reports a potential of 1).
+            Toggle("HDR highlights", isOn: Binding(get: { state.hdr }, set: { state.hdr = $0 }))
+                .disabled(!screenCanShowHDR)
+                .help("On a screen that can show light brighter than white, let the brightest highlights use it.")
         }
+    }
+
+    private var screenCanShowHDR: Bool {
+        NSScreen.screens.contains { $0.maximumPotentialExtendedDynamicRangeColorComponentValue > 1 }
     }
 
     // MARK: Camera

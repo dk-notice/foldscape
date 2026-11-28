@@ -85,6 +85,9 @@ typedef struct {
     simd_float3 lift;
     simd_float3 gain;
     simd_float3 inverseGamma;
+    // How many times brighter than white the screen can show right now (1: an ordinary
+    // screen, or HDR off). Above 1 the brightest part of the picture is stretched up to it.
+    float headroom;
 } PresentUniforms;
 
 // The camera, reduced to what generating a ray needs. The CPU keeps the camera in

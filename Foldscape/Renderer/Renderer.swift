@@ -23,8 +23,13 @@ final class Renderer {
         var planeCount: Int
     }
 
-    /// sRGB: the shader writes linear light and the GPU encodes it for the screen.
+    /// Offscreen pictures (tests, later saved images): 8-bit sRGB. The shader writes linear
+    /// light and the GPU encodes it.
     static let pixelFormat = MTLPixelFormat.bgra8Unorm_srgb
+    /// The window: 16-bit float, linear light, tagged extended linear sRGB (`ViewportRenderer`),
+    /// so values above 1 reach an HDR screen as light brighter than white. macOS converts to
+    /// the screen's own colours, so the picture also matches the saved images.
+    static let windowPixelFormat = MTLPixelFormat.rgba16Float
     /// 32-bit float per channel: a sum of thousands of samples keeps full precision.
     static let accumulationPixelFormat = MTLPixelFormat.rgba32Float
 
@@ -180,14 +185,15 @@ final class Renderer {
     /// With `denoised` (the denoiser's output, at the output's size, scaled like a sum of
     /// `denoisedSampleCount` samples), the picture is `denoisedWeight` of it and the rest the
     /// raw average. Nothing here changes the samples, so it can run again on the same
-    /// accumulation with different post settings.
+    /// accumulation with different post settings. `headroom` above 1 stretches the highlights
+    /// for an HDR screen (only useful into a float texture).
     func encodePresent(from accumulation: MTLTexture, sampleCount: Int, into output: MTLTexture,
-                       on commandBuffer: MTLCommandBuffer, debugView: DebugView, post: Post,
+                       on commandBuffer: MTLCommandBuffer, debugView: DebugView, post: Post, headroom: Float = 1,
                        denoised: MTLTexture? = nil, denoisedSampleCount: Int = 1, denoisedWeight: Float = 1) {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         var present = PresentUniforms(sampleCount: sampleCount, debugView: debugView,
                                       denoisedWeight: denoised == nil ? 0 : denoisedWeight,
-                                      denoisedSampleCount: denoisedSampleCount, post: post)
+                                      denoisedSampleCount: denoisedSampleCount, post: post, headroom: headroom)
         encoder.setComputePipelineState(presentPipeline)
         encoder.setTexture(accumulation, index: 0)
         encoder.setTexture(output, index: 1)

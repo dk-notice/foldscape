@@ -5,7 +5,8 @@ import MetalKit
 ///
 /// - Anything changed since the last frame (scene, debug view, window size): throw the
 ///   accumulated samples away and start again with the quick preview. Post settings are the
-///   exception: they only change the present pass, so they never restart (`presentAgain`).
+///   exception, like the screen's HDR headroom: they only change the present pass, so they
+///   never restart (`presentAgain`).
 /// - Preview: the shaded view at half the resolution in each direction (a quarter of the
 ///   pixels, so about four times the frame rate), stretched to fill the window. While the
 ///   camera or a slider keeps moving, every frame is a fresh one-sample preview.
@@ -32,6 +33,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private let debugViewSnapshot: () -> DebugView
     private let sampleTargetSnapshot: () -> Int
     private let denoiseSnapshot: () -> Bool
+    private let hdrSnapshot: () -> Bool
     private let progress: RenderProgress
 
     /// Pixels per preview pixel along each axis. 2 measured about 10 ms a frame in a
@@ -108,16 +110,22 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
          sceneSnapshot: @escaping () -> SceneModel,
          debugViewSnapshot: @escaping () -> DebugView,
          sampleTargetSnapshot: @escaping () -> Int,
-         denoiseSnapshot: @escaping () -> Bool) {
+         denoiseSnapshot: @escaping () -> Bool,
+         hdrSnapshot: @escaping () -> Bool) {
         self.renderer = renderer
         self.progress = progress
         self.sceneSnapshot = sceneSnapshot
         self.debugViewSnapshot = debugViewSnapshot
         self.sampleTargetSnapshot = sampleTargetSnapshot
         self.denoiseSnapshot = denoiseSnapshot
+        self.hdrSnapshot = hdrSnapshot
 
         view.device = renderer.device
-        view.colorPixelFormat = Renderer.pixelFormat
+        view.colorPixelFormat = Renderer.windowPixelFormat
+        // Linear light with sRGB's colours, extended past 1 for HDR: what the present pass writes.
+        // Tagging it lets macOS convert to the screen's colours (a P3 screen shows sRGB red as
+        // sRGB red, as saved images look in Preview).
+        view.colorspace = CGColorSpace(name: CGColorSpace.extendedLinearSRGB)
         // A compute kernel writes into the drawable directly, which needs it to be
         // an ordinary writable texture rather than a display-only one.
         view.framebufferOnly = false
@@ -129,11 +137,11 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
     func draw(in view: MTKView) {
-        // Post settings only change the present pass, so they're kept out of `Inputs`: a post
-        // change never restarts the picture. It's picked up by the next present, or, once
+        // Post settings and the screen's HDR headroom only change the present pass, so they're
+        // kept out of `Inputs`: changing them never restarts the picture. It's picked up by the next present, or, once
         // nothing else is being drawn, by `presentAgain`.
         var scene = sceneSnapshot()
-        let post = scene.post
+        let look = Look(post: scene.post, headroom: headroom(of: view))
         scene.post = Post()
         // The drawable is measured in pixels, so on a Retina screen this is twice
         // the window's size in points. Using it keeps the image sharp.
@@ -156,7 +164,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         progress.report(samples: sampleCount, target: target, isPreview: isPreview)
         guard !frameInFlight else { return }
         guard isPreview || sampleCount < target else {
-            presentAgain(post: post, in: view)
+            presentAgain(look, in: view)
             return
         }
 
@@ -172,7 +180,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             ? self.previewDenoiser.denoiser(renderer, from: accumulation, toWidth: inputs.width, height: inputs.height)
             : nil
         var presented = Presented(accumulation: accumulation, sampleCount: sampleCount + 1,
-                                  debugView: inputs.debugView, post: post)
+                                  debugView: inputs.debugView, look: look)
         if let previewDenoiser {
             // A fresh one-sample frame every time: the denoiser does the averaging.
             let jitter = Denoiser.jitter(frame: frameCounter)
@@ -219,7 +227,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         var accumulation: MTLTexture
         var sampleCount: Int
         var debugView: DebugView
-        var post: Post
+        var look: Look
         var denoised: MTLTexture?
         var denoisedSampleCount = 1
         var denoisedWeight: Float = 1
@@ -228,22 +236,42 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
 
     private func encodePresent(_ presented: Presented, into output: MTLTexture, on commandBuffer: MTLCommandBuffer) {
         renderer.encodePresent(from: presented.accumulation, sampleCount: presented.sampleCount, into: output,
-                               on: commandBuffer, debugView: presented.debugView, post: presented.post,
-                               denoised: presented.denoised, denoisedSampleCount: presented.denoisedSampleCount,
+                               on: commandBuffer, debugView: presented.debugView, post: presented.look.post,
+                               headroom: presented.look.headroom, denoised: presented.denoised, denoisedSampleCount: presented.denoisedSampleCount,
                                denoisedWeight: presented.denoisedWeight)
         lastPresented = presented
     }
 
-    /// The picture is finished (or resting at its target) but the post settings changed: run
+    /// How the samples are shown: the post settings and the screen's HDR headroom.
+    private struct Look: Equatable {
+        var post: Post
+        var headroom: Float
+    }
+
+    /// How much brighter than white the window's screen can show right now, if HDR is on.
+    /// macOS only grants headroom to windows that ask for it, and changes it as the screen's
+    /// brightness changes (a brighter backlight leaves less room above white), so it's read
+    /// every frame. Capped at `maxHeadroom`: past about 4× a highlight glares rather than glows.
+    private func headroom(of view: MTKView) -> Float {
+        let hdr = hdrSnapshot()
+        if let layer = view.layer as? CAMetalLayer, layer.wantsExtendedDynamicRangeContent != hdr {
+            layer.wantsExtendedDynamicRangeContent = hdr
+        }
+        guard hdr, let screen = view.window?.screen else { return 1 }
+        return min(Float(screen.maximumExtendedDynamicRangeColorComponentValue), Self.maxHeadroom)
+    }
+    private static let maxHeadroom: Float = 4
+
+    /// The picture is finished (or resting at its target) but the look changed: run
     /// only the present pass again on the samples already gathered. Nothing is lost, and it
     /// costs a fraction of a millisecond, so a post slider follows the mouse at full speed.
-    private func presentAgain(post: Post, in view: MTKView) {
-        guard var presented = lastPresented, presented.post != post,
+    private func presentAgain(_ look: Look, in view: MTKView) {
+        guard var presented = lastPresented, presented.look != look,
               let drawable = view.currentDrawable,
               drawable.texture.width == lastInputs?.width, drawable.texture.height == lastInputs?.height,
               let commandBuffer = renderer.commandQueue.makeCommandBuffer()
         else { return }
-        presented.post = post
+        presented.look = look
         encodePresent(presented, into: drawable.texture, on: commandBuffer)
         commit(commandBuffer, drawable, recordingTimeFor: nil)
     }

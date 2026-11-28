@@ -30,7 +30,14 @@ Next step: **1a — Orbit camera in the model**
 
 ## Open questions
 
-- None.
+- Step 1a on its own (camera in the model plus mouse controls) has nothing new to see until the
+  ray-marcher arrives in 1b. Settle at the start of 1a: show the camera some other way (for example,
+  live camera values on screen), or do 1a and 1b together.
+
+## Notes
+
+- The step 0 code was written before the review rule existed and hasn't been through `/simplify` or `/code-review`.
+- Opening the project in the Xcode app doesn't change the hand-made project file (checked 2026-11-27).
 
 ## Machine setup notes
 

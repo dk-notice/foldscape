@@ -14,10 +14,15 @@ import MetalKit
 ///
 /// The debug views skip the preview: they're one cheap sample, sharp at once.
 ///
-/// With Denoise on, each preview frame is instead one fresh sample, which the MetalFX
-/// denoiser cleans and enlarges to the window's size (`Denoiser`). It averages over time
-/// itself, following the motion guide while the camera moves. Its memory of earlier frames
-/// is wiped whenever they stop showing the same thing: anything but the camera changed.
+/// With Denoise on (shaded view only), the MetalFX denoiser (`Denoiser`) cleans the picture:
+/// - Preview: each frame is one fresh sample, which a denoiser cleans and enlarges to the
+///   window's size. It averages over time itself, following the motion guide while the camera
+///   moves. Its memory of earlier frames is wiped whenever they stop showing the same thing:
+///   anything but the camera changed.
+/// - Refine: a second, full-size denoiser cleans the running average, and the picture shown
+///   is a blend that moves from the denoised image to the raw average as samples build up
+///   (`denoisedWeight`). The guide images are written once, by the first sample, through
+///   pixel centres, so they're free of noise and jitter.
 final class ViewportRenderer: NSObject, MTKViewDelegate {
     private let renderer: Renderer
     /// Hand the renderer a copy of the current scene each frame. The renderer only ever
@@ -66,17 +71,32 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
 
     /// The camera of the last frame drawn, for the motion guide (kept here, never in the model).
     private var previousCamera: OrbitCamera?
-    /// Counts every frame drawn: the random offset that gives each frame fresh noise, and the
-    /// index of the frame's jitter.
+    /// Counts every frame drawn: the random offset that gives each preview frame fresh noise,
+    /// and the index of its jitter.
     private var frameCounter = 0
-    /// Made when the window's size is first seen, and again when it changes; nil if MetalFX
-    /// can't denoise at this size (the preview is then shown raw).
-    private var previewDenoiser: Denoiser?
-    /// The sizes `previewDenoiser` was made for (input width, height, output width, height),
-    /// so a size MetalFX refuses isn't retried every frame.
-    private var previewDenoiserSizes: [Int] = []
-    /// True while the denoiser's memory holds frames of the picture now being drawn.
-    private var denoiserHistoryIsValid = false
+    private var previewDenoiser = DenoiserSlot()
+    private var stillDenoiser = DenoiserSlot()
+
+    /// A denoiser made when its sizes are first seen, and again when they change, plus whether
+    /// its memory holds frames of the picture now being drawn.
+    private struct DenoiserSlot {
+        /// Nil if MetalFX can't denoise at these sizes (the picture is then shown raw).
+        var denoiser: Denoiser?
+        /// Input width, height, output width, height: a size MetalFX refuses isn't retried every frame.
+        var sizes: [Int] = []
+        var historyIsValid = false
+
+        mutating func denoiser(_ renderer: Renderer, from input: MTLTexture, toWidth width: Int, height: Int) -> Denoiser? {
+            let wanted = [input.width, input.height, width, height]
+            if wanted == sizes { return denoiser }
+            sizes = wanted
+            denoiser = Denoiser(device: renderer.device, commandQueue: renderer.commandQueue,
+                                inputWidth: input.width, inputHeight: input.height,
+                                outputWidth: width, outputHeight: height)
+            historyIsValid = false
+            return denoiser
+        }
+    }
 
     init(view: MTKView,
          renderer: Renderer,
@@ -112,7 +132,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         guard inputs.width > 0, inputs.height > 0 else { return }
         let now = CACurrentMediaTime()
         if inputs != lastInputs {
-            if let lastInputs, inputs.changedMoreThanCamera(since: lastInputs) { denoiserHistoryIsValid = false }
+            if let lastInputs, inputs.changedMoreThanCamera(since: lastInputs) { previewDenoiser.historyIsValid = false }
             lastInputs = inputs
             lastChange = now
             restart(preview: inputs.debugView == .shaded)
@@ -133,27 +153,45 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
               drawable.texture.width == inputs.width, drawable.texture.height == inputs.height,
               let commandBuffer = renderer.commandQueue.makeCommandBuffer()
         else { return }
-        let denoiser = isPreview && inputs.denoise && inputs.debugView == .shaded
-            ? self.denoiser(from: accumulation, toWidth: inputs.width, height: inputs.height)
+        let denoises = inputs.denoise && inputs.debugView == .shaded
+        let previewDenoiser = isPreview && denoises
+            ? self.previewDenoiser.denoiser(renderer, from: accumulation, toWidth: inputs.width, height: inputs.height)
             : nil
-        if let denoiser {
+        if let previewDenoiser {
             // A fresh one-sample frame every time: the denoiser does the averaging.
             let jitter = Denoiser.jitter(frame: frameCounter)
             renderer.encodeSample(into: accumulation, sampleIndex: 0, on: commandBuffer,
-                                  scene: inputs.scene, debugView: inputs.debugView, previousCamera: previousCamera,
-                                  denoiser: .init(randomOffset: frameCounter, jitter: jitter, guides: denoiser.guides))
-            denoiser.encode(colour: accumulation, camera: inputs.scene.camera, jitter: jitter,
-                            resetHistory: !denoiserHistoryIsValid, on: commandBuffer)
-            renderer.encodePresent(from: denoiser.output, sampleCount: 1, into: drawable.texture,
-                                   on: commandBuffer, debugView: inputs.debugView)
-            denoiserHistoryIsValid = true
+                                  scene: inputs.scene, debugView: inputs.debugView, randomOffset: frameCounter,
+                                  jitter: jitter, guides: previewDenoiser.guides, previousCamera: previousCamera)
+            previewDenoiser.encode(colour: accumulation, sampleCount: 1, camera: inputs.scene.camera, jitter: jitter,
+                                   resetHistory: !self.previewDenoiser.historyIsValid, on: commandBuffer)
+            renderer.encodePresent(from: accumulation, sampleCount: 1, into: drawable.texture, on: commandBuffer,
+                                   debugView: inputs.debugView, denoised: previewDenoiser.output)
+            self.previewDenoiser.historyIsValid = true
             sampleCount = 0  // each frame stands alone; the count below makes it 1
         } else {
+            let stillDenoiser = !isPreview && denoises
+                ? self.stillDenoiser.denoiser(renderer, from: accumulation, toWidth: inputs.width, height: inputs.height)
+                : nil
+            // The camera is still while refining, so the guides have no motion; written once.
+            let writesGuides = stillDenoiser != nil && sampleCount == 0
             renderer.encodeSample(into: accumulation, sampleIndex: sampleCount, on: commandBuffer,
-                                  scene: inputs.scene, debugView: inputs.debugView, previousCamera: previousCamera)
-            renderer.encodePresent(from: accumulation, sampleCount: sampleCount + 1, into: drawable.texture,
-                                   on: commandBuffer, debugView: inputs.debugView)
-            denoiserHistoryIsValid = false  // the denoiser missed this frame
+                                  scene: inputs.scene, debugView: inputs.debugView,
+                                  guides: writesGuides ? stillDenoiser?.guides : nil,
+                                  previousCamera: writesGuides ? nil : previousCamera)
+            let weight = Self.denoisedWeight(samples: sampleCount + 1)
+            if let stillDenoiser, weight > 0 {
+                stillDenoiser.encode(colour: accumulation, sampleCount: sampleCount + 1, camera: inputs.scene.camera,
+                                     jitter: SIMD2(0.5, 0.5), resetHistory: sampleCount == 0, on: commandBuffer)
+                renderer.encodePresent(from: accumulation, sampleCount: sampleCount + 1, into: drawable.texture,
+                                       on: commandBuffer, debugView: inputs.debugView,
+                                       denoised: stillDenoiser.output, denoisedSampleCount: sampleCount + 1,
+                                       denoisedWeight: weight)
+            } else {
+                renderer.encodePresent(from: accumulation, sampleCount: sampleCount + 1, into: drawable.texture,
+                                       on: commandBuffer, debugView: inputs.debugView)
+            }
+            self.previewDenoiser.historyIsValid = false  // the preview denoiser missed this frame
         }
         previousCamera = inputs.scene.camera
         frameCounter += 1
@@ -177,18 +215,17 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         sampleCount = 0
     }
 
-    /// The preview's denoiser, from the accumulation's size to the window's, made anew if
-    /// either size changed.
-    private func denoiser(from accumulation: MTLTexture, toWidth width: Int, height: Int) -> Denoiser? {
-        let sizes = [accumulation.width, accumulation.height, width, height]
-        if sizes == previewDenoiserSizes { return previewDenoiser }
-        previewDenoiserSizes = sizes
-        previewDenoiser = Denoiser(device: renderer.device, commandQueue: renderer.commandQueue,
-                                   inputWidth: accumulation.width, inputHeight: accumulation.height,
-                                   outputWidth: width, outputHeight: height)
-        denoiserHistoryIsValid = false
-        return previewDenoiser
+    /// How much of the still picture is the denoised image after `samples` samples; the rest
+    /// is the raw average. All denoised at 1 sample (matching the preview), half at about 11,
+    /// none from 128, after which the denoiser no longer runs.
+    /// Why fade at all: the denoiser smooths away fine detail along with the noise, so its
+    /// error against a clean render levels off, while the raw average's keeps falling. Measured
+    /// (step 6 note): raw is better from about 8 samples; the best blend falls roughly evenly
+    /// with log₂(samples), from 0.8 at 1–2 samples to 0 at 128.
+    static func denoisedWeight(samples: Int) -> Float {
+        max(0, 1 - log2(Float(max(samples, 1))) / Float(fadeOutSamplesLog2))
     }
+    private static let fadeOutSamplesLog2 = 7  // 128 samples
 
     /// The cached accumulation image at this size, made anew if the size changed.
     private func texture(_ cached: inout MTLTexture?, _ width: Int, _ height: Int) -> MTLTexture {

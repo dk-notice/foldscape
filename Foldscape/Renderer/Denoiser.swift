@@ -73,12 +73,16 @@ final class Denoiser {
     /// Must match `toneMap` in Present.metal.
     static let toneMapExposure: Float = 1.1
 
-    /// Encodes one denoise of `colour` (one sample per pixel, at the input size, with the
-    /// guide images written by the same frame) into `output`.
-    /// - `jitter`: where in each pixel this frame's rays went (0…1, the value given to the kernel).
+    /// Encodes one denoise of `colour` (an accumulation image at the input size, with the guide
+    /// images written by the same scene and camera) into `output`.
+    /// - `sampleCount`: how many samples `colour` sums. Given to MetalFX as `preExposure` (meant
+    ///   for input scaled by a known factor), so frames with different counts compare correctly
+    ///   in its memory. The output stays scaled like the input: divide it by the count too.
+    /// - `jitter`: where in each pixel the rays went (0…1, the value given to the kernel);
+    ///   (0.5, 0.5) for an average of many samples spread over the pixel.
     /// - `resetHistory`: forget earlier frames, whenever they no longer show the same thing.
-    func encode(colour: MTLTexture, camera: OrbitCamera, jitter: SIMD2<Float>, resetHistory: Bool,
-                on commandBuffer: MTLCommandBuffer) {
+    func encode(colour: MTLTexture, sampleCount: Int, camera: OrbitCamera, jitter: SIMD2<Float>,
+                resetHistory: Bool, on commandBuffer: MTLCommandBuffer) {
         let aspect = Double(inputWidth) / Double(inputHeight)
         scaler.colorTexture = colour
         scaler.depthTexture = guides.depth
@@ -88,6 +92,7 @@ final class Denoiser {
         scaler.specularAlbedoTexture = guides.specularAlbedo
         scaler.roughnessTexture = guides.roughness
         scaler.exposureTexture = exposure
+        scaler.preExposure = Float(max(sampleCount, 1))
         scaler.outputTexture = output
         scaler.motionVectorScaleX = 1  // the motion guide is in input pixels
         scaler.motionVectorScaleY = 1

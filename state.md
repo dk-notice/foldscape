@@ -2,9 +2,10 @@
 
 Updated: 2026-11-28
 Current step: **6 — Denoiser**, on branch `step-6`. 6a done (guide images, denoised preview while
-moving, Denoise switch, Albedo/Motion debug views, guide-image tests). Next: 6b (the still picture:
-compare denoising the running average vs fading from denoised to raw; View menu ⌘D; history rules;
-denoised-vs-raw test), then 6c (measurements, review, docs). Sub-steps reordered with the owner
+moving, Denoise switch, Albedo/Motion debug views, guide-image tests). 6b done (still picture fades
+from denoised to raw by 128 samples, owner chose this over always-denoised on 2026-11-28; View →
+Denoise ⌘D; denoiser tests). Next: 6c (timings table, history wipe for light edits, /code-review,
+step note, architecture, merge). Sub-steps reordered with the owner
 (2026-11-28) so the denoiser's look on fractals was judged first. Step 5's note is `docs/steps/05-path-tracing.md`.
 
 ## Decided

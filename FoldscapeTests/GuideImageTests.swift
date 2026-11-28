@@ -37,8 +37,7 @@ struct GuideImageTests {
         else { fatalError("No denoiser on this GPU") }
         let accumulation = renderer.makeAccumulation(width: width, height: height)
         renderer.encodeSample(into: accumulation, sampleIndex: 0, on: commandBuffer, scene: scene, debugView: .shaded,
-                              previousCamera: previousCamera,
-                              denoiser: .init(randomOffset: 0, jitter: SIMD2(0.5, 0.5), guides: denoiser.guides))
+                              jitter: SIMD2(0.5, 0.5), guides: denoiser.guides, previousCamera: previousCamera)
         let depth = readable(denoiser.guides.depth, commandBuffer)
         let motion = readable(denoiser.guides.motion, commandBuffer)
         commandBuffer.commit()

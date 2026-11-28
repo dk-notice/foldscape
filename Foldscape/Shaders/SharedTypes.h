@@ -60,6 +60,8 @@ typedef struct {
 typedef struct {
     uint32_t sampleCount;   // how many samples the accumulation holds (at least 1)
     DebugView debugView;    // only the shaded view is tone mapped; debug colours are shown as they are
+    float denoisedWeight;   // 0…1: how much of the picture is the denoised image (texture 2), the rest raw
+    uint32_t denoisedSampleCount;  // the denoised image is scaled like a sum of this many samples
 } PresentUniforms;
 
 // The camera, reduced to what generating a ray needs. The CPU keeps the camera in

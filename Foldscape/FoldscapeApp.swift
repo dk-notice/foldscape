@@ -33,6 +33,11 @@ struct FoldscapeApp: App {
                     .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
                 }
                 Divider()
+                // Read here for the same reason as debugView above.
+                let denoise = state.denoise
+                Toggle("Denoise", isOn: Binding(get: { denoise }, set: { state.denoise = $0 }))
+                    .keyboardShortcut("d", modifiers: .command)
+                Divider()
             }
             // View → Show/Hide Inspector (⌃⌘I), the system's standard command for .inspector.
             InspectorCommands()

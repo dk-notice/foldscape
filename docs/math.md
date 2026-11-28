@@ -18,6 +18,11 @@ For a plane through the origin with unit normal **n**:
 If the point is behind the plane, reflect it to the front. Otherwise leave it alone.
 `abs(p.x)` is the same fold across the x = 0 plane.
 
+Each plane is folded **once** per iteration. That lands the point in the wedge between the planes
+when they meet at 90° or 45° (cube symmetry), but maybe not at 36° (icosahedral): Jos Leys's KIFS article
+repeats the reflections for that case (`docs/references.md`). Untested; listing the planes twice is the
+workaround, and the symmetry-picker idea in `docs/ideas.md` would need to settle it.
+
 ## One iteration
 
 1. Pre-transform: `p ← R₁·p + t₁` (a rotation and a shift; none by default).

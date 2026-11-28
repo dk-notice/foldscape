@@ -26,16 +26,17 @@ static float2 subpixelOffset(constant FrameUniforms& frame, thread RandomStream&
 }
 
 // Where on the lens this sample's ray starts, in the unit disc (scaled by the lens radius
-// in generateRay). The same rule as subpixelOffset: the first sample after a reset goes
-// through the centre, so one-sample pictures (debug views, the guide images while refining)
-// stay sharp, a pinhole view of the shape. With no lens, no random number is drawn at all:
-// the path tracer then gets the same random numbers as before step 8, and the same picture.
-// Uniform over the disc: radius √u, because the area within radius r grows as r².
+// in generateRay). Debug views always look through the centre: they show the shape itself,
+// sharp. The shaded view uses a random lens point from the very first sample, unlike the
+// pixel's centre-first rule: the denoiser's guide images come from sample 0, and guides
+// through the lens centre are sharp where the colour is blurred, so the denoiser
+// re-sharpens the blur (measured, step 8 note). With no lens, no random number is drawn
+// at all: the path tracer then gets the same random numbers as before step 8, and the same
+// picture. Uniform over the disc: radius √u, because the area within radius r grows as r².
 static float2 lensOffset(constant FrameUniforms& frame, constant CameraUniforms& camera,
                          thread RandomStream& random)
 {
-    if (camera.lensRadius <= 0.0) return 0.0;
-    if (frame.jitter.x < 0.0 && frame.sampleIndex == 0) return 0.0;
+    if (camera.lensRadius <= 0.0 || frame.debugView != DebugViewShaded) return 0.0;
     float2 u = random.next2();
     float angle = 2.0 * M_PI_F * u.y;
     return sqrt(u.x) * float2(cos(angle), sin(angle));

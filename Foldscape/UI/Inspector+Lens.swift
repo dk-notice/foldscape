@@ -7,10 +7,11 @@ extension Inspector {
     var lensSection: some View {
         Section {
             // Shown as a percentage: 1 % is a lens whose radius is a hundredth of the focus
-            // distance, which already blurs the far background by tens of pixels.
+            // distance, which already blurs the far background by tens of pixels; 2 % turns
+            // most of the default view to soft patches, so the slider stops there.
             lensRow("Aperture", get: { $0.aperture * 100 }, set: { $0.aperture = $1 / 100 },
                     range: Lens.apertureRange.lowerBound * 100...Lens.apertureRange.upperBound * 100,
-                    slider: 0...5, unit: "%")
+                    slider: 0...2, unit: "%")
             lensRow("Focus", get: { $0.focus }, set: { $0.focus = $1 },
                     range: Lens.focusRange, slider: 0.1...10, scale: .logarithmic, unit: "×")
             LabeledContent("Focus distance",

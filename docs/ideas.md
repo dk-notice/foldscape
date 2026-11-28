@@ -35,3 +35,9 @@ One line each, with the step it relates to. Not part of the plan until promoted 
 - Mandelbulb formula family (power q, default 8; optional Julia mode with a fixed c). Own settings panel; only
   `distanceEstimate()` changes. Slower per step, less exact distance estimate → after step 5, with Mandelbox.
 - Hybrid formulas: alternate KIFS and Mandelbulb (or Mandelbox) iterations, as Mandelbulber does → after a second formula family exists.
+- Orbit around a clicked point: a separate control (a modifier + double-click, or a menu item) that moves the orbit
+  target to the surface under the cursor. Kept off plain double-click so a focus click never moves the camera → after step 8.
+- Bokeh shapes: polygonal aperture (blade count, rotation) instead of a perfect disc, maybe cat's-eye toward the edges → after step 8.
+- Focus aid: a debug view or overlay that tints the plane of sharp focus, for setting focus by slider → after step 8.
+- Guide images averaged over many lens samples (they're one lens sample today), if wide-aperture grain in the
+  denoised still ever bothers → after step 8.

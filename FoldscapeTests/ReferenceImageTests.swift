@@ -41,13 +41,22 @@ struct ReferenceImageTests {
             Issue.record("No reference for \(name): recorded one at \(referenceURL.path). Look at it, then run again.")
             return
         }
-        try #require(expected.width == actual.width && expected.height == actual.height,
-                     "\(name).png is \(expected.width)×\(expected.height), the render is \(actual.width)×\(actual.height)")
+        let actualURL = Self.failureFolder.appending(path: "\(name)-actual.png")
+        let differenceURL = Self.failureFolder.appending(path: "\(name)-difference.png")
+        // Clear any images from an earlier failure, so the folder only shows current ones.
+        try? FileManager.default.removeItem(at: actualURL)
+        try? FileManager.default.removeItem(at: differenceURL)
+
+        guard expected.width == actual.width && expected.height == actual.height else {
+            try actual.writePNG(to: actualURL)
+            Issue.record("\(name).png is \(expected.width)×\(expected.height), the render is \(actual.width)×\(actual.height). Render saved in \(Self.failureFolder.path).")
+            return
+        }
 
         let comparison = ImageComparison(actual, expected)
         if !comparison.isWithinTolerance {
-            try actual.writePNG(to: Self.failureFolder.appending(path: "\(name)-actual.png"))
-            try comparison.differenceImage.writePNG(to: Self.failureFolder.appending(path: "\(name)-difference.png"))
+            try actual.writePNG(to: actualURL)
+            try comparison.differenceImage.writePNG(to: differenceURL)
         }
         #expect(comparison.isWithinTolerance, """
             \(name) differs from its reference: mean difference \(comparison.meanDifference) of 255, \

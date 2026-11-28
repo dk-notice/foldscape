@@ -166,8 +166,10 @@ constant uint maxShadowSteps = 128;
 static float sunVisibility(float3 p, float start)
 {
     Ray toSun = { p, sunDirection() };
+    // Usually p is inside the ball and this just finds the exit. From far away the start
+    // offset (a pixel's width) can put p outside it; a ray that then misses the ball sees open sky.
     float tEnter, tExit;
-    intersectBounds(toSun, tEnter, tExit);  // p is inside the ball, so this only finds the exit
+    if (!intersectBounds(toSun, tEnter, tExit)) return 1.0;
     const float k = 10.0;
     float visible = 1.0;
     float t = start;

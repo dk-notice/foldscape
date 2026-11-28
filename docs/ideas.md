@@ -13,3 +13,14 @@ One line each, with the step it relates to. Not part of the plan until promoted 
 - Motion blur → with step 11.
 - Fly camera mode (WASD + mouse-look), speed scaled by the distance estimate so it slows near surfaces → after step 4.
 - Deep-zoom precision: send the GPU positions relative to the camera (or split doubles) once `float` runs out → after step 4.
+- **Folded megastructure** (Shadertoy M3SGWK, saved as `reference/shadertoy/folded_megastructure_*.glsl`;
+  owner wants all of it, 2026-11-28). Fold space around a hand-modelled object instead of shrinking it:
+  - Choice of base shape at the end of the fold stack (bevelled slab, ring, cylinder, combinations), not only a box → after step 4.
+  - Scale exactly 1 (copies, no shrinking): the bounding radius divides by (s − 1), so it needs its own bound → with the base-shape idea.
+  - Rotation that grows with each iteration (angle × i) as an option on the fold stack → after step 4.
+  - Endless repetition (`mod` on x/z): conflicts with the bounding ball, needs a different ray limit → after step 4.
+  - Textures that follow the folds (triplanar on folded coordinates, a 2D pattern as colour/bump) → step 7.
+  - Per-part materials (each base-shape part gets its own material) → step 7.
+  - Fly-through path with a tunnel carved along it so the camera never hits geometry → with the fly camera idea / step 12.
+  - Fold parameters that glide between saved keyframes → step 11 (mixer) and 12 (video).
+  - Orange horizon sky with a glowing halo, distance fog → step 9 (post) / sky settings.

@@ -60,6 +60,7 @@ final class ViewportView: MTKView {
             isFocusClick = true
             focus(at: point(of: event))
         } else {
+            isFocusClick = false  // in case the last focus click's mouseUp never arrived
             lastDragPoint = point(of: event)
         }
     }
@@ -103,9 +104,10 @@ final class ViewportView: MTKView {
         state.scene.camera.pan(rightFraction: -dx / height, upFraction: -dy / height)
     }
 
-    /// Sets the lens's focus to the surface under `point`. The measurement takes a moment on the
-    /// GPU; the focus is worked out against the camera as it was at the click, so a camera that
-    /// moved meanwhile doesn't skew it. On the sky, or with the camera inside the shape, nothing changes.
+    /// Sets the lens's focus to the surface under `point`. The measurement takes about a frame on
+    /// the GPU; the focus is a multiple of the camera's distance at the click. (A dolly in that
+    /// frame would shift the plane slightly; too short to matter.) On the sky, or with the camera
+    /// inside the shape, nothing changes.
     private func focus(at point: CGPoint) {
         let scene = state.scene
         let size = SIMD2(Int(drawableSize.width), Int(drawableSize.height))

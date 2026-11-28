@@ -69,10 +69,25 @@ struct LensTests {
         #expect(first != Self.sums(ReferenceImageTests.scene))
     }
 
-    static func sums(_ scene: SceneModel, samples: Int = 8) -> [Float] {
+    /// Debug views look through the lens centre: a wide aperture leaves them exactly as they were.
+    @Test func debugViewsIgnoreTheLens() {
+        var wide = ReferenceImageTests.scene
+        wide.lens = Lens(aperture: 0.05, focus: 0.6)
+        #expect(Self.sums(wide, samples: 1, view: .normals) == Self.sums(ReferenceImageTests.scene, samples: 1, view: .normals))
+    }
+
+    /// The shaded view takes a lens sample from sample 0, so the guide images (written by
+    /// sample 0) blur like the colour; through the lens centre the denoiser re-sharpens the blur.
+    @Test func firstShadedSampleUsesTheLens() {
+        var wide = ReferenceImageTests.scene
+        wide.lens = Lens(aperture: 0.05, focus: 0.6)
+        #expect(Self.sums(wide, samples: 1) != Self.sums(ReferenceImageTests.scene, samples: 1))
+    }
+
+    static func sums(_ scene: SceneModel, samples: Int = 8, view: DebugView = .shaded) -> [Float] {
         let width = 160, height = 120
         let texture = renderer.renderAccumulation(width: width, height: height, samples: samples,
-                                                  scene: scene, debugView: .shaded)
+                                                  scene: scene, debugView: view)
         var sums = [Float](repeating: 0, count: width * height * 4)
         texture.getBytes(&sums, bytesPerRow: width * 4 * MemoryLayout<Float>.stride,
                          from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)

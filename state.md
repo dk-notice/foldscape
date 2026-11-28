@@ -1,9 +1,9 @@
 # State
 
 Updated: 2026-11-28
-Current step: **7 — Materials** (done: checked by screenshot, tests pass, reviewed, merged).
-Next step: **8 — Lens** (thin-lens depth of field, double-click to set focus). Details in `docs/plan.md`;
-step 7's note is `docs/steps/07-materials.md`.
+Current step: **8 — Lens** (done: tests pass, reviewed, merged; checked with offscreen renders and by the
+owner in the app).
+Next step: **9 — Post stack**. Details in `docs/plan.md`; step 8's note is `docs/steps/08-lens.md`.
 
 ## Decided
 
@@ -31,7 +31,7 @@ step 7's note is `docs/steps/07-materials.md`.
 - **1a visibility:** a live camera readout plus a debug sky (grid, horizon, sun), not 1a+1b together.
   The grid sky was replaced in step 2 by the reference shader's soft sky.
 - **Camera controls:** drag orbit, right/Shift-drag pan, scroll or pinch dolly, Option-scroll field of view,
-  View → Reset Camera (⌘0). Double-click is kept free for focus in step 8 (lens). Details in `docs/steps/01a-camera.md`.
+  View → Reset Camera (⌘0), double-click to focus the lens (step 8). Details in `docs/steps/01a-camera.md`.
 - One window for now (New Window removed; closing it quits the app).
 - Scroll/swipe "up" dollies closer (owner confirmed it feels right).
 - **1b marcher** (details in `docs/steps/01b-sphere.md`): the formula lives only in
@@ -118,6 +118,18 @@ step 7's note is `docs/steps/07-materials.md`.
     so a drag or typed value is one undo step. Not the system colour picker (no drag start/end).
   - No new function constant: fold colours cost ~2% (default) / <1% (20 iterations, 7 planes).
     Still 126 pipelines. Shaded reference re-approved 2026-11-28.
+- **Step 8** (details in `docs/steps/08-lens.md`):
+  - `Lens` in the scene (saved, undoable): focus = multiple of the camera's distance to its target
+    (1 keeps the target sharp), aperture = lens radius ÷ focus distance, shown as %. Owner agreed the
+    relative form over a fixed distance (2026-11-28). Older files open with aperture 0.
+  - Thin lens in `Shaders/CameraRay.h`. Aperture 0 draws no lens random numbers: the picture and the
+    reference images are unchanged.
+  - Shaded view takes a lens sample from sample 0, so the denoiser's guides blur like the colour (centre
+    guides made the still denoiser re-sharpen the blur). Debug views always use the lens centre.
+  - Double-click = focus on the surface under the cursor (one undo step, never orbits); sky does nothing.
+    Measured by one pixel of the main kernel's internal `focusProbe` mode: no extra pipelines.
+  - No function constant: pinhole 44 ms/sample (unchanged), wide aperture ~50 ms (incoherent rays).
+    Still 126 pipelines. Aperture slider 0–2 %, box up to 50 %.
 - **Function-constant rule (2026-11-27):** combinations multiply (21 → 126 in step 4), so a new
   function constant needs a measured speed reason; otherwise a uniform with a fixed maximum loop.
   Pipelines are built on demand plus likely neighbours, not all at launch, once there are hundreds. In `CLAUDE.md`.
@@ -174,4 +186,6 @@ step 7's note is `docs/steps/07-materials.md`.
 - `xcode-select` points at `/Applications/Xcode.app` (Xcode 27.2).
 - Metal Toolchain downloaded (`xcodebuild -downloadComponent MetalToolchain`).
 - The Claude app has Screen Recording permission, so Claude can screenshot and resize the app window to check visuals.
+- Step 8: the computer-use permission for Foldscape was declined in the dialog, so Claude checked with offscreen
+  renders (a throwaway test writing PNGs to the temp folder). Ask before relying on screenshots next step.
 - Background computer-use can drag, scroll, use menus and focus/type into inspector boxes in Foldscape (bundle `local.foldscape.Foldscape`). Launch the built app from `build/Build/Products/Debug/Foldscape.app`.

@@ -2,7 +2,7 @@
 /// SharedTypes.h, because the shader switches on it.
 extension DebugView {
     /// Written out because Swift can't synthesise this for an enum imported from C.
-    static let allCases: [DebugView] = [.shaded, .normals, .steps, .depth, .distance]
+    static let allCases: [DebugView] = [.shaded, .normals, .steps, .depth, .distance, .albedo, .motion]
 
     var name: String {
         switch self {
@@ -11,17 +11,21 @@ extension DebugView {
         case .steps: "Steps"
         case .depth: "Depth"
         case .distance: "Distance Estimate"
+        case .albedo: "Albedo"
+        case .motion: "Motion"
         }
     }
 
     /// How to read the colours.
     var key: String {
         switch self {
-        case .shaded: "path traced: sun, sky, bounced light · ⌘2–⌘5 for debug views"
+        case .shaded: "path traced: sun, sky, bounced light · ⌘2–⌘7 for debug views"
         case .normals: "facing: red +x · green +y · blue +z"
         case .steps: "purple 1 → yellow 256 steps (log scale) · green: ran out"
         case .depth: "white: 0.7× the target distance → black: 1.4×"
         case .distance: "slice through the target · orange outside · blue inside · white: surface"
+        case .albedo: "surface colour without light (the denoiser's guide) · sky as seen"
+        case .motion: "move since last frame: red →, green ↓, full at 16 pixels · grey: still"
         }
     }
 
@@ -30,6 +34,8 @@ extension DebugView {
         switch self {
         case .shaded: "dark red: camera inside"
         case .normals, .steps, .depth: "dark grey: missed · dark red: camera inside"
+        case .albedo: "dark red: camera inside"
+        case .motion: nil
         case .distance: nil  // the slice shows inside as blue, and has no misses
         }
     }

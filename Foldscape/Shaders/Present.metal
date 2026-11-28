@@ -19,6 +19,7 @@ static float3 toneMap(float3 x)
 
 kernel void presentImage(texture2d<float, access::sample> accumulation [[texture(0)]],
                          texture2d<float, access::write> output [[texture(1)]],
+                         texture2d<float, access::read> denoised [[texture(2)]],
                          constant PresentUniforms& present [[buffer(0)]],
                          uint2 pixel [[thread_position_in_grid]])
 {
@@ -33,6 +34,14 @@ kernel void presentImage(texture2d<float, access::sample> accumulation [[texture
         sum = accumulation.sample(stretch, position).rgb;
     }
     float3 average = sum / float(present.sampleCount);
+    // The denoiser's picture, alone (while moving) or fading into the raw average as samples
+    // build up (Renderer/ViewportRenderer.swift), at the output's size. It comes out scaled
+    // like its input (MetalFX's preExposure only keeps its memory consistent between frames;
+    // measured, step 6 note), so a denoised sum is divided here too.
+    if (present.denoisedWeight > 0.0) {
+        float3 denoisedAverage = denoised.read(pixel).rgb / float(present.denoisedSampleCount);
+        average = mix(average, denoisedAverage, present.denoisedWeight);
+    }
     // Debug colours are already what should be seen; tone mapping would shift them.
     float3 colour = present.debugView == DebugViewShaded ? toneMap(average) : average;
     output.write(float4(colour, 1.0), pixel);

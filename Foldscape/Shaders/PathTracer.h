@@ -12,6 +12,7 @@
 #include "DistanceEstimate.h"
 #include "Marcher.h"
 #include "Random.h"
+#include "Guides.h"
 using namespace metal;
 
 // The sky seen in a direction: a fade from the horizon colour (at and below the horizon) to
@@ -95,10 +96,12 @@ static bool reachesSky(Ray ray, constant FractalUniforms& fractal, float toleran
 //      path carries is simply multiplied by the albedo (`throughput`).
 // A path ends when it escapes to the sky or after `lighting.bounces` surfaces. Every path is
 // an unbiased estimate of the light (for that many bounces); averaging many gives the picture.
+// `firstHit` reports the first surface (or the sky) for the denoiser's guide images.
 static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal,
                        constant LightingUniforms& lighting, constant MaterialUniforms& material,
-                       float pixelAngle, thread RandomStream& random)
+                       float pixelAngle, thread RandomStream& random, thread FirstHit& firstHit)
 {
+    firstHit = FirstHit{false, ray.origin, -ray.direction, insideColour};
     float3 light = 0.0;
     float3 throughput = 1.0;  // the share of light leaving the current surface that reaches the camera
     float tolerance = 0.0;    // the camera ray's hit width, reused by every later ray
@@ -106,7 +109,9 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
     for (uint bounce = 0; bounce < bounces; bounce++) {
         if (bounce > 0) marched = march(ray, fractal, 0.0, tolerance, maxBounceSteps);
         if (marched.end == MarchEnd::leftBounds) {
-            light += throughput * sky(ray.direction, lighting, bounce == 0);
+            float3 skyLight = sky(ray.direction, lighting, bounce == 0);
+            if (bounce == 0) firstHit.albedo = skyLight;
+            light += throughput * skyLight;
             break;
         }
         if (marched.end == MarchEnd::startedInside) {
@@ -119,6 +124,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         if (bounce == 0) tolerance = normalOffset(marched.t, p, pixelAngle);
         float3 normal = surfaceNormal(p, fractal, tolerance);
         float3 albedo = surfaceColour(p, normal, fractal, material);
+        if (bounce == 0) firstHit = FirstHit{true, p, normal, albedo};
         // Start the next rays a few tolerances off the surface, so they don't hit it at once.
         float3 origin = p + 4.0 * tolerance * normal;
 

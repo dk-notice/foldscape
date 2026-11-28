@@ -36,6 +36,7 @@ struct Inspector: View {
                                                  set: { state.sampleTarget = $0 })) {
                 ForEach(AppState.sampleTargetChoices, id: \.self) { Text("\($0)").tag($0) }
             }
+            Toggle("Denoise", isOn: Binding(get: { state.denoise }, set: { state.denoise = $0 }))
         }
     }
 

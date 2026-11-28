@@ -3,24 +3,29 @@ import simd
 @testable import Foldscape
 import Testing
 
-/// Metal lays out FrameUniforms as: resolution (uint2, 8 bytes) at offset 0, sampleIndex (uint)
-/// at offset 8, debugView (a 4-byte enum) at 12, 16 bytes in all; PresentUniforms as two
-/// 4-byte values. If Swift ever disagrees, the GPU reads garbage.
+/// Metal lays out FrameUniforms as: resolution (uint2, 8 bytes) at offset 0, sampleIndex and
+/// randomOffset (uint) at 8 and 12, jitter (float2, 8-byte aligned) at 16, debugView (a 4-byte
+/// enum) at 24, writesGuides at 28, 32 bytes in all; PresentUniforms as four 4-byte values. If Swift ever disagrees, the GPU reads garbage.
 struct SharedTypesTests {
     @Test func frameUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.resolution) == 0)
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.sampleIndex) == 8)
+        #expect(MemoryLayout<FrameUniforms>.offset(of: \.randomOffset) == 12)
+        #expect(MemoryLayout<FrameUniforms>.offset(of: \.jitter) == 16)
         #expect(MemoryLayout<DebugView>.size == 4)
-        #expect(MemoryLayout<FrameUniforms>.offset(of: \.debugView) == 12)
-        #expect(MemoryLayout<FrameUniforms>.stride == 16)
+        #expect(MemoryLayout<FrameUniforms>.offset(of: \.debugView) == 24)
+        #expect(MemoryLayout<FrameUniforms>.offset(of: \.writesGuides) == 28)
+        #expect(MemoryLayout<FrameUniforms>.stride == 32)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.debugView) == 4)
-        #expect(MemoryLayout<PresentUniforms>.stride == 8)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.denoisedWeight) == 8)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.denoisedSampleCount) == 12)
+        #expect(MemoryLayout<PresentUniforms>.stride == 16)
     }
 }
 
 /// Metal's float3 is 16 bytes (padded to 4 floats) and 16-byte aligned, and simd_float3
-/// matches it. So each vector takes 16 bytes, the two floats land at 64 and 68, and the
-/// struct rounds up to 80.
+/// matches it. So each vector takes 16 bytes, the four floats land at 64–76, and the
+/// struct is 80.
 struct CameraUniformsLayoutTests {
     @Test func cameraUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<CameraUniforms>.offset(of: \.position) == 0)
@@ -29,6 +34,8 @@ struct CameraUniformsLayoutTests {
         #expect(MemoryLayout<CameraUniforms>.offset(of: \.up) == 48)
         #expect(MemoryLayout<CameraUniforms>.offset(of: \.tanHalfFieldOfView) == 64)
         #expect(MemoryLayout<CameraUniforms>.offset(of: \.targetDistance) == 68)
+        #expect(MemoryLayout<CameraUniforms>.offset(of: \.aspect) == 72)
+        #expect(MemoryLayout<CameraUniforms>.offset(of: \.near) == 76)
         #expect(MemoryLayout<CameraUniforms>.stride == 80)
     }
 }

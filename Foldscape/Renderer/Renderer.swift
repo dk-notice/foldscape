@@ -106,17 +106,48 @@ final class Renderer {
         }
     }
 
+    /// Bound in place of the guide images when there are none (the kernel doesn't write them),
+    /// and of the denoised image when there's none (the present pass doesn't read it).
+    private lazy var placeholderGuide = makePlaceholder(usage: .shaderWrite)
+    private lazy var placeholderDenoised = makePlaceholder(usage: .shaderRead)
+
+    private func makePlaceholder(usage: MTLTextureUsage) -> MTLTexture {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba16Float, width: 1, height: 1, mipmapped: false)
+        descriptor.usage = usage
+        descriptor.storageMode = .private
+        guard let texture = device.makeTexture(descriptor: descriptor) else {
+            fatalError("Could not create a placeholder texture")
+        }
+        return texture
+    }
+
     /// Encodes the main kernel: one GPU thread per pixel of `accumulation`, adding one sample
-    /// to each. `sampleIndex` 0 starts a new sum, overwriting the old one.
+    /// to each. `sampleIndex` 0 starts a new sum, overwriting the old one. The rest is for the
+    /// denoiser; offscreen renders (tests, later the final render) leave it out and get exactly
+    /// the step 5 samples:
+    /// - `randomOffset`: added to the sample index for the random numbers, so successive
+    ///   one-sample frames get fresh noise.
+    /// - `jitter`: one sub-pixel shift for the whole frame, 0…1 (`Denoiser.jitter`); nil for
+    ///   the centre on sample 0 and a random point per pixel after.
+    /// - `guides`: written by this sample if given, at the accumulation's size.
+    /// - `previousCamera`: where the camera was last frame, for the motion guide and debug view
+    ///   (nil: no motion).
     func encodeSample(into accumulation: MTLTexture, sampleIndex: Int, on commandBuffer: MTLCommandBuffer,
-                      scene: SceneModel, debugView: DebugView) {
+                      scene: SceneModel, debugView: DebugView, randomOffset: Int = 0,
+                      jitter: SIMD2<Float>? = nil, guides: GuideImages? = nil, previousCamera: OrbitCamera? = nil) {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         var frame = FrameUniforms(
             resolution: simd_uint2(UInt32(accumulation.width), UInt32(accumulation.height)),
             sampleIndex: UInt32(clamping: sampleIndex),
-            debugView: debugView
+            randomOffset: UInt32(truncatingIfNeeded: randomOffset),
+            jitter: jitter ?? SIMD2(-1, -1),  // below 0: the per-pixel random spread
+            debugView: debugView,
+            writesGuides: guides == nil ? 0 : 1
         )
-        var cameraUniforms = CameraUniforms(scene.camera)
+        let aspect = Double(accumulation.width) / Double(accumulation.height)
+        var cameraUniforms = CameraUniforms(scene.camera, aspect: aspect)
+        var previousCameraUniforms = CameraUniforms(previousCamera ?? scene.camera, aspect: aspect)
         var fractalUniforms = FractalUniforms(scene.fractal)
         var lightingUniforms = LightingUniforms(scene.lighting)
         var materialUniforms = MaterialUniforms(scene.material)
@@ -126,11 +157,16 @@ final class Renderer {
                                                   planeCount: min(scene.fractal.planes.count, Int(MaxFoldPlanes))))
         encoder.setComputePipelineState(renderPipeline)
         encoder.setTexture(accumulation, index: 0)
+        encoder.setTexture(guides?.depth ?? placeholderGuide, index: 1)
+        encoder.setTexture(guides?.motion ?? placeholderGuide, index: 2)
+        encoder.setTexture(guides?.normal ?? placeholderGuide, index: 3)
+        encoder.setTexture(guides?.albedo ?? placeholderGuide, index: 4)
         encoder.setBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)
         encoder.setBytes(&cameraUniforms, length: MemoryLayout<CameraUniforms>.stride, index: 1)
         encoder.setBytes(&fractalUniforms, length: MemoryLayout<FractalUniforms>.stride, index: 2)
         encoder.setBytes(&lightingUniforms, length: MemoryLayout<LightingUniforms>.stride, index: 3)
         encoder.setBytes(&materialUniforms, length: MemoryLayout<MaterialUniforms>.stride, index: 4)
+        encoder.setBytes(&previousCameraUniforms, length: MemoryLayout<CameraUniforms>.stride, index: 5)
         Self.dispatchPerPixel(encoder, renderPipeline, accumulation)
         encoder.endEncoding()
     }
@@ -138,13 +174,20 @@ final class Renderer {
     /// Encodes the present pass: the average of the `sampleCount` samples in `accumulation`,
     /// tone mapped for the shaded view, written into `output` (a writable texture in
     /// `pixelFormat`, the same size or larger: a smaller accumulation is stretched).
+    /// With `denoised` (the denoiser's output, at the output's size, scaled like a sum of
+    /// `denoisedSampleCount` samples), the picture is `denoisedWeight` of it and the rest the
+    /// raw average.
     func encodePresent(from accumulation: MTLTexture, sampleCount: Int, into output: MTLTexture,
-                       on commandBuffer: MTLCommandBuffer, debugView: DebugView) {
+                       on commandBuffer: MTLCommandBuffer, debugView: DebugView,
+                       denoised: MTLTexture? = nil, denoisedSampleCount: Int = 1, denoisedWeight: Float = 1) {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
-        var present = PresentUniforms(sampleCount: UInt32(clamping: max(sampleCount, 1)), debugView: debugView)
+        var present = PresentUniforms(sampleCount: UInt32(clamping: max(sampleCount, 1)), debugView: debugView,
+                                      denoisedWeight: denoised == nil ? 0 : denoisedWeight,
+                                      denoisedSampleCount: UInt32(clamping: max(denoisedSampleCount, 1)))
         encoder.setComputePipelineState(presentPipeline)
         encoder.setTexture(accumulation, index: 0)
         encoder.setTexture(output, index: 1)
+        encoder.setTexture(denoised ?? placeholderDenoised, index: 2)
         encoder.setBytes(&present, length: MemoryLayout<PresentUniforms>.stride, index: 0)
         Self.dispatchPerPixel(encoder, presentPipeline, output)
         encoder.endEncoding()

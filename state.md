@@ -1,10 +1,9 @@
 # State
 
 Updated: 2026-11-27
-Current step: **1c — Debug views** (done: every view checked by screenshot, tests pass, reviewed, merged).
-**Step 1 is complete.**
-Next step: **2 — First KIFS** (Menger-style `distanceEstimate()`, iteration count as a function constant,
-first reference-image test). Steps 2 and 3 were swapped; see `docs/plan.md`.
+Current step: **2 — First KIFS** (done: checked by screenshot in every view, tests pass, reviewed, merged).
+Next step: **3 — Scene model and inspector** (full model struct including step 2's fractal settings,
+SwiftUI inspector, undo/redo). Details in `docs/plan.md`; step 2's note is `docs/steps/02-first-kifs.md`.
 
 ## Decided
 
@@ -30,6 +29,7 @@ first reference-image test). Steps 2 and 3 were swapped; see `docs/plan.md`.
   Glossary dropped. Licensing rules dropped (private project, not shared or sold). Details in `CLAUDE.md`.
 - A 2D Fractint-style app is a separate project for later.
 - **1a visibility:** a live camera readout plus a debug sky (grid, horizon, sun), not 1a+1b together.
+  The grid sky was replaced in step 2 by the reference shader's soft sky.
 - **Camera controls:** drag orbit, right/Shift-drag pan, scroll or pinch dolly, Option-scroll field of view,
   View → Reset Camera (⌘0). Double-click is kept free for focus in step 7. Details in `docs/steps/01a-camera.md`.
 - One window for now (New Window removed; closing it quits the app); the camera readout stays as a debug view.
@@ -44,6 +44,18 @@ first reference-image test). Steps 2 and 3 were swapped; see `docs/plan.md`.
   model (not saved, not undone). Camera inside the shape is detected (`MarchEnd::startedInside`) and shown dark red.
 - **Plan order (2026-11-27):** First KIFS is now step 2, scene model + inspector is step 3, so the marcher meets
   a real fractal sooner. Step 3's model includes the fractal settings from step 2.
+- **Step 2** (details in `docs/steps/02-first-kifs.md`):
+  - Formula: the reference shader's Menger-style KIFS, no time drift; `orbitTrap()` beside
+    `distanceEstimate()`; bounding radius 1.8 (measured). Checked first against the textbook Menger sponge.
+  - Iteration count is a function constant, one cached pipeline per count; `Fractal` model (iterations
+    only, default 11, range 0–20); temporary Fractal menu ⌘[ / ⌘] until the step 3 inspector.
+  - Default camera = the reference's opening view (distance 2.3, yaw −126°, pitch 24°, fov 42°).
+  - Shaded view = the reference's lighting: low warm sun with Quílez soft shadows, sky fill, ground bounce,
+    AO, trap-based sandstone colour, fixed ACES tone map. Haze, grade, vignette, grain wait for step 8.
+  - Shadow start/min step and AO spacing scale with pixel size / camera distance, so they work at any zoom.
+  - `Renderer` (snapshot → image, window or offscreen) and `ViewportRenderer` (the window's delegate).
+  - Reference images: Normals and Shaded, 400×300, in `FoldscapeTests/ReferenceImages/`. Failures write the
+    render and a difference image to `build/ReferenceFailures/`. Re-approve by deleting the PNG and re-running.
 - **Camera math** is documented in `docs/math.md`, "The camera".
 - **Colour:** shading is in linear light; the drawable is sRGB, so the GPU encodes on write.
 - **Default window 1440×930 points**, the shape of the owner's screen (1728×1117 points).
@@ -61,7 +73,12 @@ first reference-image test). Steps 2 and 3 were swapped; see `docs/plan.md`.
   (2026-11-27) and they work.
 - If the path tracer (step 5) shares the main kernel, check whether the debug-view branch costs registers;
   if so, make the debug view a function constant.
-- `maxSteps` is a plain shader constant. If it becomes user-adjustable, make it a function constant (CLAUDE.md rule).
+- `maxSteps` and `maxShadowSteps` are plain shader constants. If one becomes user-adjustable, make it a function constant (CLAUDE.md rule).
+- Step 3: the fractal's scale, centre and rotation angles are still constants in `DistanceEstimate.h`;
+  moving them into the model means passing them as uniforms (they don't change loop structure). Remove the
+  Fractal menu once the inspector edits iterations, and move the iteration count out of `CameraReadout`.
+- Step 5: the Shaded reference image will need re-approving when the look changes (also steps 6 and 8).
+- The default view is dark-ish: low sun, backlit, and the bumpy surface shades itself. Owner hasn't commented.
 - `FrameUniforms.time` is unused since the gradient went; kept for later animation. Remove it if still unused at step 5.
 - Shift/right-drag pan, Option-scroll and pinch can't be driven by Claude's automation; the owner checked
   them by hand (2026-11-27) and they work.

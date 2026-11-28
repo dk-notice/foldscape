@@ -15,4 +15,16 @@ typedef struct {
     float time;             // seconds since the renderer started
 } FrameUniforms;
 
+// The camera, reduced to what generating a ray needs. The CPU keeps the camera in
+// Double (OrbitCamera); this float copy is made fresh each frame by the renderer.
+// Each pixel's ray starts at `position` and points along
+//   forward + x · right + y · up,  with x, y scaled by tanHalfFieldOfView (and aspect for x).
+typedef struct {
+    simd_float3 position;
+    simd_float3 forward;     // unit vectors, mutually perpendicular
+    simd_float3 right;
+    simd_float3 up;
+    float tanHalfFieldOfView;  // tan(vertical field of view / 2)
+} CameraUniforms;
+
 #endif

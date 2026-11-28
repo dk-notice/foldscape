@@ -1,9 +1,10 @@
 import MetalKit
 import SwiftUI
 
-/// Puts an `MTKView` (AppKit's view that Metal draws into) inside SwiftUI.
-/// This is the only UI file that talks to the renderer.
+/// Puts the Metal view inside SwiftUI. This is the only UI file that talks to the renderer.
 struct MetalViewport: NSViewRepresentable {
+    let state: AppState
+
     /// SwiftUI keeps the coordinator alive as long as the view exists. It holds the
     /// renderer because MTKView only keeps a weak reference to its delegate.
     final class Coordinator {
@@ -12,11 +13,13 @@ struct MetalViewport: NSViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    func makeNSView(context: Context) -> MTKView {
-        let view = MTKView()
-        context.coordinator.renderer = Renderer(view: view)
+    func makeNSView(context: Context) -> ViewportView {
+        let view = ViewportView(state: state)
+        // The renderer pulls a copy of the camera at the start of every frame.
+        // OrbitCamera is a struct, so the copy can't be changed behind its back.
+        context.coordinator.renderer = Renderer(view: view) { [state] in state.camera }
         return view
     }
 
-    func updateNSView(_ view: MTKView, context: Context) {}
+    func updateNSView(_ view: ViewportView, context: Context) {}
 }

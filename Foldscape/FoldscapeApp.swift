@@ -3,10 +3,21 @@ import SwiftUI
 /// The app's entry point: one window showing the viewport.
 @main
 struct FoldscapeApp: App {
+    // One shared state for now; per-window documents come with save/load in step 4.
+    @State private var state = AppState()
+
     var body: some Scene {
         WindowGroup("Foldscape") {
-            ContentView()
+            ContentView(state: state)
         }
         .defaultSize(width: 1000, height: 700)
+        .commands {
+            // Sits in the View menu. ⌘0 is the usual "back to the default view" shortcut.
+            CommandGroup(before: .toolbar) {
+                Button("Reset Camera") { state.resetCamera() }
+                    .keyboardShortcut("0", modifiers: .command)
+                Divider()
+            }
+        }
     }
 }

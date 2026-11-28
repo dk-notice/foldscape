@@ -13,3 +13,5 @@ One line each, with the step it relates to. Not part of the plan until promoted 
 - 4D KIFS: fold in 4D (hyperoctahedral symmetry), render a 3D slice, animate the slice → after step 10.
 - Motion blur → with step 10.
 - MetalFX denoiser (macOS 26) to clean up the path-traced image while it converges → after step 5.
+- Fly camera mode (WASD + mouse-look), speed scaled by the distance estimate so it slows near surfaces → after step 4.
+- Deep-zoom precision: send the GPU positions relative to the camera (or split doubles) once `float` runs out → after step 4.

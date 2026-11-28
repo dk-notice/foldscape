@@ -1,24 +1,29 @@
 import MetalKit
 
-/// Owns every Metal object. Once per frame the view calls `draw(in:)`, which fills
-/// `FrameUniforms` and runs the gradient kernel straight into the window's drawable.
+/// Owns every Metal object. Once per frame the view calls `draw(in:)`, which takes a
+/// snapshot of the camera, fills the uniforms and runs the main kernel straight into the
+/// window's drawable.
 final class Renderer: NSObject, MTKViewDelegate {
     private let commandQueue: MTLCommandQueue
-    private let gradientPipeline: MTLComputePipelineState
+    private let renderPipeline: MTLComputePipelineState
     private let startTime = CACurrentMediaTime()
+    /// Hands the renderer a copy of the current camera each frame. The renderer only ever
+    /// reads it; edits happen in the UI, so data flows one way.
+    private let cameraSnapshot: () -> OrbitCamera
 
-    init(view: MTKView) {
+    init(view: MTKView, cameraSnapshot: @escaping () -> OrbitCamera) {
+        self.cameraSnapshot = cameraSnapshot
         // No Metal means no app, so failing loudly beats limping on with a blank window.
         guard let device = MTLCreateSystemDefaultDevice() else { fatalError("Metal is not available") }
         guard let queue = device.makeCommandQueue() else { fatalError("Could not create a command queue") }
         // The default library holds every .metal file compiled into the app.
-        guard let function = device.makeDefaultLibrary()?.makeFunction(name: "drawGradient") else {
-            fatalError("Shader function drawGradient not found")
+        guard let function = device.makeDefaultLibrary()?.makeFunction(name: "renderFrame") else {
+            fatalError("Shader function renderFrame not found")
         }
         do {
-            gradientPipeline = try device.makeComputePipelineState(function: function)
+            renderPipeline = try device.makeComputePipelineState(function: function)
         } catch {
-            fatalError("Could not build the gradient pipeline: \(error)")
+            fatalError("Could not build the render pipeline: \(error)")
         }
         commandQueue = queue
 
@@ -47,15 +52,17 @@ final class Renderer: NSObject, MTKViewDelegate {
             resolution: simd_uint2(UInt32(output.width), UInt32(output.height)),
             time: Float(CACurrentMediaTime() - startTime)
         )
+        var camera = CameraUniforms(cameraSnapshot())
 
-        encoder.setComputePipelineState(gradientPipeline)
+        encoder.setComputePipelineState(renderPipeline)
         encoder.setTexture(output, index: 0)
         encoder.setBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)
+        encoder.setBytes(&camera, length: MemoryLayout<CameraUniforms>.stride, index: 1)
 
         // One thread per pixel, in groups the GPU likes. dispatchThreads handles the
         // ragged edge when the image size isn't a multiple of the group size.
-        let groupWidth = gradientPipeline.threadExecutionWidth
-        let groupHeight = gradientPipeline.maxTotalThreadsPerThreadgroup / groupWidth
+        let groupWidth = renderPipeline.threadExecutionWidth
+        let groupHeight = renderPipeline.maxTotalThreadsPerThreadgroup / groupWidth
         encoder.dispatchThreads(
             MTLSize(width: output.width, height: output.height, depth: 1),
             threadsPerThreadgroup: MTLSize(width: groupWidth, height: groupHeight, depth: 1)

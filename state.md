@@ -103,8 +103,6 @@ toward a sun with an angular size, sky light, bounces, preview vs refine, furnac
   and a `clamped()`, like the step 4 model structs, so step 4 files keep opening.
 - `xcodebuild test` waits while a copy of the same build is running: quit the app (or check
   `pgrep -fl MacOS/Foldscape`) before testing.
-- Left from Claude's step 4 testing: `~/Documents/Foldscape save test.json` and the user preset
-  "Claude Test Preset". Safe to delete.
 - Background computer-use can't pick a file in an Open panel (another process); that one step needs
   full-screen control. Saving works by typing a plain name and expanding the panel first.
 - ⌘1–⌘5 and the View-menu checkmark can't be driven by Claude's automation; the owner checked them by hand

@@ -10,6 +10,8 @@
 
 Shaders live in `Foldscape/Shaders/`. Every struct shared by Swift and Metal is defined once in
 `SharedTypes.h`. Swift sees it through `Foldscape-Bridging-Header.h`, and Metal `#include`s it directly.
+`DistanceEstimate.h` holds the formula (`distanceEstimate()` and `boundingRadius`) and nothing else;
+`Render.metal` holds the kernel and every formula-independent stage.
 
 ## Data flow
 
@@ -31,10 +33,13 @@ MTKView (about 60 times a second)
        3. encode renderFrame: one GPU thread per pixel
        4. present the drawable, commit
 GPU (Render.metal)
-  └─ renderFrame: generateRay → sky(direction) → write the pixel
+  └─ renderFrame:
+       generateRay        camera position + direction through this pixel
+       march              clip to the bounding ball, then sphere-trace distanceEstimate()
+       hit?  surfaceNormal → shade      (sun + sky fill, linear light)
+       miss? sky(direction)
+       write the pixel    drawable is sRGB, so the GPU encodes linear → screen
 ```
-
-Step 1b inserts march → shade between `generateRay` and the sky (the sky becomes the miss colour).
 
 ## Project setup
 

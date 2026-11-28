@@ -115,7 +115,7 @@ static float normalOffset(float t, float3 p, float pixelAngle)
     return max(pixelAngle * t, 1e-5 * (1.0 + length(p)));
 }
 
-enum MarchEnd { hitSurface, leftBounds, ranOutOfSteps };
+enum class MarchEnd { hitSurface, leftBounds, ranOutOfSteps };
 
 struct March {
     float t;        // distance along the ray where marching stopped
@@ -131,7 +131,7 @@ constant uint maxSteps = 256;
 // than d, so stepping d along the ray can never overshoot. Repeat until close enough.
 static March march(Ray ray, float pixelAngle)
 {
-    March result = { 0.0, 0, leftBounds };
+    March result = { 0.0, 0, MarchEnd::leftBounds };
     float tEnter, tExit;
     if (!intersectBounds(ray, tEnter, tExit)) return result;
 
@@ -142,7 +142,7 @@ static March march(Ray ray, float pixelAngle)
         result.steps = step;
         if (d < surfaceTolerance(t, p, pixelAngle)) {
             result.t = t;
-            result.end = hitSurface;
+            result.end = MarchEnd::hitSurface;
             return result;
         }
         t += d;
@@ -152,7 +152,7 @@ static March march(Ray ray, float pixelAngle)
         }
     }
     result.t = t;
-    result.end = ranOutOfSteps;
+    result.end = MarchEnd::ranOutOfSteps;
     return result;
 }
 
@@ -192,7 +192,7 @@ kernel void renderFrame(texture2d<float, access::write> output [[texture(0)]],
     March marched = march(ray, pixelAngle);
 
     float3 colour;
-    if (marched.end == leftBounds) {
+    if (marched.end == MarchEnd::leftBounds) {
         colour = sky(ray.direction, pixelAngle);
     } else {
         float3 p = ray.origin + marched.t * ray.direction;

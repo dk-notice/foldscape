@@ -44,9 +44,13 @@
 
 ## Reference-image tests
 
-- On failure the render and a difference image (8× amplified) go to `build/ReferenceFailures/`.
-- To approve a new look: delete the PNG in `FoldscapeTests/ReferenceImages/` and run the tests. The
-  first run records it and fails once ("look at it"); look at the PNG, then commit it.
+- On failure the render and a difference image (8× amplified) go to `FoldscapeReferenceImages/` in
+  the system temp folder (`$(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages`).
+- To approve a new look: look at `<name>-actual.png` there, copy it over
+  `FoldscapeTests/ReferenceImages/<name>.png`, run the tests again, and commit the PNG.
+- The tests read the copies Xcode puts in the test bundle and never touch the source folder:
+  it is in ~/Documents, and macOS asks for folder access again after every build (each build
+  is signed afresh). Changed in step 3.
 
 ## Try in the app
 

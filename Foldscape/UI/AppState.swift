@@ -1,7 +1,13 @@
+import Foundation
 import Observation
 
 /// The live model the UI edits. SwiftUI views redraw when it changes, and the viewport
 /// hands the renderer a copy each frame.
+///
+/// Undo covers the fractal only. The camera is where you're looking, not part of the shape:
+/// orbiting for a minute shouldn't bury a shape change under dozens of undo steps, and
+/// undoing a single camera field after moving around would land on a view you never had.
+/// Reset Camera (⌘0) is the way home.
 @Observable
 final class AppState {
     var scene = SceneModel()
@@ -9,5 +15,56 @@ final class AppState {
     /// be saved with a scene or undone.
     var debugView = DebugView.shaded
 
+    /// The window's undo manager (behind Edit → Undo / Redo), handed over by `ContentView`.
+    @ObservationIgnored var undoManager: UndoManager?
+    /// The fractal as it was when a slider drag began; nil when no drag is under way.
+    @ObservationIgnored private var fractalBeforeDrag: Fractal?
+
     func resetCamera() { scene.camera = OrbitCamera() }
+
+    // MARK: Fractal edits, with undo
+
+    /// Changes the fractal. Outside a drag this is one undo step (a typed value, a stepper
+    /// click, a reset); during a drag it just updates the picture, and the drag's end
+    /// records the whole drag as one step.
+    func setFractal(_ fractal: Fractal, actionName: String) {
+        let before = scene.fractal
+        scene.fractal = fractal
+        if fractalBeforeDrag == nil { registerUndo(back: before, actionName: actionName) }
+    }
+
+    func beginFractalDrag() { fractalBeforeDrag = scene.fractal }
+
+    func endFractalDrag(actionName: String) {
+        guard let before = fractalBeforeDrag else { return }
+        fractalBeforeDrag = nil
+        registerUndo(back: before, actionName: actionName)
+    }
+
+    /// Records how to return to `before`. Undoing goes back through `setFractal`, which
+    /// records the way forward again, and UndoManager files that as the redo.
+    private func registerUndo(back before: Fractal, actionName: String) {
+        guard before != scene.fractal, let undoManager else { return }
+        let register = {
+            undoManager.registerUndo(withTarget: self) { state in
+                state.setFractal(before, actionName: actionName)
+            }
+            undoManager.setActionName(actionName)
+        }
+        if undoManager.groupingLevel > 0 {
+            // Inside a group already: a key or mouse event's, or undo's own (for the redo).
+            register()
+        } else {
+            // No group open. This happens when a slider reports the end of its drag after
+            // the mouse event has finished, and for accessibility presses (VoiceOver), which
+            // aren't events at all. Left to itself the undo manager would open an automatic
+            // group that stays open until the next event ends, and the next edit would join
+            // this step. So make a complete group of its own, without the automatic one.
+            undoManager.groupsByEvent = false
+            undoManager.beginUndoGrouping()
+            register()
+            undoManager.endUndoGrouping()
+            undoManager.groupsByEvent = true
+        }
+    }
 }

@@ -17,9 +17,11 @@ struct MetalViewport: NSViewRepresentable {
         let view = ViewportView(state: state)
         // The renderer pulls copies of the scene and debug view at the start of every
         // frame. Both are values, so the copies can't be changed behind its back.
+        let renderer = Renderer()
+        renderer.buildAllPipelinesInBackground()
         context.coordinator.viewportRenderer = ViewportRenderer(
             view: view,
-            renderer: Renderer(),
+            renderer: renderer,
             sceneSnapshot: { [state] in state.scene },
             debugViewSnapshot: { [state] in state.debugView }
         )

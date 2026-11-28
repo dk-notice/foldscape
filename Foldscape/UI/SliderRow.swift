@@ -1,0 +1,51 @@
+import SwiftUI
+
+/// One number in the inspector: a label, a slider for quick exploring and a box for typing
+/// an exact value. The box may allow more than the slider (a slider pinned at its end
+/// means the value is past it).
+///
+/// `onDrag(true)` is called when a slider drag starts and `onDrag(false)` when it ends,
+/// so the owner can make the whole drag one undo step.
+struct SliderRow: View {
+    enum Scale { case linear, logarithmic }
+
+    let label: String
+    @Binding var value: Double
+    let sliderRange: ClosedRange<Double>
+    var scale = Scale.linear
+    var format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...3))
+    var unit = ""
+    var onDrag: (Bool) -> Void = { _ in }
+
+    var body: some View {
+        // Two lines, so the slider gets the panel's full width: in a 290-point panel a slider
+        // beside its label is about 55 points long, and a few pixels sweep the whole range.
+        VStack(spacing: 2) {
+            LabeledContent(label) {
+                HStack(spacing: 2) {
+                    NumberField(label: label, value: $value, format: format)
+                        .frame(width: 70)
+                    Text(unit).frame(width: 8, alignment: .leading).foregroundStyle(.secondary)
+                }
+            }
+            Slider(value: sliderValue, in: sliderBounds, onEditingChanged: onDrag)
+                .controlSize(.small)
+                .labelsHidden()
+        }
+    }
+
+    /// A logarithmic slider moves in powers of ten, so 0.01–0.1 gets as much travel as 1–10.
+    private var sliderBounds: ClosedRange<Double> {
+        switch scale {
+        case .linear: sliderRange
+        case .logarithmic: log10(sliderRange.lowerBound)...log10(sliderRange.upperBound)
+        }
+    }
+
+    private var sliderValue: Binding<Double> {
+        switch scale {
+        case .linear: $value
+        case .logarithmic: Binding(get: { log10(value) }, set: { value = pow(10, $0) })
+        }
+    }
+}

@@ -26,6 +26,14 @@ final class ViewportView: MTKView {
 
     required init(coder: NSCoder) { fatalError("ViewportView is not loaded from a storyboard") }
 
+    // Take the keyboard when the window opens, so menu keys and typing aren't caught by the
+    // first text box in the inspector (SwiftUI would otherwise focus it).
+    override var acceptsFirstResponder: Bool { true }
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        window?.makeFirstResponder(self)
+    }
+
     // Let the first click in an inactive window start a drag straight away.
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 

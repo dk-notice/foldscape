@@ -1,14 +1,31 @@
 import SwiftUI
 
-/// Everything inside the main window: the viewport with the camera readout and the
-/// debug view's key over it.
+/// Everything inside the main window: the viewport with the debug view's key over it,
+/// and the inspector beside it on the right.
 struct ContentView: View {
     let state: AppState
+    /// Open at launch; the toolbar button and View → Show/Hide Inspector toggle it. A view
+    /// choice, so it lives here rather than in the scene.
+    @State private var showsInspector = true
+    @Environment(\.undoManager) private var undoManager
 
     var body: some View {
         MetalViewport(state: state)
-            .overlay(alignment: .topLeading) { CameraReadout(camera: state.scene.camera, iterations: state.scene.fractal.iterations) }
             .overlay(alignment: .bottomLeading) { DebugViewKey(view: state.debugView) }
             .frame(minWidth: 400, minHeight: 300)
+            // The standard Mac side panel: it takes its width from the viewport rather than
+            // covering it, and hiding it gives the viewport the whole window again.
+            .inspector(isPresented: $showsInspector) {
+                Inspector(state: state)
+                    .inspectorColumnWidth(min: 260, ideal: 290, max: 400)
+            }
+            .toolbar {
+                Button { showsInspector.toggle() } label: {
+                    Label("Inspector", systemImage: "sidebar.trailing")
+                }
+                .help("Show or hide the inspector")
+            }
+            .onAppear { state.undoManager = undoManager }
+            .onChange(of: undoManager) { state.undoManager = undoManager }
     }
 }

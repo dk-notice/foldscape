@@ -6,9 +6,9 @@ struct MetalViewport: NSViewRepresentable {
     let state: AppState
 
     /// SwiftUI keeps the coordinator alive as long as the view exists. It holds the
-    /// renderer because MTKView only keeps a weak reference to its delegate.
+    /// viewport renderer because MTKView only keeps a weak reference to its delegate.
     final class Coordinator {
-        var renderer: Renderer?
+        var viewportRenderer: ViewportRenderer?
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -17,8 +17,9 @@ struct MetalViewport: NSViewRepresentable {
         let view = ViewportView(state: state)
         // The renderer pulls copies of the camera, fractal and debug view at the start of every
         // frame. All are values, so the copies can't be changed behind its back.
-        context.coordinator.renderer = Renderer(
+        context.coordinator.viewportRenderer = ViewportRenderer(
             view: view,
+            renderer: Renderer(),
             cameraSnapshot: { [state] in state.camera },
             fractalSnapshot: { [state] in state.fractal },
             debugViewSnapshot: { [state] in state.debugView }

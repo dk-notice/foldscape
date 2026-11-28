@@ -106,9 +106,26 @@ float de(float3 p) {
 
 ## Colour
 
-Record which folds actually reflected the point. Blend a colour per fold plane from that record.
-Orbit traps (the closest the point came to some shape during iteration) and the surface slope are
-other useful colour sources.
+The surface colour (`surfaceColour()` in `PathTracer.h`) is three layers:
+
+1. **Trap banding.** The orbit trap is the smallest |p|² the point reached while iterating. Mapped
+   to 0…1 as `log(1 + trap) · 0.11` (the reference's scale), it blends `dark` → `light`.
+2. **Fold colour.** While iterating, each plane j keeps a weighted count of the iterations in which
+   it actually mirrored the point (the point was behind it: p·n < 0). Iteration i counts falloff^i,
+   falloff = 2^(2·detail − 1), so detail 0 lets the first, biggest folds decide (falloff ½: big
+   patches) and detail 1 the last (falloff 2: fine veins). The plane with the largest count gives
+   its colour; a tie goes to the first plane. Example: a point behind the x plane only, after one
+   iteration, takes plane 1's colour. The colour is scaled by the banding's brightness over the
+   banding's middle (Rec. 709 luminance), so the terraces still read through, then laid over the
+   banding by `foldAmount`.
+3. **Slope.** `top` is blended in by `slopeAmount · smoothstep(cos a, cos 0.3a, n.y)`, where a is
+   the slope angle from straight up (60° gives the reference's 0.5 → 0.95).
+
+The formula hands this over as a trap value and a weight per palette colour (`ColourSources`),
+so another formula could fill the same slots from its own history.
+
+Colour sliders work in hue, saturation and brightness of the screen (sRGB-encoded) colour
+(standard HSV; `HSBColour`), so equal steps look equal; the model stores linear light.
 
 ## Path tracing, briefly
 

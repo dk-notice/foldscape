@@ -1,9 +1,9 @@
 # State
 
 Updated: 2026-11-28
-Current step: **6 — Denoiser** (done: checked by screenshot, tests pass, reviewed, merged).
-Next step: **7 — Materials** (one colour per fold plane from fold history; orbit-trap and slope colour
-sources). Details in `docs/plan.md`; step 6's note is `docs/steps/06-denoiser.md`.
+Current step: **7 — Materials** (done: checked by screenshot, tests pass, reviewed, merged).
+Next step: **8 — Lens** (thin-lens depth of field, double-click to set focus). Details in `docs/plan.md`;
+step 7's note is `docs/steps/07-materials.md`.
 
 ## Decided
 
@@ -86,8 +86,7 @@ sources). Details in `docs/plan.md`; step 6's note is `docs/steps/06-denoiser.md
   - Accumulation in `rgba32Float`, present pass tone maps after averaging. Restart on any change to scene,
     debug view or size; stop at the samples target (viewing choice, default 1024, not saved or undone).
   - Path tracer = port of `kifs_pt_bufferA.glsl`: Lambertian, next event estimation to a sun cone, sky,
-    cosine bounces. `Lighting` and `Material` in the model (saved, undoable; material has no UI until step 7,
-    colours no UI because pickers don't fit undo). Undo covers everything but the camera.
+    cosine bounces. `Lighting` and `Material` in the model (saved, undoable). Undo covers everything but the camera.
   - Bounces: uniform with a fixed max of 8 (function constant measured ~1% faster). Debug views stay in the
     main kernel (~0.5%). Still 126 pipelines.
   - Preview: ½ resolution per axis while changing, full after 0.15 s still; debug views skip it. One frame in flight.
@@ -106,6 +105,19 @@ sources). Details in `docs/plan.md`; step 6's note is `docs/steps/06-denoiser.md
   - Denoise is a viewing choice (Render section, View → Denoise ⌘D), on by default, not saved or
     undone; toggling restarts the picture. Debug views never denoised. Albedo ⌘6, Motion ⌘7 debug views.
   - Tests stay on the raw image; no stored denoised image (MetalFX may change with macOS).
+- **Step 7** (details in `docs/steps/07-materials.md`):
+  - Three colour layers: trap banding (dark → light), one colour per fold plane laid over it by
+    Fold colour (keeping the banding's light and dark), top colour on up-facing surfaces.
+  - Fold history comes out of `DistanceEstimate.h` as generic palette weights (`colourSources()`);
+    the path tracer and guide images don't know what a fold plane is. Iteration i counts falloff^i.
+  - **Strongest plane wins** (owner chose from comparison renders, 2026-11-28): average was muddy,
+    last-fold ≈ strongest with late folds weighted. Fold detail 0…1 → falloff ½…2.
+  - Defaults: earthy palette, Fold colour 0.8, Fold detail 0.1 (big patches). Older files open with
+    these (no version bump). Coral, Lichen, Cathedral presets have their own palettes.
+  - Colour editing: swatch → popover with hue/saturation/brightness sliders in screen (sRGB) values,
+    so a drag or typed value is one undo step. Not the system colour picker (no drag start/end).
+  - No new function constant: fold colours cost ~2% (default) / <1% (20 iterations, 7 planes).
+    Still 126 pipelines. Shaded reference re-approved 2026-11-28.
 - **Function-constant rule (2026-11-27):** combinations multiply (21 → 126 in step 4), so a new
   function constant needs a measured speed reason; otherwise a uniform with a fixed maximum loop.
   Pipelines are built on demand plus likely neighbours, not all at launch, once there are hundreds. In `CLAUDE.md`.
@@ -142,7 +154,7 @@ sources). Details in `docs/plan.md`; step 6's note is `docs/steps/06-denoiser.md
   full-screen control. Saving works by typing a plain name and expanding the panel first.
 - ⌘1–⌘5 and the View-menu checkmark can't be driven by Claude's automation; the owner checked them by hand
   (2026-11-27) and they work.
-- The Shaded reference image will need re-approving when the look changes (steps 7, 9). Re-approve only
+- The Shaded reference image will need re-approving when the look changes (step 9). Re-approve only
   after showing the owner.
 - The furnace and reference tests check the raw (undenoised) image; offscreen renders never denoise.
 - Measuring the denoiser: warm it up first (it compiles in the background for its first frames), and

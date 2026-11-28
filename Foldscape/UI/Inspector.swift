@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// The panel on the right of the window: every camera, light, material and fractal value,
-/// editable. Fractal, light and material edits go through `AppState.setFractal` /
-/// `setLighting` / `setMaterial`, so they can be undone; camera edits write the camera
-/// directly (the camera isn't undoable, see `AppState`). The light, the material, the fold
-/// planes and the two transforms are in `Inspector+Lighting`, `Inspector+Material`,
+/// The panel on the right of the window: every camera, lens, light, material and fractal value,
+/// editable. Fractal, light, material and lens edits go through `AppState.setFractal` /
+/// `setLighting` / `setMaterial` / `setLens`, so they can be undone; camera edits write the camera
+/// directly (the camera isn't undoable, see `AppState`). The lens, the light, the material, the fold
+/// planes and the two transforms are in `Inspector+Lens`, `Inspector+Lighting`, `Inspector+Material`,
 /// `Inspector+FoldPlanes` and `Inspector+Transforms`.
 struct Inspector: View {
     let state: AppState
@@ -22,6 +22,7 @@ struct Inspector: View {
             lightingSection
             materialSection
             cameraSection
+            lensSection
             fractalSection
             foldPlanesSection
             transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)

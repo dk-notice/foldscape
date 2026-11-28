@@ -146,8 +146,9 @@ final class Renderer {
             writesGuides: guides == nil ? 0 : 1
         )
         let aspect = Double(accumulation.width) / Double(accumulation.height)
-        var cameraUniforms = CameraUniforms(scene.camera, aspect: aspect)
-        var previousCameraUniforms = CameraUniforms(previousCamera ?? scene.camera, aspect: aspect)
+        var cameraUniforms = CameraUniforms(scene.camera, lens: scene.lens, aspect: aspect)
+        // The motion guide uses only the previous camera's pinhole projection; the lens is irrelevant there.
+        var previousCameraUniforms = CameraUniforms(previousCamera ?? scene.camera, lens: scene.lens, aspect: aspect)
         var fractalUniforms = FractalUniforms(scene.fractal)
         var lightingUniforms = LightingUniforms(scene.lighting)
         var materialUniforms = MaterialUniforms(scene.material)

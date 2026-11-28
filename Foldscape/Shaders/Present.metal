@@ -2,12 +2,15 @@
 // The accumulation may be smaller than the screen (the quick preview while moving).
 //
 // Reads top to bottom like the post stack (docs/math.md, "Post"):
-//   average (+ denoised blend) → exposure → tone curve → write
-// Everything up to the tone curve is linear light. The output is the window's drawable or an
+//   average (+ denoised blend, at three points for chromatic aberration) → exposure → vignette
+//   → tone curve → grain → write
+// Everything up to the tone curve is linear light; grain works on screen values (sRGB-encoded),
+// where equal steps look equal. The output is the window's drawable or an
 // offscreen sRGB texture; the GPU converts linear light to the texture's encoding on write.
 
 #include <metal_stdlib>
 #include "SharedTypes.h"
+#include "Random.h"
 using namespace metal;
 
 // MARK: Tone curves
@@ -66,39 +69,104 @@ static float3 toneCurve(float3 x, ToneCurve curve)
     }
 }
 
+// MARK: Screen encoding
+// The sRGB curve (IEC 61966-2-1) and its inverse, for the steps that work on what the eye
+// sees rather than on light. The GPU applies the same curve when it writes an sRGB texture.
+
+static float3 encodeSRGB(float3 linear)
+{
+    return select(1.055 * pow(linear, 1.0 / 2.4) - 0.055, 12.92 * linear, linear <= 0.0031308);
+}
+
+static float3 decodeSRGB(float3 encoded)
+{
+    return select(pow((encoded + 0.055) / 1.055, 2.4), encoded / 12.92, encoded <= 0.04045);
+}
+
 // MARK: The pass
 
-kernel void presentImage(texture2d<float, access::sample> accumulation [[texture(0)]],
-                         texture2d<float, access::write> output [[texture(1)]],
-                         texture2d<float, access::read> denoised [[texture(2)]],
-                         constant PresentUniforms& present [[buffer(0)]],
-                         uint2 pixel [[thread_position_in_grid]])
+// The finished light at `position` (0…1 across the output): the average of the samples,
+// blended with the denoiser's picture. The blend comes before everything else: post works on
+// the finished light, however it was made.
+static float3 finishedLight(texture2d<float, access::sample> accumulation,
+                            texture2d<float, access::sample> denoised,
+                            constant PresentUniforms& present, float2 position)
 {
-    // The quick preview accumulates at a lower resolution than the screen; stretch it with
-    // bilinear filtering. At the same size, read the pixel exactly.
-    float3 sum;
-    if (accumulation.get_width() == output.get_width() && accumulation.get_height() == output.get_height()) {
-        sum = accumulation.read(pixel).rgb;
-    } else {
-        constexpr sampler stretch(coord::normalized, filter::linear, address::clamp_to_edge);
-        float2 position = (float2(pixel) + 0.5) / float2(output.get_width(), output.get_height());
-        sum = accumulation.sample(stretch, position).rgb;
+    constexpr sampler smooth(coord::normalized, filter::linear, address::clamp_to_edge);
+    float3 average = accumulation.sample(smooth, position).rgb / float(present.sampleCount);
+    if (present.denoisedWeight > 0.0) {
+        float3 denoisedAverage = denoised.sample(smooth, position).rgb / float(present.denoisedSampleCount);
+        average = mix(average, denoisedAverage, present.denoisedWeight);
     }
-    float3 average = sum / float(present.sampleCount);
-    // The denoiser's picture, alone (while moving) or fading into the raw average as samples
-    // build up (Renderer/ViewportRenderer.swift), at the output's size. It comes out scaled
-    // like its input (MetalFX's preExposure only keeps its memory consistent between frames;
-    // measured, step 6 note), so a denoised sum is divided here too.
-    // The blend comes first: post works on the finished light, however it was made.
+    return average;
+}
+
+// The same, read exactly at one pixel: the accumulation is the output's size and nothing is shifted.
+static float3 finishedLight(texture2d<float, access::sample> accumulation,
+                            texture2d<float, access::sample> denoised,
+                            constant PresentUniforms& present, uint2 pixel)
+{
+    float3 average = accumulation.read(pixel).rgb / float(present.sampleCount);
     if (present.denoisedWeight > 0.0) {
         float3 denoisedAverage = denoised.read(pixel).rgb / float(present.denoisedSampleCount);
         average = mix(average, denoisedAverage, present.denoisedWeight);
     }
+    return average;
+}
+
+kernel void presentImage(texture2d<float, access::sample> accumulation [[texture(0)]],
+                         texture2d<float, access::write> output [[texture(1)]],
+                         texture2d<float, access::sample> denoised [[texture(2)]],
+                         constant PresentUniforms& present [[buffer(0)]],
+                         uint2 pixel [[thread_position_in_grid]])
+{
+    float2 size = float2(output.get_width(), output.get_height());
+    float2 position = (float2(pixel) + 0.5) / size;
+    // The denoiser's picture, alone (while moving) or fading into the raw average as samples
+    // build up (Renderer/ViewportRenderer.swift), is at the output's size. It comes out scaled
+    // like its input (MetalFX's preExposure only keeps its memory consistent between frames;
+    // measured, step 6 note), so a denoised sum is divided too.
+    // The quick preview accumulates at a lower resolution than the screen and is stretched
+    // with bilinear filtering; at the same size each pixel is read exactly.
+    bool sameSize = accumulation.get_width() == output.get_width() && accumulation.get_height() == output.get_height();
+    float3 colour;
+    if (present.debugView == DebugViewShaded && present.chromaticAberration > 0.0) {
+        // Chromatic aberration: a lens bends red a little less than green and blue a little
+        // more, so each colour's image has a slightly different size. Drawn by reading red and
+        // blue from points scaled away from / towards the centre (as in the reference shader).
+        float2 fromCentre = position - 0.5;
+        colour.r = finishedLight(accumulation, denoised, present, 0.5 + fromCentre * (1.0 + present.chromaticAberration)).r;
+        colour.g = finishedLight(accumulation, denoised, present, position).g;
+        colour.b = finishedLight(accumulation, denoised, present, 0.5 + fromCentre * (1.0 - present.chromaticAberration)).b;
+    } else if (sameSize) {
+        colour = finishedLight(accumulation, denoised, present, pixel);
+    } else {
+        colour = finishedLight(accumulation, denoised, present, position);
+    }
     // Debug colours are already what should be seen; post would shift them.
     if (present.debugView != DebugViewShaded) {
-        output.write(float4(average, 1.0), pixel);
+        output.write(float4(colour, 1.0), pixel);
         return;
     }
-    float3 colour = toneCurve(average * present.exposureScale, present.toneCurve);
+
+    colour *= present.exposureScale;
+    // Vignette: the reference shader's falloff, 1 in the middle to 0.45 at the corners, raised
+    // to a power so 0 is off and 2 is twice as many stops. Applied to light (before the tone
+    // curve) as a lens would, so bright corners still roll off softly.
+    if (present.vignette > 0.0) {
+        float edge = 16.0 * position.x * position.y * (1.0 - position.x) * (1.0 - position.y);
+        colour *= pow(0.45 + 0.55 * pow(edge, 0.2), present.vignette);
+    }
+    colour = toneCurve(colour, present.toneCurve);
+
+    // Grain: one random brightness per pixel, from its position only (no clock), so offscreen
+    // renders repeat exactly and the pattern stays put while the picture refines. The same
+    // for all three channels, like the silver grains of black-and-white film.
+    if (present.grain > 0.0) {
+        float3 screen = encodeSRGB(colour);
+        float noise = float(pcgHash(pixel.x + pcgHash(pixel.y + pcgHash(0x9e3779b9u)))) / 4294967296.0 - 0.5;
+        screen += noise * present.grain;
+        colour = decodeSRGB(saturate(screen));
+    }
     output.write(float4(colour, 1.0), pixel);
 }

@@ -22,6 +22,9 @@ extension PresentUniforms {
                   denoisedWeight: denoisedWeight,
                   denoisedSampleCount: UInt32(clamping: max(denoisedSampleCount, 1)),
                   exposureScale: Float(exp2(post.exposure)),
-                  toneCurve: ToneCurve(post.toneMap))
+                  toneCurve: ToneCurve(post.toneMap),
+                  vignette: Float(post.vignette),
+                  grain: Float(post.grain),
+                  chromaticAberration: Float(post.chromaticAberration))
     }
 }

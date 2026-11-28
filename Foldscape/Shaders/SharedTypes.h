@@ -78,6 +78,9 @@ typedef struct {
     uint32_t denoisedSampleCount;  // the denoised image is scaled like a sum of this many samples
     float exposureScale;    // 2^exposure, applied to linear light before the tone curve
     ToneCurve toneCurve;
+    float vignette;         // the corner's light is × 0.45^vignette
+    float grain;            // peak-to-peak noise in screen values
+    float chromaticAberration;  // red drawn from (1 + this) × the distance from the centre, blue from (1 − this) ×
 } PresentUniforms;
 
 // The camera, reduced to what generating a ray needs. The CPU keeps the camera in

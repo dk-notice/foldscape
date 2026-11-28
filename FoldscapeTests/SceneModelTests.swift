@@ -18,7 +18,7 @@ struct SceneModelTests {
                            skyZenith: [0.2, 0.3, 0.6], bounces: 5),
         material: Material(dark: [0.3, 0.3, 0.3], light: [0.7, 0.6, 0.5], top: [1, 1, 1]),
         lens: Lens(aperture: 0.02, focus: 0.6),
-        post: Post(exposure: 1.5, toneMap: .agx))
+        post: Post(exposure: 1.5, toneMap: .agx, vignette: 0.7, grain: 0.03, chromaticAberration: 0.002))
 
     @Test func codableRoundTrip() throws {
         let data = try JSONEncoder().encode(Self.edited)

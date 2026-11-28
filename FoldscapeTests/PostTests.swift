@@ -68,11 +68,59 @@ struct PostTests {
         }
     }
 
+    /// Grain comes from the pixel's position only: the same picture every time.
+    @Test func grainRepeats() {
+        var post = Post()
+        post.grain = 0.05
+        let first = Self.present(post)
+        #expect(first.bytes != Self.present(Post()).bytes)
+        #expect(Self.present(post).bytes == first.bytes)
+        let offscreen = { Self.renderer.renderOffscreen(width: 40, height: 30, samples: 2, scene: Self.grainy, debugView: .shaded) }
+        #expect(PixelImage(texture: offscreen()).bytes == PixelImage(texture: offscreen()).bytes)
+    }
+    static let grainy: SceneModel = {
+        var scene = ReferenceImageTests.scene
+        scene.post.grain = 0.1
+        return scene
+    }()
+
+    /// The vignette darkens the corners and leaves the middle alone.
+    @Test func vignetteDarkensTheCorners() {
+        var post = Post()
+        post.vignette = 1
+        let plain = Self.present(Post()), vignetted = Self.present(post)
+        func pixel(_ image: PixelImage, _ x: Int, _ y: Int) -> Int {
+            let i = (y * image.width + x) * 4
+            return Int(image.bytes[i]) + Int(image.bytes[i + 1]) + Int(image.bytes[i + 2])
+        }
+        #expect(pixel(vignetted, 0, 0) < pixel(plain, 0, 0))
+        #expect(abs(pixel(vignetted, Self.width / 2, Self.height / 2) - pixel(plain, Self.width / 2, Self.height / 2)) <= 3)
+    }
+
+    /// Chromatic aberration moves red and blue but not green, and nothing at the centre.
+    @Test func chromaticAberrationShiftsRedAndBlueOnly() {
+        var post = Post()
+        post.chromaticAberration = 0.03
+        let plain = Self.present(Post()), shifted = Self.present(post)
+        var greenDiffers = 0, redOrBlueDiffers = 0
+        for index in stride(from: 0, to: plain.bytes.count, by: 4) {  // B, G, R, A
+            if abs(Int(plain.bytes[index + 1]) - Int(shifted.bytes[index + 1])) > 1 { greenDiffers += 1 }
+            if plain.bytes[index] != shifted.bytes[index] || plain.bytes[index + 2] != shifted.bytes[index + 2] {
+                redOrBlueDiffers += 1
+            }
+        }
+        #expect(greenDiffers == 0)
+        #expect(redOrBlueDiffers > plain.bytes.count / 4 / 10)
+    }
+
     /// Debug colours are shown exactly as they are.
     @Test func debugViewsIgnorePost() {
         var post = Post()
         post.exposure = 4
         post.toneMap = .reinhard
+        post.vignette = 1
+        post.grain = 0.1
+        post.chromaticAberration = 0.03
         #expect(Self.present(post, debugView: .normals).bytes == Self.present(Post(), debugView: .normals).bytes)
     }
 }

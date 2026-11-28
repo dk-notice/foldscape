@@ -1,9 +1,9 @@
 # State
 
 Updated: 2026-11-27
-Current step: **2 — First KIFS** (done: checked by screenshot in every view, tests pass, reviewed, merged).
-Next step: **3 — Scene model and inspector** (full model struct including step 2's fractal settings,
-SwiftUI inspector, undo/redo). Details in `docs/plan.md`; step 2's note is `docs/steps/02-first-kifs.md`.
+Current step: **3 — Scene model and inspector** (done: checked by screenshot, tests pass, reviewed, merged).
+Next step: **4 — Editable fold stack** (fold planes, pre/post transforms, inspector UI, presets,
+save/load JSON). Details in `docs/plan.md`; step 3's note is `docs/steps/03-scene-model.md`.
 
 ## Decided
 
@@ -32,7 +32,7 @@ SwiftUI inspector, undo/redo). Details in `docs/plan.md`; step 2's note is `docs
   The grid sky was replaced in step 2 by the reference shader's soft sky.
 - **Camera controls:** drag orbit, right/Shift-drag pan, scroll or pinch dolly, Option-scroll field of view,
   View → Reset Camera (⌘0). Double-click is kept free for focus in step 7. Details in `docs/steps/01a-camera.md`.
-- One window for now (New Window removed; closing it quits the app); the camera readout stays as a debug view.
+- One window for now (New Window removed; closing it quits the app).
 - Scroll/swipe "up" dollies closer (owner confirmed it feels right).
 - **1b marcher** (details in `docs/steps/01b-sphere.md`): the formula lives only in
   `Shaders/DistanceEstimate.h` (`distanceEstimate()` + `boundingRadius`); rays are clipped to the bounding
@@ -55,7 +55,20 @@ SwiftUI inspector, undo/redo). Details in `docs/plan.md`; step 2's note is `docs
   - Shadow start/min step and AO spacing scale with pixel size / camera distance, so they work at any zoom.
   - `Renderer` (snapshot → image, window or offscreen) and `ViewportRenderer` (the window's delegate).
   - Reference images: Normals and Shaded, 400×300, in `FoldscapeTests/ReferenceImages/`. Failures write the
-    render and a difference image to `build/ReferenceFailures/`. Re-approve by deleting the PNG and re-running.
+    render and a difference image to the temp folder (`$(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages`).
+    Re-approve by copying `<name>-actual.png` from there over the stored PNG (see step 2 note).
+- **Step 3** (details in `docs/steps/03-scene-model.md`):
+  - `SceneModel` = camera + fractal; renderer gets one snapshot per frame. Fractal scale, centre and two
+    rotations (degrees) go to the GPU as `FractalUniforms`; iterations stay a function constant.
+  - Bounding radius `max(1.8, 1.03·|centre|)`, computed in `DistanceEstimate.h`.
+  - Inspector: SwiftUI `.inspector` panel on the right, open at launch, toggled from the toolbar or
+    View menu. Two-line rows (label + number box, full-width slider). Ranges in the step 3 note.
+  - **Undo covers the fractal only** (owner agreed 2026-11-27); camera edits and mouse moves aren't
+    undoable. One step = one drag / typed value / stepper click / Reset. Lives in `AppState`.
+  - Camera readout overlay and the Fractal menu removed (owner agreed); the inspector shows the values.
+  - All iteration pipelines are built in the background at launch.
+  - **Tests never touch the source folder** (~/Documents is guarded; ad-hoc signing makes every build a
+    "new app", so macOS asked for folder access after each build). Owner confirmed the prompts stopped.
 - **Camera math** is documented in `docs/math.md`, "The camera".
 - **Colour:** shading is in linear light; the drawable is sRGB, so the GPU encodes on write.
 - **Default window 1440×930 points**, the shape of the owner's screen (1728×1117 points).
@@ -68,15 +81,17 @@ SwiftUI inspector, undo/redo). Details in `docs/plan.md`; step 2's note is `docs
 ## Notes
 
 - The step 0 code was reviewed along with step 1a (`/code-review` on the 1a branch).
-- Step 4 (save/load) must clamp camera values on load: a saved pitch of ±90° gives NaN rays.
+- Step 4 (save/load) must clamp camera and fractal values on load: a saved pitch of ±90° gives NaN rays,
+  negative iterations crash `UInt32(iterations)`, scale ≤ 1 breaks the estimate and the bounding ball.
+  Only the inspector clamps today; add a `clamped()` on the model and use it on load.
 - ⌘1–⌘5 and the View-menu checkmark can't be driven by Claude's automation; the owner checked them by hand
   (2026-11-27) and they work.
 - If the path tracer (step 5) shares the main kernel, check whether the debug-view branch costs registers;
   if so, make the debug view a function constant.
 - `maxSteps` and `maxShadowSteps` are plain shader constants. If one becomes user-adjustable, make it a function constant (CLAUDE.md rule).
-- Step 3: the fractal's scale, centre and rotation angles are still constants in `DistanceEstimate.h`;
-  moving them into the model means passing them as uniforms (they don't change loop structure). Remove the
-  Fractal menu once the inspector edits iterations, and move the iteration count out of `CameraReadout`.
+- The View menu's Show/Hide Inspector comes from SwiftUI's `InspectorCommands`; its shortcut (probably ⌃⌘I)
+  wasn't visible to Claude's tools.
+- Driving the app with Claude's tools: launch with `open -g`, focus boxes with `app_focus`. Details in the step 3 note.
 - Step 5: the Shaded reference image will need re-approving when the look changes (also steps 6 and 8).
 - The default view is dark-ish (low sun, backlit, the bumpy surface shades itself); the owner checked step 2 in the app (2026-11-27) and is happy with it.
 - `FrameUniforms.time` is unused since the gradient went; kept for later animation. Remove it if still unused at step 5.
@@ -89,4 +104,4 @@ SwiftUI inspector, undo/redo). Details in `docs/plan.md`; step 2's note is `docs
 - `xcode-select` points at `/Applications/Xcode.app` (Xcode 27.2).
 - Metal Toolchain downloaded (`xcodebuild -downloadComponent MetalToolchain`).
 - The Claude app has Screen Recording permission, so Claude can screenshot and resize the app window to check visuals.
-- Background computer-use can drag, scroll and use menus in Foldscape (bundle `local.foldscape.Foldscape`). Launch the built app from `build/Build/Products/Debug/Foldscape.app`.
+- Background computer-use can drag, scroll, use menus and focus/type into inspector boxes in Foldscape (bundle `local.foldscape.Foldscape`). Launch the built app from `build/Build/Products/Debug/Foldscape.app`.

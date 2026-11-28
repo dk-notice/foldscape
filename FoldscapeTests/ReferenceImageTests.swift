@@ -18,7 +18,7 @@ import Testing
 /// look at it, then copy it in.
 ///
 /// - Normals depends only on the formula and the marcher, so it should change rarely.
-/// - Shaded also covers lighting, and is expected to need re-approving when the look changes
+/// - Shaded is the path tracer at 256 samples, and is expected to need re-approving when the look changes
 ///   (steps 5, 7 and 9).
 @MainActor  // the renderer is main-actor, like the rest of the app
 struct ReferenceImageTests {
@@ -29,7 +29,13 @@ struct ReferenceImageTests {
         fractal: Fractal(iterations: 11, planes: FoldPlane.mengerStyle,
                          preTransform: FractalTransform(),
                          postTransform: FractalTransform(rotation: [0.12 * 180 / .pi, 0, 0.20 * 180 / .pi]),
-                         scale: 2, centre: [1, 1.08, 0.94], shapeSize: 1))
+                         scale: 2, centre: [1, 1.08, 0.94], shapeSize: 1),
+        // The reference path tracer's light and sandstone (kifs_pt_bufferA.glsl), as in step 5.
+        lighting: Lighting(sunAzimuth: Lighting.referenceSunAzimuth, sunElevation: Lighting.referenceSunElevation,
+                           sunSize: 2 * atan(0.04) * 180 / .pi, sunBrightness: 2.6, sunColour: [1, 0.82, 0.62],
+                           skyBrightness: 0.55, skyHorizon: [0.78, 0.70, 0.62], skyZenith: [0.36, 0.46, 0.62],
+                           bounces: 3),
+        material: Material(dark: [0.55, 0.36, 0.26], light: [0.86, 0.75, 0.61], top: [0.92, 0.89, 0.83]))
     static let width = 400
     static let height = 300
 
@@ -39,9 +45,12 @@ struct ReferenceImageTests {
 
     static let renderer = Renderer()
 
-    @Test(arguments: [("kifs-normals", DebugView.normals), ("kifs-shaded", DebugView.shaded)])
-    func matchesReference(name: String, view: DebugView) throws {
-        let texture = Self.renderer.renderOffscreen(width: Self.width, height: Self.height,
+    /// Debug views are finished after one sample. The path-traced view gets a fixed 256:
+    /// the random numbers depend only on pixel and sample number, so the noise left in the
+    /// image is the same on every run and the comparison stays tight.
+    @Test(arguments: [("kifs-normals", DebugView.normals, 1), ("kifs-shaded", DebugView.shaded, 256)])
+    func matchesReference(name: String, view: DebugView, samples: Int) throws {
+        let texture = Self.renderer.renderOffscreen(width: Self.width, height: Self.height, samples: samples,
                                                     scene: Self.scene, debugView: view)
         let actual = PixelImage(texture: texture)
         let referenceURL = Self.referenceFolder.appending(path: "\(name).png")

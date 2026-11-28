@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// The panel on the right of the window: every camera and fractal value, editable.
-/// Fractal edits go through `AppState.setFractal`, so they can be undone; camera edits
-/// write the camera directly (the camera isn't undoable, see `AppState`).
-/// The fold planes and the two transforms are in `Inspector+FoldPlanes` and
-/// `Inspector+Transforms`.
+/// The panel on the right of the window: every camera, light and fractal value, editable.
+/// Fractal and light edits go through `AppState.setFractal` / `setLighting`, so they can be
+/// undone; camera edits write the camera directly (the camera isn't undoable, see `AppState`).
+/// The light, the fold planes and the two transforms are in `Inspector+Lighting`,
+/// `Inspector+FoldPlanes` and `Inspector+Transforms`.
 struct Inspector: View {
     let state: AppState
 
@@ -17,6 +17,7 @@ struct Inspector: View {
     var body: some View {
         Form {
             renderSection
+            lightingSection
             cameraSection
             fractalSection
             foldPlanesSection
@@ -151,9 +152,9 @@ struct Inspector: View {
                 set: { iterations.wrappedValue = Int($0.rounded()) })
     }
 
-    /// Start and end of a slider drag, so the whole drag is one undo step.
+    /// Start and end of a slider drag (fractal or light), so the whole drag is one undo step.
     func drag(_ actionName: String) -> (Bool) -> Void {
-        { began in began ? state.beginFractalDrag() : state.endFractalDrag(actionName: actionName) }
+        { began in began ? state.beginEditDrag() : state.endEditDrag(actionName: actionName) }
     }
 
     // MARK: Shared pieces

@@ -4,7 +4,8 @@ import Observation
 /// The live model the UI edits. SwiftUI views redraw when it changes, and the viewport
 /// hands the renderer a copy each frame.
 ///
-/// Undo covers the fractal only. The camera is where you're looking, not part of the shape:
+/// Undo covers the fractal, lighting and material: everything but the camera. The camera
+/// is where you're looking, not part of the picture's content:
 /// orbiting for a minute shouldn't bury a shape change under dozens of undo steps, and
 /// undoing a single camera field after moving around would land on a view you never had.
 /// Reset Camera (⌘0) is the way home.
@@ -24,8 +25,8 @@ final class AppState {
 
     /// The window's undo manager (behind Edit → Undo / Redo), handed over by `ContentView`.
     @ObservationIgnored var undoManager: UndoManager?
-    /// The fractal as it was when a slider drag began; nil when no drag is under way.
-    @ObservationIgnored private var fractalBeforeDrag: Fractal?
+    /// The undoable part as it was when a slider drag began; nil when no drag is under way.
+    @ObservationIgnored private var beforeDrag: Undoable?
 
     /// The file the scene was last opened from or saved to; nil for a new or preset scene,
     /// so Save asks where to put it rather than overwriting something.
@@ -49,10 +50,10 @@ final class AppState {
     /// PresetLibrary do it).
     func load(_ scene: SceneModel, from url: URL?, actionName: String) {
         self.scene.camera = scene.camera
-        // One group, so the shape and the file are undone together even when no event's
+        // One group, so the scene and the file are undone together even when no event's
         // group is open (an accessibility menu press).
         inUndoGroup {
-            setFractal(scene.fractal, actionName: actionName)
+            set(Undoable(scene), actionName: actionName)
             setFileURL(url)
         }
     }
@@ -72,32 +73,67 @@ final class AppState {
         userPresets = presetLibrary.userPresets()
     }
 
-    // MARK: Fractal edits, with undo
+    // MARK: Edits, with undo
+
+    /// Everything undo covers: the scene minus the camera.
+    private struct Undoable: Equatable {
+        var fractal: Fractal
+        var lighting: Lighting
+        var material: Material
+
+        init(_ scene: SceneModel) {
+            fractal = scene.fractal
+            lighting = scene.lighting
+            material = scene.material
+        }
+    }
+
+    private var undoable: Undoable {
+        get { Undoable(scene) }
+        set {
+            scene.fractal = newValue.fractal
+            scene.lighting = newValue.lighting
+            scene.material = newValue.material
+        }
+    }
 
     /// Changes the fractal. Outside a drag this is one undo step (a typed value, a stepper
     /// click, a reset); during a drag it just updates the picture, and the drag's end
     /// records the whole drag as one step.
     func setFractal(_ fractal: Fractal, actionName: String) {
-        let before = scene.fractal
-        scene.fractal = fractal
-        if fractalBeforeDrag == nil { registerUndo(back: before, actionName: actionName) }
+        var changed = undoable
+        changed.fractal = fractal
+        set(changed, actionName: actionName)
     }
 
-    func beginFractalDrag() { fractalBeforeDrag = scene.fractal }
+    /// Changes the lighting, undoable like `setFractal`.
+    func setLighting(_ lighting: Lighting, actionName: String) {
+        var changed = undoable
+        changed.lighting = lighting
+        set(changed, actionName: actionName)
+    }
 
-    func endFractalDrag(actionName: String) {
-        guard let before = fractalBeforeDrag else { return }
-        fractalBeforeDrag = nil
+    private func set(_ changed: Undoable, actionName: String) {
+        let before = undoable
+        undoable = changed
+        if beforeDrag == nil { registerUndo(back: before, actionName: actionName) }
+    }
+
+    func beginEditDrag() { beforeDrag = undoable }
+
+    func endEditDrag(actionName: String) {
+        guard let before = beforeDrag else { return }
+        beforeDrag = nil
         registerUndo(back: before, actionName: actionName)
     }
 
-    /// Records how to return to `before`. Undoing goes back through `setFractal`, which
-    /// records the way forward again, and UndoManager files that as the redo.
-    private func registerUndo(back before: Fractal, actionName: String) {
-        guard before != scene.fractal, let undoManager else { return }
+    /// Records how to return to `before`. Undoing goes back through `set`, which records
+    /// the way forward again, and UndoManager files that as the redo.
+    private func registerUndo(back before: Undoable, actionName: String) {
+        guard before != undoable, let undoManager else { return }
         inUndoGroup {
             undoManager.registerUndo(withTarget: self) { state in
-                state.setFractal(before, actionName: actionName)
+                state.set(before, actionName: actionName)
             }
             undoManager.setActionName(actionName)
         }

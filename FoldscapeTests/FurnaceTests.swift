@@ -1,0 +1,78 @@
+import Foundation
+import Metal
+import Testing
+@testable import Foldscape
+
+/// The furnace test: a white object in a uniform white sky must disappear. Every path that
+/// leaves a white (albedo 1) surface carries all of its light on, and every one that escapes
+/// sees a sky of exactly 1, so the object comes out exactly as bright as the sky behind it.
+/// Brighter than 1 means the renderer creates light (a wrong weight, light counted twice);
+/// darker means it loses light (paths wrongly cut off, rays escaping into the surface).
+/// A classic check for path tracers; see docs/references.md.
+///
+/// The scenes are built in code and the values read straight from the accumulation image
+/// (linear, before tone mapping); nothing touches the disk.
+@MainActor
+struct FurnaceTests {
+    static let renderer = Renderer()
+    static let width = 160
+    static let height = 120
+    static let samples = 16
+
+    /// Sun off, sky 1 in every direction, the most bounces, surface reflectance `albedo`.
+    static func furnace(_ fractal: Fractal, albedo: Double = 1) -> SceneModel {
+        let white = SIMD3<Double>(repeating: 1)
+        let surface = SIMD3<Double>(repeating: albedo)
+        return SceneModel(
+            camera: OrbitCamera(target: [0, 0, 0], distance: 5, yaw: -126, pitch: 24, fieldOfView: 42),
+            fractal: fractal,
+            lighting: Lighting(sunBrightness: 0, skyBrightness: 1, skyHorizon: white, skyZenith: white,
+                               bounces: Lighting.bounceRange.upperBound),
+            material: Material(dark: surface, light: surface, top: surface))
+    }
+
+    /// The average brightness (mean of red, green, blue) of every pixel.
+    static func averages(_ scene: SceneModel) -> [Float] {
+        let texture = renderer.renderAccumulation(width: width, height: height, samples: samples,
+                                                  scene: scene, debugView: .shaded)
+        var sums = [Float](repeating: 0, count: width * height * 4)
+        texture.getBytes(&sums, bytesPerRow: width * 4 * MemoryLayout<Float>.stride,
+                         from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        return (0..<width * height).map { pixel in
+            (sums[4 * pixel] + sums[4 * pixel + 1] + sums[4 * pixel + 2]) / Float(3 * samples)
+        }
+    }
+
+    /// 0 iterations is a plain box. It's convex, so a path that leaves it can't hit it
+    /// again: every pixel, box or sky, is exactly 1.
+    @Test func whiteBoxDisappears() {
+        let values = Self.averages(Self.furnace(Fractal(iterations: 0)))
+        #expect(values.max()! <= 1.0001, "light created: brightest pixel \(values.max()!)")
+        #expect(values.min()! >= 0.999, "light lost: darkest pixel \(values.min()!)")
+    }
+
+    /// A box reflecting half the light shows as 0.5 against the sky's 1: the albedo is
+    /// applied exactly once per bounce. Edge pixels mix the two.
+    /// Within a pixel of an edge the normal (a finite difference) blends the two faces, so an
+    /// occasional bounce ray hits the next face and the path reflects twice (0.25). Measured:
+    /// 9 pixels of 19 200, each with one such sample of 16. A small share is allowed; nothing
+    /// may come out above 1.
+    @Test func greyBoxReflectsHalf() {
+        let values = Self.averages(Self.furnace(Fractal(iterations: 0), albedo: 0.5))
+        let onBox = values.filter { abs($0 - 0.5) < 0.0005 }.count
+        #expect(onBox > values.count / 10, "only \(onBox) pixels at 0.5")
+        #expect(values.max()! <= 1.0001, "light created: brightest pixel \(values.max()!)")
+        let doubleBounced = values.filter { $0 <= 0.4995 }
+        #expect(doubleBounced.count <= values.count / 1000 && doubleBounced.allSatisfy { $0 >= 0.25 },
+                "\(doubleBounced.count) pixels below 0.5: \(doubleBounced.sorted().prefix(10))")
+    }
+
+    /// The real fractal traps paths in its crevices; some don't escape within 8 bounces, so
+    /// it can come out slightly darker than the sky, but never brighter.
+    @Test func whiteFractalNearlyDisappears() {
+        let values = Self.averages(Self.furnace(Fractal()))
+        let mean = values.reduce(0, +) / Float(values.count)
+        #expect(values.max()! <= 1.0001, "light created: brightest pixel \(values.max()!)")
+        #expect(mean >= 0.98, "light lost: mean \(mean), darkest pixel \(values.min()!)")
+    }
+}

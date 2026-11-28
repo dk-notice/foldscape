@@ -32,6 +32,12 @@ typedef enum : uint32_t {
 // The most fold planes a fractal can have (Fractal.planeCountRange must agree).
 #define MaxFoldPlanes 7
 
+// The most bounces a light path can have (Lighting.bounceRange must agree). The path loop
+// runs to this fixed maximum and stops at LightingUniforms.bounces: a plain value, not a
+// function constant, because a constant would multiply the pipelines by 8 for a speed gain
+// measured at about 1% (step 5 note).
+#define MaxBounces 8
+
 // Per-sample values the renderer hands to renderSample.
 typedef struct {
     simd_uint2 resolution;  // size of the accumulation image, in pixels (not points)
@@ -76,5 +82,22 @@ typedef struct {
     float scale;                         // enlargement per iteration, above 1
     float shapeSize;                     // half the side of the final box
 } FractalUniforms;
+
+// The light (Model/Lighting), with brightness folded into the colours.
+typedef struct {
+    simd_float3 sunDirection;  // unit vector towards the sun's centre
+    simd_float3 sunLight;      // colour × brightness: what a surface facing the sun receives
+    simd_float3 skyHorizon;    // colour × brightness, at and below the horizon
+    simd_float3 skyZenith;     // colour × brightness, straight up
+    float sunCosRadius;        // cos of the sun's angular radius; 1 is a point sun
+    uint32_t bounces;          // 1…MaxBounces surfaces per path
+} LightingUniforms;
+
+// The surface (Model/Material): reflectance, 0…1 per channel.
+typedef struct {
+    simd_float3 dark;   // low orbit trap
+    simd_float3 light;  // high orbit trap
+    simd_float3 top;    // blended in on upward-facing surfaces
+} MaterialUniforms;
 
 #endif

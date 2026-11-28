@@ -1,0 +1,83 @@
+import Foundation
+
+/// The light: a sun with an angular size, a sky, and how many times light may bounce.
+/// Part of the scene (saved with it, undoable), like the fractal.
+///
+/// The defaults are the values in reference/shadertoy/kifs_pt_bufferA.glsl, so the default
+/// scene is the reference's picture. Angles are in degrees, with the camera's and the fold
+/// planes' convention: azimuth 0 faces +z, 90° faces +x; elevation 90° is straight up.
+/// Colours are linear light, 0…1 per channel; brightness is a separate multiplier.
+///
+/// `nonisolated` because the model is plain data (see `OrbitCamera`).
+nonisolated struct Lighting: Codable, Equatable {
+    /// Where the sun is. The reference's (0.75, 0.32, −0.55): low (19°) and to the back right.
+    var sunAzimuth = Lighting.referenceSunAzimuth
+    var sunElevation = Lighting.referenceSunElevation
+    /// The sun's apparent diameter. Bigger means softer shadow edges (the real sun is 0.53°;
+    /// the reference's 4.6° is a hazy sun). 0 is a point: perfectly hard shadows.
+    var sunSize = 2 * atan(0.04) * 180 / .pi
+    /// How strongly the sun lights a surface facing it. Doesn't change with the sun's size,
+    /// so resizing only softens the shadows.
+    var sunBrightness = 2.6
+    var sunColour = SIMD3<Double>(1, 0.82, 0.62)
+    var skyBrightness = 0.55
+    /// The sky fades from `skyHorizon` (at and below the horizon) to `skyZenith` overhead.
+    var skyHorizon = SIMD3<Double>(0.78, 0.70, 0.62)
+    var skyZenith = SIMD3<Double>(0.36, 0.46, 0.62)
+    /// How many surfaces a light path may touch: 1 is direct light only, 2 adds light
+    /// reflected once off other surfaces (crevices brighten and pick up colour), and so on.
+    var bounces = 3
+
+    static let sunAzimuthRange: ClosedRange<Double> = -180...180
+    static let sunElevationRange: ClosedRange<Double> = -90...90
+    static let sunSizeRange: ClosedRange<Double> = 0...45
+    static let sunBrightnessRange: ClosedRange<Double> = 0...20
+    static let skyBrightnessRange: ClosedRange<Double> = 0...10
+    /// A plain setting with a fixed maximum loop in the shader, not a function constant
+    /// (CLAUDE.md rule; measured in step 5). The 8 must match `MaxBounces` in SharedTypes.h.
+    static let bounceRange: ClosedRange<Int> = 1...8
+    static let colourRange: ClosedRange<Double> = 0...1
+
+    private static let referenceSunDirection = SIMD3<Double>(0.75, 0.32, -0.55)
+    static let referenceSunAzimuth = atan2(referenceSunDirection.x, referenceSunDirection.z) * 180 / .pi
+    static let referenceSunElevation = asin(referenceSunDirection.y / (referenceSunDirection * referenceSunDirection).sum().squareRoot()) * 180 / .pi
+
+    /// Unit vector towards the sun.
+    var sunDirection: SIMD3<Double> { FoldPlane(azimuth: sunAzimuth, elevation: sunElevation).normal }
+}
+
+// MARK: Loading
+
+nonisolated extension Lighting {
+    /// A field missing from a saved file keeps its default: step 4 files have no lighting at
+    /// all and open with the reference's light.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = Lighting()
+        sunAzimuth = try c.decodeIfPresent(Double.self, forKey: .sunAzimuth) ?? d.sunAzimuth
+        sunElevation = try c.decodeIfPresent(Double.self, forKey: .sunElevation) ?? d.sunElevation
+        sunSize = try c.decodeIfPresent(Double.self, forKey: .sunSize) ?? d.sunSize
+        sunBrightness = try c.decodeIfPresent(Double.self, forKey: .sunBrightness) ?? d.sunBrightness
+        sunColour = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .sunColour) ?? d.sunColour
+        skyBrightness = try c.decodeIfPresent(Double.self, forKey: .skyBrightness) ?? d.skyBrightness
+        skyHorizon = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .skyHorizon) ?? d.skyHorizon
+        skyZenith = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .skyZenith) ?? d.skyZenith
+        bounces = try c.decodeIfPresent(Int.self, forKey: .bounces) ?? d.bounces
+    }
+
+    /// Every value inside what the renderer handles. Colours above 1 would be brightness in
+    /// disguise; that's what the brightness values are for.
+    func clamped() -> Lighting {
+        var lighting = self
+        lighting.sunAzimuth = sunAzimuth.clamped(to: Self.sunAzimuthRange)
+        lighting.sunElevation = sunElevation.clamped(to: Self.sunElevationRange)
+        lighting.sunSize = sunSize.clamped(to: Self.sunSizeRange)
+        lighting.sunBrightness = sunBrightness.clamped(to: Self.sunBrightnessRange)
+        lighting.sunColour = sunColour.clampedComponents(to: Self.colourRange)
+        lighting.skyBrightness = skyBrightness.clamped(to: Self.skyBrightnessRange)
+        lighting.skyHorizon = skyHorizon.clampedComponents(to: Self.colourRange)
+        lighting.skyZenith = skyZenith.clampedComponents(to: Self.colourRange)
+        lighting.bounces = bounces.clamped(to: Self.bounceRange)
+        return lighting
+    }
+}

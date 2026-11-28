@@ -37,6 +37,26 @@ struct SceneFileTests {
         #expect(scene == expected)
     }
 
+    /// Light and material values that would break the picture: colours past 1, negative
+    /// brightness, bounces outside 1–8.
+    @Test func badLightingIsClampedOnLoad() throws {
+        let json = #"""
+        { "format": "foldscape-scene", "version": 1, "scene": {
+            "lighting": { "sunElevation": 200, "sunSize": -1, "sunBrightness": -5, "sunColour": [2, 0.5, -1],
+                          "skyBrightness": 99, "bounces": 50 },
+            "material": { "dark": [1.5, -0.2, 0.5] } } }
+        """#
+        let scene = try SceneFile.scene(from: Data(json.utf8))
+        #expect(scene.lighting.sunElevation == 90)
+        #expect(scene.lighting.sunSize == 0)
+        #expect(scene.lighting.sunBrightness == 0)
+        #expect(scene.lighting.sunColour == [1, 0.5, 0])
+        #expect(scene.lighting.skyBrightness == Lighting.skyBrightnessRange.upperBound)
+        #expect(scene.lighting.bounces == 8)
+        #expect(scene.material.dark == [1, 0, 0.5])
+        #expect(scene.material.light == Material().light)
+    }
+
     /// The values state.md warned about: pitch ±90° (NaN rays), negative iterations (crash),
     /// scale ≤ 1 (broken estimate), plus too many planes and unnormalized normals.
     @Test func badValuesAreClampedOnLoad() throws {

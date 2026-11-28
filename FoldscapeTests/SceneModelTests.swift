@@ -12,7 +12,11 @@ struct SceneModelTests {
                                   FoldPlane(normal: [0, -0.8, 0.6])],
                          preTransform: FractalTransform(rotation: [5, -10, 3], translation: [0.1, 0, -0.2]),
                          postTransform: FractalTransform(rotation: [-8, 4, 15], translation: [0, 0.3, 0]),
-                         scale: 2.4, centre: [0.9, 1.2, -0.3], shapeSize: 0.8))
+                         scale: 2.4, centre: [0.9, 1.2, -0.3], shapeSize: 0.8),
+        lighting: Lighting(sunAzimuth: -40, sunElevation: 55, sunSize: 0.5, sunBrightness: 4,
+                           sunColour: [1, 0.9, 0.8], skyBrightness: 1.2, skyHorizon: [0.9, 0.8, 0.7],
+                           skyZenith: [0.2, 0.3, 0.6], bounces: 5),
+        material: Material(dark: [0.3, 0.3, 0.3], light: [0.7, 0.6, 0.5], top: [1, 1, 1]))
 
     @Test func codableRoundTrip() throws {
         let data = try JSONEncoder().encode(Self.edited)
@@ -22,6 +26,18 @@ struct SceneModelTests {
     @Test func editedSceneDiffersFromDefault() {
         #expect(Self.edited.camera != OrbitCamera())
         #expect(Self.edited.fractal != Fractal())
+        #expect(Self.edited.lighting != Lighting())
+        #expect(Self.edited.material != Material())
+    }
+}
+
+/// The default sun is the reference shader's direction, normalize(0.75, 0.32, −0.55).
+struct LightingTests {
+    @Test func defaultSunMatchesReference() {
+        let reference = SIMD3<Double>(0.75, 0.32, -0.55)
+        let expected: SIMD3<Double> = reference / (reference * reference).sum().squareRoot()
+        let difference: SIMD3<Double> = Lighting().sunDirection - expected
+        #expect((difference * difference).sum() < 1e-20)
     }
 }
 

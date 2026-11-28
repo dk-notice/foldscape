@@ -33,6 +33,25 @@ struct CameraUniformsLayoutTests {
     }
 }
 
+/// Four float3 (16 bytes each), then the cone's cosine and the bounce count, 80 in all;
+/// the material is three float3.
+struct LightingUniformsLayoutTests {
+    @Test func lightingUniformsMatchesMetalLayout() {
+        #expect(MemoryLayout<LightingUniforms>.offset(of: \.sunLight) == 16)
+        #expect(MemoryLayout<LightingUniforms>.offset(of: \.skyZenith) == 48)
+        #expect(MemoryLayout<LightingUniforms>.offset(of: \.sunCosRadius) == 64)
+        #expect(MemoryLayout<LightingUniforms>.offset(of: \.bounces) == 68)
+        #expect(MemoryLayout<LightingUniforms>.stride == 80)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.top) == 32)
+        #expect(MemoryLayout<MaterialUniforms>.stride == 48)
+    }
+
+    /// The model's bounce limit and the shader's fixed loop must agree.
+    @Test func bounceLimitMatchesSharedTypes() {
+        #expect(Lighting.bounceRange.upperBound == Int(MaxBounces))
+    }
+}
+
 /// float3x3 is three 16-byte columns (48 bytes), then the float3 shift: 64 per transform.
 /// FractalUniforms: 7 plane normals (112 bytes), the two transforms at 112 and 176, centre at
 /// 240, scale and size at 256 and 260, rounded up to its 16-byte alignment, 272.

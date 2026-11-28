@@ -35,11 +35,11 @@ struct UndoTests {
     }
 
     @Test func wholeSliderDragIsOneUndoStep() {
-        state.beginFractalDrag()
+        state.beginEditDrag()
         for scale in [2.1, 2.2, 2.3] {  // each frame of the drag
             state.setFractal(withScale(scale), actionName: "Change Scale")
         }
-        asOneEvent { state.endFractalDrag(actionName: "Change Scale") }
+        asOneEvent { state.endEditDrag(actionName: "Change Scale") }
 
         #expect(undoManager.undoActionName == "Change Scale")
         undoManager.undo()
@@ -70,11 +70,11 @@ struct UndoTests {
     }
 
     @Test func dragThatEndsWhereItStartedAddsNoStep() {
-        state.beginFractalDrag()
+        state.beginEditDrag()
         state.setFractal(withScale(2.4), actionName: "Change Scale")
         state.setFractal(withScale(2), actionName: "Change Scale")
         // An empty group has no action name; a recorded step would be "Change Scale".
-        asOneEvent { state.endFractalDrag(actionName: "Change Scale") }
+        asOneEvent { state.endEditDrag(actionName: "Change Scale") }
         #expect(undoManager.undoActionName == "")
     }
 

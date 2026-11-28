@@ -1,0 +1,136 @@
+// The path tracer: how much light reaches the camera along one ray, found by following the
+// ray from surface to surface. A port of radiance() in reference/shadertoy/kifs_pt_bufferA.glsl.
+//
+// Like the marcher, it knows nothing about the formula: it only calls distanceEstimate()
+// (through march() and surfaceNormal()) and orbitTrap() (for colour).
+
+#ifndef PathTracer_h
+#define PathTracer_h
+
+#include <metal_stdlib>
+#include "SharedTypes.h"
+#include "DistanceEstimate.h"
+#include "Marcher.h"
+#include "Random.h"
+using namespace metal;
+
+// The sky seen in a direction: a fade from the horizon colour (at and below the horizon) to
+// the zenith colour overhead. Camera rays also see a soft glow around the sun, as in the
+// reference. Bounce rays don't: they get the sun's light through next event estimation, and
+// seeing it again in the sky would count it twice.
+static float3 sky(float3 direction, constant LightingUniforms& lighting, bool withSunGlow)
+{
+    float3 colour = mix(lighting.skyHorizon, lighting.skyZenith, saturate(direction.y * 0.6 + 0.5));
+    if (withSunGlow) {
+        colour += lighting.sunLight * 0.08 * pow(max(dot(direction, lighting.sunDirection), 0.0), 24.0);
+    }
+    return colour;
+}
+
+// A direction picked uniformly over the whole sphere (Archimedes: height z is uniform).
+static float3 randomUnitVector(thread RandomStream& random)
+{
+    float2 u = random.next2();
+    float z = 2.0 * u.x - 1.0;
+    float r = sqrt(max(1.0 - z * z, 0.0));
+    float angle = 2.0 * M_PI_F * u.y;
+    return float3(r * cos(angle), r * sin(angle), z);
+}
+
+// A direction in the hemisphere around n, more likely near n in proportion to cos θ: the
+// way a matte surface scatters light. Adding a random unit vector to n and normalizing gives
+// exactly that distribution (the reference's cosineDir; Peter Shirley, "Ray Tracing in One
+// Weekend"). The near-impossible case of the two cancelling falls back to n.
+static float3 cosineDirection(float3 n, thread RandomStream& random)
+{
+    float3 d = n + randomUnitVector(random);
+    float length2 = dot(d, d);
+    return length2 > 1e-12 ? d * rsqrt(length2) : n;
+}
+
+// A direction picked uniformly within the sun's disc (a cone around its centre), so
+// shadows get soft edges as wide as the sun looks from the surface. On a sphere the cap
+// within angle θmax has uniform cos θ between cos θmax and 1.
+static float3 towardsSun(constant LightingUniforms& lighting, thread RandomStream& random)
+{
+    float3 w = lighting.sunDirection;
+    // Any two unit vectors perpendicular to w and each other (Duff et al., "Building an
+    // Orthonormal Basis, Revisited", JCGT 2017): branch-free and stable for every w.
+    float sign = w.z >= 0.0 ? 1.0 : -1.0;
+    float a = -1.0 / (sign + w.z);
+    float b = w.x * w.y * a;
+    float3 u = float3(1.0 + sign * w.x * w.x * a, sign * b, -sign * w.x);
+    float3 v = float3(b, sign + w.y * w.y * a, -w.y);
+
+    float2 r = random.next2();
+    float cosTheta = 1.0 - r.x * (1.0 - lighting.sunCosRadius);
+    float sinTheta = sqrt(max(1.0 - cosTheta * cosTheta, 0.0));
+    float angle = 2.0 * M_PI_F * r.y;
+    return normalize(sinTheta * (cos(angle) * u + sin(angle) * v) + cosTheta * w);
+}
+
+// Sandstone: dark to light with the orbit trap, whitening on upward-facing surfaces.
+// The reference's albedo(). Reflectance, 0…1 per channel.
+static float3 surfaceColour(float3 p, float3 normal, constant FractalUniforms& fractal,
+                            constant MaterialUniforms& material)
+{
+    float3 colour = mix(material.dark, material.light, orbitTrap(p, fractal));
+    return mix(colour, material.top, 0.45 * smoothstep(0.5, 0.95, normal.y));
+}
+
+// A shadow ray: does anything block the way from `origin` out of the bounding ball?
+// Hard-edged, but each sample aims at a different point on the sun, so the average is soft.
+static bool reachesSky(Ray ray, constant FractalUniforms& fractal, float tolerance)
+{
+    return march(ray, fractal, 0.0, tolerance, maxBounceSteps).end == MarchEnd::leftBounds;
+}
+
+// The light arriving at the camera along `ray`, whose first march (`marched`) the kernel has
+// already done. At each surface the path meets:
+//   1. Next event estimation: aim a shadow ray at a random point on the sun and, if nothing
+//      blocks it, add the sun's light, by Lambert's cosine law. Without this, rays would
+//      almost never hit a small sun by chance and the image would stay speckled.
+//   2. Bounce in a random cosine-weighted direction. The matte surface's reflection (albedo/π)
+//      and that direction's probability (cos θ/π) cancel the cos θ and π, so the light the
+//      path carries is simply multiplied by the albedo (`throughput`).
+// A path ends when it escapes to the sky or after `lighting.bounces` surfaces. Every path is
+// an unbiased estimate of the light (for that many bounces); averaging many gives the picture.
+static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal,
+                       constant LightingUniforms& lighting, constant MaterialUniforms& material,
+                       float pixelAngle, thread RandomStream& random)
+{
+    float3 light = 0.0;
+    float3 throughput = 1.0;  // the share of light leaving the current surface that reaches the camera
+    float tolerance = 0.0;    // the camera ray's hit width, reused by every later ray
+    uint bounces = min(lighting.bounces, uint(MaxBounces));
+    for (uint bounce = 0; bounce < bounces; bounce++) {
+        if (bounce > 0) marched = march(ray, fractal, 0.0, tolerance, maxBounceSteps);
+        if (marched.end == MarchEnd::leftBounds) {
+            light += throughput * sky(ray.direction, lighting, bounce == 0);
+            break;
+        }
+        if (marched.end == MarchEnd::startedInside) {
+            if (bounce == 0) return insideColour;
+            break;  // a bounce ray started in a crack: no light found on this path
+        }
+
+        float3 p = ray.origin + marched.t * ray.direction;
+        if (bounce == 0) tolerance = normalOffset(marched.t, p, pixelAngle);
+        float3 normal = surfaceNormal(p, fractal, tolerance);
+        float3 albedo = surfaceColour(p, normal, fractal, material);
+        // Start the next rays a few tolerances off the surface, so they don't hit it at once.
+        float3 origin = p + 4.0 * tolerance * normal;
+
+        float3 sunward = towardsSun(lighting, random);
+        float facing = dot(normal, sunward);
+        if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, tolerance)) {
+            light += throughput * albedo * lighting.sunLight * facing;
+        }
+
+        throughput *= albedo;
+        ray = Ray{origin, cosineDirection(normal, random)};
+    }
+    return light;
+}
+
+#endif

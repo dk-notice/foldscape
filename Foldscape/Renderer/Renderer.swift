@@ -48,12 +48,13 @@ final class Renderer {
     private enum RendererError: Error { case missingFunction }
 
     /// A fresh accumulation image. Its contents don't matter: the first sample overwrites them.
-    func makeAccumulation(width: Int, height: Int) -> MTLTexture {
+    /// `.private` (GPU only) for the window; `.shared` when the CPU reads it back (tests).
+    func makeAccumulation(width: Int, height: Int, storageMode: MTLStorageMode = .private) -> MTLTexture {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Self.accumulationPixelFormat, width: max(width, 1), height: max(height, 1),
             mipmapped: false)
         descriptor.usage = [.shaderRead, .shaderWrite]
-        descriptor.storageMode = .private  // only the GPU touches it
+        descriptor.storageMode = storageMode
         guard let texture = device.makeTexture(descriptor: descriptor) else {
             fatalError("Could not create the accumulation image")
         }
@@ -117,6 +118,8 @@ final class Renderer {
         )
         var cameraUniforms = CameraUniforms(scene.camera)
         var fractalUniforms = FractalUniforms(scene.fractal)
+        var lightingUniforms = LightingUniforms(scene.lighting)
+        var materialUniforms = MaterialUniforms(scene.material)
 
         let renderPipeline = pipeline(PipelineKey(iterations: scene.fractal.iterations,
                                                   // Never more than the uniforms hold, whatever the model says.
@@ -126,6 +129,8 @@ final class Renderer {
         encoder.setBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)
         encoder.setBytes(&cameraUniforms, length: MemoryLayout<CameraUniforms>.stride, index: 1)
         encoder.setBytes(&fractalUniforms, length: MemoryLayout<FractalUniforms>.stride, index: 2)
+        encoder.setBytes(&lightingUniforms, length: MemoryLayout<LightingUniforms>.stride, index: 3)
+        encoder.setBytes(&materialUniforms, length: MemoryLayout<MaterialUniforms>.stride, index: 4)
         Self.dispatchPerPixel(encoder, renderPipeline, accumulation)
         encoder.endEncoding()
     }
@@ -157,39 +162,51 @@ final class Renderer {
         )
     }
 
+    /// Accumulates `samples` samples per pixel into a new accumulation image the CPU can
+    /// read (the running sum, linear light; divide by `samples` for the average), and waits
+    /// for the GPU. The furnace tests read it directly; `renderOffscreen` presents it.
+    /// The same scene and sample count always give the same values.
+    func renderAccumulation(width: Int, height: Int, samples: Int,
+                            scene: SceneModel, debugView: DebugView) -> MTLTexture {
+        let accumulation = makeAccumulation(width: width, height: height, storageMode: .shared)
+        // A few samples per command buffer, so no single GPU job runs long enough to trip
+        // macOS's GPU watchdog, which cancels work that hogs the GPU for seconds.
+        let samplesPerBuffer = 8
+        var lastBuffer: MTLCommandBuffer?
+        for first in stride(from: 0, to: samples, by: samplesPerBuffer) {
+            guard let commandBuffer = commandQueue.makeCommandBuffer() else {
+                fatalError("Could not create a command buffer")
+            }
+            for index in first..<min(first + samplesPerBuffer, samples) {
+                encodeSample(into: accumulation, sampleIndex: index, on: commandBuffer,
+                             scene: scene, debugView: debugView)
+            }
+            commandBuffer.commit()
+            lastBuffer = commandBuffer
+        }
+        // One queue runs its command buffers in order, so waiting on the last waits on all.
+        lastBuffer?.waitUntilCompleted()
+        return accumulation
+    }
+
     /// Renders `samples` samples per pixel into memory, without a window, and waits for the
     /// GPU to finish. The result is in `pixelFormat` (8-bit BGRA, sRGB-encoded) and readable
     /// by the CPU. The same scene and sample count always give the same image.
     func renderOffscreen(width: Int, height: Int, samples: Int = 1,
                          scene: SceneModel, debugView: DebugView) -> MTLTexture {
+        let samples = max(samples, 1)
+        let accumulation = renderAccumulation(width: width, height: height, samples: samples,
+                                              scene: scene, debugView: debugView)
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Self.pixelFormat, width: width, height: height, mipmapped: false)
         descriptor.usage = [.shaderWrite]
         descriptor.storageMode = .shared  // Apple Silicon shares memory, so the CPU can read it back
-        guard let output = device.makeTexture(descriptor: descriptor) else {
-            fatalError("Could not create an offscreen texture")
-        }
-        let accumulation = makeAccumulation(width: width, height: height)
-        // A few samples per command buffer, so no single GPU job runs long enough to trip
-        // macOS's GPU watchdog, which cancels work that hogs the GPU for seconds.
-        let samplesPerBuffer = 8
-        for first in stride(from: 0, to: max(samples, 1), by: samplesPerBuffer) {
-            guard let commandBuffer = commandQueue.makeCommandBuffer() else {
-                fatalError("Could not create a command buffer")
-            }
-            for index in first..<min(first + samplesPerBuffer, max(samples, 1)) {
-                encodeSample(into: accumulation, sampleIndex: index, on: commandBuffer,
-                             scene: scene, debugView: debugView)
-            }
-            commandBuffer.commit()
-        }
-        guard let commandBuffer = commandQueue.makeCommandBuffer() else {
-            fatalError("Could not create a command buffer")
-        }
-        encodePresent(from: accumulation, sampleCount: max(samples, 1), into: output,
+        guard let output = device.makeTexture(descriptor: descriptor),
+              let commandBuffer = commandQueue.makeCommandBuffer()
+        else { fatalError("Could not create an offscreen texture") }
+        encodePresent(from: accumulation, sampleCount: samples, into: output,
                       on: commandBuffer, debugView: debugView)
         commandBuffer.commit()
-        // One queue runs its command buffers in order, so waiting on the last waits on all.
         commandBuffer.waitUntilCompleted()
         return output
     }

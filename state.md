@@ -117,6 +117,18 @@ sources). Details in `docs/plan.md`; step 6's note is `docs/steps/06-denoiser.md
 - **Default window 1440×930 points**, the shape of the owner's screen (1728×1117 points).
 - **Trying a change:** Claude builds, then gives the owner a one-line `open …/Foldscape.app` command to run, not "open Xcode and press ⌘R".
 
+## Owner's direction (discussion session 2026-11-28)
+
+- The owner is drawn to **designed, symmetric, architectural** shapes as much as organic ones: wants "all of"
+  the folded-megastructure shader and liked Jos Leys's polyhedral KIFS gallery. Weigh this when choosing
+  what follows the planned steps.
+- Parked from that discussion, in `docs/ideas.md`: folded megastructure (base-shape choice, scale 1, growing
+  rotation, endless repetition, fold-following textures, fly-through tunnel, keyframed folds), symmetry picker,
+  repeated folds, Jos Leys gallery presets, Mandelbulb family, hybrid formulas. Sources in `docs/references.md`;
+  shader in `reference/shadertoy/folded_megastructure_*.glsl`.
+- Our fold stack is exactly Leys's original KIFS algorithm (reflect, rotate, scale about centre), so his
+  gallery should be reachable without new features.
+
 ## Open questions
 
 - None.

@@ -12,7 +12,8 @@ Next step: **1a — Orbit camera in the model**
   denoiser. We use the classic Metal API, not Metal 4.
 - **Xcode project with synchronized folders**, hand-made, no generator tool. Shared scheme `Foldscape`.
 - **One test target, `FoldscapeTests`, using Swift Testing**, hosted in the app so tests can use the GPU.
-- **Git:** local repository on `main`, one branch per step. Private GitHub remote: not decided yet.
+- **Git:** `main` plus one branch per step, merged when the step is done. Remote: private GitHub repo
+  https://github.com/dk-notice/foldscape (`origin`).
 - Code lives in `Foldscape/{Model,Renderer,Shaders,UI}`; the repo root holds the project, docs and reference.
 - Swift 6 with main-actor isolation by default (`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`).
 - Bundle ID `local.foldscape.Foldscape`, signed to run locally (no developer account).
@@ -25,7 +26,7 @@ Next step: **1a — Orbit camera in the model**
 
 ## Open questions
 
-- Add a private GitHub remote now, or later?
+- None.
 
 ## Machine setup notes
 

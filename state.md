@@ -78,7 +78,7 @@ SwiftUI inspector, undo/redo). Details in `docs/plan.md`; step 2's note is `docs
   moving them into the model means passing them as uniforms (they don't change loop structure). Remove the
   Fractal menu once the inspector edits iterations, and move the iteration count out of `CameraReadout`.
 - Step 5: the Shaded reference image will need re-approving when the look changes (also steps 6 and 8).
-- The default view is dark-ish: low sun, backlit, and the bumpy surface shades itself. Owner hasn't commented.
+- The default view is dark-ish (low sun, backlit, the bumpy surface shades itself); the owner checked step 2 in the app (2026-11-27) and is happy with it.
 - `FrameUniforms.time` is unused since the gradient went; kept for later animation. Remove it if still unused at step 5.
 - Shift/right-drag pan, Option-scroll and pinch can't be driven by Claude's automation; the owner checked
   them by hand (2026-11-27) and they work.

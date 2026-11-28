@@ -22,6 +22,12 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     DebugViewDistance,    // the distance estimate on a plane through the camera's target
 } DebugView;
 
+// Indices of the Metal function constants: values baked in when a pipeline is compiled,
+// for settings that change a loop's length. The renderer caches one pipeline per combination.
+typedef enum : uint32_t {
+    FunctionConstantIterations = 0,  // fractal iterations (uint)
+} FunctionConstant;
+
 // Per-frame values the renderer hands to the shader.
 typedef struct {
     simd_uint2 resolution;  // size of the output image, in pixels (not points)

@@ -7,7 +7,7 @@ struct ContentView: View {
 
     var body: some View {
         MetalViewport(state: state)
-            .overlay(alignment: .topLeading) { CameraReadout(camera: state.camera) }
+            .overlay(alignment: .topLeading) { CameraReadout(camera: state.camera, iterations: state.fractal.iterations) }
             .overlay(alignment: .bottomLeading) { DebugViewKey(view: state.debugView) }
             .frame(minWidth: 400, minHeight: 300)
     }

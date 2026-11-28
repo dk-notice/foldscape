@@ -15,11 +15,12 @@ struct MetalViewport: NSViewRepresentable {
 
     func makeNSView(context: Context) -> ViewportView {
         let view = ViewportView(state: state)
-        // The renderer pulls copies of the camera and debug view at the start of every frame.
-        // Both are values, so the copies can't be changed behind its back.
+        // The renderer pulls copies of the camera, fractal and debug view at the start of every
+        // frame. All are values, so the copies can't be changed behind its back.
         context.coordinator.renderer = Renderer(
             view: view,
             cameraSnapshot: { [state] in state.camera },
+            fractalSnapshot: { [state] in state.fractal },
             debugViewSnapshot: { [state] in state.debugView }
         )
         return view

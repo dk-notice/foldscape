@@ -34,6 +34,14 @@ struct FoldscapeApp: App {
                 }
                 Divider()
             }
+            // Temporary until the step 3 inspector: step through the iterations to watch
+            // detail appear. ⌘] / ⌘[ follow the Mac's usual "more / less" pairing.
+            CommandMenu("Fractal") {
+                Button("More Iterations") { state.fractal.changeIterations(by: 1) }
+                    .keyboardShortcut("]", modifiers: .command)
+                Button("Fewer Iterations") { state.fractal.changeIterations(by: -1) }
+                    .keyboardShortcut("[", modifiers: .command)
+            }
         }
     }
 }

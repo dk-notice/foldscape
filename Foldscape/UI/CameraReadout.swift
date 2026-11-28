@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Live camera values in the corner of the viewport: a debug view, and for step 1a the
-/// way to see that every control does what it should.
+/// Live camera values (and the fractal's iteration count) in the corner of the viewport:
+/// a debug view, and the way to see that every control does what it should.
 struct CameraReadout: View {
     let camera: OrbitCamera
+    let iterations: Int
 
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 2) {
@@ -13,6 +14,7 @@ struct CameraReadout: View {
             row("yaw", degrees(camera.yaw))
             row("pitch", degrees(camera.pitch))
             row("field of view", degrees(camera.fieldOfView))
+            row("iterations", "\(iterations)  (⌘[ ⌘])")
         }
         .font(.system(size: 11, design: .monospaced))
         .padding(8)

@@ -1,34 +1,36 @@
 import MetalKit
 
 /// Owns every Metal object. Once per frame the view calls `draw(in:)`, which takes a
-/// snapshot of the camera and debug view, fills the uniforms and runs the main kernel straight into the
-/// window's drawable.
+/// snapshot of the camera, fractal and debug view, fills the uniforms and runs the main kernel
+/// straight into the window's drawable.
 final class Renderer: NSObject, MTKViewDelegate {
+    private let device: MTLDevice
+    private let library: MTLLibrary
     private let commandQueue: MTLCommandQueue
-    private let renderPipeline: MTLComputePipelineState
+    /// One compiled kernel per iteration count, because the count is a function constant.
+    /// Built the first time a count is drawn (a short pause), then reused.
+    private var pipelines: [Int: MTLComputePipelineState] = [:]
     private let startTime = CACurrentMediaTime()
     /// Hands the renderer a copy of the current camera each frame. The renderer only ever
     /// reads it; edits happen in the UI, so data flows one way.
     private let cameraSnapshot: () -> OrbitCamera
+    private let fractalSnapshot: () -> Fractal
     private let debugViewSnapshot: () -> DebugView
 
     init(view: MTKView,
          cameraSnapshot: @escaping () -> OrbitCamera,
+         fractalSnapshot: @escaping () -> Fractal,
          debugViewSnapshot: @escaping () -> DebugView) {
         self.cameraSnapshot = cameraSnapshot
+        self.fractalSnapshot = fractalSnapshot
         self.debugViewSnapshot = debugViewSnapshot
         // No Metal means no app, so failing loudly beats limping on with a blank window.
         guard let device = MTLCreateSystemDefaultDevice() else { fatalError("Metal is not available") }
         guard let queue = device.makeCommandQueue() else { fatalError("Could not create a command queue") }
         // The default library holds every .metal file compiled into the app.
-        guard let function = device.makeDefaultLibrary()?.makeFunction(name: "renderFrame") else {
-            fatalError("Shader function renderFrame not found")
-        }
-        do {
-            renderPipeline = try device.makeComputePipelineState(function: function)
-        } catch {
-            fatalError("Could not build the render pipeline: \(error)")
-        }
+        guard let library = device.makeDefaultLibrary() else { fatalError("No shader library in the app") }
+        self.device = device
+        self.library = library
         commandQueue = queue
 
         view.device = device
@@ -39,6 +41,22 @@ final class Renderer: NSObject, MTKViewDelegate {
         view.framebufferOnly = false
         super.init()
         view.delegate = self
+    }
+
+    /// The kernel compiled for this iteration count, from the cache or built now.
+    private func pipeline(iterations: Int) -> MTLComputePipelineState {
+        if let cached = pipelines[iterations] { return cached }
+        let constants = MTLFunctionConstantValues()
+        var count = UInt32(iterations)
+        constants.setConstantValue(&count, type: .uint, index: Int(FunctionConstantIterations.rawValue))
+        do {
+            let function = try library.makeFunction(name: "renderFrame", constantValues: constants)
+            let built = try device.makeComputePipelineState(function: function)
+            pipelines[iterations] = built
+            return built
+        } catch {
+            fatalError("Could not build the render pipeline for \(iterations) iterations: \(error)")
+        }
     }
 
     // Nothing is cached per size yet; draw(in:) reads the size fresh every frame.
@@ -60,6 +78,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         )
         var camera = CameraUniforms(cameraSnapshot())
 
+        let renderPipeline = pipeline(iterations: fractalSnapshot().iterations)
         encoder.setComputePipelineState(renderPipeline)
         encoder.setTexture(output, index: 0)
         encoder.setBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)

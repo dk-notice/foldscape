@@ -42,6 +42,17 @@ static void writeGuides(uint2 pixel, uint2 resolution, FirstHit hit, Ray ray, co
     albedo.write(float4(hit.albedo, 1.0), pixel);
 }
 
+// What the focus probe reads back (DebugViewFocusProbe): the distance along the ray to the
+// surface, or a negative code. Running out of steps counts as a hit, as everywhere else.
+static float3 focusProbe(March marched)
+{
+    switch (marched.end) {
+        case MarchEnd::leftBounds:    return float3(-1.0);
+        case MarchEnd::startedInside: return float3(-2.0);
+        default:                      return float3(marched.t);
+    }
+}
+
 // The motion guide as colour: red right, green down, full strength at 16 pixels, on grey
 // for no motion. Shows whether motion vectors follow the shape while orbiting.
 static float3 motionView(float2 shift, uint2 resolution)
@@ -79,6 +90,7 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
             case DebugViewNormals: colour = normalsView(ray, marched, fractal, pixelAngle); break;
             case DebugViewSteps:   colour = stepsView(marched); break;
             case DebugViewDepth:   colour = depthView(marched, camera); break;
+            case DebugViewFocusProbe: colour = focusProbe(marched); break;
             default: {
                 FirstHit hit;
                 colour = radiance(ray, marched, fractal, lighting, material, pixelAngle, random, hit);

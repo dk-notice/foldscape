@@ -9,8 +9,14 @@ import MetalKit
 /// - right-drag or Shift-drag: pan
 /// - scroll, or pinch on a trackpad: dolly closer / further
 /// - Option-scroll: change the field of view
+/// - double-click: focus the lens on the surface under the cursor (one undo step)
 final class ViewportView: MTKView {
     private let state: AppState
+
+    /// Measures how far ahead the surface is at an image point (`Renderer.measureFocusDistance`).
+    /// Handed in by `MetalViewport`, which owns the renderer, so this view never touches it.
+    var measureFocusDistance: ((SceneModel, _ x: Double, _ y: Double, _ pixelSize: SIMD2<Int>,
+                                @escaping @MainActor (Double?) -> Void) -> Void)?
 
     /// Degrees of orbit per point of mouse movement.
     private let orbitSpeed = 0.3
@@ -43,12 +49,29 @@ final class ViewportView: MTKView {
     /// leave those deltas at zero.
     private var lastDragPoint: CGPoint?
 
-    override func mouseDown(with event: NSEvent) { lastDragPoint = point(of: event) }
+    /// True from the second press of a double-click until the button comes up: that press
+    /// focuses and never orbits, even if the mouse moves a little before it's released.
+    /// (The first press can't be told apart from the start of a drag, but a double-click
+    /// doesn't move, so it doesn't orbit either.)
+    private var isFocusClick = false
+
+    override func mouseDown(with event: NSEvent) {
+        if event.clickCount == 2 {
+            isFocusClick = true
+            focus(at: point(of: event))
+        } else {
+            lastDragPoint = point(of: event)
+        }
+    }
     override func rightMouseDown(with event: NSEvent) { lastDragPoint = point(of: event) }
-    override func mouseUp(with event: NSEvent) { lastDragPoint = nil }
+    override func mouseUp(with event: NSEvent) {
+        lastDragPoint = nil
+        isFocusClick = false
+    }
     override func rightMouseUp(with event: NSEvent) { lastDragPoint = nil }
 
     override func mouseDragged(with event: NSEvent) {
+        guard !isFocusClick else { return }
         let (dx, dy) = dragDelta(of: event)
         if event.modifierFlags.contains(.shift) {
             pan(dx: dx, dy: dy)
@@ -78,6 +101,23 @@ final class ViewportView: MTKView {
     private func pan(dx: Double, dy: Double) {
         let height = max(bounds.height, 1)
         state.scene.camera.pan(rightFraction: -dx / height, upFraction: -dy / height)
+    }
+
+    /// Sets the lens's focus to the surface under `point`. The measurement takes a moment on the
+    /// GPU; the focus is worked out against the camera as it was at the click, so a camera that
+    /// moved meanwhile doesn't skew it. On the sky, or with the camera inside the shape, nothing changes.
+    private func focus(at point: CGPoint) {
+        let scene = state.scene
+        let size = SIMD2(Int(drawableSize.width), Int(drawableSize.height))
+        guard size.x > 0, size.y > 0, bounds.width > 0, bounds.height > 0 else { return }
+        let x = point.x / bounds.width
+        let y = 1 - point.y / bounds.height  // view points count up from the bottom; the image counts down
+        measureFocusDistance?(scene, x, y, size) { [state] distance in
+            guard let distance else { return }
+            var lens = state.scene.lens
+            lens.focus = (distance / scene.camera.distance).clamped(to: Lens.focusRange)
+            state.setLens(lens, actionName: "Focus")
+        }
     }
 
     override func scrollWheel(with event: NSEvent) {

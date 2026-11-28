@@ -17,6 +17,9 @@ extension Inspector {
             LabeledContent("Focus distance",
                            value: state.scene.lens.focusDistance(cameraDistance: state.scene.camera.distance)
                                .formatted(.number.precision(.significantDigits(1...4))))
+            Text("Double-click the picture to focus there.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
         } header: {
             header("Lens") { state.setLens(Lens(), actionName: "Reset Lens") }
         }

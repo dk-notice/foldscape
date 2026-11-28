@@ -53,6 +53,14 @@ nonisolated struct OrbitCamera: Codable, Equatable {
     var right: SIMD3<Double> { normalize(cross(forward, SIMD3(0, 1, 0))) }
     var up: SIMD3<Double> { cross(right, forward) }
 
+    /// The unit direction of the pinhole ray through a point of the image: `x` 0…1 left to
+    /// right, `y` 0…1 top to bottom, for an image `aspect` (width ÷ height) wide. The same
+    /// projection as `generateRay` in CameraRay.h (docs/math.md, "The camera").
+    func rayDirection(throughImageX x: Double, y: Double, aspect: Double) -> SIMD3<Double> {
+        let h = tan(fieldOfView * .pi / 360)
+        return normalize(forward + (x * 2 - 1) * aspect * h * right + (1 - y * 2) * h * up)
+    }
+
     /// Height of the visible image measured at the target's distance, in world units.
     /// Panning by this much moves the scene by exactly one screen height.
     var visibleHeightAtTarget: Double { 2 * distance * tan(fieldOfView * .pi / 360) }

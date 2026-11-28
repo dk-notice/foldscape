@@ -31,6 +31,7 @@ the camera points. A readout in the top-left corner shows live camera values.
   30° azimuth, sun towards (0.6, 0.45, −0.65). Only the ray direction matters, so dolly and pan don't
   change it; the readout covers those.
 - **One window.** File → New Window is removed because every window would share the one `AppState`.
+  Closing the window quits the app (`AppDelegate.applicationShouldTerminateAfterLastWindowClosed`).
 
 ## Try in the app
 
@@ -43,5 +44,6 @@ the camera points. A readout in the top-left corner shows live camera values.
 ## Gotchas met
 
 - A model helper extension needs `nonisolated` too, or calling it from the model fails to compile.
-- A SwiftUI `Window` scene (instead of `WindowGroup`) didn't open a window at launch here; removing the
-  New Window command was the simpler way to get one window.
+- When launched by background computer-use, the window sometimes isn't there on the first
+  `open_application`; calling it again brings it up. (An earlier "a `Window` scene opens no window" conclusion
+  was probably this, not a real problem.)

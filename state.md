@@ -30,7 +30,7 @@ Next step: **1b — Ray-march a sphere** (compute kernel, shade by normal; sky b
 - **1a visibility:** a live camera readout plus a debug sky (grid, horizon, sun), not 1a+1b together.
 - **Camera controls:** drag orbit, right/Shift-drag pan, scroll or pinch dolly, Option-scroll field of view,
   View → Reset Camera (⌘0). Double-click is kept free for focus in step 7. Details in `docs/steps/01a-camera.md`.
-- One window for now (New Window removed); the camera readout stays as a debug view.
+- One window for now (New Window removed; closing it quits the app); the camera readout stays as a debug view.
 - Scroll/swipe "up" dollies closer (owner confirmed it feels right).
 - **Trying a change:** Claude builds, then gives the owner a one-line `open …/Foldscape.app` command to run, not "open Xcode and press ⌘R".
 

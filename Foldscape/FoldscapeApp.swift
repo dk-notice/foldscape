@@ -3,6 +3,7 @@ import SwiftUI
 /// The app's entry point: one window showing the viewport.
 @main
 struct FoldscapeApp: App {
+    @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     // A single window for now, so one state is enough. Multiple windows, each with its
     // own scene, can come with save/load in step 4.
     @State private var state = AppState()
@@ -23,4 +24,10 @@ struct FoldscapeApp: App {
             }
         }
     }
+}
+
+/// macOS apps normally keep running after their last window closes. Foldscape has a single
+/// window, so closing it means "I'm done": quit instead of lingering in the Dock.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }

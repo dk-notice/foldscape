@@ -19,14 +19,15 @@ extension Inspector {
             postRow("Vignette", get: { $0.vignette }, set: { $0.vignette = $1 },
                     range: Post.vignetteRange, slider: 0...2)
             // Percentages: grain is peak-to-peak in screen brightness (the reference shader's is
-            // 2 %); chromatic aberration is how much bigger red's image is than green's (0.15 %).
+            // 2 %); chromatic aberration is how much bigger red's image is than green's (0.15 %;
+            // 1 % already fringes the corners by ~15 pixels on a Retina window).
             postRow("Grain", get: { $0.grain * 100 }, set: { $0.grain = $1 / 100 },
                     range: Post.grainRange.lowerBound * 100...Post.grainRange.upperBound * 100,
                     slider: 0...10, unit: "%")
             postRow("Chromatic aberration", get: { $0.chromaticAberration * 100 },
                     set: { $0.chromaticAberration = $1 / 100 },
                     range: Post.chromaticAberrationRange.lowerBound * 100...Post.chromaticAberrationRange.upperBound * 100,
-                    slider: 0...1, unit: "%")
+                    slider: 0...0.5, unit: "%")
             gradeRows
         } header: {
             header("Post") { state.setPost(Post(), actionName: "Reset Post") }

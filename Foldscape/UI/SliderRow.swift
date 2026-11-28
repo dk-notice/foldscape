@@ -25,7 +25,9 @@ struct SliderRow: View {
                 HStack(spacing: 2) {
                     NumberField(label: label, value: $value, format: format)
                         .frame(width: 70)
-                    Text(unit).frame(width: 8, alignment: .leading).foregroundStyle(.secondary)
+                    // Wide enough for "%" and "EV" on one line; "°" and "×" fit easily.
+                    Text(unit).lineLimit(1).fixedSize().frame(width: 16, alignment: .leading)
+                        .foregroundStyle(.secondary)
                 }
             }
             Slider(value: sliderValue, in: sliderBounds, onEditingChanged: onDrag)

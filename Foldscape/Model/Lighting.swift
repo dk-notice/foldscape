@@ -69,7 +69,8 @@ nonisolated extension Lighting {
     /// disguise; that's what the brightness values are for.
     func clamped() -> Lighting {
         var lighting = self
-        lighting.sunAzimuth = sunAzimuth.clamped(to: Self.sunAzimuthRange)
+        // Wrapped like the camera's yaw: 270° is the same direction as −90°.
+        lighting.sunAzimuth = remainder(sunAzimuth, 360)
         lighting.sunElevation = sunElevation.clamped(to: Self.sunElevationRange)
         lighting.sunSize = sunSize.clamped(to: Self.sunSizeRange)
         lighting.sunBrightness = sunBrightness.clamped(to: Self.sunBrightnessRange)

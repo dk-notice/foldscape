@@ -105,11 +105,32 @@ struct UndoTests {
         #expect(state.fileURL == url)
         undoManager.undo()
         #expect(state.scene.fractal == Fractal())
+        #expect(state.scene.lighting == Lighting())
+        #expect(state.scene.material == Material())
         #expect(state.scene.camera == loaded.camera)
         #expect(state.fileURL == nil)
         undoManager.redo()
         #expect(state.scene.fractal == loaded.fractal)
+        #expect(state.scene.lighting == loaded.lighting)
+        #expect(state.scene.material == loaded.material)
         #expect(state.fileURL == url)
+    }
+
+    /// Light edits are undoable like fractal edits: a whole slider drag is one step.
+    @Test func lightDragIsOneUndoStep() {
+        state.beginEditDrag()
+        for elevation in [30.0, 40, 50] {
+            var lighting = state.scene.lighting
+            lighting.sunElevation = elevation
+            state.setLighting(lighting, actionName: "Change Sun elevation")
+        }
+        asOneEvent { state.endEditDrag(actionName: "Change Sun elevation") }
+        #expect(undoManager.undoActionName == "Change Sun elevation")
+        undoManager.undo()
+        #expect(state.scene.lighting == Lighting())
+        #expect(!undoManager.canUndo)
+        undoManager.redo()
+        #expect(state.scene.lighting.sunElevation == 50)
     }
 
     /// An accessibility menu press has no event group: the load must still be one step that

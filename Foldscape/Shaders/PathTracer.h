@@ -110,6 +110,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             break;
         }
         if (marched.end == MarchEnd::startedInside) {
+            // Tone mapped with the rest of the picture, so a little brighter than in the debug views.
             if (bounce == 0) return insideColour;
             break;  // a bounce ray started in a crack: no light found on this path
         }
@@ -121,10 +122,13 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         // Start the next rays a few tolerances off the surface, so they don't hit it at once.
         float3 origin = p + 4.0 * tolerance * normal;
 
-        float3 sunward = towardsSun(lighting, random);
-        float facing = dot(normal, sunward);
-        if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, tolerance)) {
-            light += throughput * albedo * lighting.sunLight * facing;
+        // (No shadow ray when the sun is off: it would march only to be multiplied by zero.)
+        if (any(lighting.sunLight > 0.0)) {
+            float3 sunward = towardsSun(lighting, random);
+            float facing = dot(normal, sunward);
+            if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, tolerance)) {
+                light += throughput * albedo * lighting.sunLight * facing;
+            }
         }
 
         throughput *= albedo;

@@ -168,6 +168,7 @@ final class Renderer {
     /// The same scene and sample count always give the same values.
     func renderAccumulation(width: Int, height: Int, samples: Int,
                             scene: SceneModel, debugView: DebugView) -> MTLTexture {
+        let samples = max(samples, 1)  // zero would return a texture nothing ever wrote
         let accumulation = makeAccumulation(width: width, height: height, storageMode: .shared)
         // A few samples per command buffer, so no single GPU job runs long enough to trip
         // macOS's GPU watchdog, which cancels work that hogs the GPU for seconds.

@@ -9,6 +9,8 @@ One line each, with the step it relates to. Not part of the plan until promoted 
 - Sun and sky colour controls with the step 7 `ColourSwatch` (they're only editable in saved files) → after step 7.
 - Soft fold-colour edges (blend the top two planes near a tie) if the hard patch edges ever look harsh → after step 7.
 - Spectral chromatic aberration (Kaleo-style) instead of the simple RGB version → after step 9.
+- Curve editor with draggable points per channel (Photoshop-style) instead of / beside lift, gamma, gain → after step 9.
+- Grain size (clumps bigger than a pixel), so grain looks the same in the window and in a high-resolution final render → step 10.
 - Mandelbox and pseudo-Kleinian formula families (porous, sponge-like look) → after step 5.
 - 4D KIFS: fold in 4D (hyperoctahedral symmetry), render a 3D slice, animate the slice → after step 11.
 - Motion blur → with step 11.
@@ -24,7 +26,7 @@ One line each, with the step it relates to. Not part of the plan until promoted 
   - Per-part materials (each base-shape part gets its own material) → step 7.
   - Fly-through path with a tunnel carved along it so the camera never hits geometry → with the fly camera idea / step 12.
   - Fold parameters that glide between saved keyframes → step 11 (mixer) and 12 (video).
-  - Orange horizon sky with a glowing halo, distance fog → step 9 (post) / sky settings.
+  - Orange horizon sky with a glowing halo, distance fog → sky settings (not post: fog needs depth, the sky is in the path tracer).
 - Symmetry picker: choose tetrahedral / octahedral / icosahedral and the app fills in the fold planes (Wythoff
   triangle); then vertex / edge / face places the centre (cube vs octahedron vs truncated "football").
   Octahedral numbers in the Jos Leys article (`docs/references.md`); icosahedral needs φ, derive them → after step 4.

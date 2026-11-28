@@ -177,6 +177,47 @@ Colour sliders work in hue, saturation and brightness of the screen (sRGB-encode
 - **Furnace test:** albedo 1 in a sky of 1 must give exactly 1 everywhere; more means light is
   created, less that it leaks.
 
+## Post
+
+Code: `Shaders/Present.metal`, `Model/Post.swift`, `Model/Grade.swift`. Runs on the finished
+average (raw blended with denoised), so it never changes the samples and re-runs freely.
+
+**Chromatic aberration.** Red's image is drawn (1 + c)× the size of green's about the centre, blue's
+(1 − c)×: read red at 0.5 + d·(1 + c), blue at 0.5 + d·(1 − c), d = uv − 0.5. Example: c = 0.0015 on
+a 2880-pixel-wide window moves red ~2 pixels at the left and right edges, nothing at the centre.
+
+**Exposure** multiplies light by 2^EV before anything else. Default +0.14 EV = ×1.1 (the reference's).
+
+**Vignette** multiplies light by v^k, v = 0.45 + 0.55·(16·u(1−u)·w(1−w))^0.2 (the reference shader's
+falloff: 1 in the middle, 0.45 in the corners), k = the Vignette setting. It's applied before the
+tone curve, as a lens dims light, so bright corners still roll off softly.
+
+**Tone curves** squeeze light 0…∞ into 0…1. At mid-grey 0.18 × 1.1:
+
+| Curve | Formula | 0.2 → |
+|---|---|---|
+| ACES (Narkowicz) | x(2.51x + 0.03) / (x(2.43x + 0.59) + 0.14), clipped | 0.30 |
+| AgX (Sobotka, Wrensch's fit) | inset matrix → log₂ over −12.5…+4 EV → 6th-order S-curve → outset → ^2.2 | 0.23 |
+| Filmic (Hable) | f(2x)/f(11.2), f(x) = (x(0.15x + 0.05) + 0.004)/(x(0.15x + 0.5) + 0.06) − 0.0667 | 0.14 |
+| Reinhard | x / (1 + x) per channel | 0.17 |
+| None | clip at 1 | 0.2 |
+
+ACES saturates hard (everything above ~7 is white); AgX also desaturates bright colours towards
+white instead of clipping one channel; Reinhard never reaches white.
+
+**Grade** works on screen values s (sRGB-encoded, 0…1), where equal steps look equal:
+s′ = (gain · (s + lift · (1 − s)))^(1/gamma), per channel. Lift raises black to `lift` and leaves
+white; gain scales; gamma > 1 lifts midtones. Channel settings combine with All: lifts add,
+gammas and gains multiply.
+
+**Grain** adds (h − ½) · amount to s, the same for all channels, h = pcgHash(pixel) / 2³² with a
+fixed seed: no clock, so the pattern is identical in every frame and every offscreen render.
+
+**HDR stretch** (window only). With headroom H (how many times white the screen can show now,
+capped at 4) and m = the brightest channel in linear light: t = clamp((m − 0.5)/0.5), and all
+channels are scaled by (m + (H − 1)·t⁴)/m. At m ≤ 0.5 nothing changes; at m = 1, white becomes
+H× white. t⁴ starts flat, so there's no visible kink, and scaling all channels together keeps hue.
+
 ## Guide images
 
 What the denoiser is told about each pixel's first hit (`Shaders/Guides.h`). The projection must

@@ -1,9 +1,10 @@
 # State
 
 Updated: 2026-11-28
-Current step: **8 — Lens** (done: tests pass, reviewed, merged; checked with offscreen renders and by the
-owner in the app).
-Next step: **9 — Post stack**. Details in `docs/plan.md`; step 8's note is `docs/steps/08-lens.md`.
+Current step: **9 — Post stack** (done: tests pass, reviewed, merged; checked on screen with screenshots).
+Next step: **10 — Final render**. Details in `docs/plan.md`; step 9's note is `docs/steps/09-post.md`.
+After step 10: ask the owner whether the symmetry picker / folded-megastructure ideas should come
+before step 11 (mixer), given their taste for architectural shapes.
 
 ## Decided
 
@@ -51,7 +52,7 @@ Next step: **9 — Post stack**. Details in `docs/plan.md`; step 8's note is `do
     only, default 11, range 0–20); temporary Fractal menu ⌘[ / ⌘] until the step 3 inspector.
   - Default camera = the reference's opening view (distance 2.3, yaw −126°, pitch 24°, fov 42°).
   - Shaded view was the reference preview's lighting (soft shadows, AO); replaced by the path tracer in step 5.
-    Haze, grade, vignette, grain wait for step 9 (post stack).
+    Grade, vignette, grain arrived in step 9; haze/fog belongs with future sky settings.
   - Shadow start/min step and AO spacing scale with pixel size / camera distance, so they work at any zoom.
   - `Renderer` (snapshot → image, window or offscreen) and `ViewportRenderer` (the window's delegate).
   - Reference images: Normals and Shaded, 400×300, in `FoldscapeTests/ReferenceImages/`. Failures write the
@@ -130,6 +131,21 @@ Next step: **9 — Post stack**. Details in `docs/plan.md`; step 8's note is `do
     Measured by one pixel of the main kernel's internal `focusProbe` mode: no extra pipelines.
   - No function constant: pinhole 44 ms/sample (unchanged), wide aperture ~50 ms (incoherent rays).
     Still 126 pipelines. Aperture slider 0–2 %, box up to 50 %.
+- **Step 9** (details in `docs/steps/09-post.md`, formulas in `docs/math.md` "Post"):
+  - `Post` in the scene (saved, undoable): exposure (stops, default +0.14 = ×1.1), tone map (ACES
+    default, AgX, Filmic, Reinhard, None), vignette, grain, chromatic aberration, `Grade` (lift /
+    gamma / gain, All + per channel; owner chose this over a point-curve editor). Defaults = the
+    old picture; Shaded reference unchanged. Older files open with the defaults (no version bump).
+  - Post (and HDR headroom) never restart the picture: `ViewportRenderer` keeps them out of the
+    restart comparison and re-runs only the present pass (`presentAgain`) once refining stops.
+  - Order: denoised blend → chromatic aberration → exposure → vignette → tone curve → grade → grain → HDR.
+    Grain seeded by pixel position only (offscreen renders repeat).
+  - **HDR (owner agreed, 2026-11-28):** Render → HDR highlights, a viewing choice (not saved/undone),
+    on by default. Window = 16-bit float, tagged extended linear sRGB (no visible colour change,
+    measured). Linear 0.5…1 stretched to the screen's headroom, capped at 4×. Offscreen stays 8-bit sRGB.
+  - The denoiser's exposure texture follows the post exposure.
+  - No function constant: present pass ~0.2 ms. Still 126 pipelines.
+  - Plan additions (owner agreed): step 10 also saves 16-bit PNG or OpenEXR so HDR highlights can be kept.
 - **Function-constant rule (2026-11-27):** combinations multiply (21 → 126 in step 4), so a new
   function constant needs a measured speed reason; otherwise a uniform with a fixed maximum loop.
   Pipelines are built on demand plus likely neighbours, not all at launch, once there are hundreds. In `CLAUDE.md`.
@@ -166,8 +182,7 @@ Next step: **9 — Post stack**. Details in `docs/plan.md`; step 8's note is `do
   full-screen control. Saving works by typing a plain name and expanding the panel first.
 - ⌘1–⌘5 and the View-menu checkmark can't be driven by Claude's automation; the owner checked them by hand
   (2026-11-27) and they work.
-- The Shaded reference image will need re-approving when the look changes (step 9). Re-approve only
-  after showing the owner.
+- Re-approve the Shaded reference image only after showing the owner. Step 9 left it unchanged.
 - The furnace and reference tests check the raw (undenoised) image; offscreen renders never denoise.
 - Measuring the denoiser: warm it up first (it compiles in the background for its first frames), and
   remember its output is scaled by `preExposure` (step 6 note, "Gotchas").
@@ -186,6 +201,6 @@ Next step: **9 — Post stack**. Details in `docs/plan.md`; step 8's note is `do
 - `xcode-select` points at `/Applications/Xcode.app` (Xcode 27.2).
 - Metal Toolchain downloaded (`xcodebuild -downloadComponent MetalToolchain`).
 - The Claude app has Screen Recording permission, so Claude can screenshot and resize the app window to check visuals.
-- Step 8: the computer-use permission for Foldscape was declined in the dialog, so Claude checked with offscreen
-  renders (a throwaway test writing PNGs to the temp folder). Ask before relying on screenshots next step.
+- Computer use: the owner allowed it for step 9 (background control of Foldscape). Ask again each new session
+  before relying on screenshots. Screenshots can't show HDR brightness; the owner checks that by eye.
 - Background computer-use can drag, scroll, use menus and focus/type into inspector boxes in Foldscape (bundle `local.foldscape.Foldscape`). Launch the built app from `build/Build/Products/Debug/Foldscape.app`.

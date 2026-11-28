@@ -11,9 +11,13 @@
 #include "DistanceEstimate.h"
 using namespace metal;
 
-// Where the debug sky draws its sun, and where light comes from. One definition keeps
-// the visible sun and the lighting in agreement.
-static float3 sunDirection() { return normalize(float3(0.6, 0.45, -0.65)); }
+// The light: a low sun and the sky, as in reference/shadertoy/kifs_preview.glsl, so the
+// Shaded view can be compared with the reference. One sun direction is shared by the sky's
+// glow and the lighting, so the visible sun and the light agree. Values are linear light.
+static float3 sunDirection() { return normalize(float3(0.75, 0.32, -0.55)); }
+constant float3 sunLight = float3(1.0, 0.82, 0.62) * 3.0;  // warm, and bright enough to need tone mapping
+constant float3 skyLight = float3(0.32, 0.42, 0.58);        // cool fill from the whole sky
+constant float3 bounceLight = float3(0.55, 0.38, 0.26);     // warm light reflected up from the ground
 
 // sRGB-encoded value (as picked in a colour picker) → linear light. The exact sRGB curve,
 // so the GPU's encode on write gives back the original value.
@@ -44,43 +48,13 @@ static Ray generateRay(uint2 pixel, uint2 resolution, constant CameraUniforms& c
     return ray;
 }
 
-// A debug sky that makes the camera's orientation visible: blue above the horizon, brown
-// below, a sun in a fixed direction, and a grid of lines every 15° of elevation and 30°
-// of azimuth (compass direction). Moving the camera's position changes nothing here,
-// because the sky is infinitely far away; only the ray's direction matters.
-// `pixelAngle` is roughly how many radians one pixel covers, so lines stay 1–2 px wide.
-static float3 sky(float3 direction, float pixelAngle)
+// A soft sky: warm haze at the horizon to cool blue overhead, with a glow around the sun.
+// From the reference shader. Only the ray's direction matters: the sky is infinitely far away.
+static float3 sky(float3 direction)
 {
-    float elevation = asin(clamp(direction.y, -1.0, 1.0));  // −π/2 … π/2
-    float azimuth = atan2(direction.x, direction.z);         // −π … π, 0 towards +z
-
-    float3 colour;
-    if (elevation >= 0.0) {
-        colour = mix(float3(0.75, 0.85, 0.95), float3(0.20, 0.40, 0.80), sqrt(elevation / M_PI_2_F));
-    } else {
-        colour = mix(float3(0.45, 0.35, 0.25), float3(0.15, 0.10, 0.07), sqrt(-elevation / M_PI_2_F));
-    }
-
-    // Distance in radians to the nearest grid line. Azimuth lines crowd together towards
-    // the poles, so their angular distance shrinks by cos(elevation).
-    float elevationStep = M_PI_F / 12.0;  // 15°
-    float azimuthStep = M_PI_F / 6.0;     // 30°
-    float toElevationLine = abs(elevation - elevationStep * round(elevation / elevationStep));
-    float toAzimuthLine = abs(azimuth - azimuthStep * round(azimuth / azimuthStep)) * cos(elevation);
-    float width = 1.5 * pixelAngle;
-    float line = max(1.0 - smoothstep(0.0, width, toElevationLine),
-                     1.0 - smoothstep(0.0, width, toAzimuthLine));
-    // The horizon is drawn bolder so "level" is easy to judge.
-    float horizon = 1.0 - smoothstep(0.0, 2.0 * width, abs(elevation));
-    colour = mix(colour, float3(1.0), 0.35 * line);
-    colour = mix(colour, float3(1.0, 0.95, 0.6), horizon);
-
-    float sunGlow = smoothstep(0.995, 0.9995, dot(direction, sunDirection()));
-    colour = mix(colour, float3(1.0, 0.95, 0.8), sunGlow);
-
-    // The colours above were picked by eye as screen values; convert so the sky looks
-    // the same as before the drawable became sRGB.
-    return linearFromSRGB(colour);
+    float3 colour = mix(float3(0.78, 0.70, 0.62), float3(0.36, 0.46, 0.62),
+                        saturate(direction.y * 0.6 + 0.5)) * 0.55;
+    return colour + sunLight * 0.08 * pow(max(dot(direction, sunDirection()), 0.0), 24.0);
 }
 
 // Where a ray is inside the bounding ball: false if it misses, else the distances along
@@ -181,17 +155,76 @@ static float3 surfaceNormal(float3 p, float offset)
                      k.xxx * distanceEstimate(p + k.xxx * offset));
 }
 
-// Plain matte lighting: direct sun, by how squarely the surface faces it (Lambert's
-// cosine law), plus a weak sky fill that is strongest on upward-facing surfaces, so the
-// shadow side isn't black. No shadows yet. Values are linear light.
-static float3 shade(float3 normal)
+// How much of the sun reaches point p, from 0 (fully shadowed) to 1, with soft edges.
+// March towards the sun like the main marcher; a near miss at distance h after travelling t
+// means the surface blocks roughly the fraction of the sun's disc that h/t is short of.
+// k sets the sun's apparent size: bigger k, harder shadows. Source: Inigo Quilez, "soft
+// shadows in raymarched SDFs" (iquilezles.org/articles/rmshadows).
+// `start` is about a pixel's width at p, so the first step clears the surface's own
+// tolerance band, and shadows stay sharp however close the camera is.
+constant uint maxShadowSteps = 128;
+static float sunVisibility(float3 p, float start)
 {
-    float3 albedo = float3(0.8);  // fraction of light the surface reflects
-    float3 sunLight = float3(1.0, 0.95, 0.85);
-    float3 skyLight = float3(0.25, 0.32, 0.45);
+    Ray toSun = { p, sunDirection() };
+    float tEnter, tExit;
+    intersectBounds(toSun, tEnter, tExit);  // p is inside the ball, so this only finds the exit
+    const float k = 10.0;
+    float visible = 1.0;
+    float t = start;
+    for (uint step = 0; step < maxShadowSteps && t < tExit; step++) {
+        float h = distanceEstimate(p + t * toSun.direction);
+        visible = min(visible, k * h / t);
+        if (visible < 0.001) break;
+        // At least `start`, so the march can't stall on the surface; at most a fifteenth of
+        // the bounding ball, so a thin blocker can't be stepped past between samples.
+        t += clamp(h, start, boundingRadius / 15.0);
+    }
+    return saturate(visible);
+}
+
+// Ambient occlusion: how much nearby surface hides the sky from p, from 0 (fully hidden)
+// to 1 (open). Samples the distance at a few points out along the normal; where the
+// distance is less than how far out the sample is, other surface is crowding in.
+// From the reference shader, but with the sample spacing proportional to the distance from
+// the camera (the reference's spacing at its default distance of 2.3), so crevices darken
+// the same way at any zoom, matching the fractal's self-similarity.
+static float ambientOcclusion(float3 p, float3 normal, float distanceFromCamera)
+{
+    float reach = 0.0235 * distanceFromCamera;  // outermost sample
+    float occlusion = 0.0;
+    float weight = 1.0;
+    for (uint i = 0; i < 5; i++) {
+        float h = reach * (0.074 + 0.926 * float(i) / 4.0);
+        occlusion += (h - distanceEstimate(p + h * normal)) / reach * weight;
+        weight *= 0.75;
+    }
+    return saturate(1.0 - 0.19 * occlusion);
+}
+
+// Matte lighting from the reference shader: direct sun (Lambert's cosine law) with soft
+// shadows, a sky fill strongest on upward-facing surfaces, and warm ground bounce on
+// downward-facing ones, both dimmed by ambient occlusion. The sandstone colour runs from
+// dark to light with the orbit trap. Values are linear light.
+static float3 shade(float3 p, float3 normal, float offset, float distanceFromCamera)
+{
+    float3 albedo = mix(float3(0.55, 0.36, 0.26), float3(0.86, 0.75, 0.61), orbitTrap(p));
     float sunFacing = max(dot(normal, sunDirection()), 0.0);
+    if (sunFacing > 0.0) sunFacing *= sunVisibility(p + 2.0 * offset * normal, 2.0 * offset);
+    float open = ambientOcclusion(p, normal, distanceFromCamera);
     float skyFacing = 0.5 + 0.5 * normal.y;
-    return albedo * (sunLight * sunFacing + skyLight * skyFacing);
+    float groundFacing = saturate(-normal.y);
+    return albedo * (sunLight * sunFacing
+                     + skyLight * skyFacing * open * 0.9
+                     + bounceLight * groundFacing * open * 0.35);
+}
+
+// Squeezes linear light of any brightness into the screen's 0…1, keeping highlights soft
+// instead of clipping. Krzysztof Narkowicz's fit to the ACES film curve, as in the reference
+// shader. Fixed for now; step 8's post stack makes exposure and the curve adjustable.
+static float3 toneMap(float3 x)
+{
+    x *= 1.1;  // the reference's exposure
+    return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
 }
 
 // Shown wherever the camera is inside the shape, in every view, so it can't be mistaken
@@ -205,14 +238,18 @@ static float3 normalAtEnd(Ray ray, March marched, float pixelAngle)
     return surfaceNormal(p, normalOffset(marched.t, p, pixelAngle));
 }
 
-// The ordinary image: sky for a miss, lighting for a hit.
+// The ordinary image: sky for a miss, lighting for a hit, both tone mapped.
 static float3 shadeOrSky(Ray ray, March marched, float pixelAngle)
 {
     switch (marched.end) {
-        case MarchEnd::leftBounds:    return sky(ray.direction, pixelAngle);
+        case MarchEnd::leftBounds:    return toneMap(sky(ray.direction));
         case MarchEnd::startedInside: return insideColour;
         case MarchEnd::hitSurface:
-        case MarchEnd::ranOutOfSteps: return shade(normalAtEnd(ray, marched, pixelAngle));
+        case MarchEnd::ranOutOfSteps: {
+            float3 p = ray.origin + marched.t * ray.direction;
+            float offset = normalOffset(marched.t, p, pixelAngle);
+            return toneMap(shade(p, surfaceNormal(p, offset), offset, marched.t));
+        }
     }
 }
 

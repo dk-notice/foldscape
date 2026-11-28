@@ -4,7 +4,7 @@ import Observation
 /// The live model the UI edits. SwiftUI views redraw when it changes, and the viewport
 /// hands the renderer a copy each frame.
 ///
-/// Undo covers the fractal, lighting, material and lens: everything but the camera. The camera
+/// Undo covers the fractal, lighting, material, lens and post: everything but the camera. The camera
 /// is where you're looking, not part of the picture's content:
 /// orbiting for a minute shouldn't bury a shape change under dozens of undo steps, and
 /// undoing a single camera field after moving around would land on a view you never had.
@@ -23,6 +23,10 @@ final class AppState {
     /// Whether the window's picture goes through the MetalFX denoiser. A viewing choice like
     /// the debug view: not saved, not undone. Tests and saved renders always use the raw image.
     var denoise = true
+    /// Whether highlights may be brighter than white on a screen that can show it (HDR, or
+    /// "EDR" in Apple's terms). A viewing choice like Denoise: not saved, not undone. Saved
+    /// images and tests are always standard range.
+    var hdr = true
     /// What the viewport's renderer reports back: samples so far, GPU time.
     let renderProgress = RenderProgress()
 
@@ -84,12 +88,14 @@ final class AppState {
         var lighting: Lighting
         var material: Material
         var lens: Lens
+        var post: Post
 
         init(_ scene: SceneModel) {
             fractal = scene.fractal
             lighting = scene.lighting
             material = scene.material
             lens = scene.lens
+            post = scene.post
         }
     }
 
@@ -100,6 +106,7 @@ final class AppState {
             scene.lighting = newValue.lighting
             scene.material = newValue.material
             scene.lens = newValue.lens
+            scene.post = newValue.post
         }
     }
 
@@ -130,6 +137,13 @@ final class AppState {
     func setLens(_ lens: Lens, actionName: String) {
         var changed = undoable
         changed.lens = lens
+        set(changed, actionName: actionName)
+    }
+
+    /// Changes the post settings, undoable like `setFractal`.
+    func setPost(_ post: Post, actionName: String) {
+        var changed = undoable
+        changed.post = post
         set(changed, actionName: actionName)
     }
 

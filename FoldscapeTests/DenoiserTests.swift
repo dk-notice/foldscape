@@ -29,9 +29,9 @@ struct DenoiserTests {
         renderer.encodeSample(into: accumulation, sampleIndex: 0, on: commandBuffer, scene: scene, debugView: .shaded,
                               guides: denoiser.guides)
         denoiser.encode(colour: accumulation, sampleCount: 1, camera: scene.camera, jitter: SIMD2(0.5, 0.5),
-                        resetHistory: true, on: commandBuffer)
+                        resetHistory: true, exposureScale: Float(scene.post.exposureScale), on: commandBuffer)
         renderer.encodePresent(from: accumulation, sampleCount: 1, into: output, on: commandBuffer,
-                               debugView: .shaded, denoised: denoiser.output)
+                               debugView: .shaded, post: scene.post, denoised: denoiser.output)
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
         return output

@@ -167,6 +167,21 @@ struct UndoTests {
         #expect(state.scene.lens.aperture == 0.03)
     }
 
+    @Test func postDragIsOneUndoStep() {
+        state.beginEditDrag()
+        for exposure in [0.5, 1.0, 1.5] {
+            var post = state.scene.post
+            post.exposure = exposure
+            state.setPost(post, actionName: "Change Exposure")
+        }
+        asOneEvent { state.endEditDrag(actionName: "Change Exposure") }
+        #expect(undoManager.undoActionName == "Change Exposure")
+        undoManager.undo()
+        #expect(state.scene.post == Post())
+        undoManager.redo()
+        #expect(state.scene.post.exposure == 1.5)
+    }
+
     /// An accessibility menu press has no event group: the load must still be one step that
     /// restores both the shape and the file.
     @Test func loadOutsideAnEventIsStillOneStep() {

@@ -1,0 +1,193 @@
+import Foundation
+import Metal
+import Testing
+@testable import Foldscape
+
+/// The post stack: it changes only the present pass, so one accumulation can be shown with
+/// any settings, again and again. The default look itself is checked by the Shaded reference
+/// image (`ReferenceImageTests`).
+@MainActor
+struct PostTests {
+    static let renderer = Renderer()
+    static let width = 80, height = 60
+    /// One small accumulation of the reference scene, shared by every test.
+    static let accumulation = renderer.renderAccumulation(width: width, height: height, samples: 16,
+                                                          scene: ReferenceImageTests.scene, debugView: .shaded)
+
+    /// The shared accumulation through `post`, as 8-bit sRGB pixels.
+    static func present(_ post: Post, debugView: DebugView = .shaded) -> PixelImage {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: Renderer.pixelFormat, width: width, height: height, mipmapped: false)
+        descriptor.usage = [.shaderWrite]
+        descriptor.storageMode = .shared
+        let output = renderer.device.makeTexture(descriptor: descriptor)!
+        let commandBuffer = renderer.commandQueue.makeCommandBuffer()!
+        renderer.encodePresent(from: accumulation, sampleCount: 16, into: output, on: commandBuffer,
+                               debugView: debugView, post: post)
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        return PixelImage(texture: output)
+    }
+
+    static func meanBrightness(_ image: PixelImage) -> Double {
+        var total = 0
+        for (index, byte) in image.bytes.enumerated() where index % 4 != 3 { total += Int(byte) }
+        return Double(total) / Double(image.width * image.height * 3)
+    }
+
+    /// Showing other settings and coming back gives the same picture: the samples aren't touched.
+    @Test func presentingAgainLeavesTheSamplesAlone() {
+        let first = Self.present(Post())
+        var other = Post()
+        other.toneMap = .reinhard
+        other.exposure = 3
+        _ = Self.present(other)
+        #expect(Self.present(Post()).bytes == first.bytes)
+    }
+
+    @Test func exposureBrightensAndDarkens() {
+        var post = Post()
+        let normal = Self.meanBrightness(Self.present(post))
+        post.exposure += 1
+        let brighter = Self.meanBrightness(Self.present(post))
+        post.exposure -= 2
+        let darker = Self.meanBrightness(Self.present(post))
+        #expect(darker < normal && normal < brighter)
+    }
+
+    /// Every curve gives a plausible picture (not black, not white), different from ACES.
+    @Test(arguments: Post.ToneMap.allCases)
+    func everyToneCurveGivesAPicture(_ toneMap: Post.ToneMap) {
+        var post = Post()
+        post.toneMap = toneMap
+        let image = Self.present(post)
+        let brightness = Self.meanBrightness(image)
+        #expect(brightness > 40 && brightness < 220, "\(toneMap): mean \(brightness)")
+        if toneMap != .aces {
+            #expect(image.bytes != Self.present(Post()).bytes)
+        }
+    }
+
+    /// Grain comes from the pixel's position only: the same picture every time.
+    @Test func grainRepeats() {
+        var post = Post()
+        post.grain = 0.05
+        let first = Self.present(post)
+        #expect(first.bytes != Self.present(Post()).bytes)
+        #expect(Self.present(post).bytes == first.bytes)
+        let offscreen = { Self.renderer.renderOffscreen(width: 40, height: 30, samples: 2, scene: Self.grainy, debugView: .shaded) }
+        #expect(PixelImage(texture: offscreen()).bytes == PixelImage(texture: offscreen()).bytes)
+    }
+    static let grainy: SceneModel = {
+        var scene = ReferenceImageTests.scene
+        scene.post.grain = 0.1
+        return scene
+    }()
+
+    /// The vignette darkens the corners and leaves the middle alone.
+    @Test func vignetteDarkensTheCorners() {
+        var post = Post()
+        post.vignette = 1
+        let plain = Self.present(Post()), vignetted = Self.present(post)
+        func pixel(_ image: PixelImage, _ x: Int, _ y: Int) -> Int {
+            let i = (y * image.width + x) * 4
+            return Int(image.bytes[i]) + Int(image.bytes[i + 1]) + Int(image.bytes[i + 2])
+        }
+        #expect(pixel(vignetted, 0, 0) < pixel(plain, 0, 0))
+        #expect(abs(pixel(vignetted, Self.width / 2, Self.height / 2) - pixel(plain, Self.width / 2, Self.height / 2)) <= 3)
+    }
+
+    /// Chromatic aberration moves red and blue but not green, and nothing at the centre.
+    @Test func chromaticAberrationShiftsRedAndBlueOnly() {
+        var post = Post()
+        post.chromaticAberration = 0.03
+        let plain = Self.present(Post()), shifted = Self.present(post)
+        var greenDiffers = 0, redOrBlueDiffers = 0
+        for index in stride(from: 0, to: plain.bytes.count, by: 4) {  // B, G, R, A
+            if abs(Int(plain.bytes[index + 1]) - Int(shifted.bytes[index + 1])) > 1 { greenDiffers += 1 }
+            if plain.bytes[index] != shifted.bytes[index] || plain.bytes[index + 2] != shifted.bytes[index + 2] {
+                redOrBlueDiffers += 1
+            }
+        }
+        #expect(greenDiffers == 0)
+        #expect(redOrBlueDiffers > plain.bytes.count / 4 / 10)
+    }
+
+    /// Lift raises the shadows, gamma above 1 brightens the midtones, gain scales; a gain on
+    /// one channel changes only that channel.
+    @Test func gradeMovesTheRightThings() {
+        let plain = Self.meanBrightness(Self.present(Post()))
+        for change in [{ (g: inout Grade) in g.all.lift = 0.1 }, { $0.all.gamma = 1.5 }, { $0.all.gain = 1.2 }] {
+            var post = Post()
+            change(&post.grade)
+            #expect(Self.meanBrightness(Self.present(post)) > plain + 2)
+        }
+        var post = Post()
+        post.grade.blue.gain = 0.8
+        let before = Self.present(Post()), after = Self.present(post)
+        var changed: [Int] = [0, 0, 0, 0], darker: [Int] = [0, 0, 0, 0]
+        for index in before.bytes.indices where before.bytes[index] != after.bytes[index] {
+            changed[index % 4] += 1
+            if after.bytes[index] < before.bytes[index] { darker[index % 4] += 1 }
+        }
+        // B, G, R, A
+        #expect(changed[1] == 0 && changed[2] == 0, "changed per channel (B, G, R, A): \(changed)")
+        #expect(darker[0] > before.bytes.count / 4 / 2, "darker per channel: \(darker)")
+    }
+
+    @Test func gradeCombinesAllWithEachChannel() {
+        let grade = Grade(all: .init(lift: 0.1, gamma: 2, gain: 0.5), red: .init(lift: 0.05, gamma: 1.5, gain: 2))
+        func close(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Bool { ((a - b) * (a - b)).sum() < 1e-20 }
+        #expect(close(grade.lift, [0.15, 0.1, 0.1]))
+        #expect(close(grade.gamma, [3, 2, 2]))
+        #expect(close(grade.gain, [1, 0.5, 0.5]))
+    }
+
+    /// The shared accumulation as the window gets it: 16-bit float, linear, values past 1 allowed.
+    static func presentForWindow(_ post: Post, headroom: Float) -> [Float] {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: Renderer.windowPixelFormat, width: width, height: height, mipmapped: false)
+        descriptor.usage = [.shaderWrite]
+        descriptor.storageMode = .shared
+        let output = renderer.device.makeTexture(descriptor: descriptor)!
+        let commandBuffer = renderer.commandQueue.makeCommandBuffer()!
+        renderer.encodePresent(from: accumulation, sampleCount: 16, into: output, on: commandBuffer,
+                               debugView: .shaded, post: post, headroom: headroom)
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        var halves = [Float16](repeating: 0, count: width * height * 4)
+        output.getBytes(&halves, bytesPerRow: width * 8, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        return halves.map(Float.init)
+    }
+
+    /// HDR stretches only the brightest part: anything at or below half white is untouched,
+    /// nothing passes the headroom, and some highlights go past white. Headroom 1 is the
+    /// ordinary picture, never past white.
+    @Test func hdrStretchesOnlyTheHighlights() {
+        var post = Post()
+        post.exposure = 1.5  // so the small test image has highlights
+        let ordinary = Self.presentForWindow(post, headroom: 1)
+        let hdr = Self.presentForWindow(post, headroom: 4)
+        #expect(ordinary.max()! <= 1)
+        #expect(hdr.max()! > 1.5 && hdr.max()! <= 4.01)
+        for pixel in stride(from: 0, to: ordinary.count, by: 4) {
+            let brightest = ordinary[pixel..<pixel + 3].max()!
+            if brightest <= 0.5 {
+                #expect(hdr[pixel..<pixel + 3] == ordinary[pixel..<pixel + 3])
+                if hdr[pixel..<pixel + 3] != ordinary[pixel..<pixel + 3] { return }  // one failure is enough
+            }
+        }
+    }
+
+    /// Debug colours are shown exactly as they are.
+    @Test func debugViewsIgnorePost() {
+        var post = Post()
+        post.exposure = 4
+        post.toneMap = .reinhard
+        post.vignette = 1
+        post.grain = 0.1
+        post.chromaticAberration = 0.03
+        post.grade.all.gain = 2
+        #expect(Self.present(post, debugView: .normals).bytes == Self.present(Post(), debugView: .normals).bytes)
+    }
+}

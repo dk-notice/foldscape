@@ -45,6 +45,19 @@ struct SceneFileTests {
         #expect(try SceneFile.scene(from: Data(old.utf8)).lens == Lens())
     }
 
+    /// A file from before step 9 has no post settings: it opens with the old look (ACES, ×1.1).
+    /// An unknown tone map name falls back to ACES; exposure is clamped.
+    @Test func fileWithoutPostHasTheOldLook() throws {
+        let old = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lens": {} } }"#
+        #expect(try SceneFile.scene(from: Data(old.utf8)).post == Post())
+        let partial = #"{ "format": "foldscape-scene", "version": 1, "scene": { "post": { "toneMap": "reinhard" } } }"#
+        #expect(try SceneFile.scene(from: Data(partial.utf8)).post == Post(exposure: Post.referenceExposure, toneMap: .reinhard))
+        let odd = #"{ "format": "foldscape-scene", "version": 1, "scene": { "post": { "toneMap": "future", "exposure": 99 } } }"#
+        let post = try SceneFile.scene(from: Data(odd.utf8)).post
+        #expect(post.toneMap == .aces)
+        #expect(post.exposure == Post.exposureRange.upperBound)
+    }
+
     @Test func badLensIsClampedOnLoad() throws {
         let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lens": { "aperture": -1, "focus": 0 } } }"#
         let lens = try SceneFile.scene(from: Data(json.utf8)).lens

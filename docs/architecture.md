@@ -4,9 +4,9 @@
 
 | Layer | Folder | Owns | Talks to |
 |---|---|---|---|
-| Model | `Foldscape/Model/` | The scene as plain data: `SceneModel` = `OrbitCamera` + `Fractal` (iterations, `FoldPlane`s, pre/post `FractalTransform`, scale, centre, shape size) + `Lighting` (sun, sky, bounces) + `Material` (trap banding, one colour per fold plane, slope tint) + `Lens` (aperture, focus, both relative to the camera distance). Each part has a `clamped()` and tolerant decoding. Also the file format (`SceneFile`, versioned JSON) and `PresetLibrary` (built-in and user preset folders; Foundation file I/O only). Later: post. | Nothing. No Metal, no SwiftUI. |
-| Renderer | `Foldscape/Renderer/` | Every Metal object. `Renderer` adds one sample of a `SceneModel` snapshot to an accumulation image (`encodeSample`, optionally writing the denoiser's guide images) and turns the sum into a picture (`encodePresent`, optionally blended with a denoised image), into the window or offscreen. It caches one pipeline per (iteration count, plane count), 126 in all, built in the background at launch, starting with the current plane count; the present pass has one. `Renderer+FocusProbe` measures the surface under a double-click by rendering one pixel of the main kernel's `focusProbe` mode (no extra pipelines). `Denoiser` wraps MetalFX's temporal denoised scaler; `GuideImages` holds its six input images. `ViewportRenderer` is the window's `MTKViewDelegate`: restarts, preview vs refine, the sample target, the two denoisers (preview 2×, still 1×), last frame's camera for motion. It reports progress to `RenderProgress`. | Reads a scene snapshot each frame. Never writes the scene; only writes `RenderProgress`. |
-| UI | `Foldscape/UI/` | `AppState` (the live scene, the viewing choices: debug view, sample target and Denoise, the current file, the preset lists, undo, `renderProgress`), the viewport and its mouse controls (`ViewportView`, double-click to focus through a closure `MetalViewport` hands it), the `Inspector` panel (Render, Light, Material, Camera, Lens, Fractal, Fold Planes, transforms: `Inspector+Lens`, `Inspector+Lighting`, `Inspector+Material`, `Inspector+FoldPlanes`, `Inspector+Transforms`, `SliderRow`, `NumberField`, `ColourSwatch` with `HSBColour`), the debug key overlay (with the sample count), the View, File (`FileMenu`) and Presets (`PresetsMenu`) menus. | Only `MetalViewport` touches the renderer. |
+| Model | `Foldscape/Model/` | The scene as plain data: `SceneModel` = `OrbitCamera` + `Fractal` (iterations, `FoldPlane`s, pre/post `FractalTransform`, scale, centre, shape size) + `Lighting` (sun, sky, bounces) + `Material` (trap banding, one colour per fold plane, slope tint) + `Lens` (aperture, focus, both relative to the camera distance) + `Post` (exposure, tone map, vignette, grain, chromatic aberration, `Grade` lift/gamma/gain). Each part has a `clamped()` and tolerant decoding. Also the file format (`SceneFile`, versioned JSON) and `PresetLibrary` (built-in and user preset folders; Foundation file I/O only). | Nothing. No Metal, no SwiftUI. |
+| Renderer | `Foldscape/Renderer/` | Every Metal object. `Renderer` adds one sample of a `SceneModel` snapshot to an accumulation image (`encodeSample`, optionally writing the denoiser's guide images) and turns the sum into a picture (`encodePresent`: blended with a denoised image if given, then the post stack and, for the window, the HDR stretch), into the window (16-bit float, extended linear sRGB) or offscreen (8-bit sRGB). It caches one pipeline per (iteration count, plane count), 126 in all, built in the background at launch, starting with the current plane count; the present pass has one. `Renderer+FocusProbe` measures the surface under a double-click by rendering one pixel of the main kernel's `focusProbe` mode (no extra pipelines). `Denoiser` wraps MetalFX's temporal denoised scaler; `GuideImages` holds its six input images. `ViewportRenderer` is the window's `MTKViewDelegate`: restarts, preview vs refine, the sample target, the two denoisers (preview 2×, still 1×), last frame's camera for motion, re-presenting when only the look (post settings, HDR headroom) changed, and asking macOS for HDR (EDR) when HDR highlights is on. It reports progress to `RenderProgress`. | Reads a scene snapshot each frame. Never writes the scene; only writes `RenderProgress`. |
+| UI | `Foldscape/UI/` | `AppState` (the live scene, the viewing choices: debug view, sample target, Denoise and HDR highlights, the current file, the preset lists, undo, `renderProgress`), the viewport and its mouse controls (`ViewportView`, double-click to focus through a closure `MetalViewport` hands it), the `Inspector` panel (Render, Light, Material, Camera, Lens, Post, Fractal, Fold Planes, transforms: `Inspector+Lens`, `Inspector+Post`, `Inspector+Lighting`, `Inspector+Material`, `Inspector+FoldPlanes`, `Inspector+Transforms`, `SliderRow`, `NumberField`, `ColourSwatch` with `HSBColour`), the debug key overlay (with the sample count), the View, File (`FileMenu`) and Presets (`PresetsMenu`) menus. | Only `MetalViewport` touches the renderer. |
 
 Shaders live in `Foldscape/Shaders/`. Every struct shared by Swift and Metal is defined once in
 `SharedTypes.h`. Swift sees it through `Foldscape-Bridging-Header.h`, and Metal `#include`s it directly.
@@ -23,7 +23,7 @@ Shaders live in `Foldscape/Shaders/`. Every struct shared by Swift and Metal is 
 | `PathTracer.h` | sky, sun cone sampling, cosine bounces, surface colour (mixes the material's colours by `colourSources()`), `radiance()` |
 | `DebugViews.h` | Normals, Steps, Depth, Distance Estimate (Albedo and Motion are in `Render.metal`, from the path tracer's first hit) |
 | `Random.h` | per-pixel, per-sample random numbers (PCG hash); no clock, so renders repeat exactly |
-| `Present.metal` | `presentImage`: sum ÷ samples, stretch if smaller, blend with the denoised image, tone map (Shaded only) |
+| `Present.metal` | `presentImage`: sum ÷ samples, stretch if smaller, blend with the denoised image, then for Shaded only the post stack (chromatic aberration, exposure, vignette, tone curve, grade, grain) and the HDR stretch |
 
 **Function constants** (values baked in when a pipeline compiles) have their indices in `SharedTypes.h`
 (`FunctionConstant`). There are two: the iteration count and the fold-plane count. Fractal values that
@@ -44,9 +44,9 @@ in `LightingUniforms`, with the loop fixed at `MaxBounces` (8).
 
 ## Undo
 
-- Covers fractal, lighting, material and lens: everything but the camera. The camera is where you look;
-  Reset Camera (⌘0) is the way home. Viewing choices (debug view, sample target, Denoise) aren't undone either.
-- Lives in `AppState`, on the window's `UndoManager`. Edits go through `setFractal` / `setLighting` / `setMaterial` / `setLens`.
+- Covers fractal, lighting, material, lens and post: everything but the camera. The camera is where you look;
+  Reset Camera (⌘0) is the way home. Viewing choices (debug view, sample target, Denoise, HDR highlights) aren't undone either.
+- Lives in `AppState`, on the window's `UndoManager`. Edits go through `setFractal` / `setLighting` / `setMaterial` / `setLens` / `setPost`.
 - One step = one slider drag (`beginEditDrag`/`endEditDrag`; the colour popover's hue, saturation and brightness are sliders too), one typed value (on Return or when
   the box loses focus), one stepper click, one Reset, one Add/Remove Plane, one Open or preset, one double-click focus.
 
@@ -55,10 +55,10 @@ in `LightingUniforms`, with the loop fixed at `MaxBounces` (8).
 ```
 mouse/trackpad → ViewportView ─────────────┐ edits AppState.scene.camera (Double)
 Inspector camera rows ─────────────────────┤
-Inspector fractal / light / material / lens rows → set… ┤ registers undo
+Inspector fractal / light / material / lens / post rows → set… ┤ registers undo
 double-click → Renderer.measureFocusDistance → setLens ┤
 File / Presets menu → AppState.load ────────┤ replaces the scene (clamped), sets the file
-Inspector Render rows, View menu ⌘1–⌘7, ⌘D ┤ sampleTarget, denoise, debugView (viewing choices)
+Inspector Render rows, View menu ⌘1–⌘7, ⌘D ┤ sampleTarget, denoise, hdr, debugView (viewing choices)
                                            │
 SwiftUI views (Inspector, DebugViewKey) ◄──┤ observe and redraw
                                            │
@@ -71,7 +71,10 @@ ViewportRenderer.draw ── snapshots ─────────┘ copies onc
 ```
 MTKView (about 60 times a second)
   └─ ViewportRenderer.draw(in:)
-       1. snapshot scene + debug view + Denoise + drawable size; compare with last frame
+       1. snapshot scene + debug view + Denoise + drawable size, and the look (post settings +
+          the screen's HDR headroom, if HDR highlights is on); compare with last frame
+            look changed only → no restart: the next present uses it; if nothing is being drawn
+                            (target reached), presentAgain re-runs only step 4 on the kept samples
             changed       → restart: Shaded starts in preview (½ resolution each axis), debug views at full
                             (anything but the camera changed → the preview denoiser forgets its history)
             still 0.15 s  → restart in refine (full resolution)
@@ -86,8 +89,9 @@ MTKView (about 60 times a second)
        3. Denoise (Shaded, Denoise on):
             preview: Denoiser 2× (½ size → window), history kept while only the camera moves
             refine:  Denoiser 1× on the running sum, for the first 127 samples
-       4. Renderer.encodePresent: accumulation (and denoised image) → drawable;
-          denoised share 1 in preview, 1 − log₂(samples)/7 in refine
+            (both told the post exposure, the brightness the picture is shown at)
+       4. Renderer.encodePresent: accumulation (and denoised image) → post stack → drawable;
+          denoised share 1 in preview, 1 − log₂(samples)/7 in refine (about 0.2 ms)
        5. present, commit; the completion handler records GPU time and frees the next frame
 Tests use Renderer.renderAccumulation (raw sums, for the furnace test) and renderOffscreen
 (presented 8-bit image, for reference images): the same encode calls, a fixed sample count,
@@ -109,8 +113,12 @@ GPU
   └─ MetalFX temporal denoised scaler (Denoiser.swift): colour + 6 guide images → clean image
   └─ presentImage (Present.metal):
        sum ÷ samples (bilinear stretch when the preview is smaller), blended with the denoised
-       image ÷ its sample count, ACES tone map for
-       Shaded, write to the sRGB drawable (the GPU encodes linear → screen)
+       image ÷ its sample count (read at three points when chromatic aberration is on)
+       Shaded only, the post stack (Model/Post, docs/math.md "Post"):
+         linear light:  × exposure → × vignette → tone curve (ACES, AgX, Filmic, Reinhard, None)
+         screen values: lift/gamma/gain per channel → grain (seeded by pixel, no clock)
+         HDR:           linear 0.5…1 stretched up to the screen's headroom (≤ 4×; 1 offscreen)
+       write: window float texture (macOS converts to the screen), offscreen 8-bit sRGB
 ```
 
 ## Project setup

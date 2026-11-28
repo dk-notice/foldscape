@@ -65,9 +65,12 @@ At this point Foldscape is a real exploration tool.
 
 ## 9 — Post stack
 - Exposure, tone mapping (Reinhard, ACES, others), RGB curves, grain, vignette, chromatic aberration.
+- Post changes only re-present the picture: no restart, no lost samples.
+- HDR on screen (EDR): highlights brighter than white on a screen that can show them.
 
 ## 10 — Final render
 - Offscreen, tiled, high resolution. PNG with the scene JSON embedded (iTXt chunk).
+- Also 16-bit PNG or OpenEXR (Image I/O, no extra tools), so HDR highlights can be kept.
 
 ## 11 — Mixer and animation
 - Mixer channels: weighted transform groups for morphing between shapes.

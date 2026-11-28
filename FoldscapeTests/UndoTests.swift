@@ -51,6 +51,24 @@ struct UndoTests {
         #expect(!undoManager.canRedo)
     }
 
+    /// A colour-slider drag (hue, saturation or brightness) is one step, like any slider.
+    @Test func colourDragIsOneUndoStep() {
+        state.beginEditDrag()
+        for red in [0.2, 0.4, 0.6] {
+            var material = state.scene.material
+            material.planeColours[2] = [red, 0.1, 0.1]
+            state.setMaterial(material, actionName: "Change Plane 3 Colour")
+        }
+        asOneEvent { state.endEditDrag(actionName: "Change Plane 3 Colour") }
+
+        #expect(undoManager.undoActionName == "Change Plane 3 Colour")
+        undoManager.undo()
+        #expect(state.scene.material == Material())
+        #expect(!undoManager.canUndo)
+        undoManager.redo()
+        #expect(state.scene.material.planeColours[2] == [0.6, 0.1, 0.1])
+    }
+
     @Test func eachTypedValueIsItsOwnStep() {
         asOneEvent { state.setFractal(withScale(2.5), actionName: "Change Scale") }
         asOneEvent { state.setFractal(withScale(1.5), actionName: "Change Scale") }

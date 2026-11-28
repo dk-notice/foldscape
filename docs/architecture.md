@@ -4,9 +4,9 @@
 
 | Layer | Folder | Owns | Talks to |
 |---|---|---|---|
-| Model | `Foldscape/Model/` | The scene as plain data: `SceneModel` = `OrbitCamera` + `Fractal` (iterations, `FoldPlane`s, pre/post `FractalTransform`, scale, centre, shape size) + `Lighting` (sun, sky, bounces) + `Material` (trap banding, one colour per fold plane, slope tint; no UI yet). Each part has a `clamped()` and tolerant decoding. Also the file format (`SceneFile`, versioned JSON) and `PresetLibrary` (built-in and user preset folders; Foundation file I/O only). Later: lens, post. | Nothing. No Metal, no SwiftUI. |
+| Model | `Foldscape/Model/` | The scene as plain data: `SceneModel` = `OrbitCamera` + `Fractal` (iterations, `FoldPlane`s, pre/post `FractalTransform`, scale, centre, shape size) + `Lighting` (sun, sky, bounces) + `Material` (trap banding, one colour per fold plane, slope tint). Each part has a `clamped()` and tolerant decoding. Also the file format (`SceneFile`, versioned JSON) and `PresetLibrary` (built-in and user preset folders; Foundation file I/O only). Later: lens, post. | Nothing. No Metal, no SwiftUI. |
 | Renderer | `Foldscape/Renderer/` | Every Metal object. `Renderer` adds one sample of a `SceneModel` snapshot to an accumulation image (`encodeSample`, optionally writing the denoiser's guide images) and turns the sum into a picture (`encodePresent`, optionally blended with a denoised image), into the window or offscreen. It caches one pipeline per (iteration count, plane count), 126 in all, built in the background at launch, starting with the current plane count; the present pass has one. `Denoiser` wraps MetalFX's temporal denoised scaler; `GuideImages` holds its six input images. `ViewportRenderer` is the window's `MTKViewDelegate`: restarts, preview vs refine, the sample target, the two denoisers (preview 2×, still 1×), last frame's camera for motion. It reports progress to `RenderProgress`. | Reads a scene snapshot each frame. Never writes the scene; only writes `RenderProgress`. |
-| UI | `Foldscape/UI/` | `AppState` (the live scene, the viewing choices: debug view, sample target and Denoise, the current file, the preset lists, undo, `renderProgress`), the viewport and its mouse controls (`ViewportView`), the `Inspector` panel (Render, Light, Camera, Fractal, Fold Planes, transforms: `Inspector+Lighting`, `Inspector+FoldPlanes`, `Inspector+Transforms`, `SliderRow`, `NumberField`), the debug key overlay (with the sample count), the View, File (`FileMenu`) and Presets (`PresetsMenu`) menus. | Only `MetalViewport` touches the renderer. |
+| UI | `Foldscape/UI/` | `AppState` (the live scene, the viewing choices: debug view, sample target and Denoise, the current file, the preset lists, undo, `renderProgress`), the viewport and its mouse controls (`ViewportView`), the `Inspector` panel (Render, Light, Material, Camera, Fractal, Fold Planes, transforms: `Inspector+Lighting`, `Inspector+Material`, `Inspector+FoldPlanes`, `Inspector+Transforms`, `SliderRow`, `NumberField`, `ColourSwatch` with `HSBColour`), the debug key overlay (with the sample count), the View, File (`FileMenu`) and Presets (`PresetsMenu`) menus. | Only `MetalViewport` touches the renderer. |
 
 Shaders live in `Foldscape/Shaders/`. Every struct shared by Swift and Metal is defined once in
 `SharedTypes.h`. Swift sees it through `Foldscape-Bridging-Header.h`, and Metal `#include`s it directly.
@@ -45,8 +45,8 @@ in `LightingUniforms`, with the loop fixed at `MaxBounces` (8).
 
 - Covers fractal, lighting and material: everything but the camera. The camera is where you look;
   Reset Camera (⌘0) is the way home. Viewing choices (debug view, sample target, Denoise) aren't undone either.
-- Lives in `AppState`, on the window's `UndoManager`. Edits go through `setFractal` / `setLighting`.
-- One step = one slider drag (`beginEditDrag`/`endEditDrag`), one typed value (on Return or when
+- Lives in `AppState`, on the window's `UndoManager`. Edits go through `setFractal` / `setLighting` / `setMaterial`.
+- One step = one slider drag (`beginEditDrag`/`endEditDrag`; the colour popover's hue, saturation and brightness are sliders too), one typed value (on Return or when
   the box loses focus), one stepper click, one Reset, one Add/Remove Plane, one Open or preset.
 
 ## Data flow
@@ -54,7 +54,7 @@ in `LightingUniforms`, with the loop fixed at `MaxBounces` (8).
 ```
 mouse/trackpad → ViewportView ─────────────┐ edits AppState.scene.camera (Double)
 Inspector camera rows ─────────────────────┤
-Inspector fractal / light rows → setFractal / setLighting ┤ registers undo
+Inspector fractal / light / material rows → setFractal / setLighting / setMaterial ┤ registers undo
 File / Presets menu → AppState.load ────────┤ replaces the scene (clamped), sets the file
 Inspector Render rows, View menu ⌘1–⌘7, ⌘D ┤ sampleTarget, denoise, debugView (viewing choices)
                                            │

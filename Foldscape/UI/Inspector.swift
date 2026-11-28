@@ -1,15 +1,17 @@
 import SwiftUI
 
-/// The panel on the right of the window: every camera, light and fractal value, editable.
-/// Fractal and light edits go through `AppState.setFractal` / `setLighting`, so they can be
-/// undone; camera edits write the camera directly (the camera isn't undoable, see `AppState`).
-/// The light, the fold planes and the two transforms are in `Inspector+Lighting`,
+/// The panel on the right of the window: every camera, light, material and fractal value,
+/// editable. Fractal, light and material edits go through `AppState.setFractal` /
+/// `setLighting` / `setMaterial`, so they can be undone; camera edits write the camera
+/// directly (the camera isn't undoable, see `AppState`). The light, the material, the fold
+/// planes and the two transforms are in `Inspector+Lighting`, `Inspector+Material`,
 /// `Inspector+FoldPlanes` and `Inspector+Transforms`.
 struct Inspector: View {
     let state: AppState
 
     // Which sections are open. A view choice, so not part of the scene. The pre-transform
     // starts closed: it does nothing by default, and the panel is long.
+    @State var showsMaterial = true
     @State var showsFoldPlanes = true
     @State var showsPreTransform = false
     @State var showsPostTransform = true
@@ -18,6 +20,7 @@ struct Inspector: View {
         Form {
             renderSection
             lightingSection
+            materialSection
             cameraSection
             fractalSection
             foldPlanesSection
@@ -153,7 +156,7 @@ struct Inspector: View {
                 set: { iterations.wrappedValue = Int($0.rounded()) })
     }
 
-    /// Start and end of a slider drag (fractal or light), so the whole drag is one undo step.
+    /// Start and end of a slider drag (fractal, light or material), so the whole drag is one undo step.
     func drag(_ actionName: String) -> (Bool) -> Void {
         { began in began ? state.beginEditDrag() : state.endEditDrag(actionName: actionName) }
     }

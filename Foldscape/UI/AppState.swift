@@ -116,6 +116,13 @@ final class AppState {
         set(changed, actionName: actionName)
     }
 
+    /// Changes the material, undoable like `setFractal`.
+    func setMaterial(_ material: Material, actionName: String) {
+        var changed = undoable
+        changed.material = material
+        set(changed, actionName: actionName)
+    }
+
     private func set(_ changed: Undoable, actionName: String) {
         let before = undoable
         undoable = changed

@@ -1,11 +1,18 @@
 import MetalKit
 
 /// Draws into the window, refining the picture over time. Once per frame the view calls
-/// `draw(in:)`, which takes a snapshot of the scene and the viewing choices. If anything
-/// differs from the last frame (scene, debug view, window size) the accumulated samples are
-/// thrown away and refining starts again; otherwise one more sample is added. Once the
-/// sample target is reached it stops drawing, the window keeps showing the last frame, and
-/// the GPU rests.
+/// `draw(in:)`, which takes a snapshot of the scene and the viewing choices.
+///
+/// - Anything changed since the last frame (scene, debug view, window size): throw the
+///   accumulated samples away and start again with the quick preview.
+/// - Preview: the shaded view at half the resolution in each direction (a quarter of the
+///   pixels, so about four times the frame rate), stretched to fill the window. While the
+///   camera or a slider keeps moving, every frame is a fresh one-sample preview.
+/// - Refine: once nothing has changed for `stillDelay`, start again at full resolution and
+///   add one sample per frame. Once the sample target is reached it stops drawing, the
+///   window keeps showing the last frame, and the GPU rests.
+///
+/// The debug views skip the preview: they're one cheap sample, sharp at once.
 final class ViewportRenderer: NSObject, MTKViewDelegate {
     private let renderer: Renderer
     /// Hand the renderer a copy of the current scene each frame. The renderer only ever
@@ -15,16 +22,32 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private let sampleTargetSnapshot: () -> Int
     private let progress: RenderProgress
 
-    /// Everything the accumulated samples depend on. Any change means a restart.
+    /// Pixels per preview pixel along each axis. 2 measured about 10 ms a frame in a
+    /// large window where full resolution took about 40 (step 5 note).
+    private static let previewScale = 2
+    /// How long nothing must change before refining at full resolution. Short enough to feel
+    /// immediate; long enough that a drag paused for a moment doesn't pay for a full-resolution
+    /// frame before it moves on.
+    private static let stillDelay: CFTimeInterval = 0.15
+
+    /// Everything the picture depends on. Any change means a restart.
     private struct Inputs: Equatable {
         var scene: SceneModel
         var debugView: DebugView
         var width: Int
         var height: Int
     }
-    private var accumulated: Inputs?
-    private var accumulation: MTLTexture?
+    private var lastInputs: Inputs?
+    private var lastChange: CFTimeInterval = 0
+    private var isPreview = false
+    /// Kept between restarts, so going between preview and refine doesn't reallocate.
+    private var fullAccumulation: MTLTexture?
+    private var previewAccumulation: MTLTexture?
     private var sampleCount = 0
+    /// True from committing a frame until the GPU has finished it. One frame at a time: a
+    /// heavy scene takes ~90 ms a sample, and with the usual three frames queued, the first
+    /// preview after a change would wait behind a quarter of a second of stale samples.
+    private var frameInFlight = false
 
     init(view: MTKView,
          renderer: Renderer,
@@ -56,16 +79,26 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         let inputs = Inputs(scene: sceneSnapshot(), debugView: debugViewSnapshot(),
                             width: Int(view.drawableSize.width), height: Int(view.drawableSize.height))
         guard inputs.width > 0, inputs.height > 0 else { return }
-        if inputs != accumulated { restart(for: inputs) }
+        let now = CACurrentMediaTime()
+        if inputs != lastInputs {
+            lastInputs = inputs
+            lastChange = now
+            restart(preview: inputs.debugView == .shaded)
+        } else if isPreview && now - lastChange >= Self.stillDelay {
+            restart(preview: false)
+        }
 
         // The debug views have no noise to average away: one sample is the finished picture.
+        // The preview keeps refining (cheaply) until the full-resolution restart.
         let target = inputs.debugView == .shaded ? max(sampleTargetSnapshot(), 1) : 1
-        progress.report(samples: sampleCount, target: target)
-        guard sampleCount < target else { return }
+        progress.report(samples: sampleCount, target: target, isPreview: isPreview)
+        guard isPreview || sampleCount < target, !frameInFlight else { return }
 
-        guard let accumulation,
-              let drawable = view.currentDrawable,
-              drawable.texture.width == accumulation.width, drawable.texture.height == accumulation.height,
+        let accumulation = isPreview
+            ? texture(&previewAccumulation, inputs.width / Self.previewScale, inputs.height / Self.previewScale)
+            : texture(&fullAccumulation, inputs.width, inputs.height)
+        guard let drawable = view.currentDrawable,
+              drawable.texture.width == inputs.width, drawable.texture.height == inputs.height,
               let commandBuffer = renderer.commandQueue.makeCommandBuffer()
         else { return }
         renderer.encodeSample(into: accumulation, sampleIndex: sampleCount, on: commandBuffer,
@@ -74,19 +107,30 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                on: commandBuffer, debugView: inputs.debugView)
         sampleCount += 1
         // The handler runs on a Metal thread once the GPU is done; the report lives on the main thread.
-        commandBuffer.addCompletedHandler { @Sendable [progress] buffer in
+        let preview = isPreview
+        frameInFlight = true
+        commandBuffer.addCompletedHandler { @Sendable [weak self, progress] buffer in
             let milliseconds = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
-            Task { @MainActor in progress.recordGPUTime(milliseconds: milliseconds) }
+            Task { @MainActor in
+                self?.frameInFlight = false
+                progress.recordGPUTime(milliseconds: milliseconds, isPreview: preview)
+            }
         }
         commandBuffer.present(drawable)
         commandBuffer.commit()
     }
 
-    private func restart(for inputs: Inputs) {
-        if accumulation?.width != inputs.width || accumulation?.height != inputs.height {
-            accumulation = renderer.makeAccumulation(width: inputs.width, height: inputs.height)
-        }
-        accumulated = inputs
+    private func restart(preview: Bool) {
+        isPreview = preview
         sampleCount = 0
+    }
+
+    /// The cached accumulation image at this size, made anew if the size changed.
+    private func texture(_ cached: inout MTLTexture?, _ width: Int, _ height: Int) -> MTLTexture {
+        let width = max(width, 1), height = max(height, 1)
+        if let texture = cached, texture.width == width, texture.height == height { return texture }
+        let texture = renderer.makeAccumulation(width: width, height: height)
+        cached = texture
+        return texture
     }
 }

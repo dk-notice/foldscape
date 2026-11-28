@@ -24,11 +24,14 @@ struct DebugViewKey: View {
         .allowsHitTesting(false)  // drags over the key still reach the viewport
     }
 
-    /// "312 / 1024 samples · 18.4 ms per sample", or "1024 samples · done".
+    /// "312 / 1024 samples · 18.4 ms per sample", "1024 samples · done", or
+    /// "preview · 9.8 ms per frame" while something is changing.
     private var progressLine: String {
         let time = progress.millisecondsPerSample.map {
-            " · \($0.formatted(.number.precision(.fractionLength(1)))) ms per sample"
+            " · \($0.formatted(.number.precision(.fractionLength(1)))) ms per "
+                + (progress.isPreview ? "frame" : "sample")
         } ?? ""
+        if progress.isPreview { return "preview (half resolution)" + time }
         if progress.isFinished { return "\(progress.samples) samples · done" + time }
         return "\(progress.samples) / \(progress.target) samples" + time
     }

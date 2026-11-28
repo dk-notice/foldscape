@@ -1,4 +1,5 @@
 // The last pass of each frame: the accumulated sum → the average → the screen.
+// The accumulation may be smaller than the screen (the quick preview while moving).
 //
 // The output is the window's drawable, an sRGB texture, so the GPU converts linear light
 // to the screen's encoding when the pixel is written.
@@ -16,12 +17,22 @@ static float3 toneMap(float3 x)
     return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
 }
 
-kernel void presentImage(texture2d<float, access::read> accumulation [[texture(0)]],
+kernel void presentImage(texture2d<float, access::sample> accumulation [[texture(0)]],
                          texture2d<float, access::write> output [[texture(1)]],
                          constant PresentUniforms& present [[buffer(0)]],
                          uint2 pixel [[thread_position_in_grid]])
 {
-    float3 average = accumulation.read(pixel).rgb / float(present.sampleCount);
+    // The quick preview accumulates at a lower resolution than the screen; stretch it with
+    // bilinear filtering. At the same size, read the pixel exactly.
+    float3 sum;
+    if (accumulation.get_width() == output.get_width() && accumulation.get_height() == output.get_height()) {
+        sum = accumulation.read(pixel).rgb;
+    } else {
+        constexpr sampler stretch(coord::normalized, filter::linear, address::clamp_to_edge);
+        float2 position = (float2(pixel) + 0.5) / float2(output.get_width(), output.get_height());
+        sum = accumulation.sample(stretch, position).rgb;
+    }
+    float3 average = sum / float(present.sampleCount);
     // Debug colours are already what should be seen; tone mapping would shift them.
     float3 colour = present.debugView == DebugViewShaded ? toneMap(average) : average;
     output.write(float4(colour, 1.0), pixel);

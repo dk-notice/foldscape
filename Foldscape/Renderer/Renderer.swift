@@ -137,7 +137,7 @@ final class Renderer {
 
     /// Encodes the present pass: the average of the `sampleCount` samples in `accumulation`,
     /// tone mapped for the shaded view, written into `output` (a writable texture in
-    /// `pixelFormat`, the same size).
+    /// `pixelFormat`, the same size or larger: a smaller accumulation is stretched).
     func encodePresent(from accumulation: MTLTexture, sampleCount: Int, into output: MTLTexture,
                        on commandBuffer: MTLCommandBuffer, debugView: DebugView) {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }

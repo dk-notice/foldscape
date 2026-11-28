@@ -1,7 +1,7 @@
 # State
 
 Updated: 2026-11-27
-Current step: **0 — Skeleton** (built; waiting for the owner's visual check and sign-off)
+Current step: **0 — Skeleton** (done: gradient renders and resizes correctly, checked by screenshot)
 Next step: **1a — Orbit camera in the model**
 
 ## Decided
@@ -31,4 +31,4 @@ Next step: **1a — Orbit camera in the model**
 
 - `xcode-select` points at `/Applications/Xcode.app` (Xcode 27.2).
 - Metal Toolchain downloaded (`xcodebuild -downloadComponent MetalToolchain`).
-- The Claude app has no Screen Recording permission, so Claude can't screenshot the app yet.
+- The Claude app has Screen Recording permission, so Claude can screenshot and resize the app window to check visuals.

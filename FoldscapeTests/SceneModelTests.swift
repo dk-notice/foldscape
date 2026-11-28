@@ -1,4 +1,5 @@
 import Foundation
+import simd
 import Testing
 @testable import Foldscape
 
@@ -21,5 +22,37 @@ struct SceneModelTests {
     @Test func editedSceneDiffersFromDefault() {
         #expect(Self.edited.camera != OrbitCamera())
         #expect(Self.edited.fractal != Fractal())
+    }
+}
+
+/// The inspector edits a plane as azimuth and elevation; those must describe the stored normal.
+struct FoldPlaneAngleTests {
+    @Test func defaultPlanesReadAsExpectedAngles() {
+        let planes = FoldPlane.mengerStyle
+        #expect(abs(planes[0].azimuth - 90) < 1e-9 && abs(planes[0].elevation) < 1e-9)   // +x
+        #expect(abs(planes[1].elevation - 90) < 1e-9)                                     // +y
+        #expect(abs(planes[2].azimuth) < 1e-9 && abs(planes[2].elevation) < 1e-9)         // +z
+        #expect(abs(planes[3].azimuth - 90) < 1e-9 && abs(planes[3].elevation + 45) < 1e-9)
+    }
+
+    @Test func anglesRoundTripToTheSameNormal() {
+        for plane in FoldPlane.mengerStyle + [FoldPlane.added] {
+            let rebuilt = FoldPlane(azimuth: plane.azimuth, elevation: plane.elevation)
+            #expect(simd_distance(rebuilt.normal, plane.normal) < 1e-12)
+        }
+    }
+
+    @Test func axisAnglesGiveExactAxes() {
+        #expect(FoldPlane(azimuth: 90, elevation: 0).normal == [1, 0, 0])
+        #expect(FoldPlane(azimuth: 0, elevation: 90).normal == [0, 1, 0])
+        #expect(FoldPlane(azimuth: 180, elevation: 0).normal == [0, 0, -1])
+    }
+
+    @Test func editingOneAngleKeepsTheOther() {
+        var plane = FoldPlane(azimuth: 30, elevation: 20)
+        plane.azimuth = -60
+        #expect(abs(plane.elevation - 20) < 1e-9)
+        plane.elevation = -10
+        #expect(abs(plane.azimuth + 60) < 1e-9)
     }
 }

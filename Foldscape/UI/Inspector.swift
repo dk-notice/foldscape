@@ -3,13 +3,24 @@ import SwiftUI
 /// The panel on the right of the window: every camera and fractal value, editable.
 /// Fractal edits go through `AppState.setFractal`, so they can be undone; camera edits
 /// write the camera directly (the camera isn't undoable, see `AppState`).
+/// The fold planes and the two transforms are in `Inspector+FoldPlanes` and
+/// `Inspector+Transforms`.
 struct Inspector: View {
     let state: AppState
+
+    // Which sections are open. A view choice, so not part of the scene. The pre-transform
+    // starts closed: it does nothing by default, and the panel is long.
+    @State var showsFoldPlanes = true
+    @State var showsPreTransform = false
+    @State var showsPostTransform = true
 
     var body: some View {
         Form {
             cameraSection
             fractalSection
+            foldPlanesSection
+            transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)
+            transformSection("Post-transform", \.postTransform, isExpanded: $showsPostTransform)
         }
         .formStyle(.grouped)
     }
@@ -74,9 +85,7 @@ struct Inspector: View {
                 fractalRow("Centre \("xyz".map(String.init)[axis])", centreAxis(axis), Fractal.centreRange,
                            slider: Fractal.centreRange)
             }
-            // The slider covers the small twists that give useful shapes; the box takes any angle.
-            fractalRow("Rotation about z", \.postTransform.rotation.z, FractalTransform.rotationRange, slider: -45...45, unit: "°")
-            fractalRow("Rotation about x", \.postTransform.rotation.x, FractalTransform.rotationRange, slider: -45...45, unit: "°")
+            fractalRow("Shape size", \.shapeSize, Fractal.shapeSizeRange, slider: Fractal.shapeSizeRange)
         } header: {
             header("Fractal") { state.setFractal(Fractal(), actionName: "Reset Fractal") }
         }
@@ -87,16 +96,26 @@ struct Inspector: View {
         return axes[axis]
     }
 
-    private func fractalRow(_ label: String, _ keyPath: WritableKeyPath<Fractal, Double>,
-                            _ range: ClosedRange<Double>, slider: ClosedRange<Double>,
-                            unit: String = "") -> some View {
-        let actionName = "Change \(label)"
+    func fractalRow(_ label: String, _ keyPath: WritableKeyPath<Fractal, Double>,
+                    _ range: ClosedRange<Double>, slider: ClosedRange<Double>,
+                    unit: String = "", actionName: String? = nil) -> some View {
+        fractalRow(label, get: { $0[keyPath: keyPath] }, set: { $0[keyPath: keyPath] = $1 },
+                   range, slider: slider, unit: unit, actionName: actionName)
+    }
+
+    /// One fractal number: reads it with `get`, and writes a change (clamped to `range`)
+    /// with `set` through `setFractal`, so it can be undone.
+    func fractalRow(_ label: String, get: @escaping (Fractal) -> Double,
+                    set: @escaping (inout Fractal, Double) -> Void,
+                    _ range: ClosedRange<Double>, slider: ClosedRange<Double>,
+                    unit: String = "", actionName: String? = nil) -> some View {
+        let actionName = actionName ?? "Change \(label)"
         return SliderRow(
             label: label,
-            value: Binding(get: { state.scene.fractal[keyPath: keyPath] },
+            value: Binding(get: { get(state.scene.fractal) },
                            set: { newValue in
                                var fractal = state.scene.fractal
-                               fractal[keyPath: keyPath] = newValue.clamped(to: range)
+                               set(&fractal, newValue.clamped(to: range))
                                state.setFractal(fractal, actionName: actionName)
                            }),
             sliderRange: slider,
@@ -120,15 +139,15 @@ struct Inspector: View {
     }
 
     /// Start and end of a slider drag, so the whole drag is one undo step.
-    private func drag(_ actionName: String) -> (Bool) -> Void {
+    func drag(_ actionName: String) -> (Bool) -> Void {
         { began in began ? state.beginFractalDrag() : state.endFractalDrag(actionName: actionName) }
     }
 
     // MARK: Shared pieces
 
-    private let degrees = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...2))
+    var degrees: FloatingPointFormatStyle<Double> { .number.precision(.fractionLength(0...2)) }
 
-    private func header(_ title: String, reset: @escaping () -> Void) -> some View {
+    func header(_ title: String, reset: @escaping () -> Void) -> some View {
         HStack {
             Text(title)
             Spacer()
@@ -138,7 +157,7 @@ struct Inspector: View {
         }
     }
 
-    private func vector(_ v: SIMD3<Double>) -> String {
+    func vector(_ v: SIMD3<Double>) -> String {
         let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(3))
         return "(\(v.x.formatted(style)), \(v.y.formatted(style)), \(v.z.formatted(style)))"
     }

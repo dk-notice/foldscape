@@ -74,4 +74,21 @@ struct UndoTests {
         asOneEvent { state.endFractalDrag(actionName: "Change Scale") }
         #expect(undoManager.undoActionName == "")
     }
+
+    @Test func addingAndRemovingPlanesUndoes() {
+        var added = state.scene.fractal
+        added.planes.append(FoldPlane.added)
+        asOneEvent { state.setFractal(added, actionName: "Add Plane") }
+        var removed = state.scene.fractal
+        removed.planes.remove(at: 0)
+        asOneEvent { state.setFractal(removed, actionName: "Remove Plane") }
+        #expect(state.scene.fractal.planes.count == 6)
+
+        undoManager.undo()
+        #expect(state.scene.fractal.planes.count == 7)
+        undoManager.undo()
+        #expect(state.scene.fractal == Fractal())
+        undoManager.redo()
+        #expect(state.scene.fractal.planes.last == FoldPlane.added)
+    }
 }

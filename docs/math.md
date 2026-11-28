@@ -20,16 +20,20 @@ If the point is behind the plane, reflect it to the front. Otherwise leave it al
 
 ## One iteration
 
-1. Fold through each plane in turn (2–7 planes).
-2. Rotate: `p ← R·p` (the post-transform).
-3. Scale away from a centre **c**: `p ← s·p − (s−1)·c`, with s > 1.
+1. Pre-transform: `p ← R₁·p + t₁` (a rotation and a shift; none by default).
+2. Fold through each plane in turn (2–7 planes).
+3. Post-transform: `p ← R₂·p + t₂` (by default a small twist, no shift).
+4. Scale away from a centre **c**: `p ← s·p − (s−1)·c`, with s > 1.
+
+Code: `iterate()` in `Shaders/DistanceEstimate.h`; settings in `Model/Fractal.swift`.
 
 Points near the centre keep getting folded back in. Points away from it get pushed further out.
 The points that stay bounded are the fractal.
 
 ## The distance estimate
 
-Folds and rotations don't change distances. Only scaling distorts them, by exactly s per iteration.
+Folds and rotations don't change distances, and a shift moves every point alike. Only scaling distorts
+them, by exactly s per iteration.
 After n iterations, with a final shape of radius r:
 
     d = (|p| − r) / sⁿ

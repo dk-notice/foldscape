@@ -1,10 +1,10 @@
 # State
 
 Updated: 2026-11-27
-Current step: **4 — Editable fold stack**, in progress on branch `step-4` (plan approved 2026-11-27:
-4a model + shader, 4b inspector, 4c files + presets).
-Previous: step 3 done. Step 4 is **4 — Editable fold stack** (fold planes, pre/post transforms, inspector UI, presets,
-save/load JSON). Details in `docs/plan.md`; step 3's note is `docs/steps/03-scene-model.md`.
+Current step: **4 — Editable fold stack** (done: checked by screenshot, tests pass, reviewed, merged).
+Next step: **5 — Progressive path tracing** (accumulation, Lambertian surfaces, next event estimation
+toward a sun with an angular size, sky light, bounces, preview vs refine, furnace test). Details in
+`docs/plan.md`; step 4's note is `docs/steps/04-fold-stack.md`.
 
 ## Decided
 
@@ -70,6 +70,19 @@ save/load JSON). Details in `docs/plan.md`; step 3's note is `docs/steps/03-scen
   - All iteration pipelines are built in the background at launch.
   - **Tests never touch the source folder** (~/Documents is guarded; ad-hoc signing makes every build a
     "new app", so macOS asked for folder access after each build). Owner confirmed the prompts stopped.
+- **Step 4** (details in `docs/steps/04-fold-stack.md`):
+  - Fold stack: pre-transform → 2–7 fold planes → post-transform → scale about centre; final box of
+    `shapeSize`. Defaults reproduce step 3's shape (reference images unchanged).
+  - Plane count is a function constant (126 pipelines with iterations), built in the background,
+    current plane count first. Rotations go to the GPU as 3×3 matrices.
+  - Bounding radius `max(1.8·size, 1.03·(|c| + T·s/(s−1)))`, T = total shift length; GPU-tested
+    (`BoundingBallTests`).
+  - Planes edited as azimuth/elevation (camera convention), stored as unit vectors. Add Plane faces (−1, 1, 1).
+  - Files: plain `.json` with `format` + `version` (1); missing fields keep defaults; everything clamped
+    on load. Standard Open/Save panels, single window, no unsaved-changes prompt (undo covers Open).
+  - Presets: 8 built-in (`Foldscape/Presets/*.preset.json`, shipped in the app) and the user's in
+    `~/Library/Application Support/Foldscape/Presets/`.
+  - Opening a file or choosing a preset = one undo step for shape + current file; camera not undone.
 - **Function-constant rule (2026-11-27):** combinations multiply (21 → 126 in step 4), so a new
   function constant needs a measured speed reason; otherwise a uniform with a fixed maximum loop.
   Pipelines are built on demand plus likely neighbours, not all at launch, once there are hundreds. In `CLAUDE.md`.
@@ -86,9 +99,14 @@ save/load JSON). Details in `docs/plan.md`; step 3's note is `docs/steps/03-scen
 ## Notes
 
 - The step 0 code was reviewed along with step 1a (`/code-review` on the 1a branch).
-- Step 4 (save/load) must clamp camera and fractal values on load: a saved pitch of ±90° gives NaN rays,
-  negative iterations crash `UInt32(iterations)`, scale ≤ 1 breaks the estimate and the bounding ball.
-  Only the inspector clamps today; add a `clamped()` on the model and use it on load.
+- Step 5: new scene settings (lights, samples) need tolerant decoding (`decodeIfPresent` with defaults)
+  and a `clamped()`, like the step 4 model structs, so step 4 files keep opening.
+- `xcodebuild test` waits while a copy of the same build is running: quit the app (or check
+  `pgrep -fl MacOS/Foldscape`) before testing.
+- Left from Claude's step 4 testing: `~/Documents/Foldscape save test.json` and the user preset
+  "Claude Test Preset". Safe to delete.
+- Background computer-use can't pick a file in an Open panel (another process); that one step needs
+  full-screen control. Saving works by typing a plain name and expanding the panel first.
 - ⌘1–⌘5 and the View-menu checkmark can't be driven by Claude's automation; the owner checked them by hand
   (2026-11-27) and they work.
 - If the path tracer (step 5) shares the main kernel, check whether the debug-view branch costs registers;

@@ -57,8 +57,8 @@ first reference-image test). Steps 2 and 3 were swapped; see `docs/plan.md`.
 
 - The step 0 code was reviewed along with step 1a (`/code-review` on the 1a branch).
 - Step 4 (save/load) must clamp camera values on load: a saved pitch of ±90° gives NaN rays.
-- The owner should confirm ⌘1–⌘5 and the View-menu checkmark: Claude can't press ⌘-shortcuts or read
-  checkmarks in the background (it switched views through the menu items, which work).
+- ⌘1–⌘5 and the View-menu checkmark can't be driven by Claude's automation; the owner checked them by hand
+  (2026-11-27) and they work.
 - If the path tracer (step 5) shares the main kernel, check whether the debug-view branch costs registers;
   if so, make the debug view a function constant.
 - `maxSteps` is a plain shader constant. If it becomes user-adjustable, make it a function constant (CLAUDE.md rule).

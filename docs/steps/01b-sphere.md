@@ -9,7 +9,7 @@ shape of the owner's 16" MacBook Pro screen (1728×1117).
 ## Key decisions
 
 - **Formula boundary:** `Shaders/DistanceEstimate.h` holds `distanceEstimate(p)` and `boundingRadius`,
-  nothing else. Step 3 replaces that file. The marcher, normals and shading only call those two.
+  nothing else. Step 2 replaces that file. The marcher, normals and shading only call those two.
 - **Bounding ball instead of a max distance.** The camera can be up to 10,000 units out, so a fixed cutoff
   would hide the shape. `intersectBounds()` clips each ray to a ball of `boundingRadius`: rays that miss
   it skip marching, and the march stops when it leaves. The intersection uses the ray's closest approach

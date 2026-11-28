@@ -2,7 +2,7 @@
 //
 // Everything else (marcher, normals, shading) only asks "how far is the nearest surface
 // from this point?" and "how big a ball around the origin holds the whole shape?".
-// Step 3 replaces this file's contents with the KIFS formula; nothing else should change.
+// Step 2 replaces this file's contents with the KIFS formula; nothing else should change.
 
 #ifndef DistanceEstimate_h
 #define DistanceEstimate_h

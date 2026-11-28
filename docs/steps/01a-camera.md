@@ -13,6 +13,8 @@ the camera points. A readout in the top-left corner shows live camera values.
 | Option-scroll | change the field of view |
 | View → Reset Camera (⌘0) | back to the default view |
 
+The formulas (orbit position, camera axes, per-pixel ray, pixel angle) are in `docs/math.md`, "The camera".
+
 ## Key decisions
 
 - **`OrbitCamera` stores target, distance, yaw, pitch, field of view; `position` is derived.** The camera

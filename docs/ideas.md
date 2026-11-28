@@ -3,7 +3,7 @@
 One line each, with the step it relates to. Not part of the plan until promoted into `plan.md`.
 
 - Step-count "fake AO" as a cheap preview effect → step 1 debug view, step 5 preview.
-- Soft shadows (Quílez) for the interactive preview → step 3.
+- Soft shadows (Quílez) for the interactive preview → step 2.
 - Slope colouring: tint up-facing surfaces (moss, dust, snow) → step 6.
 - Randomize and Mutate buttons for exploration, within sensible parameter ranges → after step 4.
 - Adaptive sampling: more samples where pixels are still noisy → after step 5.

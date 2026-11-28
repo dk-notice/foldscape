@@ -37,6 +37,41 @@ After n iterations, with a final shape of radius r:
 This is a safe lower bound on the distance to the surface. That's why KIFS is cheap and stable
 compared with the Mandelbulb or Mandelbox, which need a running derivative.
 
+## The camera
+
+Code: `Model/OrbitCamera.swift` (CPU, Double), `generateRay()` in `Shaders/Render.metal` (GPU, float).
+Right-handed, +y up. Angles in degrees.
+
+**Position from the orbit.** The camera stores target **c**, distance r, yaw ψ, pitch θ. The direction
+from target to camera is
+
+    o = (cos θ · sin ψ,  sin θ,  cos θ · cos ψ)        position = c + r·o
+
+So yaw 0, pitch 0 sits on +z; yaw 90° on +x; pitch is clamped to ±89°.
+
+**The camera's axes.**
+
+    forward = −o
+    right   = normalize(forward × (0, 1, 0))
+    up      = right × forward
+
+`right` would be zero looking straight up or down; the pitch clamp prevents that.
+
+**One ray per pixel.** For pixel (i, j) of a W×H image, with h = tan(fov/2) and aspect a = W/H:
+
+    x = ((i + 0.5)/W · 2 − 1) · a · h
+    y = −((j + 0.5)/H · 2 − 1) · h        (rows count down, up is up)
+    direction = normalize(forward + x·right + y·up)
+
+Example: the centre pixel gives x = y = 0, so its ray is `forward`.
+
+**One pixel's angle.** `pixelAngle = 2h / H` radians. At distance t a pixel is `pixelAngle · t` wide;
+it sets the hit tolerance, the normal's offset and the line widths in the sky and the distance view.
+
+**Controls.** Dolly multiplies r by `exp(−scroll × speed)`, so in-then-out returns exactly. Pan moves
+**c** along right/up by (drag ÷ window height) × the visible height at the target, `2r·h`, so the scene
+tracks the cursor. Field of view also multiplies. Details and why: `docs/steps/01a-camera.md`.
+
 ## Sphere tracing
 
 Step along each camera ray by d until `d < ε·t`, where t is the distance travelled and ε is about

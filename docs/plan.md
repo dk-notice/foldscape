@@ -18,20 +18,23 @@ Steps 0–4 are foundation. They look boring and matter most.
 
 **Done when:** you can fly around a lit sphere, switch debug views, and the camera math is documented.
 
-## 2 — Scene model and inspector
-- The full model struct (camera only for now, ready to grow), immutable snapshot per frame.
-- SwiftUI inspector editing camera values. Undo/redo.
-- Unit tests: `Codable` round-trip, undo.
-
-**Done when:** editing a value in the inspector moves the camera, and undo restores it.
-
-## 3 — First KIFS
+## 2 — First KIFS
 - `distanceEstimate()` with fixed Menger-style folds (see `reference/shadertoy/`).
-- Pixel-cone hit threshold. Simple direct light with soft shadows.
+- Pixel-cone hit threshold (already in from 1b). Simple direct light with soft shadows.
 - Iteration count as a function constant.
 - First reference-image test.
 
 **Done when:** a crisp Menger-like fractal renders interactively, and the reference test passes.
+
+(Swapped with the scene model on 2026-11-27: the renderer is where the risk is, and a real fractal
+tests the marcher and the 1c debug views far better than a sphere.)
+
+## 3 — Scene model and inspector
+- The full model struct (camera plus the step 2 fractal settings, ready to grow), immutable snapshot per frame.
+- SwiftUI inspector editing camera and fractal values. Undo/redo.
+- Unit tests: `Codable` round-trip, undo.
+
+**Done when:** editing a value in the inspector changes the picture, and undo restores it.
 
 ## 4 — Editable fold stack
 - Fold planes (2–7), pre-transform and post-transform (rotate, translate), iterative scale, final shape size.

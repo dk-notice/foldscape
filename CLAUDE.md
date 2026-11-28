@@ -73,7 +73,7 @@ These docs are written for future Claude sessions first, and for the owner secon
 
 - Build and test: `xcodebuild test -project Foldscape.xcodeproj -scheme Foldscape -destination 'platform=macOS' -derivedDataPath build`
 - Model: unit tests for `Codable` round-trip and undo.
-- From step 3: reference-image tests (fixed seed and resolution, compared to a stored PNG with a tolerance).
+- From step 2: reference-image tests (fixed seed and resolution, compared to a stored PNG with a tolerance).
   On failure, save a difference image. A failure means "look at it", not "it's broken": after a macOS or
   Xcode update small differences are expected, and the stored image is re-approved if it looks right.
 - From step 5: the furnace test (a white object in a uniform white environment must disappear).

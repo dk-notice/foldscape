@@ -1,4 +1,5 @@
 import Foundation
+import simd
 
 extension ToneCurve {
     /// The shader's name for the model's choice.
@@ -25,6 +26,9 @@ extension PresentUniforms {
                   toneCurve: ToneCurve(post.toneMap),
                   vignette: Float(post.vignette),
                   grain: Float(post.grain),
-                  chromaticAberration: Float(post.chromaticAberration))
+                  chromaticAberration: Float(post.chromaticAberration),
+                  lift: simd_float3(post.grade.lift),
+                  gain: simd_float3(post.grade.gain),
+                  inverseGamma: simd_float3(1 / post.grade.gamma))
     }
 }

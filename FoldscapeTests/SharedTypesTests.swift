@@ -5,7 +5,7 @@ import Testing
 
 /// Metal lays out FrameUniforms as: resolution (uint2, 8 bytes) at offset 0, sampleIndex and
 /// randomOffset (uint) at 8 and 12, jitter (float2, 8-byte aligned) at 16, debugView (a 4-byte
-/// enum) at 24, writesGuides at 28, 32 bytes in all; PresentUniforms as nine 4-byte values. If Swift ever disagrees, the GPU reads garbage.
+/// enum) at 24, writesGuides at 28, 32 bytes in all; PresentUniforms as nine 4-byte values, then three float3 (16-byte aligned) from 48, 96 in all. If Swift ever disagrees, the GPU reads garbage.
 struct SharedTypesTests {
     @Test func frameUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.resolution) == 0)
@@ -22,7 +22,10 @@ struct SharedTypesTests {
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.exposureScale) == 16)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.toneCurve) == 20)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.chromaticAberration) == 32)
-        #expect(MemoryLayout<PresentUniforms>.stride == 36)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.lift) == 48)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.gain) == 64)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.inverseGamma) == 80)
+        #expect(MemoryLayout<PresentUniforms>.stride == 96)
     }
 }
 

@@ -113,6 +113,36 @@ struct PostTests {
         #expect(redOrBlueDiffers > plain.bytes.count / 4 / 10)
     }
 
+    /// Lift raises the shadows, gamma above 1 brightens the midtones, gain scales; a gain on
+    /// one channel changes only that channel.
+    @Test func gradeMovesTheRightThings() {
+        let plain = Self.meanBrightness(Self.present(Post()))
+        for change in [{ (g: inout Grade) in g.all.lift = 0.1 }, { $0.all.gamma = 1.5 }, { $0.all.gain = 1.2 }] {
+            var post = Post()
+            change(&post.grade)
+            #expect(Self.meanBrightness(Self.present(post)) > plain + 2)
+        }
+        var post = Post()
+        post.grade.blue.gain = 0.8
+        let before = Self.present(Post()), after = Self.present(post)
+        var changed: [Int] = [0, 0, 0, 0], darker: [Int] = [0, 0, 0, 0]
+        for index in before.bytes.indices where before.bytes[index] != after.bytes[index] {
+            changed[index % 4] += 1
+            if after.bytes[index] < before.bytes[index] { darker[index % 4] += 1 }
+        }
+        // B, G, R, A
+        #expect(changed[1] == 0 && changed[2] == 0, "changed per channel (B, G, R, A): \(changed)")
+        #expect(darker[0] > before.bytes.count / 4 / 2, "darker per channel: \(darker)")
+    }
+
+    @Test func gradeCombinesAllWithEachChannel() {
+        let grade = Grade(all: .init(lift: 0.1, gamma: 2, gain: 0.5), red: .init(lift: 0.05, gamma: 1.5, gain: 2))
+        func close(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Bool { ((a - b) * (a - b)).sum() < 1e-20 }
+        #expect(close(grade.lift, [0.15, 0.1, 0.1]))
+        #expect(close(grade.gamma, [3, 2, 2]))
+        #expect(close(grade.gain, [1, 0.5, 0.5]))
+    }
+
     /// Debug colours are shown exactly as they are.
     @Test func debugViewsIgnorePost() {
         var post = Post()
@@ -121,6 +151,7 @@ struct PostTests {
         post.vignette = 1
         post.grain = 0.1
         post.chromaticAberration = 0.03
+        post.grade.all.gain = 2
         #expect(Self.present(post, debugView: .normals).bytes == Self.present(Post(), debugView: .normals).bytes)
     }
 }

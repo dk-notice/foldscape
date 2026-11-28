@@ -27,6 +27,7 @@ extension Inspector {
                     set: { $0.chromaticAberration = $1 / 100 },
                     range: Post.chromaticAberrationRange.lowerBound * 100...Post.chromaticAberrationRange.upperBound * 100,
                     slider: 0...1, unit: "%")
+            gradeRows
         } header: {
             header("Post") { state.setPost(Post(), actionName: "Reset Post") }
         }
@@ -52,6 +53,42 @@ extension Inspector {
             format: format,
             unit: unit,
             onDrag: drag(actionName))
+    }
+}
+
+// MARK: Grade
+
+/// The channel switch above the lift / gamma / gain sliders.
+enum GradeChannel: String, CaseIterable {
+    case all = "All", red = "Red", green = "Green", blue = "Blue"
+
+    var keyPath: WritableKeyPath<Grade, Grade.Channel> {
+        switch self {
+        case .all: \.all
+        case .red: \.red
+        case .green: \.green
+        case .blue: \.blue
+        }
+    }
+}
+
+extension Inspector {
+    /// Three sliders for whichever channel the switch picks; "All" applies to every channel
+    /// and each colour's own settings go on top (see `Grade`).
+    @ViewBuilder var gradeRows: some View {
+        Picker("Grade", selection: $gradeChannel) {
+            ForEach(GradeChannel.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        let grade: WritableKeyPath<Post, Grade> = \.grade
+        let channel = grade.appending(path: gradeChannel.keyPath)
+        let name = gradeChannel == .all ? "" : " \(gradeChannel.rawValue)"
+        postRow("Lift\(name)", get: { $0[keyPath: channel].lift }, set: { $0[keyPath: channel].lift = $1 },
+                range: Grade.Channel.liftRange, slider: -0.2...0.2)
+        postRow("Gamma\(name)", get: { $0[keyPath: channel].gamma }, set: { $0[keyPath: channel].gamma = $1 },
+                range: Grade.Channel.gammaRange, slider: 0.5...2, scale: .logarithmic)
+        postRow("Gain\(name)", get: { $0[keyPath: channel].gain }, set: { $0[keyPath: channel].gain = $1 },
+                range: Grade.Channel.gainRange, slider: 0.5...1.5)
     }
 }
 

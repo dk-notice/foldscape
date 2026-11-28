@@ -15,6 +15,8 @@ struct Inspector: View {
     @State var showsFoldPlanes = true
     @State var showsPreTransform = false
     @State var showsPostTransform = true
+    /// Which channel the post section's lift / gamma / gain sliders edit.
+    @State var gradeChannel = GradeChannel.all
 
     var body: some View {
         Form {

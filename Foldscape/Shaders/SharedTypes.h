@@ -81,6 +81,10 @@ typedef struct {
     float vignette;         // the corner's light is × 0.45^vignette
     float grain;            // peak-to-peak noise in screen values
     float chromaticAberration;  // red drawn from (1 + this) × the distance from the centre, blue from (1 − this) ×
+    // The grade (Model/Grade), per channel, on screen values: (gain · (x + lift · (1 − x)))^inverseGamma.
+    simd_float3 lift;
+    simd_float3 gain;
+    simd_float3 inverseGamma;
 } PresentUniforms;
 
 // The camera, reduced to what generating a ray needs. The CPU keeps the camera in

@@ -3,9 +3,9 @@
 //
 // Reads top to bottom like the post stack (docs/math.md, "Post"):
 //   average (+ denoised blend, at three points for chromatic aberration) → exposure → vignette
-//   → tone curve → grain → write
-// Everything up to the tone curve is linear light; grain works on screen values (sRGB-encoded),
-// where equal steps look equal. The output is the window's drawable or an
+//   → tone curve → grade → grain → write
+// Everything up to the tone curve is linear light; the grade and grain work on screen values
+// (sRGB-encoded), where equal steps look equal, as in photo and video editors. The output is the window's drawable or an
 // offscreen sRGB texture; the GPU converts linear light to the texture's encoding on write.
 
 #include <metal_stdlib>
@@ -159,14 +159,17 @@ kernel void presentImage(texture2d<float, access::sample> accumulation [[texture
     }
     colour = toneCurve(colour, present.toneCurve);
 
+    float3 screen = encodeSRGB(colour);
+    // Lift, gamma, gain (Model/Grade): shadows, midtones, highlights, per channel.
+    screen = present.gain * (screen + present.lift * (1.0 - screen));
+    screen = pow(max(screen, 0.0), present.inverseGamma);
     // Grain: one random brightness per pixel, from its position only (no clock), so offscreen
     // renders repeat exactly and the pattern stays put while the picture refines. The same
     // for all three channels, like the silver grains of black-and-white film.
     if (present.grain > 0.0) {
-        float3 screen = encodeSRGB(colour);
         float noise = float(pcgHash(pixel.x + pcgHash(pixel.y + pcgHash(0x9e3779b9u)))) / 4294967296.0 - 0.5;
         screen += noise * present.grain;
-        colour = decodeSRGB(saturate(screen));
     }
+    colour = decodeSRGB(saturate(screen));
     output.write(float4(colour, 1.0), pixel);
 }

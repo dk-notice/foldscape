@@ -1,7 +1,7 @@
 import Foundation
 
 /// What happens to the finished light on its way to the screen (docs/math.md, "Post"):
-/// chromatic aberration, exposure, vignette, a tone curve, then grain. Part of the scene
+/// chromatic aberration, exposure, vignette, a tone curve, the grade, then grain. Part of the scene
 /// (saved with it, undoable), but it only changes the present pass: editing it re-presents the samples already gathered instead of
 /// starting again (`ViewportRenderer`).
 ///
@@ -24,6 +24,8 @@ nonisolated struct Post: Codable, Equatable {
     /// by this fraction of the distance from the image's centre: coloured fringes that grow
     /// towards the edges (the reference shader's is 0.0015). 0 is off.
     var chromaticAberration = 0.0
+    /// Lift, gamma and gain, overall and per colour, after the tone curve.
+    var grade = Grade()
 
     static let referenceExposure = log2(1.1)
     static let exposureRange: ClosedRange<Double> = -10...10
@@ -60,6 +62,7 @@ nonisolated extension Post {
         vignette = try c.decodeIfPresent(Double.self, forKey: .vignette) ?? d.vignette
         grain = try c.decodeIfPresent(Double.self, forKey: .grain) ?? d.grain
         chromaticAberration = try c.decodeIfPresent(Double.self, forKey: .chromaticAberration) ?? d.chromaticAberration
+        grade = try c.decodeIfPresent(Grade.self, forKey: .grade) ?? d.grade
     }
 
     func clamped() -> Post {
@@ -68,6 +71,7 @@ nonisolated extension Post {
         post.vignette = vignette.clamped(to: Self.vignetteRange)
         post.grain = grain.clamped(to: Self.grainRange)
         post.chromaticAberration = chromaticAberration.clamped(to: Self.chromaticAberrationRange)
+        post.grade = grade.clamped()
         return post
     }
 }

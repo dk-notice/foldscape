@@ -111,7 +111,19 @@ other useful colour sources.
   surfaces) and multiply the path's throughput by the surface colour.
 - **Next event estimation:** at every hit, also send a shadow ray straight at the sun. Without it, a
   small bright light is almost never hit by chance, and the image stays noisy.
-- Average many samples per pixel. Reset the average whenever anything changes.
+- **A sun with a size:** each shadow ray aims at a random point in the sun's disc (uniform over the
+  cone: cos θ uniform between cos θmax and 1). One sample's shadow is hard; the average has soft
+  edges exactly as wide as the sun looks.
+- **Why the bounce just multiplies by the albedo:** a matte surface reflects albedo/π of the incoming
+  light per direction, weighted by cos θ. Picking bounce directions with probability cos θ/π cancels
+  both, so the path's carried light (`throughput`) is multiplied by the albedo and nothing else.
+- **No double counting:** the sun arrives only through the shadow rays. Bounce rays that escape see
+  the sky without the sun's glow (camera rays do see the glow).
+- Average many samples per pixel (a running sum in 32-bit float, divided on display). Reset whenever
+  anything changes. Tone mapping comes after averaging: the average of tone-mapped samples isn't
+  the tone-mapped average.
+- **Furnace test:** albedo 1 in a sky of 1 must give exactly 1 everywhere; more means light is
+  created, less that it leaks.
 
 ## The key design rule
 

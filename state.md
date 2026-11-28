@@ -1,10 +1,9 @@
 # State
 
-Updated: 2026-11-27
-Current step: **4 — Editable fold stack** (done: checked by screenshot, tests pass, reviewed, merged).
-Next step: **5 — Progressive path tracing** (accumulation, Lambertian surfaces, next event estimation
-toward a sun with an angular size, sky light, bounces, preview vs refine, furnace test). Details in
-`docs/plan.md`; step 4's note is `docs/steps/04-fold-stack.md`.
+Updated: 2026-11-28
+Current step: **5 — Progressive path tracing** (done: checked by screenshot, tests pass, reviewed, merged).
+Next step: **6 — Denoiser** (MetalFX denoiser on the path-traced image, guide images from the tracer,
+a raw/denoised switch). Details in `docs/plan.md`; step 5's note is `docs/steps/05-path-tracing.md`.
 
 ## Decided
 
@@ -51,8 +50,8 @@ toward a sun with an angular size, sky light, bounces, preview vs refine, furnac
   - Iteration count is a function constant, one cached pipeline per count; `Fractal` model (iterations
     only, default 11, range 0–20); temporary Fractal menu ⌘[ / ⌘] until the step 3 inspector.
   - Default camera = the reference's opening view (distance 2.3, yaw −126°, pitch 24°, fov 42°).
-  - Shaded view = the reference's lighting: low warm sun with Quílez soft shadows, sky fill, ground bounce,
-    AO, trap-based sandstone colour, fixed ACES tone map. Haze, grade, vignette, grain wait for step 9 (post stack).
+  - Shaded view was the reference preview's lighting (soft shadows, AO); replaced by the path tracer in step 5.
+    Haze, grade, vignette, grain wait for step 9 (post stack).
   - Shadow start/min step and AO spacing scale with pixel size / camera distance, so they work at any zoom.
   - `Renderer` (snapshot → image, window or offscreen) and `ViewportRenderer` (the window's delegate).
   - Reference images: Normals and Shaded, 400×300, in `FoldscapeTests/ReferenceImages/`. Failures write the
@@ -83,6 +82,18 @@ toward a sun with an angular size, sky light, bounces, preview vs refine, furnac
   - Presets: 8 built-in (`Foldscape/Presets/*.preset.json`, shipped in the app) and the user's in
     `~/Library/Application Support/Foldscape/Presets/`.
   - Opening a file or choosing a preset = one undo step for shape + current file; camera not undone.
+- **Step 5** (details in `docs/steps/05-path-tracing.md`):
+  - Accumulation in `rgba32Float`, present pass tone maps after averaging. Restart on any change to scene,
+    debug view or size; stop at the samples target (viewing choice, default 1024, not saved or undone).
+  - Path tracer = port of `kifs_pt_bufferA.glsl`: Lambertian, next event estimation to a sun cone, sky,
+    cosine bounces. `Lighting` and `Material` in the model (saved, undoable; material has no UI until step 7,
+    colours no UI because pickers don't fit undo). Undo covers everything but the camera.
+  - Bounces: uniform with a fixed max of 8 (function constant measured ~1% faster). Debug views stay in the
+    main kernel (~0.5%). Still 126 pipelines.
+  - Preview: ½ resolution per axis while changing, full after 0.15 s still; debug views skip it. One frame in flight.
+  - Random numbers from pixel + sample index only: offscreen renders repeat exactly. Shaded reference = 256
+    samples, re-approved by the owner 2026-11-28. Furnace tests in `FurnaceTests`.
+  - `FrameUniforms.time` removed (replaced by the sample index).
 - **Function-constant rule (2026-11-27):** combinations multiply (21 → 126 in step 4), so a new
   function constant needs a measured speed reason; otherwise a uniform with a fixed maximum loop.
   Pipelines are built on demand plus likely neighbours, not all at launch, once there are hundreds. In `CLAUDE.md`.
@@ -101,23 +112,21 @@ toward a sun with an angular size, sky light, bounces, preview vs refine, furnac
 ## Notes
 
 - The step 0 code was reviewed along with step 1a (`/code-review` on the 1a branch).
-- Step 5: new scene settings (lights, samples) need tolerant decoding (`decodeIfPresent` with defaults)
-  and a `clamped()`, like the step 4 model structs, so step 4 files keep opening.
 - `xcodebuild test` waits while a copy of the same build is running: quit the app (or check
   `pgrep -fl MacOS/Foldscape`) before testing.
 - Background computer-use can't pick a file in an Open panel (another process); that one step needs
   full-screen control. Saving works by typing a plain name and expanding the panel first.
 - ⌘1–⌘5 and the View-menu checkmark can't be driven by Claude's automation; the owner checked them by hand
   (2026-11-27) and they work.
-- If the path tracer (step 5) shares the main kernel, check whether the debug-view branch costs registers;
-  if so, make the debug view a function constant.
-- `maxSteps` and `maxShadowSteps` are plain shader constants. If one becomes user-adjustable, make it a function constant (CLAUDE.md rule).
+- The Shaded reference image will need re-approving when the look changes (steps 6 if the denoiser touches
+  it, 7, 9). Re-approve only after showing the owner.
+- Step 6: the furnace and reference tests must keep checking the raw (undenoised) image.
+- Temporary measurements: put timing code in a throwaway test file, and back up any shader file before a
+  temporary edit (copy to the scratchpad, restore from there). Never `git checkout` a file with uncommitted work.
+- `maxSteps` (256) and `maxBounceSteps` (160) are plain shader constants. If one becomes user-adjustable, measure before making it a function constant (CLAUDE.md rule).
 - The View menu's Show/Hide Inspector comes from SwiftUI's `InspectorCommands`; its shortcut (probably ⌃⌘I)
   wasn't visible to Claude's tools.
 - Driving the app with Claude's tools: launch with `open -g`, focus boxes with `app_focus`. Details in the step 3 note.
-- Step 5: the Shaded reference image will need re-approving when the look changes (also steps 7 and 9).
-- The default view is dark-ish (low sun, backlit, the bumpy surface shades itself); the owner checked step 2 in the app (2026-11-27) and is happy with it.
-- `FrameUniforms.time` is unused since the gradient went; kept for later animation. Remove it if still unused at step 5.
 - Shift/right-drag pan, Option-scroll and pinch can't be driven by Claude's automation; the owner checked
   them by hand (2026-11-27) and they work.
 - Opening the project in the Xcode app doesn't change the hand-made project file (checked 2026-11-27).

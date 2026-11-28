@@ -7,10 +7,9 @@ Steps 0–4 are foundation. They look boring and matter most.
 - Xcode project, SwiftUI app, an `MTKView` wrapped for SwiftUI, a render loop drawing a gradient.
 - Folders: `Model/`, `Renderer/`, `Shaders/`, `UI/`, `docs/`, test target.
 - `Shaders/SharedTypes.h` and the bridging header in place, with one shared struct actually used.
-- Create `docs/architecture.md` and `docs/glossary.md`.
+- Create `docs/architecture.md`.
 
-**Done when:** the window shows a gradient that resizes correctly, and the owner can explain where each
-layer lives.
+**Done when:** the window shows a gradient that resizes correctly.
 
 ## 1 — Ray-march a sphere
 - 1a: Orbit camera in the model (position, target, field of view). Mouse orbit, pan, scroll to dolly.

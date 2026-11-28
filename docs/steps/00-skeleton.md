@@ -3,33 +3,29 @@
 ## What was built
 
 A macOS window that a Metal compute kernel fills with a gradient: red increases left to right, green
-increases top to bottom, and blue pulses slowly. Resizing the window keeps the gradient filling it exactly.
+increases top to bottom, and blue pulses slowly. Resizing keeps the gradient filling the window exactly.
+Plus the Xcode project, a test target, and the folder layout for the three layers.
 
-## How it works
+## Key decisions
 
-SwiftUI can't host Metal directly, so `MetalViewport` wraps an `MTKView`. The view calls
-`Renderer.draw(in:)` every frame. The renderer fills `FrameUniforms` with the drawable's size in pixels
-and the elapsed time, then runs `drawGradient` with one GPU thread per pixel. Each thread turns its
-pixel position into `uv` (0 to 1 across the image), so the gradient fits any window size.
+- **macOS 26 minimum.** Every Apple Silicon Mac can run it. Classic Metal API, not Metal 4.
+- **Hand-made Xcode project with synchronized folders.** Adding a file never touches the project file, and
+  no generator tool is needed.
+- **Swift Testing, hosted in the app,** so later tests (reference images, furnace) can use the GPU.
+- **Compute kernel writing straight into the drawable** (`framebufferOnly = false`). Every later renderer
+  stage follows this pattern; there is no vertex/fragment pipeline.
+- **The renderer works in pixels, not points,** reading the drawable's size each frame. That's what keeps it
+  sharp on Retina and correct after a resize.
+- **First shared struct:** `FrameUniforms` in `SharedTypes.h`, with a test that pins its memory layout so
+  Swift and Metal can't drift apart.
 
-## Read in this order
+## Try in the app
 
-1. `Foldscape/Shaders/SharedTypes.h` — the one struct both sides share.
-2. `Foldscape/Shaders/Gradient.metal` — what each pixel computes.
-3. `Foldscape/Renderer/Renderer.swift` — start-up in `init`, then the per-frame `draw(in:)`.
-4. `Foldscape/UI/MetalViewport.swift` — how the renderer is attached to the window.
-5. `Foldscape/FoldscapeApp.swift`, `Foldscape/UI/ContentView.swift` — the window itself.
-6. `FoldscapeTests/SharedTypesTests.swift` — why the struct layout is tested.
-
-## Try changing
-
-- In `Gradient.metal`, swap `uv.x` and `uv.y`. The gradient rotates.
-- Change `sin(frame.time)` to `sin(frame.time * 5.0)`. It pulses faster.
-- Make the colour `float4(uv.x, uv.x, uv.x, 1.0)` for a grey ramp. Resize the window and notice it stays smooth.
-- Add a field to `FrameUniforms` before `time` and run the tests. The layout test fails, which is its job.
+Run it (open `Foldscape.xcodeproj`, press ⌘R) and resize the window. The gradient should always fill it
+with no stretching or black bars.
 
 ## Gotchas met
 
 - Xcode 26 and later need the Metal compiler downloaded separately:
   `xcodebuild -downloadComponent MetalToolchain`.
-- `framebufferOnly = false` is required, otherwise a compute kernel can't write to the drawable.
+- `xcode-select` must point at Xcode, not the standalone Command Line Tools.

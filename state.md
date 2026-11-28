@@ -22,6 +22,10 @@ Next step: **1a — Orbit camera in the model**
 - Rendering target: progressive path tracer with next event estimation, a sun with an angular size,
   a sky, thin-lens depth of field, and a post stack.
 - Build step by step. Readable code and usable docs matter more than speed.
+- **Working rules (revised 2026-11-27):** the owner doesn't review code; they approve plans by what
+  they'll see, and check results in the app. A step is done when it works on screen (screenshot), tests pass,
+  it has had `/simplify` or `/code-review`, and docs are current. Docs are written for future sessions.
+  Glossary dropped. Licensing rules dropped (private project, not shared or sold). Details in `CLAUDE.md`.
 - A 2D Fractint-style app is a separate project for later.
 
 ## Open questions

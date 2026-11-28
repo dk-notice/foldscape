@@ -1,0 +1,64 @@
+# Build plan
+
+Each step ends with something visible on screen, committed, with a step note in `docs/steps/`.
+Steps 0–4 are foundation. They look boring and matter most.
+
+## 0 — Skeleton
+- Xcode project, SwiftUI app, an `MTKView` wrapped for SwiftUI, a render loop drawing a gradient.
+- Folders: `Model/`, `Renderer/`, `Shaders/`, `UI/`, `docs/`, test target.
+- `Shaders/SharedTypes.h` and the bridging header in place, with one shared struct actually used.
+- Create `docs/architecture.md` and `docs/glossary.md`.
+
+**Done when:** the window shows a gradient that resizes correctly, and the owner can explain where each
+layer lives.
+
+## 1 — Ray-march a sphere
+- 1a: Orbit camera in the model (position, target, field of view). Mouse orbit, pan, scroll to dolly.
+- 1b: Compute kernel that ray-marches a sphere's distance function and shades by normal.
+- 1c: Debug views: normals, step count, depth.
+
+**Done when:** you can fly around a lit sphere, switch debug views, and the camera math is documented.
+
+## 2 — Scene model and inspector
+- The full model struct (camera only for now, ready to grow), immutable snapshot per frame.
+- SwiftUI inspector editing camera values. Undo/redo.
+- Unit tests: `Codable` round-trip, undo.
+
+**Done when:** editing a value in the inspector moves the camera, and undo restores it.
+
+## 3 — First KIFS
+- `distanceEstimate()` with fixed Menger-style folds (see `reference/shadertoy/`).
+- Pixel-cone hit threshold. Simple direct light with soft shadows.
+- Iteration count as a function constant.
+- First reference-image test.
+
+**Done when:** a crisp Menger-like fractal renders interactively, and the reference test passes.
+
+## 4 — Editable fold stack
+- Fold planes (2–7), pre-transform and post-transform (rotate, translate), iterative scale, final shape size.
+- Inspector UI for all of them. Presets. Save/load JSON.
+
+**Done when:** you can discover new shapes by editing planes and reopen them from a saved file.
+At this point Foldscape is a real exploration tool.
+
+## 5 — Progressive path tracing
+- Accumulation buffer, reset on any snapshot change, sample counter in the UI.
+- Lambertian surfaces, next event estimation toward a sun with an angular size, sky light, bounces.
+- Interactive preview mode (low res, 1 sample) vs refine mode.
+- Furnace test.
+
+## 6 — Materials
+- One colour per fold plane, driven by fold history. Orbit-trap and slope (normal direction) colour sources.
+
+## 7 — Lens
+- Thin-lens depth of field. Double-click to set focus distance.
+
+## 8 — Post stack
+- Exposure, tone mapping (Reinhard, ACES, others), RGB curves, grain, vignette, chromatic aberration.
+
+## 9 — Final render
+- Offscreen, tiled, high resolution. PNG with the scene JSON embedded (iTXt chunk).
+
+## 10 — Mixer and animation
+- Mixer channels: weighted transform groups for morphing between shapes.
+- Then timeline and keyframes.

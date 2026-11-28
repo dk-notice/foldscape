@@ -32,12 +32,18 @@ typedef enum : uint32_t {
 // The most fold planes a fractal can have (Fractal.planeCountRange must agree).
 #define MaxFoldPlanes 7
 
-// Per-frame values the renderer hands to the shader.
+// Per-sample values the renderer hands to renderSample.
 typedef struct {
-    simd_uint2 resolution;  // size of the output image, in pixels (not points)
-    float time;             // seconds since the renderer started
+    simd_uint2 resolution;  // size of the accumulation image, in pixels (not points)
+    uint32_t sampleIndex;   // 0 for the first sample after a reset; seeds the random numbers
     DebugView debugView;
 } FrameUniforms;
+
+// What presentImage needs to turn the accumulated sum into the picture on screen.
+typedef struct {
+    uint32_t sampleCount;   // how many samples the accumulation holds (at least 1)
+    DebugView debugView;    // only the shaded view is tone mapped; debug colours are shown as they are
+} PresentUniforms;
 
 // The camera, reduced to what generating a ray needs. The CPU keeps the camera in
 // Double (OrbitCamera); this float copy is made fresh each frame by the renderer.

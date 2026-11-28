@@ -32,7 +32,7 @@ toward a sun with an angular size, sky light, bounces, preview vs refine, furnac
 - **1a visibility:** a live camera readout plus a debug sky (grid, horizon, sun), not 1a+1b together.
   The grid sky was replaced in step 2 by the reference shader's soft sky.
 - **Camera controls:** drag orbit, right/Shift-drag pan, scroll or pinch dolly, Option-scroll field of view,
-  View → Reset Camera (⌘0). Double-click is kept free for focus in step 7. Details in `docs/steps/01a-camera.md`.
+  View → Reset Camera (⌘0). Double-click is kept free for focus in step 8 (lens). Details in `docs/steps/01a-camera.md`.
 - One window for now (New Window removed; closing it quits the app).
 - Scroll/swipe "up" dollies closer (owner confirmed it feels right).
 - **1b marcher** (details in `docs/steps/01b-sphere.md`): the formula lives only in
@@ -52,7 +52,7 @@ toward a sun with an angular size, sky light, bounces, preview vs refine, furnac
     only, default 11, range 0–20); temporary Fractal menu ⌘[ / ⌘] until the step 3 inspector.
   - Default camera = the reference's opening view (distance 2.3, yaw −126°, pitch 24°, fov 42°).
   - Shaded view = the reference's lighting: low warm sun with Quílez soft shadows, sky fill, ground bounce,
-    AO, trap-based sandstone colour, fixed ACES tone map. Haze, grade, vignette, grain wait for step 8.
+    AO, trap-based sandstone colour, fixed ACES tone map. Haze, grade, vignette, grain wait for step 9 (post stack).
   - Shadow start/min step and AO spacing scale with pixel size / camera distance, so they work at any zoom.
   - `Renderer` (snapshot → image, window or offscreen) and `ViewportRenderer` (the window's delegate).
   - Reference images: Normals and Shaded, 400×300, in `FoldscapeTests/ReferenceImages/`. Failures write the
@@ -86,7 +86,9 @@ toward a sun with an angular size, sky light, bounces, preview vs refine, furnac
 - **Function-constant rule (2026-11-27):** combinations multiply (21 → 126 in step 4), so a new
   function constant needs a measured speed reason; otherwise a uniform with a fixed maximum loop.
   Pipelines are built on demand plus likely neighbours, not all at launch, once there are hundreds. In `CLAUDE.md`.
-- **Video export** is planned as step 11 (AVFoundation, plus a PNG-sequence option; no ffmpeg).
+- **Denoiser promoted (2026-11-28):** MetalFX denoiser is step 6, right after path tracing; later steps renumbered
+  (materials 7, lens 8, post 9, final render 10, mixer 11, video 12).
+- **Video export** is planned as step 12 (AVFoundation, plus a PNG-sequence option; no ffmpeg).
 - **Camera math** is documented in `docs/math.md`, "The camera".
 - **Colour:** shading is in linear light; the drawable is sRGB, so the GPU encodes on write.
 - **Default window 1440×930 points**, the shape of the owner's screen (1728×1117 points).
@@ -113,7 +115,7 @@ toward a sun with an angular size, sky light, bounces, preview vs refine, furnac
 - The View menu's Show/Hide Inspector comes from SwiftUI's `InspectorCommands`; its shortcut (probably ⌃⌘I)
   wasn't visible to Claude's tools.
 - Driving the app with Claude's tools: launch with `open -g`, focus boxes with `app_focus`. Details in the step 3 note.
-- Step 5: the Shaded reference image will need re-approving when the look changes (also steps 6 and 8).
+- Step 5: the Shaded reference image will need re-approving when the look changes (also steps 7 and 9).
 - The default view is dark-ish (low sun, backlit, the bumpy surface shades itself); the owner checked step 2 in the app (2026-11-27) and is happy with it.
 - `FrameUniforms.time` is unused since the gradient went; kept for later animation. Remove it if still unused at step 5.
 - Shift/right-drag pan, Option-scroll and pinch can't be driven by Claude's automation; the owner checked

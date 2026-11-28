@@ -3,15 +3,18 @@ import simd
 @testable import Foldscape
 import Testing
 
-/// Metal lays out FrameUniforms as: resolution (uint2, 8 bytes) at offset 0, time (float)
-/// at offset 8, debugView (a 4-byte enum) at 12, 16 bytes in all. If Swift ever disagrees, the GPU reads garbage.
+/// Metal lays out FrameUniforms as: resolution (uint2, 8 bytes) at offset 0, sampleIndex (uint)
+/// at offset 8, debugView (a 4-byte enum) at 12, 16 bytes in all; PresentUniforms as two
+/// 4-byte values. If Swift ever disagrees, the GPU reads garbage.
 struct SharedTypesTests {
     @Test func frameUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.resolution) == 0)
-        #expect(MemoryLayout<FrameUniforms>.offset(of: \.time) == 8)
+        #expect(MemoryLayout<FrameUniforms>.offset(of: \.sampleIndex) == 8)
         #expect(MemoryLayout<DebugView>.size == 4)
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.debugView) == 12)
         #expect(MemoryLayout<FrameUniforms>.stride == 16)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.debugView) == 4)
+        #expect(MemoryLayout<PresentUniforms>.stride == 8)
     }
 }
 

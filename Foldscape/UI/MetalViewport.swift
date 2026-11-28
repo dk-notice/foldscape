@@ -15,15 +15,17 @@ struct MetalViewport: NSViewRepresentable {
 
     func makeNSView(context: Context) -> ViewportView {
         let view = ViewportView(state: state)
-        // The renderer pulls copies of the scene and debug view at the start of every
-        // frame. Both are values, so the copies can't be changed behind its back.
+        // The renderer pulls copies of the scene and viewing choices at the start of every
+        // frame. All are values, so the copies can't be changed behind its back.
         let renderer = Renderer()
         renderer.buildAllPipelinesInBackground(startingWithPlaneCount: state.scene.fractal.planes.count)
         context.coordinator.viewportRenderer = ViewportRenderer(
             view: view,
             renderer: renderer,
+            progress: state.renderProgress,
             sceneSnapshot: { [state] in state.scene },
-            debugViewSnapshot: { [state] in state.debugView }
+            debugViewSnapshot: { [state] in state.debugView },
+            sampleTargetSnapshot: { [state] in state.sampleTarget }
         )
         return view
     }

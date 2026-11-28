@@ -16,6 +16,7 @@ struct Inspector: View {
 
     var body: some View {
         Form {
+            renderSection
             cameraSection
             fractalSection
             foldPlanesSection
@@ -23,6 +24,18 @@ struct Inspector: View {
             transformSection("Post-transform", \.postTransform, isExpanded: $showsPostTransform)
         }
         .formStyle(.grouped)
+    }
+
+    // MARK: Render
+
+    /// Viewing choices for the picture, not part of the scene: not saved, not undone.
+    private var renderSection: some View {
+        Section("Render") {
+            Picker("Samples", selection: Binding(get: { state.sampleTarget },
+                                                 set: { state.sampleTarget = $0 })) {
+                ForEach(AppState.sampleTargetChoices, id: \.self) { Text("\($0)").tag($0) }
+            }
+        }
     }
 
     // MARK: Camera

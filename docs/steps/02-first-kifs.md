@@ -11,7 +11,7 @@
 - **2b, the look (Shaded view).** The reference's lighting, ported: low warm sun, cool sky fill, warm
   ground bounce, soft gradient sky (replacing the 1a grid sky), soft shadows, ambient occlusion,
   sandstone colour varied by the orbit trap, fixed ACES tone map. Not ported yet: haze, warm grade,
-  vignette, grain (step 8).
+  vignette, grain (step 9, post stack).
 - **2c, reference images.** `Renderer.renderOffscreen` draws into a texture in memory.
   `FoldscapeTests/ReferenceImageTests.swift` renders Normals and Shaded at 400×300 with a fixed camera
   and compares them with `FoldscapeTests/ReferenceImages/kifs-normals.png` and `kifs-shaded.png`.
@@ -37,7 +37,7 @@
 - **Renderer split.** `Renderer` turns a snapshot into an image anywhere; `ViewportRenderer` is the
   window's delegate. The tests use the same `encodeFrame`, so they test what the window shows.
 - **Two reference images.** Normals depends only on formula + marcher, so it should rarely change until
-  step 4. Shaded will need re-approving when the look changes (steps 5, 6, 8).
+  step 4. Shaded will need re-approving when the look changes (steps 5, 7, 9).
 - **Tolerance:** mean pixel difference ≤ 0.25 of 255 and ≤ 0.1% of pixels differing by more than 8.
   A repeat render on the same Mac is identical. Going from 11 to 10 iterations gave 0.6–0.8 and
   0.3–1% and fails clearly.

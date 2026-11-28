@@ -49,24 +49,32 @@ At this point Foldscape is a real exploration tool.
 - Interactive preview mode (low res, 1 sample) vs refine mode.
 - Furnace test.
 
-## 6 — Materials
+## 6 — Denoiser
+- MetalFX denoiser (macOS 26) on the path-traced image, so moving and the first seconds after a
+  change look clean instead of grainy. The tracer also writes the guide images it needs (depth,
+  normal, albedo, motion).
+- A switch to compare denoised and raw. The furnace and reference tests keep checking the raw image.
+
+(Promoted from `docs/ideas.md` on 2026-11-28.)
+
+## 7 — Materials
 - One colour per fold plane, driven by fold history. Orbit-trap and slope (normal direction) colour sources.
 
-## 7 — Lens
+## 8 — Lens
 - Thin-lens depth of field. Double-click to set focus distance.
 
-## 8 — Post stack
+## 9 — Post stack
 - Exposure, tone mapping (Reinhard, ACES, others), RGB curves, grain, vignette, chromatic aberration.
 
-## 9 — Final render
+## 10 — Final render
 - Offscreen, tiled, high resolution. PNG with the scene JSON embedded (iTXt chunk).
 
-## 10 — Mixer and animation
+## 11 — Mixer and animation
 - Mixer channels: weighted transform groups for morphing between shapes.
 - Then timeline and keyframes.
 
-## 11 — Video export
-- Render an animation frame by frame with the step 9 final renderer, at a chosen quality.
+## 12 — Video export
+- Render an animation frame by frame with the step 10 final renderer, at a chosen quality.
 - Encode with AVFoundation (H.264, HEVC or ProRes, hardware encoders, no ffmpeg), plus a
   PNG-sequence option for encoding elsewhere.
 - Progress display, cancel and resume (long renders take hours). A fixed noise pattern per frame

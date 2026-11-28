@@ -1,14 +1,18 @@
 import Metal
 import QuartzCore
 
-/// Owns every Metal object and turns one snapshot of the model into one image.
-/// It doesn't know where the image goes: `ViewportRenderer` aims it at the window each
-/// frame, and `renderOffscreen` at a texture in memory (the reference-image tests, and
-/// later the final render).
+/// Owns every Metal object and turns snapshots of the model into images, one sample at a time.
+/// Each `encodeSample` adds one sample per pixel to an accumulation image (a running sum
+/// in 32-bit float); `encodePresent` turns that sum into the picture. It doesn't know where
+/// the picture goes: `ViewportRenderer` aims it at the window each frame, and
+/// `renderOffscreen` at a texture in memory (the reference-image tests, and later the
+/// final render).
 final class Renderer {
     let device: MTLDevice
     private let library: MTLLibrary
     let commandQueue: MTLCommandQueue
+    /// The present pass has no function constants, so one pipeline serves every scene.
+    private let presentPipeline: MTLComputePipelineState
     /// One compiled kernel per (iteration count, plane count), because both are function
     /// constants: 21 × 6 = 126 of them. Built the first time a combination is drawn (a short
     /// pause), or ahead of time by `buildAllPipelinesInBackground`, then reused.
@@ -21,6 +25,8 @@ final class Renderer {
 
     /// sRGB: the shader writes linear light and the GPU encodes it for the screen.
     static let pixelFormat = MTLPixelFormat.bgra8Unorm_srgb
+    /// 32-bit float per channel: a sum of thousands of samples keeps full precision.
+    static let accumulationPixelFormat = MTLPixelFormat.rgba32Float
 
     init() {
         // No Metal means no app, so failing loudly beats limping on with a blank window.
@@ -31,6 +37,27 @@ final class Renderer {
         self.device = device
         self.library = library
         commandQueue = queue
+        do {
+            guard let present = library.makeFunction(name: "presentImage") else { throw RendererError.missingFunction }
+            presentPipeline = try device.makeComputePipelineState(function: present)
+        } catch {
+            fatalError("Could not build the present pipeline: \(error)")
+        }
+    }
+
+    private enum RendererError: Error { case missingFunction }
+
+    /// A fresh accumulation image. Its contents don't matter: the first sample overwrites them.
+    func makeAccumulation(width: Int, height: Int) -> MTLTexture {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: Self.accumulationPixelFormat, width: max(width, 1), height: max(height, 1),
+            mipmapped: false)
+        descriptor.usage = [.shaderRead, .shaderWrite]
+        descriptor.storageMode = .private  // only the GPU touches it
+        guard let texture = device.makeTexture(descriptor: descriptor) else {
+            fatalError("Could not create the accumulation image")
+        }
+        return texture
     }
 
     /// The kernel compiled for these counts, from the cache or built now.
@@ -71,21 +98,21 @@ final class Renderer {
         constants.setConstantValue(&iterations, type: .uint, index: Int(FunctionConstantIterations.rawValue))
         constants.setConstantValue(&planeCount, type: .uint, index: Int(FunctionConstantFoldPlaneCount.rawValue))
         do {
-            let function = try library.makeFunction(name: "renderFrame", constantValues: constants)
+            let function = try library.makeFunction(name: "renderSample", constantValues: constants)
             return try device.makeComputePipelineState(function: function)
         } catch {
             fatalError("Could not build the render pipeline for \(key): \(error)")
         }
     }
 
-    /// Encodes the main kernel: one GPU thread per pixel of `output`, which must be a
-    /// writable texture in `pixelFormat`.
-    func encodeFrame(into output: MTLTexture, on commandBuffer: MTLCommandBuffer,
-                     scene: SceneModel, debugView: DebugView, time: Float) {
+    /// Encodes the main kernel: one GPU thread per pixel of `accumulation`, adding one sample
+    /// to each. `sampleIndex` 0 starts a new sum, overwriting the old one.
+    func encodeSample(into accumulation: MTLTexture, sampleIndex: Int, on commandBuffer: MTLCommandBuffer,
+                      scene: SceneModel, debugView: DebugView) {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         var frame = FrameUniforms(
-            resolution: simd_uint2(UInt32(output.width), UInt32(output.height)),
-            time: time,
+            resolution: simd_uint2(UInt32(accumulation.width), UInt32(accumulation.height)),
+            sampleIndex: UInt32(clamping: sampleIndex),
             debugView: debugView
         )
         var cameraUniforms = CameraUniforms(scene.camera)
@@ -95,36 +122,74 @@ final class Renderer {
                                                   // Never more than the uniforms hold, whatever the model says.
                                                   planeCount: min(scene.fractal.planes.count, Int(MaxFoldPlanes))))
         encoder.setComputePipelineState(renderPipeline)
-        encoder.setTexture(output, index: 0)
+        encoder.setTexture(accumulation, index: 0)
         encoder.setBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)
         encoder.setBytes(&cameraUniforms, length: MemoryLayout<CameraUniforms>.stride, index: 1)
         encoder.setBytes(&fractalUniforms, length: MemoryLayout<FractalUniforms>.stride, index: 2)
-
-        // One thread per pixel, in groups the GPU likes. dispatchThreads handles the
-        // ragged edge when the image size isn't a multiple of the group size.
-        let groupWidth = renderPipeline.threadExecutionWidth
-        let groupHeight = renderPipeline.maxTotalThreadsPerThreadgroup / groupWidth
-        encoder.dispatchThreads(
-            MTLSize(width: output.width, height: output.height, depth: 1),
-            threadsPerThreadgroup: MTLSize(width: groupWidth, height: groupHeight, depth: 1)
-        )
+        Self.dispatchPerPixel(encoder, renderPipeline, accumulation)
         encoder.endEncoding()
     }
 
-    /// Renders one image into memory, without a window, and waits for the GPU to finish.
-    /// The result is in `pixelFormat` (8-bit BGRA, sRGB-encoded) and readable by the CPU.
-    func renderOffscreen(width: Int, height: Int,
+    /// Encodes the present pass: the average of the `sampleCount` samples in `accumulation`,
+    /// tone mapped for the shaded view, written into `output` (a writable texture in
+    /// `pixelFormat`, the same size).
+    func encodePresent(from accumulation: MTLTexture, sampleCount: Int, into output: MTLTexture,
+                       on commandBuffer: MTLCommandBuffer, debugView: DebugView) {
+        guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
+        var present = PresentUniforms(sampleCount: UInt32(clamping: max(sampleCount, 1)), debugView: debugView)
+        encoder.setComputePipelineState(presentPipeline)
+        encoder.setTexture(accumulation, index: 0)
+        encoder.setTexture(output, index: 1)
+        encoder.setBytes(&present, length: MemoryLayout<PresentUniforms>.stride, index: 0)
+        Self.dispatchPerPixel(encoder, presentPipeline, output)
+        encoder.endEncoding()
+    }
+
+    /// One thread per pixel of `texture`, in groups the GPU likes. dispatchThreads handles
+    /// the ragged edge when the image size isn't a multiple of the group size.
+    private static func dispatchPerPixel(_ encoder: MTLComputeCommandEncoder,
+                                         _ pipeline: MTLComputePipelineState, _ texture: MTLTexture) {
+        let groupWidth = pipeline.threadExecutionWidth
+        let groupHeight = pipeline.maxTotalThreadsPerThreadgroup / groupWidth
+        encoder.dispatchThreads(
+            MTLSize(width: texture.width, height: texture.height, depth: 1),
+            threadsPerThreadgroup: MTLSize(width: groupWidth, height: groupHeight, depth: 1)
+        )
+    }
+
+    /// Renders `samples` samples per pixel into memory, without a window, and waits for the
+    /// GPU to finish. The result is in `pixelFormat` (8-bit BGRA, sRGB-encoded) and readable
+    /// by the CPU. The same scene and sample count always give the same image.
+    func renderOffscreen(width: Int, height: Int, samples: Int = 1,
                          scene: SceneModel, debugView: DebugView) -> MTLTexture {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Self.pixelFormat, width: width, height: height, mipmapped: false)
         descriptor.usage = [.shaderWrite]
         descriptor.storageMode = .shared  // Apple Silicon shares memory, so the CPU can read it back
-        guard let output = device.makeTexture(descriptor: descriptor),
-              let commandBuffer = commandQueue.makeCommandBuffer()
-        else { fatalError("Could not create an offscreen texture") }
-        encodeFrame(into: output, on: commandBuffer,
-                    scene: scene, debugView: debugView, time: 0)
+        guard let output = device.makeTexture(descriptor: descriptor) else {
+            fatalError("Could not create an offscreen texture")
+        }
+        let accumulation = makeAccumulation(width: width, height: height)
+        // A few samples per command buffer, so no single GPU job runs long enough to trip
+        // macOS's GPU watchdog, which cancels work that hogs the GPU for seconds.
+        let samplesPerBuffer = 8
+        for first in stride(from: 0, to: max(samples, 1), by: samplesPerBuffer) {
+            guard let commandBuffer = commandQueue.makeCommandBuffer() else {
+                fatalError("Could not create a command buffer")
+            }
+            for index in first..<min(first + samplesPerBuffer, max(samples, 1)) {
+                encodeSample(into: accumulation, sampleIndex: index, on: commandBuffer,
+                             scene: scene, debugView: debugView)
+            }
+            commandBuffer.commit()
+        }
+        guard let commandBuffer = commandQueue.makeCommandBuffer() else {
+            fatalError("Could not create a command buffer")
+        }
+        encodePresent(from: accumulation, sampleCount: max(samples, 1), into: output,
+                      on: commandBuffer, debugView: debugView)
         commandBuffer.commit()
+        // One queue runs its command buffers in order, so waiting on the last waits on all.
         commandBuffer.waitUntilCompleted()
         return output
     }

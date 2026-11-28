@@ -19,7 +19,7 @@ import Testing
 ///
 /// - Normals depends only on the formula and the marcher, so it should change rarely.
 /// - Shaded also covers lighting, and is expected to need re-approving when the look changes
-///   (steps 5, 6 and 8).
+///   (steps 5, 7 and 9).
 @MainActor  // the renderer is main-actor, like the rest of the app
 struct ReferenceImageTests {
     /// Fixed values rather than the defaults, so changing a default doesn't break the test.

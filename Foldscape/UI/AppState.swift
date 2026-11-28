@@ -14,6 +14,13 @@ final class AppState {
     /// Which picture the viewport shows. A viewing choice, not part of the scene: it won't
     /// be saved with a scene or undone.
     var debugView = DebugView.shaded
+    /// How many samples per pixel the shaded view refines to before the GPU rests. A viewing
+    /// choice like the debug view: not saved, not undone. (The step 10 final render will have
+    /// its own.)
+    var sampleTarget = 1024
+    static let sampleTargetChoices = [16, 64, 256, 1024, 4096, 16384]
+    /// What the viewport's renderer reports back: samples so far, GPU time.
+    let renderProgress = RenderProgress()
 
     /// The window's undo manager (behind Edit → Undo / Redo), handed over by `ContentView`.
     @ObservationIgnored var undoManager: UndoManager?

@@ -1,14 +1,16 @@
-// The main kernel: one GPU thread per pixel, reading top to bottom like the algorithm:
-// generate ray → march → shade (or sky, if the ray missed) → write the pixel.
+// The main kernel: one GPU thread per pixel, one sample per pass, reading top to bottom
+// like the algorithm: generate ray → march → shade (or sky, if the ray missed) → accumulate.
 // The debug views replace the shade stage with a picture of what the marcher did.
 //
-// Colours here are linear light (proportional to physical brightness), which is what
-// lighting maths needs. The drawable is an sRGB texture, so the GPU converts to the
-// screen's encoding when the pixel is written.
+// Each pass adds one sample to a running sum per pixel (the accumulation image);
+// Present.metal divides by the count and puts the average on screen. Colours here are
+// linear light (proportional to physical brightness), which is what lighting maths and
+// averaging need.
 
 #include <metal_stdlib>
 #include "SharedTypes.h"
 #include "DistanceEstimate.h"
+#include "Random.h"
 using namespace metal;
 
 // The light: a low sun and the sky, as in reference/shadertoy/kifs_preview.glsl, so the
@@ -33,11 +35,12 @@ struct Ray {
 
 // A pinhole camera. The image is a rectangle one unit in front of the camera, spanning
 // ±tan(fov/2) vertically and ±aspect·tan(fov/2) horizontally; each pixel's ray goes from
-// the camera through that pixel's centre on the rectangle.
-static Ray generateRay(uint2 pixel, uint2 resolution, constant CameraUniforms& camera)
+// the camera through a point inside that pixel on the rectangle. `subpixel` is that point,
+// 0…1 across the pixel (0.5, 0.5 is its centre).
+static Ray generateRay(uint2 pixel, float2 subpixel, uint2 resolution, constant CameraUniforms& camera)
 {
-    // +0.5 aims at the pixel's centre rather than its corner. ndc runs −1…1 across the image.
-    float2 ndc = (float2(pixel) + 0.5) / float2(resolution) * 2.0 - 1.0;
+    // ndc runs −1…1 across the image.
+    float2 ndc = (float2(pixel) + subpixel) / float2(resolution) * 2.0 - 1.0;
     ndc.y = -ndc.y;  // texture rows count downwards; the camera's up is upwards
     float aspect = float(resolution.x) / float(resolution.y);
     float2 offset = ndc * camera.tanHalfFieldOfView * float2(aspect, 1.0);
@@ -221,15 +224,6 @@ static float3 shade(float3 p, float3 normal, constant FractalUniforms& fractal, 
                      + bounceLight * groundFacing * open * 0.35);
 }
 
-// Squeezes linear light of any brightness into the screen's 0…1, keeping highlights soft
-// instead of clipping. Krzysztof Narkowicz's fit to the ACES film curve, as in the reference
-// shader. Fixed for now; step 8's post stack makes exposure and the curve adjustable.
-static float3 toneMap(float3 x)
-{
-    x *= 1.1;  // the reference's exposure
-    return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
-}
-
 // Shown wherever the camera is inside the shape, in every view, so it can't be mistaken
 // for a rendering bug. Linear light.
 constant float3 insideColour = float3(0.25, 0.0, 0.0);
@@ -241,17 +235,19 @@ static float3 normalAtEnd(Ray ray, March marched, constant FractalUniforms& frac
     return surfaceNormal(p, fractal, normalOffset(marched.t, p, pixelAngle));
 }
 
-// The ordinary image: sky for a miss, lighting for a hit, both tone mapped.
+// The ordinary image, in linear light: sky for a miss, lighting for a hit. Tone mapping
+// happens in presentImage, after averaging: the average of tone-mapped samples would not
+// be the tone-mapped average.
 static float3 shadeOrSky(Ray ray, March marched, constant FractalUniforms& fractal, float pixelAngle)
 {
     switch (marched.end) {
-        case MarchEnd::leftBounds:    return toneMap(sky(ray.direction));
+        case MarchEnd::leftBounds:    return sky(ray.direction);
         case MarchEnd::startedInside: return insideColour;
         case MarchEnd::hitSurface:
         case MarchEnd::ranOutOfSteps: {
             float3 p = ray.origin + marched.t * ray.direction;
             float offset = normalOffset(marched.t, p, pixelAngle);
-            return toneMap(shade(p, surfaceNormal(p, fractal, offset), fractal, offset, marched.t));
+            return shade(p, surfaceNormal(p, fractal, offset), fractal, offset, marched.t);
         }
     }
 }
@@ -337,13 +333,35 @@ static float3 distanceView(Ray ray, constant CameraUniforms& camera, constant Fr
     return mix(colour, float3(1.0), surface);
 }
 
-kernel void renderFrame(texture2d<float, access::write> output [[texture(0)]],
-                        constant FrameUniforms& frame [[buffer(0)]],
-                        constant CameraUniforms& camera [[buffer(1)]],
-                        constant FractalUniforms& fractal [[buffer(2)]],
-                        uint2 pixel [[thread_position_in_grid]])
+// Adds this sample to the pixel's running sum. The first sample after a reset overwrites
+// whatever an earlier scene left there. A sum (not a running average) in 32-bit float keeps
+// full precision for millions of samples; the alpha channel is unused.
+static void accumulate(texture2d<float, access::read_write> accumulation, uint2 pixel,
+                       float3 colour, uint sampleIndex)
 {
-    Ray ray = generateRay(pixel, frame.resolution, camera);
+    float3 sum = sampleIndex == 0 ? colour : accumulation.read(pixel).rgb + colour;
+    accumulation.write(float4(sum, 1.0), pixel);
+}
+
+// Where inside the pixel this sample's ray goes. The first sample after a reset aims at the
+// centre, so a one-sample image (every debug view, the Normals reference image) is exactly
+// the unjittered one. Later samples spread uniformly over the pixel, so the average
+// smooths edges: each pixel ends up as the mean of what it covers (anti-aliasing).
+static float2 subpixelOffset(uint2 pixel, uint sampleIndex)
+{
+    if (sampleIndex == 0) return float2(0.5);
+    RandomStream random(pixel, sampleIndex);
+    return random.next2();
+}
+
+kernel void renderSample(texture2d<float, access::read_write> accumulation [[texture(0)]],
+                         constant FrameUniforms& frame [[buffer(0)]],
+                         constant CameraUniforms& camera [[buffer(1)]],
+                         constant FractalUniforms& fractal [[buffer(2)]],
+                         uint2 pixel [[thread_position_in_grid]])
+{
+    // dispatchThreads never runs threads past the image's edge, so no bounds check.
+    Ray ray = generateRay(pixel, subpixelOffset(pixel, frame.sampleIndex), frame.resolution, camera);
     float pixelAngle = 2.0 * camera.tanHalfFieldOfView / float(frame.resolution.y);
 
     float3 colour;
@@ -358,5 +376,5 @@ kernel void renderFrame(texture2d<float, access::write> output [[texture(0)]],
             default:               colour = shadeOrSky(ray, marched, fractal, pixelAngle); break;
         }
     }
-    output.write(float4(colour, 1.0), pixel);
+    accumulate(accumulation, pixel, colour, frame.sampleIndex);
 }

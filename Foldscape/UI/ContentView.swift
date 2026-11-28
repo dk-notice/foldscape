@@ -11,7 +11,7 @@ struct ContentView: View {
 
     var body: some View {
         MetalViewport(state: state)
-            .overlay(alignment: .bottomLeading) { DebugViewKey(view: state.debugView) }
+            .overlay(alignment: .bottomLeading) { DebugViewKey(view: state.debugView, progress: state.renderProgress) }
             .frame(minWidth: 400, minHeight: 300)
             // The standard Mac side panel: it takes its width from the viewport rather than
             // covering it, and hiding it gives the viewport the whole window again.

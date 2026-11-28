@@ -27,6 +27,10 @@ struct ContentView: View {
             }
             // The open file's name, like any Mac document window.
             .navigationTitle(state.fileURL?.deletingPathExtension().lastPathComponent ?? "Foldscape")
+            // Presets may have been added or deleted in Finder (Show Presets Folder).
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                state.reloadPresets()
+            }
             .onAppear { state.undoManager = undoManager }
             .onChange(of: undoManager) { state.undoManager = undoManager }
     }

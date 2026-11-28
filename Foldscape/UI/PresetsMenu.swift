@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The Presets menu: the built-in presets, the user's own, Save as Preset… and Show Presets
 /// Folder. Choosing one loads it like opening a file (one undo step for the shape). Where
-/// presets live: `PresetLibrary`.
+/// presets live: `PresetLibrary`. The lists are reread whenever the app comes to the front
+/// (`ContentView`), so presets added or deleted in Finder show up.
 struct PresetsMenu: Commands {
     let state: AppState
 
@@ -12,16 +13,16 @@ struct PresetsMenu: Commands {
             // Read here, in the body, so the menu rebuilds when the lists change.
             let builtIn = state.builtInPresets, user = state.userPresets
             ForEach(builtIn, id: \.name) { preset in
-                Button(preset.name) { choose(preset) }
+                Button(preset.name) { FileMenu.afterEditing { choose(preset) } }
             }
             if !user.isEmpty {
                 Divider()
                 ForEach(user, id: \.name) { preset in
-                    Button(preset.name) { choose(preset) }
+                    Button(preset.name) { FileMenu.afterEditing { choose(preset) } }
                 }
             }
             Divider()
-            Button("Save as Preset…") { saveAsPreset() }
+            Button("Save as Preset…") { FileMenu.afterEditing { saveAsPreset() } }
             Button("Show Presets Folder") { showFolder() }
         }
     }

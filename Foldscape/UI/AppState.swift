@@ -42,8 +42,12 @@ final class AppState {
     /// PresetLibrary do it).
     func load(_ scene: SceneModel, from url: URL?, actionName: String) {
         self.scene.camera = scene.camera
-        setFractal(scene.fractal, actionName: actionName)
-        setFileURL(url)
+        // One group, so the shape and the file are undone together even when no event's
+        // group is open (an accessibility menu press).
+        inUndoGroup {
+            setFractal(scene.fractal, actionName: actionName)
+            setFileURL(url)
+        }
     }
 
     /// Undoing a load also puts back which file is current. Otherwise, after opening file B
@@ -51,7 +55,7 @@ final class AppState {
     private func setFileURL(_ url: URL?) {
         let before = fileURL
         fileURL = url
-        // Loads come from menu commands, inside an event's undo group (or undo's own).
+        // `load` (or undo itself) always has a group open here.
         guard before != url, let undoManager, undoManager.groupingLevel > 0 else { return }
         undoManager.registerUndo(withTarget: self) { $0.setFileURL(before) }
     }
@@ -84,27 +88,27 @@ final class AppState {
     /// records the way forward again, and UndoManager files that as the redo.
     private func registerUndo(back before: Fractal, actionName: String) {
         guard before != scene.fractal, let undoManager else { return }
-        let register = {
+        inUndoGroup {
             undoManager.registerUndo(withTarget: self) { state in
                 state.setFractal(before, actionName: actionName)
             }
             undoManager.setActionName(actionName)
         }
-        if undoManager.groupingLevel > 0 {
-            // Inside a group already: a key or mouse event's, or undo's own (for the redo).
-            register()
-        } else {
-            // No group open. This happens when a slider reports the end of its drag after
-            // the mouse event has finished, and for accessibility presses (VoiceOver), which
-            // aren't events at all. Left to itself the undo manager would open an automatic
-            // group that stays open until the next event ends, and the next edit would join
-            // this step. So make a complete group of its own, without the automatic one.
-            let groupsByEvent = undoManager.groupsByEvent
-            undoManager.groupsByEvent = false
-            undoManager.beginUndoGrouping()
-            register()
-            undoManager.endUndoGrouping()
-            undoManager.groupsByEvent = groupsByEvent
-        }
+    }
+
+    /// Runs `body` inside an undo group: the one already open (a key or mouse event's, or
+    /// undo's own for the redo), or a complete group of its own.
+    /// No group is open when a slider reports the end of its drag after the mouse event has
+    /// finished, and for accessibility presses (VoiceOver), which aren't events at all. Left
+    /// to itself the undo manager would open an automatic group that stays open until the
+    /// next event ends, and the next edit would join this step.
+    private func inUndoGroup(_ body: () -> Void) {
+        guard let undoManager, undoManager.groupingLevel == 0 else { body(); return }
+        let groupsByEvent = undoManager.groupsByEvent
+        undoManager.groupsByEvent = false
+        undoManager.beginUndoGrouping()
+        body()
+        undoManager.endUndoGrouping()
+        undoManager.groupsByEvent = groupsByEvent
     }
 }

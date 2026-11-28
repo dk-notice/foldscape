@@ -10,14 +10,14 @@ struct FileMenu: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("Open…") { open() }
+            Button("Open…") { Self.afterEditing { open() } }
                 .keyboardShortcut("o")
         }
         // Before, not replacing: the system's save group also holds Close (⌘W).
         CommandGroup(before: .saveItem) {
-            Button("Save") { save() }
+            Button("Save") { Self.afterEditing { save() } }
                 .keyboardShortcut("s")
-            Button("Save As…") { saveAs() }
+            Button("Save As…") { Self.afterEditing { saveAs() } }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
         }
     }
@@ -54,6 +54,16 @@ struct FileMenu: Commands {
         } catch {
             Self.showError("Couldn't save “\(url.lastPathComponent)”.", error)
         }
+    }
+
+    /// Ends any typing in an inspector box, then runs `action`. A number box sends its value
+    /// only when it loses focus, and menu commands don't take focus: without this, ⌘S right
+    /// after typing would save the old value, and a load would get the typed value written
+    /// onto it afterwards. The box commits during SwiftUI's next update, so `action` waits a
+    /// turn of the run loop.
+    static func afterEditing(_ action: @escaping @MainActor () -> Void) {
+        NSApp.keyWindow?.makeFirstResponder(nil)
+        DispatchQueue.main.async { action() }
     }
 
     static func showError(_ message: String, _ error: Error) {

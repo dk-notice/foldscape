@@ -111,4 +111,14 @@ struct UndoTests {
         #expect(state.scene.fractal == loaded.fractal)
         #expect(state.fileURL == url)
     }
+
+    /// An accessibility menu press has no event group: the load must still be one step that
+    /// restores both the shape and the file.
+    @Test func loadOutsideAnEventIsStillOneStep() {
+        let url = URL(filePath: "/nowhere/B.json")
+        state.load(SceneModelTests.edited, from: url, actionName: "Open Scene")
+        undoManager.undo()
+        #expect(state.scene.fractal == Fractal())
+        #expect(state.fileURL == nil)
+    }
 }

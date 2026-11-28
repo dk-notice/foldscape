@@ -1,7 +1,7 @@
 import Foundation
 
 /// A named starting scene, from the app (built in) or saved by the user.
-nonisolated struct Preset: Equatable {
+nonisolated struct Preset: Codable, Equatable {
     var name: String
     var scene: SceneModel
 }
@@ -44,9 +44,10 @@ nonisolated struct PresetLibrary {
         return url
     }
 
-    /// A name made safe as a file name: slashes and colons become dashes.
+    /// A name made safe as a file name: slashes and colons become dashes, and leading dots
+    /// go (a name starting with "." would be a hidden file, invisible in Finder).
     static func fileName(for name: String) -> String {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".")))
         let safe = trimmed.replacing("/", with: "-").replacing(":", with: "-")
         return safe.isEmpty ? "Untitled" : safe
     }

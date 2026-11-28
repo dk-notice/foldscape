@@ -88,6 +88,7 @@ struct PresetLibraryTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         try library.saveUserPreset(SceneModelTests.edited, named: "Coral / reef")
         try library.saveUserPreset(SceneModel(), named: "Arches")
+        #expect(PresetLibrary.fileName(for: "..hidden") == "hidden")
         let presets = library.userPresets()
         #expect(presets.map(\.name) == ["Arches", "Coral - reef"])
         #expect(presets[1].scene == SceneModelTests.edited)

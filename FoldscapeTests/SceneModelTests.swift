@@ -42,10 +42,18 @@ struct FoldPlaneAngleTests {
         }
     }
 
-    @Test func axisAnglesGiveExactAxes() {
-        #expect(FoldPlane(azimuth: 90, elevation: 0).normal == [1, 0, 0])
-        #expect(FoldPlane(azimuth: 0, elevation: 90).normal == [0, 1, 0])
-        #expect(FoldPlane(azimuth: 180, elevation: 0).normal == [0, 0, -1])
+    @Test func axisAnglesGiveTheAxes() {
+        #expect(simd_distance(FoldPlane(azimuth: 90, elevation: 0).normal, [1, 0, 0]) < 1e-15)
+        #expect(simd_distance(FoldPlane(azimuth: 0, elevation: 90).normal, [0, 1, 0]) < 1e-15)
+        #expect(simd_distance(FoldPlane(azimuth: 180, elevation: 0).normal, [0, 0, -1]) < 1e-15)
+    }
+
+    /// Dragging elevation to the pole and back must not lose the azimuth.
+    @Test func poleKeepsTheAzimuth() {
+        var plane = FoldPlane(azimuth: 60, elevation: 0)
+        plane.elevation = 90
+        plane.elevation = 0
+        #expect(abs(plane.azimuth - 60) < 1e-6)
     }
 
     @Test func editingOneAngleKeepsTheOther() {

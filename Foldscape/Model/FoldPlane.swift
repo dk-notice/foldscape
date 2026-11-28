@@ -42,12 +42,14 @@ nonisolated struct FoldPlane: Codable, Equatable {
 
     init(azimuth: Double, elevation: Double) {
         let a = azimuth * .pi / 180, e = elevation * .pi / 180
-        let raw = SIMD3(cos(e) * sin(a), sin(e), cos(e) * cos(a))
-        // cos 90° is 6·10⁻¹⁷, not 0: snap such crumbs so "facing +x" is exactly (1, 0, 0).
-        normal = SIMD3(raw.x.snappedToZero, raw.y.snappedToZero, raw.z.snappedToZero)
+        // No snapping of crumbs like cos 90° = 6·10⁻¹⁷: at elevation ±90° those crumbs are
+        // what keeps the azimuth, so dragging elevation to the pole and back doesn't lose it.
+        // (The default planes are stored as exact vectors, so they stay exact.)
+        normal = SIMD3(cos(e) * sin(a), sin(e), cos(e) * cos(a))
     }
 
-    /// Straight up or down (elevation ±90°) every azimuth is the same plane; this reads 0 there.
+    /// Straight up or down (elevation ±90°) every azimuth is the same plane; it reads back
+    /// the azimuth the plane was given (or 0 for an exact (0, ±1, 0)).
     var azimuth: Double {
         get { atan2(normal.x, normal.z) * 180 / .pi }
         set { self = FoldPlane(azimuth: newValue, elevation: elevation) }
@@ -64,9 +66,4 @@ nonisolated struct FoldPlane: Codable, Equatable {
         guard length.isFinite, length > 1e-9 else { return FoldPlane(normal: [1, 0, 0]) }
         return FoldPlane(normal: normal / length)
     }
-}
-
-private nonisolated extension Double {
-    /// Rounding crumbs from cos and sin (below 10⁻¹²) as exact zero.
-    var snappedToZero: Double { abs(self) < 1e-12 ? 0 : self }
 }

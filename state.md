@@ -1,9 +1,11 @@
 # State
 
 Updated: 2026-11-28
-Current step: **5 — Progressive path tracing** (done: checked by screenshot, tests pass, reviewed, merged).
-Next step: **6 — Denoiser** (MetalFX denoiser on the path-traced image, guide images from the tracer,
-a raw/denoised switch). Details in `docs/plan.md`; step 5's note is `docs/steps/05-path-tracing.md`.
+Current step: **6 — Denoiser**, on branch `step-6`. 6a done (guide images, denoised preview while
+moving, Denoise switch, Albedo/Motion debug views, guide-image tests). Next: 6b (the still picture:
+compare denoising the running average vs fading from denoised to raw; View menu ⌘D; history rules;
+denoised-vs-raw test), then 6c (measurements, review, docs). Sub-steps reordered with the owner
+(2026-11-28) so the denoiser's look on fractals was judged first. Step 5's note is `docs/steps/05-path-tracing.md`.
 
 ## Decided
 

@@ -106,17 +106,47 @@ final class Renderer {
         }
     }
 
+    /// What a window frame adds to a plain sample, for the denoiser. Offscreen renders (tests,
+    /// later the final render) leave it out and get exactly the step 5 samples.
+    struct DenoiserInputs {
+        /// Added to the sample index for the random numbers, so every frame has fresh noise.
+        var randomOffset: Int
+        /// The frame's one sub-pixel shift, 0…1 (`Denoiser.jitter`).
+        var jitter: SIMD2<Float>
+        /// Written by this sample, at the accumulation's size.
+        var guides: GuideImages
+    }
+
+    /// Bound in place of the guide images when there are none; the kernel doesn't write them.
+    private lazy var placeholderGuide: MTLTexture = {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba16Float, width: 1, height: 1, mipmapped: false)
+        descriptor.usage = [.shaderWrite]
+        descriptor.storageMode = .private
+        guard let texture = device.makeTexture(descriptor: descriptor) else {
+            fatalError("Could not create a placeholder texture")
+        }
+        return texture
+    }()
+
     /// Encodes the main kernel: one GPU thread per pixel of `accumulation`, adding one sample
-    /// to each. `sampleIndex` 0 starts a new sum, overwriting the old one.
+    /// to each. `sampleIndex` 0 starts a new sum, overwriting the old one. `previousCamera`
+    /// is where the camera was last frame, for the motion guide and debug view (nil: no motion).
     func encodeSample(into accumulation: MTLTexture, sampleIndex: Int, on commandBuffer: MTLCommandBuffer,
-                      scene: SceneModel, debugView: DebugView) {
+                      scene: SceneModel, debugView: DebugView,
+                      previousCamera: OrbitCamera? = nil, denoiser: DenoiserInputs? = nil) {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         var frame = FrameUniforms(
             resolution: simd_uint2(UInt32(accumulation.width), UInt32(accumulation.height)),
             sampleIndex: UInt32(clamping: sampleIndex),
-            debugView: debugView
+            randomOffset: UInt32(truncatingIfNeeded: denoiser?.randomOffset ?? 0),
+            jitter: denoiser?.jitter ?? SIMD2(-1, -1),  // below 0: the per-pixel random spread
+            debugView: debugView,
+            writesGuides: denoiser == nil ? 0 : 1
         )
-        var cameraUniforms = CameraUniforms(scene.camera)
+        let aspect = Double(accumulation.width) / Double(accumulation.height)
+        var cameraUniforms = CameraUniforms(scene.camera, aspect: aspect)
+        var previousCameraUniforms = CameraUniforms(previousCamera ?? scene.camera, aspect: aspect)
         var fractalUniforms = FractalUniforms(scene.fractal)
         var lightingUniforms = LightingUniforms(scene.lighting)
         var materialUniforms = MaterialUniforms(scene.material)
@@ -126,11 +156,17 @@ final class Renderer {
                                                   planeCount: min(scene.fractal.planes.count, Int(MaxFoldPlanes))))
         encoder.setComputePipelineState(renderPipeline)
         encoder.setTexture(accumulation, index: 0)
+        let guides = denoiser?.guides
+        encoder.setTexture(guides?.depth ?? placeholderGuide, index: 1)
+        encoder.setTexture(guides?.motion ?? placeholderGuide, index: 2)
+        encoder.setTexture(guides?.normal ?? placeholderGuide, index: 3)
+        encoder.setTexture(guides?.albedo ?? placeholderGuide, index: 4)
         encoder.setBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)
         encoder.setBytes(&cameraUniforms, length: MemoryLayout<CameraUniforms>.stride, index: 1)
         encoder.setBytes(&fractalUniforms, length: MemoryLayout<FractalUniforms>.stride, index: 2)
         encoder.setBytes(&lightingUniforms, length: MemoryLayout<LightingUniforms>.stride, index: 3)
         encoder.setBytes(&materialUniforms, length: MemoryLayout<MaterialUniforms>.stride, index: 4)
+        encoder.setBytes(&previousCameraUniforms, length: MemoryLayout<CameraUniforms>.stride, index: 5)
         Self.dispatchPerPixel(encoder, renderPipeline, accumulation)
         encoder.endEncoding()
     }

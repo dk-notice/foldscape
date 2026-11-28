@@ -20,6 +20,8 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     DebugViewSteps,       // how many distance estimates each ray took
     DebugViewDepth,       // how far along the ray the surface is
     DebugViewDistance,    // the distance estimate on a plane through the camera's target
+    DebugViewAlbedo,      // the surface colour the denoiser is given (a guide image)
+    DebugViewMotion,      // how far each pixel moved since the last frame (a guide image)
 } DebugView;
 
 // Indices of the Metal function constants: values baked in when a pipeline is compiled,
@@ -41,8 +43,17 @@ typedef enum : uint32_t {
 // Per-sample values the renderer hands to renderSample.
 typedef struct {
     simd_uint2 resolution;  // size of the accumulation image, in pixels (not points)
-    uint32_t sampleIndex;   // 0 for the first sample after a reset; seeds the random numbers
+    uint32_t sampleIndex;   // 0 for the first sample after a reset
+    // Added to the sample index to seed the random numbers. 0 for offscreen renders, so they
+    // repeat exactly. The window counts frames here, so successive one-sample frames for the
+    // denoiser get fresh noise instead of the same noise every frame.
+    uint32_t randomOffset;
+    // Where in each pixel the ray goes. Below 0: sample 0 at the centre, later samples at a
+    // random point per pixel (anti-aliasing by averaging). Otherwise 0…1 across the pixel,
+    // the same for every pixel: the denoiser wants one known shift per frame ("jitter").
+    simd_float2 jitter;
     DebugView debugView;
+    uint32_t writesGuides;  // 1: write the guide images at texture(1…4) for the denoiser
 } FrameUniforms;
 
 // What presentImage needs to turn the accumulated sum into the picture on screen.
@@ -62,6 +73,8 @@ typedef struct {
     simd_float3 up;
     float tanHalfFieldOfView;  // tan(vertical field of view / 2)
     float targetDistance;      // from the camera to the point it orbits; scales the debug views
+    float aspect;              // image width ÷ height
+    float near;                // the near plane of the depth guide image (docs/math.md, "Guide images")
 } CameraUniforms;
 
 // A rotation then a shift, applied to the point once per iteration (Model/FractalTransform).

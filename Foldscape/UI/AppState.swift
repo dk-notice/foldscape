@@ -20,6 +20,9 @@ final class AppState {
     /// its own.)
     var sampleTarget = 1024
     static let sampleTargetChoices = [16, 64, 256, 1024, 4096, 16384]
+    /// Whether the window's picture goes through the MetalFX denoiser. A viewing choice like
+    /// the debug view: not saved, not undone. Tests and saved renders always use the raw image.
+    var denoise = true
     /// What the viewport's renderer reports back: samples so far, GPU time.
     let renderProgress = RenderProgress()
 

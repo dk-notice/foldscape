@@ -13,6 +13,11 @@ import MetalKit
 ///   window keeps showing the last frame, and the GPU rests.
 ///
 /// The debug views skip the preview: they're one cheap sample, sharp at once.
+///
+/// With Denoise on, each preview frame is instead one fresh sample, which the MetalFX
+/// denoiser cleans and enlarges to the window's size (`Denoiser`). It averages over time
+/// itself, following the motion guide while the camera moves. Its memory of earlier frames
+/// is wiped whenever they stop showing the same thing: anything but the camera changed.
 final class ViewportRenderer: NSObject, MTKViewDelegate {
     private let renderer: Renderer
     /// Hand the renderer a copy of the current scene each frame. The renderer only ever
@@ -20,6 +25,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private let sceneSnapshot: () -> SceneModel
     private let debugViewSnapshot: () -> DebugView
     private let sampleTargetSnapshot: () -> Int
+    private let denoiseSnapshot: () -> Bool
     private let progress: RenderProgress
 
     /// Pixels per preview pixel along each axis. 2 measured about 10 ms a frame in a
@@ -34,8 +40,17 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private struct Inputs: Equatable {
         var scene: SceneModel
         var debugView: DebugView
+        var denoise: Bool
         var width: Int
         var height: Int
+
+        /// True if the picture changed other than by the camera moving: the denoiser's
+        /// motion guide can follow a camera move, but nothing else.
+        func changedMoreThanCamera(since other: Inputs) -> Bool {
+            var moved = other
+            moved.scene.camera = scene.camera
+            return moved != self
+        }
     }
     private var lastInputs: Inputs?
     private var lastChange: CFTimeInterval = 0
@@ -49,17 +64,33 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// preview after a change would wait behind a quarter of a second of stale samples.
     private var frameInFlight = false
 
+    /// The camera of the last frame drawn, for the motion guide (kept here, never in the model).
+    private var previousCamera: OrbitCamera?
+    /// Counts every frame drawn: the random offset that gives each frame fresh noise, and the
+    /// index of the frame's jitter.
+    private var frameCounter = 0
+    /// Made when the window's size is first seen, and again when it changes; nil if MetalFX
+    /// can't denoise at this size (the preview is then shown raw).
+    private var previewDenoiser: Denoiser?
+    /// The sizes `previewDenoiser` was made for (input width, height, output width, height),
+    /// so a size MetalFX refuses isn't retried every frame.
+    private var previewDenoiserSizes: [Int] = []
+    /// True while the denoiser's memory holds frames of the picture now being drawn.
+    private var denoiserHistoryIsValid = false
+
     init(view: MTKView,
          renderer: Renderer,
          progress: RenderProgress,
          sceneSnapshot: @escaping () -> SceneModel,
          debugViewSnapshot: @escaping () -> DebugView,
-         sampleTargetSnapshot: @escaping () -> Int) {
+         sampleTargetSnapshot: @escaping () -> Int,
+         denoiseSnapshot: @escaping () -> Bool) {
         self.renderer = renderer
         self.progress = progress
         self.sceneSnapshot = sceneSnapshot
         self.debugViewSnapshot = debugViewSnapshot
         self.sampleTargetSnapshot = sampleTargetSnapshot
+        self.denoiseSnapshot = denoiseSnapshot
 
         view.device = renderer.device
         view.colorPixelFormat = Renderer.pixelFormat
@@ -76,11 +107,12 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     func draw(in view: MTKView) {
         // The drawable is measured in pixels, so on a Retina screen this is twice
         // the window's size in points. Using it keeps the image sharp.
-        let inputs = Inputs(scene: sceneSnapshot(), debugView: debugViewSnapshot(),
+        let inputs = Inputs(scene: sceneSnapshot(), debugView: debugViewSnapshot(), denoise: denoiseSnapshot(),
                             width: Int(view.drawableSize.width), height: Int(view.drawableSize.height))
         guard inputs.width > 0, inputs.height > 0 else { return }
         let now = CACurrentMediaTime()
         if inputs != lastInputs {
+            if let lastInputs, inputs.changedMoreThanCamera(since: lastInputs) { denoiserHistoryIsValid = false }
             lastInputs = inputs
             lastChange = now
             restart(preview: inputs.debugView == .shaded)
@@ -101,10 +133,30 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
               drawable.texture.width == inputs.width, drawable.texture.height == inputs.height,
               let commandBuffer = renderer.commandQueue.makeCommandBuffer()
         else { return }
-        renderer.encodeSample(into: accumulation, sampleIndex: sampleCount, on: commandBuffer,
-                              scene: inputs.scene, debugView: inputs.debugView)
-        renderer.encodePresent(from: accumulation, sampleCount: sampleCount + 1, into: drawable.texture,
-                               on: commandBuffer, debugView: inputs.debugView)
+        let denoiser = isPreview && inputs.denoise && inputs.debugView == .shaded
+            ? self.denoiser(from: accumulation, toWidth: inputs.width, height: inputs.height)
+            : nil
+        if let denoiser {
+            // A fresh one-sample frame every time: the denoiser does the averaging.
+            let jitter = Denoiser.jitter(frame: frameCounter)
+            renderer.encodeSample(into: accumulation, sampleIndex: 0, on: commandBuffer,
+                                  scene: inputs.scene, debugView: inputs.debugView, previousCamera: previousCamera,
+                                  denoiser: .init(randomOffset: frameCounter, jitter: jitter, guides: denoiser.guides))
+            denoiser.encode(colour: accumulation, camera: inputs.scene.camera, jitter: jitter,
+                            resetHistory: !denoiserHistoryIsValid, on: commandBuffer)
+            renderer.encodePresent(from: denoiser.output, sampleCount: 1, into: drawable.texture,
+                                   on: commandBuffer, debugView: inputs.debugView)
+            denoiserHistoryIsValid = true
+            sampleCount = 0  // each frame stands alone; the count below makes it 1
+        } else {
+            renderer.encodeSample(into: accumulation, sampleIndex: sampleCount, on: commandBuffer,
+                                  scene: inputs.scene, debugView: inputs.debugView, previousCamera: previousCamera)
+            renderer.encodePresent(from: accumulation, sampleCount: sampleCount + 1, into: drawable.texture,
+                                   on: commandBuffer, debugView: inputs.debugView)
+            denoiserHistoryIsValid = false  // the denoiser missed this frame
+        }
+        previousCamera = inputs.scene.camera
+        frameCounter += 1
         sampleCount += 1
         // The handler runs on a Metal thread once the GPU is done; the report lives on the main thread.
         let preview = isPreview
@@ -123,6 +175,19 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private func restart(preview: Bool) {
         isPreview = preview
         sampleCount = 0
+    }
+
+    /// The preview's denoiser, from the accumulation's size to the window's, made anew if
+    /// either size changed.
+    private func denoiser(from accumulation: MTLTexture, toWidth width: Int, height: Int) -> Denoiser? {
+        let sizes = [accumulation.width, accumulation.height, width, height]
+        if sizes == previewDenoiserSizes { return previewDenoiser }
+        previewDenoiserSizes = sizes
+        previewDenoiser = Denoiser(device: renderer.device, commandQueue: renderer.commandQueue,
+                                   inputWidth: accumulation.width, inputHeight: accumulation.height,
+                                   outputWidth: width, outputHeight: height)
+        denoiserHistoryIsValid = false
+        return previewDenoiser
     }
 
     /// The cached accumulation image at this size, made anew if the size changed.

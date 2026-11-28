@@ -17,8 +17,11 @@ import Testing
 @MainActor  // the renderer is main-actor, like the rest of the app
 struct ReferenceImageTests {
     /// Fixed values rather than the defaults, so changing a default doesn't break the test.
-    static let camera = OrbitCamera(target: [0, 0, 0], distance: 5, yaw: -126, pitch: 24, fieldOfView: 42)
-    static let fractal = Fractal(iterations: 11)
+    /// The fractal is step 2's, which had these values fixed in the shader.
+    static let scene = SceneModel(
+        camera: OrbitCamera(target: [0, 0, 0], distance: 5, yaw: -126, pitch: 24, fieldOfView: 42),
+        fractal: Fractal(iterations: 11, scale: 2, centre: [1, 1.08, 0.94],
+                         rotationAboutZ: 0.20 * 180 / .pi, rotationAboutX: 0.12 * 180 / .pi))
     static let width = 400
     static let height = 300
 
@@ -32,7 +35,7 @@ struct ReferenceImageTests {
     @Test(arguments: [("kifs-normals", DebugView.normals), ("kifs-shaded", DebugView.shaded)])
     func matchesReference(name: String, view: DebugView) throws {
         let texture = Self.renderer.renderOffscreen(width: Self.width, height: Self.height,
-                                                    camera: Self.camera, fractal: Self.fractal, debugView: view)
+                                                    scene: Self.scene, debugView: view)
         let actual = PixelImage(texture: texture)
         let referenceURL = Self.referenceFolder.appending(path: "\(name).png")
 

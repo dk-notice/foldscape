@@ -84,9 +84,3 @@ nonisolated struct OrbitCamera: Codable, Equatable {
         fieldOfView = (fieldOfView * factor).clamped(to: Self.fieldOfViewRange)
     }
 }
-
-nonisolated private extension Comparable {
-    func clamped(to range: ClosedRange<Self>) -> Self {
-        min(max(self, range.lowerBound), range.upperBound)
-    }
-}

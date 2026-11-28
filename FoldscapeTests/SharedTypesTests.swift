@@ -26,3 +26,15 @@ struct CameraUniformsLayoutTests {
         #expect(MemoryLayout<CameraUniforms>.stride == 80)
     }
 }
+
+/// centre (float3) takes 16 bytes; scale follows at 16; the float2 pairs are 8-byte aligned,
+/// at 24 and 32; the struct rounds up to its 16-byte alignment, 48.
+struct FractalUniformsLayoutTests {
+    @Test func fractalUniformsMatchesMetalLayout() {
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.centre) == 0)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scale) == 16)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.rotationAboutZ) == 24)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.rotationAboutX) == 32)
+        #expect(MemoryLayout<FractalUniforms>.stride == 48)
+    }
+}

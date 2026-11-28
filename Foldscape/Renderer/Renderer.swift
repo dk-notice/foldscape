@@ -46,20 +46,22 @@ final class Renderer {
     /// Encodes the main kernel: one GPU thread per pixel of `output`, which must be a
     /// writable texture in `pixelFormat`.
     func encodeFrame(into output: MTLTexture, on commandBuffer: MTLCommandBuffer,
-                     camera: OrbitCamera, fractal: Fractal, debugView: DebugView, time: Float) {
+                     scene: SceneModel, debugView: DebugView, time: Float) {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         var frame = FrameUniforms(
             resolution: simd_uint2(UInt32(output.width), UInt32(output.height)),
             time: time,
             debugView: debugView
         )
-        var cameraUniforms = CameraUniforms(camera)
+        var cameraUniforms = CameraUniforms(scene.camera)
+        var fractalUniforms = FractalUniforms(scene.fractal)
 
-        let renderPipeline = pipeline(iterations: fractal.iterations)
+        let renderPipeline = pipeline(iterations: scene.fractal.iterations)
         encoder.setComputePipelineState(renderPipeline)
         encoder.setTexture(output, index: 0)
         encoder.setBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)
         encoder.setBytes(&cameraUniforms, length: MemoryLayout<CameraUniforms>.stride, index: 1)
+        encoder.setBytes(&fractalUniforms, length: MemoryLayout<FractalUniforms>.stride, index: 2)
 
         // One thread per pixel, in groups the GPU likes. dispatchThreads handles the
         // ragged edge when the image size isn't a multiple of the group size.
@@ -75,7 +77,7 @@ final class Renderer {
     /// Renders one image into memory, without a window, and waits for the GPU to finish.
     /// The result is in `pixelFormat` (8-bit BGRA, sRGB-encoded) and readable by the CPU.
     func renderOffscreen(width: Int, height: Int,
-                         camera: OrbitCamera, fractal: Fractal, debugView: DebugView) -> MTLTexture {
+                         scene: SceneModel, debugView: DebugView) -> MTLTexture {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Self.pixelFormat, width: width, height: height, mipmapped: false)
         descriptor.usage = [.shaderWrite]
@@ -84,7 +86,7 @@ final class Renderer {
               let commandBuffer = commandQueue.makeCommandBuffer()
         else { fatalError("Could not create an offscreen texture") }
         encodeFrame(into: output, on: commandBuffer,
-                    camera: camera, fractal: fractal, debugView: debugView, time: 0)
+                    scene: scene, debugView: debugView, time: 0)
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
         return output

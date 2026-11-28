@@ -61,11 +61,12 @@ static float3 sky(float3 direction)
 // the ray where it enters and leaves (entry clamped to 0 when the camera is inside).
 // Solved via the ray's closest approach to the origin rather than the textbook quadratic,
 // which loses all precision in float when the camera is far away (b² − c cancels).
-static bool intersectBounds(Ray ray, thread float& tEnter, thread float& tExit)
+static bool intersectBounds(Ray ray, constant FractalUniforms& fractal, thread float& tEnter, thread float& tExit)
 {
+    float radius = boundingRadius(fractal);
     float tClosest = -dot(ray.origin, ray.direction);
     float3 closest = ray.origin + tClosest * ray.direction;
-    float halfChordSquared = boundingRadius * boundingRadius - dot(closest, closest);
+    float halfChordSquared = radius * radius - dot(closest, closest);
     if (halfChordSquared < 0.0) return false;
     float halfChord = sqrt(halfChordSquared);
     tEnter = max(tClosest - halfChord, 0.0);
@@ -109,16 +110,16 @@ constant uint maxSteps = 256;
 
 // Sphere tracing (John C. Hart, 1996): the distance estimate says no surface is closer
 // than d, so stepping d along the ray can never overshoot. Repeat until close enough.
-static March march(Ray ray, float pixelAngle)
+static March march(Ray ray, constant FractalUniforms& fractal, float pixelAngle)
 {
     March result = { 0.0, 0, MarchEnd::leftBounds };
     float tEnter, tExit;
-    if (!intersectBounds(ray, tEnter, tExit)) return result;
+    if (!intersectBounds(ray, fractal, tEnter, tExit)) return result;
 
     float t = tEnter;
     for (uint step = 1; step <= maxSteps; step++) {
         float3 p = ray.origin + t * ray.direction;
-        float d = distanceEstimate(p);
+        float d = distanceEstimate(p, fractal);
         result.steps = step;
         // Inside on the first sample: there is no surface in front to find. (If the camera is
         // outside the bounding ball this would mean the ball doesn't hold the whole shape.)
@@ -146,13 +147,13 @@ static March march(Ray ray, float pixelAngle)
 // The "tetrahedron" finite difference samples the distance at four corners of a tiny
 // tetrahedron instead of six axis points: same accuracy, two fewer evaluations.
 // Source: Inigo Quilez, "Normals for an SDF" (iquilezles.org/articles/normalsSDF).
-static float3 surfaceNormal(float3 p, float offset)
+static float3 surfaceNormal(float3 p, constant FractalUniforms& fractal, float offset)
 {
     const float2 k = float2(1.0, -1.0);
-    return normalize(k.xyy * distanceEstimate(p + k.xyy * offset) +
-                     k.yyx * distanceEstimate(p + k.yyx * offset) +
-                     k.yxy * distanceEstimate(p + k.yxy * offset) +
-                     k.xxx * distanceEstimate(p + k.xxx * offset));
+    return normalize(k.xyy * distanceEstimate(p + k.xyy * offset, fractal) +
+                     k.yyx * distanceEstimate(p + k.yyx * offset, fractal) +
+                     k.yxy * distanceEstimate(p + k.yxy * offset, fractal) +
+                     k.xxx * distanceEstimate(p + k.xxx * offset, fractal));
 }
 
 // How much of the sun reaches point p, from 0 (fully shadowed) to 1, with soft edges.
@@ -163,23 +164,23 @@ static float3 surfaceNormal(float3 p, float offset)
 // `start` is about a pixel's width at p, so the first step clears the surface's own
 // tolerance band, and shadows stay sharp however close the camera is.
 constant uint maxShadowSteps = 128;
-static float sunVisibility(float3 p, float start)
+static float sunVisibility(float3 p, constant FractalUniforms& fractal, float start)
 {
     Ray toSun = { p, sunDirection() };
     // Usually p is inside the ball and this just finds the exit. From far away the start
     // offset (a pixel's width) can put p outside it; a ray that then misses the ball sees open sky.
     float tEnter, tExit;
-    if (!intersectBounds(toSun, tEnter, tExit)) return 1.0;
+    if (!intersectBounds(toSun, fractal, tEnter, tExit)) return 1.0;
     const float k = 10.0;
     float visible = 1.0;
     float t = start;
     for (uint step = 0; step < maxShadowSteps && t < tExit; step++) {
-        float h = distanceEstimate(p + t * toSun.direction);
+        float h = distanceEstimate(p + t * toSun.direction, fractal);
         visible = min(visible, k * h / t);
         if (visible < 0.001) break;
         // At least `start`, so the march can't stall on the surface; at most a fifteenth of
         // the bounding ball, so a thin blocker can't be stepped past between samples.
-        t += clamp(h, start, boundingRadius / 15.0);
+        t += clamp(h, start, boundingRadius(fractal) / 15.0);
     }
     return saturate(visible);
 }
@@ -190,14 +191,14 @@ static float sunVisibility(float3 p, float start)
 // From the reference shader, but with the sample spacing proportional to the distance from
 // the camera (the reference's spacing at its default distance of 2.3), so crevices darken
 // the same way at any zoom, matching the fractal's self-similarity.
-static float ambientOcclusion(float3 p, float3 normal, float distanceFromCamera)
+static float ambientOcclusion(float3 p, float3 normal, constant FractalUniforms& fractal, float distanceFromCamera)
 {
     float reach = 0.0235 * distanceFromCamera;  // outermost sample
     float occlusion = 0.0;
     float weight = 1.0;
     for (uint i = 0; i < 5; i++) {
         float h = reach * (0.074 + 0.926 * float(i) / 4.0);
-        occlusion += (h - distanceEstimate(p + h * normal)) / reach * weight;
+        occlusion += (h - distanceEstimate(p + h * normal, fractal)) / reach * weight;
         weight *= 0.75;
     }
     return saturate(1.0 - 0.19 * occlusion);
@@ -207,12 +208,12 @@ static float ambientOcclusion(float3 p, float3 normal, float distanceFromCamera)
 // shadows, a sky fill strongest on upward-facing surfaces, and warm ground bounce on
 // downward-facing ones, both dimmed by ambient occlusion. The sandstone colour runs from
 // dark to light with the orbit trap. Values are linear light.
-static float3 shade(float3 p, float3 normal, float offset, float distanceFromCamera)
+static float3 shade(float3 p, float3 normal, constant FractalUniforms& fractal, float offset, float distanceFromCamera)
 {
-    float3 albedo = mix(float3(0.55, 0.36, 0.26), float3(0.86, 0.75, 0.61), orbitTrap(p));
+    float3 albedo = mix(float3(0.55, 0.36, 0.26), float3(0.86, 0.75, 0.61), orbitTrap(p, fractal));
     float sunFacing = max(dot(normal, sunDirection()), 0.0);
-    if (sunFacing > 0.0) sunFacing *= sunVisibility(p + 2.0 * offset * normal, 2.0 * offset);
-    float open = ambientOcclusion(p, normal, distanceFromCamera);
+    if (sunFacing > 0.0) sunFacing *= sunVisibility(p + 2.0 * offset * normal, fractal, 2.0 * offset);
+    float open = ambientOcclusion(p, normal, fractal, distanceFromCamera);
     float skyFacing = 0.5 + 0.5 * normal.y;
     float groundFacing = saturate(-normal.y);
     return albedo * (sunLight * sunFacing
@@ -234,14 +235,14 @@ static float3 toneMap(float3 x)
 constant float3 insideColour = float3(0.25, 0.0, 0.0);
 
 // The normal at the point where the march stopped.
-static float3 normalAtEnd(Ray ray, March marched, float pixelAngle)
+static float3 normalAtEnd(Ray ray, March marched, constant FractalUniforms& fractal, float pixelAngle)
 {
     float3 p = ray.origin + marched.t * ray.direction;
-    return surfaceNormal(p, normalOffset(marched.t, p, pixelAngle));
+    return surfaceNormal(p, fractal, normalOffset(marched.t, p, pixelAngle));
 }
 
 // The ordinary image: sky for a miss, lighting for a hit, both tone mapped.
-static float3 shadeOrSky(Ray ray, March marched, float pixelAngle)
+static float3 shadeOrSky(Ray ray, March marched, constant FractalUniforms& fractal, float pixelAngle)
 {
     switch (marched.end) {
         case MarchEnd::leftBounds:    return toneMap(sky(ray.direction));
@@ -250,7 +251,7 @@ static float3 shadeOrSky(Ray ray, March marched, float pixelAngle)
         case MarchEnd::ranOutOfSteps: {
             float3 p = ray.origin + marched.t * ray.direction;
             float offset = normalOffset(marched.t, p, pixelAngle);
-            return toneMap(shade(p, surfaceNormal(p, offset), offset, marched.t));
+            return toneMap(shade(p, surfaceNormal(p, fractal, offset), fractal, offset, marched.t));
         }
     }
 }
@@ -281,11 +282,11 @@ static float3 inferno(float x)
 
 // Normals as colour: each axis −1…1 becomes 0…1, so right-facing is red, up-facing green,
 // +z-facing blue. The usual convention, picked as screen values.
-static float3 normalsView(Ray ray, March marched, float pixelAngle)
+static float3 normalsView(Ray ray, March marched, constant FractalUniforms& fractal, float pixelAngle)
 {
     if (marched.end == MarchEnd::leftBounds) return debugBackground;
     if (marched.end == MarchEnd::startedInside) return insideColour;
-    return linearFromSRGB(normalAtEnd(ray, marched, pixelAngle) * 0.5 + 0.5);
+    return linearFromSRGB(normalAtEnd(ray, marched, fractal, pixelAngle) * 0.5 + 0.5);
 }
 
 // Steps on a log scale, so 4, 16, 64, 256 are evenly spaced: a linear scale would leave
@@ -319,10 +320,10 @@ static float3 depthView(March marched, constant CameraUniforms& camera)
 // round spacing (1, 0.1, 0.01, …) chosen so 10–100 lines cross the screen. Evenly spaced
 // lines mean the estimate grows at the right rate; bunched or missing lines mean it's off.
 // Doesn't march: every pixel just evaluates the formula once on the plane.
-static float3 distanceView(Ray ray, constant CameraUniforms& camera, float pixelAngle)
+static float3 distanceView(Ray ray, constant CameraUniforms& camera, constant FractalUniforms& fractal, float pixelAngle)
 {
     float t = camera.targetDistance / dot(ray.direction, camera.forward);
-    float d = distanceEstimate(ray.origin + t * ray.direction);
+    float d = distanceEstimate(ray.origin + t * ray.direction, fractal);
 
     float visibleHeight = 2.0 * camera.tanHalfFieldOfView * camera.targetDistance;
     float spacing = pow(10.0, floor(log10(visibleHeight))) / 10.0;
@@ -339,6 +340,7 @@ static float3 distanceView(Ray ray, constant CameraUniforms& camera, float pixel
 kernel void renderFrame(texture2d<float, access::write> output [[texture(0)]],
                         constant FrameUniforms& frame [[buffer(0)]],
                         constant CameraUniforms& camera [[buffer(1)]],
+                        constant FractalUniforms& fractal [[buffer(2)]],
                         uint2 pixel [[thread_position_in_grid]])
 {
     Ray ray = generateRay(pixel, frame.resolution, camera);
@@ -346,14 +348,14 @@ kernel void renderFrame(texture2d<float, access::write> output [[texture(0)]],
 
     float3 colour;
     if (frame.debugView == DebugViewDistance) {
-        colour = distanceView(ray, camera, pixelAngle);
+        colour = distanceView(ray, camera, fractal, pixelAngle);
     } else {
-        March marched = march(ray, pixelAngle);
+        March marched = march(ray, fractal, pixelAngle);
         switch (frame.debugView) {
-            case DebugViewNormals: colour = normalsView(ray, marched, pixelAngle); break;
+            case DebugViewNormals: colour = normalsView(ray, marched, fractal, pixelAngle); break;
             case DebugViewSteps:   colour = stepsView(marched); break;
             case DebugViewDepth:   colour = depthView(marched, camera); break;
-            default:               colour = shadeOrSky(ray, marched, pixelAngle); break;
+            default:               colour = shadeOrSky(ray, marched, fractal, pixelAngle); break;
         }
     }
     output.write(float4(colour, 1.0), pixel);

@@ -47,7 +47,7 @@ final class ViewportView: MTKView {
         } else {
             // dy is positive when the cursor moves up: dragging the scene up tips its top
             // away from us, which means the camera sinks.
-            state.camera.orbit(yawBy: -dx * orbitSpeed, pitchBy: -dy * orbitSpeed)
+            state.scene.camera.orbit(yawBy: -dx * orbitSpeed, pitchBy: -dy * orbitSpeed)
         }
     }
 
@@ -69,7 +69,7 @@ final class ViewportView: MTKView {
     /// Moves the target opposite to the drag, scaled so the scene tracks the cursor.
     private func pan(dx: Double, dy: Double) {
         let height = max(bounds.height, 1)
-        state.camera.pan(rightFraction: -dx / height, upFraction: -dy / height)
+        state.scene.camera.pan(rightFraction: -dx / height, upFraction: -dy / height)
     }
 
     override func scrollWheel(with event: NSEvent) {
@@ -78,14 +78,14 @@ final class ViewportView: MTKView {
         // in and back out by the same amount returns exactly to the start.
         let factor = exp(-event.scrollingDeltaY * speed)
         if event.modifierFlags.contains(.option) {
-            state.camera.zoomFieldOfView(by: factor)
+            state.scene.camera.zoomFieldOfView(by: factor)
         } else {
-            state.camera.dolly(by: factor)
+            state.scene.camera.dolly(by: factor)
         }
     }
 
     override func magnify(with event: NSEvent) {
         // Pinching outwards (positive magnification) moves closer.
-        state.camera.dolly(by: exp(-event.magnification))
+        state.scene.camera.dolly(by: exp(-event.magnification))
     }
 }

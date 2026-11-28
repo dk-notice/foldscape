@@ -37,12 +37,16 @@ struct FoldscapeApp: App {
             // Temporary until the step 3 inspector: step through the iterations to watch
             // detail appear. ⌘] / ⌘[ follow the Mac's usual "more / less" pairing.
             CommandMenu("Fractal") {
-                Button("More Iterations") { state.fractal.changeIterations(by: 1) }
+                Button("More Iterations") { changeIterations(by: 1) }
                     .keyboardShortcut("]", modifiers: .command)
-                Button("Fewer Iterations") { state.fractal.changeIterations(by: -1) }
+                Button("Fewer Iterations") { changeIterations(by: -1) }
                     .keyboardShortcut("[", modifiers: .command)
             }
         }
+    }
+
+    private func changeIterations(by delta: Int) {
+        state.scene.fractal.iterations = (state.scene.fractal.iterations + delta).clamped(to: Fractal.iterationRange)
     }
 }
 

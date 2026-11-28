@@ -1,25 +1,22 @@
 import MetalKit
 
 /// Draws into the window. Once per frame the view calls `draw(in:)`, which takes a snapshot
-/// of the camera, fractal and debug view and has the `Renderer` draw it straight into the
+/// of the scene and the debug view and has the `Renderer` draw it straight into the
 /// window's drawable.
 final class ViewportRenderer: NSObject, MTKViewDelegate {
     private let renderer: Renderer
     private let startTime = CACurrentMediaTime()
-    /// Hand the renderer a copy of the current model each frame. The renderer only ever
-    /// reads them; edits happen in the UI, so data flows one way.
-    private let cameraSnapshot: () -> OrbitCamera
-    private let fractalSnapshot: () -> Fractal
+    /// Hand the renderer a copy of the current scene each frame. The renderer only ever
+    /// reads it; edits happen in the UI, so data flows one way.
+    private let sceneSnapshot: () -> SceneModel
     private let debugViewSnapshot: () -> DebugView
 
     init(view: MTKView,
          renderer: Renderer,
-         cameraSnapshot: @escaping () -> OrbitCamera,
-         fractalSnapshot: @escaping () -> Fractal,
+         sceneSnapshot: @escaping () -> SceneModel,
          debugViewSnapshot: @escaping () -> DebugView) {
         self.renderer = renderer
-        self.cameraSnapshot = cameraSnapshot
-        self.fractalSnapshot = fractalSnapshot
+        self.sceneSnapshot = sceneSnapshot
         self.debugViewSnapshot = debugViewSnapshot
 
         view.device = renderer.device
@@ -41,8 +38,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
               let commandBuffer = renderer.commandQueue.makeCommandBuffer()
         else { return }
         renderer.encodeFrame(into: drawable.texture, on: commandBuffer,
-                             camera: cameraSnapshot(), fractal: fractalSnapshot(),
-                             debugView: debugViewSnapshot(),
+                             scene: sceneSnapshot(), debugView: debugViewSnapshot(),
                              time: Float(CACurrentMediaTime() - startTime))
         commandBuffer.present(drawable)
         commandBuffer.commit()

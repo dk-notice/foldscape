@@ -48,4 +48,16 @@ typedef struct {
     float targetDistance;      // from the camera to the point it orbits; scales the debug views
 } CameraUniforms;
 
+// The fractal's settings other than the iteration count (a function constant), which
+// change values in the formula but not the shape of its loop. Only DistanceEstimate.h
+// reads the fields; everything else passes the struct through unopened.
+// Rotations arrive as (cos, sin) pairs, worked out once per frame on the CPU rather than
+// once per distance estimate on the GPU.
+typedef struct {
+    simd_float3 centre;          // the point each iteration scales about
+    float scale;                 // enlargement per iteration, above 1
+    simd_float2 rotationAboutZ;  // (cos, sin) of the twist in the xy plane
+    simd_float2 rotationAboutX;  // (cos, sin) of the twist in the yz plane
+} FractalUniforms;
+
 #endif

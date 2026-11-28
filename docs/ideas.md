@@ -12,3 +12,4 @@ One line each, with the step it relates to. Not part of the plan until promoted 
 - Mandelbox and pseudo-Kleinian formula families (porous, sponge-like look) → after step 5.
 - 4D KIFS: fold in 4D (hyperoctahedral symmetry), render a 3D slice, animate the slice → after step 10.
 - Motion blur → with step 10.
+- MetalFX denoiser (macOS 26) to clean up the path-traced image while it converges → after step 5.

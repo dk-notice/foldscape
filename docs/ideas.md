@@ -10,6 +10,10 @@ One line each, with the step it relates to. Not part of the plan until promoted 
 - Soft fold-colour edges (blend the top two planes near a tie) if the hard patch edges ever look harsh → after step 7.
 - Spectral chromatic aberration (Kaleo-style) instead of the simple RGB version → after step 9.
 - Curve editor with draggable points per channel (Photoshop-style) instead of / beside lift, gamma, gain → after step 9.
+- **Quick look lighting mode** (owner asked, 2026-11-29): a non-path-traced shaded view for fast exploring, like
+  the reference shader's preview lighting before step 5 (soft shadows + ambient occlusion, one sample, no
+  denoiser). Today's nearest: Bounces 1, Samples 16, or the Normals view. Only if exploring feels slow; measure
+  against Bounces 1 first. A plain uniform beside the debug views, not a function constant → any step, if needed.
 - **Revisit MetalFX for camera moves** (owner asked, 2026-11-29) → after step 10. The preview already renders ½ size and the
   MetalFX denoiser enlarges it 2×. To try, measured against today's preview: render ⅓ or ¼ size while moving (MetalFX
   allows up to 3×; measure the step-6 enlargement's quality limit first); MetalFX frame interpolation

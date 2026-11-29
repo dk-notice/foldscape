@@ -194,6 +194,11 @@ session. Step 10's note is `docs/steps/10-final-render.md`. Start each in a fres
 - Our fold stack is exactly Leys's original KIFS algorithm (reflect, rotate, scale about centre), so his
   gallery should be reachable without new features.
 
+- **Ideas while a step is under way (2026-11-29, owner agreed):** the owner mentions them, Claude parks them in
+  `docs/ideas.md` tagged with the step they fit; none are built mid-step. Small viewing toggles can ride along
+  with any step as housekeeping; anything touching shaders or the model goes with a related step or its own.
+  Review the ideas list when planning each step.
+
 ## Open questions
 
 - None.

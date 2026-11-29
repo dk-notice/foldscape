@@ -1,7 +1,7 @@
 # State
 
-Updated: 2026-11-28
-Current step: **9 — Post stack** (done: tests pass, reviewed, merged; checked on screen with screenshots).
+Updated: 2026-11-29
+Current step: **9 — Post stack** (done: tests pass, reviewed, merged; the owner checked it in the app, HDR included, 2026-11-29).
 Next step: **10 — Final render**. Details in `docs/plan.md`; step 9's note is `docs/steps/09-post.md`.
 After step 10: ask the owner whether the symmetry picker / folded-megastructure ideas should come
 before step 11 (mixer), given their taste for architectural shapes.

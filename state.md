@@ -2,8 +2,9 @@
 
 Updated: 2026-11-29
 Current step: **10 — Final render** (done: tests pass, reviewed, merged 2026-11-29; the owner hasn't checked it in the app yet, HDR HEIC especially).
-Next step: **11 — Mixer and animation** (`docs/plan.md`); step 10's note is `docs/steps/10-final-render.md`.
-Open: the owner is deciding whether the symmetry picker / folded-megastructure ideas come before step 11.
+Next step: **11 — Symmetry and a second formula** (`docs/plan.md`): 11a symmetry picker, 11b formula
+choice with the folded megastructure's core, plus two housekeeping items. Step 10's note is
+`docs/steps/10-final-render.md`. Start it in a fresh session, from `main`.
 
 ## Decided
 
@@ -159,14 +160,20 @@ Open: the owner is deciding whether the symmetry picker / folded-megastructure i
   - Grain size = max(1, height ÷ 1800) pixels, smoothly blended, same strength: the window unchanged.
   - A failed save keeps the render and offers Save as PNG 16-bit.
   - No function constants. Still 126 pipelines. MetalFX for camera moves parked in `ideas.md` (owner asked).
-  - Not done (review, skipped): no confirmation when quitting during a render; `AppState` starts the
-    render through a closure from `MetalViewport` (noted in architecture.md as the one exception).
+  - Not done (review, skipped): no confirmation when quitting during a render (now in step 11);
+    `AppState` starts the render through a closure from `MetalViewport` (noted in architecture.md as the one exception).
 - **Function-constant rule (2026-11-27):** combinations multiply (21 → 126 in step 4), so a new
   function constant needs a measured speed reason; otherwise a uniform with a fixed maximum loop.
   Pipelines are built on demand plus likely neighbours, not all at launch, once there are hundreds. In `CLAUDE.md`.
 - **Denoiser promoted (2026-11-28):** MetalFX denoiser is step 6, right after path tracing; later steps renumbered
   (materials 7, lens 8, post 9, final render 10, mixer 11, video 12).
-- **Video export** is planned as step 12 (AVFoundation, plus a PNG-sequence option; no ffmpeg).
+- **Plan order (2026-11-29, owner agreed):** a new step 11, symmetry and a second formula, comes before the
+  mixer, because the mixer morphs between shapes and should be designed once "a shape" can be either formula.
+  It also tests the formula boundary (only `distanceEstimate()` knows the formula) while the code is small,
+  and settles how a formula choice affects the pipeline count. Mixer and animation is now 12, video export 13.
+  Step 11 also carries two housekeeping items: confirm before quitting during a final render, and trimming
+  `docs/architecture.md` back towards one page.
+- **Video export** is planned as step 13 (AVFoundation, plus a PNG-sequence option; no ffmpeg).
 - **Camera math** is documented in `docs/math.md`, "The camera".
 - **Colour:** shading is in linear light; the drawable is sRGB, so the GPU encodes on write.
 - **Default window 1440×930 points**, the shape of the owner's screen (1728×1117 points).
@@ -177,10 +184,10 @@ Open: the owner is deciding whether the symmetry picker / folded-megastructure i
 - The owner is drawn to **designed, symmetric, architectural** shapes as much as organic ones: wants "all of"
   the folded-megastructure shader and liked Jos Leys's polyhedral KIFS gallery. Weigh this when choosing
   what follows the planned steps.
-- Parked from that discussion, in `docs/ideas.md`: folded megastructure (base-shape choice, scale 1, growing
-  rotation, endless repetition, fold-following textures, fly-through tunnel, keyframed folds), symmetry picker,
-  repeated folds, Jos Leys gallery presets, Mandelbulb family, hybrid formulas. Sources in `docs/references.md`;
-  shader in `reference/shadertoy/folded_megastructure_*.glsl`.
+- From that discussion, now **step 11**: symmetry picker (with repeated folds and Jos Leys gallery presets) and
+  the folded megastructure's core (base-shape choice, scale 1, growing rotation). Still parked in
+  `docs/ideas.md`: endless repetition, fold-following textures, fly-through tunnel, keyframed folds, Mandelbulb
+  family, hybrid formulas. Sources in `docs/references.md`; shader in `reference/shadertoy/folded_megastructure_*.glsl`.
 - Our fold stack is exactly Leys's original KIFS algorithm (reflect, rotate, scale about centre), so his
   gallery should be reachable without new features.
 

@@ -2,9 +2,8 @@
 
 Updated: 2026-11-29
 Current step: **10 — Final render** (done: tests pass, reviewed, merged 2026-11-29; the owner hasn't checked it in the app yet, HDR HEIC especially).
-Next step: **11 — Symmetry and a second formula** (`docs/plan.md`): 11a symmetry picker, 11b formula
-choice with the folded megastructure's core, plus two housekeeping items. Step 10's note is
-`docs/steps/10-final-render.md`. Start it in a fresh session, from `main`.
+Next step: **11a — Symmetry picker** (`docs/plan.md`), then **11b — Megastructure options** in a separate
+session. Step 10's note is `docs/steps/10-final-render.md`. Start each in a fresh session, from `main`.
 
 ## Decided
 
@@ -167,12 +166,16 @@ choice with the folded megastructure's core, plus two housekeeping items. Step 1
   Pipelines are built on demand plus likely neighbours, not all at launch, once there are hundreds. In `CLAUDE.md`.
 - **Denoiser promoted (2026-11-28):** MetalFX denoiser is step 6, right after path tracing; later steps renumbered
   (materials 7, lens 8, post 9, final render 10, mixer 11, video 12).
-- **Plan order (2026-11-29, owner agreed):** a new step 11, symmetry and a second formula, comes before the
-  mixer, because the mixer morphs between shapes and should be designed once "a shape" can be either formula.
-  It also tests the formula boundary (only `distanceEstimate()` knows the formula) while the code is small,
-  and settles how a formula choice affects the pipeline count. Mixer and animation is now 12, video export 13.
-  Step 11 also carries two housekeeping items: confirm before quitting during a final render, and trimming
-  `docs/architecture.md` back towards one page.
+- **Plan order (2026-11-29, owner agreed):** a new step 11, symmetry and megastructure options, comes before
+  the mixer, so the mixer is designed once the fold stack can make both kinds of shape. Mixer and animation is
+  now 12, video export 13. Two sessions: 11a symmetry picker (+ confirm before quitting during a final render),
+  11b megastructure options (+ trimming `docs/architecture.md`).
+- **One formula (2026-11-29, owner agreed):** the folded megastructure's map is our fold stack (rotate,
+  abs-fold on x/y/z, shift) with scale 1, a rotation that grows each round and a different end shape, so
+  these are options on the fold stack, not a second formula: no duplicated inspector or file format, and the
+  mixer can morph between KIFS and megastructure. Testing the formula boundary waits for a truly different
+  formula (Mandelbulb / Mandelbox). First base shapes: box, bevelled box, cylinder, ring, slab, with
+  bevel/rounding and a cylinder cut. A full shape editor is parked in `docs/ideas.md`.
 - **Video export** is planned as step 13 (AVFoundation, plus a PNG-sequence option; no ffmpeg).
 - **Camera math** is documented in `docs/math.md`, "The camera".
 - **Colour:** shading is in linear light; the drawable is sRGB, so the GPU encodes on write.
@@ -185,9 +188,9 @@ choice with the folded megastructure's core, plus two housekeeping items. Step 1
   the folded-megastructure shader and liked Jos Leys's polyhedral KIFS gallery. Weigh this when choosing
   what follows the planned steps.
 - From that discussion, now **step 11**: symmetry picker (with repeated folds and Jos Leys gallery presets) and
-  the folded megastructure's core (base-shape choice, scale 1, growing rotation). Still parked in
-  `docs/ideas.md`: endless repetition, fold-following textures, fly-through tunnel, keyframed folds, Mandelbulb
-  family, hybrid formulas. Sources in `docs/references.md`; shader in `reference/shadertoy/folded_megastructure_*.glsl`.
+  the folded megastructure's core as fold-stack options (base shapes, scale 1, rotation step). Still parked in
+  `docs/ideas.md`: shape editor, endless repetition, fold-following textures, fly-through tunnel, keyframed
+  folds, Mandelbulb family, hybrid formulas. Sources in `docs/references.md`; shader in `reference/shadertoy/folded_megastructure_*.glsl`.
 - Our fold stack is exactly Leys's original KIFS algorithm (reflect, rotate, scale about centre), so his
   gallery should be reachable without new features.
 

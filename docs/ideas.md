@@ -23,9 +23,16 @@ One line each, with the step it relates to. Not part of the plan until promoted 
 - **Folded megastructure** (Shadertoy M3SGWK, saved as `reference/shadertoy/folded_megastructure_*.glsl`;
   owner wants all of it, 2026-11-28). Fold space around a hand-modelled object instead of shrinking it.
   Base shapes, scale 1 and growing rotation are now **step 11b** (`plan.md`); the rest stays here:
+  - **Shape editor** (owner asked, 2026-11-29): build the base shape from several parts instead of picking one.
+    A list of parts (box, bevelled box, sphere, cylinder, capsule, ring, cone, octahedron, prisms, slab), each
+    with size, position and rotation, combined by join, cut, intersect or smooth blend; shell (hollow with a
+    wall thickness) and rounding on any part; a material per part. Saved in the scene, undoable. Shader side: a
+    fixed maximum part count read from uniforms (a loop, not a function constant, unless measured otherwise);
+    the bounding radius from the parts' extents. Reference: Inigo Quilez's 3D distance functions and operators
+    → after step 11b.
   - Endless repetition (`mod` on x/z): conflicts with the bounding ball, needs a different ray limit → after step 4.
   - Textures that follow the folds (triplanar on folded coordinates, a 2D pattern as colour/bump) → step 7.
-  - Per-part materials (each base-shape part gets its own material) → step 7.
+  - Per-part materials (each base-shape part gets its own material) → with the shape editor.
   - Fly-through path with a tunnel carved along it so the camera never hits geometry → with the fly camera idea / step 13.
   - Fold parameters that glide between saved keyframes → step 12 (mixer) and 13 (video).
   - Orange horizon sky with a glowing halo, distance fog → sky settings (not post: fog needs depth, the sky is in the path tracer).

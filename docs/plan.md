@@ -72,28 +72,36 @@ At this point Foldscape is a real exploration tool.
 - Offscreen, tiled, high resolution. PNG with the scene JSON embedded (iTXt chunk).
 - Also 16-bit PNG or OpenEXR (Image I/O, no extra tools), so HDR highlights can be kept.
 
-## 11 — Symmetry and a second formula
-Before the mixer, because the mixer morphs between shapes and needs to know what a shape is
-(owner agreed, 2026-11-29).
-- **11a Symmetry picker:** choose tetrahedral, octahedral or icosahedral symmetry and the fold
-  planes are filled in (Wythoff triangle); vertex / edge / face places the centre. Uses the
-  existing fold stack only. Test whether icosahedral planes need repeating within an iteration
-  (`docs/ideas.md`). A few presets from Jos Leys's gallery.
-- **11b Formula choice:** a second formula beside KIFS, the folded megastructure's core: a base
-  shape at the end of the fold stack (bevelled slab, ring, cylinder, not only a box), scale
-  exactly 1 with its own bounding radius, and a rotation that grows with each iteration. Own
-  inspector settings, a preset or two. Older files open as KIFS.
-- **Done means:** only `distanceEstimate()` (and its colour output) knows which formula is in use;
-  marcher, lighting, lens and post are untouched. The formula choice's effect on pipelines is
-  measured and decided (function constant or uniform) before it's built. Shaded reference image
-  unchanged for the default scene.
-- **Housekeeping, in the same step:** ask before quitting while a final render runs (left from the
-  step 10 review); trim `docs/architecture.md` back towards one page, moving per-step detail into
-  the step notes.
+## 11 — Symmetry and megastructure options
+Before the mixer, because the mixer morphs between shapes and should be designed once the fold
+stack can make both kinds (owner agreed, 2026-11-29). **One formula:** the folded megastructure is
+our fold stack (rotate, abs-fold on x/y/z, shift) with scale 1, a rotation that grows each
+round and a different shape at the end, so these become options on the fold stack, not a second
+formula. Any shape can then morph into a megastructure and back (step 12). Two sessions:
+
+- **11a Symmetry picker** (mostly maths and inspector, little or no shader change):
+  - Choose tetrahedral, octahedral or icosahedral symmetry and the fold planes are filled in
+    (Wythoff triangle); vertex / edge / face places the centre.
+  - Test whether icosahedral planes need repeating within an iteration (`docs/ideas.md`).
+  - A few presets from Jos Leys's gallery.
+  - Housekeeping: ask before quitting while a final render runs (left from the step 10 review).
+- **11b Megastructure options** (shader, bounds, performance):
+  - Base shape at the end of the fold stack: box (today's), bevelled box, cylinder, ring (torus),
+    slab, with a bevel/rounding amount and one combining tool, a cylinder cut through the shape.
+  - Scale exactly 1 (copies instead of shrinking), with its own bounding radius.
+  - Rotation step: a rotation that grows with each iteration (angle × i).
+  - A megastructure-style preset. Older files open unchanged (box, today's scale and no rotation step).
+  - Measure first: base shape as a uniform vs a function constant (5 shapes would take 126
+    pipelines to 630). Expected: uniform, since every pixel takes the same branch.
+  - Housekeeping at the end: trim `docs/architecture.md` back towards one page, moving per-step
+    detail into the step notes.
+- **Done means:** marcher, lighting, lens and post untouched (only `DistanceEstimate.h` changes in
+  the shaders); the default scene's Shaded reference image unchanged; each base shape has a GPU
+  test that its bounding radius holds (like `BoundingBallTests`).
 
 ## 12 — Mixer and animation
-- Mixer channels: weighted transform groups for morphing between shapes (of either formula, as
-  step 11 defines a shape).
+- Mixer channels: weighted transform groups for morphing between shapes (KIFS and megastructure
+  settings alike, as step 11 makes them one fold stack).
 - Then timeline and keyframes.
 
 ## 13 — Video export

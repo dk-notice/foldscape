@@ -16,8 +16,7 @@ final class AppState {
     /// be saved with a scene or undone.
     var debugView = DebugView.shaded
     /// How many samples per pixel the shaded view refines to before the GPU rests. A viewing
-    /// choice like the debug view: not saved, not undone. (The step 10 final render will have
-    /// its own.)
+    /// choice like the debug view: not saved, not undone. (The final render has its own.)
     var sampleTarget = 1024
     static let sampleTargetChoices = [16, 64, 256, 1024, 4096, 16384]
     /// Whether the window's picture goes through the MetalFX denoiser. A viewing choice like
@@ -29,6 +28,22 @@ final class AppState {
     var hdr = true
     /// What the viewport's renderer reports back: samples so far, GPU time.
     let renderProgress = RenderProgress()
+
+    // MARK: Final render (AppState+FinalRender)
+
+    /// The final render dialog's choices, kept while the app runs (not saved, not undone).
+    var finalRenderSettings = FinalRenderSettings()
+    var showsFinalRenderDialog = false
+    /// The render under way, if any; one at a time.
+    var finalRender: FinalRender?
+    /// True while the finished render is being written to its file.
+    var isSavingFinalRender = false
+    /// What happened to the last final render, shown until dismissed.
+    var finalRenderOutcome: FinalRenderOutcome?
+    /// Makes a final render on the window's renderer (set by `MetalViewport`, the only UI
+    /// that holds the renderer): scene, size in pixels, samples.
+    @ObservationIgnored var makeFinalRender: ((SceneModel, SIMD2<Int>, Int) -> FinalRender)?
+    @ObservationIgnored var finalRenderTask: Task<Void, Never>?
 
     /// The window's undo manager (behind Edit → Undo / Redo), handed over by `ContentView`.
     @ObservationIgnored var undoManager: UndoManager?

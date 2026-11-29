@@ -1,0 +1,151 @@
+import Foundation
+import Metal
+import Observation
+
+/// A long render of one frozen scene at any size, for saving to a file (step 10; video
+/// export will run one per frame). It shares the window's `Renderer` (and its pipelines) but
+/// nothing else: the window keeps drawing and the scene can keep changing while it runs.
+///
+/// The image is drawn in tiles, one GPU job of about `jobMilliseconds` at a time:
+/// - no single job runs long enough for macOS's GPU watchdog to cancel it,
+/// - the window's own frames slot in between jobs, so it stays responsive,
+/// - every tile gets sample 1, then every tile sample 2, and so on, so the picture is even
+///   whenever it stops (`stop()` finishes the sample under way and keeps what's done).
+/// Each pixel's random numbers come from its position in the whole picture and the sample
+/// number, so the result is exactly what one untiled render would give (tested).
+///
+/// The result is the raw sum of samples (no denoiser: from 128 samples the window shows the
+/// raw average too). `save` turns it into a file (`FinalImage`).
+@Observable
+final class FinalRender {
+    let scene: SceneModel
+    let width: Int
+    let height: Int
+    /// Where it stops unless stopped early.
+    private(set) var targetSamples: Int
+    /// Samples every pixel has so far.
+    private(set) var samplesDone = 0
+    /// True while waiting for the window to be still (`run`'s `shouldPause`).
+    private(set) var isPaused = false
+    /// True once `stop()` was asked for: it finishes the sample under way, then ends.
+    private(set) var isStopping = false
+    /// Rendering time so far, not counting pauses, for the time-left estimate.
+    private(set) var renderingSeconds: Double = 0
+
+    /// The sum of samples once `run` has finished (32-bit float, GPU only).
+    @ObservationIgnored private(set) var accumulation: MTLTexture?
+    @ObservationIgnored private let renderer: Renderer
+    @ObservationIgnored private let tiles: [MTLRegion]
+    /// Pixel-samples per GPU job, adjusted after each job to keep it near `jobMilliseconds`.
+    /// Starts at about 50 ms of the default scene on the owner's Mac (44 ms per 4.1 Mpx sample).
+    @ObservationIgnored private var jobPixels = 4_000_000.0
+
+    /// Long enough that the gaps between jobs cost little; short enough that the window's next
+    /// frame never waits long behind one.
+    static let jobMilliseconds = 60.0
+    /// Tiles are squares this big (smaller at the right and bottom edges).
+    static let tileSide = 512
+
+    init(renderer: Renderer, scene: SceneModel, width: Int, height: Int, samples: Int,
+         tileSide: Int = FinalRender.tileSide) {
+        self.renderer = renderer
+        self.scene = scene
+        self.width = max(width, 1)
+        self.height = max(height, 1)
+        targetSamples = max(samples, 1)
+        var tiles: [MTLRegion] = []
+        for y in stride(from: 0, to: self.height, by: tileSide) {
+            for x in stride(from: 0, to: self.width, by: tileSide) {
+                tiles.append(MTLRegionMake2D(x, y, min(tileSide, self.width - x), min(tileSide, self.height - y)))
+            }
+        }
+        self.tiles = tiles
+    }
+
+    /// Ends after the sample under way, keeping the samples done (at least one).
+    func stop() { isStopping = true }
+
+    /// Estimated seconds left, from the time per sample so far; nil until a sample is done.
+    var secondsLeft: Double? {
+        guard samplesDone > 0 else { return nil }
+        return renderingSeconds / Double(samplesDone) * Double(targetSamples - samplesDone)
+    }
+
+    var fractionDone: Double { Double(samplesDone) / Double(targetSamples) }
+
+    enum RenderError: LocalizedError {
+        case gpuFailed(String)
+        var errorDescription: String? {
+            switch self { case .gpuFailed(let reason): "The GPU stopped the render: \(reason)" }
+        }
+    }
+
+    /// Renders until the target or a stop (then `accumulation` holds the sum and
+    /// `targetSamples` how many samples it has). Before each job it waits while `shouldPause()`
+    /// is true (the window is following the mouse). Throws `CancellationError` if the task is
+    /// cancelled.
+    func run(shouldPause: () -> Bool = { false }) async throws {
+        let accumulation = renderer.makeAccumulation(width: width, height: height)
+        // Work comes in units of one tile for one sample, in order: all tiles of sample 0, then sample 1…
+        var unit = 0
+        while unit < targetSamples * tiles.count {
+            try Task.checkCancellation()
+            if isStopping {
+                // Finish the sample under way, so every pixel has the same count.
+                targetSamples = max(1, (unit + tiles.count - 1) / tiles.count)
+                if unit >= targetSamples * tiles.count { break }
+            }
+            while shouldPause() {
+                isPaused = true
+                try await Task.sleep(for: .milliseconds(50))  // throws if cancelled
+            }
+            isPaused = false
+
+            guard let commandBuffer = renderer.commandQueue.makeCommandBuffer() else {
+                throw RenderError.gpuFailed("no command buffer")
+            }
+            var pixels = 0.0
+            let end = targetSamples * tiles.count
+            repeat {
+                let tile = tiles[unit % tiles.count]
+                renderer.encodeSample(into: accumulation, sampleIndex: unit / tiles.count, on: commandBuffer,
+                                      scene: scene, debugView: .shaded, tile: tile)
+                pixels += Double(tile.size.width * tile.size.height)
+                unit += 1
+            } while unit < end && pixels < jobPixels
+
+            let started = Date()
+            let gpuMilliseconds = try await Self.commitAndWait(commandBuffer)
+            renderingSeconds += Date().timeIntervalSince(started)
+            // Aim the next job at jobMilliseconds; at most double or halve at a time, so one
+            // odd job doesn't swing it.
+            if gpuMilliseconds > 0 {
+                jobPixels = (jobPixels * min(max(Self.jobMilliseconds / gpuMilliseconds, 0.5), 2))
+                    .clamped(to: 65_536...64_000_000)
+            }
+            samplesDone = unit / tiles.count
+        }
+        samplesDone = targetSamples
+        self.accumulation = accumulation
+    }
+
+    /// Writes the finished render to `url` (after `run`).
+    func save(as format: FinalRenderSettings.Format, to url: URL) async throws {
+        guard let accumulation else { return }
+        try await FinalImage.write(accumulation, samples: targetSamples, scene: scene, format: format,
+                                   to: url, renderer: renderer)
+    }
+
+    /// Commits and waits for the GPU without blocking the main thread; returns the job's GPU time.
+    private static func commitAndWait(_ commandBuffer: MTLCommandBuffer) async throws -> Double {
+        let (milliseconds, error): (Double, String?) = await withCheckedContinuation { continuation in
+            commandBuffer.addCompletedHandler { @Sendable buffer in
+                let error = buffer.status == .error ? (buffer.error?.localizedDescription ?? "unknown error") : nil
+                continuation.resume(returning: ((buffer.gpuEndTime - buffer.gpuStartTime) * 1000, error))
+            }
+            commandBuffer.commit()
+        }
+        if let error { throw RenderError.gpuFailed(error) }
+        return milliseconds
+    }
+}

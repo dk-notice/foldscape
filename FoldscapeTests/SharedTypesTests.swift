@@ -5,7 +5,7 @@ import Testing
 
 /// Metal lays out FrameUniforms as: resolution (uint2, 8 bytes) at offset 0, sampleIndex and
 /// randomOffset (uint) at 8 and 12, jitter (float2, 8-byte aligned) at 16, debugView (a 4-byte
-/// enum) at 24, writesGuides at 28, 32 bytes in all; PresentUniforms as nine 4-byte values, then three float3 (16-byte aligned) from 48, the headroom at 96, 112 in all. If Swift ever disagrees, the GPU reads garbage.
+/// enum) at 24, writesGuides at 28, tileOrigin (uint2) at 32, 40 bytes in all; PresentUniforms as nine 4-byte values, then three float3 (16-byte aligned) from 48, the headroom, output and grain size at 96–104, 112 in all. If Swift ever disagrees, the GPU reads garbage.
 struct SharedTypesTests {
     @Test func frameUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.resolution) == 0)
@@ -15,7 +15,8 @@ struct SharedTypesTests {
         #expect(MemoryLayout<DebugView>.size == 4)
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.debugView) == 24)
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.writesGuides) == 28)
-        #expect(MemoryLayout<FrameUniforms>.stride == 32)
+        #expect(MemoryLayout<FrameUniforms>.offset(of: \.tileOrigin) == 32)
+        #expect(MemoryLayout<FrameUniforms>.stride == 40)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.debugView) == 4)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.denoisedWeight) == 8)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.denoisedSampleCount) == 12)
@@ -26,6 +27,8 @@ struct SharedTypesTests {
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.gain) == 64)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.inverseGamma) == 80)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.headroom) == 96)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.output) == 100)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.grainSize) == 104)
         #expect(MemoryLayout<PresentUniforms>.stride == 112)
     }
 }

@@ -10,7 +10,11 @@ One line each, with the step it relates to. Not part of the plan until promoted 
 - Soft fold-colour edges (blend the top two planes near a tie) if the hard patch edges ever look harsh → after step 7.
 - Spectral chromatic aberration (Kaleo-style) instead of the simple RGB version → after step 9.
 - Curve editor with draggable points per channel (Photoshop-style) instead of / beside lift, gamma, gain → after step 9.
-- Grain size (clumps bigger than a pixel), so grain looks the same in the window and in a high-resolution final render → step 10.
+- **Revisit MetalFX for camera moves** (owner asked, 2026-11-29) → after step 10. The preview already renders ½ size and the
+  MetalFX denoiser enlarges it 2×. To try, measured against today's preview: render ⅓ or ¼ size while moving (MetalFX
+  allows up to 3×; measure the step-6 enlargement's quality limit first); MetalFX frame interpolation
+  (`MTLFXFrameInterpolator`, macOS 26) to draw an in-between frame from two rendered ones and the motion guide, doubling the
+  frame rate while orbiting; a resolution that adapts to keep a target frame rate. Not for final renders: they'd lose detail.
 - Mandelbox and pseudo-Kleinian formula families (porous, sponge-like look) → after step 5.
 - 4D KIFS: fold in 4D (hyperoctahedral symmetry), render a 3D slice, animate the slice → after step 11.
 - Motion blur → with step 11.

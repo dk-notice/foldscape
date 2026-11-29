@@ -5,8 +5,8 @@ import QuartzCore
 /// Each `encodeSample` adds one sample per pixel to an accumulation image (a running sum
 /// in 32-bit float); `encodePresent` turns that sum into the picture. It doesn't know where
 /// the picture goes: `ViewportRenderer` aims it at the window each frame, and
-/// `renderOffscreen` at a texture in memory (the reference-image tests, and later the
-/// final render).
+/// `renderOffscreen` at a texture in memory (the reference-image tests), and `FinalRender`
+/// draws a large image tile by tile.
 final class Renderer {
     let device: MTLDevice
     private let library: MTLLibrary
@@ -23,8 +23,8 @@ final class Renderer {
         var planeCount: Int
     }
 
-    /// Offscreen pictures (tests, later saved images): 8-bit sRGB. The shader writes linear
-    /// light and the GPU encodes it.
+    /// Offscreen pictures (tests, 8-bit PNGs): 8-bit sRGB. The shader writes linear light and
+    /// the GPU encodes it.
     static let pixelFormat = MTLPixelFormat.bgra8Unorm_srgb
     /// The window: 16-bit float, linear light, tagged extended linear sRGB (`ViewportRenderer`),
     /// so values above 1 reach an HDR screen as light brighter than white. macOS converts to
@@ -139,10 +139,13 @@ final class Renderer {
     /// - `previousCamera`: where the camera was last frame, for the motion guide and debug view
     ///   (nil: no motion).
     /// - `camera`: rays from these uniforms instead of the scene's camera (the focus probe).
+    /// - `tile`: only this part of the image (inside it), for `FinalRender`; nil for all of it.
+    ///   Each pixel gets the same sample whichever way the image is split.
     func encodeSample(into accumulation: MTLTexture, sampleIndex: Int, on commandBuffer: MTLCommandBuffer,
                       scene: SceneModel, debugView: DebugView, randomOffset: Int = 0,
                       jitter: SIMD2<Float>? = nil, guides: GuideImages? = nil, previousCamera: OrbitCamera? = nil,
-                      camera: CameraUniforms? = nil) {
+                      camera: CameraUniforms? = nil, tile: MTLRegion? = nil) {
+        let tile = tile ?? MTLRegionMake2D(0, 0, accumulation.width, accumulation.height)
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         var frame = FrameUniforms(
             resolution: simd_uint2(UInt32(accumulation.width), UInt32(accumulation.height)),
@@ -150,7 +153,8 @@ final class Renderer {
             randomOffset: UInt32(truncatingIfNeeded: randomOffset),
             jitter: jitter ?? SIMD2(-1, -1),  // below 0: the per-pixel random spread
             debugView: debugView,
-            writesGuides: guides == nil ? 0 : 1
+            writesGuides: guides == nil ? 0 : 1,
+            tileOrigin: simd_uint2(UInt32(tile.origin.x), UInt32(tile.origin.y))
         )
         let aspect = Double(accumulation.width) / Double(accumulation.height)
         var cameraUniforms = camera ?? CameraUniforms(scene.camera, lens: scene.lens, aspect: aspect)
@@ -175,7 +179,7 @@ final class Renderer {
         encoder.setBytes(&lightingUniforms, length: MemoryLayout<LightingUniforms>.stride, index: 3)
         encoder.setBytes(&materialUniforms, length: MemoryLayout<MaterialUniforms>.stride, index: 4)
         encoder.setBytes(&previousCameraUniforms, length: MemoryLayout<CameraUniforms>.stride, index: 5)
-        Self.dispatchPerPixel(encoder, renderPipeline, accumulation)
+        Self.dispatch(encoder, renderPipeline, width: tile.size.width, height: tile.size.height)
         encoder.endEncoding()
     }
 
@@ -186,31 +190,33 @@ final class Renderer {
     /// `denoisedSampleCount` samples), the picture is `denoisedWeight` of it and the rest the
     /// raw average. Nothing here changes the samples, so it can run again on the same
     /// accumulation with different post settings. `headroom` above 1 stretches the highlights
-    /// for an HDR screen (only useful into a float texture).
+    /// for an HDR screen (only useful into a float texture). `mode`: what to write (`PresentOutput`).
     func encodePresent(from accumulation: MTLTexture, sampleCount: Int, into output: MTLTexture,
                        on commandBuffer: MTLCommandBuffer, debugView: DebugView, post: Post, headroom: Float = 1,
-                       denoised: MTLTexture? = nil, denoisedSampleCount: Int = 1, denoisedWeight: Float = 1) {
+                       denoised: MTLTexture? = nil, denoisedSampleCount: Int = 1, denoisedWeight: Float = 1,
+                       mode: PresentOutput = .picture) {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         var present = PresentUniforms(sampleCount: sampleCount, debugView: debugView,
                                       denoisedWeight: denoised == nil ? 0 : denoisedWeight,
-                                      denoisedSampleCount: denoisedSampleCount, post: post, headroom: headroom)
+                                      denoisedSampleCount: denoisedSampleCount, post: post, headroom: headroom,
+                                      output: mode, height: output.height)
         encoder.setComputePipelineState(presentPipeline)
         encoder.setTexture(accumulation, index: 0)
         encoder.setTexture(output, index: 1)
         encoder.setTexture(denoised ?? placeholderDenoised, index: 2)
         encoder.setBytes(&present, length: MemoryLayout<PresentUniforms>.stride, index: 0)
-        Self.dispatchPerPixel(encoder, presentPipeline, output)
+        Self.dispatch(encoder, presentPipeline, width: output.width, height: output.height)
         encoder.endEncoding()
     }
 
-    /// One thread per pixel of `texture`, in groups the GPU likes. dispatchThreads handles
-    /// the ragged edge when the image size isn't a multiple of the group size.
-    private static func dispatchPerPixel(_ encoder: MTLComputeCommandEncoder,
-                                         _ pipeline: MTLComputePipelineState, _ texture: MTLTexture) {
+    /// One thread per pixel of a `width` × `height` area, in groups the GPU likes.
+    /// dispatchThreads handles the ragged edge when the size isn't a multiple of the group size.
+    private static func dispatch(_ encoder: MTLComputeCommandEncoder, _ pipeline: MTLComputePipelineState,
+                                 width: Int, height: Int) {
         let groupWidth = pipeline.threadExecutionWidth
         let groupHeight = pipeline.maxTotalThreadsPerThreadgroup / groupWidth
         encoder.dispatchThreads(
-            MTLSize(width: texture.width, height: texture.height, depth: 1),
+            MTLSize(width: width, height: height, depth: 1),
             threadsPerThreadgroup: MTLSize(width: groupWidth, height: groupHeight, depth: 1)
         )
     }

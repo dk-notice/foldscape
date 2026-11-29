@@ -48,6 +48,8 @@ struct Inspector: View {
             Toggle("HDR highlights", isOn: Binding(get: { state.hdr }, set: { state.hdr = $0 }))
                 .disabled(!screenCanShowHDR)
                 .help("On a screen that can show light brighter than white, let the brightest highlights use it.")
+            Button("Render Final Image…") { state.showsFinalRenderDialog = true }
+                .disabled(state.finalRender != nil)
         }
     }
 

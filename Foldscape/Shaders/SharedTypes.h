@@ -58,6 +58,10 @@ typedef struct {
     simd_float2 jitter;
     DebugView debugView;
     uint32_t writesGuides;  // 1: write the guide images at texture(1…4) for the denoiser
+    // Where this pass's threads start in the image. The window draws the whole image at once
+    // (0, 0); the final render draws a tile at a time (FinalRender), with the same random
+    // numbers per pixel, so tiling never changes the picture.
+    simd_uint2 tileOrigin;
 } FrameUniforms;
 
 // The tone curves of the post stack (Model/Post.ToneMap, Present.metal).
@@ -68,6 +72,19 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     ToneCurveReinhard,
     ToneCurveNone,
 } ToneCurve;
+
+// What the present pass writes (FinalImage picks it for each file format).
+typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
+    // The finished picture in linear light; an sRGB texture encodes it on write. The window
+    // and 8-bit images.
+    PresentOutputPicture = 0,
+    // The finished picture, sRGB-encoded by the shader, for a texture that doesn't encode
+    // (16-bit integer PNGs).
+    PresentOutputEncoded,
+    // The light before the tone curve: exposure, vignette and chromatic aberration only, with
+    // nothing clipped (OpenEXR, for finishing in another app).
+    PresentOutputSceneLight,
+} PresentOutput;
 
 // What presentImage needs to turn the accumulated sum into the picture on screen.
 // Everything after the first four values is the post stack (Model/Post); the debug views skip it.
@@ -88,7 +105,16 @@ typedef struct {
     // How many times brighter than white the screen can show right now (1: an ordinary
     // screen, or HDR off). Above 1 the brightest part of the picture is stretched up to it.
     float headroom;
+    PresentOutput output;
+    // Grain clumps are this many pixels across (at least 1): the picture's height ÷
+    // GrainReferenceHeight, so grain looks the same at any size (docs/math.md, "Post").
+    float grainSize;
 } PresentUniforms;
+
+// The picture height, in pixels, at which grain is one pixel: about the window's height on
+// the owner's screen (930 points, less the title bar, × 2), so the window's grain looks as
+// it did in step 9.
+#define GrainReferenceHeight 1800.0
 
 // The camera, reduced to what generating a ray needs. The CPU keeps the camera in
 // Double (OrbitCamera); this float copy is made fresh each frame by the renderer.

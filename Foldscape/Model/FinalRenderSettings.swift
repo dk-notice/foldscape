@@ -1,0 +1,91 @@
+import Foundation
+import UniformTypeIdentifiers
+
+/// How a final render is made: the picture's size, samples per pixel, and the file format.
+/// A choice for the render, not part of the scene: not saved with it, not undone. The dialog
+/// remembers it while the app runs.
+///
+/// `nonisolated` because the model is plain data (see `OrbitCamera`).
+nonisolated struct FinalRenderSettings: Equatable {
+    var size = Size.window(scale: 1)
+    /// Used when `size` is `.custom`.
+    var customWidth = 3840
+    var customHeight = 2160
+    var samples = 1024
+    var format = Format.png
+
+    enum Size: Hashable {
+        /// The window's picture (in pixels) times this.
+        case window(scale: Int)
+        case fixed(width: Int, height: Int, name: String)
+        case custom
+    }
+
+    static let sizeChoices: [Size] = [
+        .window(scale: 1), .window(scale: 2), .window(scale: 3), .window(scale: 4),
+        .fixed(width: 1920, height: 1080, name: "HD"),
+        .fixed(width: 3840, height: 2160, name: "4K"),
+        .fixed(width: 7680, height: 4320, name: "8K"),
+        .custom,
+    ]
+    /// From 128 up: the window shows the raw average from 128 samples (the denoiser has faded
+    /// out by then), so a final render needs no denoiser and matches the window exactly.
+    static let sampleChoices = [128, 256, 512, 1024, 2048, 4096, 8192, 16384]
+    /// Either side, in pixels. 16384 is the largest texture Apple Silicon GPUs make.
+    static let sideRange = 16...16384
+
+    /// The picture's size in pixels, given the window's picture size in pixels.
+    func pixelSize(window: SIMD2<Int>) -> SIMD2<Int> {
+        let size: SIMD2<Int>
+        switch self.size {
+        case .window(let scale): size = window &* scale
+        case .fixed(let width, let height, _): size = SIMD2(width, height)
+        case .custom: size = SIMD2(customWidth, customHeight)
+        }
+        return size.clamped(lowerBound: SIMD2(repeating: Self.sideRange.lowerBound),
+                            upperBound: SIMD2(repeating: Self.sideRange.upperBound))
+    }
+
+    enum Format: String, CaseIterable {
+        /// 8-bit PNG: the window's picture with HDR highlights off.
+        case png
+        /// The same picture in 16 bits per channel: no banding when edited heavily elsewhere.
+        case png16
+        /// HEIC with an HDR gain map: the 16-bit picture for ordinary screens, plus how much
+        /// brighter each part is on an HDR screen, so Preview and Photos show the window's
+        /// HDR highlights.
+        case hdr
+        /// OpenEXR, 16-bit float: the light before the tone curve (exposure, vignette and
+        /// chromatic aberration only), nothing clipped, for finishing in another app.
+        case exr
+
+        var name: String {
+            switch self {
+            case .png: "PNG"
+            case .png16: "PNG 16-bit"
+            case .hdr: "HDR (HEIC)"
+            case .exr: "OpenEXR"
+            }
+        }
+
+        var contentType: UTType {
+            switch self {
+            case .png, .png16: .png
+            case .hdr: .heic
+            case .exr: UTType("com.ilm.openexr-image") ?? .image
+            }
+        }
+
+        /// Whether the scene goes inside the file; OpenEXR gets a scene file beside it instead.
+        var carriesScene: Bool { self != .exr }
+
+        /// GPU memory per pixel for the finished picture (on top of the 16-byte sum).
+        var bytesPerPixel: Int {
+            switch self {
+            case .png: 4
+            case .png16, .exr: 8
+            case .hdr: 16  // the 16-bit picture and the HDR one
+            }
+        }
+    }
+}

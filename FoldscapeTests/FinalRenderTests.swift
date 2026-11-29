@@ -1,0 +1,220 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+import Metal
+import Testing
+@testable import Foldscape
+
+/// The final render: tiles don't change the picture, it matches the offscreen (window)
+/// picture, stop and cancel behave, and every file format keeps what it promises.
+@MainActor
+struct FinalRenderTests {
+    static let renderer = PostTests.renderer
+    static let scene = ReferenceImageTests.scene
+    static let folder = FileManager.default.temporaryDirectory.appending(path: "FoldscapeFinalRenderTests")
+
+    /// A GPU-only texture's contents, as floats (RGBA per pixel).
+    static func floats(_ texture: MTLTexture) -> [Float] {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: texture.pixelFormat, width: texture.width, height: texture.height, mipmapped: false)
+        descriptor.storageMode = .shared
+        let copy = renderer.device.makeTexture(descriptor: descriptor)!
+        let commandBuffer = renderer.commandQueue.makeCommandBuffer()!
+        let blit = commandBuffer.makeBlitCommandEncoder()!
+        blit.copy(from: texture, to: copy)
+        blit.endEncoding()
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        var values = [Float](repeating: 0, count: texture.width * texture.height * 4)
+        copy.getBytes(&values, bytesPerRow: texture.width * 16, from: MTLRegionMake2D(0, 0, texture.width, texture.height),
+                      mipmapLevel: 0)
+        return values
+    }
+
+    static func file(_ name: String) throws -> URL {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder.appending(path: name)
+    }
+
+    /// Small tiles with ragged edges give exactly the samples of one whole-image pass.
+    @Test func tilesDontChangeThePicture() async throws {
+        let render = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 100, height: 70, samples: 5, tileSide: 32)
+        try await render.run()
+        let whole = Self.renderer.renderAccumulation(width: 100, height: 70, samples: 5, scene: Self.scene, debugView: .shaded)
+        var expected = [Float](repeating: 0, count: 100 * 70 * 4)
+        whole.getBytes(&expected, bytesPerRow: 100 * 16, from: MTLRegionMake2D(0, 0, 100, 70), mipmapLevel: 0)
+        #expect(Self.floats(render.accumulation!) == expected)
+        #expect(render.samplesDone == 5)
+    }
+
+    /// A PNG final render is exactly the offscreen picture: the window's look.
+    @Test func pngMatchesTheOffscreenPicture() async throws {
+        var scene = Self.scene
+        scene.post.grain = 0.05
+        scene.post.vignette = 1
+        let render = FinalRender(renderer: Self.renderer, scene: scene, width: 80, height: 60, samples: 4, tileSide: 48)
+        try await render.run()
+        let url = try Self.file("match.png")
+        try await render.save(as: .png, to: url)
+        let offscreen = PixelImage(texture: Self.renderer.renderOffscreen(width: 80, height: 60, samples: 4,
+                                                                           scene: scene, debugView: .shaded))
+        #expect(PixelImage(contentsOf: url)?.bytes == offscreen.bytes)
+        #expect(try SceneFile.scene(fromImageAt: url) == scene)
+    }
+
+    /// Stop finishes the sample under way and keeps it (at least one).
+    @Test func stopKeepsWholeSamples() async throws {
+        // Big enough to take several GPU jobs (each about 4 million pixel-samples at first).
+        let render = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 512, height: 512, samples: 50, tileSide: 200)
+        var asked = 0
+        try await render.run(shouldPause: {
+            asked += 1
+            if asked == 3 { render.stop() }
+            return false
+        })
+        #expect(render.targetSamples >= 1 && render.targetSamples < 50)
+        #expect(render.samplesDone == render.targetSamples)
+        #expect(render.accumulation != nil)
+    }
+
+    /// Pausing waits; cancelling (even while paused) throws and keeps nothing.
+    @Test func cancelWhilePausedThrows() async {
+        let render = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 32, height: 32, samples: 4)
+        let task = Task { try await render.run(shouldPause: { true }) }
+        try? await Task.sleep(for: .milliseconds(200))
+        #expect(render.isPaused && render.samplesDone == 0)
+        task.cancel()
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(render.accumulation == nil)
+    }
+
+    /// Every format writes a readable file; PNG 16-bit and the HDR file's ordinary picture
+    /// look like the PNG; HDR has a gain map; EXR keeps light above white and a scene beside it.
+    @Test func everyFormatWritesItsFile() async throws {
+        var scene = Self.scene
+        scene.post.exposure = 3  // so some light is well past white
+        let render = FinalRender(renderer: Self.renderer, scene: scene, width: 80, height: 60, samples: 4)
+        try await render.run()
+        var urls: [FinalRenderSettings.Format: URL] = [:]
+        for format in FinalRenderSettings.Format.allCases {
+            let url = try Self.file("formats.\(format.rawValue).\(format.contentType.preferredFilenameExtension!)")
+            try? FileManager.default.removeItem(at: url)
+            try await render.save(as: format, to: url)
+            urls[format] = url
+            if format.carriesScene { #expect(try SceneFile.scene(fromImageAt: url) == scene, "\(format)") }
+        }
+        let png = try #require(PixelImage(contentsOf: urls[.png]!))
+        let png16 = try #require(PixelImage(contentsOf: urls[.png16]!))
+        let heic = try #require(PixelImage(contentsOf: urls[.hdr]!))
+        #expect(Self.largestDifference(png, png16) <= 1)
+        // HEIC is lossy (colour is stored at half resolution), so sharp colour edges in this
+        // tiny noisy picture shift by up to ~35 of 255; on average it's the same picture.
+        let heicDifference = Self.meanDifference(png, heic)
+        #expect(heicDifference < 2, "mean difference \(heicDifference)")
+
+        let hdrSource = try #require(CGImageSourceCreateWithURL(urls[.hdr]! as CFURL, nil))
+        #expect(CGImageSourceCopyAuxiliaryDataInfoAtIndex(hdrSource, 0, kCGImageAuxiliaryDataTypeISOGainMap) != nil)
+
+        let exr = try #require(Self.largestValue(urls[.exr]!))
+        #expect(exr > 1.5, "light past white is kept")
+        let beside = FinalImage.sceneFileURL(besideImageAt: urls[.exr]!)
+        #expect(try SceneFile.scene(from: Data(contentsOf: beside)) == scene)
+    }
+
+    static func largestDifference(_ a: PixelImage, _ b: PixelImage) -> Int {
+        zip(a.bytes, b.bytes).enumerated().reduce(0) { largest, pair in
+            pair.offset % 4 == 3 ? largest : max(largest, abs(Int(pair.element.0) - Int(pair.element.1)))
+        }
+    }
+
+    /// The average difference per colour channel, 0…255.
+    static func meanDifference(_ a: PixelImage, _ b: PixelImage) -> Double {
+        let total = zip(a.bytes, b.bytes).enumerated().reduce(0) { sum, pair in
+            pair.offset % 4 == 3 ? sum : sum + abs(Int(pair.element.0) - Int(pair.element.1))
+        }
+        return Double(total) / Double(a.width * a.height * 3)
+    }
+
+    /// The brightest channel value in an OpenEXR file, read as linear float.
+    static func largestValue(_ url: URL) -> Float? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        var values = [Float](repeating: 0, count: image.width * image.height * 4)
+        let drawn = values.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 32,
+                bytesPerRow: image.width * 16, space: CGColorSpace(name: CGColorSpace.extendedLinearSRGB)!,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue
+                    | CGBitmapInfo.byteOrder32Little.rawValue) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return true
+        }
+        return drawn ? values.enumerated().filter { $0.offset % 4 != 3 }.map(\.element).max() : nil
+    }
+}
+
+/// Grain is measured against the picture's height: one pixel up to `GrainReferenceHeight`
+/// (the window's look from step 9, unchanged), larger grains above, equally strong.
+@MainActor
+struct GrainSizeTests {
+    static let renderer = PostTests.renderer
+    static let width = 64
+
+    /// Flat mid-grey light through the present pass with strong grain; the green channel of each pixel.
+    static func grain(height: Int) -> [Int] {
+        let accumulation = renderer.makeAccumulation(width: width, height: height, storageMode: .shared)
+        let grey = [Float](repeating: 0.18, count: width * height * 4)
+        accumulation.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: grey,
+                             bytesPerRow: width * 16)
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: Renderer.pixelFormat, width: width, height: height, mipmapped: false)
+        descriptor.usage = [.shaderWrite]
+        descriptor.storageMode = .shared
+        let output = renderer.device.makeTexture(descriptor: descriptor)!
+        var post = Post()
+        post.grain = 0.2
+        post.toneMap = .none
+        post.exposure = 0
+        let commandBuffer = renderer.commandQueue.makeCommandBuffer()!
+        renderer.encodePresent(from: accumulation, sampleCount: 1, into: output, on: commandBuffer,
+                               debugView: .shaded, post: post)
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        let bytes = PixelImage(texture: output).bytes
+        return stride(from: 1, to: bytes.count, by: 4).map { Int(bytes[$0]) }
+    }
+
+    static func spread(_ values: [Int]) -> Double {
+        let mean = Double(values.reduce(0, +)) / Double(values.count)
+        return (values.map { pow(Double($0) - mean, 2) }.reduce(0, +) / Double(values.count)).squareRoot()
+    }
+
+    /// How alike neighbouring pixels are, −1…1 (0 for independent grain).
+    static func neighbourLikeness(_ values: [Int]) -> Double {
+        let mean = Double(values.reduce(0, +)) / Double(values.count)
+        var together = 0.0, alone = 0.0
+        for index in 0..<(values.count - 1) where (index + 1) % width != 0 {
+            together += (Double(values[index]) - mean) * (Double(values[index + 1]) - mean)
+            alone += pow(Double(values[index]) - mean, 2)
+        }
+        return together / alone
+    }
+
+    /// Up to the reference height grain is per pixel, as in step 9: the top of a tall picture
+    /// matches a short one exactly.
+    @Test func perPixelUpToTheReferenceHeight() {
+        let short = Self.grain(height: 60)
+        let tall = Self.grain(height: Int(GrainReferenceHeight))
+        #expect(Array(tall.prefix(short.count)) == short)
+        #expect(abs(Self.neighbourLikeness(tall)) < 0.1)
+    }
+
+    /// Four times as tall: grains about four pixels wide, as strong as before.
+    @Test func largerGrainsInATallerPicture() {
+        let reference = Self.grain(height: Int(GrainReferenceHeight))
+        let tall = Self.grain(height: 4 * Int(GrainReferenceHeight))
+        #expect(Self.neighbourLikeness(tall) > 0.6)
+        let ratio = Self.spread(tall) / Self.spread(reference)
+        #expect(ratio > 0.85 && ratio < 1.15, "spread ratio \(ratio)")
+    }
+}

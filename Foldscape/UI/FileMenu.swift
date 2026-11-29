@@ -2,9 +2,10 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// File → Open… (⌘O), Save (⌘S), Save As… (⇧⌘S), with the standard Mac dialogs.
-/// Scenes are JSON files (`SceneFile`). Save writes to the file the scene came from, or asks
-/// where to save if there isn't one (a new scene, or one from a preset).
+/// File → Open… (⌘O), Save (⌘S), Save As… (⇧⌘S), Render Final Image… (⌘R), with the standard
+/// Mac dialogs. Scenes are JSON files (`SceneFile`). Save writes to the file the scene came
+/// from, or asks where to save if there isn't one (a new scene, one from a preset or from a
+/// picture). Open also takes a Foldscape PNG or HEIC and loads the scene inside it.
 struct FileMenu: Commands {
     let state: AppState
 
@@ -19,17 +20,26 @@ struct FileMenu: Commands {
                 .keyboardShortcut("s")
             Button("Save As…") { Self.afterEditing { saveAs() } }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
+            Divider()
+            Button("Render Final Image…") { Self.afterEditing { state.showsFinalRenderDialog = true } }
+                .keyboardShortcut("r")
+                .disabled(state.finalRender != nil)
         }
     }
 
     private func open() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.json]
+        panel.allowedContentTypes = [.json, .png, .heic]
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            let scene = try SceneFile.scene(from: Data(contentsOf: url))
-            state.load(scene, from: url, actionName: "Open Scene")
+            if url.pathExtension.lowercased() == "json" {
+                let scene = try SceneFile.scene(from: Data(contentsOf: url))
+                state.load(scene, from: url, actionName: "Open Scene")
+            } else {
+                // A picture isn't a scene file: Save must ask where to save, not write JSON over it.
+                state.load(try SceneFile.scene(fromImageAt: url), from: nil, actionName: "Open Scene")
+            }
         } catch {
             Self.showError("Couldn't open “\(url.lastPathComponent)”.", error)
         }

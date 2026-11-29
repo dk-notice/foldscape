@@ -104,10 +104,11 @@ enum FinalImage {
                                    debugView: .shaded, post: post, headroom: headroom, mode: mode)
             outputs.append(output)
         }
-        await withCheckedContinuation { continuation in
-            commandBuffer.addCompletedHandler { @Sendable _ in continuation.resume() }
+        let failed: Bool = await withCheckedContinuation { continuation in
+            commandBuffer.addCompletedHandler { @Sendable buffer in continuation.resume(returning: buffer.status == .error) }
             commandBuffer.commit()
         }
+        if failed { throw WriteError.couldNotEncode }
         return zip(passes, outputs).map { pass, texture in
             var pixels = pass.3
             let bytesPerRow = pixels.width * pixels.bytesPerPixel
@@ -155,8 +156,9 @@ enum FinalImage {
         }
     }
 
-    /// Where an OpenEXR's scene goes: "Shape.exr" → "Shape.json".
+    /// Where an OpenEXR's scene goes: "Shape.exr" → "Shape.exr.json". Not "Shape.json": that
+    /// may be the user's own scene file, which this would overwrite without asking.
     nonisolated static func sceneFileURL(besideImageAt url: URL) -> URL {
-        url.deletingPathExtension().appendingPathExtension("json")
+        url.appendingPathExtension("json")
     }
 }

@@ -55,15 +55,20 @@ final class Renderer {
     /// A fresh accumulation image. Its contents don't matter: the first sample overwrites them.
     /// `.private` (GPU only) for the window; `.shared` when the CPU reads it back (tests).
     func makeAccumulation(width: Int, height: Int, storageMode: MTLStorageMode = .private) -> MTLTexture {
+        guard let texture = makeAccumulationIfPossible(width: width, height: height, storageMode: storageMode) else {
+            fatalError("Could not create the accumulation image")
+        }
+        return texture
+    }
+
+    /// The same, or nil if Metal can't make one this big (a huge final render).
+    func makeAccumulationIfPossible(width: Int, height: Int, storageMode: MTLStorageMode = .private) -> MTLTexture? {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Self.accumulationPixelFormat, width: max(width, 1), height: max(height, 1),
             mipmapped: false)
         descriptor.usage = [.shaderRead, .shaderWrite]
         descriptor.storageMode = storageMode
-        guard let texture = device.makeTexture(descriptor: descriptor) else {
-            fatalError("Could not create the accumulation image")
-        }
-        return texture
+        return device.makeTexture(descriptor: descriptor)
     }
 
     /// The kernel compiled for these counts, from the cache or built now.

@@ -75,8 +75,12 @@ final class FinalRender {
 
     enum RenderError: LocalizedError {
         case gpuFailed(String)
+        case tooBig
         var errorDescription: String? {
-            switch self { case .gpuFailed(let reason): "The GPU stopped the render: \(reason)" }
+            switch self {
+            case .gpuFailed(let reason): "The GPU stopped the render: \(reason)"
+            case .tooBig: "There isn't enough GPU memory for a picture this big. Try a smaller size."
+            }
         }
     }
 
@@ -85,7 +89,9 @@ final class FinalRender {
     /// is true (the window is following the mouse). Throws `CancellationError` if the task is
     /// cancelled.
     func run(shouldPause: () -> Bool = { false }) async throws {
-        let accumulation = renderer.makeAccumulation(width: width, height: height)
+        guard let accumulation = renderer.makeAccumulationIfPossible(width: width, height: height) else {
+            throw RenderError.tooBig
+        }
         // Work comes in units of one tile for one sample, in order: all tiles of sample 0, then sample 1…
         var unit = 0
         while unit < targetSamples * tiles.count {

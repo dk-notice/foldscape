@@ -40,6 +40,8 @@ final class AppState {
     var isSavingFinalRender = false
     /// What happened to the last final render, shown until dismissed.
     var finalRenderOutcome: FinalRenderOutcome?
+    /// A finished render whose file couldn't be written, kept so it can be saved another way.
+    var unsavedFinalRender: FinalRender?
     /// Makes a final render on the window's renderer (set by `MetalViewport`, the only UI
     /// that holds the renderer): scene, size in pixels, samples.
     @ObservationIgnored var makeFinalRender: ((SceneModel, SIMD2<Int>, Int) -> FinalRender)?

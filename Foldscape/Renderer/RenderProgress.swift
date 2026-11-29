@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import QuartzCore
 
 /// How far the window's picture has refined, reported by `ViewportRenderer` for the UI to
 /// show. Not part of the model: the renderer never writes the scene, only this report.
@@ -26,12 +27,20 @@ final class RenderProgress {
     var millisecondsPerRefineSample: Double? { smoothedMilliseconds[false] }
 
     @ObservationIgnored private var lastPublished = Date.distantPast
+    /// When the window last drew (reported), unthrottled.
+    @ObservationIgnored private var lastReport: CFTimeInterval = 0
+
+    /// True while the window is following the mouse: in preview and still drawing. A window
+    /// that stops drawing mid-preview (minimised, on another Space) never leaves preview, so
+    /// without the time check a final render waiting on it would wait forever.
+    var isFollowingTheMouse: Bool { isPreview && CACurrentMediaTime() - lastReport < 0.5 }
     /// Kept apart for the two modes, so the readout after a switch isn't a blend of both.
     @ObservationIgnored private var smoothedMilliseconds: [Bool: Double] = [:]
 
     var isFinished: Bool { !isPreview && samples >= target }
 
     func report(samples: Int, target: Int, isPreview: Bool, pixelSize: SIMD2<Int>) {
+        lastReport = CACurrentMediaTime()
         if self.pixelSize != pixelSize { self.pixelSize = pixelSize }
         let restarted = samples < self.samples
         let finished = !isPreview && samples >= target

@@ -54,8 +54,15 @@ struct FinalRenderStrip: View {
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
             case .failed(let message):
                 Text("Final render failed: \(message)").foregroundStyle(.red)
+                if state.unsavedFinalRender != nil {
+                    Button("Save as PNG 16-bit…") { FileMenu.afterEditing { state.saveUnsavedFinalRenderAsPNG() } }
+                        .disabled(state.isSavingFinalRender)
+                }
             }
-            Button { state.finalRenderOutcome = nil } label: { Image(systemName: "xmark") }
+            Button {
+                state.finalRenderOutcome = nil
+                state.unsavedFinalRender = nil  // closing gives up the kept render (and its memory)
+            } label: { Image(systemName: "xmark") }
                 .buttonStyle(.borderless)
                 .help("Close")
         }

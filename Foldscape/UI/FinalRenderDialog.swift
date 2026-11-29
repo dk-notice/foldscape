@@ -83,7 +83,7 @@ struct FinalRenderDialog: View {
         case .png: "The window's picture (HDR highlights off), with the scene inside: File → Open brings it back."
         case .png16: "The same, with 16 bits per colour: smooth gradients when edited heavily elsewhere."
         case .hdr: "HDR highlights kept: Preview and Photos show them on an HDR screen, and the ordinary picture elsewhere. Scene inside."
-        case .exr: "The light before the tone curve, nothing clipped, for finishing in another app. The scene is saved beside it as a .json file."
+        case .exr: "The light before the tone curve, nothing clipped, for finishing in another app. The scene is saved beside it as a .exr.json file."
         }
     }
 
@@ -98,7 +98,8 @@ struct FinalRenderDialog: View {
             let seconds = milliseconds / 1000 * pixels / Double(max(window.x * window.y, 1)) * Double(settings.samples)
             parts.append("about " + Self.duration(seconds))
         }
-        let bytes = pixels * Double(16 + settings.format.bytesPerPixel)
+        // The GPU's sum and finished picture, plus the picture's copy in CPU memory while saving.
+        let bytes = pixels * Double(16 + 2 * settings.format.bytesPerPixel)
         parts.append("\((bytes / 1e9).formatted(.number.precision(.fractionLength(1)))) GB of memory")
         var text = parts.joined(separator: " · ")
         let aspect = Double(size.x) / Double(size.y), windowAspect = Double(window.x) / Double(max(window.y, 1))

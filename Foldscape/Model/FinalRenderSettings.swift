@@ -42,8 +42,13 @@ nonisolated struct FinalRenderSettings: Equatable {
         case .fixed(let width, let height, _): size = SIMD2(width, height)
         case .custom: size = SIMD2(customWidth, customHeight)
         }
-        return size.clamped(lowerBound: SIMD2(repeating: Self.sideRange.lowerBound),
-                            upperBound: SIMD2(repeating: Self.sideRange.upperBound))
+        // Too big: shrink both sides alike, so the picture keeps its shape.
+        let largest = Double(max(size.x, size.y)), limit = Double(Self.sideRange.upperBound)
+        let fitted = largest > limit
+            ? SIMD2(Int(Double(size.x) * limit / largest), Int(Double(size.y) * limit / largest))
+            : size
+        return fitted.clamped(lowerBound: SIMD2(repeating: Self.sideRange.lowerBound),
+                              upperBound: SIMD2(repeating: Self.sideRange.upperBound))
     }
 
     enum Format: String, CaseIterable {

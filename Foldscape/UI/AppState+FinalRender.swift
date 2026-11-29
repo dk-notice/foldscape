@@ -1,7 +1,8 @@
+import AppKit
 import Foundation
 import UserNotifications
 
-/// How the last final render ended, for the strip at the bottom of the window.
+/// How the last final render ended, for the strip at the top of the viewport.
 enum FinalRenderOutcome: Equatable {
     case saved(URL)
     case failed(String)
@@ -37,18 +38,44 @@ extension AppState {
                 finalRenderTask = nil
             }
             do {
-                try await render.run(shouldPause: { [renderProgress] in renderProgress.isPreview })
-                isSavingFinalRender = true
-                try await render.save(as: settings.format, to: url)
-                finalRenderOutcome = .saved(url)
-                Self.notify("Final render saved", url.lastPathComponent)
+                try await render.run(shouldPause: { [renderProgress] in renderProgress.isFollowingTheMouse })
             } catch is CancellationError {
-                // Cancelled by the user: nothing to report.
+                return  // cancelled by the user: nothing to report
             } catch {
                 finalRenderOutcome = .failed(error.localizedDescription)
                 Self.notify("Final render failed", error.localizedDescription)
+                return
             }
+            await save(render, as: settings.format, to: url)
         }
+    }
+
+    /// Writes a finished render. If that fails the render is kept (`unsavedFinalRender`), so
+    /// the strip can offer to save it as a 16-bit PNG instead of losing hours of samples.
+    func save(_ render: FinalRender, as format: FinalRenderSettings.Format, to url: URL) async {
+        isSavingFinalRender = true
+        defer { isSavingFinalRender = false }
+        do {
+            try await render.save(as: format, to: url)
+            unsavedFinalRender = nil
+            finalRenderOutcome = .saved(url)
+            Self.notify("Final render saved", url.lastPathComponent)
+        } catch {
+            unsavedFinalRender = render
+            finalRenderOutcome = .failed("couldn't save “\(url.lastPathComponent)”: \(error.localizedDescription)")
+            Self.notify("Final render not saved", error.localizedDescription)
+        }
+    }
+
+    /// After a failed save: asks where to put the kept render as a 16-bit PNG (the format with
+    /// the fewest limits), and writes it.
+    func saveUnsavedFinalRenderAsPNG() {
+        guard let render = unsavedFinalRender else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.png]
+        panel.nameFieldStringValue = "Foldscape.png"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task { await save(render, as: .png16, to: url) }
     }
 
     /// Finishes the sample under way, then saves what's done.

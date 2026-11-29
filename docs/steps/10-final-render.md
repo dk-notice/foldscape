@@ -21,7 +21,7 @@
     stretched to 4×; ImageIO makes the ISO gain map from the two (macOS 26). Preview and Photos
     show the HDR highlights on an HDR screen, the ordinary picture elsewhere.
   - OpenEXR: half float, linear sRGB, the light before the tone curve (exposure, vignette,
-    chromatic aberration only), nothing clipped. The scene goes beside it as `name.json`.
+    chromatic aberration only), nothing clipped. The scene goes beside it as `name.exr.json` (not `name.json`, which may be the user's own scene file).
 - **The scene inside the picture** (`Model/SceneFile+Image`): PNG and HEIC carry the scene JSON as
   XMP metadata (`foldscape:scene`; in a PNG that's an iTXt chunk). File → Open accepts a Foldscape
   PNG or HEIC and loads its scene; the current file is then none, so Save asks where to save.

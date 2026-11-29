@@ -218,3 +218,13 @@ struct GrainSizeTests {
         #expect(ratio > 0.85 && ratio < 1.15, "spread ratio \(ratio)")
     }
 }
+
+struct FinalRenderSettingsTests {
+    /// Past the GPU's limit both sides shrink alike, so the picture keeps the window's shape.
+    @Test func tooBigKeepsTheShape() {
+        var settings = FinalRenderSettings()
+        settings.size = .window(scale: 4)
+        #expect(settings.pixelSize(window: SIMD2(5120, 2600)) == SIMD2(16384, 8320))
+        #expect(settings.pixelSize(window: SIMD2(1000, 500)) == SIMD2(4000, 2000))
+    }
+}

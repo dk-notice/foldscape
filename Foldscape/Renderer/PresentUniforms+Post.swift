@@ -17,9 +17,10 @@ extension ToneCurve {
 extension PresentUniforms {
     /// The present pass's settings: how to average the accumulation (and blend the denoised
     /// image), then the post stack's settings as the GPU wants them, and the screen's HDR
-    /// headroom (1 for an ordinary screen or an offscreen render).
+    /// headroom (1 for an ordinary screen or an offscreen render). `height` is the output's,
+    /// for the grain's size.
     nonisolated init(sampleCount: Int, debugView: DebugView, denoisedWeight: Float, denoisedSampleCount: Int,
-                     post: Post, headroom: Float) {
+                     post: Post, headroom: Float, output: PresentOutput = .picture, height: Int) {
         self.init(sampleCount: UInt32(clamping: max(sampleCount, 1)), debugView: debugView,
                   denoisedWeight: denoisedWeight,
                   denoisedSampleCount: UInt32(clamping: max(denoisedSampleCount, 1)),
@@ -31,6 +32,8 @@ extension PresentUniforms {
                   lift: simd_float3(post.grade.lift),
                   gain: simd_float3(post.grade.gain),
                   inverseGamma: simd_float3(1 / post.grade.gamma),
-                  headroom: max(headroom, 1))
+                  headroom: max(headroom, 1),
+                  output: output,
+                  grainSize: max(Float(height) / Float(GrainReferenceHeight), 1))
     }
 }

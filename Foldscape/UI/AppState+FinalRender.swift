@@ -1,0 +1,99 @@
+import AppKit
+import Foundation
+import UserNotifications
+
+/// How the last final render ended, for the strip at the top of the viewport.
+enum FinalRenderOutcome: Equatable {
+    case saved(URL)
+    case failed(String)
+}
+
+/// Running a final render: start, stop early, cancel, and what happens around it. The render
+/// itself is `FinalRender` (renderer layer); this is the app's side:
+/// - the scene is copied when the render starts, so editing afterwards doesn't touch it;
+/// - it pauses while the window follows the mouse (preview), so moving around stays smooth;
+/// - macOS is told the app is doing work the user asked for, so the Mac doesn't idle-sleep
+///   and App Nap doesn't slow it down;
+/// - the Dock icon shows progress, and a notification says when it's saved (macOS shows it
+///   when Foldscape isn't the front app).
+extension AppState {
+    /// The size `settings` gives for the window as it is now.
+    var finalRenderPixelSize: SIMD2<Int> { finalRenderSettings.pixelSize(window: renderProgress.pixelSize) }
+
+    func startFinalRender(to url: URL) {
+        guard finalRender == nil, let makeFinalRender else { return }
+        let settings = finalRenderSettings
+        let render = makeFinalRender(scene, settings.pixelSize(window: renderProgress.pixelSize), settings.samples)
+        finalRender = render
+        finalRenderOutcome = nil
+        Self.askToNotify()
+        finalRenderTask = Task {
+            let activity = ProcessInfo.processInfo.beginActivity(
+                options: [.userInitiated, .idleSystemSleepDisabled], reason: "Rendering a final image")
+            defer {
+                ProcessInfo.processInfo.endActivity(activity)
+                DockProgress.show(nil)
+                finalRender = nil
+                isSavingFinalRender = false
+                finalRenderTask = nil
+            }
+            do {
+                try await render.run(shouldPause: { [renderProgress] in renderProgress.isFollowingTheMouse })
+            } catch is CancellationError {
+                return  // cancelled by the user: nothing to report
+            } catch {
+                finalRenderOutcome = .failed(error.localizedDescription)
+                Self.notify("Final render failed", error.localizedDescription)
+                return
+            }
+            await save(render, as: settings.format, to: url)
+        }
+    }
+
+    /// Writes a finished render. If that fails the render is kept (`unsavedFinalRender`), so
+    /// the strip can offer to save it as a 16-bit PNG instead of losing hours of samples.
+    func save(_ render: FinalRender, as format: FinalRenderSettings.Format, to url: URL) async {
+        isSavingFinalRender = true
+        defer { isSavingFinalRender = false }
+        do {
+            try await render.save(as: format, to: url)
+            unsavedFinalRender = nil
+            finalRenderOutcome = .saved(url)
+            Self.notify("Final render saved", url.lastPathComponent)
+        } catch {
+            unsavedFinalRender = render
+            finalRenderOutcome = .failed("couldn't save “\(url.lastPathComponent)”: \(error.localizedDescription)")
+            Self.notify("Final render not saved", error.localizedDescription)
+        }
+    }
+
+    /// After a failed save: asks where to put the kept render as a 16-bit PNG (the format with
+    /// the fewest limits), and writes it.
+    func saveUnsavedFinalRenderAsPNG() {
+        guard let render = unsavedFinalRender else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.png]
+        panel.nameFieldStringValue = "Foldscape.png"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task { await save(render, as: .png16, to: url) }
+    }
+
+    /// Finishes the sample under way, then saves what's done.
+    func stopFinalRender() { finalRender?.stop() }
+
+    /// Drops the render without saving.
+    func cancelFinalRender() { finalRenderTask?.cancel() }
+
+    private static func askToNotify() {
+        Task { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) }
+    }
+
+    private static func notify(_ title: String, _ body: String) {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString,
+                                                                     content: content, trigger: nil))
+    }
+}

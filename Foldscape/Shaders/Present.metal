@@ -6,7 +6,9 @@
 //   → tone curve → grade → grain → HDR highlights → write
 // Everything up to the tone curve is linear light; the grade and grain work on screen values
 // (sRGB-encoded), where equal steps look equal, as in photo and video editors. The output is the window's drawable or an
-// offscreen sRGB texture; the GPU converts linear light to the texture's encoding on write.
+// offscreen texture (PresentUniforms.output): usually linear light, which the GPU converts to
+// the texture's encoding on write; sRGB-encoded values for a 16-bit PNG; or, for OpenEXR, the
+// light before the tone curve.
 
 #include <metal_stdlib>
 #include "SharedTypes.h"
@@ -83,6 +85,34 @@ static float3 decodeSRGB(float3 encoded)
     return select(pow((encoded + 0.055) / 1.055, 2.4), encoded / 12.92, encoded <= 0.04045);
 }
 
+// MARK: Grain
+
+// One random value in −0.5…0.5 per point of a grid.
+static float grainAt(int2 point)
+{
+    return float(pcgHash(uint(point.x) + pcgHash(uint(point.y) + pcgHash(0x9e3779b9u)))) / 4294967296.0 - 0.5;
+}
+
+// Film grain at `pixel`, `size` pixels per grain (at least 1). At size 1 every pixel gets its
+// own value (step 9's grain, unchanged). Larger, the values sit on a grid `size` pixels apart,
+// placed so that size 1 lands exactly on the pixels, and are blended smoothly in between: a
+// picture twice as tall gets grains twice as wide, so grain looks the same at any size.
+// Blending four random values evens them out (their spread shrinks most midway between grid
+// points), so the blend is divided by the length of its weights: the spread is the same
+// everywhere and at every size, with no grid pattern in the grain's strength.
+static float grain(uint2 pixel, float size)
+{
+    if (size <= 1.0) return grainAt(int2(pixel));
+    float2 p = (float2(pixel) + 0.5) / size - 0.5;
+    float2 cell = floor(p);
+    float2 f = p - cell;
+    f = f * f * (3.0 - 2.0 * f);  // smoothstep: no creases along the grid lines
+    int2 c = int2(cell);
+    float4 w = float4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
+    float4 values = float4(grainAt(c), grainAt(c + int2(1, 0)), grainAt(c + int2(0, 1)), grainAt(c + int2(1, 1)));
+    return dot(w, values) / length(w);
+}
+
 // MARK: The pass
 
 // The finished light at `position` (0…1 across the output): the average of the samples,
@@ -157,18 +187,25 @@ kernel void presentImage(texture2d<float, access::sample> accumulation [[texture
         float edge = 16.0 * position.x * position.y * (1.0 - position.x) * (1.0 - position.y);
         colour *= pow(0.45 + 0.55 * pow(edge, 0.2), present.vignette);
     }
+    if (present.output == PresentOutputSceneLight) {
+        output.write(float4(colour, 1.0), pixel);
+        return;
+    }
     colour = toneCurve(colour, present.toneCurve);
 
     float3 screen = encodeSRGB(colour);
     // Lift, gamma, gain (Model/Grade): shadows, midtones, highlights, per channel.
     screen = present.gain * (screen + present.lift * (1.0 - screen));
     screen = pow(max(screen, 0.0), present.inverseGamma);
-    // Grain: one random brightness per pixel, from its position only (no clock), so offscreen
+    // Grain: random brightness from the pixel's position only (no clock), so offscreen
     // renders repeat exactly and the pattern stays put while the picture refines. The same
     // for all three channels, like the silver grains of black-and-white film.
     if (present.grain > 0.0) {
-        float noise = float(pcgHash(pixel.x + pcgHash(pixel.y + pcgHash(0x9e3779b9u)))) / 4294967296.0 - 0.5;
-        screen += noise * present.grain;
+        screen += grain(pixel, present.grainSize) * present.grain;
+    }
+    if (present.output == PresentOutputEncoded) {
+        output.write(float4(saturate(screen), 1.0), pixel);
+        return;
     }
     colour = decodeSRGB(saturate(screen));
 

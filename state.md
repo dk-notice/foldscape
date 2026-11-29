@@ -1,10 +1,9 @@
 # State
 
 Updated: 2026-11-29
-Current step: **9 — Post stack** (done: tests pass, reviewed, merged; the owner checked it in the app, HDR included, 2026-11-29).
-Next step: **10 — Final render**. Details in `docs/plan.md`; step 9's note is `docs/steps/09-post.md`.
-After step 10: ask the owner whether the symmetry picker / folded-megastructure ideas should come
-before step 11 (mixer), given their taste for architectural shapes.
+Current step: **10 — Final render** (done: tests pass, reviewed, merged 2026-11-29; the owner hasn't checked it in the app yet, HDR HEIC especially).
+Next step: **11 — Mixer and animation** (`docs/plan.md`); step 10's note is `docs/steps/10-final-render.md`.
+Open: the owner is deciding whether the symmetry picker / folded-megastructure ideas come before step 11.
 
 ## Decided
 
@@ -145,7 +144,23 @@ before step 11 (mixer), given their taste for architectural shapes.
     measured). Linear 0.5…1 stretched to the screen's headroom, capped at 4×. Offscreen stays 8-bit sRGB.
   - The denoiser's exposure texture follows the post exposure.
   - No function constant: present pass ~0.2 ms. Still 126 pipelines.
-  - Plan additions (owner agreed): step 10 also saves 16-bit PNG or OpenEXR so HDR highlights can be kept.
+- **Step 10** (details in `docs/steps/10-final-render.md`):
+  - File → Render Final Image… (⌘R, also in the Render section): size (window ×1–4, HD, 4K, 8K, custom
+    ≤ 16384, too big shrinks keeping the shape), samples 128–16384, format. Settings kept while the app
+    runs, not saved or undone.
+  - `FinalRender`: frozen scene, 512² tiles, GPU jobs of ~60 ms (re-measured), sample-major so Stop & Save
+    keeps an even picture. Tiles give bit-identical results (`FrameUniforms.tileOrigin`). No denoiser
+    (samples start at 128, where the window is raw too): a PNG equals the window's picture exactly.
+  - The window stays usable: the render pauses while the window previews (and is still drawing); the
+    window stops at 128 samples during a render. Mac kept awake, Dock progress bar, notification.
+  - Formats (owner agreed): PNG, PNG 16-bit, HDR HEIC (our picture as the base + ISO gain map, headroom
+    4, quality 0.95), OpenEXR (light before the tone curve; scene in `name.exr.json`). PNG and HEIC
+    carry the scene as XMP; File → Open reads them (no current file afterwards).
+  - Grain size = max(1, height ÷ 1800) pixels, smoothly blended, same strength: the window unchanged.
+  - A failed save keeps the render and offers Save as PNG 16-bit.
+  - No function constants. Still 126 pipelines. MetalFX for camera moves parked in `ideas.md` (owner asked).
+  - Not done (review, skipped): no confirmation when quitting during a render; `AppState` starts the
+    render through a closure from `MetalViewport` (noted in architecture.md as the one exception).
 - **Function-constant rule (2026-11-27):** combinations multiply (21 → 126 in step 4), so a new
   function constant needs a measured speed reason; otherwise a uniform with a fixed maximum loop.
   Pipelines are built on demand plus likely neighbours, not all at launch, once there are hundreds. In `CLAUDE.md`.

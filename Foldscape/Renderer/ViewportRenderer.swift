@@ -34,6 +34,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private let sampleTargetSnapshot: () -> Int
     private let denoiseSnapshot: () -> Bool
     private let hdrSnapshot: () -> Bool
+    private let finalRenderRunningSnapshot: () -> Bool
     private let progress: RenderProgress
 
     /// Pixels per preview pixel along each axis. 2 measured about 10 ms a frame in a
@@ -111,7 +112,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
          debugViewSnapshot: @escaping () -> DebugView,
          sampleTargetSnapshot: @escaping () -> Int,
          denoiseSnapshot: @escaping () -> Bool,
-         hdrSnapshot: @escaping () -> Bool) {
+         hdrSnapshot: @escaping () -> Bool,
+         finalRenderRunningSnapshot: @escaping () -> Bool) {
         self.renderer = renderer
         self.progress = progress
         self.sceneSnapshot = sceneSnapshot
@@ -119,6 +121,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         self.sampleTargetSnapshot = sampleTargetSnapshot
         self.denoiseSnapshot = denoiseSnapshot
         self.hdrSnapshot = hdrSnapshot
+        self.finalRenderRunningSnapshot = finalRenderRunningSnapshot
 
         view.device = renderer.device
         view.colorPixelFormat = Renderer.windowPixelFormat
@@ -160,8 +163,13 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
 
         // The debug views have no noise to average away: one sample is the finished picture.
         // The preview keeps refining (cheaply) until the full-resolution restart.
-        let target = inputs.debugView == .shaded ? max(sampleTargetSnapshot(), 1) : 1
-        progress.report(samples: sampleCount, target: target, isPreview: isPreview)
+        var target = inputs.debugView == .shaded ? max(sampleTargetSnapshot(), 1) : 1
+        // While a final render runs, the window stops where its picture is already clean
+        // (the denoiser has faded out) and leaves the rest of the GPU to the render. Raising
+        // the target afterwards carries on from here: the target isn't part of `Inputs`.
+        if finalRenderRunningSnapshot() { target = min(target, Self.samplesDuringFinalRender) }
+        progress.report(samples: sampleCount, target: target, isPreview: isPreview,
+                        pixelSize: SIMD2(inputs.width, inputs.height))
         guard !frameInFlight else { return }
         guard isPreview || sampleCount < target else {
             presentAgain(look, in: view)
@@ -261,7 +269,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         guard hdr, let screen = view.window?.screen else { return 1 }
         return min(Float(screen.maximumExtendedDynamicRangeColorComponentValue), Self.maxHeadroom)
     }
-    private static let maxHeadroom: Float = 4
+    static let maxHeadroom: Float = 4
 
     /// The picture is finished (or resting at its target) but the look changed: run
     /// only the present pass again on the samples already gathered. Nothing is lost, and it
@@ -310,6 +318,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         max(0, 1 - log2(Float(max(samples, 1))) / Float(fadeOutSamplesLog2))
     }
     private static let fadeOutSamplesLog2 = 7  // 128 samples
+    static let samplesDuringFinalRender = 1 << fadeOutSamplesLog2
 
     /// The cached accumulation image at this size, made anew if the size changed.
     private func texture(_ cached: inout MTLTexture?, _ width: Int, _ height: Int) -> MTLTexture {

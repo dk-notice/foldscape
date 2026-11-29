@@ -72,9 +72,11 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
                          texture2d<float, access::write> motionGuide [[texture(2)]],
                          texture2d<float, access::write> normalGuide [[texture(3)]],
                          texture2d<float, access::write> albedoGuide [[texture(4)]],
-                         uint2 pixel [[thread_position_in_grid]])
+                         uint2 inTile [[thread_position_in_grid]])
 {
-    // dispatchThreads never runs threads past the image's edge, so no bounds check.
+    // dispatchThreads never runs threads past the tile's edge, and tiles lie inside the
+    // image, so no bounds check.
+    uint2 pixel = inTile + frame.tileOrigin;
     RandomStream random(pixel, frame.sampleIndex + frame.randomOffset);
     float2 subpixel = subpixelOffset(frame, random);
     float2 lens = lensOffset(frame, camera, random);

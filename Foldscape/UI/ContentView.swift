@@ -12,6 +12,8 @@ struct ContentView: View {
     var body: some View {
         MetalViewport(state: state)
             .overlay(alignment: .bottomLeading) { DebugViewKey(view: state.debugView, progress: state.renderProgress) }
+            // At the top: the debug key fills the bottom-left corner, and a narrow window has no room for both.
+            .overlay(alignment: .top) { FinalRenderStrip(state: state) }
             .frame(minWidth: 400, minHeight: 300)
             // The standard Mac side panel: it takes its width from the viewport rather than
             // covering it, and hiding it gives the viewport the whole window again.
@@ -30,6 +32,10 @@ struct ContentView: View {
             // Presets may have been added or deleted in Finder (Show Presets Folder).
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 state.reloadPresets()
+            }
+            .sheet(isPresented: Binding(get: { state.showsFinalRenderDialog },
+                                        set: { state.showsFinalRenderDialog = $0 })) {
+                FinalRenderDialog(state: state)
             }
             .onAppear { state.undoManager = undoManager }
             .onChange(of: undoManager) { state.undoManager = undoManager }

@@ -58,7 +58,16 @@
   gain map present, EXR values past white, the scene beside it).
 - `GrainSizeTests`: grain per pixel up to 1800 tall (a short picture matches the top of a tall
   one); 4× taller gives grains ~4 pixels wide with the same spread.
+- `FinalRenderSettingsTests`: a too-big Window × 4 shrinks both sides alike.
 - `SharedTypesTests`: new layouts (FrameUniforms 40 bytes, PresentUniforms still 112).
+
+## Review fixes
+
+- The render pauses only while the window is in preview *and still drawing*
+  (`RenderProgress.isFollowingTheMouse`): a window minimised mid-drag never leaves preview.
+- A size Metal can't allocate fails with a message instead of crashing (`makeAccumulationIfPossible`).
+- A failed save keeps the render; the strip offers Save as PNG 16-bit. Closing the strip gives it up.
+- Not done: no confirmation when quitting during a render.
 
 ## Gotchas
 

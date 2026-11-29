@@ -72,11 +72,31 @@ At this point Foldscape is a real exploration tool.
 - Offscreen, tiled, high resolution. PNG with the scene JSON embedded (iTXt chunk).
 - Also 16-bit PNG or OpenEXR (Image I/O, no extra tools), so HDR highlights can be kept.
 
-## 11 — Mixer and animation
-- Mixer channels: weighted transform groups for morphing between shapes.
+## 11 — Symmetry and a second formula
+Before the mixer, because the mixer morphs between shapes and needs to know what a shape is
+(owner agreed, 2026-11-29).
+- **11a Symmetry picker:** choose tetrahedral, octahedral or icosahedral symmetry and the fold
+  planes are filled in (Wythoff triangle); vertex / edge / face places the centre. Uses the
+  existing fold stack only. Test whether icosahedral planes need repeating within an iteration
+  (`docs/ideas.md`). A few presets from Jos Leys's gallery.
+- **11b Formula choice:** a second formula beside KIFS, the folded megastructure's core: a base
+  shape at the end of the fold stack (bevelled slab, ring, cylinder, not only a box), scale
+  exactly 1 with its own bounding radius, and a rotation that grows with each iteration. Own
+  inspector settings, a preset or two. Older files open as KIFS.
+- **Done means:** only `distanceEstimate()` (and its colour output) knows which formula is in use;
+  marcher, lighting, lens and post are untouched. The formula choice's effect on pipelines is
+  measured and decided (function constant or uniform) before it's built. Shaded reference image
+  unchanged for the default scene.
+- **Housekeeping, in the same step:** ask before quitting while a final render runs (left from the
+  step 10 review); trim `docs/architecture.md` back towards one page, moving per-step detail into
+  the step notes.
+
+## 12 — Mixer and animation
+- Mixer channels: weighted transform groups for morphing between shapes (of either formula, as
+  step 11 defines a shape).
 - Then timeline and keyframes.
 
-## 12 — Video export
+## 13 — Video export
 - Render an animation frame by frame with the step 10 final renderer, at a chosen quality.
 - Encode with AVFoundation (H.264, HEVC or ProRes, hardware encoders, no ffmpeg), plus a
   PNG-sequence option for encoding elsewhere.

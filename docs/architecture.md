@@ -144,7 +144,7 @@ File → Render Final Image… (⌘R) → FinalRenderDialog → save panel → A
       PNG 16-bit   rgba16Unorm, shader encodes sRGB, scene in XMP
       HDR (HEIC)   the 16-bit picture as base + the same with headroom 4 → ISO gain map, scene in XMP
       OpenEXR      the light before the tone curve, half float, linear sRGB; scene in name.json beside it
-  strip at the bottom of the window, Dock icon progress bar, notification when saved
+  strip at the top of the window, Dock icon progress bar, notification when saved
 ```
 
 ## Project setup

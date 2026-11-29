@@ -205,15 +205,27 @@ tone curve, as a lens dims light, so bright corners still roll off softly.
 ACES saturates hard (everything above ~7 is white); AgX also desaturates bright colours towards
 white instead of clipping one channel; Reinhard never reaches white.
 
+**Final-render outputs** (`PresentUniforms.output`): the picture in linear light (8-bit PNG, the
+GPU encodes sRGB); the picture sRGB-encoded by the shader (16-bit PNG, a texture that doesn't
+encode); or, for OpenEXR, the light just before the tone curve (after exposure, vignette and
+chromatic aberration), unclipped.
+
 **Grade** works on screen values s (sRGB-encoded, 0…1), where equal steps look equal:
 s′ = (gain · (s + lift · (1 − s)))^(1/gamma), per channel. Lift raises black to `lift` and leaves
 white; gain scales; gamma > 1 lifts midtones. Channel settings combine with All: lifts add,
 gammas and gains multiply.
 
-**Grain** adds (h − ½) · amount to s, the same for all channels, h = pcgHash(pixel) / 2³² with a
-fixed seed: no clock, so the pattern is identical in every frame and every offscreen render.
+**Grain** adds n · amount to s, the same for all channels, from a fixed seed: no clock, so the
+pattern is identical in every frame and every offscreen render. Grain size g = max(1, height / 1800)
+pixels, so grain looks the same at any picture size.
+- g = 1: n = h(pixel) − ½, with h = pcgHash / 2³² (one value per pixel).
+- g > 1: random values sit on a grid g pixels apart, offset so g = 1 lands on the pixels:
+  p = (pixel + ½)/g − ½. With f = smoothstep(fract(p)) and the four corner weights w,
+  n = Σ wᵢ (h(cornerᵢ) − ½) / |w|. A weighted sum of independent values has spread
+  |w| × one value's, so dividing by |w| keeps the spread equal everywhere: no grid pattern in
+  strength, and no change when g passes 1.
 
-**HDR stretch** (window only). With headroom H (how many times white the screen can show now,
+**HDR stretch** (window, and the HDR HEIC at H = 4). With headroom H (how many times white the screen can show now,
 capped at 4) and m = the brightest channel in linear light: t = clamp((m − 0.5)/0.5), and all
 channels are scaled by (m + (H − 1)·t⁴)/m. At m ≤ 0.5 nothing changes; at m = 1, white becomes
 H× white. t⁴ starts flat, so there's no visible kink, and scaling all channels together keeps hue.

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// A strip at the bottom of the viewport while a final render runs ("312 / 1024 samples ·
+/// A strip at the top of the viewport while a final render runs ("312 / 1024 samples ·
 /// 1 min left", Stop & Save, Cancel), then how it ended (Show in Finder) until closed.
 struct FinalRenderStrip: View {
     let state: AppState

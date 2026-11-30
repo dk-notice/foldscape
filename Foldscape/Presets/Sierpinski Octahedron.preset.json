@@ -19,6 +19,7 @@
         0
       ],
       "foldPasses" : 1,
+      "foldsTwice" : false,
       "iterations" : 12,
       "planes" : [
         {
@@ -88,8 +89,25 @@
           0
         ]
       },
+      "rotationStep" : [
+        0,
+        0,
+        0
+      ],
       "scale" : 2,
-      "shapeSize" : 0.6
+      "shape" : {
+        "cutAxis" : "y",
+        "cutRadius" : 0,
+        "kind" : "box",
+        "rounding" : 0,
+        "size" : 0.6,
+        "thickness" : 0.25
+      },
+      "shiftBetweenFolds" : [
+        0,
+        0,
+        0
+      ]
     },
     "lens" : {
       "aperture" : 0,

@@ -18,6 +18,8 @@
         1.4,
         0.6
       ],
+      "foldPasses" : 1,
+      "foldsTwice" : false,
       "iterations" : 12,
       "planes" : [
         {
@@ -87,8 +89,52 @@
           0
         ]
       },
+      "rotationStep" : [
+        0,
+        0,
+        0
+      ],
       "scale" : 2.2,
-      "shapeSize" : 1
+      "shape" : {
+        "cutAxis" : "y",
+        "cutRadius" : 0,
+        "kind" : "box",
+        "rounding" : 0,
+        "size" : 1,
+        "thickness" : 0.25
+      },
+      "shiftBetweenFolds" : [
+        0,
+        0,
+        0
+      ]
+    },
+    "lens" : {
+      "aperture" : 0,
+      "focus" : 1
+    },
+    "lighting" : {
+      "bounces" : 3,
+      "skyBrightness" : 0.55,
+      "skyHorizon" : [
+        0.78,
+        0.7,
+        0.62
+      ],
+      "skyZenith" : [
+        0.36,
+        0.46,
+        0.62
+      ],
+      "sunAzimuth" : 126.2538377374448,
+      "sunBrightness" : 2.6,
+      "sunColour" : [
+        1,
+        0.82,
+        0.62
+      ],
+      "sunElevation" : 18.986605112988904,
+      "sunSize" : 4.581220085277059
     },
     "material" : {
       "dark" : [
@@ -97,7 +143,7 @@
         0.32
       ],
       "foldAmount" : 0.7,
-      "foldDetail" : 0.0,
+      "foldDetail" : 0,
       "light" : [
         0.8,
         0.78,
@@ -147,6 +193,35 @@
         0.9,
         0.85
       ]
+    },
+    "post" : {
+      "chromaticAberration" : 0,
+      "exposure" : 0.13750352374993502,
+      "grade" : {
+        "all" : {
+          "gain" : 1,
+          "gamma" : 1,
+          "lift" : 0
+        },
+        "blue" : {
+          "gain" : 1,
+          "gamma" : 1,
+          "lift" : 0
+        },
+        "green" : {
+          "gain" : 1,
+          "gamma" : 1,
+          "lift" : 0
+        },
+        "red" : {
+          "gain" : 1,
+          "gamma" : 1,
+          "lift" : 0
+        }
+      },
+      "grain" : 0,
+      "toneMap" : "aces",
+      "vignette" : 0
     }
   },
   "version" : 1

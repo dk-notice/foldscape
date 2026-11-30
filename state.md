@@ -2,7 +2,7 @@
 
 Updated: 2026-11-30
 Current step: steps 0–13 done; **14a video frames** (PNG sequence, per-frame noise, resume) merged into
-`main` 2026-11-30 (`docs/steps/14a-frames.md`), not yet pushed.
+`main` 2026-11-30 (`docs/steps/14a-frames.md`) and pushed.
 Next: **14b movie files** (H.264 / HEVC / ProRes from the frames, `docs/plan.md` 14), in a fresh session
 from `main`. Later, if wanted: render presets with Gradient so the owner can decide whether any should
 switch (presets untouched in 13b).

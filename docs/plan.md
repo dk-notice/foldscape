@@ -85,11 +85,12 @@ formula. Any shape can then morph into a megastructure and back (step 12). Two s
   - Test whether icosahedral planes need repeating within an iteration (`docs/ideas.md`).
   - A few presets from Jos Leys's gallery.
   - Housekeeping: ask before quitting while a final render runs (left from the step 10 review).
-- **11b Megastructure options** (shader, bounds, performance):
+- **11b Megastructure options** (shader, bounds, performance; owner added a second fold and shift per iteration, 2026-11-29):
   - Base shape at the end of the fold stack: box (today's), bevelled box, cylinder, ring (torus),
     slab, with a bevel/rounding amount and one combining tool, a cylinder cut through the shape.
   - Scale exactly 1 (copies instead of shrinking), with its own bounding radius.
   - Rotation step: a rotation that grows with each iteration (angle × i).
+  - Second fold: fold through the planes again after a shift between the folds, as the megastructure does.
   - A megastructure-style preset. Older files open unchanged (box, today's scale and no rotation step).
   - Measure first: base shape as a uniform vs a function constant (5 shapes would take 126
     pipelines to 630). Expected: uniform, since every pixel takes the same branch.
@@ -102,6 +103,10 @@ formula. Any shape can then morph into a megastructure and back (step 12). Two s
 ## 12 — Mixer and animation
 - Mixer channels: weighted transform groups for morphing between shapes (KIFS and megastructure
   settings alike, as step 11 makes them one fold stack).
+- Morphing between base shapes (owner asked, 2026-11-29): blend the two shapes' distances
+  (`(1 − t)·d₁ + t·d₂`, still a safe estimate), each measured by `baseShapeDistance()` with its own
+  settings; the second shape is only measured while a morph is under way. Bounding radius = the larger
+  of the two shapes'; GPU-tested like `BoundingBallTests`.
 - Then timeline and keyframes.
 
 ## 13 — Video export

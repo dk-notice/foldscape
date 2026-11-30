@@ -4,9 +4,11 @@ Updated: 2026-11-30
 Current step: steps 0–13 done; 14a video frames and **14b movie files** (H.264, HEVC 10-bit, ProRes
 422 HQ from the frames) merged into `main` 2026-11-30 and pushed (`docs/steps/14a-frames.md`,
 `14b-movies.md`); owner rendered a movie in the app and confirmed it works.
-Every planned step is done. 14c motion blur and 14d denoised preview dropped (owner, 2026-11-30; parked
-in `docs/ideas.md`). Next: the owner picks the next step from `docs/ideas.md`; add it to `docs/plan.md`
-before building. Later, if wanted: render presets with Gradient so the owner can
+Part 1 is done and tagged `v1.0`; 14c motion blur and 14d denoised preview dropped (owner, 2026-11-30;
+parked in `docs/ideas.md`). Next: the owner keeps adding ideas to `docs/ideas.md`, then a planning session
+turns them into the Part 2 plan (`docs/plan.md`, "Part 2": themed batches of small steps, one session per
+step, started with `/next-step`). A ranked list of all 54 ideas, easiest to hardest, was made 2026-11-30;
+redo it in the planning session with the new ideas included. Later, if wanted: render presets with Gradient so the owner can
 decide whether any should switch (presets untouched in 13b).
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and

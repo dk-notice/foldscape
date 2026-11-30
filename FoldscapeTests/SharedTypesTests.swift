@@ -82,26 +82,56 @@ struct LightingUniformsLayoutTests {
 }
 
 /// float3x3 is three 16-byte columns (48 bytes), then the float3 shift: 64 per transform.
-/// FractalUniforms: 7 plane normals (112 bytes), the two transforms at 112 and 176, centre at
-/// 240, scale and size at 256 and 260, rounded up to its 16-byte alignment, 272.
+/// FractalUniforms: 7 plane normals (112 bytes), 20 pre-rotations (960) from 112, the pre-shift at
+/// 1072, the post-transform at 1088, the shift between folds and the centre at 1152 and 1168, then
+/// scale, fold passes and folds-twice at 1184–1192 and the 24-byte base shape at 1196, rounded up
+/// to its 16-byte alignment, 1232.
 struct FractalUniformsLayoutTests {
     @Test func fractalUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<FractalTransformUniforms>.offset(of: \.translation) == 48)
         #expect(MemoryLayout<FractalTransformUniforms>.stride == 64)
+        #expect(MemoryLayout<BaseShapeKind>.size == 4)
+        #expect(MemoryLayout<BaseShapeUniforms>.offset(of: \.cutAxis) == 20)
+        #expect(MemoryLayout<BaseShapeUniforms>.stride == 24)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.planes) == 0)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.preTransform) == 112)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.postTransform) == 176)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.centre) == 240)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scale) == 256)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.shapeSize) == 260)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.foldPasses) == 264)
-        #expect(MemoryLayout<FractalUniforms>.stride == 272)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.preRotations) == 112)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.preShift) == 1072)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.postTransform) == 1088)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.shiftBetweenFolds) == 1152)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.centre) == 1168)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scale) == 1184)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.foldPasses) == 1188)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.foldsTwice) == 1192)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.shape) == 1196)
+        #expect(MemoryLayout<FractalUniforms>.stride == 1232)
     }
 
     /// The model's plane limit and the GPU struct's slots must agree.
     @Test func planeLimitMatchesSharedTypes() {
         #expect(Fractal.planeCountRange.upperBound == Int(MaxFoldPlanes))
         #expect(Fractal.foldPassRange.upperBound == Int(MaxFoldPasses))
+        #expect(Fractal.iterationRange.upperBound == Int(MaxIterations))
+    }
+
+    /// The model's shape kinds reach the GPU as the matching enum values, in order.
+    @Test func shapeKindsMatchSharedTypes() {
+        let kinds = BaseShape.Kind.allCases.map { BaseShapeUniforms(BaseShape(kind: $0)).kind.rawValue }
+        #expect(kinds == Array(0..<UInt32(BaseShape.Kind.allCases.count)))
+    }
+
+    /// Without a rotation step every iteration gets the pre-transform's own matrix; with one,
+    /// iteration i turns by i steps more.
+    @Test func rotationStepGrowsEachIteration() {
+        var fractal = Fractal()
+        fractal.preTransform.rotation = [10, 0, 0]
+        let plain = FractalUniforms(fractal)
+        let single = FractalTransformUniforms(fractal.preTransform).rotation
+        #expect(plain.preRotations.0 == single && plain.preRotations.19 == single)
+        fractal.rotationStep = [5, 0, 0]
+        let stepped = FractalUniforms(fractal)
+        let third = simd_float3x3(FractalTransformUniforms.rotationMatrix(degrees: [20, 0, 0]))
+        #expect(stepped.preRotations.0 == single)
+        #expect(stepped.preRotations.2 == third)
     }
 
     /// The default post-rotation (z then x) matches step 2's two twists, and the default

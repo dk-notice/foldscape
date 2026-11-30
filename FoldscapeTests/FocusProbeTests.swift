@@ -2,7 +2,7 @@ import Testing
 @testable import Foldscape
 
 /// Double-click to focus measures the surface under the click (Renderer+FocusProbe).
-/// With 0 iterations the shape is a plain box of half-side `shapeSize`, so the answer is known:
+/// With 0 iterations the shape is a plain box of half-side `shape.size`, so the answer is known:
 /// a camera on the +z axis at distance 5 sees the face z = 1 exactly 4 ahead, wherever on
 /// the face the click lands (the focus plane is measured along the camera's forward axis).
 @MainActor

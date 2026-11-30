@@ -21,26 +21,61 @@ constant uint foldPlaneCount [[function_constant(FunctionConstantFoldPlaneCount)
 // it off the code is exactly the single pass. Unset counts as off (the test kernels).
 constant bool foldsRepeatValue [[function_constant(FunctionConstantFoldsRepeat)]];
 constant bool foldsRepeat = is_function_constant_defined(foldsRepeatValue) && foldsRepeatValue;
+// Whether the megastructure options are in use: a base shape other than the plain box, a
+// rotation step, the second fold (Fractal.usesExtendedStack). A function constant because,
+// left in for every shape, their code made the default scene 25% slower (step 11b note).
+// With it off the iteration is exactly step 11a's. Unset counts as off.
+constant bool extendedStackValue [[function_constant(FunctionConstantExtendedStack)]];
+constant bool extendedStack = is_function_constant_defined(extendedStackValue) && extendedStackValue;
+
+// How far the base shape reaches from the origin, with a margin. Rounding and the cut only
+// take material away, so they never make it bigger. The box keeps step 2's 1.8 (√3 + 4%).
+static inline float baseShapeReach(constant BaseShapeUniforms& shape)
+{
+    const float a = shape.size, h = shape.thickness;
+    switch (shape.kind) {
+        case BaseShapeBox:
+        case BaseShapeBevelledBox: return 1.8 * a;
+        case BaseShapeCylinder:    return 1.04 * sqrt(a * a + h * h);
+        case BaseShapeRing:        return 1.04 * (a + h);
+        case BaseShapeSlab:        return 1.04 * sqrt(2.0 * a * a + h * h);
+    }
+    return 1.8 * a;
+}
 
 // Radius of a ball centred on the origin that contains the whole shape. Rays that miss
 // it are sky without marching; rays that hit it are only marched while inside it.
 //
 // Why the shape fits. Folds and rotations keep a point's distance from the origin; each shift
 // t moves it by at most |t|; scaling by s about c gives |s·q − (s − 1)c| ≥ s|q| − (s − 1)|c|.
-// So with T = |t_pre| + |t_post|, one iteration takes radius r to at least
-//     s(r − T) − (s − 1)|c|,
-// which is more than r whenever r > R = |c| + T·s/(s − 1). A point outside both R and the
-// final box's corner radius √3·size therefore moves outward every iteration, and ends outside
-// the box: it isn't part of the shape. The margin (1.8 for √3 ≈ 1.73, 3% on R) keeps the
-// estimate on the ball clearly positive.
-// At the default settings (no shifts, |c| ≈ 1.746, size 1) this is exactly 1.8, the radius
-// measured in step 2.
+// So with T = the total length of the shifts in one iteration, one iteration takes radius r
+// to at least
+//     s(r − T) − (s − 1)|c|.
+// Scale 1.1 and up (all scales before step 11b): that is more than r whenever
+// r > R = |c| + T·s/(s − 1). A point outside both R and the base shape's reach ρ therefore
+// moves outward every iteration and ends outside the shape. The 3% on R keeps the estimate on
+// the ball clearly positive. At the default settings (no shifts, |c| ≈ 1.746, box of size 1)
+// this is exactly 1.8, the radius measured in step 2.
+// Below 1.1 R grows without limit (it divides by s − 1), so run the bound backwards over the
+// actual iterations instead: a point that ends within ρ started within r₀, where
+//     rₙ = ρ,  r_{k−1} = (r_k + (s − 1)|c|)/s + T.
+// At scale 1 that is ρ + n·T: n iterations of shifts can carry a point at most n·T.
+// (It is also valid above 1.1 and never larger, but switching there would move the default
+// scene's ball and with it the reference images.)
 static inline float boundingRadius(constant FractalUniforms& fractal)
 {
     const float s = fractal.scale;
-    const float shift = length(fractal.preTransform.translation) + length(fractal.postTransform.translation);
-    const float spread = length(fractal.centre) + shift * s / max(s - 1.0, 1e-3);
-    return max(1.8 * fractal.shapeSize, 1.03 * spread);
+    const float reach = extendedStack ? baseShapeReach(fractal.shape) : 1.8 * fractal.shape.size;
+    float shift = length(fractal.preShift) + length(fractal.postTransform.translation);
+    if (extendedStack && fractal.foldsTwice != 0) shift += length(fractal.shiftBetweenFolds);
+    const float c = length(fractal.centre);
+    if (s >= 1.1) {
+        const float spread = c + shift * s / (s - 1.0);
+        return max(reach, 1.03 * spread);
+    }
+    float r = reach;
+    for (uint i = 0; i < iterations; i++) r = (r + (s - 1.0) * c) / s + shift;
+    return 1.03 * r;
 }
 
 // Exact distance to an axis-aligned box with half-size b (Inigo Quilez, "distance functions").
@@ -50,16 +85,67 @@ static inline float boxDistance(float3 p, float3 b)
     return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
 }
 
+// A box with its edges rounded by r: the box shrunk by r, then everything within r of it.
+// The outside stays where the plain box's was. r = 0 is exactly boxDistance.
+static inline float roundedBoxDistance(float3 p, float3 b, float r)
+{
+    r = min(r, min(b.x, min(b.y, b.z)));
+    return boxDistance(p, b - r) - r;
+}
+
+// A cube of half-side a with its 12 edges cut off flat: the cube intersected with the planes
+// |x| + |y| = 2a − k (and the y/z, z/x pairs), which take k off each face along every edge.
+// The distance to an intersection of solids is at most the largest of their distances, and
+// exactly that inside, so this is a safe estimate (docs/math.md, "Base shapes").
+static inline float bevelledBoxDistance(float3 p, float a, float k)
+{
+    k = min(k, a);
+    const float3 q = abs(p);
+    const float edge = 2.0 * a - k;
+    const float cuts = max(q.x + q.y, max(q.y + q.z, q.z + q.x)) - edge;
+    return max(boxDistance(p, float3(a)), cuts * M_SQRT1_2_F);
+}
+
+// A cylinder along y of radius a and half-height h, its rim rounded by r (Quilez).
+static inline float cylinderDistance(float3 p, float a, float h, float r)
+{
+    r = min(r, min(a, h));
+    const float2 d = float2(length(p.xz), abs(p.y)) - float2(a - r, h - r);
+    return min(max(d.x, d.y), 0.0) + length(max(d, 0.0)) - r;
+}
+
+// A ring in the x/z plane: the points within tube radius h of a circle of radius a.
+static inline float ringDistance(float3 p, float a, float h)
+{
+    return length(float2(length(p.xz) - a, p.y)) - h;
+}
+
+// The folded point measured against the base shape, then the cut: a solid minus a cylinder
+// is max(solid, −cylinder), again never more than the true distance. Only used with the
+// extendedStack constant on (the switch alone cost the default scene 6%).
+static inline float baseShapeDistance(float3 p, constant BaseShapeUniforms& shape)
+{
+    const float a = shape.size, h = shape.thickness, r = shape.rounding;
+    float d;
+    switch (shape.kind) {
+        case BaseShapeBox:         d = roundedBoxDistance(p, float3(a), r); break;
+        case BaseShapeBevelledBox: d = bevelledBoxDistance(p, a, r); break;
+        case BaseShapeCylinder:    d = cylinderDistance(p, a, h, r); break;
+        case BaseShapeRing:        d = ringDistance(p, a, h); break;
+        case BaseShapeSlab:        d = roundedBoxDistance(p, float3(a, h, a), r); break;
+    }
+    if (shape.cutRadius > 0.0) {
+        const float2 across = shape.cutAxis == 0 ? p.yz : (shape.cutAxis == 1 ? p.zx : p.xy);
+        d = max(d, shape.cutRadius - length(across));
+    }
+    return d;
+}
+
 // Mirror p to the side the plane's unit normal n faces (plane through the origin).
 // docs/math.md, "A fold". With n = (1, 0, 0) this is exactly p.x = abs(p.x).
 static inline float3 fold(float3 p, float3 n)
 {
     return p - 2.0 * min(0.0, dot(p, n)) * n;
-}
-
-static inline float3 transform(float3 p, constant FractalTransformUniforms& t)
-{
-    return t.rotation * p + t.translation;
 }
 
 // What the formula records about a point while iterating, for colour.
@@ -109,9 +195,12 @@ static inline void foldThroughPlanes(thread float3& p, constant FractalUniforms&
 // (by default the reference's small twist), then scale about an off-centre point. The small
 // rotations and the uneven centre are what turn a plain box pattern into the organic,
 // terraced look of the target.
+// The same loop is the folded megastructure (reference/shadertoy/folded_megastructure_image.glsl,
+// fractal_position()): scale 1, a pre-rotation that grows each iteration, the three axis
+// folds twice with a shift after each, and a slab or ring as the base shape.
 // Folds and rotations don't change distances, and shifts move every point alike; only the
-// scaling stretches distances, by exactly the scale s per iteration, so dividing the box
-// distance by sⁿ gives a safe distance estimate.
+// scaling stretches distances, by exactly the scale s per iteration, so dividing the base
+// shape's distance by sⁿ gives a safe distance estimate.
 //
 // Also fills in the fold history. distanceEstimate() ignores it, and the compiler drops
 // that arithmetic there.
@@ -125,15 +214,23 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
     history.trap = 1e9;
     for (uint j = 0; j < MaxFoldPlanes; j++) history.reflections[j] = 0.0;
     for (uint i = 0; i < iterations; i++) {
-        p = transform(p, fractal.preTransform);
+        // Without the options every pre-rotation is the same, and reading only the first lets
+        // the compiler load it once (reading one per iteration cost 5%).
+        p = fractal.preRotations[extendedStack ? i : 0] * p + fractal.preShift;
         foldThroughPlanes(p, fractal, weight, history);
-        p = transform(p, fractal.postTransform);
+        if (extendedStack && fractal.foldsTwice != 0) {
+            p += fractal.shiftBetweenFolds;
+            foldThroughPlanes(p, fractal, weight, history);
+        }
+        p = fractal.postTransform.rotation * p + fractal.postTransform.translation;
         p = scale * p - (scale - 1.0) * fractal.centre;
         stretch *= scale;
         weight *= falloff;
         history.trap = min(history.trap, dot(p, p));
     }
-    return boxDistance(p, float3(fractal.shapeSize)) / stretch;
+    const float d = extendedStack ? baseShapeDistance(p, fractal.shape)
+                                  : boxDistance(p, float3(fractal.shape.size));
+    return d / stretch;
 }
 
 // How far the nearest surface is from p (never more than the true distance).

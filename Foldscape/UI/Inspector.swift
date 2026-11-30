@@ -3,15 +3,16 @@ import SwiftUI
 /// The panel on the right of the window: every camera, lens, post, light, material and fractal value,
 /// editable. Fractal, light, material, lens and post edits go through `AppState.setFractal` /
 /// `setLighting` / `setMaterial` / `setLens` / `setPost`, so they can be undone; camera edits write the camera
-/// directly (the camera isn't undoable, see `AppState`). The lens, the light, the material, the fold
-/// planes and the two transforms are in `Inspector+Lens`, `Inspector+Post`, `Inspector+Lighting`, `Inspector+Material`,
-/// `Inspector+FoldPlanes` and `Inspector+Transforms`.
+/// directly (the camera isn't undoable, see `AppState`). The lens, the light, the material, the base
+/// shape, the fold planes and the two transforms are in `Inspector+Lens`, `Inspector+Post`, `Inspector+Lighting`,
+/// `Inspector+Material`, `Inspector+BaseShape`, `Inspector+FoldPlanes` and `Inspector+Transforms`.
 struct Inspector: View {
     let state: AppState
 
     // Which sections are open. A view choice, so not part of the scene. The pre-transform
     // starts closed: it does nothing by default, and the panel is long.
     @State var showsMaterial = true
+    @State var showsBaseShape = true
     @State var showsFoldPlanes = true
     @State var showsPreTransform = false
     @State var showsPostTransform = true
@@ -27,6 +28,7 @@ struct Inspector: View {
             lensSection
             postSection
             fractalSection
+            baseShapeSection
             foldPlanesSection
             transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)
             transformSection("Post-transform", \.postTransform, isExpanded: $showsPostTransform)
@@ -117,7 +119,6 @@ struct Inspector: View {
                 fractalRow("Centre \("xyz".map(String.init)[axis])", centreAxis(axis), Fractal.centreRange,
                            slider: Fractal.centreRange)
             }
-            fractalRow("Shape size", \.shapeSize, Fractal.shapeSizeRange, slider: Fractal.shapeSizeRange)
         } header: {
             header("Fractal") { state.setFractal(Fractal(), actionName: "Reset Fractal") }
         }

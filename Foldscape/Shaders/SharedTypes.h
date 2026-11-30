@@ -34,6 +34,7 @@ typedef enum : uint32_t {
     FunctionConstantIterations = 0,      // fractal iterations (uint)
     FunctionConstantFoldPlaneCount = 1,  // how many of FractalUniforms.planes are used (uint)
     FunctionConstantFoldsRepeat = 2,     // FractalUniforms.foldPasses can be above 1 (bool; unset = no)
+    FunctionConstantExtendedStack = 3,   // the megastructure options are in use (bool; unset = no)
 } FunctionConstant;
 
 // The most fold planes a fractal can have (Fractal.planeCountRange must agree).
@@ -148,17 +149,46 @@ typedef struct {
     simd_float3 translation;
 } FractalTransformUniforms;
 
+// The most iterations a fractal can have (Fractal.iterationRange must agree): one pre-rotation each.
+#define MaxIterations 20
+
+// The base shape's kinds (Model/BaseShape.Kind), in the same order.
+typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
+    BaseShapeBox = 0,
+    BaseShapeBevelledBox,
+    BaseShapeCylinder,
+    BaseShapeRing,
+    BaseShapeSlab,
+} BaseShapeKind;
+
+// The solid the folded point is measured against (Model/BaseShape, baseShapeDistance()).
+// Only read with the extendedStack function constant on; without it the shader measures a
+// plain box of `size`, exactly as before step 11b.
+typedef struct {
+    BaseShapeKind kind;
+    float size;       // box half-side, cylinder radius, ring radius, slab half-width
+    float thickness;  // cylinder half-height, ring tube radius, slab half-thickness
+    float rounding;   // edge rounding (bevelled box: the flat cut), capped by the shader
+    float cutRadius;  // radius of the cylinder cut away along cutAxis; 0 is no cut
+    uint32_t cutAxis; // 0 x, 1 y, 2 z
+} BaseShapeUniforms;
+
 // The fractal's settings other than the two counts (iterations and planes, both function
 // constants), which change values in the formula but not the shape of its loops. Only
 // DistanceEstimate.h reads the fields; everything else passes the struct through unopened.
 typedef struct {
     simd_float3 planes[MaxFoldPlanes];   // unit normals; only the first FoldPlaneCount are used
-    FractalTransformUniforms preTransform;   // before the folds
+    // Iteration i's pre-transform rotation: the pre-transform's angles + i × the rotation step,
+    // built on the CPU so the GPU needs no sines. All equal when there's no step.
+    simd_float3x3 preRotations[MaxIterations];
+    simd_float3 preShift;                // after the pre-rotation, before the folds
     FractalTransformUniforms postTransform;  // after the folds
+    simd_float3 shiftBetweenFolds;       // between the two folds, when foldsTwice
     simd_float3 centre;                  // the point each iteration scales about
-    float scale;                         // enlargement per iteration, above 1
-    float shapeSize;                     // half the side of the final box
-    uint32_t foldPasses;                 // 1…MaxFoldPasses runs through the planes per iteration
+    float scale;                         // enlargement per iteration, 1 or more
+    uint32_t foldPasses;                 // 1…MaxFoldPasses runs through the planes per fold
+    uint32_t foldsTwice;                 // 1: fold, shift between, fold again
+    BaseShapeUniforms shape;
 } FractalUniforms;
 
 // The light (Model/Lighting), with brightness folded into the colours.

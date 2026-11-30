@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The fold planes: the Symmetry menu (fills in the planes for a Platonic symmetry) and Fold
 /// passes, then one group per plane (its direction as two angles, and a remove button), then
-/// Add Plane. The count stays within `Fractal.planeCountRange`. Order matters (each fold sees
+/// Add Plane, then Fold twice with its shift. The count stays within `Fractal.planeCountRange`. Order matters (each fold sees
 /// the previous one's result), and new planes go at the end.
 extension Inspector {
     var foldPlanesSection: some View {
@@ -15,11 +15,14 @@ extension Inspector {
             }
             Button("Add Plane", systemImage: "plus") { addPlane() }
                 .disabled(planes.count >= Fractal.planeCountRange.upperBound)
+            foldTwiceRows
         } header: {
             header("Fold Planes") {
                 var fractal = state.scene.fractal
                 fractal.planes = Fractal().planes
                 fractal.foldPasses = Fractal().foldPasses
+                fractal.foldsTwice = Fractal().foldsTwice
+                fractal.shiftBetweenFolds = Fractal().shiftBetweenFolds
                 state.setFractal(fractal, actionName: "Reset Fold Planes")
             }
         }
@@ -60,6 +63,27 @@ extension Inspector {
             }
         }
         .help("How many times each iteration goes through the planes. Icosahedral symmetry needs 5.")
+    }
+
+    /// The second fold: through the same planes again after a shift, as the folded
+    /// megastructure does (abs, shift, abs, shift). The shift rows only show when it's on.
+    @ViewBuilder private var foldTwiceRows: some View {
+        Toggle("Fold twice", isOn: Binding(get: { state.scene.fractal.foldsTwice },
+                                           set: { newValue in
+                                               var fractal = state.scene.fractal
+                                               fractal.foldsTwice = newValue
+                                               state.setFractal(fractal, actionName: newValue ? "Fold Twice" : "Fold Once")
+                                           }))
+            .help("Fold through the planes a second time in each iteration, after the shift below")
+        if state.scene.fractal.foldsTwice {
+            // Ids far from the plane rows' (which are plane indices).
+            ForEach(100..<103, id: \.self) { row in
+                let axis = row - 100
+                fractalRow("Shift between \(Self.axisNames[axis])", Self.betweenFoldsAxis(axis),
+                           FractalTransform.translationRange, slider: -1...1,
+                           actionName: "Change Shift Between Folds")
+            }
+        }
     }
 
     private func planeRows(_ index: Int) -> some View {

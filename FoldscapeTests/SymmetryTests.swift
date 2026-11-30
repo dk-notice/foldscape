@@ -158,7 +158,7 @@ struct FoldPassesRenderTests {
         var scene = SceneModel()
         scene.camera = OrbitCamera(target: [0, 0, 0], distance: 5, yaw: -126, pitch: 24, fieldOfView: 42)
         scene.fractal = Fractal(iterations: 8, preTransform: FractalTransform(), postTransform: FractalTransform(),
-                                scale: 2.6, centre: [1, 1, 1], shapeSize: 0.45)
+                                scale: 2.6, centre: [1, 1, 1], shape: BaseShape(size: 0.45))
             .withSymmetry(.icosahedral, centreAt: .face)
         var twice = scene
         twice.fractal.planes += twice.fractal.planes

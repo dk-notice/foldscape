@@ -30,7 +30,9 @@ struct FoldscapeApp: App {
             // Keep Mix and Swap, also on the strip under the picture. Read here so the menu
             // rebuilds when they become possible (as with debugView below).
             CommandMenu("Mixer") {
-                let canKeep = state.mixer.isMixing, hasB = state.mixer.b != nil
+                // Not between keys or while playing: the picture is the timeline's then.
+                let applies = state.mixerApplies
+                let canKeep = state.mixer.isMixing && applies, hasB = state.mixer.b != nil && applies
                 Button("Keep Mix") { FileMenu.afterEditing { state.keepMix() } }
                     .keyboardShortcut("k")
                     .disabled(!canKeep)
@@ -140,7 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// typed, in the main window (not a sheet or alert), and when there is something to play.
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard event.charactersIgnoringModifiers == " ",
+            guard event.charactersIgnoringModifiers == " ", !event.isARepeat,
                   event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
                   let state = self?.state, state.canPlay,
                   let window = NSApp.keyWindow, window.attachedSheet == nil, window.isMainWindow,

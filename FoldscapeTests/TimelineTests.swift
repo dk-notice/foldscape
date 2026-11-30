@@ -177,6 +177,16 @@ struct TimelineTests {
         #expect(abs(abs(timeline.scene(at: 1.5)!.camera.yaw) - 180) < 1)
     }
 
+    /// Keys at one time (a hand-edited file) are pushed apart, so the smooth path never divides by zero.
+    @Test func keysAtOneTimeArePushedApart() throws {
+        let json = #"{ "format": "foldscape-scene", "version": 1, "scene": {}, "timeline": { "keys": ["#
+            + #"{ "time": 1 }, { "time": 2 }, { "time": 2, "scene": { "camera": { "yaw": 40 } } }, { "time": 3 } ] } }"#
+        let timeline = try SceneFile.contents(from: Data(json.utf8)).timeline
+        #expect(timeline.keys.map(\.time) == [1, 2, 2 + Timeline.minimumGap, 3])
+        let camera = try #require(timeline.scene(at: 1.5)).camera
+        #expect(camera.position.x.isFinite && camera.yaw.isFinite)
+    }
+
     // MARK: Files
 
     @Test func savedBesideTheSceneAndReadBack() throws {

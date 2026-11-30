@@ -19,6 +19,8 @@ struct TimelineRuler: View {
 
     /// The dragged key's time when its drag began; nil while no key is being dragged.
     @State private var dragStart: Double?
+    /// Whether the cursor sat on the dragged key when its drag began (then it moves with it).
+    @State private var dragMovesCursor = false
     /// What the cursor or key last snapped to: the trackpad ticks when it catches a new one.
     @State private var snapped: Double?
 
@@ -197,15 +199,17 @@ struct TimelineRuler: View {
                 guard dragStart != nil || abs(value.translation.width) >= 2 else { return }
                 // The key moves during the drag: measure from where it was when the drag began.
                 let start = dragStart ?? key.time
+                let movesCursor = dragStart == nil ? state.keyAtCursor?.id == key.id : dragMovesCursor
                 if dragStart == nil {
                     endTyping()
                     dragStart = start
+                    dragMovesCursor = movesCursor
                     state.beginEditDrag()
                 }
                 let wanted = (start + value.translation.width / scale.pointsPerSecond).clamped(to: 0...scale.length)
                 var targets = Array(stride(from: 0.0, through: scale.length, by: 0.5))
-                if state.keyAtCursor?.id != key.id { targets.append(state.currentTime) }
-                state.retimeKey(id: key.id, to: snap(wanted, to: targets, scale))
+                if !movesCursor { targets.append(state.currentTime) }
+                state.retimeKey(id: key.id, to: snap(wanted, to: targets, scale), cursorFollows: movesCursor)
             }
             .onEnded { _ in
                 if dragStart == nil {

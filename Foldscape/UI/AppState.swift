@@ -341,11 +341,13 @@ final class AppState {
 
     /// Moves a key along the ruler (it stops short of its neighbours). The cursor goes with it
     /// when it was on that key, so the inspector keeps editing it. Use during a drag like a slider
-    /// (`beginEditDrag` / `endEditDrag`): one drag is one undo step.
-    func retimeKey(id: Timeline.Key.ID, to time: Double) {
+    /// (`beginEditDrag` / `endEditDrag`): one drag is one undo step. A drag passes `cursorFollows`
+    /// as it was when the drag began: decided afresh, a key dragged through the cursor would pick
+    /// it up and carry it off.
+    func retimeKey(id: Timeline.Key.ID, to time: Double, cursorFollows: Bool? = nil) {
         pause()
         guard let i = timeline.index(of: id) else { return }
-        let followsCursor = keyIndexAtCursor == i
+        let followsCursor = cursorFollows ?? (keyIndexAtCursor == i)
         var next = undoable
         next.timeline.retimeKey(at: i, to: time)
         set(next, actionName: "Move Key")

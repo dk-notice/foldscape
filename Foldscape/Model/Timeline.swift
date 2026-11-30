@@ -172,16 +172,21 @@ nonisolated extension Timeline {
                   cameraPath: (try? c.decodeIfPresent(CameraPath.self, forKey: .cameraPath)) ?? .smooth)
     }
 
-    /// Every key's scene made safe to draw, times inside the allowed length and in order, the
-    /// length long enough for the last key. Keys closer than `minimumGap` keep their times
-    /// (dropping one would lose a scene); `scene(at:)` copes, and dragging one apart fixes it.
+    /// Every key's scene made safe to draw, times inside the allowed range and in order, at least
+    /// `minimumGap` apart (two keys at one time would divide by zero on the smooth camera path),
+    /// the length long enough for the last key. Keys pushed past the end are dropped: only a
+    /// hand-edited file holds thousands of keys crammed at the end.
     func clamped() -> Timeline {
-        let keys = keys.map {
+        var keys = keys.map {
             var key = $0
             key.time = $0.time.isFinite ? $0.time.clamped(to: 0...Self.lengthRange.upperBound) : 0
             key.scene = $0.scene.clamped()
             return key
+        }.sorted { $0.time < $1.time }
+        for i in keys.indices.dropFirst() {
+            keys[i].time = max(keys[i].time, keys[i - 1].time + Self.minimumGap)
         }
+        keys.removeAll { $0.time > Self.lengthRange.upperBound }
         return Timeline(keys: keys, length: length, cameraPath: cameraPath)
     }
 }

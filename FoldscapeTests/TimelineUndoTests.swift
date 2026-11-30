@@ -128,6 +128,17 @@ struct TimelineUndoTests {
         #expect(state.timeline.cameraPath == .smooth)
     }
 
+    /// A key dragged through the cursor (not on it when the drag began) leaves the cursor behind.
+    @Test func dragThroughTheCursorLeavesIt() {
+        twoKeys()
+        state.currentTime = 6
+        let id = state.timeline.keys[1].id
+        state.beginEditDrag()
+        for time in stride(from: 4.0, through: 8, by: 0.5) { state.retimeKey(id: id, to: time, cursorFollows: false) }
+        state.endEditDrag(actionName: "Move Key")
+        #expect(state.currentTime == 6 && state.timeline.keys[1].time == 8)
+    }
+
     /// One drag along the ruler is one undo step.
     @Test func keyDragIsOneStep() {
         twoKeys()

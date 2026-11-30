@@ -2,9 +2,8 @@
 
 Updated: 2026-11-29
 Current step: **11b — Megastructure options** (done: tests pass, reviewed, merged 2026-11-29; checked on
-screen by Claude). Step 11 is complete.
-Next step: **12 — Mixer and animation** (`docs/plan.md`), in a fresh session from `main`. Owner hasn't
-checked 11b in the app yet.
+screen by Claude; the owner checked it in the app 2026-11-29 and it looks good). Step 11 is complete.
+Next step: **12 — Mixer and animation** (`docs/plan.md`), in a fresh session from `main`.
 Step 11b's note is `docs/steps/11b-megastructure.md`.
 
 ## Decided

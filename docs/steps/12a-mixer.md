@@ -37,7 +37,8 @@
 
 ## Try in the app
 
-- Presets → Megastructure. B → (the default scene isn't a preset:) choose Sandstone or Coral; drag Mix.
-- Or: default scene, B → Megastructure, Swap A and B, then Presets → Megastructure for its camera, drag Mix.
+- Presets → Coral, then Mixer → B → Megastructure, and drag Mix slowly from 0 to 100.
+- Megastructure is much bigger than the default scene's close camera: from the default view the camera
+  ends up inside it (dark red). Presets → Megastructure as A gives a camera that sees the whole blend.
 - At an in-between shape you like: Keep Mix, then edit it like any scene. Undo brings the mix back.
 - Light → Sun colour / Sky: two swatches for horizon and zenith.

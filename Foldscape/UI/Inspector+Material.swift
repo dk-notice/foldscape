@@ -71,10 +71,17 @@ extension Inspector {
         LabeledContent("Sets") {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 4) {
-                    ForEach(GradientSet.all.prefix(3), id: \.name) { gradientSetButton($0) }
+                    ForEach(GradientSet.featured.prefix(3), id: \.name) { gradientSetButton($0) }
                 }
                 HStack(spacing: 4) {
-                    ForEach(GradientSet.all.dropFirst(3), id: \.name) { gradientSetButton($0) }
+                    ForEach(GradientSet.featured.dropFirst(3), id: \.name) { gradientSetButton($0) }
+                    Menu("More") {
+                        ForEach(GradientSet.more, id: \.name) { set in
+                            Button(set.name) { applyGradientSet(set) }
+                        }
+                    }
+                    .fixedSize()
+                    .help("More gradient sets")
                     Button("From planes") {
                         var material = state.scene.material
                         material.applyPlaneColoursToGradient(planeCount: state.scene.fractal.planes.count)
@@ -89,14 +96,16 @@ extension Inspector {
         materialRow("Offset", \.gradientOffset, Material.gradientOffsetRange)
     }
 
-    /// Writes a named set's colours into the gradient, as one undo step.
     private func gradientSetButton(_ set: GradientSet) -> some View {
-        Button(set.name) {
-            var material = state.scene.material
-            material.applyGradient(set.colours)
-            state.setMaterial(material, actionName: "\(set.name) Gradient")
-        }
-        .help("Sets the gradient colors to \(set.name)")
+        Button(set.name) { applyGradientSet(set) }
+            .help("Sets the gradient colors to \(set.name)")
+    }
+
+    /// Writes a named set's colours into the gradient, as one undo step.
+    private func applyGradientSet(_ set: GradientSet) {
+        var material = state.scene.material
+        material.applyGradient(set.colours)
+        state.setMaterial(material, actionName: "\(set.name) Gradient")
     }
 
     private var gradientCount: Binding<Int> {

@@ -6,7 +6,8 @@ import simd
 ///
 /// Geode, Kaleido and Orchid were matched by eye to three fractal videos the owner liked
 /// (2026-11-30): a geode's pink → navy → ochre, a five-colour kaleidoscope, and orchid cream,
-/// magenta, purple and gold. Earth is the first four default plane colours. Written as screen
+/// magenta, purple and gold. Earth is the first four default plane colours. The rest (`more`)
+/// are adapted from FractalSet, below. Written as screen
 /// colours and converted, like every default (step 13a), and kept dark enough to sit in the
 /// 0.2–0.6 reflectance range of real materials.
 nonisolated struct GradientSet: Equatable {
@@ -20,8 +21,30 @@ nonisolated struct GradientSet: Equatable {
                                                              [0.76, 0.56, 0.24]])
     static let earth = GradientSet(name: "Earth", screen: [[0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25],
                                                            [0.25, 0.38, 0.58]])
-    /// In the order the inspector shows them.
-    static let all = [geode, kaleido, orchid, earth]
+    /// Twelve of FractalSet's built-in palettes (fractalset.com/assets, read 2026-11-30), made for 2D
+    /// escape-time images: most run from near-black to white. On a lit surface black reads as a hole
+    /// and white fills crevices with light, so each was remapped in Oklab (the owner asked): lightness
+    /// squeezed into 0.36–0.86 (deep colour … cream), chroma kept relative to lightness so lifted darks
+    /// stay colourful, hue-less blacks and whites given the next colour's hue, channels capped at 0.85
+    /// reflectance, and the darker of two near-identical stops dropped to fit five.
+    static let aurora = GradientSet(name: "Aurora", screen: [[0.10, 0.24, 0.62], [0.12, 0.35, 0.72], [0.03, 0.75, 0.71], [0.93, 0.50, 0.52], [0.77, 0.82, 0.93]])
+    static let copper = GradientSet(name: "Copper", screen: [[0.53, 0.16, 0.01], [0.55, 0.30, 0.22], [0.75, 0.40, 0.23], [0.86, 0.59, 0.35], [0.84, 0.79, 0.70]])
+    static let deepSea = GradientSet(name: "Deep Sea", screen: [[0.11, 0.34, 0.51], [0.11, 0.43, 0.63], [0.08, 0.59, 0.67], [0.20, 0.77, 0.67], [0.70, 0.82, 0.93]])
+    static let fall = GradientSet(name: "Fall", screen: [[0.54, 0.07, 0.00], [0.50, 0.24, 0.20], [0.77, 0.29, 0.21], [0.93, 0.52, 0.19], [0.87, 0.75, 0.48]])
+    static let gold = GradientSet(name: "Gold", screen: [[0.46, 0.24, 0.00], [0.55, 0.32, 0.13], [0.72, 0.48, 0.16], [0.85, 0.69, 0.32], [0.91, 0.78, 0.69]])
+    static let ice = GradientSet(name: "Ice", screen: [[0.18, 0.31, 0.60], [0.16, 0.42, 0.78], [0.23, 0.61, 0.91], [0.54, 0.79, 0.89], [0.77, 0.82, 0.93]])
+    static let jewellery = GradientSet(name: "Jewellery", screen: [[0.13, 0.28, 0.65], [0.19, 0.48, 0.93], [0.00, 0.59, 0.57], [0.93, 0.55, 0.25], [0.74, 0.80, 0.93]])
+    static let plasma = GradientSet(name: "Plasma", screen: [[0.41, 0.27, 0.68], [0.60, 0.30, 0.89], [0.91, 0.36, 0.64], [0.93, 0.64, 0.22], [0.83, 0.81, 0.70]])
+    static let sunset = GradientSet(name: "Sunset", screen: [[0.49, 0.17, 0.53], [0.65, 0.24, 0.52], [0.88, 0.33, 0.42], [0.93, 0.59, 0.32], [0.83, 0.80, 0.71]])
+    static let tropical = GradientSet(name: "Tropical", screen: [[0.01, 0.33, 0.46], [0.00, 0.47, 0.65], [0.07, 0.73, 0.62], [0.65, 0.86, 0.22], [0.84, 0.80, 0.69]])
+    static let twilight = GradientSet(name: "Twilight", screen: [[0.40, 0.21, 0.59], [0.50, 0.28, 0.68], [0.68, 0.36, 0.73], [0.89, 0.55, 0.50], [0.83, 0.78, 0.92]])
+    static let pastels = GradientSet(name: "Pastels", screen: [[0.49, 0.34, 0.52], [0.84, 0.69, 0.74], [0.71, 0.84, 0.70], [0.74, 0.76, 0.87], [0.88, 0.78, 0.90]])
+
+    /// The inspector's buttons, in order.
+    static let featured = [geode, kaleido, orchid, earth]
+    /// The inspector's More menu, alphabetical.
+    static let more = [aurora, copper, deepSea, fall, gold, ice, jewellery, pastels, plasma, sunset, tropical, twilight]
+    static let all = featured + more
 
     init(name: String, screen: [SIMD3<Double>]) {
         self.name = name

@@ -7,7 +7,8 @@
   smooth bands that follow the form instead of blocks along the mirror planes.
 - Gradient rows: a **preview strip** (one loop of the ramp, `GradientStrip`), the **colour swatches**
   and a stepper for how many, **sets** Geode / Kaleido / Orchid / Earth / From planes (each writes the
-  colours, one undo step), **Repeat** (0.1–10, default 2) and **Offset** (0–1).
+  colours, one undo step) plus a **More** menu of twelve sets adapted from FractalSet's palettes,
+  **Repeat** (0.1–10, default 2) and **Offset** (0–1).
 - Model: `Material.gradientAmount` (0 planes, 1 gradient), `gradientColours` (always 5),
   `gradientCount`, `gradientRepeat`, `gradientOffset`; `GradientSet`, `GradientRamp`, `Oklab`.
 - Shader: a new `ColourSources.orbit` slot (`DistanceEstimate.h`); `surfaceColour()` split into
@@ -28,6 +29,12 @@
   crossfades (Keep Mix part-way shows Mixed). Ramps of different lengths are resampled to the longer
   (review fix: rounding the count made colours pop in twice). Offset blends straight, so keying it 0 → 1
   runs the colours once round. Rules: `docs/plan.md`, step 12.
+- **More sets (owner asked, after 13b merged):** twelve of FractalSet's built-in palettes (Aurora, Copper,
+  Deep Sea, Fall, Gold, Ice, Jewellery, Pastels, Plasma, Sunset, Tropical, Twilight). They run near-black
+  to white for 2D images; on a lit surface black reads as a hole and white floods crevices, so each was
+  remapped in Oklab: lightness into 0.36–0.86, chroma kept relative to lightness (lifted darks stay deep
+  colours), hue-less ends given the next colour's hue, channels ≤ 0.85, cut to five stops. The recipe is
+  in the comment on `GradientSet.more`.
 - **Sets fill in colours, files store colours:** a set can be tweaked; scenes blend colour by colour.
 - **Uniform, no function constant:** measured 15.3 ms per sample (default, 1600×1000) with Planes,
   Gradient or a crossfade, against 15.4 on `main`.
@@ -44,7 +51,7 @@
 
 ## Try in the app
 
-- Look → Material → Coloring: Gradient. Click Geode, Kaleido, Orchid, Earth; Edit → Undo takes each back.
+- Look → Material → Coloring: Gradient. Click Geode, Kaleido, Orchid, Earth, or pick from More; Edit → Undo takes each back.
 - Drag Repeat from 0.5 to 6 (broad bands → fine stripes) and Offset (colours slide along the form).
 - Presets → Coral or Carved Cube, Gradient, then From planes: the preset's own colours as a gradient.
 - Mixer: B = the same scene with Gradient; drag the mix: blocks fade into bands.

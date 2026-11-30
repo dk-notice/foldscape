@@ -3,6 +3,11 @@
 One line each, with what it relates to. Not part of the plan until promoted into `plan.md`.
 Built ideas are deleted from here (their step note says what was built).
 
+## Small tweaks
+
+Tiny changes (a default, a label, a slider range) noticed while using the app; done together in one
+housekeeping session (`docs/plan.md`, Part 2). None yet.
+
 ## Exploring
 
 - Randomize and Mutate buttons, within sensible parameter ranges → pairs well with the step 12a mixer

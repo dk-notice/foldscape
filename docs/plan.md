@@ -3,8 +3,8 @@
 Each step ends with something visible on screen, committed, with a step note in `docs/steps/`.
 Steps 0–4 are foundation. They look boring and matter most.
 
-**Status:** every planned step (0–14) is done (each has a note in `docs/steps/`). The next step is
-chosen with the owner from `docs/ideas.md` and added here before it's built.
+**Status:** Part 1 (steps 0–14) is done and tagged `v1.0` (each step has a note in `docs/steps/`).
+Part 2 (below, at the end) is being planned with the owner.
 
 ## 0 — Skeleton (done)
 - Xcode project, SwiftUI app, an `MTKView` wrapped for SwiftUI, a render loop drawing a gradient.
@@ -194,3 +194,23 @@ finished work is never lost and resume is just "skip the frames already there".
 - **14c motion blur and 14d denoised preview: dropped** (owner, 2026-11-30). Most videos will be 60 fps,
   which removes most strobing without blur, and raw drafts at ~12–16 samples already look finished.
   Both parked in `docs/ideas.md`.
+
+# Part 2 — improving a working app
+
+Agreed with the owner 2026-11-30. How it works:
+- **Batches:** work in themed batches of 3–5 steps, chosen with the owner from `docs/ideas.md` and
+  written here before they're built. Finish a batch, the owner uses the app for a while, then pick the
+  next. Steps keep numbering on from 15; each still gets a note in `docs/steps/`.
+- **Step sizes:** features follow the usual step process (`CLAUDE.md`). Tiny tweaks (a default, a label,
+  a range) collect in `docs/ideas.md` under "Small tweaks" and are done together in one housekeeping
+  session. Bugs get a short session of their own, with a test that would have caught them.
+- **Cleanup:** every few steps, one session that only tidies (`/simplify` on one area at a time, no
+  features), so the code stays easy for the next session.
+- **Versions:** tag `main` at the end of each batch (`v1.1`, `v1.2`, …).
+- Start a step's session with `/next-step` (`.claude/skills/next-step/`).
+
+## Batch 1 — to be decided with the owner
+
+Candidates (from `docs/ideas.md`): free centre in the symmetry wedge, plane offsets, box and sphere
+folds in the fold stack, camera conveniences (zoom to pointer, get out and frame, orbit a clicked
+point), HDR video.

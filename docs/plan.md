@@ -99,7 +99,7 @@ unchanged, except the base-shape morph (12b, `DistanceEstimate.h` only).
 - **12b Base-shape morph** (done, `docs/steps/12b-shape-morph.md`): different shape kinds or cut axes
   blend their distances (`(1 − t)·d₁ + t·d₂`, still a safe estimate) instead of switching at 50 %.
   `Fractal.shapeMorph`, saved when Keep Mix leaves one; shown as a note in Base Shape.
-- **12c Window layout** (owner agreed 2026-11-29): the inspector had grown into one 12-section column
+- **12c Window layout** (done, `docs/steps/12c-window-layout.md`; owner agreed 2026-11-29): the inspector had grown into one 12-section column
   with the fractal at the bottom, before 12d adds a timeline. Layout and Mac basics only: no setting,
   saving, undo or rendering changes. Two sub-steps:
   - **Layout:** inspector tabs **Shape** (fractal, base shape, fold planes, transforms), **Look**
@@ -111,12 +111,14 @@ unchanged, except the base-shape morph (12b, `DistanceEstimate.h` only).
     in scene files). Busy sections (fold planes, transforms) start closed.
   - **Look: like Xcode's inspector** (owner's reference screenshot, 2026-11-29): icon tabs at the top
     with tooltips (SF Symbols, e.g. cube / palette / camera); two columns, labels right-aligned on the left
-    and controls on the right (`.formStyle(.columns)`, not today's `.grouped` boxes); plain section
+    and controls on the right (built as a fixed label column, `InspectorRow`: `.formStyle(.columns)` sized
+    the column to the longest label and overflowed the panel); plain section
     headings with thin dividers. Sliders differ from Xcode: label and number box share the row, the slider
     sits on its own line under them in the right column, so it stays long enough to use. Default panel
     width may grow to ~320 points.
   - **Mac basics:** File → Open Recent; the window's unsaved-changes dot; a "Save changes?" question
-    before closing or opening another file over unsaved edits.
+    before closing or opening another file over unsaved edits. Added (owner chose): scenes are
+    `.foldscape` files, so Finder opens them in Foldscape.
   Not in 12c: floating tool windows, a multi-window document app (the renderer is built around one
   window), reworking the fold-plane editor (with the shape editor), a preset browser with thumbnails
   (`docs/ideas.md`).

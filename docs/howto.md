@@ -71,6 +71,14 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
 - Two menu presses sent back to back sometimes lose the second; repeat it.
 - **Only one Foldscape may run.** Computer use finds apps by bundle ID, so with the owner's copy (from
   `main`) open it reaches that one, not the branch build. Ask the owner to quit theirs first.
+- Number boxes: in the inspector `mode: replace` was refused in step 12c; `app_click` the box with
+  `count: 2`, then `app_type` with `overwrite_existing: true`, then Return worked in the background too.
+- Opening a scene the way Finder does: `open -g <file>.foldscape` (for a file you can't name in the Open
+  panel). `open -g --stderr <log> <file>` captures the app's stderr (use `FileHandle.standardError`:
+  `print` output is lost when the app is killed). A freshly launched, active window sometimes captures
+  black while it renders fine; take the screenshot again later.
+- A test scene with a mixer in it (B filled, amount set) shows the mixer without the B pop-up menu.
+- Alerts ("Save changes?") are their own window: `app_list_windows`, then screenshot that `window_id`.
 - Number boxes: `app_type` with `mode: replace` works only while Foldscape is in the background. Once
   it's frontmost (e.g. after full-screen control): `app_click` the box with `count: 2` (selects the
   value), then `app_type` without `element_index`, `overwrite_existing: true`, then Return; or click a

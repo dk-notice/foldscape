@@ -32,6 +32,11 @@ extension FractalUniforms {
         foldPasses = UInt32(fractal.foldPasses.clamped(to: Fractal.foldPassRange))
         foldsTwice = fractal.foldsTwice ? 1 : 0
         shape = BaseShapeUniforms(fractal.shape)
+        // No morph leaves the second shape zero and the amount 0, so the shader never reads it.
+        if let morph = fractal.shapeMorph {
+            morphShape = BaseShapeUniforms(morph.shape)
+            morphAmount = Float(morph.amount.clamped(to: 0...1))
+        }
     }
 }
 

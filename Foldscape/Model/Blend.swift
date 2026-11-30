@@ -6,8 +6,8 @@ import simd
 ///
 /// The rules (docs/plan.md, step 12): numbers and linear-light colours straight; orientation angles
 /// the short way round; plane normals averaged and rescaled; whole numbers rounded; switches that
-/// can't blend change at the halfway point. Every result lies between its two ends, so it stays
-/// inside the ranges `clamped()` allows.
+/// can't blend change at the halfway point; different base shapes morph (step 12b). Every result
+/// lies between its two ends, so it stays inside the ranges `clamped()` allows.
 nonisolated enum Blend {
     static func value(_ a: Double, _ b: Double, _ t: Double) -> Double { a + (b - a) * t }
 
@@ -71,8 +71,55 @@ nonisolated extension Fractal {
         mix.postTransform = .blend(a.postTransform, b.postTransform, t)
         mix.scale = Blend.value(a.scale, b.scale, t)
         mix.centre = Blend.vector(a.centre, b.centre, t)
-        mix.shape = .blend(a.shape, b.shape, t)
+        (mix.shape, mix.shapeMorph) = blendShapes(a, b, t)
         return mix
+    }
+
+    /// Two shapes that blend setting by setting stay one shape; otherwise the result morphs from
+    /// A's shape towards B's (step 12b: the shader blends their distances).
+    ///
+    /// An end can already be a morph (Keep Mix part-way through one). Each end is then two shapes
+    /// with weights; the shapes that blend with each other merge, and if that leaves at most two the
+    /// blend is smooth. More than two different ones don't fit the shader's two slots: the two
+    /// heaviest are kept. Near either end that is the end's own picture; the jump comes where a
+    /// newcomer outweighs a kept shape, and is as big as the shape dropped there (only after Keep
+    /// Mix mid-morph, mixing towards a third kind).
+    static func blendShapes(_ a: Fractal, _ b: Fractal, _ t: Double) -> (BaseShape, ShapeMorph?) {
+        if a.shapeMorph == nil, b.shapeMorph == nil {
+            // Kept apart from the general case so plain blends stay bit for bit as in step 12a.
+            if a.shape.blends(with: b.shape) { return (.blend(a.shape, b.shape, t), nil) }
+            return (a.shape, ShapeMorph(shape: b.shape, amount: t))
+        }
+        return merged(a.shapeParts, b.shapeParts, t)
+    }
+
+    private typealias ShapePart = (shape: BaseShape, weight: Double)
+
+    /// The base shape as weighted parts: one shape, or a morph's two.
+    private var shapeParts: [ShapePart] {
+        guard let morph = shapeMorph else { return [(shape, 1)] }
+        return [(shape, 1 - morph.amount), (morph.shape, morph.amount)]
+    }
+
+    /// A's parts weighted by 1 − t, B's by t, the ones that blend merged, then the two heaviest
+    /// kept (in their order, so A's shape stays first while it lasts).
+    private static func merged(_ a: [ShapePart], _ b: [ShapePart], _ t: Double) -> (BaseShape, ShapeMorph?) {
+        var parts: [ShapePart] = []
+        let weighted = a.map { ($0.shape, $0.weight * (1 - t)) } + b.map { ($0.shape, $0.weight * t) }
+        for (shape, weight) in weighted where weight > 0 {
+            if let i = parts.firstIndex(where: { $0.shape.blends(with: shape) }) {
+                let total = parts[i].weight + weight
+                parts[i] = (.blend(parts[i].shape, shape, weight / total), total)
+            } else {
+                parts.append((shape, weight))
+            }
+        }
+        while parts.count > 2, let lightest = parts.indices.min(by: { parts[$0].weight < parts[$1].weight }) {
+            parts.remove(at: lightest)
+        }
+        guard parts.count == 2 else { return (parts[0].shape, nil) }
+        return (parts[0].shape, ShapeMorph(shape: parts[1].shape,
+                                           amount: parts[1].weight / (parts[0].weight + parts[1].weight)))
     }
 }
 
@@ -91,15 +138,23 @@ nonisolated extension FractalTransform {
 }
 
 nonisolated extension BaseShape {
-    /// Two shapes of one kind (and cut axis) blend their sizes. Different kinds switch at the
-    /// halfway point until step 12b morphs between their distances.
+    /// Whether two shapes blend setting by setting: the same kind, and cuts along the same axis.
+    /// A shape without a cut takes the other's axis, so its cut grows from nothing.
+    func blends(with other: BaseShape) -> Bool {
+        kind == other.kind && (cutAxis == other.cutAxis || cutRadius == 0 || other.cutRadius == 0)
+    }
+
+    /// Two shapes that `blends(with:)` each other blend their sizes. Others don't come here (the
+    /// fractal morphs between them); if one did, it would switch at the halfway point.
     static func blend(_ a: BaseShape, _ b: BaseShape, _ t: Double) -> BaseShape {
-        guard a.kind == b.kind, a.cutAxis == b.cutAxis else { return Blend.choice(a, b, t) }
+        guard a.blends(with: b) else { return Blend.choice(a, b, t) }
         var mix = a
         mix.size = Blend.value(a.size, b.size, t)
         mix.thickness = Blend.value(a.thickness, b.thickness, t)
         mix.rounding = Blend.value(a.rounding, b.rounding, t)
         mix.cutRadius = Blend.value(a.cutRadius, b.cutRadius, t)
+        // A cut growing from nothing grows along B's axis; at t = 0 the result is still exactly A.
+        if a.cutRadius == 0, b.cutRadius > 0, t > 0 { mix.cutAxis = b.cutAxis }
         return mix
     }
 }

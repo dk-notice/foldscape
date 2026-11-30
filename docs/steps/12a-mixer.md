@@ -18,7 +18,7 @@
 - **B holds the shape and look**: fractal (with base shape), material, lighting. Camera, lens, post stay A's.
 - **Rules** (full list in `docs/plan.md`, step 12): angles the short way, normals averaged and rescaled,
   shorter plane list repeats its last plane, iterations rounded, fold passes the larger, Fold twice on if
-  either (other side's shift 0), different shape kinds switch at 50 % (12b morphs them).
+  either (other side's shift 0), different shape kinds switch at 50 % (since 12b they morph).
 - **Files**: `mixer` beside `scene` in the JSON, only when in use; no version bump. Older files and presets
   open as before; a damaged mixer is dropped. Presets and rendered images are single scenes: opening one
   replaces A and keeps B. Save as Preset saves the picture on screen.
@@ -28,8 +28,6 @@
 
 ## Known limits
 
-- Swap at exactly 50 % with different shape kinds flips the shape (the halfway rule picks B whichever
-  end is B). Only reachable by typing 50; gone once 12b morphs shapes.
 - Swap names the new B "Previous A" (end A has no name of its own).
 - A blend that turns on megastructure options uses the slower extended shader (default scene towards
   Megastructure: ~90–110 ms per sample in the window), and the first one per run builds its pipeline.

@@ -14,6 +14,8 @@ Built ideas are deleted from here (their step note says what was built).
   "fake AO"; one sample, no denoiser). Today's nearest: Bounces 1, Samples 16, or the Normals view. Only if
   exploring feels slow; measure against Bounces 1 first. A plain uniform beside the debug views, not a
   function constant → any step, if needed.
+- Morph slider in Base Shape: fine-tune or remove a morph that Keep Mix left (today only a note) → with
+  the shape editor.
 - Small rendered thumbnails in the Symmetry menu (the renderer can draw offscreen) → any time.
 
 ## Camera

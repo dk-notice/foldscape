@@ -48,6 +48,33 @@ struct SceneFileTests {
         #expect(!fractal.usesExtendedStack)
     }
 
+    /// A shape morph (step 12b) is written only when there is one, so single shapes save exactly
+    /// as before; no preset has one.
+    @Test func noMorphIsNotWritten() throws {
+        let json = String(decoding: try SceneFile.data(for: SceneModel()), as: UTF8.self)
+        #expect(!json.contains("shapeMorph"))
+        for preset in PresetLibrary.standard.builtInPresets() {
+            #expect(preset.scene.fractal.shapeMorph == nil, "\(preset.name)")
+        }
+    }
+
+    /// Out of range: at or below 0 the morph goes, at or above 1 the second shape takes over.
+    /// Damaged: dropped, the rest of the fractal kept.
+    @Test func badMorphIsClampedOrDropped() throws {
+        func fractal(_ morph: String) throws -> Fractal {
+            let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "scale": 2.5, "#
+                + #""shapeMorph": "# + morph + " } } }"
+            return try SceneFile.scene(from: Data(json.utf8)).fractal
+        }
+        let over = try fractal(#"{ "amount": 7, "shape": { "kind": "ring", "size": 9 } }"#)
+        #expect(over.shapeMorph == nil && over.shape == BaseShape(kind: .ring, size: BaseShape.sizeRange.upperBound))
+        #expect(try fractal(#"{ "amount": -1, "shape": { "kind": "ring" } }"#).shapeMorph == nil)
+        let damaged = try fractal(#"{ "amount": "half" }"#)
+        #expect(damaged.shapeMorph == nil && damaged.scale == 2.5)
+        let fine = try fractal(#"{ "amount": 0.4, "shape": { "kind": "ring" } }"#)
+        #expect(fine.shapeMorph == ShapeMorph(shape: BaseShape(kind: .ring), amount: 0.4))
+    }
+
     /// The 12 presets from before step 11b keep the plain stack.
     @Test func olderPresetsKeepThePlainStack() throws {
         let names: Set = ["Box Dust", "Carved Cube", "Cathedral", "Coral", "Fractal Dodecahedron", "Fractal Football",

@@ -25,7 +25,7 @@ final class Renderer {
         /// Fold passes above 1 (a third function constant, step 11a). Built only once used.
         var foldsRepeat = false
         /// The megastructure options: a base shape other than the plain box, a rotation step
-        /// or the second fold (`Fractal.usesExtendedStack`, a fourth function constant, step 11b).
+        /// the second fold or a shape morph (`Fractal.usesExtendedStack`, a fourth function constant, step 11b).
         /// Built only once used.
         var extendedStack = false
 

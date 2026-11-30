@@ -100,6 +100,11 @@ h the thickness, r the rounding (taken from the inside, so the outline doesn't g
 | Ring (in x/z) | `|(|p.xz| − a, y)| − h` | 1.04·(a + h) |
 | Slab | `box(p, (a, h, a) − r) − r` | 1.04·√(2a² + h²) |
 
+**Morph** (step 12b): between two shapes the distance is `(1 − t)·d₁ + t·d₂`. Each dᵢ changes no faster
+than the point moves (it is "1-Lipschitz"), so neither does their weighted average: it is a safe estimate
+of its own solid, which melts from one shape into the other as t goes 0 → 1. Where both are positive so
+is the blend, so the solid lies inside the two shapes together: the reach is the larger ρ.
+
 The bevelled box is the cube cut by 12 edge planes, each taking k off both faces. The distance to an
 intersection of solids is at most the largest of their distances (exact inside), so `max` is safe.
 The **cut** removes a cylinder of radius c along an axis: `max(d, c − |p across the axis|)`, safe for

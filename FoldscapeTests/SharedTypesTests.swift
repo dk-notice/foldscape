@@ -84,8 +84,8 @@ struct LightingUniformsLayoutTests {
 /// float3x3 is three 16-byte columns (48 bytes), then the float3 shift: 64 per transform.
 /// FractalUniforms: 7 plane normals (112 bytes), 20 pre-rotations (960) from 112, the pre-shift at
 /// 1072, the post-transform at 1088, the shift between folds and the centre at 1152 and 1168, then
-/// scale, fold passes and folds-twice at 1184–1192 and the 24-byte base shape at 1196, rounded up
-/// to its 16-byte alignment, 1232.
+/// scale, fold passes and folds-twice at 1184–1192, the 24-byte base shape at 1196, the morph's
+/// second shape at 1220 and its amount at 1244, rounded up to its 16-byte alignment, 1248.
 struct FractalUniformsLayoutTests {
     @Test func fractalUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<FractalTransformUniforms>.offset(of: \.translation) == 48)
@@ -103,7 +103,9 @@ struct FractalUniformsLayoutTests {
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.foldPasses) == 1188)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.foldsTwice) == 1192)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.shape) == 1196)
-        #expect(MemoryLayout<FractalUniforms>.stride == 1232)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.morphShape) == 1220)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.morphAmount) == 1244)
+        #expect(MemoryLayout<FractalUniforms>.stride == 1248)
     }
 
     /// The model's plane limit and the GPU struct's slots must agree.

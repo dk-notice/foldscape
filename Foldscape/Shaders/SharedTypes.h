@@ -189,6 +189,11 @@ typedef struct {
     uint32_t foldPasses;                 // 1…MaxFoldPasses runs through the planes per fold
     uint32_t foldsTwice;                 // 1: fold, shift between, fold again
     BaseShapeUniforms shape;
+    // A morph towards a second base shape (Model/ShapeMorph, step 12b): the distance is
+    // (1 − morphAmount) × shape's + morphAmount × morphShape's. 0 is no morph, and then
+    // morphShape is never read. Both only with the extendedStack function constant on.
+    BaseShapeUniforms morphShape;
+    float morphAmount;
 } FractalUniforms;
 
 // The light (Model/Lighting), with brightness folded into the colours.

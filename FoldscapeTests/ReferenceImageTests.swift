@@ -29,7 +29,7 @@ struct ReferenceImageTests {
         fractal: Fractal(iterations: 11, planes: FoldPlane.mengerStyle,
                          preTransform: FractalTransform(),
                          postTransform: FractalTransform(rotation: [0.12 * 180 / .pi, 0, 0.20 * 180 / .pi]),
-                         scale: 2, centre: [1, 1.08, 0.94], shapeSize: 1),
+                         scale: 2, centre: [1, 1.08, 0.94], shape: BaseShape(size: 1)),
         // The reference path tracer's light (kifs_pt_bufferA.glsl), as in step 5; its
         // sandstone with step 7's fold colours over it.
         lighting: Lighting(sunAzimuth: Lighting.referenceSunAzimuth, sunElevation: Lighting.referenceSunElevation,

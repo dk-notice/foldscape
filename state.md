@@ -1,10 +1,11 @@
 # State
 
 Updated: 2026-11-29
-Current step: **11a — Symmetry picker** (done: tests pass, reviewed, merged 2026-11-29; the owner checked it
-in the app and it works; step 10's HDR HEIC also checked and working).
-Next step: **11b — Megastructure options** (`docs/plan.md`), in a fresh session from `main`.
-Step 11a's note is `docs/steps/11a-symmetry.md`.
+Current step: **11b — Megastructure options** (done: tests pass, reviewed, merged 2026-11-29; checked on
+screen by Claude). Step 11 is complete.
+Next step: **12 — Mixer and animation** (`docs/plan.md`), in a fresh session from `main`. Owner hasn't
+checked 11b in the app yet.
+Step 11b's note is `docs/steps/11b-megastructure.md`.
 
 ## Decided
 
@@ -174,6 +175,19 @@ Step 11a's note is `docs/steps/11a-symmetry.md`.
   - Presets: Sierpinski Octahedron, Fractal Dodecahedron, Sierpinski Icosahedron, Fractal Football (12 in all).
   - Final render: close button disabled while running; Quit asks (Keep Rendering / Save What's Done and
     Quit / Quit Without Saving). Escape doesn't dismiss that question (Return keeps rendering); left as is.
+- **Step 11b** (details in `docs/steps/11b-megastructure.md`, maths in `docs/math.md` "Base shapes", "The bounding ball"):
+  - `BaseShape` (box, bevelled box, cylinder, ring, slab; size, thickness, rounding/bevel; a cylinder cut
+    along x/y/z) in its own inspector section; Shape size moved there. Older files' `shapeSize` → box size.
+  - Scale range 1–3. Bounding radius: step 4's formula from 1.1 up (unchanged), a backward bound below
+    (ρ + n·T at 1). GPU-tested per shape.
+  - Rotation step (pre-rotation + i × step, 20 matrices built on the CPU) and Fold twice with a shift between
+    (owner added it, 2026-11-29, so the preset is the real megastructure).
+  - **Fourth function constant `extendedStack`** (owner agreed): left in, the options cost the default scene
+    25% (15.3 → 19.3 ms); off it's 15.4. On when any option is used; those pipelines build on first use (≤ 504).
+  - Megastructure preset = the reference's `fractal_position()` exactly (x/z swapped to match our rotation
+    order), 4 rounds, its slab, seen from outside. 13 built-in presets.
+  - Base shape morphing is planned for step 12 (blend two `baseShapeDistance()` results; owner asked).
+  - `docs/architecture.md` trimmed to one page; detail lives in the step notes.
 - **Function-constant rule (2026-11-27):** combinations multiply (21 → 126 in step 4), so a new
   function constant needs a measured speed reason; otherwise a uniform with a fixed maximum loop.
   Pipelines are built on demand plus likely neighbours, not all at launch, once there are hundreds. In `CLAUDE.md`.
@@ -182,7 +196,7 @@ Step 11a's note is `docs/steps/11a-symmetry.md`.
 - **Plan order (2026-11-29, owner agreed):** a new step 11, symmetry and megastructure options, comes before
   the mixer, so the mixer is designed once the fold stack can make both kinds of shape. Mixer and animation is
   now 12, video export 13. Two sessions: 11a symmetry picker (+ confirm before quitting during a final render),
-  11b megastructure options (+ trimming `docs/architecture.md`).
+  11b megastructure options (+ trimming `docs/architecture.md`). Both done.
 - **One formula (2026-11-29, owner agreed):** the folded megastructure's map is our fold stack (rotate,
   abs-fold on x/y/z, shift) with scale 1, a rotation that grows each round and a different end shape, so
   these are options on the fold stack, not a second formula: no duplicated inspector or file format, and the
@@ -225,9 +239,10 @@ Step 11a's note is `docs/steps/11a-symmetry.md`.
   full-screen control. Saving works by typing a plain name and expanding the panel first.
 - ⌘1–⌘5 and the View-menu checkmark can't be driven by Claude's automation; the owner checked them by hand
   (2026-11-27) and they work.
-- Re-approve the Shaded reference image only after showing the owner. Steps 9–11a left it unchanged.
+- Re-approve the Shaded reference image only after showing the owner. Steps 9–11b left it unchanged.
 - Timing a shader change: a throwaway test run alone with `-only-testing:FoldscapeTests/Suite/test()` (the
-  parentheses matter for Swift Testing); alternate builds of the old and new shader (step 11a note).
+  parentheses matter for Swift Testing); alternate builds of the old and new shader (step 11a note). For the
+  old build, a detached worktree of `main` in the scratchpad with its own derived-data folder (step 11b note).
 - Never put a failing-prone `#expect` inside a per-pixel loop: thousands of recorded issues each get
   symbolicated and the test run looks hung for minutes. Count mismatches and expect once.
 - The furnace and reference tests check the raw (undenoised) image; offscreen renders never denoise.

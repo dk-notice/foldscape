@@ -38,6 +38,28 @@ struct SceneFileTests {
     }
 
     /// A file from before step 8 has no lens: it opens with a pinhole, so it looks as it did.
+    /// A file from before step 11b: its `shapeSize` becomes the box's size, and nothing turns on
+    /// the megastructure options (so it draws with the same pipelines and picture as before).
+    @Test func fileFromBeforeBaseShapesIsAPlainBox() throws {
+        let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "shapeSize": 0.7 } } }"#
+        let fractal = try SceneFile.scene(from: Data(json.utf8)).fractal
+        #expect(fractal.shape == BaseShape(size: 0.7))
+        #expect(fractal.rotationStep == .zero && !fractal.foldsTwice)
+        #expect(!fractal.usesExtendedStack)
+    }
+
+    /// The 12 presets from before step 11b keep the plain stack.
+    @Test func olderPresetsKeepThePlainStack() throws {
+        let names: Set = ["Box Dust", "Carved Cube", "Cathedral", "Coral", "Fractal Dodecahedron", "Fractal Football",
+                          "Lichen", "Sandstone", "Sierpinski Icosahedron", "Sierpinski Octahedron",
+                          "Sierpinski Tetrahedron", "Twisted Tetrahedron"]
+        let older = PresetLibrary.standard.builtInPresets().filter { names.contains($0.name) }
+        #expect(older.count == names.count)
+        for preset in older {
+            #expect(!preset.scene.fractal.usesExtendedStack, "\(preset.name)")
+        }
+    }
+
     @Test func fileWithoutLensHasPinhole() throws {
         let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lens": { "focus": 3 } } }"#
         #expect(try SceneFile.scene(from: Data(json.utf8)).lens == Lens(aperture: 0, focus: 3))
@@ -97,7 +119,7 @@ struct SceneFileTests {
     }
 
     /// The values state.md warned about: pitch ±90° (NaN rays), negative iterations (crash),
-    /// scale ≤ 1 (broken estimate), plus too many planes and unnormalized normals.
+    /// scale < 1 (broken estimate), plus too many planes and unnormalized normals.
     @Test func badValuesAreClampedOnLoad() throws {
         let json = #"""
         { "format": "foldscape-scene", "version": 1, "scene": {
@@ -115,7 +137,7 @@ struct SceneFileTests {
         #expect(abs(scene.camera.yaw) == 180)
         #expect(scene.fractal.iterations == 0)
         #expect(scene.fractal.scale == Fractal.scaleRange.lowerBound)
-        #expect(scene.fractal.shapeSize == Fractal.shapeSizeRange.lowerBound)
+        #expect(scene.fractal.shape.size == BaseShape.sizeRange.lowerBound)
         #expect(scene.fractal.planes.count == 7)
         #expect(scene.fractal.planes[0].normal == [1, 0, 0])
         #expect(scene.fractal.planes[1].normal == [1, 0, 0])  // a zero vector can't be a plane

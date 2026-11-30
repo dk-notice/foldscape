@@ -1,0 +1,159 @@
+{
+  "format" : "foldscape-scene",
+  "scene" : {
+    "camera" : {
+      "distance" : 48,
+      "fieldOfView" : 42,
+      "pitch" : 24,
+      "target" : [
+        0,
+        0,
+        0
+      ],
+      "yaw" : -126
+    },
+    "fractal" : {
+      "centre" : [
+        0,
+        0,
+        0
+      ],
+      "foldsTwice" : true,
+      "iterations" : 4,
+      "planes" : [
+        {
+          "normal" : [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "normal" : [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "normal" : [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "postTransform" : {
+        "rotation" : [
+          0,
+          0,
+          0
+        ],
+        "translation" : [
+          -1.925,
+          -1.75,
+          -1.68
+        ]
+      },
+      "rotationStep" : [
+        -40.68,
+        21.2,
+        0
+      ],
+      "scale" : 1,
+      "shape" : {
+        "kind" : "slab",
+        "rounding" : 0.035,
+        "size" : 0.875,
+        "thickness" : 0.07
+      },
+      "shiftBetweenFolds" : [
+        -1.785,
+        -1.82,
+        -0.91
+      ]
+    },
+    "lighting" : {
+      "bounces" : 3,
+      "skyBrightness" : 1.0,
+      "skyHorizon" : [
+        1,
+        0.6,
+        0.3
+      ],
+      "skyZenith" : [
+        0.25,
+        0.22,
+        0.28
+      ],
+      "sunAzimuth" : 60,
+      "sunBrightness" : 3,
+      "sunColour" : [
+        1,
+        0.75,
+        0.5
+      ],
+      "sunElevation" : 25,
+      "sunSize" : 3
+    },
+    "material" : {
+      "dark" : [
+        0.1,
+        0.08,
+        0.08
+      ],
+      "foldAmount" : 0.6,
+      "foldDetail" : 0.5,
+      "light" : [
+        0.85,
+        0.5,
+        0.18
+      ],
+      "planeColours" : [
+        [
+          0.9,
+          0.5,
+          0.15
+        ],
+        [
+          0.14,
+          0.12,
+          0.12
+        ],
+        [
+          0.8,
+          0.1,
+          0.07
+        ],
+        [
+          0.5,
+          0.5,
+          0.5
+        ],
+        [
+          0.5,
+          0.5,
+          0.5
+        ],
+        [
+          0.5,
+          0.5,
+          0.5
+        ],
+        [
+          0.5,
+          0.5,
+          0.5
+        ]
+      ],
+      "slopeAmount" : 0.0,
+      "slopeAngle" : 40,
+      "top" : [
+        0.95,
+        0.6,
+        0.25
+      ]
+    }
+  },
+  "version" : 1
+}

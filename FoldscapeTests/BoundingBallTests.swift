@@ -11,20 +11,33 @@ struct BoundingBallTests {
     static let shellCount = 4
 
     @Test func shapeStaysInsideTheBoundingBall() throws {
-        let device = try #require(MTLCreateSystemDefaultDevice())
-        let library = try device.makeDefaultLibrary(bundle: Bundle(for: BoundingBallToken.self))
-        let queue = try #require(device.makeCommandQueue())
+        let gpu = try GPU()
         var random = SplitMix64(seed: 4)
-
-        for trial in 0..<40 {
+        for trial in 0..<60 {
             let fractal = Self.randomFractal(using: &random)
-            let estimates = try Self.estimates(for: fractal, library: library, device: device, queue: queue)
-            let smallest = estimates.min() ?? 0
+            let smallest = try Self.smallestEstimate(for: fractal, gpu)
             #expect(smallest > 0, "trial \(trial): an estimate of \(smallest) on or outside the ball, settings \(fractal)")
         }
     }
 
-    /// A fractal drawn from the full ranges the model allows.
+    /// Scale exactly 1 (copies, no shrinking) has its own bound, ρ + n·T. Each base shape, with
+    /// big shifts, the second fold and a rotation step, the way the megastructure uses them.
+    @Test(arguments: BaseShape.Kind.allCases)
+    func scaleOneStaysInsideTheBoundingBall(kind: BaseShape.Kind) throws {
+        let gpu = try GPU()
+        var random = SplitMix64(seed: 11 + UInt64(BaseShape.Kind.allCases.firstIndex(of: kind)!))
+        for trial in 0..<12 {
+            var fractal = Self.randomFractal(using: &random)
+            fractal.scale = 1
+            fractal.shape.kind = kind
+            fractal.foldsTwice = trial % 2 == 0
+            let smallest = try Self.smallestEstimate(for: fractal, gpu)
+            #expect(smallest > 0, "\(kind) trial \(trial): an estimate of \(smallest) on or outside the ball, settings \(fractal)")
+        }
+    }
+
+    /// A fractal drawn from the full ranges the model allows. Scale is drawn from 1…3, so the
+    /// stretch just above 1 (where the backward bound takes over from |c| + T·s/(s − 1)) is covered.
     static func randomFractal(using random: inout SplitMix64) -> Fractal {
         func value(_ range: ClosedRange<Double>) -> Double { Double.random(in: range, using: &random) }
         func vector(_ range: ClosedRange<Double>) -> SIMD3<Double> { [value(range), value(range), value(range)] }
@@ -33,14 +46,39 @@ struct BoundingBallTests {
                              translation: vector(FractalTransform.translationRange))
         }
         let planeCount = Int.random(in: Fractal.planeCountRange, using: &random)
+        let shape = BaseShape(kind: BaseShape.Kind.allCases.randomElement(using: &random)!,
+                              size: value(BaseShape.sizeRange),
+                              thickness: value(BaseShape.thicknessRange),
+                              rounding: value(BaseShape.roundingRange),
+                              cutRadius: Bool.random(using: &random) ? 0 : value(BaseShape.cutRadiusRange),
+                              cutAxis: BaseShape.Axis.allCases.randomElement(using: &random)!)
         return Fractal(
             iterations: Int.random(in: Fractal.iterationRange, using: &random),
             planes: (0..<planeCount).map { _ in FoldPlane(normal: vector(-1...1)).normalized() },
+            foldPasses: Int.random(in: Fractal.foldPassRange, using: &random),
             preTransform: transform(),
+            rotationStep: Bool.random(using: &random) ? .zero : vector(-30...30),
+            foldsTwice: Bool.random(using: &random),
+            shiftBetweenFolds: vector(FractalTransform.translationRange),
             postTransform: transform(),
             scale: value(Fractal.scaleRange),
             centre: vector(Fractal.centreRange),
-            shapeSize: value(Fractal.shapeSizeRange))
+            shape: shape)
+    }
+
+    static func smallestEstimate(for fractal: Fractal, _ gpu: GPU) throws -> Float {
+        try estimates(for: fractal, library: gpu.library, device: gpu.device, queue: gpu.queue).min() ?? 0
+    }
+
+    struct GPU {
+        let device: MTLDevice
+        let library: MTLLibrary
+        let queue: MTLCommandQueue
+        init() throws {
+            device = try #require(MTLCreateSystemDefaultDevice())
+            library = try device.makeDefaultLibrary(bundle: Bundle(for: BoundingBallToken.self))
+            queue = try #require(device.makeCommandQueue())
+        }
     }
 
     static func estimates(for fractal: Fractal, library: MTLLibrary, device: MTLDevice,
@@ -50,6 +88,10 @@ struct BoundingBallTests {
         var planeCount = UInt32(fractal.planes.count)
         constants.setConstantValue(&iterations, type: .uint, index: Int(FunctionConstantIterations.rawValue))
         constants.setConstantValue(&planeCount, type: .uint, index: Int(FunctionConstantFoldPlaneCount.rawValue))
+        var foldsRepeat = fractal.foldPasses > 1
+        var extendedStack = fractal.usesExtendedStack
+        constants.setConstantValue(&foldsRepeat, type: .bool, index: Int(FunctionConstantFoldsRepeat.rawValue))
+        constants.setConstantValue(&extendedStack, type: .bool, index: Int(FunctionConstantExtendedStack.rawValue))
         let function = try library.makeFunction(name: "boundingBallCheck", constantValues: constants)
         let pipeline = try device.makeComputePipelineState(function: function)
 

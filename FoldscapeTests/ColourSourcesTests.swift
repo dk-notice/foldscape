@@ -8,7 +8,7 @@ import Testing
 struct ColourSourcesTests {
     static let fractal = Fractal(iterations: 1, planes: [FoldPlane(normal: [1, 0, 0]), FoldPlane(normal: [0, 1, 0])],
                                  preTransform: FractalTransform(), postTransform: FractalTransform(),
-                                 scale: 2, centre: [1, 1, 1], shapeSize: 1)
+                                 scale: 2, centre: [1, 1, 1], shape: BaseShape(size: 1))
 
     @Test func thePlaneThatMirroredThePointGetsItsColour() throws {
         let weights = try Self.weights(at: [[-0.5, 0.3, 0.1], [0.5, -0.3, 0.1], [0.5, 0.3, 0.1], [-0.5, -0.3, 0.1]])

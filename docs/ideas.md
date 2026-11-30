@@ -26,7 +26,8 @@ One line each, with the step it relates to. Not part of the plan until promoted 
 - Deep-zoom precision: send the GPU positions relative to the camera (or split doubles) once `float` runs out → after step 4.
 - **Folded megastructure** (Shadertoy M3SGWK, saved as `reference/shadertoy/folded_megastructure_*.glsl`;
   owner wants all of it, 2026-11-28). Fold space around a hand-modelled object instead of shrinking it.
-  Base shapes, scale 1 and growing rotation are now **step 11b** (`plan.md`); the rest stays here:
+  Base shapes, scale 1, growing rotation and the second fold were built in **step 11b** (the Megastructure
+  preset is its exact loop, seen from outside: from inside it needs the tunnel and a camera light); the rest stays here:
   - **Shape editor** (owner asked, 2026-11-29): build the base shape from several parts instead of picking one.
     A list of parts (box, bevelled box, sphere, cylinder, capsule, ring, cone, octahedron, prisms, slab), each
     with size, position and rotation, combined by join, cut, intersect or smooth blend; shell (hollow with a

@@ -14,7 +14,8 @@ final class Renderer {
     /// The present pass has no function constants, so one pipeline serves every scene.
     private let presentPipeline: MTLComputePipelineState
     /// One compiled kernel per (iteration count, plane count), because both are function
-    /// constants: 21 × 6 = 126 of them. Built the first time a combination is drawn (a short
+    /// constants: 21 × 6 = 126 of them, and as many again for each of fold repeats and the
+    /// megastructure options, built only once used. Built the first time a combination is drawn (a short
     /// pause), or ahead of time by `buildAllPipelinesInBackground`, then reused.
     private var pipelines: [PipelineKey: MTLComputePipelineState] = [:]
 
@@ -23,6 +24,18 @@ final class Renderer {
         var planeCount: Int
         /// Fold passes above 1 (a third function constant, step 11a). Built only once used.
         var foldsRepeat = false
+        /// The megastructure options: a base shape other than the plain box, a rotation step
+        /// or the second fold (`Fractal.usesExtendedStack`, a fourth function constant, step 11b).
+        /// Built only once used.
+        var extendedStack = false
+
+        /// Every iteration count for the same planes and options: built together in the
+        /// background, so dragging the iterations slider doesn't stall.
+        var siblings: [PipelineKey] {
+            Fractal.iterationRange.map {
+                PipelineKey(iterations: $0, planeCount: planeCount, foldsRepeat: foldsRepeat, extendedStack: extendedStack)
+            }
+        }
     }
 
     /// Offscreen pictures (tests, 8-bit PNGs): 8-bit sRGB. The shader writes linear light and
@@ -78,22 +91,22 @@ final class Renderer {
         if let cached = pipelines[key] { return cached }
         let built = Self.makePipeline(key, library: library, device: device)
         pipelines[key] = built
-        if key.foldsRepeat { buildRepeatPipelinesInBackground(planeCount: key.planeCount) }
+        if key.foldsRepeat || key.extendedStack { buildSiblingsInBackground(of: key) }
         return built
     }
 
-    /// Plane counts whose repeating-fold pipelines are built or being built.
-    private var repeatPlaneCounts: Set<Int> = []
+    /// Option sets (plane count, repeat, extended) whose 21 iteration kernels are built or being built.
+    private var builtSiblings: Set<PipelineKey> = []
 
-    /// The repeating-fold kernels for one plane count, every iteration count, off the main
-    /// thread: started the first time a shape with fold passes above 1 is drawn, so dragging
-    /// its iterations slider doesn't stall. Only icosahedral symmetry (or a hand-set pass
-    /// count) uses them, so they aren't built at launch: that would double the 126.
-    private func buildRepeatPipelinesInBackground(planeCount: Int) {
-        guard repeatPlaneCounts.insert(planeCount).inserted else { return }
-        buildInBackground(Fractal.iterationRange.map {
-            PipelineKey(iterations: $0, planeCount: planeCount, foldsRepeat: true)
-        })
+    /// The kernels for one plane count and set of options, every iteration count, off the main
+    /// thread: started the first time a shape with fold passes above 1 or a megastructure
+    /// option is drawn. Few shapes use those, so they aren't built at launch: each option
+    /// would double the 126.
+    private func buildSiblingsInBackground(of key: PipelineKey) {
+        var family = key
+        family.iterations = 0
+        guard builtSiblings.insert(family).inserted else { return }
+        buildInBackground(key.siblings)
     }
 
     /// Builds the kernel for every combination the model allows, off the main thread, so
@@ -131,6 +144,8 @@ final class Renderer {
         constants.setConstantValue(&planeCount, type: .uint, index: Int(FunctionConstantFoldPlaneCount.rawValue))
         var foldsRepeat = key.foldsRepeat
         constants.setConstantValue(&foldsRepeat, type: .bool, index: Int(FunctionConstantFoldsRepeat.rawValue))
+        var extendedStack = key.extendedStack
+        constants.setConstantValue(&extendedStack, type: .bool, index: Int(FunctionConstantExtendedStack.rawValue))
         do {
             let function = try library.makeFunction(name: "renderSample", constantValues: constants)
             return try device.makeComputePipelineState(function: function)
@@ -195,7 +210,8 @@ final class Renderer {
         let renderPipeline = pipeline(PipelineKey(iterations: scene.fractal.iterations,
                                                   // Never more than the uniforms hold, whatever the model says.
                                                   planeCount: min(scene.fractal.planes.count, Int(MaxFoldPlanes)),
-                                                  foldsRepeat: scene.fractal.foldPasses > 1))
+                                                  foldsRepeat: scene.fractal.foldPasses > 1,
+                                                  extendedStack: scene.fractal.usesExtendedStack))
         encoder.setComputePipelineState(renderPipeline)
         encoder.setTexture(accumulation, index: 0)
         encoder.setTexture(guides?.depth ?? placeholderGuide, index: 1)

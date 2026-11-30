@@ -1,8 +1,8 @@
 # State
 
 Updated: 2026-11-29
-Current step: **11a — Symmetry picker** (done: tests pass, reviewed, merged 2026-11-29; the owner hasn't
-checked it in the app yet, nor step 10's HDR HEIC).
+Current step: **11a — Symmetry picker** (done: tests pass, reviewed, merged 2026-11-29; the owner checked it
+in the app and it works. Step 10's HDR HEIC is still unchecked).
 Next step: **11b — Megastructure options** (`docs/plan.md`), in a fresh session from `main`.
 Step 11a's note is `docs/steps/11a-symmetry.md`.
 

@@ -174,7 +174,7 @@ Two sub-steps, each chosen by the owner from side-by-side renders (as in step 7)
 - **13b New colouring (done, `docs/steps/13b-gradient.md`):** a Gradient coloring beside strongest
   plane (still the default): a looping ramp of 2–5 colours along the formula's orbit average, blended in
   Oklab, with Repeat and Offset and named sets (Geode, Kaleido, Orchid, Earth, From planes, and twelve
-  adapted from FractalSet in a More menu). Chosen by
+  adapted from FractalSet in a More sets menu). Chosen by
   the owner from render sheets after comparing gradient palettes, axis and plane traps, colour by level
   and crevice tint, and three reference videos. Presets unchanged.
 

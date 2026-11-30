@@ -56,6 +56,8 @@ struct GradientTests {
 
     /// Every named set fits: two to five colours, each a valid reflectance.
     @Test func setsAreValid() {
+        // The inspector tells sets apart by name.
+        #expect(Set(GradientSet.all.map(\.name)).count == GradientSet.all.count)
         for set in GradientSet.all {
             #expect(Material.gradientCountRange.contains(set.colours.count), "\(set.name)")
             #expect(set.colours.allSatisfy { $0.clampedComponents(to: Material.colourRange) == $0 }, "\(set.name)")

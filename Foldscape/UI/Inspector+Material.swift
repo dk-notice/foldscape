@@ -75,13 +75,6 @@ extension Inspector {
                 }
                 HStack(spacing: 4) {
                     ForEach(GradientSet.featured.dropFirst(3), id: \.name) { gradientSetButton($0) }
-                    Menu("More") {
-                        ForEach(GradientSet.more, id: \.name) { set in
-                            Button(set.name) { applyGradientSet(set) }
-                        }
-                    }
-                    .fixedSize()
-                    .help("More gradient sets")
                     Button("From planes") {
                         var material = state.scene.material
                         material.applyPlaneColoursToGradient(planeCount: state.scene.fractal.planes.count)
@@ -89,6 +82,14 @@ extension Inspector {
                     }
                     .help("Uses the plane colors in use as the gradient")
                 }
+                // Its own row, so the rows above keep the width they had.
+                Menu("More sets") {
+                    ForEach(GradientSet.more, id: \.name) { set in
+                        Button(set.name) { applyGradientSet(set) }
+                    }
+                }
+                .fixedSize()
+                .help("Twelve more gradient sets")
             }
             .controlSize(.small)
         }

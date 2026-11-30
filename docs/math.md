@@ -58,10 +58,18 @@ Code: `Model/Symmetry.swift` (planes, corners, the matching that names the symme
 
 ## One iteration
 
-1. Pre-transform: `p ← R₁·p + t₁` (a rotation and a shift; none by default).
+For iteration i = 0, 1, 2, …:
+
+1. Pre-transform: `p ← R₁(θ + i·Δ)·p + t₁` (a rotation and a shift; none by default). Δ is the
+   rotation step: each iteration turns further than the one before (the megastructure's growing twist).
 2. Fold through each plane in turn (2–7 planes), `foldPasses` times at most (1–5).
-3. Post-transform: `p ← R₂·p + t₂` (by default a small twist, no shift).
-4. Scale away from a centre **c**: `p ← s·p − (s−1)·c`, with s > 1.
+3. Only with Fold twice: `p ← p + t_m`, then fold through the planes again.
+4. Post-transform: `p ← R₂·p + t₂` (by default a small twist, no shift).
+5. Scale away from a centre **c**: `p ← s·p − (s−1)·c`, with s ≥ 1. At s = 1 nothing shrinks and the
+   centre does nothing: the shifts alone spread copies of the base shape around.
+
+With the three axis planes, Fold twice and s = 1 this is exactly the folded megastructure's loop
+(`abs(p) − a`, `abs(p) − b`, rotations growing with i).
 
 Code: `iterate()` in `Shaders/DistanceEstimate.h`; settings in `Model/Fractal.swift`.
 
@@ -78,6 +86,39 @@ After n iterations, with a final shape of radius r:
 
 This is a safe lower bound on the distance to the surface. That's why KIFS is cheap and stable
 compared with the Mandelbulb or Mandelbox, which need a running derivative.
+
+## Base shapes
+
+After the last iteration p is measured against the base shape (`baseShapeDistance()`); a is the size,
+h the thickness, r the rounding (taken from the inside, so the outline doesn't grow):
+
+| Shape | Distance | Reach ρ (bounding) |
+|---|---|---|
+| Box, rounded | `box(p, a−r) − r` | 1.8·a |
+| Bevelled box | `max(box(p, a), (max(|x|+|y|, |y|+|z|, |z|+|x|) − (2a−k))/√2)` | 1.8·a |
+| Cylinder (along y) | `d = (|p.xz| − (a−r), |y| − (h−r))`, `min(max(d), 0) + |max(d, 0)| − r` | 1.04·√(a² + h²) |
+| Ring (in x/z) | `|(|p.xz| − a, y)| − h` | 1.04·(a + h) |
+| Slab | `box(p, (a, h, a) − r) − r` | 1.04·√(2a² + h²) |
+
+The bevelled box is the cube cut by 12 edge planes, each taking k off both faces. The distance to an
+intersection of solids is at most the largest of their distances (exact inside), so `max` is safe.
+The **cut** removes a cylinder of radius c along an axis: `max(d, c − |p across the axis|)`, safe for
+the same reason. Example: a cylinder of radius 1.4, thickness 0.14 with a cut of 1.3 is a ring band.
+
+## The bounding ball
+
+The marcher only looks inside a ball of radius R around the origin. Folds and rotations keep |p|;
+the shifts in one iteration move it by at most T = |t₁| + |t_m| (Fold twice only) + |t₂|; scaling gives
+|s·q − (s−1)c| ≥ s|q| − (s−1)|c|. So one iteration takes radius r to at least s(r − T) − (s−1)|c|.
+
+- **s ≥ 1.1:** that exceeds r whenever r > |c| + T·s/(s−1), so `R = max(ρ, 1.03·(|c| + T·s/(s−1)))`.
+  Defaults: exactly 1.8. Unchanged since step 4, so the reference images are too.
+- **s < 1.1:** that formula blows up as s → 1. Run the bound backwards over the n iterations instead:
+  a point that ends within ρ started within r₀, with `rₙ = ρ`, `r_{k−1} = (r_k + (s−1)|c|)/s + T`,
+  and `R = 1.03·r₀`. At s = 1 this is ρ + n·T. Example: the Megastructure preset (T ≈ 5.8, n = 4,
+  slab ρ ≈ 1.29) gets R ≈ 25.
+
+`BoundingBallTests` checks both on the GPU, for every shape.
 
 ## The camera
 

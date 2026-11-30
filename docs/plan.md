@@ -85,7 +85,7 @@ formula. Any shape can then morph into a megastructure and back (step 12). Two s
   - Test whether icosahedral planes need repeating within an iteration (`docs/ideas.md`).
   - A few presets from Jos Leys's gallery.
   - Housekeeping: ask before quitting while a final render runs (left from the step 10 review).
-- **11b Megastructure options** (shader, bounds, performance; owner added a second fold and shift per iteration, 2026-11-29):
+- **11b Megastructure options** (done 2026-11-29, `docs/steps/11b-megastructure.md`; needed a fourth function constant; owner added a second fold and shift per iteration):
   - Base shape at the end of the fold stack: box (today's), bevelled box, cylinder, ring (torus),
     slab, with a bevel/rounding amount and one combining tool, a cylinder cut through the shape.
   - Scale exactly 1 (copies instead of shrinking), with its own bounding radius.

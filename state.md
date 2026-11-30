@@ -3,7 +3,8 @@
 Updated: 2026-11-29
 Current step: steps 0–11, **12a (A↔B mixer)** and **12b (base-shape morph)** done
 (`docs/steps/12a-mixer.md`, `docs/steps/12b-shape-morph.md`; 12b merged and pushed 2026-11-29).
-Next: **12c timeline and keyframes** (`docs/plan.md`, step 12), in a fresh session from `main`.
+Next: **12c window layout** (`docs/plan.md`, step 12: inspector tabs, toolbar, mixer strip, Mac basics),
+then **12d timeline and keyframes**. Each in a fresh session from `main`.
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and
 checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/math.md`.
@@ -85,7 +86,9 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 - **Step 12 (owner agreed 2026-11-29):** blending on the CPU into one ordinary `SceneModel`; the renderer
   never sees the mixer or timeline. 12a an **A↔B crossfader** (not several channels: averaging many
   fractals tends to mush), 12b base-shape morph (owner asked; straight distance blend, no easing, owner
-  chose from renders; a kept morph is saved in the file, owner chose 2026-11-29), 12c timeline (keys = whole scene incl.
+  chose from renders; a kept morph is saved in the file, owner chose 2026-11-29), 12c window layout
+  (owner agreed 2026-11-29: tabs Shape / Look / Camera, viewing choices in the toolbar, mixer and later
+  timeline in a strip under the picture), 12d timeline (keys = whole scene incl.
   camera, saved and undoable; current time a viewing choice; per-key easing, owner agreed 2026-11-29). Mixer and timeline are saved beside
   `scene` in the file; presets stay single scenes. Blending rules: `docs/plan.md`, step 12.
 - Step 13 video export: AVFoundation plus a PNG-sequence option, no ffmpeg.
@@ -101,10 +104,10 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 
 ## Open questions
 
-- 12c direction agreed (details in `docs/plan.md` 12c): one lane of whole-scene keys; per-key easing
+- 12d direction agreed (details in `docs/plan.md` 12d): one lane of whole-scene keys; per-key easing
   shown by key shape (diamond steady, hourglass ease in/out, circle hold); time ruler in seconds with
   draggable keys. Still open: does the camera also need a smooth path through keys (decide on a test
-  clip)? Camera/Scene two-lane split is a possible later sub-step, not part of 12c's first cut.
+  clip)? Camera/Scene two-lane split is a possible later sub-step, not part of 12d's first cut.
 
 ## Known limits
 

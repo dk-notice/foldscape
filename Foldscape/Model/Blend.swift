@@ -1,7 +1,7 @@
 import simd
 
 /// Blending two settings of the same kind: t = 0 gives the first, t = 1 the second. The mixer
-/// (step 12a) blends the current scene with B this way; the timeline (12c) will blend neighbouring
+/// (step 12a) blends the current scene with B this way; the timeline (12d) will blend neighbouring
 /// keys. The result is an ordinary model value, so the renderer never knows a blend happened.
 ///
 /// The rules (docs/plan.md, step 12): numbers and linear-light colours straight; orientation angles

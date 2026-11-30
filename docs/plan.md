@@ -99,7 +99,22 @@ unchanged, except the base-shape morph (12b, `DistanceEstimate.h` only).
 - **12b Base-shape morph** (done, `docs/steps/12b-shape-morph.md`): different shape kinds or cut axes
   blend their distances (`(1 − t)·d₁ + t·d₂`, still a safe estimate) instead of switching at 50 %.
   `Fractal.shapeMorph`, saved when Keep Mix leaves one; shown as a note in Base Shape.
-- **12c Timeline and keyframes:** a strip under the picture: play/pause, time cursor, key marks.
+- **12c Window layout** (owner agreed 2026-11-29): the inspector had grown into one 12-section column
+  with the fractal at the bottom, before 12d adds a timeline. Layout and Mac basics only: no setting,
+  saving, undo or rendering changes. Two sub-steps:
+  - **Layout:** inspector tabs **Shape** (fractal, base shape, fold planes, transforms), **Look**
+    (material, lighting, post), **Camera** (camera, lens); ⌘⌥1/2/3 switch tabs. Viewing choices
+    (samples, denoise, HDR, debug view) and Render Final move to the toolbar. The mixer moves to a strip
+    under the picture that View → Show/Hide shows and hides (12d puts the timeline there too), with a
+    clear "showing mix" label while mixing. Mixer menu commands with shortcuts (Keep Mix, Swap A and B).
+    The chosen tab and open/closed sections are remembered across launches (a viewing choice, not saved
+    in scene files). Busy sections (fold planes, transforms) start closed.
+  - **Mac basics:** File → Open Recent; the window's unsaved-changes dot; a "Save changes?" question
+    before closing or opening another file over unsaved edits.
+  Not in 12c: floating tool windows, a multi-window document app (the renderer is built around one
+  window), reworking the fold-plane editor (with the shape editor), a preset browser with thumbnails
+  (`docs/ideas.md`).
+- **12d Timeline and keyframes:** a strip under the picture: play/pause, time cursor, key marks.
   A key is the whole scene including the camera; neighbouring keys blend with the 12a rules. Saved and
   undoable (key edits; undoing Add Key removes its camera too; the live camera stays non-undoable).
   Current time is a viewing choice. Playback restarts the picture every frame, so it shows preview
@@ -116,11 +131,11 @@ unchanged, except the base-shape morph (12b, `DistanceEstimate.h` only).
 **Blending rules** (12a, `Model/Blend.swift`):
 - Numbers and colours (linear light) blend straight. Rotation angles and sun azimuth the short way
   round (170° and −170° meet at 180°); rotation step is a rate, so straight. Plane normals: weighted
-  average, rescaled to length 1. Camera distance (12c): on a log scale.
+  average, rescaled to length 1. Camera distance (12d): on a log scale.
 - Plane count: the shorter list repeats its last plane (folding twice through one plane does nothing),
   then the normals blend. Iterations and bounces: rounded. Fold passes: the larger. Fold twice: on if
   either has it, the other side's shift starting at 0 (no change for the symmetric presets, a small jump
-  for hand-made planes). Tone map (12c): switches at the halfway point.
+  for hand-made planes). Tone map (12d): switches at the halfway point.
 - Base shapes (12b): same kind and cut axis (or a cut on one end only) blend setting by setting; otherwise
   the result morphs from A's shape towards B's. An end already morphing merges with matching shapes;
   with three different kinds the two heaviest are kept.

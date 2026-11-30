@@ -17,6 +17,7 @@ Built ideas are deleted from here (their step note says what was built).
 - Morph slider in Base Shape: fine-tune or remove a morph that Keep Mix left (today only a note) → with
   the shape editor.
 - Small rendered thumbnails in the Symmetry menu (the renderer can draw offscreen) → any time.
+- Preset browser with small rendered thumbnails instead of the text menu, also for filling mixer B → after step 12c settles the layout.
 
 ## Camera
 

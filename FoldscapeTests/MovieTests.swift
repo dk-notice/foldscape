@@ -52,7 +52,7 @@ struct MovieTests {
     }
 
     /// The movie's frame `n`, colour-managed into sRGB like a player shows it.
-    static func readBack(_ movie: URL, frame: Int) async throws -> PixelImage {
+    static func readBack(_ movie: URL, frame: Int, rate: Int = rate) async throws -> PixelImage {
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: movie))
         generator.requestedTimeToleranceBefore = .zero
         generator.requestedTimeToleranceAfter = .zero

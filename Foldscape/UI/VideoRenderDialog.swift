@@ -108,7 +108,7 @@ struct VideoRenderDialog: View {
         case .h264:
             lines = ["Plays anywhere. Frames are rendered first into a folder beside the movie, then made into the movie."]
         case .hevc10:
-            lines = ["Smaller than H.264, no banding; plays on Apple devices and most recent ones. Frames are rendered first into a folder beside the movie."]
+            lines = ["10-bit: no banding in smooth gradients; plays on Apple devices and most recent ones. Frames are rendered first into a folder beside the movie."]
         case .prores:
             lines = ["For editing in Final Cut or similar: large files. Frames are rendered first into a folder beside the movie."]
         }
@@ -142,7 +142,7 @@ struct VideoRenderDialog: View {
 
     private func movieBytes(frames: Int) -> Int64 {
         let size = state.videoPixelSize
-        return Int64(Double(frames * size.x * size.y) * state.videoRenderSettings.format.movieBytesPerPixel)
+        return Int64(Double(frames * size.x * size.y) * state.videoRenderSettings.format.movieBytesPerPixel(samples: state.videoRenderSettings.samples))
     }
 
     /// "38 MB", "1.2 GB".

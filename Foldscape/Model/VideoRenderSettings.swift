@@ -75,13 +75,14 @@ nonisolated struct VideoRenderSettings: Equatable {
         /// slightly noisy picture comes close to.
         var bytesPerPixelOnDisk: Int { framesFormat == .png ? 3 : 6 }
 
-        /// A movie's bytes per pixel per frame, for the estimate (measured on test clips, step 14b).
-        var movieBytesPerPixel: Double {
+        /// A movie's bytes per pixel per frame, for the estimate: measured on the fly-around
+        /// clip at 128 samples (step 14b). Grainy drafts below 128 samples take about twice that.
+        func movieBytesPerPixel(samples: Int) -> Double {
+            let draft = samples < 128 ? 2.0 : 1.0
             switch self {
-            case .png, .png16: 0
-            case .h264: 0.15
-            case .hevc10: 0.1
-            case .prores: 0.5
+            case .png, .png16: return 0
+            case .h264, .hevc10: return 0.18 * draft
+            case .prores: return 1.1  // nearly constant: ProRes doesn't follow the picture much
             }
         }
     }

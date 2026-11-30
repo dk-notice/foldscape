@@ -35,6 +35,19 @@ nonisolated enum MovieWriter {
             }
         }
 
+        /// Constant quality (0–1) for H.264 and HEVC: the file size follows the picture, so
+        /// noisy, detailed frames get the bits they need. No quality choice in the dialog (owner
+        /// agreed). The two scales differ: measured on the fly-around clip at 128 samples, these
+        /// both leave a mean error of about 1.7/255 (invisible); HEVC 0.85 spent twice the bytes
+        /// for 1.1/255. Lower settings start to smear the fine detail.
+        var quality: Double {
+            switch self {
+            case .h264: 0.85
+            case .hevc10: 0.75
+            case .prores: 1  // not used: ProRes has its own fixed quality
+            }
+        }
+
         var fileType: AVFileType { self == .prores ? .mov : .mp4 }
         var fileExtension: String { self == .prores ? "mov" : "mp4" }
         /// The frames' bits per channel the encoder is fed.
@@ -129,14 +142,14 @@ nonisolated enum MovieWriter {
             settings[AVVideoCodecKey] = AVVideoCodecType.h264
             settings[AVVideoCompressionPropertiesKey] = [
                 AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
-                AVVideoQualityKey: quality,
+                AVVideoQualityKey: codec.quality,
                 AVVideoExpectedSourceFrameRateKey: frameRate,
             ] as [String: Any]
         case .hevc10:
             settings[AVVideoCodecKey] = AVVideoCodecType.hevc
             settings[AVVideoCompressionPropertiesKey] = [
                 AVVideoProfileLevelKey: kVTProfileLevel_HEVC_Main10_AutoLevel as String,
-                AVVideoQualityKey: quality,
+                AVVideoQualityKey: codec.quality,
                 AVVideoExpectedSourceFrameRateKey: frameRate,
             ] as [String: Any]
         case .prores:
@@ -144,10 +157,6 @@ nonisolated enum MovieWriter {
         }
         return settings
     }
-
-    /// Constant quality (0–1) for H.264 and HEVC: the file size follows the picture, so noisy,
-    /// detailed frames get the bits they need. No quality choice in the dialog (owner agreed).
-    static let quality = 0.85
 
     /// One frame drawn into a pixel buffer in the movie's colours: an sRGB context, so an sRGB
     /// PNG goes in unchanged, and the buffer tagged like the movie, so the encoder's RGB → YCbCr

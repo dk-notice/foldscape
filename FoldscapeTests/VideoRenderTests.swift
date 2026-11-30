@@ -215,6 +215,16 @@ struct VideoRenderTests {
         try await video.run(makeFrame: Self.makeFrame)
         #expect(FileManager.default.fileExists(atPath: movie.path))
         #expect(video.folder.finishedFrames(in: 0..<4).count == 4)
+        // A rendered frame, read back colour-managed, is neither lighter nor darker than its
+        // PNG on average (a gamma or colour tag shift would bias every channel; compression of
+        // this tiny 4-sample frame only adds noise). `MovieTests` checks greys and colours exactly.
+        let back = try await MovieTests.readBack(movie, frame: 1)
+        let png = try #require(PixelImage(contentsOf: video.folder.frameURL(1)))
+        for c in 0..<3 {
+            var bias = 0
+            for i in stride(from: c, to: png.bytes.count, by: 4) { bias += Int(back.bytes[i]) - Int(png.bytes[i]) }
+            #expect(abs(Double(bias) / Double(48 * 32)) < 1.5, "channel \(c)")
+        }
         let names = try FileManager.default.contentsOfDirectory(atPath: video.folder.url.path)
         #expect(!names.contains { $0.contains("partial") })
     }

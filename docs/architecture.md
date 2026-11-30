@@ -7,11 +7,15 @@ One page: the layers, the shader files, what happens in one frame. Per-feature d
 
 | Layer | Folder | Owns | Talks to |
 |---|---|---|---|
-| Model | `Foldscape/Model/` | The scene as plain `Codable` data: `SceneModel` = `OrbitCamera` + `Fractal` (fold stack and `BaseShape`) + `Lighting` + `Material` + `Lens` + `Post`. Each part has `clamped()` and tolerant decoding. Also `Symmetry` (plane lists, not stored), `SceneFile` (versioned JSON, also in PNG/HEIC XMP), `PresetLibrary`, `FinalRenderSettings`. | Nothing. No Metal, no SwiftUI. |
+| Model | `Foldscape/Model/` | The scene as plain `Codable` data: `SceneModel` = `OrbitCamera` + `Fractal` (fold stack and `BaseShape`) + `Lighting` + `Material` + `Lens` + `Post`. Each part has `clamped()` and tolerant decoding. Also `Mixer` (the A↔B crossfader, step 12a) and `Blend` (blending two settings into one), `Symmetry` (plane lists, not stored), `SceneFile` (versioned JSON: scene + mixer; PNG/HEIC XMP holds just the scene), `PresetLibrary`, `FinalRenderSettings`. | Nothing. No Metal, no SwiftUI. |
 | Renderer | `Foldscape/Renderer/` | Every Metal object. `Renderer` (pipelines, `encodeSample`, `encodePresent`, offscreen helpers for tests), `ViewportRenderer` (the window's delegate: restart, preview vs refine, denoisers, HDR), `Denoiser` + `GuideImages` (MetalFX, step 6), `FinalRender` + `FinalImage` (tiled renders and file formats, step 10), `Renderer+FocusProbe` (double-click focus, step 8), `XUniforms+X` (model → GPU structs). | Reads a scene snapshot each frame; never writes the scene. Writes only `RenderProgress` and a final render's progress. |
-| UI | `Foldscape/UI/` | `AppState` (live scene, viewing choices, current file, presets, undo, the final render under way), `ViewportView` (mouse), `Inspector` + `Inspector+*` (one file per section), menus (`FileMenu`, `PresetsMenu`), `DebugViewKey`, final-render dialog and strip. | Only `MetalViewport` creates renderer objects: it feeds `ViewportRenderer` snapshots each frame and hands out two closures, one that makes a `FinalRender` (to `AppState`, which then holds and drives it) and the focus probe (to `ViewportView`). |
+| UI | `Foldscape/UI/` | `AppState` (live scene = mixer end A, the mixer, `shownScene` = A blended towards B, viewing choices, current file, presets, undo, the final render under way), `ViewportView` (mouse), `Inspector` + `Inspector+*` (one file per section), menus (`FileMenu`, `PresetsMenu`), `DebugViewKey`, final-render dialog and strip. | Only `MetalViewport` creates renderer objects: it feeds `ViewportRenderer` snapshots each frame and hands out two closures, one that makes a `FinalRender` (to `AppState`, which then holds and drives it) and the focus probe (to `ViewportView`). |
 
 Viewing choices (debug view, sample target, Denoise, HDR highlights) live in `AppState`: not saved, not undone.
+
+**The renderer never sees the mixer.** `AppState.shownScene` blends end A with B on the CPU (`Mixer.applied`,
+rules in `Model/Blend.swift`) into one ordinary `SceneModel`; the window, final renders and the focus probe
+get that. With the mixer at A (or B empty) it is A itself, untouched.
 
 ## Shaders (`Foldscape/Shaders/`)
 
@@ -39,7 +43,7 @@ iteration counts on first use. Everything else (planes, transforms, base shape, 
 
 ```
 ViewportRenderer.draw (about 60 times a second)
-  1. snapshot scene + viewing choices; compare with last frame
+  1. snapshot the shown scene (A blended towards B) + viewing choices; compare with last frame
        only the look (post, HDR headroom) changed → no restart: the next frame     (step 9)
                                                     uses it, or presentAgain once finished
        anything else changed → restart in preview: ½ resolution, denoised       (steps 5, 6)
@@ -58,13 +62,15 @@ frozen scene, pausing while the window previews (step 10).
 
 ## Files, presets, undo
 
-- `SceneFile` JSON: format, version (1), scene. Everything read is clamped; missing fields keep their
-  defaults, so new settings need no version bump. Open also reads Foldscape PNG/HEIC.
-- Presets are scene files: built-in `Foldscape/Presets/*.preset.json`, the user's in
-  `~/Library/Application Support/Foldscape/Presets/`. Loading one is one undo step (`AppState.load`).
-- Undo (`AppState`, the window's `UndoManager`) covers everything but the camera. Edits go through
-  `setFractal` / `setLighting` / `setMaterial` / `setLens` / `setPost`; one step = one drag, typed value,
-  click, Reset, preset or Open.
+- `SceneFile` JSON: format, version (1), scene, and `mixer` beside it when in use (not written when empty).
+  Everything read is clamped; missing fields keep their defaults, so new settings need no version bump; a
+  damaged mixer is dropped. Open also reads Foldscape PNG/HEIC (one scene: it replaces A and keeps B).
+- Presets are single scenes: built-in `Foldscape/Presets/*.preset.json`, the user's in
+  `~/Library/Application Support/Foldscape/Presets/`. Loading one replaces end A and keeps B, as one undo
+  step (`AppState.load`); Save as Preset saves the picture on screen.
+- Undo (`AppState`, the window's `UndoManager`) covers everything but the camera, mixer included. Edits go
+  through `setFractal` / `setLighting` / `setMaterial` / `setLens` / `setPost` / `setMixer` (and `keepMix`,
+  `swapMixerEnds`); one step = one drag, typed value, click, Reset, preset or Open.
 
 Checklists for adding a scene part or a function constant, and how to test, time and check on
 screen: `docs/howto.md`. Project setup and the test command: `CLAUDE.md`.

@@ -44,7 +44,8 @@ struct PresetsMenu: Commands {
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         do {
-            try state.presetLibrary.saveUserPreset(state.scene, named: field.stringValue)
+            // A preset is one picture: while mixing, the one on screen.
+            try state.presetLibrary.saveUserPreset(state.shownScene.clamped(), named: field.stringValue)
             state.reloadPresets()
         } catch {
             FileMenu.showError("Couldn't save the preset.", error)

@@ -118,6 +118,20 @@ struct MixerTests {
         #expect(mixer.b?.material == Material())
     }
 
+    @Test func damagedMixerKeepsTheScene() throws {
+        let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "scale": 2.5 } },"# +
+            #" "mixer": { "amount": "half" } }"#
+        let contents = try SceneFile.contents(from: Data(json.utf8))
+        #expect(contents.scene.fractal.scale == 2.5 && contents.mixer == Mixer())
+    }
+
+    /// Neither end folds twice: the hidden shifts survive a blend (and so Keep Mix).
+    @Test func unusedShiftBetweenFoldsIsKept() {
+        var a = Fractal()
+        a.shiftBetweenFolds = [1, 0, 0]
+        #expect(Fractal.blend(a, Fractal(), 0.25).shiftBetweenFolds == [0.75, 0, 0])
+    }
+
     // MARK: Same picture (GPU)
 
     /// The plane-count trick: repeating the last plane draws the same shape (`Fractal.blend`).

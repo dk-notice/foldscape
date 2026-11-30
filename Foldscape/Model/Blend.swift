@@ -62,10 +62,12 @@ nonisolated extension Fractal {
         // A rate (degrees per iteration), not an orientation: straight, never wrapped.
         mix.rotationStep = Blend.vector(a.rotationStep, b.rotationStep, t)
         // A side without Fold twice counts as folding twice with no shift: for planes that sort
-        // every point in one go (all the symmetries) the second fold then does nothing.
+        // every point in one go (all the symmetries) the second fold then does nothing. With
+        // neither folding twice the stored shifts blend as they are, so Keep Mix doesn't lose them.
         mix.foldsTwice = a.foldsTwice || b.foldsTwice
-        mix.shiftBetweenFolds = Blend.vector(a.foldsTwice ? a.shiftBetweenFolds : .zero,
-                                             b.foldsTwice ? b.shiftBetweenFolds : .zero, t)
+        let usesShift = mix.foldsTwice
+        mix.shiftBetweenFolds = Blend.vector(a.foldsTwice || !usesShift ? a.shiftBetweenFolds : .zero,
+                                             b.foldsTwice || !usesShift ? b.shiftBetweenFolds : .zero, t)
         mix.postTransform = .blend(a.postTransform, b.postTransform, t)
         mix.scale = Blend.value(a.scale, b.scale, t)
         mix.centre = Blend.vector(a.centre, b.centre, t)

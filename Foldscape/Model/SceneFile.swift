@@ -74,5 +74,21 @@ nonisolated enum SceneFile {
         var version: Int
         var scene: SceneModel
         var mixer: Mixer?
+
+        init(format: String, version: Int, scene: SceneModel, mixer: Mixer?) {
+            self.format = format
+            self.version = version
+            self.scene = scene
+            self.mixer = mixer
+        }
+
+        /// A damaged mixer is dropped rather than losing the scene with it.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            format = try c.decode(String.self, forKey: .format)
+            version = try c.decode(Int.self, forKey: .version)
+            scene = try c.decode(SceneModel.self, forKey: .scene)
+            mixer = try? c.decodeIfPresent(Mixer.self, forKey: .mixer)
+        }
     }
 }

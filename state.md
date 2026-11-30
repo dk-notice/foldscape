@@ -1,8 +1,9 @@
 # State
 
 Updated: 2026-11-29
-Current step: **12a — Mixer (A↔B crossfader)**, on branch `step-12`. Steps 0–11 done.
-Next: 12b base-shape morph, then 12c timeline and keyframes (`docs/plan.md`, step 12).
+Current step: steps 0–11 and **12a (A↔B mixer)** done (`docs/steps/12a-mixer.md`).
+Next: **12b base-shape morph**, then 12c timeline and keyframes (`docs/plan.md`, step 12), each in a fresh
+session from `main`.
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and
 checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/math.md`.

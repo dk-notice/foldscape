@@ -89,7 +89,7 @@ Decided with the owner 2026-11-29. **Blending is on the CPU:** model values are 
 ordinary `SceneModel`, which is all the renderer ever sees. Renderer, shaders and pipelines are
 unchanged, except the base-shape morph (12b, `DistanceEstimate.h` only).
 
-- **12a Mixer: an A↔B crossfader** (`docs/steps/12a-mixer.md`). A is the current scene (what the
+- **12a Mixer: an A↔B crossfader** (done, `docs/steps/12a-mixer.md`). A is the current scene (what the
   inspector edits), B a stored shape and look (fractal, base shape, material, lighting) filled from the
   current scene or a preset. One Mix slider; Keep Mix makes the blend the current scene; Swap A and B.
   Camera, lens and post stay the current scene's. Saved in scene files beside `scene` (no version bump),

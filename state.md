@@ -2,9 +2,10 @@
 
 Updated: 2026-11-30
 Current step: steps 0–13 done; 14a video frames and **14b movie files** (H.264, HEVC 10-bit, ProRes
-422 HQ from the frames) merged into `main` 2026-11-30 (`docs/steps/14a-frames.md`, `14b-movies.md`).
-Next: the owner watches a 14b movie, then decides on **14c motion blur / 14d denoised preview** (both
-optional; ask, don't start unasked). Later, if wanted: render presets with Gradient so the owner can
+422 HQ from the frames) merged into `main` 2026-11-30 and pushed (`docs/steps/14a-frames.md`,
+`14b-movies.md`); owner rendered a movie in the app and confirmed it works.
+Next: ask the owner whether to do **14c motion blur**, **14d denoised preview** or neither (both
+optional; don't start unasked), in a fresh session from `main`. Later, if wanted: render presets with Gradient so the owner can
 decide whether any should switch (presets untouched in 13b).
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and

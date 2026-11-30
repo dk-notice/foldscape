@@ -1,9 +1,10 @@
 # State
 
 Updated: 2026-11-29
-Current step: **10 — Final render** (done: tests pass, reviewed, merged 2026-11-29; the owner hasn't checked it in the app yet, HDR HEIC especially).
-Next step: **11a — Symmetry picker** (`docs/plan.md`), then **11b — Megastructure options** in a separate
-session. Step 10's note is `docs/steps/10-final-render.md`. Start each in a fresh session, from `main`.
+Current step: **11a — Symmetry picker** (done: tests pass, reviewed, merged 2026-11-29; the owner hasn't
+checked it in the app yet, nor step 10's HDR HEIC).
+Next step: **11b — Megastructure options** (`docs/plan.md`), in a fresh session from `main`.
+Step 11a's note is `docs/steps/11a-symmetry.md`.
 
 ## Decided
 
@@ -159,8 +160,20 @@ session. Step 10's note is `docs/steps/10-final-render.md`. Start each in a fres
   - Grain size = max(1, height ÷ 1800) pixels, smoothly blended, same strength: the window unchanged.
   - A failed save keeps the render and offers Save as PNG 16-bit.
   - No function constants. Still 126 pipelines. MetalFX for camera moves parked in `ideas.md` (owner asked).
-  - Not done (review, skipped): no confirmation when quitting during a render (now in step 11);
-    `AppState` starts the render through a closure from `MetalViewport` (noted in architecture.md as the one exception).
+  - Not done (review, skipped): `AppState` starts the render through a closure from `MetalViewport` (noted in architecture.md as the one exception).
+- **Step 11a** (details in `docs/steps/11a-symmetry.md`, maths in `docs/math.md` "Symmetry"):
+  - Symmetry menu in Fold Planes: tetrahedral / octahedral / icosahedral × vertex / edge / face / truncated.
+    Fills planes, fold passes and the centre's direction (keeps its length, scale and transforms). One undo
+    step. Not saved: the label is worked out from the planes ("Custom" otherwise).
+  - `Fractal.foldPasses` (1–5, saved, older files 1): repeat the folds until a pass mirrors nothing.
+    Icosahedral needs 5 (measured: 1 pass draws fragments).
+  - **Third function constant `foldsRepeat`** (passes > 1): an unused repeat loop cost 6–19% on ordinary
+    shapes. Launch still builds 126; repeat pipelines (21 per plane count, 252 at most) are built on first use.
+  - Octahedral = the default six planes; tetrahedral = Sierpinski's three + three sort planes; icosahedral =
+    the three Wythoff mirrors with 5 passes.
+  - Presets: Sierpinski Octahedron, Fractal Dodecahedron, Sierpinski Icosahedron, Fractal Football (12 in all).
+  - Final render: close button disabled while running; Quit asks (Keep Rendering / Save What's Done and
+    Quit / Quit Without Saving). Escape doesn't dismiss that question (Return keeps rendering); left as is.
 - **Function-constant rule (2026-11-27):** combinations multiply (21 → 126 in step 4), so a new
   function constant needs a measured speed reason; otherwise a uniform with a fixed maximum loop.
   Pipelines are built on demand plus likely neighbours, not all at launch, once there are hundreds. In `CLAUDE.md`.
@@ -212,7 +225,9 @@ session. Step 10's note is `docs/steps/10-final-render.md`. Start each in a fres
   full-screen control. Saving works by typing a plain name and expanding the panel first.
 - ⌘1–⌘5 and the View-menu checkmark can't be driven by Claude's automation; the owner checked them by hand
   (2026-11-27) and they work.
-- Re-approve the Shaded reference image only after showing the owner. Step 9 left it unchanged.
+- Re-approve the Shaded reference image only after showing the owner. Steps 9–11a left it unchanged.
+- Timing a shader change: a throwaway test run alone with `-only-testing:FoldscapeTests/Suite/test()` (the
+  parentheses matter for Swift Testing); alternate builds of the old and new shader (step 11a note).
 - Never put a failing-prone `#expect` inside a per-pixel loop: thousands of recorded issues each get
   symbolicated and the test run looks hung for minutes. Count mismatches and expect once.
 - The furnace and reference tests check the raw (undenoised) image; offscreen renders never denoise.

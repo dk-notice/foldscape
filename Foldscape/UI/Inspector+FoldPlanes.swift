@@ -80,7 +80,8 @@ extension Inspector {
             ForEach(100..<103, id: \.self) { row in
                 let axis = row - 100
                 fractalRow("Shift between \(Self.axisNames[axis])", Self.betweenFoldsAxis(axis),
-                           FractalTransform.translationRange, slider: -1...1,
+                           // The full range: the megastructure's shifts are about ±1.8.
+                           FractalTransform.translationRange, slider: FractalTransform.translationRange,
                            actionName: "Change Shift Between Folds")
             }
         }

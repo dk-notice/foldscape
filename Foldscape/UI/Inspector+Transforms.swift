@@ -27,7 +27,7 @@ extension Inspector {
                 ForEach(6..<9, id: \.self) { row in
                     let axis = row - 6
                     fractalRow("Rotation step \(Self.axisNames[axis])", Self.stepAxis(axis),
-                               Fractal.rotationStepRange, slider: -30...30, unit: "°",
+                               Fractal.rotationStepRange, slider: -45...45, unit: "°",
                                actionName: "Change Rotation Step")
                 }
                 .help("Each iteration turns this much further than the one before")

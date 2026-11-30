@@ -1,11 +1,11 @@
 # State
 
 Updated: 2026-11-30
-Current step: steps 0–13 done; **14a video frames** (PNG sequence, per-frame noise, resume) merged into
-`main` 2026-11-30 (`docs/steps/14a-frames.md`) and pushed.
-Next: **14b movie files** (H.264 / HEVC / ProRes from the frames, `docs/plan.md` 14), in a fresh session
-from `main`. Later, if wanted: render presets with Gradient so the owner can decide whether any should
-switch (presets untouched in 13b).
+Current step: steps 0–13 done; 14a video frames and **14b movie files** (H.264, HEVC 10-bit, ProRes
+422 HQ from the frames) merged into `main` 2026-11-30 (`docs/steps/14a-frames.md`, `14b-movies.md`).
+Next: the owner watches a 14b movie, then decides on **14c motion blur / 14d denoised preview** (both
+optional; ask, don't start unasked). Later, if wanted: render presets with Gradient so the owner can
+decide whether any should switch (presets untouched in 13b).
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and
 checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/math.md`.
@@ -132,8 +132,10 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 - **Step 14 video export (owner agreed 2026-11-30):** frames are always PNGs in a folder first (never
   lost; resume = skip frames already there, identical results). 14a done: dialog (size, draft half size,
   frame rate, samples from 16, seconds from/to, PNG / PNG 16-bit), resume, disk check, quit question.
-  14b movie files from the frames (AVFoundation hardware encoders, no ffmpeg; frames removed after unless
-  kept; ProRes from 16-bit frames). 14c motion blur and 14d denoised preview are optional, owner decides
+  14b done (owner agreed 2026-11-30): H.264 (8-bit, plays anywhere), HEVC 10-bit only (no banding), ProRes
+  422 HQ, made from the frames by AVFoundation; Save panel for the movie, frames in "<movie> frames" beside
+  it, removed after the movie checks out unless Keep frames; constant quality, no quality choice; tagged
+  sRGB curve so QuickTime matches the PNGs. 14c motion blur and 14d denoised preview are optional, owner decides
   after 14b. HDR video parked in `docs/ideas.md`.
 - MetalFX for faster camera moves is parked in `docs/ideas.md` (owner asked).
 
@@ -148,7 +150,9 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 ## Open questions
 
 - Whether playback needs to be faster (MetalFX ideas in `docs/ideas.md`) once the owner has used it.
-- Step 14c/14d (motion blur, denoised preview): owner decides after seeing 14b.
+- Step 14c/14d (motion blur, denoised preview): owner decides after seeing a 14b movie.
+- Owner's tip (2026-11-30): the fractal looks basically finished at ~12 samples. The dialog's lowest
+  choice is 16; adding 12 is a one-line change if wanted.
 
 ## Known limits
 
@@ -156,6 +160,8 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 - `AppState` starts a final render through a closure from `MetalViewport` (see `docs/architecture.md`).
 - Video resume can't tell frames from an older Foldscape build (shader changes) from new ones; Replace
   keeps another video's frames outside the stretch and counts them as this video (the alert says so).
+- Computer use can't drive the Save panel (movie export): the owner clicks it (`docs/howto.md`).
+- Movies tagged with the sRGB curve may look slightly different in players that ignore the tag (non-Apple).
 - Smooth camera: a looping clip whose last key repeats the first turns slightly at the seam (curve ends use
   the straight slope).
 

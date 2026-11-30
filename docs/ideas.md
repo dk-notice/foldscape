@@ -1,7 +1,8 @@
 # Parked ideas
 
 One line each, with what it relates to. Not part of the plan until promoted into `plan.md`.
-Built ideas are deleted from here (their step note says what was built).
+Ideas promoted into Part 2 are marked **Planned: step N**; built ideas are deleted from here (their
+step note says what was built).
 
 ## Small tweaks
 
@@ -11,23 +12,23 @@ housekeeping session (`docs/plan.md`, Part 2). None yet.
 ## Exploring
 
 - Randomize and Mutate buttons, within sensible parameter ranges → pairs well with the step 12a mixer
-  ("fill B with a variation of A").
+  ("fill B with a variation of A"). **Planned: step 35.**
 - Mixer: more than two channels, or a separate weight per group (folds, base shape, colour, light) →
-  if the A↔B crossfader leaves the owner wanting more.
+  if the A↔B crossfader leaves the owner wanting more. **Planned: step 40** (weight per group, reusing the timeline lanes' groups).
 - **Quick look lighting mode** (owner asked, 2026-11-29): a non-path-traced shaded view for fast exploring,
   like the reference shader's preview lighting (soft shadows + ambient occlusion, or the cheaper step-count
   "fake AO"; one sample, no denoiser). Today's nearest: Bounces 1, Samples 16, or the Normals view. Only if
   exploring feels slow; measure against Bounces 1 first. A plain uniform beside the debug views, not a
-  function constant → any step, if needed.
+  function constant → any step, if needed. **Planned: candidate in step 18, used by Fast mode (19).**
 - Morph slider in Base Shape: fine-tune or remove a morph that Keep Mix left (today only a note) → with
-  the shape editor.
-- Small rendered thumbnails in the Symmetry menu (the renderer can draw offscreen) → any time.
+  the shape editor. **Planned: step 33.**
+- Small rendered thumbnails in the Symmetry menu (the renderer can draw offscreen) → any time. **Planned: step 31.**
 - Preset browser with small rendered thumbnails instead of the text menu, also for filling mixer B → any time (12c settled the layout).
   Pattern from ray (`docs/references.md`): render them on a background queue, small (~112 px, ~12 samples),
   the one being edited first, kept by key.
 - **A description on every setting** (ray, 2026-11-30): hover text on each inspector row, and a one-line
   description under each section heading. Today only the toolbar, mixer and a few rows have `.help` →
-  housekeeping, any step.
+  housekeeping, any step. **Planned: step 33.**
 - Autosave / crash recovery: a document app (`DocumentGroup`) would give it, but means one window per
   file. A plain timed save of the scene to Application Support, offered back after a crash → any time.
 
@@ -38,58 +39,53 @@ housekeeping session (`docs/plan.md`, Part 2). None yet.
   second, stops short) and it's its main way into crevices.
 - **Scroll towards the point under the pointer** (ray, 2026-11-30): each notch takes 15 % off the distance to
   the surface under the cursor (finer when close, never through it), instead of dollying to the orbit
-  centre. Needs the focus probe's hit point → pairs with "orbit around a clicked point", any time.
+  centre. Needs the focus probe's hit point → pairs with "orbit around a clicked point", any time. **Planned: step 22.**
 - **Get out and Frame** (ray, 2026-11-30): one command moves the camera from inside the shape to the nearest
   open space (12a: from the default view the camera ends up inside Megastructure, dark red); another fits
-  the view to the shape from its bounding radius → any time.
+  the view to the shape from its bounding radius → any time. **Planned: step 22.**
 - Fly-through path with a tunnel carved along it so the camera never hits geometry (the megastructure's
   fly-through) → with the fly camera / steps 12–14.
 - Orbit around a clicked point: a separate control (a modifier + double-click, or a menu item) that moves
   the orbit target to the surface under the cursor. Kept off plain double-click so a focus click never
-  moves the camera → any time.
+  moves the camera → any time. **Planned: step 22.**
 - Deep-zoom precision: send the GPU positions relative to the camera (or split doubles) once `float` runs out → when needed.
 
 ## Rendering speed
 
-- Adaptive sampling: more samples where pixels are still noisy → any time.
+- Adaptive sampling: more samples where pixels are still noisy → any time. **Planned: candidate in step 18.**
 - **Over-relaxed sphere tracing** (Keinert et al. 2014, reading list): step somewhat further than the
   distance estimate says and step back when that overshoots; their screen-space rule also picks the best
   hit when a ray never converges. Measure against today's marcher (default scene, Megastructure) → any time.
+  **Planned: candidate in step 18, used by Fast mode (19).**
 - **Revisit MetalFX for camera moves** (owner asked, 2026-11-29). The preview already renders ½ size and the
   MetalFX denoiser enlarges it 2×. To try, measured against today's preview: render ⅓ or ¼ size while moving (MetalFX
   allows up to 3×; measure the step-6 enlargement's quality limit first); MetalFX frame interpolation
   (`MTLFXFrameInterpolator`, macOS 26) to draw an in-between frame from two rendered ones and the motion guide, doubling the
   frame rate while orbiting; a resolution that adapts to keep a target frame rate. Not for final renders: they'd lose detail.
-  → if step 12 playback feels slow.
+  → if step 12 playback feels slow. **Planned: step 18.**
 
 ## Look
 
-- Fresnel / "wet" glossy coat over the matte base → materials pass.
+- Fresnel / "wet" glossy coat over the matte base → materials pass. **Planned: step 28** (GGX roughness and metal in 27).
 - Soft fold-colour edges (blend the top two planes near a tie) if the hard patch edges ever look harsh → materials pass.
 - Textures that follow the folds (triplanar on folded coordinates, a 2D pattern as colour/bump) → materials pass.
 - A football with dark pentagons (colour by which face a point lands on, not by fold plane) → materials pass.
 - Orange horizon sky with a glowing halo, distance fog → sky settings (not post: fog needs depth, the sky
-  is in the path tracer).
+  is in the path tracer). **Planned: step 25.**
 - Spectral chromatic aberration (Kaleo-style) instead of the simple RGB version → post.
 - Curve editor with draggable points per channel (Photoshop-style) instead of / beside lift, gamma, gain → post.
 - Bokeh shapes: polygonal aperture (blade count, rotation) instead of a perfect disc, maybe cat's-eye toward the edges → lens.
 - Focus aid: a debug view or overlay that tints the plane of sharp focus, for setting focus by slider → lens.
 - Guide images averaged over many lens samples (they're one lens sample today), if wide-aperture grain in
   the denoised still ever bothers → lens.
-- Motion blur (dropped as 14c, owner 2026-11-30: dislikes it in games, renders mostly at 60 fps): each
-  sample at a moment within the shutter, per-sample scene on the CPU, no shader change. Only if a fast
-  clip at 24/30 fps ever strobes → video.
-- Denoised video drafts (dropped as 14d, owner 2026-11-30): MetalFX on each draft frame at 2–4 samples,
-  ~4× quicker drafts, but smears detail and can flicker; raw 12–16 samples already look finished. Test
-  offscreen (4 denoised vs 16 raw) before building → video.
 - **HDR video** (Claude suggested, owner agreed to park, 2026-11-30): HEVC 10-bit with the HDR highlights,
   as the HEIC stills have (HLG or PQ). Needs 16-bit frames and the HDR stretch per frame → after step 14.
 - **Headlight** (ray, 2026-11-30): a light at the camera for crevices and interiors, which the sun and sky
   can't reach (the megastructure shader's camera light is the same idea). A second light for next event
-  estimation → lighting pass.
+  estimation → lighting pass. **Planned: step 23** (a light type in the light list).
 - **Slice** (ray, 2026-11-30): a cutting plane (normal, offset, optional slab thickness) through the whole
   fractal, to see inside. A `max()` on the final distance, so a uniform; the marcher and colours don't change
-  → any time.
+  → any time. **Planned: step 34.**
 - **More orbit-trap shapes** (tried in 13b as plane/axis traps: soft, gentle blends of the plane colours; not built) (iq "3D orbit traps", Syntopia part VIII; reading list): today one point trap
   drives the banding. Add plane, cylinder and sine traps (closest approach to each along the orbit), chosen per
   scene → materials pass.
@@ -104,9 +100,13 @@ housekeeping session (`docs/plan.md`, Part 2). None yet.
 - **Finer gradient bands**: weighting later iterations more in the orbit average turned the colour
   noisy, then flat (13b); understand why before offering a "band size" slider → materials pass.
 - **Reflective floor** (video 3, 2026-11-30): a water or mirror plane under the fractal with ripples
-  → its own step (a second object for the marcher, reflections).
+  → its own step (a second object for the marcher, reflections). **Planned: option in step 25, after the ground (24).**
 - **Glow** (Syntopia part II): brighten pixels by marching steps or closest approach, an artistic layer in
-  `Present.metal`, not physical light → post.
+  `Present.metal`, not physical light → post. **Planned: step 25.**
+- **Translucent materials** (owner asked about materials, 2026-11-30): jade, wax, marble; light enters
+  and comes back out (subsurface scattering). Slow and noisy → after the materials batch (27–29).
+- **Glass and crystal**: light passes through and bends; rays would travel inside the fractal, which the
+  marcher doesn't do today. Large → after the materials batch.
 
 ## Shapes and formulas
 
@@ -144,7 +144,7 @@ housekeeping session (`docs/plan.md`, Part 2). None yet.
   places (vertex, edge, face, truncated). Instead, weights on the wedge's three corners put it anywhere,
   giving every in-between truncation; UI: a small triangle with a draggable dot. ray adds a roundness
   (each copy's polyhedron blended towards a ball) and a twist about the centre's axis. Best fit for the
-  Leys direction → any time (Symmetry is model + UI; roundness touches the base shape).
+  Leys direction → any time (Symmetry is model + UI; roundness touches the base shape). **Candidate for step 34.**
 - **Detail that grows as you zoom** (ray, 2026-11-30): add iterations where pixels can resolve them (up to
   ~24), larger copies unchanged. Iterations are a function constant here, so this needs a uniform loop or a
   per-distance choice: measure first → with deep-zoom precision.
@@ -167,13 +167,14 @@ housekeeping session (`docs/plan.md`, Part 2). None yet.
 - **Plane offsets** (Mandelbulber's `kaleidoscopic_ifs`; reading list): each fold plane gets a distance from
   the centre (Mandelbulber also has a rotation and strength per plane). Off-centre mirrors are still mirrors,
   so the DE stays safe (Hart, Appendix E); exact symmetry breaks, giving lopsided, more architectural forms.
-  Model + uniforms → any time.
+  Model + uniforms → any time. **Candidate for step 34.**
 - **Fold-and-cut base shapes** (Knighty, Fragmentarium "Knighty Collection"; reading list): cut the base shape
   with the same mirror planes the stack folds by, giving a polyhedron that matches the chosen symmetry (and,
   with the free centre, its truncations). Pairs with "free centre" and ray's roundness → with the symmetry
-  picker or the shape editor.
+  picker or the shape editor. **Candidate for step 34.**
 - Shape inversions (Gregg Helt, Bridges 2018; reading list): replace the sphere fold's inversion with a cube or
   blended shape → after the sphere fold.
+
 
 ## Working on Foldscape
 
@@ -181,3 +182,14 @@ housekeeping session (`docs/plan.md`, Part 2). None yet.
   which Claude sets values, runs menu commands and takes screenshots of the running app. Would cover what
   background computer use can't (pop-up menus, ⌘-shortcuts, slider drags; `docs/howto.md`), so fewer
   checks fall to the owner. Bigger job; testing benefit only → when on-screen checks get painful.
+
+## Not wanted
+
+Kept so they aren't suggested again; the owner decided against them.
+
+- Motion blur (dropped as 14c, owner 2026-11-30: dislikes it in games, renders mostly at 60 fps): each
+  sample at a moment within the shutter, per-sample scene on the CPU, no shader change. Only if a fast
+  clip at 24/30 fps ever strobes → video.
+- Denoised video drafts (dropped as 14d, owner 2026-11-30): MetalFX on each draft frame at 2–4 samples,
+  ~4× quicker drafts, but smears detail and can flicker; raw 12–16 samples already look finished. Test
+  offscreen (4 denoised vs 16 raw) before building. Comes back only if step 15 (samples test) argues for it.

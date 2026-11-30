@@ -4,7 +4,7 @@ Each step ends with something visible on screen, committed, with a step note in 
 Steps 0–4 are foundation. They look boring and matter most.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0` (each step has a note in `docs/steps/`).
-Part 2 (below, at the end) is being planned with the owner.
+Part 1 (steps 0–14) is done (`v1.0`). Part 2 (below, at the end) is planned as batches from step 15.
 
 ## 0 — Skeleton (done)
 - Xcode project, SwiftUI app, an `MTKView` wrapped for SwiftUI, a render loop drawing a gradient.
@@ -199,8 +199,8 @@ finished work is never lost and resume is just "skip the frames already there".
 
 Agreed with the owner 2026-11-30. How it works:
 - **Batches:** work in themed batches of 3–5 steps, chosen with the owner from `docs/ideas.md` and
-  written here before they're built. Finish a batch, the owner uses the app for a while, then pick the
-  next. Steps keep numbering on from 15; each still gets a note in `docs/steps/`.
+  written here before they're built. Finish a batch, the owner uses the app for a while, then re-read
+  the next batch's outline with them and adjust it. Steps keep numbering on from 15; each still gets a note in `docs/steps/`.
 - **Step sizes:** features follow the usual step process (`CLAUDE.md`). Tiny tweaks (a default, a label,
   a range) collect in `docs/ideas.md` under "Small tweaks" and are done together in one housekeeping
   session. Bugs get a short session of their own, with a test that would have caught them.
@@ -209,8 +209,194 @@ Agreed with the owner 2026-11-30. How it works:
 - **Versions:** tag `main` at the end of each batch (`v1.1`, `v1.2`, …).
 - Start a step's session with `/next-step` (`.claude/skills/next-step/`).
 
-## Batch 1 — to be decided with the owner
+Planned with the owner 2026-11-30, from their wishes plus eight ideas from `docs/ideas.md` (marked
+"Planned: step N" there; their details are in that file). Order: speed and defaults first (they change
+what every later reference image and decision is based on), then lighting, materials, shapes, timeline.
+Batch 1 is firm. Batches 2–5 are outlines: before starting each, re-read it with the owner after they've
+used the app, and adjust.
 
-Candidates (from `docs/ideas.md`): free centre in the symmetry wedge, plane offsets, box and sphere
-folds in the fold stack, camera conveniences (zoom to pointer, get out and frame, orbit a clicked
-point), HDR video.
+## Batch 1 — Faster and fresher → `v1.1`
+
+The owner sees no difference between ~12 and 128 samples on screen. Note: below 128 the window shows the
+*denoised* picture (MetalFX, fading to raw by 128); final renders and movie frames are raw.
+
+### 15 — Samples test
+Offscreen sheets at 8, 12, 16, 32, 64, 128 and 1024 samples, raw and denoised, on ~4 scenes including hard
+ones (deep crevices, wide aperture, Megastructure), with amplified difference images and a noise number
+against 1024 (or higher) as reference. No app change.
+
+**Done when:** the owner has seen the sheets and chosen new numbers: window sample target default, final
+render lowest choice and default, video choices (incl. 12), and whether final renders get a denoised
+option. Decisions in the step note and `state.md`.
+
+### 16 — New sample settings
+Apply step 15's choices; move the window's denoiser fade point if it no longer fits. A denoised final
+render, if chosen, is part of this step or splits into 16b.
+
+**Done when:** the menus and defaults show the chosen numbers, tests pass.
+
+### 17 — New default look
+Default shape and colouring: something cooler, starting from the Fractal Dodecahedron preset and the
+Pastels gradient set. A sheet of 4–6 candidate whole looks; the owner picks (as in 13a).
+
+**Done when:** the app opens on the chosen look and View/Reset returns to it; older files still look as
+before (`forOlderFiles`); reference images re-approved after showing the owner.
+
+### 18 — Window speed-ups
+Time each candidate against today's preview on the default scene and Megastructure, then build the clear
+wins: preview at ⅓ or ¼ size while moving with MetalFX enlarging; a size that adapts to a target frame
+rate; MetalFX frame interpolation while orbiting; over-relaxed sphere tracing; quick look lighting;
+adaptive sampling (ideas: Rendering speed, Quick look). Final renders untouched.
+
+**Done when:** a table of measured timings is in the step note, the owner has seen it, and orbiting is
+measurably smoother while the still picture looks as before.
+
+### 19 — Quality modes
+A toolbar choice **Fast / Normal / High Quality** (a viewing choice in `AppState`, remembered, not saved or
+undone). Fast turns on every speed-up from 18 (smaller preview, frame interpolation, over-relaxed
+marching, fewer bounces and steps, quick look lighting if built); Normal is today's behaviour; High Quality
+turns them off and draws at full size always. Final renders and movies always render at full quality.
+
+**Done when:** switching visibly changes how fast the window settles, the window's speed readout confirms
+it, final renders are byte-identical in every mode.
+
+### 20 — Cleanup
+`/simplify` one area at a time, no features. Then tag `v1.1`.
+
+## Batch 2 — Lighting and setting → `v1.2` (outline)
+
+### 21 — Sun control
+Today the sun is fixed in the world, so when orbiting the lighting stays stuck to the fractal. Add both: a
+**Light follows camera** switch (lit from the same side of the screen while orbiting; saved in the scene)
+and **Option-drag in the picture** to swing the sun directly.
+
+**Done when:** with the switch on, orbiting keeps the lighting fixed on screen; an Option-drag moves the
+shadows live and is one undo step.
+
+### 22 — Camera conveniences
+Orbit a clicked point, scroll towards the pointer, Get out and Frame (ideas: Camera). 21's gesture work and
+the focus probe's hit point are shared.
+
+**Done when:** a modifier + double-click recentres the orbit there; scrolling zooms towards the pointer and
+never passes through the surface; Get Out leaves a camera stuck inside Megastructure; Frame fits the shape.
+
+### 23 — Several lights
+A list of up to ~4 lights (fixed maximum, a uniform loop), each with direction, size, colour, brightness
+and its own "follows camera"; plus a **headlight** type at the camera position that reaches interiors
+(idea: Headlight). Add and remove in the Look tab. Mixer and timeline blend lights; old files load as one
+sun. Measure the cost per light.
+
+**Done when:** two differently coloured lights show at once, a headlight lights a crevice, old files look
+unchanged, the cost per light is in the step note.
+
+### 24 — Ground
+Starts with a short design talk and an option sheet (matte ground, shadow-only ground, endless or a disc,
+height). Then build the chosen one: a second object for the marcher.
+
+**Done when:** a ground can be switched on under the fractal and catches its shadows, with height and
+colour controls; the furnace test still passes.
+
+### 25 — Horizon, fog and glow
+Sky meets ground at a horizon; distance fog; a halo around the sun (idea: Orange horizon sky). Glow as an
+artistic post layer (idea: Glow). A mirror or water ground (idea: Reflective floor) if the owner wants it
+after 24 (may split into 25b).
+
+**Done when:** a scene with a ground fades into fog at the horizon; fog, halo and glow have their own
+controls; post changes still never restart the picture.
+
+### 26 — Cleanup
+Then tag `v1.2`.
+
+## Batch 3 — Materials → `v1.3` (outline)
+
+The surface is matte (Lambertian): chalk-like. Other materials come from a standard GGX microfacet model
+(roughness, metal, Fresnel built in), importance-sampled, with the sun through next event estimation. Shiny
+surfaces need more samples (sharp highlights, fireflies): re-check step 15's numbers and the quality modes
+with a shiny scene.
+
+### 27 — Roughness and metal
+**Done when:** two sliders turn chalk into satin, polished stone or gold; the sun puts a highlight on shiny
+surfaces; the furnace test passes (no material reflects more than it receives); old files stay matte.
+
+### 28 — Clear coat
+A glossy layer over the coloured base (idea: Fresnel / wet glossy coat).
+
+**Done when:** a coloured fractal can look glazed or lacquered, with coat strength and roughness controls.
+
+### 29 — Material presets
+A menu (Chalk, Satin, Glazed ceramic, Polished stone, Gold, Copper, Brushed steel, …), each chosen from a
+render sheet; check whether a material per fold colour looks good.
+
+**Done when:** one click changes the material; the mixer and timeline blend materials.
+
+### 30 — Cleanup
+Then tag `v1.3`.
+
+## Batch 4 — Shape review → `v1.4` (outline)
+
+The owner wants every fold, transform and shape option checked for whether it helps make a pleasing image.
+
+### 31 — Symmetry thumbnails
+Small rendered pictures in the Symmetry menu (idea), on a background queue. Builds the thumbnail renderer a
+preset browser could reuse later.
+
+**Done when:** the Symmetry menu shows a picture per choice, rendered without stalling the window.
+
+### 32 — Review sheets
+One sheet per shape control (folds, transforms, symmetry, base shape, megastructure options) across its
+range. No app change.
+
+**Done when:** the owner has decided per control: keep, cut, re-range, rename or merge; written in the
+step note, plus which new options step 34 should try.
+
+### 33 — Apply the review
+Including a description on every setting (idea) and the morph slider in Base Shape (idea).
+
+**Done when:** the Shape tab matches the decisions; old files and presets load and look the same (map or
+clamp removed settings); every row has hover text.
+
+### 34 — Slice and new shape options
+Slice (a cutting plane to see inside; idea), plus the options step 32 asked for. Candidates: plane offsets,
+free centre in the symmetry wedge, fold-and-cut base shapes (ideas: Shapes and formulas). May split.
+
+**Done when:** a slice opens the fractal to its inside; each new option is on screen and in the mixer.
+
+### 35 — Randomize and Mutate
+Buttons for a random scene and a variation of the current one, within the ranges the review set (idea);
+"fill B with a variation of A" for the mixer.
+
+**Done when:** most random results are worth looking at (judged on a sheet of ~20), each press is one
+undo step.
+
+### 36 — Cleanup
+Then tag `v1.4`.
+
+## Batch 5 — Timeline lanes → `v1.5` (outline)
+
+Today every key holds the whole scene, so it's hard to tell what a key does. Split the timeline into lanes
+(camera, shape, colour, light; maybe material), each with its own keys.
+
+### 37 — Design
+A mock-up: lanes, how a key shows what it changes, what happens between keys, how today's timelines
+convert. No code.
+
+**Done when:** the owner has agreed the mock-up.
+
+### 38 — Lanes in the model and file
+Each lane plays back on its own; old timelines convert on load (file version bump).
+
+**Done when:** an old clip plays exactly as before; a new clip can move the camera while colours change
+on a different schedule.
+
+### 39 — Lane editing
+Add, move and delete keys per lane; easing per key as today.
+
+**Done when:** the owner can build a short clip lane by lane, and each key shows what it changes.
+
+### 40 — Mixer weight per group
+Reuse the lanes' groups in the mixer: blend only colours, only shape, … (idea: Mixer).
+
+**Done when:** a mix can take B's colours with A's shape.
+
+### 41 — Polish and cleanup
+Ruler zoom and whatever 37–40 turned up; `/simplify`. Then tag `v1.5`.

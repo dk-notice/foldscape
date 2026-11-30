@@ -4,12 +4,10 @@ Updated: 2026-11-30
 Current step: steps 0–13 done; 14a video frames and **14b movie files** (H.264, HEVC 10-bit, ProRes
 422 HQ from the frames) merged into `main` 2026-11-30 and pushed (`docs/steps/14a-frames.md`,
 `14b-movies.md`); owner rendered a movie in the app and confirmed it works.
-Part 1 is done and tagged `v1.0`; 14c motion blur and 14d denoised preview dropped (owner, 2026-11-30;
-parked in `docs/ideas.md`). Next: the owner keeps adding ideas to `docs/ideas.md`, then a planning session
-turns them into the Part 2 plan (`docs/plan.md`, "Part 2": themed batches of small steps, one session per
-step, started with `/next-step`). A ranked list of all 54 ideas, easiest to hardest, was made 2026-11-30;
-redo it in the planning session with the new ideas included. Later, if wanted: render presets with Gradient so the owner can
-decide whether any should switch (presets untouched in 13b).
+Part 1 is done and tagged `v1.0`. **Part 2 is planned** (owner agreed 2026-11-30, `docs/plan.md`, "Part 2"):
+five themed batches, steps 15–41, each step its own session started with `/next-step`. **Next: step 15,
+samples test** (Batch 1). Later, if wanted: render presets with Gradient so the owner can decide whether
+any should switch (presets untouched in 13b).
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and
 checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/math.md`.
@@ -142,7 +140,16 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
   sRGB curve so QuickTime matches the PNGs. 14c motion blur and 14d denoised preview dropped (owner,
   2026-11-30: mostly 60 fps videos; raw drafts at 12–16 samples look finished). HDR video parked in
   `docs/ideas.md`.
-- MetalFX for faster camera moves is parked in `docs/ideas.md` (owner asked).
+- **Part 2 (owner agreed 2026-11-30):** batches in this order, because speed and defaults change what every
+  later decision is based on: 1 Faster and fresher (15 samples test, 16 new sample settings, 17 new
+  default look from Fractal Dodecahedron + Pastels, 18 window speed-ups, 19 quality modes Fast / Normal /
+  High Quality, 20 cleanup) → `v1.1`; 2 Lighting and setting (sun control: "follows camera" switch and
+  Option-drag, camera conveniences, several lights + headlight, ground, horizon / fog / glow); 3 Materials
+  (GGX roughness and metal, clear coat, material presets); 4 Shape review (symmetry thumbnails, review
+  sheets of every shape control, apply + descriptions + morph slider, slice + new options, randomize /
+  mutate); 5 Timeline lanes (design mock-up first, lanes per camera / shape / colour / light, mixer weight
+  per group). Batch 1 is firm; 2–5 are outlines, re-read with the owner before each. Other ideas stay
+  parked; motion blur and denoised video drafts are "not wanted" (`docs/ideas.md`).
 
 ## Owner's direction (2026-11-28)
 
@@ -154,9 +161,7 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 
 ## Open questions
 
-- Whether playback needs to be faster (MetalFX ideas in `docs/ideas.md`) once the owner has used it.
-- Owner's tip (2026-11-30): the fractal looks basically finished at ~12 samples. The dialog's lowest
-  choice is 16; adding 12 is a one-line change if wanted.
+- None open. Sample counts (owner: looks finished at ~12) are step 15; window speed is steps 18–19.
 
 ## Known limits
 

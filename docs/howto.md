@@ -69,6 +69,11 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
   for that step), choosing a file in an Open panel, ⌘-shortcuts and reading menu checkmarks, Escape to
   close a popover, Shift/right-drag pan, Option-scroll, pinch. The owner checked those by hand.
 - Two menu presses sent back to back sometimes lose the second; repeat it.
+- **Only one Foldscape may run.** Computer use finds apps by bundle ID, so with the owner's copy (from
+  `main`) open it reaches that one, not the branch build. Ask the owner to quit theirs first.
+- Number boxes: `app_type` with `mode: replace` works only while Foldscape is in the background; once
+  it's frontmost (e.g. after full-screen control), set a slider by clicking its track instead (it sets
+  the exact value). Slider drags don't register in the background.
 - Screenshots can't show HDR brightness: the owner checks HDR (window and HEIC) by eye.
 - Without screenshots, offscreen renders through the same renderer and `Denoiser` show the look.
 

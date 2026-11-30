@@ -1,7 +1,8 @@
 # State
 
 Updated: 2026-11-29
-Current step: steps 0–11 and **12a (A↔B mixer)** done (`docs/steps/12a-mixer.md`).
+Current step: steps 0–11 and **12a (A↔B mixer)** done (`docs/steps/12a-mixer.md`; merged, pushed and
+checked by the owner 2026-11-29).
 Next: **12b base-shape morph**, then 12c timeline and keyframes (`docs/plan.md`, step 12), each in a fresh
 session from `main`.
 

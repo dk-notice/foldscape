@@ -71,6 +71,13 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
 - Two menu presses sent back to back sometimes lose the second; repeat it.
 - **Only one Foldscape may run.** Computer use finds apps by bundle ID, so with the owner's copy (from
   `main`) open it reaches that one, not the branch build. Ask the owner to quit theirs first.
+- Computer use clicks an element by pressing it through accessibility when it can. A SwiftUI view placed
+  with `.position` gets an accessibility frame as big as its parent, so clicks anywhere there pressed it
+  (step 12d's keys): place small views with `.offset`, and give a clickable background its own element.
+- A drag on a view that moves during the drag (a key on the ruler) must measure in `.global`
+  coordinates; in its own it seems to shrink as the view follows the mouse.
+- `.button`-style toggles look grey in a background window whether on or off: check their state another way.
+- Quitting a test run with unsaved edits shows "Save changes?" as its own window (`app_list_windows`).
 - Number boxes: in the inspector `mode: replace` was refused in step 12c; `app_click` the box with
   `count: 2`, then `app_type` with `overwrite_existing: true`, then Return worked in the background too.
 - Opening a scene the way Finder does: `open -g <file>.foldscape` (for a file you can't name in the Open
@@ -87,6 +94,10 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
 - Without screenshots, offscreen renders through the same renderer and `Denoiser` show the look.
 
 ## Adding a scene part (e.g. step 12's mixer or timeline)
+
+The timeline (step 12d) is the most involved example: `AppState.scene` decides where an edit goes.
+In `AppState` (`@Observable`) a `didSet` that assigns its own property calls itself forever: clamp in a
+computed property over a private stored one (`currentTime`).
 
 1. `Model/X.swift`: `nonisolated struct X: Codable, Equatable` with defaults, an `init(from:)` using
    `decodeIfPresent` (missing fields keep defaults, so no file version bump) and `clamped()`.

@@ -3,7 +3,7 @@
 Each step ends with something visible on screen, committed, with a step note in `docs/steps/`.
 Steps 0–4 are foundation. They look boring and matter most.
 
-**Status:** steps 0–11 are done (each has a note in `docs/steps/`). Next: step 12.
+**Status:** steps 0–12 are done (each has a note in `docs/steps/`). Next: step 13.
 
 ## 0 — Skeleton (done)
 - Xcode project, SwiftUI app, an `MTKView` wrapped for SwiftUI, a render loop drawing a gradient.
@@ -122,28 +122,26 @@ unchanged, except the base-shape morph (12b, `DistanceEstimate.h` only).
   Not in 12c: floating tool windows, a multi-window document app (the renderer is built around one
   window), reworking the fold-plane editor (with the shape editor), a preset browser with thumbnails
   (`docs/ideas.md`).
-- **12d Timeline and keyframes:** a strip under the picture: play/pause, time cursor, key marks.
-  A key is the whole scene including the camera; neighbouring keys blend with the 12a rules. Saved and
-  undoable (key edits; undoing Add Key removes its camera too; the live camera stays non-undoable).
-  Current time is a viewing choice. Playback restarts the picture every frame, so it shows preview
-  quality and keeps to real time by skipping frames; full quality is step 13. Direction (owner agreed
-  2026-11-29, after looking at an After Effects-style mockup): one lane of whole-scene keys, not one row
-  per setting (~100 settings, and per-setting keys would break the whole-fractal blending rules). Borrow:
-  easing chosen per key and shown by the key's shape (diamond = steady, hourglass = ease in and out,
-  circle = hold, i.e. jump at the key); a time ruler in seconds; drag keys along it to retime them.
-  Easing only reshapes `t` between two keys, so the 12a rules stay as they are. Still to decide on a
-  test clip: whether the camera also needs a smooth path through the keys (a spline can overshoot).
-  Possible later sub-step: two lanes, Camera and Scene, so a fly-through can be retimed apart from a
-  morph; each key still holds the whole camera or the whole shape and look.
+- **12d Timeline and keyframes** (done, `docs/steps/12d-timeline.md`): a second line in the strip under
+  the picture: play/pause, ruler in seconds, cursor, key marks shaped by easing (diamond steady, hourglass
+  ease in/out, circle hold), drag to retime, Add/Delete Key, Loop, Timeline menu. One lane of whole-scene
+  keys (camera included), saved and undoable (cameras still not undone, except a key's comes and goes with
+  it); the cursor is a viewing choice. On a key the inspector edits it; between keys an edit adds a key
+  (owner agreed). The mixer works on a key; between keys and while playing the picture is the timeline's
+  (owner agreed). Playback at preview quality in real time (time from the clock, frames skipped). Camera
+  path straight or smooth, a switch (owner asked after the test clip): smooth is a monotone cubic through
+  the keys, so it never swings wider than them.
+  Possible later: two lanes, Camera and Scene, so a fly-through can be retimed apart from a morph; ruler zoom.
 
-**Blending rules** (12a, `Model/Blend.swift`):
-- Numbers and colours (linear light) blend straight. Rotation angles and sun azimuth the short way
-  round (170° and −170° meet at 180°); rotation step is a rate, so straight. Plane normals: weighted
-  average, rescaled to length 1. Camera distance (12d): on a log scale.
+**Blending rules** (12a and 12d, `Model/Blend.swift`, `Model/CameraPath.swift`):
+- Numbers and colours (linear light) blend straight. Rotation angles, sun azimuth and camera yaw the
+  short way round (170° and −170° meet at 180°); rotation step is a rate, so straight. Plane normals:
+  weighted average, rescaled to length 1. Camera distance (12d): on a log scale. Smooth camera path
+  (12d): a monotone cubic through all keys instead of straight blends, camera only.
 - Plane count: the shorter list repeats its last plane (folding twice through one plane does nothing),
   then the normals blend. Iterations and bounces: rounded. Fold passes: the larger. Fold twice: on if
   either has it, the other side's shift starting at 0 (no change for the symmetric presets, a small jump
-  for hand-made planes). Tone map (12d): switches at the halfway point.
+  for hand-made planes). Tone map (12d): switches at the halfway point. Easing (12d) only reshapes `t`.
 - Base shapes (12b): same kind and cut axis (or a cut on one end only) blend setting by setting; otherwise
   the result morphs from A's shape towards B's. An end already morphing merges with matching shapes;
   with three different kinds the two heaviest are kept.

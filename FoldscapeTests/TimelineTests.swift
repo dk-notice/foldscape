@@ -1,0 +1,219 @@
+import Foundation
+import Testing
+@testable import Foldscape
+
+/// The timeline (step 12d): the picture at a time, easing, the 12d blending rules (camera,
+/// lens, post), editing keys, and saving beside the scene.
+struct TimelineTests {
+    static let a = SceneModel()
+    static let b = SceneModelTests.edited
+
+    static func twoKeys(_ easingA: Timeline.Easing = .steady, _ easingB: Timeline.Easing = .steady) -> Timeline {
+        var timeline = Timeline()
+        timeline.addKey(a, at: 1, easing: easingA)
+        timeline.addKey(b, at: 3, easing: easingB)
+        return timeline
+    }
+
+    // MARK: The picture at a time
+
+    @Test func emptyTimelineHasNoPicture() {
+        #expect(Timeline().scene(at: 0) == nil)
+    }
+
+    @Test func keysAreExactAndTheEndsHold() {
+        let timeline = Self.twoKeys()
+        #expect(timeline.scene(at: 0) == Self.a)
+        #expect(timeline.scene(at: 1) == Self.a)
+        #expect(timeline.scene(at: 3) == Self.b)
+        #expect(timeline.scene(at: 9) == Self.b)
+    }
+
+    @Test func halfwayIsTheHalfBlend() {
+        #expect(Self.twoKeys().scene(at: 2) == SceneModel.blend(Self.a, Self.b, 0.5))
+    }
+
+    @Test func holdWaitsForTheNextKey() {
+        let timeline = Self.twoKeys(.hold)
+        #expect(timeline.scene(at: 2.99) == Self.a)
+        #expect(timeline.scene(at: 3) == Self.b)
+    }
+
+    @Test func easingShapes() {
+        // Steady both ends: straight.
+        #expect(Timeline.shaped(0.25, leaving: .steady, arriving: .steady) == 0.25)
+        // Ease both ends: smoothstep, symmetric, halfway at halfway.
+        #expect(Timeline.shaped(0.5, leaving: .ease, arriving: .ease) == 0.5)
+        #expect(Timeline.shaped(0.1, leaving: .ease, arriving: .ease) < 0.1)
+        // Ease leaving: slow start; ease arriving: slow finish.
+        #expect(Timeline.shaped(0.1, leaving: .ease, arriving: .steady) < 0.1)
+        #expect(Timeline.shaped(0.9, leaving: .steady, arriving: .ease) > 0.9)
+        // Every curve runs exactly from 0 to 1.
+        for leaving in Timeline.Easing.allCases where leaving != .hold {
+            for arriving in Timeline.Easing.allCases {
+                #expect(Timeline.shaped(0, leaving: leaving, arriving: arriving) == 0)
+                #expect(Timeline.shaped(1, leaving: leaving, arriving: arriving) == 1)
+            }
+        }
+    }
+
+    // MARK: 12d blending rules
+
+    /// Halfway from distance 0.01 to 10 is 0.316 (the geometric mean), not 5.
+    @Test func cameraDistanceBlendsOnALogScale() {
+        let near = OrbitCamera(distance: 0.01), far = OrbitCamera(distance: 10)
+        #expect(abs(OrbitCamera.blend(near, far, 0.5).distance - 0.1 * 10.0.squareRoot()) < 1e-12)
+    }
+
+    @Test func cameraYawGoesTheShortWayRound() {
+        let a = OrbitCamera(yaw: 170), b = OrbitCamera(yaw: -170)
+        #expect(abs(OrbitCamera.blend(a, b, 0.5).yaw) == 180)
+    }
+
+    @Test func toneMapSwitchesAtHalfway() {
+        let a = Post(toneMap: .aces), b = Post(toneMap: .agx)
+        #expect(Post.blend(a, b, 0.49).toneMap == .aces)
+        #expect(Post.blend(a, b, 0.5).toneMap == .agx)
+    }
+
+    /// Every in-between scene is still inside the allowed ranges.
+    @Test func blendsStayClamped() {
+        for t in stride(from: 0.0, through: 1, by: 0.125) {
+            let mixed = SceneModel.blend(Self.a, Self.b, t)
+            #expect(mixed.camera == mixed.camera.clamped())
+            #expect(mixed.lens == mixed.lens.clamped())
+            #expect(mixed.post == mixed.post.clamped())
+        }
+    }
+
+    // MARK: Editing keys
+
+    @Test func addingAtAKeyReplacesItsScene() {
+        var timeline = Self.twoKeys()
+        let id = timeline.keys[0].id
+        #expect(timeline.addKey(Self.b, at: 1.005) == 0)
+        #expect(timeline.keys.count == 2 && timeline.keys[0].id == id && timeline.keys[0].scene == Self.b)
+    }
+
+    @Test func keysStayInOrder() {
+        var timeline = Self.twoKeys()
+        #expect(timeline.addKey(Self.b, at: 2) == 1)
+        #expect(timeline.addKey(Self.b, at: 0) == 0)
+        #expect(timeline.keys.map(\.time) == [0, 1, 2, 3])
+    }
+
+    @Test func keysNeverPassEachOther() {
+        var timeline = Self.twoKeys()
+        timeline.retimeKey(at: 0, to: 5)
+        #expect(timeline.keys[0].time == 3 - Timeline.minimumGap)
+        timeline.retimeKey(at: 1, to: -4)
+        #expect(abs(timeline.keys[1].time - 3) < 1e-9)  // can't go back: its neighbour is right there
+        timeline.retimeKey(at: 1, to: 50)
+        #expect(timeline.keys[1].time == timeline.length)
+    }
+
+    @Test func lengthNeverCutsOffTheLastKey() {
+        var timeline = Self.twoKeys()
+        timeline.length = 2
+        #expect(timeline.length == 3)
+        timeline.length = .nan
+        #expect(timeline.length == 10)
+    }
+
+    // MARK: Smooth camera path
+
+    /// Four keys swinging the camera round and back out: yaw −90, 0, 90, 90; distance 1, 4, 2, 2.
+    static func swing(_ path: Timeline.CameraPath) -> Timeline {
+        var timeline = Timeline(cameraPath: path)
+        for (i, (yaw, distance)) in [(-90.0, 1.0), (0, 4), (90, 2), (90, 2)].enumerated() {
+            var scene = SceneModel()
+            scene.camera.yaw = yaw
+            scene.camera.distance = distance
+            timeline.addKey(scene, at: Double(i) * 2)
+        }
+        return timeline
+    }
+
+    @Test func smoothPathPassesExactlyThroughKeys() {
+        let timeline = Self.swing(.smooth)
+        for key in timeline.keys { #expect(timeline.scene(at: key.time)?.camera == key.scene.camera) }
+    }
+
+    /// The point of a monotone curve: between two keys no value goes beyond theirs.
+    @Test func smoothPathNeverOvershoots() {
+        let timeline = Self.swing(.smooth)
+        for time in stride(from: 0.0, through: 6, by: 0.05) {
+            let camera = timeline.scene(at: time)!.camera
+            let i = min(Int(time / 2), 2)
+            let a = timeline.keys[i].scene.camera, b = timeline.keys[i + 1].scene.camera
+            #expect(camera.distance >= min(a.distance, b.distance) - 1e-9 && camera.distance <= max(a.distance, b.distance) + 1e-9)
+            #expect(camera.yaw >= min(a.yaw, b.yaw) - 1e-9 && camera.yaw <= max(a.yaw, b.yaw) + 1e-9)
+        }
+    }
+
+    /// With the second key moved to 1 s, straight yaw runs at 90°/s before it and 30°/s after
+    /// (a corner); smooth keeps the same speed on both sides.
+    @Test func smoothPathHasNoCornerAtAKey() {
+        func yawSpeed(_ timeline: Timeline, _ time: Double) -> Double {
+            (timeline.scene(at: time + 0.0001)!.camera.yaw - timeline.scene(at: time - 0.0001)!.camera.yaw) / 0.0002
+        }
+        var timeline = Self.swing(.smooth)
+        timeline.retimeKey(at: 1, to: 1)  // uneven gaps: straight speeds differ on each side
+        // Close either side of the key, so the curve's ordinary bending hardly counts.
+        let before = yawSpeed(timeline, 0.999), after = yawSpeed(timeline, 1.001)
+        #expect(abs(before - after) < 1)
+        timeline.cameraPath = .straight
+        #expect(abs(yawSpeed(timeline, 0.999) - yawSpeed(timeline, 1.001)) > 30)
+    }
+
+    /// Yaw from 170° to −170° and on: the curve goes the short way through 180°, never back round.
+    @Test func smoothYawGoesTheShortWayRound() {
+        var timeline = Timeline(cameraPath: .smooth)
+        for (i, yaw) in [150.0, 170, -170, -150].enumerated() {
+            var scene = SceneModel()
+            scene.camera.yaw = yaw
+            timeline.addKey(scene, at: Double(i))
+        }
+        #expect(abs(abs(timeline.scene(at: 1.5)!.camera.yaw) - 180) < 1)
+    }
+
+    /// Keys at one time (a hand-edited file) are pushed apart, so the smooth path never divides by zero.
+    @Test func keysAtOneTimeArePushedApart() throws {
+        let json = #"{ "format": "foldscape-scene", "version": 1, "scene": {}, "timeline": { "keys": ["#
+            + #"{ "time": 1 }, { "time": 2 }, { "time": 2, "scene": { "camera": { "yaw": 40 } } }, { "time": 3 } ] } }"#
+        let timeline = try SceneFile.contents(from: Data(json.utf8)).timeline
+        #expect(timeline.keys.map(\.time) == [1, 2, 2 + Timeline.minimumGap, 3])
+        let camera = try #require(timeline.scene(at: 1.5)).camera
+        #expect(camera.position.x.isFinite && camera.yaw.isFinite)
+    }
+
+    // MARK: Files
+
+    @Test func savedBesideTheSceneAndReadBack() throws {
+        var timeline = Self.twoKeys(.ease, .hold)
+        timeline.length = 12
+        timeline.cameraPath = .straight
+        let data = try SceneFile.data(for: Self.b, timeline: timeline)
+        #expect(try SceneFile.contents(from: data) == SceneFile.Contents(scene: Self.b, timeline: timeline))
+    }
+
+    /// Single scenes write no timeline, so presets and older files read as before.
+    @Test func emptyTimelineIsNotWritten() throws {
+        let json = String(decoding: try SceneFile.data(for: Self.b), as: UTF8.self)
+        #expect(!json.contains("timeline"))
+    }
+
+    @Test func badTimelineIsClampedOrDropped() throws {
+        let clamped = #"{ "format": "foldscape-scene", "version": 1, "scene": {}, "timeline": { "length": 0, "keys": ["#
+            + #"{ "time": 9000, "easing": "bounce", "scene": { "camera": { "pitch": 400 } } }, { "time": -3 } ] } }"#
+        let timeline = try SceneFile.contents(from: Data(clamped.utf8)).timeline
+        #expect(timeline.keys.map(\.time) == [0, Timeline.lengthRange.upperBound])
+        #expect(timeline.length == Timeline.lengthRange.upperBound)
+        #expect(timeline.keys[1].easing == .steady)
+        #expect(timeline.keys[1].scene.camera.pitch == OrbitCamera.pitchLimit)
+
+        let damaged = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "scale": 2.5 } }, "timeline": { "keys": 3 } }"#
+        let contents = try SceneFile.contents(from: Data(damaged.utf8))
+        #expect(contents.scene.fractal.scale == 2.5 && contents.timeline == Timeline())
+    }
+}

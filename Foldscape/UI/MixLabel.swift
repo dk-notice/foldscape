@@ -1,13 +1,15 @@
 import SwiftUI
 
-/// "Showing mix · 40 % towards B" over the picture while it isn't plain A, so the inspector's
-/// values (A's) aren't mistaken for what's on screen. Shown even with the strip hidden.
+/// A note over the picture while it isn't simply the scene the inspector shows: "Showing mix ·
+/// 40 % towards B" (step 12a), or off a key that an edit adds a key there (step 12d), so the
+/// inspector's values aren't mistaken for what's on screen and an edit doesn't surprise. Shown
+/// even with the strip hidden; not while playing.
 struct MixLabel: View {
-    let mixer: Mixer
+    let state: AppState
 
     var body: some View {
-        if mixer.isMixing, let b = mixer.b {
-            Text("Showing mix · \(Int((mixer.amount * 100).rounded())) % towards \(b.name) · the inspector shows A")
+        if let text {
+            Text(text)
                 .font(.system(size: 11))
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
@@ -15,5 +17,15 @@ struct MixLabel: View {
                 .padding(10)
                 .allowsHitTesting(false)
         }
+    }
+
+    private var text: String? {
+        if state.isPlaying { return nil }
+        if state.isBetweenKeys {
+            return "Not on a key · an edit adds a key at \(TimelineRuler.label(state.currentTime)) s"
+        }
+        let mixer = state.mixer
+        guard mixer.isMixing, let b = mixer.b else { return nil }
+        return "Showing mix · \(Int((mixer.amount * 100).rounded())) % towards \(b.name) · the inspector shows A"
     }
 }

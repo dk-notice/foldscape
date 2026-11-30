@@ -1,16 +1,21 @@
 import SwiftUI
 
 /// The strip under the picture (step 12c): the A↔B crossfader (step 12a, `Mixer`) on one line,
-/// A ━━●━━ B, with what B holds, the amount, Keep Mix and Swap. View → Show/Hide Mixer shows and
-/// hides it; step 12d adds the timeline as a second line. Every change goes through
-/// `AppState.setMixer` (or its siblings), so it can be undone. The inspector keeps editing A,
-/// the current scene.
+/// A ━━●━━ B, with what B holds, the amount, Keep Mix and Swap; the timeline (step 12d,
+/// `TimelineRow`) on the second. View → Show/Hide Mixer and Timeline shows and hides it. Every
+/// change goes through `AppState.setMixer` (or its siblings), so it can be undone. The inspector
+/// keeps editing A, the current scene. Between keys and while playing the mixer rests: the
+/// picture is the timeline's alone.
 struct MixerStrip: View {
     let state: AppState
 
     var body: some View {
         VStack(spacing: 0) {
             mixerRow
+                .disabled(!state.mixerApplies)
+                .help(state.mixerApplies ? "" : "The mixer works on a key: between keys and while playing the picture is the timeline's.")
+            Divider().padding(.horizontal, 12)
+            TimelineRow(state: state)
         }
         .background(.bar)
     }

@@ -9,15 +9,72 @@ import Observation
 /// orbiting for a minute shouldn't bury a shape change under dozens of undo steps, and
 /// undoing a single camera field after moving around would land on a view you never had.
 /// Reset Camera (⌘0) is the way home.
+///
+/// With a timeline (step 12d) the scene the inspector edits depends on the cursor (`scene`): the
+/// key under it, or between keys their blend, where an edit adds a key first. Keys hold cameras
+/// too; those still aren't undone, except that a key's camera comes and goes with the key.
 @Observable
 final class AppState {
-    /// End A of the mixer: the scene the inspector edits and Save writes.
-    var scene = SceneModel()
+    /// The scene while the timeline is empty. With keys, they hold the scenes and this waits.
+    private(set) var liveScene = SceneModel()
+    /// The animation: keys of whole scenes (step 12d). Saved and undone with the scene.
+    private(set) var timeline = Timeline()
+    /// Where the timeline's cursor is, in seconds. A viewing choice: not saved, not undone.
+    var currentTime: Double {
+        get { cursorTime }
+        set { cursorTime = newValue.clamped(to: 0...timeline.length) }
+    }
+    // (A `didSet` that clamps would call itself forever under @Observable.)
+    private var cursorTime: Double = 0
+    /// Set while the timeline plays (`AppState+Timeline`). A viewing choice, like the cursor.
+    var playback: Playback?
+    /// Whether playback starts again at the end. A viewing choice.
+    var loops = true
     /// The crossfader towards a stored B (step 12a). Saved and undone with the scene.
     var mixer = Mixer()
-    /// The picture: `scene` blended towards the mixer's B. The window, final renders and the
-    /// focus probe draw this; with the mixer at A it is `scene` itself.
-    var shownScene: SceneModel { mixer.applied(to: scene) }
+
+    /// The key under the timeline's cursor, if any: the one the inspector edits.
+    var keyIndexAtCursor: Int? { timeline.keyIndex(at: currentTime) }
+    /// The cursor is between keys (or before the first, after the last): the picture is the
+    /// timeline's, and an edit adds a key there.
+    var isBetweenKeys: Bool { !timeline.isEmpty && keyIndexAtCursor == nil }
+
+    /// End A of the mixer: the scene the inspector edits. Without keys the live scene; on a key
+    /// that key's scene; between keys the timeline's blend there. Setting it (the camera, from the
+    /// viewport and the Camera tab) is not undoable, except that between keys it adds a key at
+    /// the cursor, which is ("Add Key").
+    var scene: SceneModel {
+        get {
+            guard !timeline.isEmpty else { return liveScene }
+            if let i = keyIndexAtCursor { return timeline.keys[i].scene }
+            return timeline.scene(at: currentTime) ?? liveScene
+        }
+        set {
+            // The new value was worked out from the scene at the cursor, not the playing picture:
+            // stop instead, and let the next move act on the paused picture.
+            if isPlaying { pause(); return }
+            if timeline.isEmpty {
+                liveScene = newValue
+            } else if let i = keyIndexAtCursor {
+                timeline.setScene(newValue, ofKeyAt: i)
+            } else {
+                var next = undoable
+                next.timeline.addKey(newValue, at: currentTime)
+                set(next, actionName: "Add Key")
+            }
+        }
+    }
+
+    /// Whether the mixer acts on the picture: not between keys, where the picture is the
+    /// timeline's alone (so what plays is what a video will show).
+    var mixerApplies: Bool { !isBetweenKeys && !isPlaying }
+    /// The picture: `scene` blended towards the mixer's B; while playing, the timeline at the
+    /// clock's time. The window, final renders and the focus probe draw this; with the mixer at A
+    /// it is `scene` itself.
+    var shownScene: SceneModel {
+        if isPlaying, let playing = timeline.scene(at: time(at: .now)) { return playing }
+        return mixerApplies ? mixer.applied(to: scene) : scene
+    }
     /// Which picture the viewport shows. A viewing choice, not part of the scene: it won't
     /// be saved with a scene or undone.
     var debugView = DebugView.shaded
@@ -71,11 +128,12 @@ final class AppState {
     /// The file the scene was last opened from or saved to; nil for a new or preset scene,
     /// so Save asks where to put it rather than overwriting something.
     var fileURL: URL?
-    /// The scene and mixer as last opened or saved (or at launch); any difference is an unsaved
-    /// change (the window's dot, "Save changes?"; `AppState+Files`). Compared rather than counted,
-    /// so undoing back to the saved scene clears the dot.
+    /// The live scene, mixer and timeline as last opened or saved (or at launch); any difference
+    /// is an unsaved change (the window's dot, "Save changes?"; `AppState+Files`). Compared rather
+    /// than counted, so undoing back to the saved scene clears the dot.
     var savedScene = SceneModel()
     var savedMixer = Mixer()
+    var savedTimeline = Timeline()
     /// File → Open Recent, newest first (kept by macOS, see `AppState+Files`).
     var recentFiles: [URL] = []
     var builtInPresets: [Preset] = []
@@ -95,20 +153,32 @@ final class AppState {
     /// Replaces the scene with a loaded one, from `url` (nil for a preset). The shape change
     /// is one undo step, so an open by mistake loses nothing; the camera jumps to the loaded
     /// view and, as always, isn't undone. `scene` must already be clamped (SceneFile and
-    /// PresetLibrary do it). A file brings its mixer; a preset (`mixer` nil) is a single scene,
-    /// so it replaces end A and leaves B where it is.
+    /// PresetLibrary do it). A file brings its mixer and timeline (cursor back at the start); a
+    /// preset (`mixer` nil) is a single scene, so it replaces end A (the key at the cursor, or a
+    /// new key between keys) and leaves B and the other keys where they are.
     /// `countsAsSaved`: an opened file or picture (asked "Save changes?" first) becomes the saved
     /// state. A preset does only if nothing was unsaved before: edits made before it stay counted
     /// as unsaved (undo can bring them back), so quitting still asks.
-    func load(_ scene: SceneModel, mixer: Mixer? = nil, from url: URL?, actionName: String,
-              countsAsSaved: Bool = false) {
+    func load(_ scene: SceneModel, mixer: Mixer? = nil, timeline: Timeline? = nil, from url: URL?,
+              actionName: String, countsAsSaved: Bool = false) {
+        pause()
         let wasSaved = !hasUnsavedChanges
         defer { if countsAsSaved || wasSaved { markSaved() } }
-        self.scene.camera = scene.camera
         // One group, so the scene and the file are undone together even when no event's
         // group is open (an accessibility menu press).
         inUndoGroup {
-            set(Undoable(scene, mixer: mixer ?? self.mixer), actionName: actionName)
+            if let timeline {
+                var next = Undoable(scene, mixer: mixer ?? self.mixer, timeline: timeline)
+                // Keys from the file are new ones (their ids differ), so they keep their cameras.
+                next.timeline.keepCameras(from: self.timeline)
+                set(next, actionName: actionName)
+                liveScene.camera = scene.camera
+                currentTime = 0
+            } else {
+                set(undoable(editing: scene, mixer: mixer ?? self.mixer), actionName: actionName)
+                // Not undone; where the scene went (live scene or a key) it brings its view.
+                self.scene.camera = scene.camera
+            }
             setFileURL(url)
         }
     }
@@ -130,7 +200,8 @@ final class AppState {
 
     // MARK: Edits, with undo
 
-    /// Everything undo covers: the scene minus the camera, and the mixer.
+    /// Everything undo covers: the live scene minus the camera, the mixer and the timeline (whose
+    /// keys hold cameras: see the setter).
     private struct Undoable: Equatable {
         var fractal: Fractal
         var lighting: Lighting
@@ -138,68 +209,72 @@ final class AppState {
         var lens: Lens
         var post: Post
         var mixer: Mixer
+        var timeline: Timeline
 
-        init(_ scene: SceneModel, mixer: Mixer) {
+        init(_ scene: SceneModel, mixer: Mixer, timeline: Timeline) {
             fractal = scene.fractal
             lighting = scene.lighting
             material = scene.material
             lens = scene.lens
             post = scene.post
             self.mixer = mixer
+            self.timeline = timeline
         }
     }
 
     private var undoable: Undoable {
-        get { Undoable(scene, mixer: mixer) }
+        get { Undoable(liveScene, mixer: mixer, timeline: timeline) }
         set {
-            scene.fractal = newValue.fractal
-            scene.lighting = newValue.lighting
-            scene.material = newValue.material
-            scene.lens = newValue.lens
-            scene.post = newValue.post
+            liveScene.fractal = newValue.fractal
+            liveScene.lighting = newValue.lighting
+            liveScene.material = newValue.material
+            liveScene.lens = newValue.lens
+            liveScene.post = newValue.post
             mixer = newValue.mixer
+            // Cameras aren't undone: a key that stays keeps the camera it has now. Only a key
+            // that comes back (undoing Delete Key, redoing Add Key) brings its own.
+            var timeline = newValue.timeline
+            timeline.keepCameras(from: self.timeline)
+            self.timeline = timeline
+            currentTime = min(currentTime, timeline.length)
         }
     }
 
-    /// Changes the fractal. Outside a drag this is one undo step (a typed value, a stepper
-    /// click, a reset); during a drag it just updates the picture, and the drag's end
-    /// records the whole drag as one step.
-    func setFractal(_ fractal: Fractal, actionName: String) {
-        var changed = undoable
-        changed.fractal = fractal
-        set(changed, actionName: actionName)
+    /// The undoable state with `edited` as the scene the inspector edits: written into the live
+    /// scene (no keys), the key at the cursor, or a new key at the cursor (between keys).
+    private func undoable(editing edited: SceneModel, mixer: Mixer? = nil) -> Undoable {
+        var next = undoable
+        next.mixer = mixer ?? self.mixer
+        if timeline.isEmpty {
+            next = Undoable(edited, mixer: next.mixer, timeline: next.timeline)
+        } else if let i = keyIndexAtCursor {
+            next.timeline.setScene(edited, ofKeyAt: i)
+        } else {
+            next.timeline.addKey(edited, at: currentTime)
+        }
+        return next
     }
 
-    /// Changes the lighting, undoable like `setFractal`.
-    func setLighting(_ lighting: Lighting, actionName: String) {
-        var changed = undoable
-        changed.lighting = lighting
-        set(changed, actionName: actionName)
+    /// Changes one part of the scene the inspector edits. Outside a drag this is one undo step
+    /// (a typed value, a stepper click, a reset); during a drag it just updates the picture, and
+    /// the drag's end records the whole drag as one step.
+    private func edit(_ actionName: String, _ change: (inout SceneModel) -> Void) {
+        pause()
+        var edited = scene
+        change(&edited)
+        guard edited != scene else { return }  // between keys an unchanged value adds no key
+        set(undoable(editing: edited), actionName: actionName)
     }
 
-    /// Changes the material, undoable like `setFractal`.
-    func setMaterial(_ material: Material, actionName: String) {
-        var changed = undoable
-        changed.material = material
-        set(changed, actionName: actionName)
-    }
-
-    /// Changes the lens, undoable like `setFractal`.
-    func setLens(_ lens: Lens, actionName: String) {
-        var changed = undoable
-        changed.lens = lens
-        set(changed, actionName: actionName)
-    }
-
-    /// Changes the post settings, undoable like `setFractal`.
-    func setPost(_ post: Post, actionName: String) {
-        var changed = undoable
-        changed.post = post
-        set(changed, actionName: actionName)
-    }
+    func setFractal(_ fractal: Fractal, actionName: String) { edit(actionName) { $0.fractal = fractal } }
+    func setLighting(_ lighting: Lighting, actionName: String) { edit(actionName) { $0.lighting = lighting } }
+    func setMaterial(_ material: Material, actionName: String) { edit(actionName) { $0.material = material } }
+    func setLens(_ lens: Lens, actionName: String) { edit(actionName) { $0.lens = lens } }
+    func setPost(_ post: Post, actionName: String) { edit(actionName) { $0.post = post } }
 
     /// Changes the mixer (B or the amount), undoable like `setFractal`.
     func setMixer(_ mixer: Mixer, actionName: String) {
+        pause()
         var changed = undoable
         changed.mixer = mixer
         set(changed, actionName: actionName)
@@ -216,22 +291,91 @@ final class AppState {
     /// picture doesn't change, but the inspector now shows (and edits) the in-between values.
     /// B stays, for mixing on.
     func keepMix() {
-        var changed = Undoable(shownScene.clamped(), mixer: mixer)
-        changed.mixer.amount = 0
-        set(changed, actionName: "Keep Mix")
+        pause()
+        guard mixerApplies else { return }
+        var mixer = self.mixer
+        mixer.amount = 0
+        set(undoable(editing: shownScene.clamped(), mixer: mixer), actionName: "Keep Mix")
     }
 
     /// Swaps the current scene's shape and look with B's, and the amount with 1 − amount: the
     /// picture stays the same, but the inspector now edits what was B.
     func swapMixerEnds() {
-        guard let b = mixer.b else { return }
-        var changed = undoable
-        changed.fractal = b.fractal
-        changed.material = b.material
-        changed.lighting = b.lighting
-        changed.mixer.b = Mixer.Channel(name: "Previous A", from: scene)
-        changed.mixer.amount = 1 - mixer.amount
-        set(changed, actionName: "Swap A and B")
+        pause()
+        guard let b = mixer.b, mixerApplies else { return }
+        var edited = scene
+        edited.fractal = b.fractal
+        edited.material = b.material
+        edited.lighting = b.lighting
+        var mixer = self.mixer
+        mixer.b = Mixer.Channel(name: "Previous A", from: scene)
+        mixer.amount = 1 - mixer.amount
+        set(undoable(editing: edited, mixer: mixer), actionName: "Swap A and B")
+    }
+
+    // MARK: Timeline edits, with undo (step 12d)
+
+    /// A key at the cursor holding the scene as it is there (camera included). On a key: nothing.
+    func addKey() {
+        pause()
+        guard keyIndexAtCursor == nil else { return }
+        var next = undoable
+        // The picture without the mix: keys hold scenes, the mixer stays a tool (Keep Mix first).
+        let i = next.timeline.addKey(scene, at: currentTime)
+        set(next, actionName: "Add Key")
+        // Right beside a neighbour the key lands a little further on: keep the cursor on it.
+        currentTime = timeline.keys[i].time
+    }
+
+    /// Deleting the last key leaves its scene as the live scene, so the picture stays.
+    func deleteKey(id: Timeline.Key.ID) {
+        pause()
+        guard let i = timeline.index(of: id) else { return }
+        let deleted = timeline.keys[i].scene
+        var next = undoable
+        next.timeline.removeKey(at: i)
+        if next.timeline.isEmpty { next = Undoable(deleted, mixer: mixer, timeline: next.timeline) }
+        set(next, actionName: "Delete Key")
+        if timeline.isEmpty { liveScene.camera = deleted.camera }
+    }
+
+    /// Moves a key along the ruler (it stops short of its neighbours). The cursor goes with it
+    /// when it was on that key, so the inspector keeps editing it. Use during a drag like a slider
+    /// (`beginEditDrag` / `endEditDrag`): one drag is one undo step. A drag passes `cursorFollows`
+    /// as it was when the drag began: decided afresh, a key dragged through the cursor would pick
+    /// it up and carry it off.
+    func retimeKey(id: Timeline.Key.ID, to time: Double, cursorFollows: Bool? = nil) {
+        pause()
+        guard let i = timeline.index(of: id) else { return }
+        let followsCursor = cursorFollows ?? (keyIndexAtCursor == i)
+        var next = undoable
+        next.timeline.retimeKey(at: i, to: time)
+        set(next, actionName: "Move Key")
+        if followsCursor { currentTime = timeline.keys[i].time }
+    }
+
+    func setEasing(_ easing: Timeline.Easing, ofKey id: Timeline.Key.ID) {
+        pause()
+        guard let i = timeline.index(of: id) else { return }
+        var next = undoable
+        next.timeline.setEasing(easing, ofKeyAt: i)
+        set(next, actionName: "Change Easing")
+    }
+
+    /// Straight or smooth camera travel through the keys.
+    func setCameraPath(_ path: Timeline.CameraPath) {
+        pause()
+        var next = undoable
+        next.timeline.setCameraPath(path)
+        set(next, actionName: "Change Camera Path")
+    }
+
+    /// The animation's length in seconds (never shorter than its last key).
+    func setTimelineLength(_ length: Double) {
+        pause()
+        var next = undoable
+        next.timeline.length = length
+        set(next, actionName: "Change Length")
     }
 
     private func set(_ changed: Undoable, actionName: String) {

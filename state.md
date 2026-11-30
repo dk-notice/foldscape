@@ -108,8 +108,9 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 - Colour: **Coloring switch Planes | Gradient** (13b). Planes (default): trap banding, then **strongest
   fold plane wins** (owner chose from renders 2026-11-28). Gradient (owner chose from renders and three
   reference videos, 2026-11-30): a looping ramp of 2–5 colours along the formula's orbit average,
-  blended in Oklab, Repeat and Offset, sets Geode / Kaleido / Orchid / Earth / From planes (sets write
-  colours; files store colours). Both then a top colour on up-facing surfaces. Planes ↔ Gradient
+  blended in Oklab, Repeat and Offset, sets Geode / Kaleido / Orchid / Earth / From planes plus a More
+  sets menu of twelve adapted from FractalSet (owner asked; lightness remapped for lit surfaces) (sets
+  write colours; files store colours). Both then a top colour on up-facing surfaces. Planes ↔ Gradient
   crossfade in the mixer and timeline. Level, plane traps, crevice tint parked in `docs/ideas.md`.
 - Lens: focus and aperture relative to the camera's distance (owner agreed 2026-11-28).
 - Grade as lift / gamma / gain, not a point-curve editor (owner chose, step 9).

@@ -71,7 +71,80 @@ struct MixerTests {
         #expect(quarter.iterations == 9 && threeQuarters.iterations == 6)  // 9.25, 5.75 rounded
         #expect(quarter.foldPasses == 3)
         #expect(quarter.foldsTwice && quarter.shiftBetweenFolds == [0.25, 0, 0])
-        #expect(quarter.shape.kind == .box && threeQuarters.shape.kind == .ring)
+        #expect(quarter.shape.kind == .box && threeQuarters.shape.kind == .box)
+        #expect(quarter.shapeMorph == ShapeMorph(shape: b.shape, amount: 0.25))
+    }
+
+    // MARK: Shape morph (step 12b)
+
+    /// Different kinds morph from A's shape towards B's; the morph turns on the extended shader.
+    @Test func differentKindsMorph() {
+        var b = Fractal()
+        b.shape = BaseShape(kind: .ring, size: 1.2, thickness: 0.1)
+        let mix = Fractal.blend(Fractal(), b, 0.3)
+        #expect(mix.shape == Fractal().shape)
+        #expect(mix.shapeMorph == ShapeMorph(shape: b.shape, amount: 0.3))
+        #expect(mix.usesExtendedStack && !Fractal().usesExtendedStack)
+    }
+
+    /// A cut on one end only grows from nothing along its own axis: no morph needed.
+    @Test func cutOnOneEndGrows() {
+        var a = Fractal(), b = Fractal()
+        a.shape.cutAxis = .y
+        b.shape.cutRadius = 0.8; b.shape.cutAxis = .x
+        let mix = Fractal.blend(a, b, 0.25)
+        #expect(mix.shapeMorph == nil)
+        #expect(mix.shape.cutRadius == 0.2 && mix.shape.cutAxis == .x)
+    }
+
+    @Test func differentCutAxesMorph() {
+        var a = Fractal(), b = Fractal()
+        a.shape.cutRadius = 0.5; a.shape.cutAxis = .y
+        b.shape.cutRadius = 0.5; b.shape.cutAxis = .z
+        #expect(Fractal.blend(a, b, 0.5).shapeMorph == ShapeMorph(shape: b.shape, amount: 0.5))
+    }
+
+    /// An end that already morphs (Keep Mix mid-morph) towards a shape it contains: still smooth.
+    /// Box 60 % / ring 40 %, half-way to a bigger ring: box 30 %, the rings merged into 70 %.
+    @Test func keptMorphBlendsSmoothly() {
+        var a = Fractal(), b = Fractal()
+        let ring = BaseShape(kind: .ring, size: 1, thickness: 0.2)
+        a.shapeMorph = ShapeMorph(shape: ring, amount: 0.4)
+        b.shape = ring; b.shape.size = 1.7
+        let mix = Fractal.blend(a, b, 0.5)
+        #expect(mix.shape == a.shape)
+        #expect(abs(mix.shapeMorph!.amount - 0.7) < 1e-12)
+        #expect(abs(mix.shapeMorph!.shape.size - (0.2 * 1 + 0.5 * 1.7) / 0.7) < 1e-12)
+        // The ends of the blend are the ends.
+        #expect(Fractal.blend(a, b, 0).shape == a.shape && Fractal.blend(a, b, 0).shapeMorph == a.shapeMorph)
+        #expect(Fractal.blend(a, b, 1).shape == b.shape && Fractal.blend(a, b, 1).shapeMorph == nil)
+    }
+
+    /// Three different kinds don't fit the shader's two slots: the morphing end is its nearer shape.
+    @Test func threeKindsUseTheNearerShape() {
+        var a = Fractal(), b = Fractal()
+        a.shapeMorph = ShapeMorph(shape: BaseShape(kind: .ring), amount: 0.4)
+        b.shape.kind = .slab
+        let mix = Fractal.blend(a, b, 0.3)
+        #expect(mix.shape == a.shape && mix.shapeMorph == ShapeMorph(shape: b.shape, amount: 0.3))
+        a.shapeMorph?.amount = 0.6
+        #expect(Fractal.blend(a, b, 0.3).shape.kind == .ring)
+    }
+
+    /// Swap at exactly 50 % (a 12a known limit): ½ A + ½ B either way round, the same picture.
+    @MainActor
+    @Test func swapAtHalfKeepsThePicture() throws {
+        var a = try Self.preset("Megastructure")
+        a.fractal.iterations = 2
+        var b = a
+        b.fractal.shape = BaseShape(kind: .ring, size: 0.875, thickness: 0.07)
+        let forwards = Self.mixer(towards: b, 0.5).applied(to: a)
+        let backwards = Self.mixer(towards: a, 0.5).applied(to: b)
+        #expect(forwards.fractal.shape != backwards.fractal.shape)
+        let comparison = ImageComparison(Self.render(forwards), Self.render(backwards))
+        #expect(comparison.isWithinTolerance, "mean \(comparison.meanDifference), share \(comparison.noticeableShare)")
+        // And it really differs from either end.
+        #expect(!ImageComparison(Self.render(forwards), Self.render(a)).isWithinTolerance)
     }
 
     /// Blends between the default scene and every preset stay inside what `clamped()` allows, so

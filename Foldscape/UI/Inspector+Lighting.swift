@@ -11,6 +11,12 @@ extension Inspector {
                         slider: 0...90, unit: "°")
             lightingRow("Sun size", \.sunSize, Lighting.sunSizeRange, slider: 0...15, unit: "°")
             lightingRow("Sun brightness", \.sunBrightness, Lighting.sunBrightnessRange, slider: 0...8)
+            LabeledContent("Colors") {
+                HStack(spacing: 6) {
+                    lightColoursButton("Warm", .warm)
+                    lightColoursButton("Neutral", .neutral)
+                }
+            }
             LabeledContent("Sun color") { lightingSwatch("Sun Color", \.sunColour) }
             lightingRow("Sky brightness", \.skyBrightness, Lighting.skyBrightnessRange, slider: 0...2)
             LabeledContent("Sky") {
@@ -58,6 +64,16 @@ extension Inspector {
                 state.setLighting(lighting, actionName: actionName)
             },
             onDrag: drag(actionName))
+    }
+
+    /// Sets the sun and sky colours in one undo step.
+    private func lightColoursButton(_ name: String, _ colours: Lighting.Colours) -> some View {
+        Button(name) {
+            var lighting = state.scene.lighting
+            lighting.colours = colours
+            state.setLighting(lighting, actionName: "\(name) Light")
+        }
+        .help("Sets the sun and sky colors to \(name.lowercased()) light")
     }
 
     private var bounces: Binding<Int> {

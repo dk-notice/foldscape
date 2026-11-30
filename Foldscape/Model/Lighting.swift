@@ -3,8 +3,9 @@ import Foundation
 /// The light: a sun with an angular size, a sky, and how many times light may bounce.
 /// Part of the scene (saved with it, undoable), like the fractal.
 ///
-/// The defaults are the values in reference/shadertoy/kifs_pt_bufferA.glsl, so the default
-/// scene is the reference's picture. Angles are in degrees, with the camera's and the fold
+/// The sun's place, size and brightness and the sky's brightness are the reference's
+/// (reference/shadertoy/kifs_pt_bufferA.glsl). Its warm colours are `Colours.warm`; the default
+/// is `Colours.neutral`, under which blues and greens keep their hue (owner chose, step 13a). Angles are in degrees, with the camera's and the fold
 /// planes' convention: azimuth 0 faces +z, 90° faces +x; elevation 90° is straight up.
 /// Colours are linear light, 0…1 per channel; brightness is a separate multiplier.
 ///
@@ -19,11 +20,11 @@ nonisolated struct Lighting: Codable, Equatable {
     /// How strongly the sun lights a surface facing it. Doesn't change with the sun's size,
     /// so resizing only softens the shadows.
     var sunBrightness = 2.6
-    var sunColour = SIMD3<Double>(1, 0.82, 0.62)
+    var sunColour = Colours.neutral.sun
     var skyBrightness = 0.55
     /// The sky fades from `skyHorizon` (at and below the horizon) to `skyZenith` overhead.
-    var skyHorizon = SIMD3<Double>(0.78, 0.70, 0.62)
-    var skyZenith = SIMD3<Double>(0.36, 0.46, 0.62)
+    var skyHorizon = Colours.neutral.skyHorizon
+    var skyZenith = Colours.neutral.skyZenith
     /// How many surfaces a light path may touch: 1 is direct light only, 2 adds light
     /// reflected once off other surfaces (crevices brighten and pick up colour), and so on.
     var bounces = 3
@@ -41,6 +42,23 @@ nonisolated struct Lighting: Codable, Equatable {
     private static let referenceSunDirection = SIMD3<Double>(0.75, 0.32, -0.55)
     static let referenceSunAzimuth = atan2(referenceSunDirection.x, referenceSunDirection.z) * 180 / .pi
     static let referenceSunElevation = asin(referenceSunDirection.y / (referenceSunDirection * referenceSunDirection).sum().squareRoot()) * 180 / .pi
+
+    /// The sun and sky colours together: what the Warm and Neutral buttons set.
+    struct Colours: Equatable {
+        var sun: SIMD3<Double>
+        var skyHorizon: SIMD3<Double>
+        var skyZenith: SIMD3<Double>
+
+        /// The reference's late-afternoon light: orange sun, beige horizon.
+        static let warm = Colours(sun: [1, 0.82, 0.62], skyHorizon: [0.78, 0.70, 0.62], skyZenith: [0.36, 0.46, 0.62])
+        /// A barely warm sun, grey horizon, blue overhead.
+        static let neutral = Colours(sun: [1, 0.97, 0.93], skyHorizon: [0.66, 0.68, 0.70], skyZenith: [0.36, 0.45, 0.60])
+    }
+
+    var colours: Colours {
+        get { Colours(sun: sunColour, skyHorizon: skyHorizon, skyZenith: skyZenith) }
+        set { sunColour = newValue.sun; skyHorizon = newValue.skyHorizon; skyZenith = newValue.skyZenith }
+    }
 
     /// Unit vector towards the sun.
     var sunDirection: SIMD3<Double> { FoldPlane(azimuth: sunAzimuth, elevation: sunElevation).normal }

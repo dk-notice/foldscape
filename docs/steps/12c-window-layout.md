@@ -76,3 +76,16 @@ unchanged; only its name ending is new (`.foldscape`).
   and never opens a second window.
 - Pop-up menus and ⌘-shortcuts weren't clickable in the background: check the toolbar pop-ups, the B menu
   and ⌥⌘1–3 / ⌘K by hand.
+
+## Rode along (after the merge)
+
+- **Color wheel** in the color popover (`ColourWheel`): hue around the circle (red on the right, then
+  clockwise), saturation outwards from the grey centre, drawn at the current brightness (hue stops and
+  centre grey made at that brightness, so each point shows the color it picks). Brightness slider with sun
+  icons, H/S/B boxes for exact values. One drag = one undo step, also when a drag is cancelled
+  (`@GestureState`). Dragging through the exact centre keeps the hue. Maths in `HSBColour.wheelPoint` /
+  `setWheelPoint`, tested in `HSBColourTests`.
+- **US spelling on screen:** "color" in labels, popover titles, undo names, the Albedo key and the PNG
+  16-bit text. Code names and file keys stay "colour" (`CLAUDE.md`).
+- Background computer use can't drag on a popover or commit its boxes reliably: the wheel drag and its
+  look at low brightness are for the owner to check by hand.

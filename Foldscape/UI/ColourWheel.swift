@@ -13,22 +13,26 @@ struct ColourWheel: View {
     var diameter: CGFloat = 180
 
     @State private var isDragging = false
+    /// True while the gesture is live; SwiftUI resets it when a drag ends *or is cancelled*, so a
+    /// cancelled drag (no `onEnded`) still closes its undo step.
+    @GestureState private var gestureIsLive = false
 
     var body: some View {
         ZStack {
-            // Hue around the circle. sRGB hues, like `HSBColour`, which works in screen values.
-            Circle().fill(AngularGradient(colors: Self.hueStops, center: .center))
-            // Saturation: white in the middle fading out towards the edge.
-            Circle().fill(RadialGradient(colors: [.white, .white.opacity(0)], center: .center,
+            // Hue around the circle, at the current brightness. sRGB values, like `HSBColour`.
+            Circle().fill(AngularGradient(colors: hueStops, center: .center))
+            // Saturation: the grey of that brightness in the middle, fading out towards the edge.
+            // Mixing grey and full hue in sRGB values is exactly HSB's saturation, so every point
+            // shows the color it picks.
+            Circle().fill(RadialGradient(colors: [grey, grey.opacity(0)], center: .center,
                                          startRadius: 0, endRadius: diameter / 2))
-            // Brightness: darken the whole wheel to match.
-            Circle().fill(.black.opacity(1 - hsb.brightness))
             Circle().strokeBorder(.secondary.opacity(0.5))
             knob
         }
         .frame(width: diameter, height: diameter)
         .contentShape(Circle())
         .gesture(DragGesture(minimumDistance: 0)
+            .updating($gestureIsLive) { _, live, _ in live = true }
             .onChanged { drag in
                 if !isDragging {
                     isDragging = true
@@ -37,12 +41,16 @@ struct ColourWheel: View {
                 let radius = diameter / 2
                 hsb.setWheelPoint(SIMD2((drag.location.x - radius) / radius, (drag.location.y - radius) / radius))
             }
-            .onEnded { _ in
-                isDragging = false
-                onDrag(false)
-            })
+            .onEnded { _ in endDrag() })
+        .onChange(of: gestureIsLive) { if !gestureIsLive { endDrag() } }
         .accessibilityLabel("Hue and saturation")
         .accessibilityValue("Hue \(Int((hsb.hue * 360).rounded())) degrees, saturation \(Int((hsb.saturation * 100).rounded())) percent")
+    }
+
+    private func endDrag() {
+        guard isDragging else { return }
+        isDragging = false
+        onDrag(false)
     }
 
     /// A ring at the current hue and saturation, white with a dark edge so it shows on any color.
@@ -56,7 +64,11 @@ struct ColourWheel: View {
             .allowsHitTesting(false)
     }
 
-    /// Red, yellow, green, cyan, blue, magenta and back to red. An angular gradient starts on the
-    /// right and goes clockwise, the same way `HSBColour.wheelPoint` measures hue.
-    private static let hueStops: [Color] = (0...12).map { Color(hue: Double($0) / 12, saturation: 1, brightness: 1) }
+    /// Red, yellow, green, cyan, blue, magenta and back to red, at the current brightness. An angular
+    /// gradient starts on the right and goes clockwise, the same way `HSBColour.wheelPoint` measures hue.
+    private var hueStops: [Color] {
+        (0...12).map { Color(hue: Double($0) / 12, saturation: 1, brightness: hsb.brightness) }
+    }
+
+    private var grey: Color { Color(hue: 0, saturation: 0, brightness: hsb.brightness) }
 }

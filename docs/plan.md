@@ -3,7 +3,7 @@
 Each step ends with something visible on screen, committed, with a step note in `docs/steps/`.
 Steps 0–4 are foundation. They look boring and matter most.
 
-**Status:** steps 0–12 are done (each has a note in `docs/steps/`). Next: step 13.
+**Status:** steps 0–12 are done (each has a note in `docs/steps/`). Next: step 13 (colour pass).
 
 ## 0 — Skeleton (done)
 - Xcode project, SwiftUI app, an `MTKView` wrapped for SwiftUI, a render loop drawing a gradient.
@@ -149,7 +149,30 @@ unchanged, except the base-shape morph (12b, `DistanceEstimate.h` only).
 - Watch in animations: iterations step one level of detail at a time. Fading levels needs a shader
   change; only if it shows on a clip.
 
-## 13 — Video export
+## 13 — Colour pass
+Added 2026-11-30 (owner): the default look is pastel and the fold-plane patches aren't pleasing. Before video,
+so long renders start from a good look; after 12d, so new colour settings get mixer and timeline blend rules
+designed once. Causes found (reading `Material.swift`, `surfaceColour()`, lighting and post defaults):
+- Default colours were written like screen (sRGB) values but are stored as linear light, so they show far
+  paler: terracotta (0.70, 0.25, 0.14) shows as salmon (0.85, 0.54, 0.41), slate as pale blue, the light
+  banding as near-cream.
+- Albedos near snow (light 0.86, top 0.92): with 3 bounces crevices fill with light and contrast drops. Most
+  real materials reflect 0.1–0.5.
+- Fold colour 0.8 mixes 20 % sandstone beige into every plane colour; warm sun and beige horizon grey out
+  blues and greens; ACES washes out bright colours.
+- Strongest-plane patches follow the mirror geometry, not the form: wedges or blotches.
+
+Two sub-steps, each chosen by the owner from side-by-side renders (as in step 7):
+- **13a Fix what's there:** defaults authored in screen colour and converted; albedos mostly 0.2–0.6; plane
+  colour at full strength keeping the banding's light and dark, not its hue; a neutral sun/sky option; try
+  AgX beside ACES (keeps hue as colours brighten). The default picture changes: re-approve the reference
+  image with the owner. Presets keep their own saved colours unless the owner wants them retuned.
+- **13b New colouring:** one or two of (candidates in `docs/ideas.md`, "Look"): gradient palettes (e.g. iq's
+  cosine palettes) with a few named ones; axis traps (closest approach to the x, y, z axes and centre, each
+  mixing a colour, Fragmentarium-style); colour by level (big copies one material, fine ornament another);
+  crevice and edge tint. Each new setting gets a blend rule (`Model/Blend.swift`) for mixer and timeline.
+
+## 14 — Video export
 - Render an animation frame by frame with the step 10 final renderer, at a chosen quality.
 - Encode with AVFoundation (H.264, HEVC or ProRes, hardware encoders, no ffmpeg), plus a
   PNG-sequence option for encoding elsewhere.

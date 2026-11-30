@@ -38,7 +38,7 @@ Built ideas are deleted from here (their step note says what was built).
   open space (12a: from the default view the camera ends up inside Megastructure, dark red); another fits
   the view to the shape from its bounding radius → any time.
 - Fly-through path with a tunnel carved along it so the camera never hits geometry (the megastructure's
-  fly-through) → with the fly camera / steps 12–13.
+  fly-through) → with the fly camera / steps 12–14.
 - Orbit around a clicked point: a separate control (a modifier + double-click, or a menu item) that moves
   the orbit target to the surface under the cursor. Kept off plain double-click so a focus click never
   moves the camera → any time.
@@ -71,14 +71,14 @@ Built ideas are deleted from here (their step note says what was built).
 - Focus aid: a debug view or overlay that tints the plane of sharp focus, for setting focus by slider → lens.
 - Guide images averaged over many lens samples (they're one lens sample today), if wide-aperture grain in
   the denoised still ever bothers → lens.
-- Motion blur → step 13 (video).
+- Motion blur → step 14 (video).
 - **Headlight** (ray, 2026-11-30): a light at the camera for crevices and interiors, which the sun and sky
   can't reach (the megastructure shader's camera light is the same idea). A second light for next event
   estimation → lighting pass.
 - **Slice** (ray, 2026-11-30): a cutting plane (normal, offset, optional slab thickness) through the whole
   fractal, to see inside. A `max()` on the final distance, so a uniform; the marcher and colours don't change
   → any time.
-- **More orbit-trap shapes** (iq "3D orbit traps", Syntopia part VIII; reading list): today one point trap
+- **More orbit-trap shapes** (candidate for step 13b) (iq "3D orbit traps", Syntopia part VIII; reading list): today one point trap
   drives the banding. Add plane, cylinder and sine traps (closest approach to each along the orbit), chosen per
   scene → materials pass.
 - **Kaliset colour and bump texture** (Kali, Fractal Forums 2011; reading list): run Kali's tiny formula
@@ -108,7 +108,7 @@ Built ideas are deleted from here (their step note says what was built).
   Bay numbers can drive colour. Repeats and mirrors keep the distance estimate safe; the polar wrap
   stretches space, so it needs a step factor (measure for holes). Paper's own limits: no roofs, no distinct
   ground floor or entrances, floating blocks possible. ~13 settings (+4 curved), its own inspector section.
-  Pairs with the shape editor (outlines are joined/cut boxes); a fractal-city fly-through suits step 13 →
+  Pairs with the shape editor (outlines are joined/cut boxes); a fractal-city fly-through suits step 14 →
   after the planned steps.
 - Leys's conditional-z Menger (scale about the centre only where z > 1: a formula change, not a preset)
   and a rotated "strange object" preset → any time. It's Knighty's original "Menger3" (first post of the KIFS

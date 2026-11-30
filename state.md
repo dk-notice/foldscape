@@ -3,8 +3,10 @@
 Updated: 2026-11-30
 Current step: steps 0–12 done; **12d timeline and keyframes** merged into `main` 2026-11-30
 (`docs/steps/12d-timeline.md`) and pushed.
-Next: **step 13 video export** (`docs/plan.md`), in a fresh session from `main`. It renders the timeline
-frame by frame with the step 10 final renderer (`Timeline.scene(at:)` gives each frame's scene).
+Next: **step 13 colour pass** (`docs/plan.md`; owner agreed 2026-11-30, inserted before video), in a fresh
+session from `main`: 13a fix the pastel defaults, 13b one or two new colouring methods, both chosen from
+side-by-side renders. Then **step 14 video export**: the timeline frame by frame with the step 10 final
+renderer (`Timeline.scene(at:)` gives each frame's scene).
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and
 checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/math.md`.
@@ -114,7 +116,9 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
   timeline in a strip under the picture; Xcode-style inspector look), 12d timeline (done; see Model above).
   Possible later: Camera/Scene two lanes, ruler zoom. Mixer and timeline are saved beside
   `scene` in the file; presets stay single scenes. Blending rules: `docs/plan.md`, step 12.
-- Step 13 video export: AVFoundation plus a PNG-sequence option, no ffmpeg.
+- Step 13 colour pass (owner agreed 2026-11-30): pastel defaults fixed first (13a), then new colouring
+  (13b); causes and candidates in `docs/plan.md` 13.
+- Step 14 video export: AVFoundation plus a PNG-sequence option, no ffmpeg.
 - MetalFX for faster camera moves is parked in `docs/ideas.md` (owner asked).
 
 ## Owner's direction (2026-11-28)
@@ -127,7 +131,7 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 
 ## Open questions
 
-- Step 13: fixed or per-frame noise in video (decide on a test clip, `docs/plan.md` 13). Whether
+- Step 14: fixed or per-frame noise in video (decide on a test clip, `docs/plan.md` 14). Whether
   playback needs to be faster (MetalFX ideas in `docs/ideas.md`) once the owner has used it.
 
 ## Known limits

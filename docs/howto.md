@@ -1,0 +1,99 @@
+# How to check, measure and extend
+
+Recipes and gotchas for working on Foldscape. The one place for each; step notes link here.
+
+## Build and run
+
+- Build: `xcodebuild build -project Foldscape.xcodeproj -scheme Foldscape -destination 'platform=macOS' -derivedDataPath build`.
+  The app lands in `build/Build/Products/Debug/Foldscape.app`.
+- For the owner to try a change: build, then give a one-line `open <full path>/Foldscape.app` command
+  (not "open Xcode and press ⌘R").
+- macOS restores the window's last size. To see a new default size: `defaults delete local.foldscape.Foldscape`.
+- Opening the project in the Xcode app doesn't change the hand-made project file.
+
+## Tests
+
+- All: the command in `CLAUDE.md`. One test: add `-only-testing:FoldscapeTests/SuiteName/testName()`.
+  The parentheses matter for Swift Testing: without them nothing runs, and an old result is easy to
+  mistake for a new one.
+- **Quit the app first.** `xcodebuild test` waits silently while the app from the same build is open
+  (once for 30 minutes). Check with `pgrep -fl MacOS/Foldscape`.
+- Tests never touch the source folder: macOS guards ~/Documents and asks again after every build
+  (each build is signed afresh). Read from the test bundle, write to the temp folder.
+- Never put a failing-prone `#expect` inside a per-pixel loop: each failure is symbolicated (~0.1 s)
+  and the run looks hung for minutes. Count mismatches, expect once.
+- Furnace and reference tests check the raw image; offscreen renders never denoise. There's no stored
+  denoised image (MetalFX may change with macOS).
+- GPU test kernels (`FoldscapeTests/*Check.metal`) include `DistanceEstimate.h` with the bool function
+  constants unset, which counts as off.
+- Testing undo: turn `groupsByEvent` off and open/close groups yourself; closing the automatic group
+  by hand crashes the test host later.
+- Timing tests run in parallel with other tests unless run alone.
+
+## Reference images
+
+- `ReferenceImageTests`: Normals and Shaded (256 samples), 400×300, against
+  `FoldscapeTests/ReferenceImages/kifs-*.png`. Passes if the mean difference is ≤ 0.25 of 255 and
+  ≤ 0.1% of pixels differ by more than 8.
+- On failure `<name>-actual.png` and `<name>-difference.png` (8× amplified) go to
+  `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages`. A failure means "look at it": after a macOS
+  or Xcode update small differences are expected.
+- **Re-approve only after showing the owner.** Then copy `<name>-actual.png` over the stored PNG, run
+  the tests again, and commit the PNG.
+- If a formula ever looks wrong, temporarily swapping in the textbook Menger sponge (`docs/math.md`)
+  separates formula bugs from marcher bugs.
+
+## Timing a shader change
+
+- In the app, the key bottom-left shows GPU time per sample (or per preview frame), from the command
+  buffer's `gpuStartTime`/`gpuEndTime`.
+- For a decision (e.g. whether a function constant earns its place): a throwaway test file that renders
+  the default scene offscreen at 1600×1000, 64 samples, best of 5, run alone (above). Delete it after.
+- Compare against the old shader in the same session: `git worktree add --detach <scratchpad>/old main`,
+  build it into its own derived-data folder, then alternate `test-without-building` runs of old and new.
+- Baseline (step 11b, M4 Max, that setup): default scene 15.4 ms per sample, Sierpinski Tetrahedron
+  3.2, icosahedron with 5 fold passes 10.6. Full window 2304×1800: default ~44 ms per sample.
+- Measuring the denoiser: warm it up first (it compiles in the background for its first frames), and
+  remember its output comes back scaled by `preExposure`.
+- Temporary edits for measuring: copy the file to the scratchpad and restore from there. Never
+  `git checkout` a file with uncommitted work.
+
+## Checking on screen (computer use)
+
+- Ask the owner for computer-use access (background control of Foldscape, bundle
+  `local.foldscape.Foldscape`) at the start of each session that needs screenshots.
+- Launch the built app with `open -g`. If no window appears, call `open_application` again.
+- Works in the background: drags, scrolling, menus (`app_menu`), focusing an inspector box with
+  `app_focus` and typing into it, saving (type a plain name, expand the panel first).
+- Doesn't work in the background: pop-up menus (Tone map, Symmetry, Shape: need full-screen control
+  for that step), choosing a file in an Open panel, ⌘-shortcuts and reading menu checkmarks, Escape to
+  close a popover, Shift/right-drag pan, Option-scroll, pinch. The owner checked those by hand.
+- Two menu presses sent back to back sometimes lose the second; repeat it.
+- Screenshots can't show HDR brightness: the owner checks HDR (window and HEIC) by eye.
+- Without screenshots, offscreen renders through the same renderer and `Denoiser` show the look.
+
+## Adding a scene part (e.g. step 12's mixer or timeline)
+
+1. `Model/X.swift`: `nonisolated struct X: Codable, Equatable` with defaults, an `init(from:)` using
+   `decodeIfPresent` (missing fields keep defaults, so no file version bump) and `clamped()`.
+   Model extensions need `nonisolated extension` too.
+2. `SceneModel`: the field, its `decodeIfPresent` line, and `clamped()`.
+3. Undo (unless it's like the camera): `AppState.Undoable` (field, `init`, the `undoable` setter) and a
+   `setX(_:actionName:)`. Sliders pass `Inspector.drag(actionName)` as `SliderRow`'s `onDrag`
+   (`beginEditDrag`/`endEditDrag`), so one drag is one undo step.
+4. GPU side, if the shader needs it: a struct in `Shaders/SharedTypes.h`, `Renderer/XUniforms+X.swift`,
+   bound in `Renderer.encodeSample`, and a layout test in `SharedTypesTests`.
+5. Tests: the new values in `SceneModelTests.edited`, defaults and clamping in `SceneFileTests`, undo in `UndoTests`.
+6. `ViewportRenderer` restarts on any scene change by itself. Anything that should only re-present
+   (like `post`) must be stripped from `Inputs` there.
+
+## Adding a function constant
+
+Only with a measured speed reason (`CLAUDE.md`). Today there are four (`docs/architecture.md`).
+1. An index in the `FunctionConstant` enum in `SharedTypes.h`.
+2. In the shader: `constant bool xValue [[function_constant(...)]]` plus
+   `constant bool x = is_function_constant_defined(xValue) && xValue;` so unset (test kernels) is off.
+3. `Renderer.PipelineKey` field, `makePipeline` sets it, `encodeSample` picks it from the model
+   (e.g. `Fractal.usesExtendedStack`). Non-default keys build their 21 iteration counts in the background
+   on first use (`siblings`).
+4. Each bool doubles the possible pipelines (504 today; 126 built at launch).

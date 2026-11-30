@@ -109,7 +109,7 @@ final class ViewportView: MTKView {
     /// frame would shift the plane slightly; too short to matter.) On the sky, or with the camera
     /// inside the shape, nothing changes.
     private func focus(at point: CGPoint) {
-        let scene = state.scene
+        let scene = state.shownScene  // the shape on screen, mixed or not
         let size = SIMD2(Int(drawableSize.width), Int(drawableSize.height))
         guard size.x > 0, size.y > 0, bounds.width > 0, bounds.height > 0 else { return }
         let x = point.x / bounds.width

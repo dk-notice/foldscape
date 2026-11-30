@@ -85,27 +85,40 @@ the folded megastructure became options on the fold stack, not a second formula 
   cut, scale down to 1, rotation step, Fold twice, the Megastructure preset.
 
 ## 12 — Mixer and animation
-- Mixer channels: weighted transform groups for morphing between shapes (KIFS and megastructure
-  settings alike, as step 11 makes them one fold stack).
-- Morphing between base shapes (owner asked, 2026-11-29): blend the two shapes' distances
-  (`(1 − t)·d₁ + t·d₂`, still a safe estimate), each measured by `baseShapeDistance()` with its own
-  settings; the second shape is only measured while a morph is under way. Bounding radius = the larger
-  of the two shapes'; GPU-tested like `BoundingBallTests`.
-- Then timeline and keyframes.
+Decided with the owner 2026-11-29. **Blending is on the CPU:** model values are blended into one
+ordinary `SceneModel`, which is all the renderer ever sees. Renderer, shaders and pipelines are
+unchanged, except the base-shape morph (12b, `DistanceEstimate.h` only).
 
-**Decide first** (with the owner, before code; then split into sub-steps, e.g. 12a mixer, 12b base
-shape morph, 12c timeline):
-- What a "mixer channel" / "weighted transform group" means here, in plain words and on screen.
-- Where blending happens. Suggested: on the CPU, blending model values into one ordinary `SceneModel`
-  each frame, so the renderer, shaders and pipelines are unchanged (only the base-shape morph touches
-  `DistanceEstimate.h`).
-- Settings that can't be blended: iterations, plane count, fold passes, Fold twice, base shape kind,
-  tone map. Switch halfway, require equal, or something else? Some of these are function constants, so
-  switching swaps pipelines mid-morph (a first-use pause for repeat / extended ones).
-- How to blend angles (degrees, the long way round ±180°?) and plane normals (unit vectors: slerp?).
-- Animation and undo: is the timeline part of the scene (saved, undoable)? The camera isn't undoable,
-  but an animation needs camera keyframes. Is the current time a viewing choice?
-- Playback restarts the picture every frame, so it shows preview quality; full quality is step 13.
+- **12a Mixer: an A↔B crossfader** (done, `docs/steps/12a-mixer.md`). A is the current scene (what the
+  inspector edits), B a stored shape and look (fractal, base shape, material, lighting) filled from the
+  current scene or a preset. One Mix slider; Keep Mix makes the blend the current scene; Swap A and B.
+  Camera, lens and post stay the current scene's. Saved in scene files beside `scene` (no version bump),
+  undoable. Presets stay single scenes: choosing one changes A and keeps B. Rides along: sun and sky
+  colour swatches. Two-way first (owner agreed): averaging several fractals tends to mush, and the
+  timeline blends two keys at a time anyway; more channels or per-group weights can come later.
+- **12b Base-shape morph:** blend two shapes' distances (`(1 − t)·d₁ + t·d₂`, still a safe estimate),
+  each measured by `baseShapeDistance()` with its own settings, the second only while a morph is under
+  way (a second `BaseShapeUniforms`, read only with `extendedStack` on, layout test, timing against main).
+  Bounding radius = the larger of the two shapes'; GPU-tested like `BoundingBallTests`. Until then a
+  different shape kind or cut axis switches at the halfway point.
+- **12c Timeline and keyframes:** a strip under the picture: play/pause, time cursor, key marks.
+  A key is the whole scene including the camera; neighbouring keys blend with the 12a rules. Saved and
+  undoable (key edits; undoing Add Key removes its camera too; the live camera stays non-undoable).
+  Current time is a viewing choice. Playback restarts the picture every frame, so it shows preview
+  quality and keeps to real time by skipping frames; full quality is step 13. Decide in 12c, on a test
+  clip: ease in/out at each key vs a smooth path through the keys for the camera (a spline can overshoot).
+
+**Blending rules** (12a, `Model/Blend.swift`):
+- Numbers and colours (linear light) blend straight. Rotation angles and sun azimuth the short way
+  round (170° and −170° meet at 180°); rotation step is a rate, so straight. Plane normals: weighted
+  average, rescaled to length 1. Camera distance (12c): on a log scale.
+- Plane count: the shorter list repeats its last plane (folding twice through one plane does nothing),
+  then the normals blend. Iterations and bounces: rounded. Fold passes: the larger. Fold twice: on if
+  either has it, the other side's shift starting at 0 (no change for the symmetric presets, a small jump
+  for hand-made planes). Shape kind, cut axis (until 12b) and tone map (12c): switch at the halfway point.
+- At Mix 0 the scene is exactly A, at 1 exactly B: the blend is skipped, so nothing else changes.
+- Watch in animations: iterations step one level of detail at a time. Fading levels needs a shader
+  change; only if it shows on a clip.
 
 ## 13 — Video export
 - Render an animation frame by frame with the step 10 final renderer, at a chosen quality.

@@ -1,9 +1,16 @@
 import Foundation
 
-/// A scene saved as JSON: the format name, a version number, then the scene. Example:
+/// A scene saved as JSON: the format name, a version number, the scene and, if in use, the
+/// mixer (step 12a). Example:
 ///
 ///     { "format": "foldscape-scene", "version": 1,
-///       "scene": { "camera": { … }, "fractal": { … } } }
+///       "scene": { "camera": { … }, "fractal": { … } },
+///       "mixer": { "amount": 0.4, "b": { … } } }
+///
+/// The mixer sits beside the scene, not inside it, so `SceneModel` stays one picture: what the
+/// renderer draws, what presets and rendered images store. A file without one (every file from
+/// before step 12, every preset) opens with an empty mixer; an older Foldscape ignores it and
+/// opens end A.
 ///
 /// The version only goes up for a change old code can't read safely. Adding a field doesn't
 /// need one: a field missing from an older file keeps its default (each model struct's
@@ -26,14 +33,26 @@ nonisolated enum SceneFile {
         }
     }
 
-    static func data(for scene: SceneModel) throws -> Data {
+    /// What a file holds.
+    struct Contents: Equatable {
+        var scene: SceneModel
+        var mixer = Mixer()
+    }
+
+    /// An empty mixer isn't written, so single scenes (presets, rendered images) read as before.
+    static func data(for scene: SceneModel, mixer: Mixer = Mixer()) throws -> Data {
         let encoder = JSONEncoder()
         // Readable and stable, so files diff cleanly and are pleasant to edit by hand.
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        return try encoder.encode(Envelope(format: format, version: currentVersion, scene: scene))
+        return try encoder.encode(Envelope(format: format, version: currentVersion, scene: scene,
+                                           mixer: mixer == Mixer() ? nil : mixer))
     }
 
     static func scene(from data: Data) throws -> SceneModel {
+        try contents(from: data).scene
+    }
+
+    static func contents(from data: Data) throws -> Contents {
         let decoder = JSONDecoder()
         // Read the header on its own first, so a newer file gets the right message even if
         // its scene section no longer decodes.
@@ -42,7 +61,7 @@ nonisolated enum SceneFile {
         }
         guard header.version <= currentVersion else { throw ReadError.newerVersion(header.version) }
         guard let envelope = try? decoder.decode(Envelope.self, from: data) else { throw ReadError.notAScene }
-        return envelope.scene.clamped()
+        return Contents(scene: envelope.scene.clamped(), mixer: envelope.mixer?.clamped() ?? Mixer())
     }
 
     private struct Header: Decodable {
@@ -54,5 +73,22 @@ nonisolated enum SceneFile {
         var format: String
         var version: Int
         var scene: SceneModel
+        var mixer: Mixer?
+
+        init(format: String, version: Int, scene: SceneModel, mixer: Mixer?) {
+            self.format = format
+            self.version = version
+            self.scene = scene
+            self.mixer = mixer
+        }
+
+        /// A damaged mixer is dropped rather than losing the scene with it.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            format = try c.decode(String.self, forKey: .format)
+            version = try c.decode(Int.self, forKey: .version)
+            scene = try c.decode(SceneModel.self, forKey: .scene)
+            mixer = try? c.decodeIfPresent(Mixer.self, forKey: .mixer)
+        }
     }
 }

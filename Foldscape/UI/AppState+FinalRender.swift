@@ -23,7 +23,7 @@ extension AppState {
     func startFinalRender(to url: URL) {
         guard finalRender == nil, let makeFinalRender else { return }
         let settings = finalRenderSettings
-        let render = makeFinalRender(scene, settings.pixelSize(window: renderProgress.pixelSize), settings.samples)
+        let render = makeFinalRender(shownScene, settings.pixelSize(window: renderProgress.pixelSize), settings.samples)
         finalRender = render
         finalRenderOutcome = nil
         Self.askToNotify()

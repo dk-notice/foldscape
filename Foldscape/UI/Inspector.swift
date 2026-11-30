@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// The panel on the right of the window: every camera, lens, post, light, material and fractal value,
-/// editable. Fractal, light, material, lens and post edits go through `AppState.setFractal` /
+/// The panel on the right of the window: the mixer and every camera, lens, post, light, material and
+/// fractal value, editable. Fractal, light, material, lens and post edits go through `AppState.setFractal` /
 /// `setLighting` / `setMaterial` / `setLens` / `setPost`, so they can be undone; camera edits write the camera
 /// directly (the camera isn't undoable, see `AppState`). The lens, the light, the material, the base
-/// shape, the fold planes and the two transforms are in `Inspector+Lens`, `Inspector+Post`, `Inspector+Lighting`,
-/// `Inspector+Material`, `Inspector+BaseShape`, `Inspector+FoldPlanes` and `Inspector+Transforms`.
+/// shape, the fold planes, the two transforms and the mixer are in `Inspector+Lens`, `Inspector+Post`, `Inspector+Lighting`,
+/// `Inspector+Material`, `Inspector+BaseShape`, `Inspector+FoldPlanes`, `Inspector+Transforms` and
+/// `Inspector+Mixer`.
 struct Inspector: View {
     let state: AppState
 
@@ -22,6 +23,7 @@ struct Inspector: View {
     var body: some View {
         Form {
             renderSection
+            mixerSection
             lightingSection
             materialSection
             cameraSection

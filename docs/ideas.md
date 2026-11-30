@@ -5,7 +5,10 @@ Built ideas are deleted from here (their step note says what was built).
 
 ## Exploring
 
-- Randomize and Mutate buttons, within sensible parameter ranges → pairs well with the step 12 mixer.
+- Randomize and Mutate buttons, within sensible parameter ranges → pairs well with the step 12a mixer
+  ("fill B with a variation of A").
+- Mixer: more than two channels, or a separate weight per group (folds, base shape, colour, light) →
+  if the A↔B crossfader leaves the owner wanting more.
 - **Quick look lighting mode** (owner asked, 2026-11-29): a non-path-traced shaded view for fast exploring,
   like the reference shader's preview lighting (soft shadows + ambient occlusion, or the cheaper step-count
   "fake AO"; one sample, no denoiser). Today's nearest: Bounces 1, Samples 16, or the Normals view. Only if
@@ -36,8 +39,6 @@ Built ideas are deleted from here (their step note says what was built).
 
 ## Look
 
-- Sun and sky colour controls with the step 7 `ColourSwatch` (today only editable in saved files; the
-  model has them) → small, could ride along with any step.
 - Fresnel / "wet" glossy coat over the matte base → materials pass.
 - Soft fold-colour edges (blend the top two planes near a tie) if the hard patch edges ever look harsh → materials pass.
 - Textures that follow the folds (triplanar on folded coordinates, a 2D pattern as colour/bump) → materials pass.

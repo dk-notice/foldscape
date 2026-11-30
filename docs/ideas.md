@@ -68,7 +68,19 @@ Built ideas are deleted from here (their step note says what was built).
   the bounding radius from the parts' extents. Gives the megastructure's two-part tiles (slab + ring).
   Reference: Inigo Quilez's 3D distance functions and operators → after step 12.
 - Endless repetition (`mod` on x/z, the megastructure's endless city): conflicts with the bounding ball,
-  needs a different ray limit → any time.
+  needs a different ray limit → any time. The building idea below solves this by clipping to an outline.
+- **KIFS buildings** (owner asked, 2026-11-30; McGraw 2015, `docs/references.md`): wrap a slice of the fold
+  stack onto a building outline. Before the folds, map building coordinates into fractal coordinates:
+  floors = a horizontal slab repeated upward (`mod`, sawtooth); façade bays = mirrored repeats sideways
+  (triangle wave), each bay numbered (corner / middle / edge) and given its own scale and offset so it
+  shows a different part of the fractal; optional polar wrap for round towers and curved fronts. After
+  the folds: `min(inner, max(outer, dKIFS))`, i.e. clip to an outer outline (T, H, boxes) and fill behind
+  with an inner box so the hollow inside never shows. The outline bounds the shape (bounding ball fixed).
+  Bay numbers can drive colour. Repeats and mirrors keep the distance estimate safe; the polar wrap
+  stretches space, so it needs a step factor (measure for holes). Paper's own limits: no roofs, no distinct
+  ground floor or entrances, floating blocks possible. ~13 settings (+4 curved), its own inspector section.
+  Pairs with the shape editor (outlines are joined/cut boxes); a fractal-city fly-through suits step 13 →
+  after the planned steps.
 - Leys's conditional-z Menger (scale about the centre only where z > 1: a formula change, not a preset)
   and a rotated "strange object" preset → any time.
 - Formula families: Mandelbox, pseudo-Kleinian (porous, sponge-like) and Mandelbulb (power q, default 8;

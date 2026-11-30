@@ -71,7 +71,12 @@ Built ideas are deleted from here (their step note says what was built).
 - Focus aid: a debug view or overlay that tints the plane of sharp focus, for setting focus by slider → lens.
 - Guide images averaged over many lens samples (they're one lens sample today), if wide-aperture grain in
   the denoised still ever bothers → lens.
-- Motion blur → step 14c (optional, in `plan.md`).
+- Motion blur (dropped as 14c, owner 2026-11-30: dislikes it in games, renders mostly at 60 fps): each
+  sample at a moment within the shutter, per-sample scene on the CPU, no shader change. Only if a fast
+  clip at 24/30 fps ever strobes → video.
+- Denoised video drafts (dropped as 14d, owner 2026-11-30): MetalFX on each draft frame at 2–4 samples,
+  ~4× quicker drafts, but smears detail and can flicker; raw 12–16 samples already look finished. Test
+  offscreen (4 denoised vs 16 raw) before building → video.
 - **HDR video** (Claude suggested, owner agreed to park, 2026-11-30): HEVC 10-bit with the HDR highlights,
   as the HEIC stills have (HLG or PQ). Needs 16-bit frames and the HDR stretch per frame → after step 14.
 - **Headlight** (ray, 2026-11-30): a light at the camera for crevices and interiors, which the sun and sky

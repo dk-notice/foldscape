@@ -4,8 +4,9 @@ Updated: 2026-11-30
 Current step: steps 0–13 done; 14a video frames and **14b movie files** (H.264, HEVC 10-bit, ProRes
 422 HQ from the frames) merged into `main` 2026-11-30 and pushed (`docs/steps/14a-frames.md`,
 `14b-movies.md`); owner rendered a movie in the app and confirmed it works.
-Next: ask the owner whether to do **14c motion blur**, **14d denoised preview** or neither (both
-optional; don't start unasked), in a fresh session from `main`. Later, if wanted: render presets with Gradient so the owner can
+Every planned step is done. 14c motion blur and 14d denoised preview dropped (owner, 2026-11-30; parked
+in `docs/ideas.md`). Next: the owner picks the next step from `docs/ideas.md`; add it to `docs/plan.md`
+before building. Later, if wanted: render presets with Gradient so the owner can
 decide whether any should switch (presets untouched in 13b).
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and
@@ -136,8 +137,9 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
   14b done (owner agreed 2026-11-30): H.264 (8-bit, plays anywhere), HEVC 10-bit only (no banding), ProRes
   422 HQ, made from the frames by AVFoundation; Save panel for the movie, frames in "<movie> frames" beside
   it, removed after the movie checks out unless Keep frames; constant quality, no quality choice; tagged
-  sRGB curve so QuickTime matches the PNGs. 14c motion blur and 14d denoised preview are optional, owner decides
-  after 14b. HDR video parked in `docs/ideas.md`.
+  sRGB curve so QuickTime matches the PNGs. 14c motion blur and 14d denoised preview dropped (owner,
+  2026-11-30: mostly 60 fps videos; raw drafts at 12–16 samples look finished). HDR video parked in
+  `docs/ideas.md`.
 - MetalFX for faster camera moves is parked in `docs/ideas.md` (owner asked).
 
 ## Owner's direction (2026-11-28)
@@ -151,7 +153,6 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 ## Open questions
 
 - Whether playback needs to be faster (MetalFX ideas in `docs/ideas.md`) once the owner has used it.
-- Step 14c/14d (motion blur, denoised preview): owner decides after seeing a 14b movie.
 - Owner's tip (2026-11-30): the fractal looks basically finished at ~12 samples. The dialog's lowest
   choice is 16; adding 12 is a one-line change if wanted.
 

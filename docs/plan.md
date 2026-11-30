@@ -3,7 +3,8 @@
 Each step ends with something visible on screen, committed, with a step note in `docs/steps/`.
 Steps 0–4 are foundation. They look boring and matter most.
 
-**Status:** steps 0–12 and 13a are done (each has a note in `docs/steps/`). Next: 13b (new colouring).
+**Status:** every planned step (0–14) is done (each has a note in `docs/steps/`). The next step is
+chosen with the owner from `docs/ideas.md` and added here before it's built.
 
 ## 0 — Skeleton (done)
 - Xcode project, SwiftUI app, an `MTKView` wrapped for SwiftUI, a render loop drawing a gradient.
@@ -190,7 +191,6 @@ finished work is never lost and resume is just "skip the frames already there".
 - **14b (done, `docs/steps/14b-movies.md`):** movie files (H.264, HEVC 10-bit, ProRes 422 HQ) with
   AVFoundation's hardware encoders, made from the frames at the end; frames removed after unless "Keep
   frames"; HEVC and ProRes read 16-bit frames.
-- **14c (optional):** motion blur: each sample at a different moment within the shutter (per-sample
-  scene on the CPU, no shader change, same render time; faint stepping at low samples). Owner decides
-  after seeing 14b.
-- **14d (optional):** denoised preview (MetalFX) if the grainy draft is too ugly to judge motion.
+- **14c motion blur and 14d denoised preview: dropped** (owner, 2026-11-30). Most videos will be 60 fps,
+  which removes most strobing without blur, and raw drafts at ~12–16 samples already look finished.
+  Both parked in `docs/ideas.md`.

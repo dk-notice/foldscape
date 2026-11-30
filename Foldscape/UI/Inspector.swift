@@ -118,6 +118,8 @@ struct Inspector: View {
             ForEach(0..<3, id: \.self) { axis in
                 fractalRow("Centre \("xyz".map(String.init)[axis])", centreAxis(axis), Fractal.centreRange,
                            slider: Fractal.centreRange)
+                    // Scaling by 1 about any point changes nothing.
+                    .disabled(state.scene.fractal.scale == 1)
             }
         } header: {
             header("Fractal") { state.setFractal(Fractal(), actionName: "Reset Fractal") }

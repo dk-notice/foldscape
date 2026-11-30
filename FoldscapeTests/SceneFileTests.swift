@@ -50,8 +50,11 @@ struct SceneFileTests {
 
     /// The 12 presets from before step 11b keep the plain stack.
     @Test func olderPresetsKeepThePlainStack() throws {
-        let older = PresetLibrary.standard.builtInPresets().filter { $0.name != "Megastructure" }
-        #expect(older.count == 12)
+        let names: Set = ["Box Dust", "Carved Cube", "Cathedral", "Coral", "Fractal Dodecahedron", "Fractal Football",
+                          "Lichen", "Sandstone", "Sierpinski Icosahedron", "Sierpinski Octahedron",
+                          "Sierpinski Tetrahedron", "Twisted Tetrahedron"]
+        let older = PresetLibrary.standard.builtInPresets().filter { names.contains($0.name) }
+        #expect(older.count == names.count)
         for preset in older {
             #expect(!preset.scene.fractal.usesExtendedStack, "\(preset.name)")
         }
@@ -116,7 +119,7 @@ struct SceneFileTests {
     }
 
     /// The values state.md warned about: pitch ±90° (NaN rays), negative iterations (crash),
-    /// scale ≤ 1 (broken estimate), plus too many planes and unnormalized normals.
+    /// scale < 1 (broken estimate), plus too many planes and unnormalized normals.
     @Test func badValuesAreClampedOnLoad() throws {
         let json = #"""
         { "format": "foldscape-scene", "version": 1, "scene": {

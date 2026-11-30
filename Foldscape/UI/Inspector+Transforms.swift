@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A pre- or post-transform: rotation about x, y, z (applied z first, then y, then x) and a
 /// shift; the pre-transform also has the rotation step (iteration i turns by rotation + i × step). The rotation sliders cover the small twists that give useful shapes, and the boxes
-/// take any angle; likewise the shift slider covers ±1 and the box ±2.
+/// take any angle. The shift slider covers the full ±2 (the megastructure's shifts are about ±1.9).
 extension Inspector {
     func transformSection(_ title: String, _ transform: WritableKeyPath<Fractal, FractalTransform>,
                           isExpanded: Binding<Bool>) -> some View {
@@ -19,7 +19,7 @@ extension Inspector {
                 let axis = row - 3
                 fractalRow("Shift \(Self.axisNames[axis])",
                            transform.appending(path: Self.axis(axis, of: \.translation)),
-                           FractalTransform.translationRange, slider: -1...1,
+                           FractalTransform.translationRange, slider: FractalTransform.translationRange,
                            actionName: "Change \(title) Shift")
             }
             if transform == \Fractal.preTransform {

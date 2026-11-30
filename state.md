@@ -1,10 +1,10 @@
 # State
 
-Updated: 2026-11-29
-Current step: steps 0–11 and **12a–12c** done (`docs/steps/12a-mixer.md`, `12b-shape-morph.md`,
-`12c-window-layout.md`; 12c and the color wheel merged and pushed 2026-11-29).
-Next: **12d timeline and keyframes** (`docs/plan.md`, step 12), in a fresh session from `main`. The timeline
-goes in the strip under the picture as a second line of `MixerStrip`.
+Updated: 2026-11-30
+Current step: steps 0–12 done; **12d timeline and keyframes** merged into `main` 2026-11-30
+(`docs/steps/12d-timeline.md`), not yet pushed to GitHub.
+Next: **step 13 video export** (`docs/plan.md`), in a fresh session from `main`. It renders the timeline
+frame by frame with the step 10 final renderer (`Timeline.scene(at:)` gives each frame's scene).
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and
 checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/math.md`.
@@ -38,13 +38,15 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 - Camera: drag orbit, right/Shift-drag pan, scroll or pinch dolly (scroll "up" = closer, owner
   confirmed), Option-scroll field of view, View → Reset Camera (⌘0), double-click focuses the lens.
 - View menu: debug views ⌘1–⌘7 (Shaded, Normals, Steps, Depth, Distance Estimate, Albedo, Motion),
-  Denoise ⌘D, inspector tabs ⌥⌘1–3, Show/Hide Mixer ⌥⌘M. File: Open, Open Recent, Save, Save As, Render
-  Final Image… (⌘R). Presets menu. Mixer menu: Keep Mix ⌘K, Swap A and B ⇧⌘K.
+  Denoise ⌘D, inspector tabs ⌥⌘1–3, Show/Hide Mixer and Timeline ⌥⌘M. File: Open, Open Recent, Save,
+  Save As, Render Final Image… (⌘R). Presets menu. Mixer menu: Keep Mix ⌘K, Swap A and B ⇧⌘K. Timeline
+  menu: Play/Pause ⌥Space (plain Space outside text boxes), Loop, Smooth Camera Path, Add Key ⌥⌘K, Delete
+  Key ⌥⌘⌫, Previous/Next Key ⌘[ ⌘], Go to Start ⌥⌘←.
 - **Layout (12c, owner agreed 2026-11-29):** inspector (SwiftUI `.inspector`, right, open at launch, ~320
   points) in icon tabs Shape / Look / Camera, Xcode-style: fixed label column, plain headings with thin
   lines, sliders on their own line under label + box. Toolbar: debug view, samples, Denoise, HDR, Render
-  Final, mixer strip, inspector. Mixer in a strip under the picture (the 12d timeline joins it), "Showing
-  mix" label on the picture while mixing. Tab, open sections and strip remembered across launches
+  Final, strip, inspector. Strip under the picture: mixer line, then timeline line (12d). A note on the
+  picture while mixing or off a key. Tab, open sections and strip remembered across launches
   (UserDefaults). Colors are edited with a swatch that opens a color wheel (hue around, saturation
   outwards), a brightness slider and H/S/B boxes (owner asked, 2026-11-29; one drag = one undo step), not
   the system color picker.
@@ -62,8 +64,16 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
   new settings); everything loaded is clamped. PNG and HEIC renders carry the scene as XMP and File → Open
   reads them.
 - **Unsaved changes (12c):** the window's dot and "Save changes?" (before Open, Open Recent, a Finder
-  open, close, Quit). Unsaved = scene **including the camera** (owner agreed) or mixer differs from what
-  was last opened or saved. Not a document app (one window), so no autosave or versions.
+  open, close, Quit). Unsaved = scene **including the camera** (owner agreed), mixer or timeline differs
+  from what was last opened or saved; the timeline's cursor never counts. Not a document app (one window),
+  so no autosave or versions.
+- **Timeline (12d, owner agreed 2026-11-29/30):** one lane of keys, each the whole scene incl. camera,
+  saved and undoable (cameras still not undone, except a key's comes and goes with it). Per-key easing
+  shown by shape (diamond steady, hourglass ease, circle hold). On a key the inspector edits it; between
+  keys an edit (orbiting too) adds a key there. The mixer works on a key; between keys and while playing
+  the picture is the timeline's alone. Cursor, playing and Loop are viewing choices. Camera path is a
+  saved switch, Smooth (default: monotone cubic through the keys, never wider than them) or Straight
+  (owner asked for the choice after the test clip `docs/clips/fly-around.foldscape`).
 - 13 built-in presets (`Foldscape/Presets/`), the user's in `~/Library/Application Support/Foldscape/Presets/`.
 
 ### Renderer
@@ -101,8 +111,8 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
   fractals tends to mush), 12b base-shape morph (owner asked; straight distance blend, no easing, owner
   chose from renders; a kept morph is saved in the file, owner chose 2026-11-29), 12c window layout
   (owner agreed 2026-11-29: tabs Shape / Look / Camera, viewing choices in the toolbar, mixer and later
-  timeline in a strip under the picture; Xcode-style inspector look), 12d timeline (keys = whole scene incl.
-  camera, saved and undoable; current time a viewing choice; per-key easing, owner agreed 2026-11-29). Mixer and timeline are saved beside
+  timeline in a strip under the picture; Xcode-style inspector look), 12d timeline (done; see Model above).
+  Possible later: Camera/Scene two lanes, ruler zoom. Mixer and timeline are saved beside
   `scene` in the file; presets stay single scenes. Blending rules: `docs/plan.md`, step 12.
 - Step 13 video export: AVFoundation plus a PNG-sequence option, no ffmpeg.
 - MetalFX for faster camera moves is parked in `docs/ideas.md` (owner asked).
@@ -117,15 +127,15 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 
 ## Open questions
 
-- 12d direction agreed (details in `docs/plan.md` 12d): one lane of whole-scene keys; per-key easing
-  shown by key shape (diamond steady, hourglass ease in/out, circle hold); time ruler in seconds with
-  draggable keys. Still open: does the camera also need a smooth path through keys (decide on a test
-  clip)? Camera/Scene two-lane split is a possible later sub-step, not part of 12d's first cut.
+- Step 13: fixed or per-frame noise in video (decide on a test clip, `docs/plan.md` 13). Whether
+  playback needs to be faster (MetalFX ideas in `docs/ideas.md`) once the owner has used it.
 
 ## Known limits
 
 - The quit question during a final render doesn't close with Escape (Return keeps rendering); left as is.
 - `AppState` starts a final render through a closure from `MetalViewport` (see `docs/architecture.md`).
+- Smooth camera: a looping clip whose last key repeats the first turns slightly at the seam (curve ends use
+  the straight slope).
 
 ## Machine setup
 

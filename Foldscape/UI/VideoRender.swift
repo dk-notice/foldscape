@@ -31,7 +31,8 @@ final class VideoRender {
     private(set) var framesDone = 0
     /// True once `stop()` was asked for: it finishes the frame under way, then ends.
     private(set) var isStopping = false
-    /// Rendering time of the finished frames, not counting pauses, for the time-left estimate.
+    /// Rendering and saving time of the finished frames, not counting pauses, for the
+    /// time-left estimate.
     private var finishedSeconds = 0.0
 
     @ObservationIgnored private let timeline: Timeline
@@ -57,6 +58,9 @@ final class VideoRender {
 
     /// Ends after the frame under way.
     func stop() { isStopping = true }
+
+    /// Frames of the video in the folder now: those there before this run plus this run's.
+    var framesFinished: Int { frames.count - framesToRender.count + framesDone }
 
     var fractionDone: Double {
         guard !framesToRender.isEmpty else { return 1 }
@@ -92,9 +96,11 @@ final class VideoRender {
             current = render
             currentFrame = frame
             try await render.run(shouldPause: shouldPause)
+            let saveStarted = Date()
             try await render.save(as: format.frameFormat, to: folder.partialURL(frame))
             try folder.finish(frame)
-            finishedSeconds += render.renderingSeconds
+            // Writing the PNG counts too: at low samples it can take as long as rendering.
+            finishedSeconds += render.renderingSeconds + Date().timeIntervalSince(saveStarted)
             framesDone += 1
         }
     }

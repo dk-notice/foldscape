@@ -6,7 +6,8 @@ enum VideoRenderOutcome: Equatable {
     case finished(URL, frames: Int)
     /// Stopped early; the finished frames stay, and rendering into the folder again resumes.
     case stopped(URL, framesDone: Int, frames: Int)
-    case failed(String)
+    /// Failed part-way; the finished frames stay, and rendering into the folder again resumes.
+    case failed(String, URL, framesDone: Int, frames: Int)
 }
 
 /// Running a video render (step 14): the app's side, as `AppState+FinalRender` is for a still.
@@ -45,7 +46,8 @@ extension AppState {
             } catch is CancellationError {
                 // Stop Now: the finished frames stay; reported below like a stop.
             } catch {
-                videoRenderOutcome = .failed(error.localizedDescription)
+                let done = video.folder.finishedFrames(in: video.frames.range).count
+                videoRenderOutcome = .failed(error.localizedDescription, folder, framesDone: done, frames: video.frames.count)
                 Self.notify("Video render failed", error.localizedDescription)
                 return
             }

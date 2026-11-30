@@ -160,13 +160,13 @@ struct VideoRenderDialog: View {
         let alert = NSAlert()
         if done == total {
             alert.messageText = "All \(total) frames are already in this folder"
-            alert.informativeText = "They were rendered from this timeline with these settings."
+            alert.informativeText = "The folder was last rendered from this timeline with these settings."
             alert.addButton(withTitle: "Cancel")
             alert.addButton(withTitle: "Render All Again")
             return alert.runModal() == .alertSecondButtonReturn ? false : nil
         }
         alert.messageText = "\(done) of \(total) frames are already in this folder"
-        alert.informativeText = "They were rendered from this timeline with these settings. Resume renders only the missing frames."
+        alert.informativeText = "The folder was last rendered from this timeline with these settings. Resume renders only the missing frames."
         alert.addButton(withTitle: "Resume")
         alert.addButton(withTitle: "Render All Again")
         alert.addButton(withTitle: "Cancel")
@@ -180,7 +180,7 @@ struct VideoRenderDialog: View {
     private func confirmReplacing(_ frames: VideoFrames) -> Bool {
         let alert = NSAlert()
         alert.messageText = "This folder has frames of a different video"
-        alert.informativeText = "Frames \(frames.range.lowerBound)–\(frames.range.upperBound - 1) will be replaced as they render; any other frames and files stay."
+        alert.informativeText = "Frames \(frames.range.lowerBound)–\(frames.range.upperBound - 1) will be replaced as they render. Frames outside that stretch stay and from now on count as part of this video, so a later Resume keeps them: use an empty folder for a whole new video."
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Replace")
         alert.buttons[1].hasDestructiveAction = true

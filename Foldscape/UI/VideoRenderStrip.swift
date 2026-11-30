@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// A strip at the top of the viewport while a video renders ("Video 1920 × 1080 · frame 12 of
-/// 240 · 512 / 1024 samples · 1 h 20 min left", Stop After Frame, Stop Now), then how it ended
+/// A strip at the top of the viewport while a video renders ("Video 1920 × 1080 · 12 of 240
+/// frames done · 512 / 1024 samples · 1 h 20 min left", Stop After Frame, Stop Now), then how it ended
 /// (Show in Finder) until closed. The final render's strip (`FinalRenderStrip`) is its model.
 struct VideoRenderStrip: View {
     let state: AppState
@@ -38,8 +38,7 @@ struct VideoRenderStrip: View {
 
     private func status(_ video: VideoRender) -> String {
         var parts = ["Video \(video.width) × \(video.height)"]
-        let position = min(video.framesDone + 1, video.framesToRender.count)
-        parts.append("frame \(position) of \(video.framesToRender.count)")
+        parts.append("\(video.framesFinished) of \(video.frames.count) frames done")
         if let render = video.current {
             parts.append("\(render.samplesDone) / \(render.targetSamples) samples")
             if video.isStopping {
@@ -62,8 +61,10 @@ struct VideoRenderStrip: View {
             case .stopped(let url, let done, let frames):
                 Text("Video stopped: \(done) of \(frames) frames in “\(url.lastPathComponent)”. Render Video into it again to resume.")
                 showInFinder(url)
-            case .failed(let message):
-                Text("Video render failed: \(message)").foregroundStyle(.red)
+            case .failed(let message, let url, let done, let frames):
+                Text("Video render failed: \(message). \(done) of \(frames) frames are kept in “\(url.lastPathComponent)”; Render Video into it again to resume.")
+                    .foregroundStyle(.red)
+                showInFinder(url)
             }
             Button { state.videoRenderOutcome = nil } label: { Image(systemName: "xmark") }
                 .buttonStyle(.borderless)

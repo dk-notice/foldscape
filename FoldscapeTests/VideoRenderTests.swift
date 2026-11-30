@@ -141,6 +141,7 @@ struct VideoRenderTests {
 
         let resumed = Self.video(in: url)
         #expect(resumed.framesToRender == [2])
+        #expect(resumed.framesFinished == 3)
         try await resumed.run(makeFrame: Self.makeFrame)
         #expect(original != nil && PixelImage(contentsOf: folder.frameURL(2))?.bytes == original)
         #expect(Self.video(in: url, keepFinished: false).framesToRender == [0, 1, 2, 3])

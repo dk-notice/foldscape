@@ -234,7 +234,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func askAboutVideoRender(_ video: VideoRender) -> NSApplication.ModalResponse {
         let alert = NSAlert()
         alert.messageText = "A video is rendering"
-        alert.informativeText = "\(video.framesDone) of \(video.framesToRender.count) frames are done and saved in “\(video.folder.url.lastPathComponent)”. Render Video into the same folder later to resume."
+        alert.informativeText = "\(video.framesFinished) of \(video.frames.count) frames are done and saved in “\(video.folder.url.lastPathComponent)”. Render Video into the same folder later to resume."
         alert.addButton(withTitle: "Keep Rendering")          // the default: Return keeps it
         alert.addButton(withTitle: "Finish This Frame and Quit")
         alert.addButton(withTitle: "Quit Now")

@@ -6,15 +6,17 @@
 ///    banding's light and dark.
 /// 3. **Slope:** `top` blended in on surfaces facing up (moss, dust, snow).
 ///
-/// Colours are linear reflectance, 0…1: the share of light a surface reflects.
-/// The trap and slope defaults are the reference's albedo() in
-/// reference/shadertoy/kifs_pt_bufferA.glsl.
+/// Colours are linear reflectance, 0…1: the share of light a surface reflects. The defaults
+/// are written as screen colours and converted (`ScreenColour`), so they show as written; most
+/// land between 0.2 and 0.6 reflectance, like real materials (step 13a). The banding started
+/// as the reference's albedo() (reference/shadertoy/kifs_pt_bufferA.glsl), whose numbers,
+/// used as linear, gave its pale look.
 ///
 /// `nonisolated` because the model is plain data (see `OrbitCamera`).
 nonisolated struct Material: Codable, Equatable {
-    var dark = SIMD3<Double>(0.55, 0.36, 0.26)
-    var light = SIMD3<Double>(0.86, 0.75, 0.61)
-    var top = SIMD3<Double>(0.92, 0.89, 0.83)
+    var dark = ScreenColour.linear([0.55, 0.36, 0.26])
+    var light = ScreenColour.linear([0.82, 0.70, 0.54])
+    var top = ScreenColour.linear([0.80, 0.77, 0.71])
     /// Colour `i` belongs to fold plane `i`. Always `planeColourCount` long, whatever the
     /// plane count, so adding and removing planes never loses a colour.
     var planeColours = Material.defaultPlaneColours
@@ -36,11 +38,11 @@ nonisolated struct Material: Codable, Equatable {
     static let planeColourCount = 7
 
     /// Earth tones that sit well with the sandstone: terracotta, ochre, moss, slate,
-    /// cream, rust, olive.
+    /// cream, rust, olive (screen colours).
     static let defaultPlaneColours: [SIMD3<Double>] = [
         [0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25], [0.25, 0.38, 0.58],
         [0.90, 0.82, 0.62], [0.55, 0.18, 0.10], [0.55, 0.52, 0.30],
-    ]
+    ].map(ScreenColour.linear)
 }
 
 // MARK: Loading

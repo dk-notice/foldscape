@@ -1,5 +1,7 @@
 # Step 0 — Skeleton
 
+Since then: the gradient was replaced by the marcher (step 1b).
+
 ## What was built
 
 A macOS window that a Metal compute kernel fills with a gradient: red increases left to right, green
@@ -18,11 +20,6 @@ Plus the Xcode project, a test target, and the folder layout for the three layer
   sharp on Retina and correct after a resize.
 - **First shared struct:** `FrameUniforms` in `SharedTypes.h`, with a test that pins its memory layout so
   Swift and Metal can't drift apart.
-
-## Try in the app
-
-Run it (open `Foldscape.xcodeproj`, press ⌘R) and resize the window. The gradient should always fill it
-with no stretching or black bars.
 
 ## Gotchas met
 

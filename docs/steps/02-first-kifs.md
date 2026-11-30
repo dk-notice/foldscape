@@ -1,5 +1,8 @@
 # Step 2 — First KIFS
 
+Since then: the Shaded lighting below became the path tracer (step 5), the orbit trap became
+`colourSources()` (step 7), and the Fractal menu became the inspector (step 3).
+
 ## What was built
 
 - **2a, the formula.** `distanceEstimate()` is the Menger-style KIFS from
@@ -27,42 +30,21 @@
   the surface, so the reference's 0.9 step factor wasn't needed.
 - **Bounding radius 1.8, measured.** Sampling showed the shape reaches ~1.74 at any iteration count, and
   the estimate on the 1.8 ball is at least 0.057, so no ray starts inside.
-- **`orbitTrap()` beside `distanceEstimate()`.** Both call one `iterate()` loop; `distanceEstimate()`
-  discards the trap and the compiler drops its arithmetic. The trap is evaluated once per hit pixel.
+- **Colour data beside `distanceEstimate()`.** Both call one `iterate()` loop; `distanceEstimate()`
+  discards the trap (today `colourSources()`) and the compiler drops its arithmetic.
 - **AO and trap colour were added after a look without them.** A flat colour without occlusion looked
   washed out front-lit and dull grey backlit, nothing like the target.
-- **Scale-free shading.** The shadow ray's start and minimum step are a pixel's width at the hit, and the
-  AO sample spacing is proportional to the camera's distance (the reference's spacing at distance 2.3),
-  so shadows and crevices look the same at any zoom.
 - **Renderer split.** `Renderer` turns a snapshot into an image anywhere; `ViewportRenderer` is the
-  window's delegate. The tests use the same `encodeFrame`, so they test what the window shows.
+  window's delegate. The tests use the same encode calls (today `encodeSample`, `encodePresent`), so they test what the window shows.
 - **Two reference images.** Normals depends only on formula + marcher, so it should rarely change until
   step 4. Shaded will need re-approving when the look changes (steps 5, 7, 9).
 - **Tolerance:** mean pixel difference ≤ 0.25 of 255 and ≤ 0.1% of pixels differing by more than 8.
   A repeat render on the same Mac is identical. Going from 11 to 10 iterations gave 0.6–0.8 and
   0.3–1% and fails clearly.
 
-## Reference-image tests
-
-- On failure the render and a difference image (8× amplified) go to `FoldscapeReferenceImages/` in
-  the system temp folder (`$(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages`).
-- To approve a new look: look at `<name>-actual.png` there, copy it over
-  `FoldscapeTests/ReferenceImages/<name>.png`, run the tests again, and commit the PNG.
-- The tests read the copies Xcode puts in the test bundle and never touch the source folder:
-  it is in ~/Documents, and macOS asks for folder access again after every build (each build
-  is signed afresh). Changed in step 3.
+Reference images: where failures go and how to re-approve are in `docs/howto.md`.
 
 ## Try in the app
 
-- ⌘[ repeatedly down to 0 (a plain box), then ⌘] back up: detail appears level by level.
-- Orbit with the sun behind you (yaw about 126°): bright, front-lit sandstone. The default view is
-  side-backlit, so much of it is in shade.
 - ⌘5 (Distance Estimate): evenly spaced contours outside. Inside reads solid white: this formula only
   knows the inside depth to within its finest detail, so everything inside is "practically on the surface".
-
-## Known limits
-
-- The default view is quite dark: the sun is low (19°) and the surface is bumpy at every scale, so much of
-  it shades itself. Same algorithm and sun as the reference.
-- The first visit to a new iteration count pauses briefly while its pipeline compiles.
-- Never compared side by side with the Shadertoy output; the lighting code is a direct port.

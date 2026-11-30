@@ -2,7 +2,7 @@
 
 ## What was built
 
-Five views, switched from the View menu, with a key in the bottom-left corner saying how to read the colours.
+Five views (Albedo ⌘6 and Motion ⌘7 came with step 6), switched from the View menu, with a key in the bottom-left corner saying how to read the colours.
 
 | Shortcut | View | Shows |
 |---|---|---|
@@ -39,11 +39,10 @@ In normals, steps and depth a miss is dark grey. **Camera inside the shape is da
 
 ## Try in the app
 
-- ⌘3 (Steps): rings of equal step count and a bright rim where rays graze the ball. The faint outer
-  disc is the bounding ball: rays that entered it and missed.
-- ⌘5 (Distance Estimate): a circle of radius 1 with evenly spaced rings, the sign the formula is a true distance.
-- Scroll in past the surface: everything turns dark red (in ⌘5, all blue with finer contours).
-- ⌘4 (Depth) and orbit: the nearest point of the ball is the brightest.
+- ⌘3 (Steps): a bright rim where rays graze the shape. The faint outer disc is the bounding ball:
+  rays that entered it and missed.
+- Scroll in past the surface: everything turns dark red.
+- ⌘4 (Depth) and orbit: the nearest part of the shape is the brightest.
 
 ## Gotchas met
 

@@ -26,8 +26,9 @@
   26.5 ms per sample as a uniform, 26.25 baked in (about 1%). A constant would have made 126 × 8 =
   1008 pipelines. The loop runs to `MaxBounces` (8) and stops at `LightingUniforms.bounces`.
 - **Debug views stay in the main kernel.** Compiled without them: 26.3 ms vs 26.4 (about 0.5%).
-- **Colours have no inspector controls.** A colour picker sends a stream of changes with no clear
-  start and end, which doesn't fit one-drag-one-undo-step. They're editable in a saved file.
+- **No colour controls in this step.** A colour picker sends a stream of changes with no clear
+  start and end, which doesn't fit one-drag-one-undo-step. Step 7 added swatches for the material;
+  sun and sky colours are still only editable in a saved file.
 - **Random numbers depend only on pixel and sample number** (`Random.h`, PCG hash). Offscreen renders
   are exactly repeatable, so the Shaded reference image (256 samples) compares tightly.
 - **Sun brightness doesn't change with its size** (as in the reference): resizing the sun only
@@ -61,8 +62,6 @@ that, so no tiling. Offscreen renders commit 8 samples per command buffer.
 
 ## Gotchas
 
-- `git checkout <file>` to undo a temporary measurement edit would also throw away uncommitted work in
-  that file. Copy the file to the scratchpad and restore from there.
 - Sampling a texture in Metal needs `access::sample`; `access::read` has no `sample()`.
 - Linear filtering of `rgba32Float` (the preview stretch) relies on the GPU supporting 32-bit float
   filtering, which Apple Silicon Macs do.

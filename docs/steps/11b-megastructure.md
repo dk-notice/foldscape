@@ -64,8 +64,7 @@ fold stack, not a second formula. Maths: `docs/math.md`, "One iteration", "Base 
 - `[\Fractal.a.x, \Fractal.a.y]` as an array literal fails to type-check (Sendable key paths); declare
   the array's type, as `centreAxis` does.
 - The Shape picker is a pop-up: background computer use can't open it (as with the Symmetry menu).
-- Shader timing needs a second checkout of `main` built into its own derived-data folder
-  (`git worktree add --detach <scratch>/old main`), then `test-without-building` alternating the two.
+- Shader timing against the old build: `docs/howto.md`, "Timing a shader change".
 
 ## Try in the app
 

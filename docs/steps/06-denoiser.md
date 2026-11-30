@@ -20,7 +20,7 @@
   motion, normal, diffuse albedo, specular albedo, roughness. Our surfaces are matte, so
   specular albedo is a constant 0 and roughness 1, filled once (`GuideImages`).
 - Built for a noisy **one-sample** image each frame; it averages over time itself.
-- Exposure: a 1×1 texture holding our tone map's 1.1.
+- Exposure: a 1×1 texture holding the post exposure (`Post.exposureScale`, default ×1.1).
 - `preExposure` = samples in the colour sum. MetalFX uses it to compare frames, but the output
   comes back **still scaled** like the input: the present pass divides it (first try was 118
   steps too bright).

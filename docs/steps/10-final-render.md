@@ -67,7 +67,6 @@
   (`RenderProgress.isFollowingTheMouse`): a window minimised mid-drag never leaves preview.
 - A size Metal can't allocate fails with a message instead of crashing (`makeAccumulationIfPossible`).
 - A failed save keeps the render; the strip offers Save as PNG 16-bit. Closing the strip gives it up.
-- Not done: no confirmation when quitting during a render.
 
 ## Gotchas
 

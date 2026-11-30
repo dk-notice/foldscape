@@ -11,7 +11,7 @@
 - **Fold passes** (1–5, default 1): each iteration runs through the planes up to this many times and
   stops early once a pass mirrors nothing. Saved in the scene (`foldPasses`); older files open with 1.
 - **Presets** (from Jos Leys's gallery): Sierpinski Octahedron, Fractal Dodecahedron (scale 2.75),
-  Sierpinski Icosahedron (scale 3), Fractal Football (truncated icosahedron, scale 2.6). Built-in presets: 12.
+  Sierpinski Icosahedron (scale 3), Fractal Football (truncated icosahedron, scale 2.6).
 - **Final render housekeeping:** while one runs the window's close button and File → Close are disabled
   (SwiftUI `windowDismissBehavior`), and Quit asks: Keep Rendering (Return), Save What's Done and Quit
   (Stop & Save, quit once written; stays open if the save fails), Quit Without Saving.
@@ -37,7 +37,7 @@ Maths and numbers: `docs/math.md`, "Symmetry".
   exactly step 10's (both reference images unchanged). The pass *count* stays a uniform.
 - **Repeat pipelines only on first use:** launch still builds the 126 single-pass pipelines; the first
   shape with fold passes above 1 builds its pipeline on the spot, then the other 20 iteration counts for
-  that plane count in the background. At most 252 in all.
+  that plane count in the background. 126 more per bool constant (total in `docs/architecture.md`).
 - **Stopping early** made 5 icosahedral passes about 20% faster than always running 5 (4.3 vs 5.5 ms at
   800×600), and can't change the shape: a pass that mirrors nothing leaves p bit-for-bit as it was.
 - **Octahedral uses the six default planes, not the three Wythoff mirrors × 3 passes**: one pass of 6 folds
@@ -49,9 +49,8 @@ Maths and numbers: `docs/math.md`, "Symmetry".
 
 ## Gotchas found while testing (keep these)
 
-- **Timing tests run in parallel by default.** Run one test (`-only-testing:…/name()`, with the
-  parentheses, for Swift Testing) or the numbers include other tests' GPU work. Without the parentheses
-  nothing runs and an old result file is easy to mistake for a new one.
+- **Timing tests run in parallel by default.** Run one test alone (`docs/howto.md`), or the numbers
+  include other tests' GPU work.
 - **The Symmetry menu can't be opened by background computer use** (pop-up menus are refused). Checking it
   needed full-screen control for one step.
 - **A final render keeps running while the quit question is up.** A short render can finish (and save)

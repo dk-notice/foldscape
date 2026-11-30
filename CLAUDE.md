@@ -31,17 +31,17 @@ Three layers that never mix. Code lives in `Foldscape/`:
 | Layer | Folder | Rules |
 |---|---|---|
 | Model | `Foldscape/Model/` | Plain Swift structs, `Codable` + `Equatable`. No Metal or SwiftUI imports. The single source of truth: camera, fractal, materials, lights, lens, post. Undo, save/load and presets all work on the model. |
-| Renderer | `Foldscape/Renderer/` | Owns every Metal object. Each frame it receives an immutable snapshot of the model and never writes back. A changed snapshot resets accumulation. |
-| UI | `Foldscape/UI/` | SwiftUI views that edit the model. Only the viewport passes snapshots to the renderer. |
+| Renderer | `Foldscape/Renderer/` | Owns every Metal object. Each frame it receives an immutable snapshot of the model and never writes back (it only reports progress, `RenderProgress`). A changed snapshot resets accumulation. |
+| UI | `Foldscape/UI/` | SwiftUI views that edit the model. Only `MetalViewport` creates renderer objects: it feeds the window's renderer a snapshot each frame and hands out closures for the two one-off jobs (a final render for `AppState`, the focus probe for `ViewportView`). |
 
 - **Shared types:** every struct passed between CPU and GPU is defined once in
   `Foldscape/Shaders/SharedTypes.h`, used by Swift through the bridging header and by Metal directly.
   Never redefine one in Swift.
 - **Formula boundary:** the only fractal-specific shader code is `distanceEstimate()` (plus its colour/trap
   output). The marcher, lighting, lens and post code must not know which formula is in use.
-- **Function constants:** settings that change shader structure (iteration count, fold-plane count,
-  path depth, Fresnel on/off) are Metal function constants. Cache one pipeline per combination.
-  Combinations multiply, so a new one must earn it: only when a measured speed gain justifies it,
+- **Function constants:** settings that change shader structure may be Metal function constants, one
+  cached pipeline per combination (today's list and count: `docs/architecture.md`; path depth was
+  measured and stays a uniform). Combinations multiply, so a new one must earn it: only when a measured speed gain justifies it,
   otherwise use a uniform with a fixed maximum loop. Build pipelines when first needed plus the
   likely next ones in the background, never every combination at launch once that's more than a few hundred.
 - **Platform:** Apple Silicon, macOS 26+, current Swift and Xcode. Classic Metal API (not Metal 4).
@@ -78,7 +78,7 @@ These docs are written for future Claude sessions first, and for the owner secon
 - Model: unit tests for `Codable` round-trip and undo.
 - From step 2: reference-image tests (fixed seed and resolution, compared to a stored PNG with a tolerance).
   On failure, save a difference image. A failure means "look at it", not "it's broken": after a macOS or
-  Xcode update small differences are expected, and the stored image is re-approved if it looks right.
+  Xcode update small differences are expected, and the stored image is re-approved after showing the owner, if it looks right (`docs/howto.md`).
 - From step 5: the furnace test (a white object in a uniform white environment must disappear).
 
 ## Reference material
@@ -86,6 +86,7 @@ These docs are written for future Claude sessions first, and for the owner secon
 - `docs/plan.md` — the steps and what "done" means for each.
 - `docs/math.md` — how KIFS fractals and the renderer work.
 - `docs/references.md` — where to look when stuck.
-- `docs/ideas.md` — parked ideas, tagged with the step they relate to.
+- `docs/howto.md` — building, testing, timing, checking on screen; checklists for a new scene part or function constant.
+- `docs/ideas.md` — parked ideas, grouped by theme.
 - `reference/shadertoy/` — working GLSL versions of the target. Its `map()` is the reference for
   `distanceEstimate()`; its output is the visual target.

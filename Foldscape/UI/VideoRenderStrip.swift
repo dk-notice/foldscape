@@ -73,10 +73,10 @@ struct VideoRenderStrip: View {
                      + (framesKept.map { ". Frames kept in “\($0.lastPathComponent)”" } ?? ""))
                 showInFinder(url)
             case .stopped(let url, let done, let frames):
-                Text("Video stopped: \(done) of \(frames) frames in “\(url.lastPathComponent)”. Render Video to the same place again to resume.")
+                Text("Video stopped: \(done) of \(frames) frames in “\(url.lastPathComponent)”. Render Video again into the same folder (or the same movie) to resume.")
                 showInFinder(url)
             case .failed(let message, let url, let done, let frames):
-                Text("Video render failed: \(message). \(done) of \(frames) frames are kept in “\(url.lastPathComponent)”; Render Video to the same place again to resume.")
+                Text("Video render failed: \(message). \(done) of \(frames) frames are kept in “\(url.lastPathComponent)”; Render Video again into the same folder (or the same movie) to resume.")
                     .foregroundStyle(.red)
                 showInFinder(url)
             }

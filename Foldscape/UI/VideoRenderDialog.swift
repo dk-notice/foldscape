@@ -63,6 +63,11 @@ struct VideoRenderDialog: View {
             }
             Text(estimate).font(.callout).monospacedDigit()
                 .fixedSize(horizontal: false, vertical: true)
+            if let maxSide = tooBigForMovie {
+                Text("\(state.videoRenderSettings.format.name)s can be at most \(maxSide) pixels a side: choose a smaller size or another format.")
+                    .font(.callout).foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
@@ -74,6 +79,7 @@ struct VideoRenderDialog: View {
                     }
                 }
                 .keyboardShortcut(.defaultAction)
+                .disabled(tooBigForMovie != nil)
             }
         }
         .padding(20)
@@ -86,6 +92,13 @@ struct VideoRenderDialog: View {
     }
 
     private var length: Double { state.timeline.length }
+
+    /// The format's size limit when the frame is bigger than its encoder takes, else nil.
+    private var tooBigForMovie: Int? {
+        guard let maxSide = state.videoRenderSettings.format.movieMaxSide else { return nil }
+        let size = state.videoPixelSize
+        return max(size.x, size.y) > maxSide ? maxSide : nil
+    }
 
     private var start: Binding<Double> {
         Binding(get: { min(state.videoRenderSettings.start, length) },

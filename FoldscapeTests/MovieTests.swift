@@ -110,6 +110,27 @@ struct MovieTests {
         await #expect(throws: MovieWriter.Failure.self) { try await MovieWriter.check(movie, frames: 5, frameRate: Self.rate) }
     }
 
+    /// A one-frame movie still lasts one frame (the session is ended at frames ÷ rate).
+    @Test func aOneFrameMovieLastsOneFrame() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "FoldscapeMovieTests/one")
+        let frames = try Self.writeFrames(bits: 16, count: 1, in: folder)
+        let movie = folder.appending(path: "movie.mov")
+        try await MovieWriter.write(frames: frames, to: movie, codec: .prores, width: Self.width, height: Self.height, frameRate: Self.rate)
+        try await MovieWriter.check(movie, frames: 1, frameRate: Self.rate)
+    }
+
+    /// A size the encoder can't take is an ordinary error, not a crash (AVFoundation raises an
+    /// Objective-C exception for it), and the dialog knows the limit.
+    @Test func tooBigIsAnErrorNotACrash() async throws {
+        #expect(VideoRenderSettings.Format.h264.movieMaxSide == 4096)
+        let folder = FileManager.default.temporaryDirectory.appending(path: "FoldscapeMovieTests/big")
+        let frames = try Self.writeFrames(bits: 8, count: 1, in: folder)
+        await #expect(throws: MovieWriter.Failure.self) {
+            try await MovieWriter.write(frames: frames, to: folder.appending(path: "movie.mp4"), codec: .h264,
+                                        width: 4112, height: 2304, frameRate: Self.rate)
+        }
+    }
+
     @Test func cancellingLeavesNoMovie() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "FoldscapeMovieTests/cancel")
         let frames = try Self.writeFrames(bits: 8, count: 4, in: folder)

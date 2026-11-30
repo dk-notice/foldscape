@@ -189,8 +189,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         var finishesVideoFrame = false
         if let video = state.videoRender {
-            switch askAboutVideoRender(video) {
-            case .alertSecondButtonReturn where !video.isMakingMovie: finishesVideoFrame = true
+            // The buttons depend on this; the render may move on while the alert is up.
+            let makingMovie = video.isMakingMovie
+            switch askAboutVideoRender(video, makingMovie: makingMovie) {
+            case .alertSecondButtonReturn where !makingMovie: finishesVideoFrame = true
             case .alertSecondButtonReturn: break  // Quit Now while making the movie: every frame is on disk
             case .alertThirdButtonReturn: break  // finished frames are already on disk
             default: return .terminateCancel  // Keep Rendering
@@ -232,9 +234,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return alert.runModal() == .alertSecondButtonReturn
     }
 
-    private func askAboutVideoRender(_ video: VideoRender) -> NSApplication.ModalResponse {
+    private func askAboutVideoRender(_ video: VideoRender, makingMovie: Bool) -> NSApplication.ModalResponse {
         let alert = NSAlert()
-        if video.isMakingMovie {
+        if makingMovie {
             alert.messageText = "A movie is being made"
             alert.informativeText = "All \(video.frames.count) frames are saved in “\(video.folder.url.lastPathComponent)”. Render the same movie again later and it goes straight to making the movie."
             alert.addButton(withTitle: "Keep Making Movie")   // the default: Return keeps it

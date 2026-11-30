@@ -75,6 +75,17 @@ nonisolated struct VideoRenderSettings: Equatable {
         /// slightly noisy picture comes close to.
         var bytesPerPixelOnDisk: Int { framesFormat == .png ? 3 : 6 }
 
+        /// The longest side the movie's encoder takes (measured, step 14b: H.264 refuses
+        /// 4112 wide; HEVC took 8704 but 8192 is its standard's 8K). Checked in the dialog, so a
+        /// long render never ends in a movie that can't be written.
+        var movieMaxSide: Int? {
+            switch self {
+            case .h264: 4096
+            case .hevc10: 8192
+            case .png, .png16, .prores: nil
+            }
+        }
+
         /// A movie's bytes per pixel per frame, for the estimate: measured on the fly-around
         /// clip at 128 samples (step 14b). Grainy drafts below 128 samples take about twice that.
         func movieBytesPerPixel(samples: Int) -> Double {

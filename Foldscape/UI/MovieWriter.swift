@@ -94,7 +94,13 @@ nonisolated enum MovieWriter {
     private static func encode(frames: [URL], to url: URL, codec: Codec, width: Int, height: Int, frameRate: Int,
                                progress: @Sendable (Int) -> Void) async throws {
         let writer = try AVAssetWriter(outputURL: url, fileType: codec.fileType)
-        let input = AVAssetWriterInput(mediaType: .video, outputSettings: outputSettings(codec, width, height, frameRate))
+        let settings = outputSettings(codec, width, height, frameRate)
+        // Settings the encoder can't take (a size past the hardware encoder's limit) make
+        // AVAssetWriterInput raise an Objective-C exception, which would crash the app.
+        guard writer.canApply(outputSettings: settings, forMediaType: .video) else {
+            throw Failure.encoder("\(width) × \(height) is too big for this format")
+        }
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         input.expectsMediaDataInRealTime = false
         let pixelFormat = codec.bitsPerChannel == 8 ? kCVPixelFormatType_32BGRA : kCVPixelFormatType_64RGBALE
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
@@ -124,7 +130,10 @@ nonisolated enum MovieWriter {
             writer.cancelWriting()
             throw error
         }
+        // Ends the movie at frames ÷ rate, so the last frame lasts a whole frame rather than
+        // whatever the writer would guess.
         input.markAsFinished()
+        writer.endSession(atSourceTime: CMTime(value: Int64(frames.count), timescale: CMTimeScale(frameRate)))
         await writer.finishWriting()
         guard writer.status == .completed else {
             throw Failure.encoder(writer.error?.localizedDescription ?? "it didn’t finish")

@@ -215,7 +215,8 @@ float de(float3 p) {
 
 ## Colour
 
-The surface colour (`surfaceColour()` in `PathTracer.h`) is three layers:
+The surface colour (`surfaceColour()` in `PathTracer.h`) is three layers (or the gradient below in
+place of the first two):
 
 1. **Trap banding.** The orbit trap is the smallest |p|² the point reached while iterating. Mapped
    to 0…1 as `log(1 + trap) · 0.11` (the reference's scale), it blends `dark` → `light`.
@@ -232,6 +233,21 @@ The surface colour (`surfaceColour()` in `PathTracer.h`) is three layers:
 
 The formula hands this over as a trap value and a weight per palette colour (`ColourSources`),
 so another formula could fill the same slots from its own history.
+
+**Gradient** (step 13b, `gradientColour()`; the Coloring switch). Replaces layers 1 and 2:
+- The formula also reports the **orbit**: the average of |p| over the iterations, iteration i
+  weighted ½^i (`orbitFalloff`), so the first, biggest copies set broad bands and later ones add
+  finer ripples. The trap (a minimum) was tried first: it sits on one value over whole surfaces
+  (the default scene's walls came out one flat colour). Weighting late iterations more made the
+  colour noisy, then flat.
+- u = orbit · repeat + offset. Each whole unit of u loops through the n colours and back to the
+  first: x = fract(u) · n, colour i to i+1 (mod n) eased by smoothstep. Example: 4 colours,
+  u = 0.375 → x = 1.5, halfway between colours 2 and 3.
+- Blended in **Oklab** (Ottosson 2020), a space where equal steps look equal: teal to magenta stays
+  bright halfway instead of passing through grey. The CPU sends the colours in Oklab; the shader only
+  converts back. `Material.gradientColour(at:)` is the same ramp on the CPU (preview strip, tests).
+- `gradientAmount` crossfades the two colourings (only between 0 and 1 during a blend). Measured:
+  no cost (default 15.3 ms per sample with or without, 15.4 before; no function constant).
 
 Colour sliders work in hue, saturation and brightness of the screen (sRGB-encoded) colour
 (standard HSV; `HSBColour`), so equal steps look equal; the model stores linear light. Defaults are

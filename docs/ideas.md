@@ -78,12 +78,21 @@ Built ideas are deleted from here (their step note says what was built).
 - **Slice** (ray, 2026-11-30): a cutting plane (normal, offset, optional slab thickness) through the whole
   fractal, to see inside. A `max()` on the final distance, so a uniform; the marcher and colours don't change
   → any time.
-- **More orbit-trap shapes** (candidate for step 13b) (iq "3D orbit traps", Syntopia part VIII; reading list): today one point trap
+- **More orbit-trap shapes** (tried in 13b as plane/axis traps: soft, gentle blends of the plane colours; not built) (iq "3D orbit traps", Syntopia part VIII; reading list): today one point trap
   drives the banding. Add plane, cylinder and sine traps (closest approach to each along the orbit), chosen per
   scene → materials pass.
 - **Kaliset colour and bump texture** (Kali, Fractal Forums 2011; reading list): run Kali's tiny formula
   (`p = abs(p)/dot(p,p) + c`) at the hit point for a fine colour and bump pattern over the surface. Pairs with
   "textures that follow the folds" → materials pass.
+- **Colour by level** (13b sheet, column D/E): the iteration where the point came nearest the centre
+  picks a plane colour (cycling) or a place on a ramp. Nested, enamel-like bands; busy. A second
+  colouring method if the gradient ever isn't enough → materials pass.
+- **Coloured crevice tint** (13b, from video 1's teal holes): two outside distance probes along the
+  normal tint creases a colour. Darkening alone did little; untried as a colour → materials pass.
+- **Finer gradient bands**: weighting later iterations more in the orbit average turned the colour
+  noisy, then flat (13b); understand why before offering a "band size" slider → materials pass.
+- **Reflective floor** (video 3, 2026-11-30): a water or mirror plane under the fractal with ripples
+  → its own step (a second object for the marcher, reflections).
 - **Glow** (Syntopia part II): brighten pixels by marching steps or closest approach, an artistic layer in
   `Present.metal`, not physical light → post.
 

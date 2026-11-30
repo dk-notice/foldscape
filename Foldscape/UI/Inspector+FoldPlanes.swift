@@ -6,25 +6,25 @@ import SwiftUI
 /// the previous one's result), and new planes go at the end.
 extension Inspector {
     var foldPlanesSection: some View {
-        Section(isExpanded: $showsFoldPlanes) {
+        InspectorSection(title: "Fold Planes", isExpanded: $showsFoldPlanes, reset: {
+            var fractal = state.scene.fractal
+            fractal.planes = Fractal().planes
+            fractal.foldPasses = Fractal().foldPasses
+            fractal.foldsTwice = Fractal().foldsTwice
+            fractal.shiftBetweenFolds = Fractal().shiftBetweenFolds
+            state.setFractal(fractal, actionName: "Reset Fold Planes")
+        }) {
             symmetryRow
             foldPassesRow
             let planes = state.scene.fractal.planes
             ForEach(planes.indices, id: \.self) { index in
                 planeRows(index)
             }
-            Button("Add Plane", systemImage: "plus") { addPlane() }
-                .disabled(planes.count >= Fractal.planeCountRange.upperBound)
-            foldTwiceRows
-        } header: {
-            header("Fold Planes") {
-                var fractal = state.scene.fractal
-                fractal.planes = Fractal().planes
-                fractal.foldPasses = Fractal().foldPasses
-                fractal.foldsTwice = Fractal().foldsTwice
-                fractal.shiftBetweenFolds = Fractal().shiftBetweenFolds
-                state.setFractal(fractal, actionName: "Reset Fold Planes")
+            LabeledContent("") {
+                Button("Add Plane", systemImage: "plus") { addPlane() }
+                    .disabled(planes.count >= Fractal.planeCountRange.upperBound)
             }
+            foldTwiceRows
         }
     }
 
@@ -68,13 +68,16 @@ extension Inspector {
     /// The second fold: through the same planes again after a shift, as the folded
     /// megastructure does (abs, shift, abs, shift). The shift rows only show when it's on.
     @ViewBuilder private var foldTwiceRows: some View {
-        Toggle("Fold twice", isOn: Binding(get: { state.scene.fractal.foldsTwice },
-                                           set: { newValue in
-                                               var fractal = state.scene.fractal
-                                               fractal.foldsTwice = newValue
-                                               state.setFractal(fractal, actionName: newValue ? "Fold Twice" : "Fold Once")
-                                           }))
-            .help("Fold through the planes a second time in each iteration, after the shift below")
+        // Xcode puts a checkbox's label beside it, in the right column.
+        LabeledContent("") {
+            Toggle("Fold twice", isOn: Binding(get: { state.scene.fractal.foldsTwice },
+                                               set: { newValue in
+                                                   var fractal = state.scene.fractal
+                                                   fractal.foldsTwice = newValue
+                                                   state.setFractal(fractal, actionName: newValue ? "Fold Twice" : "Fold Once")
+                                               }))
+                .help("Fold through the planes a second time in each iteration, after the shift below")
+        }
         if state.scene.fractal.foldsTwice {
             // Ids far from the plane rows' (which are plane indices).
             ForEach(100..<103, id: \.self) { row in

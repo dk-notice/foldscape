@@ -4,7 +4,7 @@ import SwiftUI
 /// Part of the scene, so every change is undoable (through `AppState.setLighting`).
 extension Inspector {
     var lightingSection: some View {
-        Section {
+        InspectorSection(title: "Light", isExpanded: $showsLighting, reset: { state.setLighting(Lighting(), actionName: "Reset Light") }) {
             lightingRow("Sun azimuth", \.sunAzimuth, Lighting.sunAzimuthRange,
                         slider: Lighting.sunAzimuthRange, unit: "°")
             lightingRow("Sun elevation", \.sunElevation, Lighting.sunElevationRange,
@@ -24,8 +24,6 @@ extension Inspector {
                     Text("\(state.scene.lighting.bounces)").monospacedDigit()
                 }
             }
-        } header: {
-            header("Light") { state.setLighting(Lighting(), actionName: "Reset Light") }
         }
     }
 

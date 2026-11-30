@@ -1,0 +1,44 @@
+import SwiftUI
+
+/// One inspector section in the Xcode style: a thin line, a plain bold heading that opens and
+/// closes it (with a Reset link on the right), then its rows. Open/closed is a viewing choice the
+/// caller keeps (remembered across launches, see `Inspector`).
+struct InspectorSection<Content: View>: View {
+    let title: String
+    @Binding var isExpanded: Bool
+    var reset: (() -> Void)?
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
+                Divider()
+                HStack {
+                    Button { isExpanded.toggle() } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                                .frame(width: 10)
+                            Text(title).font(.headline)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .help(isExpanded ? "Hide \(title)" : "Show \(title)")
+                    Spacer()
+                    if let reset, isExpanded {
+                        Button("Reset", action: reset)
+                            .buttonStyle(.link)
+                            .font(.callout)
+                    }
+                }
+            }
+            if isExpanded {
+                content
+                    .padding(.bottom, 6)
+            }
+        }
+    }
+}

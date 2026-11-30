@@ -17,6 +17,17 @@ struct FoldscapeApp: App {
             // Open/Save (and no New Window: every window would share the one scene above).
             FileMenu(state: state)
             PresetsMenu(state: state)
+            // Keep Mix and Swap, also on the strip under the picture. Read here so the menu
+            // rebuilds when they become possible (as with debugView below).
+            CommandMenu("Mixer") {
+                let canKeep = state.mixer.isMixing, hasB = state.mixer.b != nil
+                Button("Keep Mix") { FileMenu.afterEditing { state.keepMix() } }
+                    .keyboardShortcut("k")
+                    .disabled(!canKeep)
+                Button("Swap A and B") { FileMenu.afterEditing { state.swapMixerEnds() } }
+                    .keyboardShortcut("k", modifiers: [.command, .shift])
+                    .disabled(!hasB)
+            }
             // Sits in the View menu. ⌘0 is the usual "back to the default view" shortcut.
             CommandGroup(before: .toolbar) {
                 Button("Reset Camera") { state.resetCamera() }
@@ -39,6 +50,22 @@ struct FoldscapeApp: App {
                 Toggle("Denoise", isOn: Binding(get: { denoise }, set: { state.denoise = $0 }))
                     .keyboardShortcut("d", modifiers: .command)
                 Divider()
+                // ⌥⌘1–3 like Xcode's inspector tabs; they open the inspector if it's hidden.
+                let tab = state.inspectorTab
+                ForEach(Array(InspectorTab.allCases.enumerated()), id: \.offset) { index, choice in
+                    Toggle(choice.name, isOn: Binding(
+                        get: { tab == choice },
+                        set: { _ in
+                            state.inspectorTab = choice
+                            state.showsInspector = true
+                        }
+                    ))
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .option])
+                }
+                Divider()
+                Button(state.showsMixer ? "Hide Mixer" : "Show Mixer") { state.showsMixer.toggle() }
+                    .keyboardShortcut("m", modifiers: [.command, .option])
+                Divider()
             }
             // View → Show/Hide Inspector (⌃⌘I), the system's standard command for .inspector.
             InspectorCommands()
@@ -54,6 +81,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var state: AppState?
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    /// One window, so no window tabs (and no Show Tab Bar in the View menu).
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NSWindow.allowsAutomaticWindowTabbing = false
+    }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let state, state.finalRender != nil else { return .terminateNow }

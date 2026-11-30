@@ -32,6 +32,16 @@ final class AppState {
     /// "EDR" in Apple's terms). A viewing choice like Denoise: not saved, not undone. Saved
     /// images and tests are always standard range.
     var hdr = true
+    /// Window layout (step 12c), viewing choices too. The inspector opens at launch; the tab and
+    /// whether the strip under the picture shows are remembered across launches (in the app's
+    /// preferences, not in scene files).
+    var showsInspector = true
+    var inspectorTab = InspectorTab(rawValue: UserDefaults.standard.string(forKey: "inspectorTab") ?? "") ?? .shape {
+        didSet { UserDefaults.standard.set(inspectorTab.rawValue, forKey: "inspectorTab") }
+    }
+    var showsMixer = UserDefaults.standard.object(forKey: "showsMixer") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showsMixer, forKey: "showsMixer") }
+    }
     /// What the viewport's renderer reports back: samples so far, GPU time.
     let renderProgress = RenderProgress()
 

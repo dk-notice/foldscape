@@ -6,7 +6,12 @@ import SwiftUI
 extension Inspector {
     func transformSection(_ title: String, _ transform: WritableKeyPath<Fractal, FractalTransform>,
                           isExpanded: Binding<Bool>) -> some View {
-        Section(isExpanded: isExpanded) {
+        InspectorSection(title: title, isExpanded: isExpanded, reset: {
+            var fractal = state.scene.fractal
+            fractal[keyPath: transform] = Fractal()[keyPath: transform]
+            if transform == \Fractal.preTransform { fractal.rotationStep = Fractal().rotationStep }
+            state.setFractal(fractal, actionName: "Reset \(title)")
+        }) {
             ForEach(0..<3, id: \.self) { axis in
                 fractalRow("Rotation about \(Self.axisNames[axis])",
                            transform.appending(path: Self.axis(axis, of: \.rotation)),
@@ -31,13 +36,6 @@ extension Inspector {
                                actionName: "Change Rotation Step")
                 }
                 .help("Each iteration turns this much further than the one before")
-            }
-        } header: {
-            header(title) {
-                var fractal = state.scene.fractal
-                fractal[keyPath: transform] = Fractal()[keyPath: transform]
-                if transform == \Fractal.preTransform { fractal.rotationStep = Fractal().rotationStep }
-                state.setFractal(fractal, actionName: "Reset \(title)")
             }
         }
     }

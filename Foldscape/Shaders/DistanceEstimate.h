@@ -156,10 +156,19 @@ static inline float3 fold(float3 p, float3 n)
 //   reflections  per fold plane: the weighted count of iterations in which that plane
 //                actually mirrored the point (it was on the plane's back side). Iteration i
 //                counts falloff^i, so falloff < 1 favours the first, biggest folds.
+//   orbit        the average of |p| over the iterations, iteration i weighted orbitFalloff^i
+//                (step 13b). Unlike the trap (a minimum, which sits on one value over whole
+//                surfaces) it changes smoothly everywhere, at every scale of the shape.
 struct FoldHistory {
     float trap;
+    float orbit;
     float reflections[MaxFoldPlanes];
 };
+
+// How much each iteration counts in the orbit average relative to the one before. ½ lets the
+// first, biggest copies set the broad bands and later ones add finer ripples over them. Chosen
+// from renders (step 13b); weighting later iterations more made the colour noisy, then flat.
+constant float orbitFalloff = 0.5;
 
 // One pass through the planes, in order. True if any plane mirrored p.
 static inline bool foldOnce(thread float3& p, constant FractalUniforms& fractal, float weight,
@@ -214,7 +223,9 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
 
     float stretch = 1.0;
     float weight = 1.0;
+    float orbitWeight = 1.0, orbitWeights = 0.0;
     history.trap = 1e9;
+    history.orbit = 0.0;
     for (uint j = 0; j < MaxFoldPlanes; j++) history.reflections[j] = 0.0;
     for (uint i = 0; i < iterations; i++) {
         // Without the options every pre-rotation is the same, and reading only the first lets
@@ -230,7 +241,11 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
         stretch *= scale;
         weight *= falloff;
         history.trap = min(history.trap, dot(p, p));
+        history.orbit += orbitWeight * length(p);
+        orbitWeights += orbitWeight;
+        orbitWeight *= orbitFalloff;
     }
+    history.orbit /= max(orbitWeights, 1e-6);
     float d;
     if (extendedStack) {
         d = baseShapeDistance(p, fractal.shape);
@@ -252,11 +267,13 @@ static inline float distanceEstimate(float3 p, constant FractalUniforms& fractal
 }
 
 // What the shading needs to colour a point, in a form that doesn't depend on the formula:
-// a 0…1 value for the trap banding, and how much of each palette colour to use (summing
-// to 1, or all 0 for none). The path tracer mixes the material's colours with these and
+// a 0…1 value for the trap banding, how much of each palette colour to use (summing
+// to 1, or all 0 for none), and a smoothly varying value (≥ 0, about 0…2 here) for the
+// gradient to run along. The path tracer mixes the material's colours with these and
 // never learns what a fold plane is. For this KIFS, palette colour j is fold plane j.
 struct ColourSources {
     float trap;
+    float orbit;
     float weights[MaxPaletteColours];
 };
 
@@ -277,6 +294,7 @@ static inline ColourSources colourSources(float3 p, constant FractalUniforms& fr
 
     ColourSources sources;
     sources.trap = saturate(log(1.0 + history.trap) * 0.11);  // the reference's log scale
+    sources.orbit = history.orbit;
     for (uint j = 0; j < MaxPaletteColours; j++) sources.weights[j] = 0.0;
 
     int strongest = -1;  // stays −1 for a point no plane ever mirrored: no palette colour

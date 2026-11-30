@@ -68,6 +68,19 @@ struct FurnaceTests {
                 "\(doubleBounced.count) pixels below 0.5: \(doubleBounced.sorted().prefix(10))")
     }
 
+    /// The gradient path gives exactly its colour: grey 0.5 gradient colours on a box whose fold
+    /// colours are white still reflect half (Oklab there and back loses nothing that shows).
+    @Test func greyGradientReflectsHalf() {
+        var scene = Self.furnace(Fractal(iterations: 0))
+        scene.material.gradientAmount = 1
+        scene.material.gradientColours = Array(repeating: [0.5, 0.5, 0.5], count: Material.gradientColourCount)
+        scene.material.slopeAmount = 0
+        let values = Self.averages(scene)
+        let onBox = values.filter { abs($0 - 0.5) < 0.0005 }.count
+        #expect(onBox > values.count / 10, "only \(onBox) pixels at 0.5")
+        #expect(values.max()! <= 1.0001, "light created: brightest pixel \(values.max()!)")
+    }
+
     /// The real fractal traps paths in its crevices; some don't escape within 8 bounces, so
     /// it can come out slightly darker than the sky, but never brighter.
     @Test func whiteFractalNearlyDisappears() {

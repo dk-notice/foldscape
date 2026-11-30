@@ -163,7 +163,7 @@ nonisolated extension BaseShape {
 
 nonisolated extension Material {
     static func blend(_ a: Material, _ b: Material, _ t: Double) -> Material {
-        // Clamped first so both colour lists have every plane's colour.
+        // Clamped first so both colour lists have every plane's (and gradient step's) colour.
         let a = a.clamped(), b = b.clamped()
         var mix = a
         mix.dark = Blend.vector(a.dark, b.dark, t)
@@ -174,6 +174,14 @@ nonisolated extension Material {
         mix.foldDetail = Blend.value(a.foldDetail, b.foldDetail, t)
         mix.slopeAmount = Blend.value(a.slopeAmount, b.slopeAmount, t)
         mix.slopeAngle = Blend.value(a.slopeAngle, b.slopeAngle, t)
+        // Strongest plane ↔ gradient crossfades: the shader mixes the two finished colours.
+        mix.gradientAmount = Blend.value(a.gradientAmount, b.gradientAmount, t)
+        mix.gradientColours = zip(a.gradientColours, b.gradientColours).map { Blend.vector($0, $1, t) }
+        mix.gradientCount = Blend.whole(a.gradientCount, b.gradientCount, t)
+        mix.gradientRepeat = Blend.value(a.gradientRepeat, b.gradientRepeat, t)
+        // Straight, not the short way round: an offset keyed from 0 to 1 on the timeline should
+        // run the colours one whole loop, not stand still.
+        mix.gradientOffset = Blend.value(a.gradientOffset, b.gradientOffset, t)
         return mix
     }
 }

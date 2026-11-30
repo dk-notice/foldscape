@@ -141,7 +141,8 @@ struct SceneFileTests {
             "lighting": { "sunAzimuth": 270, "sunElevation": 200, "sunSize": -1, "sunBrightness": -5, "sunColour": [2, 0.5, -1],
                           "skyBrightness": 99, "bounces": 50 },
             "material": { "dark": [1.5, -0.2, 0.5], "planeColours": [[2, 0.5, 0.5]], "foldAmount": 3,
-                          "foldDetail": -1, "slopeAngle": 0 } } }
+                          "foldDetail": -1, "slopeAngle": 0, "gradientAmount": 2, "gradientColours": [[0.5, 2, 0.5]],
+                          "gradientCount": 9, "gradientRepeat": 0, "gradientOffset": -1 } } }
         """#
         let scene = try SceneFile.scene(from: Data(json.utf8))
         #expect(scene.lighting.sunAzimuth == -90)
@@ -159,6 +160,21 @@ struct SceneFileTests {
         #expect(scene.material.foldAmount == 1)
         #expect(scene.material.foldDetail == 0)
         #expect(scene.material.slopeAngle == Material.slopeAngleRange.lowerBound)
+        #expect(scene.material.gradientAmount == 1)
+        #expect(scene.material.gradientColours.count == Material.gradientColourCount)
+        #expect(scene.material.gradientColours[0] == [0.5, 1, 0.5])
+        #expect(scene.material.gradientColours[1] == Material.defaultGradientColours[1])
+        #expect(scene.material.gradientCount == Material.gradientCountRange.upperBound)
+        #expect(scene.material.gradientRepeat == Material.gradientRepeatRange.lowerBound)
+        #expect(scene.material.gradientOffset == 0)
+    }
+
+    /// A file from before step 13b has no gradient settings: it opens with today's plane colouring.
+    @Test func fileWithoutGradientUsesPlaneColours() throws {
+        let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "material": { "foldAmount": 0.5 } } }"#
+        let material = try SceneFile.scene(from: Data(json.utf8)).material
+        #expect(material.gradientAmount == 0)
+        #expect(material.gradientColours == Material.defaultGradientColours)
     }
 
     /// The values state.md warned about: pitch ±90° (NaN rays), negative iterations (crash),

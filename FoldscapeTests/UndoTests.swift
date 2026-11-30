@@ -173,6 +173,28 @@ struct UndoTests {
         #expect(state.scene.lighting.sunElevation == 50)
     }
 
+    /// Switching to the gradient and applying a named set are one step each.
+    @Test func gradientSetIsOneUndoStep() {
+        asOneEvent {
+            var material = state.scene.material
+            material.gradientAmount = 1
+            state.setMaterial(material, actionName: "Change Coloring")
+        }
+        asOneEvent {
+            var material = state.scene.material
+            material.applyGradient(GradientSet.kaleido.colours)
+            state.setMaterial(material, actionName: "Kaleido Gradient")
+        }
+        #expect(state.scene.material.gradientCount == 5)
+        #expect(undoManager.undoActionName == "Kaleido Gradient")
+        undoManager.undo()
+        #expect(state.scene.material.gradientColours == Material.defaultGradientColours)
+        #expect(state.scene.material.gradientAmount == 1)
+        undoManager.undo()
+        #expect(state.scene.material == Material())
+        #expect(!undoManager.canUndo)
+    }
+
     @Test func lensDragIsOneUndoStepAndKeepsTheCamera() {
         state.beginEditDrag()
         for aperture in [0.01, 0.02, 0.03] {

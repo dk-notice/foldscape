@@ -22,6 +22,12 @@ next unfinished step of the current batch in `docs/plan.md` (Part 2).
 ## 2. Propose, then stop
 
 - Work on a new branch from `main` (or this session's worktree branch, cut from `main`).
+- **Is there a better way?** (the owner used to ask this every session, and it often paid off.) Before
+  proposing, challenge the step as written: is it still the right step, given what earlier steps found?
+  Is there a simpler approach, or a standard technique the plan misses? Should an idea from
+  `docs/ideas.md` join or replace part of it? What could go wrong? Is anything in the plan, `state.md`
+  or the rules now out of date? Open the proposal with **Recommended changes**, each with a one-line
+  reason, or say plainly "None: the plan holds." Change the plan only when the owner agrees.
 - Explain the plan in plain language, briefly: what will change, what the owner will see on screen when
   it's done, any choice the owner must make (with a recommendation), and how it will be tested
   (including the on-screen check).

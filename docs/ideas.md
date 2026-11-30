@@ -47,6 +47,9 @@ Built ideas are deleted from here (their step note says what was built).
 ## Rendering speed
 
 - Adaptive sampling: more samples where pixels are still noisy → any time.
+- **Over-relaxed sphere tracing** (Keinert et al. 2014, reading list): step somewhat further than the
+  distance estimate says and step back when that overshoots; their screen-space rule also picks the best
+  hit when a ray never converges. Measure against today's marcher (default scene, Megastructure) → any time.
 - **Revisit MetalFX for camera moves** (owner asked, 2026-11-29). The preview already renders ½ size and the
   MetalFX denoiser enlarges it 2×. To try, measured against today's preview: render ⅓ or ¼ size while moving (MetalFX
   allows up to 3×; measure the step-6 enlargement's quality limit first); MetalFX frame interpolation
@@ -75,6 +78,14 @@ Built ideas are deleted from here (their step note says what was built).
 - **Slice** (ray, 2026-11-30): a cutting plane (normal, offset, optional slab thickness) through the whole
   fractal, to see inside. A `max()` on the final distance, so a uniform; the marcher and colours don't change
   → any time.
+- **More orbit-trap shapes** (iq "3D orbit traps", Syntopia part VIII; reading list): today one point trap
+  drives the banding. Add plane, cylinder and sine traps (closest approach to each along the orbit), chosen per
+  scene → materials pass.
+- **Kaliset colour and bump texture** (Kali, Fractal Forums 2011; reading list): run Kali's tiny formula
+  (`p = abs(p)/dot(p,p) + c`) at the hit point for a fine colour and bump pattern over the surface. Pairs with
+  "textures that follow the folds" → materials pass.
+- **Glow** (Syntopia part II): brighten pixels by marching steps or closest approach, an artistic layer in
+  `Present.metal`, not physical light → post.
 
 ## Shapes and formulas
 
@@ -100,12 +111,14 @@ Built ideas are deleted from here (their step note says what was built).
   Pairs with the shape editor (outlines are joined/cut boxes); a fractal-city fly-through suits step 13 →
   after the planned steps.
 - Leys's conditional-z Menger (scale about the centre only where z > 1: a formula change, not a preset)
-  and a rotated "strange object" preset → any time.
+  and a rotated "strange object" preset → any time. It's Knighty's original "Menger3" (first post of the KIFS
+  thread, reading list).
 - Formula families: Mandelbox, pseudo-Kleinian (porous, sponge-like) and Mandelbulb (power q, default 8;
   optional Julia mode). Own settings panel; only `distanceEstimate()` changes. The first real test of the
   formula boundary → after the planned steps.
 - Hybrid formulas: alternate KIFS and Mandelbulb (or Mandelbox) iterations, as Mandelbulber does → after a second formula family exists.
 - 4D KIFS: fold in 4D (hyperoctahedral symmetry), render a 3D slice, animate the slice → after step 12.
+  Sources: Syntopia "Distance Estimated Polychora" (2012), Knighty's `polychora*.frag` (reading list).
 - **Free centre in the symmetry wedge** (ray's `polyhedral`, 2026-11-30): today the centre goes to one of four
   places (vertex, edge, face, truncated). Instead, weights on the wedge's three corners put it anywhere,
   giving every in-between truncation; UI: a small triangle with a draggable dot. ray adds a roundness
@@ -121,6 +134,25 @@ Built ideas are deleted from here (their step note says what was built).
   struts are finer space frames), Quasicrystal Rooms (icosahedral rooms, five-fold rose-window walls),
   Möbius Cathedral, Labyrinth Sponge, Screw Sponge, Nil Staircase. Each is its own formula with a derived
   distance estimate on its ray page → after the second formula family; meanwhile inspiration for presets.
+- **Sphere fold and box fold in the fold stack** (Syntopia part VI; reading list, 2026-11-30): optional steps
+  beside the plane mirrors: box fold `clamp(p, −L, L)·2 − p` and sphere fold (inversion inside a radius). They
+  aren't mirrors, so the DE needs Buddhi's running derivative (`dr = dr·|scale| + 1`). Reaches Mandelbox,
+  Kali-like and pseudo-Kleinian shapes as **options on the one formula** (as 11b did for the megastructure), so
+  the mixer blends into them: a cheaper first step than separate formula families. Likely a function-constant
+  question: measure → after the planned steps.
+- **Per-iteration fold recipes** (dom767's hybrid KIFS 2015, Syntopia part VIII; reading list): choose which fold
+  set (our planes, Menger, tetrahedral, later box/sphere) runs on which iterations, e.g. "CTT". Model: a short
+  list of iteration ranges. KIFS-only hybrids need nothing new in the DE → any time; more with the box/sphere fold.
+- **Plane offsets** (Mandelbulber's `kaleidoscopic_ifs`; reading list): each fold plane gets a distance from
+  the centre (Mandelbulber also has a rotation and strength per plane). Off-centre mirrors are still mirrors,
+  so the DE stays safe (Hart, Appendix E); exact symmetry breaks, giving lopsided, more architectural forms.
+  Model + uniforms → any time.
+- **Fold-and-cut base shapes** (Knighty, Fragmentarium "Knighty Collection"; reading list): cut the base shape
+  with the same mirror planes the stack folds by, giving a polyhedron that matches the chosen symmetry (and,
+  with the free centre, its truncations). Pairs with "free centre" and ray's roundness → with the symmetry
+  picker or the shape editor.
+- Shape inversions (Gregg Helt, Bridges 2018; reading list): replace the sphere fold's inversion with a cube or
+  blended shape → after the sphere fold.
 
 ## Working on Foldscape
 

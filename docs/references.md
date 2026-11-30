@@ -1,10 +1,13 @@
 # Where to look when stuck
 
+The wider KIFS reading list (history, maths, code, variants, colouring, link health): `docs/research/kifs-reading-list.md` (2026-11-30). Fractal Forums only works through archive.org now; Syntopia's blog only over `http://`.
+
 | Problem | Look at | Notes |
 |---|---|---|
-| Path tracing noise, slow convergence, lighting math | Syntopia, *Path Tracing 3D Fractals* — https://blog.hvidtfeldts.net/index.php/2015/01/path-tracing-3d-fractals/ | Next event estimation, Lambertian sampling. Read before step 5. |
+| Path tracing noise, slow convergence, lighting math | Syntopia, *Path Tracing 3D Fractals* — http://blog.hvidtfeldts.net/index.php/2015/01/path-tracing-3d-fractals/ | Next event estimation, Lambertian sampling. Read before step 5. |
 | Checking a path tracer conserves energy | The "white furnace test": a white object in a uniform white environment must vanish. Described in many renderer write-ups (e.g. Mitsuba and pbrt test suites). | `FoldscapeTests/FurnaceTests.swift`. |
 | Ray marching basics: soft shadows, normals, distance functions | Íñigo Quílez articles — https://iquilezles.org/articles/ | Soft shadows: https://iquilezles.org/www/articles/rmshadows/rmshadows.htm |
+| Why the distance estimate stays safe under folds, rotations and scaling; what a warp needs | John C. Hart, *Sphere Tracing* (1996), Appendix E — https://graphics.stanford.edu/courses/cs348b-20-spring-content/uploads/hart.pdf | Mirrors, rotations, translations: no correction; uniform scale s: divide by s; twist/taper/polar warps: a Lipschitz factor from the inverse warp. Cite in `docs/math.md` when the DE changes. |
 | Fold-stack design, parameters, UI layout | Kaleo2 docs — https://blood2oo1.github.io/fractals/help/index.html | Closed source; public docs only. |
 | How KIFS works; symmetric (Wythoff) fold planes; Menger recipe | Jos Leys, *Un ballon de foot fractal* (2010, French) — https://web.archive.org/web/20190407074245/https://images.math.cnrs.fr/Un-ballon-de-foot-fractal.html | The original KIFS write-up (idea by knighty, Fractalforums). Reflect through 3 planes, then P → C + s(P − C) = our fold stack + scale about centre. Octahedral planes: (1,0,0), (−1/√2,1/√2,0), (0,1/√2,1/√2); C at a triangle corner picks cube/octahedron. s = 1.5 solid, s = 2 Sierpinski. Reflections must repeat to land in the wedge (icosahedral case). |
 | KIFS as building façades (domain repetition, clipping to an outline) | Tim McGraw, *Interactive Procedural Building Generation Using Kaleidoscopic Iterated Function Systems* (Purdue, 2015). The owner has the PDF. | Floors by `mod`, mirrored façade bays with ids picking fractal regions, polar wrap, `min(inner, max(outer, dKIFS))`. Its KIFS is Knighty's original (with Leys's conditional z, M = 6, bailout 1.5). Parked in `docs/ideas.md`. |

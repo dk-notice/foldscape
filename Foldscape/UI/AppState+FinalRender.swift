@@ -21,6 +21,7 @@ extension AppState {
     var finalRenderPixelSize: SIMD2<Int> { finalRenderSettings.pixelSize(window: renderProgress.pixelSize) }
 
     func startFinalRender(to url: URL) {
+        pause()  // the render waits while the window previews, and playing previews non-stop
         guard finalRender == nil, let makeFinalRender else { return }
         let settings = finalRenderSettings
         let render = makeFinalRender(shownScene, settings.pixelSize(window: renderProgress.pixelSize), settings.samples)

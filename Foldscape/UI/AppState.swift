@@ -26,6 +26,10 @@ final class AppState {
     }
     // (A `didSet` that clamps would call itself forever under @Observable.)
     private var cursorTime: Double = 0
+    /// Set while the timeline plays (`AppState+Timeline`). A viewing choice, like the cursor.
+    var playback: Playback?
+    /// Whether playback starts again at the end. A viewing choice.
+    var loops = true
     /// The crossfader towards a stored B (step 12a). Saved and undone with the scene.
     var mixer = Mixer()
 
@@ -46,6 +50,9 @@ final class AppState {
             return timeline.scene(at: currentTime) ?? liveScene
         }
         set {
+            // The new value was worked out from the scene at the cursor, not the playing picture:
+            // stop instead, and let the next move act on the paused picture.
+            if isPlaying { pause(); return }
             if timeline.isEmpty {
                 liveScene = newValue
             } else if let i = keyIndexAtCursor {
@@ -60,10 +67,14 @@ final class AppState {
 
     /// Whether the mixer acts on the picture: not between keys, where the picture is the
     /// timeline's alone (so what plays is what a video will show).
-    var mixerApplies: Bool { !isBetweenKeys }
-    /// The picture: `scene` blended towards the mixer's B. The window, final renders and the
-    /// focus probe draw this; with the mixer at A it is `scene` itself.
-    var shownScene: SceneModel { mixerApplies ? mixer.applied(to: scene) : scene }
+    var mixerApplies: Bool { !isBetweenKeys && !isPlaying }
+    /// The picture: `scene` blended towards the mixer's B; while playing, the timeline at the
+    /// clock's time. The window, final renders and the focus probe draw this; with the mixer at A
+    /// it is `scene` itself.
+    var shownScene: SceneModel {
+        if isPlaying, let playing = timeline.scene(at: time(at: .now)) { return playing }
+        return mixerApplies ? mixer.applied(to: scene) : scene
+    }
     /// Which picture the viewport shows. A viewing choice, not part of the scene: it won't
     /// be saved with a scene or undone.
     var debugView = DebugView.shaded
@@ -150,6 +161,7 @@ final class AppState {
     /// as unsaved (undo can bring them back), so quitting still asks.
     func load(_ scene: SceneModel, mixer: Mixer? = nil, timeline: Timeline? = nil, from url: URL?,
               actionName: String, countsAsSaved: Bool = false) {
+        pause()
         let wasSaved = !hasUnsavedChanges
         defer { if countsAsSaved || wasSaved { markSaved() } }
         // One group, so the scene and the file are undone together even when no event's
@@ -247,6 +259,7 @@ final class AppState {
     /// (a typed value, a stepper click, a reset); during a drag it just updates the picture, and
     /// the drag's end records the whole drag as one step.
     private func edit(_ actionName: String, _ change: (inout SceneModel) -> Void) {
+        pause()
         var edited = scene
         change(&edited)
         guard edited != scene else { return }  // between keys an unchanged value adds no key
@@ -261,6 +274,7 @@ final class AppState {
 
     /// Changes the mixer (B or the amount), undoable like `setFractal`.
     func setMixer(_ mixer: Mixer, actionName: String) {
+        pause()
         var changed = undoable
         changed.mixer = mixer
         set(changed, actionName: actionName)
@@ -277,6 +291,7 @@ final class AppState {
     /// picture doesn't change, but the inspector now shows (and edits) the in-between values.
     /// B stays, for mixing on.
     func keepMix() {
+        pause()
         guard mixerApplies else { return }
         var mixer = self.mixer
         mixer.amount = 0
@@ -286,6 +301,7 @@ final class AppState {
     /// Swaps the current scene's shape and look with B's, and the amount with 1 − amount: the
     /// picture stays the same, but the inspector now edits what was B.
     func swapMixerEnds() {
+        pause()
         guard let b = mixer.b, mixerApplies else { return }
         var edited = scene
         edited.fractal = b.fractal
@@ -301,6 +317,7 @@ final class AppState {
 
     /// A key at the cursor holding the scene as it is there (camera included). On a key: nothing.
     func addKey() {
+        pause()
         guard keyIndexAtCursor == nil else { return }
         var next = undoable
         // The picture without the mix: keys hold scenes, the mixer stays a tool (Keep Mix first).
@@ -312,6 +329,7 @@ final class AppState {
 
     /// Deleting the last key leaves its scene as the live scene, so the picture stays.
     func deleteKey(id: Timeline.Key.ID) {
+        pause()
         guard let i = timeline.index(of: id) else { return }
         let deleted = timeline.keys[i].scene
         var next = undoable
@@ -325,6 +343,7 @@ final class AppState {
     /// when it was on that key, so the inspector keeps editing it. Use during a drag like a slider
     /// (`beginEditDrag` / `endEditDrag`): one drag is one undo step.
     func retimeKey(id: Timeline.Key.ID, to time: Double) {
+        pause()
         guard let i = timeline.index(of: id) else { return }
         let followsCursor = keyIndexAtCursor == i
         var next = undoable
@@ -334,6 +353,7 @@ final class AppState {
     }
 
     func setEasing(_ easing: Timeline.Easing, ofKey id: Timeline.Key.ID) {
+        pause()
         guard let i = timeline.index(of: id) else { return }
         var next = undoable
         next.timeline.setEasing(easing, ofKeyAt: i)
@@ -342,6 +362,7 @@ final class AppState {
 
     /// The animation's length in seconds (never shorter than its last key).
     func setTimelineLength(_ length: Double) {
+        pause()
         var next = undoable
         next.timeline.length = length
         set(next, actionName: "Change Length")

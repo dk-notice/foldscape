@@ -176,4 +176,36 @@ struct TimelineUndoTests {
         undoManager.undo()
         #expect(state.timeline.isEmpty)
     }
+
+    // MARK: Playback
+
+    /// The time comes from the clock: two seconds after Play from 1 s is 3 s; with Loop it wraps.
+    @Test func playbackTimeFollowsTheClock() {
+        twoKeys()
+        state.currentTime = 1
+        state.loops = true
+        state.play()
+        let start = state.playback!.startDate
+        #expect(abs(state.time(at: start.addingTimeInterval(2)) - 3) < 1e-9)
+        #expect(abs(state.time(at: start.addingTimeInterval(11)) - 2) < 1e-9)  // 12 s wraps to 2 in a 10 s timeline
+        state.setLoops(false)
+        #expect(state.time(at: .now.addingTimeInterval(60)) == state.timeline.length)
+        state.pause()
+        #expect(!state.isPlaying && state.currentTime >= 1)
+    }
+
+    /// While playing, the picture is the timeline's and the mixer rests; an edit pauses first.
+    @Test func editingPausesPlayback() {
+        twoKeys()
+        state.currentTime = 0
+        state.play()
+        #expect(state.isPlaying && !state.mixerApplies)
+        setScale(2.2)
+        #expect(!state.isPlaying)
+    }
+
+    @Test func nothingToPlayWithoutKeys() {
+        state.play()
+        #expect(!state.isPlaying && !state.canPlay)
+    }
 }

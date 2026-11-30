@@ -38,6 +38,35 @@ struct FoldscapeApp: App {
                     .keyboardShortcut("k", modifiers: [.command, .shift])
                     .disabled(!hasB)
             }
+            // Also on the strip. Space plays too (AppDelegate), except while typing in a box.
+            CommandMenu("Timeline") {
+                let playing = state.isPlaying, canPlay = state.canPlay
+                let onKey = state.keyIndexAtCursor != nil, hasKeys = !state.timeline.isEmpty
+                Button(playing ? "Pause" : "Play") { state.togglePlayback() }
+                    .keyboardShortcut(.space, modifiers: .option)
+                    .disabled(!canPlay)
+                let loops = state.loops
+                Toggle("Loop", isOn: Binding(get: { loops }, set: { state.setLoops($0) }))
+                Divider()
+                Button("Add Key") { FileMenu.afterEditing { state.addKey() } }
+                    .keyboardShortcut("k", modifiers: [.command, .option])
+                    .disabled(onKey || playing)
+                Button("Delete Key") {
+                    FileMenu.afterEditing { if let key = state.keyAtCursor { state.deleteKey(id: key.id) } }
+                }
+                .keyboardShortcut(.delete, modifiers: [.command, .option])
+                .disabled(!onKey || playing)
+                Divider()
+                Button("Previous Key") { state.goToPreviousKey() }
+                    .keyboardShortcut("[")
+                    .disabled(!hasKeys || playing)
+                Button("Next Key") { state.goToNextKey() }
+                    .keyboardShortcut("]")
+                    .disabled(!hasKeys || playing)
+                Button("Go to Start") { state.goToStart() }
+                    .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
+                    .disabled(playing)
+            }
             // Sits in the View menu. ⌘0 is the usual "back to the default view" shortcut.
             CommandGroup(before: .toolbar) {
                 Button("Reset Camera") { state.resetCamera() }
@@ -73,7 +102,7 @@ struct FoldscapeApp: App {
                     .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .option])
                 }
                 Divider()
-                Button(state.showsMixer ? "Hide Mixer" : "Show Mixer") { state.showsMixer.toggle() }
+                Button(state.showsMixer ? "Hide Mixer and Timeline" : "Show Mixer and Timeline") { state.showsMixer.toggle() }
                     .keyboardShortcut("m", modifiers: [.command, .option])
                 Divider()
             }
@@ -101,6 +130,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// One window, so no window tabs (and no Show Tab Bar in the View menu).
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = false
+    }
+
+    /// Space plays and pauses the timeline, like any video app. Not as a menu shortcut: that
+    /// would also take every space typed into a box. Here it is only taken when no text is being
+    /// typed, in the main window (not a sheet or alert), and when there is something to play.
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.charactersIgnoringModifiers == " ",
+                  event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
+                  let state = self?.state, state.canPlay,
+                  let window = NSApp.keyWindow, window.attachedSheet == nil, window.isMainWindow,
+                  !(window.firstResponder is NSText) else { return event }
+            state.togglePlayback()
+            return nil
+        }
     }
 
     /// A scene double-clicked in Finder, dropped on the Dock icon or picked from the Dock's recent

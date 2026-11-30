@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// Everything inside the main window: the viewport with the debug view's key over it, the strip
-/// under it (mixer; the timeline joins it in step 12d), the inspector on the right, and the
+/// under it (mixer and timeline), the inspector on the right, and the
 /// viewing choices in the toolbar.
 struct ContentView: View {
     let state: AppState
@@ -12,7 +12,7 @@ struct ContentView: View {
         VStack(spacing: 0) {
             MetalViewport(state: state)
                 .overlay(alignment: .bottomLeading) { DebugViewKey(view: state.debugView, progress: state.renderProgress) }
-                .overlay(alignment: .bottomTrailing) { MixLabel(mixer: state.mixer) }
+                .overlay(alignment: .bottomTrailing) { MixLabel(state: state) }
                 // At the top: the debug key fills the bottom-left corner, and a narrow window has no room for both.
                 .overlay(alignment: .top) { FinalRenderStrip(state: state) }
             // Its own space under the picture rather than over it: nothing hides part of the image.
@@ -26,6 +26,8 @@ struct ContentView: View {
         // covering it, and hiding it gives the viewport the whole window again.
         .inspector(isPresented: Binding(get: { state.showsInspector }, set: { state.showsInspector = $0 })) {
             Inspector(state: state)
+                // It shows the scene at the cursor, not the playing picture: no edits until paused.
+                .disabled(state.isPlaying)
                 .inspectorColumnWidth(min: 280, ideal: 320, max: 420)
         }
         .toolbar { toolbar }
@@ -84,9 +86,9 @@ struct ContentView: View {
             .disabled(state.finalRender != nil)
             .help("Render Final Image… (⌘R)")
             Toggle(isOn: Binding(get: { state.showsMixer }, set: { state.showsMixer = $0 })) {
-                Label("Mixer", systemImage: "rectangle.bottomthird.inset.filled")
+                Label("Mixer and Timeline", systemImage: "rectangle.bottomthird.inset.filled")
             }
-            .help("Show or hide the mixer under the picture (⌥⌘M)")
+            .help("Show or hide the mixer and timeline under the picture (⌥⌘M)")
         }
         ToolbarItem {
             Button { state.showsInspector.toggle() } label: {

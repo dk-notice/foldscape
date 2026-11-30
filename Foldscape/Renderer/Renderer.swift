@@ -21,6 +21,8 @@ final class Renderer {
     struct PipelineKey: Hashable {
         var iterations: Int
         var planeCount: Int
+        /// Fold passes above 1 (a third function constant, step 11a). Built only once used.
+        var foldsRepeat = false
     }
 
     /// Offscreen pictures (tests, 8-bit PNGs): 8-bit sRGB. The shader writes linear light and
@@ -76,7 +78,22 @@ final class Renderer {
         if let cached = pipelines[key] { return cached }
         let built = Self.makePipeline(key, library: library, device: device)
         pipelines[key] = built
+        if key.foldsRepeat { buildRepeatPipelinesInBackground(planeCount: key.planeCount) }
         return built
+    }
+
+    /// Plane counts whose repeating-fold pipelines are built or being built.
+    private var repeatPlaneCounts: Set<Int> = []
+
+    /// The repeating-fold kernels for one plane count, every iteration count, off the main
+    /// thread: started the first time a shape with fold passes above 1 is drawn, so dragging
+    /// its iterations slider doesn't stall. Only icosahedral symmetry (or a hand-set pass
+    /// count) uses them, so they aren't built at launch: that would double the 126.
+    private func buildRepeatPipelinesInBackground(planeCount: Int) {
+        guard repeatPlaneCounts.insert(planeCount).inserted else { return }
+        buildInBackground(Fractal.iterationRange.map {
+            PipelineKey(iterations: $0, planeCount: planeCount, foldsRepeat: true)
+        })
     }
 
     /// Builds the kernel for every combination the model allows, off the main thread, so
@@ -85,17 +102,21 @@ final class Renderer {
     /// counts nearest it. A combination drawn before its turn is built on the spot as usual,
     /// and the later copy is dropped.
     func buildAllPipelinesInBackground(startingWithPlaneCount current: Int) {
-        let library = library, device = device
         let planeCounts = Fractal.planeCountRange.sorted { abs($0 - current) < abs($1 - current) }
+        buildInBackground(planeCounts.flatMap { planeCount in
+            Fractal.iterationRange.map { PipelineKey(iterations: $0, planeCount: planeCount) }
+        })
+    }
+
+    /// Builds `keys` in order on a background task; ones already in the cache by then are kept.
+    private func buildInBackground(_ keys: [PipelineKey]) {
+        let library = library, device = device
         Task.detached(priority: .utility) { [weak self] in
-            for planeCount in planeCounts {
-                for iterations in Fractal.iterationRange {
-                    let key = PipelineKey(iterations: iterations, planeCount: planeCount)
-                    let built = Self.makePipeline(key, library: library, device: device)
-                    await MainActor.run {
-                        guard let self, self.pipelines[key] == nil else { return }
-                        self.pipelines[key] = built
-                    }
+            for key in keys {
+                let built = Self.makePipeline(key, library: library, device: device)
+                await MainActor.run {
+                    guard let self, self.pipelines[key] == nil else { return }
+                    self.pipelines[key] = built
                 }
             }
         }
@@ -108,6 +129,8 @@ final class Renderer {
         var planeCount = UInt32(key.planeCount)
         constants.setConstantValue(&iterations, type: .uint, index: Int(FunctionConstantIterations.rawValue))
         constants.setConstantValue(&planeCount, type: .uint, index: Int(FunctionConstantFoldPlaneCount.rawValue))
+        var foldsRepeat = key.foldsRepeat
+        constants.setConstantValue(&foldsRepeat, type: .bool, index: Int(FunctionConstantFoldsRepeat.rawValue))
         do {
             let function = try library.makeFunction(name: "renderSample", constantValues: constants)
             return try device.makeComputePipelineState(function: function)
@@ -171,7 +194,8 @@ final class Renderer {
 
         let renderPipeline = pipeline(PipelineKey(iterations: scene.fractal.iterations,
                                                   // Never more than the uniforms hold, whatever the model says.
-                                                  planeCount: min(scene.fractal.planes.count, Int(MaxFoldPlanes))))
+                                                  planeCount: min(scene.fractal.planes.count, Int(MaxFoldPlanes)),
+                                                  foldsRepeat: scene.fractal.foldPasses > 1))
         encoder.setComputePipelineState(renderPipeline)
         encoder.setTexture(accumulation, index: 0)
         encoder.setTexture(guides?.depth ?? placeholderGuide, index: 1)

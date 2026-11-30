@@ -1,0 +1,178 @@
+import Foundation
+import simd
+import Testing
+@testable import Foldscape
+
+/// The symmetry picker's maths (Model/Symmetry, docs/math.md "Symmetry"), checked on the CPU
+/// with the shader's fold: the planes sort every point into the wedge, each centre place is
+/// a corner (or the truncation point) of the wedge, and its copies under the symmetry are the
+/// vertices of the polyhedron the menu names.
+struct SymmetryTests {
+    /// The shader's fold, in Double: mirror p to the side n faces.
+    static func fold(_ p: SIMD3<Double>, _ n: SIMD3<Double>) -> SIMD3<Double> {
+        p - 2 * min(0, simd_dot(p, n)) * n
+    }
+
+    /// `foldThroughPlanes` in DistanceEstimate.h: passes through the planes until one mirrors nothing.
+    static func foldIntoWedge(_ point: SIMD3<Double>, _ planes: [FoldPlane], passes: Int) -> SIMD3<Double> {
+        var p = point
+        for _ in 0..<passes {
+            let before = p
+            for plane in planes { p = fold(p, plane.normal) }
+            if p == before { break }
+        }
+        return p
+    }
+
+    static func inside(_ p: SIMD3<Double>, _ symmetry: Symmetry) -> Bool {
+        symmetry.wedge.allSatisfy { simd_dot(p, $0) >= -1e-9 }
+    }
+
+    static func randomDirections(_ count: Int) -> [SIMD3<Double>] {
+        var random = SplitMix64(seed: UInt64(count))  // seeded: a failure repeats exactly
+        return (0..<count).map { _ in
+            simd_normalize(SIMD3(Double.random(in: -1...1, using: &random),
+                                 Double.random(in: -1...1, using: &random),
+                                 Double.random(in: -1...1, using: &random)) + 1e-9)
+        }
+    }
+
+    @Test(arguments: Symmetry.allCases)
+    func planesSortEveryPointIntoTheWedge(_ symmetry: Symmetry) {
+        let misses = Self.randomDirections(5000).filter {
+            !Self.inside(Self.foldIntoWedge($0, symmetry.planes, passes: symmetry.foldPasses), symmetry)
+        }
+        #expect(misses.isEmpty)
+    }
+
+    /// Why icosahedral has fold passes: one pass leaves most points outside the wedge.
+    @Test func onePassIsNotEnoughForIcosahedral() {
+        let points = Self.randomDirections(2000)
+        let misses = points.filter {
+            !Self.inside(Self.foldIntoWedge($0, Symmetry.icosahedral.planes, passes: 1), .icosahedral)
+        }
+        #expect(misses.count > points.count / 2)
+        #expect(Symmetry.icosahedral.foldPasses == Fractal.foldPassRange.upperBound)
+    }
+
+    /// The Wythoff triangle: the icosahedral mirrors meet at 36°, 60° and 90°.
+    @Test func icosahedralMirrorAngles() {
+        let n = Symmetry.icosahedral.planes.map(\.normal)
+        func angle(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double { acos(-simd_dot(a, b)) * 180 / .pi }
+        #expect(abs(angle(n[0], n[2]) - 36) < 1e-9)
+        #expect(abs(angle(n[1], n[2]) - 60) < 1e-9)
+        #expect(abs(angle(n[0], n[1]) - 90) < 1e-9)
+        #expect(n.allSatisfy { abs(simd_length($0) - 1) < 1e-12 })
+    }
+
+    /// Every copy of the centre under the symmetry: the polyhedron's vertices.
+    static func orbit(_ point: SIMD3<Double>, _ symmetry: Symmetry) -> [SIMD3<Double>] {
+        var found = [point], queue = [point]
+        while let p = queue.popLast() {
+            for plane in symmetry.planes {
+                let n = plane.normal
+                let mirrored = p - 2 * simd_dot(p, n) * n
+                if !found.contains(where: { simd_distance($0, mirrored) < 1e-9 }) {
+                    found.append(mirrored)
+                    queue.append(mirrored)
+                }
+            }
+        }
+        return found
+    }
+
+    @Test(arguments: Symmetry.allCases)
+    func centrePlacesGiveTheNamedPolyhedra(_ symmetry: Symmetry) {
+        let vertexCounts: [String: Int] = [
+            "Tetrahedron": 4, "Octahedron": 6, "Tetrahedron, turned": 4, "Truncated tetrahedron": 12,
+            "Cube": 8, "Cuboctahedron": 12, "Truncated octahedron": 24,
+            "Dodecahedron": 20, "Icosidodecahedron": 30, "Icosahedron": 12, "Truncated icosahedron (football)": 60,
+        ]
+        for place in Symmetry.CentrePlace.allCases {
+            let direction = symmetry.centreDirection(place)
+            #expect(Self.inside(direction, symmetry), "\(symmetry) \(place) is outside the wedge")
+            #expect(Self.orbit(direction, symmetry).count == vertexCounts[symmetry.shapeName(place)],
+                    "\(symmetry.shapeName(place))")
+        }
+    }
+
+    @Test func defaultPlanesAreOctahedral() {
+        #expect(Symmetry.matching(Fractal()) == .octahedral)
+        var edited = Fractal()
+        edited.planes[2].azimuth += 1
+        #expect(Symmetry.matching(edited) == nil)
+        var icosahedral = Fractal().withSymmetry(.icosahedral, centreAt: .face)
+        #expect(Symmetry.matching(icosahedral) == .icosahedral)
+        icosahedral.foldPasses = 1  // the planes, but not enough passes to complete them
+        #expect(Symmetry.matching(icosahedral) == nil)
+    }
+
+    @Test func pickingKeepsEverythingButPlanesPassesAndCentreDirection() {
+        var fractal = Fractal()
+        fractal.scale = 2.4
+        let picked = fractal.withSymmetry(.icosahedral, centreAt: .vertex)
+        #expect(picked.planes == Symmetry.icosahedral.planes)
+        #expect(picked.foldPasses == 5)
+        #expect(abs(simd_length(picked.centre) - simd_length(fractal.centre)) < 1e-12)
+        #expect(simd_distance(simd_normalize(picked.centre), Symmetry.icosahedral.centreDirection(.vertex)) < 1e-12)
+        var rest = picked
+        rest.planes = fractal.planes
+        rest.foldPasses = fractal.foldPasses
+        rest.centre = fractal.centre
+        #expect(rest == fractal)
+        // A centre at the origin has no length to keep: it takes the presets' √3.
+        fractal.centre = .zero
+        #expect(abs(simd_length(fractal.withSymmetry(.octahedral, centreAt: .face).centre) - 3.0.squareRoot()) < 1e-12)
+    }
+
+    @Test func foldPassesLoadAndClamp() throws {
+        let old = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "scale": 2.5 } } }"#
+        #expect(try SceneFile.scene(from: Data(old.utf8)).fractal.foldPasses == 1)
+        for (written, read) in [(0, 1), (9, 5), (3, 3)] {
+            let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "foldPasses": \#(written) } } }"#
+            #expect(try SceneFile.scene(from: Data(json.utf8)).fractal.foldPasses == read)
+        }
+    }
+
+    /// The gallery presets carry their symmetry (the app's own copies of Foldscape/Presets).
+    @Test func galleryPresetsHaveTheirSymmetry() {
+        let presets = PresetLibrary.standard.builtInPresets()
+        let expected: [String: Symmetry] = ["Sierpinski Octahedron": .octahedral, "Fractal Dodecahedron": .icosahedral,
+                                            "Sierpinski Icosahedron": .icosahedral, "Fractal Football": .icosahedral]
+        for (name, symmetry) in expected {
+            let preset = presets.first { $0.name == name }
+            #expect(preset != nil, "\(name) missing")
+            if let preset { #expect(Symmetry.matching(preset.scene.fractal) == symmetry, "\(name)") }
+        }
+    }
+}
+
+/// The shader's repeated folds (the `foldsRepeat` pipelines) on the GPU: three planes with
+/// 2 passes must give exactly the shape of the same three planes listed twice with 1 pass,
+/// which runs the single-pass pipeline. A pass that mirrors nothing leaves p bit-for-bit
+/// unchanged, so the early stop can't make a difference. The Normals view depends only on
+/// the shape (the colours would differ: six planes have six palette slots).
+@MainActor
+struct FoldPassesRenderTests {
+    @Test func twoPassesEqualPlanesListedTwice() {
+        var scene = SceneModel()
+        scene.camera = OrbitCamera(target: [0, 0, 0], distance: 5, yaw: -126, pitch: 24, fieldOfView: 42)
+        scene.fractal = Fractal(iterations: 8, preTransform: FractalTransform(), postTransform: FractalTransform(),
+                                scale: 2.6, centre: [1, 1, 1], shapeSize: 0.45)
+            .withSymmetry(.icosahedral, centreAt: .face)
+        var twice = scene
+        twice.fractal.planes += twice.fractal.planes
+        twice.fractal.foldPasses = 1
+        scene.fractal.foldPasses = 2
+
+        let renderer = Renderer()
+        let repeated = PixelImage(texture: renderer.renderOffscreen(width: 160, height: 120, scene: scene, debugView: .normals))
+        let listed = PixelImage(texture: renderer.renderOffscreen(width: 160, height: 120, scene: twice, debugView: .normals))
+        var onePass = scene
+        onePass.fractal.foldPasses = 1
+        let single = PixelImage(texture: renderer.renderOffscreen(width: 160, height: 120, scene: onePass, debugView: .normals))
+
+        #expect(repeated.bytes == listed.bytes)
+        #expect(repeated.bytes != single.bytes)  // the second pass really ran
+    }
+}

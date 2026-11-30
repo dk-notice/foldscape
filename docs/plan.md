@@ -79,7 +79,7 @@ our fold stack (rotate, abs-fold on x/y/z, shift) with scale 1, a rotation that 
 round and a different shape at the end, so these become options on the fold stack, not a second
 formula. Any shape can then morph into a megastructure and back (step 12). Two sessions:
 
-- **11a Symmetry picker** (mostly maths and inspector, little or no shader change):
+- **11a Symmetry picker** (done 2026-11-29, `docs/steps/11a-symmetry.md`; needed fold passes and a third function constant):
   - Choose tetrahedral, octahedral or icosahedral symmetry and the fold planes are filled in
     (Wythoff triangle); vertex / edge / face places the centre.
   - Test whether icosahedral planes need repeating within an iteration (`docs/ideas.md`).

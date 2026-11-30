@@ -10,6 +10,7 @@ struct FoldscapeApp: App {
     var body: some Scene {
         WindowGroup("Foldscape") {
             ContentView(state: state)
+                .onAppear { appDelegate.state = state }
         }
         .defaultSize(width: 1440, height: 930)
         .commands {
@@ -47,6 +48,36 @@ struct FoldscapeApp: App {
 
 /// macOS apps normally keep running after their last window closes. Foldscape has a single
 /// window, so closing it means "I'm done": quit instead of lingering in the Dock.
+/// Quitting while a final render runs asks first: a render can take hours.
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// The app's state, handed over when the window appears, for the quit question.
+    var state: AppState?
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let state, state.finalRender != nil else { return .terminateNow }
+        let alert = NSAlert()
+        alert.messageText = "A final render is running"
+        alert.informativeText = "Quitting now loses it. You can save the samples done so far, then quit."
+        alert.addButton(withTitle: "Keep Rendering")          // the default: Return keeps it
+        alert.addButton(withTitle: "Save What’s Done and Quit")
+        alert.addButton(withTitle: "Quit Without Saving")
+        alert.buttons[2].hasDestructiveAction = true
+        switch alert.runModal() {
+        case .alertSecondButtonReturn:
+            // Stop & Save, then quit once it's written. macOS waits for the reply (terminateLater).
+            // If the save failed, stay open: the strip offers to save it another way.
+            state.stopFinalRender()
+            Task {
+                await state.finalRenderTask?.value
+                sender.reply(toApplicationShouldTerminate: state.unsavedFinalRender == nil)
+            }
+            return .terminateLater
+        case .alertThirdButtonReturn:
+            return .terminateNow
+        default:
+            return .terminateCancel
+        }
+    }
 }

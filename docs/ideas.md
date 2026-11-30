@@ -40,12 +40,10 @@ One line each, with the step it relates to. Not part of the plan until promoted 
   - Fly-through path with a tunnel carved along it so the camera never hits geometry → with the fly camera idea / step 13.
   - Fold parameters that glide between saved keyframes → step 12 (mixer) and 13 (video).
   - Orange horizon sky with a glowing halo, distance fog → sky settings (not post: fog needs depth, the sky is in the path tracer).
-- Notes for **step 11a** (symmetry picker, now in `plan.md`): vertex / edge / face places the centre (cube vs
-  octahedron vs truncated "football"). Octahedral numbers in the Jos Leys article (`docs/references.md`);
-  icosahedral needs φ, derive them. Repeating the planes within an iteration (the article's footnote): one pass
-  is enough for 90°/45° planes, maybe not for icosahedral 36° ones; workaround today is listing the 3 planes
-  twice; test before building. Gallery presets: Sierpinski octahedron (s = 2), fractal dodecahedron
-  (s ≈ 2.75), Sierpinski icosahedron, his conditional-z Menger, a rotated "strange object".
+- Left from **step 11a** (symmetry picker, built): Leys's conditional-z Menger (scale about the centre only
+  where z > 1: a formula change, not a preset) and a rotated "strange object" preset; small rendered
+  thumbnails in the Symmetry menu (the renderer can draw offscreen); a football with dark pentagons (colour by
+  which face a point lands on, not by fold plane) → with step 12 or a materials pass.
 - Mandelbulb formula family (power q, default 8; optional Julia mode with a fixed c). Own settings panel; only
   `distanceEstimate()` changes. Slower per step, less exact distance estimate → after step 5, with Mandelbox.
 - Hybrid formulas: alternate KIFS and Mandelbulb (or Mandelbox) iterations, as Mandelbulber does → after a second formula family exists.

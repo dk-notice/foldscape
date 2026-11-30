@@ -1,11 +1,14 @@
 import SwiftUI
 
-/// The fold planes: one group per plane (its direction as two angles, and a remove button),
-/// then Add Plane. The count stays within `Fractal.planeCountRange`. Order matters (each fold
-/// sees the previous one's result), and new planes go at the end.
+/// The fold planes: the Symmetry menu (fills in the planes for a Platonic symmetry) and Fold
+/// passes, then one group per plane (its direction as two angles, and a remove button), then
+/// Add Plane. The count stays within `Fractal.planeCountRange`. Order matters (each fold sees
+/// the previous one's result), and new planes go at the end.
 extension Inspector {
     var foldPlanesSection: some View {
         Section(isExpanded: $showsFoldPlanes) {
+            symmetryRow
+            foldPassesRow
             let planes = state.scene.fractal.planes
             ForEach(planes.indices, id: \.self) { index in
                 planeRows(index)
@@ -16,9 +19,47 @@ extension Inspector {
             header("Fold Planes") {
                 var fractal = state.scene.fractal
                 fractal.planes = Fractal().planes
+                fractal.foldPasses = Fractal().foldPasses
                 state.setFractal(fractal, actionName: "Reset Fold Planes")
             }
         }
+    }
+
+    /// The menu names the current symmetry, worked out from the planes ("Custom" once a plane
+    /// is edited by hand). Picking a symmetry and a centre place is one undo step.
+    private var symmetryRow: some View {
+        let current = Symmetry.matching(state.scene.fractal)?.name ?? "Custom"
+        return LabeledContent("Symmetry") {
+            Menu(current) {
+                ForEach(Symmetry.allCases, id: \.self) { symmetry in
+                    Menu(symmetry.name) {
+                        ForEach(Symmetry.CentrePlace.allCases, id: \.self) { place in
+                            Button("\(place.name): \(symmetry.shapeName(place))") {
+                                state.setFractal(state.scene.fractal.withSymmetry(symmetry, centreAt: place),
+                                                 actionName: "Set \(symmetry.name) Symmetry")
+                            }
+                        }
+                    }
+                }
+            }
+            .fixedSize()
+            .help("Fill in the fold planes for a Platonic solid's symmetry and put the centre on one of its corners")
+        }
+    }
+
+    private var foldPassesRow: some View {
+        LabeledContent("Fold passes") {
+            Stepper(value: Binding(get: { state.scene.fractal.foldPasses },
+                                   set: { newValue in
+                                       var fractal = state.scene.fractal
+                                       fractal.foldPasses = newValue.clamped(to: Fractal.foldPassRange)
+                                       state.setFractal(fractal, actionName: "Change Fold Passes")
+                                   }),
+                    in: Fractal.foldPassRange) {
+                Text("\(state.scene.fractal.foldPasses)").monospacedDigit()
+            }
+        }
+        .help("How many times each iteration goes through the planes. Icosahedral symmetry needs 5.")
     }
 
     private func planeRows(_ index: Int) -> some View {

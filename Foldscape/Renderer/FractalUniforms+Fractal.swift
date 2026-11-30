@@ -18,6 +18,7 @@ extension FractalUniforms {
         centre = simd_float3(fractal.centre)
         scale = Float(fractal.scale)
         shapeSize = Float(fractal.shapeSize)
+        foldPasses = UInt32(fractal.foldPasses.clamped(to: Fractal.foldPassRange))
     }
 }
 

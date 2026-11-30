@@ -16,6 +16,11 @@ using namespace metal;
 // lengths the compiler can unroll; the renderer keeps one pipeline per combination.
 constant uint iterations [[function_constant(FunctionConstantIterations)]];
 constant uint foldPlaneCount [[function_constant(FunctionConstantFoldPlaneCount)]];
+// Whether the folds may repeat (FractalUniforms.foldPasses above 1). A function constant
+// because even an unused repeat loop made 1-pass shapes 6–19% slower (step 11a note); with
+// it off the code is exactly the single pass. Unset counts as off (the test kernels).
+constant bool foldsRepeatValue [[function_constant(FunctionConstantFoldsRepeat)]];
+constant bool foldsRepeat = is_function_constant_defined(foldsRepeatValue) && foldsRepeatValue;
 
 // Radius of a ball centred on the origin that contains the whole shape. Rays that miss
 // it are sky without marching; rays that hit it are only marched while inside it.
@@ -67,6 +72,36 @@ struct FoldHistory {
     float reflections[MaxFoldPlanes];
 };
 
+// One pass through the planes, in order. True if any plane mirrored p.
+static inline bool foldOnce(thread float3& p, constant FractalUniforms& fractal, float weight,
+                            thread FoldHistory& history)
+{
+    bool mirrored = false;
+    for (uint j = 0; j < foldPlaneCount; j++) {
+        if (dot(p, fractal.planes[j]) < 0.0) {
+            history.reflections[j] += weight;
+            mirrored = true;
+        }
+        p = fold(p, fractal.planes[j]);
+    }
+    return mirrored;
+}
+
+// One iteration's folds: through the planes, then again, up to foldPasses times, until a
+// pass mirrors nothing (a further pass couldn't change anything then). With symmetric
+// planes this sorts p into one wedge of the symmetry (docs/math.md, "Symmetry"): one pass
+// does it for the octahedral and tetrahedral lists, icosahedral needs up to 5.
+// Stopping early made 5 icosahedral passes about 20% faster than always running 5.
+static inline void foldThroughPlanes(thread float3& p, constant FractalUniforms& fractal, float weight,
+                                     thread FoldHistory& history)
+{
+    const bool mirrored = foldOnce(p, fractal, weight, history);
+    if (!foldsRepeat || !mirrored) return;
+    for (uint pass = 1; pass < MaxFoldPasses; pass++) {
+        if (pass >= fractal.foldPasses || !foldOnce(p, fractal, weight, history)) break;
+    }
+}
+
 // A KIFS with an editable fold stack: the map() in reference/shadertoy/kifs_preview.glsl,
 // minus its slow drift over time, with its fixed folds and twist made settings. Each
 // iteration: pre-transform, fold through each plane in turn (by default the reference's
@@ -91,10 +126,7 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
     for (uint j = 0; j < MaxFoldPlanes; j++) history.reflections[j] = 0.0;
     for (uint i = 0; i < iterations; i++) {
         p = transform(p, fractal.preTransform);
-        for (uint j = 0; j < foldPlaneCount; j++) {
-            if (dot(p, fractal.planes[j]) < 0.0) history.reflections[j] += weight;
-            p = fold(p, fractal.planes[j]);
-        }
+        foldThroughPlanes(p, fractal, weight, history);
         p = transform(p, fractal.postTransform);
         p = scale * p - (scale - 1.0) * fractal.centre;
         stretch *= scale;

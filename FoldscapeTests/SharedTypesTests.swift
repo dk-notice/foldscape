@@ -94,12 +94,14 @@ struct FractalUniformsLayoutTests {
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.centre) == 240)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.scale) == 256)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.shapeSize) == 260)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.foldPasses) == 264)
         #expect(MemoryLayout<FractalUniforms>.stride == 272)
     }
 
     /// The model's plane limit and the GPU struct's slots must agree.
     @Test func planeLimitMatchesSharedTypes() {
         #expect(Fractal.planeCountRange.upperBound == Int(MaxFoldPlanes))
+        #expect(Fractal.foldPassRange.upperBound == Int(MaxFoldPasses))
     }
 
     /// The default post-rotation (z then x) matches step 2's two twists, and the default

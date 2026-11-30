@@ -2,7 +2,7 @@
 
 Updated: 2026-11-30
 Current step: steps 0–12 and **13a colour defaults** done; 13a merged into `main` 2026-11-30
-(`docs/steps/13a-colour-defaults.md`), not yet pushed.
+(`docs/steps/13a-colour-defaults.md`) and pushed.
 Next: **13b new colouring** (`docs/plan.md` 13; one or two methods from `docs/ideas.md` "Look", chosen
 from side-by-side renders; the strongest-plane patches are big flat blocks, the main complaint left), in a
 fresh session from `main`. Then **step 14 video export**: the timeline frame by frame with the step 10 final

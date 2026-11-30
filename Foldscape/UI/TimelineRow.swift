@@ -24,6 +24,13 @@ struct TimelineRow: View {
             .toggleStyle(.button)
             .help("Loop: start again at the end")
             .accessibilityLabel("Loop")
+            Toggle(isOn: Binding(get: { state.timeline.cameraPath == .smooth },
+                                 set: { state.setCameraPath($0 ? .smooth : .straight) })) {
+                Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+            }
+            .toggleStyle(.button)
+            .help("Smooth camera: on, the camera flows through the keys on a curve; off, it goes straight from key to key and turns at each")
+            .accessibilityLabel("Smooth Camera Path")
             TimelineRuler(state: state)
                 .frame(minWidth: 200)
             keyControls

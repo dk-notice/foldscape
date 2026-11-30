@@ -120,6 +120,14 @@ struct TimelineUndoTests {
         #expect(state.timeline.keys[1].time == 4)
     }
 
+    @Test func cameraPathIsUndoable() {
+        twoKeys()
+        asOneEvent { state.setCameraPath(.straight) }
+        #expect(state.timeline.cameraPath == .straight)
+        undoManager.undo()
+        #expect(state.timeline.cameraPath == .smooth)
+    }
+
     /// One drag along the ruler is one undo step.
     @Test func keyDragIsOneStep() {
         twoKeys()

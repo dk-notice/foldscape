@@ -1,0 +1,75 @@
+import Foundation
+
+/// How the camera travels through the timeline's keys (step 12d, owner asked for both):
+/// - straight: from key to key in straight blends (`OrbitCamera.blend`). Simple, but the camera
+///   turns sharply at each key, changing direction and speed at once.
+/// - smooth: on a curve through all the keys, so it flows through them. The curve is a monotone
+///   cubic (Fritsch and Carlson's, as in PCHIP): between two keys each value stays between those
+///   keys' values, so the camera never swings wider than the keys, the usual worry with splines.
+///   The price: where a value turns back (yaw swinging left, then right) it comes to rest at that
+///   key, as if eased.
+/// Only the camera follows the curve; everything else blends straight. Easing still reshapes the
+/// time between keys, so Ease and Hold work the same on both paths.
+nonisolated extension Timeline {
+    enum CameraPath: String, Codable, CaseIterable {
+        case straight
+        case smooth
+    }
+
+    /// The camera on the smooth path at `time`, between key `i` and the next.
+    func smoothCamera(at time: Double, after i: Int) -> OrbitCamera {
+        // The four keys around the stretch (fewer at the ends); their values come in relative to
+        // key i, so key i itself is exact.
+        let range = max(0, i - 1)...min(keys.count - 1, i + 2)
+        let times = range.map { keys[$0].time }
+        let cameras = range.map { keys[$0].scene.camera }
+        let j = i - range.lowerBound  // key i's place in the arrays
+        func curve(_ values: [Double]) -> Double {
+            MonotoneCubic.value(times: times, values: values, segment: j, at: time)
+        }
+        // Yaw unrolled from key i, each step the short way round, so the curve doesn't spin.
+        var yaws = cameras.map(\.yaw)
+        for k in stride(from: j + 1, to: yaws.count, by: 1) {
+            yaws[k] = yaws[k - 1] + remainder(cameras[k].yaw - cameras[k - 1].yaw, 360)
+        }
+        for k in stride(from: j - 1, through: 0, by: -1) {
+            yaws[k] = yaws[k + 1] - remainder(cameras[k + 1].yaw - cameras[k].yaw, 360)
+        }
+        return OrbitCamera(target: SIMD3(curve(cameras.map(\.target.x)), curve(cameras.map(\.target.y)),
+                                         curve(cameras.map(\.target.z))),
+                           distance: exp(curve(cameras.map { log($0.distance) })),  // log scale, as straight
+                           yaw: remainder(curve(yaws), 360),
+                           pitch: curve(cameras.map(\.pitch)),
+                           fieldOfView: curve(cameras.map(\.fieldOfView)))
+    }
+}
+
+/// A curve through points (time, value) that is smooth (no corner at a point) and never goes
+/// beyond its neighbouring points' values (Fritsch–Carlson, "Monotone piecewise cubic
+/// interpolation", 1980; the slopes are Fritsch and Butland's weighted harmonic mean, as in PCHIP).
+nonisolated enum MonotoneCubic {
+    /// The value at `t` between point `segment` and the next. Times must increase.
+    static func value(times: [Double], values: [Double], segment i: Int, at t: Double) -> Double {
+        let h = times[i + 1] - times[i]
+        let s = ((t - times[i]) / h).clamped(to: 0...1)
+        let m0 = slope(times, values, at: i), m1 = slope(times, values, at: i + 1)
+        // Cubic Hermite: the two values and the two slopes.
+        let s2 = s * s, s3 = s2 * s
+        return (2 * s3 - 3 * s2 + 1) * values[i] + (s3 - 2 * s2 + s) * h * m0
+            + (-2 * s3 + 3 * s2) * values[i + 1] + (s3 - s2) * h * m1
+    }
+
+    /// The curve's slope at point `k`: at the ends the slope towards the neighbour; between two
+    /// stretches 0 where the values turn back (so nothing overshoots), otherwise a weighted harmonic
+    /// mean of the two stretches' slopes, never more than three times the smaller.
+    static func slope(_ times: [Double], _ values: [Double], at k: Int) -> Double {
+        func secant(_ a: Int) -> Double { (values[a + 1] - values[a]) / (times[a + 1] - times[a]) }
+        if k == 0 { return secant(0) }
+        if k == values.count - 1 { return secant(k - 1) }
+        let before = secant(k - 1), after = secant(k)
+        guard before * after > 0 else { return 0 }
+        let hBefore = times[k] - times[k - 1], hAfter = times[k + 1] - times[k]
+        let w1 = 2 * hAfter + hBefore, w2 = hAfter + 2 * hBefore
+        return (w1 + w2) / (w1 / before + w2 / after)
+    }
+}

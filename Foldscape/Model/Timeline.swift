@@ -36,14 +36,18 @@ nonisolated struct Timeline: Codable, Equatable {
         didSet { length = allowedLength(length) }
     }
 
+    /// How the camera travels through the keys (`CameraPath.swift`).
+    var cameraPath = CameraPath.smooth
+
     static let lengthRange: ClosedRange<Double> = 1...3600
     /// Keys can't sit closer than this: one frame at 60 frames a second, roughly.
     static let minimumGap = 0.02
 
     var isEmpty: Bool { keys.isEmpty }
 
-    init(keys: [Key] = [], length: Double = 10) {
+    init(keys: [Key] = [], length: Double = 10, cameraPath: CameraPath = .smooth) {
         self.keys = keys.sorted { $0.time < $1.time }
+        self.cameraPath = cameraPath
         self.length = 10
         self.length = allowedLength(length)  // observers don't run in init
     }
@@ -58,7 +62,8 @@ nonisolated struct Timeline: Codable, Equatable {
     // MARK: The picture at a time
 
     /// The scene at `time`: before the first key the first key, after the last the last, between
-    /// two keys their blend. Nil with no keys (the live scene is the picture then).
+    /// two keys their blend, the camera on a curve through all the keys when the path is smooth.
+    /// Nil with no keys (the live scene is the picture then).
     func scene(at time: Double) -> SceneModel? {
         guard let first = keys.first, let last = keys.last else { return nil }
         guard time > first.time else { return first.scene }
@@ -67,7 +72,14 @@ nonisolated struct Timeline: Codable, Equatable {
         let i = keys.lastIndex { $0.time <= time }!
         let from = keys[i], to = keys[i + 1]
         let u = (time - from.time) / (to.time - from.time)
-        return SceneModel.blend(from.scene, to.scene, Self.shaped(u, leaving: from.easing, arriving: to.easing))
+        let t = Self.shaped(u, leaving: from.easing, arriving: to.easing)
+        var scene = SceneModel.blend(from.scene, to.scene, t)
+        // With three keys or more (two give the same straight line); the ends stay exact.
+        if cameraPath == .smooth, keys.count > 2, t > 0, t < 1 {
+            // Eased time, so Ease and Hold shape the curve's speed as they shape a blend.
+            scene.camera = smoothCamera(at: from.time + t * (to.time - from.time), after: i)
+        }
+        return scene
     }
 
     /// How far the blend has got, `u` being the share of the time between the two keys. A hold
@@ -122,6 +134,10 @@ nonisolated struct Timeline: Codable, Equatable {
         keys[index].easing = easing
     }
 
+    mutating func setCameraPath(_ path: CameraPath) {
+        cameraPath = path
+    }
+
     mutating func setScene(_ scene: SceneModel, ofKeyAt index: Int) {
         keys[index].scene = scene
     }
@@ -151,7 +167,9 @@ nonisolated extension Timeline {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(keys: try c.decodeIfPresent([Key].self, forKey: .keys) ?? [],
-                  length: try c.decodeIfPresent(Double.self, forKey: .length) ?? 10)
+                  length: try c.decodeIfPresent(Double.self, forKey: .length) ?? 10,
+                  // An unknown path (from a newer version) falls back to smooth.
+                  cameraPath: (try? c.decodeIfPresent(CameraPath.self, forKey: .cameraPath)) ?? .smooth)
     }
 
     /// Every key's scene made safe to draw, times inside the allowed length and in order, the
@@ -164,7 +182,7 @@ nonisolated extension Timeline {
             key.scene = $0.scene.clamped()
             return key
         }
-        return Timeline(keys: keys, length: length)
+        return Timeline(keys: keys, length: length, cameraPath: cameraPath)
     }
 }
 

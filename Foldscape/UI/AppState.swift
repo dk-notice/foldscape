@@ -360,6 +360,14 @@ final class AppState {
         set(next, actionName: "Change Easing")
     }
 
+    /// Straight or smooth camera travel through the keys.
+    func setCameraPath(_ path: Timeline.CameraPath) {
+        pause()
+        var next = undoable
+        next.timeline.setCameraPath(path)
+        set(next, actionName: "Change Camera Path")
+    }
+
     /// The animation's length in seconds (never shorter than its last key).
     func setTimelineLength(_ length: Double) {
         pause()

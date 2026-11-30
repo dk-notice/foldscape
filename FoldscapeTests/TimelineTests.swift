@@ -120,11 +120,69 @@ struct TimelineTests {
         #expect(timeline.length == 10)
     }
 
+    // MARK: Smooth camera path
+
+    /// Four keys swinging the camera round and back out: yaw −90, 0, 90, 90; distance 1, 4, 2, 2.
+    static func swing(_ path: Timeline.CameraPath) -> Timeline {
+        var timeline = Timeline(cameraPath: path)
+        for (i, (yaw, distance)) in [(-90.0, 1.0), (0, 4), (90, 2), (90, 2)].enumerated() {
+            var scene = SceneModel()
+            scene.camera.yaw = yaw
+            scene.camera.distance = distance
+            timeline.addKey(scene, at: Double(i) * 2)
+        }
+        return timeline
+    }
+
+    @Test func smoothPathPassesExactlyThroughKeys() {
+        let timeline = Self.swing(.smooth)
+        for key in timeline.keys { #expect(timeline.scene(at: key.time)?.camera == key.scene.camera) }
+    }
+
+    /// The point of a monotone curve: between two keys no value goes beyond theirs.
+    @Test func smoothPathNeverOvershoots() {
+        let timeline = Self.swing(.smooth)
+        for time in stride(from: 0.0, through: 6, by: 0.05) {
+            let camera = timeline.scene(at: time)!.camera
+            let i = min(Int(time / 2), 2)
+            let a = timeline.keys[i].scene.camera, b = timeline.keys[i + 1].scene.camera
+            #expect(camera.distance >= min(a.distance, b.distance) - 1e-9 && camera.distance <= max(a.distance, b.distance) + 1e-9)
+            #expect(camera.yaw >= min(a.yaw, b.yaw) - 1e-9 && camera.yaw <= max(a.yaw, b.yaw) + 1e-9)
+        }
+    }
+
+    /// With the second key moved to 1 s, straight yaw runs at 90°/s before it and 30°/s after
+    /// (a corner); smooth keeps the same speed on both sides.
+    @Test func smoothPathHasNoCornerAtAKey() {
+        func yawSpeed(_ timeline: Timeline, _ time: Double) -> Double {
+            (timeline.scene(at: time + 0.0001)!.camera.yaw - timeline.scene(at: time - 0.0001)!.camera.yaw) / 0.0002
+        }
+        var timeline = Self.swing(.smooth)
+        timeline.retimeKey(at: 1, to: 1)  // uneven gaps: straight speeds differ on each side
+        // Close either side of the key, so the curve's ordinary bending hardly counts.
+        let before = yawSpeed(timeline, 0.999), after = yawSpeed(timeline, 1.001)
+        #expect(abs(before - after) < 1)
+        timeline.cameraPath = .straight
+        #expect(abs(yawSpeed(timeline, 0.999) - yawSpeed(timeline, 1.001)) > 30)
+    }
+
+    /// Yaw from 170° to −170° and on: the curve goes the short way through 180°, never back round.
+    @Test func smoothYawGoesTheShortWayRound() {
+        var timeline = Timeline(cameraPath: .smooth)
+        for (i, yaw) in [150.0, 170, -170, -150].enumerated() {
+            var scene = SceneModel()
+            scene.camera.yaw = yaw
+            timeline.addKey(scene, at: Double(i))
+        }
+        #expect(abs(abs(timeline.scene(at: 1.5)!.camera.yaw) - 180) < 1)
+    }
+
     // MARK: Files
 
     @Test func savedBesideTheSceneAndReadBack() throws {
         var timeline = Self.twoKeys(.ease, .hold)
         timeline.length = 12
+        timeline.cameraPath = .straight
         let data = try SceneFile.data(for: Self.b, timeline: timeline)
         #expect(try SceneFile.contents(from: data) == SceneFile.Contents(scene: Self.b, timeline: timeline))
     }

@@ -47,6 +47,9 @@ struct FoldscapeApp: App {
                     .disabled(!canPlay)
                 let loops = state.loops
                 Toggle("Loop", isOn: Binding(get: { loops }, set: { state.setLoops($0) }))
+                let smooth = state.timeline.cameraPath == .smooth
+                Toggle("Smooth Camera Path", isOn: Binding(get: { smooth },
+                                                           set: { state.setCameraPath($0 ? .smooth : .straight) }))
                 Divider()
                 Button("Add Key") { FileMenu.afterEditing { state.addKey() } }
                     .keyboardShortcut("k", modifiers: [.command, .option])

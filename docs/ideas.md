@@ -18,13 +18,25 @@ Built ideas are deleted from here (their step note says what was built).
   the shape editor.
 - Small rendered thumbnails in the Symmetry menu (the renderer can draw offscreen) → any time.
 - Preset browser with small rendered thumbnails instead of the text menu, also for filling mixer B → any time (12c settled the layout).
+  Pattern from ray (`docs/references.md`): render them on a background queue, small (~112 px, ~12 samples),
+  the one being edited first, kept by key.
+- **A description on every setting** (ray, 2026-11-30): hover text on each inspector row, and a one-line
+  description under each section heading. Today only the toolbar, mixer and a few rows have `.help` →
+  housekeeping, any step.
 - Autosave / crash recovery: a document app (`DocumentGroup`) would give it, but means one window per
   file. A plain timed save of the scene to Application Support, offered back after a crash → any time.
 
 ## Camera
 
 - Fly camera mode (WASD + mouse-look), speed scaled by the distance estimate so it slows near surfaces
-  → with step 12 camera animation, or any time.
+  → with step 12 camera animation, or any time. ray does this (slows to at most 3× the distance ahead per
+  second, stops short) and it's its main way into crevices.
+- **Scroll towards the point under the pointer** (ray, 2026-11-30): each notch takes 15 % off the distance to
+  the surface under the cursor (finer when close, never through it), instead of dollying to the orbit
+  centre. Needs the focus probe's hit point → pairs with "orbit around a clicked point", any time.
+- **Get out and Frame** (ray, 2026-11-30): one command moves the camera from inside the shape to the nearest
+  open space (12a: from the default view the camera ends up inside Megastructure, dark red); another fits
+  the view to the shape from its bounding radius → any time.
 - Fly-through path with a tunnel carved along it so the camera never hits geometry (the megastructure's
   fly-through) → with the fly camera / steps 12–13.
 - Orbit around a clicked point: a separate control (a modifier + double-click, or a menu item) that moves
@@ -57,6 +69,12 @@ Built ideas are deleted from here (their step note says what was built).
 - Guide images averaged over many lens samples (they're one lens sample today), if wide-aperture grain in
   the denoised still ever bothers → lens.
 - Motion blur → step 13 (video).
+- **Headlight** (ray, 2026-11-30): a light at the camera for crevices and interiors, which the sun and sky
+  can't reach (the megastructure shader's camera light is the same idea). A second light for next event
+  estimation → lighting pass.
+- **Slice** (ray, 2026-11-30): a cutting plane (normal, offset, optional slab thickness) through the whole
+  fractal, to see inside. A `max()` on the final distance, so a uniform; the marcher and colours don't change
+  → any time.
 
 ## Shapes and formulas
 
@@ -88,3 +106,25 @@ Built ideas are deleted from here (their step note says what was built).
   formula boundary → after the planned steps.
 - Hybrid formulas: alternate KIFS and Mandelbulb (or Mandelbox) iterations, as Mandelbulber does → after a second formula family exists.
 - 4D KIFS: fold in 4D (hyperoctahedral symmetry), render a 3D slice, animate the slice → after step 12.
+- **Free centre in the symmetry wedge** (ray's `polyhedral`, 2026-11-30): today the centre goes to one of four
+  places (vertex, edge, face, truncated). Instead, weights on the wedge's three corners put it anywhere,
+  giving every in-between truncation; UI: a small triangle with a draggable dot. ray adds a roundness
+  (each copy's polyhedron blended towards a ball) and a twist about the centre's axis. Best fit for the
+  Leys direction → any time (Symmetry is model + UI; roundness touches the base shape).
+- **Detail that grows as you zoom** (ray, 2026-11-30): add iterations where pixels can resolve them (up to
+  ~24), larger copies unchanged. Iterations are a function constant here, so this needs a uniform loop or a
+  per-distance choice: measure first → with deep-zoom precision.
+- **Twist and bend the whole fractal** (ray's modifier library, 2026-11-30): a domain warp before the fold
+  stack (twist about an axis, bend). Not an isometry: needs a step factor in the marcher (measure for holes),
+  like the KIFS buildings' polar wrap → any time.
+- **Architectural formulas** (ray's "originals", 2026-11-30): Octet Truss of Trusses (a space frame whose
+  struts are finer space frames), Quasicrystal Rooms (icosahedral rooms, five-fold rose-window walls),
+  Möbius Cathedral, Labyrinth Sponge, Screw Sponge, Nil Staircase. Each is its own formula with a derived
+  distance estimate on its ray page → after the second formula family; meanwhile inspiration for presets.
+
+## Working on Foldscape
+
+- **A control channel for Claude** (ray's MCP server, 2026-11-30): a small local socket or MCP server through
+  which Claude sets values, runs menu commands and takes screenshots of the running app. Would cover what
+  background computer use can't (pop-up menus, ⌘-shortcuts, slider drags; `docs/howto.md`), so fewer
+  checks fall to the owner. Bigger job; testing benefit only → when on-screen checks get painful.

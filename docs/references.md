@@ -11,6 +11,7 @@
 | Mandelbulb: history and formula | Jos Leys, *Mandelbulb* (2010, French) — https://web.archive.org/web/20190308103414/http://images.math.cnrs.fr/Mandelbulb.html | White & Nylander, Fractalforums 2009. In spherical coordinates: multiply both angles by q, raise R to q, add c. q = 8 is the classic. Also the 1995 "Bristorbrot" triplex attempt. The distance-estimate details were in a fold-out the archive lost. |
 | KIFS visual target (polyhedral families) | Jos Leys gallery — https://www.josleys.com/show_gallery.php?galid=334 | Menger, Sierpinski, icosahedral balls, organic and tree shapes, interior views. Candidates for presets. |
 | Visual target | Kaleo gallery — https://blood2oo1.github.io/fractals/gallery/index.html | |
+| A formula catalog with distance estimates; fractal UI ideas | ray (Rust SDF ray tracer, also built by Claude) — https://github.com/bhoult/ray ; formulas in `docs/FRACTALS.md` and `docs/fractals/*.md` | 74 formulas, each with formula, distance estimate, origin and parameters (Mandelbox, pseudo-Kleinian, Mandelbulb and more): read before adding a second formula family. GPL-3: take ideas, write our own code. What we parked from it: `docs/ideas.md` (2026-11-30). |
 | Formula ideas | Mandelbulber v2 — https://github.com/buddhi1980/mandelbulber2 | |
 | Shader code to borrow | fractalview — https://github.com/adamsol/fractalview | |
 | Script-based KIFS and path tracing | FragM — https://github.com/3Dickulus/FragM | |

@@ -96,21 +96,21 @@
       "bounces" : 3,
       "skyBrightness" : 0.55,
       "skyHorizon" : [
-        0.78,
-        0.7,
-        0.62
+        0.66,
+        0.68,
+        0.7
       ],
       "skyZenith" : [
         0.36,
-        0.46,
-        0.62
+        0.45,
+        0.6
       ],
       "sunAzimuth" : 126.2538377374448,
       "sunBrightness" : 2.6,
       "sunColour" : [
         1,
-        0.82,
-        0.62
+        0.97,
+        0.93
       ],
       "sunElevation" : 18.986605112988904,
       "sunSize" : 4.581220085277059
@@ -199,7 +199,7 @@
         }
       },
       "grain" : 0,
-      "toneMap" : "aces",
+      "toneMap" : "agx",
       "vignette" : 0
     }
   },

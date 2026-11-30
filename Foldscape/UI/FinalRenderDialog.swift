@@ -81,7 +81,7 @@ struct FinalRenderDialog: View {
     private var formatNote: String {
         switch state.finalRenderSettings.format {
         case .png: "The window's picture (HDR highlights off), with the scene inside: File → Open brings it back."
-        case .png16: "The same, with 16 bits per colour: smooth gradients when edited heavily elsewhere."
+        case .png16: "The same, with 16 bits per color: smooth gradients when edited heavily elsewhere."
         case .hdr: "HDR highlights kept: Preview and Photos show them on an HDR screen, and the ordinary picture elsewhere. Scene inside."
         case .exr: "The light before the tone curve, nothing clipped, for finishing in another app. The scene is saved beside it as a .exr.json file."
         }

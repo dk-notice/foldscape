@@ -11,7 +11,7 @@ extension Inspector {
                         slider: 0...90, unit: "°")
             lightingRow("Sun size", \.sunSize, Lighting.sunSizeRange, slider: 0...15, unit: "°")
             lightingRow("Sun brightness", \.sunBrightness, Lighting.sunBrightnessRange, slider: 0...8)
-            LabeledContent("Sun colour") { lightingSwatch("Sun Colour", \.sunColour) }
+            LabeledContent("Sun color") { lightingSwatch("Sun Color", \.sunColour) }
             lightingRow("Sky brightness", \.skyBrightness, Lighting.skyBrightnessRange, slider: 0...2)
             LabeledContent("Sky") {
                 HStack(spacing: 6) {

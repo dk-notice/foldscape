@@ -30,4 +30,41 @@ struct HSBColourTests {
         #expect(c.max() <= 1)
         #expect(c.min() >= 0)
     }
+
+    // MARK: Color wheel
+
+    /// Red on the right, then clockwise (screen y points down): yellow-green below, blue up-left.
+    @Test func wheelAnglesAreHues() {
+        var c = HSBColour(hue: 0.5, saturation: 0, brightness: 0.8)
+        c.setWheelPoint([1, 0])
+        #expect(abs(c.hue) < 1e-12 && c.saturation == 1)
+        c.setWheelPoint([0, 0.5])
+        #expect(abs(c.hue - 0.25) < 1e-12 && abs(c.saturation - 0.5) < 1e-12)
+        c.setWheelPoint([0, -1])
+        #expect(abs(c.hue - 0.75) < 1e-12)
+        #expect(c.brightness == 0.8)
+    }
+
+    @Test func outsideTheWheelIsItsEdge() {
+        var c = HSBColour(hue: 0, saturation: 0, brightness: 1)
+        c.setWheelPoint([3, 4])
+        #expect(c.saturation == 1)
+    }
+
+    /// Dragging through the grey centre keeps the hue instead of jumping to red.
+    @Test func centreKeepsTheHue() {
+        var c = HSBColour(hue: 0.6, saturation: 0.7, brightness: 1)
+        c.setWheelPoint([0, 0])
+        #expect(c.saturation == 0)
+        #expect(c.hue == 0.6)
+    }
+
+    @Test func wheelPointRoundTrips() {
+        for hue in stride(from: 0.0, to: 1, by: 0.1) {
+            var c = HSBColour(hue: hue, saturation: 0.6, brightness: 0.5)
+            let point = c.wheelPoint
+            c.setWheelPoint(point)
+            #expect(abs(c.hue - hue) < 1e-9 && abs(c.saturation - 0.6) < 1e-9)
+        }
+    }
 }

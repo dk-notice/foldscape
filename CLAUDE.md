@@ -54,6 +54,9 @@ Three layers that never mix. Code lives in `Foldscape/`:
 
 - Plain over clever. No protocols or generics until a second concrete case exists.
   Duplicating once is fine; abstract on the third copy.
+- **Spelling:** anything shown on screen (labels, menus, tooltips, alerts, undo names) uses US
+  spelling: "color", not "colour" (owner, 2026-11-29). Code names and file keys keep "colour"
+  (`planeColours`, `sunColour`, `ColourSwatch`): the keys are in every saved scene and preset.
 - One concept per file, named in domain terms: `FoldPlane.swift`, `distanceEstimate()`, `accumulate()`.
   No `Manager`, `Helper` or `Utils`.
 - The main kernel reads top to bottom like the algorithm: generate ray → march → shade → accumulate.

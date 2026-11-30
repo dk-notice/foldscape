@@ -96,11 +96,9 @@ unchanged, except the base-shape morph (12b, `DistanceEstimate.h` only).
   undoable. Presets stay single scenes: choosing one changes A and keeps B. Rides along: sun and sky
   colour swatches. Two-way first (owner agreed): averaging several fractals tends to mush, and the
   timeline blends two keys at a time anyway; more channels or per-group weights can come later.
-- **12b Base-shape morph:** blend two shapes' distances (`(1 − t)·d₁ + t·d₂`, still a safe estimate),
-  each measured by `baseShapeDistance()` with its own settings, the second only while a morph is under
-  way (a second `BaseShapeUniforms`, read only with `extendedStack` on, layout test, timing against main).
-  Bounding radius = the larger of the two shapes'; GPU-tested like `BoundingBallTests`. Until then a
-  different shape kind or cut axis switches at the halfway point.
+- **12b Base-shape morph** (done, `docs/steps/12b-shape-morph.md`): different shape kinds or cut axes
+  blend their distances (`(1 − t)·d₁ + t·d₂`, still a safe estimate) instead of switching at 50 %.
+  `Fractal.shapeMorph`, saved when Keep Mix leaves one; shown as a note in Base Shape.
 - **12c Timeline and keyframes:** a strip under the picture: play/pause, time cursor, key marks.
   A key is the whole scene including the camera; neighbouring keys blend with the 12a rules. Saved and
   undoable (key edits; undoing Add Key removes its camera too; the live camera stays non-undoable).
@@ -115,7 +113,10 @@ unchanged, except the base-shape morph (12b, `DistanceEstimate.h` only).
 - Plane count: the shorter list repeats its last plane (folding twice through one plane does nothing),
   then the normals blend. Iterations and bounces: rounded. Fold passes: the larger. Fold twice: on if
   either has it, the other side's shift starting at 0 (no change for the symmetric presets, a small jump
-  for hand-made planes). Shape kind, cut axis (until 12b) and tone map (12c): switch at the halfway point.
+  for hand-made planes). Tone map (12c): switches at the halfway point.
+- Base shapes (12b): same kind and cut axis (or a cut on one end only) blend setting by setting; otherwise
+  the result morphs from A's shape towards B's. An end already morphing merges with matching shapes;
+  three different kinds use each morphing end's nearer shape.
 - At Mix 0 the scene is exactly A, at 1 exactly B: the blend is skipped, so nothing else changes.
 - Watch in animations: iterations step one level of detail at a time. Fading levels needs a shader
   change; only if it shows on a clip.

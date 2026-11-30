@@ -1,10 +1,9 @@
 # State
 
 Updated: 2026-11-29
-Current step: steps 0–11 and **12a (A↔B mixer)** done (`docs/steps/12a-mixer.md`; merged, pushed and
-checked by the owner 2026-11-29).
-Next: **12b base-shape morph**, then 12c timeline and keyframes (`docs/plan.md`, step 12), each in a fresh
-session from `main`.
+Current step: steps 0–11, **12a (A↔B mixer)** and **12b (base-shape morph)** done
+(`docs/steps/12a-mixer.md`, `docs/steps/12b-shape-morph.md`; 12b merged 2026-11-29, not yet checked by the owner).
+Next: **12c timeline and keyframes** (`docs/plan.md`, step 12), in a fresh session from `main`.
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and
 checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/math.md`.
@@ -64,7 +63,8 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 - Post and HDR headroom never restart the picture. HDR stretch capped at 4× (owner agreed 2026-11-28).
 - **Function constants:** only with a measured speed reason (`CLAUDE.md`). Four today: iterations,
   plane count, folds repeat, extended stack. 126 pipelines built at launch, others on first use, ≤ 504.
-  Bounces, debug views, guides, lens, post, base shape: uniforms (each measured, see step notes).
+  Bounces, debug views, guides, lens, post, base shape and its morph: uniforms (each measured, see step
+  notes; the morph check costs megastructure-style scenes ~4 %, accepted).
 - `maxSteps` (256) and `maxBounceSteps` (160) are plain shader constants. If one becomes adjustable,
   measure before making it a function constant.
 
@@ -84,7 +84,8 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 ### Plan
 - **Step 12 (owner agreed 2026-11-29):** blending on the CPU into one ordinary `SceneModel`; the renderer
   never sees the mixer or timeline. 12a an **A↔B crossfader** (not several channels: averaging many
-  fractals tends to mush), 12b base-shape morph (owner asked), 12c timeline (keys = whole scene incl.
+  fractals tends to mush), 12b base-shape morph (owner asked; straight distance blend, no easing, owner
+  chose from renders; a kept morph is saved in the file, owner chose 2026-11-29), 12c timeline (keys = whole scene incl.
   camera, saved and undoable; current time a viewing choice). Mixer and timeline are saved beside
   `scene` in the file; presets stay single scenes. Blending rules: `docs/plan.md`, step 12.
 - Step 13 video export: AVFoundation plus a PNG-sequence option, no ffmpeg.

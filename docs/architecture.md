@@ -7,7 +7,7 @@ One page: the layers, the shader files, what happens in one frame. Per-feature d
 
 | Layer | Folder | Owns | Talks to |
 |---|---|---|---|
-| Model | `Foldscape/Model/` | The scene as plain `Codable` data: `SceneModel` = `OrbitCamera` + `Fractal` (fold stack and `BaseShape`) + `Lighting` + `Material` + `Lens` + `Post`. Each part has `clamped()` and tolerant decoding. Also `Mixer` (the A↔B crossfader, step 12a) and `Blend` (blending two settings into one), `Symmetry` (plane lists, not stored), `SceneFile` (versioned JSON: scene + mixer; PNG/HEIC XMP holds just the scene), `PresetLibrary`, `FinalRenderSettings`. | Nothing. No Metal, no SwiftUI. |
+| Model | `Foldscape/Model/` | The scene as plain `Codable` data: `SceneModel` = `OrbitCamera` + `Fractal` (fold stack, `BaseShape`, and a `ShapeMorph` when Keep Mix left one) + `Lighting` + `Material` + `Lens` + `Post`. Each part has `clamped()` and tolerant decoding. Also `Mixer` (the A↔B crossfader, step 12a) and `Blend` (blending two settings into one), `Symmetry` (plane lists, not stored), `SceneFile` (versioned JSON: scene + mixer; PNG/HEIC XMP holds just the scene), `PresetLibrary`, `FinalRenderSettings`. | Nothing. No Metal, no SwiftUI. |
 | Renderer | `Foldscape/Renderer/` | Every Metal object. `Renderer` (pipelines, `encodeSample`, `encodePresent`, offscreen helpers for tests), `ViewportRenderer` (the window's delegate: restart, preview vs refine, denoisers, HDR), `Denoiser` + `GuideImages` (MetalFX, step 6), `FinalRender` + `FinalImage` (tiled renders and file formats, step 10), `Renderer+FocusProbe` (double-click focus, step 8), `XUniforms+X` (model → GPU structs). | Reads a scene snapshot each frame; never writes the scene. Writes only `RenderProgress` and a final render's progress. |
 | UI | `Foldscape/UI/` | `AppState` (live scene = mixer end A, the mixer, `shownScene` = A blended towards B, viewing choices, current file, presets, undo, the final render under way), `ViewportView` (mouse), `Inspector` + `Inspector+*` (one file per section), menus (`FileMenu`, `PresetsMenu`), `DebugViewKey`, final-render dialog and strip. | Only `MetalViewport` creates renderer objects: it feeds `ViewportRenderer` snapshots each frame and hands out two closures, one that makes a `FinalRender` (to `AppState`, which then holds and drives it) and the focus probe (to `ViewportView`). |
 
@@ -15,7 +15,8 @@ Viewing choices (debug view, sample target, Denoise, HDR highlights) live in `Ap
 
 **The renderer never sees the mixer.** `AppState.shownScene` blends end A with B on the CPU (`Mixer.applied`,
 rules in `Model/Blend.swift`) into one ordinary `SceneModel`; the window, final renders and the focus probe
-get that. With the mixer at A (or B empty) it is A itself, untouched.
+get that. With the mixer at A (or B empty) it is A itself, untouched. Different base shapes come out as
+a `Fractal` carrying a `ShapeMorph` (step 12b): the renderer just draws it, two shapes' distances blended.
 
 ## Shaders (`Foldscape/Shaders/`)
 
@@ -35,7 +36,7 @@ passes `FractalUniforms` through unopened.
 
 **Function constants** (baked in at compile time, indices in `SharedTypes.h`): iteration count, plane
 count, folds repeat (step 11a) and extended stack (base shapes other than the plain box, rotation step,
-Fold twice; step 11b). Each needed a measured speed reason (rule in `CLAUDE.md`). One pipeline per
+Fold twice, a shape morph; step 11b). Each needed a measured speed reason (rule in `CLAUDE.md`). One pipeline per
 combination: launch builds the 126 plain ones in the background; any other combination builds its 21
 iteration counts on first use. Everything else (planes, transforms, base shape, bounces, …) is a uniform.
 

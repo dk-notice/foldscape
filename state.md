@@ -88,7 +88,7 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
   fractals tends to mush), 12b base-shape morph (owner asked; straight distance blend, no easing, owner
   chose from renders; a kept morph is saved in the file, owner chose 2026-11-29), 12c window layout
   (owner agreed 2026-11-29: tabs Shape / Look / Camera, viewing choices in the toolbar, mixer and later
-  timeline in a strip under the picture), 12d timeline (keys = whole scene incl.
+  timeline in a strip under the picture; Xcode-style inspector look), 12d timeline (keys = whole scene incl.
   camera, saved and undoable; current time a viewing choice; per-key easing, owner agreed 2026-11-29). Mixer and timeline are saved beside
   `scene` in the file; presets stay single scenes. Blending rules: `docs/plan.md`, step 12.
 - Step 13 video export: AVFoundation plus a PNG-sequence option, no ffmpeg.

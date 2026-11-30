@@ -109,6 +109,12 @@ unchanged, except the base-shape morph (12b, `DistanceEstimate.h` only).
     clear "showing mix" label while mixing. Mixer menu commands with shortcuts (Keep Mix, Swap A and B).
     The chosen tab and open/closed sections are remembered across launches (a viewing choice, not saved
     in scene files). Busy sections (fold planes, transforms) start closed.
+  - **Look: like Xcode's inspector** (owner's reference screenshot, 2026-11-29): icon tabs at the top
+    with tooltips (SF Symbols, e.g. cube / palette / camera); two columns, labels right-aligned on the left
+    and controls on the right (`.formStyle(.columns)`, not today's `.grouped` boxes); plain section
+    headings with thin dividers. Sliders differ from Xcode: label and number box share the row, the slider
+    sits on its own line under them in the right column, so it stays long enough to use. Default panel
+    width may grow to ~320 points.
   - **Mac basics:** File → Open Recent; the window's unsaved-changes dot; a "Save changes?" question
     before closing or opening another file over unsaved edits.
   Not in 12c: floating tool windows, a multi-window document app (the renderer is built around one

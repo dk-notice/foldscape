@@ -20,8 +20,9 @@ nonisolated struct Material: Codable, Equatable {
     /// Colour `i` belongs to fold plane `i`. Always `planeColourCount` long, whatever the
     /// plane count, so adding and removing planes never loses a colour.
     var planeColours = Material.defaultPlaneColours
-    /// 0: plain banding. 1: the plane colours replace the banding's hue entirely.
-    var foldAmount = 0.8
+    /// 0: plain banding. 1: the plane colours replace the banding's hue entirely, keeping its
+    /// light and dark. The default is 1: below it the banding's beige greys every plane colour.
+    var foldAmount = 1.0
     /// Which folds choose the colour: 0 mostly the first (big patches), 1 mostly the
     /// last (fine detail), ½ all alike.
     var foldDetail = 0.1

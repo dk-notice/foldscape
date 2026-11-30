@@ -1,12 +1,11 @@
 # State
 
 Updated: 2026-11-30
-Current step: steps 0–12 and **13a colour defaults** done; 13a merged into `main` 2026-11-30
-(`docs/steps/13a-colour-defaults.md`) and pushed.
-Next: **13b new colouring** (`docs/plan.md` 13; one or two methods from `docs/ideas.md` "Look", chosen
-from side-by-side renders; the strongest-plane patches are big flat blocks, the main complaint left), in a
-fresh session from `main`. Then **step 14 video export**: the timeline frame by frame with the step 10 final
-renderer (`Timeline.scene(at:)` gives each frame's scene).
+Current step: steps 0–12 and **13 colour pass** done; 13b merged into `main` 2026-11-30
+(`docs/steps/13b-gradient.md`), not yet pushed.
+Next: **step 14 video export**: the timeline frame by frame with the step 10 final renderer
+(`Timeline.scene(at:)` gives each frame's scene), in a fresh session from `main`. Later, if wanted: render
+presets with Gradient so the owner can decide whether any should switch (presets untouched in 13b).
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and
 checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/math.md`.
@@ -89,7 +88,7 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 - Post and HDR headroom never restart the picture. HDR stretch capped at 4× (owner agreed 2026-11-28).
 - **Function constants:** only with a measured speed reason (`CLAUDE.md`). Four today: iterations,
   plane count, folds repeat, extended stack. 126 pipelines built at launch, others on first use, ≤ 504.
-  Bounces, debug views, guides, lens, post, base shape and its morph: uniforms (each measured, see step
+  Bounces, debug views, guides, lens, post, base shape and its morph, colouring method: uniforms (each measured, see step
   notes; the morph check costs megastructure-style scenes ~4 %, accepted).
 - `maxSteps` (256) and `maxBounceSteps` (160) are plain shader constants. If one becomes adjustable,
   measure before making it a function constant.
@@ -106,8 +105,12 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 - **Presets store their whole look** (13a, tested), so changing a default never changes a preset.
 - **Older files keep their look:** a field missing from a file falls back to its pre-13a value
   (`forOlderFiles`), not today's default.
-- Colour: trap banding, then **strongest fold plane wins** (owner chose from renders 2026-11-28), then a
-  top colour on up-facing surfaces.
+- Colour: **Coloring switch Planes | Gradient** (13b). Planes (default): trap banding, then **strongest
+  fold plane wins** (owner chose from renders 2026-11-28). Gradient (owner chose from renders and three
+  reference videos, 2026-11-30): a looping ramp of 2–5 colours along the formula's orbit average,
+  blended in Oklab, Repeat and Offset, sets Geode / Kaleido / Orchid / Earth / From planes (sets write
+  colours; files store colours). Both then a top colour on up-facing surfaces. Planes ↔ Gradient
+  crossfade in the mixer and timeline. Level, plane traps, crevice tint parked in `docs/ideas.md`.
 - Lens: focus and aperture relative to the camera's distance (owner agreed 2026-11-28).
 - Grade as lift / gamma / gain, not a point-curve editor (owner chose, step 9).
 - Final-render formats (owner agreed): PNG, PNG 16-bit, HDR HEIC (gain map), OpenEXR.
@@ -122,8 +125,8 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
   Possible later: Camera/Scene two lanes, ruler zoom. Mixer and timeline are saved beside
   `scene` in the file; presets stay single scenes. Blending rules: `docs/plan.md`, step 12.
 - Step 13 colour pass (owner agreed 2026-11-30): 13a done (chosen from a sheet of whole looks: Today /
-  Recommended / Bolder / Softer, owner picked Recommended; preset retune also from renders). 13b next:
-  candidates in `docs/plan.md` 13. Compare by rendering sheets offscreen (`docs/howto.md`).
+  Recommended / Bolder / Softer, owner picked Recommended; preset retune also from renders). 13b done
+  (gradient coloring). Compare looks by rendering sheets offscreen (`docs/howto.md`).
 - Step 14 video export: AVFoundation plus a PNG-sequence option, no ffmpeg.
 - MetalFX for faster camera moves is parked in `docs/ideas.md` (owner asked).
 

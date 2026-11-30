@@ -115,4 +115,3 @@ shape morph, 12c timeline):
 - Decide: grain already stays fixed (seeded by pixel), and so does the path tracer's noise (random
   numbers from pixel + sample only). Fixed noise can look like a dirty screen when the camera moves;
   varying it per frame flickers. Pick one, by eye, on a test clip.
-- Motion blur (parked in `docs/ideas.md`).

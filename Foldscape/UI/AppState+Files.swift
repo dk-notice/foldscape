@@ -15,12 +15,14 @@ extension UTType {
 /// around one window. So no autosave or version history.
 extension AppState {
     /// Anything that would be lost by quitting now: the scene (camera included: it's saved in the
-    /// file) or the mixer differs from what was last opened or saved.
-    var hasUnsavedChanges: Bool { scene != savedScene || mixer != savedMixer }
+    /// file), the mixer or the timeline differs from what was last opened or saved. Not the cursor:
+    /// where it is is a viewing choice.
+    var hasUnsavedChanges: Bool { liveScene != savedScene || mixer != savedMixer || timeline != savedTimeline }
 
     func markSaved() {
-        savedScene = scene
+        savedScene = liveScene
         savedMixer = mixer
+        savedTimeline = timeline
     }
 
     /// The file's name for the window title and questions: "Untitled" before it's saved.
@@ -44,7 +46,7 @@ extension AppState {
         open(url)
     }
 
-    /// Loads a scene file (scene and mixer) or a Foldscape picture (its scene replaces end A and
+    /// Loads a scene file (scene, mixer, timeline) or a Foldscape picture (its scene replaces end A and
     /// keeps B, like a preset). As one undo step, so an open by mistake can be undone too.
     private func open(_ url: URL) {
         do {
@@ -53,7 +55,8 @@ extension AppState {
                 load(try SceneFile.scene(fromImageAt: url), from: nil, actionName: "Open Scene", countsAsSaved: true)
             } else {
                 let contents = try SceneFile.contents(from: Data(contentsOf: url))
-                load(contents.scene, mixer: contents.mixer, from: url, actionName: "Open Scene", countsAsSaved: true)
+                load(contents.scene, mixer: contents.mixer, timeline: contents.timeline, from: url,
+                     actionName: "Open Scene", countsAsSaved: true)
             }
             noteRecentFile(url)
         } catch {
@@ -78,7 +81,8 @@ extension AppState {
 
     private func write(to url: URL) -> Bool {
         do {
-            try SceneFile.data(for: scene, mixer: mixer).write(to: url, options: .atomic)
+            // With keys, `scene` is the picture at the cursor: what an older Foldscape would open.
+            try SceneFile.data(for: scene, mixer: mixer, timeline: timeline).write(to: url, options: .atomic)
             fileURL = url
             markSaved()
             noteRecentFile(url)

@@ -126,6 +126,14 @@ nonisolated struct Timeline: Codable, Equatable {
         keys[index].scene = scene
     }
 
+    /// Each key that is also in `other` (same id) takes its camera from there. Undo uses this:
+    /// cameras are never undone (`AppState`), except that a key that comes back brings its own.
+    mutating func keepCameras(from other: Timeline) {
+        for i in keys.indices {
+            if let j = other.index(of: keys[i].id) { keys[i].scene.camera = other.keys[j].scene.camera }
+        }
+    }
+
     /// The nearest time to `time` that keeps key `index` between its neighbours.
     func allowedTime(for index: Int, _ time: Double) -> Double {
         let lower = index > 0 ? keys[index - 1].time + Self.minimumGap : 0

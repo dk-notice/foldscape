@@ -1,0 +1,179 @@
+import Foundation
+import Testing
+@testable import Foldscape
+
+/// The timeline in AppState (step 12d): what the inspector edits at the cursor, undo of key
+/// edits (cameras never undone, except a key's camera comes and goes with it), and unsaved
+/// changes. Grouping as in `UndoTests`.
+@MainActor
+struct TimelineUndoTests {
+    let state = AppState(presetLibrary: PresetLibrary(
+        builtInFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets"),
+        userFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")))
+    let undoManager = UndoManager()
+
+    init() {
+        undoManager.groupsByEvent = false
+        state.undoManager = undoManager
+    }
+
+    private func asOneEvent(_ edit: () -> Void) {
+        undoManager.beginUndoGrouping()
+        edit()
+        undoManager.endUndoGrouping()
+    }
+
+    private func setScale(_ scale: Double) {
+        var fractal = state.scene.fractal
+        fractal.scale = scale
+        asOneEvent { state.setFractal(fractal, actionName: "Change Scale") }
+    }
+
+    /// Keys at 0 s (scale 2, the default) and 4 s (scale 3, camera further out), cursor at 4 s.
+    private func twoKeys() {
+        asOneEvent { state.addKey() }
+        state.currentTime = 4
+        state.scene.camera.distance = 5  // between keys: adds the second key (its own undo step)
+        setScale(3)
+    }
+
+    // MARK: What the inspector edits
+
+    @Test func noKeysEditsTheLiveSceneAsBefore() {
+        setScale(2.5)
+        #expect(state.timeline.isEmpty && state.scene.fractal.scale == 2.5)
+    }
+
+    @Test func onAKeyEditsThatKey() {
+        twoKeys()
+        #expect(state.timeline.keys.count == 2)
+        #expect(state.timeline.keys[1].scene.fractal.scale == 3)
+        #expect(state.timeline.keys[1].scene.camera.distance == 5)
+        #expect(state.timeline.keys[0].scene.fractal.scale == 2)
+    }
+
+    @Test func betweenKeysShowsTheBlendAndAnEditAddsAKey() {
+        twoKeys()
+        state.currentTime = 2
+        #expect(state.isBetweenKeys)
+        #expect(state.scene == state.timeline.scene(at: 2))
+        setScale(4)
+        #expect(state.timeline.keys.count == 3 && state.keyIndexAtCursor == 1)
+        #expect(state.timeline.keys[1].scene.fractal.scale == 4)
+        // Its camera is the blend's: on the way from distance 2.3 out to 5.
+        #expect(state.timeline.keys[1].scene.camera.distance > 2.3 && state.timeline.keys[1].scene.camera.distance < 5)
+        undoManager.undo()
+        #expect(state.timeline.keys.count == 2)
+    }
+
+    /// Between keys the picture is the timeline's alone; on a key the mixer works as before.
+    @Test func mixerOnlyActsOnAKey() {
+        twoKeys()
+        state.fillMixerB(named: "B", from: SceneModelTests.edited, actionName: "Put Scene in B")
+        var mixer = state.mixer
+        mixer.amount = 0.5
+        asOneEvent { state.setMixer(mixer, actionName: "Change Mix") }
+        #expect(state.shownScene != state.scene)
+        state.currentTime = 2
+        #expect(state.shownScene == state.scene)
+    }
+
+    // MARK: Undo
+
+    @Test func undoingAddKeyRemovesItsCamera() {
+        asOneEvent { state.addKey() }
+        state.currentTime = 4
+        state.scene.camera.distance = 5
+        #expect(state.timeline.keys.count == 2)
+        undoManager.undo()
+        #expect(state.timeline.keys.count == 1)
+        // At 4 s the picture is the only key's, distance 2.3: the added camera went with its key.
+        #expect(state.scene.camera.distance == 2.3)
+        undoManager.redo()
+        #expect(state.timeline.keys.count == 2 && state.scene.camera.distance == 5)
+    }
+
+    /// Orbiting on a key isn't undone: undoing a shape edit keeps the camera where it is now.
+    @Test func undoLeavesTheKeysCameraAlone() {
+        twoKeys()
+        setScale(3.5)
+        state.scene.camera.orbit(yawBy: 40, pitchBy: 10)
+        let moved = state.scene.camera
+        undoManager.undo()
+        #expect(state.scene.fractal.scale == 3)
+        #expect(state.scene.camera == moved)
+    }
+
+    @Test func retimeEasingAndDeleteUndo() {
+        twoKeys()
+        let id = state.timeline.keys[1].id
+        asOneEvent { state.retimeKey(id: id, to: 6) }
+        #expect(state.timeline.keys[1].time == 6 && state.currentTime == 6)  // the cursor went along
+        asOneEvent { state.setEasing(.hold, ofKey: id) }
+        asOneEvent { state.deleteKey(id: id) }
+        #expect(state.timeline.keys.count == 1)
+        undoManager.undo()
+        #expect(state.timeline.keys[1].easing == .hold)
+        undoManager.undo()
+        #expect(state.timeline.keys[1].easing == .steady)
+        undoManager.undo()
+        #expect(state.timeline.keys[1].time == 4)
+    }
+
+    /// One drag along the ruler is one undo step.
+    @Test func keyDragIsOneStep() {
+        twoKeys()
+        let id = state.timeline.keys[1].id
+        state.beginEditDrag()
+        for time in stride(from: 4.0, through: 7, by: 0.5) { state.retimeKey(id: id, to: time) }
+        state.endEditDrag(actionName: "Move Key")
+        undoManager.undo()
+        #expect(state.timeline.keys[1].time == 4)
+    }
+
+    /// Deleting the last key keeps the picture: its scene becomes the live scene.
+    @Test func deletingTheLastKeyKeepsThePicture() {
+        twoKeys()
+        asOneEvent { state.deleteKey(id: state.timeline.keys[0].id) }
+        let last = state.scene
+        asOneEvent { state.deleteKey(id: state.timeline.keys[0].id) }
+        #expect(state.timeline.isEmpty && state.scene == last)
+        undoManager.undo()
+        #expect(state.timeline.keys.count == 1)
+    }
+
+    // MARK: Unsaved changes
+
+    @Test func keysCountButTheCursorDoesNot() {
+        asOneEvent { state.addKey() }
+        #expect(state.hasUnsavedChanges)
+        state.markSaved()
+        state.currentTime = 3
+        #expect(!state.hasUnsavedChanges)
+        undoManager.undo()
+        #expect(state.hasUnsavedChanges)
+    }
+
+    @Test func orbitingOnAKeyCounts() {
+        asOneEvent { state.addKey() }
+        state.markSaved()
+        state.scene.camera.dolly(by: 0.5)
+        #expect(state.hasUnsavedChanges)
+    }
+
+    /// A file brings its timeline (cursor back at the start); undoing the open brings the old one back.
+    @Test func openingAFileBringsItsTimeline() throws {
+        var timeline = Timeline()
+        timeline.addKey(SceneModelTests.edited, at: 2)
+        let contents = try SceneFile.contents(from: SceneFile.data(for: SceneModel(), timeline: timeline))
+        state.currentTime = 5
+        asOneEvent {
+            state.load(contents.scene, mixer: contents.mixer, timeline: contents.timeline, from: nil,
+                       actionName: "Open Scene", countsAsSaved: true)
+        }
+        #expect(state.timeline == timeline && state.currentTime == 0 && !state.hasUnsavedChanges)
+        #expect(state.scene == SceneModelTests.edited)  // before the first key: the first key
+        undoManager.undo()
+        #expect(state.timeline.isEmpty)
+    }
+}

@@ -1,7 +1,7 @@
 import simd
 
 /// Blending two settings of the same kind: t = 0 gives the first, t = 1 the second. The mixer
-/// (step 12a) blends the current scene with B this way; the timeline (12d) will blend neighbouring
+/// (step 12a) blends the current scene with B this way; the timeline (12d) blends neighbouring
 /// keys. The result is an ordinary model value, so the renderer never knows a blend happened.
 ///
 /// The rules (docs/plan.md, step 12): numbers and linear-light colours straight; orientation angles
@@ -191,5 +191,62 @@ nonisolated extension Lighting {
         mix.skyZenith = Blend.vector(a.skyZenith, b.skyZenith, t)
         mix.bounces = Blend.whole(a.bounces, b.bounces, t)
         return mix
+    }
+}
+
+// MARK: The view (step 12d: timeline keys hold the whole scene)
+
+nonisolated extension OrbitCamera {
+    /// Distance on a log scale: from 0.01 to 10 the camera covers each factor of ten in the same
+    /// time, instead of rushing through the close-up part at the end. Yaw goes the short way round;
+    /// pitch stays inside ±89°, so it blends straight.
+    static func blend(_ a: OrbitCamera, _ b: OrbitCamera, _ t: Double) -> OrbitCamera {
+        OrbitCamera(target: Blend.vector(a.target, b.target, t),
+                    distance: exp(Blend.value(log(a.distance), log(b.distance), t)),
+                    yaw: Blend.angle(a.yaw, b.yaw, t),
+                    pitch: Blend.value(a.pitch, b.pitch, t),
+                    fieldOfView: Blend.value(a.fieldOfView, b.fieldOfView, t))
+    }
+}
+
+nonisolated extension Lens {
+    /// Both values are relative to the camera's distance, so they blend straight.
+    static func blend(_ a: Lens, _ b: Lens, _ t: Double) -> Lens {
+        Lens(aperture: Blend.value(a.aperture, b.aperture, t), focus: Blend.value(a.focus, b.focus, t))
+    }
+}
+
+nonisolated extension Post {
+    /// Numbers straight; the tone map has no in-between, so it switches at the halfway point.
+    static func blend(_ a: Post, _ b: Post, _ t: Double) -> Post {
+        Post(exposure: Blend.value(a.exposure, b.exposure, t),
+             toneMap: Blend.choice(a.toneMap, b.toneMap, t),
+             vignette: Blend.value(a.vignette, b.vignette, t),
+             grain: Blend.value(a.grain, b.grain, t),
+             chromaticAberration: Blend.value(a.chromaticAberration, b.chromaticAberration, t),
+             grade: .blend(a.grade, b.grade, t))
+    }
+}
+
+nonisolated extension Grade {
+    static func blend(_ a: Grade, _ b: Grade, _ t: Double) -> Grade {
+        func channel(_ a: Channel, _ b: Channel) -> Channel {
+            Channel(lift: Blend.value(a.lift, b.lift, t), gamma: Blend.value(a.gamma, b.gamma, t),
+                    gain: Blend.value(a.gain, b.gain, t))
+        }
+        return Grade(all: channel(a.all, b.all), red: channel(a.red, b.red),
+                     green: channel(a.green, b.green), blue: channel(a.blue, b.blue))
+    }
+}
+
+nonisolated extension SceneModel {
+    /// Two whole scenes, camera included: neighbouring timeline keys. The ends are exact (the blend
+    /// is skipped there), as with the mixer.
+    static func blend(_ a: SceneModel, _ b: SceneModel, _ t: Double) -> SceneModel {
+        if t <= 0 { return a }
+        if t >= 1 { return b }
+        return SceneModel(camera: .blend(a.camera, b.camera, t), fractal: .blend(a.fractal, b.fractal, t),
+                          lighting: .blend(a.lighting, b.lighting, t), material: .blend(a.material, b.material, t),
+                          lens: .blend(a.lens, b.lens, t), post: .blend(a.post, b.post, t))
     }
 }

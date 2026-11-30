@@ -49,10 +49,19 @@ nonisolated struct Material: Codable, Equatable {
 // MARK: Loading
 
 nonisolated extension Material {
-    /// A field missing from a saved file keeps its default, so older files still open.
+    /// What a file that leaves a material setting out meant: the defaults before step 13a (the
+    /// reference's sandstone and step 7's plane colours, written straight into linear fields).
+    static let forOlderFiles = Material(
+        dark: [0.55, 0.36, 0.26], light: [0.86, 0.75, 0.61], top: [0.92, 0.89, 0.83],
+        planeColours: [[0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25], [0.25, 0.38, 0.58],
+                       [0.90, 0.82, 0.62], [0.55, 0.18, 0.10], [0.55, 0.52, 0.30]],
+        foldAmount: 0.8)
+
+    /// A field missing from a saved file keeps its old value (`forOlderFiles`), so older files
+    /// open as they looked.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        let d = Material()
+        let d = Material.forOlderFiles
         dark = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .dark) ?? d.dark
         light = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .light) ?? d.light
         top = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .top) ?? d.top

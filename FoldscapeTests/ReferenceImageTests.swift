@@ -40,7 +40,9 @@ struct ReferenceImageTests {
                            planeColours: [[0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25],
                                           [0.25, 0.38, 0.58], [0.90, 0.82, 0.62], [0.55, 0.18, 0.10],
                                           [0.55, 0.52, 0.30]],
-                           foldAmount: 0.8, foldDetail: 0.1, slopeAmount: 0.45, slopeAngle: 60))
+                           foldAmount: 0.8, foldDetail: 0.1, slopeAmount: 0.45, slopeAngle: 60),
+        // Step 9's ACES at ×1.1.
+        post: Post(exposure: Post.referenceExposure, toneMap: .aces))
     static let width = 400
     static let height = 300
 

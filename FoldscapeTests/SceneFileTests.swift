@@ -28,11 +28,12 @@ struct SceneFileTests {
         }
     }
 
-    /// An older file lacks fields added later: they keep their defaults.
+    /// An older file lacks fields added later: they keep the values they had when it was saved
+    /// (the defaults, except where step 13a changed them).
     @Test func missingFieldsKeepDefaults() throws {
         let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "scale": 2.5 } } }"#
         let scene = try SceneFile.scene(from: Data(json.utf8))
-        var expected = SceneModel()
+        var expected = SceneModel(lighting: .forOlderFiles, material: .forOlderFiles, post: .forOlderFiles)
         expected.fractal.scale = 2.5
         #expect(scene == expected)
     }
@@ -112,7 +113,8 @@ struct SceneFileTests {
     /// An unknown tone map name falls back to ACES; exposure is clamped.
     @Test func fileWithoutPostHasTheOldLook() throws {
         let old = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lens": {} } }"#
-        #expect(try SceneFile.scene(from: Data(old.utf8)).post == Post())
+        #expect(try SceneFile.scene(from: Data(old.utf8)).post == Post.forOlderFiles)
+        #expect(Post.forOlderFiles != Post())
         let partial = #"{ "format": "foldscape-scene", "version": 1, "scene": { "post": { "toneMap": "reinhard" } } }"#
         #expect(try SceneFile.scene(from: Data(partial.utf8)).post == Post(exposure: Post.referenceExposure, toneMap: .reinhard))
         let odd = #"{ "format": "foldscape-scene", "version": 1, "scene": { "post": { "toneMap": "future", "exposure": 99 } } }"#
@@ -150,7 +152,7 @@ struct SceneFileTests {
         #expect(scene.lighting.skyBrightness == Lighting.skyBrightnessRange.upperBound)
         #expect(scene.lighting.bounces == 8)
         #expect(scene.material.dark == [1, 0, 0.5])
-        #expect(scene.material.light == Material().light)
+        #expect(scene.material.light == Material.forOlderFiles.light)
         #expect(scene.material.planeColours.count == Material.planeColourCount)
         #expect(scene.material.planeColours[0] == [1, 0.5, 0.5])
         #expect(scene.material.planeColours[1] == Material.defaultPlaneColours[1])

@@ -67,11 +67,19 @@ nonisolated struct Lighting: Codable, Equatable {
 // MARK: Loading
 
 nonisolated extension Lighting {
-    /// A field missing from a saved file keeps its default: step 4 files have no lighting at
-    /// all and open with the reference's light.
+    /// What a file that leaves a light setting out meant: the defaults before step 13a, the
+    /// reference's warm light.
+    static let forOlderFiles: Lighting = {
+        var lighting = Lighting()
+        lighting.colours = .warm
+        return lighting
+    }()
+
+    /// A field missing from a saved file keeps its old value (`forOlderFiles`): step 4 files
+    /// have no lighting at all and open with the reference's light.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        let d = Lighting()
+        let d = Lighting.forOlderFiles
         sunAzimuth = try c.decodeIfPresent(Double.self, forKey: .sunAzimuth) ?? d.sunAzimuth
         sunElevation = try c.decodeIfPresent(Double.self, forKey: .sunElevation) ?? d.sunElevation
         sunSize = try c.decodeIfPresent(Double.self, forKey: .sunSize) ?? d.sunSize

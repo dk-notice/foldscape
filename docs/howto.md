@@ -55,6 +55,9 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
   3.2, icosahedron with 5 fold passes 10.6. Full window 2304×1800: default ~44 ms per sample.
 - Measuring the denoiser: warm it up first (it compiles in the background for its first frames), and
   remember its output comes back scaled by `preExposure`.
+- Comparing looks (step 13a): a throwaway test renders variants through `renderOffscreen` (480×300,
+  384 samples) and pastes them into one labelled PNG with CoreGraphics/CoreText. Environment values reach
+  the test host only with a `TEST_RUNNER_` prefix (`TEST_RUNNER_EXP=1.8 xcodebuild test …` → `EXP`).
 - Temporary edits for measuring: copy the file to the scratchpad and restore from there. Never
   `git checkout` a file with uncommitted work.
 

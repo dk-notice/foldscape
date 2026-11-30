@@ -77,7 +77,7 @@ frozen scene, pausing while the window previews (step 10).
 - `SceneFile` JSON in a `.foldscape` file (type `local.foldscape.scene`, declared in `Foldscape-Info.plist`;
   older `.json` scenes still open): format, version (1), scene, and `mixer` and `timeline` beside it when in
   use (not written when empty; with keys, `scene` is the picture at the cursor). Everything read is clamped
-  (keys pushed apart to 0.02 s); missing fields keep their defaults, so new settings need no version bump; a
+  (keys pushed apart to 0.02 s); missing fields keep their defaults (pre-13a values where 13a changed a default: `forOlderFiles`), so new settings need no version bump; a
   damaged mixer or timeline is dropped. Open also reads Foldscape PNG/HEIC (one scene: it replaces A and keeps B).
 - Presets are single scenes: built-in `Foldscape/Presets/*.preset.json`, the user's in
   `~/Library/Application Support/Foldscape/Presets/`. Loading one replaces end A (the key at the cursor, or

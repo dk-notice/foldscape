@@ -3,7 +3,7 @@
 Each step ends with something visible on screen, committed, with a step note in `docs/steps/`.
 Steps 0–4 are foundation. They look boring and matter most.
 
-**Status:** steps 0–12 are done (each has a note in `docs/steps/`). Next: step 13 (colour pass).
+**Status:** steps 0–12 and 13a are done (each has a note in `docs/steps/`). Next: 13b (new colouring).
 
 ## 0 — Skeleton (done)
 - Xcode project, SwiftUI app, an `MTKView` wrapped for SwiftUI, a render loop drawing a gradient.
@@ -163,10 +163,9 @@ designed once. Causes found (reading `Material.swift`, `surfaceColour()`, lighti
 - Strongest-plane patches follow the mirror geometry, not the form: wedges or blotches.
 
 Two sub-steps, each chosen by the owner from side-by-side renders (as in step 7):
-- **13a Fix what's there:** defaults authored in screen colour and converted; albedos mostly 0.2–0.6; plane
-  colour at full strength keeping the banding's light and dark, not its hue; a neutral sun/sky option; try
-  AgX beside ACES (keeps hue as colours brighten). The default picture changes: re-approve the reference
-  image with the owner. Presets keep their own saved colours unless the owner wants them retuned.
+- **13a Fix what's there (done, `docs/steps/13a-colour-defaults.md`):** defaults written as screen colours
+  and converted, Fold color 1, Warm/Neutral light buttons (Neutral default), AgX at +2 EV; presets store
+  their whole look and were retuned by the owner; older files keep their look.
 - **13b New colouring:** one or two of (candidates in `docs/ideas.md`, "Look"): gradient palettes (e.g. iq's
   cosine palettes) with a few named ones; axis traps (closest approach to the x, y, z axes and centre, each
   mixing a colour, Fragmentarium-style); colour by level (big copies one material, fine ornament another);

@@ -79,10 +79,10 @@ The points that stay bounded are the fractal.
 ## The distance estimate
 
 Folds and rotations don't change distances, and a shift moves every point alike. Only scaling distorts
-them, by exactly s per iteration.
-After n iterations, with a final shape of radius r:
+them, by exactly s per iteration. After n iterations, measure the folded point against the base shape
+(a box by default, see "Base shapes") and undo the stretch:
 
-    d = (|p| − r) / sⁿ
+    d = baseShapeDistance(p) / sⁿ
 
 This is a safe lower bound on the distance to the surface. That's why KIFS is cheap and stable
 compared with the Mandelbulb or Mandelbox, which need a running derivative.
@@ -122,7 +122,7 @@ the shifts in one iteration move it by at most T = |t₁| + |t_m| (Fold twice on
 
 ## The camera
 
-Code: `Model/OrbitCamera.swift` (CPU, Double), `generateRay()` in `Shaders/Render.metal` (GPU, float).
+Code: `Model/OrbitCamera.swift` (CPU, Double), `generateRay()` in `Shaders/CameraRay.h` (GPU, float).
 Right-handed, +y up. Angles in degrees.
 
 **Position from the orbit.** The camera stores target **c**, distance r, yaw ψ, pitch θ. The direction

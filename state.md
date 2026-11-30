@@ -101,7 +101,7 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
   Mandelbox).
 - Default scene = the reference shader's shape, camera (distance 2.3, yaw −126°, pitch 24°, fov 42°) and
   sun position. **Its colours are no longer the target (owner, 13a):** default colours are written as screen
-  colours and converted, Fold color 1, neutral light (Light → Colors: Warm / Neutral buttons), AgX at +2 EV.
+  colours and converted, Fold color 1, neutral light (Light → Colors: Warm / Neutral buttons), AgX at +2 EV (owner checked AgX with HDR on screen, 2026-11-30).
   The Shaded reference image uses its own fixed pre-13a scene and post, unchanged since step 7.
 - **Presets store their whole look** (13a, tested), so changing a default never changes a preset.
 - **Older files keep their look:** a field missing from a file falls back to its pre-13a value
@@ -137,7 +137,6 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 
 ## Open questions
 
-- 13a: the owner checks AgX with HDR highlights on by eye (screenshots can't show HDR).
 - Step 14: fixed or per-frame noise in video (decide on a test clip, `docs/plan.md` 14). Whether
   playback needs to be faster (MetalFX ideas in `docs/ideas.md`) once the owner has used it.
 

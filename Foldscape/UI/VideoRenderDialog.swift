@@ -1,0 +1,198 @@
+import AppKit
+import SwiftUI
+
+/// File → Render Video… (⇧⌘R): size, frame rate, samples, which stretch of the timeline and
+/// the format, with an estimate of time and disk space. Render asks for a folder, checks what
+/// it already holds (resume, or replace another video's frames) and the free space, then the
+/// render runs while the window stays usable (`AppState+VideoRender`, `VideoRenderStrip`).
+struct VideoRenderDialog: View {
+    let state: AppState
+    @Environment(\.dismiss) private var dismiss
+
+    private var settings: Binding<VideoRenderSettings> {
+        Binding(get: { state.videoRenderSettings }, set: { state.videoRenderSettings = $0 })
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Render Video").font(.headline)
+            Form {
+                Picker("Size", selection: settings.size) {
+                    ForEach(VideoRenderSettings.sizeChoices, id: \.self) { size in
+                        Text(FinalRenderDialog.name(of: size, window: state.renderProgress.pixelSize)).tag(size)
+                    }
+                }
+                if state.videoRenderSettings.size == .custom {
+                    LabeledContent("Width × height") {
+                        HStack(spacing: 4) {
+                            NumberField(label: "Width", value: side(\.customWidth),
+                                        format: .number.precision(.fractionLength(0)))
+                            Text("×")
+                            NumberField(label: "Height", value: side(\.customHeight),
+                                        format: .number.precision(.fractionLength(0)))
+                        }
+                        .frame(width: 160)
+                    }
+                }
+                Toggle("Draft: half size", isOn: settings.halfSize)
+                Picker("Frame rate", selection: settings.frameRate) {
+                    ForEach(VideoRenderSettings.frameRateChoices, id: \.self) { Text("\($0) fps").tag($0) }
+                }
+                Picker("Samples", selection: settings.samples) {
+                    ForEach(VideoRenderSettings.sampleChoices, id: \.self) { Text("\($0)").tag($0) }
+                }
+                LabeledContent("Seconds") {
+                    HStack(spacing: 4) {
+                        NumberField(label: "From", value: start)
+                        Text("to")
+                        NumberField(label: "To", value: end)
+                    }
+                    .frame(width: 160)
+                }
+                Picker("Format", selection: settings.format) {
+                    ForEach(VideoRenderSettings.Format.allCases, id: \.self) { Text($0.name).tag($0) }
+                }
+                .pickerStyle(.radioGroup)
+                Text(note).font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text(estimate).font(.callout).monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Render…") {
+                    dismiss()
+                    FileMenu.afterEditing { chooseFolderAndRender() }
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 440)
+    }
+
+    private func side(_ keyPath: WritableKeyPath<VideoRenderSettings, Int>) -> Binding<Double> {
+        Binding(get: { Double(state.videoRenderSettings[keyPath: keyPath]) },
+                set: { state.videoRenderSettings[keyPath: keyPath] = Int($0.rounded()).clamped(to: FinalRenderSettings.sideRange) })
+    }
+
+    private var length: Double { state.timeline.length }
+
+    private var start: Binding<Double> {
+        Binding(get: { min(state.videoRenderSettings.start, length) },
+                set: { state.videoRenderSettings.start = $0.clamped(to: 0...length) })
+    }
+
+    /// Typing the timeline's length (or more) means "to the end", which follows the timeline
+    /// if it grows later.
+    private var end: Binding<Double> {
+        Binding(get: { min(state.videoRenderSettings.end ?? length, length) },
+                set: { state.videoRenderSettings.end = $0 >= length ? nil : max($0, 0) })
+    }
+
+    private var note: String {
+        let settings = state.videoRenderSettings
+        var lines = ["One PNG per frame in a folder you choose, with the scene inside each, for making a movie in another app."]
+        if settings.samples < 128 || settings.halfSize {
+            lines.append("Draft: grainy or small, but quick, to check the motion before a long render.")
+        }
+        return lines.joined(separator: " ")
+    }
+
+    /// "1920 × 1080 · 240 frames (8 s at 30 fps) · about 1 h 40 min · up to 1.5 GB of disk".
+    private var estimate: String {
+        let settings = state.videoRenderSettings
+        let size = state.videoPixelSize, frames = state.videoFrames
+        let seconds = Double(frames.count) / Double(frames.frameRate)
+        var parts = ["\(size.x) × \(size.y)",
+                     "\(frames.count) frames (\(seconds.formatted(.number.precision(.fractionLength(0...2)))) s at \(frames.frameRate) fps)"]
+        if let perFrame = state.estimatedRenderSeconds(pixels: size, samples: settings.samples) {
+            parts.append("about " + FinalRenderDialog.duration(perFrame * Double(frames.count)))
+        }
+        parts.append("up to " + Self.gigabytes(diskBytes(frames: frames.count)) + " of disk")
+        return parts.joined(separator: " · ")
+    }
+
+    private func diskBytes(frames: Int) -> Int64 {
+        let size = state.videoPixelSize
+        return Int64(frames) * Int64(size.x * size.y * state.videoRenderSettings.format.bytesPerPixelOnDisk)
+    }
+
+    static func gigabytes(_ bytes: Int64) -> String {
+        (Double(bytes) / 1e9).formatted(.number.precision(.fractionLength(1))) + " GB"
+    }
+
+    // MARK: Choosing the folder
+
+    private func chooseFolderAndRender() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.prompt = "Render Here"
+        panel.message = "Choose or create a folder for the frames. Choose a folder rendered into before to resume."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        let folder = VideoFolder(url: url)
+        let frames = state.videoFrames, size = state.videoPixelSize
+        let record = VideoFolder.Record(settings: state.videoRenderSettings, pixelSize: size)
+        var keepFinished = false
+        switch folder.contents(comparedWith: record, timeline: state.timeline) {
+        case .empty: break
+        case .sameVideo:
+            let done = folder.finishedFrames(in: frames.range).count
+            guard let keep = askToResume(done: done, of: frames.count) else { return }
+            keepFinished = keep
+        case .otherVideo:
+            guard confirmReplacing(frames) else { return }
+        }
+
+        let framesLeft = keepFinished ? frames.count - folder.finishedFrames(in: frames.range).count : frames.count
+        let needed = diskBytes(frames: framesLeft)
+        if let free = folder.availableBytes(), needed > free, !confirmLowDiskSpace(needed: needed, free: free) { return }
+        state.startVideoRender(in: url, keepFinished: keepFinished)
+    }
+
+    /// True: keep the finished frames; false: render all again; nil: cancel.
+    private func askToResume(done: Int, of total: Int) -> Bool? {
+        let alert = NSAlert()
+        if done == total {
+            alert.messageText = "All \(total) frames are already in this folder"
+            alert.informativeText = "The folder was last rendered from this timeline with these settings."
+            alert.addButton(withTitle: "Cancel")
+            alert.addButton(withTitle: "Render All Again")
+            return alert.runModal() == .alertSecondButtonReturn ? false : nil
+        }
+        alert.messageText = "\(done) of \(total) frames are already in this folder"
+        alert.informativeText = "The folder was last rendered from this timeline with these settings. Resume renders only the missing frames."
+        alert.addButton(withTitle: "Resume")
+        alert.addButton(withTitle: "Render All Again")
+        alert.addButton(withTitle: "Cancel")
+        switch alert.runModal() {
+        case .alertFirstButtonReturn: return true
+        case .alertSecondButtonReturn: return false
+        default: return nil
+        }
+    }
+
+    private func confirmReplacing(_ frames: VideoFrames) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "This folder has frames of a different video"
+        alert.informativeText = "Frames \(frames.range.lowerBound)–\(frames.range.upperBound - 1) will be replaced as they render. Frames outside that stretch stay and from now on count as part of this video, so a later Resume keeps them: use an empty folder for a whole new video."
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Replace")
+        alert.buttons[1].hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+
+    private func confirmLowDiskSpace(needed: Int64, free: Int64) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "The disk may run out of space"
+        alert.informativeText = "The frames could take up to \(Self.gigabytes(needed)); \(Self.gigabytes(free)) is free. Usually they take less."
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Render Anyway")
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+}

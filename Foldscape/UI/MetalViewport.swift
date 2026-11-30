@@ -31,11 +31,12 @@ struct MetalViewport: NSViewRepresentable {
             sampleTargetSnapshot: { [state] in state.sampleTarget },
             denoiseSnapshot: { [state] in state.denoise },
             hdrSnapshot: { [state] in state.hdr },
-            finalRenderRunningSnapshot: { [state] in state.finalRender != nil }
+            finalRenderRunningSnapshot: { [state] in state.isRendering }
         )
         // Final renders share the window's renderer, so its compiled pipelines are reused.
-        state.makeFinalRender = { [renderer] scene, size, samples in
-            FinalRender(renderer: renderer, scene: scene, width: size.x, height: size.y, samples: samples)
+        state.makeFinalRender = { [renderer] scene, size, samples, randomOffset in
+            FinalRender(renderer: renderer, scene: scene, width: size.x, height: size.y, samples: samples,
+                        randomOffset: randomOffset)
         }
         return view
     }

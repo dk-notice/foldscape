@@ -14,7 +14,12 @@ struct ContentView: View {
                 .overlay(alignment: .bottomLeading) { DebugViewKey(view: state.debugView, progress: state.renderProgress) }
                 .overlay(alignment: .bottomTrailing) { MixLabel(state: state) }
                 // At the top: the debug key fills the bottom-left corner, and a narrow window has no room for both.
-                .overlay(alignment: .top) { FinalRenderStrip(state: state) }
+                .overlay(alignment: .top) {
+                    VStack(spacing: 0) {
+                        FinalRenderStrip(state: state)
+                        VideoRenderStrip(state: state)
+                    }
+                }
             // Its own space under the picture rather than over it: nothing hides part of the image.
             if state.showsMixer {
                 Divider()
@@ -43,10 +48,14 @@ struct ContentView: View {
                                     set: { state.showsFinalRenderDialog = $0 })) {
             FinalRenderDialog(state: state)
         }
+        .sheet(isPresented: Binding(get: { state.showsVideoRenderDialog },
+                                    set: { state.showsVideoRenderDialog = $0 })) {
+            VideoRenderDialog(state: state)
+        }
         .onAppear { state.undoManager = undoManager }
-        // While a final render runs the close button is greyed out (⌘W too); quitting asks
+        // While a final render or video runs the close button is greyed out (⌘W too); quitting asks
         // instead (AppDelegate). Otherwise a close goes through Quit (`CloseGuard`).
-        .windowDismissBehavior(state.finalRender == nil ? .automatic : .disabled)
+        .windowDismissBehavior(state.isRendering ? .disabled : .automatic)
         .onChange(of: undoManager) { state.undoManager = undoManager }
     }
 
@@ -83,7 +92,7 @@ struct ContentView: View {
             Button { state.showsFinalRenderDialog = true } label: {
                 Label("Render Final Image", systemImage: "camera.aperture")
             }
-            .disabled(state.finalRender != nil)
+            .disabled(state.isRendering)
             .help("Render Final Image… (⌘R)")
             Toggle(isOn: Binding(get: { state.showsMixer }, set: { state.showsMixer = $0 })) {
                 Label("Mixer and Timeline", systemImage: "rectangle.bottomthird.inset.filled")

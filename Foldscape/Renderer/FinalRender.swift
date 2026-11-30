@@ -2,8 +2,8 @@ import Foundation
 import Metal
 import Observation
 
-/// A long render of one frozen scene at any size, for saving to a file (step 10; video
-/// export will run one per frame). It shares the window's `Renderer` (and its pipelines) but
+/// A long render of one frozen scene at any size, for saving to a file (step 10; a video
+/// render runs one per frame, `VideoRender`). It shares the window's `Renderer` (and its pipelines) but
 /// nothing else: the window keeps drawing and the scene can keep changing while it runs.
 ///
 /// The image is drawn in tiles, one GPU job of about `jobMilliseconds` at a time:
@@ -21,6 +21,9 @@ final class FinalRender {
     let scene: SceneModel
     let width: Int
     let height: Int
+    /// Added to the sample number for the random numbers: 0 for a still; a video gives each
+    /// frame its own (`VideoRender.randomOffset`) so the noise changes from frame to frame.
+    let randomOffset: Int
     /// Where it stops unless stopped early.
     private(set) var targetSamples: Int
     /// Samples every pixel has so far.
@@ -47,9 +50,10 @@ final class FinalRender {
     static let tileSide = 512
 
     init(renderer: Renderer, scene: SceneModel, width: Int, height: Int, samples: Int,
-         tileSide: Int = FinalRender.tileSide) {
+         randomOffset: Int = 0, tileSide: Int = FinalRender.tileSide) {
         self.renderer = renderer
         self.scene = scene
+        self.randomOffset = randomOffset
         self.width = max(width, 1)
         self.height = max(height, 1)
         targetSamples = max(samples, 1)
@@ -115,7 +119,8 @@ final class FinalRender {
             repeat {
                 let tile = tiles[unit % tiles.count]
                 renderer.encodeSample(into: accumulation, sampleIndex: unit / tiles.count, on: commandBuffer,
-                                      scene: scene, debugView: .shaded, tile: tile)
+                                      scene: scene, debugView: .shaded, randomOffset: randomOffset,
+                                      tile: tile)
                 pixels += Double(tile.size.width * tile.size.height)
                 unit += 1
             } while unit < end && pixels < jobPixels

@@ -22,9 +22,9 @@ extension AppState {
 
     func startFinalRender(to url: URL) {
         pause()  // the render waits while the window previews, and playing previews non-stop
-        guard finalRender == nil, let makeFinalRender else { return }
+        guard !isRendering, let makeFinalRender else { return }
         let settings = finalRenderSettings
-        let render = makeFinalRender(shownScene, settings.pixelSize(window: renderProgress.pixelSize), settings.samples)
+        let render = makeFinalRender(shownScene, settings.pixelSize(window: renderProgress.pixelSize), settings.samples, 0)
         finalRender = render
         finalRenderOutcome = nil
         Self.askToNotify()
@@ -85,11 +85,11 @@ extension AppState {
     /// Drops the render without saving.
     func cancelFinalRender() { finalRenderTask?.cancel() }
 
-    private static func askToNotify() {
+    static func askToNotify() {
         Task { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) }
     }
 
-    private static func notify(_ title: String, _ body: String) {
+    static func notify(_ title: String, _ body: String) {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body

@@ -36,19 +36,24 @@ nonisolated struct FinalRenderSettings: Equatable {
 
     /// The picture's size in pixels, given the window's picture size in pixels.
     func pixelSize(window: SIMD2<Int>) -> SIMD2<Int> {
-        let size: SIMD2<Int>
-        switch self.size {
-        case .window(let scale): size = window &* scale
-        case .fixed(let width, let height, _): size = SIMD2(width, height)
-        case .custom: size = SIMD2(customWidth, customHeight)
+        Self.pixelSize(size, custom: SIMD2(customWidth, customHeight), window: window)
+    }
+
+    /// `size` in pixels (also used by video renders), never more than `sideRange` a side.
+    static func pixelSize(_ size: Size, custom: SIMD2<Int>, window: SIMD2<Int>) -> SIMD2<Int> {
+        let pixels: SIMD2<Int>
+        switch size {
+        case .window(let scale): pixels = window &* scale
+        case .fixed(let width, let height, _): pixels = SIMD2(width, height)
+        case .custom: pixels = custom
         }
         // Too big: shrink both sides alike, so the picture keeps its shape.
-        let largest = Double(max(size.x, size.y)), limit = Double(Self.sideRange.upperBound)
+        let largest = Double(max(pixels.x, pixels.y)), limit = Double(sideRange.upperBound)
         let fitted = largest > limit
-            ? SIMD2(Int(Double(size.x) * limit / largest), Int(Double(size.y) * limit / largest))
-            : size
-        return fitted.clamped(lowerBound: SIMD2(repeating: Self.sideRange.lowerBound),
-                              upperBound: SIMD2(repeating: Self.sideRange.upperBound))
+            ? SIMD2(Int(Double(pixels.x) * limit / largest), Int(Double(pixels.y) * limit / largest))
+            : pixels
+        return fitted.clamped(lowerBound: SIMD2(repeating: sideRange.lowerBound),
+                              upperBound: SIMD2(repeating: sideRange.upperBound))
     }
 
     enum Format: String, CaseIterable {

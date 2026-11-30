@@ -72,6 +72,8 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
   for that step), choosing a file in an Open panel, ⌘-shortcuts and reading menu checkmarks, Escape to
   close a popover, Shift/right-drag pan, Option-scroll, pinch. The owner checked those by hand.
 - Two menu presses sent back to back sometimes lose the second; repeat it.
+- An Open panel (choosing a folder, step 14): ask for full-screen control for that step, ⇧⌘G, type the
+  path, Return, click the panel's button; then release full-screen control.
 - **Only one Foldscape may run.** Computer use finds apps by bundle ID, so with the owner's copy (from
   `main`) open it reaches that one, not the branch build. Ask the owner to quit theirs first.
 - Computer use clicks an element by pressing it through accessibility when it can. A SwiftUI view placed

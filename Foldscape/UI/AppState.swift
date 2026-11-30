@@ -116,9 +116,24 @@ final class AppState {
     /// A finished render whose file couldn't be written, kept so it can be saved another way.
     var unsavedFinalRender: FinalRender?
     /// Makes a final render on the window's renderer (set by `MetalViewport`, the only UI
-    /// that holds the renderer): scene, size in pixels, samples.
-    @ObservationIgnored var makeFinalRender: ((SceneModel, SIMD2<Int>, Int) -> FinalRender)?
+    /// that holds the renderer): scene, size in pixels, samples, random offset (0 for a still).
+    @ObservationIgnored var makeFinalRender: ((SceneModel, SIMD2<Int>, Int, Int) -> FinalRender)?
     @ObservationIgnored var finalRenderTask: Task<Void, Never>?
+
+    // MARK: Video render (AppState+VideoRender)
+
+    /// The video dialog's choices, kept while the app runs (not saved, not undone).
+    var videoRenderSettings = VideoRenderSettings()
+    var showsVideoRenderDialog = false
+    /// The video under way, if any.
+    var videoRender: VideoRender?
+    /// What happened to the last video render, shown until dismissed.
+    var videoRenderOutcome: VideoRenderOutcome?
+    @ObservationIgnored var videoRenderTask: Task<Void, Never>?
+
+    /// A final render or a video is running: one at a time, playback off, the window refines
+    /// only to 128 samples so the render gets the GPU.
+    var isRendering: Bool { finalRender != nil || videoRender != nil }
 
     /// The window's undo manager (behind Edit → Undo / Redo), handed over by `ContentView`.
     @ObservationIgnored var undoManager: UndoManager?

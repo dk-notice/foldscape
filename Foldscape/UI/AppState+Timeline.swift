@@ -34,7 +34,7 @@ extension AppState {
     var isPlaying: Bool { playback != nil }
     /// Something to play, and no final render running: it pauses whenever the window previews,
     /// and playing previews non-stop.
-    var canPlay: Bool { !timeline.isEmpty && finalRender == nil }
+    var canPlay: Bool { !timeline.isEmpty && !isRendering }
 
     /// The time on the timeline at `date`: the cursor when paused; while playing, the clock's
     /// time since Play, wrapping round at the end when looping and stopping there otherwise.

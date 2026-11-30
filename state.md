@@ -2,7 +2,7 @@
 
 Updated: 2026-11-30
 Current step: steps 0–12 done; **12d timeline and keyframes** merged into `main` 2026-11-30
-(`docs/steps/12d-timeline.md`), not yet pushed to GitHub.
+(`docs/steps/12d-timeline.md`) and pushed.
 Next: **step 13 video export** (`docs/plan.md`), in a fresh session from `main`. It renders the timeline
 frame by frame with the step 10 final renderer (`Timeline.scene(at:)` gives each frame's scene).
 

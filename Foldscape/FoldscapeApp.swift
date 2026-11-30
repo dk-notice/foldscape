@@ -122,11 +122,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // A number box still being typed in sends its value only when it loses focus, during
         // SwiftUI's next update: end the typing, then quit again on the next turn, so the
         // question below sees the typed value.
-        if let window = NSApp.keyWindow, window.firstResponder is NSTextView {
-            window.makeFirstResponder(nil)
+        // (Only if the box let go, or this would go round forever.)
+        if let window = NSApp.keyWindow, window.firstResponder is NSTextView, window.makeFirstResponder(nil) {
             DispatchQueue.main.async { NSApp.terminate(nil) }
             return .terminateCancel
         }
+        // A finished render whose file couldn't be written, kept so the strip can save it another way.
+        if state.unsavedFinalRender != nil, !confirmLosingUnsavedFinalRender() { return .terminateCancel }
 
         var savesFinalRender = false
         if state.finalRender != nil {
@@ -151,6 +153,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             sender.reply(toApplicationShouldTerminate: state.unsavedFinalRender == nil)
         }
         return .terminateLater
+    }
+
+    private func confirmLosingUnsavedFinalRender() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "The last final render isn’t saved"
+        alert.informativeText = "Its file couldn’t be written. Quitting now loses it; Cancel, then save it from the strip at the top of the picture."
+        alert.addButton(withTitle: "Cancel")                  // the default: Return keeps it
+        alert.addButton(withTitle: "Quit Without Saving")
+        alert.buttons[1].hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn
     }
 
     private func askAboutFinalRender() -> NSApplication.ModalResponse {

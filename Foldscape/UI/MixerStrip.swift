@@ -37,10 +37,10 @@ struct MixerStrip: View {
                 Text("%").foregroundStyle(.secondary)
             }
             .disabled(state.mixer.b == nil)
-            Button("Keep Mix") { state.keepMix() }
+            Button("Keep Mix") { FileMenu.afterEditing { state.keepMix() } }
                 .disabled(!state.mixer.isMixing)
                 .help("Make the picture as it is now the current scene, with the mix back at A (⌘K).")
-            Button("Swap A and B") { state.swapMixerEnds() }
+            Button("Swap A and B") { FileMenu.afterEditing { state.swapMixerEnds() } }
                 .disabled(state.mixer.b == nil)
                 .help("Edit B: it becomes the current scene. The picture stays the same (⇧⌘K).")
         }
@@ -80,24 +80,6 @@ struct MixerStrip: View {
             Button(preset.name) {
                 state.fillMixerB(named: preset.name, from: preset.scene, actionName: "Put Preset in B")
             }
-        }
-    }
-}
-
-/// "Showing mix · 40 % towards B" over the picture while it isn't plain A, so the inspector's
-/// values (A's) aren't mistaken for what's on screen. Shown even with the strip hidden.
-struct MixLabel: View {
-    let mixer: Mixer
-
-    var body: some View {
-        if mixer.isMixing, let b = mixer.b {
-            Text("Showing mix · \(Int((mixer.amount * 100).rounded())) % towards \(b.name) · the inspector shows A")
-                .font(.system(size: 11))
-                .padding(.horizontal, 8)
-                .padding(.vertical, 5)
-                .background(.ultraThinMaterial, in: .rect(cornerRadius: 6))
-                .padding(10)
-                .allowsHitTesting(false)
         }
     }
 }

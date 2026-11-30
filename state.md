@@ -2,7 +2,7 @@
 
 Updated: 2026-11-29
 Current step: steps 0–11, **12a (A↔B mixer)** and **12b (base-shape morph)** done
-(`docs/steps/12a-mixer.md`, `docs/steps/12b-shape-morph.md`; 12b merged 2026-11-29, not yet checked by the owner).
+(`docs/steps/12a-mixer.md`, `docs/steps/12b-shape-morph.md`; 12b merged and pushed 2026-11-29).
 Next: **12c timeline and keyframes** (`docs/plan.md`, step 12), in a fresh session from `main`.
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and

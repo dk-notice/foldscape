@@ -9,7 +9,7 @@ One page: the layers, the shader files, what happens in one frame. Per-feature d
 |---|---|---|---|
 | Model | `Foldscape/Model/` | The scene as plain `Codable` data: `SceneModel` = `OrbitCamera` + `Fractal` (fold stack and `BaseShape`) + `Lighting` + `Material` + `Lens` + `Post`. Each part has `clamped()` and tolerant decoding. Also `Symmetry` (plane lists, not stored), `SceneFile` (versioned JSON, also in PNG/HEIC XMP), `PresetLibrary`, `FinalRenderSettings`. | Nothing. No Metal, no SwiftUI. |
 | Renderer | `Foldscape/Renderer/` | Every Metal object. `Renderer` (pipelines, `encodeSample`, `encodePresent`, offscreen helpers for tests), `ViewportRenderer` (the window's delegate: restart, preview vs refine, denoisers, HDR), `Denoiser` + `GuideImages` (MetalFX, step 6), `FinalRender` + `FinalImage` (tiled renders and file formats, step 10), `Renderer+FocusProbe` (double-click focus, step 8), `XUniforms+X` (model → GPU structs). | Reads a scene snapshot each frame; never writes the scene. Writes only `RenderProgress` and a final render's progress. |
-| UI | `Foldscape/UI/` | `AppState` (live scene, viewing choices, current file, presets, undo, the final render under way), `ViewportView` (mouse), `Inspector` + `Inspector+*` (one file per section), menus (`FileMenu`, `PresetsMenu`), `DebugViewKey`, final-render dialog and strip. | Only `MetalViewport` touches the renderer (it hands `AppState` a closure that makes a `FinalRender`). |
+| UI | `Foldscape/UI/` | `AppState` (live scene, viewing choices, current file, presets, undo, the final render under way), `ViewportView` (mouse), `Inspector` + `Inspector+*` (one file per section), menus (`FileMenu`, `PresetsMenu`), `DebugViewKey`, final-render dialog and strip. | Only `MetalViewport` creates renderer objects: it feeds `ViewportRenderer` snapshots each frame and hands out two closures, one that makes a `FinalRender` (to `AppState`, which then holds and drives it) and the focus probe (to `ViewportView`). |
 
 Viewing choices (debug view, sample target, Denoise, HDR highlights) live in `AppState`: not saved, not undone.
 
@@ -40,7 +40,8 @@ iteration counts on first use. Everything else (planes, transforms, base shape, 
 ```
 ViewportRenderer.draw (about 60 times a second)
   1. snapshot scene + viewing choices; compare with last frame
-       only the look (post, HDR headroom) changed → re-present, no restart       (step 9)
+       only the look (post, HDR headroom) changed → no restart: the next frame     (step 9)
+                                                    uses it, or presentAgain once finished
        anything else changed → restart in preview: ½ resolution, denoised       (steps 5, 6)
        still for 0.15 s → restart in refine: full resolution, accumulate to the sample target
   2. Renderer.encodeSample: pick the pipeline, fill Frame/Camera/Fractal/Lighting/Material uniforms,
@@ -65,9 +66,5 @@ frozen scene, pausing while the window previews (step 10).
   `setFractal` / `setLighting` / `setMaterial` / `setLens` / `setPost`; one step = one drag, typed value,
   click, Reset, preset or Open.
 
-## Project setup
-
-- `Foldscape.xcodeproj` uses synchronized folders: files under `Foldscape/` or `FoldscapeTests/` build
-  automatically. Targets: the app (macOS 26+) and `FoldscapeTests` (Swift Testing, hosted in the app for the GPU).
-- Tests never touch the source folder (macOS guards ~/Documents); output goes to the temp folder.
-- `xcodebuild test -project Foldscape.xcodeproj -scheme Foldscape -destination 'platform=macOS' -derivedDataPath build`
+Checklists for adding a scene part or a function constant, and how to test, time and check on
+screen: `docs/howto.md`. Project setup and the test command: `CLAUDE.md`.

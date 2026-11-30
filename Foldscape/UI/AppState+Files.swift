@@ -1,0 +1,141 @@
+import AppKit
+import UniformTypeIdentifiers
+
+extension UTType {
+    /// A Foldscape scene: `.foldscape`, JSON inside (`SceneFile`). Declared in Foldscape-Info.plist,
+    /// so Finder opens these files in Foldscape. Scenes saved before step 12c are `.json`; they still open.
+    nonisolated static let foldscapeScene = UTType(exportedAs: "local.foldscape.scene")
+}
+
+/// Opening and saving scene files, the Mac way (step 12c): File → Open Recent, the unsaved-changes
+/// dot (`hasUnsavedChanges`) and "Save changes?" before work would be lost. `FileMenu`, Finder
+/// opens (`AppDelegate`) and quitting (`AppDelegate`) all come through here.
+///
+/// Not a document app (`DocumentGroup`): that means one window per file, and the renderer is built
+/// around one window. So no autosave or version history.
+extension AppState {
+    /// Anything that would be lost by quitting now: the scene (camera included: it's saved in the
+    /// file) or the mixer differs from what was last opened or saved.
+    var hasUnsavedChanges: Bool { scene != savedScene || mixer != savedMixer }
+
+    func markSaved() {
+        savedScene = scene
+        savedMixer = mixer
+    }
+
+    /// The file's name for the window title and questions: "Untitled" before it's saved.
+    var displayName: String { fileURL?.deletingPathExtension().lastPathComponent ?? "Untitled" }
+
+    // MARK: Open
+
+    /// Asks where, then opens; "Save changes?" first. File → Open….
+    func openWithPanel() {
+        guard confirmDiscardingChanges() else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.foldscapeScene, .json, .png, .heic]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        open(url)
+    }
+
+    /// Opens a file chosen from Open Recent or in Finder; "Save changes?" first.
+    func openAfterAsking(_ url: URL) {
+        guard confirmDiscardingChanges() else { return }
+        open(url)
+    }
+
+    /// Loads a scene file (scene and mixer) or a Foldscape picture (its scene replaces end A and
+    /// keeps B, like a preset). As one undo step, so an open by mistake can be undone too.
+    private func open(_ url: URL) {
+        do {
+            if ["png", "heic"].contains(url.pathExtension.lowercased()) {
+                // A picture isn't a scene file: Save must ask where to save, not write JSON over it.
+                load(try SceneFile.scene(fromImageAt: url), from: nil, actionName: "Open Scene", countsAsSaved: true)
+            } else {
+                let contents = try SceneFile.contents(from: Data(contentsOf: url))
+                load(contents.scene, mixer: contents.mixer, from: url, actionName: "Open Scene", countsAsSaved: true)
+            }
+            noteRecentFile(url)
+        } catch {
+            FileMenu.showError("Couldn't open “\(url.lastPathComponent)”.", error)
+        }
+    }
+
+    // MARK: Save
+
+    /// Writes to the current file, or asks where. False if nothing was saved (cancelled or failed).
+    @discardableResult func save() -> Bool {
+        if let fileURL { write(to: fileURL) } else { saveAs() }
+    }
+
+    @discardableResult func saveAs() -> Bool {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.foldscapeScene]
+        panel.nameFieldStringValue = displayName + ".foldscape"
+        guard panel.runModal() == .OK, let url = panel.url else { return false }
+        return write(to: url)
+    }
+
+    private func write(to url: URL) -> Bool {
+        do {
+            try SceneFile.data(for: scene, mixer: mixer).write(to: url, options: .atomic)
+            fileURL = url
+            markSaved()
+            noteRecentFile(url)
+            return true
+        } catch {
+            FileMenu.showError("Couldn't save “\(url.lastPathComponent)”.", error)
+            return false
+        }
+    }
+
+    // MARK: Save changes?
+
+    /// What to do with unsaved changes before they'd be lost.
+    enum UnsavedChoice { case save, discard, cancel }
+
+    /// The standard question, Save / Cancel / Don't Save; nil when there's nothing unsaved.
+    func askAboutUnsavedChanges() -> UnsavedChoice? {
+        guard hasUnsavedChanges else { return nil }
+        let alert = NSAlert()
+        alert.messageText = "Do you want to save the changes to “\(displayName)”?"
+        alert.informativeText = "Your changes will be lost if you don’t save them."
+        alert.addButton(withTitle: "Save")             // the default: Return saves
+        alert.addButton(withTitle: "Cancel")           // Escape
+        alert.addButton(withTitle: "Don’t Save")
+        alert.buttons[2].hasDestructiveAction = true
+        switch alert.runModal() {
+        case .alertFirstButtonReturn: return .save
+        case .alertThirdButtonReturn: return .discard
+        default: return .cancel
+        }
+    }
+
+    /// True when it's fine to replace the scene: nothing unsaved, the user saved it (a cancelled
+    /// or failed save counts as no), or chose Don't Save.
+    func confirmDiscardingChanges() -> Bool {
+        switch askAboutUnsavedChanges() {
+        case nil, .discard: true
+        case .save: save()
+        case .cancel: false
+        }
+    }
+
+    // MARK: Open Recent
+
+    /// macOS keeps the list (`NSDocumentController`), so it also shows in the Dock icon's menu.
+    /// It only records file types the app declares (Foldscape-Info.plist).
+    func reloadRecentFiles() {
+        recentFiles = NSDocumentController.shared.recentDocumentURLs
+    }
+
+    private func noteRecentFile(_ url: URL) {
+        NSDocumentController.shared.noteNewRecentDocumentURL(url)
+        reloadRecentFiles()
+    }
+
+    func clearRecentFiles() {
+        NSDocumentController.shared.clearRecentDocuments(nil)
+        reloadRecentFiles()
+    }
+}

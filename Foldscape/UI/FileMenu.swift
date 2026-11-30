@@ -1,69 +1,39 @@
 import AppKit
 import SwiftUI
-import UniformTypeIdentifiers
 
-/// File → Open… (⌘O), Save (⌘S), Save As… (⇧⌘S), Render Final Image… (⌘R), with the standard
-/// Mac dialogs. Scenes are JSON files (`SceneFile`). Save writes to the file the scene came
-/// from, or asks where to save if there isn't one (a new scene, one from a preset or from a
-/// picture). Open also takes a Foldscape PNG or HEIC and loads the scene inside it.
+/// File → Open… (⌘O), Open Recent, Save (⌘S), Save As… (⇧⌘S), Render Final Image… (⌘R), with the
+/// standard Mac dialogs. The work is in `AppState+Files`: scenes are `.foldscape` files (JSON,
+/// `SceneFile`); Open also takes older `.json` scenes and Foldscape PNG or HEIC pictures. Save writes
+/// to the file the scene came from, or asks where (a new scene, one from a preset or a picture).
+/// Opening over unsaved changes asks "Save changes?" first.
 struct FileMenu: Commands {
     let state: AppState
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("Open…") { Self.afterEditing { open() } }
+            Button("Open…") { Self.afterEditing { state.openWithPanel() } }
                 .keyboardShortcut("o")
+            // Read here, so the menu rebuilds when the list changes.
+            let recentFiles = state.recentFiles
+            Menu("Open Recent") {
+                ForEach(recentFiles, id: \.self) { url in
+                    Button(url.lastPathComponent) { Self.afterEditing { state.openAfterAsking(url) } }
+                }
+                Divider()
+                Button("Clear Menu") { state.clearRecentFiles() }
+                    .disabled(recentFiles.isEmpty)
+            }
         }
         // Before, not replacing: the system's save group also holds Close (⌘W).
         CommandGroup(before: .saveItem) {
-            Button("Save") { Self.afterEditing { save() } }
+            Button("Save") { Self.afterEditing { state.save() } }
                 .keyboardShortcut("s")
-            Button("Save As…") { Self.afterEditing { saveAs() } }
+            Button("Save As…") { Self.afterEditing { state.saveAs() } }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
             Divider()
             Button("Render Final Image…") { Self.afterEditing { state.showsFinalRenderDialog = true } }
                 .keyboardShortcut("r")
                 .disabled(state.finalRender != nil)
-        }
-    }
-
-    private func open() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.json, .png, .heic]
-        panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            if url.pathExtension.lowercased() == "json" {
-                let contents = try SceneFile.contents(from: Data(contentsOf: url))
-                state.load(contents.scene, mixer: contents.mixer, from: url, actionName: "Open Scene")
-            } else {
-                // A picture isn't a scene file: Save must ask where to save, not write JSON over it.
-                // It holds only the picture it shows, so like a preset it replaces end A and keeps B.
-                state.load(try SceneFile.scene(fromImageAt: url), from: nil, actionName: "Open Scene")
-            }
-        } catch {
-            Self.showError("Couldn't open “\(url.lastPathComponent)”.", error)
-        }
-    }
-
-    private func save() {
-        if let url = state.fileURL { write(to: url) } else { saveAs() }
-    }
-
-    private func saveAs() {
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.json]
-        panel.nameFieldStringValue = state.fileURL?.lastPathComponent ?? "Untitled.json"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        write(to: url)
-    }
-
-    private func write(to url: URL) {
-        do {
-            try SceneFile.data(for: state.scene, mixer: state.mixer).write(to: url, options: .atomic)
-            state.fileURL = url
-        } catch {
-            Self.showError("Couldn't save “\(url.lastPathComponent)”.", error)
         }
     }
 

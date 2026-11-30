@@ -29,8 +29,10 @@ struct ContentView: View {
                 .inspectorColumnWidth(min: 280, ideal: 320, max: 420)
         }
         .toolbar { toolbar }
-        // The open file's name, like any Mac document window.
-        .navigationTitle(state.fileURL?.deletingPathExtension().lastPathComponent ?? "Foldscape")
+        // The open file's name ("Untitled" until saved), its icon and the unsaved-changes dot,
+        // like any Mac document window.
+        .navigationTitle(state.displayName)
+        .background(DocumentWindow(isEdited: state.hasUnsavedChanges, url: state.fileURL))
         // Presets may have been added or deleted in Finder (Show Presets Folder).
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             state.reloadPresets()
@@ -40,9 +42,8 @@ struct ContentView: View {
             FinalRenderDialog(state: state)
         }
         .onAppear { state.undoManager = undoManager }
-        // Closing the only window quits, so while a final render runs the close button is
-        // greyed out (⌘W too); quitting asks instead (AppDelegate). SwiftUI's own switch:
-        // a "really close?" prompt would mean taking the window's delegate from SwiftUI.
+        // While a final render runs the close button is greyed out (⌘W too); quitting asks
+        // instead (AppDelegate). Otherwise a close goes through Quit (`CloseGuard`).
         .windowDismissBehavior(state.finalRender == nil ? .automatic : .disabled)
         .onChange(of: undoManager) { state.undoManager = undoManager }
     }

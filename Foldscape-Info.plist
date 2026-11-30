@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Merged with the Info.plist Xcode generates (GENERATE_INFOPLIST_FILE). Kept outside Foldscape/
+  so the synchronized folder doesn't copy it into the app as a resource.
+  Step 12c: Foldscape scenes are their own file type (.foldscape, JSON inside), so Finder opens
+  them in Foldscape and macOS keeps them in File → Open Recent. Older .json scenes still open.
+-->
+<plist version="1.0">
+<dict>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>local.foldscape.scene</string>
+			<key>UTTypeDescription</key>
+			<string>Foldscape Scene</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.json</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>foldscape</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Foldscape Scene</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>local.foldscape.scene</string>
+			</array>
+		</dict>
+		<dict>
+			<!-- Scenes saved before step 12c, and Foldscape pictures: opened, never claimed. -->
+			<key>CFBundleTypeName</key>
+			<string>Scene or Picture</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.json</string>
+				<string>public.png</string>
+				<string>public.heic</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

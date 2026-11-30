@@ -2,7 +2,7 @@
 
 Updated: 2026-11-30
 Current step: steps 0–12 and **13 colour pass** done; 13b merged into `main` 2026-11-30
-(`docs/steps/13b-gradient.md`), not yet pushed.
+(`docs/steps/13b-gradient.md`) and pushed.
 Next: **step 14 video export**: the timeline frame by frame with the step 10 final renderer
 (`Timeline.scene(at:)` gives each frame's scene), in a fresh session from `main`. Later, if wanted: render
 presets with Gradient so the owner can decide whether any should switch (presets untouched in 13b).

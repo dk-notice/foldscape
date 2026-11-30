@@ -7,7 +7,7 @@ One page: the layers, the shader files, what happens in one frame. Per-feature d
 
 | Layer | Folder | Owns | Talks to |
 |---|---|---|---|
-| Model | `Foldscape/Model/` | The scene as plain `Codable` data: `SceneModel` = `OrbitCamera` + `Fractal` (fold stack, `BaseShape`, and a `ShapeMorph` when Keep Mix left one) + `Lighting` + `Material` + `Lens` + `Post`. Each part has `clamped()` and tolerant decoding. Also `Mixer` (the A↔B crossfader, step 12a), `Timeline` (keys of whole scenes with easing, step 12d; `CameraPath` its smooth camera curve) and `Blend` (blending two settings into one), `Symmetry` (plane lists, not stored), `SceneFile` (versioned JSON: scene + mixer + timeline; PNG/HEIC XMP holds just the scene), `PresetLibrary`, `FinalRenderSettings`. | Nothing. No Metal, no SwiftUI. |
+| Model | `Foldscape/Model/` | The scene as plain `Codable` data: `SceneModel` = `OrbitCamera` + `Fractal` (fold stack, `BaseShape`, and a `ShapeMorph` when Keep Mix left one) + `Lighting` + `Material` + `Lens` + `Post`. Each part has `clamped()` and tolerant decoding. Also `Mixer` (the A↔B crossfader, step 12a), `Timeline` (keys of whole scenes with easing, step 12d; `CameraPath` its smooth camera curve) and `Blend` (blending two settings into one), `Symmetry` (plane lists, not stored), `SceneFile` (versioned JSON: scene + mixer + timeline; PNG/HEIC XMP holds just the scene), `PresetLibrary`, `FinalRenderSettings`, `GradientSet` + `GradientRamp` + `Oklab` (the gradient colouring, step 13b). | Nothing. No Metal, no SwiftUI. |
 | Renderer | `Foldscape/Renderer/` | Every Metal object. `Renderer` (pipelines, `encodeSample`, `encodePresent`, offscreen helpers for tests), `ViewportRenderer` (the window's delegate: restart, preview vs refine, denoisers, HDR), `Denoiser` + `GuideImages` (MetalFX, step 6), `FinalRender` + `FinalImage` (tiled renders and file formats, step 10), `Renderer+FocusProbe` (double-click focus, step 8), `XUniforms+X` (model → GPU structs). | Reads a scene snapshot each frame; never writes the scene. Writes only `RenderProgress` and a final render's progress. |
 | UI | `Foldscape/UI/` | `AppState` (the timeline and the cursor; `scene` = what the inspector edits: the live scene, the key at the cursor, or between keys their blend; the mixer; `shownScene` = the picture; viewing choices, current file, presets, undo, the final render under way), `AppState+Timeline` (cursor moves, playback), `AppState+Files` (open, save, Open Recent, unsaved changes and "Save changes?"), `ContentView` (picture, mixer strip, inspector, toolbar of viewing choices), `ViewportView` (mouse), `Inspector` (tabs Shape / Look / Camera, `InspectorTab`) + `Inspector+*` (one file per section, each an `InspectorSection`, rows styled by `InspectorRow`), `MixerStrip` (mixer line) + `TimelineRow` / `TimelineRuler` / `KeyMark` (timeline line) under the picture, `MixLabel` (the note on the picture while mixing or off a key), `DocumentWindow` (the window's unsaved dot and file icon; `CloseGuard` turns a close into Quit), menus (`FileMenu`, `PresetsMenu`, Mixer and View in `FoldscapeApp`), `DebugViewKey`, final-render dialog and strip. | Only `MetalViewport` creates renderer objects: it feeds `ViewportRenderer` snapshots each frame and hands out two closures, one that makes a `FinalRender` (to `AppState`, which then holds and drives it) and the focus probe (to `ViewportView`). |
 
@@ -33,7 +33,7 @@ a `Fractal` carrying a `ShapeMorph` (step 12b): the renderer just draws it, two 
 
 Every struct shared by Swift and Metal is defined once in `SharedTypes.h` (Swift sees it through the
 bridging header). **Only `DistanceEstimate.h` knows the formula**: `distanceEstimate()`, `colourSources()`
-(trap value and palette weights for colour), `baseShapeDistance()`, `boundingRadius()`. Everything else
+(trap value, palette weights and the orbit value for the gradient), `baseShapeDistance()`, `boundingRadius()`. Everything else
 passes `FractalUniforms` through unopened.
 
 | File | Holds |
@@ -41,7 +41,7 @@ passes `FractalUniforms` through unopened.
 | `Render.metal` | main kernel `renderSample`: camera ray → path tracer or debug view → accumulate (+ guide images, focus probe) |
 | `CameraRay.h` | pinhole / thin-lens rays, subpixel and lens offsets |
 | `Marcher.h` | bounding ball, sphere tracing, normals (camera, bounce and shadow rays) |
-| `PathTracer.h` | sky, sun cone (next event estimation), cosine bounces, surface colour |
+| `PathTracer.h` | sky, sun cone (next event estimation), cosine bounces, surface colour (fold colours or gradient) |
 | `Guides.h`, `DebugViews.h`, `Random.h` | denoiser guides; Normals/Steps/Depth/Distance views; PCG random numbers (no clock) |
 | `Present.metal` | sum ÷ samples, denoised blend, post stack (Shaded only), HDR stretch, output format |
 

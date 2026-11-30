@@ -6,6 +6,10 @@
 ///    banding's light and dark.
 /// 3. **Slope:** `top` blended in on surfaces facing up (moss, dust, snow).
 ///
+/// Instead of 1 and 2 the surface can take a **gradient** (step 13b): a looping ramp of
+/// `gradientColours` laid along the formula's orbit, so colours run in smooth bands that follow
+/// the form. `gradientAmount` picks between the two: 0 the fold colours, 1 the gradient.
+///
 /// Colours are linear reflectance, 0…1: the share of light a surface reflects. The defaults
 /// are written as screen colours and converted (`ScreenColour`), so they show as written; most
 /// land between 0.2 and 0.6 reflectance, like real materials (step 13a). The banding started
@@ -30,11 +34,27 @@ nonisolated struct Material: Codable, Equatable {
     var slopeAmount = 0.45
     /// The tilt from straight up, in degrees, where the top colour starts to appear.
     var slopeAngle = 60.0
+    /// 0: banding and fold colours (the Coloring pop-up's Strongest plane). 1: the gradient.
+    /// In between only from a blend (mixer, timeline, Keep Mix): the two looks crossfade.
+    var gradientAmount = 0.0
+    /// The gradient's colours in order; the ramp loops from the last back to the first. Always
+    /// `gradientColourCount` long; only the first `gradientCount` are used.
+    var gradientColours = Material.defaultGradientColours
+    var gradientCount = 4
+    /// How many times the ramp repeats per unit of the orbit value: more gives narrower bands.
+    var gradientRepeat = 2.0
+    /// Slides the colours along the bands; 1 is a whole loop, so 0 and 1 look the same.
+    var gradientOffset = 0.0
 
     /// Above 1 a surface would reflect more light than reaches it.
     static let colourRange: ClosedRange<Double> = 0...1
     static let amountRange: ClosedRange<Double> = 0...1
     static let slopeAngleRange: ClosedRange<Double> = 1...90
+    static let gradientCountRange: ClosedRange<Int> = 2...5
+    static let gradientRepeatRange: ClosedRange<Double> = 0.1...10
+    static let gradientOffsetRange: ClosedRange<Double> = 0...1
+    /// Room for the most colours a gradient can use (`MaxGradientColours`; a test checks).
+    static let gradientColourCount = 5
     /// One per possible fold plane (`MaxPaletteColours` in SharedTypes.h; a test checks).
     static let planeColourCount = 7
 
@@ -44,18 +64,27 @@ nonisolated struct Material: Codable, Equatable {
         [0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25], [0.25, 0.38, 0.58],
         [0.90, 0.82, 0.62], [0.55, 0.18, 0.10], [0.55, 0.52, 0.30],
     ].map(ScreenColour.linear)
+
+    /// Earth (today's first four plane colours as a gradient) plus cream for a fifth.
+    static let defaultGradientColours = GradientSet.earth.colours + [ScreenColour.linear([0.90, 0.82, 0.62])]
 }
 
 // MARK: Loading
 
 nonisolated extension Material {
     /// What a file that leaves a material setting out meant: the defaults before step 13a (the
-    /// reference's sandstone and step 7's plane colours, written straight into linear fields).
+    /// reference's sandstone and step 7's plane colours, written straight into linear fields), and
+    /// step 13b's gradient switched off.
     static let forOlderFiles = Material(
         dark: [0.55, 0.36, 0.26], light: [0.86, 0.75, 0.61], top: [0.92, 0.89, 0.83],
         planeColours: [[0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25], [0.25, 0.38, 0.58],
                        [0.90, 0.82, 0.62], [0.55, 0.18, 0.10], [0.55, 0.52, 0.30]],
-        foldAmount: 0.8)
+        foldAmount: 0.8,
+        // Step 13b's gradient written out, so a later change to its defaults leaves older files alone.
+        gradientAmount: 0,
+        gradientColours: [[0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25], [0.25, 0.38, 0.58],
+                          [0.90, 0.82, 0.62]].map(ScreenColour.linear),
+        gradientCount: 4, gradientRepeat: 2, gradientOffset: 0)
 
     /// A field missing from a saved file keeps its old value (`forOlderFiles`), so older files
     /// open as they looked.
@@ -70,24 +99,37 @@ nonisolated extension Material {
         foldDetail = try c.decodeIfPresent(Double.self, forKey: .foldDetail) ?? d.foldDetail
         slopeAmount = try c.decodeIfPresent(Double.self, forKey: .slopeAmount) ?? d.slopeAmount
         slopeAngle = try c.decodeIfPresent(Double.self, forKey: .slopeAngle) ?? d.slopeAngle
+        gradientAmount = try c.decodeIfPresent(Double.self, forKey: .gradientAmount) ?? d.gradientAmount
+        gradientColours = try c.decodeIfPresent([SIMD3<Double>].self, forKey: .gradientColours) ?? d.gradientColours
+        gradientCount = try c.decodeIfPresent(Int.self, forKey: .gradientCount) ?? d.gradientCount
+        gradientRepeat = try c.decodeIfPresent(Double.self, forKey: .gradientRepeat) ?? d.gradientRepeat
+        gradientOffset = try c.decodeIfPresent(Double.self, forKey: .gradientOffset) ?? d.gradientOffset
     }
 
-    /// Every value inside what the renderer handles. A plane colour list of the wrong
-    /// length is cut or topped up from the defaults.
+    /// Every value inside what the renderer handles. A plane or gradient colour list of the
+    /// wrong length is cut or topped up from the defaults.
     func clamped() -> Material {
         var material = self
         material.dark = dark.clampedComponents(to: Self.colourRange)
         material.light = light.clampedComponents(to: Self.colourRange)
         material.top = top.clampedComponents(to: Self.colourRange)
-        var colours = Array(planeColours.prefix(Self.planeColourCount))
-        while colours.count < Self.planeColourCount {
-            colours.append(Self.defaultPlaneColours[colours.count])
-        }
-        material.planeColours = colours.map { $0.clampedComponents(to: Self.colourRange) }
+        material.planeColours = Self.padded(planeColours, from: Self.defaultPlaneColours)
+        material.gradientColours = Self.padded(gradientColours, from: Self.defaultGradientColours)
+        material.gradientAmount = gradientAmount.clamped(to: Self.amountRange)
+        material.gradientCount = gradientCount.clamped(to: Self.gradientCountRange)
+        material.gradientRepeat = gradientRepeat.clamped(to: Self.gradientRepeatRange)
+        material.gradientOffset = gradientOffset.clamped(to: Self.gradientOffsetRange)
         material.foldAmount = foldAmount.clamped(to: Self.amountRange)
         material.foldDetail = foldDetail.clamped(to: Self.amountRange)
         material.slopeAmount = slopeAmount.clamped(to: Self.amountRange)
         material.slopeAngle = slopeAngle.clamped(to: Self.slopeAngleRange)
         return material
+    }
+
+    /// A colour list cut or topped up from `defaults` to their length, each colour clamped.
+    private static func padded(_ colours: [SIMD3<Double>], from defaults: [SIMD3<Double>]) -> [SIMD3<Double>] {
+        var list = Array(colours.prefix(defaults.count))
+        while list.count < defaults.count { list.append(defaults[list.count]) }
+        return list.map { $0.clampedComponents(to: colourRange) }
     }
 }

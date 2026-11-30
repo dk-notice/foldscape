@@ -210,6 +210,9 @@ typedef struct {
 // The KIFS formula uses one per fold plane. Material.planeColourCount must agree.
 #define MaxPaletteColours 7
 
+// The most colours a gradient can loop through (step 13b). Material.gradientColourCount must agree.
+#define MaxGradientColours 5
+
 // The surface (Model/Material): colours are reflectance, 0…1 per channel.
 // surfaceColour() in PathTracer.h layers trap banding, palette, slope.
 typedef struct {
@@ -222,6 +225,11 @@ typedef struct {
     float slopeStart;   // normal.y (cos of the tilt from up) where the top colour begins…
     float slopeFull;    // …and where it reaches full strength
     float slopeAmount;  // 0…1: how much top colour at full strength
+    simd_float3 gradient[MaxGradientColours];  // the gradient's colours in Oklab (blended there)
+    int gradientCount;      // how many of them the ramp loops through, 2…5
+    float gradientRepeat;   // ramp loops per unit of the orbit value
+    float gradientOffset;   // slides the ramp along, 0…1
+    float gradientAmount;   // 0: fold colours, 1: gradient; in between they crossfade
 } MaterialUniforms;
 
 #endif

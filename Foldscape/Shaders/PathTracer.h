@@ -76,15 +76,12 @@ static float luminance(float3 c)
     return dot(c, float3(0.2126, 0.7152, 0.0722));
 }
 
-// The surface's reflectance, 0…1 per channel, in three layers (Model/Material):
+// Banding with the fold colours over it (steps 6–7, Model/Material):
 //   1. trap banding: dark to light with the orbit trap (the reference's sandstone albedo())
 //   2. palette: the colours the formula's weights pick, laid over by foldAmount. Scaled by the
 //      banding's brightness relative to its middle, so the terraces still read through.
-//   3. slope: the top colour on surfaces facing up, fading in between slopeStart and slopeFull.
-static float3 surfaceColour(float3 p, float3 normal, constant FractalUniforms& fractal,
-                            constant MaterialUniforms& material)
+static float3 foldColour(thread const ColourSources& sources, constant MaterialUniforms& material)
 {
-    ColourSources sources = colourSources(p, fractal, material.foldFalloff);
     float3 colour = mix(material.dark, material.light, sources.trap);
 
     float3 paletteColour = 0.0;
@@ -98,6 +95,48 @@ static float3 surfaceColour(float3 p, float3 normal, constant FractalUniforms& f
         float shade = middle > 1e-4 ? luminance(colour) / middle : 1.0;
         colour = mix(colour, saturate(paletteColour * shade), material.foldAmount);
     }
+    return colour;
+}
+
+// Back from Oklab (Björn Ottosson, 2020) to linear sRGB. The CPU sends the gradient's colours
+// already in Oklab (MaterialUniforms+Material.swift), so blends there keep their brightness and
+// saturation; Model/Oklab.swift has both directions.
+static float3 linearFromOklab(float3 c)
+{
+    float l = c.x + 0.3963377774 * c.y + 0.2158037573 * c.z;
+    float m = c.x - 0.1055613458 * c.y - 0.0638541728 * c.z;
+    float s = c.x - 0.0894841775 * c.y - 1.2914855480 * c.z;
+    l = l * l * l; m = m * m * m; s = s * s * s;
+    return float3(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+                 -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+                 -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);
+}
+
+// The gradient (step 13b): a looping ramp through the gradient's colours, laid along the
+// formula's orbit value so the bands follow the form. u = orbit · repeat + offset; each whole
+// unit of u runs colour 1 → 2 → … → last → back to 1, so repeats join without a seam, and each
+// step eases in and out (smoothstep). Model/GradientRamp.swift is the same on the CPU.
+static float3 gradientColour(thread const ColourSources& sources, constant MaterialUniforms& material)
+{
+    const int count = clamp(material.gradientCount, 2, MaxGradientColours);
+    const float u = sources.orbit * material.gradientRepeat + material.gradientOffset;
+    const float x = fract(u) * float(count);
+    const int i = min(int(x), count - 1);
+    const int j = (i + 1) % count;
+    const float f = smoothstep(0.0, 1.0, x - float(i));
+    return saturate(linearFromOklab(mix(material.gradient[i], material.gradient[j], f)));
+}
+
+// The surface's reflectance, 0…1 per channel: the fold colours or the gradient (crossfaded by
+// gradientAmount, which is only between 0 and 1 during a blend), then the top colour on surfaces
+// facing up, fading in between slopeStart and slopeFull.
+static float3 surfaceColour(float3 p, float3 normal, constant FractalUniforms& fractal,
+                            constant MaterialUniforms& material)
+{
+    ColourSources sources = colourSources(p, fractal, material.foldFalloff);
+    const float amount = material.gradientAmount;
+    float3 colour = amount < 1.0 ? foldColour(sources, material) : 0.0;
+    if (amount > 0.0) colour = mix(colour, gradientColour(sources, material), amount);
 
     float slope = smoothstep(material.slopeStart, material.slopeFull, normal.y);
     return mix(colour, material.top, material.slopeAmount * slope);

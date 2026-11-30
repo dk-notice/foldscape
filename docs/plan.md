@@ -145,6 +145,11 @@ unchanged, except the base-shape morph (12b, `DistanceEstimate.h` only).
 - Base shapes (12b): same kind and cut axis (or a cut on one end only) blend setting by setting; otherwise
   the result morphs from A's shape towards B's. An end already morphing merges with matching shapes;
   with three different kinds the two heaviest are kept.
+- Colouring (13b): Planes ↔ Gradient crossfade (the shader mixes the two finished colours, so a
+  half-way Keep Mix shows "Mixed"). Gradient colours blend one by one; with different counts the
+  shorter ramp is resampled at the longer one's steps (nearly the same loop), so no colour pops in.
+  Offset blends straight, not the short way round: a key from 0 to 1 runs the colours one whole loop
+  (and 0.9 → 0.1 sweeps back most of one).
 - At Mix 0 the scene is exactly A, at 1 exactly B: the blend is skipped, so nothing else changes.
 - Watch in animations: iterations step one level of detail at a time. Fading levels needs a shader
   change; only if it shows on a clip.
@@ -166,10 +171,11 @@ Two sub-steps, each chosen by the owner from side-by-side renders (as in step 7)
 - **13a Fix what's there (done, `docs/steps/13a-colour-defaults.md`):** defaults written as screen colours
   and converted, Fold color 1, Warm/Neutral light buttons (Neutral default), AgX at +2 EV; presets store
   their whole look and were retuned by the owner; older files keep their look.
-- **13b New colouring:** one or two of (candidates in `docs/ideas.md`, "Look"): gradient palettes (e.g. iq's
-  cosine palettes) with a few named ones; axis traps (closest approach to the x, y, z axes and centre, each
-  mixing a colour, Fragmentarium-style); colour by level (big copies one material, fine ornament another);
-  crevice and edge tint. Each new setting gets a blend rule (`Model/Blend.swift`) for mixer and timeline.
+- **13b New colouring (done, `docs/steps/13b-gradient.md`):** a Gradient coloring beside strongest
+  plane (still the default): a looping ramp of 2–5 colours along the formula's orbit average, blended in
+  Oklab, with Repeat and Offset and named sets (Geode, Kaleido, Orchid, Earth, From planes). Chosen by
+  the owner from render sheets after comparing gradient palettes, axis and plane traps, colour by level
+  and crevice tint, and three reference videos. Presets unchanged.
 
 ## 14 — Video export
 - Render an animation frame by frame with the step 10 final renderer, at a chosen quality.

@@ -66,13 +66,23 @@ struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.palette) == 48)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.foldAmount) == 160)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.slopeAmount) == 176)
-        #expect(MemoryLayout<MaterialUniforms>.stride == 192)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradient) == 192)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientCount) == 272)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientAmount) == 284)
+        #expect(MemoryLayout<MaterialUniforms>.stride == 288)
     }
 
     /// One model colour per palette slot on the GPU.
     @Test func planeColourCountMatchesSharedTypes() {
         #expect(Material.planeColourCount == Int(MaxPaletteColours))
         #expect(Material.defaultPlaneColours.count == Material.planeColourCount)
+    }
+
+    /// One model gradient colour per GPU slot.
+    @Test func gradientColourCountMatchesSharedTypes() {
+        #expect(Material.gradientColourCount == Int(MaxGradientColours))
+        #expect(Material.defaultGradientColours.count == Material.gradientColourCount)
+        #expect(Material.gradientCountRange.upperBound == Material.gradientColourCount)
     }
 
     /// The model's bounce limit and the shader's fixed loop must agree.

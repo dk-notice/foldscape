@@ -163,7 +163,7 @@ nonisolated extension BaseShape {
 
 nonisolated extension Material {
     static func blend(_ a: Material, _ b: Material, _ t: Double) -> Material {
-        // Clamped first so both colour lists have every plane's colour.
+        // Clamped first so both colour lists have every plane's (and gradient step's) colour.
         let a = a.clamped(), b = b.clamped()
         var mix = a
         mix.dark = Blend.vector(a.dark, b.dark, t)
@@ -174,7 +174,32 @@ nonisolated extension Material {
         mix.foldDetail = Blend.value(a.foldDetail, b.foldDetail, t)
         mix.slopeAmount = Blend.value(a.slopeAmount, b.slopeAmount, t)
         mix.slopeAngle = Blend.value(a.slopeAngle, b.slopeAngle, t)
+        // Strongest plane ↔ gradient crossfades: the shader mixes the two finished colours.
+        mix.gradientAmount = Blend.value(a.gradientAmount, b.gradientAmount, t)
+        // Different counts: the shorter ramp is resampled at the longer one's steps, so no colour
+        // pops in part-way. Nearly the same loop (the easing between stops differs a little).
+        let count = max(a.gradientCount, b.gradientCount)
+        let stopsA = a.gradientStops(count), stopsB = b.gradientStops(count)
+        mix.gradientColours = a.gradientColours.indices.map { index in
+            index < count ? Blend.vector(stopsA[index], stopsB[index], t)
+                          : Blend.vector(a.gradientColours[index], b.gradientColours[index], t)
+        }
+        mix.gradientCount = count
+        mix.gradientRepeat = Blend.value(a.gradientRepeat, b.gradientRepeat, t)
+        // Straight, not the short way round: an offset keyed from 0 to 1 on the timeline should
+        // run the colours one whole loop, not stand still. (So 0.9 → 0.1 sweeps back most of a loop.)
+        mix.gradientOffset = Blend.value(a.gradientOffset, b.gradientOffset, t)
         return mix
+    }
+}
+
+nonisolated extension Material {
+    /// The gradient's colours as `count` stops: its own when the count matches, otherwise its ramp
+    /// sampled at `count` even steps.
+    func gradientStops(_ count: Int) -> [SIMD3<Double>] {
+        if count == gradientCount { return Array(gradientColours.prefix(count)) }
+        // Clamped: Oklab there and back can land a hair past 1.
+        return (0..<count).map { gradientColour(at: Double($0) / Double(count)).clampedComponents(to: Material.colourRange) }
     }
 }
 

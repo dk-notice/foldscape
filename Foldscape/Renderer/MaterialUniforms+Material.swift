@@ -2,7 +2,7 @@ import Foundation
 import simd
 
 extension MaterialUniforms {
-    /// The GPU's float copy of the material, with the two friendly settings turned into
+    /// The GPU's float copy of the material (gradient colours in Oklab), with the two friendly settings turned into
     /// what the shader uses: fold detail into a weight ratio between iterations, the slope
     /// angle into the two normal heights of its fade.
     nonisolated init(_ material: Material) {
@@ -25,5 +25,16 @@ extension MaterialUniforms {
         slopeStart = Float(cos(angle))
         slopeFull = Float(cos(0.3 * angle))
         slopeAmount = Float(material.slopeAmount)
+        // Converted here once, not per pixel: the shader blends the gradient in Oklab.
+        withUnsafeMutableBytes(of: &gradient) { slots in
+            let colours = slots.bindMemory(to: simd_float3.self)
+            for (index, colour) in material.gradientColours.prefix(colours.count).enumerated() {
+                colours[index] = simd_float3(Oklab.fromLinear(colour))
+            }
+        }
+        gradientCount = Int32(material.gradientCount)
+        gradientRepeat = Float(material.gradientRepeat)
+        gradientOffset = Float(material.gradientOffset)
+        gradientAmount = Float(material.gradientAmount)
     }
 }

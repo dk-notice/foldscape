@@ -79,11 +79,11 @@ struct UndoTests {
         for red in [0.2, 0.4, 0.6] {
             var material = state.scene.material
             material.planeColours[2] = [red, 0.1, 0.1]
-            state.setMaterial(material, actionName: "Change Plane 3 Colour")
+            state.setMaterial(material, actionName: "Change Plane 3 Color")
         }
-        asOneEvent { state.endEditDrag(actionName: "Change Plane 3 Colour") }
+        asOneEvent { state.endEditDrag(actionName: "Change Plane 3 Color") }
 
-        #expect(undoManager.undoActionName == "Change Plane 3 Colour")
+        #expect(undoManager.undoActionName == "Change Plane 3 Color")
         undoManager.undo()
         #expect(state.scene.material == Material())
         #expect(!undoManager.canUndo)

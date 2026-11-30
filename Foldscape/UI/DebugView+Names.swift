@@ -26,7 +26,7 @@ extension DebugView {
         case .steps: "purple 1 → yellow 256 steps (log scale) · green: ran out"
         case .depth: "white: 0.7× the target distance → black: 1.4×"
         case .distance: "slice through the target · orange outside · blue inside · white: surface"
-        case .albedo: "surface colour without light (the denoiser's guide) · sky as seen"
+        case .albedo: "surface color without light (the denoiser's guide) · sky as seen"
         case .motion: "move since last frame: red →, green ↓, full at 16 pixels · grey: still"
         case .focusProbe: "internal: distance to the surface under a double-click"
         }

@@ -7,14 +7,14 @@ import SwiftUI
 extension Inspector {
     var materialSection: some View {
         InspectorSection(title: "Material", isExpanded: $showsMaterial, reset: { state.setMaterial(Material(), actionName: "Reset Material") }) {
-            LabeledContent("Plane colours") {
+            LabeledContent("Plane colors") {
                 HStack(spacing: 4) {
                     ForEach(0..<min(state.scene.fractal.planes.count, Material.planeColourCount), id: \.self) { index in
                         planeSwatch(index)
                     }
                 }
             }
-            materialRow("Fold colour", \.foldAmount, Material.amountRange)
+            materialRow("Fold color", \.foldAmount, Material.amountRange)
             materialRow("Fold detail", \.foldDetail, Material.amountRange)
             LabeledContent("Banding") {
                 HStack(spacing: 4) {
@@ -22,7 +22,7 @@ extension Inspector {
                     swatch("Banding Light", \.light)
                 }
             }
-            LabeledContent("Top colour") { swatch("Top Colour", \.top) }
+            LabeledContent("Top color") { swatch("Top Color", \.top) }
             materialRow("Slope amount", \.slopeAmount, Material.amountRange)
             materialRow("Slope angle", \.slopeAngle, Material.slopeAngleRange, unit: "°")
         }
@@ -63,7 +63,7 @@ extension Inspector {
     /// Plane `index`'s swatch. Guarded like the fold plane rows: a material that somehow has
     /// fewer colours shows the default and gains the colour when edited.
     private func planeSwatch(_ index: Int) -> some View {
-        let title = "Plane \(index + 1) Colour"
+        let title = "Plane \(index + 1) Color"
         let actionName = "Change \(title)"
         let colours = state.scene.material.planeColours
         return ColourSwatch(

@@ -45,8 +45,11 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
   lines, sliders on their own line under label + box. Toolbar: debug view, samples, Denoise, HDR, Render
   Final, mixer strip, inspector. Mixer in a strip under the picture (the 12d timeline joins it), "Showing
   mix" label on the picture while mixing. Tab, open sections and strip remembered across launches
-  (UserDefaults). Colours are edited with a swatch and HSB sliders (one drag = one undo step), not the
-  system colour picker.
+  (UserDefaults). Colors are edited with a swatch that opens a color wheel (hue around, saturation
+  outwards), a brightness slider and H/S/B boxes (owner asked, 2026-11-29; one drag = one undo step), not
+  the system color picker.
+- **US spelling on screen** ("color"; owner, 2026-11-29). Code names and file keys keep "colour" so saved
+  scenes and presets still load (rule in `CLAUDE.md`).
 
 ### Model, files, undo
 - `SceneModel` = camera + fractal + lighting + material + lens + post. **Undo covers everything but the

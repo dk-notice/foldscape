@@ -45,6 +45,26 @@ nonisolated struct HSBColour: Equatable {
         return SIMD3(Self.decode(channel(5)), Self.decode(channel(3)), Self.decode(channel(1)))
     }
 
+    // MARK: Color wheel (`ColourWheel`)
+
+    /// Where this color sits on the wheel, in units of its radius from the centre: hue is the angle
+    /// clockwise from the right (screen coordinates, y down), saturation the distance.
+    var wheelPoint: SIMD2<Double> {
+        let angle = hue * 2 * .pi
+        return SIMD2(cos(angle), sin(angle)) * saturation.clamped(to: 0...1)
+    }
+
+    /// Takes hue and saturation from a point on the wheel (`wheelPoint`'s units); brightness stays.
+    /// Outside the circle counts as its edge. At the very centre (a grey) the hue is kept, so
+    /// dragging through the middle doesn't turn the color red.
+    mutating func setWheelPoint(_ point: SIMD2<Double>) {
+        let distance = (point.x * point.x + point.y * point.y).squareRoot()
+        saturation = min(distance, 1)
+        guard distance > 1e-6 else { return }
+        let angle = atan2(point.y, point.x) / (2 * .pi)
+        hue = angle < 0 ? angle + 1 : angle
+    }
+
     /// The sRGB transfer function, linear → screen value (IEC 61966-2-1).
     static func encode(_ x: Double) -> Double {
         x <= 0.0031308 ? 12.92 * x : 1.055 * pow(x, 1 / 2.4) - 0.055

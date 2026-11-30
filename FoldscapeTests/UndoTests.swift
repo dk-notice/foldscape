@@ -213,4 +213,68 @@ struct UndoTests {
         #expect(state.scene.fractal == Fractal())
         #expect(state.fileURL == nil)
     }
+
+    // MARK: Mixer (step 12a)
+
+    private func fillB() {
+        var b = SceneModel()
+        b.fractal.scale = 2.6
+        asOneEvent { state.fillMixerB(named: "B", from: b, actionName: "Put Preset in B") }
+    }
+
+    @Test func mixDragIsOneUndoStep() {
+        fillB()
+        state.beginEditDrag()
+        for amount in [0.2, 0.4, 0.6] {
+            var mixer = state.mixer
+            mixer.amount = amount
+            state.setMixer(mixer, actionName: "Change Mix")
+        }
+        asOneEvent { state.endEditDrag(actionName: "Change Mix") }
+        #expect(abs(state.shownScene.fractal.scale - 2.36) < 1e-12)
+        undoManager.undo()
+        #expect(state.mixer.amount == 0 && state.mixer.b != nil)
+        undoManager.undo()
+        #expect(state.mixer == Mixer())
+    }
+
+    /// Keep Mix changes the scene but not the picture; undo brings the mix back.
+    @Test func keepMixKeepsThePicture() {
+        fillB()
+        var mixer = state.mixer
+        mixer.amount = 0.5
+        asOneEvent { state.setMixer(mixer, actionName: "Change Mix") }
+        let picture = state.shownScene
+        asOneEvent { state.keepMix() }
+        #expect(state.mixer.amount == 0 && state.scene.fractal.scale == 2.3)
+        #expect(state.shownScene.fractal.scale == picture.fractal.scale)
+        undoManager.undo()
+        #expect(state.mixer.amount == 0.5 && state.scene.fractal == Fractal())
+    }
+
+    /// Swap makes B editable without changing the picture.
+    @Test func swapKeepsThePicture() {
+        fillB()
+        var mixer = state.mixer
+        mixer.amount = 0.25
+        asOneEvent { state.setMixer(mixer, actionName: "Change Mix") }
+        let picture = state.shownScene
+        asOneEvent { state.swapMixerEnds() }
+        #expect(state.scene.fractal.scale == 2.6 && state.mixer.amount == 0.75)
+        #expect(abs(state.shownScene.fractal.scale - picture.fractal.scale) < 1e-12)
+        undoManager.undo()
+        #expect(state.scene.fractal == Fractal() && state.mixer.amount == 0.25)
+    }
+
+    /// A preset replaces end A and keeps B; a scene file brings its own mixer.
+    @Test func presetKeepsBAndFileReplacesIt() {
+        fillB()
+        let b = state.mixer
+        asOneEvent { state.load(SceneModelTests.edited, from: nil, actionName: "Choose Preset") }
+        #expect(state.mixer == b)
+        asOneEvent { state.load(SceneModel(), mixer: Mixer(), from: nil, actionName: "Open Scene") }
+        #expect(state.mixer == Mixer())
+        undoManager.undo()
+        #expect(state.mixer == b)
+    }
 }

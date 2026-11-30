@@ -11,7 +11,13 @@ import Observation
 /// Reset Camera (⌘0) is the way home.
 @Observable
 final class AppState {
+    /// End A of the mixer: the scene the inspector edits and Save writes.
     var scene = SceneModel()
+    /// The crossfader towards a stored B (step 12a). Saved and undone with the scene.
+    var mixer = Mixer()
+    /// The picture: `scene` blended towards the mixer's B. The window, final renders and the
+    /// focus probe draw this; with the mixer at A it is `scene` itself.
+    var shownScene: SceneModel { mixer.applied(to: scene) }
     /// Which picture the viewport shows. A viewing choice, not part of the scene: it won't
     /// be saved with a scene or undone.
     var debugView = DebugView.shaded
@@ -71,13 +77,14 @@ final class AppState {
     /// Replaces the scene with a loaded one, from `url` (nil for a preset). The shape change
     /// is one undo step, so an open by mistake loses nothing; the camera jumps to the loaded
     /// view and, as always, isn't undone. `scene` must already be clamped (SceneFile and
-    /// PresetLibrary do it).
-    func load(_ scene: SceneModel, from url: URL?, actionName: String) {
+    /// PresetLibrary do it). A file brings its mixer; a preset (`mixer` nil) is a single scene,
+    /// so it replaces end A and leaves B where it is.
+    func load(_ scene: SceneModel, mixer: Mixer? = nil, from url: URL?, actionName: String) {
         self.scene.camera = scene.camera
         // One group, so the scene and the file are undone together even when no event's
         // group is open (an accessibility menu press).
         inUndoGroup {
-            set(Undoable(scene), actionName: actionName)
+            set(Undoable(scene, mixer: mixer ?? self.mixer), actionName: actionName)
             setFileURL(url)
         }
     }
@@ -99,31 +106,34 @@ final class AppState {
 
     // MARK: Edits, with undo
 
-    /// Everything undo covers: the scene minus the camera.
+    /// Everything undo covers: the scene minus the camera, and the mixer.
     private struct Undoable: Equatable {
         var fractal: Fractal
         var lighting: Lighting
         var material: Material
         var lens: Lens
         var post: Post
+        var mixer: Mixer
 
-        init(_ scene: SceneModel) {
+        init(_ scene: SceneModel, mixer: Mixer) {
             fractal = scene.fractal
             lighting = scene.lighting
             material = scene.material
             lens = scene.lens
             post = scene.post
+            self.mixer = mixer
         }
     }
 
     private var undoable: Undoable {
-        get { Undoable(scene) }
+        get { Undoable(scene, mixer: mixer) }
         set {
             scene.fractal = newValue.fractal
             scene.lighting = newValue.lighting
             scene.material = newValue.material
             scene.lens = newValue.lens
             scene.post = newValue.post
+            mixer = newValue.mixer
         }
     }
 
@@ -162,6 +172,42 @@ final class AppState {
         var changed = undoable
         changed.post = post
         set(changed, actionName: actionName)
+    }
+
+    /// Changes the mixer (B or the amount), undoable like `setFractal`.
+    func setMixer(_ mixer: Mixer, actionName: String) {
+        var changed = undoable
+        changed.mixer = mixer
+        set(changed, actionName: actionName)
+    }
+
+    /// Puts the current scene's shape and look into B.
+    func fillMixerB(named name: String, from scene: SceneModel, actionName: String) {
+        var mixer = self.mixer
+        mixer.b = Mixer.Channel(name: name, from: scene)
+        setMixer(mixer, actionName: actionName)
+    }
+
+    /// Makes the blended picture the current scene and the mixer's position A again: the
+    /// picture doesn't change, but the inspector now shows (and edits) the in-between values.
+    /// B stays, for mixing on.
+    func keepMix() {
+        var changed = Undoable(shownScene.clamped(), mixer: mixer)
+        changed.mixer.amount = 0
+        set(changed, actionName: "Keep Mix")
+    }
+
+    /// Swaps the current scene's shape and look with B's, and the amount with 1 − amount: the
+    /// picture stays the same, but the inspector now edits what was B.
+    func swapMixerEnds() {
+        guard let b = mixer.b else { return }
+        var changed = undoable
+        changed.fractal = b.fractal
+        changed.material = b.material
+        changed.lighting = b.lighting
+        changed.mixer.b = Mixer.Channel(name: "Previous A", from: scene)
+        changed.mixer.amount = 1 - mixer.amount
+        set(changed, actionName: "Swap A and B")
     }
 
     private func set(_ changed: Undoable, actionName: String) {

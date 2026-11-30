@@ -34,10 +34,11 @@ struct FileMenu: Commands {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             if url.pathExtension.lowercased() == "json" {
-                let scene = try SceneFile.scene(from: Data(contentsOf: url))
-                state.load(scene, from: url, actionName: "Open Scene")
+                let contents = try SceneFile.contents(from: Data(contentsOf: url))
+                state.load(contents.scene, mixer: contents.mixer, from: url, actionName: "Open Scene")
             } else {
                 // A picture isn't a scene file: Save must ask where to save, not write JSON over it.
+                // It holds only the picture it shows, so like a preset it replaces end A and keeps B.
                 state.load(try SceneFile.scene(fromImageAt: url), from: nil, actionName: "Open Scene")
             }
         } catch {
@@ -59,7 +60,7 @@ struct FileMenu: Commands {
 
     private func write(to url: URL) {
         do {
-            try SceneFile.data(for: state.scene).write(to: url, options: .atomic)
+            try SceneFile.data(for: state.scene, mixer: state.mixer).write(to: url, options: .atomic)
             state.fileURL = url
         } catch {
             Self.showError("Couldn't save “\(url.lastPathComponent)”.", error)

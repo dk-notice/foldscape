@@ -4,19 +4,40 @@ import SwiftUI
 @main
 struct FoldscapeApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
-    // A single window, so one state is enough. Files are opened into it (File menu).
+    // A single window, so one state is enough. Files are opened into it (File menu, Finder).
     @State private var state = AppState()
+    /// Set once the window has appeared; closing it quits, so it never goes back.
+    @State private var windowIsOpen = false
 
     var body: some Scene {
         WindowGroup("Foldscape") {
             ContentView(state: state)
-                .onAppear { appDelegate.state = state }
+                .onAppear {
+                    appDelegate.state = state
+                    windowIsOpen = true
+                }
         }
         .defaultSize(width: 1440, height: 930)
+        // Files opened from Finder go to `AppDelegate.application(_:open:)`. While the window is
+        // open SwiftUI must leave them alone: it would make a new window (and renderer) for each.
+        // (A `Window` scene instead closes and reopens its window, and closing quits.) But an app
+        // launched by opening a file gets its first window only from a scene that takes the file.
+        .handlesExternalEvents(matching: windowIsOpen ? [] : ["*"])
         .commands {
             // Open/Save (and no New Window: every window would share the one scene above).
             FileMenu(state: state)
             PresetsMenu(state: state)
+            // Keep Mix and Swap, also on the strip under the picture. Read here so the menu
+            // rebuilds when they become possible (as with debugView below).
+            CommandMenu("Mixer") {
+                let canKeep = state.mixer.isMixing, hasB = state.mixer.b != nil
+                Button("Keep Mix") { FileMenu.afterEditing { state.keepMix() } }
+                    .keyboardShortcut("k")
+                    .disabled(!canKeep)
+                Button("Swap A and B") { FileMenu.afterEditing { state.swapMixerEnds() } }
+                    .keyboardShortcut("k", modifiers: [.command, .shift])
+                    .disabled(!hasB)
+            }
             // Sits in the View menu. ⌘0 is the usual "back to the default view" shortcut.
             CommandGroup(before: .toolbar) {
                 Button("Reset Camera") { state.resetCamera() }
@@ -39,6 +60,22 @@ struct FoldscapeApp: App {
                 Toggle("Denoise", isOn: Binding(get: { denoise }, set: { state.denoise = $0 }))
                     .keyboardShortcut("d", modifiers: .command)
                 Divider()
+                // ⌥⌘1–3 like Xcode's inspector tabs; they open the inspector if it's hidden.
+                let tab = state.inspectorTab
+                ForEach(Array(InspectorTab.allCases.enumerated()), id: \.offset) { index, choice in
+                    Toggle(choice.name, isOn: Binding(
+                        get: { tab == choice },
+                        set: { _ in
+                            state.inspectorTab = choice
+                            state.showsInspector = true
+                        }
+                    ))
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .option])
+                }
+                Divider()
+                Button(state.showsMixer ? "Hide Mixer" : "Show Mixer") { state.showsMixer.toggle() }
+                    .keyboardShortcut("m", modifiers: [.command, .option])
+                Divider()
             }
             // View → Show/Hide Inspector (⌃⌘I), the system's standard command for .inspector.
             InspectorCommands()
@@ -47,16 +84,88 @@ struct FoldscapeApp: App {
 }
 
 /// macOS apps normally keep running after their last window closes. Foldscape has a single
-/// window, so closing it means "I'm done": quit instead of lingering in the Dock.
-/// Quitting while a final render runs asks first: a render can take hours.
+/// window, so closing it means "I'm done": quit instead of lingering in the Dock (a close goes
+/// through Quit, `CloseGuard`). Quitting asks first when work would be lost: a running final render
+/// (it can take hours), then unsaved changes. Nothing happens until both are answered, and a Cancel
+/// at either keeps everything as it was.
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// The app's state, handed over when the window appears, for the quit question.
-    var state: AppState?
+    /// The app's state, handed over when the window appears. A file opened from Finder before
+    /// then (the app launched by opening it) waits for it.
+    var state: AppState? {
+        didSet { openPendingFile() }
+    }
+    private var pendingFile: URL?
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
+    /// One window, so no window tabs (and no Show Tab Bar in the View menu).
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NSWindow.allowsAutomaticWindowTabbing = false
+    }
+
+    /// A scene double-clicked in Finder, dropped on the Dock icon or picked from the Dock's recent
+    /// files: opened into the one window ("Save changes?" first). Several at once: only the last
+    /// would stay, so only that one is opened.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        pendingFile = urls.last
+        openPendingFile()
+    }
+
+    private func openPendingFile() {
+        guard let state, let url = pendingFile else { return }
+        pendingFile = nil
+        FileMenu.afterEditing { state.openAfterAsking(url) }
+    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let state, state.finalRender != nil else { return .terminateNow }
+        guard let state else { return .terminateNow }
+        // A number box still being typed in sends its value only when it loses focus, during
+        // SwiftUI's next update: end the typing, then quit again on the next turn, so the
+        // question below sees the typed value.
+        // (Only if the box let go, or this would go round forever.)
+        if let window = NSApp.keyWindow, window.firstResponder is NSTextView, window.makeFirstResponder(nil) {
+            DispatchQueue.main.async { NSApp.terminate(nil) }
+            return .terminateCancel
+        }
+        // A finished render whose file couldn't be written, kept so the strip can save it another way.
+        if state.unsavedFinalRender != nil, !confirmLosingUnsavedFinalRender() { return .terminateCancel }
+
+        var savesFinalRender = false
+        if state.finalRender != nil {
+            switch askAboutFinalRender() {
+            case .alertSecondButtonReturn: savesFinalRender = true
+            case .alertThirdButtonReturn: break
+            default: return .terminateCancel  // Keep Rendering
+            }
+        }
+        switch state.askAboutUnsavedChanges() {
+        case .cancel: return .terminateCancel
+        case .save: if !state.save() { return .terminateCancel }  // save panel cancelled, or it failed
+        case .discard, nil: break
+        }
+
+        guard savesFinalRender else { return .terminateNow }
+        // Stop & Save, then quit once it's written. macOS waits for the reply (terminateLater).
+        // If the save failed, stay open: the strip offers to save it another way.
+        state.stopFinalRender()
+        Task {
+            await state.finalRenderTask?.value
+            sender.reply(toApplicationShouldTerminate: state.unsavedFinalRender == nil)
+        }
+        return .terminateLater
+    }
+
+    private func confirmLosingUnsavedFinalRender() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "The last final render isn’t saved"
+        alert.informativeText = "Its file couldn’t be written. Quitting now loses it; Cancel, then save it from the strip at the top of the picture."
+        alert.addButton(withTitle: "Cancel")                  // the default: Return keeps it
+        alert.addButton(withTitle: "Quit Without Saving")
+        alert.buttons[1].hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+
+    private func askAboutFinalRender() -> NSApplication.ModalResponse {
         let alert = NSAlert()
         alert.messageText = "A final render is running"
         alert.informativeText = "Quitting now loses it. You can save the samples done so far, then quit."
@@ -64,20 +173,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.addButton(withTitle: "Save What’s Done and Quit")
         alert.addButton(withTitle: "Quit Without Saving")
         alert.buttons[2].hasDestructiveAction = true
-        switch alert.runModal() {
-        case .alertSecondButtonReturn:
-            // Stop & Save, then quit once it's written. macOS waits for the reply (terminateLater).
-            // If the save failed, stay open: the strip offers to save it another way.
-            state.stopFinalRender()
-            Task {
-                await state.finalRenderTask?.value
-                sender.reply(toApplicationShouldTerminate: state.unsavedFinalRender == nil)
-            }
-            return .terminateLater
-        case .alertThirdButtonReturn:
-            return .terminateNow
-        default:
-            return .terminateCancel
-        }
+        return alert.runModal()
     }
 }

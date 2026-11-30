@@ -1,10 +1,10 @@
 # State
 
 Updated: 2026-11-29
-Current step: steps 0–11, **12a (A↔B mixer)** and **12b (base-shape morph)** done
-(`docs/steps/12a-mixer.md`, `docs/steps/12b-shape-morph.md`; 12b merged and pushed 2026-11-29).
-Next: **12c window layout** (`docs/plan.md`, step 12: inspector tabs, toolbar, mixer strip, Mac basics),
-then **12d timeline and keyframes**. Each in a fresh session from `main`.
+Current step: steps 0–11 and **12a–12c** done (`docs/steps/12a-mixer.md`, `12b-shape-morph.md`,
+`12c-window-layout.md`; 12c merged 2026-11-29, not yet pushed).
+Next: **12d timeline and keyframes** (`docs/plan.md`, step 12), in a fresh session from `main`. The timeline
+goes in the strip under the picture as a second line of `MixerStrip`.
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and
 checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/math.md`.
@@ -33,14 +33,20 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 - Re-approve a reference image only after showing the owner.
 
 ### App and controls
-- One window (no New Window; closing it quits). Default size 1440×930 points, the shape of the owner's
-  screen (1728×1117 points).
+- One window (no New Window, no window tabs; closing it quits, through the same questions as Quit).
+  Default size 1440×930 points, the shape of the owner's screen (1728×1117 points).
 - Camera: drag orbit, right/Shift-drag pan, scroll or pinch dolly (scroll "up" = closer, owner
   confirmed), Option-scroll field of view, View → Reset Camera (⌘0), double-click focuses the lens.
 - View menu: debug views ⌘1–⌘7 (Shaded, Normals, Steps, Depth, Distance Estimate, Albedo, Motion),
-  Denoise ⌘D. File: Open, Save, Save As, Render Final Image… (⌘R). Presets menu.
-- Inspector: SwiftUI `.inspector` on the right, open at launch. Colours are edited with a swatch and
-  HSB sliders (one drag = one undo step), not the system colour picker.
+  Denoise ⌘D, inspector tabs ⌥⌘1–3, Show/Hide Mixer ⌥⌘M. File: Open, Open Recent, Save, Save As, Render
+  Final Image… (⌘R). Presets menu. Mixer menu: Keep Mix ⌘K, Swap A and B ⇧⌘K.
+- **Layout (12c, owner agreed 2026-11-29):** inspector (SwiftUI `.inspector`, right, open at launch, ~320
+  points) in icon tabs Shape / Look / Camera, Xcode-style: fixed label column, plain headings with thin
+  lines, sliders on their own line under label + box. Toolbar: debug view, samples, Denoise, HDR, Render
+  Final, mixer strip, inspector. Mixer in a strip under the picture (the 12d timeline joins it), "Showing
+  mix" label on the picture while mixing. Tab, open sections and strip remembered across launches
+  (UserDefaults). Colours are edited with a swatch and HSB sliders (one drag = one undo step), not the
+  system colour picker.
 
 ### Model, files, undo
 - `SceneModel` = camera + fractal + lighting + material + lens + post. **Undo covers everything but the
@@ -48,9 +54,13 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
   preset or Open.
 - **Viewing choices** live in `AppState`, not saved or undone: debug view, samples target (default
   1024), Denoise (on), HDR highlights (on), final-render settings.
-- Files: JSON with `format` + `version` 1. Missing fields keep defaults (no version bump for new
-  settings); everything loaded is clamped. PNG and HEIC renders carry the scene as XMP and File → Open
-  reads them. No unsaved-changes prompt: undo covers an accidental Open.
+- Files: `.foldscape` (owner chose 2026-11-29; its own type so Finder opens it in Foldscape), JSON with
+  `format` + `version` 1; older `.json` scenes still open. Missing fields keep defaults (no version bump for
+  new settings); everything loaded is clamped. PNG and HEIC renders carry the scene as XMP and File → Open
+  reads them.
+- **Unsaved changes (12c):** the window's dot and "Save changes?" (before Open, Open Recent, a Finder
+  open, close, Quit). Unsaved = scene **including the camera** (owner agreed) or mixer differs from what
+  was last opened or saved. Not a document app (one window), so no autosave or versions.
 - 13 built-in presets (`Foldscape/Presets/`), the user's in `~/Library/Application Support/Foldscape/Presets/`.
 
 ### Renderer

@@ -1,74 +1,91 @@
 import SwiftUI
 
-/// The panel on the right of the window: the mixer and every camera, lens, post, light, material and
-/// fractal value, editable. Fractal, light, material, lens and post edits go through `AppState.setFractal` /
+/// The panel on the right of the window, in three tabs (`InspectorTab`): every fractal, look and
+/// camera value, editable. Fractal, light, material, lens and post edits go through `AppState.setFractal` /
 /// `setLighting` / `setMaterial` / `setLens` / `setPost`, so they can be undone; camera edits write the camera
-/// directly (the camera isn't undoable, see `AppState`). The lens, the light, the material, the base
-/// shape, the fold planes, the two transforms and the mixer are in `Inspector+Lens`, `Inspector+Post`, `Inspector+Lighting`,
-/// `Inspector+Material`, `Inspector+BaseShape`, `Inspector+FoldPlanes`, `Inspector+Transforms` and
-/// `Inspector+Mixer`.
+/// directly (the camera isn't undoable, see `AppState`). The lens, the post stack, the light, the
+/// material, the base shape, the fold planes and the two transforms are in `Inspector+Lens`, `Inspector+Post`,
+/// `Inspector+Lighting`, `Inspector+Material`, `Inspector+BaseShape`, `Inspector+FoldPlanes` and
+/// `Inspector+Transforms`; the mixer is in the strip under the picture (`MixerStrip`).
 struct Inspector: View {
     let state: AppState
 
-    // Which sections are open. A view choice, so not part of the scene. The pre-transform
-    // starts closed: it does nothing by default, and the panel is long.
-    @State var showsMaterial = true
-    @State var showsBaseShape = true
-    @State var showsFoldPlanes = true
-    @State var showsPreTransform = false
-    @State var showsPostTransform = true
+    // Which sections are open: a viewing choice, remembered across launches, not in scene files.
+    // The busy ones (fold planes, transforms) start closed.
+    @AppStorage("section.fractal") var showsFractal = true
+    @AppStorage("section.baseShape") var showsBaseShape = true
+    @AppStorage("section.foldPlanes") var showsFoldPlanes = false
+    @AppStorage("section.preTransform") var showsPreTransform = false
+    @AppStorage("section.postTransform") var showsPostTransform = false
+    @AppStorage("section.material") var showsMaterial = true
+    @AppStorage("section.lighting") var showsLighting = true
+    @AppStorage("section.post") var showsPost = true
+    @AppStorage("section.camera") var showsCamera = true
+    @AppStorage("section.lens") var showsLens = true
     /// Which channel the post section's lift / gamma / gain sliders edit.
     @State var gradeChannel = GradeChannel.all
 
     var body: some View {
-        Form {
-            renderSection
-            mixerSection
-            lightingSection
-            materialSection
-            cameraSection
-            lensSection
-            postSection
-            fractalSection
-            baseShapeSection
-            foldPlanesSection
-            transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)
-            transformSection("Post-transform", \.postTransform, isExpanded: $showsPostTransform)
-        }
-        .formStyle(.grouped)
-    }
-
-    // MARK: Render
-
-    /// Viewing choices for the picture, not part of the scene: not saved, not undone.
-    private var renderSection: some View {
-        Section("Render") {
-            Picker("Samples", selection: Binding(get: { state.sampleTarget },
-                                                 set: { state.sampleTarget = $0 })) {
-                ForEach(AppState.sampleTargetChoices, id: \.self) { Text("\($0)").tag($0) }
+        VStack(spacing: 0) {
+            tabBar
+            Divider()
+            ScrollView {
+                // Xcode's inspector look: labels right-aligned in a left column, controls on the right.
+                VStack(alignment: .leading, spacing: 8) {
+                    switch state.inspectorTab {
+                    case .shape:
+                        fractalSection
+                        baseShapeSection
+                        foldPlanesSection
+                        transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)
+                        transformSection("Post-transform", \.postTransform, isExpanded: $showsPostTransform)
+                    case .look:
+                        materialSection
+                        lightingSection
+                        postSection
+                    case .camera:
+                        cameraSection
+                        lensSection
+                    }
+                }
+                .labeledContentStyle(InspectorRow())
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
             }
-            Toggle("Denoise", isOn: Binding(get: { state.denoise }, set: { state.denoise = $0 }))
-            // Greyed out where no screen can go past white (macOS reports a potential of 1).
-            Toggle("HDR highlights", isOn: Binding(get: { state.hdr }, set: { state.hdr = $0 }))
-                .disabled(!screenCanShowHDR)
-                .help("On a screen that can show light brighter than white, let the brightest highlights use it.")
-            Button("Render Final Image…") { state.showsFinalRenderDialog = true }
-                .disabled(state.finalRender != nil)
         }
     }
 
-    private var screenCanShowHDR: Bool {
-        NSScreen.screens.contains { $0.maximumPotentialExtendedDynamicRangeColorComponentValue > 1 }
+    /// Icon tabs, as at the top of Xcode's inspector; ⌘⌥1–3 in the View menu do the same.
+    private var tabBar: some View {
+        HStack(spacing: 20) {
+            ForEach(InspectorTab.allCases, id: \.self) { tab in
+                Button { state.inspectorTab = tab } label: {
+                    Image(systemName: tab.symbol)
+                        .symbolVariant(state.inspectorTab == tab ? .fill : .none)
+                        .foregroundStyle(state.inspectorTab == tab ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                        .frame(width: 24, height: 20)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .help("\(tab.name): \(tab.contents.lowercased())")
+                .accessibilityLabel(tab.name)
+                .accessibilityAddTraits(state.inspectorTab == tab ? .isSelected : [])
+            }
+        }
+        .font(.system(size: 14))
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 6)
     }
 
     // MARK: Camera
 
     private var cameraSection: some View {
-        Section {
+        InspectorSection(title: "Camera", isExpanded: $showsCamera, reset: { state.resetCamera() }) {
             LabeledContent("Target") {
                 HStack(spacing: 4) {
                     ForEach(0..<3, id: \.self) { axis in
                         NumberField(label: "xyz".map(String.init)[axis], value: target(axis))
+                            .frame(width: 54)
                     }
                 }
             }
@@ -83,8 +100,6 @@ struct Inspector: View {
             SliderRow(label: "Field of view", value: camera(\.fieldOfView, OrbitCamera.fieldOfViewRange),
                       sliderRange: OrbitCamera.fieldOfViewRange, format: degrees, unit: "°")
             LabeledContent("Position", value: vector(state.scene.camera.position))
-        } header: {
-            header("Camera") { state.resetCamera() }
         }
     }
 
@@ -103,18 +118,20 @@ struct Inspector: View {
     // MARK: Fractal
 
     private var fractalSection: some View {
-        Section {
-            VStack(spacing: 2) {
-                LabeledContent("Iterations") {
+        InspectorSection(title: "Fractal", isExpanded: $showsFractal,
+                         reset: { state.setFractal(Fractal(), actionName: "Reset Fractal") }) {
+            // Like a SliderRow: the stepper on the label's line, the slider under it.
+            LabeledContent("Iterations") {
+                VStack(alignment: .leading, spacing: 2) {
                     Stepper(value: iterations, in: Fractal.iterationRange) {
                         Text("\(state.scene.fractal.iterations)").monospacedDigit()
                     }
+                    Slider(value: iterationsSlider,
+                           in: Double(Fractal.iterationRange.lowerBound)...Double(Fractal.iterationRange.upperBound),
+                           step: 1, onEditingChanged: drag("Change Iterations"))
+                        .controlSize(.small)
+                        .labelsHidden()
                 }
-                Slider(value: iterationsSlider,
-                       in: Double(Fractal.iterationRange.lowerBound)...Double(Fractal.iterationRange.upperBound),
-                       step: 1, onEditingChanged: drag("Change Iterations"))
-                    .controlSize(.small)
-                    .labelsHidden()
             }
             fractalRow("Scale", \.scale, Fractal.scaleRange, slider: Fractal.scaleRange)
             ForEach(0..<3, id: \.self) { axis in
@@ -123,8 +140,6 @@ struct Inspector: View {
                     // Scaling by 1 about any point changes nothing.
                     .disabled(state.scene.fractal.scale == 1)
             }
-        } header: {
-            header("Fractal") { state.setFractal(Fractal(), actionName: "Reset Fractal") }
         }
     }
 
@@ -183,16 +198,6 @@ struct Inspector: View {
     // MARK: Shared pieces
 
     var degrees: FloatingPointFormatStyle<Double> { .number.precision(.fractionLength(0...2)) }
-
-    func header(_ title: String, reset: @escaping () -> Void) -> some View {
-        HStack {
-            Text(title)
-            Spacer()
-            Button("Reset", action: reset)
-                .buttonStyle(.link)
-                .font(.callout)
-        }
-    }
 
     func vector(_ v: SIMD3<Double>) -> String {
         let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(3))

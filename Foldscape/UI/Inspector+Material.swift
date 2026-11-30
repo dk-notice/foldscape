@@ -6,7 +6,7 @@ import SwiftUI
 /// others keep their colours for when planes are added.
 extension Inspector {
     var materialSection: some View {
-        Section(isExpanded: $showsMaterial) {
+        InspectorSection(title: "Material", isExpanded: $showsMaterial, reset: { state.setMaterial(Material(), actionName: "Reset Material") }) {
             LabeledContent("Plane colours") {
                 HStack(spacing: 4) {
                     ForEach(0..<min(state.scene.fractal.planes.count, Material.planeColourCount), id: \.self) { index in
@@ -25,8 +25,6 @@ extension Inspector {
             LabeledContent("Top colour") { swatch("Top Colour", \.top) }
             materialRow("Slope amount", \.slopeAmount, Material.amountRange)
             materialRow("Slope angle", \.slopeAngle, Material.slopeAngleRange, unit: "°")
-        } header: {
-            header("Material") { state.setMaterial(Material(), actionName: "Reset Material") }
         }
     }
 

@@ -5,16 +5,20 @@ import SwiftUI
 /// the samples already gathered are shown again with the new settings.
 extension Inspector {
     var postSection: some View {
-        Section {
+        InspectorSection(title: "Post", isExpanded: $showsPost, reset: { state.setPost(Post(), actionName: "Reset Post") }) {
             postRow("Exposure", get: { $0.exposure }, set: { $0.exposure = $1 },
                     range: Post.exposureRange, slider: -4...4, unit: "EV")
-            Picker("Tone map", selection: Binding(get: { state.scene.post.toneMap },
-                                                  set: { toneMap in
-                                                      var post = state.scene.post
-                                                      post.toneMap = toneMap
-                                                      state.setPost(post, actionName: "Change Tone Map")
-                                                  })) {
-                ForEach(Post.ToneMap.allCases, id: \.self) { Text($0.name).tag($0) }
+            LabeledContent("Tone map") {
+                Picker("Tone map", selection: Binding(get: { state.scene.post.toneMap },
+                                                      set: { toneMap in
+                                                          var post = state.scene.post
+                                                          post.toneMap = toneMap
+                                                          state.setPost(post, actionName: "Change Tone Map")
+                                                      })) {
+                    ForEach(Post.ToneMap.allCases, id: \.self) { Text($0.name).tag($0) }
+                }
+                .labelsHidden()
+                .fixedSize()
             }
             postRow("Vignette", get: { $0.vignette }, set: { $0.vignette = $1 },
                     range: Post.vignetteRange, slider: 0...2)
@@ -29,8 +33,6 @@ extension Inspector {
                     range: Post.chromaticAberrationRange.lowerBound * 100...Post.chromaticAberrationRange.upperBound * 100,
                     slider: 0...0.5, unit: "%")
             gradeRows
-        } header: {
-            header("Post") { state.setPost(Post(), actionName: "Reset Post") }
         }
     }
 
@@ -77,10 +79,15 @@ extension Inspector {
     /// Three sliders for whichever channel the switch picks; "All" applies to every channel
     /// and each colour's own settings go on top (see `Grade`).
     @ViewBuilder var gradeRows: some View {
-        Picker("Grade", selection: $gradeChannel) {
-            ForEach(GradeChannel.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        LabeledContent("Grade") {
+            Picker("Grade", selection: $gradeChannel) {
+                // "R G B" rather than the names, so the switch fits a 320-point panel.
+                ForEach(GradeChannel.allCases, id: \.self) { Text($0 == .all ? "All" : String($0.rawValue.prefix(1))).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.small)
         }
-        .pickerStyle(.segmented)
         let grade: WritableKeyPath<Post, Grade> = \.grade
         let channel = grade.appending(path: gradeChannel.keyPath)
         let name = gradeChannel == .all ? "" : " \(gradeChannel.rawValue)"

@@ -32,6 +32,16 @@ final class AppState {
     /// "EDR" in Apple's terms). A viewing choice like Denoise: not saved, not undone. Saved
     /// images and tests are always standard range.
     var hdr = true
+    /// Window layout (step 12c), viewing choices too. The inspector opens at launch; the tab and
+    /// whether the strip under the picture shows are remembered across launches (in the app's
+    /// preferences, not in scene files).
+    var showsInspector = true
+    var inspectorTab = InspectorTab(rawValue: UserDefaults.standard.string(forKey: "inspectorTab") ?? "") ?? .shape {
+        didSet { UserDefaults.standard.set(inspectorTab.rawValue, forKey: "inspectorTab") }
+    }
+    var showsMixer = UserDefaults.standard.object(forKey: "showsMixer") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showsMixer, forKey: "showsMixer") }
+    }
     /// What the viewport's renderer reports back: samples so far, GPU time.
     let renderProgress = RenderProgress()
 
@@ -61,6 +71,13 @@ final class AppState {
     /// The file the scene was last opened from or saved to; nil for a new or preset scene,
     /// so Save asks where to put it rather than overwriting something.
     var fileURL: URL?
+    /// The scene and mixer as last opened or saved (or at launch); any difference is an unsaved
+    /// change (the window's dot, "Save changes?"; `AppState+Files`). Compared rather than counted,
+    /// so undoing back to the saved scene clears the dot.
+    var savedScene = SceneModel()
+    var savedMixer = Mixer()
+    /// File → Open Recent, newest first (kept by macOS, see `AppState+Files`).
+    var recentFiles: [URL] = []
     var builtInPresets: [Preset] = []
     var userPresets: [Preset] = []
     @ObservationIgnored let presetLibrary: PresetLibrary
@@ -68,6 +85,7 @@ final class AppState {
     init(presetLibrary: PresetLibrary = .standard) {
         self.presetLibrary = presetLibrary
         reloadPresets()
+        reloadRecentFiles()
     }
 
     func resetCamera() { scene.camera = OrbitCamera() }
@@ -79,7 +97,13 @@ final class AppState {
     /// view and, as always, isn't undone. `scene` must already be clamped (SceneFile and
     /// PresetLibrary do it). A file brings its mixer; a preset (`mixer` nil) is a single scene,
     /// so it replaces end A and leaves B where it is.
-    func load(_ scene: SceneModel, mixer: Mixer? = nil, from url: URL?, actionName: String) {
+    /// `countsAsSaved`: an opened file or picture (asked "Save changes?" first) becomes the saved
+    /// state. A preset does only if nothing was unsaved before: edits made before it stay counted
+    /// as unsaved (undo can bring them back), so quitting still asks.
+    func load(_ scene: SceneModel, mixer: Mixer? = nil, from url: URL?, actionName: String,
+              countsAsSaved: Bool = false) {
+        let wasSaved = !hasUnsavedChanges
+        defer { if countsAsSaved || wasSaved { markSaved() } }
         self.scene.camera = scene.camera
         // One group, so the scene and the file are undone together even when no event's
         // group is open (an accessibility menu press).

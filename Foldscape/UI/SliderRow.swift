@@ -18,10 +18,11 @@ struct SliderRow: View {
     var onDrag: (Bool) -> Void = { _ in }
 
     var body: some View {
-        // Two lines, so the slider gets the panel's full width: in a 290-point panel a slider
-        // beside its label is about 55 points long, and a few pixels sweep the whole range.
-        VStack(spacing: 2) {
-            LabeledContent(label) {
+        // The label in the form's left column; on the right, the box on the label's line and the
+        // slider on its own line under it, so it gets the whole right column: beside the box it would
+        // be a few dozen points long, and a few pixels would sweep the whole range.
+        LabeledContent(label) {
+            VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 2) {
                     NumberField(label: label, value: $value, format: format)
                         .frame(width: 70)
@@ -29,10 +30,10 @@ struct SliderRow: View {
                     Text(unit).lineLimit(1).fixedSize().frame(width: 16, alignment: .leading)
                         .foregroundStyle(.secondary)
                 }
+                Slider(value: sliderValue, in: sliderBounds, onEditingChanged: onDrag)
+                    .controlSize(.small)
+                    .labelsHidden()
             }
-            Slider(value: sliderValue, in: sliderBounds, onEditingChanged: onDrag)
-                .controlSize(.small)
-                .labelsHidden()
         }
     }
 

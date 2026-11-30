@@ -21,7 +21,8 @@ nonisolated struct VideoFolder {
         var height: Int
         var frameRate: Int
         var samples: Int
-        /// `VideoRenderSettings.Format` raw value.
+        /// The frames' format, `VideoRenderSettings.Format.framesFormat` raw value ("png" or
+        /// "png16"): a PNG sequence and a movie made from the same frames share a record.
         var format: String
         /// How the random numbers change from frame to frame (`VideoRender.randomOffset`).
         /// Named so a later change of rule can't be mistaken for the same video.
@@ -39,7 +40,7 @@ nonisolated struct VideoFolder {
 
         init(settings: VideoRenderSettings, pixelSize: SIMD2<Int>) {
             self.init(width: pixelSize.x, height: pixelSize.y, frameRate: settings.frameRate,
-                      samples: settings.samples, format: settings.format.rawValue)
+                      samples: settings.samples, format: settings.format.framesFormat.rawValue)
         }
     }
 
@@ -56,6 +57,14 @@ nonisolated struct VideoFolder {
     func frameURL(_ frame: Int) -> URL { url.appending(path: Self.frameName(frame) + ".png") }
     func partialURL(_ frame: Int) -> URL { url.appending(path: Self.frameName(frame) + ".partial.png") }
     var sceneURL: URL { url.appending(path: Self.sceneFileName) }
+    /// Where a movie is written while it's being made, inside the frames folder; renamed to the
+    /// movie's own name once complete and checked, so a movie file that exists is always whole.
+    func partialMovieURL(extension ext: String) -> URL { url.appending(path: "movie.partial." + ext) }
+
+    /// The frames folder for a movie: beside it, named after it ("fly-around.mp4" → "fly-around frames").
+    static func framesFolder(forMovie movie: URL) -> URL {
+        movie.deletingLastPathComponent().appending(path: movie.deletingPathExtension().lastPathComponent + " frames")
+    }
     var recordURL: URL { url.appending(path: Self.recordFileName) }
 
     /// "frame_00012": five digits are 55 minutes at 30 frames a second; longer still sorts
@@ -100,7 +109,7 @@ nonisolated struct VideoFolder {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try encoder.encode(record).write(to: recordURL, options: .atomic)
         try SceneFile.data(for: scene, timeline: timeline).write(to: sceneURL, options: .atomic)
-        for name in (try? fileManager.contentsOfDirectory(atPath: url.path)) ?? [] where name.hasSuffix(".partial.png") {
+        for name in (try? fileManager.contentsOfDirectory(atPath: url.path)) ?? [] where name.contains(".partial.") {
             try? fileManager.removeItem(at: url.appending(path: name))
         }
     }
@@ -114,6 +123,25 @@ nonisolated struct VideoFolder {
         } else {
             try fileManager.moveItem(at: partialURL(frame), to: final)
         }
+    }
+
+    /// After a movie is saved (unless Keep frames): removes the frames `frames`, then the record
+    /// and timeline once no frame of any number is left, then the folder once it's empty. Only
+    /// our own files are ever removed: anything else put in the folder stays, and keeps the
+    /// folder. (Finder's `.DS_Store` doesn't count as anything else.)
+    func removeFrames(_ frames: Range<Int>) throws {
+        let fileManager = FileManager.default
+        for frame in frames where fileManager.fileExists(atPath: frameURL(frame).path) {
+            try fileManager.removeItem(at: frameURL(frame))
+        }
+        func names() throws -> [String] { try fileManager.contentsOfDirectory(atPath: url.path) }
+        guard try !names().contains(where: { $0.hasPrefix("frame_") }) else { return }
+        for file in [recordURL, sceneURL] where fileManager.fileExists(atPath: file.path) {
+            try fileManager.removeItem(at: file)
+        }
+        let left = try names()
+        guard left.allSatisfy({ $0 == ".DS_Store" }) else { return }
+        try fileManager.removeItem(at: url)
     }
 
     /// Free space on the folder's disk, in bytes (nil if unknown). Asks for an existing parent

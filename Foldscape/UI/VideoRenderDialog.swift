@@ -2,9 +2,10 @@ import AppKit
 import SwiftUI
 
 /// File → Render Video… (⇧⌘R): size, frame rate, samples, which stretch of the timeline and
-/// the format, with an estimate of time and disk space. Render asks for a folder, checks what
-/// it already holds (resume, or replace another video's frames) and the free space, then the
-/// render runs while the window stays usable (`AppState+VideoRender`, `VideoRenderStrip`).
+/// the format, with an estimate of time and disk space. Render asks for a folder (PNG
+/// sequence) or a movie file (its frames go in a folder beside it, step 14b), checks what the
+/// folder already holds (resume, or replace another video's frames) and the free space, then
+/// the render runs while the window stays usable (`AppState+VideoRender`, `VideoRenderStrip`).
 struct VideoRenderDialog: View {
     let state: AppState
     @Environment(\.dismiss) private var dismiss
@@ -53,6 +54,10 @@ struct VideoRenderDialog: View {
                     ForEach(VideoRenderSettings.Format.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
                 .pickerStyle(.radioGroup)
+                if state.videoRenderSettings.format.isMovie {
+                    Toggle("Keep frames", isOn: settings.keepFrames)
+                        .help("Keep the PNG frames beside the movie after it’s saved. Otherwise they’re removed once the movie is checked.")
+                }
                 Text(note).font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -64,7 +69,9 @@ struct VideoRenderDialog: View {
                     .keyboardShortcut(.cancelAction)
                 Button("Render…") {
                     dismiss()
-                    FileMenu.afterEditing { chooseFolderAndRender() }
+                    FileMenu.afterEditing {
+                        if state.videoRenderSettings.format.isMovie { chooseMovieAndRender() } else { chooseFolderAndRender() }
+                    }
                 }
                 .keyboardShortcut(.defaultAction)
             }
@@ -94,7 +101,17 @@ struct VideoRenderDialog: View {
 
     private var note: String {
         let settings = state.videoRenderSettings
-        var lines = ["One PNG per frame in a folder you choose, with the scene inside each, for making a movie in another app."]
+        var lines: [String]
+        switch settings.format {
+        case .png, .png16:
+            lines = ["One PNG per frame in a folder you choose, with the scene inside each, for making a movie in another app."]
+        case .h264:
+            lines = ["Plays anywhere. Frames are rendered first into a folder beside the movie, then made into the movie."]
+        case .hevc10:
+            lines = ["Smaller than H.264, no banding; plays on Apple devices and most recent ones. Frames are rendered first into a folder beside the movie."]
+        case .prores:
+            lines = ["For editing in Final Cut or similar: large files. Frames are rendered first into a folder beside the movie."]
+        }
         if settings.samples < 128 || settings.halfSize {
             lines.append("Draft: grainy or small, but quick, to check the motion before a long render.")
         }
@@ -112,6 +129,9 @@ struct VideoRenderDialog: View {
             parts.append("about " + FinalRenderDialog.duration(perFrame * Double(frames.count)))
         }
         parts.append("up to " + Self.gigabytes(diskBytes(frames: frames.count)) + " of disk")
+        if settings.format.isMovie {
+            parts.append("movie about " + Self.size(movieBytes(frames: frames.count)))
+        }
         return parts.joined(separator: " · ")
     }
 
@@ -119,6 +139,14 @@ struct VideoRenderDialog: View {
         let size = state.videoPixelSize
         return Int64(frames) * Int64(size.x * size.y * state.videoRenderSettings.format.bytesPerPixelOnDisk)
     }
+
+    private func movieBytes(frames: Int) -> Int64 {
+        let size = state.videoPixelSize
+        return Int64(Double(frames * size.x * size.y) * state.videoRenderSettings.format.movieBytesPerPixel)
+    }
+
+    /// "38 MB", "1.2 GB".
+    static func size(_ bytes: Int64) -> String { bytes.formatted(.byteCount(style: .file)) }
 
     static func gigabytes(_ bytes: Int64) -> String {
         (Double(bytes) / 1e9).formatted(.number.precision(.fractionLength(1))) + " GB"
@@ -134,7 +162,24 @@ struct VideoRenderDialog: View {
         panel.prompt = "Render Here"
         panel.message = "Choose or create a folder for the frames. Choose a folder rendered into before to resume."
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        render(into: url, movie: nil)
+    }
 
+    /// Asks where to save the movie; its frames go in a folder beside it ("… frames").
+    private func chooseMovieAndRender() {
+        let format = state.videoRenderSettings.format
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [format == .prores ? .quickTimeMovie : .mpeg4Movie]
+        panel.nameFieldStringValue = state.displayName + "." + format.movieExtension
+        panel.canCreateDirectories = true
+        panel.prompt = "Render"
+        panel.message = "The frames are rendered first into a folder beside the movie. Choose a movie rendered before to resume."
+        guard panel.runModal() == .OK, let movie = panel.url else { return }
+        render(into: VideoFolder.framesFolder(forMovie: movie), movie: movie)
+    }
+
+    /// Checks the frames folder (resume, replace, disk space), then starts.
+    private func render(into url: URL, movie: URL?) {
         let folder = VideoFolder(url: url)
         let frames = state.videoFrames, size = state.videoPixelSize
         let record = VideoFolder.Record(settings: state.videoRenderSettings, pixelSize: size)
@@ -143,21 +188,33 @@ struct VideoRenderDialog: View {
         case .empty: break
         case .sameVideo:
             let done = folder.finishedFrames(in: frames.range).count
-            guard let keep = askToResume(done: done, of: frames.count) else { return }
+            guard let keep = askToResume(done: done, of: frames.count, movie: movie, folder: url) else { return }
             keepFinished = keep
         case .otherVideo:
-            guard confirmReplacing(frames) else { return }
+            guard confirmReplacing(frames, in: url) else { return }
         }
 
         let framesLeft = keepFinished ? frames.count - folder.finishedFrames(in: frames.range).count : frames.count
-        let needed = diskBytes(frames: framesLeft)
+        let needed = diskBytes(frames: framesLeft) + (movie == nil ? 0 : movieBytes(frames: frames.count))
         if let free = folder.availableBytes(), needed > free, !confirmLowDiskSpace(needed: needed, free: free) { return }
-        state.startVideoRender(in: url, keepFinished: keepFinished)
+        state.startVideoRender(in: url, movie: movie, keepFinished: keepFinished)
     }
 
     /// True: keep the finished frames; false: render all again; nil: cancel.
-    private func askToResume(done: Int, of total: Int) -> Bool? {
+    private func askToResume(done: Int, of total: Int, movie: URL?, folder: URL) -> Bool? {
         let alert = NSAlert()
+        if done == total, movie != nil {
+            alert.messageText = "All \(total) frames are already rendered"
+            alert.informativeText = "“\(folder.lastPathComponent)” holds this video’s frames, rendered from this timeline with these settings. Make Movie uses them."
+            alert.addButton(withTitle: "Make Movie")
+            alert.addButton(withTitle: "Render All Again")
+            alert.addButton(withTitle: "Cancel")
+            switch alert.runModal() {
+            case .alertFirstButtonReturn: return true
+            case .alertSecondButtonReturn: return false
+            default: return nil
+            }
+        }
         if done == total {
             alert.messageText = "All \(total) frames are already in this folder"
             alert.informativeText = "The folder was last rendered from this timeline with these settings."
@@ -165,7 +222,7 @@ struct VideoRenderDialog: View {
             alert.addButton(withTitle: "Render All Again")
             return alert.runModal() == .alertSecondButtonReturn ? false : nil
         }
-        alert.messageText = "\(done) of \(total) frames are already in this folder"
+        alert.messageText = "\(done) of \(total) frames are already in " + (movie == nil ? "this folder" : "“\(folder.lastPathComponent)”")
         alert.informativeText = "The folder was last rendered from this timeline with these settings. Resume renders only the missing frames."
         alert.addButton(withTitle: "Resume")
         alert.addButton(withTitle: "Render All Again")
@@ -177,9 +234,9 @@ struct VideoRenderDialog: View {
         }
     }
 
-    private func confirmReplacing(_ frames: VideoFrames) -> Bool {
+    private func confirmReplacing(_ frames: VideoFrames, in url: URL) -> Bool {
         let alert = NSAlert()
-        alert.messageText = "This folder has frames of a different video"
+        alert.messageText = "“\(url.lastPathComponent)” has frames of a different video"
         alert.informativeText = "Frames \(frames.range.lowerBound)–\(frames.range.upperBound - 1) will be replaced as they render. Frames outside that stretch stay and from now on count as part of this video, so a later Resume keeps them: use an empty folder for a whole new video."
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Replace")

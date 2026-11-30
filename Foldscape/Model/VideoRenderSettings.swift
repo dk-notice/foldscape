@@ -15,6 +15,8 @@ nonisolated struct VideoRenderSettings: Equatable {
     var frameRate = 30
     var samples = 256
     var format = Format.png
+    /// Movies: keep the PNG frames after the movie is saved (otherwise they're removed).
+    var keepFrames = false
     /// The stretch of the timeline to render, in seconds. `end` nil means to the timeline's end,
     /// so a longer timeline is still rendered whole.
     var start = 0.0
@@ -32,32 +34,54 @@ nonisolated struct VideoRenderSettings: Equatable {
     /// window's raw picture, as final renders do.
     static let sampleChoices = [16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
 
-    /// Picture formats a frame can be saved in. 14b adds movie files.
+    /// What the video is saved as: a PNG sequence (14a), or a movie made from PNG frames at
+    /// the end (14b; the frames are the safe copy, so movie renders resume the same way).
     enum Format: String, CaseIterable {
         case png
         case png16
+        case h264
+        /// 10-bit only: no banding in smooth gradients, the same size as 8-bit (owner chose 2026-11-30).
+        case hevc10
+        case prores
 
         var name: String {
             switch self {
             case .png: "PNG sequence"
             case .png16: "PNG 16-bit sequence"
+            case .h264: "H.264 movie"
+            case .hevc10: "HEVC 10-bit movie"
+            case .prores: "ProRes 422 HQ movie"
+            }
+        }
+
+        var isMovie: Bool { self != .png && self != .png16 }
+
+        /// "mp4" plays anywhere; ProRes, an editing format, goes in a QuickTime "mov".
+        var movieExtension: String { self == .prores ? "mov" : "mp4" }
+
+        /// The frames rendered for this format: 8-bit for PNG and H.264, 16-bit for PNG 16-bit
+        /// and the movies that keep more than 8 bits (HEVC 10-bit, ProRes).
+        var framesFormat: Format {
+            switch self {
+            case .png, .h264: .png
+            case .png16, .hevc10, .prores: .png16
             }
         }
 
         /// How each frame is written.
-        var frameFormat: FinalRenderSettings.Format {
-            switch self {
-            case .png: .png
-            case .png16: .png16
-            }
-        }
+        var frameFormat: FinalRenderSettings.Format { framesFormat == .png ? .png : .png16 }
 
         /// Disk space per pixel a frame may take: uncompressed RGB, which a PNG of a detailed,
         /// slightly noisy picture comes close to.
-        var bytesPerPixelOnDisk: Int {
+        var bytesPerPixelOnDisk: Int { framesFormat == .png ? 3 : 6 }
+
+        /// A movie's bytes per pixel per frame, for the estimate (measured on test clips, step 14b).
+        var movieBytesPerPixel: Double {
             switch self {
-            case .png: 3
-            case .png16: 6
+            case .png, .png16: 0
+            case .h264: 0.15
+            case .hevc10: 0.1
+            case .prores: 0.5
             }
         }
     }

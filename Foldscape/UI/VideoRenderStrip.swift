@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A strip at the top of the viewport while a video renders ("Video 1920 × 1080 · 12 of 240
 /// frames done · 512 / 1024 samples · 1 h 20 min left", Stop After Frame, Stop Now), then how it ended
-/// (Show in Finder) until closed. The final render's strip (`FinalRenderStrip`) is its model.
+/// (Show in Finder) until closed. A movie format then shows "Making movie …" with Stop. The final render's strip (`FinalRenderStrip`) is its model.
 struct VideoRenderStrip: View {
     let state: AppState
 
@@ -26,17 +26,27 @@ struct VideoRenderStrip: View {
         HStack(spacing: 10) {
             ProgressView(value: video.fractionDone).frame(width: 140)
             Text(status(video)).monospacedDigit()
-            Button("Stop After Frame") { state.stopVideoRender() }
-                .disabled(video.isStopping)
-                .help("Finish the frame under way, then stop. Render Video into the same folder later to resume.")
-            Button("Stop Now") { state.stopVideoRenderNow() }
-                .help("Stop at once. Finished frames stay in the folder; the frame under way is dropped.")
+            if video.isMakingMovie {
+                Button("Stop") { state.stopVideoRenderNow() }
+                    .help("Stop making the movie. All the frames stay; render the same movie again to make it.")
+            } else {
+                Button("Stop After Frame") { state.stopVideoRender() }
+                    .disabled(video.isStopping)
+                    .help("Finish the frame under way, then stop. Render Video to the same place later to resume.")
+                Button("Stop Now") { state.stopVideoRenderNow() }
+                    .help("Stop at once. Finished frames stay in the folder; the frame under way is dropped.")
+            }
         }
         .controlSize(.small)
         .onChange(of: video.fractionDone, initial: true) { DockProgress.show(video.fractionDone) }
     }
 
     private func status(_ video: VideoRender) -> String {
+        if let encoded = video.framesEncoded, let movie = video.movie {
+            var parts = ["Making movie “\(movie.lastPathComponent)”", "\(encoded) of \(video.frames.count) frames"]
+            if let left = video.secondsLeft { parts.append(FinalRenderDialog.duration(left) + " left") }
+            return parts.joined(separator: " · ")
+        }
         var parts = ["Video \(video.width) × \(video.height)"]
         parts.append("\(video.framesFinished) of \(video.frames.count) frames done")
         if let render = video.current {
@@ -58,11 +68,15 @@ struct VideoRenderStrip: View {
             case .finished(let url, let frames):
                 Text("Video rendered: \(frames) frames in “\(url.lastPathComponent)”")
                 showInFinder(url)
+            case .movieSaved(let url, let frames, let bytes, let framesKept):
+                Text("Movie saved: “\(url.lastPathComponent)” (\(frames) frames, \(bytes.formatted(.byteCount(style: .file))))"
+                     + (framesKept.map { ". Frames kept in “\($0.lastPathComponent)”" } ?? ""))
+                showInFinder(url)
             case .stopped(let url, let done, let frames):
-                Text("Video stopped: \(done) of \(frames) frames in “\(url.lastPathComponent)”. Render Video into it again to resume.")
+                Text("Video stopped: \(done) of \(frames) frames in “\(url.lastPathComponent)”. Render Video to the same place again to resume.")
                 showInFinder(url)
             case .failed(let message, let url, let done, let frames):
-                Text("Video render failed: \(message). \(done) of \(frames) frames are kept in “\(url.lastPathComponent)”; Render Video into it again to resume.")
+                Text("Video render failed: \(message). \(done) of \(frames) frames are kept in “\(url.lastPathComponent)”; Render Video to the same place again to resume.")
                     .foregroundStyle(.red)
                 showInFinder(url)
             }

@@ -25,6 +25,16 @@ nonisolated enum MovieWriter {
         /// ProRes 422 HQ, from 16-bit frames: for editing.
         case prores
 
+        /// nil for the PNG sequences.
+        init?(_ format: VideoRenderSettings.Format) {
+            switch format {
+            case .png, .png16: return nil
+            case .h264: self = .h264
+            case .hevc10: self = .hevc10
+            case .prores: self = .prores
+            }
+        }
+
         var fileType: AVFileType { self == .prores ? .mov : .mp4 }
         var fileExtension: String { self == .prores ? "mov" : "mp4" }
         /// The frames' bits per channel the encoder is fed.

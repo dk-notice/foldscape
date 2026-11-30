@@ -4,6 +4,8 @@ import Foundation
 enum VideoRenderOutcome: Equatable {
     /// Every frame of the chosen stretch is in the folder.
     case finished(URL, frames: Int)
+    /// The movie is saved (and checked); `framesKept` is the frames folder when Keep frames was on.
+    case movieSaved(URL, frames: Int, bytes: Int64, framesKept: URL?)
     /// Stopped early; the finished frames stay, and rendering into the folder again resumes.
     case stopped(URL, framesDone: Int, frames: Int)
     /// Failed part-way; the finished frames stay, and rendering into the folder again resumes.
@@ -21,13 +23,14 @@ extension AppState {
     /// The frames the video settings give for the timeline as it is now.
     var videoFrames: VideoFrames { videoRenderSettings.frames(length: timeline.length) }
 
+    /// - `movie`: for a movie format, where to save it (the frames go in `folder`).
     /// - `keepFinished`: skip frames already in the folder (resume); false renders them all again.
-    func startVideoRender(in folder: URL, keepFinished: Bool) {
+    func startVideoRender(in folder: URL, movie: URL? = nil, keepFinished: Bool) {
         pause()  // the render waits while the window previews, and playing previews non-stop
         guard !isRendering, !timeline.isEmpty, let makeFinalRender else { return }
         let size = videoPixelSize, samples = videoRenderSettings.samples
         let video = VideoRender(timeline: timeline, settings: videoRenderSettings, pixelSize: size,
-                                folder: folder, keepFinished: keepFinished)
+                                folder: folder, movie: movie, keepFinished: keepFinished)
         videoRender = video
         videoRenderOutcome = nil
         Self.askToNotify()
@@ -44,7 +47,7 @@ extension AppState {
                 try await video.run(makeFrame: { scene, randomOffset in makeFinalRender(scene, size, samples, randomOffset) },
                                     shouldPause: { [renderProgress] in renderProgress.isFollowingTheMouse })
             } catch is CancellationError {
-                // Stop Now: the finished frames stay; reported below like a stop.
+                // Stop Now (or Stop while making the movie): finished frames stay; reported below like a stop.
             } catch {
                 let done = video.folder.finishedFrames(in: video.frames.range).count
                 videoRenderOutcome = .failed(error.localizedDescription, folder, framesDone: done, frames: video.frames.count)
@@ -53,7 +56,11 @@ extension AppState {
             }
             let total = video.frames.count
             let done = video.folder.finishedFrames(in: video.frames.range).count
-            if done == total {
+            if let movie = video.movie, video.movieSaved {
+                let bytes = (try? movie.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
+                videoRenderOutcome = .movieSaved(movie, frames: total, bytes: bytes, framesKept: video.keepFrames ? folder : nil)
+                Self.notify("Movie saved", "“\(movie.lastPathComponent)”, \(total) frames")
+            } else if done == total && video.movie == nil {
                 videoRenderOutcome = .finished(folder, frames: total)
                 Self.notify("Video rendered", "\(total) frames in “\(folder.lastPathComponent)”")
             } else {

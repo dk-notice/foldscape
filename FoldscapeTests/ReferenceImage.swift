@@ -30,6 +30,11 @@ struct PixelImage {
     init?(contentsOf url: URL) {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        self.init(image: image)
+    }
+
+    /// The image converted to sRGB (colour-managed from whatever its colour space is).
+    init?(image: CGImage) {
         width = image.width
         height = image.height
         bytes = [UInt8](repeating: 0, count: width * height * 4)

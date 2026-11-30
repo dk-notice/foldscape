@@ -9,6 +9,9 @@ import Observation
 /// again from nothing next time. Because random numbers come from pixel, sample and frame
 /// number only, a resumed video is identical to one rendered in one go (tested).
 ///
+/// For a movie format (step 14b) it then makes the movie from the frames (`MovieWriter`, off
+/// the main thread), checks it, puts it in place and, unless Keep frames, removes the frames.
+///
 /// It lives in the UI layer, beside `AppState`, because it holds the timeline; the GPU work is
 /// all `FinalRender`'s.
 @Observable
@@ -19,6 +22,10 @@ final class VideoRender {
     let height: Int
     let samples: Int
     let format: VideoRenderSettings.Format
+    /// The movie to make from the frames, and the encoder; nil for a PNG sequence.
+    let movie: URL?
+    let codec: MovieWriter.Codec?
+    let keepFrames: Bool
     /// What the folder records about this video, to recognise it when resuming.
     let record: VideoFolder.Record
     /// The frames this run renders, in order (those not yet in the folder, or all of them).
@@ -31,6 +38,11 @@ final class VideoRender {
     private(set) var framesDone = 0
     /// True once `stop()` was asked for: it finishes the frame under way, then ends.
     private(set) var isStopping = false
+    /// Frames put into the movie so far; nil until the movie is being made.
+    private(set) var framesEncoded: Int?
+    /// True once the movie is written, checked and in place.
+    private(set) var movieSaved = false
+    @ObservationIgnored private var encodingStarted = Date()
     /// Rendering and saving time of the finished frames, not counting pauses, for the
     /// time-left estimate.
     private var finishedSeconds = 0.0
@@ -38,8 +50,12 @@ final class VideoRender {
     @ObservationIgnored private let timeline: Timeline
 
     /// - `keepFinished`: skip frames already in the folder (resume); false re-renders them all.
-    init(timeline: Timeline, settings: VideoRenderSettings, pixelSize: SIMD2<Int>, folder: URL, keepFinished: Bool) {
+    /// - `movie`: where to save the movie, for a movie format (the frames go in `folder`).
+    init(timeline: Timeline, settings: VideoRenderSettings, pixelSize: SIMD2<Int>, folder: URL, movie: URL? = nil, keepFinished: Bool) {
         self.timeline = timeline
+        codec = movie == nil ? nil : MovieWriter.Codec(settings.format)
+        self.movie = codec == nil ? nil : movie
+        keepFrames = settings.keepFrames
         self.folder = VideoFolder(url: folder)
         frames = settings.frames(length: timeline.length)
         width = pixelSize.x
@@ -62,13 +78,22 @@ final class VideoRender {
     /// Frames of the video in the folder now: those there before this run plus this run's.
     var framesFinished: Int { frames.count - framesToRender.count + framesDone }
 
+    var isMakingMovie: Bool { framesEncoded != nil }
+
+    /// The frames' progress, then the movie's (a few seconds, its own bar).
     var fractionDone: Double {
+        if let framesEncoded { return Double(framesEncoded) / Double(max(frames.count, 1)) }
         guard !framesToRender.isEmpty else { return 1 }
         return (Double(framesDone) + (current?.fractionDone ?? 0)) / Double(framesToRender.count)
     }
 
     /// Estimated seconds left, from the frames done (or the current frame's progress at first).
     var secondsLeft: Double? {
+        if let framesEncoded {
+            guard framesEncoded > 0 else { return nil }
+            let elapsed = Date().timeIntervalSince(encodingStarted)
+            return elapsed / Double(framesEncoded) * Double(frames.count - framesEncoded)
+        }
         let remaining = Double(framesToRender.count - framesDone)
         if framesDone > 0 {
             let perFrame = finishedSeconds / Double(framesDone)
@@ -103,5 +128,39 @@ final class VideoRender {
             finishedSeconds += render.renderingSeconds + Date().timeIntervalSince(saveStarted)
             framesDone += 1
         }
+        if movie != nil, !isStopping, folder.finishedFrames(in: frames.range).count == frames.count {
+            try await makeMovie()
+        }
+    }
+
+    /// Makes the movie from every frame of the stretch (frame `n` at `(n − first) ÷ rate`, so a
+    /// stretch's movie starts at 0), checks it reads back whole, then moves it into place. The
+    /// frames are removed only after that, so a failure or Stop at any point keeps them all.
+    private func makeMovie() async throws {
+        guard let movie, let codec else { return }
+        framesEncoded = 0
+        encodingStarted = Date()
+        defer { framesEncoded = nil }
+        let partial = folder.partialMovieURL(extension: codec.fileExtension)
+        try await MovieWriter.write(frames: frames.range.map(folder.frameURL), to: partial, codec: codec,
+                                    width: width, height: height, frameRate: frames.frameRate,
+                                    progress: { done in Task { @MainActor in
+                                        if let encoded = self.framesEncoded { self.framesEncoded = max(encoded, done) }
+                                    } })
+        do {
+            try await MovieWriter.check(partial, frames: frames.count, frameRate: frames.frameRate)
+            let fileManager = FileManager.default
+            if fileManager.fileExists(atPath: movie.path) {
+                _ = try fileManager.replaceItemAt(movie, withItemAt: partial)
+            } else {
+                try fileManager.moveItem(at: partial, to: movie)
+            }
+        } catch {
+            try? FileManager.default.removeItem(at: partial)
+            throw error
+        }
+        movieSaved = true
+        // The movie is safe: a frame that can't be removed just stays.
+        if !keepFrames { try? folder.removeFrames(frames.range) }
     }
 }

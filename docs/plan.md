@@ -187,8 +187,9 @@ finished work is never lost and resume is just "skip the frames already there".
 - **14a (done, `docs/steps/14a-frames.md`):** File → Render Video… (⇧⌘R), PNG / PNG 16-bit sequence,
   size, draft half size, frame rate, samples from 16, seconds from/to, resume, disk-space check, quit
   question.
-- **14b:** movie files (H.264, HEVC, ProRes 422 HQ) with AVFoundation's hardware encoders, made from the
-  frames at the end; frames removed after unless "Keep frames"; ProRes reads 16-bit frames.
+- **14b (done, `docs/steps/14b-movies.md`):** movie files (H.264, HEVC 10-bit, ProRes 422 HQ) with
+  AVFoundation's hardware encoders, made from the frames at the end; frames removed after unless "Keep
+  frames"; HEVC and ProRes read 16-bit frames.
 - **14c (optional):** motion blur: each sample at a different moment within the shutter (per-sample
   scene on the CPU, no shader change, same render time; faint stepping at low samples). Owner decides
   after seeing 14b.

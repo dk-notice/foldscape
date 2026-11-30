@@ -4,7 +4,8 @@ import Testing
 
 /// Video export (step 14a): which frames and when, frame sizes, the folder's record, and the
 /// frame loop: per-frame noise, resume giving the same frames, stop and cancel keeping
-/// finished frames.
+/// finished frames. Movies (step 14b): made from the frames, which are removed only after the
+/// movie is saved, and only our own files. (The encoder itself: `MovieTests`.)
 @MainActor
 struct VideoRenderTests {
     static let renderer = PostTests.renderer
@@ -179,5 +180,99 @@ struct VideoRenderTests {
         #expect(folder.finishedFrames(in: 0..<4) == [0])
         let names = try FileManager.default.contentsOfDirectory(atPath: url.path)
         #expect(!names.contains { $0.contains("partial") })
+    }
+
+    // MARK: Movies (14b)
+
+    static func settings(_ format: VideoRenderSettings.Format, keepFrames: Bool = false) -> VideoRenderSettings {
+        var settings = settings
+        settings.format = format
+        settings.keepFrames = keepFrames
+        return settings
+    }
+
+    static func movieVideo(_ format: VideoRenderSettings.Format, keepFrames: Bool = false, in url: URL) -> (VideoRender, URL) {
+        let movie = url.appending(path: "clip.\(format.movieExtension)")
+        let video = VideoRender(timeline: timeline, settings: settings(format, keepFrames: keepFrames), pixelSize: SIMD2(48, 32),
+                                folder: VideoFolder.framesFolder(forMovie: movie), movie: movie, keepFinished: true)
+        return (video, movie)
+    }
+
+    @Test func aMovieIsSavedAndItsFramesRemoved() async throws {
+        let url = try Self.folder("movie")
+        let (video, movie) = Self.movieVideo(.h264, in: url)
+        #expect(video.folder.url.lastPathComponent == "clip frames")
+        try await video.run(makeFrame: Self.makeFrame)
+        #expect(video.movieSaved)
+        try await MovieWriter.check(movie, frames: 4, frameRate: 4)
+        // Only the movie is left: frames, record, timeline and the folder are gone.
+        #expect(try FileManager.default.contentsOfDirectory(atPath: url.path) == ["clip.mp4"])
+    }
+
+    @Test func keepFramesKeepsThem() async throws {
+        let url = try Self.folder("keep")
+        let (video, movie) = Self.movieVideo(.hevc10, keepFrames: true, in: url)
+        try await video.run(makeFrame: Self.makeFrame)
+        #expect(FileManager.default.fileExists(atPath: movie.path))
+        #expect(video.folder.finishedFrames(in: 0..<4).count == 4)
+        // A rendered frame, read back colour-managed, is neither lighter nor darker than its
+        // PNG on average (a gamma or colour tag shift would bias every channel; compression of
+        // this tiny 4-sample frame only adds noise). `MovieTests` checks greys and colours exactly.
+        let back = try await MovieTests.readBack(movie, frame: 1)
+        let png = try #require(PixelImage(contentsOf: video.folder.frameURL(1)))
+        for c in 0..<3 {
+            var bias = 0
+            for i in stride(from: c, to: png.bytes.count, by: 4) { bias += Int(back.bytes[i]) - Int(png.bytes[i]) }
+            #expect(abs(Double(bias) / Double(48 * 32)) < 1.5, "channel \(c)")
+        }
+        let names = try FileManager.default.contentsOfDirectory(atPath: video.folder.url.path)
+        #expect(!names.contains { $0.contains("partial") })
+    }
+
+    /// Frames already rendered (here as a PNG 16-bit sequence, the same frames ProRes uses)
+    /// go straight to the movie; Stop while making it keeps every frame and leaves no movie.
+    @Test func finishedFramesGoStraightToTheMovieAndStopKeepsThem() async throws {
+        let url = try Self.folder("straight")
+        let movie = url.appending(path: "clip.mov")
+        let frames = VideoFolder.framesFolder(forMovie: movie)
+        try await VideoRender(timeline: Self.timeline, settings: Self.settings(.png16), pixelSize: SIMD2(48, 32),
+                              folder: frames, keepFinished: true).run(makeFrame: Self.makeFrame)
+
+        let (stopped, _) = Self.movieVideo(.prores, in: url)
+        #expect(stopped.framesToRender.isEmpty)
+        let task = Task { try await stopped.run(makeFrame: Self.makeFrame) }
+        task.cancel()
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(!FileManager.default.fileExists(atPath: movie.path))
+        #expect(VideoFolder(url: frames).finishedFrames(in: 0..<4).count == 4)
+        #expect(!(try FileManager.default.contentsOfDirectory(atPath: frames.path)).contains { $0.contains("partial") })
+
+        let (video, _) = Self.movieVideo(.prores, in: url)
+        try await video.run(makeFrame: { _, _ in Issue.record("rendered a frame again"); return Self.makeFrame(Self.scene, 0) })
+        #expect(video.movieSaved && FileManager.default.fileExists(atPath: movie.path))
+    }
+
+    /// Removing frames touches only our files: other files keep the folder, and frames outside
+    /// the movie's stretch keep the record too.
+    @Test func removingFramesTouchesOnlyOurFiles() throws {
+        let url = try Self.folder("remove")
+        let folder = VideoFolder(url: url)
+        try folder.prepare(record: VideoFolder.Record(settings: Self.settings, pixelSize: SIMD2(48, 32)),
+                           timeline: Self.timeline, scene: Self.scene)
+        for frame in 0..<6 { try Data().write(to: folder.frameURL(frame)) }
+        try Data().write(to: url.appending(path: "notes.txt"))
+
+        try folder.removeFrames(0..<4)
+        var names = Set(try FileManager.default.contentsOfDirectory(atPath: url.path))
+        #expect(names == ["frame_00004.png", "frame_00005.png", VideoFolder.recordFileName, VideoFolder.sceneFileName, "notes.txt"])
+
+        try folder.removeFrames(4..<6)
+        names = Set(try FileManager.default.contentsOfDirectory(atPath: url.path))
+        #expect(names == ["notes.txt"])
+
+        try FileManager.default.removeItem(at: url.appending(path: "notes.txt"))
+        try Data().write(to: url.appending(path: ".DS_Store"))
+        try folder.removeFrames(0..<6)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 }

@@ -74,6 +74,9 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
 - Two menu presses sent back to back sometimes lose the second; repeat it.
 - An Open panel (choosing a folder, step 14): ask for full-screen control for that step, ⇧⌘G, type the
   path, Return, click the panel's button; then release full-screen control.
+- A **Save panel** (a movie, step 14b) can't be driven at all: computer use refuses ⇧⌘G, paths in the
+  name box, and every click or Return in it ("could not read the save sheet's target folder"). Fill the
+  dialog, open the panel, then ask the owner to click its button. Background screenshots work again after.
 - **Only one Foldscape may run.** Computer use finds apps by bundle ID, so with the owner's copy (from
   `main`) open it reaches that one, not the branch build. Ask the owner to quit theirs first.
 - Computer use clicks an element by pressing it through accessibility when it can. A SwiftUI view placed

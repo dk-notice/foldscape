@@ -36,6 +36,46 @@ struct BoundingBallTests {
         }
     }
 
+    /// A morph (step 12b) from each shape kind to every kind, at several amounts. Tight on
+    /// purpose: no shifts and a small centre, so the ball is the shapes' reach, and one shape small,
+    /// the other big (either end), so dropping the second shape's reach fails the test. Half at
+    /// scale 1, with both shapes cut along different axes. (The random tests above cover shifts.)
+    @Test(arguments: BaseShape.Kind.allCases)
+    func morphStaysInsideTheBoundingBall(from kind: BaseShape.Kind) throws {
+        let gpu = try GPU()
+        var random = SplitMix64(seed: 31 + UInt64(BaseShape.Kind.allCases.firstIndex(of: kind)!))
+        func value(_ range: ClosedRange<Double>) -> Double { Double.random(in: range, using: &random) }
+        var trial = 0
+        for target in BaseShape.Kind.allCases {
+            for amount in [0.25, 0.5, 0.75] {
+                var fractal = Self.randomFractal(using: &random)
+                fractal.preTransform.translation = .zero
+                fractal.postTransform.translation = .zero
+                fractal.shiftBetweenFolds = .zero
+                fractal.centre = [value(-0.3...0.3), value(-0.3...0.3), value(-0.3...0.3)]
+                var second = fractal.shape
+                fractal.shape.kind = kind
+                second.kind = target
+                let small = value(0.1...0.3), big = value(1.5...2)
+                fractal.shape.size = trial % 2 == 0 ? small : big
+                second.size = trial % 2 == 0 ? big : small
+                fractal.shape.cutRadius = 0
+                second.cutRadius = 0
+                if trial % 3 == 0 {
+                    fractal.scale = 1
+                    fractal.shape.cutRadius = value(0...0.5)
+                    second.cutRadius = value(0...0.5)
+                    fractal.shape.cutAxis = .x
+                    second.cutAxis = trial % 2 == 0 ? .y : .z
+                }
+                fractal.shapeMorph = ShapeMorph(shape: second, amount: amount)
+                let smallest = try Self.smallestEstimate(for: fractal, gpu)
+                #expect(smallest > 0, "\(kind) → \(target) at \(amount): an estimate of \(smallest) on or outside the ball, settings \(fractal)")
+                trial += 1
+            }
+        }
+    }
+
     /// A fractal drawn from the full ranges the model allows. Scale is drawn from 1…3, so the
     /// stretch just above 1 (where the backward bound takes over from |c| + T·s/(s − 1)) is covered.
     static func randomFractal(using random: inout SplitMix64) -> Fractal {

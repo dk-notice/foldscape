@@ -35,6 +35,9 @@ nonisolated struct Fractal: Codable, Equatable {
     var centre = SIMD3<Double>(1, 1.08, 0.94)
     /// What the fractal is carved from. The default is the reference's box of half-side 1.
     var shape = BaseShape()
+    /// Part-way from `shape` towards a second shape: only the mixer's blend sets it, when the
+    /// two ends' shape kinds (or cut axes) differ (step 12b). nil is no morph.
+    var shapeMorph: ShapeMorph?
 
     /// 0 is the bare final shape. Past 20 the detail is far below a pixel at any useful distance.
     static let iterationRange: ClosedRange<Int> = 0...20
@@ -55,11 +58,12 @@ nonisolated struct Fractal: Codable, Equatable {
 
 nonisolated extension Fractal {
     /// Whether any megastructure option is in use: a base shape other than the plain box, a
-    /// rotation step or the second fold. The renderer then picks pipelines compiled with them
+    /// shape morph, a rotation step or the second fold. The renderer then picks pipelines compiled with them
     /// (a function constant: left in for every shape, they made the default scene 25% slower).
     var usesExtendedStack: Bool {
         foldsTwice || rotationStep != .zero
             || shape.kind != .box || shape.rounding != 0 || shape.cutRadius != 0
+            || shapeMorph != nil
     }
 }
 

@@ -65,7 +65,10 @@ static inline float baseShapeReach(constant BaseShapeUniforms& shape)
 static inline float boundingRadius(constant FractalUniforms& fractal)
 {
     const float s = fractal.scale;
-    const float reach = extendedStack ? baseShapeReach(fractal.shape) : 1.8 * fractal.shape.size;
+    float reach = extendedStack ? baseShapeReach(fractal.shape) : 1.8 * fractal.shape.size;
+    // A morph's solid lies inside the two shapes together: where both distances are positive,
+    // so is any blend of them.
+    if (extendedStack && fractal.morphAmount > 0.0) reach = max(reach, baseShapeReach(fractal.morphShape));
     float shift = length(fractal.preShift) + length(fractal.postTransform.translation);
     if (extendedStack && fractal.foldsTwice != 0) shift += length(fractal.shiftBetweenFolds);
     const float c = length(fractal.centre);
@@ -228,8 +231,16 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
         weight *= falloff;
         history.trap = min(history.trap, dot(p, p));
     }
-    const float d = extendedStack ? baseShapeDistance(p, fractal.shape)
-                                  : boxDistance(p, float3(fractal.shape.size));
+    float d;
+    if (extendedStack) {
+        d = baseShapeDistance(p, fractal.shape);
+        // A morph between two shapes (step 12b) blends their distances. Each one never changes
+        // faster than the point moves, so neither does a weighted average of them: it is still
+        // a safe estimate, of a solid that melts from the first shape into the second.
+        if (fractal.morphAmount > 0.0) d = mix(d, baseShapeDistance(p, fractal.morphShape), fractal.morphAmount);
+    } else {
+        d = boxDistance(p, float3(fractal.shape.size));
+    }
     return d / stretch;
 }
 

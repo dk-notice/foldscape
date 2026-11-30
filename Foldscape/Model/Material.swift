@@ -6,20 +6,23 @@
 ///    banding's light and dark.
 /// 3. **Slope:** `top` blended in on surfaces facing up (moss, dust, snow).
 ///
-/// Colours are linear reflectance, 0…1: the share of light a surface reflects.
-/// The trap and slope defaults are the reference's albedo() in
-/// reference/shadertoy/kifs_pt_bufferA.glsl.
+/// Colours are linear reflectance, 0…1: the share of light a surface reflects. The defaults
+/// are written as screen colours and converted (`ScreenColour`), so they show as written; most
+/// land between 0.2 and 0.6 reflectance, like real materials (step 13a). The banding started
+/// as the reference's albedo() (reference/shadertoy/kifs_pt_bufferA.glsl), whose numbers,
+/// used as linear, gave its pale look.
 ///
 /// `nonisolated` because the model is plain data (see `OrbitCamera`).
 nonisolated struct Material: Codable, Equatable {
-    var dark = SIMD3<Double>(0.55, 0.36, 0.26)
-    var light = SIMD3<Double>(0.86, 0.75, 0.61)
-    var top = SIMD3<Double>(0.92, 0.89, 0.83)
+    var dark = ScreenColour.linear([0.55, 0.36, 0.26])
+    var light = ScreenColour.linear([0.82, 0.70, 0.54])
+    var top = ScreenColour.linear([0.80, 0.77, 0.71])
     /// Colour `i` belongs to fold plane `i`. Always `planeColourCount` long, whatever the
     /// plane count, so adding and removing planes never loses a colour.
     var planeColours = Material.defaultPlaneColours
-    /// 0: plain banding. 1: the plane colours replace the banding's hue entirely.
-    var foldAmount = 0.8
+    /// 0: plain banding. 1: the plane colours replace the banding's hue entirely, keeping its
+    /// light and dark. The default is 1: below it the banding's beige greys every plane colour.
+    var foldAmount = 1.0
     /// Which folds choose the colour: 0 mostly the first (big patches), 1 mostly the
     /// last (fine detail), ½ all alike.
     var foldDetail = 0.1
@@ -36,20 +39,29 @@ nonisolated struct Material: Codable, Equatable {
     static let planeColourCount = 7
 
     /// Earth tones that sit well with the sandstone: terracotta, ochre, moss, slate,
-    /// cream, rust, olive.
+    /// cream, rust, olive (screen colours).
     static let defaultPlaneColours: [SIMD3<Double>] = [
         [0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25], [0.25, 0.38, 0.58],
         [0.90, 0.82, 0.62], [0.55, 0.18, 0.10], [0.55, 0.52, 0.30],
-    ]
+    ].map(ScreenColour.linear)
 }
 
 // MARK: Loading
 
 nonisolated extension Material {
-    /// A field missing from a saved file keeps its default, so older files still open.
+    /// What a file that leaves a material setting out meant: the defaults before step 13a (the
+    /// reference's sandstone and step 7's plane colours, written straight into linear fields).
+    static let forOlderFiles = Material(
+        dark: [0.55, 0.36, 0.26], light: [0.86, 0.75, 0.61], top: [0.92, 0.89, 0.83],
+        planeColours: [[0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25], [0.25, 0.38, 0.58],
+                       [0.90, 0.82, 0.62], [0.55, 0.18, 0.10], [0.55, 0.52, 0.30]],
+        foldAmount: 0.8)
+
+    /// A field missing from a saved file keeps its old value (`forOlderFiles`), so older files
+    /// open as they looked.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        let d = Material()
+        let d = Material.forOlderFiles
         dark = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .dark) ?? d.dark
         light = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .light) ?? d.light
         top = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .top) ?? d.top

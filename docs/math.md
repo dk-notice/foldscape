@@ -234,7 +234,10 @@ The formula hands this over as a trap value and a weight per palette colour (`Co
 so another formula could fill the same slots from its own history.
 
 Colour sliders work in hue, saturation and brightness of the screen (sRGB-encoded) colour
-(standard HSV; `HSBColour`), so equal steps look equal; the model stores linear light.
+(standard HSV; `HSBColour`), so equal steps look equal; the model stores linear light. Defaults are
+written as screen colours and converted (`ScreenColour.linear`): screen 0.70 is linear 0.45. Writing
+screen numbers straight into linear fields made the pre-13a defaults pastel. Albedos mostly 0.2–0.6:
+light reflected n times scales as albedo^n, so at 0.86 crevices filled with light.
 
 ## Path tracing, briefly
 
@@ -265,7 +268,8 @@ average (raw blended with denoised), so it never changes the samples and re-runs
 (1 − c)×: read red at 0.5 + d·(1 + c), blue at 0.5 + d·(1 − c), d = uv − 0.5. Example: c = 0.0015 on
 a 2880-pixel-wide window moves red ~2 pixels at the left and right edges, nothing at the centre.
 
-**Exposure** multiplies light by 2^EV before anything else. Default +0.14 EV = ×1.1 (the reference's).
+**Exposure** multiplies light by 2^EV before anything else. Default +2 EV = ×4 with AgX (step 13a);
+before that +0.14 EV = ×1.1 with ACES, the reference's, which older files without post settings keep.
 
 **Vignette** multiplies light by v^k, v = 0.45 + 0.55·(16·u(1−u)·w(1−w))^0.2 (the reference shader's
 falloff: 1 in the middle, 0.45 in the corners), k = the Vignette setting. It's applied before the

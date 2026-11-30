@@ -67,4 +67,14 @@ struct HSBColourTests {
             #expect(abs(c.hue - hue) < 1e-9 && abs(c.saturation - 0.6) < 1e-9)
         }
     }
+
+    /// Default colours are written as screen colours (step 13a): the swatch shows what was
+    /// written, and the stored reflectance is the much smaller linear value.
+    @Test func defaultsShowAsWritten() {
+        let terracotta = Material.defaultPlaneColours[0]
+        let shown = SIMD3(ScreenColour.encode(terracotta.x), ScreenColour.encode(terracotta.y), ScreenColour.encode(terracotta.z))
+        #expect(abs(shown.x - 0.70) < 1e-9 && abs(shown.y - 0.25) < 1e-9 && abs(shown.z - 0.14) < 1e-9)
+        #expect(abs(terracotta.x - 0.448) < 0.001)
+        #expect(abs(HSBColour(linear: Material().light).brightness - 0.82) < 1e-9)
+    }
 }

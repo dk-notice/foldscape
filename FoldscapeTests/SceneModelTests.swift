@@ -91,3 +91,15 @@ struct FoldPlaneAngleTests {
         #expect(abs(plane.azimuth + 60) < 1e-9)
     }
 }
+
+/// The Warm and Neutral buttons set the sun and sky colours together, nothing else (step 13a).
+struct LightColoursTests {
+    @Test func coloursSetSunAndSkyOnly() {
+        var lighting = Lighting()
+        #expect(lighting.colours == .neutral)
+        lighting.sunBrightness = 5
+        lighting.colours = .warm
+        #expect(lighting.sunColour == [1, 0.82, 0.62] && lighting.skyHorizon == [0.78, 0.70, 0.62])
+        #expect(lighting.skyZenith == Lighting.Colours.warm.skyZenith && lighting.sunBrightness == 5)
+    }
+}

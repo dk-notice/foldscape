@@ -1,11 +1,11 @@
 # State
 
 Updated: 2026-11-30
-Current step: steps 0–12 done; **12d timeline and keyframes** merged into `main` 2026-11-30
-(`docs/steps/12d-timeline.md`) and pushed.
-Next: **step 13 colour pass** (`docs/plan.md`; owner agreed 2026-11-30, inserted before video), in a fresh
-session from `main`: 13a fix the pastel defaults, 13b one or two new colouring methods, both chosen from
-side-by-side renders. Then **step 14 video export**: the timeline frame by frame with the step 10 final
+Current step: steps 0–12 and **13a colour defaults** done; 13a merged into `main` 2026-11-30
+(`docs/steps/13a-colour-defaults.md`), not yet pushed.
+Next: **13b new colouring** (`docs/plan.md` 13; one or two methods from `docs/ideas.md` "Look", chosen
+from side-by-side renders; the strongest-plane patches are big flat blocks, the main complaint left), in a
+fresh session from `main`. Then **step 14 video export**: the timeline frame by frame with the step 10 final
 renderer (`Timeline.scene(at:)` gives each frame's scene).
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and
@@ -100,7 +100,12 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
   between both kinds. Testing the formula boundary waits for a truly different formula (Mandelbulb /
   Mandelbox).
 - Default scene = the reference shader's shape, camera (distance 2.3, yaw −126°, pitch 24°, fov 42°) and
-  light; its Shaded reference image has been unchanged since step 7.
+  sun position. **Its colours are no longer the target (owner, 13a):** default colours are written as screen
+  colours and converted, Fold color 1, neutral light (Light → Colors: Warm / Neutral buttons), AgX at +2 EV.
+  The Shaded reference image uses its own fixed pre-13a scene and post, unchanged since step 7.
+- **Presets store their whole look** (13a, tested), so changing a default never changes a preset.
+- **Older files keep their look:** a field missing from a file falls back to its pre-13a value
+  (`forOlderFiles`), not today's default.
 - Colour: trap banding, then **strongest fold plane wins** (owner chose from renders 2026-11-28), then a
   top colour on up-facing surfaces.
 - Lens: focus and aperture relative to the camera's distance (owner agreed 2026-11-28).
@@ -116,8 +121,9 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
   timeline in a strip under the picture; Xcode-style inspector look), 12d timeline (done; see Model above).
   Possible later: Camera/Scene two lanes, ruler zoom. Mixer and timeline are saved beside
   `scene` in the file; presets stay single scenes. Blending rules: `docs/plan.md`, step 12.
-- Step 13 colour pass (owner agreed 2026-11-30): pastel defaults fixed first (13a), then new colouring
-  (13b); causes and candidates in `docs/plan.md` 13.
+- Step 13 colour pass (owner agreed 2026-11-30): 13a done (chosen from a sheet of whole looks: Today /
+  Recommended / Bolder / Softer, owner picked Recommended; preset retune also from renders). 13b next:
+  candidates in `docs/plan.md` 13. Compare by rendering sheets offscreen (`docs/howto.md`).
 - Step 14 video export: AVFoundation plus a PNG-sequence option, no ffmpeg.
 - MetalFX for faster camera moves is parked in `docs/ideas.md` (owner asked).
 
@@ -131,6 +137,7 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 
 ## Open questions
 
+- 13a: the owner checks AgX with HDR highlights on by eye (screenshots can't show HDR).
 - Step 14: fixed or per-frame noise in video (decide on a test clip, `docs/plan.md` 14). Whether
   playback needs to be faster (MetalFX ideas in `docs/ideas.md`) once the owner has used it.
 

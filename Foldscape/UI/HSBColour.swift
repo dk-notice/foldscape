@@ -15,7 +15,7 @@ nonisolated struct HSBColour: Equatable {
     /// From a linear-light colour. A grey has no hue: it comes out as 0.
     init(linear: SIMD3<Double>) {
         let c = linear.clampedComponents(to: 0...1)
-        let r = Self.encode(c.x), g = Self.encode(c.y), b = Self.encode(c.z)
+        let r = ScreenColour.encode(c.x), g = ScreenColour.encode(c.y), b = ScreenColour.encode(c.z)
         let high = max(r, g, b), low = min(r, g, b), spread = high - low
         brightness = high
         saturation = high > 0 ? spread / high : 0
@@ -42,7 +42,7 @@ nonisolated struct HSBColour: Equatable {
             let k = (n + h).truncatingRemainder(dividingBy: 6)
             return v - v * s * max(0, min(k, 4 - k, 1))
         }
-        return SIMD3(Self.decode(channel(5)), Self.decode(channel(3)), Self.decode(channel(1)))
+        return SIMD3(ScreenColour.decode(channel(5)), ScreenColour.decode(channel(3)), ScreenColour.decode(channel(1)))
     }
 
     // MARK: Color wheel (`ColourWheel`)
@@ -63,15 +63,5 @@ nonisolated struct HSBColour: Equatable {
         guard distance > 1e-6 else { return }
         let angle = atan2(point.y, point.x) / (2 * .pi)
         hue = angle < 0 ? angle + 1 : angle
-    }
-
-    /// The sRGB transfer function, linear → screen value (IEC 61966-2-1).
-    static func encode(_ x: Double) -> Double {
-        x <= 0.0031308 ? 12.92 * x : 1.055 * pow(x, 1 / 2.4) - 0.055
-    }
-
-    /// Screen value → linear.
-    static func decode(_ x: Double) -> Double {
-        x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4)
     }
 }

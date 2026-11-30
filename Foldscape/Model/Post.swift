@@ -5,15 +5,15 @@ import Foundation
 /// (saved with it, undoable), but it only changes the present pass: editing it re-presents the samples already gathered instead of
 /// starting again (`ViewportRenderer`).
 ///
-/// The defaults are the picture before step 9: ACES with the reference shader's ×1.1, and
-/// every effect off.
+/// The defaults: AgX at +2 EV (owner chose, step 13a: AgX keeps hue as colours brighten, and the
+/// darker step 13a colours need the light), every effect off. Before 13a: ACES at the reference's ×1.1.
 ///
 /// `nonisolated` because the model is plain data (see `OrbitCamera`).
 nonisolated struct Post: Codable, Equatable {
     /// In stops: each +1 doubles the light before the tone curve. The default is the
     /// reference shader's ×1.1 (log₂ 1.1 ≈ +0.14).
-    var exposure = Post.referenceExposure
-    var toneMap = ToneMap.aces
+    var exposure = 2.0
+    var toneMap = ToneMap.agx
     /// Darkens towards the corners, as a real lens does: the light at the very corner is
     /// multiplied by 0.45^vignette (the reference shader's shape at 1). 0 is off.
     var vignette = 0.0
@@ -55,11 +55,16 @@ nonisolated struct Post: Codable, Equatable {
 // MARK: Loading
 
 nonisolated extension Post {
-    /// A field missing from a saved file keeps its default: files from before step 9 open
-    /// with the old look. An unknown tone map name (from a newer version) falls back to ACES.
+    /// What a file that leaves the post settings out meant: it was saved before step 9, with
+    /// ACES at ×1.1, and must keep that look rather than pick up today's defaults.
+    static let forOlderFiles = Post(exposure: referenceExposure, toneMap: .aces)
+
+    /// A field missing from a saved file keeps its old value (`forOlderFiles`), so files from
+    /// before step 9 open with their look. An unknown tone map name (from a newer version) falls
+    /// back to ACES too.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        let d = Post()
+        let d = Post.forOlderFiles
         exposure = try c.decodeIfPresent(Double.self, forKey: .exposure) ?? d.exposure
         toneMap = (try? c.decodeIfPresent(ToneMap.self, forKey: .toneMap)) ?? d.toneMap
         vignette = try c.decodeIfPresent(Double.self, forKey: .vignette) ?? d.vignette

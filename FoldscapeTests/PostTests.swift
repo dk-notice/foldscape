@@ -4,12 +4,13 @@ import Testing
 @testable import Foldscape
 
 /// The post stack: it changes only the present pass, so one accumulation can be shown with
-/// any settings, again and again. The default look itself is checked by the Shaded reference
-/// image (`ReferenceImageTests`).
+/// any settings, again and again. The tests start from `plain` (step 9's ACES at ×1.1, which
+/// suits the reference scene's pale colours), not from the default.
 @MainActor
 struct PostTests {
     static let renderer = Renderer()
     static let width = 80, height = 60
+    static let plain = Post(exposure: Post.referenceExposure, toneMap: .aces)
     /// One small accumulation of the reference scene, shared by every test.
     static let accumulation = renderer.renderAccumulation(width: width, height: height, samples: 16,
                                                           scene: ReferenceImageTests.scene, debugView: .shaded)
@@ -37,16 +38,16 @@ struct PostTests {
 
     /// Showing other settings and coming back gives the same picture: the samples aren't touched.
     @Test func presentingAgainLeavesTheSamplesAlone() {
-        let first = Self.present(Post())
-        var other = Post()
+        let first = Self.present(Self.plain)
+        var other = Self.plain
         other.toneMap = .reinhard
         other.exposure = 3
         _ = Self.present(other)
-        #expect(Self.present(Post()).bytes == first.bytes)
+        #expect(Self.present(Self.plain).bytes == first.bytes)
     }
 
     @Test func exposureBrightensAndDarkens() {
-        var post = Post()
+        var post = Self.plain
         let normal = Self.meanBrightness(Self.present(post))
         post.exposure += 1
         let brighter = Self.meanBrightness(Self.present(post))
@@ -58,22 +59,22 @@ struct PostTests {
     /// Every curve gives a plausible picture (not black, not white), different from ACES.
     @Test(arguments: Post.ToneMap.allCases)
     func everyToneCurveGivesAPicture(_ toneMap: Post.ToneMap) {
-        var post = Post()
+        var post = Self.plain
         post.toneMap = toneMap
         let image = Self.present(post)
         let brightness = Self.meanBrightness(image)
         #expect(brightness > 40 && brightness < 220, "\(toneMap): mean \(brightness)")
         if toneMap != .aces {
-            #expect(image.bytes != Self.present(Post()).bytes)
+            #expect(image.bytes != Self.present(Self.plain).bytes)
         }
     }
 
     /// Grain comes from the pixel's position only: the same picture every time.
     @Test func grainRepeats() {
-        var post = Post()
+        var post = Self.plain
         post.grain = 0.05
         let first = Self.present(post)
-        #expect(first.bytes != Self.present(Post()).bytes)
+        #expect(first.bytes != Self.present(Self.plain).bytes)
         #expect(Self.present(post).bytes == first.bytes)
         let offscreen = { Self.renderer.renderOffscreen(width: 40, height: 30, samples: 2, scene: Self.grainy, debugView: .shaded) }
         #expect(PixelImage(texture: offscreen()).bytes == PixelImage(texture: offscreen()).bytes)
@@ -86,9 +87,9 @@ struct PostTests {
 
     /// The vignette darkens the corners and leaves the middle alone.
     @Test func vignetteDarkensTheCorners() {
-        var post = Post()
+        var post = Self.plain
         post.vignette = 1
-        let plain = Self.present(Post()), vignetted = Self.present(post)
+        let plain = Self.present(Self.plain), vignetted = Self.present(post)
         func pixel(_ image: PixelImage, _ x: Int, _ y: Int) -> Int {
             let i = (y * image.width + x) * 4
             return Int(image.bytes[i]) + Int(image.bytes[i + 1]) + Int(image.bytes[i + 2])
@@ -99,9 +100,9 @@ struct PostTests {
 
     /// Chromatic aberration moves red and blue but not green, and nothing at the centre.
     @Test func chromaticAberrationShiftsRedAndBlueOnly() {
-        var post = Post()
+        var post = Self.plain
         post.chromaticAberration = 0.03
-        let plain = Self.present(Post()), shifted = Self.present(post)
+        let plain = Self.present(Self.plain), shifted = Self.present(post)
         var greenDiffers = 0, redOrBlueDiffers = 0
         for index in stride(from: 0, to: plain.bytes.count, by: 4) {  // B, G, R, A
             if abs(Int(plain.bytes[index + 1]) - Int(shifted.bytes[index + 1])) > 1 { greenDiffers += 1 }
@@ -116,15 +117,15 @@ struct PostTests {
     /// Lift raises the shadows, gamma above 1 brightens the midtones, gain scales; a gain on
     /// one channel changes only that channel.
     @Test func gradeMovesTheRightThings() {
-        let plain = Self.meanBrightness(Self.present(Post()))
+        let plain = Self.meanBrightness(Self.present(Self.plain))
         for change in [{ (g: inout Grade) in g.all.lift = 0.1 }, { $0.all.gamma = 1.5 }, { $0.all.gain = 1.2 }] {
-            var post = Post()
+            var post = Self.plain
             change(&post.grade)
             #expect(Self.meanBrightness(Self.present(post)) > plain + 2)
         }
-        var post = Post()
+        var post = Self.plain
         post.grade.blue.gain = 0.8
-        let before = Self.present(Post()), after = Self.present(post)
+        let before = Self.present(Self.plain), after = Self.present(post)
         var changed: [Int] = [0, 0, 0, 0], darker: [Int] = [0, 0, 0, 0]
         for index in before.bytes.indices where before.bytes[index] != after.bytes[index] {
             changed[index % 4] += 1
@@ -164,7 +165,7 @@ struct PostTests {
     /// nothing passes the headroom, and some highlights go past white. Headroom 1 is the
     /// ordinary picture, never past white.
     @Test func hdrStretchesOnlyTheHighlights() {
-        var post = Post()
+        var post = Self.plain
         post.exposure = 1.5  // so the small test image has highlights
         let ordinary = Self.presentForWindow(post, headroom: 1)
         let hdr = Self.presentForWindow(post, headroom: 4)
@@ -181,13 +182,13 @@ struct PostTests {
 
     /// Debug colours are shown exactly as they are.
     @Test func debugViewsIgnorePost() {
-        var post = Post()
+        var post = Self.plain
         post.exposure = 4
         post.toneMap = .reinhard
         post.vignette = 1
         post.grain = 0.1
         post.chromaticAberration = 0.03
         post.grade.all.gain = 2
-        #expect(Self.present(post, debugView: .normals).bytes == Self.present(Post(), debugView: .normals).bytes)
+        #expect(Self.present(post, debugView: .normals).bytes == Self.present(Self.plain, debugView: .normals).bytes)
     }
 }

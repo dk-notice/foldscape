@@ -194,7 +194,7 @@ struct MixerTests {
         let mixer = try SceneFile.contents(from: Data(json.utf8)).mixer
         #expect(mixer.amount == 1)
         #expect(mixer.b?.fractal.scale == Fractal.scaleRange.upperBound)
-        #expect(mixer.b?.material == Material())
+        #expect(mixer.b?.material == Material.forOlderFiles && mixer.b?.lighting == Lighting.forOlderFiles)
     }
 
     @Test func damagedMixerKeepsTheScene() throws {

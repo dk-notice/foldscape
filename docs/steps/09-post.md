@@ -8,7 +8,7 @@
 - **9b, vignette, grain, chromatic aberration.** All off by default.
 - **9c, grade.** Lift / gamma / gain (`Model/Grade.swift`), overall and per channel. An All / Red /
   Green / Blue switch above three sliders.
-- **9e, HDR on screen.** Render → HDR highlights (on by default where a screen can show HDR). The
+- **9e, HDR on screen.** HDR highlights in the inspector's Render section (on by default where a screen can show HDR). The
   window draws 16-bit float, tagged extended linear sRGB; the brightest part of the picture is
   stretched up to the screen's headroom (capped at 4×).
 - Review fixes: the denoiser is told the post exposure (it was fixed at the old ×1.1); the
@@ -52,17 +52,14 @@ Formulas in `docs/math.md`, "Post". (There's no 9d: the letter was planned for r
 ## Gotchas
 
 - Screenshots can't show HDR brightness: the owner checks HDR by eye.
-- A Swift Testing `#expect` inside a per-pixel loop that fails records thousands of issues, and
-  symbolicating each takes ~0.1 s: the run looked hung for minutes. Count mismatches, expect once.
+- A failing `#expect` inside a per-pixel loop made a run look hung for minutes (`docs/howto.md`).
 - The tone-map picker can't be driven by background computer use (pop-up menus are refused);
   tone curves are covered by `PostTests`.
-- Grain is one screen pixel: a high-resolution final render (step 10) will have finer grain
-  (grain size parked in ideas).
 
 ## Try in the app
 
 - Let a picture finish, then drag Exposure, switch Tone map, add Vignette 1 and Grain 2 %:
   the sample count stays where it was.
 - Reference shader's look: Chromatic aberration 0.15 %, Vignette 1, Grain 2 %, Grade Red gain 1.03 and Blue gain 0.95 (its warm grade).
-- Render → HDR highlights off and on: sunlit edges and the sun's glints should glow past white
+- Render section → HDR highlights off and on: sunlit edges and the sun's glints should glow past white
   when on (on the built-in screen).

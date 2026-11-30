@@ -1,5 +1,8 @@
 # Step 1a — Orbit camera
 
+Since then: the readout was replaced by the inspector (step 3), the grid sky by the soft sky (step 2).
+The controls below are unchanged.
+
 ## What was built
 
 An orbit camera in the model, mouse and trackpad controls, and a debug sky that shows which way
@@ -27,21 +30,16 @@ The formulas (orbit position, camera axes, per-pixel ray, pixel angle) are in `d
   the cursor at any distance or field of view.
 - **Drags are measured from cursor positions, not `NSEvent.deltaX/Y`.** Synthesized events (remote control,
   automated checks) leave the deltas at zero.
-- **Renderer pulls a snapshot.** `MetalViewport` gives the renderer a closure returning `state.camera`
-  (a struct copy). `CameraUniforms(_:)` converts Double → float at the last moment.
-- **Debug sky** (`sky()` in `Render.metal`): blue up, brown down, gold horizon, grid every 15° elevation /
-  30° azimuth, sun towards (0.6, 0.45, −0.65). Only the ray direction matters, so dolly and pan don't
-  change it; the readout covers those.
+- **Renderer pulls a snapshot.** `MetalViewport` gives the renderer a closure returning a copy of the
+  state (now the whole `state.scene`). `CameraUniforms(_:lens:aspect:)` converts Double → float at the last moment.
 - **One window.** File → New Window is removed because every window would share the one `AppState`.
   Closing the window quits the app (`AppDelegate.applicationShouldTerminateAfterLastWindowClosed`).
 
 ## Try in the app
 
-- Drag: the horizon and grid turn and tilt; yaw/pitch change in the readout.
-- Drag down to look up past the horizon; it stops at ±89°.
-- Scroll: distance changes, picture doesn't. Option-scroll: the grid zooms.
-- Shift-drag or right-drag: target changes in the readout.
-- To find the sun: yaw ≈ −43°, pitch ≈ −27° puts it dead centre (a quick check that ray generation is right).
+- Drag: yaw and pitch change in the inspector's Camera section; pitch stops at ±89°.
+- Shift-drag or right-drag: the target changes. Option-scroll: the field of view.
+- ⌘0: back to the default view.
 
 ## Gotchas met
 

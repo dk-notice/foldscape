@@ -6,20 +6,21 @@
   post-transform → scale about the centre; the final shape is a box of half-size `shapeSize`.
   - `Fractal` = iterations, `planes` (2–7 `FoldPlane`s, each a unit normal), `preTransform` and
     `postTransform` (`FractalTransform`: rotation x/y/z in degrees, applied z then y then x, plus a
-    shift), scale, centre, shapeSize.
+    shift), scale, centre, shapeSize (since step 11b the base shape's size).
   - The default is the reference's six folds and twist, so the default shape is unchanged.
     Both reference images pass without re-approving.
   - Plane count is a second function constant. With iterations, that's 21 × 6 = 126 pipelines.
     They're built in the background at launch, starting with the current plane count. Cold, that
     takes about 8 s of CPU; later launches take 0.3 s, because macOS caches compiled shaders even
     across rebuilds.
-  - Rotations reach the GPU as 3×3 matrices (`FractalTransformUniforms`), built in Double on the CPU.
+  - Rotations reach the GPU as 3×3 matrices built in Double on the CPU (since step 11b the
+    pre-rotation is one matrix per iteration, `FractalUniforms.preRotations`).
 - **4b, the inspector.** New sections: Fold Planes (per plane: read-only normal, Azimuth, Elevation and
   a remove button, plus Add Plane), Pre-transform and Post-transform (rotation x/y/z, shift x/y/z).
-  Shape size is under Fractal. The sections fold shut, each has a Reset, and everything is undoable.
+  Shape size is in the Base Shape section since step 11b. The sections fold shut, each has a Reset, and everything is undoable.
 - **4c, files and presets.**
   - File → Open… / Save / Save As… use the standard dialogs, and the window title shows the file name.
-  - Presets menu: 8 built-in presets, the user's own, Save as Preset… and Show Presets Folder.
+  - Presets menu: built-in presets (8 then, 13 now), the user's own, Save as Preset… and Show Presets Folder.
 
 ## Value ranges
 
@@ -27,7 +28,7 @@
 |---|---|---|
 | Plane azimuth / elevation | −180…180 / −90…90° | same |
 | Pre/post rotation x, y, z | −45…45° | −180…180° |
-| Pre/post shift x, y, z | −1…1 | −2…2 |
+| Pre/post shift x, y, z | −2…2 (−1…1 until step 11b) | −2…2 |
 | Shape size | 0.1…2 | same |
 | Plane count | 2–7 (Add / remove) | |
 
@@ -46,7 +47,7 @@ The angles follow the camera's convention: azimuth 0 faces +z, 90° faces +x, el
   steps need no version bump. A file with a higher version is refused with a message.
 - **Everything loaded is clamped** (`SceneModel.clamped()` and the clamped() on each part):
   - pitch ±89°, distance and field of view to their ranges, yaw wrapped
-  - iterations 0–20, scale 1.1–3, centre ±2, shape size 0.1–2
+  - iterations 0–20, scale 1–3, centre ±2, shape size 0.1–2
   - shifts ±2, rotations ±180°
   - planes cut to 7 or topped up to 2 from the defaults, each normalized (a zero vector becomes +x)
 - **Presets** (`Model/PresetLibrary.swift`):
@@ -83,11 +84,7 @@ The angles follow the camera's convention: azimuth 0 faces +z, 90° faces +x, el
 - **`CommandGroup(replacing: .saveItem)` also removes Close (⌘W).** Use `before: .saveItem`.
 - **Menu commands don't end typing in a number box.** `FileMenu.afterEditing` resigns focus, then
   runs the command a run-loop turn later, after the box has committed.
-- **`xcodebuild test` waits while the app from the same build is open.** One run sat about 30 minutes
-  until the owner's copy quit. Check with `pgrep -fl MacOS/Foldscape` before testing.
-- **Claude's tools can't pick a file in Open/Save panels in the background.** The panel is another
-  process. Typing a plain name and clicking Save (after expanding the panel) works; choosing a file to
-  open needs full-screen control.
+- `xcodebuild test` waiting on an open app, and Open/Save panels with Claude's tools: `docs/howto.md`.
 - New model extensions need `nonisolated extension` (main-actor default isolation), or Codable
   conformance errors appear.
 

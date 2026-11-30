@@ -1,0 +1,65 @@
+---
+name: next-step
+description: Start the next Foldscape step the way the owner works - read the project state, find the next step in docs/plan.md (or the one named), propose a plain-language plan and wait for approval, then build, test, check on screen, review, merge and update the docs. Use when the owner types /next-step, optionally followed by a step number or a short description of what to work on.
+---
+
+# Next step
+
+The owner starts each Foldscape session with this command. Arguments, if any, name the step or say
+what to work on ("15", "housekeeping", "fix: the timeline jumps when…"). Without arguments, take the
+next unfinished step of the current batch in `docs/plan.md` (Part 2).
+
+## 1. Read first (before saying anything about the plan)
+
+- `state.md` in full: current status, decisions, open questions, known limits.
+- `CLAUDE.md` (rules), `docs/architecture.md` (layers, one frame), `docs/plan.md` Part 2 (how batches
+  work, the current batch), and the `docs/howto.md` sections that apply (testing; "Checking on screen" if
+  the step shows on screen; the checklists for a new scene part or function constant).
+- The step notes in `docs/steps/` for the areas the step touches, and the `docs/ideas.md` entries it
+  comes from (they often hold measurements and sources).
+- The code the step touches. Name the files you read in the plan.
+
+## 2. Propose, then stop
+
+- Work on a new branch from `main` (or this session's worktree branch, cut from `main`).
+- Explain the plan in plain language, briefly: what will change, what the owner will see on screen when
+  it's done, any choice the owner must make (with a recommendation), and how it will be tested
+  (including the on-screen check).
+- If the step is bigger than one session, propose sub-steps (15a, 15b) and do only the first.
+- **Stop and wait for the owner's OK.** Code-level details are Claude's call; what gets built is theirs.
+
+Kind of session, from the arguments or the plan:
+- **Feature step:** the full process below.
+- **Housekeeping:** the "Small tweaks" list in `docs/ideas.md`: list them with what each will do, do
+  them together, one review, remove them from the list when done.
+- **Bug:** reproduce it first (a failing test if at all possible), then fix; the test stays.
+- **Cleanup:** `/simplify` on one area at a time, no behaviour change; tests and reference images must
+  stay identical.
+
+## 3. Build
+
+- Small commits, each working. Keep the three layers apart (`CLAUDE.md`).
+- Run the tests (command in `CLAUDE.md`) after each meaningful change; all must pass.
+- Measure before adding a function constant (`CLAUDE.md`).
+
+## 4. Check on screen
+
+- Ask the owner for computer-use access to Foldscape, and ask them to quit their own Foldscape first
+  (only one copy may run; `docs/howto.md`).
+- Build, launch with `open -g`, check the change with screenshots. List what background control can't
+  do (pop-up menus, ⌘-shortcuts, Save panels) for the owner to check by hand.
+
+## 5. Review and merge
+
+- Run `/code-review` (bugs) or `/simplify` (messy code) on the branch's changes; fix what's real and
+  re-run the tests.
+- Write `docs/steps/NN-name.md` (what was built, key decisions and why, tests, what to try in the
+  app), update `docs/architecture.md` if anything there became wrong, mark the step done in
+  `docs/plan.md`, and update `state.md` (a current snapshot: rewrite, don't append). Tell the owner in
+  one line that `state.md` was updated.
+- Merge into `main` (in the main checkout), rebuild and test `main`, then give the owner the one-line
+  command to open the app:
+  `open /Users/bobm/Documents/ClaudeCode/projects/foldscape/build/Build/Products/Debug/Foldscape.app`
+- Tell the owner what changed and what to try. Push to GitHub only when they say so.
+- If this step ends a batch, suggest tagging `main` (`v1.1`, …) and picking the next batch with them.
+- Don't start the next step unasked.

@@ -33,7 +33,10 @@ struct FileMenu: Commands {
             Divider()
             Button("Render Final Image…") { Self.afterEditing { state.showsFinalRenderDialog = true } }
                 .keyboardShortcut("r")
-                .disabled(state.finalRender != nil)
+                .disabled(state.isRendering)
+            Button("Render Video…") { Self.afterEditing { state.showsVideoRenderDialog = true } }
+                .keyboardShortcut("r", modifiers: [.command, .shift])
+                .disabled(state.isRendering || state.timeline.isEmpty)
         }
     }
 

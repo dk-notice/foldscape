@@ -68,7 +68,11 @@ struct FinalRenderDialog: View {
     }
 
     private func name(of size: FinalRenderSettings.Size) -> String {
-        let window = state.renderProgress.pixelSize
+        Self.name(of: size, window: state.renderProgress.pixelSize)
+    }
+
+    /// "Window × 2 (2880 × 1800)", "HD (1920 × 1080)", "Custom" (also the video dialog's sizes).
+    static func name(of size: FinalRenderSettings.Size, window: SIMD2<Int>) -> String {
         switch size {
         case .window(let scale):
             let label = scale == 1 ? "Window size" : "Window × \(scale)"
@@ -94,8 +98,7 @@ struct FinalRenderDialog: View {
         let pixels = Double(size.x * size.y)
         let window = state.renderProgress.pixelSize
         var parts = ["\(size.x) × \(size.y)"]
-        if let milliseconds = state.renderProgress.millisecondsPerRefineSample {
-            let seconds = milliseconds / 1000 * pixels / Double(max(window.x * window.y, 1)) * Double(settings.samples)
+        if let seconds = state.estimatedRenderSeconds(pixels: size, samples: settings.samples) {
             parts.append("about " + Self.duration(seconds))
         }
         // The GPU's sum and finished picture, plus the picture's copy in CPU memory while saving.

@@ -1,0 +1,78 @@
+import AppKit
+import SwiftUI
+
+/// A strip at the top of the viewport while a video renders ("Video 1920 × 1080 · frame 12 of
+/// 240 · 512 / 1024 samples · 1 h 20 min left", Stop After Frame, Stop Now), then how it ended
+/// (Show in Finder) until closed. The final render's strip (`FinalRenderStrip`) is its model.
+struct VideoRenderStrip: View {
+    let state: AppState
+
+    var body: some View {
+        Group {
+            if let video = state.videoRender {
+                running(video)
+            } else if let outcome = state.videoRenderOutcome {
+                finished(outcome)
+            }
+        }
+        .font(.system(size: 11))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(.ultraThinMaterial, in: .rect(cornerRadius: 6))
+        .padding(10)
+    }
+
+    private func running(_ video: VideoRender) -> some View {
+        HStack(spacing: 10) {
+            ProgressView(value: video.fractionDone).frame(width: 140)
+            Text(status(video)).monospacedDigit()
+            Button("Stop After Frame") { state.stopVideoRender() }
+                .disabled(video.isStopping)
+                .help("Finish the frame under way, then stop. Render Video into the same folder later to resume.")
+            Button("Stop Now") { state.stopVideoRenderNow() }
+                .help("Stop at once. Finished frames stay in the folder; the frame under way is dropped.")
+        }
+        .controlSize(.small)
+        .onChange(of: video.fractionDone, initial: true) { DockProgress.show(video.fractionDone) }
+    }
+
+    private func status(_ video: VideoRender) -> String {
+        var parts = ["Video \(video.width) × \(video.height)"]
+        let position = min(video.framesDone + 1, video.framesToRender.count)
+        parts.append("frame \(position) of \(video.framesToRender.count)")
+        if let render = video.current {
+            parts.append("\(render.samplesDone) / \(render.targetSamples) samples")
+            if video.isStopping {
+                parts.append("finishing this frame")
+            } else if render.isPaused {
+                parts.append("paused while the window moves")
+            } else if let left = video.secondsLeft {
+                parts.append(FinalRenderDialog.duration(left) + " left")
+            }
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func finished(_ outcome: VideoRenderOutcome) -> some View {
+        HStack(spacing: 10) {
+            switch outcome {
+            case .finished(let url, let frames):
+                Text("Video rendered: \(frames) frames in “\(url.lastPathComponent)”")
+                showInFinder(url)
+            case .stopped(let url, let done, let frames):
+                Text("Video stopped: \(done) of \(frames) frames in “\(url.lastPathComponent)”. Render Video into it again to resume.")
+                showInFinder(url)
+            case .failed(let message):
+                Text("Video render failed: \(message)").foregroundStyle(.red)
+            }
+            Button { state.videoRenderOutcome = nil } label: { Image(systemName: "xmark") }
+                .buttonStyle(.borderless)
+                .help("Close")
+        }
+        .controlSize(.small)
+    }
+
+    private func showInFinder(_ url: URL) -> some View {
+        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+    }
+}

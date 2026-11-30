@@ -187,12 +187,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             default: return .terminateCancel  // Keep Rendering
             }
         }
+        var finishesVideoFrame = false
+        if let video = state.videoRender {
+            switch askAboutVideoRender(video) {
+            case .alertSecondButtonReturn: finishesVideoFrame = true
+            case .alertThirdButtonReturn: break  // finished frames are already on disk
+            default: return .terminateCancel  // Keep Rendering
+            }
+        }
         switch state.askAboutUnsavedChanges() {
         case .cancel: return .terminateCancel
         case .save: if !state.save() { return .terminateCancel }  // save panel cancelled, or it failed
         case .discard, nil: break
         }
 
+        if finishesVideoFrame {
+            // The frame under way is written, then quit. macOS waits for the reply.
+            state.stopVideoRender()
+            Task {
+                await state.videoRenderTask?.value
+                sender.reply(toApplicationShouldTerminate: true)
+            }
+            return .terminateLater
+        }
         guard savesFinalRender else { return .terminateNow }
         // Stop & Save, then quit once it's written. macOS waits for the reply (terminateLater).
         // If the save failed, stay open: the strip offers to save it another way.
@@ -212,6 +229,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.addButton(withTitle: "Quit Without Saving")
         alert.buttons[1].hasDestructiveAction = true
         return alert.runModal() == .alertSecondButtonReturn
+    }
+
+    private func askAboutVideoRender(_ video: VideoRender) -> NSApplication.ModalResponse {
+        let alert = NSAlert()
+        alert.messageText = "A video is rendering"
+        alert.informativeText = "\(video.framesDone) of \(video.framesToRender.count) frames are done and saved in “\(video.folder.url.lastPathComponent)”. Render Video into the same folder later to resume."
+        alert.addButton(withTitle: "Keep Rendering")          // the default: Return keeps it
+        alert.addButton(withTitle: "Finish This Frame and Quit")
+        alert.addButton(withTitle: "Quit Now")
+        return alert.runModal()
     }
 
     private func askAboutFinalRender() -> NSApplication.ModalResponse {

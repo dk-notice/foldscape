@@ -1,0 +1,129 @@
+import Foundation
+
+/// The folder a video renders into (step 14): one PNG per frame, `frame_00000.png` on, plus
+/// what was rendered, so an interrupted render can carry on later:
+/// - `video.foldscape`: the timeline, an ordinary scene file (File → Open shows the video's scene);
+/// - `video-render.json`: size, frame rate, samples, format and noise (`Record`).
+/// A frame is written under a `.partial.png` name and renamed when complete, so a frame file
+/// that exists is always whole, even after a crash or Quit mid-frame.
+///
+/// `nonisolated` because the model is plain data (see `OrbitCamera`).
+nonisolated struct VideoFolder {
+    let url: URL
+
+    static let sceneFileName = "video.foldscape"
+    static let recordFileName = "video-render.json"
+
+    /// Everything about the frames apart from the timeline. Two renders with equal records and
+    /// equal timelines make identical frames.
+    struct Record: Codable, Equatable {
+        var width: Int
+        var height: Int
+        var frameRate: Int
+        var samples: Int
+        /// `VideoRenderSettings.Format` raw value.
+        var format: String
+        /// How the random numbers change from frame to frame (`VideoRender.randomOffset`).
+        /// Named so a later change of rule can't be mistaken for the same video.
+        var noise = Record.perFrameNoise
+
+        static let perFrameNoise = "per-frame-v1"
+
+        init(width: Int, height: Int, frameRate: Int, samples: Int, format: String) {
+            self.width = width
+            self.height = height
+            self.frameRate = frameRate
+            self.samples = samples
+            self.format = format
+        }
+
+        init(settings: VideoRenderSettings, pixelSize: SIMD2<Int>) {
+            self.init(width: pixelSize.x, height: pixelSize.y, frameRate: settings.frameRate,
+                      samples: settings.samples, format: settings.format.rawValue)
+        }
+    }
+
+    /// What the folder already holds, compared with the video about to render.
+    enum Contents: Equatable {
+        /// No frames and no record: nothing to resume or replace.
+        case empty
+        /// Frames of this same video (same timeline and record): finished frames can be kept.
+        case sameVideo
+        /// Frames or a record of a different video.
+        case otherVideo
+    }
+
+    func frameURL(_ frame: Int) -> URL { url.appending(path: Self.frameName(frame) + ".png") }
+    func partialURL(_ frame: Int) -> URL { url.appending(path: Self.frameName(frame) + ".partial.png") }
+    var sceneURL: URL { url.appending(path: Self.sceneFileName) }
+    var recordURL: URL { url.appending(path: Self.recordFileName) }
+
+    /// "frame_00012": five digits are 55 minutes at 30 frames a second; longer still sorts
+    /// correctly up to a million frames because Finder sorts numbers by value.
+    static func frameName(_ frame: Int) -> String {
+        "frame_" + String(format: "%05d", frame)
+    }
+
+    /// The finished frames among `frames`.
+    func finishedFrames(in frames: Range<Int>) -> Set<Int> {
+        Set(frames.filter { FileManager.default.fileExists(atPath: frameURL($0).path) })
+    }
+
+    func contents(comparedWith record: Record, timeline: Timeline) -> Contents {
+        let fileManager = FileManager.default
+        let names = (try? fileManager.contentsOfDirectory(atPath: url.path)) ?? []
+        let hasFrames = names.contains { $0.hasPrefix("frame_") && $0.hasSuffix(".png") }
+        let hasRecord = names.contains(Self.recordFileName)
+        guard hasFrames || hasRecord else { return .empty }
+        guard let data = try? Data(contentsOf: recordURL),
+              let saved = try? JSONDecoder().decode(Record.self, from: data), saved == record,
+              let scene = try? Data(contentsOf: sceneURL),
+              let savedTimeline = try? SceneFile.contents(from: scene).timeline,
+              savedTimeline == Self.asSaved(timeline)
+        else { return .otherVideo }
+        return .sameVideo
+    }
+
+    /// `timeline` as reading it back from a file gives it (loading clamps and fills in
+    /// defaults), so it compares equal to a saved copy of itself.
+    static func asSaved(_ timeline: Timeline) -> Timeline? {
+        guard let data = try? SceneFile.data(for: SceneModel(), timeline: timeline) else { return nil }
+        return try? SceneFile.contents(from: data).timeline
+    }
+
+    /// Writes the record and the timeline (before the first frame, so a render stopped at any
+    /// point can be recognised), and clears frames left half-written by an earlier run.
+    func prepare(record: Record, timeline: Timeline, scene: SceneModel) throws {
+        let fileManager = FileManager.default
+        try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(record).write(to: recordURL, options: .atomic)
+        try SceneFile.data(for: scene, timeline: timeline).write(to: sceneURL, options: .atomic)
+        for name in (try? fileManager.contentsOfDirectory(atPath: url.path)) ?? [] where name.hasSuffix(".partial.png") {
+            try? fileManager.removeItem(at: url.appending(path: name))
+        }
+    }
+
+    /// Moves a completed frame from its partial name to its final one, replacing an older frame.
+    func finish(_ frame: Int) throws {
+        let fileManager = FileManager.default
+        let final = frameURL(frame)
+        if fileManager.fileExists(atPath: final.path) {
+            _ = try fileManager.replaceItemAt(final, withItemAt: partialURL(frame))
+        } else {
+            try fileManager.moveItem(at: partialURL(frame), to: final)
+        }
+    }
+
+    /// Free space on the folder's disk, in bytes (nil if unknown). Asks for an existing parent
+    /// when the folder doesn't exist yet.
+    func availableBytes() -> Int64? {
+        var probe = url
+        while !FileManager.default.fileExists(atPath: probe.path), probe.pathComponents.count > 1 {
+            probe = probe.deletingLastPathComponent()
+        }
+        return try? probe.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+            .volumeAvailableCapacityForImportantUsage
+    }
+}

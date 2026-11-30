@@ -103,8 +103,15 @@ unchanged, except the base-shape morph (12b, `DistanceEstimate.h` only).
   A key is the whole scene including the camera; neighbouring keys blend with the 12a rules. Saved and
   undoable (key edits; undoing Add Key removes its camera too; the live camera stays non-undoable).
   Current time is a viewing choice. Playback restarts the picture every frame, so it shows preview
-  quality and keeps to real time by skipping frames; full quality is step 13. Decide in 12c, on a test
-  clip: ease in/out at each key vs a smooth path through the keys for the camera (a spline can overshoot).
+  quality and keeps to real time by skipping frames; full quality is step 13. Direction (owner agreed
+  2026-11-29, after looking at an After Effects-style mockup): one lane of whole-scene keys, not one row
+  per setting (~100 settings, and per-setting keys would break the whole-fractal blending rules). Borrow:
+  easing chosen per key and shown by the key's shape (diamond = steady, hourglass = ease in and out,
+  circle = hold, i.e. jump at the key); a time ruler in seconds; drag keys along it to retime them.
+  Easing only reshapes `t` between two keys, so the 12a rules stay as they are. Still to decide on a
+  test clip: whether the camera also needs a smooth path through the keys (a spline can overshoot).
+  Possible later sub-step: two lanes, Camera and Scene, so a fly-through can be retimed apart from a
+  morph; each key still holds the whole camera or the whole shape and look.
 
 **Blending rules** (12a, `Model/Blend.swift`):
 - Numbers and colours (linear light) blend straight. Rotation angles and sun azimuth the short way

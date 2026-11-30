@@ -86,7 +86,7 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
   never sees the mixer or timeline. 12a an **A↔B crossfader** (not several channels: averaging many
   fractals tends to mush), 12b base-shape morph (owner asked; straight distance blend, no easing, owner
   chose from renders; a kept morph is saved in the file, owner chose 2026-11-29), 12c timeline (keys = whole scene incl.
-  camera, saved and undoable; current time a viewing choice). Mixer and timeline are saved beside
+  camera, saved and undoable; current time a viewing choice; per-key easing, owner agreed 2026-11-29). Mixer and timeline are saved beside
   `scene` in the file; presets stay single scenes. Blending rules: `docs/plan.md`, step 12.
 - Step 13 video export: AVFoundation plus a PNG-sequence option, no ffmpeg.
 - MetalFX for faster camera moves is parked in `docs/ideas.md` (owner asked).
@@ -101,7 +101,10 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 
 ## Open questions
 
-- 12c: ease in/out at each key or a smooth path through the keys for the camera (decide on a test clip).
+- 12c direction agreed (details in `docs/plan.md` 12c): one lane of whole-scene keys; per-key easing
+  shown by key shape (diamond steady, hourglass ease in/out, circle hold); time ruler in seconds with
+  draggable keys. Still open: does the camera also need a smooth path through keys (decide on a test
+  clip)? Camera/Scene two-lane split is a possible later sub-step, not part of 12c's first cut.
 
 ## Known limits
 

@@ -1,10 +1,8 @@
 # State
 
 Updated: 2026-11-29
-Current step: steps 0–11 done (11b merged and checked by the owner 2026-11-29), then a docs review
-between steps 11 and 12 (merged 2026-11-29).
-Next step: **12 — Mixer and animation** (`docs/plan.md`, including its "Decide first" list), in a fresh
-session from `main`.
+Current step: **12a — Mixer (A↔B crossfader)**, on branch `step-12`. Steps 0–11 done.
+Next: 12b base-shape morph, then 12c timeline and keyframes (`docs/plan.md`, step 12).
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and
 checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/math.md`.
@@ -82,8 +80,12 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 - Final-render formats (owner agreed): PNG, PNG 16-bit, HDR HEIC (gain map), OpenEXR.
 
 ### Plan
-- Step 12 mixer and animation includes **base shape morphing** (owner asked 2026-11-29). Step 13 video
-  export: AVFoundation plus a PNG-sequence option, no ffmpeg.
+- **Step 12 (owner agreed 2026-11-29):** blending on the CPU into one ordinary `SceneModel`; the renderer
+  never sees the mixer or timeline. 12a an **A↔B crossfader** (not several channels: averaging many
+  fractals tends to mush), 12b base-shape morph (owner asked), 12c timeline (keys = whole scene incl.
+  camera, saved and undoable; current time a viewing choice). Mixer and timeline are saved beside
+  `scene` in the file; presets stay single scenes. Blending rules: `docs/plan.md`, step 12.
+- Step 13 video export: AVFoundation plus a PNG-sequence option, no ffmpeg.
 - MetalFX for faster camera moves is parked in `docs/ideas.md` (owner asked).
 
 ## Owner's direction (2026-11-28)
@@ -96,7 +98,7 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 
 ## Open questions
 
-- None. Step 12 has its own "Decide first" list in `docs/plan.md`.
+- 12c: ease in/out at each key or a smooth path through the keys for the camera (decide on a test clip).
 
 ## Known limits
 

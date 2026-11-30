@@ -22,7 +22,7 @@ constant uint foldPlaneCount [[function_constant(FunctionConstantFoldPlaneCount)
 constant bool foldsRepeatValue [[function_constant(FunctionConstantFoldsRepeat)]];
 constant bool foldsRepeat = is_function_constant_defined(foldsRepeatValue) && foldsRepeatValue;
 // Whether the megastructure options are in use: a base shape other than the plain box, a
-// rotation step, the second fold (Fractal.usesExtendedStack). A function constant because,
+// rotation step, the second fold, a shape morph (Fractal.usesExtendedStack). A function constant because,
 // left in for every shape, their code made the default scene 25% slower (step 11b note).
 // With it off the iteration is exactly step 11a's. Unset counts as off.
 constant bool extendedStackValue [[function_constant(FunctionConstantExtendedStack)]];

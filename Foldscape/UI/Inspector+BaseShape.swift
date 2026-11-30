@@ -9,8 +9,8 @@ extension Inspector {
         return Section(isExpanded: $showsBaseShape) {
             if let morph = state.scene.fractal.shapeMorph {
                 // Left by Keep Mix part-way through a morph (step 12b). The rows below edit the
-                // first shape; choosing a Shape ends the morph.
-                Text("Morphing \(Int((morph.amount * 100).rounded())) % towards \(morph.shape.kind.name)")
+                // first shape; choosing another Shape (or Reset) ends the morph.
+                Text("Morphing \(Int((morph.amount * 100).rounded())) % towards \(morphTarget(morph.shape, from: shape))")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -43,7 +43,13 @@ extension Inspector {
         }
     }
 
-    /// The shape kind. Choosing one, even the current kind, ends a morph: you've picked a shape.
+    /// "Ring", or for two shapes of one kind (the morph is between cut axes) "Box cut along z".
+    private func morphTarget(_ target: BaseShape, from shape: BaseShape) -> String {
+        target.kind == shape.kind ? "\(target.kind.name) cut along \(target.cutAxis.rawValue)" : target.kind.name
+    }
+
+    /// The shape kind. Choosing another one ends a morph: you've picked a shape. (A picker doesn't
+    /// report choosing the kind already shown, so that leaves the morph; Reset ends it too.)
     private var shapeKind: Binding<BaseShape.Kind> {
         Binding(get: { state.scene.fractal.shape.kind },
                 set: { newValue in

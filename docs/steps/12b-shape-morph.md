@@ -6,7 +6,8 @@
   into the other as Mix moves. Before, it switched at 50 %.
 - A cut on one end only now grows from nothing along its own axis (no morph needed).
 - **Keep Mix** part-way through a morph keeps the in-between shape. Base Shape then shows
-  "Morphing 30 % towards Ring" above Shape; the rows edit the first shape. Choosing a Shape or Reset ends it.
+  "Morphing 30 % towards Ring" above Shape; the rows edit the first shape. Choosing another Shape or Reset
+  ends it (re-choosing the shape already shown doesn't: a picker doesn't report it).
 - Files save a kept morph (`fractal.shapeMorph`: `shape`, `amount`), only when there is one.
 
 ## Key decisions
@@ -25,8 +26,9 @@
 - **Blend rule** (`Fractal.blendShapes`): two plain shapes that `blends(with:)` each other (same kind, and
   same cut axis or a cut on at most one) blend setting by setting, as in 12a; otherwise A's shape morphs
   towards B's. An end that already morphs is two weighted shapes; matching shapes merge. More than two
-  different shapes don't fit the shader's two slots: each morphing end then counts as its nearer shape
-  (a small jump, only after Keep Mix mid-morph and mixing towards a third kind).
+  different shapes don't fit the shader's two slots: the two heaviest are kept. So a kept morph carries on
+  unchanged as Mix leaves 0; the jump comes where the third shape outweighs one of A's (e.g. 70/30
+  slab/ring towards a box: at about 23 % the ring, then weighing 23 %, gives way to the box).
 - **No new function constant.** ms per sample, 1600×1000, 64 samples, best of 5, three alternating rounds
   against main:
 
@@ -55,6 +57,6 @@
 - Presets → Megastructure. Mixer → B → Current Scene. Then Base Shape → Shape → Ring and drag Mix:
   rings flatten into slabs.
 - At 30 %: Keep Mix. The picture stays; Base Shape says "Morphing 30 % towards Slab". Save, reopen: the
-  same picture. Choosing a Shape ends the morph; Undo brings it back.
+  same picture. Choosing another Shape ends the morph; Undo brings it back.
 - Swap A and B at exactly 50 %: the picture no longer changes.
 - On the default scene the base shape is too small to see at 11 iterations: set Iterations 2 first.

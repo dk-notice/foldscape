@@ -37,7 +37,8 @@ nonisolated struct Fractal: Codable, Equatable {
     var shape = BaseShape()
     /// Part-way from `shape` towards a second shape: only the mixer's blend makes one, when the
     /// two ends' shape kinds (or cut axes) differ (step 12b); Keep Mix keeps it, and files save
-    /// it (nothing is written without one). Choosing a Shape in the inspector ends it. nil is no morph.
+    /// it (nothing is written without one). Choosing another Shape in the inspector, or Reset, ends it.
+    /// nil is no morph.
     var shapeMorph: ShapeMorph?
 
     /// 0 is the bare final shape. Past 20 the detail is far below a pixel at any useful distance.

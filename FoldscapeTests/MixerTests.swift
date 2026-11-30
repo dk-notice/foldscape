@@ -95,6 +95,7 @@ struct MixerTests {
         let mix = Fractal.blend(a, b, 0.25)
         #expect(mix.shapeMorph == nil)
         #expect(mix.shape.cutRadius == 0.2 && mix.shape.cutAxis == .x)
+        #expect(BaseShape.blend(a.shape, b.shape, 0) == a.shape)
     }
 
     @Test func differentCutAxesMorph() {
@@ -120,15 +121,20 @@ struct MixerTests {
         #expect(Fractal.blend(a, b, 1).shape == b.shape && Fractal.blend(a, b, 1).shapeMorph == nil)
     }
 
-    /// Three different kinds don't fit the shader's two slots: the morphing end is its nearer shape.
-    @Test func threeKindsUseTheNearerShape() {
+    /// Three different kinds don't fit the shader's two slots: the two heaviest are kept, so the
+    /// kept morph carries on unchanged as Mix leaves 0. Box 60 % / ring 40 % towards a slab:
+    /// at 0.01 the slab (1 %) is dropped; at 0.3 the ring (28 %) is, box 42 % and slab 30 % kept.
+    @Test func threeKindsKeepTheHeaviestTwo() {
         var a = Fractal(), b = Fractal()
-        a.shapeMorph = ShapeMorph(shape: BaseShape(kind: .ring), amount: 0.4)
+        let ring = BaseShape(kind: .ring)
+        a.shapeMorph = ShapeMorph(shape: ring, amount: 0.4)
         b.shape.kind = .slab
-        let mix = Fractal.blend(a, b, 0.3)
-        #expect(mix.shape == a.shape && mix.shapeMorph == ShapeMorph(shape: b.shape, amount: 0.3))
-        a.shapeMorph?.amount = 0.6
-        #expect(Fractal.blend(a, b, 0.3).shape.kind == .ring)
+        let early = Fractal.blend(a, b, 0.01)
+        #expect(early.shape == a.shape && early.shapeMorph?.shape == ring)
+        #expect(abs(early.shapeMorph!.amount - 0.4) < 1e-12)
+        let later = Fractal.blend(a, b, 0.3)
+        #expect(later.shape == a.shape && later.shapeMorph?.shape == b.shape)
+        #expect(abs(later.shapeMorph!.amount - 0.3 / 0.72) < 1e-12)
     }
 
     /// Swap at exactly 50 % (a 12a known limit): ½ A + ½ B either way round, the same picture.

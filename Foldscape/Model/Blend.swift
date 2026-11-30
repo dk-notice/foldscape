@@ -80,8 +80,10 @@ nonisolated extension Fractal {
     ///
     /// An end can already be a morph (Keep Mix part-way through one). Each end is then two shapes
     /// with weights; the shapes that blend with each other merge, and if that leaves at most two the
-    /// blend is smooth. Three different ones don't fit the shader's two slots: each morphing end
-    /// then counts as its nearer shape (a small jump, only after Keep Mix mid-morph).
+    /// blend is smooth. More than two different ones don't fit the shader's two slots: the two
+    /// heaviest are kept. Near either end that is the end's own picture; the jump comes where a
+    /// newcomer outweighs a kept shape, and is as big as the shape dropped there (only after Keep
+    /// Mix mid-morph, mixing towards a third kind).
     static func blendShapes(_ a: Fractal, _ b: Fractal, _ t: Double) -> (BaseShape, ShapeMorph?) {
         if a.shapeMorph == nil, b.shapeMorph == nil {
             // Kept apart from the general case so plain blends stay bit for bit as in step 12a.
@@ -89,7 +91,6 @@ nonisolated extension Fractal {
             return (a.shape, ShapeMorph(shape: b.shape, amount: t))
         }
         return merged(a.shapeParts, b.shapeParts, t)
-            ?? merged([(a.nearerShape, 1)], [(b.nearerShape, 1)], t)!
     }
 
     private typealias ShapePart = (shape: BaseShape, weight: Double)
@@ -100,14 +101,9 @@ nonisolated extension Fractal {
         return [(shape, 1 - morph.amount), (morph.shape, morph.amount)]
     }
 
-    /// A morph's nearer end (the halfway point goes to the shape morphed towards, as `Blend.choice`).
-    private var nearerShape: BaseShape {
-        guard let morph = shapeMorph else { return shape }
-        return morph.amount < 0.5 ? shape : morph.shape
-    }
-
-    /// A's parts weighted by 1 − t, B's by t, the ones that blend merged; nil if more than two remain.
-    private static func merged(_ a: [ShapePart], _ b: [ShapePart], _ t: Double) -> (BaseShape, ShapeMorph?)? {
+    /// A's parts weighted by 1 − t, B's by t, the ones that blend merged, then the two heaviest
+    /// kept (in their order, so A's shape stays first while it lasts).
+    private static func merged(_ a: [ShapePart], _ b: [ShapePart], _ t: Double) -> (BaseShape, ShapeMorph?) {
         var parts: [ShapePart] = []
         let weighted = a.map { ($0.shape, $0.weight * (1 - t)) } + b.map { ($0.shape, $0.weight * t) }
         for (shape, weight) in weighted where weight > 0 {
@@ -118,12 +114,12 @@ nonisolated extension Fractal {
                 parts.append((shape, weight))
             }
         }
-        switch parts.count {
-        case 1: return (parts[0].shape, nil)
-        case 2: return (parts[0].shape, ShapeMorph(shape: parts[1].shape,
-                                                   amount: parts[1].weight / (parts[0].weight + parts[1].weight)))
-        default: return nil
+        while parts.count > 2, let lightest = parts.indices.min(by: { parts[$0].weight < parts[$1].weight }) {
+            parts.remove(at: lightest)
         }
+        guard parts.count == 2 else { return (parts[0].shape, nil) }
+        return (parts[0].shape, ShapeMorph(shape: parts[1].shape,
+                                           amount: parts[1].weight / (parts[0].weight + parts[1].weight)))
     }
 }
 
@@ -157,7 +153,8 @@ nonisolated extension BaseShape {
         mix.thickness = Blend.value(a.thickness, b.thickness, t)
         mix.rounding = Blend.value(a.rounding, b.rounding, t)
         mix.cutRadius = Blend.value(a.cutRadius, b.cutRadius, t)
-        if a.cutRadius == 0 { mix.cutAxis = b.cutAxis }
+        // A cut growing from nothing grows along B's axis; at t = 0 the result is still exactly A.
+        if a.cutRadius == 0, b.cutRadius > 0, t > 0 { mix.cutAxis = b.cutAxis }
         return mix
     }
 }

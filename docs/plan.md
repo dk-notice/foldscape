@@ -116,7 +116,7 @@ unchanged, except the base-shape morph (12b, `DistanceEstimate.h` only).
   for hand-made planes). Tone map (12c): switches at the halfway point.
 - Base shapes (12b): same kind and cut axis (or a cut on one end only) blend setting by setting; otherwise
   the result morphs from A's shape towards B's. An end already morphing merges with matching shapes;
-  three different kinds use each morphing end's nearer shape.
+  with three different kinds the two heaviest are kept.
 - At Mix 0 the scene is exactly A, at 1 exactly B: the blend is skipped, so nothing else changes.
 - Watch in animations: iterations step one level of detail at a time. Fading levels needs a shader
   change; only if it shows on a clip.

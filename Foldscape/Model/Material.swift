@@ -73,12 +73,18 @@ nonisolated struct Material: Codable, Equatable {
 
 nonisolated extension Material {
     /// What a file that leaves a material setting out meant: the defaults before step 13a (the
-    /// reference's sandstone and step 7's plane colours, written straight into linear fields).
+    /// reference's sandstone and step 7's plane colours, written straight into linear fields), and
+    /// step 13b's gradient switched off.
     static let forOlderFiles = Material(
         dark: [0.55, 0.36, 0.26], light: [0.86, 0.75, 0.61], top: [0.92, 0.89, 0.83],
         planeColours: [[0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25], [0.25, 0.38, 0.58],
                        [0.90, 0.82, 0.62], [0.55, 0.18, 0.10], [0.55, 0.52, 0.30]],
-        foldAmount: 0.8)
+        foldAmount: 0.8,
+        // Step 13b's gradient written out, so a later change to its defaults leaves older files alone.
+        gradientAmount: 0,
+        gradientColours: [[0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25], [0.25, 0.38, 0.58],
+                          [0.90, 0.82, 0.62]].map(ScreenColour.linear),
+        gradientCount: 4, gradientRepeat: 2, gradientOffset: 0)
 
     /// A field missing from a saved file keeps its old value (`forOlderFiles`), so older files
     /// open as they looked.

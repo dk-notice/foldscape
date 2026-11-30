@@ -176,13 +176,30 @@ nonisolated extension Material {
         mix.slopeAngle = Blend.value(a.slopeAngle, b.slopeAngle, t)
         // Strongest plane ↔ gradient crossfades: the shader mixes the two finished colours.
         mix.gradientAmount = Blend.value(a.gradientAmount, b.gradientAmount, t)
-        mix.gradientColours = zip(a.gradientColours, b.gradientColours).map { Blend.vector($0, $1, t) }
-        mix.gradientCount = Blend.whole(a.gradientCount, b.gradientCount, t)
+        // Different counts: the shorter ramp is resampled at the longer one's steps, so no colour
+        // pops in part-way. Nearly the same loop (the easing between stops differs a little).
+        let count = max(a.gradientCount, b.gradientCount)
+        let stopsA = a.gradientStops(count), stopsB = b.gradientStops(count)
+        mix.gradientColours = a.gradientColours.indices.map { index in
+            index < count ? Blend.vector(stopsA[index], stopsB[index], t)
+                          : Blend.vector(a.gradientColours[index], b.gradientColours[index], t)
+        }
+        mix.gradientCount = count
         mix.gradientRepeat = Blend.value(a.gradientRepeat, b.gradientRepeat, t)
         // Straight, not the short way round: an offset keyed from 0 to 1 on the timeline should
-        // run the colours one whole loop, not stand still.
+        // run the colours one whole loop, not stand still. (So 0.9 → 0.1 sweeps back most of a loop.)
         mix.gradientOffset = Blend.value(a.gradientOffset, b.gradientOffset, t)
         return mix
+    }
+}
+
+nonisolated extension Material {
+    /// The gradient's colours as `count` stops: its own when the count matches, otherwise its ramp
+    /// sampled at `count` even steps.
+    func gradientStops(_ count: Int) -> [SIMD3<Double>] {
+        if count == gradientCount { return Array(gradientColours.prefix(count)) }
+        // Clamped: Oklab there and back can land a hair past 1.
+        return (0..<count).map { gradientColour(at: Double($0) / Double(count)).clampedComponents(to: Material.colourRange) }
     }
 }
 

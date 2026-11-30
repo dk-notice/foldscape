@@ -34,8 +34,8 @@ extension Inspector {
         }
     }
 
-    /// Strongest plane (gradient amount 0) or Gradient (1). A blend part-way between selects
-    /// neither. A switch rather than a pop-up: it fits the panel and shows both choices at once.
+    /// Strongest plane (gradient amount 0) or Gradient (1). A blend part-way between shows a
+    /// third choice, Mixed, selected. A switch rather than a pop-up: it fits the panel and shows both choices at once.
     private var colouringPicker: some View {
         Picker("Coloring", selection: Binding<Double?>(
             get: { [0, 1].contains(state.scene.material.gradientAmount) ? state.scene.material.gradientAmount : nil },
@@ -45,11 +45,14 @@ extension Inspector {
                 material.gradientAmount = newValue
                 state.setMaterial(material, actionName: "Change Coloring")
             })) {
-            Text("Planes").tag(Double?.some(0)).help("Each patch takes the color of the fold plane that mirrored it most")
-            Text("Gradient").tag(Double?.some(1)).help("Colors run in smooth bands that follow the form")
+            Text("Planes").tag(Double?.some(0))
+            Text("Gradient").tag(Double?.some(1))
+            // Only while a blend has left the two looks crossfaded (Keep Mix part-way).
+            if ![0, 1].contains(state.scene.material.gradientAmount) { Text("Mixed").tag(Double?.none) }
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+        .help("Planes: each patch takes the color of the fold plane that mirrored it most. Gradient: colors run in smooth bands that follow the form.")
     }
 
     /// The gradient: a preview of the ramp, its colours and how many, the named sets, repeat and offset.

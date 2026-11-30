@@ -18,15 +18,48 @@ For a plane through the origin with unit normal **n**:
 If the point is behind the plane, reflect it to the front. Otherwise leave it alone.
 `abs(p.x)` is the same fold across the x = 0 plane.
 
-Each plane is folded **once** per iteration. That lands the point in the wedge between the planes
-when they meet at 90° or 45° (cube symmetry), but maybe not at 36° (icosahedral): Jos Leys's KIFS article
-repeats the reflections for that case (`docs/references.md`). Untested; listing the planes twice is the
-workaround, and the symmetry-picker idea in `docs/ideas.md` would need to settle it.
+Folding through the planes once lands the point in the wedge between them when they meet at 90° or
+45° (cube symmetry), but not at 36° (icosahedral). `foldPasses` repeats the run through the planes,
+stopping early once a pass mirrors nothing (see "Symmetry").
+
+## Symmetry
+
+The Platonic solids have three mirror symmetries. Each one's mirrors cut the sphere into identical
+spherical triangles with angles 90°, 60° and 180°/k, where k = 3 (tetrahedral), 4 (octahedral) or
+5 (icosahedral). Folding sorts every point into one of these triangles' cones, the **wedge**.
+Its three corners point at a vertex, an edge middle and a face middle of the solid (Wythoff's
+construction, via Jos Leys's KIFS article). The centre **c** in one corner makes the KIFS build that
+corner's polyhedron (at scale 1.5 a solid, at 2 a Sierpinski version):
+
+| Symmetry | Planes (in folding order) | Wedge | Vertex · Edge · Face · Truncated |
+|---|---|---|---|
+| Tetrahedral | x+y, x+z, y+z, then x−y, x−z, y−z (≥ 0) | x ≥ y ≥ \|z\| | (1,1,1) tetrahedron · (1,0,0) octahedron · (1,1,−1) tetrahedron, turned · (3,1,1) truncated tetrahedron |
+| Octahedral | x, y, z, then x−y, x−z, y−z (≥ 0): abs, then sort | x ≥ y ≥ z ≥ 0 | (1,1,1) cube · (1,1,0) cuboctahedron · (1,0,0) octahedron · (2,1,0) truncated octahedron |
+| Icosahedral | (1,0,0), (0,1,0), (−φ/2, −½, 1/(2φ)), 5 passes | front of all three | (1, 0, φ²) dodecahedron · (0,0,1) icosidodecahedron · (0,1,φ) icosahedron · (0,1,3φ) truncated icosahedron (football) |
+
+"Truncated" is a third of the way from the face corner to the edge corner: the truncated solid's vertices.
+
+**The icosahedral numbers.** φ = (1+√5)/2, the golden ratio; the icosahedron's vertices are (0, ±1, ±φ)
+and their cyclic shifts, so the planes x = 0 and y = 0 are mirrors. Take n₁ = (1,0,0) and n₃ = (0,1,0)
+(at 90°). The third normal n₂ must meet n₁ at 36° and n₃ at 60°. For inward normals that means
+n₁·n₂ = −cos 36° = −φ/2 and n₃·n₂ = −cos 60° = −½, so n₂ = (−φ/2, −½, z) with
+z² = 1 − φ²/4 − ¼ = (3 − φ²)/4 = 1/(4φ²) (since φ² = φ + 1). So n₂ = (−φ/2, −½, 1/(2φ)) ≈ (−0.809, −0.5, 0.309).
+The corners are where two mirrors meet: n₁ ∩ n₂ gives (0, 1, φ), an icosahedron vertex; n₂ ∩ n₃ gives
+(1, 0, φ²), a dodecahedron vertex (an icosahedron face centre); n₁ ∩ n₃ gives (0, 0, 1), an edge middle.
+
+**Why repeat.** One pass through the three icosahedral mirrors leaves about 93% of directions outside
+the wedge; the best list of 7 planes still misses 39%. The icosahedral group's longest chain of
+mirrorings is 15, so 5 passes through 3 mirrors reach every point (`SymmetryTests` checks 5000 points).
+A pass that mirrors nothing changes nothing, so the shader stops there. With 1 pass the wedge is
+mostly missed and the render shows two or three fragments instead of the whole icosahedron.
+
+Code: `Model/Symmetry.swift` (planes, corners, the matching that names the symmetry in the inspector);
+`foldThroughPlanes()` in `Shaders/DistanceEstimate.h`.
 
 ## One iteration
 
 1. Pre-transform: `p ← R₁·p + t₁` (a rotation and a shift; none by default).
-2. Fold through each plane in turn (2–7 planes).
+2. Fold through each plane in turn (2–7 planes), `foldPasses` times at most (1–5).
 3. Post-transform: `p ← R₂·p + t₂` (by default a small twist, no shift).
 4. Scale away from a centre **c**: `p ← s·p − (s−1)·c`, with s > 1.
 

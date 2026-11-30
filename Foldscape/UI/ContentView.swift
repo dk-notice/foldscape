@@ -38,6 +38,10 @@ struct ContentView: View {
                 FinalRenderDialog(state: state)
             }
             .onAppear { state.undoManager = undoManager }
+            // Closing the only window quits, so while a final render runs the close button is
+            // greyed out (⌘W too); quitting asks instead (AppDelegate). SwiftUI's own switch:
+            // a "really close?" prompt would mean taking the window's delegate from SwiftUI.
+            .windowDismissBehavior(state.finalRender == nil ? .automatic : .disabled)
             .onChange(of: undoManager) { state.undoManager = undoManager }
     }
 }

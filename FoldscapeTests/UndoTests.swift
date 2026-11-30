@@ -51,6 +51,28 @@ struct UndoTests {
         #expect(!undoManager.canRedo)
     }
 
+    /// Picking a symmetry changes planes, fold passes and centre in one step; editing a plane
+    /// afterwards is its own step, as before.
+    @Test func pickingASymmetryIsOneUndoStep() {
+        asOneEvent {
+            state.setFractal(state.scene.fractal.withSymmetry(.icosahedral, centreAt: .face),
+                             actionName: "Set Icosahedral Symmetry")
+        }
+        #expect(state.scene.fractal.foldPasses == 5)
+        asOneEvent {
+            var fractal = state.scene.fractal
+            fractal.planes[0].azimuth = 30
+            state.setFractal(fractal, actionName: "Change Plane 1 Azimuth")
+        }
+        #expect(Symmetry.matching(state.scene.fractal) == nil)
+        undoManager.undo()
+        #expect(Symmetry.matching(state.scene.fractal) == .icosahedral)
+        #expect(undoManager.undoActionName == "Set Icosahedral Symmetry")
+        undoManager.undo()
+        #expect(state.scene.fractal == Fractal())
+        #expect(!undoManager.canUndo)
+    }
+
     /// A colour-slider drag (hue, saturation or brightness) is one step, like any slider.
     @Test func colourDragIsOneUndoStep() {
         state.beginEditDrag()

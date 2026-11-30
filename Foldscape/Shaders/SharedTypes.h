@@ -33,10 +33,15 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
 typedef enum : uint32_t {
     FunctionConstantIterations = 0,      // fractal iterations (uint)
     FunctionConstantFoldPlaneCount = 1,  // how many of FractalUniforms.planes are used (uint)
+    FunctionConstantFoldsRepeat = 2,     // FractalUniforms.foldPasses can be above 1 (bool; unset = no)
 } FunctionConstant;
 
 // The most fold planes a fractal can have (Fractal.planeCountRange must agree).
 #define MaxFoldPlanes 7
+
+// The most passes through the fold planes per iteration (Fractal.foldPassRange must agree).
+// The count is a plain value; only whether passes repeat at all is a function constant.
+#define MaxFoldPasses 5
 
 // The most bounces a light path can have (Lighting.bounceRange must agree). The path loop
 // runs to this fixed maximum and stops at LightingUniforms.bounces: a plain value, not a
@@ -153,6 +158,7 @@ typedef struct {
     simd_float3 centre;                  // the point each iteration scales about
     float scale;                         // enlargement per iteration, above 1
     float shapeSize;                     // half the side of the final box
+    uint32_t foldPasses;                 // 1…MaxFoldPasses runs through the planes per iteration
 } FractalUniforms;
 
 // The light (Model/Lighting), with brightness folded into the colours.

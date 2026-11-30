@@ -2,7 +2,7 @@
 
 Updated: 2026-11-29
 Current step: steps 0–11 and **12a–12c** done (`docs/steps/12a-mixer.md`, `12b-shape-morph.md`,
-`12c-window-layout.md`; 12c merged 2026-11-29, not yet pushed).
+`12c-window-layout.md`; 12c and the color wheel merged and pushed 2026-11-29).
 Next: **12d timeline and keyframes** (`docs/plan.md`, step 12), in a fresh session from `main`. The timeline
 goes in the strip under the picture as a second line of `MixerStrip`.
 

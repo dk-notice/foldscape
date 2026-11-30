@@ -1,11 +1,11 @@
 # State
 
 Updated: 2026-11-30
-Current step: steps 0–12 and **13 colour pass** done; 13b merged into `main` 2026-11-30
-(`docs/steps/13b-gradient.md`) and pushed.
-Next: **step 14 video export**: the timeline frame by frame with the step 10 final renderer
-(`Timeline.scene(at:)` gives each frame's scene), in a fresh session from `main`. Later, if wanted: render
-presets with Gradient so the owner can decide whether any should switch (presets untouched in 13b).
+Current step: steps 0–13 done; **14a video frames** (PNG sequence, per-frame noise, resume) merged into
+`main` 2026-11-30 (`docs/steps/14a-frames.md`), not yet pushed.
+Next: **14b movie files** (H.264 / HEVC / ProRes from the frames, `docs/plan.md` 14), in a fresh session
+from `main`. Later, if wanted: render presets with Gradient so the owner can decide whether any should
+switch (presets untouched in 13b).
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and
 checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/math.md`.
@@ -59,7 +59,7 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
   camera** (orbiting shouldn't bury shape edits). One step = one drag, typed value, click, Reset,
   preset or Open.
 - **Viewing choices** live in `AppState`, not saved or undone: debug view, samples target (default
-  1024), Denoise (on), HDR highlights (on), final-render settings.
+  1024), Denoise (on), HDR highlights (on), final-render and video settings.
 - Files: `.foldscape` (owner chose 2026-11-29; its own type so Finder opens it in Foldscape), JSON with
   `format` + `version` 1; older `.json` scenes still open. Missing fields keep defaults (no version bump for
   new settings); everything loaded is clamped. PNG and HEIC renders carry the scene as XMP and File → Open
@@ -80,7 +80,8 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 ### Renderer
 - Progressive path tracer: matte surfaces, next event estimation to a sun with a size, sky, bounces
   (uniform, max 8). Linear light throughout; random numbers from pixel + sample index only, so offscreen
-  renders repeat exactly.
+  renders repeat exactly. **Video noise changes per frame** (owner chose from two test clips, 2026-11-30):
+  frame `n` seeds at sample `n × 65536`, so videos repeat exactly too; grain stays fixed per pixel.
 - Window: 16-bit float, extended linear sRGB; offscreen and 8-bit PNG: sRGB, encoded by the GPU.
 - Preview at ½ resolution while changing, full after 0.15 s still; one frame in flight.
 - **Denoiser:** MetalFX in preview; on the still picture it fades to raw by 128 samples (owner chose
@@ -128,7 +129,12 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 - Step 13 colour pass (owner agreed 2026-11-30): 13a done (chosen from a sheet of whole looks: Today /
   Recommended / Bolder / Softer, owner picked Recommended; preset retune also from renders). 13b done
   (gradient coloring). Compare looks by rendering sheets offscreen (`docs/howto.md`).
-- Step 14 video export: AVFoundation plus a PNG-sequence option, no ffmpeg.
+- **Step 14 video export (owner agreed 2026-11-30):** frames are always PNGs in a folder first (never
+  lost; resume = skip frames already there, identical results). 14a done: dialog (size, draft half size,
+  frame rate, samples from 16, seconds from/to, PNG / PNG 16-bit), resume, disk check, quit question.
+  14b movie files from the frames (AVFoundation hardware encoders, no ffmpeg; frames removed after unless
+  kept; ProRes from 16-bit frames). 14c motion blur and 14d denoised preview are optional, owner decides
+  after 14b. HDR video parked in `docs/ideas.md`.
 - MetalFX for faster camera moves is parked in `docs/ideas.md` (owner asked).
 
 ## Owner's direction (2026-11-28)
@@ -141,13 +147,15 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 
 ## Open questions
 
-- Step 14: fixed or per-frame noise in video (decide on a test clip, `docs/plan.md` 14). Whether
-  playback needs to be faster (MetalFX ideas in `docs/ideas.md`) once the owner has used it.
+- Whether playback needs to be faster (MetalFX ideas in `docs/ideas.md`) once the owner has used it.
+- Step 14c/14d (motion blur, denoised preview): owner decides after seeing 14b.
 
 ## Known limits
 
 - The quit question during a final render doesn't close with Escape (Return keeps rendering); left as is.
 - `AppState` starts a final render through a closure from `MetalViewport` (see `docs/architecture.md`).
+- Video resume can't tell frames from an older Foldscape build (shader changes) from new ones; Replace
+  keeps another video's frames outside the stretch and counts them as this video (the alert says so).
 - Smooth camera: a looping clip whose last key repeats the first turns slightly at the seam (curve ends use
   the straight slope).
 

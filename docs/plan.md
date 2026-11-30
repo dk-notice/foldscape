@@ -179,10 +179,17 @@ Two sub-steps, each chosen by the owner from side-by-side renders (as in step 7)
   and crevice tint, and three reference videos. Presets unchanged.
 
 ## 14 — Video export
-- Render an animation frame by frame with the step 10 final renderer, at a chosen quality.
-- Encode with AVFoundation (H.264, HEVC or ProRes, hardware encoders, no ffmpeg), plus a
-  PNG-sequence option for encoding elsewhere.
-- Progress display, cancel and resume (long renders take hours). A quick preview-quality mode.
-- Decide: grain already stays fixed (seeded by pixel), and so does the path tracer's noise (random
-  numbers from pixel + sample only). Fixed noise can look like a dirty screen when the camera moves;
-  varying it per frame flickers. Pick one, by eye, on a test clip.
+Split with the owner 2026-11-30. Each frame is `Timeline.scene(at: n ÷ rate)` through the step 10
+`FinalRender`; the renderer never sees the timeline. Frames are always PNG files in a folder first, so
+finished work is never lost and resume is just "skip the frames already there".
+- **Noise (decided 2026-11-30, from two test clips):** per-frame. Frame `n` seeds its random numbers at
+  sample `n × 65536`, so renders still repeat exactly. Grain (Post) stays fixed per pixel.
+- **14a (done, `docs/steps/14a-frames.md`):** File → Render Video… (⇧⌘R), PNG / PNG 16-bit sequence,
+  size, draft half size, frame rate, samples from 16, seconds from/to, resume, disk-space check, quit
+  question.
+- **14b:** movie files (H.264, HEVC, ProRes 422 HQ) with AVFoundation's hardware encoders, made from the
+  frames at the end; frames removed after unless "Keep frames"; ProRes reads 16-bit frames.
+- **14c (optional):** motion blur: each sample at a different moment within the shutter (per-sample
+  scene on the CPU, no shader change, same render time; faint stepping at low samples). Owner decides
+  after seeing 14b.
+- **14d (optional):** denoised preview (MetalFX) if the grainy draft is too ugly to judge motion.

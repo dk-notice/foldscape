@@ -12,8 +12,8 @@ import simd
 extension Renderer {
     /// The world point of the surface at image point (`x`, `y`), each 0…1 from the top left, in a
     /// picture `pixelSize` big, seen through the scene's pinhole camera (the lens never moves it).
-    /// Calls `completion` on the main actor with nil for the sky or with the camera inside the shape.
-    /// Doesn't wait for the GPU.
+    /// Calls `completion` on the main actor with nil for the sky, with the camera inside the shape,
+    /// or if the GPU can't take the job (always called: a scroll waits for it). Doesn't wait for the GPU.
     func probeSurface(scene: SceneModel, imageX x: Double, y: Double, pixelSize: SIMD2<Int>,
                       completion: @escaping @MainActor (SIMD3<Double>?) -> Void) {
         let camera = scene.camera
@@ -34,7 +34,10 @@ extension Renderer {
             focusDistance: 0)
 
         let accumulation = makeAccumulation(width: 1, height: 1, storageMode: .shared)
-        guard let commandBuffer = commandQueue.makeCommandBuffer() else { return }
+        guard let commandBuffer = commandQueue.makeCommandBuffer() else {
+            completion(nil)
+            return
+        }
         encodeSample(into: accumulation, sampleIndex: 0, on: commandBuffer, scene: scene,
                      debugView: .focusProbe, camera: probeCamera)
         let origin = camera.position

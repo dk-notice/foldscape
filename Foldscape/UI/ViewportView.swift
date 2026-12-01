@@ -128,15 +128,19 @@ final class ViewportView: MTKView {
 
     /// Finds the surface under `point` (in view points) in the picture on screen, mixed or not.
     /// The measurement takes about a frame on the GPU; `completion` gets the scene it measured and
-    /// the surface point, nil on the sky or with the camera inside the shape.
+    /// the surface point, nil on the sky, with the camera inside the shape, or with no picture.
+    /// It is always called: a scroll waits for it (`pendingZoom`).
     private func probe(at point: CGPoint,
                        completion: @escaping @MainActor (SceneModel, SIMD3<Double>?) -> Void) {
         let scene = state.shownScene
         let size = SIMD2(Int(drawableSize.width), Int(drawableSize.height))
-        guard size.x > 0, size.y > 0, bounds.width > 0, bounds.height > 0 else { return }
+        guard size.x > 0, size.y > 0, bounds.width > 0, bounds.height > 0, let probeSurface else {
+            completion(scene, nil)
+            return
+        }
         let x = point.x / bounds.width
         let y = 1 - point.y / bounds.height  // view points count up from the bottom; the image counts down
-        probeSurface?(scene, x, y, size) { completion(scene, $0) }
+        probeSurface(scene, x, y, size) { completion(scene, $0) }
     }
 
     /// Sets the lens's focus to the surface under `point`: a multiple of the camera's distance at

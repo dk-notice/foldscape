@@ -72,15 +72,15 @@ housekeeping session (`docs/plan.md`, Part 2).
   second, stops short) and it's its main way into crevices.
 - **Scroll towards the point under the pointer** (ray, 2026-11-30): each notch takes 15 % off the distance to
   the surface under the cursor (finer when close, never through it), instead of dollying to the orbit
-  centre. Needs the focus probe's hit point → pairs with "orbit around a clicked point", any time. **Planned: step 22.**
+  centre. Needs the focus probe's hit point → pairs with "orbit around a clicked point", any time. **Done: step 22a.**
 - **Get out and Frame** (ray, 2026-11-30): one command moves the camera from inside the shape to the nearest
   open space (12a: from the default view the camera ends up inside Megastructure, dark red); another fits
-  the view to the shape from its bounding radius → any time. **Planned: step 22.**
+  the view to the shape from its bounding radius → any time. **Planned: step 22b.**
 - Fly-through path with a tunnel carved along it so the camera never hits geometry (the megastructure's
   fly-through) → with the fly camera / steps 12–14.
 - Orbit around a clicked point: a separate control (a modifier + double-click, or a menu item) that moves
   the orbit target to the surface under the cursor. Kept off plain double-click so a focus click never
-  moves the camera → any time. **Planned: step 22.**
+  moves the camera → any time. **Done: step 22a** (⌘-double-click).
 - Deep-zoom precision: send the GPU positions relative to the camera (or split doubles) once `float` runs out → when needed.
 
 ## Rendering speed

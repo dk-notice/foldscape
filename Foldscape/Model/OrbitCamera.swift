@@ -61,7 +61,7 @@ nonisolated struct OrbitCamera: Codable, Equatable {
     var visibleHeightAtTarget: Double { 2 * distance * tanHalfFieldOfView }
 
     /// tan(½ field of view): half the image's height at distance 1. Every copy of the camera's
-    /// projection (rays, the denoiser's matrices, the focus probe) starts from this.
+    /// projection (rays, the denoiser's matrices, the surface probe) starts from this.
     var tanHalfFieldOfView: Double { tan(fieldOfView * .pi / 360) }
 
     // MARK: Edits

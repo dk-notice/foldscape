@@ -1,0 +1,432 @@
+{
+  "format" : "foldscape-scene",
+  "mixer" : {
+    "amount" : 0.5,
+    "b" : {
+      "fractal" : {
+        "centre" : [
+          0.6180339887498947,
+          0,
+          1.6180339887498945
+        ],
+        "foldPasses" : 5,
+        "foldsTwice" : false,
+        "iterations" : 12,
+        "planes" : [
+          {
+            "normal" : [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "normal" : [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "normal" : [
+              -0.8090169943749475,
+              -0.5,
+              0.3090169943749474
+            ]
+          }
+        ],
+        "postTransform" : {
+          "rotation" : [
+            0,
+            0,
+            0
+          ],
+          "translation" : [
+            0,
+            0,
+            0
+          ]
+        },
+        "preTransform" : {
+          "rotation" : [
+            0,
+            0,
+            0
+          ],
+          "translation" : [
+            0,
+            0,
+            0
+          ]
+        },
+        "rotationStep" : [
+          0,
+          0,
+          0
+        ],
+        "scale" : 2.75,
+        "shape" : {
+          "cutAxis" : "y",
+          "cutRadius" : 0,
+          "kind" : "box",
+          "rounding" : 0,
+          "size" : 0.45,
+          "thickness" : 0.25
+        },
+        "shiftBetweenFolds" : [
+          0,
+          0,
+          0
+        ]
+      },
+      "lighting" : {
+        "bounces" : 3,
+        "skyBrightness" : 0.55,
+        "skyHorizon" : [
+          0.78,
+          0.7,
+          0.62
+        ],
+        "skyZenith" : [
+          0.36,
+          0.46,
+          0.62
+        ],
+        "sunAzimuth" : 126.2538377374448,
+        "sunBrightness" : 2.6,
+        "sunColour" : [
+          1,
+          0.82,
+          0.62
+        ],
+        "sunElevation" : 18.986605112988904,
+        "sunSize" : 4.581220085277059
+      },
+      "material" : {
+        "dark" : [
+          0.42,
+          0.4,
+          0.38
+        ],
+        "foldAmount" : 0.45,
+        "foldDetail" : 0.1,
+        "gradientAmount" : 0,
+        "gradientColours" : [
+          [
+            0.44798841244188325,
+            0.05087608817155679,
+            0.017389102368488736
+          ],
+          [
+            0.692071056865372,
+            0.31854677812509186,
+            0.033104766570885055
+          ],
+          [
+            0.10048150993772331,
+            0.21404114048223255,
+            0.05087608817155679
+          ],
+          [
+            0.05087608817155679,
+            0.1192801876221121,
+            0.29569980462568246
+          ],
+          [
+            0.7874122893956174,
+            0.6382832153523972,
+            0.34239163959260344
+          ]
+        ],
+        "gradientCount" : 4,
+        "gradientOffset" : 0,
+        "gradientRepeat" : 2,
+        "light" : [
+          0.88,
+          0.85,
+          0.8
+        ],
+        "planeColours" : [
+          [
+            0.75,
+            0.42,
+            0.25
+          ],
+          [
+            0.55,
+            0.6,
+            0.68
+          ],
+          [
+            0.85,
+            0.75,
+            0.55
+          ],
+          [
+            0.25,
+            0.38,
+            0.58
+          ],
+          [
+            0.9,
+            0.82,
+            0.62
+          ],
+          [
+            0.55,
+            0.18,
+            0.1
+          ],
+          [
+            0.55,
+            0.52,
+            0.3
+          ]
+        ],
+        "slopeAmount" : 0.45,
+        "slopeAngle" : 60,
+        "top" : [
+          0.92,
+          0.89,
+          0.83
+        ]
+      },
+      "name" : "Fractal Dodecahedron"
+    }
+  },
+  "scene" : {
+    "camera" : {
+      "distance" : 13,
+      "fieldOfView" : 42,
+      "pitch" : 24,
+      "target" : [
+        0,
+        0,
+        0
+      ],
+      "yaw" : -126
+    },
+    "fractal" : {
+      "centre" : [
+        0,
+        0,
+        0
+      ],
+      "foldPasses" : 1,
+      "foldsTwice" : true,
+      "iterations" : 4,
+      "planes" : [
+        {
+          "normal" : [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "normal" : [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "normal" : [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "postTransform" : {
+        "rotation" : [
+          0,
+          0,
+          0
+        ],
+        "translation" : [
+          -1.925,
+          -1.75,
+          -1.68
+        ]
+      },
+      "preTransform" : {
+        "rotation" : [
+          0,
+          0,
+          0
+        ],
+        "translation" : [
+          0,
+          0,
+          0
+        ]
+      },
+      "rotationStep" : [
+        -40.68,
+        21.2,
+        0
+      ],
+      "scale" : 1,
+      "shape" : {
+        "cutAxis" : "y",
+        "cutRadius" : 0,
+        "kind" : "slab",
+        "rounding" : 0.035,
+        "size" : 0.875,
+        "thickness" : 0.07
+      },
+      "shiftBetweenFolds" : [
+        -1.785,
+        -1.82,
+        -0.91
+      ]
+    },
+    "lens" : {
+      "aperture" : 0,
+      "focus" : 1
+    },
+    "lighting" : {
+      "bounces" : 3,
+      "skyBrightness" : 1,
+      "skyHorizon" : [
+        1,
+        0.6,
+        0.3
+      ],
+      "skyZenith" : [
+        0.25,
+        0.22,
+        0.28
+      ],
+      "sunAzimuth" : 60,
+      "sunBrightness" : 3,
+      "sunColour" : [
+        1,
+        0.75,
+        0.5
+      ],
+      "sunElevation" : 25,
+      "sunSize" : 3
+    },
+    "material" : {
+      "dark" : [
+        0.1,
+        0.08,
+        0.08
+      ],
+      "foldAmount" : 0.6,
+      "foldDetail" : 0.5,
+      "gradientAmount" : 0,
+      "gradientColours" : [
+        [
+          0.44798841244188325,
+          0.05087608817155679,
+          0.017389102368488736
+        ],
+        [
+          0.692071056865372,
+          0.31854677812509186,
+          0.033104766570885055
+        ],
+        [
+          0.10048150993772331,
+          0.21404114048223255,
+          0.05087608817155679
+        ],
+        [
+          0.05087608817155679,
+          0.1192801876221121,
+          0.29569980462568246
+        ],
+        [
+          0.7874122893956174,
+          0.6382832153523972,
+          0.34239163959260344
+        ]
+      ],
+      "gradientCount" : 4,
+      "gradientOffset" : 0,
+      "gradientRepeat" : 2,
+      "light" : [
+        0.85,
+        0.5,
+        0.18
+      ],
+      "planeColours" : [
+        [
+          0.9,
+          0.5,
+          0.15
+        ],
+        [
+          0.14,
+          0.12,
+          0.12
+        ],
+        [
+          0.8,
+          0.1,
+          0.07
+        ],
+        [
+          0.5,
+          0.5,
+          0.5
+        ],
+        [
+          0.5,
+          0.5,
+          0.5
+        ],
+        [
+          0.5,
+          0.5,
+          0.5
+        ],
+        [
+          0.5,
+          0.5,
+          0.5
+        ]
+      ],
+      "slopeAmount" : 0,
+      "slopeAngle" : 40,
+      "top" : [
+        0.95,
+        0.6,
+        0.25
+      ]
+    },
+    "post" : {
+      "chromaticAberration" : 0,
+      "exposure" : 0.13750352374993502,
+      "grade" : {
+        "all" : {
+          "gain" : 1,
+          "gamma" : 1,
+          "lift" : 0
+        },
+        "blue" : {
+          "gain" : 1,
+          "gamma" : 1,
+          "lift" : 0
+        },
+        "green" : {
+          "gain" : 1,
+          "gamma" : 1,
+          "lift" : 0
+        },
+        "red" : {
+          "gain" : 1,
+          "gamma" : 1,
+          "lift" : 0
+        }
+      },
+      "grain" : 0,
+      "toneMap" : "aces",
+      "vignette" : 0
+    }
+  },
+  "version" : 1
+}

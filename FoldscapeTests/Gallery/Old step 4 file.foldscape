@@ -1,0 +1,114 @@
+{
+  "format" : "foldscape-scene",
+  "scene" : {
+    "camera" : {
+      "distance" : 2.2999999999999998,
+      "fieldOfView" : 42,
+      "pitch" : 24,
+      "target" : [
+        0,
+        0,
+        0
+      ],
+      "yaw" : -126
+    },
+    "fractal" : {
+      "centre" : [
+        1,
+        1.0800000000000001,
+        0.93999999999999995
+      ],
+      "foldPasses" : 1,
+      "foldsTwice" : false,
+      "iterations" : 11,
+      "planes" : [
+        {
+          "normal" : [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "normal" : [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "normal" : [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "normal" : [
+            0.70710678118654757,
+            -0.70710678118654757,
+            0
+          ]
+        },
+        {
+          "normal" : [
+            0.70710678118654757,
+            0,
+            -0.70710678118654757
+          ]
+        },
+        {
+          "normal" : [
+            0,
+            0.70710678118654757,
+            -0.70710678118654757
+          ]
+        }
+      ],
+      "postTransform" : {
+        "rotation" : [
+          6.8754935415698784,
+          0,
+          11.459155902616464
+        ],
+        "translation" : [
+          0,
+          0,
+          0
+        ]
+      },
+      "preTransform" : {
+        "rotation" : [
+          0,
+          0,
+          0
+        ],
+        "translation" : [
+          0,
+          0,
+          0
+        ]
+      },
+      "rotationStep" : [
+        0,
+        0,
+        0
+      ],
+      "scale" : 2,
+      "shape" : {
+        "cutAxis" : "y",
+        "cutRadius" : 0,
+        "kind" : "box",
+        "rounding" : 0,
+        "size" : 1,
+        "thickness" : 0.25
+      },
+      "shiftBetweenFolds" : [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "version" : 1
+}

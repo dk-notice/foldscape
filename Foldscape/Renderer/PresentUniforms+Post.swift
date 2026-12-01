@@ -20,7 +20,7 @@ extension PresentUniforms {
     /// headroom (1 for an ordinary screen or an offscreen render). `height` is the output's,
     /// for the grain's size.
     nonisolated init(sampleCount: Int, debugView: DebugView, denoisedWeight: Float, denoisedSampleCount: Int,
-                     post: Post, headroom: Float, output: PresentOutput = .picture, height: Int) {
+                     post: Post, headroom: Float, output: PresentOutput, height: Int) {
         self.init(sampleCount: UInt32(clamping: max(sampleCount, 1)), debugView: debugView,
                   denoisedWeight: denoisedWeight,
                   denoisedSampleCount: UInt32(clamping: max(denoisedSampleCount, 1)),

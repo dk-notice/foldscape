@@ -132,7 +132,7 @@ final class FinalRender {
             // Aim the next job at jobMilliseconds; at most double or halve at a time, so one
             // odd job doesn't swing it.
             if gpuMilliseconds > 0 {
-                jobPixels = (jobPixels * min(max(Self.jobMilliseconds / gpuMilliseconds, 0.5), 2))
+                jobPixels = (jobPixels * (Self.jobMilliseconds / gpuMilliseconds).clamped(to: 0.5...2))
                     .clamped(to: 65_536...64_000_000)
             }
             samplesDone = unit / tiles.count

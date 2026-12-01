@@ -20,7 +20,6 @@ final class VideoRender {
     let frames: VideoFrames
     let width: Int
     let height: Int
-    let samples: Int
     let format: VideoRenderSettings.Format
     /// The movie to make from the frames, and the encoder; nil for a PNG sequence.
     let movie: URL?
@@ -60,7 +59,6 @@ final class VideoRender {
         frames = settings.frames(length: timeline.length)
         width = pixelSize.x
         height = pixelSize.y
-        samples = settings.samples
         format = settings.format
         record = VideoFolder.Record(settings: settings, pixelSize: pixelSize)
         let finished = keepFinished ? self.folder.finishedFrames(in: frames.range) : []

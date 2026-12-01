@@ -14,14 +14,13 @@ import MetalFX
 /// One instance per (input size, output size); making one takes a few hundredths of a second.
 final class Denoiser {
     let inputWidth: Int, inputHeight: Int
-    let outputWidth: Int, outputHeight: Int
     let guides: GuideImages
     /// The clean picture, linear light like the input; `Renderer.encodePresent` runs the post stack on it.
     let output: MTLTexture
     private let scaler: any MTLFXTemporalDenoisedScaler
-    /// One 1×1 exposure texture per frame that may be on the GPU at once (`ViewportRenderer`
-    /// allows up to three in step 18a's experiments), used in turn, so the CPU never rewrites
-    /// one a frame still being drawn is reading.
+    /// Three 1×1 exposure textures, used in turn, so the CPU never rewrites one a frame still
+    /// being drawn is reading: safe for up to three frames in flight (the window keeps one,
+    /// `ViewportRenderer.frameInFlight`).
     private let exposures: [MTLTexture]
     private var exposureValues: [Float?]
     private var encodeCount = 0
@@ -64,8 +63,6 @@ final class Denoiser {
 
         self.inputWidth = inputWidth
         self.inputHeight = inputHeight
-        self.outputWidth = outputWidth
-        self.outputHeight = outputHeight
         self.scaler = scaler
         self.guides = guides
         self.output = output

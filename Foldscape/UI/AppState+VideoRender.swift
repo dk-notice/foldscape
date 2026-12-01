@@ -25,7 +25,7 @@ extension AppState {
 
     /// - `movie`: for a movie format, where to save it (the frames go in `folder`).
     /// - `keepFinished`: skip frames already in the folder (resume); false renders them all again.
-    func startVideoRender(in folder: URL, movie: URL? = nil, keepFinished: Bool) {
+    func startVideoRender(in folder: URL, movie: URL?, keepFinished: Bool) {
         pause()  // the render waits while the window previews, and playing previews non-stop
         guard !isRendering, !timeline.isEmpty, let makeFinalRender else { return }
         let size = videoPixelSize, samples = videoRenderSettings.samples

@@ -216,28 +216,22 @@ struct VideoRenderDialog: View {
     /// True: keep the finished frames; false: render all again; nil: cancel.
     private func askToResume(done: Int, of total: Int, movie: URL?, folder: URL) -> Bool? {
         let alert = NSAlert()
-        if done == total, movie != nil {
-            alert.messageText = "All \(total) frames are already rendered"
-            alert.informativeText = "“\(folder.lastPathComponent)” holds this video’s frames, rendered from this timeline with these settings. Make Movie uses them."
-            alert.addButton(withTitle: "Make Movie")
-            alert.addButton(withTitle: "Render All Again")
-            alert.addButton(withTitle: "Cancel")
-            switch alert.runModal() {
-            case .alertFirstButtonReturn: return true
-            case .alertSecondButtonReturn: return false
-            default: return nil
-            }
-        }
-        if done == total {
+        if done == total, movie == nil {
             alert.messageText = "All \(total) frames are already in this folder"
             alert.informativeText = "The folder was last rendered from this timeline with these settings."
             alert.addButton(withTitle: "Cancel")
             alert.addButton(withTitle: "Render All Again")
             return alert.runModal() == .alertSecondButtonReturn ? false : nil
         }
-        alert.messageText = "\(done) of \(total) frames are already in " + (movie == nil ? "this folder" : "“\(folder.lastPathComponent)”")
-        alert.informativeText = "The folder was last rendered from this timeline with these settings. Resume renders only the missing frames."
-        alert.addButton(withTitle: "Resume")
+        if done == total {
+            alert.messageText = "All \(total) frames are already rendered"
+            alert.informativeText = "“\(folder.lastPathComponent)” holds this video’s frames, rendered from this timeline with these settings. Make Movie uses them."
+            alert.addButton(withTitle: "Make Movie")
+        } else {
+            alert.messageText = "\(done) of \(total) frames are already in " + (movie == nil ? "this folder" : "“\(folder.lastPathComponent)”")
+            alert.informativeText = "The folder was last rendered from this timeline with these settings. Resume renders only the missing frames."
+            alert.addButton(withTitle: "Resume")
+        }
         alert.addButton(withTitle: "Render All Again")
         alert.addButton(withTitle: "Cancel")
         switch alert.runModal() {

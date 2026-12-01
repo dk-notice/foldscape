@@ -32,7 +32,7 @@ final class RenderProgress {
     /// the final render's time estimate.
     var millisecondsPerRefineSample: Double? { smoothedMilliseconds[false] }
 
-    @ObservationIgnored private var lastPublished = Date.distantPast
+    @ObservationIgnored private var lastPublished: CFTimeInterval = 0
     /// When the window last drew (reported), unthrottled.
     @ObservationIgnored private var lastReport: CFTimeInterval = 0
 
@@ -45,14 +45,15 @@ final class RenderProgress {
 
     var isFinished: Bool { !isPreview && samples >= target }
 
-    func report(samples: Int, target: Int, isPreview: Bool, pixelSize: SIMD2<Int>, previewScale: Double = 2) {
-        lastReport = CACurrentMediaTime()
+    func report(samples: Int, target: Int, isPreview: Bool, pixelSize: SIMD2<Int>, previewScale: Double) {
+        let now = CACurrentMediaTime()
+        lastReport = now
         if self.pixelSize != pixelSize { self.pixelSize = pixelSize }
         if self.previewScale != previewScale { self.previewScale = previewScale }
         let restarted = samples < self.samples
         let finished = !isPreview && samples >= target
         guard restarted || finished || target != self.target || isPreview != self.isPreview
-                || Date().timeIntervalSince(lastPublished) > 0.1 else { return }
+                || now - lastPublished > 0.1 else { return }
         if self.samples != samples { self.samples = samples }
         if self.target != target { self.target = target }
         if self.isPreview != isPreview { self.isPreview = isPreview }
@@ -60,7 +61,7 @@ final class RenderProgress {
         if millisecondsPerSample != milliseconds { millisecondsPerSample = milliseconds }
         let rate = smoothedPresentInterval.map { 1 / $0 }
         if framesPerSecond != rate { framesPerSecond = rate }
-        lastPublished = Date()
+        lastPublished = now
     }
 
     /// One frame's GPU time. Smoothed over roughly the last ten frames, so the readout

@@ -171,9 +171,8 @@ final class Renderer {
     }
 
     /// Encodes the main kernel: one GPU thread per pixel of `accumulation`, adding one sample
-    /// to each. `sampleIndex` 0 starts a new sum, overwriting the old one. The rest is for the
-    /// denoiser; offscreen renders (tests, later the final render) leave it out and get exactly
-    /// the step 5 samples:
+    /// to each. `sampleIndex` 0 starts a new sum, overwriting the old one. The rest is optional
+    /// (the denoiser's parts are left out by offscreen renders: tests, `FinalRender`):
     /// - `randomOffset`: added to the sample index for the random numbers, so successive
     ///   one-sample frames get fresh noise.
     /// - `jitter`: one sub-pixel shift for the whole frame, 0…1 (`Denoiser.jitter`); nil for

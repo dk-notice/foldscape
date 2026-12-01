@@ -286,7 +286,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         guard hdr, let screen = view.window?.screen else { return 1 }
         return min(Float(screen.maximumExtendedDynamicRangeColorComponentValue), Self.maxHeadroom)
     }
-    static let maxHeadroom: Float = 4
+    nonisolated static let maxHeadroom: Float = 4
 
     /// The picture is finished (or resting at its target) but the look changed: run
     /// only the present pass again on the samples already gathered. Nothing is lost, and it

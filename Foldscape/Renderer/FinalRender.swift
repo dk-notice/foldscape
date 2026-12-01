@@ -14,8 +14,9 @@ import Observation
 /// Each pixel's random numbers come from its position in the whole picture and the sample
 /// number, so the result is exactly what one untiled render would give (tested).
 ///
-/// The result is the raw sum of samples (no denoiser: from 128 samples the window shows the
-/// raw average too). `save` turns it into a file (`FinalImage`).
+/// The result is the raw sum of samples, never denoised (step 15: denoising is worse than raw
+/// from ~32 samples). From 128 samples it matches the window exactly. `save` turns it into a
+/// file (`FinalImage`).
 @Observable
 final class FinalRender {
     let scene: SceneModel

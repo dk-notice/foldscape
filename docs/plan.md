@@ -229,12 +229,11 @@ against 1024 (or higher) as reference. No app change.
 render lowest choice and default, video choices (incl. 12), and whether final renders get a denoised
 option. Decisions in the step note and `state.md`.
 
-### 16 — New sample settings
+### 16 — New sample settings (done, `docs/steps/16-sample-settings.md`)
 Apply step 15's choices (owner, 2026-11-30): window target default 256, choices 16, 32, 64, 128, 256, 1024,
 4096, 16384; final render from 32, default 256; video from 8 (adds 8, 12), default 32; no denoised final
 render. Final renders below 128 no longer match the window's picture: say so where it matters (dialog
-note). Check the window's denoiser fade with a wide aperture (step 15: the fade is worse than raw there
-from ~64 samples), measured with `SampleSheets`; end it sooner for wide apertures only if it measures better.
+note). (The wide-aperture fade check was dropped with the owner: too small to matter; `docs/ideas.md`.)
 
 **Done when:** the menus and defaults show the chosen numbers, tests pass.
 

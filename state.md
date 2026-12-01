@@ -50,9 +50,11 @@ Only what a new step must respect. The reasons and the history are in the step n
 - **Camera at the pointer** (22a): scroll and pinch zoom towards the surface under the pointer (over the
   sky, to the target); ⌘-double-click turns to the clicked surface and orbits it; plain double-click only
   focuses. All use the surface probe (`Renderer+SurfaceProbe`, the world point under the cursor).
-- **Frame Shape ⌘9 / Get Out ⇧⌘0** (22b, View menu): camera moves that keep the direction. Frame fits the
-  shape seen (probe pictures, not the bounding ball); Get Out goes to the nearest spot outside the solid
-  with sky in sight. Measured by `Renderer+CameraProbes`, decided by `OrbitCamera+Framing`.
+- **Frame Shape ⌘9 / Get Out ⇧⌘0** (22b, View menu): both keep the shape turning about its middle
+  (owner, 2026-12-01). Frame keeps the direction, orbits the world's centre and fits the shape seen
+  (probe pictures, not the bounding ball); Get Out moves to the nearest spot outside the solid with sky
+  in ≥ 2 % of directions and turns to keep its orbit centre. Measured by `Renderer+CameraProbes`,
+  decided by `OrbitCamera+Framing`.
 - Every inspector button goes through `FileMenu.afterEditing`, so a half-typed number is sent first.
   A mouse wheel writes the camera once it has been still 0.25 s (`docs/steps/20d-bugs.md`).
 

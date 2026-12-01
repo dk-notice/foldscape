@@ -56,38 +56,48 @@ extension Renderer {
             if !coarse.touchesEdge && !coarse.startedInside { break }
             wide.distance *= 3
         }
-        guard let first = scene.camera.framing(coarse.hits, aspect: aspect) else { return nil }
+        // Orbit about the shape's middle: every shape is centred on the world's centre (the bounding
+        // ball's centre). The visible points' own middle sits in front of it (only the front shows).
+        guard let first = scene.camera.framing(coarse.hits, around: .zero, aspect: aspect) else { return nil }
         let width = 160, height = max(Int((Double(width) / aspect).rounded()), 1)
         let sharp = await probePicture(scene: scene, camera: first, width: width, height: height)
-        return scene.camera.framing(coarse.hits + sharp.hits, aspect: aspect)
+        return scene.camera.framing(coarse.hits + sharp.hits, around: .zero, aspect: aspect)
     }
 
-    /// The camera slid without turning to the nearest open space, or nil when it is already in
-    /// open space (nothing to do) or none was found. Open space means outside the shape with some
-    /// sky in sight: stepping out of the solid into a closed hollow would leave the picture black.
+    /// The camera moved to the nearest open space, still looking at its orbit centre (so the shape
+    /// keeps turning about the same point), or nil when it is already in open space (nothing to do)
+    /// or none was found. Open space means outside the shape with some sky in sight (`openSky`):
+    /// stepping out of the solid into a closed hollow, or one with a pinhole of sky, leaves the
+    /// picture black.
     ///
     /// One GPU job says which spots (the camera's own and every candidate) are inside the solid;
-    /// then, nearest shell first, one job per shell looks for sky from the spots outside it.
+    /// then, nearest shell first, one job per shell measures the sky seen from the spots outside it.
     func getOut(scene: SceneModel) async -> OrbitCamera? {
         let camera = scene.camera
         let shells = camera.escapeCandidates()
         guard let inside = await insideTest(scene: scene, at: [camera.position] + shells.flatMap { $0 }) else { return nil }
-        if !inside[0], await seesSky(scene: scene, from: [camera.position])?.first == true { return nil }
+        if !inside[0], await isOpen(scene: scene, from: [camera.position])?.first == true { return nil }
         var rest = inside.dropFirst()
         let insideByShell = shells.map { shell in
             defer { rest = rest.dropFirst(shell.count) }
             return Array(rest.prefix(shell.count))
         }
-        var open: [[Bool]] = []
         for (shell, spots) in shells.enumerated() {
             let outside = spots.indices.filter { !insideByShell[shell][$0] }
-            guard let sky = await seesSky(scene: scene, from: outside.map { spots[$0] }) else { return nil }
-            var openHere = spots.map { _ in false }
-            for (index, seen) in zip(outside, sky) { openHere[index] = seen }
-            open.append(openHere)
-            if let spot = OrbitCamera.escapeSpot(shells, inside: insideByShell, open: open) {
-                return camera.moved(by: spot - camera.position)
+            guard let sky = await isOpen(scene: scene, from: outside.map { spots[$0] }) else { return nil }
+            guard let direction = zip(outside, sky).first(where: { $0.1 })?.0 else { continue }
+            // One shell further the same way, when that is open too, so the camera isn't left
+            // touching a wall.
+            var spot = spots[direction]
+            if shell + 1 < shells.count, !insideByShell[shell + 1][direction] {
+                let further = shells[shell + 1][direction]
+                if await isOpen(scene: scene, from: [further]) == [true] { spot = further }
             }
+            // Keep the orbit centre (owner, 2026-12-01), turning to it. When it was near, the turn can
+            // be large, but the camera then looks at the shape's middle or the ⌘-double-clicked spot.
+            var moved = camera.moved(by: spot - camera.position)
+            moved.look(at: camera.target)
+            return moved
         }
         return nil
     }
@@ -99,14 +109,31 @@ extension Renderer {
         return await probe(scene: scene, cameras: cameras, width: 1, height: 1)?.map { $0[0] == -2 }
     }
 
-    /// For each spot, whether any sky can be seen from it: a tiny cube of six 6 × 6 pictures, one per
-    /// axis direction, 90° each, so every direction is looked along to within about 8°.
-    func seesSky(scene: SceneModel, from spots: [SIMD3<Double>]) async -> [Bool]? {
+    /// The share of directions with sky in sight that makes a spot open space: 2 %. Measured
+    /// (owner, 2026-12-01): Megastructure among its slabs 12–22 % (open: sky shows between them);
+    /// black pockets with a pinhole or two of sky 0–0.6 % (Fractal Dodecahedron at distance 0.3,
+    /// Carved Cube's channels), where "any sky at all" left the camera in the dark.
+    static let openSky = 0.02
+
+    /// For each spot, the share of directions (0…1) in which the sky can be seen: a small cube of six
+    /// 48 × 48 pictures, one per axis direction, 90° each (a ray about every 2°). Each ray counts a
+    /// surface within its own width as a hit, so coarse pictures close gaps: at 6 × 6 the gaps between
+    /// Megastructure's slabs vanished and Get Out threw the camera ~20 units out of open space.
+    /// About 14 000 rays a spot, 360 000 a shell: less than a fifth of one window frame.
+    func skyFraction(scene: SceneModel, from spots: [SIMD3<Double>], resolution: Int = 48) async -> [Double]? {
         guard !spots.isEmpty else { return [] }
         let axes: [SIMD3<Double>] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
         let cameras = spots.flatMap { spot in axes.map { Self.probeCamera(at: spot, looking: $0, tanHalfFieldOfView: 1) } }
-        guard let faces = await probe(scene: scene, cameras: cameras, width: 6, height: 6) else { return nil }
-        return spots.indices.map { i in faces[i * 6 ..< i * 6 + 6].contains { $0.contains(-1) } }
+        guard let faces = await probe(scene: scene, cameras: cameras, width: resolution, height: resolution) else { return nil }
+        let perSpot = Double(6 * resolution * resolution)
+        return spots.indices.map { i in
+            Double(faces[i * 6 ..< i * 6 + 6].reduce(0) { $0 + $1.filter { $0 == -1 }.count }) / perSpot
+        }
+    }
+
+    /// For each spot, whether it is open space: at least `openSky` of the directions see the sky.
+    func isOpen(scene: SceneModel, from spots: [SIMD3<Double>]) async -> [Bool]? {
+        await skyFraction(scene: scene, from: spots)?.map { $0 >= Self.openSky }
     }
 
     /// A square pinhole probe camera at `spot`.

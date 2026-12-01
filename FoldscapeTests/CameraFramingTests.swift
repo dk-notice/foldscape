@@ -20,41 +20,44 @@ struct CameraFramingTests {
         return [dot(d, camera.right) / (depth * h * aspect), dot(d, camera.up) / (depth * h)]
     }
 
+    static let centre = SIMD3<Double>(-0.5, 0.6, 0.8)
+
+    /// Every point inside the margin and one of them on it; same direction and field of view;
+    /// orbiting the given centre.
     @Test(arguments: [1.0, 1.6, 0.6])
-    func framingFitsCentresAndKeepsTheDirection(aspect: Double) throws {
-        let framed = try #require(Self.camera.framing(Self.points, aspect: aspect, margin: 0.1))
+    func framingFitsAndOrbitsTheCentre(aspect: Double) throws {
+        let framed = try #require(Self.camera.framing(Self.points, around: Self.centre, aspect: aspect, margin: 0.1))
         #expect(framed.yaw == Self.camera.yaw && framed.pitch == Self.camera.pitch)
         #expect(framed.fieldOfView == Self.camera.fieldOfView)
+        #expect(framed.target == Self.centre)
         let spots = Self.points.map { Self.screen($0, framed, aspect: aspect) }
-        let xs = spots.map(\.x), ys = spots.map(\.y)
-        // Inside the margin, centred on both axes, and touching the margin on at least one.
-        #expect(xs.allSatisfy { abs($0) <= 0.9 + 1e-9 } && ys.allSatisfy { abs($0) <= 0.9 + 1e-9 })
-        #expect(abs(xs.max()! + xs.min()!) < 1e-9)
-        #expect(abs(ys.max()! + ys.min()!) < 1e-9)
-        #expect(abs(max(xs.max()!, ys.max()!) - 0.9) < 1e-9)
+        let reach = spots.map { max(abs($0.x), abs($0.y)) }.max()!
+        #expect(abs(reach - 0.9) < 1e-9)
     }
 
     /// Framing again changes nothing, and so does starting from somewhere else along the same direction.
     @Test func framingIsSettled() throws {
-        let framed = try #require(Self.camera.framing(Self.points, aspect: 1.5))
-        let again = try #require(framed.framing(Self.points, aspect: 1.5))
+        let framed = try #require(Self.camera.framing(Self.points, around: Self.centre, aspect: 1.5))
+        let again = try #require(framed.framing(Self.points, around: Self.centre, aspect: 1.5))
         #expect(length(again.position - framed.position) < 1e-9)
         var far = Self.camera
         far.distance = 300
         far.target = [-40, 10, 5]
-        let fromFar = try #require(far.framing(Self.points, aspect: 1.5))
+        let fromFar = try #require(far.framing(Self.points, around: Self.centre, aspect: 1.5))
         #expect(length(fromFar.position - framed.position) < 1e-9)
     }
 
-    @Test func framingNothingIsNil() {
-        #expect(Self.camera.framing([], aspect: 1) == nil)
+    /// A needle along the view: its near tip stays ahead of the camera, not at it.
+    @Test func framingKeepsANeedleTipAhead() throws {
+        let camera = OrbitCamera(target: .zero, distance: 5, yaw: 0, pitch: 0, fieldOfView: 42)
+        let needle: [SIMD3<Double>] = (0...10).map { [0.01, 0, Double($0) - 5] }  // along z, the view axis
+        let framed = try #require(camera.framing(needle, around: .zero, aspect: 1))
+        let nearest = needle.map { dot($0 - framed.position, framed.forward) }.min()!
+        #expect(nearest > 0.002)
     }
 
-    /// The target sits in the middle of the points' depth, on the view's centre line.
-    @Test func framedTargetIsMidDepth() throws {
-        let framed = try #require(Self.camera.framing(Self.points, aspect: 1))
-        let depths = Self.points.map { dot($0 - framed.position, framed.forward) }
-        #expect(abs(framed.distance - (depths.min()! + depths.max()!) / 2) < 1e-9)
+    @Test func framingNothingIsNil() {
+        #expect(Self.camera.framing([], around: .zero, aspect: 1) == nil)
     }
 
     @Test func escapeCandidatesGrowAndLookBackFirst() {
@@ -73,28 +76,6 @@ struct CameraFramingTests {
         #expect(abs(length(close.escapeCandidates()[0][0] - close.position) - radii[0]) < 1e-9)
         let firstWay = normalize(shells[0][0] - Self.camera.position)
         #expect(dot(firstWay, -Self.camera.forward) > 0.8)
-    }
-
-    @Test func escapeSpotPicksTheNearestOpening() {
-        let candidates = Self.camera.escapeCandidates(shells: 4)
-        let closed = candidates.map { $0.map { _ in false } }
-        var inside = candidates.map { $0.map { _ in true } }
-        var open = closed
-        #expect(OrbitCamera.escapeSpot(candidates, inside: inside, open: open) == nil)
-        // Open in shell 2, direction 5, and shell 3 outside everywhere: one shell further, same way.
-        open[2][5] = true
-        inside[2][5] = false
-        inside[3] = inside[3].map { _ in false }
-        #expect(OrbitCamera.escapeSpot(candidates, inside: inside, open: open) == candidates[3][5])
-        // Only the shells measured so far count.
-        #expect(OrbitCamera.escapeSpot(candidates, inside: inside, open: Array(open.prefix(2))) == nil)
-        // The last shell has no next one to step out to.
-        open = closed
-        open[3][0] = true
-        #expect(OrbitCamera.escapeSpot(candidates, inside: inside, open: open) == candidates[3][0])
-        // A spot whose next shell is inside stays where it is.
-        open[1][7] = true
-        #expect(OrbitCamera.escapeSpot(candidates, inside: inside, open: open) == candidates[1][7])
     }
 
     @Test func movedKeepsTheView() {

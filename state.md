@@ -8,8 +8,9 @@ Part 1 (steps 0–14) done, tagged `v1.0`. Part 2, Batch 1: steps 15 (samples te
 settings), 17a (picture gallery test), 17b (new default look), 18a (speed measurements) and 18b
 (speed-ups: orbiting 30 → 60 fps) done, plus the Gradient size fix. Step 19 (quality modes) parked by the
 owner 2026-12-01 (`docs/ideas.md`, Rendering speed). Step 20 (cleanup) split by layer: 20a
-(Model, Shaders) done; **next: 20b** (Renderer + final render and video, with `swift-concurrency-pro`),
-then 20c (UI, with `swiftui-pro`), then tag `v1.1` (`docs/steps/20-cleanup.md`). Start each step with `/next-step`.
+(Model, Shaders) and 20b (Renderer + final render and video) done; **next: 20c** (UI, with `swiftui-pro`;
+the two render strips' shared look was left for it), then tag `v1.1` (`docs/steps/20-cleanup.md`).
+Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why

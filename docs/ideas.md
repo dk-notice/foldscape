@@ -79,6 +79,19 @@ housekeeping session (`docs/plan.md`, Part 2).
 
 ## Rendering speed
 
+- **Faster draft videos** (20b's efficiency review): start rendering frame n + 1 while frame n's PNG is
+  still being written. At low samples writing takes about as long as rendering, so drafts could take
+  nearly half the time; at 1024 samples it makes no difference. Needs care: Stop and Stop Now must wait
+  for, or drop, the pending save, and a 4K 16-bit frame's pixels (66 MB) stay in memory meanwhile.
+- **Frames on a network share** (20b): `VideoFolder.finishedFrames` checks each frame's file one by one,
+  2–3 times per start, on the main thread. Microseconds on the Mac's own disk; on a NAS share about a
+  millisecond each, so a few seconds' freeze with thousands of frames. Fix: one folder listing, as
+  `contents(comparedWith:)` already does → if videos ever go to the NAS.
+- **Faster Making movie** (20b): decode 2–4 PNG frames ahead in parallel (decoding a 4K PNG probably costs
+  more than the hardware encode). Not measured; the movie step is short next to rendering.
+- **Final render tiles side by side** (20b, speculative): one job's tiles go in separate GPU passes, so each
+  tile's slowest rays leave cores idle; one concurrent pass for all of a job's tiles might gain a few
+  percent, same picture. Measure first.
 - Adaptive sampling: more samples where pixels are still noisy → any time. Speeds settling, not orbiting (18a).
 - **Quality modes Fast / Normal / High Quality** (was step 19; parked by the owner 2026-12-01): a toolbar
   choice for the moving preview, a viewing choice in `AppState`; final renders and movies never affected.

@@ -44,7 +44,10 @@ Three layers that never mix. Code lives in `Foldscape/`:
   measured and stays a uniform). Combinations multiply, so a new one must earn it: only when a measured speed gain justifies it,
   otherwise use a uniform with a fixed maximum loop. Build pipelines when first needed plus the
   likely next ones in the background, never every combination at launch once that's more than a few hundred.
-- **Platform:** Apple Silicon, macOS 26+, current Swift and Xcode. Classic Metal API (not Metal 4).
+- **Platform:** Apple Silicon, macOS 26+, current Swift and Xcode. Classic Metal API, not Metal 4: it runs
+  on the same Macs, but its gains are on the CPU side (submitting work, residency, compiling) and this
+  renderer's time is GPU math, while hand-managed synchronisation adds bug risk (owner agreed
+  2026-11-30). Revisit only if a step needs something Metal 4 alone has (e.g. neural networks in shaders).
   No third-party dependencies (owner prefers none): borrow ideas from open-source code, write our own.
 - **Precision:** GPU math is `float`. The camera position is kept as `Double` on the CPU.
 - **Project file:** `Foldscape.xcodeproj` uses synchronized folders. Files added under `Foldscape/` or

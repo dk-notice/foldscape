@@ -64,9 +64,9 @@ struct CameraProbeTests {
         var scene = try #require(PresetLibrary.standard.builtInPresets().first { $0.name == "Carved Cube" }).scene
         scene.camera.distance = 1.4
         #expect(await Self.renderer.insideTest(scene: scene, at: [scene.camera.position]) == [false])
-        #expect(await Self.renderer.seesSky(scene: scene, from: [scene.camera.position]) == [false])
+        #expect(await Self.renderer.isOpen(scene: scene, from: [scene.camera.position]) == [false])
         let out = try #require(await Self.renderer.getOut(scene: scene))
-        #expect(await Self.renderer.seesSky(scene: scene, from: [out.position]) == [true])
+        #expect(await Self.renderer.isOpen(scene: scene, from: [out.position]) == [true])
     }
 
     /// Zoomed right up to the target (⌘-double-click on a surface), then pushed into the box:
@@ -84,6 +84,18 @@ struct CameraProbeTests {
         var scene = try #require(PresetLibrary.standard.builtInPresets().first { $0.name == "Megastructure" }).scene
         scene.camera.distance = distance
         #expect(await Self.renderer.getOut(scene: scene) == nil)
+    }
+
+    /// Inside Carved Cube's solid (red on screen): Get Out must land where the window isn't black,
+    /// not beside a pinhole of sky (it did, with "any sky" as the rule), and keep the orbit centre.
+    @Test func getOutFromCarvedCubeLandsInTheOpen() async throws {
+        var scene = try #require(PresetLibrary.standard.builtInPresets().first { $0.name == "Carved Cube" }).scene
+        scene.camera.distance = 1.45
+        #expect(await Self.renderer.insideTest(scene: scene, at: [scene.camera.position]) == [true])
+        let out = try #require(await Self.renderer.getOut(scene: scene))
+        let sky = try #require(await Self.renderer.skyFraction(scene: scene, from: [out.position])?.first)
+        #expect(sky >= Renderer.openSky)
+        #expect(out.target == scene.camera.target)
     }
 
     @Test func getOutOutsideDoesNothing() async {

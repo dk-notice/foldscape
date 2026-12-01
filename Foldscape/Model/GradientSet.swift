@@ -38,12 +38,16 @@ nonisolated struct GradientSet: Equatable {
     static let sunset = GradientSet(name: "Sunset", screen: [[0.49, 0.17, 0.53], [0.65, 0.24, 0.52], [0.88, 0.33, 0.42], [0.93, 0.59, 0.32], [0.83, 0.80, 0.71]])
     static let tropical = GradientSet(name: "Tropical", screen: [[0.01, 0.33, 0.46], [0.00, 0.47, 0.65], [0.07, 0.73, 0.62], [0.65, 0.86, 0.22], [0.84, 0.80, 0.69]])
     static let twilight = GradientSet(name: "Twilight", screen: [[0.40, 0.21, 0.59], [0.50, 0.28, 0.68], [0.68, 0.36, 0.73], [0.89, 0.55, 0.50], [0.83, 0.78, 0.92]])
+    /// Pastels made darker and more colourful (owner chose it for the default, step 17b): in Oklab,
+    /// lightness × 0.72 and chroma × 2.2, channels capped at 0.85 reflectance, rounded.
+    static let deepPastels = GradientSet(name: "Deep Pastels", screen: [[0.41, 0.00, 0.47], [0.66, 0.36, 0.48], [0.30, 0.59, 0.29],
+                                                                       [0.44, 0.47, 0.69], [0.64, 0.44, 0.68]])
     static let pastels = GradientSet(name: "Pastels", screen: [[0.49, 0.34, 0.52], [0.84, 0.69, 0.74], [0.71, 0.84, 0.70], [0.74, 0.76, 0.87], [0.88, 0.78, 0.90]])
 
     /// The inspector's buttons, in order.
     static let featured = [geode, kaleido, orchid, earth]
     /// The inspector's More menu, alphabetical. FractalSet calls Jewelry "Jewellery"; US spelling on screen.
-    static let more = [aurora, copper, deepSea, fall, gold, ice, jewelry, pastels, plasma, sunset, tropical, twilight]
+    static let more = [aurora, copper, deepPastels, deepSea, fall, gold, ice, jewelry, pastels, plasma, sunset, tropical, twilight]
     static let all = featured + more
 
     init(name: String, screen: [SIMD3<Double>]) {

@@ -247,7 +247,7 @@ Two sub-steps, gallery first, so it proves the new default leaves presets and ol
   quick (e.g. 160×100, 64 samples), each compared with its own stored PNG, same tolerance rules. On a
   failure, one sheet of old / new / difference per changed picture, to show the owner. Keep the whole
   test to a few seconds. Batches 2 and 3 rework lighting and surfaces, which is where this pays off.
-- **17b New default look:** default shape and colouring, something cooler, starting from the Fractal
+- **17b New default look** (done, `docs/steps/17b-default-look.md`): default shape and colouring, something cooler, starting from the Fractal
   Dodecahedron preset and the Pastels gradient set. A sheet of 4–6 candidate whole looks; the owner picks
   (as in 13a). Older files needn't keep their look (owner, 2026-11-30): files with no `fractal` section,
   like the fly-around clip, will take the new default shape, and that's fine.
@@ -276,7 +276,9 @@ Show the speed number beside the switch, so each mode's gain is visible (idea: F
 it, final renders are byte-identical in every mode.
 
 ### 20 — Cleanup
-`/simplify` one area at a time, no features. Then tag `v1.1`.
+`/simplify` one area at a time, no features. For `Foldscape/UI/`, also run the `swiftui-pro` skill
+(SwiftUI review; owner installed it 2026-11-30) and fix the real findings with no change on screen.
+Ignore its feature-folder advice: the layer folders are fixed (owner agreed). Then tag `v1.1`.
 
 ## Batch 2 — Lighting and setting → `v1.2` (outline)
 

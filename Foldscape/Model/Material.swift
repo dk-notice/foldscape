@@ -34,15 +34,16 @@ nonisolated struct Material: Codable, Equatable {
     var slopeAmount = 0.45
     /// The tilt from straight up, in degrees, where the top colour starts to appear.
     var slopeAngle = 60.0
-    /// 0: banding and fold colours (the Coloring pop-up's Strongest plane). 1: the gradient.
+    /// 0: banding and fold colours (the Coloring pop-up's Strongest plane). 1: the gradient (the
+    /// default since step 17b).
     /// In between only from a blend (mixer, timeline, Keep Mix): the two looks crossfade.
-    var gradientAmount = 0.0
+    var gradientAmount = 1.0
     /// The gradient's colours in order; the ramp loops from the last back to the first. Always
     /// `gradientColourCount` long; only the first `gradientCount` are used.
     var gradientColours = Material.defaultGradientColours
-    var gradientCount = 4
+    var gradientCount = 5
     /// How many times the ramp repeats per unit of the orbit value: more gives narrower bands.
-    var gradientRepeat = 2.0
+    var gradientRepeat = 1.0
     /// Slides the colours along the bands; 1 is a whole loop, so 0 and 1 look the same.
     var gradientOffset = 0.0
 
@@ -65,8 +66,9 @@ nonisolated struct Material: Codable, Equatable {
         [0.90, 0.82, 0.62], [0.55, 0.18, 0.10], [0.55, 0.52, 0.30],
     ].map(ScreenColour.linear)
 
-    /// Earth (today's first four plane colours as a gradient) plus cream for a fifth.
-    static let defaultGradientColours = GradientSet.earth.colours + [ScreenColour.linear([0.90, 0.82, 0.62])]
+    /// Deep Pastels (step 17b), at Repeat 1 on the default shape: blue-violet faces, green rims and
+    /// rose centres in the hollows (owner chose from a sheet after the gradient size fix).
+    static let defaultGradientColours = GradientSet.deepPastels.colours
 }
 
 // MARK: Loading

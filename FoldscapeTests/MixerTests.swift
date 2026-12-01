@@ -50,8 +50,8 @@ struct MixerTests {
 
     /// Six planes towards three: the three gain copies of their last plane, so every step has six.
     @Test func fewerPlanesRepeatTheirLast() {
-        let a = Fractal()
-        var b = Fractal()
+        let a = Fractal.reference
+        var b = Fractal.reference
         b.planes = Array(FoldPlane.mengerStyle.prefix(3))
         let early = Fractal.blend(a, b, 0.01), late = Fractal.blend(a, b, 0.99)
         #expect(early.planes.count == 6 && late.planes.count == 6)
@@ -62,7 +62,7 @@ struct MixerTests {
     }
 
     @Test func switchesFollowTheRules() {
-        var a = Fractal(), b = Fractal()
+        var a = Fractal.reference, b = Fractal.reference
         a.iterations = 11; b.iterations = 4
         a.foldPasses = 1; b.foldPasses = 3
         b.foldsTwice = true; b.shiftBetweenFolds = [1, 0, 0]
@@ -79,17 +79,17 @@ struct MixerTests {
 
     /// Different kinds morph from A's shape towards B's; the morph turns on the extended shader.
     @Test func differentKindsMorph() {
-        var b = Fractal()
+        var b = Fractal.reference
         b.shape = BaseShape(kind: .ring, size: 1.2, thickness: 0.1)
-        let mix = Fractal.blend(Fractal(), b, 0.3)
-        #expect(mix.shape == Fractal().shape)
+        let mix = Fractal.blend(Fractal.reference, b, 0.3)
+        #expect(mix.shape == Fractal.reference.shape)
         #expect(mix.shapeMorph == ShapeMorph(shape: b.shape, amount: 0.3))
-        #expect(mix.usesExtendedStack && !Fractal().usesExtendedStack)
+        #expect(mix.usesExtendedStack && !Fractal.reference.usesExtendedStack)
     }
 
     /// A cut on one end only grows from nothing along its own axis: no morph needed.
     @Test func cutOnOneEndGrows() {
-        var a = Fractal(), b = Fractal()
+        var a = Fractal.reference, b = Fractal.reference
         a.shape.cutAxis = .y
         b.shape.cutRadius = 0.8; b.shape.cutAxis = .x
         let mix = Fractal.blend(a, b, 0.25)
@@ -99,7 +99,7 @@ struct MixerTests {
     }
 
     @Test func differentCutAxesMorph() {
-        var a = Fractal(), b = Fractal()
+        var a = Fractal.reference, b = Fractal.reference
         a.shape.cutRadius = 0.5; a.shape.cutAxis = .y
         b.shape.cutRadius = 0.5; b.shape.cutAxis = .z
         #expect(Fractal.blend(a, b, 0.5).shapeMorph == ShapeMorph(shape: b.shape, amount: 0.5))
@@ -108,7 +108,7 @@ struct MixerTests {
     /// An end that already morphs (Keep Mix mid-morph) towards a shape it contains: still smooth.
     /// Box 60 % / ring 40 %, half-way to a bigger ring: box 30 %, the rings merged into 70 %.
     @Test func keptMorphBlendsSmoothly() {
-        var a = Fractal(), b = Fractal()
+        var a = Fractal.reference, b = Fractal.reference
         let ring = BaseShape(kind: .ring, size: 1, thickness: 0.2)
         a.shapeMorph = ShapeMorph(shape: ring, amount: 0.4)
         b.shape = ring; b.shape.size = 1.7
@@ -125,7 +125,7 @@ struct MixerTests {
     /// kept morph carries on unchanged as Mix leaves 0. Box 60 % / ring 40 % towards a slab:
     /// at 0.01 the slab (1 %) is dropped; at 0.3 the ring (28 %) is, box 42 % and slab 30 % kept.
     @Test func threeKindsKeepTheHeaviestTwo() {
-        var a = Fractal(), b = Fractal()
+        var a = Fractal.reference, b = Fractal.reference
         let ring = BaseShape(kind: .ring)
         a.shapeMorph = ShapeMorph(shape: ring, amount: 0.4)
         b.shape.kind = .slab
@@ -206,9 +206,9 @@ struct MixerTests {
 
     /// Neither end folds twice: the hidden shifts survive a blend (and so Keep Mix).
     @Test func unusedShiftBetweenFoldsIsKept() {
-        var a = Fractal()
+        var a = Fractal.reference
         a.shiftBetweenFolds = [1, 0, 0]
-        #expect(Fractal.blend(a, Fractal(), 0.25).shiftBetweenFolds == [0.75, 0, 0])
+        #expect(Fractal.blend(a, Fractal.reference, 0.25).shiftBetweenFolds == [0.75, 0, 0])
     }
 
     // MARK: Same picture (GPU)

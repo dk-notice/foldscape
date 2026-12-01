@@ -1,7 +1,105 @@
 {
   "format": "foldscape-scene",
   "version": 1,
-  "scene": {},
+  "scene": {
+    "fractal": {
+      "centre": [
+        1,
+        1.08,
+        0.94
+      ],
+      "foldPasses": 1,
+      "foldsTwice": false,
+      "iterations": 11,
+      "planes": [
+        {
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "normal": [
+            0.7071067811865476,
+            -0.7071067811865476,
+            0
+          ]
+        },
+        {
+          "normal": [
+            0.7071067811865476,
+            0,
+            -0.7071067811865476
+          ]
+        },
+        {
+          "normal": [
+            0,
+            0.7071067811865476,
+            -0.7071067811865476
+          ]
+        }
+      ],
+      "postTransform": {
+        "rotation": [
+          6.875493541569878,
+          0,
+          11.459155902616464
+        ],
+        "translation": [
+          0,
+          0,
+          0
+        ]
+      },
+      "preTransform": {
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "translation": [
+          0,
+          0,
+          0
+        ]
+      },
+      "rotationStep": [
+        0,
+        0,
+        0
+      ],
+      "scale": 2,
+      "shape": {
+        "cutAxis": "y",
+        "cutRadius": 0,
+        "kind": "box",
+        "rounding": 0,
+        "size": 1,
+        "thickness": 0.25
+      },
+      "shiftBetweenFolds": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
   "timeline": {
     "length": 8,
     "keys": [
@@ -13,6 +111,103 @@
             "yaw": -126,
             "pitch": 24,
             "distance": 2.3
+          },
+          "fractal": {
+            "centre": [
+              1,
+              1.08,
+              0.94
+            ],
+            "foldPasses": 1,
+            "foldsTwice": false,
+            "iterations": 11,
+            "planes": [
+              {
+                "normal": [
+                  1,
+                  0,
+                  0
+                ]
+              },
+              {
+                "normal": [
+                  0,
+                  1,
+                  0
+                ]
+              },
+              {
+                "normal": [
+                  0,
+                  0,
+                  1
+                ]
+              },
+              {
+                "normal": [
+                  0.7071067811865476,
+                  -0.7071067811865476,
+                  0
+                ]
+              },
+              {
+                "normal": [
+                  0.7071067811865476,
+                  0,
+                  -0.7071067811865476
+                ]
+              },
+              {
+                "normal": [
+                  0,
+                  0.7071067811865476,
+                  -0.7071067811865476
+                ]
+              }
+            ],
+            "postTransform": {
+              "rotation": [
+                6.875493541569878,
+                0,
+                11.459155902616464
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            "preTransform": {
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotationStep": [
+              0,
+              0,
+              0
+            ],
+            "scale": 2,
+            "shape": {
+              "cutAxis": "y",
+              "cutRadius": 0,
+              "kind": "box",
+              "rounding": 0,
+              "size": 1,
+              "thickness": 0.25
+            },
+            "shiftBetweenFolds": [
+              0,
+              0,
+              0
+            ]
           }
         }
       },
@@ -24,6 +219,103 @@
             "yaw": -36,
             "pitch": 12,
             "distance": 1.6
+          },
+          "fractal": {
+            "centre": [
+              1,
+              1.08,
+              0.94
+            ],
+            "foldPasses": 1,
+            "foldsTwice": false,
+            "iterations": 11,
+            "planes": [
+              {
+                "normal": [
+                  1,
+                  0,
+                  0
+                ]
+              },
+              {
+                "normal": [
+                  0,
+                  1,
+                  0
+                ]
+              },
+              {
+                "normal": [
+                  0,
+                  0,
+                  1
+                ]
+              },
+              {
+                "normal": [
+                  0.7071067811865476,
+                  -0.7071067811865476,
+                  0
+                ]
+              },
+              {
+                "normal": [
+                  0.7071067811865476,
+                  0,
+                  -0.7071067811865476
+                ]
+              },
+              {
+                "normal": [
+                  0,
+                  0.7071067811865476,
+                  -0.7071067811865476
+                ]
+              }
+            ],
+            "postTransform": {
+              "rotation": [
+                6.875493541569878,
+                0,
+                11.459155902616464
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            "preTransform": {
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotationStep": [
+              0,
+              0,
+              0
+            ],
+            "scale": 2,
+            "shape": {
+              "cutAxis": "y",
+              "cutRadius": 0,
+              "kind": "box",
+              "rounding": 0,
+              "size": 1,
+              "thickness": 0.25
+            },
+            "shiftBetweenFolds": [
+              0,
+              0,
+              0
+            ]
           }
         }
       },
@@ -35,6 +327,103 @@
             "yaw": 54,
             "pitch": 35,
             "distance": 2.8
+          },
+          "fractal": {
+            "centre": [
+              1,
+              1.08,
+              0.94
+            ],
+            "foldPasses": 1,
+            "foldsTwice": false,
+            "iterations": 11,
+            "planes": [
+              {
+                "normal": [
+                  1,
+                  0,
+                  0
+                ]
+              },
+              {
+                "normal": [
+                  0,
+                  1,
+                  0
+                ]
+              },
+              {
+                "normal": [
+                  0,
+                  0,
+                  1
+                ]
+              },
+              {
+                "normal": [
+                  0.7071067811865476,
+                  -0.7071067811865476,
+                  0
+                ]
+              },
+              {
+                "normal": [
+                  0.7071067811865476,
+                  0,
+                  -0.7071067811865476
+                ]
+              },
+              {
+                "normal": [
+                  0,
+                  0.7071067811865476,
+                  -0.7071067811865476
+                ]
+              }
+            ],
+            "postTransform": {
+              "rotation": [
+                6.875493541569878,
+                0,
+                11.459155902616464
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            "preTransform": {
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotationStep": [
+              0,
+              0,
+              0
+            ],
+            "scale": 2,
+            "shape": {
+              "cutAxis": "y",
+              "cutRadius": 0,
+              "kind": "box",
+              "rounding": 0,
+              "size": 1,
+              "thickness": 0.25
+            },
+            "shiftBetweenFolds": [
+              0,
+              0,
+              0
+            ]
           }
         }
       },
@@ -46,6 +435,103 @@
             "yaw": 144,
             "pitch": 18,
             "distance": 1.8
+          },
+          "fractal": {
+            "centre": [
+              1,
+              1.08,
+              0.94
+            ],
+            "foldPasses": 1,
+            "foldsTwice": false,
+            "iterations": 11,
+            "planes": [
+              {
+                "normal": [
+                  1,
+                  0,
+                  0
+                ]
+              },
+              {
+                "normal": [
+                  0,
+                  1,
+                  0
+                ]
+              },
+              {
+                "normal": [
+                  0,
+                  0,
+                  1
+                ]
+              },
+              {
+                "normal": [
+                  0.7071067811865476,
+                  -0.7071067811865476,
+                  0
+                ]
+              },
+              {
+                "normal": [
+                  0.7071067811865476,
+                  0,
+                  -0.7071067811865476
+                ]
+              },
+              {
+                "normal": [
+                  0,
+                  0.7071067811865476,
+                  -0.7071067811865476
+                ]
+              }
+            ],
+            "postTransform": {
+              "rotation": [
+                6.875493541569878,
+                0,
+                11.459155902616464
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            "preTransform": {
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotationStep": [
+              0,
+              0,
+              0
+            ],
+            "scale": 2,
+            "shape": {
+              "cutAxis": "y",
+              "cutRadius": 0,
+              "kind": "box",
+              "rounding": 0,
+              "size": 1,
+              "thickness": 0.25
+            },
+            "shiftBetweenFolds": [
+              0,
+              0,
+              0
+            ]
           }
         }
       },
@@ -57,6 +543,103 @@
             "yaw": -126,
             "pitch": 24,
             "distance": 2.3
+          },
+          "fractal": {
+            "centre": [
+              1,
+              1.08,
+              0.94
+            ],
+            "foldPasses": 1,
+            "foldsTwice": false,
+            "iterations": 11,
+            "planes": [
+              {
+                "normal": [
+                  1,
+                  0,
+                  0
+                ]
+              },
+              {
+                "normal": [
+                  0,
+                  1,
+                  0
+                ]
+              },
+              {
+                "normal": [
+                  0,
+                  0,
+                  1
+                ]
+              },
+              {
+                "normal": [
+                  0.7071067811865476,
+                  -0.7071067811865476,
+                  0
+                ]
+              },
+              {
+                "normal": [
+                  0.7071067811865476,
+                  0,
+                  -0.7071067811865476
+                ]
+              },
+              {
+                "normal": [
+                  0,
+                  0.7071067811865476,
+                  -0.7071067811865476
+                ]
+              }
+            ],
+            "postTransform": {
+              "rotation": [
+                6.875493541569878,
+                0,
+                11.459155902616464
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            "preTransform": {
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotationStep": [
+              0,
+              0,
+              0
+            ],
+            "scale": 2,
+            "shape": {
+              "cutAxis": "y",
+              "cutRadius": 0,
+              "kind": "box",
+              "rounding": 0,
+              "size": 1,
+              "thickness": 0.25
+            },
+            "shiftBetweenFolds": [
+              0,
+              0,
+              0
+            ]
           }
         }
       }

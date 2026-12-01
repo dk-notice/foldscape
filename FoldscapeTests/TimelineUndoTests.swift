@@ -29,11 +29,11 @@ struct TimelineUndoTests {
         asOneEvent { state.setFractal(fractal, actionName: "Change Scale") }
     }
 
-    /// Keys at 0 s (scale 2, the default) and 4 s (scale 3, camera further out), cursor at 4 s.
+    /// Keys at 0 s (the default) and 4 s (scale 3, camera further out), cursor at 4 s.
     private func twoKeys() {
         asOneEvent { state.addKey() }
         state.currentTime = 4
-        state.scene.camera.distance = 5  // between keys: adds the second key (its own undo step)
+        state.scene.camera.distance = 10  // between keys: adds the second key (its own undo step)
         setScale(3)
     }
 
@@ -48,8 +48,8 @@ struct TimelineUndoTests {
         twoKeys()
         #expect(state.timeline.keys.count == 2)
         #expect(state.timeline.keys[1].scene.fractal.scale == 3)
-        #expect(state.timeline.keys[1].scene.camera.distance == 5)
-        #expect(state.timeline.keys[0].scene.fractal.scale == 2)
+        #expect(state.timeline.keys[1].scene.camera.distance == 10)
+        #expect(state.timeline.keys[0].scene.fractal.scale == Fractal().scale)
     }
 
     @Test func betweenKeysShowsTheBlendAndAnEditAddsAKey() {
@@ -60,8 +60,9 @@ struct TimelineUndoTests {
         setScale(4)
         #expect(state.timeline.keys.count == 3 && state.keyIndexAtCursor == 1)
         #expect(state.timeline.keys[1].scene.fractal.scale == 4)
-        // Its camera is the blend's: on the way from distance 2.3 out to 5.
-        #expect(state.timeline.keys[1].scene.camera.distance > 2.3 && state.timeline.keys[1].scene.camera.distance < 5)
+        // Its camera is the blend's: on the way from the default distance out to 10.
+        let distance = state.timeline.keys[1].scene.camera.distance
+        #expect(distance > OrbitCamera().distance && distance < 10)
         undoManager.undo()
         #expect(state.timeline.keys.count == 2)
     }
@@ -83,14 +84,14 @@ struct TimelineUndoTests {
     @Test func undoingAddKeyRemovesItsCamera() {
         asOneEvent { state.addKey() }
         state.currentTime = 4
-        state.scene.camera.distance = 5
+        state.scene.camera.distance = 10
         #expect(state.timeline.keys.count == 2)
         undoManager.undo()
         #expect(state.timeline.keys.count == 1)
-        // At 4 s the picture is the only key's, distance 2.3: the added camera went with its key.
-        #expect(state.scene.camera.distance == 2.3)
+        // At 4 s the picture is the only key's, at the default distance: the added camera went with its key.
+        #expect(state.scene.camera.distance == OrbitCamera().distance)
         undoManager.redo()
-        #expect(state.timeline.keys.count == 2 && state.scene.camera.distance == 5)
+        #expect(state.timeline.keys.count == 2 && state.scene.camera.distance == 10)
     }
 
     /// Orbiting on a key isn't undone: undoing a shape edit keeps the camera where it is now.

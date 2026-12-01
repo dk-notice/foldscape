@@ -15,6 +15,7 @@ extension Inspector {
                 HStack(spacing: 6) {
                     lightColoursButton("Warm", .warm)
                     lightColoursButton("Neutral", .neutral)
+                    lightColoursButton("Cool", .cool)
                 }
             }
             LabeledContent("Sun color") { lightingSwatch("Sun Color", \.sunColour) }

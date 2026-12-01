@@ -95,5 +95,6 @@ These docs are written for future Claude sessions first, and for the owner secon
 - `docs/howto.md` — building, testing, timing, checking on screen; checklists for a new scene part or function constant.
 - `docs/ideas.md` — parked ideas, grouped by theme.
 - `reference/shadertoy/` — working GLSL versions of the target. Its `map()` is the reference for
-  `distanceEstimate()`; its shape and camera are the default scene. Its colours are not the target
-  any more: they were too pale, and step 13a deliberately moved the default away from them (owner).
+  `distanceEstimate()`; its shape is `Fractal.reference` in the tests. It is not the default scene any
+  more: step 17b made the Fractal Dodecahedron with a gradient the default, and step 13a had already
+  moved away from its pale colours (owner).

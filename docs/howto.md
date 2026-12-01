@@ -59,7 +59,7 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
   the default scene offscreen at 1600×1000, 64 samples, best of 5, run alone (above). Delete it after.
 - Compare against the old shader in the same session: `git worktree add --detach <scratchpad>/old main`,
   build it into its own derived-data folder, then alternate `test-without-building` runs of old and new.
-- Baseline (step 11b, M4 Max, that setup): default scene 15.4 ms per sample, Sierpinski Tetrahedron
+- Baseline (step 11b, M4 Max, that setup): default scene (then the reference box, now `SceneModel.reference`) 15.4 ms per sample, Sierpinski Tetrahedron
   3.2, icosahedron with 5 fold passes 10.6. Full window 2304×1800: default ~44 ms per sample.
 - Measuring the denoiser: warm it up first (it compiles in the background for its first frames), and
   remember its output comes back scaled by `preExposure`.

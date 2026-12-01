@@ -29,6 +29,8 @@ struct SampleSheets {
     static let referenceSamples = 4096
 
     /// The scenes: today's default, the hard ones (deep crevices, Megastructure), and a wide aperture.
+    /// Step 15's numbers were measured on the old default (the reference box, Planes); since step 17b
+    /// "Default" is the Fractal Dodecahedron with a gradient, so compare new runs with each other.
     static func scenes() -> [(name: String, scene: SceneModel, crop: SIMD2<Double>)] {
         let presets = PresetLibrary.standard.builtInPresets()
         func preset(_ name: String) -> SceneModel {

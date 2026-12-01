@@ -146,10 +146,10 @@ struct FractalUniformsLayoutTests {
         #expect(stepped.preRotations.2 == third)
     }
 
-    /// The default post-rotation (z then x) matches step 2's two twists, and the default
+    /// The reference shape's post-rotation (z then x) matches step 2's two twists, and its
     /// planes are the six reference folds sent as exact floats.
-    @Test func defaultUniformsMatchStepTwo() {
-        let uniforms = FractalUniforms(Fractal())
+    @Test func referenceUniformsMatchStepTwo() {
+        let uniforms = FractalUniforms(.reference)
         let diagonal = (0.5 as Double).squareRoot()
         let (cz, sz) = (cos(0.20), sin(0.20)), (cx, sx) = (cos(0.12), sin(0.12))
         let expected = simd_double3x3(rows: [[cz, -sz, 0], [cx * sz, cx * cz, -sx], [sx * sz, sx * cz, cx]])

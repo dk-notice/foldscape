@@ -4,20 +4,22 @@
 /// post-transform, scale about the centre. After the last iteration the point is measured
 /// against the base shape.
 ///
-/// The defaults are the values in reference/shadertoy/kifs_preview.glsl, so the default
-/// scene is the reference's shape. Angles are in degrees, like the camera's.
+/// The defaults are the Fractal Dodecahedron preset's shape (step 17b): icosahedral planes, the
+/// centre on a dodecahedron vertex. Until then they were the reference shader's shape
+/// (reference/shadertoy/kifs_preview.glsl), which stays as the octahedral planes
+/// (`FoldPlane.mengerStyle`). Angles are in degrees, like the camera's.
 ///
 /// `nonisolated` because the model is plain data (see `OrbitCamera`).
 nonisolated struct Fractal: Codable, Equatable {
     /// How many times the iteration is applied. Each one adds a level of detail.
-    var iterations = 11
+    var iterations = 12
     /// The mirrors, applied in order. Order matters: each fold sees the previous one's result.
-    var planes = FoldPlane.mengerStyle
+    var planes = Symmetry.icosahedral.planes
     /// How many times each iteration runs through the planes, stopping early once a pass
     /// mirrors nothing. 1 is enough when the planes sort every point into one wedge in a
     /// single pass (octahedral and tetrahedral `Symmetry`); icosahedral needs up to 5
     /// (docs/math.md, "Symmetry").
-    var foldPasses = 1
+    var foldPasses = Symmetry.icosahedral.foldPasses
     var preTransform = FractalTransform()
     /// Added to the pre-transform's angles once more each iteration: iteration i (from 0) turns
     /// by pre-rotation + i × step. The folded megastructure's growing twist. Degrees.
@@ -26,15 +28,15 @@ nonisolated struct Fractal: Codable, Equatable {
     /// `shiftBetweenFolds`: the megastructure's abs → shift → abs → shift.
     var foldsTwice = false
     var shiftBetweenFolds = SIMD3<Double>(0, 0, 0)
-    /// The reference's small twist after the folds: 0.20 rad about z, then 0.12 rad about x.
-    var postTransform = FractalTransform(rotation: [0.12 * 180 / .pi, 0, 0.20 * 180 / .pi])
+    var postTransform = FractalTransform()
     /// How much each iteration enlarges the shape. 1 copies the shape without shrinking (with
     /// shifts, the megastructure's repeated pieces); above about 1.1 it's a fractal.
-    var scale: Double = 2
-    /// The point each iteration scales about. Off-centre is what makes the shape uneven.
-    var centre = SIMD3<Double>(1, 1.08, 0.94)
-    /// What the fractal is carved from. The default is the reference's box of half-side 1.
-    var shape = BaseShape()
+    var scale: Double = 2.75
+    /// The point each iteration scales about. Off-centre is what makes the shape uneven. The
+    /// default, (1/φ, 0, φ), points at a dodecahedron vertex, length √3 (`Symmetry`).
+    var centre = SIMD3<Double>(1 / Symmetry.phi, 0, Symmetry.phi)
+    /// What the fractal is carved from. The default is a box of half-side 0.45.
+    var shape = BaseShape(size: 0.45)
     /// Part-way from `shape` towards a second shape: only the mixer's blend makes one, when the
     /// two ends' shape kinds (or cut axes) differ (step 12b); Keep Mix keeps it, and files save
     /// it (nothing is written without one). Choosing another Shape in the inspector, or Reset, ends it.
@@ -77,8 +79,11 @@ nonisolated extension Fractal {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = Fractal()
         iterations = try c.decodeIfPresent(Int.self, forKey: .iterations) ?? d.iterations
-        planes = try c.decodeIfPresent([FoldPlane].self, forKey: .planes) ?? d.planes
-        foldPasses = try c.decodeIfPresent(Int.self, forKey: .foldPasses) ?? d.foldPasses
+        // Files from before step 11a have no fold passes: one pass through their own planes. Only a
+        // file with no planes either takes today's planes and the passes they need.
+        let filePlanes = try c.decodeIfPresent([FoldPlane].self, forKey: .planes)
+        planes = filePlanes ?? d.planes
+        foldPasses = try c.decodeIfPresent(Int.self, forKey: .foldPasses) ?? (filePlanes == nil ? d.foldPasses : 1)
         preTransform = try c.decodeIfPresent(FractalTransform.self, forKey: .preTransform) ?? d.preTransform
         rotationStep = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .rotationStep) ?? d.rotationStep
         foldsTwice = try c.decodeIfPresent(Bool.self, forKey: .foldsTwice) ?? d.foldsTwice
@@ -104,7 +109,7 @@ nonisolated extension Fractal {
     /// The fractal with every value inside what the renderer handles: negative iterations
     /// would crash building the pipeline, scale < 1 breaks the distance estimate and the
     /// bounding ball, more than 7 planes don't fit the GPU struct. Planes are rescaled to
-    /// unit length; too few are topped up from the defaults.
+    /// unit length; too few are topped up from the octahedral planes (`FoldPlane.mengerStyle`).
     func clamped() -> Fractal {
         var fractal = self
         fractal.iterations = iterations.clamped(to: Self.iterationRange)

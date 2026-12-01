@@ -36,7 +36,7 @@ returns to the start; towards the target equals the plain dolly; look(at:) keeps
 centres the point. `SurfaceProbeTests` (was `FocusProbeTests`): the point lies on the box face and on
 the clicked pixel's ray. Reference images unchanged. On screen: three wheel clicks over a pink hole kept
 it under the cursor and the Camera tab took the new target and distance once the wheel stopped.
-Not checked by Claude (background control can't send them): ⌘-double-click and pinch.
+⌘-double-click and pinch (background control can't send them): checked by the owner, working as expected.
 
 ## What to try
 

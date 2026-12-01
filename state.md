@@ -68,7 +68,7 @@ Only what a new step must respect. The reasons and the history are in the step n
   camera); elevation stays the world's. The renderer gets the world direction (`sunDirection(cameraYaw:)`).
   Keys or mixer ends that differ in the switch blend the sun in the world, switch flips at halfway.
 - **Light ball** (21b, Look → Light): the sun as a dot on a ball seen from the camera, tilt included
-  (`Lighting.sunInView` / `setSunInView`); solid = lights the front, hollow = from behind. Azimuth and
+  (`Lighting.sunInView` / `setSunInView`); solid = lights the front, hollow = from behind, double-click flips (a caption says so). Azimuth and
   elevation are plain number boxes under it (no sliders). Step 23 adds one dot per extra light.
 - Random numbers from pixel + sample index only, so renders repeat exactly. Video frame `n` starts at
   sample `n × 65536` (noise changes per frame, still repeatable).

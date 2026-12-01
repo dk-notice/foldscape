@@ -220,7 +220,7 @@ used the app, and adjust.
 The owner sees no difference between ~12 and 128 samples on screen. Note: below 128 the window shows the
 *denoised* picture (MetalFX, fading to raw by 128); final renders and movie frames are raw.
 
-### 15 — Samples test
+### 15 — Samples test (done, `docs/steps/15-samples.md`)
 Offscreen sheets at 8, 12, 16, 32, 64, 128 and 1024 samples, raw and denoised, on ~4 scenes including hard
 ones (deep crevices, wide aperture, Megastructure), with amplified difference images and a noise number
 against 1024 (or higher) as reference. No app change.
@@ -230,8 +230,11 @@ render lowest choice and default, video choices (incl. 12), and whether final re
 option. Decisions in the step note and `state.md`.
 
 ### 16 — New sample settings
-Apply step 15's choices; move the window's denoiser fade point if it no longer fits. A denoised final
-render, if chosen, is part of this step or splits into 16b.
+Apply step 15's choices (owner, 2026-11-30): window target default 256, choices 16, 32, 64, 128, 256, 1024,
+4096, 16384; final render from 32, default 256; video from 8 (adds 8, 12), default 32; no denoised final
+render. Final renders below 128 no longer match the window's picture: say so where it matters (dialog
+note). Check the window's denoiser fade with a wide aperture (step 15: the fade is worse than raw there
+from ~64 samples), measured with `SampleSheets`; end it sooner for wide apertures only if it measures better.
 
 **Done when:** the menus and defaults show the chosen numbers, tests pass.
 

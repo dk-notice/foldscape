@@ -26,7 +26,7 @@ housekeeping session (`docs/plan.md`, Part 2).
   like the reference shader's preview lighting (soft shadows + ambient occlusion, or the cheaper step-count
   "fake AO"; one sample, no denoiser). Today's nearest: Bounces 1, Samples 16, or the Normals view. Only if
   exploring feels slow; measure against Bounces 1 first. A plain uniform beside the debug views, not a
-  function constant → any step, if needed. **Planned: candidate in step 18, used by Fast mode (19).**
+  function constant → any step, if needed. Not built in 18; would go with the parked quality modes (Rendering speed).
 - Morph slider in Base Shape: fine-tune or remove a morph that Keep Mix left (today only a note) → with
   the shape editor. **Planned: step 33.**
 - Small rendered thumbnails in the Symmetry menu (the renderer can draw offscreen) → any time. **Planned: step 31.**
@@ -80,6 +80,15 @@ housekeeping session (`docs/plan.md`, Part 2).
 ## Rendering speed
 
 - Adaptive sampling: more samples where pixels are still noisy → any time. Speeds settling, not orbiting (18a).
+- **Quality modes Fast / Normal / High Quality** (was step 19; parked by the owner 2026-12-01): a toolbar
+  choice for the moving preview, a viewing choice in `AppState`; final renders and movies never affected.
+  Parked because 18b already orbits a full-size window at 60 fps and the owner finds the moving picture
+  good. Measured gains (18a): 2 bounces while moving +20 % (slightly darker crevices while moving); ⅓ size
+  + 2 bounces reached 94 fps, not a steady 120 (needs ≤ 8.3 ms frames); full size while moving ≈ 30 ms a
+  frame, so High Quality would orbit at ~30 fps. A slim version: Fast = 2 bounces and down to ⅓ size,
+  aiming at 120 fps; Normal = today; High Quality = full size while moving; fps shown beside the choice
+  (`OrbitBenchmark` to measure). → revisit after Batch 3 (shiny materials need many more samples), or if
+  a bigger screen or battery makes the window slow.
 
 ## Look
 
@@ -225,7 +234,7 @@ space. Build it as it is there.
   pictures need step 31's thumbnail renderer → **Planned: step 35.**
 - **Speed number beside the speed switches**: its Experimental section shows passes per second right next
   to the toggles, so each one's gain is visible. Foldscape's corner key already shows ms per sample →
-  **Planned: step 19** (show it beside Fast / Normal / High Quality).
+  with the parked quality modes (Rendering speed), shown beside the choice.
 
 ## Working on Foldscape
 

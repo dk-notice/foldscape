@@ -403,7 +403,7 @@ final class AppState {
     func setCameraPath(_ path: Timeline.CameraPath) {
         pause()
         var next = undoable
-        next.timeline.setCameraPath(path)
+        next.timeline.cameraPath = path
         set(next, actionName: "Change Camera Path")
     }
 

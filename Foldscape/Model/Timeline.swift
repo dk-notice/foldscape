@@ -55,7 +55,7 @@ nonisolated struct Timeline: Codable, Equatable {
     /// Inside `lengthRange` and long enough for the last key.
     private func allowedLength(_ length: Double) -> Double {
         // (A key past the longest length only comes from a file, and `clamped()` pulls it back.)
-        let shortest = min(max(Self.lengthRange.lowerBound, keys.last?.time ?? 0), Self.lengthRange.upperBound)
+        let shortest = (keys.last?.time ?? 0).clamped(to: Self.lengthRange)
         return length.isFinite ? length.clamped(to: shortest...Self.lengthRange.upperBound) : max(10, shortest)
     }
 
@@ -132,10 +132,6 @@ nonisolated struct Timeline: Codable, Equatable {
 
     mutating func setEasing(_ easing: Easing, ofKeyAt index: Int) {
         keys[index].easing = easing
-    }
-
-    mutating func setCameraPath(_ path: CameraPath) {
-        cameraPath = path
     }
 
     mutating func setScene(_ scene: SceneModel, ofKeyAt index: Int) {

@@ -4,3 +4,9 @@ nonisolated extension Comparable {
         min(max(self, range.lowerBound), range.upperBound)
     }
 }
+
+nonisolated extension SIMD3 where Scalar == Double {
+    func clampedComponents(to range: ClosedRange<Double>) -> SIMD3<Double> {
+        SIMD3(x.clamped(to: range), y.clamped(to: range), z.clamped(to: range))
+    }
+}

@@ -67,3 +67,14 @@ extension simd_float3x3 {
         self.init(columns: (simd_float3(m.columns.0), simd_float3(m.columns.1), simd_float3(m.columns.2)))
     }
 }
+
+nonisolated extension Fractal {
+    /// Whether any megastructure option is in use: a base shape other than the plain box, a
+    /// shape morph, a rotation step or the second fold. The renderer then picks pipelines compiled with them
+    /// (a function constant: left in for every shape, they made the default scene 25% slower).
+    var usesExtendedStack: Bool {
+        foldsTwice || rotationStep != .zero
+            || shape.kind != .box || shape.rounding != 0 || shape.cutRadius != 0
+            || shapeMorph != nil
+    }
+}

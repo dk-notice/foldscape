@@ -34,9 +34,3 @@ nonisolated extension FractalTransform {
             translation: translation.clampedComponents(to: Self.translationRange))
     }
 }
-
-nonisolated extension SIMD3 where Scalar == Double {
-    func clampedComponents(to range: ClosedRange<Double>) -> SIMD3<Double> {
-        SIMD3(x.clamped(to: range), y.clamped(to: range), z.clamped(to: range))
-    }
-}

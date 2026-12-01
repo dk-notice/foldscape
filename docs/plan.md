@@ -276,18 +276,14 @@ adaptive sampling (ideas: Rendering speed, Quick look). Final renders untouched.
 **Done when:** a table of measured timings is in the step note, the owner has seen it, and orbiting is
 measurably smoother while the still picture looks as before.
 
-### 19 — Quality modes
-A toolbar choice **Fast / Normal / High Quality** (a viewing choice in `AppState`, remembered, not saved or
-undone). Fast turns on the speed-ups 18 left for it (a smaller preview, fewer bounces and steps — 2
-bounces measured +20 % — quick look lighting if built; over-relaxed marching and frame interpolation
-were measured in 18 and dropped); Normal is today's behaviour; High Quality
-turns them off and draws at full size always. Final renders and movies always render at full quality.
-Show the speed number beside the switch, so each mode's gain is visible (idea: From gpucaster-mac).
-
-**Done when:** switching visibly changes how fast the window settles, the window's speed readout confirms
-it, final renders are byte-identical in every mode.
+### 19 — Quality modes (parked)
+Parked by the owner 2026-12-01: after 18b the window already orbits at 60 fps and the moving picture
+looks finished, so Fast would gain little and High Quality would orbit slower. The design, the measured
+gains and when to revisit are in `docs/ideas.md` (Rendering speed).
 
 ### 20 — Cleanup
+Split by layer (`docs/steps/20-cleanup.md`): **20a Model and Shaders (done)**, 20b Renderer + final
+render and video, 20c UI.
 `/simplify` one area at a time, no features. For `Foldscape/UI/`, also run the `swiftui-pro` skill
 (SwiftUI review; owner installed it 2026-11-30) and fix the real findings with no change on screen.
 Ignore its feature-folder advice: the layer folders are fixed (owner agreed). For `Foldscape/Renderer/`

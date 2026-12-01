@@ -10,7 +10,7 @@ extension LightingUniforms {
             sunLight: simd_float3(lighting.sunColour * lighting.sunBrightness),
             skyHorizon: simd_float3(lighting.skyHorizon * lighting.skyBrightness),
             skyZenith: simd_float3(lighting.skyZenith * lighting.skyBrightness),
-            sunCosRadius: Float(cos(lighting.sunSize / 2 * .pi / 180)),
+            sunCosRadius: Float(cos((lighting.sunSize / 2).radians)),
             bounces: UInt32(clamping: lighting.bounces))
     }
 }

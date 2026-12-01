@@ -29,6 +29,7 @@ nonisolated struct OrbitCamera: Codable, Equatable {
     var fieldOfView: Double = 42
 
     static let pitchLimit: Double = 89
+    static let pitchRange = -pitchLimit...pitchLimit
     /// Tiny on purpose: exploring a fractal means getting very close to its surface.
     static let distanceRange: ClosedRange<Double> = 1e-6...1e4
     static let fieldOfViewRange: ClosedRange<Double> = 5...120
@@ -36,13 +37,7 @@ nonisolated struct OrbitCamera: Codable, Equatable {
     // MARK: Derived geometry
 
     /// Unit vector from the target towards the camera (spherical coordinates).
-    private var offsetDirection: SIMD3<Double> {
-        let yawRadians = yaw * .pi / 180
-        let pitchRadians = pitch * .pi / 180
-        return SIMD3(cos(pitchRadians) * sin(yawRadians),
-                     sin(pitchRadians),
-                     cos(pitchRadians) * cos(yawRadians))
-    }
+    private var offsetDirection: SIMD3<Double> { SIMD3(azimuth: yaw, elevation: pitch) }
 
     var position: SIMD3<Double> { target + distance * offsetDirection }
 
@@ -70,7 +65,7 @@ nonisolated struct OrbitCamera: Codable, Equatable {
     mutating func orbit(yawBy deltaYaw: Double, pitchBy deltaPitch: Double) {
         // Keep yaw in −180…180 so the readout and saved files stay tidy.
         yaw = remainder(yaw + deltaYaw, 360)
-        pitch = (pitch + deltaPitch).clamped(to: -Self.pitchLimit...Self.pitchLimit)
+        pitch = (pitch + deltaPitch).clamped(to: Self.pitchRange)
     }
 
     /// Slides the camera and target together along the camera's right and up axes.
@@ -111,12 +106,10 @@ nonisolated extension OrbitCamera {
     /// anything. Pitch ±90° would make `right` zero and every ray NaN.
     func clamped() -> OrbitCamera {
         var camera = self
-        camera.target = SIMD3(target.x.clamped(to: Self.targetRange),
-                              target.y.clamped(to: Self.targetRange),
-                              target.z.clamped(to: Self.targetRange))
+        camera.target = target.clampedComponents(to: Self.targetRange)
         camera.distance = distance.clamped(to: Self.distanceRange)
         camera.yaw = remainder(yaw, 360)
-        camera.pitch = pitch.clamped(to: -Self.pitchLimit...Self.pitchLimit)
+        camera.pitch = pitch.clamped(to: Self.pitchRange)
         camera.fieldOfView = fieldOfView.clamped(to: Self.fieldOfViewRange)
         return camera
     }

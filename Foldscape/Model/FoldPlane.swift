@@ -26,37 +26,34 @@ nonisolated struct FoldPlane: Codable, Equatable {
         FoldPlane(normal: [0, diagonal, -diagonal]),
     ]
 
-    /// The plane added by Add Plane: facing (−1, 1, 1). After the default six folds every
+    /// The plane added by Add Plane: facing (−1, 1, 1). After the octahedral six folds every
     /// point has x ≥ y ≥ z ≥ 0, so a plane facing (1, 1, 1) never has anything behind it and
     /// would change nothing; this one cuts through that wedge, so adding it visibly does something.
     static let added = FoldPlane(normal: SIMD3<Double>(-1, 1, 1) / 3.0.squareRoot())
 
     // MARK: Direction as two angles (what the inspector edits)
     //
-    // The same convention as the camera's yaw and pitch (docs/math.md, "The camera"):
-    //   normal = (cos elevation · sin azimuth,  sin elevation,  cos elevation · cos azimuth)
-    // so azimuth 0 faces +z, azimuth 90° faces +x, elevation 90° faces +y. Degrees.
+    // The same convention as the camera's yaw and pitch: `SIMD3(azimuth:elevation:)`. Degrees.
 
     static let azimuthRange: ClosedRange<Double> = -180...180
     static let elevationRange: ClosedRange<Double> = -90...90
 
     init(azimuth: Double, elevation: Double) {
-        let a = azimuth * .pi / 180, e = elevation * .pi / 180
         // No snapping of crumbs like cos 90° = 6·10⁻¹⁷: at elevation ±90° those crumbs are
         // what keeps the azimuth, so dragging elevation to the pole and back doesn't lose it.
         // (The default planes are stored as exact vectors, so they stay exact.)
-        normal = SIMD3(cos(e) * sin(a), sin(e), cos(e) * cos(a))
+        normal = SIMD3(azimuth: azimuth, elevation: elevation)
     }
 
     /// Straight up or down (elevation ±90°) every azimuth is the same plane; it reads back
     /// the azimuth the plane was given (or 0 for an exact (0, ±1, 0)).
     var azimuth: Double {
-        get { atan2(normal.x, normal.z) * 180 / .pi }
+        get { atan2(normal.x, normal.z).degrees }
         set { self = FoldPlane(azimuth: newValue, elevation: elevation) }
     }
 
     var elevation: Double {
-        get { asin(normal.y.clamped(to: -1...1)) * 180 / .pi }
+        get { asin(normal.y.clamped(to: -1...1)).degrees }
         set { self = FoldPlane(azimuth: azimuth, elevation: newValue) }
     }
 

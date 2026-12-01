@@ -203,8 +203,11 @@ housekeeping session (`docs/plan.md`, Part 2).
 ## From gpucaster-mac
 
 The owner's earlier port of Ryan Geiss's Gpucaster (https://github.com/dk-notice/gpucaster-mac, private;
-Objective-C++ / AppKit, so ideas to rebuild in SwiftUI, not code to copy). Its sidebar UI was added in
-that port, not taken from the Windows original. Owner agreed to park these, 2026-11-30.
+Objective-C++ / AppKit, so ideas to rebuild in SwiftUI, not code to copy). Its sidebar UI was not in the
+Windows original: Claude designed these elements in that port on its own initiative, without discussing
+them with the owner (owner, 2026-11-30). So they are Claude's suggestions, not owner requests; treat them
+as proposals to show the owner. gpucaster's state.md lists the light ball's dragging as never checked by a
+person. Owner agreed to park these, 2026-11-30.
 
 - **Light direction ball** (`LightControls.mm`, `LightBallView`): a ball standing for the scene as the
   camera sees it, one dot per light; solid = lights the front, hollow = shines from behind. Drag a dot to

@@ -9,7 +9,7 @@ import Testing
 struct FocusProbeTests {
     static let renderer = ReferenceImageTests.renderer
     static let box = SceneModel(camera: OrbitCamera(target: [0, 0, 0], distance: 5, yaw: 0, pitch: 0, fieldOfView: 42),
-                                fractal: Fractal(iterations: 0))
+                                fractal: FurnaceTests.box)
     static let size = SIMD2(400, 300)
 
     static func measure(_ scene: SceneModel, x: Double, y: Double) async -> Double? {

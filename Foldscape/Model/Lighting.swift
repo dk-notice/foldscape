@@ -4,8 +4,9 @@ import Foundation
 /// Part of the scene (saved with it, undoable), like the fractal.
 ///
 /// The sun's place, size and brightness and the sky's brightness are the reference's
-/// (reference/shadertoy/kifs_pt_bufferA.glsl). Its warm colours are `Colours.warm`; the default
-/// is `Colours.neutral`, under which blues and greens keep their hue (owner chose, step 13a). Angles are in degrees, with the camera's and the fold
+/// (reference/shadertoy/kifs_pt_bufferA.glsl). Its warm colours are `Colours.warm`. The default
+/// is `Colours.cool` (owner chose, step 17b, with the default gradient); step 13a's was
+/// `Colours.neutral`, under which blues and greens keep their hue. Angles are in degrees, with the camera's and the fold
 /// planes' convention: azimuth 0 faces +z, 90° faces +x; elevation 90° is straight up.
 /// Colours are linear light, 0…1 per channel; brightness is a separate multiplier.
 ///
@@ -20,11 +21,11 @@ nonisolated struct Lighting: Codable, Equatable {
     /// How strongly the sun lights a surface facing it. Doesn't change with the sun's size,
     /// so resizing only softens the shadows.
     var sunBrightness = 2.6
-    var sunColour = Colours.neutral.sun
+    var sunColour = Colours.cool.sun
     var skyBrightness = 0.55
     /// The sky fades from `skyHorizon` (at and below the horizon) to `skyZenith` overhead.
-    var skyHorizon = Colours.neutral.skyHorizon
-    var skyZenith = Colours.neutral.skyZenith
+    var skyHorizon = Colours.cool.skyHorizon
+    var skyZenith = Colours.cool.skyZenith
     /// How many surfaces a light path may touch: 1 is direct light only, 2 adds light
     /// reflected once off other surfaces (crevices brighten and pick up colour), and so on.
     var bounces = 3
@@ -53,6 +54,8 @@ nonisolated struct Lighting: Codable, Equatable {
         static let warm = Colours(sun: [1, 0.82, 0.62], skyHorizon: [0.78, 0.70, 0.62], skyZenith: [0.36, 0.46, 0.62])
         /// A barely warm sun, grey horizon, blue overhead.
         static let neutral = Colours(sun: [1, 0.97, 0.93], skyHorizon: [0.66, 0.68, 0.70], skyZenith: [0.36, 0.45, 0.60])
+        /// A faintly blue sun under a blue sky: the default (step 17b).
+        static let cool = Colours(sun: [0.94, 0.96, 1], skyHorizon: [0.58, 0.66, 0.78], skyZenith: [0.28, 0.40, 0.66])
     }
 
     var colours: Colours {

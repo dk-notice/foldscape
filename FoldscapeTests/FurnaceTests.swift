@@ -19,7 +19,11 @@ struct FurnaceTests {
     static let height = 120
     static let samples = 16
 
-    /// Sun off, sky 1 in every direction, the most bounces, surface reflectance `albedo`.
+    /// The reference shape's bare box, half-side 1.
+    static let box: Fractal = { var box = Fractal.reference; box.iterations = 0; return box }()
+
+    /// Sun off, sky 1 in every direction, the most bounces, surface reflectance `albedo` (fold
+    /// colours; the gradient off, so `greyGradientReflectsHalf` can turn it on alone).
     static func furnace(_ fractal: Fractal, albedo: Double = 1) -> SceneModel {
         let white = SIMD3<Double>(repeating: 1)
         let surface = SIMD3<Double>(repeating: albedo)
@@ -29,7 +33,8 @@ struct FurnaceTests {
             lighting: Lighting(sunBrightness: 0, skyBrightness: 1, skyHorizon: white, skyZenith: white,
                                bounces: Lighting.bounceRange.upperBound),
             material: Material(dark: surface, light: surface, top: surface,
-                               planeColours: Array(repeating: surface, count: Material.planeColourCount)))
+                               planeColours: Array(repeating: surface, count: Material.planeColourCount),
+                               gradientAmount: 0))
     }
 
     /// The average brightness (mean of red, green, blue) of every pixel.
@@ -47,7 +52,7 @@ struct FurnaceTests {
     /// 0 iterations is a plain box. It's convex, so a path that leaves it can't hit it
     /// again: every pixel, box or sky, is exactly 1.
     @Test func whiteBoxDisappears() {
-        let values = Self.averages(Self.furnace(Fractal(iterations: 0)))
+        let values = Self.averages(Self.furnace(Self.box))
         #expect(values.max()! <= 1.0001, "light created: brightest pixel \(values.max()!)")
         #expect(values.min()! >= 0.999, "light lost: darkest pixel \(values.min()!)")
     }
@@ -59,7 +64,7 @@ struct FurnaceTests {
     /// 9 pixels of 19 200, each with one such sample of 16. A small share is allowed; nothing
     /// may come out above 1.
     @Test func greyBoxReflectsHalf() {
-        let values = Self.averages(Self.furnace(Fractal(iterations: 0), albedo: 0.5))
+        let values = Self.averages(Self.furnace(Self.box, albedo: 0.5))
         let onBox = values.filter { abs($0 - 0.5) < 0.0005 }.count
         #expect(onBox > values.count / 10, "only \(onBox) pixels at 0.5")
         #expect(values.max()! <= 1.0001, "light created: brightest pixel \(values.max()!)")
@@ -71,7 +76,7 @@ struct FurnaceTests {
     /// The gradient path gives exactly its colour: grey 0.5 gradient colours on a box whose fold
     /// colours are white still reflect half (Oklab there and back loses nothing that shows).
     @Test func greyGradientReflectsHalf() {
-        var scene = Self.furnace(Fractal(iterations: 0))
+        var scene = Self.furnace(Self.box)
         scene.material.gradientAmount = 1
         scene.material.gradientColours = Array(repeating: [0.5, 0.5, 0.5], count: Material.gradientColourCount)
         scene.material.slopeAmount = 0
@@ -84,7 +89,7 @@ struct FurnaceTests {
     /// The real fractal traps paths in its crevices; some don't escape within 8 bounces, so
     /// it can come out slightly darker than the sky, but never brighter.
     @Test func whiteFractalNearlyDisappears() {
-        let values = Self.averages(Self.furnace(Fractal()))
+        let values = Self.averages(Self.furnace(.reference))
         let mean = values.reduce(0, +) / Float(values.count)
         #expect(values.max()! <= 1.0001, "light created: brightest pixel \(values.max()!)")
         #expect(mean >= 0.98, "light lost: mean \(mean), darkest pixel \(values.min()!)")

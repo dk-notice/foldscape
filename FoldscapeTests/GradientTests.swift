@@ -66,7 +66,8 @@ struct GradientTests {
 
     /// Resampling keeps the ramp: four colours read at five steps give the same colours there.
     @Test func resampledStopsLieOnTheRamp() {
-        let material = Material()
+        var material = Material()
+        material.applyGradient(GradientSet.earth.colours)
         let stops = material.gradientStops(5)
         for (index, stop) in stops.enumerated() {
             #expect(simd_distance(stop, material.gradientColour(at: Double(index) / 5)) < 1e-12)
@@ -77,6 +78,8 @@ struct GradientTests {
     /// Planes ↔ gradient crossfades; the colours blend one by one; the count rounds.
     @Test func blendCrossfadesTheTwoColourings() {
         var a = Material(), b = Material()
+        a.gradientAmount = 0
+        a.applyGradient(GradientSet.earth.colours)
         b.gradientAmount = 1
         b.applyGradient(GradientSet.kaleido.colours)
         b.gradientOffset = 1

@@ -19,7 +19,7 @@ nonisolated struct OrbitCamera: Codable, Equatable {
     // so the app and the reference can be compared side by side.
 
     /// Distance from the target to the camera.
-    var distance: Double = 2.3
+    var distance: Double = 5.6
     /// Turn around the vertical axis. Increasing it moves the camera towards +x.
     var yaw: Double = -126
     /// Tilt above (+) or below (−) the target's horizontal plane.

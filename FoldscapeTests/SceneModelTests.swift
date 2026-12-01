@@ -99,7 +99,7 @@ struct FoldPlaneAngleTests {
 struct LightColoursTests {
     @Test func coloursSetSunAndSkyOnly() {
         var lighting = Lighting()
-        #expect(lighting.colours == .neutral)
+        #expect(lighting.colours == .cool)
         lighting.sunBrightness = 5
         lighting.colours = .warm
         #expect(lighting.sunColour == [1, 0.82, 0.62] && lighting.skyHorizon == [0.78, 0.70, 0.62])

@@ -97,7 +97,7 @@ struct UndoTests {
         undoManager.undo()
         #expect(state.scene.fractal.scale == 2.5)
         undoManager.undo()
-        #expect(state.scene.fractal.scale == 2)
+        #expect(state.scene.fractal.scale == Fractal().scale)
     }
 
     @Test func undoLeavesTheCameraAlone() {
@@ -105,14 +105,14 @@ struct UndoTests {
         state.scene.camera.orbit(yawBy: 40, pitchBy: 10)
         let moved = state.scene.camera
         undoManager.undo()
-        #expect(state.scene.fractal.scale == 2)
+        #expect(state.scene.fractal.scale == Fractal().scale)
         #expect(state.scene.camera == moved)
     }
 
     @Test func dragThatEndsWhereItStartedAddsNoStep() {
         state.beginEditDrag()
         state.setFractal(withScale(2.4), actionName: "Change Scale")
-        state.setFractal(withScale(2), actionName: "Change Scale")
+        state.setFractal(withScale(Fractal().scale), actionName: "Change Scale")
         // An empty group has no action name; a recorded step would be "Change Scale".
         asOneEvent { state.endEditDrag(actionName: "Change Scale") }
         #expect(undoManager.undoActionName == "")
@@ -125,10 +125,11 @@ struct UndoTests {
         var removed = state.scene.fractal
         removed.planes.remove(at: 0)
         asOneEvent { state.setFractal(removed, actionName: "Remove Plane") }
-        #expect(state.scene.fractal.planes.count == 6)
+        let count = Fractal().planes.count
+        #expect(state.scene.fractal.planes.count == count)
 
         undoManager.undo()
-        #expect(state.scene.fractal.planes.count == 7)
+        #expect(state.scene.fractal.planes.count == count + 1)
         undoManager.undo()
         #expect(state.scene.fractal == Fractal())
         undoManager.redo()
@@ -253,7 +254,8 @@ struct UndoTests {
             state.setMixer(mixer, actionName: "Change Mix")
         }
         asOneEvent { state.endEditDrag(actionName: "Change Mix") }
-        #expect(abs(state.shownScene.fractal.scale - 2.36) < 1e-12)
+        let a = Fractal().scale
+        #expect(abs(state.shownScene.fractal.scale - (a + 0.6 * (2.6 - a))) < 1e-12)
         undoManager.undo()
         #expect(state.mixer.amount == 0 && state.mixer.b != nil)
         undoManager.undo()
@@ -268,7 +270,7 @@ struct UndoTests {
         asOneEvent { state.setMixer(mixer, actionName: "Change Mix") }
         let picture = state.shownScene
         asOneEvent { state.keepMix() }
-        #expect(state.mixer.amount == 0 && state.scene.fractal.scale == 2.3)
+        #expect(state.mixer.amount == 0 && abs(state.scene.fractal.scale - (Fractal().scale + 2.6) / 2) < 1e-12)
         #expect(state.shownScene.fractal.scale == picture.fractal.scale)
         undoManager.undo()
         #expect(state.mixer.amount == 0.5 && state.scene.fractal == Fractal())

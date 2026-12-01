@@ -174,7 +174,7 @@ struct SceneFileTests {
         let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "material": { "foldAmount": 0.5 } } }"#
         let material = try SceneFile.scene(from: Data(json.utf8)).material
         #expect(material.gradientAmount == 0)
-        #expect(material.gradientColours == Material.defaultGradientColours)
+        #expect(material.gradientColours == Material.forOlderFiles.gradientColours)
     }
 
     /// The values state.md warned about: pitch ±90° (NaN rays), negative iterations (crash),

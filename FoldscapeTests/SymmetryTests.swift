@@ -96,12 +96,13 @@ struct SymmetryTests {
         }
     }
 
-    @Test func defaultPlanesAreOctahedral() {
-        #expect(Symmetry.matching(Fractal()) == .octahedral)
-        var edited = Fractal()
+    @Test func planesAreNamedBySymmetry() {
+        #expect(Symmetry.matching(Fractal()) == .icosahedral)
+        #expect(Symmetry.matching(.reference) == .octahedral)
+        var edited = Fractal.reference
         edited.planes[2].azimuth += 1
         #expect(Symmetry.matching(edited) == nil)
-        var icosahedral = Fractal().withSymmetry(.icosahedral, centreAt: .face)
+        var icosahedral = Fractal.reference.withSymmetry(.icosahedral, centreAt: .face)
         #expect(Symmetry.matching(icosahedral) == .icosahedral)
         icosahedral.foldPasses = 1  // the planes, but not enough passes to complete them
         #expect(Symmetry.matching(icosahedral) == nil)
@@ -126,8 +127,11 @@ struct SymmetryTests {
     }
 
     @Test func foldPassesLoadAndClamp() throws {
-        let old = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "scale": 2.5 } } }"#
+        // Before step 11a: one pass through the file's own planes. With no planes either, today's planes and passes.
+        let old = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "planes": [ { "normal": [1, 0, 0] }, { "normal": [0, 1, 0] } ] } } }"#
         #expect(try SceneFile.scene(from: Data(old.utf8)).fractal.foldPasses == 1)
+        let noPlanes = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "scale": 2.5 } } }"#
+        #expect(try SceneFile.scene(from: Data(noPlanes.utf8)).fractal.foldPasses == Fractal().foldPasses)
         for (written, read) in [(0, 1), (9, 5), (3, 3)] {
             let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "foldPasses": \#(written) } } }"#
             #expect(try SceneFile.scene(from: Data(json.utf8)).fractal.foldPasses == read)

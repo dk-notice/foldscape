@@ -10,9 +10,9 @@ import Foundation
 ///
 /// `nonisolated` because the model is plain data (see `OrbitCamera`).
 nonisolated struct Post: Codable, Equatable {
-    /// In stops: each +1 doubles the light before the tone curve. The default is the
-    /// reference shader's ×1.1 (log₂ 1.1 ≈ +0.14).
-    var exposure = 2.0
+    /// In stops: each +1 doubles the light before the tone curve. The default (step 17b) suits
+    /// the default gradient; step 13a's earth colours used +2.
+    var exposure = 1.2
     var toneMap = ToneMap.agx
     /// Darkens towards the corners, as a real lens does: the light at the very corner is
     /// multiplied by 0.45^vignette (the reference shader's shape at 1). 0 is off.

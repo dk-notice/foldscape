@@ -37,7 +37,7 @@ struct UndoTests {
     @Test func wholeSliderDragIsOneUndoStep() {
         state.beginEditDrag()
         for scale in [2.1, 2.2, 2.3] {  // each frame of the drag
-            state.setFractal(withScale(scale), actionName: "Change Scale")
+            state.set(\.fractal, to: withScale(scale), actionName: "Change Scale")
         }
         asOneEvent { state.endEditDrag(actionName: "Change Scale") }
 
@@ -55,14 +55,14 @@ struct UndoTests {
     /// afterwards is its own step, as before.
     @Test func pickingASymmetryIsOneUndoStep() {
         asOneEvent {
-            state.setFractal(state.scene.fractal.withSymmetry(.icosahedral, centreAt: .face),
+            state.set(\.fractal, to: state.scene.fractal.withSymmetry(.icosahedral, centreAt: .face),
                              actionName: "Set Icosahedral Symmetry")
         }
         #expect(state.scene.fractal.foldPasses == 5)
         asOneEvent {
             var fractal = state.scene.fractal
             fractal.planes[0].azimuth = 30
-            state.setFractal(fractal, actionName: "Change Plane 1 Azimuth")
+            state.set(\.fractal, to: fractal, actionName: "Change Plane 1 Azimuth")
         }
         #expect(Symmetry.matching(state.scene.fractal) == nil)
         undoManager.undo()
@@ -79,7 +79,7 @@ struct UndoTests {
         for red in [0.2, 0.4, 0.6] {
             var material = state.scene.material
             material.planeColours[2] = [red, 0.1, 0.1]
-            state.setMaterial(material, actionName: "Change Plane 3 Color")
+            state.set(\.material, to: material, actionName: "Change Plane 3 Color")
         }
         asOneEvent { state.endEditDrag(actionName: "Change Plane 3 Color") }
 
@@ -92,8 +92,8 @@ struct UndoTests {
     }
 
     @Test func eachTypedValueIsItsOwnStep() {
-        asOneEvent { state.setFractal(withScale(2.5), actionName: "Change Scale") }
-        asOneEvent { state.setFractal(withScale(1.5), actionName: "Change Scale") }
+        asOneEvent { state.set(\.fractal, to: withScale(2.5), actionName: "Change Scale") }
+        asOneEvent { state.set(\.fractal, to: withScale(1.5), actionName: "Change Scale") }
         undoManager.undo()
         #expect(state.scene.fractal.scale == 2.5)
         undoManager.undo()
@@ -101,7 +101,7 @@ struct UndoTests {
     }
 
     @Test func undoLeavesTheCameraAlone() {
-        asOneEvent { state.setFractal(withScale(2.5), actionName: "Change Scale") }
+        asOneEvent { state.set(\.fractal, to: withScale(2.5), actionName: "Change Scale") }
         state.scene.camera.orbit(yawBy: 40, pitchBy: 10)
         let moved = state.scene.camera
         undoManager.undo()
@@ -111,8 +111,8 @@ struct UndoTests {
 
     @Test func dragThatEndsWhereItStartedAddsNoStep() {
         state.beginEditDrag()
-        state.setFractal(withScale(2.4), actionName: "Change Scale")
-        state.setFractal(withScale(Fractal().scale), actionName: "Change Scale")
+        state.set(\.fractal, to: withScale(2.4), actionName: "Change Scale")
+        state.set(\.fractal, to: withScale(Fractal().scale), actionName: "Change Scale")
         // An empty group has no action name; a recorded step would be "Change Scale".
         asOneEvent { state.endEditDrag(actionName: "Change Scale") }
         #expect(undoManager.undoActionName == "")
@@ -121,10 +121,10 @@ struct UndoTests {
     @Test func addingAndRemovingPlanesUndoes() {
         var added = state.scene.fractal
         added.planes.append(FoldPlane.added)
-        asOneEvent { state.setFractal(added, actionName: "Add Plane") }
+        asOneEvent { state.set(\.fractal, to: added, actionName: "Add Plane") }
         var removed = state.scene.fractal
         removed.planes.remove(at: 0)
-        asOneEvent { state.setFractal(removed, actionName: "Remove Plane") }
+        asOneEvent { state.set(\.fractal, to: removed, actionName: "Remove Plane") }
         let count = Fractal().planes.count
         #expect(state.scene.fractal.planes.count == count)
 
@@ -163,7 +163,7 @@ struct UndoTests {
         for elevation in [30.0, 40, 50] {
             var lighting = state.scene.lighting
             lighting.sunElevation = elevation
-            state.setLighting(lighting, actionName: "Change Sun elevation")
+            state.set(\.lighting, to: lighting, actionName: "Change Sun elevation")
         }
         asOneEvent { state.endEditDrag(actionName: "Change Sun elevation") }
         #expect(undoManager.undoActionName == "Change Sun elevation")
@@ -179,12 +179,12 @@ struct UndoTests {
         asOneEvent {
             var material = state.scene.material
             material.gradientAmount = 1
-            state.setMaterial(material, actionName: "Change Coloring")
+            state.set(\.material, to: material, actionName: "Change Coloring")
         }
         asOneEvent {
             var material = state.scene.material
             material.applyGradient(GradientSet.kaleido.colours)
-            state.setMaterial(material, actionName: "Kaleido Gradient")
+            state.set(\.material, to: material, actionName: "Kaleido Gradient")
         }
         #expect(state.scene.material.gradientCount == 5)
         #expect(undoManager.undoActionName == "Kaleido Gradient")
@@ -201,7 +201,7 @@ struct UndoTests {
         for aperture in [0.01, 0.02, 0.03] {
             var lens = state.scene.lens
             lens.aperture = aperture
-            state.setLens(lens, actionName: "Change Aperture")
+            state.set(\.lens, to: lens, actionName: "Change Aperture")
         }
         asOneEvent { state.endEditDrag(actionName: "Change Aperture") }
         state.scene.camera.dolly(by: 0.5)
@@ -217,7 +217,7 @@ struct UndoTests {
         for exposure in [0.5, 1.0, 1.5] {
             var post = state.scene.post
             post.exposure = exposure
-            state.setPost(post, actionName: "Change Exposure")
+            state.set(\.post, to: post, actionName: "Change Exposure")
         }
         asOneEvent { state.endEditDrag(actionName: "Change Exposure") }
         #expect(undoManager.undoActionName == "Change Exposure")

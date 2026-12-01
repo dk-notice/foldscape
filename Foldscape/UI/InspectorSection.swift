@@ -7,7 +7,9 @@ struct InspectorSection<Content: View>: View {
     let title: String
     @Binding var isExpanded: Bool
     var reset: (() -> Void)?
-    @ViewBuilder var content: Content
+    /// Built only while open: a closed section's rows (Symmetry's matching, every plane's
+    /// readout) aren't worked out on each redraw.
+    @ViewBuilder let content: () -> Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -36,7 +38,7 @@ struct InspectorSection<Content: View>: View {
                 }
             }
             if isExpanded {
-                content
+                content()
                     .padding(.bottom, 6)
             }
         }

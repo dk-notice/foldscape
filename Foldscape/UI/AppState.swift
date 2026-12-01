@@ -303,13 +303,14 @@ final class AppState {
         set(undoable(editing: edited), actionName: actionName)
     }
 
-    func setFractal(_ fractal: Fractal, actionName: String) { edit(actionName) { $0.fractal = fractal } }
-    func setLighting(_ lighting: Lighting, actionName: String) { edit(actionName) { $0.lighting = lighting } }
-    func setMaterial(_ material: Material, actionName: String) { edit(actionName) { $0.material = material } }
-    func setLens(_ lens: Lens, actionName: String) { edit(actionName) { $0.lens = lens } }
-    func setPost(_ post: Post, actionName: String) { edit(actionName) { $0.post = post } }
+    /// Changes one value of the scene the inspector edits (a whole part like `\.fractal`, or one
+    /// number like `\.lighting.sunSize`), undoable as `edit` describes. The camera isn't undoable:
+    /// it's written directly.
+    func set<Value>(_ keyPath: WritableKeyPath<SceneModel, Value>, to value: Value, actionName: String) {
+        edit(actionName) { $0[keyPath: keyPath] = value }
+    }
 
-    /// Changes the mixer (B or the amount), undoable like `setFractal`.
+    /// Changes the mixer (B or the amount), undoable like `set`.
     func setMixer(_ mixer: Mixer, actionName: String) {
         pause()
         var changed = undoable

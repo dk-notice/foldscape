@@ -2,12 +2,12 @@ import SwiftUI
 
 /// The material: the colour sources of `Material` (fold planes and trap banding, or the
 /// gradient; then slope), each with its colours (`ColourSwatch`) and amounts. Every change goes through
-/// `AppState.setMaterial`, so it can be undone. Only the planes in use show a swatch; the
+/// `AppState.set`, so it can be undone. Only the planes in use show a swatch; the
 /// others keep their colours for when planes are added.
 extension Inspector {
     var materialSection: some View {
         let material = state.scene.material
-        return InspectorSection(title: "Material", isExpanded: $showsMaterial, reset: { state.setMaterial(Material(), actionName: "Reset Material") }) {
+        return InspectorSection(title: "Material", isExpanded: $showsMaterial, reset: { state.set(\.material, to: Material(), actionName: "Reset Material") }) {
             LabeledContent("Coloring") { colouringPicker }
             // A blend between the two (mixer, timeline, Keep Mix) shows both sets of rows.
             if material.gradientAmount < 1 {
@@ -18,19 +18,20 @@ extension Inspector {
                         }
                     }
                 }
-                materialRow("Fold color", \.foldAmount, Material.amountRange)
-                materialRow("Fold detail", \.foldDetail, Material.amountRange)
+                numberRow("Fold color", \.material.foldAmount, range: Material.amountRange, slider: Material.amountRange)
+                numberRow("Fold detail", \.material.foldDetail, range: Material.amountRange, slider: Material.amountRange)
                 LabeledContent("Banding") {
                     HStack(spacing: 4) {
-                        swatch("Banding Dark", \.dark)
-                        swatch("Banding Light", \.light)
+                        colourSwatch("Banding Dark", \.material.dark, range: Material.colourRange)
+                        colourSwatch("Banding Light", \.material.light, range: Material.colourRange)
                     }
                 }
             }
             if material.gradientAmount > 0 { gradientRows }
-            LabeledContent("Top color") { swatch("Top Color", \.top) }
-            materialRow("Slope amount", \.slopeAmount, Material.amountRange)
-            materialRow("Slope angle", \.slopeAngle, Material.slopeAngleRange, unit: "°")
+            LabeledContent("Top color") { colourSwatch("Top Color", \.material.top, range: Material.colourRange) }
+            numberRow("Slope amount", \.material.slopeAmount, range: Material.amountRange, slider: Material.amountRange)
+            numberRow("Slope angle", \.material.slopeAngle, range: Material.slopeAngleRange,
+                      slider: Material.slopeAngleRange, unit: "°")
         }
     }
 
@@ -41,9 +42,7 @@ extension Inspector {
             get: { [0, 1].contains(state.scene.material.gradientAmount) ? state.scene.material.gradientAmount : nil },
             set: { newValue in
                 guard let newValue else { return }
-                var material = state.scene.material
-                material.gradientAmount = newValue
-                state.setMaterial(material, actionName: "Change Coloring")
+                state.set(\.material.gradientAmount, to: newValue, actionName: "Change Coloring")
             })) {
             Text("Planes").tag(Double?.some(0))
             Text("Gradient").tag(Double?.some(1))
@@ -61,7 +60,9 @@ extension Inspector {
         LabeledContent("Gradient") { GradientStrip(material: material) }
         LabeledContent("Colors") {
             HStack(spacing: 4) {
-                ForEach(0..<material.gradientCount, id: \.self) { index in gradientSwatch(index) }
+                ForEach(0..<material.gradientCount, id: \.self) { index in
+                    gradientSwatch(index, colour: material.gradientColours[index])
+                }
                 Spacer(minLength: 0)
                 Stepper("Number of gradient colors", value: gradientCount, in: Material.gradientCountRange)
                     .labelsHidden()
@@ -78,7 +79,7 @@ extension Inspector {
                     Button("From planes") {
                         var material = state.scene.material
                         material.applyPlaneColoursToGradient(planeCount: state.scene.fractal.planes.count)
-                        state.setMaterial(material, actionName: "Gradient from Plane Colors")
+                        state.set(\.material, to: material, actionName: "Gradient from Plane Colors")
                     }
                     .help("Uses the plane colors in use as the gradient")
                 }
@@ -93,8 +94,8 @@ extension Inspector {
             }
             .controlSize(.small)
         }
-        materialRow("Repeat", \.gradientRepeat, Material.gradientRepeatRange)
-        materialRow("Offset", \.gradientOffset, Material.gradientOffsetRange)
+        numberRow("Repeat", \.material.gradientRepeat, range: Material.gradientRepeatRange, slider: Material.gradientRepeatRange)
+        numberRow("Offset", \.material.gradientOffset, range: Material.gradientOffsetRange, slider: Material.gradientOffsetRange)
     }
 
     private func gradientSetButton(_ set: GradientSet) -> some View {
@@ -106,7 +107,7 @@ extension Inspector {
     private func applyGradientSet(_ set: GradientSet) {
         var material = state.scene.material
         material.applyGradient(set.colours)
-        state.setMaterial(material, actionName: "\(set.name) Gradient")
+        state.set(\.material, to: material, actionName: "\(set.name) Gradient")
     }
 
     private var gradientCount: Binding<Int> {
@@ -114,53 +115,22 @@ extension Inspector {
                 set: { newValue in
                     var material = state.scene.material.clamped()
                     material.gradientCount = newValue.clamped(to: Material.gradientCountRange)
-                    state.setMaterial(material, actionName: "Change Number of Gradient Colors")
+                    state.set(\.material, to: material, actionName: "Change Number of Gradient Colors")
                 })
     }
 
-    /// Gradient colour `index`'s swatch (the list is always full length once clamped).
-    private func gradientSwatch(_ index: Int) -> some View {
+    /// Gradient colour `index`'s swatch, showing `colour` (from the clamped material, whose list
+    /// is always full length).
+    private func gradientSwatch(_ index: Int, colour: SIMD3<Double>) -> some View {
         let title = "Gradient Color \(index + 1)"
         let actionName = "Change \(title)"
         return ColourSwatch(
             label: title,
-            colour: state.scene.material.clamped().gradientColours[index],
+            colour: colour,
             set: { newValue in
                 var material = state.scene.material.clamped()
                 material.gradientColours[index] = newValue.clampedComponents(to: Material.colourRange)
-                state.setMaterial(material, actionName: actionName)
-            },
-            onDrag: drag(actionName))
-    }
-
-    /// One material number, clamped to `range`, written through `setMaterial` so it can be undone.
-    private func materialRow(_ label: String, _ keyPath: WritableKeyPath<Material, Double>,
-                             _ range: ClosedRange<Double>, unit: String = "") -> some View {
-        let actionName = "Change \(label)"
-        return SliderRow(
-            label: label,
-            value: Binding(get: { state.scene.material[keyPath: keyPath] },
-                           set: { newValue in
-                               var material = state.scene.material
-                               material[keyPath: keyPath] = newValue.clamped(to: range)
-                               state.setMaterial(material, actionName: actionName)
-                           }),
-            sliderRange: range,
-            format: unit == "°" ? degrees : .number.precision(.fractionLength(0...3)),
-            unit: unit,
-            onDrag: drag(actionName))
-    }
-
-    /// A colour swatch for one material colour; `title` names it in the popover and in undo.
-    private func swatch(_ title: String, _ keyPath: WritableKeyPath<Material, SIMD3<Double>>) -> some View {
-        let actionName = "Change \(title)"
-        return ColourSwatch(
-            label: title,
-            colour: state.scene.material[keyPath: keyPath],
-            set: { newValue in
-                var material = state.scene.material
-                material[keyPath: keyPath] = newValue.clampedComponents(to: Material.colourRange)
-                state.setMaterial(material, actionName: actionName)
+                state.set(\.material, to: material, actionName: actionName)
             },
             onDrag: drag(actionName))
     }
@@ -177,7 +147,7 @@ extension Inspector {
             set: { newValue in
                 var material = state.scene.material.clamped()  // pads the list to every plane
                 material.planeColours[index] = newValue.clampedComponents(to: Material.colourRange)
-                state.setMaterial(material, actionName: actionName)
+                state.set(\.material, to: material, actionName: actionName)
             },
             onDrag: drag(actionName))
     }

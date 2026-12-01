@@ -17,7 +17,21 @@ final class OrbitBenchmark {
     private var gpuMilliseconds: [Double] = []
     private(set) var isFinished = false
 
-    init(seconds: Double) { self.seconds = seconds }
+    let label: String
+
+    init(seconds: Double, label: String = "") {
+        self.seconds = seconds
+        self.label = label
+    }
+
+    /// A benchmark if the app was opened with `FOLDSCAPE_ORBIT_BENCHMARK` (seconds of orbiting),
+    /// optionally `FOLDSCAPE_BENCHMARK_LABEL` (names the line in `results`); nil otherwise.
+    ///
+    ///     open -g --env FOLDSCAPE_ORBIT_BENCHMARK=8 build/Build/Products/Debug/Foldscape.app
+    static func fromEnvironment(_ environment: [String: String] = ProcessInfo.processInfo.environment) -> OrbitBenchmark? {
+        guard let seconds = environment["FOLDSCAPE_ORBIT_BENCHMARK"].flatMap(Double.init), seconds > 0 else { return nil }
+        return OrbitBenchmark(seconds: seconds, label: environment["FOLDSCAPE_BENCHMARK_LABEL"] ?? "")
+    }
 
     /// The camera to draw at `now`: turned by the time since the first frame.
     func camera(_ camera: OrbitCamera, at now: CFTimeInterval) -> OrbitCamera {
@@ -50,9 +64,8 @@ final class OrbitBenchmark {
         let slowest = intervals.isEmpty ? 0 : intervals[min(intervals.count - 1, intervals.count * 95 / 100)] * 1000
         let gpu = gpuMilliseconds.sorted()
         let gpuMedian = gpu.isEmpty ? 0 : gpu[gpu.count / 2]
-        let experiment = SpeedExperiment.current
-        let line = String(format: "%@ | %.1f fps | 95th-percentile frame gap %.1f ms | GPU median %.1f ms | %d frames | %@\n",
-                          experiment.label, fps, slowest, gpuMedian, presentTimes.count, experiment.summary)
+        let line = String(format: "%@ | %.1f fps | 95th-percentile frame gap %.1f ms | GPU median %.1f ms | %d frames\n",
+                          label, fps, slowest, gpuMedian, presentTimes.count)
         let handle = (try? FileHandle(forWritingTo: Self.results)) ?? {
             FileManager.default.createFile(atPath: Self.results.path, contents: nil)
             return try? FileHandle(forWritingTo: Self.results)

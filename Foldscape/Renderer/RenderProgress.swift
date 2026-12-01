@@ -26,6 +26,8 @@ final class RenderProgress {
     private(set) var framesPerSecond: Double?
     /// The window's picture in pixels (the final render's "Window size").
     private(set) var pixelSize = SIMD2(1, 1)
+    /// Window pixels per preview pixel along each axis (`PreviewSize`): 2 is half size.
+    private(set) var previewScale = 2.0
     /// GPU time of one full-resolution sample, smoothed; nil until one has been timed. For
     /// the final render's time estimate.
     var millisecondsPerRefineSample: Double? { smoothedMilliseconds[false] }
@@ -43,9 +45,10 @@ final class RenderProgress {
 
     var isFinished: Bool { !isPreview && samples >= target }
 
-    func report(samples: Int, target: Int, isPreview: Bool, pixelSize: SIMD2<Int>) {
+    func report(samples: Int, target: Int, isPreview: Bool, pixelSize: SIMD2<Int>, previewScale: Double = 2) {
         lastReport = CACurrentMediaTime()
         if self.pixelSize != pixelSize { self.pixelSize = pixelSize }
+        if self.previewScale != previewScale { self.previewScale = previewScale }
         let restarted = samples < self.samples
         let finished = !isPreview && samples >= target
         guard restarted || finished || target != self.target || isPreview != self.isPreview

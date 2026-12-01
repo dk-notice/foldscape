@@ -1,13 +1,13 @@
 # State
 
-Updated: 2026-11-30
+Updated: 2026-12-01
 
 ## Now
 
 Part 1 (steps 0–14) done, tagged `v1.0`. Part 2, Batch 1: steps 15 (samples test), 16 (new sample
-settings), 17a (picture gallery test), 17b (new default look) and 18a (speed measurements) done, plus
-the Gradient size fix. **Next: step 18b**, building the window speed-ups the owner picks from 18a's
-table (`docs/steps/18a-speed-measurements.md`, Conclusions; recommended set in `docs/plan.md`, 18b). Start each step with `/next-step`.
+settings), 17a (picture gallery test), 17b (new default look), 18a (speed measurements) and 18b
+(speed-ups: orbiting 30 → 60 fps) done, plus the Gradient size fix. **Next: step 19** (quality modes
+Fast / Normal / High Quality, `docs/plan.md`). Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -60,11 +60,13 @@ Only what a new step must respect. The reasons and the history are in the step n
 - MetalFX denoiser in the window, fading to raw by 128 samples; final renders and video are raw.
 - **Sample numbers** (step 16): window default 256; final render from 32, default 256 (1024 for wide
   apertures), draft note below 128; video from 8, default 32. No denoised final render.
-- **Window speed (18a):** the window shows ~30 fps while orbiting a large window, though the GPU
-  could give ~50: `MTKView`'s 60 Hz cap and one frame at a time. Drags were 16 fps until the
-  moving camera stopped going through SwiftUI's observation (`AppState+CameraMove`): don't write
-  observed state at mouse-event rate. Playback's cursor still re-lays out the window (18a note). Candidates and numbers in the 18a
-  note; `SpeedExperiment` (environment variables) is temporary, for 18b to replace.
+- **Window speed (18a, 18b):** 120 Hz cap, one frame on the GPU at a time, 8×4 thread groups. The
+  moving preview is ½ size, or down to ⅓ when a frame would take over 15 ms (`PreviewSize`); the
+  sample pass is committed before the denoiser is encoded. Orbiting a full-size window: 60 fps.
+  **Nothing SwiftUI observes may change at frame or mouse-event rate**: the moving camera skips
+  observation (`AppState+CameraMove`), playback's cursor and time are layers (`ClockLayerView`).
+  Measure with `OrbitBenchmark`, window in front (`docs/howto.md`). Over-relaxed marching, frame
+  interpolation and two frames in flight were measured and dropped (`docs/ideas.md`, Not wanted).
 - Function constants only with a measured speed reason. Four today (iterations, plane count, folds
   repeat, extended stack): 126 pipelines at launch, ≤ 504 in all.
 - Post and HDR headroom never restart the picture.
@@ -85,7 +87,7 @@ Only what a new step must respect. The reasons and the history are in the step n
 
 ## Open questions
 
-- None. Window speed is steps 18–19.
+- None.
 
 ## Known limits
 

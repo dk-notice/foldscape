@@ -87,7 +87,7 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
     if (frame.debugView == DebugViewDistance) {
         colour = distanceView(ray, camera, fractal, pixelAngle);
     } else {
-        March marched = march(ray, fractal, pixelAngle, 0.0, maxSteps, frame.marchRelaxation);
+        March marched = march(ray, fractal, pixelAngle, 0.0, maxSteps);
         switch (frame.debugView) {
             case DebugViewNormals: colour = normalsView(ray, marched, fractal, pixelAngle); break;
             case DebugViewSteps:   colour = stepsView(marched); break;
@@ -95,7 +95,7 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
             case DebugViewFocusProbe: colour = focusProbe(marched); break;
             default: {
                 FirstHit hit;
-                colour = radiance(ray, marched, fractal, lighting, material, pixelAngle, frame.marchRelaxation, random, hit);
+                colour = radiance(ray, marched, fractal, lighting, material, pixelAngle, random, hit);
                 if (frame.debugView == DebugViewAlbedo) colour = hit.albedo;
                 if (frame.debugView == DebugViewMotion) colour = motionView(motion(hit, ray.direction, camera, previousCamera), frame.resolution);
                 if (frame.writesGuides) {

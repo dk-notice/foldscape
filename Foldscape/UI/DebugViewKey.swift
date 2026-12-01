@@ -25,7 +25,8 @@ struct DebugViewKey: View {
     }
 
     /// "312 / 1024 samples · 18.4 ms per sample", "1024 samples · done", or
-    /// "preview (half resolution) · 9.8 ms per frame · 60 fps" while something is changing.
+    /// "preview (50 % size) · 9.8 ms per frame · 60 fps" while something is changing (the size
+    /// along each side; smaller on heavy scenes, `PreviewSize`).
     private var progressLine: String {
         let time = progress.millisecondsPerSample.map {
             " · \($0.formatted(.number.precision(.fractionLength(1)))) ms per "
@@ -33,7 +34,8 @@ struct DebugViewKey: View {
         } ?? ""
         if progress.isPreview {
             let rate = progress.framesPerSecond.map { " · \(Int($0.rounded())) fps" } ?? ""
-            return "preview (half resolution)" + time + rate
+            let size = Int((100 / progress.previewScale).rounded())
+            return "preview (\(size) % size)" + time + rate
         }
         if progress.isFinished { return "\(progress.samples) samples · done" + time }
         return "\(progress.samples) / \(progress.target) samples" + time

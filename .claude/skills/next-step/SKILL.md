@@ -19,6 +19,12 @@ next unfinished step of the current batch in `docs/plan.md` (Part 2).
   comes from (they often hold measurements and sources).
 - The code the step touches. Name the files you read in the plan.
 
+Once you know which step it is, rename the session to the step number and its short name from
+`docs/plan.md`, e.g. "Step 17a: Picture gallery test" (`mcp__ccd_session_mgmt__set_session_title`
+with `session_id` "self"; load it with ToolSearch if it's deferred). For other kinds of session use the
+kind and a few words: "Housekeeping: small tweaks", "Bug: timeline jumps on loop", "Cleanup: UI".
+If the plan later splits the step (17 → 17a), rename it again to the sub-step being built.
+
 ## 2. Propose, then stop
 
 - Work on a new branch from `main` (or this session's worktree branch, cut from `main`).

@@ -68,10 +68,6 @@ typedef struct {
     // (0, 0); the final render draws a tile at a time (FinalRender), with the same random
     // numbers per pixel, so tiling never changes the picture.
     simd_uint2 tileOrigin;
-    // Over-relaxed sphere tracing (Marcher.h): each step goes this many times the distance
-    // estimate. 1 is plain sphere tracing (final renders, tests); above 1 is faster but may
-    // need to step back. Step 18a measures it for the window's preview.
-    float marchRelaxation;
 } FrameUniforms;
 
 // The tone curves of the post stack (Model/Post.ToneMap, Present.metal).

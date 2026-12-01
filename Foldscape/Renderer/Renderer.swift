@@ -184,11 +184,10 @@ final class Renderer {
     /// - `camera`: rays from these uniforms instead of the scene's camera (the focus probe).
     /// - `tile`: only this part of the image (inside it), for `FinalRender`; nil for all of it.
     ///   Each pixel gets the same sample whichever way the image is split.
-    /// - `marchRelaxation`: over-relaxed marching (`FrameUniforms.marchRelaxation`); 1 is plain.
     func encodeSample(into accumulation: MTLTexture, sampleIndex: Int, on commandBuffer: MTLCommandBuffer,
                       scene: SceneModel, debugView: DebugView, randomOffset: Int = 0,
                       jitter: SIMD2<Float>? = nil, guides: GuideImages? = nil, previousCamera: OrbitCamera? = nil,
-                      camera: CameraUniforms? = nil, tile: MTLRegion? = nil, marchRelaxation: Float = 1) {
+                      camera: CameraUniforms? = nil, tile: MTLRegion? = nil) {
         let tile = tile ?? MTLRegionMake2D(0, 0, accumulation.width, accumulation.height)
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         var frame = FrameUniforms(
@@ -198,8 +197,7 @@ final class Renderer {
             jitter: jitter ?? SIMD2(-1, -1),  // below 0: the per-pixel random spread
             debugView: debugView,
             writesGuides: guides == nil ? 0 : 1,
-            tileOrigin: simd_uint2(UInt32(tile.origin.x), UInt32(tile.origin.y)),
-            marchRelaxation: marchRelaxation
+            tileOrigin: simd_uint2(UInt32(tile.origin.x), UInt32(tile.origin.y))
         )
         let aspect = Double(accumulation.width) / Double(accumulation.height)
         var cameraUniforms = camera ?? CameraUniforms(scene.camera, lens: scene.lens, aspect: aspect)
@@ -227,7 +225,7 @@ final class Renderer {
         encoder.setBytes(&materialUniforms, length: MemoryLayout<MaterialUniforms>.stride, index: 4)
         encoder.setBytes(&previousCameraUniforms, length: MemoryLayout<CameraUniforms>.stride, index: 5)
         Self.dispatch(encoder, renderPipeline, width: tile.size.width, height: tile.size.height,
-                      groupWidth: sampleGroupWidth)
+                      groupWidth: Self.sampleGroupWidth)
         encoder.endEncoding()
     }
 
@@ -257,12 +255,12 @@ final class Renderer {
         encoder.endEncoding()
     }
 
-    /// Width in pixels of each thread group of the main kernel; nil for the GPU's SIMD width
-    /// (32), which makes each SIMD group one row of 32 pixels. The GPU runs a SIMD group's 32
-    /// threads in lockstep, so a group is as slow as its slowest ray; a narrower group (8)
-    /// makes each SIMD group an 8×4 block, whose rays tend to hit the same surface and finish
-    /// together. Same picture either way. Step 18a measures it.
-    var sampleGroupWidth: Int?
+    /// Width in pixels of each thread group of the main kernel. The GPU runs a SIMD group's 32
+    /// threads in lockstep, so a group is as slow as its slowest ray. With the GPU's own width
+    /// (32) each SIMD group is one row of 32 pixels; 8 makes it an 8×4 block, whose rays tend to
+    /// hit the same surface and finish together. Same picture, 7–17 % faster per sample
+    /// (measured in step 18a; 16 was in between).
+    static let sampleGroupWidth = 8
 
     /// One thread per pixel of a `width` × `height` area, in groups the GPU likes.
     /// dispatchThreads handles the ragged edge when the size isn't a multiple of the group size.

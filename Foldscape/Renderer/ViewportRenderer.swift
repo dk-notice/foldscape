@@ -39,9 +39,9 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
 
     /// Pixels per preview pixel along each axis. 2 measured about 10 ms a frame in a
     /// large window where full resolution took about 40 (step 5 note).
-    private let previewScale = SpeedExperiment.current.previewScale
-    private let experiment = SpeedExperiment.current
-    private let benchmark = SpeedExperiment.current.benchmarkSeconds.map { OrbitBenchmark(seconds: $0) }
+    private let previewScale = 2
+    /// Step 18a's automatic orbit, when asked for (`OrbitBenchmark.fromEnvironment`).
+    private let benchmark = OrbitBenchmark.fromEnvironment()
     /// How long nothing must change before refining at full resolution. Short enough to feel
     /// immediate; long enough that a drag paused for a moment doesn't pay for a full-resolution
     /// frame before it moves on.
@@ -72,9 +72,9 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private var sampleCount = 0
     /// Frames committed whose GPU work hasn't finished. One at a time by default: a heavy scene
     /// takes ~90 ms a sample, and with the usual three frames queued, the first preview after a
-    /// change would wait behind a quarter of a second of stale samples. Step 18a's experiment
-    /// (`SpeedExperiment.framesInFlight`) allows up to three.
-    private var framesInFlight = 0
+    /// change would wait behind a quarter of a second of stale samples. Two at a time measured
+    /// faster on the default scene only, with the picture a frame further behind the mouse (18a).
+    private var frameInFlight = false
 
     /// The camera of the last frame drawn, for the motion guide (kept here, never in the model).
     private var previousCamera: OrbitCamera?
@@ -135,8 +135,10 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         // A compute kernel writes into the drawable directly, which needs it to be
         // an ordinary writable texture rather than a display-only one.
         view.framebufferOnly = false
-        if let rate = experiment.framesPerSecond { view.preferredFramesPerSecond = rate }
-        renderer.sampleGroupWidth = experiment.groupWidth
+        // MTKView's default is 60. A preview frame that misses a refresh waits for the next one,
+        // so at 60 Hz a 19 ms frame shows for two refreshes (30 fps); at 120 Hz for three of 8.3 ms
+        // (40 fps). A screen slower than this simply runs at its own rate.
+        view.preferredFramesPerSecond = 120
         super.init()
         view.delegate = self
     }
@@ -176,7 +178,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         if finalRenderRunningSnapshot() { target = min(target, Self.samplesDuringFinalRender) }
         progress.report(samples: sampleCount, target: target, isPreview: isPreview,
                         pixelSize: SIMD2(inputs.width, inputs.height))
-        guard framesInFlight < experiment.framesInFlight else { return }
+        guard !frameInFlight else { return }
         guard isPreview || sampleCount < target else {
             presentAgain(look, in: view)
             return
@@ -195,19 +197,12 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             : nil
         var presented = Presented(accumulation: accumulation, sampleCount: sampleCount + 1,
                                   debugView: inputs.debugView, look: look)
-        // Step 18a's experiments touch only preview frames.
-        var sampleScene = inputs.scene
-        if isPreview, let bounces = experiment.previewBounces {
-            sampleScene.lighting.bounces = min(sampleScene.lighting.bounces, bounces)
-        }
-        let relaxation = isPreview ? experiment.marchRelaxation : 1
         if let previewDenoiser {
             // A fresh one-sample frame every time: the denoiser does the averaging.
             let jitter = Denoiser.jitter(frame: frameCounter)
             renderer.encodeSample(into: accumulation, sampleIndex: 0, on: commandBuffer,
-                                  scene: sampleScene, debugView: inputs.debugView, randomOffset: frameCounter,
-                                  jitter: jitter, guides: previewDenoiser.guides, previousCamera: previousCamera,
-                                  marchRelaxation: relaxation)
+                                  scene: inputs.scene, debugView: inputs.debugView, randomOffset: frameCounter,
+                                  jitter: jitter, guides: previewDenoiser.guides, previousCamera: previousCamera)
             previewDenoiser.encode(colour: accumulation, sampleCount: 1, camera: inputs.scene.camera, jitter: jitter,
                                    resetHistory: !previewHistoryIsValid || self.previewDenoiser.isNew,
                                    exposureScale: Float(look.post.exposureScale), on: commandBuffer)
@@ -222,10 +217,9 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             // The camera is still while refining, so the guides have no motion; written once.
             let writesGuides = stillDenoiser != nil && sampleCount == 0
             renderer.encodeSample(into: accumulation, sampleIndex: sampleCount, on: commandBuffer,
-                                  scene: sampleScene, debugView: inputs.debugView,
+                                  scene: inputs.scene, debugView: inputs.debugView,
                                   guides: writesGuides ? stillDenoiser?.guides : nil,
-                                  previousCamera: writesGuides ? nil : previousCamera,
-                                  marchRelaxation: relaxation)
+                                  previousCamera: writesGuides ? nil : previousCamera)
             let weight = Self.denoisedWeight(samples: sampleCount + 1)
             if let stillDenoiser, weight > 0 {
                 stillDenoiser.encode(colour: accumulation, sampleCount: sampleCount + 1, camera: inputs.scene.camera,
@@ -303,11 +297,11 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// preview, for the GPU-time readout; nil for a frame that drew no sample.
     private func commit(_ commandBuffer: MTLCommandBuffer, _ drawable: CAMetalDrawable, recordingTimeFor preview: Bool?) {
         // The handler runs on a Metal thread once the GPU is done; the report lives on the main thread.
-        framesInFlight += 1
+        frameInFlight = true
         commandBuffer.addCompletedHandler { @Sendable [weak self, progress, benchmark] buffer in
             let milliseconds = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
             Task { @MainActor in
-                self?.framesInFlight -= 1
+                self?.frameInFlight = false
                 if let preview { progress.recordGPUTime(milliseconds: milliseconds, isPreview: preview) }
                 if preview == true { benchmark?.recordGPUTime(milliseconds: milliseconds) }
             }

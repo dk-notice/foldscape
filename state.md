@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (bugs after 20)
+Updated: 2026-12-01 (step 21a)
 
 ## Now
 
@@ -9,8 +9,9 @@ settings), 17a (picture gallery test), 17b (new default look), 18a (speed measur
 (speed-ups: orbiting 30 → 60 fps) done, plus the Gradient size fix. Step 19 (quality modes) parked by the
 owner 2026-12-01 (`docs/ideas.md`, Rendering speed). Step 20 (cleanup: 20a Model and Shaders, 20b
 Renderer and video, 20c UI) done (`docs/steps/20-cleanup.md`). **Batch 1 is finished and tagged `v1.1`
-(2026-12-01). Next: re-read Batch 2 (Lighting and setting) with the owner after they've used the app.** The two bugs found in 20c are fixed
-(`docs/steps/20d-bugs.md`). Start each step with `/next-step`.
+(2026-12-01).** Batch 2 (Lighting and setting) re-read with the owner 2026-12-01 and adjusted (steps
+21a/b, 22b, 23b added). **Step 21a (sun follows camera, Move picker, sun drag) done
+(`docs/steps/21a-sun-control.md`). Next: 21b, the light ball.** Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -42,6 +43,8 @@ Only what a new step must respect. The reasons and the history are in the step n
 - One window; closing it quits through the same questions as Quit. Not a document app: no autosave.
 - Inspector tabs Shape / Look / Camera; viewing choices in the toolbar; mixer and timeline in a strip
   under the picture (step 12c). On-screen text uses US spelling; code names and file keys keep "colour".
+- The toolbar's **Move** picker (Camera / Sun) chooses what a drag in the picture moves; Option-drag
+  always moves the sun. A viewing choice. Later steps add Fractal (23b) and extra lights (23).
 - Every inspector button goes through `FileMenu.afterEditing`, so a half-typed number is sent first.
   A mouse wheel writes the camera once it has been still 0.25 s (`docs/steps/20d-bugs.md`).
 
@@ -60,6 +63,9 @@ Only what a new step must respect. The reasons and the history are in the step n
 
 ### Renderer
 - Progressive path tracer, matte surfaces, sun (next event estimation) + sky, up to 8 bounces.
+- **Follows camera** (21a): the sun's azimuth is then measured from the camera's turn (0 = behind the
+  camera); elevation stays the world's. The renderer gets the world direction (`sunDirection(cameraYaw:)`).
+  Keys or mixer ends that differ in the switch blend the sun in the world, switch flips at halfway.
 - Random numbers from pixel + sample index only, so renders repeat exactly. Video frame `n` starts at
   sample `n × 65536` (noise changes per frame, still repeatable).
 - MetalFX denoiser in the window, fading to raw by 128 samples; final renders and video are raw.
@@ -89,6 +95,12 @@ Only what a new step must respect. The reasons and the history are in the step n
 
 - Drawn to **designed, symmetric, architectural** shapes as much as organic ones (folded megastructure,
   Jos Leys's polyhedral KIFS). Weigh this when choosing what comes after the planned steps.
+- **Features first, layout and lanes when they're needed** (owner, 2026-12-01): no UI or timeline rework
+  ahead of the features. Claude says when one is due: an inspector layout step (22b) before step 23,
+  timeline lanes (Batch 5) after the lighting and materials batches, unless clip-making starts to hurt.
+- **Everything moves independently** (owner, 2026-12-01): camera, fractal (placement, step 23b), sun and
+  each extra light. A toolbar **Move** picker chooses what the mouse moves (Blender-like objects, but no
+  click-to-select: directional lights have no position). The sun stays the main light; up to 3 extras.
 
 ## Open questions
 

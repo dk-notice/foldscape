@@ -77,7 +77,14 @@ nonisolated struct Timeline: Codable, Equatable {
         // With three keys or more (two give the same straight line); the ends stay exact.
         if cameraPath == .smooth, keys.count > 2, t > 0, t < 1 {
             // Eased time, so Ease and Hold shape the curve's speed as they shape a blend.
+            let straightYaw = scene.camera.yaw
             scene.camera = smoothCamera(at: from.time + t * (to.time - from.time), after: i)
+            // Keys that differ in "follows camera" blend the sun in the world and then measure
+            // it from the straight camera's turn (step 21a); measure it from this one instead.
+            if from.scene.lighting.sunFollowsCamera != to.scene.lighting.sunFollowsCamera,
+               scene.lighting.sunFollowsCamera {
+                scene.lighting.sunAzimuth = remainder(scene.lighting.sunAzimuth + straightYaw - scene.camera.yaw, 360)
+            }
         }
         return scene
     }

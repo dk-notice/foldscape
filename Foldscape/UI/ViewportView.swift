@@ -5,7 +5,8 @@ import MetalKit
 /// report right-drags or fine-grained scrolling.
 ///
 /// Controls (drag directions follow "grab the scene and move it"):
-/// - drag: orbit
+/// - drag: orbit, or with the toolbar's Move picker on Sun, swing the sun (step 21a)
+/// - Option-drag: swing the sun, whatever the picker says
 /// - right-drag or Shift-drag: pan
 /// - scroll, or pinch on a trackpad: dolly closer / further
 /// - Option-scroll: change the field of view
@@ -55,6 +56,10 @@ final class ViewportView: MTKView {
     /// doesn't move, so it doesn't orbit either.)
     private var isFocusClick = false
 
+    /// Set at the press when the drag swings the sun: whether the sun was behind the scene then,
+    /// kept for the whole drag (`Lighting.swingSun`). Nil when the drag moves the camera.
+    private var sunDragFromBehind: Bool?
+
     override func mouseDown(with event: NSEvent) {
         if event.clickCount == 2 {
             isFocusClick = true
@@ -62,13 +67,18 @@ final class ViewportView: MTKView {
         } else {
             isFocusClick = false  // in case the last focus click's mouseUp never arrived
             lastDragPoint = point(of: event)
+            let flags = event.modifierFlags
+            let swingsSun = flags.contains(.option) || (state.moveTarget == .sun && !flags.contains(.shift))
+            sunDragFromBehind = swingsSun ? state.sunIsBehindScene : nil
         }
     }
     override func rightMouseDown(with event: NSEvent) { lastDragPoint = point(of: event) }
     override func mouseUp(with event: NSEvent) {
         lastDragPoint = nil
         isFocusClick = false
+        sunDragFromBehind = nil
         state.commitMovingCamera()
+        state.commitMovingSun()
     }
     override func rightMouseUp(with event: NSEvent) {
         lastDragPoint = nil
@@ -78,7 +88,9 @@ final class ViewportView: MTKView {
     override func mouseDragged(with event: NSEvent) {
         guard !isFocusClick else { return }
         let (dx, dy) = dragDelta(of: event)
-        if event.modifierFlags.contains(.shift) {
+        if let fromBehind = sunDragFromBehind {
+            state.moveSun(right: dx * orbitSpeed, up: dy * orbitSpeed, fromBehind: fromBehind)
+        } else if event.modifierFlags.contains(.shift) {
             pan(dx: dx, dy: dy)
         } else {
             // dy is positive when the cursor moves up: dragging the scene up tips its top

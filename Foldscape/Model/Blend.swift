@@ -194,9 +194,22 @@ nonisolated extension Material {
 }
 
 nonisolated extension Lighting {
-    static func blend(_ a: Lighting, _ b: Lighting, _ t: Double) -> Lighting {
+    /// The cameras' turns matter only when one end's sun follows the camera and the other's
+    /// doesn't (step 21a): then both suns blend in the world, and the switch flips at the halfway
+    /// point with the sun kept where it is, so the light never jumps. `cameraYaws.mix` is the
+    /// blended camera's. The mixer has one camera for both ends.
+    static func blend(_ a: Lighting, _ b: Lighting, _ t: Double,
+                      cameraYaws: (a: Double, b: Double, mix: Double)) -> Lighting {
         var mix = a
-        mix.sunAzimuth = Blend.angle(a.sunAzimuth, b.sunAzimuth, t)
+        if a.sunFollowsCamera == b.sunFollowsCamera {
+            mix.sunAzimuth = Blend.angle(a.sunAzimuth, b.sunAzimuth, t)
+        } else {
+            mix.sunFollowsCamera = false
+            mix.sunAzimuth = Blend.angle(a.worldSunAzimuth(cameraYaw: cameraYaws.a),
+                                         b.worldSunAzimuth(cameraYaw: cameraYaws.b), t)
+            mix = mix.withSunFollowingCamera(Blend.choice(a.sunFollowsCamera, b.sunFollowsCamera, t),
+                                             cameraYaw: cameraYaws.mix)
+        }
         mix.sunElevation = Blend.value(a.sunElevation, b.sunElevation, t)
         mix.sunSize = Blend.value(a.sunSize, b.sunSize, t)
         mix.sunBrightness = Blend.value(a.sunBrightness, b.sunBrightness, t)
@@ -260,8 +273,11 @@ nonisolated extension SceneModel {
     static func blend(_ a: SceneModel, _ b: SceneModel, _ t: Double) -> SceneModel {
         if t <= 0 { return a }
         if t >= 1 { return b }
-        return SceneModel(camera: .blend(a.camera, b.camera, t), fractal: .blend(a.fractal, b.fractal, t),
-                          lighting: .blend(a.lighting, b.lighting, t), material: .blend(a.material, b.material, t),
+        let camera = OrbitCamera.blend(a.camera, b.camera, t)
+        return SceneModel(camera: camera, fractal: .blend(a.fractal, b.fractal, t),
+                          lighting: .blend(a.lighting, b.lighting, t,
+                                           cameraYaws: (a.camera.yaw, b.camera.yaw, camera.yaw)),
+                          material: .blend(a.material, b.material, t),
                           lens: .blend(a.lens, b.lens, t), post: .blend(a.post, b.post, t))
     }
 }

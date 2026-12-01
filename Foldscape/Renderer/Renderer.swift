@@ -199,7 +199,7 @@ final class Renderer {
         // The motion guide uses only the previous camera's pinhole projection; the lens is irrelevant there.
         var previousCameraUniforms = CameraUniforms(previousCamera ?? scene.camera, lens: scene.lens, aspect: aspect)
         var fractalUniforms = FractalUniforms(scene.fractal)
-        var lightingUniforms = LightingUniforms(scene.lighting)
+        var lightingUniforms = LightingUniforms(scene.lighting, cameraYaw: scene.camera.yaw)
         var materialUniforms = MaterialUniforms(scene.material)
 
         let renderPipeline = pipeline(PipelineKey(iterations: scene.fractal.iterations,

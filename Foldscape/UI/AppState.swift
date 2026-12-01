@@ -43,6 +43,11 @@ final class AppState {
     @ObservationIgnored var movingCamera: OrbitCamera?
     /// A mouse wheel's commit, waiting for the wheel to stay still (`AppState+CameraMove`).
     @ObservationIgnored var stillWheelCommit: Task<Void, Never>?
+    /// The light while a drag in the picture swings the sun (`AppState+SunMove`), unobserved
+    /// like `movingCamera` and written into the scene, as one undo step, when the drag ends.
+    @ObservationIgnored var movingLighting: Lighting?
+    /// What a drag in the picture moves (step 21a). A viewing choice: not saved, not undone.
+    var moveTarget = MoveTarget.camera
 
     /// The key under the timeline's cursor, if any: the one the inspector edits.
     var keyIndexAtCursor: Int? { timeline.keyIndex(at: currentTime) }
@@ -58,11 +63,15 @@ final class AppState {
         get {
             var scene = editedScene
             if let movingCamera { scene.camera = movingCamera }
+            if let movingLighting { scene.lighting = movingLighting }
             return scene
         }
         set {
             // The new value was read from `scene`, so it carries the moving camera: written now.
             movingCamera = nil
+            // A sun still being dragged is written by its own commit, as an undo step.
+            var newValue = newValue
+            if movingLighting != nil { newValue.lighting = editedScene.lighting }
             // The new value was worked out from the scene at the cursor, not the playing picture:
             // stop instead, and let the next move act on the paused picture.
             if isPlaying { pause(); return }
@@ -202,6 +211,7 @@ final class AppState {
               actionName: String, countsAsSaved: Bool = false) {
         pause()
         movingCamera = nil  // the loaded scene brings its own camera
+        movingLighting = nil
         let wasSaved = !hasUnsavedChanges
         defer { if countsAsSaved || wasSaved { markSaved() } }
         // One group, so the scene and the file are undone together even when no event's

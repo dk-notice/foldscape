@@ -140,6 +140,9 @@ housekeeping session (`docs/plan.md`, Part 2).
 - **Headlight** (ray, 2026-11-30): a light at the camera for crevices and interiors, which the sun and sky
   can't reach (the megastructure shader's camera light is the same idea). A second light for next event
   estimation → lighting pass. **Planned: step 23** (a light type in the light list).
+- **Click to light a spot** (product renderers such as KeyShot; Claude suggested, owner parked
+  2026-12-01): click the surface and the selected light swings so that spot is lit (or its shadow falls
+  there). The focus probe already finds the clicked point → option in step 23.
 - **Slice** (ray, 2026-11-30): a cutting plane (normal, offset, optional slab thickness) through the whole
   fractal, to see inside. A `max()` on the final distance, so a uniform; the marcher and colours don't change
   → any time. **Planned: step 34.**

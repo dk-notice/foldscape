@@ -9,6 +9,14 @@ extension Inspector {
                       slider: Lighting.sunAzimuthRange, unit: "°")
             numberRow("Sun elevation", \.lighting.sunElevation, range: Lighting.sunElevationRange,
                       slider: 0...90, unit: "°")
+            // Xcode puts a checkbox's label beside it, in the right column.
+            LabeledContent("") {
+                Toggle("Follows camera", isOn: Binding(
+                    get: { state.scene.lighting.sunFollowsCamera },
+                    // After a half-typed azimuth is sent, so the switch keeps the typed sun.
+                    set: { follows in FileMenu.afterEditing { state.setSunFollowsCamera(follows) } }))
+                    .help("Turn the sun with the camera as it orbits, so the picture stays lit from the same side. Azimuth is then measured from the camera: 0 is behind it.")
+            }
             numberRow("Sun size", \.lighting.sunSize, range: Lighting.sunSizeRange, slider: 0...15, unit: "°")
             numberRow("Sun brightness", \.lighting.sunBrightness, range: Lighting.sunBrightnessRange, slider: 0...8)
             LabeledContent("Colors") {

@@ -13,6 +13,8 @@ import Foundation
 /// `nonisolated` because the model is plain data (see `OrbitCamera`).
 nonisolated struct Lighting: Codable, Equatable {
     /// Where the sun is. The reference's (0.75, 0.32, −0.55): low (19°) and to the back right.
+    /// With `sunFollowsCamera` the azimuth is measured from the camera's side instead of the
+    /// world's +z: 0 is behind the camera (lit from the front), 90 from the right of the picture.
     var sunAzimuth = Lighting.referenceSunAzimuth
     var sunElevation = Lighting.referenceSunElevation
     /// The sun's apparent diameter. Bigger means softer shadow edges (the real sun is 0.53°;
@@ -29,6 +31,10 @@ nonisolated struct Lighting: Codable, Equatable {
     /// How many surfaces a light path may touch: 1 is direct light only, 2 adds light
     /// reflected once off other surfaces (crevices brighten and pick up colour), and so on.
     var bounces = 3
+    /// Whether the sun turns with the camera as it orbits side to side, so the picture stays lit
+    /// from the same side (step 21a). Only the turn: elevation stays the world's, so tilting the
+    /// view never drops the sun below the horizon or turns the sky upside down.
+    var sunFollowsCamera = false
 
     static let sunAzimuthRange: ClosedRange<Double> = -180...180
     static let sunElevationRange: ClosedRange<Double> = -90...90
@@ -63,8 +69,41 @@ nonisolated struct Lighting: Codable, Equatable {
         set { sunColour = newValue.sun; skyHorizon = newValue.skyHorizon; skyZenith = newValue.skyZenith }
     }
 
-    /// Unit vector towards the sun.
-    var sunDirection: SIMD3<Double> { SIMD3(azimuth: sunAzimuth, elevation: sunElevation) }
+    /// The sun's azimuth in the world, for a camera turned to `cameraYaw` (`OrbitCamera.yaw`).
+    func worldSunAzimuth(cameraYaw: Double) -> Double {
+        sunFollowsCamera ? remainder(sunAzimuth + cameraYaw, 360) : sunAzimuth
+    }
+
+    /// Unit vector towards the sun, in the world.
+    func sunDirection(cameraYaw: Double) -> SIMD3<Double> {
+        SIMD3(azimuth: worldSunAzimuth(cameraYaw: cameraYaw), elevation: sunElevation)
+    }
+
+    /// The same light with the switch set, the sun left where it is in the world for a camera
+    /// turned to `cameraYaw`: switching never moves the shadows.
+    func withSunFollowingCamera(_ follows: Bool, cameraYaw: Double) -> Lighting {
+        var lighting = self
+        lighting.sunAzimuth = worldSunAzimuth(cameraYaw: cameraYaw)
+        lighting.sunFollowsCamera = follows
+        if follows { lighting.sunAzimuth = remainder(lighting.sunAzimuth - cameraYaw, 360) }
+        return lighting
+    }
+
+    /// Swings the sun by a drag in the picture, so its spot on a ball in front of the camera moves
+    /// with the hand: right moves the light towards the picture's right, up raises it. Behind
+    /// the scene (lighting it from the back) right and left swap, as on the far side of a globe;
+    /// the caller decides the side once per drag, so the sun doesn't stall at the edge.
+    mutating func swingSun(right degreesRight: Double, up degreesUp: Double, fromBehind: Bool) {
+        sunAzimuth = remainder(sunAzimuth + (fromBehind ? -degreesRight : degreesRight), 360)
+        sunElevation = (sunElevation + degreesUp).clamped(to: Self.sunElevationRange)
+    }
+
+    /// Whether the sun shines from behind the scene, towards the camera, rather than from the
+    /// camera's side.
+    func sunIsBehindScene(seenFrom camera: OrbitCamera) -> Bool {
+        let toSun = sunDirection(cameraYaw: camera.yaw)
+        return (toSun * camera.forward).sum() > 0
+    }
 }
 
 // MARK: Loading
@@ -92,6 +131,7 @@ nonisolated extension Lighting {
         skyHorizon = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .skyHorizon) ?? d.skyHorizon
         skyZenith = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .skyZenith) ?? d.skyZenith
         bounces = try c.decodeIfPresent(Int.self, forKey: .bounces) ?? d.bounces
+        sunFollowsCamera = try c.decodeIfPresent(Bool.self, forKey: .sunFollowsCamera) ?? d.sunFollowsCamera
     }
 
     /// Every value inside what the renderer handles. Colours above 1 would be brightness in

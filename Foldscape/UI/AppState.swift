@@ -101,7 +101,7 @@ final class AppState {
     var canAddKey: Bool { keyIndexAtCursor == nil && !isPlaying }
     var canDeleteKey: Bool { keyIndexAtCursor != nil && !isPlaying }
     /// The picture: `scene` blended towards the mixer's B; while playing, the timeline at the
-    /// clock's time. The window, final renders and the focus probe draw this; with the mixer at A
+    /// clock's time. The window, final renders and the surface probe draw this; with the mixer at A
     /// it is `scene` itself.
     var shownScene: SceneModel {
         if isPlaying, let playing = timeline.scene(at: time(at: .now)) { return playing }

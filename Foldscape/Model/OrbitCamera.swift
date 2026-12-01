@@ -61,7 +61,7 @@ nonisolated struct OrbitCamera: Codable, Equatable {
     var visibleHeightAtTarget: Double { 2 * distance * tanHalfFieldOfView }
 
     /// tan(½ field of view): half the image's height at distance 1. Every copy of the camera's
-    /// projection (rays, the denoiser's matrices, the focus probe) starts from this.
+    /// projection (rays, the denoiser's matrices, the surface probe) starts from this.
     var tanHalfFieldOfView: Double { tan(fieldOfView * .pi / 360) }
 
     // MARK: Edits
@@ -84,6 +84,31 @@ nonisolated struct OrbitCamera: Codable, Equatable {
     /// adding) makes each scroll tick feel the same near or far, and can never pass the target.
     mutating func dolly(by factor: Double) {
         distance = (distance * factor).clamped(to: Self.distanceRange)
+    }
+
+    /// Like `dolly(by:)`, but towards `point` instead of the target (scrolling towards the pointer,
+    /// step 22a): camera and target together are scaled about the point. The camera slides along
+    /// its ray to the point without turning, so the point stays on the same pixel, and as the
+    /// distance to it only ever multiplies, the camera never reaches it. With `point` = target
+    /// this is `dolly(by:)`.
+    mutating func dolly(by factor: Double, towards point: SIMD3<Double>) {
+        let newDistance = (distance * factor).clamped(to: Self.distanceRange)
+        target = point + (target - point) * (newDistance / distance)
+        distance = newDistance
+    }
+
+    /// Keeps the camera where it is and turns it to look at `point`, which becomes the target
+    /// the camera orbits (⌘-double-click, step 22a). Straight above or below, the pitch stops at
+    /// its limit, so the camera then moves very slightly.
+    mutating func look(at point: SIMD3<Double>) {
+        let offset = position - point
+        let newDistance = length(offset)
+        guard newDistance > 0 else { return }
+        let direction = offset / newDistance  // from the target towards the camera
+        target = point
+        distance = newDistance.clamped(to: Self.distanceRange)
+        yaw = atan2(direction.x, direction.z).degrees
+        pitch = asin(direction.y.clamped(to: -1...1)).degrees.clamped(to: Self.pitchRange)
     }
 
     /// Multiplies the field of view: below 1 zooms in, above 1 zooms out.

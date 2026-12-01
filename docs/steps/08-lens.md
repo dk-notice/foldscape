@@ -40,7 +40,7 @@
 - `LensTests`: lens rays of a pixel meet on the focus plane (GPU kernel `CameraRayCheck.metal`);
   aperture 0 ignores focus bit-for-bit; a wide aperture repeats exactly; debug views ignore the
   lens; the first shaded sample uses it.
-- `FocusProbeTests`: clicks on a plain box face measure the known depth; sky gives nothing; the
+- `SurfaceProbeTests` (`FocusProbeTests` until step 22a): clicks on a plain box face measure the known depth; sky gives nothing; the
   lens doesn't change the measurement.
 - Lens in `SceneModelTests.edited`, file defaults and clamping in `SceneFileTests`, lens undo in
   `UndoTests`, `CameraUniforms` layout (96 bytes) in `SharedTypesTests`.

@@ -8,16 +8,18 @@ import MetalKit
 /// - drag: orbit, or with the toolbar's Move picker on Sun, swing the sun (step 21a)
 /// - Option-drag: swing the sun, whatever the picker says
 /// - right-drag or Shift-drag: pan
-/// - scroll, or pinch on a trackpad: dolly closer / further
+/// - scroll, or pinch on a trackpad: move closer / further, towards the surface under the pointer
+///   (step 22a; over the sky, towards the orbit target)
 /// - Option-scroll: change the field of view
 /// - double-click: focus the lens on the surface under the cursor (one undo step)
+/// - ⌘-double-click: turn to look at the surface under the cursor and orbit around it (step 22a)
 final class ViewportView: MTKView {
     private let state: AppState
 
-    /// Measures how far ahead the surface is at an image point (`Renderer.measureFocusDistance`).
+    /// Finds the surface's world point at an image point (`Renderer.probeSurface`).
     /// Handed in by `MetalViewport`, which owns the renderer, so this view never touches it.
-    var measureFocusDistance: ((SceneModel, _ x: Double, _ y: Double, _ pixelSize: SIMD2<Int>,
-                                @escaping @MainActor (Double?) -> Void) -> Void)?
+    var probeSurface: ((SceneModel, _ x: Double, _ y: Double, _ pixelSize: SIMD2<Int>,
+                        @escaping @MainActor (SIMD3<Double>?) -> Void) -> Void)?
 
     /// Degrees of orbit per point of mouse movement.
     private let orbitSpeed = 0.3
@@ -63,7 +65,11 @@ final class ViewportView: MTKView {
     override func mouseDown(with event: NSEvent) {
         if event.clickCount == 2 {
             isFocusClick = true
-            focus(at: point(of: event))
+            if event.modifierFlags.contains(.command) {
+                orbitAround(point(of: event))
+            } else {
+                focus(at: point(of: event))
+            }
         } else {
             isFocusClick = false  // in case the last focus click's mouseUp never arrived
             lastDragPoint = point(of: event)
@@ -120,21 +126,111 @@ final class ViewportView: MTKView {
         state.moveCamera { $0.pan(rightFraction: -dx / height, upFraction: -dy / height) }
     }
 
-    /// Sets the lens's focus to the surface under `point`. The measurement takes about a frame on
-    /// the GPU; the focus is a multiple of the camera's distance at the click. (A dolly in that
-    /// frame would shift the plane slightly; too short to matter.) On the sky, or with the camera
-    /// inside the shape, nothing changes.
-    private func focus(at point: CGPoint) {
-        let scene = state.shownScene  // the shape on screen, mixed or not
+    /// Finds the surface under `point` (in view points) in the picture on screen, mixed or not.
+    /// The measurement takes about a frame on the GPU; `completion` gets the scene it measured and
+    /// the surface point, nil on the sky, with the camera inside the shape, or with no picture.
+    /// It is always called: a scroll waits for it (`pendingZoom`).
+    private func probe(at point: CGPoint,
+                       completion: @escaping @MainActor (SceneModel, SIMD3<Double>?) -> Void) {
+        let scene = state.shownScene
         let size = SIMD2(Int(drawableSize.width), Int(drawableSize.height))
-        guard size.x > 0, size.y > 0, bounds.width > 0, bounds.height > 0 else { return }
+        guard size.x > 0, size.y > 0, bounds.width > 0, bounds.height > 0, let probeSurface else {
+            completion(scene, nil)
+            return
+        }
         let x = point.x / bounds.width
         let y = 1 - point.y / bounds.height  // view points count up from the bottom; the image counts down
-        measureFocusDistance?(scene, x, y, size) { [state] distance in
-            guard let distance else { return }
+        probeSurface(scene, x, y, size) { completion(scene, $0) }
+    }
+
+    /// Sets the lens's focus to the surface under `point`: a multiple of the camera's distance at
+    /// the click, measured along its forward axis (the focus plane faces the camera). A dolly while
+    /// the probe runs would shift the plane slightly; too short to matter. Sky or inside: nothing.
+    private func focus(at point: CGPoint) {
+        probe(at: point) { [state] scene, surface in
+            guard let surface else { return }
+            let ahead = dot(surface - scene.camera.position, scene.camera.forward)
             var lens = state.scene.lens
-            lens.focus = (distance / scene.camera.distance).clamped(to: Lens.focusRange)
+            lens.focus = (ahead / scene.camera.distance).clamped(to: Lens.focusRange)
             state.set(\.lens, to: lens, actionName: "Focus")
+        }
+    }
+
+    /// Turns the camera to the surface under `point` and makes it the orbit target. A camera
+    /// move, so not undone (⌘0 resets). Sky or inside: nothing.
+    private func orbitAround(_ point: CGPoint) {
+        probe(at: point) { [state] _, surface in
+            guard let surface else { return }
+            state.moveCamera { $0.look(at: surface) }
+            state.commitMovingCamera()
+        }
+    }
+
+    // MARK: Scrolling towards the pointer (step 22a)
+
+    /// The surface found under the cursor for the scroll under way. It stays right while the
+    /// cursor stays put and only this scroll moves the camera: the camera slides along the ray to
+    /// the point, so the point stays under the cursor. `point` is nil over the sky (or inside).
+    private struct ZoomAnchor {
+        var cursor: CGPoint
+        var point: SIMD3<Double>?
+        var camera: OrbitCamera  // the camera after the last zoom; anything else moving it ends the anchor
+    }
+    private var zoomAnchor: ZoomAnchor?
+    /// Zoom factors gathered while the probe is out (about a frame), applied when it answers,
+    /// so the first wheel click already heads for the pointer. Nil when no probe is out.
+    private var pendingZoom: Double?
+    /// How the scroll that is waiting for the probe wants its move written into the scene.
+    private var pendingCommit = ZoomCommit.none
+
+    /// When a scroll or pinch writes its camera into the scene (`AppState+CameraMove`).
+    private enum ZoomCommit: Comparable { case none, afterStill, now }
+
+    /// The cursor may drift this far (points) and keep the surface found for the scroll.
+    private let anchorSlack = 3.0
+
+    private func zoom(by factor: Double, at cursor: CGPoint) {
+        if let pending = pendingZoom {
+            pendingZoom = pending * factor
+            return
+        }
+        if var anchor = zoomAnchor, anchor.camera == state.scene.camera,
+           hypot(cursor.x - anchor.cursor.x, cursor.y - anchor.cursor.y) <= anchorSlack {
+            anchor.camera = dolly(by: factor, towards: anchor.point)
+            zoomAnchor = anchor
+            return
+        }
+        zoomAnchor = nil
+        pendingZoom = factor
+        probe(at: cursor) { [weak self] _, surface in
+            guard let self, let factor = pendingZoom else { return }
+            pendingZoom = nil
+            zoomAnchor = ZoomAnchor(cursor: cursor, point: surface, camera: dolly(by: factor, towards: surface))
+            let commit = pendingCommit
+            pendingCommit = .none
+            finishZoom(commit)
+        }
+    }
+
+    /// Moves the camera towards `point`, or towards its target when there is none; returns the result.
+    private func dolly(by factor: Double, towards point: SIMD3<Double>?) -> OrbitCamera {
+        state.moveCamera { camera in
+            if let point { camera.dolly(by: factor, towards: point) } else { camera.dolly(by: factor) }
+        }
+        return state.scene.camera
+    }
+
+    /// Writes the zoom into the scene as asked, or once the probe has answered and moved the camera
+    /// (a move after a commit would be left unwritten).
+    private func finishZoom(_ commit: ZoomCommit) {
+        if pendingZoom != nil {
+            pendingCommit = max(pendingCommit, commit)
+            return
+        }
+        switch commit {
+        case .none: break
+        case .afterStill: state.commitMovingCamera(afterStillFor: Self.wheelStillTime)
+        case .now: state.commitMovingCamera()
         }
     }
 
@@ -146,12 +242,12 @@ final class ViewportView: MTKView {
         if event.modifierFlags.contains(.option) {
             state.moveCamera { $0.zoomFieldOfView(by: factor) }
         } else {
-            state.moveCamera { $0.dolly(by: factor) }
+            zoom(by: factor, at: point(of: event))
         }
         if event.phase.isEmpty && event.momentumPhase.isEmpty {
-            state.commitMovingCamera(afterStillFor: Self.wheelStillTime)  // a mouse wheel
+            finishZoom(.afterStill)  // a mouse wheel
         } else if Self.endsGesture(phase: event.phase, momentumPhase: event.momentumPhase) {
-            state.commitMovingCamera()
+            finishZoom(.now)
         }
     }
 
@@ -160,8 +256,8 @@ final class ViewportView: MTKView {
 
     override func magnify(with event: NSEvent) {
         // Pinching outwards (positive magnification) moves closer.
-        state.moveCamera { $0.dolly(by: exp(-event.magnification)) }
-        if Self.endsGesture(phase: event.phase, momentumPhase: []) { state.commitMovingCamera() }
+        zoom(by: exp(-event.magnification), at: point(of: event))
+        if Self.endsGesture(phase: event.phase, momentumPhase: []) { finishZoom(.now) }
     }
 
     /// Whether this scroll or pinch event ends the move, so the camera is written into the scene.

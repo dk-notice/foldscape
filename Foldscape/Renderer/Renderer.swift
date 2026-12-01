@@ -176,7 +176,7 @@ final class Renderer {
     /// - `guides`: written by this sample if given, at the accumulation's size.
     /// - `previousCamera`: where the camera was last frame, for the motion guide and debug view
     ///   (nil: no motion).
-    /// - `camera`: rays from these uniforms instead of the scene's camera (the focus probe).
+    /// - `camera`: rays from these uniforms instead of the scene's camera (the surface probe).
     /// - `tile`: only this part of the image (inside it), for `FinalRender`; nil for all of it.
     ///   Each pixel gets the same sample whichever way the image is split.
     func encodeSample(into accumulation: MTLTexture, sampleIndex: Int, on commandBuffer: MTLCommandBuffer,

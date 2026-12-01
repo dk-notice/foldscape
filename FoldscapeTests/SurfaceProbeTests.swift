@@ -1,31 +1,35 @@
 import Testing
+import simd
 @testable import Foldscape
 
-/// Double-click to focus measures the surface under the click (Renderer+FocusProbe).
-/// With 0 iterations the shape is a plain box of half-side `shape.size`, so the answer is known:
-/// a camera on the +z axis at distance 5 sees the face z = 1 exactly 4 ahead, wherever on
-/// the face the click lands (the focus plane is measured along the camera's forward axis).
+/// Double-click to focus, ⌘-double-click and scrolling find the surface under the cursor
+/// (Renderer+SurfaceProbe). With 0 iterations the shape is a plain box of half-side `shape.size`,
+/// so the answer is known: a camera on the +z axis at distance 5 sees the face z = 1, 4 ahead.
 @MainActor
-struct FocusProbeTests {
+struct SurfaceProbeTests {
     static let renderer = ReferenceImageTests.renderer
     static let box = SceneModel(camera: OrbitCamera(target: [0, 0, 0], distance: 5, yaw: 0, pitch: 0, fieldOfView: 42),
                                 fractal: FurnaceTests.box)
     static let size = SIMD2(400, 300)
 
-    static func measure(_ scene: SceneModel, x: Double, y: Double) async -> Double? {
+    static func measure(_ scene: SceneModel, x: Double, y: Double) async -> SIMD3<Double>? {
         await withCheckedContinuation { continuation in
-            renderer.measureFocusDistance(scene: scene, imageX: x, y: y, pixelSize: size) {
+            renderer.probeSurface(scene: scene, imageX: x, y: y, pixelSize: size) {
                 continuation.resume(returning: $0)
             }
         }
     }
 
+    /// The point lies on the face z = 1, on the ray through the clicked pixel.
     @Test(arguments: [(0.5, 0.5), (0.45, 0.4), (0.56, 0.58)])
     func findsTheBoxFace(x: Double, y: Double) async throws {
-        let distance = try #require(await Self.measure(Self.box, x: x, y: y))
+        let point = try #require(await Self.measure(Self.box, x: x, y: y))
         // Within a few pixel widths: the march stops within one pixel's width of the surface.
         let pixelWidth = 2 * tan(42 * Double.pi / 360) / Double(Self.size.y) * 4
-        #expect(abs(distance - 4) < 3 * pixelWidth, "measured \(distance)")
+        #expect(abs(point.z - 1) < 3 * pixelWidth, "measured \(point)")
+        let camera = Self.box.camera
+        let ray = camera.rayDirection(throughImageX: x, y: y, aspect: Double(Self.size.x) / Double(Self.size.y))
+        #expect(length(cross(normalize(point - camera.position), ray)) < 1e-5)
     }
 
     @Test func skyGivesNothing() async {

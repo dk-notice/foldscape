@@ -32,7 +32,7 @@ Three layers that never mix. Code lives in `Foldscape/`:
 |---|---|---|
 | Model | `Foldscape/Model/` | Plain Swift structs, `Codable` + `Equatable`. No Metal or SwiftUI imports. The single source of truth: camera, fractal, materials, lights, lens, post. Undo, save/load and presets all work on the model. |
 | Renderer | `Foldscape/Renderer/` | Owns every Metal object. Each frame it receives an immutable snapshot of the model and never writes back (it only reports progress, `RenderProgress`). A changed snapshot resets accumulation. |
-| UI | `Foldscape/UI/` | SwiftUI views that edit the model. Only `MetalViewport` creates renderer objects: it feeds the window's renderer a snapshot each frame and hands out closures for the two one-off jobs (a final render for `AppState`, the focus probe for `ViewportView`). |
+| UI | `Foldscape/UI/` | SwiftUI views that edit the model. Only `MetalViewport` creates renderer objects: it feeds the window's renderer a snapshot each frame and hands out closures for the two one-off jobs (a final render for `AppState`, the surface probe for `ViewportView`). |
 
 - **Shared types:** every struct passed between CPU and GPU is defined once in
   `Foldscape/Shaders/SharedTypes.h`, used by Swift through the bridging header and by Metal directly.

@@ -42,7 +42,7 @@ static void writeGuides(uint2 pixel, uint2 resolution, FirstHit hit, Ray ray, co
     albedo.write(float4(hit.albedo, 1.0), pixel);
 }
 
-// What the focus probe reads back (DebugViewFocusProbe): the distance along the ray to the
+// What the surface probe reads back (DebugViewFocusProbe): the distance along the ray to the
 // surface, or a negative code. Running out of steps counts as a hit, as everywhere else.
 static float3 focusProbe(March marched)
 {

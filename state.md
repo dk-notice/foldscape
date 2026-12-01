@@ -52,9 +52,10 @@ Only what a new step must respect. The reasons and the history are in the step n
   focuses. All use the surface probe (`Renderer+SurfaceProbe`, the world point under the cursor).
 - **Frame Shape ⌘9 / Get Out ⇧⌘0** (22b, View menu): both keep the shape turning about its middle
   (owner, 2026-12-01). Frame keeps the direction, orbits the world's centre and fits the shape seen
-  (probe pictures, not the bounding ball); Get Out moves to the nearest spot outside the solid with sky
-  in ≥ 2 % of directions and turns to keep its orbit centre. Measured by `Renderer+CameraProbes`,
-  decided by `OrbitCamera+Framing`.
+  (probe pictures, not the bounding ball); Get Out keeps the direction and backs out to 1.1 × the shape's
+  reach from its middle (measured from 26 directions), so dragging never enters the shape. Scrolling in
+  still moves the orbit centre to the surface (22a), so dragging while zoomed in swings about it.
+  Measured by `Renderer+CameraProbes`, decided by `OrbitCamera+Framing`.
 - Every inspector button goes through `FileMenu.afterEditing`, so a half-typed number is sent first.
   A mouse wheel writes the camera once it has been still 0.25 s (`docs/steps/20d-bugs.md`).
 

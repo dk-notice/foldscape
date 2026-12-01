@@ -1,8 +1,7 @@
 import simd
 
 /// The maths behind View → Frame Shape and View → Get Out (step 22b). The renderer measures
-/// (which points of the surface it sees, which spots are inside the shape); these decide where
-/// the camera goes. Both keep the camera's direction and orbit the shape's middle.
+/// (which points of the surface it sees from where); these decide where the camera goes. Both keep the camera's direction and orbit the shape's middle.
 nonisolated extension OrbitCamera {
     /// The camera looking the same way and orbiting `centre`, as close as it can be while every one
     /// of `points` stays in the picture with `margin` (a fraction of each half of the picture) left

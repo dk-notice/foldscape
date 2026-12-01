@@ -31,6 +31,7 @@ extension AppState {
         let scene = scene
         var lighting = scene.lighting
         var inView = lighting.sunInView(of: scene.camera)
+        guard abs(inView.z) > 1e-9 else { return }  // side-on: the mirror image is the same sun
         inView.z = -inView.z
         lighting.setSunInView(inView, of: scene.camera)
         set(\.lighting, to: lighting, actionName: inView.z < 0 ? "Sun Behind" : "Sun in Front")

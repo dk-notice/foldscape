@@ -18,6 +18,8 @@ struct LightBall: View {
     /// The sun while this ball drags it, in the camera's terms; nil when not dragging. The scene's
     /// light isn't observed mid-drag (`movingLighting`), so the ball keeps its own copy to draw.
     @State private var dragged: SIMD3<Double>?
+    /// The press was a double-click's second half, already acted on: the rest of it moves nothing.
+    @State private var pressIsUsedUp = false
     /// Where the press landed relative to the dot's centre, so grabbing the dot off-centre
     /// doesn't make it jump under the pointer.
     @State private var grabOffset = CGSize.zero
@@ -98,8 +100,11 @@ struct LightBall: View {
     }
 
     private func dragChanged(_ drag: DragGesture.Value) {
+        if pressIsUsedUp { return }
         if dragged == nil {
-            // The press. Compare with what's shown now, before any drag of ours.
+            // The press. A half-typed angle is sent first, so it can't land on top of the drag.
+            // Then compare with what's shown now, before any drag of ours.
+            FileMenu.endTyping()
             let start = state.scene.lighting.sunInView(of: state.scene.camera)
             let dotAt = point(for: start)
             let onDot = hypot(drag.startLocation.x - dotAt.x, drag.startLocation.y - dotAt.y) <= Self.grabDistance
@@ -108,16 +113,15 @@ struct LightBall: View {
                Date.now.timeIntervalSince(last.time) <= NSEvent.doubleClickInterval,
                hypot(drag.startLocation.x - last.at.x, drag.startLocation.y - last.at.y) <= 4 {
                 lastDotClick = nil
+                pressIsUsedUp = true
                 FileMenu.afterEditing { state.flipSun() }
-                // Mark the gesture as used up, so the rest of it moves nothing.
-                dragged = [.nan, .nan, .nan]
                 return
             }
             dragged = start
             grabOffset = onDot ? CGSize(width: drag.startLocation.x - dotAt.x, height: drag.startLocation.y - dotAt.y) : .zero
             if onDot { return }  // a press on the dot moves nothing until the mouse moves
         }
-        guard let side = dragged, !side.x.isNaN else { return }
+        guard let side = dragged else { return }
         moveSun(to: CGPoint(x: drag.location.x - grabOffset.width, y: drag.location.y - grabOffset.height),
                 keepingSide: side.z < 0 ? -1 : 1)
     }
@@ -135,9 +139,9 @@ struct LightBall: View {
     }
 
     private func endDrag() {
-        guard let ended = dragged else { return }
+        pressIsUsedUp = false
+        guard dragged != nil else { return }
         dragged = nil
-        guard !ended.x.isNaN else { return }  // a double-click, already done
         // A press and release on the dot without moving it: maybe the first half of a double-click.
         guard state.movingLighting != nil else {
             lastDotClick = (.now, pressedAt)

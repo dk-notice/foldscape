@@ -45,7 +45,7 @@ Kind of session, from the arguments or the plan:
 ## 3. Build
 
 - Small commits, each working. Keep the three layers apart (`CLAUDE.md`).
-- Run the tests (command in `CLAUDE.md`) after each meaningful change; all must pass.
+- Run the tests with `scripts/test.sh` (`CLAUDE.md`) after each meaningful change; all must pass.
 - Measure before adding a function constant (`CLAUDE.md`).
 
 ## 4. Check on screen

@@ -77,7 +77,10 @@ These docs are written for future Claude sessions first, and for the owner secon
 
 ## Testing
 
-- Build and test: `xcodebuild test -project Foldscape.xcodeproj -scheme Foldscape -destination 'platform=macOS' -derivedDataPath build`
+- Build and test: **always `scripts/test.sh`** (one suite: `scripts/test.sh SceneFileTests`; one test:
+  `scripts/test.sh SceneFileTests/roundTripKeepsEveryValue`). It prints a short summary and the failure messages, and keeps
+  the full log in `build/test.log`; read that only when the summary isn't enough. Don't run
+  `xcodebuild test` by hand: its output is thousands of lines (the script's header says what it guards).
 - Model: unit tests for `Codable` round-trip and undo.
 - From step 2: reference-image tests (fixed seed and resolution, compared to a stored PNG with a tolerance).
   On failure, save a difference image. A failure means "look at it", not "it's broken": after a macOS or

@@ -13,11 +13,14 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
 
 ## Tests
 
-- All: the command in `CLAUDE.md`. One test: add `-only-testing:FoldscapeTests/SuiteName/testName()`.
-  The parentheses matter for Swift Testing: without them nothing runs, and an old result is easy to
-  mistake for a new one.
-- **Quit the app first.** `xcodebuild test` waits silently while the app from the same build is open
-  (once for 30 minutes). Check with `pgrep -fl MacOS/Foldscape`.
+- Run them with `scripts/test.sh` (all), `scripts/test.sh SuiteName` or `scripts/test.sh SuiteName/testName`;
+  several names may be given. It prints one summary line, then each failure with its message, and exits 1
+  on any failure. Full log: `build/test.log`; results: `build/TestResults/last.xcresult`.
+- What the script guards against, from earlier sessions: `xcodebuild test` waits silently while this
+  checkout's app is open (once for 30 minutes), so it refuses to start then; Swift Testing runs nothing
+  for a test name without `()`, so it adds them; an old result is easy to mistake for a new one, so it
+  deletes the last result first and says so when no tests ran; a failed build still leaves a result
+  bundle, so it looks for compiler errors first.
 - Tests never touch the source folder: macOS guards ~/Documents and asks again after every build
   (each build is signed afresh). Read from the test bundle, write to the temp folder.
 - Never put a failing-prone `#expect` inside a per-pixel loop: each failure is symbolicated (~0.1 s)
@@ -57,7 +60,7 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
   remember its output comes back scaled by `preExposure`.
 - Comparing looks (step 13a): a throwaway test renders variants through `renderOffscreen` (480×300,
   384 samples) and pastes them into one labelled PNG with CoreGraphics/CoreText. Environment values reach
-  the test host only with a `TEST_RUNNER_` prefix (`TEST_RUNNER_EXP=1.8 xcodebuild test …` → `EXP`).
+  the test host only with a `TEST_RUNNER_` prefix (`TEST_RUNNER_EXP=1.8 scripts/test.sh …` → `EXP`).
 - Comparing sample counts (step 15): `SampleSheets` (opt-in, `TEST_RUNNER_SAMPLE_SHEETS=1`, run alone)
   renders raw / window-fade / denoised sheets against a 4096-sample render, and 8–32-sample clips.
 - Temporary edits for measuring: copy the file to the scratchpad and restore from there. Never

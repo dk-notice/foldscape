@@ -1,0 +1,80 @@
+#!/bin/zsh
+# Build and run Foldscape's tests, printing only a short summary.
+#
+#   scripts/test.sh                          all tests
+#   scripts/test.sh SceneFileTests           one suite
+#   scripts/test.sh SceneFileTests/roundTripKeepsEveryValue   one test ("()" is added for Swift Testing)
+#
+# Several names may be given. Environment values for the test host still need the TEST_RUNNER_
+# prefix (TEST_RUNNER_SAMPLE_SHEETS=1 scripts/test.sh SampleSheets).
+#
+# Why a script: xcodebuild prints thousands of lines, and the traps in docs/howto.md (an open app
+# makes the run wait silently; a test name without "()" runs nothing; an old result mistaken for a
+# new one) are easy to hit by hand. The full log stays in build/test.log.
+# Exit code: 0 when every test passed, 1 otherwise.
+
+set -u
+root=${0:A:h:h}
+cd "$root" || exit 1
+
+log=build/test.log
+result=build/TestResults/last.xcresult
+mkdir -p build/TestResults
+rm -rf "$result"
+
+# The test host is this checkout's own app. If that copy is open, xcodebuild waits without a word.
+if pgrep -fl MacOS/Foldscape | grep -q "$root/build/"; then
+    echo "Foldscape from this checkout is running: quit it first (xcodebuild would wait silently)."
+    exit 1
+fi
+
+filters=()
+for name in "$@"; do
+    [[ $name == */* && $name != *\) ]] && name="$name()"
+    filters+=("-only-testing:FoldscapeTests/$name")
+done
+
+start=$SECONDS
+xcodebuild test -project Foldscape.xcodeproj -scheme Foldscape -destination 'platform=macOS' \
+    -derivedDataPath build -resultBundlePath "$result" "${filters[@]}" > "$log" 2>&1
+code=$?
+elapsed=$(( SECONDS - start ))
+
+# A failed build still leaves a result bundle (with no tests), so look for compiler errors first:
+# "file.swift:12:5: error: …", "error: …" or "** BUILD FAILED **". The app's own log lines also say
+# "error:" mid-line, so match only these shapes.
+build_error='^/[^ ]+:[0-9]+:[0-9]+: error:|^error:|\*\* (TEST )?BUILD FAILED \*\*'
+summary=build/TestResults/last-summary.json
+if grep -q -E "$build_error" "$log" ||
+   [[ ! -d $result ]] || ! xcrun xcresulttool get test-results summary --path "$result" > "$summary" 2>/dev/null; then
+    echo "Build failed or no results (exit $code, ${elapsed} s). First errors:"
+    grep -E "$build_error" "$log" | sort -u | head -20
+    echo "Full log: $log"
+    exit 1
+fi
+
+field() { plutil -extract "$1" raw -o - "$summary" 2>/dev/null }
+
+total=$(field totalTestCount); passed=$(field passedTests)
+failed=$(field failedTests); skipped=$(field skippedTests)
+echo "$(field result): $total tests, $passed passed, $failed failed, $skipped skipped (${elapsed} s incl. build)"
+
+if (( total == 0 )); then
+    echo "No tests ran: check the suite or test name ($*)."
+    exit 1
+fi
+
+count=$(plutil -extract testFailures raw -o - "$summary" 2>/dev/null || echo 0)
+for (( i = 0; i < count; i++ )); do
+    echo "- $(field testFailures.$i.testIdentifierString || field testFailures.$i.testName)"
+    field testFailures.$i.failureText | sed 's/^/    /'
+done
+
+if (( count > 0 )) && grep -q ReferenceImage "$summary"; then
+    echo "Reference images (actual and 8x difference): $(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages"
+fi
+if (( failed > 0 || count > 0 )); then
+    echo "Full log: $log"
+    exit 1
+fi
+exit 0

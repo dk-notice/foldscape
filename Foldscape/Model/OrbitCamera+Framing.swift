@@ -21,11 +21,17 @@ nonisolated extension OrbitCamera {
         let kY = tanHalfFieldOfView * (1 - margin)
         let kX = kY * aspect
         var back = -Double.infinity
+        var front = -Double.infinity, width = 0.0  // nearest point's lead on the centre; sideways size
         for p in points {
             let offset = p - centre
-            let c = dot(offset, forward)
-            back = max(back, abs(dot(offset, right)) / kX - c, abs(dot(offset, up)) / kY - c)
+            let c = dot(offset, forward), a = abs(dot(offset, right)), b = abs(dot(offset, up))
+            back = max(back, a / kX - c, b / kY - c)
+            front = max(front, -c)
+            width = max(width, a, b)
         }
+        // A shape long along the view (a needle seen end-on) fits the picture with its near tip at
+        // the camera: keep that tip a quarter of the shape's width ahead.
+        back = max(back, front + 0.25 * width)
         var framed = self
         framed.target = centre
         framed.distance = back.clamped(to: Self.distanceRange)

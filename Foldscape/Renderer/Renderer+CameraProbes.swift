@@ -93,6 +93,8 @@ extension Renderer {
                 let further = shells[shell + 1][direction]
                 if await isOpen(scene: scene, from: [further]) == [true] { spot = further }
             }
+            // Keep the orbit centre (owner, 2026-12-01), turning to it. When it was near, the turn can
+            // be large, but the camera then looks at the shape's middle or the ⌘-double-clicked spot.
             var moved = camera.moved(by: spot - camera.position)
             moved.look(at: camera.target)
             return moved

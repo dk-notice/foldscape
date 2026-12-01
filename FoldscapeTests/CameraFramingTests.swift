@@ -47,6 +47,15 @@ struct CameraFramingTests {
         #expect(length(fromFar.position - framed.position) < 1e-9)
     }
 
+    /// A needle along the view: its near tip stays ahead of the camera, not at it.
+    @Test func framingKeepsANeedleTipAhead() throws {
+        let camera = OrbitCamera(target: .zero, distance: 5, yaw: 0, pitch: 0, fieldOfView: 42)
+        let needle: [SIMD3<Double>] = (0...10).map { [0.01, 0, Double($0) - 5] }  // along z, the view axis
+        let framed = try #require(camera.framing(needle, around: .zero, aspect: 1))
+        let nearest = needle.map { dot($0 - framed.position, framed.forward) }.min()!
+        #expect(nearest > 0.002)
+    }
+
     @Test func framingNothingIsNil() {
         #expect(Self.camera.framing([], around: .zero, aspect: 1) == nil)
     }

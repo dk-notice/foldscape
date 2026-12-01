@@ -4,7 +4,7 @@ Each step ends with something visible on screen, committed, with a step note in 
 Steps 0–4 are foundation. They look boring and matter most.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0` (each step has a note in `docs/steps/`).
-Part 1 (steps 0–14) is done (`v1.0`). Part 2 (below, at the end) is planned as batches from step 15.
+Part 2 (below, at the end) is planned as batches from step 15.
 
 ## 0 — Skeleton (done)
 - Xcode project, SwiftUI app, an `MTKView` wrapped for SwiftUI, a render loop drawing a gradient.
@@ -294,6 +294,9 @@ unchanged, the cost per light is in the step note.
 ### 24 — Ground
 Starts with a short design talk and an option sheet (matte ground, shadow-only ground, endless or a disc,
 height). Then build the chosen one: a second object for the marcher.
+Check first: rays only march inside the fractal's bounding ball today. An endless ground breaks that and
+needs a new ray limit (a horizon distance) for camera, bounce and shadow rays; a disc or shadow-only
+ground inside a larger ball keeps the marcher as it is. Say this in the option sheet.
 
 **Done when:** a ground can be switched on under the fractal and catches its shadows, with height and
 colour controls; the furnace test still passes.

@@ -7,7 +7,10 @@ step note says what was built).
 ## Small tweaks
 
 Tiny changes (a default, a label, a slider range) noticed while using the app; done together in one
-housekeeping session (`docs/plan.md`, Part 2). None yet.
+housekeeping session (`docs/plan.md`, Part 2).
+
+- Render each built-in preset with Gradient coloring beside its Planes look, so the owner can decide
+  whether any should switch (presets were left untouched in 13b). Better after step 17.
 
 ## Exploring
 
@@ -31,6 +34,8 @@ housekeeping session (`docs/plan.md`, Part 2). None yet.
   housekeeping, any step. **Planned: step 33.**
 - Autosave / crash recovery: a document app (`DocumentGroup`) would give it, but means one window per
   file. A plain timed save of the scene to Application Support, offered back after a crash → any time.
+  **Candidate for a batch** (Claude suggested, 2026-11-30): long tweaking sessions have no safety net;
+  video renders already resume, scene edits don't. Small; raise at the next batch re-read.
 
 ## Camera
 
@@ -163,7 +168,10 @@ housekeeping session (`docs/plan.md`, Part 2). None yet.
   aren't mirrors, so the DE needs Buddhi's running derivative (`dr = dr·|scale| + 1`). Reaches Mandelbox,
   Kali-like and pseudo-Kleinian shapes as **options on the one formula** (as 11b did for the megastructure), so
   the mixer blends into them: a cheaper first step than separate formula families. Likely a function-constant
-  question: measure → after the planned steps.
+  question: measure → after the planned steps. **Candidate for a Batch 6** (Claude suggested, 2026-11-30):
+  no Part 2 batch adds new kinds of shape, and the rule that only `distanceEstimate()` knows the formula
+  has never been tested. This is the cheapest real test of it. Raise when Batch 5 ends, or sooner if the
+  owner wants new shapes more than lanes.
 - **Per-iteration fold recipes** (dom767's hybrid KIFS 2015, Syntopia part VIII; reading list): choose which fold
   set (our planes, Menger, tetrahedral, later box/sphere) runs on which iterations, e.g. "CTT". Model: a short
   list of iteration ranges. KIFS-only hybrids need nothing new in the DE → any time; more with the box/sphere fold.

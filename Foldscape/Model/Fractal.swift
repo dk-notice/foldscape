@@ -109,7 +109,7 @@ nonisolated extension Fractal {
     /// The fractal with every value inside what the renderer handles: negative iterations
     /// would crash building the pipeline, scale < 1 breaks the distance estimate and the
     /// bounding ball, more than 7 planes don't fit the GPU struct. Planes are rescaled to
-    /// unit length; too few are topped up from the defaults.
+    /// unit length; too few are topped up from the octahedral planes (`FoldPlane.mengerStyle`).
     func clamped() -> Fractal {
         var fractal = self
         fractal.iterations = iterations.clamped(to: Self.iterationRange)

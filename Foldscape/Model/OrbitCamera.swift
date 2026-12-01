@@ -14,9 +14,9 @@ import simd
 nonisolated struct OrbitCamera: Codable, Equatable {
     /// The point the camera looks at and orbits around. Double, per the precision rule.
     var target = SIMD3<Double>(0, 0, 0)
-    // The defaults match the opening view of reference/shadertoy/kifs_preview.glsl
-    // (distance 2.3, yaw 216° in its convention, pitch 0.42 rad, focal length 2.6),
-    // so the app and the reference can be compared side by side.
+    // Yaw, pitch and field of view are the opening view of reference/shadertoy/kifs_preview.glsl
+    // (yaw 216° in its convention, pitch 0.42 rad, focal length 2.6). The distance frames the
+    // default Fractal Dodecahedron (step 17b); the reference's box was seen from 2.3.
 
     /// Distance from the target to the camera.
     var distance: Double = 5.6

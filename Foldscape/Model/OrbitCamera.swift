@@ -91,7 +91,13 @@ nonisolated struct OrbitCamera: Codable, Equatable {
     /// its ray to the point without turning, so the point stays on the same pixel, and as the
     /// distance to it only ever multiplies, the camera never reaches it. With `point` = target
     /// this is `dolly(by:)`.
+    ///
+    /// Zooming out (`factor` > 1) ignores the point and is `dolly(by:)`: backing away from a point
+    /// would push the target out behind the shape, so dragging would swing the shape about an
+    /// empty spot (owner, 2026-12-01: after Get Out or Frame Shape, a zoom out with the pointer
+    /// off-centre sent the orbit centre ~15 units behind the shape).
     mutating func dolly(by factor: Double, towards point: SIMD3<Double>) {
+        guard factor < 1 else { return dolly(by: factor) }
         let newDistance = (distance * factor).clamped(to: Self.distanceRange)
         target = point + (target - point) * (newDistance / distance)
         distance = newDistance

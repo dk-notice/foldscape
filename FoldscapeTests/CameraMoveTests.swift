@@ -70,4 +70,14 @@ struct CameraMoveTests {
         state.commitMovingCamera()
         #expect(state.liveScene.camera == other.camera)
     }
+
+    /// Scrolls and pinches write the camera when the gesture ends, so nothing waits on a timer.
+    @Test func scrollGesturesEndWhereTheTrackpadSaysSo() {
+        #expect(ViewportView.endsGesture(phase: [], momentumPhase: []))           // a mouse wheel click
+        #expect(!ViewportView.endsGesture(phase: .changed, momentumPhase: []))    // fingers still moving
+        #expect(ViewportView.endsGesture(phase: .ended, momentumPhase: []))       // fingers lifted
+        #expect(!ViewportView.endsGesture(phase: [], momentumPhase: .changed))    // coasting
+        #expect(ViewportView.endsGesture(phase: [], momentumPhase: .ended))       // coasting stopped
+        #expect(ViewportView.endsGesture(phase: .cancelled, momentumPhase: []))
+    }
 }

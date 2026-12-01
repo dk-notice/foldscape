@@ -41,7 +41,6 @@ final class AppState {
     /// little of the main thread (16 fps instead of 30, step 18a). `scene` and `shownScene`
     /// include it, so everything that reads them sees the camera where it is.
     @ObservationIgnored var movingCamera: OrbitCamera?
-    @ObservationIgnored var cameraCommitTask: Task<Void, Never>?
 
     /// The key under the timeline's cursor, if any: the one the inspector edits.
     var keyIndexAtCursor: Int? { timeline.keyIndex(at: currentTime) }
@@ -62,7 +61,6 @@ final class AppState {
         set {
             // The new value was read from `scene`, so it carries the moving camera: written now.
             movingCamera = nil
-            cameraCommitTask?.cancel()
             // The new value was worked out from the scene at the cursor, not the playing picture:
             // stop instead, and let the next move act on the paused picture.
             if isPlaying { pause(); return }
@@ -199,7 +197,6 @@ final class AppState {
               actionName: String, countsAsSaved: Bool = false) {
         pause()
         movingCamera = nil  // the loaded scene brings its own camera
-        cameraCommitTask?.cancel()
         let wasSaved = !hasUnsavedChanges
         defer { if countsAsSaved || wasSaved { markSaved() } }
         // One group, so the scene and the file are undone together even when no event's
@@ -274,7 +271,9 @@ final class AppState {
             var timeline = newValue.timeline
             timeline.keepCameras(from: self.timeline)
             self.timeline = timeline
-            currentTime = min(currentTime, timeline.length)
+            // The cursor directly, not `currentTime`: an undo mid-drag mustn't commit the
+            // moving camera (and between keys add a key) halfway through.
+            cursorTime = min(cursorTime, timeline.length)
         }
     }
 

@@ -89,6 +89,9 @@ Only what a new step must respect. The reasons and the history are in the step n
 
 - Drawn to **designed, symmetric, architectural** shapes as much as organic ones (folded megastructure,
   Jos Leys's polyhedral KIFS). Weigh this when choosing what comes after the planned steps.
+- **Features first, layout and lanes when they're needed** (owner, 2026-12-01): no UI or timeline rework
+  ahead of the features. Claude says when one is due: an inspector layout step (22b) before step 23,
+  timeline lanes (Batch 5) after the lighting and materials batches, unless clip-making starts to hurt.
 
 ## Open questions
 

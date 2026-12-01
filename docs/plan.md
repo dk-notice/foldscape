@@ -307,6 +307,11 @@ the focus probe's hit point are shared.
 **Done when:** a modifier + double-click recentres the orbit there; scrolling zooms towards the pointer and
 never passes through the surface; Get Out leaves a camera stuck inside Megastructure; Frame fits the shape.
 
+### 22b — Inspector layout (added 2026-12-01)
+Before 23 crowds the Look tab: likely split it into **Light** (lights, sky, later ground and fog) and
+**Surface** (coloring, material), post where it reads best. Decide with real content (after 21b's light
+ball). Layout only, no setting changes.
+
 ### 23 — Several lights
 A list of up to ~4 lights (fixed maximum, a uniform loop), each with direction, size, colour, brightness
 and its own "follows camera"; plus a **headlight** type at the camera position that reaches interiors

@@ -11,6 +11,10 @@ housekeeping session (`docs/plan.md`, Part 2).
 
 - Render each built-in preset with Gradient coloring beside its Planes look, so the owner can decide
   whether any should switch (presets were left untouched in 13b). Better after step 17.
+- Suggested file names with the date and time, macOS screenshot style ("Megastructure 2026-11-30 at
+  19.42.07.png"), so repeated renders never ask "Replace?". Today a final render suggests the scene's name
+  or "Foldscape.png" (`FinalRenderDialog.chooseFileAndRender`, `AppState+FinalRender`); videos likewise.
+  From the owner's gpucaster-mac (`uniqueNameStemForShape` in its `main.mm`).
 
 ## Exploring
 
@@ -39,7 +43,8 @@ housekeeping session (`docs/plan.md`, Part 2).
   visual trial (the Look tab today vs Photos style, screenshots) because 12c chose the Xcode look on
   purpose. Keep one undo step per drag and typing an exact value. Likely our own style in `SliderRow`
   (every slider goes through it) rather than the package (a dependency for one slider type) →
-  **Candidate for step 33** (rows), the circular pad for **step 21** (sun control).
+  **Candidate for step 33** (rows). (Its circular pad was a sun-control candidate; the light ball below
+  fits steps 21/23 better.)
 - Autosave / crash recovery: a document app (`DocumentGroup`) would give it, but means one window per
   file. A plain timed save of the scene to Application Support, offered back after a crash → any time.
   **Candidate for a batch** (Claude suggested, 2026-11-30): long tweaking sessions have no safety net;
@@ -194,6 +199,30 @@ housekeeping session (`docs/plan.md`, Part 2).
 - Shape inversions (Gregg Helt, Bridges 2018; reading list): replace the sphere fold's inversion with a cube or
   blended shape → after the sphere fold.
 
+
+## From gpucaster-mac
+
+The owner's earlier port of Ryan Geiss's Gpucaster (https://github.com/dk-notice/gpucaster-mac, private;
+Objective-C++ / AppKit, so ideas to rebuild in SwiftUI, not code to copy). Its sidebar UI was added in
+that port, not taken from the Windows original. Owner agreed to park these, 2026-11-30.
+
+- **Light direction ball** (`LightControls.mm`, `LightBallView`): a ball standing for the scene as the
+  camera sees it, one dot per light; solid = lights the front, hollow = shines from behind. Drag a dot to
+  move its light (it stays on its side while dragged), double-click to flip front/behind, click the ball
+  to move the selected light. Directions are in the camera's terms (right, up, away), converted to world
+  directions on the way in, so it pairs naturally with "Light follows camera". Clearer than azimuth and
+  elevation sliders → **Planned: steps 21 (one dot, the sun) and 23 (one per light).**
+- **Lights named in plain words** (`DescribeLightDirection`): "Upper left, in front", "Straight on",
+  "Directly behind", from the camera's view, instead of "Light 2". Plus a **hold-down button that shows the
+  selected light alone** (picture only, the scene unchanged) to see what one light adds → **Planned:
+  step 23.**
+- **Random lighting with a history strip**: one key (L) makes a random lighting; the last twelve stay as
+  small pictures (4 × 3) in the sidebar, click one to go back, "Keep current" pins it. Makes randomizing
+  safe, since a good result is never lost. Same pattern for Randomize / Mutate of the whole scene; the
+  pictures need step 31's thumbnail renderer → **Planned: step 35.**
+- **Speed number beside the speed switches**: its Experimental section shows passes per second right next
+  to the toggles, so each one's gain is visible. Foldscape's corner key already shows ms per sample →
+  **Planned: step 19** (show it beside Fast / Normal / High Quality).
 
 ## Working on Foldscape
 

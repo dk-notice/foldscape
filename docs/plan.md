@@ -269,6 +269,7 @@ A toolbar choice **Fast / Normal / High Quality** (a viewing choice in `AppState
 undone). Fast turns on every speed-up from 18 (smaller preview, frame interpolation, over-relaxed
 marching, fewer bounces and steps, quick look lighting if built); Normal is today's behaviour; High Quality
 turns them off and draws at full size always. Final renders and movies always render at full quality.
+Show the speed number beside the switch, so each mode's gain is visible (idea: From gpucaster-mac).
 
 **Done when:** switching visibly changes how fast the window settles, the window's speed readout confirms
 it, final renders are byte-identical in every mode.
@@ -281,7 +282,8 @@ it, final renders are byte-identical in every mode.
 ### 21 — Sun control
 Today the sun is fixed in the world, so when orbiting the lighting stays stuck to the fractal. Add both: a
 **Light follows camera** switch (lit from the same side of the screen while orbiting; saved in the scene)
-and **Option-drag in the picture** to swing the sun directly.
+and **Option-drag in the picture** to swing the sun directly. In the Look tab, a **light ball** (the scene
+as the camera sees it, the sun as a dot to drag; idea: From gpucaster-mac) instead of direction sliders.
 
 **Done when:** with the switch on, orbiting keeps the lighting fixed on screen; an Option-drag moves the
 shadows live and is one undo step.
@@ -297,7 +299,8 @@ never passes through the surface; Get Out leaves a camera stuck inside Megastruc
 A list of up to ~4 lights (fixed maximum, a uniform loop), each with direction, size, colour, brightness
 and its own "follows camera"; plus a **headlight** type at the camera position that reaches interiors
 (idea: Headlight). Add and remove in the Look tab. Mixer and timeline blend lights; old files load as one
-sun. Measure the cost per light.
+sun. Measure the cost per light. From gpucaster-mac (ideas): one dot per light on 21's light ball, lights
+named by where they shine from ("Upper left, in front"), and a hold-down button to see one light alone.
 
 **Done when:** two differently coloured lights show at once, a headlight lights a crevice, old files look
 unchanged, the cost per light is in the step note.
@@ -379,7 +382,8 @@ free centre in the symmetry wedge, fold-and-cut base shapes (ideas: Shapes and f
 
 ### 35 — Randomize and Mutate
 Buttons for a random scene and a variation of the current one, within the ranges the review set (idea);
-"fill B with a variation of A" for the mixer.
+"fill B with a variation of A" for the mixer. Recent results stay as a strip of small pictures (31's
+thumbnails) to click back to, so a good one is never lost (idea: From gpucaster-mac).
 
 **Done when:** most random results are worth looking at (judged on a sheet of ~20), each press is one
 undo step.

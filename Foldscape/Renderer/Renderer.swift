@@ -117,18 +117,22 @@ final class Renderer {
         })
     }
 
-    /// Builds `keys` in order on a background task; ones already in the cache by then are kept.
+    /// Builds `keys` in order, each off the main thread; ones already in the cache by then are kept.
     private func buildInBackground(_ keys: [PipelineKey]) {
         let library = library, device = device
-        Task.detached(priority: .utility) { [weak self] in
+        Task(priority: .utility) { [weak self] in
             for key in keys {
-                let built = Self.makePipeline(key, library: library, device: device)
-                await MainActor.run {
-                    guard let self, self.pipelines[key] == nil else { return }
-                    self.pipelines[key] = built
-                }
+                let built = await Self.makePipelineInBackground(key, library: library, device: device)
+                guard let self else { return }
+                if pipelines[key] == nil { pipelines[key] = built }
             }
         }
+    }
+
+    @concurrent
+    nonisolated private static func makePipelineInBackground(_ key: PipelineKey, library: MTLLibrary,
+                                                             device: MTLDevice) async -> MTLComputePipelineState {
+        makePipeline(key, library: library, device: device)
     }
 
     nonisolated private static func makePipeline(_ key: PipelineKey, library: MTLLibrary,

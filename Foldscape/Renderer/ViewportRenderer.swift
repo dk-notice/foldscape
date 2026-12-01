@@ -308,12 +308,6 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         case refine
     }
 
-    /// A command buffer whose times are read once the frame's last buffer has finished: by then
-    /// the GPU is done with it, and nothing else touches it.
-    private struct FinishedPass: @unchecked Sendable {
-        let buffer: MTLCommandBuffer
-    }
-
     /// Presents and commits, one frame at a time. `samplePass`: the frame's first command buffer,
     /// already committed, if it has one, for the GPU time. `startedAt`: when `draw` began, for
     /// the whole frame's time (CPU and GPU, on the same clock as the GPU's times).
@@ -323,9 +317,11 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                         recordingTimeFor timed: Timed?) {
         // The handler runs on a Metal thread once the GPU is done; the report lives on the main thread.
         frameInFlight = true
-        let first = samplePass.map(FinishedPass.init)
+        // Its times are read only once the frame's last buffer has finished: by then the GPU is
+        // done with it, and nothing else touches it.
+        nonisolated(unsafe) let first = samplePass
         commandBuffer.addCompletedHandler { @Sendable [weak self, progress, benchmark] buffer in
-            let milliseconds = (buffer.gpuEndTime - (first?.buffer.gpuStartTime ?? buffer.gpuStartTime)) * 1000
+            let milliseconds = (buffer.gpuEndTime - (first?.gpuStartTime ?? buffer.gpuStartTime)) * 1000
             let frameMilliseconds = (buffer.gpuEndTime - startedAt) * 1000
             Task { @MainActor in
                 self?.frameInFlight = false

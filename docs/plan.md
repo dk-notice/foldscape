@@ -276,7 +276,9 @@ Show the speed number beside the switch, so each mode's gain is visible (idea: F
 it, final renders are byte-identical in every mode.
 
 ### 20 — Cleanup
-`/simplify` one area at a time, no features. Then tag `v1.1`.
+`/simplify` one area at a time, no features. For `Foldscape/UI/`, also run the `swiftui-pro` skill
+(SwiftUI review; owner installed it 2026-11-30) and fix the real findings with no change on screen.
+Ignore its feature-folder advice: the layer folders are fixed (owner agreed). Then tag `v1.1`.
 
 ## Batch 2 — Lighting and setting → `v1.2` (outline)
 

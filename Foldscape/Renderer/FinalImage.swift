@@ -19,13 +19,11 @@ import Metal
 enum FinalImage {
     /// How much brighter than white the HDR file's highlights go: the window's cap
     /// (`ViewportRenderer.maxHeadroom`).
-    nonisolated static let hdrHeadroom: Float = 4
+    nonisolated static let hdrHeadroom = ViewportRenderer.maxHeadroom
     nonisolated static let hdrQuality = 0.95
 
-    /// A picture read back from the GPU: CPU memory plus how to read it. Plain values, so it
-    /// can be handed to a background task for the slow part (compressing).
-    nonisolated struct Pixels: @unchecked Sendable {
-        var data: Data
+    /// How CoreGraphics reads one present pass's pixels.
+    nonisolated struct Layout {
         var width: Int
         var height: Int
         var bitsPerComponent: Int
@@ -34,16 +32,33 @@ enum FinalImage {
         var colourSpace: CFString
         /// Above 1 for an HDR picture: how far past white it goes.
         var headroom: Float = 1
+    }
 
+    /// A finished present pass: a texture in shared memory the GPU is done with, and its layout.
+    /// Unchecked: the compiler can't see that the GPU has finished with the texture (`present`
+    /// waits for it) and that nothing writes it again; after that, reading it from any thread is safe.
+    nonisolated struct Picture: @unchecked Sendable {
+        let texture: MTLTexture
+        let layout: Layout
+
+        /// Copies the pixels to the CPU (hundreds of MB at 8K, so off the main thread) and wraps
+        /// them as an image.
         func image() -> CGImage? {
+            let width = layout.width, height = layout.height, bytesPerPixel = layout.bytesPerPixel
+            let bytesPerRow = width * bytesPerPixel
+            var data = Data(count: bytesPerRow * height)
+            data.withUnsafeMutableBytes { buffer in
+                texture.getBytes(buffer.baseAddress!, bytesPerRow: bytesPerRow,
+                                 from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+            }
             guard let provider = CGDataProvider(data: data as CFData),
-                  let space = CGColorSpace(name: colourSpace),
-                  let image = CGImage(width: width, height: height, bitsPerComponent: bitsPerComponent,
-                                      bitsPerPixel: bytesPerPixel * 8, bytesPerRow: width * bytesPerPixel, space: space,
-                                      bitmapInfo: CGBitmapInfo(rawValue: bitmapInfo), provider: provider,
+                  let space = CGColorSpace(name: layout.colourSpace),
+                  let image = CGImage(width: width, height: height, bitsPerComponent: layout.bitsPerComponent,
+                                      bitsPerPixel: bytesPerPixel * 8, bytesPerRow: bytesPerRow, space: space,
+                                      bitmapInfo: CGBitmapInfo(rawValue: layout.bitmapInfo), provider: provider,
                                       decode: nil, shouldInterpolate: false, intent: .defaultIntent)
             else { return nil }
-            return headroom > 1 ? CGImageCreateCopyWithContentHeadroom(headroom, image) : image
+            return layout.headroom > 1 ? CGImageCreateCopyWithContentHeadroom(layout.headroom, image) : image
         }
     }
 
@@ -53,53 +68,47 @@ enum FinalImage {
     }
 
     /// Presents `accumulation` (`samples` samples of `scene`) for `format` and writes it to
-    /// `url`. The GPU part runs here; compressing and writing run in the background.
+    /// `url`. The GPU part is encoded here; reading back, compressing and writing run in the
+    /// background (a 4K video frame's readback alone held up the window by 10–25 ms).
     static func write(_ accumulation: MTLTexture, samples: Int, scene: SceneModel,
                       format: FinalRenderSettings.Format, to url: URL, renderer: Renderer) async throws {
         let pictures = try await present(accumulation, samples: samples, post: scene.post, format: format,
                                          renderer: renderer)
-        try await Task.detached(priority: .userInitiated) {
-            try encode(pictures, scene: scene, format: format, to: url)
-        }.value
+        try await encode(pictures, scene: scene, format: format, to: url)
     }
 
-    /// The present pass for `format`, read back to the CPU: one picture, or two for HDR
-    /// (the ordinary one first).
+    /// The present pass for `format`, finished on the GPU: one picture, or two for HDR (the
+    /// ordinary one first).
     static func present(_ accumulation: MTLTexture, samples: Int, post: Post,
-                        format: FinalRenderSettings.Format, renderer: Renderer) async throws -> [Pixels] {
+                        format: FinalRenderSettings.Format, renderer: Renderer) async throws -> [Picture] {
         let little16 = CGBitmapInfo.byteOrder16Little.rawValue
         let float16 = little16 | CGBitmapInfo.floatComponents.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
-        // (pixel format, present mode, headroom, how CoreGraphics reads it)
-        var passes: [(MTLPixelFormat, PresentOutput, Float, Pixels)] = []
-        func layout(_ bits: Int, _ bytes: Int, _ info: UInt32, _ space: CFString) -> Pixels {
-            Pixels(data: Data(), width: accumulation.width, height: accumulation.height,
+        func layout(_ bits: Int, _ bytes: Int, _ info: UInt32, _ space: CFString) -> Layout {
+            Layout(width: accumulation.width, height: accumulation.height,
                    bitsPerComponent: bits, bytesPerPixel: bytes, bitmapInfo: info, colourSpace: space)
         }
         let picture16 = (MTLPixelFormat.rgba16Unorm, PresentOutput.encoded, Float(1),
                          layout(16, 8, little16 | CGImageAlphaInfo.noneSkipLast.rawValue, CGColorSpace.sRGB))
-        switch format {
+        var hdr = layout(16, 8, float16, CGColorSpace.extendedLinearSRGB)
+        hdr.headroom = hdrHeadroom
+        // (pixel format, present mode, headroom, how CoreGraphics reads it)
+        let passes: [(MTLPixelFormat, PresentOutput, Float, Layout)] = switch format {
         case .png:
-            passes = [(Renderer.pixelFormat, .picture, 1,
-                       layout(8, 4, CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue,
-                              CGColorSpace.sRGB))]
-        case .png16:
-            passes = [picture16]
-        case .hdr:
-            var hdr = layout(16, 8, float16, CGColorSpace.extendedLinearSRGB)
-            hdr.headroom = hdrHeadroom
-            passes = [picture16, (.rgba16Float, .picture, hdrHeadroom, hdr)]
-        case .exr:
-            passes = [(.rgba16Float, .sceneLight, 1, layout(16, 8, float16, CGColorSpace.extendedLinearSRGB))]
+            [(Renderer.pixelFormat, .picture, 1,
+              layout(8, 4, CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue,
+                     CGColorSpace.sRGB))]
+        case .png16: [picture16]
+        case .hdr: [picture16, (.rgba16Float, .picture, hdrHeadroom, hdr)]
+        case .exr: [(.rgba16Float, .sceneLight, 1, layout(16, 8, float16, CGColorSpace.extendedLinearSRGB))]
         }
 
         guard let commandBuffer = renderer.commandQueue.makeCommandBuffer() else { throw WriteError.couldNotEncode }
         var outputs: [MTLTexture] = []
         for (pixelFormat, mode, headroom, _) in passes {
-            let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-                pixelFormat: pixelFormat, width: accumulation.width, height: accumulation.height, mipmapped: false)
-            descriptor.usage = [.shaderWrite]
-            descriptor.storageMode = .shared  // Apple Silicon shares memory, so the CPU reads it directly
-            guard let output = renderer.device.makeTexture(descriptor: descriptor) else { throw WriteError.couldNotEncode }
+            // Shared: Apple Silicon shares memory, so the CPU reads it directly.
+            guard let output = renderer.device.makeTexture2D(pixelFormat, width: accumulation.width, height: accumulation.height,
+                                                             usage: [.shaderWrite], storageMode: .shared)
+            else { throw WriteError.couldNotEncode }
             renderer.encodePresent(from: accumulation, sampleCount: samples, into: output, on: commandBuffer,
                                    debugView: .shaded, post: post, headroom: headroom, mode: mode)
             outputs.append(output)
@@ -109,21 +118,14 @@ enum FinalImage {
             commandBuffer.commit()
         }
         if failed { throw WriteError.couldNotEncode }
-        return zip(passes, outputs).map { pass, texture in
-            var pixels = pass.3
-            let bytesPerRow = pixels.width * pixels.bytesPerPixel
-            pixels.data = Data(count: bytesPerRow * pixels.height)
-            pixels.data.withUnsafeMutableBytes { buffer in
-                texture.getBytes(buffer.baseAddress!, bytesPerRow: bytesPerRow,
-                                 from: MTLRegionMake2D(0, 0, pixels.width, pixels.height), mipmapLevel: 0)
-            }
-            return pixels
-        }
+        return zip(passes, outputs).map { pass, texture in Picture(texture: texture, layout: pass.3) }
     }
 
-    /// Compresses and writes. Slow for big pictures (seconds at 8K), so it runs off the main thread.
-    nonisolated static func encode(_ pictures: [Pixels], scene: SceneModel,
-                                   format: FinalRenderSettings.Format, to url: URL) throws {
+    /// Reads back, compresses and writes. Slow for big pictures (seconds at 8K), so it runs off
+    /// the main thread.
+    @concurrent
+    nonisolated static func encode(_ pictures: [Picture], scene: SceneModel,
+                                   format: FinalRenderSettings.Format, to url: URL) async throws {
         let images = pictures.compactMap { $0.image() }
         guard images.count == pictures.count,
               let destination = CGImageDestinationCreateWithURL(url as CFURL, format.contentType.identifier as CFString, 1, nil)

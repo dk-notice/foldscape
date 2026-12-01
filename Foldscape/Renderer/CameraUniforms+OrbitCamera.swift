@@ -9,7 +9,7 @@ extension CameraUniforms {
             forward: simd_float3(camera.forward),
             right: simd_float3(camera.right),
             up: simd_float3(camera.up),
-            tanHalfFieldOfView: Float(tan(camera.fieldOfView * .pi / 360)),
+            tanHalfFieldOfView: Float(camera.tanHalfFieldOfView),
             targetDistance: Float(camera.distance),
             aspect: Float(aspect),
             near: Float(camera.nearPlane),
@@ -44,7 +44,7 @@ extension OrbitCamera {
     /// The camera's frame → clip space, with reversed depth and no far plane: depth = near ÷
     /// distance ahead, 1 at the near plane and 0 at infinity, as `reversedDepth` writes it.
     func viewToClipMatrix(aspect: Double) -> simd_float4x4 {
-        let f = 1 / tan(fieldOfView * .pi / 360)
+        let f = 1 / tanHalfFieldOfView
         let matrix = simd_double4x4(rows: [
             SIMD4(f / aspect, 0, 0, 0),
             SIMD4(0, f, 0, 0),

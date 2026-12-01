@@ -15,7 +15,7 @@ import Foundation
 /// Why 60 fps: at the 120 Hz cap a frame that misses a refresh waits for the next one, so
 /// 9–16 ms frames all show at 60 fps, 17–25 ms at 40 (step 18a). Smaller than needed for
 /// 60 would only blur the picture for nothing until 120 is reached.
-nonisolated struct PreviewSize: Equatable {
+nonisolated struct PreviewSize {
     static let steps: [Double] = [2, 2.25, 2.5, 2.75, 3]
     /// Time a preview frame may take, CPU and GPU: two refreshes (16.7 ms) less room for frames
     /// that take a little longer than usual, so few of them miss the second refresh.
@@ -23,7 +23,7 @@ nonisolated struct PreviewSize: Equatable {
     static let growMargin = 0.8
     static let framesToJudge = 8
 
-    private(set) var stepIndex = 0
+    private var stepIndex = 0
     private var gpuMilliseconds: [Double] = []
     private var otherMilliseconds: [Double] = []
 
@@ -36,13 +36,12 @@ nonisolated struct PreviewSize: Equatable {
     }
 
     /// One preview frame drawn at `scale`: its whole time and the GPU's part of it. Frames drawn
-    /// before the last change are ignored. Returns true if the size changed.
-    @discardableResult
-    mutating func record(frameMilliseconds: Double, gpuMilliseconds gpu: Double, scale drawnScale: Double) -> Bool {
-        guard drawnScale == scale else { return false }
+    /// before the last change are ignored.
+    mutating func record(frameMilliseconds: Double, gpuMilliseconds gpu: Double, scale drawnScale: Double) {
+        guard drawnScale == scale else { return }
         gpuMilliseconds.append(gpu)
         otherMilliseconds.append(max(frameMilliseconds - gpu, 0))
-        guard gpuMilliseconds.count >= Self.framesToJudge else { return false }
+        guard gpuMilliseconds.count >= Self.framesToJudge else { return }
         func median(_ values: [Double]) -> Double { values.sorted()[values.count / 2] }
         let gpuMedian = median(gpuMilliseconds), otherMedian = median(otherMilliseconds)
         gpuMilliseconds.removeAll()
@@ -54,9 +53,6 @@ nonisolated struct PreviewSize: Equatable {
         let fits = Self.steps.indices.first { predicted($0) <= Self.budgetMilliseconds } ?? Self.steps.count - 1
         let fitsWithRoom = Self.steps.indices.first { predicted($0) <= Self.budgetMilliseconds * Self.growMargin }
             ?? Self.steps.count - 1
-        let next = fits > stepIndex ? fits : min(fitsWithRoom, stepIndex)
-        guard next != stepIndex else { return false }
-        stepIndex = next
-        return true
+        stepIndex = fits > stepIndex ? fits : min(fitsWithRoom, stepIndex)
     }
 }

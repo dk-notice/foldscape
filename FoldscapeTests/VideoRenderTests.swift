@@ -111,6 +111,7 @@ struct VideoRenderTests {
         let video = Self.video(in: url)
         try await video.run(makeFrame: Self.makeFrame)
         #expect(video.framesDone == 4 && video.fractionDone == 1)
+        #expect(video.outcome(error: nil) == .finished(url, frames: 4))
         for frame in 0..<4 {
             let file = VideoFolder(url: url).frameURL(frame)
             #expect(PixelImage(contentsOf: file) != nil)
@@ -159,6 +160,9 @@ struct VideoRenderTests {
         })
         #expect(video.framesDone == 2)
         #expect(VideoFolder(url: url).finishedFrames(in: 0..<4) == [0, 1])
+        #expect(video.outcome(error: nil) == .stopped(url, framesDone: 2, frames: 4))
+        let error = CocoaError(.fileWriteOutOfSpace)
+        #expect(video.outcome(error: error) == .failed(error.localizedDescription, url, framesDone: 2, frames: 4))
     }
 
     /// Stop Now (cancel) keeps finished frames, leaves no partial file, and an old partial
@@ -205,6 +209,11 @@ struct VideoRenderTests {
         try await video.run(makeFrame: Self.makeFrame)
         #expect(video.movieSaved)
         try await MovieWriter.check(movie, frames: 4, frameRate: 4)
+        guard case .movieSaved(movie, 4, let bytes, nil) = video.outcome(error: nil) else {
+            Issue.record("not reported as a saved movie without frames: \(video.outcome(error: nil))")
+            return
+        }
+        #expect(bytes > 0)
         // Only the movie is left: frames, record, timeline and the folder are gone.
         #expect(try FileManager.default.contentsOfDirectory(atPath: url.path) == ["clip.mp4"])
     }
@@ -214,6 +223,10 @@ struct VideoRenderTests {
         let (video, movie) = Self.movieVideo(.hevc10, keepFrames: true, in: url)
         try await video.run(makeFrame: Self.makeFrame)
         #expect(FileManager.default.fileExists(atPath: movie.path))
+        guard case .movieSaved(movie, 4, _, video.folder.url) = video.outcome(error: nil) else {
+            Issue.record("not reported as a saved movie with its frames: \(video.outcome(error: nil))")
+            return
+        }
         #expect(video.folder.finishedFrames(in: 0..<4).count == 4)
         // A rendered frame, read back colour-managed, is neither lighter nor darker than its
         // PNG on average (a gamma or colour tag shift would bias every channel; compression of

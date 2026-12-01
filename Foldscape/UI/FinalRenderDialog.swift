@@ -18,7 +18,7 @@ struct FinalRenderDialog: View {
             Form {
                 Picker("Size", selection: settings.size) {
                     ForEach(FinalRenderSettings.sizeChoices, id: \.self) { size in
-                        Text(name(of: size)).tag(size)
+                        Text(size.name(window: state.renderProgress.pixelSize)).tag(size)
                     }
                 }
                 if state.finalRenderSettings.size == .custom {
@@ -72,21 +72,6 @@ struct FinalRenderDialog: View {
                 set: { state.finalRenderSettings[keyPath: keyPath] = Int($0.rounded()).clamped(to: FinalRenderSettings.sideRange) })
     }
 
-    private func name(of size: FinalRenderSettings.Size) -> String {
-        Self.name(of: size, window: state.renderProgress.pixelSize)
-    }
-
-    /// "Window × 2 (2880 × 1800)", "HD (1920 × 1080)", "Custom" (also the video dialog's sizes).
-    static func name(of size: FinalRenderSettings.Size, window: SIMD2<Int>) -> String {
-        switch size {
-        case .window(let scale):
-            let label = scale == 1 ? "Window size" : "Window × \(scale)"
-            return "\(label) (\(window.x * scale) × \(window.y * scale))"
-        case .fixed(let width, let height, let name): return "\(name) (\(width) × \(height))"
-        case .custom: return "Custom"
-        }
-    }
-
     private var formatNote: String {
         switch state.finalRenderSettings.format {
         case .png: "The window's picture (HDR highlights off), with the scene inside: File → Open brings it back."
@@ -100,15 +85,14 @@ struct FinalRenderDialog: View {
     private var estimate: String {
         let settings = state.finalRenderSettings
         let size = state.finalRenderPixelSize
-        let pixels = Double(size.x * size.y)
         let window = state.renderProgress.pixelSize
         var parts = ["\(size.x) × \(size.y)"]
-        if let seconds = state.estimatedRenderSeconds(pixels: size, samples: settings.samples) {
-            parts.append("about " + Self.duration(seconds))
+        if let seconds = state.renderProgress.estimatedSeconds(pixels: size, samples: settings.samples) {
+            parts.append("about " + RenderText.duration(seconds))
         }
         // The GPU's sum and finished picture, plus the picture's copy in CPU memory while saving.
-        let bytes = pixels * Double(16 + 2 * settings.format.bytesPerPixel)
-        parts.append("\((bytes / 1e9).formatted(.number.precision(.fractionLength(1)))) GB of memory")
+        let bytes = Int64(size.x) * Int64(size.y) * Int64(16 + 2 * settings.format.bytesPerPixel)
+        parts.append(RenderText.gigabytes(bytes) + " of memory")
         var text = parts.joined(separator: " · ")
         let aspect = Double(size.x) / Double(size.y), windowAspect = Double(window.x) / Double(max(window.y, 1))
         if abs(aspect / windowAspect - 1) > 0.01 {
@@ -116,13 +100,6 @@ struct FinalRenderDialog: View {
                 + (aspect > windowAspect ? "more." : "less.")
         }
         return text
-    }
-
-    /// "40 s", "4 min", "1 h 20 min".
-    static func duration(_ seconds: Double) -> String {
-        if seconds < 60 { return "\(max(Int(seconds.rounded()), 1)) s" }
-        let minutes = Int((seconds / 60).rounded())
-        return minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h \(minutes % 60) min"
     }
 
     private func chooseFileAndRender() {

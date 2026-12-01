@@ -25,7 +25,7 @@ extension Renderer {
             right: simd_float3(right),
             up: simd_float3(cross(right, direction)),
             // One pixel spanning the window's pixel angle: 2·tan(fov/2) ÷ height.
-            tanHalfFieldOfView: Float(tan(camera.fieldOfView * .pi / 360) / Double(max(pixelSize.y, 1))),
+            tanHalfFieldOfView: Float(camera.tanHalfFieldOfView / Double(max(pixelSize.y, 1))),
             targetDistance: Float(camera.distance),
             aspect: 1,
             near: Float(camera.nearPlane),

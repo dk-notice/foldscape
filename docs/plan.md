@@ -282,8 +282,8 @@ looks finished, so Fast would gain little and High Quality would orbit slower. T
 gains and when to revisit are in `docs/ideas.md` (Rendering speed).
 
 ### 20 — Cleanup
-Split by layer (`docs/steps/20-cleanup.md`): **20a Model and Shaders (done)**, 20b Renderer + final
-render and video, 20c UI.
+Split by layer (`docs/steps/20-cleanup.md`): **20a Model and Shaders (done)**, **20b Renderer + final
+render and video (done)**, 20c UI.
 `/simplify` one area at a time, no features. For `Foldscape/UI/`, also run the `swiftui-pro` skill
 (SwiftUI review; owner installed it 2026-11-30) and fix the real findings with no change on screen.
 Ignore its feature-folder advice: the layer folders are fixed (owner agreed). For `Foldscape/Renderer/`

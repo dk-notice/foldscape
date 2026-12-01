@@ -42,7 +42,7 @@ struct FinalRenderStrip: View {
         let samples = "\(render.samplesDone) / \(render.targetSamples) samples"
         if render.isStopping { return "Final render \(size) · \(samples) · finishing this sample" }
         if render.isPaused { return "Final render \(size) · \(samples) · paused while the window moves" }
-        let left = render.secondsLeft.map { " · " + FinalRenderDialog.duration($0) + " left" } ?? ""
+        let left = render.secondsLeft.map { " · " + RenderText.duration($0) + " left" } ?? ""
         return "Final render \(size) · \(samples)\(left)"
     }
 

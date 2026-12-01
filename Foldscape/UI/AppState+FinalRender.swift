@@ -24,7 +24,7 @@ extension AppState {
         pause()  // the render waits while the window previews, and playing previews non-stop
         guard !isRendering, let makeFinalRender else { return }
         let settings = finalRenderSettings
-        let render = makeFinalRender(shownScene, settings.pixelSize(window: renderProgress.pixelSize), settings.samples, 0)
+        let render = makeFinalRender(shownScene, finalRenderPixelSize, settings.samples, 0)
         finalRender = render
         finalRenderOutcome = nil
         Self.askToNotify()

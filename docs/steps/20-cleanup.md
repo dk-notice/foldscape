@@ -45,7 +45,55 @@ Looked at and left (and why):
 - A decode helper for the ~75 `decodeIfPresent … ?? d.x` lines: churn for little gain.
 - File types and GPU bytes on `FinalRenderSettings.Format`: not a layer break (no Metal or SwiftUI).
 
+## 20b — Renderer, final render and video (done)
+
+`/simplify`'s four reviews over `Renderer/` and the final-render and video files in `UI/`, then the
+`swift-concurrency-pro` skill. Then `/code-review` on the changes (one minor note, left: see below).
+
+Changed:
+- `MTLDevice.makeTexture2D` (`MTLDevice+Texture2D.swift`): the seven hand-written texture setups in the
+  renderer. `OrbitCamera.tanHalfFieldOfView`: the projection's starting value, was written five times
+  (rays, the denoiser's matrices, the focus probe).
+- `UI/RenderText.swift`: duration, gigabytes and file size for both dialogs and strips (was on
+  `FinalRenderDialog`, borrowed by the others). `FinalRenderSettings.Size.name(window:)`;
+  `RenderProgress.estimatedSeconds` (was `AppState.estimatedRenderSeconds`, in the video file);
+  `VideoRenderSettings.Format.movieContentType` decides mov vs mp4 for the save panel and the name.
+- `VideoRender.outcome(error:)` works out finished / movie saved / stopped / failed; `AppState` only stores
+  it and notifies. `VideoRenderOutcome` lives beside `VideoRender`. `VideoRenderTests` check each outcome.
+- `FinalImage.hdrHeadroom` is `ViewportRenderer.maxHeadroom` (was a second 4).
+- Dead code: Denoiser's output size, `VideoRender.samples`, `PreviewSize.record`'s unused result, defaults
+  every caller overrode; one clock in `RenderProgress`; stale comments.
+- Concurrency (below): reading a finished picture back from the GPU moved off the main thread.
+
+`swift-concurrency-pro`: no bugs or races. Every wait for the GPU resumes exactly once; Stop and Cancel are
+checked where it matters. Real but small:
+- `FinalImage` read the picture back on the main thread (10–25 ms per 4K video frame, a stutter in the
+  window during video renders). The readback now happens in `FinalImage.encode`, an `@concurrent`
+  function (was `Task.detached`). `FinalImage.Picture` is `@unchecked Sendable`: the compiler can't see
+  that `present` waited for the GPU and nothing writes the texture again. `sending` was tried; it can't
+  work because the textures went through the renderer on the main actor first.
+- `Renderer` builds pipelines in the background with an `@concurrent` function instead of
+  `Task.detached` + `MainActor.run`.
+- `ViewportRenderer`'s sample-pass timing uses `nonisolated(unsafe) let`, like the focus probe (was a
+  one-field `@unchecked Sendable` struct).
+Fine as is: the frame-finished hops to the main actor (they are how one frame in flight works), the progress
+task per encoded movie frame, polling `isReadyForMoreMediaData`.
+
+Looked at and left (and why):
+- `finalRenderRunningSnapshot` in `ViewportRenderer`: stopping at 128 samples to share the GPU is a
+  renderer decision; moving the cap into `MetalViewport` would put renderer knowledge in the UI.
+- `MovieWriter.Codec.fileType` / `fileExtension` still pick mov vs mp4 for AVFoundation (code review
+  note): the writer needs its own type, and a new format touches `Codec` anyway.
+- Two-copy duplicates (third-copy rule): the two strips' look and Show in Finder, the custom width ×
+  height fields, the start-render setup in the two `AppState` extensions, the two GPU-wait continuations,
+  medians in `PreviewSize` and `OrbitBenchmark`. The strips belong to 20c.
+- Microsecond costs per frame (`DenoiserSlot`'s size array, the resting window still taking snapshots).
+- Speed ideas found on the way are parked in `docs/ideas.md` (Rendering speed): faster draft videos,
+  frames on a network share, faster Making movie, tiles side by side.
+
 ## Try in the app
 
 Nothing should look or behave differently. Worth a glance: the gradient strip in the Look tab, the
-Earth gradient set, Smooth camera path in the Timeline menu, a short video render.
+Earth gradient set, Smooth camera path in the Timeline menu, a short video render (20b: a 4K one should
+leave the window a little smoother than before), the estimates in both render dialogs, a final render
+saved as HDR.

@@ -247,7 +247,7 @@ Two sub-steps, gallery first, so it proves the new default leaves presets and ol
   quick (e.g. 160×100, 64 samples), each compared with its own stored PNG, same tolerance rules. On a
   failure, one sheet of old / new / difference per changed picture, to show the owner. Keep the whole
   test to a few seconds. Batches 2 and 3 rework lighting and surfaces, which is where this pays off.
-- **17b New default look:** default shape and colouring, something cooler, starting from the Fractal
+- **17b New default look** (done, `docs/steps/17b-default-look.md`): default shape and colouring, something cooler, starting from the Fractal
   Dodecahedron preset and the Pastels gradient set. A sheet of 4–6 candidate whole looks; the owner picks
   (as in 13a). Older files needn't keep their look (owner, 2026-11-30): files with no `fractal` section,
   like the fly-around clip, will take the new default shape, and that's fine.

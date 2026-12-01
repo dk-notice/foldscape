@@ -5,7 +5,8 @@ Updated: 2026-11-30
 ## Now
 
 Part 1 (steps 0–14) done, tagged `v1.0`. Part 2, Batch 1: steps 15 (samples test), 16 (new sample
-settings) and 17a (picture gallery test) done. **Next: step 17b, new default look** (`docs/plan.md`). Start each step with `/next-step`.
+settings), 17a (picture gallery test) and 17b (new default look) done, plus the Gradient size fix.
+**Next: step 18, window speed-ups** (`docs/plan.md`). Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -64,8 +65,10 @@ Only what a new step must respect. The reasons and the history are in the step n
 ### Formula and look
 - **One formula:** the KIFS fold stack. The megastructure is options on it (step 11b), so the mixer can
   morph between both kinds. The formula boundary is untested until a truly different formula exists.
-- Default look (13a) chosen from rendered sheets; step 17b replaces it. Coloring: Planes (default) or
-  Gradient (13b). Gradient reads the orbit on the surface itself (`onSurface()`), so its colours
+- **Default look (17b, owner chose from sheets):** the Fractal Dodecahedron's shape and camera,
+  Gradient coloring (Deep Pastels, Repeat 1), Cool light, AgX at +1.2 EV. The old default (the reference
+  shader's box) is `Fractal.reference` / `SceneModel.reference` in the tests. Coloring: Planes or
+  Gradient (13b; Gradient is the default since 17b). Gradient reads the orbit on the surface itself (`onSurface()`), so its colours
   don't change with render size (fix, 2026-11-30; `docs/steps/13b-gradient.md`). Compare looks with offscreen render sheets (`docs/howto.md`).
 
 ## Owner's direction

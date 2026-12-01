@@ -77,16 +77,18 @@ extension Inspector {
                 HStack(spacing: 4) {
                     ForEach(GradientSet.featured.dropFirst(3), id: \.name) { gradientSetButton($0) }
                     Button("From planes") {
-                        var material = state.scene.material
-                        material.applyPlaneColoursToGradient(planeCount: state.scene.fractal.planes.count)
-                        state.set(\.material, to: material, actionName: "Gradient from Plane Colors")
+                        FileMenu.afterEditing {
+                            var material = state.scene.material
+                            material.applyPlaneColoursToGradient(planeCount: state.scene.fractal.planes.count)
+                            state.set(\.material, to: material, actionName: "Gradient from Plane Colors")
+                        }
                     }
                     .help("Uses the plane colors in use as the gradient")
                 }
                 // Its own row, so the rows above keep the width they had.
                 Menu("More sets") {
                     ForEach(GradientSet.more, id: \.name) { set in
-                        Button(set.name) { applyGradientSet(set) }
+                        Button(set.name) { FileMenu.afterEditing { applyGradientSet(set) } }
                     }
                 }
                 .fixedSize()
@@ -99,7 +101,7 @@ extension Inspector {
     }
 
     private func gradientSetButton(_ set: GradientSet) -> some View {
-        Button(set.name) { applyGradientSet(set) }
+        Button(set.name) { FileMenu.afterEditing { applyGradientSet(set) } }
             .help("Sets the gradient colors to \(set.name)")
     }
 

@@ -33,7 +33,9 @@ struct InspectorSection<Content: View>: View {
                     .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
                     Spacer()
                     if let reset, isExpanded {
-                        Button("Reset", action: reset)
+                        // Like every inspector button: a half-typed number is sent first, so it
+                        // can't land on top of the reset (`FileMenu.afterEditing`).
+                        Button("Reset") { FileMenu.afterEditing { reset() } }
                             .buttonStyle(.link)
                             .font(.callout)
                     }

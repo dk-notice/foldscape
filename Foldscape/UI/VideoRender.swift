@@ -1,6 +1,18 @@
 import Foundation
 import Observation
 
+/// How the last video render ended, for the strip at the top of the viewport.
+enum VideoRenderOutcome: Equatable {
+    /// Every frame of the chosen stretch is in the folder.
+    case finished(URL, frames: Int)
+    /// The movie is saved (and checked); `framesKept` is the frames folder when Keep frames was on.
+    case movieSaved(URL, frames: Int, bytes: Int64, framesKept: URL?)
+    /// Stopped early; the finished frames stay, and rendering into the folder again resumes.
+    case stopped(URL, framesDone: Int, frames: Int)
+    /// Failed part-way; the finished frames stay, and rendering into the folder again resumes.
+    case failed(String, URL, framesDone: Int, frames: Int)
+}
+
 /// Renders a video frame by frame into a `VideoFolder` (step 14). Each frame is an ordinary
 /// scene from `Timeline.scene(at:)` given to a `FinalRender`: the renderer never sees the
 /// timeline, and the window's playback clock plays no part (frame `n` is always at `n ÷ rate`).
@@ -129,6 +141,23 @@ final class VideoRender {
         if movie != nil, !isStopping, folder.finishedFrames(in: frames.range).count == frames.count {
             try await makeMovie()
         }
+    }
+
+    /// How the run ended, once `run` has returned or thrown: `error` is what it threw (a
+    /// cancellation counts as a stop, so pass nil for it).
+    func outcome(error: Error?) -> VideoRenderOutcome {
+        let total = frames.count
+        if let error {
+            return .failed(error.localizedDescription, folder.url,
+                           framesDone: folder.finishedFrames(in: frames.range).count, frames: total)
+        }
+        if let movie, movieSaved {
+            let bytes = (try? movie.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
+            return .movieSaved(movie, frames: total, bytes: bytes, framesKept: keepFrames ? folder.url : nil)
+        }
+        let done = folder.finishedFrames(in: frames.range).count
+        if movie == nil, done == total { return .finished(folder.url, frames: total) }
+        return .stopped(folder.url, framesDone: done, frames: total)
     }
 
     /// Makes the movie from every frame of the stretch (frame `n` at `(n − first) ÷ rate`, so a

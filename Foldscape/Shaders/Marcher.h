@@ -119,6 +119,22 @@ static float3 surfaceNormal(float3 p, constant FractalUniforms& fractal, float o
                      k.xxx * distanceEstimate(p + k.xxx * offset, fractal));
 }
 
+// The hit point moved onto the surface itself. A march stops up to a pixel's width short of
+// the surface, and the formula magnifies that gap by the scale every iteration (12 iterations
+// at scale 2.75: about 190 000 times), so in the last iterations the point is far outside the
+// shape by an amount set by the pixel size. Anything read from those iterations (the gradient's
+// orbit) then changes with the render size. Stepping against the normal by the distance
+// estimate closes the gap: the estimate is close to the true distance near the surface, and
+// three steps leave the colour the same at 240 and 960 pixels wide (GradientSizeTests;
+// one or two steps weren't enough, five were no better). Each step is at most the distance
+// left, so after a normal hit the point stays within about a pixel of where the ray stopped
+// (after a march that ran out of steps, within a few times its last distance).
+static float3 onSurface(float3 p, float3 normal, constant FractalUniforms& fractal)
+{
+    for (uint step = 0; step < 3; step++) p -= distanceEstimate(p, fractal) * normal;
+    return p;
+}
+
 // Shown wherever the camera is inside the shape, in every view, instead of the picture, so it can't be mistaken
 // for a rendering bug. Linear light.
 constant float3 insideColour = float3(0.25, 0.0, 0.0);

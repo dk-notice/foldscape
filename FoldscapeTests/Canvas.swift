@@ -6,6 +6,24 @@ import Foundation
 // gallery). Test-only.
 
 extension PixelImage {
+    /// Box-filtered down by a whole factor.
+    func shrunk(by factor: Int) -> PixelImage {
+        let w = width / factor, h = height / factor
+        var out = [UInt8](repeating: 255, count: w * h * 4)
+        for y in 0..<h {
+            for x in 0..<w {
+                for channel in 0..<3 {
+                    var sum = 0
+                    for dy in 0..<factor {
+                        for dx in 0..<factor { sum += Int(bytes[((y * factor + dy) * width + x * factor + dx) * 4 + channel]) }
+                    }
+                    out[(y * w + x) * 4 + channel] = UInt8(sum / (factor * factor))
+                }
+            }
+        }
+        return PixelImage(width: w, height: h, bytes: out)
+    }
+
     var cgImage: CGImage {
         var copy = bytes
         return copy.withUnsafeMutableBytes { buffer in

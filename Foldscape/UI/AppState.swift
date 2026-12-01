@@ -80,8 +80,9 @@ final class AppState {
     var debugView = DebugView.shaded
     /// How many samples per pixel the shaded view refines to before the GPU rests. A viewing
     /// choice like the debug view: not saved, not undone. (The final render has its own.)
-    var sampleTarget = 1024
-    static let sampleTargetChoices = [16, 64, 256, 1024, 4096, 16384]
+    /// 256 looks the same as 1024 by eye and lets the GPU rest sooner (step 15's sheets).
+    var sampleTarget = 256
+    static let sampleTargetChoices = [16, 32, 64, 128, 256, 1024, 4096, 16384]
     /// Whether the window's picture goes through the MetalFX denoiser. A viewing choice like
     /// the debug view: not saved, not undone. Tests and saved renders always use the raw image.
     var denoise = true

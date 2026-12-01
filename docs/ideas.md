@@ -78,7 +78,9 @@ housekeeping session (`docs/plan.md`, Part 2). None yet.
 - Focus aid: a debug view or overlay that tints the plane of sharp focus, for setting focus by slider → lens.
 - Guide images averaged over many lens samples (they're one lens sample today), if wide-aperture grain in
   the denoised still ever bothers → lens. Step 15: with aperture 0.04 the denoised error rises from 4 to
-  8 samples, likely because sharp guides meet a blurred picture.
+  8 samples, likely because sharp guides meet a blurred picture; and the window's fade is ~4 % worse than
+  raw between ~48 and 128 samples there. Ending the fade sooner for wide apertures was dropped from step
+  16 (owner, 2026-11-30): a few seconds while settling. Measure with `SampleSheets` if it comes back.
 - **HDR video** (Claude suggested, owner agreed to park, 2026-11-30): HEVC 10-bit with the HDR highlights,
   as the HEIC stills have (HLG or PQ). Needs 16-bit frames and the HDR stretch per frame → after step 14.
 - **Headlight** (ray, 2026-11-30): a light at the camera for crevices and interiors, which the sun and sky

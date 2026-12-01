@@ -36,6 +36,11 @@ struct FinalRenderDialog: View {
                 Picker("Samples", selection: settings.samples) {
                     ForEach(FinalRenderSettings.sampleChoices, id: \.self) { Text("\($0)").tag($0) }
                 }
+                if state.finalRenderSettings.isDraft {
+                    Text("Draft: a little grainy. The window looks cleaner below 128 samples because it's denoised; the file isn't.")
+                        .font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Picker("Format", selection: settings.format) {
                     ForEach(FinalRenderSettings.Format.allCases, id: \.self) { format in
                         Text(format.name).tag(format)

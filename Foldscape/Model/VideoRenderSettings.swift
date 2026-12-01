@@ -13,7 +13,8 @@ nonisolated struct VideoRenderSettings: Equatable {
     /// Draft: half the width and height, a quarter of the time.
     var halfSize = false
     var frameRate = 30
-    var samples = 256
+    /// 32: at 60 fps the grain changes every frame and mostly averages out (step 15's clips).
+    var samples = 32
     var format = Format.png
     /// Movies: keep the PNG frames after the movie is saved (otherwise they're removed).
     var keepFrames = false
@@ -30,9 +31,11 @@ nonisolated struct VideoRenderSettings: Equatable {
         .custom,
     ]
     static let frameRateChoices = [24, 25, 30, 60]
-    /// Below 128 for drafts: grainy, but enough to judge the motion. 128 and up match the
-    /// window's raw picture, as final renders do.
-    static let sampleChoices = [16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
+    /// 8, 12 and 16 are drafts (`isDraft`): grainy, but enough to judge the motion.
+    static let sampleChoices = [8, 12, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
+
+    /// A quick look at the motion before a long render: few samples or half size.
+    var isDraft: Bool { samples < 32 || halfSize }
 
     /// What the video is saved as: a PNG sequence (14a), or a movie made from PNG frames at
     /// the end (14b; the frames are the safe copy, so movie renders resume the same way).

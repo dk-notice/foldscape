@@ -1,11 +1,10 @@
 # State
 
 Updated: 2026-11-30
-Current step: steps 0–14 done (Part 1, tagged `v1.0`). **Step 15, samples test, done** 2026-11-30
-(`docs/steps/15-samples.md`): sheets and clips from the opt-in `SampleSheets` test; owner chose the new
-sample numbers (below). No app change. **Next: step 16, new sample settings** (Batch 1 of Part 2,
-`docs/plan.md`). Later, if wanted: render presets with Gradient so the owner can decide whether any
-should switch (presets untouched in 13b).
+Current step: steps 0–14 done (Part 1, tagged `v1.0`). Part 2, Batch 1: **15 samples test** and **16 new
+sample settings** done 2026-11-30 (`docs/steps/15-samples.md`, `16-sample-settings.md`). **Next: step 17,
+new default look** (`docs/plan.md`). Later, if wanted: render presets with Gradient so the owner can
+decide whether any should switch (presets untouched in 13b).
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and
 checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/math.md`.
@@ -59,11 +58,11 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
   camera** (orbiting shouldn't bury shape edits). One step = one drag, typed value, click, Reset,
   preset or Open.
 - **Viewing choices** live in `AppState`, not saved or undone: debug view, samples target (default
-  1024 until step 16 makes it 256), Denoise (on), HDR highlights (on), final-render and video settings.
-- **Sample numbers (owner, 2026-11-30, from step 15's sheets; step 16 applies them):** window target
-  default 256 (choices 16–16384, adding 32 and 128); final render from 32, default 256 (1024 for wide
-  apertures); video from 8, default 32; no denoised final render. Step 15 found the window's fade worse
-  than raw with a wide aperture from ~64 samples: step 16 checks it.
+  256), Denoise (on), HDR highlights (on), final-render and video settings.
+- **Sample numbers (owner, 2026-11-30, from step 15's sheets; built in step 16):** window target default
+  256 (choices 16–16384); final render from 32, default 256 (1024 for wide apertures), "draft" note below
+  128 where the window is still partly denoised; video from 8, default 32, "Draft" below 32 or at half
+  size; no denoised final render. Wide-aperture fade tweak dropped (too small; `docs/ideas.md`).
 - Files: `.foldscape` (owner chose 2026-11-29; its own type so Finder opens it in Foldscape), JSON with
   `format` + `version` 1; older `.json` scenes still open. Missing fields keep defaults (no version bump for
   new settings); everything loaded is clamped. PNG and HEIC renders carry the scene as XMP and File → Open

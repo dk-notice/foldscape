@@ -257,7 +257,14 @@ and View/Reset returns to it; presets look exactly as before (the gallery test s
 old-file gallery pictures the new default changes, re-approved after showing the owner.
 
 ### 18 — Window speed-ups
-Time each candidate against today's preview on the default scene and Megastructure, then build the clear
+Split with the owner 2026-11-30:
+- **18a Measure** (done, `docs/steps/18a-speed-measurements.md`): fps readout in the key, an on-screen
+  orbit benchmark and an offscreen timing test for every candidate, plus thread-group shape, frame
+  pacing (120 Hz cap, frames in flight) and the MetalFX spatial scaler. Finding: the window shows 30 fps
+  where the GPU could give ~50 (60 Hz cap, one frame at a time). Adaptive sampling moved out (parked).
+- **18b Build the winners** the owner picks from 18a's table.
+
+Original outline: time each candidate against today's preview on the default scene and Megastructure, then build the clear
 wins: preview at ⅓ or ¼ size while moving with MetalFX enlarging; a size that adapts to a target frame
 rate; MetalFX frame interpolation while orbiting; over-relaxed sphere tracing; quick look lighting;
 adaptive sampling (ideas: Rendering speed, Quick look). Final renders untouched.

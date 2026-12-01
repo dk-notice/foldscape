@@ -72,13 +72,24 @@ constant uint maxBounceSteps = 160;
 
 // Sphere tracing (John C. Hart, 1996): the distance estimate says no surface is closer
 // than d, so stepping d along the ray can never overshoot. Repeat until close enough.
-static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, float minTolerance, uint stepLimit)
+//
+// Over-relaxation (Keinert et al. 2014, "Enhanced Sphere Tracing"): with `relaxation` ω > 1,
+// step ω·d instead. Along a flat-ish surface the safe balls of two steps in a row still
+// overlap, and the ray gets there in fewer steps. When they don't overlap (|d| + |d_prev| <
+// the last step), the big step may have jumped past something: go back to where a plain
+// step would have landed and carry on with plain steps. With ω = 1 nothing ever fails and
+// this is exactly plain sphere tracing.
+static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, float minTolerance, uint stepLimit,
+                   float relaxation)
 {
     March result = { 0.0, 0, MarchEnd::leftBounds };
     float tEnter, tExit;
     if (!intersectBounds(ray, fractal, tEnter, tExit)) return result;
 
     float t = tEnter;
+    float omega = relaxation;
+    float stepLength = 0.0;
+    float previousDistance = 0.0;
     for (uint step = 1; step <= stepLimit; step++) {
         float3 p = ray.origin + t * ray.direction;
         float d = distanceEstimate(p, fractal);
@@ -90,13 +101,29 @@ static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, 
             result.end = MarchEnd::startedInside;
             return result;
         }
-        if (d < surfaceTolerance(t, p, coneAngle, minTolerance)) {
-            result.t = t;
-            result.end = MarchEnd::hitSurface;
-            return result;
+        bool overshot = omega > 1.0 && abs(d) + previousDistance < stepLength;
+        if (overshot) {
+            stepLength -= omega * stepLength;  // back to where a plain step would have landed
+            omega = 1.0;
+        } else {
+            if (d < surfaceTolerance(t, p, coneAngle, minTolerance)) {
+                result.t = t;
+                result.end = MarchEnd::hitSurface;
+                return result;
+            }
+            stepLength = omega * d;
         }
-        t += d;
+        previousDistance = abs(d);
+        t += stepLength;
         if (t > tExit) {
+            if (omega > 1.0) {
+                // A relaxed step left the ball: it may have jumped a thin surface near the far
+                // side. Redo it as a plain step, which the next distance estimate can trust.
+                stepLength /= omega;
+                t -= stepLength * (omega - 1.0);
+                omega = 1.0;
+                continue;
+            }
             result.t = t;
             return result;  // leftBounds
         }

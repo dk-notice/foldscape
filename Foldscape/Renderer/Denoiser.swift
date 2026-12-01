@@ -19,7 +19,12 @@ final class Denoiser {
     /// The clean picture, linear light like the input; `Renderer.encodePresent` runs the post stack on it.
     let output: MTLTexture
     private let scaler: any MTLFXTemporalDenoisedScaler
-    private let exposure: MTLTexture
+    /// One 1×1 exposure texture per frame that may be on the GPU at once (`ViewportRenderer`
+    /// allows up to three in step 18a's experiments), used in turn, so the CPU never rewrites
+    /// one a frame still being drawn is reading.
+    private let exposures: [MTLTexture]
+    private var exposureValues: [Float?]
+    private var encodeCount = 0
 
     static let outputPixelFormat = MTLPixelFormat.rgba16Float
 
@@ -54,9 +59,8 @@ final class Denoiser {
         let exposureDescriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .r16Float, width: 1, height: 1, mipmapped: false)
         exposureDescriptor.storageMode = .shared
-        guard let output = device.makeTexture(descriptor: outputDescriptor),
-              let exposure = device.makeTexture(descriptor: exposureDescriptor)
-        else { return nil }
+        let exposures = (0..<3).compactMap { _ in device.makeTexture(descriptor: exposureDescriptor) }
+        guard let output = device.makeTexture(descriptor: outputDescriptor), exposures.count == 3 else { return nil }
 
         self.inputWidth = inputWidth
         self.inputHeight = inputHeight
@@ -65,11 +69,9 @@ final class Denoiser {
         self.scaler = scaler
         self.guides = guides
         self.output = output
-        self.exposure = exposure
+        self.exposures = exposures
+        exposureValues = Array(repeating: nil, count: exposures.count)
     }
-
-    /// The value in `exposure`; nil until the first `encode` writes it.
-    private var exposureScale: Float?
 
     /// Encodes one denoise of `colour` (an accumulation image at the input size, with the guide
     /// images written by the same scene and camera) into `output`.
@@ -80,14 +82,17 @@ final class Denoiser {
     ///   (0.5, 0.5) for an average of many samples spread over the pixel.
     /// - `resetHistory`: forget earlier frames, whenever they no longer show the same thing.
     /// - `exposureScale`: the post stack's exposure (`Post.exposureScale`), the brightness the
-    ///   picture will be shown at. Written into the 1×1 exposure texture when it changes; safe
-    ///   because the viewport keeps one frame in flight, so no GPU work is reading it now.
+    ///   picture will be shown at. Written into this frame's 1×1 exposure texture when it differs; safe
+    ///   because each texture is reused only three frames later, once its frame has finished.
     func encode(colour: MTLTexture, sampleCount: Int, camera: OrbitCamera, jitter: SIMD2<Float>,
                 resetHistory: Bool, exposureScale: Float, on commandBuffer: MTLCommandBuffer) {
-        if exposureScale != self.exposureScale {
+        let slot = encodeCount % exposures.count
+        encodeCount += 1
+        let exposure = exposures[slot]
+        if exposureScale != exposureValues[slot] {
             var value = Float16(exposureScale)
             exposure.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: &value, bytesPerRow: 2)
-            self.exposureScale = exposureScale
+            exposureValues[slot] = exposureScale
         }
         let aspect = Double(inputWidth) / Double(inputHeight)
         scaler.colorTexture = colour

@@ -5,8 +5,9 @@ Updated: 2026-11-30
 ## Now
 
 Part 1 (steps 0–14) done, tagged `v1.0`. Part 2, Batch 1: steps 15 (samples test), 16 (new sample
-settings), 17a (picture gallery test) and 17b (new default look) done, plus the Gradient size fix.
-**Next: step 18, window speed-ups** (`docs/plan.md`). Start each step with `/next-step`.
+settings), 17a (picture gallery test), 17b (new default look) and 18a (speed measurements) done, plus
+the Gradient size fix. **Next: step 18b**, building the window speed-ups the owner picks from 18a's
+table (`docs/steps/18a-speed-measurements.md`, Conclusions). Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -18,7 +19,8 @@ not-wanted ideas in `docs/ideas.md`.
 Only what a new step must respect. The reasons and the history are in the step notes named.
 
 ### Project and working rules
-- Native macOS app, SwiftUI + Metal, Apple Silicon, minimum macOS 26, classic Metal API. **No third-party
+- Native macOS app, SwiftUI + Metal, Apple Silicon, minimum macOS 26, classic Metal API (Metal 4 has no speed gain for a GPU-bound
+  renderer; reason in `CLAUDE.md`, owner agreed 2026-11-30). **No third-party
   packages** (owner prefers none, 2026-11-30): borrow ideas or techniques from open-source code, write our own. Swift 6,
   main-actor by default, model types `nonisolated`. One test target (Swift Testing, hosted in the app).
 - Private. Signed with the owner's Apple Development certificate (team `T2XFMRXG55`, 2026-11-30), so macOS
@@ -58,6 +60,9 @@ Only what a new step must respect. The reasons and the history are in the step n
 - MetalFX denoiser in the window, fading to raw by 128 samples; final renders and video are raw.
 - **Sample numbers** (step 16): window default 256; final render from 32, default 256 (1024 for wide
   apertures), draft note below 128; video from 8, default 32. No denoised final render.
+- **Window speed (18a):** the window shows ~30 fps while orbiting a large window, though the GPU
+  could give ~50: `MTKView`'s 60 Hz cap and one frame at a time. Candidates and numbers in the 18a
+  note; `SpeedExperiment` (environment variables) is temporary, for 18b to replace.
 - Function constants only with a measured speed reason. Four today (iterations, plane count, folds
   repeat, extended stack): 126 pipelines at launch, ≤ 504 in all.
 - Post and HDR headroom never restart the picture.

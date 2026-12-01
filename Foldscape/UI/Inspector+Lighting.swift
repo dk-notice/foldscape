@@ -6,7 +6,10 @@ extension Inspector {
     var lightingSection: some View {
         InspectorSection(title: "Light", isExpanded: $showsLighting, reset: { state.set(\.lighting, to: Lighting(), actionName: "Reset Light") }) {
             // The ball replaces the two angles' sliders (step 21b); the boxes stay for exact numbers.
-            LabeledContent("Sun") { LightBall(state: state) }
+            LabeledContent("Sun") {
+                // The ball has no text, so without this the label would sit at its bottom edge.
+                LightBall(state: state).alignmentGuide(.firstTextBaseline) { $0.height / 2 + 4 }
+            }
             angleRow("Sun azimuth", \.lighting.sunAzimuth, range: Lighting.sunAzimuthRange)
             angleRow("Sun elevation", \.lighting.sunElevation, range: Lighting.sunElevationRange)
             // Xcode puts a checkbox's label beside it, in the right column.

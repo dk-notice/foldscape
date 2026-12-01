@@ -2,7 +2,7 @@ import simd
 
 /// The maths behind View → Frame Shape and View → Get Out (step 22b). The renderer measures
 /// (which points of the surface it sees, which spots are inside the shape); these decide where
-/// the camera goes. Frame Shape keeps the camera's direction; Get Out keeps its orbit centre.
+/// the camera goes. Both keep the camera's direction and orbit the shape's middle.
 nonisolated extension OrbitCamera {
     /// The camera looking the same way and orbiting `centre`, as close as it can be while every one
     /// of `points` stays in the picture with `margin` (a fraction of each half of the picture) left
@@ -38,33 +38,30 @@ nonisolated extension OrbitCamera {
         return framed
     }
 
-    /// Where Get Out looks for open space: shells of spots around the camera, nearest shell first,
-    /// each shell the 26 directions to a cube's faces, edges and corners. Shell radii grow by half
-    /// each time from 0.2 % of the camera's distance from the world's centre (at least 1), so the
-    /// search covers fine detail near the camera and still reaches well past the shape (24 shells:
-    /// ~22× that distance). Not the distance to the target: that says nothing about how deep in the
-    /// shape the camera is (⌘-double-click can make it tiny).
-    /// Within a shell the spots are ordered backwards first (away from where the camera looks),
-    /// so of two equally near openings, the one that keeps the view in front of the camera wins.
-    func escapeCandidates(shells: Int = 24) -> [[SIMD3<Double>]] {
-        let back = -forward
-        var directions: [SIMD3<Double>] = []
-        for i in -1...1 { for j in -1...1 { for k in -1...1 where (i, j, k) != (0, 0, 0) {
-            directions.append(normalize(SIMD3(Double(i), Double(j), Double(k))))
-        } } }
-        directions.sort { dot($0, back) > dot($1, back) }
-        let start = position
-        let first = 0.002 * max(length(start), 1)
-        return (0..<shells).map { shell in
-            let radius = first * pow(1.5, Double(shell))
-            return directions.map { start + radius * $0 }
-        }
+    /// The camera backed out of a shape that reaches `radius` from the world's centre: looking the
+    /// same way, orbiting the centre (the shape's middle), `margin` times that radius away, so every
+    /// orbit position is outside the shape. A camera already further out keeps its distance from the
+    /// centre and only orbits it again. Nil when that changes nothing.
+    ///
+    /// From `margin` × radius the shape covers at most a cap of the view, 29 % of all directions at
+    /// 1.1 (half-angle asin(1/1.1)), so the camera always sees mostly sky around it.
+    func backedOut(ofShapeReaching radius: Double, margin: Double = 1.1) -> OrbitCamera? {
+        var out = self
+        out.target = .zero
+        out.distance = max(margin * radius, length(position)).clamped(to: Self.distanceRange)
+        let unchanged = target == .zero && abs(distance - out.distance) <= 1e-9 * out.distance
+        return unchanged ? nil : out
     }
 
-    /// The camera moved by `offset` without turning: target and camera slide together.
-    func moved(by offset: SIMD3<Double>) -> OrbitCamera {
-        var moved = self
-        moved.target += offset
-        return moved
-    }
+    /// 26 directions around the world's centre (as orbit cameras looking at it): the faces, edges
+    /// and corners of a cube. Get Out looks at the shape from each to find how far it reaches.
+    static let aroundTheCentre: [OrbitCamera] = {
+        var cameras = [-89.0, 89].map { OrbitCamera(target: .zero, distance: 8, yaw: 0, pitch: $0, fieldOfView: 60) }
+        for pitch in [-45.0, 0, 45] {
+            for yaw in stride(from: 0.0, to: 360, by: 45) {
+                cameras.append(OrbitCamera(target: .zero, distance: 8, yaw: yaw, pitch: pitch, fieldOfView: 60))
+            }
+        }
+        return cameras
+    }()
 }

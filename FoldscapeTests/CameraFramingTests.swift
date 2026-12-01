@@ -60,27 +60,26 @@ struct CameraFramingTests {
         #expect(Self.camera.framing([], around: .zero, aspect: 1) == nil)
     }
 
-    @Test func escapeCandidatesGrowAndLookBackFirst() {
-        let shells = Self.camera.escapeCandidates()
-        #expect(shells.count == 24 && shells.allSatisfy { $0.count == 26 })
-        let radii = shells.map { length($0[0] - Self.camera.position) }
-        let fromCentre = length(Self.camera.position)
-        #expect(abs(radii[0] - 0.002 * fromCentre) < 1e-9)
-        #expect(zip(radii, radii.dropFirst()).allSatisfy { $1 > $0 })
-        #expect(radii.last! > 20 * fromCentre)
-        // The distance to the target doesn't matter: a camera that has zoomed right up to a surface
-        // searches as far.
-        var close = Self.camera
-        close.target = close.position + 1e-4 * close.forward
-        close.distance = 1e-4
-        #expect(abs(length(close.escapeCandidates()[0][0] - close.position) - radii[0]) < 1e-9)
-        let firstWay = normalize(shells[0][0] - Self.camera.position)
-        #expect(dot(firstWay, -Self.camera.forward) > 0.8)
+    /// Get Out from inside a shape of radius 2: same direction, orbiting the world's centre, just
+    /// beyond the shape. From further out only the orbit centre changes; from there, nothing.
+    @Test func backedOutOrbitsTheMiddleBeyondTheShape() throws {
+        let inside = OrbitCamera(target: [0.5, -0.2, 0.3], distance: 0.4, yaw: 35, pitch: 20, fieldOfView: 42)
+        let out = try #require(inside.backedOut(ofShapeReaching: 2))
+        #expect(out.target == .zero && out.yaw == inside.yaw && out.pitch == inside.pitch)
+        #expect(abs(out.distance - 2.2) < 1e-9)
+        var far = Self.camera
+        far.distance = 40
+        let recentred = try #require(far.backedOut(ofShapeReaching: 2))
+        #expect(abs(recentred.distance - length(far.position)) < 1e-9 && recentred.target == .zero)
+        #expect(recentred.backedOut(ofShapeReaching: 2) == nil)
+        #expect(out.backedOut(ofShapeReaching: 2) == nil)
     }
 
-    @Test func movedKeepsTheView() {
-        let moved = Self.camera.moved(by: [1, 2, 3])
-        #expect(length(moved.position - Self.camera.position - [1, 2, 3]) < 1e-9)
-        #expect(moved.forward == Self.camera.forward && moved.distance == Self.camera.distance)
+    /// The 26 views Get Out measures the shape from look at the centre from all round it.
+    @Test func aroundTheCentreLooksFromEveryWay() {
+        let ways = OrbitCamera.aroundTheCentre.map { normalize($0.position) }
+        #expect(ways.count == 26)
+        #expect(ways.allSatisfy { way in ways.filter { dot($0, way) > 0.999 }.count == 1 })
+        #expect(ways.allSatisfy { way in ways.contains { dot($0, way) < -0.999 } })  // each has its opposite
     }
 }

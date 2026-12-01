@@ -48,58 +48,54 @@ struct CameraProbeTests {
         #expect(dot(-framed.position, framed.forward) > 0)
     }
 
-    @Test func getOutLeavesTheBoxNearby() async throws {
+    /// From inside the box: the same direction, orbiting the box's middle, just beyond its corners
+    /// (√3 from the middle, ×1.1 ≈ 1.91; coarse rays count a surface within their own width as a
+    /// hit, so the measured reach comes out a little bigger).
+    @Test func getOutBacksOutOfTheBox() async throws {
         let inside = OrbitCamera(target: [0.2, 0.1, 0], distance: 0.5, yaw: 40, pitch: 10, fieldOfView: 42)
         let out = try #require(await Self.renderer.getOut(scene: Self.scene(inside)))
-        let position = out.position
-        #expect(max(abs(position.x), abs(position.y), abs(position.z)) > 1, "still inside at \(position)")
-        #expect(length(position - inside.position) < 1.5)
-        // The orbit centre stays put: the camera turns to keep looking at it.
-        #expect(length(out.target - inside.target) < 1e-9)
+        #expect(out.target == .zero && out.yaw == inside.yaw && out.pitch == inside.pitch)
+        #expect(out.distance > 1.8 && out.distance < 2.1, "\(out.distance)")
     }
 
-    /// Carved Cube's middle is a closed hollow: outside the solid but with no sky in sight, so the
-    /// picture is black (found at distance 1.4 on screen). Get Out leaves it for a spot with sky.
-    @Test func getOutLeavesAClosedHollow() async throws {
-        var scene = try #require(PresetLibrary.standard.builtInPresets().first { $0.name == "Carved Cube" }).scene
-        scene.camera.distance = 1.4
-        #expect(await Self.renderer.insideTest(scene: scene, at: [scene.camera.position]) == [false])
-        #expect(await Self.renderer.isOpen(scene: scene, from: [scene.camera.position]) == [false])
-        let out = try #require(await Self.renderer.getOut(scene: scene))
-        #expect(await Self.renderer.isOpen(scene: scene, from: [out.position]) == [true])
-    }
-
-    /// Zoomed right up to the target (⌘-double-click on a surface), then pushed into the box:
-    /// the search still reaches the box's faces.
+    /// Zoomed right up to the target (⌘-double-click on a surface), then pushed into the box.
     @Test func getOutWithATinyTargetDistance() async throws {
         let camera = OrbitCamera(target: [0.3, 0.2, 0.1], distance: 0.001, yaw: 40, pitch: 10, fieldOfView: 42)
         let out = try #require(await Self.renderer.getOut(scene: Self.scene(camera)))
-        #expect(max(abs(out.position.x), abs(out.position.y), abs(out.position.z)) > 1)
+        #expect(out.target == .zero && out.distance > 1.75)
     }
 
-    /// Megastructure's sky shows only through narrow gaps between its slabs. From in among them the
-    /// camera is in open space, so Get Out has nothing to do (it used to jump ~20 units out).
-    @Test(arguments: [0.3, 1.0, 3.0, 6.0])
-    func getOutStaysAmongMegastructureSlabs(distance: Double) async throws {
-        var scene = try #require(PresetLibrary.standard.builtInPresets().first { $0.name == "Megastructure" }).scene
-        scene.camera.distance = distance
-        #expect(await Self.renderer.getOut(scene: scene) == nil)
-    }
-
-    /// Inside Carved Cube's solid (red on screen): Get Out must land where the window isn't black,
-    /// not beside a pinhole of sky (it did, with "any sky" as the rule), and keep the orbit centre.
-    @Test func getOutFromCarvedCubeLandsInTheOpen() async throws {
-        var scene = try #require(PresetLibrary.standard.builtInPresets().first { $0.name == "Carved Cube" }).scene
-        scene.camera.distance = 1.45
-        #expect(await Self.renderer.insideTest(scene: scene, at: [scene.camera.position]) == [true])
+    /// The owner's steps (2026-12-01): scroll into Fractal Dodecahedron (which puts the orbit centre
+    /// on the surface just ahead), Get Out, then drag. The drag must turn the shape about its middle
+    /// without the camera entering it: from 60 orbit positions around the new orbit centre, no
+    /// picture starts inside the shape. Sierpinski Octahedron: its tips reach out between the
+    /// directions where it is thin.
+    @Test(arguments: ["Fractal Dodecahedron", "Sierpinski Octahedron"])
+    func getOutThenOrbitStaysOutside(preset: String) async throws {
+        var scene = try #require(PresetLibrary.standard.builtInPresets().first { $0.name == preset }).scene
+        scene.camera.target = [-0.523, 0.807, -1.02]
+        scene.camera.distance = 0.011
         let out = try #require(await Self.renderer.getOut(scene: scene))
-        let sky = try #require(await Self.renderer.skyFraction(scene: scene, from: [out.position])?.first)
-        #expect(sky >= Renderer.openSky)
-        #expect(out.target == scene.camera.target)
+        #expect(out.target == .zero)
+        for yaw in stride(from: 0.0, to: 360, by: 30) {
+            for pitch in [-60.0, -30, 0, 30, 60] {
+                var orbited = out
+                orbited.orbit(yawBy: yaw, pitchBy: pitch - out.pitch)
+                let picture = await Self.renderer.probePicture(scene: scene, camera: orbited, width: 16, height: 16)
+                #expect(!picture.startedInside, "inside at yaw +\(yaw), pitch \(pitch)")
+            }
+        }
     }
 
     @Test func getOutOutsideDoesNothing() async {
         let outside = OrbitCamera(target: [0, 0, 0], distance: 5, yaw: 40, pitch: 10, fieldOfView: 42)
         #expect(await Self.renderer.getOut(scene: Self.scene(outside)) == nil)
+    }
+
+    /// Outside the shape but orbiting some other point: Get Out stays as far out and orbits the middle.
+    @Test func getOutOutsideOrbitsTheMiddleAgain() async throws {
+        let outside = OrbitCamera(target: [3, 0, 0], distance: 5, yaw: 40, pitch: 10, fieldOfView: 42)
+        let out = try #require(await Self.renderer.getOut(scene: Self.scene(outside)))
+        #expect(out.target == .zero && abs(out.distance - length(outside.position)) < 1e-9)
     }
 }

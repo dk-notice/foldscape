@@ -52,7 +52,8 @@ reports, fixed the same day: see "How Get Out got here" below).
   turns about an empty point. Presets are centred.
 - Get Out no longer helps you explore deep inside: it always ends outside the whole shape (in
   Megastructure that is ~26 out). Scrolling in still moves the orbit centre to the surface (22a), so
-  dragging while zoomed in turns about that nearby point.
+  dragging while zoomed in turns about that nearby point; zooming out now keeps the orbit centre (the
+  owner's last report: zooming out after Get Out had sent it ~15 units behind the shape).
 - While mixing towards B with a different camera, the measurement uses the blended camera but the
   move edits end A's (same as 22a).
 - Frame Shape right after launch (before the first frame) frames for a square picture.

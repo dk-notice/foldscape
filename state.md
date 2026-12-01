@@ -47,8 +47,9 @@ Only what a new step must respect. The reasons and the history are in the step n
   under the picture (step 12c). On-screen text uses US spelling; code names and file keys keep "colour".
 - The toolbar's **Move** picker (Camera / Sun) chooses what a drag in the picture moves; Option-drag
   always moves the sun. A viewing choice. Later steps add Fractal (23b) and extra lights (23).
-- **Camera at the pointer** (22a): scroll and pinch zoom towards the surface under the pointer (over the
-  sky, to the target); ⌘-double-click turns to the clicked surface and orbits it; plain double-click only
+- **Camera at the pointer** (22a): scroll and pinch zoom in towards the surface under the pointer (over the
+  sky, to the target); zooming out backs straight away from the orbit centre and keeps it (owner,
+  2026-12-01); ⌘-double-click turns to the clicked surface and orbits it; plain double-click only
   focuses. All use the surface probe (`Renderer+SurfaceProbe`, the world point under the cursor).
 - **Frame Shape ⌘9 / Get Out ⇧⌘0** (22b, View menu): both keep the shape turning about its middle
   (owner, 2026-12-01). Frame keeps the direction, orbits the world's centre and fits the shape seen

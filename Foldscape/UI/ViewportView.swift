@@ -68,8 +68,12 @@ final class ViewportView: MTKView {
     override func mouseUp(with event: NSEvent) {
         lastDragPoint = nil
         isFocusClick = false
+        state.commitMovingCamera()
     }
-    override func rightMouseUp(with event: NSEvent) { lastDragPoint = nil }
+    override func rightMouseUp(with event: NSEvent) {
+        lastDragPoint = nil
+        state.commitMovingCamera()
+    }
 
     override func mouseDragged(with event: NSEvent) {
         guard !isFocusClick else { return }
@@ -79,7 +83,7 @@ final class ViewportView: MTKView {
         } else {
             // dy is positive when the cursor moves up: dragging the scene up tips its top
             // away from us, which means the camera sinks.
-            state.scene.camera.orbit(yawBy: -dx * orbitSpeed, pitchBy: -dy * orbitSpeed)
+            state.moveCamera { $0.orbit(yawBy: -dx * orbitSpeed, pitchBy: -dy * orbitSpeed) }
         }
     }
 
@@ -101,7 +105,7 @@ final class ViewportView: MTKView {
     /// Moves the target opposite to the drag, scaled so the scene tracks the cursor.
     private func pan(dx: Double, dy: Double) {
         let height = max(bounds.height, 1)
-        state.scene.camera.pan(rightFraction: -dx / height, upFraction: -dy / height)
+        state.moveCamera { $0.pan(rightFraction: -dx / height, upFraction: -dy / height) }
     }
 
     /// Sets the lens's focus to the surface under `point`. The measurement takes about a frame on
@@ -128,14 +132,16 @@ final class ViewportView: MTKView {
         // in and back out by the same amount returns exactly to the start.
         let factor = exp(-event.scrollingDeltaY * speed)
         if event.modifierFlags.contains(.option) {
-            state.scene.camera.zoomFieldOfView(by: factor)
+            state.moveCamera { $0.zoomFieldOfView(by: factor) }
         } else {
-            state.scene.camera.dolly(by: factor)
+            state.moveCamera { $0.dolly(by: factor) }
         }
+        state.commitMovingCameraSoon()
     }
 
     override func magnify(with event: NSEvent) {
         // Pinching outwards (positive magnification) moves closer.
-        state.scene.camera.dolly(by: exp(-event.magnification))
+        state.moveCamera { $0.dolly(by: exp(-event.magnification)) }
+        state.commitMovingCameraSoon()
     }
 }

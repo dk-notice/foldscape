@@ -1,0 +1,73 @@
+import Foundation
+import Testing
+@testable import Foldscape
+
+/// Moving the camera from the viewport (`AppState+CameraMove`): the picture follows at once,
+/// the scene is written once when the move ends, and the result is what writing the camera at
+/// every mouse event gave before.
+@MainActor
+struct CameraMoveTests {
+    let state = AppState(presetLibrary: PresetLibrary(
+        builtInFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets"),
+        userFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")))
+    let undoManager = UndoManager()
+
+    init() {
+        undoManager.groupsByEvent = false
+        state.undoManager = undoManager
+    }
+
+    @Test func pictureFollowsAtOnceAndSceneIsWrittenOnRelease() {
+        let start = state.liveScene.camera
+        state.moveCamera { $0.orbit(yawBy: 10, pitchBy: 0) }
+        state.moveCamera { $0.orbit(yawBy: 5, pitchBy: 0) }
+        #expect(state.shownScene.camera.yaw == start.yaw + 15)  // the renderer sees it now
+        #expect(state.scene.camera.yaw == start.yaw + 15)       // and so does anything reading the scene
+        #expect(state.liveScene.camera == start)                // but nothing was written yet
+        state.commitMovingCamera()
+        #expect(state.liveScene.camera.yaw == start.yaw + 15)
+        #expect(state.movingCamera == nil)
+    }
+
+    @Test func aMoveBetweenKeysAddsOneKey() {
+        undoManager.beginUndoGrouping()
+        state.addKey()
+        undoManager.endUndoGrouping()
+        state.currentTime = 4
+        state.moveCamera { $0.dolly(by: 2) }
+        state.moveCamera { $0.dolly(by: 2) }
+        #expect(state.timeline.keys.count == 1)
+        state.commitMovingCamera()
+        #expect(state.timeline.keys.count == 2)
+        #expect(state.timeline.keys[1].scene.camera.distance == OrbitCamera().distance * 4)
+    }
+
+    @Test func anEditDuringAMoveKeepsTheMovedCamera() {
+        state.moveCamera { $0.orbit(yawBy: 20, pitchBy: 0) }
+        var lens = state.scene.lens
+        lens.aperture = 0.02
+        state.setLens(lens, actionName: "Change Aperture")
+        state.commitMovingCamera()
+        #expect(state.liveScene.camera.yaw == OrbitCamera().yaw + 20)
+        #expect(state.liveScene.lens.aperture == 0.02)
+    }
+
+    @Test func movingTheCursorWritesTheCameraWhereItWasMoved() {
+        undoManager.beginUndoGrouping()
+        state.addKey()
+        undoManager.endUndoGrouping()
+        state.moveCamera { $0.orbit(yawBy: 30, pitchBy: 0) }  // on the key at 0 s
+        state.currentTime = 2
+        #expect(state.timeline.keys[0].scene.camera.yaw == OrbitCamera().yaw + 30)
+        #expect(state.movingCamera == nil)
+    }
+
+    @Test func loadingASceneDropsAMoveInProgress() {
+        state.moveCamera { $0.orbit(yawBy: 40, pitchBy: 0) }
+        var other = SceneModel()
+        other.camera.distance = 7
+        state.load(other, from: nil, actionName: "Open")
+        state.commitMovingCamera()
+        #expect(state.liveScene.camera == other.camera)
+    }
+}

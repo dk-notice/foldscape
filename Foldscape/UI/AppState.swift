@@ -22,7 +22,10 @@ final class AppState {
     /// Where the timeline's cursor is, in seconds. A viewing choice: not saved, not undone.
     var currentTime: Double {
         get { cursorTime }
-        set { cursorTime = newValue.clamped(to: 0...timeline.length) }
+        set {
+            commitMovingCamera()  // into the scene at the old cursor, where it was moved
+            cursorTime = newValue.clamped(to: 0...timeline.length)
+        }
     }
     // (A `didSet` that clamps would call itself forever under @Observable.)
     private var cursorTime: Double = 0
@@ -32,6 +35,13 @@ final class AppState {
     var loops = true
     /// The crossfader towards a stored B (step 12a). Saved and undone with the scene.
     var mixer = Mixer()
+    /// The camera while the mouse or trackpad moves it, before it's written into the scene
+    /// (`AppState+CameraMove`). Not observed, on purpose: writing the scene at every mouse
+    /// event made SwiftUI lay out the whole window each time, which left the renderer too
+    /// little of the main thread (16 fps instead of 30, step 18a). `scene` and `shownScene`
+    /// include it, so everything that reads them sees the camera where it is.
+    @ObservationIgnored var movingCamera: OrbitCamera?
+    @ObservationIgnored var cameraCommitTask: Task<Void, Never>?
 
     /// The key under the timeline's cursor, if any: the one the inspector edits.
     var keyIndexAtCursor: Int? { timeline.keyIndex(at: currentTime) }
@@ -45,11 +55,14 @@ final class AppState {
     /// the cursor, which is ("Add Key").
     var scene: SceneModel {
         get {
-            guard !timeline.isEmpty else { return liveScene }
-            if let i = keyIndexAtCursor { return timeline.keys[i].scene }
-            return timeline.scene(at: currentTime) ?? liveScene
+            var scene = editedScene
+            if let movingCamera { scene.camera = movingCamera }
+            return scene
         }
         set {
+            // The new value was read from `scene`, so it carries the moving camera: written now.
+            movingCamera = nil
+            cameraCommitTask?.cancel()
             // The new value was worked out from the scene at the cursor, not the playing picture:
             // stop instead, and let the next move act on the paused picture.
             if isPlaying { pause(); return }
@@ -63,6 +76,13 @@ final class AppState {
                 set(next, actionName: "Add Key")
             }
         }
+    }
+
+    /// The scene the inspector edits as stored, without a camera still being moved.
+    private var editedScene: SceneModel {
+        guard !timeline.isEmpty else { return liveScene }
+        if let i = keyIndexAtCursor { return timeline.keys[i].scene }
+        return timeline.scene(at: currentTime) ?? liveScene
     }
 
     /// Whether the mixer acts on the picture: not between keys, where the picture is the
@@ -178,6 +198,8 @@ final class AppState {
     func load(_ scene: SceneModel, mixer: Mixer? = nil, timeline: Timeline? = nil, from url: URL?,
               actionName: String, countsAsSaved: Bool = false) {
         pause()
+        movingCamera = nil  // the loaded scene brings its own camera
+        cameraCommitTask?.cancel()
         let wasSaved = !hasUnsavedChanges
         defer { if countsAsSaved || wasSaved { markSaved() } }
         // One group, so the scene and the file are undone together even when no event's

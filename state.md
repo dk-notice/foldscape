@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (step 20c)
+Updated: 2026-12-01 (bugs after 20)
 
 ## Now
 
@@ -9,8 +9,8 @@ settings), 17a (picture gallery test), 17b (new default look), 18a (speed measur
 (speed-ups: orbiting 30 → 60 fps) done, plus the Gradient size fix. Step 19 (quality modes) parked by the
 owner 2026-12-01 (`docs/ideas.md`, Rendering speed). Step 20 (cleanup: 20a Model and Shaders, 20b
 Renderer and video, 20c UI) done (`docs/steps/20-cleanup.md`). **Batch 1 is finished and tagged `v1.1`
-(2026-12-01). Next: re-read Batch 2 (Lighting and setting) with the owner after they've used the app.** Two small bugs found in 20c wait for a short
-bug session (`docs/ideas.md`, Bugs). Start each step with `/next-step`.
+(2026-12-01). Next: re-read Batch 2 (Lighting and setting) with the owner after they've used the app.** The two bugs found in 20c are fixed
+(`docs/steps/20d-bugs.md`). Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -42,6 +42,8 @@ Only what a new step must respect. The reasons and the history are in the step n
 - One window; closing it quits through the same questions as Quit. Not a document app: no autosave.
 - Inspector tabs Shape / Look / Camera; viewing choices in the toolbar; mixer and timeline in a strip
   under the picture (step 12c). On-screen text uses US spelling; code names and file keys keep "colour".
+- Every inspector button goes through `FileMenu.afterEditing`, so a half-typed number is sent first.
+  A mouse wheel writes the camera once it has been still 0.25 s (`docs/steps/20d-bugs.md`).
 
 ### Model, files, undo
 - `SceneModel` = camera + fractal + lighting + material + lens + post. Undo covers everything but the

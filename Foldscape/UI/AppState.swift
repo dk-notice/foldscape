@@ -41,6 +41,8 @@ final class AppState {
     /// little of the main thread (16 fps instead of 30, step 18a). `scene` and `shownScene`
     /// include it, so everything that reads them sees the camera where it is.
     @ObservationIgnored var movingCamera: OrbitCamera?
+    /// A mouse wheel's commit, waiting for the wheel to stay still (`AppState+CameraMove`).
+    @ObservationIgnored var stillWheelCommit: Task<Void, Never>?
 
     /// The key under the timeline's cursor, if any: the one the inspector edits.
     var keyIndexAtCursor: Int? { timeline.keyIndex(at: currentTime) }

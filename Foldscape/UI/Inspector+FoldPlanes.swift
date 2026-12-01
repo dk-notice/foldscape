@@ -22,7 +22,7 @@ extension Inspector {
                 planeRows(index)
             }
             LabeledContent("") {
-                Button("Add Plane", systemImage: "plus") { addPlane() }
+                Button("Add Plane", systemImage: "plus") { FileMenu.afterEditing { addPlane() } }
                     .disabled(planes.count >= Fractal.planeCountRange.upperBound)
             }
             foldTwiceRows
@@ -39,8 +39,10 @@ extension Inspector {
                     Menu(symmetry.name) {
                         ForEach(Symmetry.CentrePlace.allCases, id: \.self) { place in
                             Button("\(place.name): \(symmetry.shapeName(place))") {
-                                state.set(\.fractal, to: state.scene.fractal.withSymmetry(symmetry, centreAt: place),
-                                          actionName: "Set \(symmetry.name) Symmetry")
+                                FileMenu.afterEditing {
+                                    state.set(\.fractal, to: state.scene.fractal.withSymmetry(symmetry, centreAt: place),
+                                              actionName: "Set \(symmetry.name) Symmetry")
+                                }
                             }
                         }
                     }
@@ -91,7 +93,7 @@ extension Inspector {
                     Text(vector(plane(index, in: state.scene.fractal).normal))
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
-                    Button("Remove \(name)", systemImage: "minus.circle") { removePlane(index) }
+                    Button("Remove \(name)", systemImage: "minus.circle") { FileMenu.afterEditing { removePlane(index) } }
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
                         .disabled(state.scene.fractal.planes.count <= Fractal.planeCountRange.lowerBound)

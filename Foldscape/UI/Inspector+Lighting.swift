@@ -38,7 +38,7 @@ extension Inspector {
     /// Sets the sun and sky colours in one undo step.
     private func lightColoursButton(_ name: String, _ colours: Lighting.Colours) -> some View {
         Button(name) {
-            state.set(\.lighting.colours, to: colours, actionName: "\(name) Light")
+            FileMenu.afterEditing { state.set(\.lighting.colours, to: colours, actionName: "\(name) Light") }
         }
         .help("Sets the sun and sky colors to \(name.lowercased()) light")
     }

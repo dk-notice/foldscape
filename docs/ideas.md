@@ -20,17 +20,7 @@ housekeeping session (`docs/plan.md`, Part 2).
 
 ## Bugs (each a short session with a test)
 
-Found by the reviews in step 20c, not fixed there (a cleanup changes no behaviour):
-- **Inspector buttons don't commit a half-typed number first.** A box sends its value only when it loses
-  focus, and clicking a Mac button doesn't take focus. Strip and menu buttons go through
-  `FileMenu.afterEditing`; the inspector's don't (section Reset, Add/Remove Plane, the Symmetry menu,
-  Warm/Neutral/Cool, the gradient sets, From planes). Type in Plane 3's Azimuth, then click Remove on
-  Plane 2: the typed value lands on the plane that slid into slot 3. Fix: wrap them (Reset once, in
-  `InspectorSection`).
-- **A plain mouse wheel writes the scene on every click.** A wheel has no gesture phases, so
-  `ViewportView.endsGesture` is true for each event and the camera is committed per detent (the inspector
-  relays out each time; between keys the first click adds a key). Fix: commit once the wheel has been
-  still ~0.25 s.
+- None open.
 
 ## Exploring
 

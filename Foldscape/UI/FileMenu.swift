@@ -52,7 +52,13 @@ struct FileMenu: Commands {
 
     /// Ends typing in a number box, so it sends its value (during SwiftUI's next update) before
     /// whatever comes next: a move on the ruler, playback, a menu command (`afterEditing`).
-    static func endTyping() { NSApp.keyWindow?.makeFirstResponder(nil) }
+    /// Looks for the window being typed in (its first responder is the shared field editor)
+    /// rather than the key window, which is nil while the app isn't the active one.
+    static func endTyping() {
+        for window in NSApp.windows where window.firstResponder is NSTextView {
+            window.makeFirstResponder(nil)
+        }
+    }
 
     static func showError(_ message: String, _ error: Error) {
         let alert = NSAlert()

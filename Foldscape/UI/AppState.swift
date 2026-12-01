@@ -84,6 +84,11 @@ final class AppState {
     /// Whether the mixer acts on the picture: not between keys, where the picture is the
     /// timeline's alone (so what plays is what a video will show).
     var mixerApplies: Bool { !isBetweenKeys && !isPlaying }
+    /// When Keep Mix, Swap A and B, Add Key and Delete Key are on offer (menus and strip).
+    var canKeepMix: Bool { mixer.isMixing && mixerApplies }
+    var canSwapMixerEnds: Bool { mixer.b != nil && mixerApplies }
+    var canAddKey: Bool { keyIndexAtCursor == nil && !isPlaying }
+    var canDeleteKey: Bool { keyIndexAtCursor != nil && !isPlaying }
     /// The picture: `scene` blended towards the mixer's B; while playing, the timeline at the
     /// clock's time. The window, final renders and the focus probe draw this; with the mixer at A
     /// it is `scene` itself.

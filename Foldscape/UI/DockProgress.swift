@@ -16,6 +16,10 @@ enum DockProgress {
         tile.display()
     }
 
+    /// The fraction in steps of half a percent, for `onChange`: the bar is a few dozen pixels
+    /// long, and redrawing the icon on every sample of a fast video is wasted work.
+    static func step(_ fraction: Double) -> Int { Int(fraction * 200) }
+
     private final class BarView: NSView {
         var fraction = 0.0
 

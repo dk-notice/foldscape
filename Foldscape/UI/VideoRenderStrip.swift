@@ -34,7 +34,7 @@ struct VideoRenderStrip: View {
             }
         }
         .controlSize(.small)
-        .onChange(of: video.fractionDone, initial: true) { DockProgress.show(video.fractionDone) }
+        .onChange(of: DockProgress.step(video.fractionDone), initial: true) { DockProgress.show(video.fractionDone) }
     }
 
     private func status(_ video: VideoRender) -> String {

@@ -28,7 +28,7 @@ struct FinalRenderStrip: View {
                 .help("Stop without saving.")
         }
         .controlSize(.small)
-        .onChange(of: render.samplesDone, initial: true) { DockProgress.show(render.fractionDone) }
+        .onChange(of: DockProgress.step(render.fractionDone), initial: true) { DockProgress.show(render.fractionDone) }
     }
 
     private func status(_ render: FinalRender) -> String {

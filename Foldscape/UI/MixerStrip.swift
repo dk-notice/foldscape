@@ -43,10 +43,10 @@ struct MixerStrip: View {
             }
             .disabled(state.mixer.b == nil)
             Button("Keep Mix") { FileMenu.afterEditing { state.keepMix() } }
-                .disabled(!state.mixer.isMixing)
+                .disabled(!state.canKeepMix)
                 .help("Make the picture as it is now the current scene, with the mix back at A (⌘K).")
             Button("Swap A and B") { FileMenu.afterEditing { state.swapMixerEnds() } }
-                .disabled(state.mixer.b == nil)
+                .disabled(!state.canSwapMixerEnds)
                 .help("Edit B: it becomes the current scene. The picture stays the same (⇧⌘K).")
         }
         .controlSize(.small)

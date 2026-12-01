@@ -39,7 +39,7 @@ struct ContentView: View {
         // The open file's name ("Untitled" until saved), its icon and the unsaved-changes dot,
         // like any Mac document window.
         .navigationTitle(state.displayName)
-        .background(DocumentWindow(isEdited: state.hasUnsavedChanges, url: state.fileURL))
+        .background(DocumentWindowState(state: state))
         // Presets may have been added or deleted in Finder (Show Presets Folder).
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             state.reloadPresets()
@@ -107,5 +107,16 @@ struct ContentView: View {
 
     private var screenCanShowHDR: Bool {
         NSScreen.screens.contains { $0.maximumPotentialExtendedDynamicRangeColorComponentValue > 1 }
+    }
+}
+
+/// The window's unsaved dot and file icon, read in this small view's own body: working out
+/// `hasUnsavedChanges` compares whole scenes and timelines, and read in `ContentView` every
+/// scene edit would rebuild the whole window's view.
+private struct DocumentWindowState: View {
+    let state: AppState
+
+    var body: some View {
+        DocumentWindow(isEdited: state.hasUnsavedChanges, url: state.fileURL)
     }
 }

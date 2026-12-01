@@ -66,7 +66,7 @@ struct TimelineRow: View {
     @ViewBuilder private var keyControls: some View {
         let key = state.keyAtCursor
         Button("Add Key") { FileMenu.afterEditing { state.addKey() } }
-            .disabled(key != nil || state.isPlaying)
+            .disabled(!state.canAddKey)
             .help("Record the scene as it is here, camera included, as a key at the cursor (⌥⌘K)")
         Group {
             seconds(NumberField(label: "Key time", value: keyTime(key), format: Self.secondsFormat), label: "Key")
@@ -84,7 +84,7 @@ struct TimelineRow: View {
             Button("Delete Key") { FileMenu.afterEditing { key.map { state.deleteKey(id: $0.id) } } }
                 .help("Remove this key (⌥⌘⌫)")
         }
-        .disabled(key == nil || state.isPlaying)
+        .disabled(!state.canDeleteKey)
     }
 
     /// A number box with "s" after it, and a label before it when it needs one.

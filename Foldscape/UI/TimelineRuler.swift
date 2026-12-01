@@ -241,7 +241,7 @@ private struct PlaybackCursor: NSViewRepresentable {
         line.lineWidth = 1.5
         line.fillColor = nil
         line.lineJoin = .round
-        view.layer?.addSublayer(line)
+        view.addMovingLayer(line)
         return view
     }
 

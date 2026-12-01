@@ -53,12 +53,22 @@ final class ClockLayerView: NSView {
 
     @objc private func step(_ link: CADisplayLink) { onFrame(self) }
 
-    /// Runs `change` on the layers with no implicit animation and with dynamic colors resolved
-    /// for this view's light or dark appearance. The changes go out with the run loop's own
-    /// transaction: a `CATransaction.begin()`/`commit()` pair here would send each frame's
-    /// change to the screen on its own, measured at a quarter of the main thread's playback work.
+    /// Adds a layer this view moves every frame. Its implicit animations are turned off (a
+    /// quarter-second slide per change would trail the clock), on the layer itself rather than
+    /// with `CATransaction.setDisableActions`, which would also reach SwiftUI's own changes in
+    /// the same transaction.
+    func addMovingLayer(_ layer: CALayer) {
+        let still = NSNull()
+        layer.actions = ["position": still, "bounds": still, "frame": still, "path": still, "contents": still,
+                         "string": still, "foregroundColor": still, "strokeColor": still]
+        self.layer?.addSublayer(layer)
+    }
+
+    /// Runs `change` with dynamic colors resolved for this view's light or dark appearance. The
+    /// changes go out with the run loop's own transaction: a `CATransaction.begin()`/`commit()`
+    /// pair here would send each frame's change to the screen on its own, measured at a quarter
+    /// of the main thread's playback work.
     func updateLayers(_ change: () -> Void) {
-        CATransaction.setDisableActions(true)
         effectiveAppearance.performAsCurrentDrawingAppearance(change)
     }
 }

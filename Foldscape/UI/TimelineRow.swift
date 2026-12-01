@@ -121,7 +121,7 @@ private struct PlaybackTime: NSViewRepresentable {
         text.alignmentMode = .right
         text.font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         text.fontSize = NSFont.systemFontSize
-        view.layer?.addSublayer(text)
+        view.addMovingLayer(text)
         view.isRunning = true
         return view
     }

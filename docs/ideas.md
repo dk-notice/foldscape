@@ -32,6 +32,14 @@ housekeeping session (`docs/plan.md`, Part 2).
 - **A description on every setting** (ray, 2026-11-30): hover text on each inspector row, and a one-line
   description under each section heading. Today only the toolbar, mixer and a few rows have `.help` →
   housekeeping, any step. **Planned: step 33.**
+- **Photos-style sliders** (owner asked, 2026-11-30; from https://github.com/buh/CompactSlider, MIT,
+  maintained, macOS): label, value and slider in one slim bar, as in Apple's Photos app, instead of today's
+  two lines (label + number box, slider under it). Could roughly halve the inspector's height, most on the
+  Shape tab. Its circular grid (drag a dot for angle + distance) suits the sun's direction. Start with a
+  visual trial (the Look tab today vs Photos style, screenshots) because 12c chose the Xcode look on
+  purpose. Keep one undo step per drag and typing an exact value. Likely our own style in `SliderRow`
+  (every slider goes through it) rather than the package (a dependency for one slider type) →
+  **Candidate for step 33** (rows), the circular pad for **step 21** (sun control).
 - Autosave / crash recovery: a document app (`DocumentGroup`) would give it, but means one window per
   file. A plain timed save of the scene to Application Support, offered back after a crash → any time.
   **Candidate for a batch** (Claude suggested, 2026-11-30): long tweaking sessions have no safety net;

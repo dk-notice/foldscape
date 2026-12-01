@@ -189,8 +189,12 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         let accumulation = isPreview
             ? texture(&previewAccumulation, previewPixels.width, previewPixels.height)
             : texture(&fullAccumulation, inputs.width, inputs.height)
+        // Two command buffers: the sample pass goes to the GPU as soon as it's encoded, and the
+        // denoiser and present pass are encoded while it runs. Encoding MetalFX's denoiser takes
+        // 1.5–2.3 ms of CPU, which otherwise sat in front of the GPU's work every frame (18b).
         guard let drawable = view.currentDrawable,
               drawable.texture.width == inputs.width, drawable.texture.height == inputs.height,
+              let samplePass = renderer.commandQueue.makeCommandBuffer(),
               let commandBuffer = renderer.commandQueue.makeCommandBuffer()
         else { return }
         let denoises = inputs.denoise && inputs.debugView == .shaded
@@ -202,9 +206,10 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         if let previewDenoiser {
             // A fresh one-sample frame every time: the denoiser does the averaging.
             let jitter = Denoiser.jitter(frame: frameCounter)
-            renderer.encodeSample(into: accumulation, sampleIndex: 0, on: commandBuffer,
+            renderer.encodeSample(into: accumulation, sampleIndex: 0, on: samplePass,
                                   scene: inputs.scene, debugView: inputs.debugView, randomOffset: frameCounter,
                                   jitter: jitter, guides: previewDenoiser.guides, previousCamera: previousCamera)
+            samplePass.commit()
             previewDenoiser.encode(colour: accumulation, sampleCount: 1, camera: inputs.scene.camera, jitter: jitter,
                                    resetHistory: !previewHistoryIsValid || self.previewDenoiser.isNew,
                                    exposureScale: Float(look.post.exposureScale), on: commandBuffer)
@@ -218,10 +223,11 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                 : nil
             // The camera is still while refining, so the guides have no motion; written once.
             let writesGuides = stillDenoiser != nil && sampleCount == 0
-            renderer.encodeSample(into: accumulation, sampleIndex: sampleCount, on: commandBuffer,
+            renderer.encodeSample(into: accumulation, sampleIndex: sampleCount, on: samplePass,
                                   scene: inputs.scene, debugView: inputs.debugView,
                                   guides: writesGuides ? stillDenoiser?.guides : nil,
                                   previousCamera: writesGuides ? nil : previousCamera)
+            samplePass.commit()
             let weight = Self.denoisedWeight(samples: sampleCount + 1)
             if let stillDenoiser, weight > 0 {
                 stillDenoiser.encode(colour: accumulation, sampleCount: sampleCount + 1, camera: inputs.scene.camera,
@@ -237,7 +243,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         previousCamera = inputs.scene.camera
         frameCounter += 1
         sampleCount += 1
-        commit(commandBuffer, drawable, recordingTimeFor: isPreview ? .preview(scale: previewSize.scale) : .refine)
+        commit(commandBuffer, drawable, after: samplePass, startedAt: now,
+               recordingTimeFor: isPreview ? .preview(scale: previewSize.scale) : .refine)
     }
 
     /// What the last present pass drew from: enough to draw it again with other post settings.
@@ -301,20 +308,33 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         case refine
     }
 
-    /// Presents and commits, one frame at a time. `recordingTimeFor`: what the frame drew; nil
-    /// for a frame that drew no sample.
-    private func commit(_ commandBuffer: MTLCommandBuffer, _ drawable: CAMetalDrawable, recordingTimeFor timed: Timed?) {
+    /// A command buffer whose times are read once the frame's last buffer has finished: by then
+    /// the GPU is done with it, and nothing else touches it.
+    private struct FinishedPass: @unchecked Sendable {
+        let buffer: MTLCommandBuffer
+    }
+
+    /// Presents and commits, one frame at a time. `samplePass`: the frame's first command buffer,
+    /// already committed, if it has one, for the GPU time. `startedAt`: when `draw` began, for
+    /// the whole frame's time (CPU and GPU, on the same clock as the GPU's times).
+    /// `recordingTimeFor`: what the frame drew; nil for a frame that drew no sample.
+    private func commit(_ commandBuffer: MTLCommandBuffer, _ drawable: CAMetalDrawable,
+                        after samplePass: MTLCommandBuffer? = nil, startedAt: CFTimeInterval = 0,
+                        recordingTimeFor timed: Timed?) {
         // The handler runs on a Metal thread once the GPU is done; the report lives on the main thread.
         frameInFlight = true
+        let first = samplePass.map(FinishedPass.init)
         commandBuffer.addCompletedHandler { @Sendable [weak self, progress, benchmark] buffer in
-            let milliseconds = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
+            let milliseconds = (buffer.gpuEndTime - (first?.buffer.gpuStartTime ?? buffer.gpuStartTime)) * 1000
+            let frameMilliseconds = (buffer.gpuEndTime - startedAt) * 1000
             Task { @MainActor in
                 self?.frameInFlight = false
                 switch timed {
                 case .preview(let scale):
                     progress.recordGPUTime(milliseconds: milliseconds, isPreview: true)
                     benchmark?.recordGPUTime(milliseconds: milliseconds)
-                    self?.previewSize.record(milliseconds: milliseconds, scale: scale)
+                    self?.previewSize.record(frameMilliseconds: frameMilliseconds, gpuMilliseconds: milliseconds,
+                                             scale: scale)
                 case .refine:
                     progress.recordGPUTime(milliseconds: milliseconds, isPreview: false)
                 case nil:

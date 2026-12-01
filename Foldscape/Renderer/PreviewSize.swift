@@ -5,9 +5,10 @@ import Foundation
 /// smaller, down to a third (3, the most MetalFX enlarges). Heavy scenes and big windows get
 /// a smaller, softer preview that keeps up; everything else looks as before.
 ///
-/// It watches the GPU time of preview frames: after `framesToJudge` frames at one size it
-/// predicts each size's time (GPU time goes with the pixel count) and moves to the largest
-/// that fits `budgetMilliseconds`. Growing again needs room to spare (`growMargin`), so it
+/// It watches how long preview frames take, from the start of `draw` until the GPU is done:
+/// after `framesToJudge` frames at one size it predicts each size's time (the GPU's part goes
+/// with the pixel count, the CPU's doesn't) and moves to the largest that fits
+/// `budgetMilliseconds`. Growing again needs room to spare (`growMargin`), so it
 /// doesn't flip between two sizes. Each change costs a new MetalFX denoiser (a few hundredths
 /// of a second, and its memory of earlier frames), so a few fixed steps, not a smooth size.
 ///
@@ -16,14 +17,15 @@ import Foundation
 /// 60 would only blur the picture for nothing until 120 is reached.
 nonisolated struct PreviewSize: Equatable {
     static let steps: [Double] = [2, 2.25, 2.5, 2.75, 3]
-    /// GPU time a preview frame may take: 16.7 ms per two refreshes, less the time to
-    /// encode the frame and get it to the screen.
-    static let budgetMilliseconds = 13.0
+    /// Time a preview frame may take, CPU and GPU: two refreshes (16.7 ms) less room for frames
+    /// that take a little longer than usual, so few of them miss the second refresh.
+    static let budgetMilliseconds = 15.0
     static let growMargin = 0.8
     static let framesToJudge = 8
 
     private(set) var stepIndex = 0
-    private var milliseconds: [Double] = []
+    private var gpuMilliseconds: [Double] = []
+    private var otherMilliseconds: [Double] = []
 
     var scale: Double { Self.steps[stepIndex] }
 
@@ -33,18 +35,21 @@ nonisolated struct PreviewSize: Equatable {
         (max(Int((Double(width) / scale).rounded(.up)), 1), max(Int((Double(height) / scale).rounded(.up)), 1))
     }
 
-    /// One preview frame's GPU time, drawn at `scale`. Frames drawn before the last change
-    /// are ignored. Returns true if the size changed.
+    /// One preview frame drawn at `scale`: its whole time and the GPU's part of it. Frames drawn
+    /// before the last change are ignored. Returns true if the size changed.
     @discardableResult
-    mutating func record(milliseconds time: Double, scale drawnScale: Double) -> Bool {
+    mutating func record(frameMilliseconds: Double, gpuMilliseconds gpu: Double, scale drawnScale: Double) -> Bool {
         guard drawnScale == scale else { return false }
-        milliseconds.append(time)
-        guard milliseconds.count >= Self.framesToJudge else { return false }
-        let median = milliseconds.sorted()[milliseconds.count / 2]
-        milliseconds.removeAll()
+        gpuMilliseconds.append(gpu)
+        otherMilliseconds.append(max(frameMilliseconds - gpu, 0))
+        guard gpuMilliseconds.count >= Self.framesToJudge else { return false }
+        func median(_ values: [Double]) -> Double { values.sorted()[values.count / 2] }
+        let gpuMedian = median(gpuMilliseconds), otherMedian = median(otherMilliseconds)
+        gpuMilliseconds.removeAll()
+        otherMilliseconds.removeAll()
         func predicted(_ index: Int) -> Double {
             let ratio = scale / Self.steps[index]
-            return median * ratio * ratio
+            return otherMedian + gpuMedian * ratio * ratio
         }
         let fits = Self.steps.indices.first { predicted($0) <= Self.budgetMilliseconds } ?? Self.steps.count - 1
         let fitsWithRoom = Self.steps.indices.first { predicted($0) <= Self.budgetMilliseconds * Self.growMargin }

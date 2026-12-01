@@ -264,9 +264,9 @@ Split with the owner 2026-11-30:
   where the GPU could give ~50 (60 Hz cap, one frame at a time). Adaptive sampling moved out (parked).
   Also fixed in 18a: real drags drew 16 fps (every mouse event made SwiftUI lay out the whole window);
   the moving camera now skips SwiftUI's observation until the move ends, 16 → 30 fps.
-- **18b Build the winners** the owner picks from 18a's table. Recommended (18a note, Conclusions):
-  120 Hz cap, 8×4 thread groups, adaptive preview size; plus the same kind of fix as the drag for
-  playback, whose moving cursor still makes SwiftUI re-lay out the window (60 % of the main thread).
+- **18b Build the winners** (done, `docs/steps/18b-speed-ups.md`): 120 Hz cap, 8×4 thread groups,
+  adaptive preview size (½ down to ⅓), the sample pass sent before the denoiser is encoded, and
+  playback's cursor and time drawn outside SwiftUI. Orbiting a full-size window: 30 → 60 fps.
 
 Original outline: time each candidate against today's preview on the default scene and Megastructure, then build the clear
 wins: preview at ⅓ or ¼ size while moving with MetalFX enlarging; a size that adapts to a target frame
@@ -278,8 +278,9 @@ measurably smoother while the still picture looks as before.
 
 ### 19 — Quality modes
 A toolbar choice **Fast / Normal / High Quality** (a viewing choice in `AppState`, remembered, not saved or
-undone). Fast turns on every speed-up from 18 (smaller preview, frame interpolation, over-relaxed
-marching, fewer bounces and steps, quick look lighting if built); Normal is today's behaviour; High Quality
+undone). Fast turns on the speed-ups 18 left for it (a smaller preview, fewer bounces and steps — 2
+bounces measured +20 % — quick look lighting if built; over-relaxed marching and frame interpolation
+were measured in 18 and dropped); Normal is today's behaviour; High Quality
 turns them off and draws at full size always. Final renders and movies always render at full quality.
 Show the speed number beside the switch, so each mode's gain is visible (idea: From gpucaster-mac).
 

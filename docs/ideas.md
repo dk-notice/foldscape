@@ -79,17 +79,7 @@ housekeeping session (`docs/plan.md`, Part 2).
 
 ## Rendering speed
 
-- Adaptive sampling: more samples where pixels are still noisy → any time. **Planned: candidate in step 18.**
-- **Over-relaxed sphere tracing** (Keinert et al. 2014, reading list): step somewhat further than the
-  distance estimate says and step back when that overshoots; their screen-space rule also picks the best
-  hit when a ray never converges. Measure against today's marcher (default scene, Megastructure) → any time.
-  **Planned: candidate in step 18, used by Fast mode (19).**
-- **Revisit MetalFX for camera moves** (owner asked, 2026-11-29). The preview already renders ½ size and the
-  MetalFX denoiser enlarges it 2×. To try, measured against today's preview: render ⅓ or ¼ size while moving (MetalFX
-  allows up to 3×; measure the step-6 enlargement's quality limit first); MetalFX frame interpolation
-  (`MTLFXFrameInterpolator`, macOS 26) to draw an in-between frame from two rendered ones and the motion guide, doubling the
-  frame rate while orbiting; a resolution that adapts to keep a target frame rate. Not for final renders: they'd lose detail.
-  → if step 12 playback feels slow. **Planned: step 18.**
+- Adaptive sampling: more samples where pixels are still noisy → any time. Speeds settling, not orbiting (18a).
 
 ## Look
 
@@ -247,6 +237,11 @@ space. Build it as it is there.
 ## Not wanted
 
 Kept so they aren't suggested again; the owner decided against them.
+
+- Over-relaxed sphere tracing (Keinert et al. 2014) and MetalFX frame interpolation (dropped in 18b,
+  owner agreed 2026-12-01): measured in 18a, relaxation gave ≤ 10 % and nothing at 1.5 (fractal crevices
+  make the big steps fail); interpolation costs 2.4 ms plus a frame of lag for what the adaptive preview
+  size already gives. Two frames in flight: an extra frame of lag, no gain on Megastructure.
 
 - Motion blur (dropped as 14c, owner 2026-11-30: dislikes it in games, renders mostly at 60 fps): each
   sample at a moment within the shutter, per-sample scene on the CPU, no shader change. Only if a fast

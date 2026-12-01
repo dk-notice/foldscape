@@ -68,6 +68,19 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
   the test host only with a `TEST_RUNNER_` prefix (`TEST_RUNNER_EXP=1.8 scripts/test.sh …` → `EXP`).
 - Comparing sample counts (step 15): `SampleSheets` (opt-in, `TEST_RUNNER_SAMPLE_SHEETS=1`, run alone)
   renders raw / window-fade / denoised sheets against a 4096-sample render, and 8–32-sample clips.
+- **Window frame rate** (step 18): the key shows fps while the picture moves, from when frames reached
+  the screen. For a repeatable number, `OrbitBenchmark` orbits at 30° a second and appends one line
+  (fps, 95th-percentile frame gap, GPU median) to `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeOrbitBenchmark.txt`:
+  `open -n --env FOLDSCAPE_ORBIT_BENCHMARK=8 --env FOLDSCAPE_BENCHMARK_LABEL=mine build/Build/Products/Debug/Foldscape.app`
+  (add `-a <app> <scene>.foldscape` to orbit a scene; a preset's `.preset.json` copied as `.foldscape` works).
+  Wait ~12 s, then `pkill -x Foldscape`. Run it **without `-g`**: a window behind others is shown less
+  reliably by macOS (18b measured 35–50 fps behind, a steady 60 in front, same build). Only one
+  Foldscape may run: the owner quits theirs first. Main's build in the main checkout gives the baseline.
+- Where a frame's time goes: temporary `FileHandle.standardError` lines in `draw` and the completed
+  handler (draw start, GPU start/end, `presentedTime`), app opened with `open --stderr <log>`. 18b found
+  the denoiser's CPU encode and dropped presents this way. Main-thread work: `xcrun xctrace record
+  --template 'Time Profiler' --attach <pid> --time-limit 6s`, then `xctrace export` of the time-profile
+  table and count main-thread samples per symbol.
 - Temporary edits for measuring: copy the file to the scratchpad and restore from there. Never
   `git checkout` a file with uncommitted work.
 

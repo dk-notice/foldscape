@@ -45,7 +45,7 @@ Three layers that never mix. Code lives in `Foldscape/`:
   otherwise use a uniform with a fixed maximum loop. Build pipelines when first needed plus the
   likely next ones in the background, never every combination at launch once that's more than a few hundred.
 - **Platform:** Apple Silicon, macOS 26+, current Swift and Xcode. Classic Metal API (not Metal 4).
-  No third-party dependencies without asking.
+  No third-party dependencies (owner prefers none): borrow ideas from open-source code, write our own.
 - **Precision:** GPU math is `float`. The camera position is kept as `Double` on the CPU.
 - **Project file:** `Foldscape.xcodeproj` uses synchronized folders. Files added under `Foldscape/` or
   `FoldscapeTests/` are built automatically; don't hand-edit the project file to add them.

@@ -17,7 +17,8 @@ not-wanted ideas in `docs/ideas.md`.
 Only what a new step must respect. The reasons and the history are in the step notes named.
 
 ### Project and working rules
-- Native macOS app, SwiftUI + Metal, Apple Silicon, minimum macOS 26, classic Metal API. Swift 6,
+- Native macOS app, SwiftUI + Metal, Apple Silicon, minimum macOS 26, classic Metal API. **No third-party
+  packages** (owner prefers none, 2026-11-30): borrow ideas or techniques from open-source code, write our own. Swift 6,
   main-actor by default, model types `nonisolated`. One test target (Swift Testing, hosted in the app).
 - Private, signed to run locally. Git: `main` plus one branch per step; remote
   https://github.com/dk-notice/foldscape (`origin`), pushed when the owner says so. A 2D Fractint-style

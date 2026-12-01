@@ -65,6 +65,14 @@ struct CameraProbeTests {
         #expect(await Self.renderer.seesSky(scene: scene, from: [out.position]) == [true])
     }
 
+    /// Zoomed right up to the target (⌘-double-click on a surface), then pushed into the box:
+    /// the search still reaches the box's faces.
+    @Test func getOutWithATinyTargetDistance() async throws {
+        let camera = OrbitCamera(target: [0.3, 0.2, 0.1], distance: 0.001, yaw: 40, pitch: 10, fieldOfView: 42)
+        let out = try #require(await Self.renderer.getOut(scene: Self.scene(camera)))
+        #expect(max(abs(out.position.x), abs(out.position.y), abs(out.position.z)) > 1)
+    }
+
     @Test func getOutOutsideDoesNothing() async {
         let outside = OrbitCamera(target: [0, 0, 0], distance: 5, yaw: 40, pitch: 10, fieldOfView: 42)
         #expect(await Self.renderer.getOut(scene: Self.scene(outside)) == nil)

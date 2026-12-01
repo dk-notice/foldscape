@@ -51,7 +51,7 @@ extension Renderer {
         wide.fieldOfView = 60
         wide.distance = 8
         var coarse = ProbePicture()
-        for _ in 0..<6 {
+        for _ in 0..<9 {  // 8 · 3⁸ ≈ 52 000: beyond the camera's reach (`OrbitCamera.targetRange`)
             coarse = await probePicture(scene: scene, camera: wide, width: 96, height: 96)
             if !coarse.touchesEdge && !coarse.startedInside { break }
             wide.distance *= 3

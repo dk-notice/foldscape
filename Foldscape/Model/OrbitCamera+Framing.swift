@@ -67,11 +67,13 @@ nonisolated extension OrbitCamera {
 
     /// Where Get Out looks for open space: shells of spots around the camera, nearest shell first,
     /// each shell the 26 directions to a cube's faces, edges and corners. Shell radii grow by half
-    /// each time from a hundredth of the camera's distance, so the search covers detail near the
-    /// camera and still reaches far beyond the target (twenty shells: ~22× the distance).
+    /// each time from 0.2 % of the camera's distance from the world's centre (at least 1), so the
+    /// search covers fine detail near the camera and still reaches well past the shape (24 shells:
+    /// ~22× that distance). Not the distance to the target: that says nothing about how deep in the
+    /// shape the camera is (⌘-double-click can make it tiny).
     /// Within a shell the spots are ordered backwards first (away from where the camera looks),
     /// so of two equally near openings, the one that keeps the view in front of the camera wins.
-    func escapeCandidates(shells: Int = 20) -> [[SIMD3<Double>]] {
+    func escapeCandidates(shells: Int = 24) -> [[SIMD3<Double>]] {
         let back = -forward
         var directions: [SIMD3<Double>] = []
         for i in -1...1 { for j in -1...1 { for k in -1...1 where (i, j, k) != (0, 0, 0) {
@@ -79,8 +81,9 @@ nonisolated extension OrbitCamera {
         } } }
         directions.sort { dot($0, back) > dot($1, back) }
         let start = position
+        let first = 0.002 * max(length(start), 1)
         return (0..<shells).map { shell in
-            let radius = distance * 0.01 * pow(1.5, Double(shell))
+            let radius = first * pow(1.5, Double(shell))
             return directions.map { start + radius * $0 }
         }
     }

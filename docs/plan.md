@@ -304,13 +304,14 @@ Today the sun is fixed in the world, so when orbiting the lighting stays stuck t
 **Done when:** with the switch on, orbiting keeps the lighting fixed on screen; dragging the sun moves the
 shadows live and is one undo step; the light ball moves the sun.
 
-### 22 — Camera conveniences
+### 22 — Camera conveniences (done: `docs/steps/22a-pointer-camera.md`, `docs/steps/22b-get-out-and-frame.md`)
 Orbit a clicked point, scroll towards the pointer, Get out and Frame (ideas: Camera). 21's gesture work and
 the surface probe's hit point are shared. Two sub-steps:
 - **22a Moves at the pointer** (done, `docs/steps/22a-pointer-camera.md`): ⌘-double-click turns to the
   surface and orbits it; scroll and pinch zoom towards the surface under the pointer.
-- **22b Get Out and Frame:** menu commands. Frame fits the shape actually seen (a small probe image from the
-  current direction, centred with a margin), not the bounding ball, which is often much bigger than the shape.
+- **22b Get Out and Frame** (done, `docs/steps/22b-get-out-and-frame.md`): View → Frame Shape (⌘9) fits the
+  shape actually seen (probe pictures from the current direction, centred with a margin); View → Get Out (⇧⌘0)
+  moves to the nearest spot outside the shape with sky in sight (also out of closed hollows).
 
 **Done when:** a modifier + double-click recentres the orbit there; scrolling zooms towards the pointer and
 never passes through the surface; Get Out leaves a camera stuck inside Megastructure; Frame fits the shape.

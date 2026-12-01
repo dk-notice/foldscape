@@ -21,6 +21,7 @@ extension AppState {
     /// something else moved the camera meanwhile: then the answer is out of date and is dropped.
     private func measureCamera(_ measure: @escaping (SceneModel) async -> OrbitCamera?) {
         guard !isMeasuringCamera else { return }
+        pause()  // during playback the picture's camera changes every frame, so no answer would stay valid
         isMeasuringCamera = true
         let scene = shownScene
         Task {

@@ -59,11 +59,18 @@ struct CameraFramingTests {
 
     @Test func escapeCandidatesGrowAndLookBackFirst() {
         let shells = Self.camera.escapeCandidates()
-        #expect(shells.count == 20 && shells.allSatisfy { $0.count == 26 })
+        #expect(shells.count == 24 && shells.allSatisfy { $0.count == 26 })
         let radii = shells.map { length($0[0] - Self.camera.position) }
-        #expect(abs(radii[0] - 0.07) < 1e-9)
+        let fromCentre = length(Self.camera.position)
+        #expect(abs(radii[0] - 0.002 * fromCentre) < 1e-9)
         #expect(zip(radii, radii.dropFirst()).allSatisfy { $1 > $0 })
-        #expect(radii.last! > 10 * Self.camera.distance)
+        #expect(radii.last! > 20 * fromCentre)
+        // The distance to the target doesn't matter: a camera that has zoomed right up to a surface
+        // searches as far.
+        var close = Self.camera
+        close.target = close.position + 1e-4 * close.forward
+        close.distance = 1e-4
+        #expect(abs(length(close.escapeCandidates()[0][0] - close.position) - radii[0]) < 1e-9)
         let firstWay = normalize(shells[0][0] - Self.camera.position)
         #expect(dot(firstWay, -Self.camera.forward) > 0.8)
     }

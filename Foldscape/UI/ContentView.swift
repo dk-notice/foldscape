@@ -63,7 +63,11 @@ struct ContentView: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem {
             Picker("Move", selection: $state.moveTarget) {
-                ForEach(MoveTarget.allCases, id: \.self) { Label($0.name, systemImage: $0.systemImage).tag($0) }
+                ForEach(MoveTarget.allCases, id: \.self) { target in
+                    Label(target.name, systemImage: target.systemImage)
+                        .accessibilityLabel(target.name)  // not the symbol's own name ("Sun At The Horizon")
+                        .tag(target)
+                }
             }
             .pickerStyle(.segmented)
             .help("What a drag in the picture moves: the camera or the sun. Option-drag always moves the sun.")

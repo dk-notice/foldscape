@@ -43,7 +43,7 @@ nonisolated struct Material: Codable, Equatable {
     var gradientColours = Material.defaultGradientColours
     var gradientCount = 5
     /// How many times the ramp repeats per unit of the orbit value: more gives narrower bands.
-    var gradientRepeat = 0.25
+    var gradientRepeat = 1.0
     /// Slides the colours along the bands; 1 is a whole loop, so 0 and 1 look the same.
     var gradientOffset = 0.0
 
@@ -66,8 +66,8 @@ nonisolated struct Material: Codable, Equatable {
         [0.90, 0.82, 0.62], [0.55, 0.18, 0.10], [0.55, 0.52, 0.30],
     ].map(ScreenColour.linear)
 
-    /// Deep Pastels (step 17b). On the default shape the orbit value changes quickly across the
-    /// surface: Repeat 2 blended these into an even beige, 0.25–0.5 gives broad patches of colour.
+    /// Deep Pastels (step 17b), at Repeat 1 on the default shape: blue-violet faces, green rims and
+    /// rose centres in the hollows (owner chose from a sheet after the gradient size fix).
     static let defaultGradientColours = GradientSet.deepPastels.colours
 }
 

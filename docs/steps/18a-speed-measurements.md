@@ -71,6 +71,26 @@ samples is noise-like (paths diverge after a slightly different hit point), no h
 - Frame interpolation: 2.4 ms per invented frame.
 - Spatial scaler (enlarging the raw preview when Denoise is off): 1.0 ms from ½, 0.2 ms from ⅓.
 
+### Real drags were slower still: fixed in 18a
+
+The owner's own drag showed **16 fps** at 19 ms per frame, where the automatic orbit and timeline
+playback showed 30. A time profile of the drag (`xcrun xctrace record --template 'Time Profiler'
+--attach <pid>`, then `xctrace export` of the time-profile table, main thread only) showed the main
+thread **100 % busy**, about half of it in `NSHostingView.layout`: every mouse event wrote the camera
+into `AppState.scene`, which the whole interface observes, so SwiftUI re-laid out the window (and
+rebuilt the inspector rows) each time; `ViewportRenderer.draw` got 0.4 %.
+
+Fix (`AppState+CameraMove.swift`): while the mouse or trackpad moves the camera it lives in
+`AppState.movingCamera`, which SwiftUI doesn't observe; `scene` and `shownScene` include it, so the
+renderer and everything else see the camera where it is. It's written into the scene once, when
+the drag ends or the scroll or pinch gesture ends (trackpad phases; each mouse-wheel click at once).
+Result, the owner's drag: **16 → 30 fps** (the 60 Hz cap's limit at 19 ms). The Camera tab's
+numbers now update on release, not during the drag.
+
+Seen in the same profile, for later: during **playback** the moving timeline cursor also makes
+SwiftUI re-lay out the window (60 % of the main thread), and encoding the MetalFX denoiser costs
+~11 % of the main thread per frame.
+
 ## Conclusions, for 18b (owner decides)
 
 - **Clear wins, no visible change:** the 120 Hz cap (one line); 8×4 thread groups (one line,
@@ -92,10 +112,14 @@ samples is noise-like (paths diverge after a slightly different hit point), no h
 
 ## Tests
 
+- `CameraMoveTests`: the picture follows at once and the scene is written on release; a move
+  between keys adds one key; an edit mid-move keeps the moved camera; moving the cursor writes the
+  camera where it was moved; Open drops a move in progress; when a scroll or pinch gesture ends.
 - All tests pass; reference and gallery images unchanged (relaxation 1 and the default group
   width are the old code paths). `SharedTypesTests` checks the new `FrameUniforms` field.
 - On screen: the key shows `· 40 fps` while orbiting and drops it once refining.
 
 ## Try in the app
 
-Drag to orbit and read the fps in the key bottom-left: about 30 today in a large window.
+Drag to orbit and read the fps in the key bottom-left: about 30 in a large window (16 before
+the drag fix). The Camera tab's numbers change when you let go.

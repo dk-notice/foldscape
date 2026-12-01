@@ -61,7 +61,9 @@ Only what a new step must respect. The reasons and the history are in the step n
 - **Sample numbers** (step 16): window default 256; final render from 32, default 256 (1024 for wide
   apertures), draft note below 128; video from 8, default 32. No denoised final render.
 - **Window speed (18a):** the window shows ~30 fps while orbiting a large window, though the GPU
-  could give ~50: `MTKView`'s 60 Hz cap and one frame at a time. Candidates and numbers in the 18a
+  could give ~50: `MTKView`'s 60 Hz cap and one frame at a time. Drags were 16 fps until the
+  moving camera stopped going through SwiftUI's observation (`AppState+CameraMove`): don't write
+  observed state at mouse-event rate. Playback's cursor still re-lays out the window (18a note). Candidates and numbers in the 18a
   note; `SpeedExperiment` (environment variables) is temporary, for 18b to replace.
 - Function constants only with a measured speed reason. Four today (iterations, plane count, folds
   repeat, extended stack): 126 pipelines at launch, ≤ 504 in all.

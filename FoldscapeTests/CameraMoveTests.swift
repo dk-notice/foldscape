@@ -46,7 +46,7 @@ struct CameraMoveTests {
         state.moveCamera { $0.orbit(yawBy: 20, pitchBy: 0) }
         var lens = state.scene.lens
         lens.aperture = 0.02
-        state.setLens(lens, actionName: "Change Aperture")
+        state.set(\.lens, to: lens, actionName: "Change Aperture")
         state.commitMovingCamera()
         #expect(state.liveScene.camera.yaw == OrbitCamera().yaw + 20)
         #expect(state.liveScene.lens.aperture == 0.02)

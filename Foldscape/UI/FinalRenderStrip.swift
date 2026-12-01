@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 /// A strip at the top of the viewport while a final render runs ("312 / 1024 samples ·
@@ -14,16 +13,13 @@ struct FinalRenderStrip: View {
                 finished(outcome)
             }
         }
-        .font(.system(size: 11))
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(.ultraThinMaterial, in: .rect(cornerRadius: 6))
-        .padding(10)
+        .renderStrip()
     }
 
     private func running(_ render: FinalRender) -> some View {
         HStack(spacing: 10) {
             ProgressView(value: render.fractionDone).frame(width: 140)
+                .accessibilityLabel("Final render progress")
             Text(status(render)).monospacedDigit()
             Button("Stop & Save") { state.stopFinalRender() }
                 .disabled(render.isStopping || state.isSavingFinalRender)
@@ -33,7 +29,7 @@ struct FinalRenderStrip: View {
                 .help("Stop without saving.")
         }
         .controlSize(.small)
-        .onChange(of: render.samplesDone, initial: true) { DockProgress.show(render.fractionDone) }
+        .onChange(of: DockProgress.step(render.fractionDone), initial: true) { DockProgress.show(render.fractionDone) }
     }
 
     private func status(_ render: FinalRender) -> String {
@@ -51,7 +47,7 @@ struct FinalRenderStrip: View {
             switch outcome {
             case .saved(let url):
                 Text("Saved “\(url.lastPathComponent)”")
-                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                ShowInFinderButton(url: url)
             case .failed(let message):
                 Text("Final render failed: \(message)").foregroundStyle(.red)
                 if state.unsavedFinalRender != nil {
@@ -59,12 +55,10 @@ struct FinalRenderStrip: View {
                         .disabled(state.isSavingFinalRender)
                 }
             }
-            Button {
+            RenderStripCloseButton {
                 state.finalRenderOutcome = nil
                 state.unsavedFinalRender = nil  // closing gives up the kept render (and its memory)
-            } label: { Image(systemName: "xmark") }
-                .buttonStyle(.borderless)
-                .help("Close")
+            }
         }
         .controlSize(.small)
     }

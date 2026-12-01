@@ -69,9 +69,7 @@ final class AppState {
             } else if let i = keyIndexAtCursor {
                 timeline.setScene(newValue, ofKeyAt: i)
             } else {
-                var next = undoable
-                next.timeline.addKey(newValue, at: currentTime)
-                set(next, actionName: "Add Key")
+                set(undoable(editing: newValue), actionName: "Add Key")
             }
         }
     }
@@ -86,6 +84,11 @@ final class AppState {
     /// Whether the mixer acts on the picture: not between keys, where the picture is the
     /// timeline's alone (so what plays is what a video will show).
     var mixerApplies: Bool { !isBetweenKeys && !isPlaying }
+    /// When Keep Mix, Swap A and B, Add Key and Delete Key are on offer (menus and strip).
+    var canKeepMix: Bool { mixer.isMixing && mixerApplies }
+    var canSwapMixerEnds: Bool { mixer.b != nil && mixerApplies }
+    var canAddKey: Bool { keyIndexAtCursor == nil && !isPlaying }
+    var canDeleteKey: Bool { keyIndexAtCursor != nil && !isPlaying }
     /// The picture: `scene` blended towards the mixer's B; while playing, the timeline at the
     /// clock's time. The window, final renders and the focus probe draw this; with the mixer at A
     /// it is `scene` itself.
@@ -303,18 +306,25 @@ final class AppState {
         set(undoable(editing: edited), actionName: actionName)
     }
 
-    func setFractal(_ fractal: Fractal, actionName: String) { edit(actionName) { $0.fractal = fractal } }
-    func setLighting(_ lighting: Lighting, actionName: String) { edit(actionName) { $0.lighting = lighting } }
-    func setMaterial(_ material: Material, actionName: String) { edit(actionName) { $0.material = material } }
-    func setLens(_ lens: Lens, actionName: String) { edit(actionName) { $0.lens = lens } }
-    func setPost(_ post: Post, actionName: String) { edit(actionName) { $0.post = post } }
+    /// Changes one value of the scene the inspector edits (a whole part like `\.fractal`, or one
+    /// number like `\.lighting.sunSize`), undoable as `edit` describes. The camera isn't undoable:
+    /// it's written directly.
+    func set<Value>(_ keyPath: WritableKeyPath<SceneModel, Value>, to value: Value, actionName: String) {
+        edit(actionName) { $0[keyPath: keyPath] = value }
+    }
 
-    /// Changes the mixer (B or the amount), undoable like `setFractal`.
-    func setMixer(_ mixer: Mixer, actionName: String) {
+    /// Changes the mixer, the timeline or the scene together, as one undo step (one drag
+    /// outside `beginEditDrag` / `endEditDrag`). Like every edit it stops playback first.
+    private func editUndoable(_ actionName: String, _ change: (inout Undoable) -> Void) {
         pause()
-        var changed = undoable
-        changed.mixer = mixer
-        set(changed, actionName: actionName)
+        var next = undoable
+        change(&next)
+        set(next, actionName: actionName)
+    }
+
+    /// Changes the mixer (B or the amount), undoable like `set`.
+    func setMixer(_ mixer: Mixer, actionName: String) {
+        editUndoable(actionName) { $0.mixer = mixer }
     }
 
     /// Puts the current scene's shape and look into B.
@@ -385,34 +395,24 @@ final class AppState {
         pause()
         guard let i = timeline.index(of: id) else { return }
         let followsCursor = cursorFollows ?? (keyIndexAtCursor == i)
-        var next = undoable
-        next.timeline.retimeKey(at: i, to: time)
-        set(next, actionName: "Move Key")
+        editUndoable("Move Key") { $0.timeline.retimeKey(at: i, to: time) }
         if followsCursor { currentTime = timeline.keys[i].time }
     }
 
     func setEasing(_ easing: Timeline.Easing, ofKey id: Timeline.Key.ID) {
         pause()
         guard let i = timeline.index(of: id) else { return }
-        var next = undoable
-        next.timeline.setEasing(easing, ofKeyAt: i)
-        set(next, actionName: "Change Easing")
+        editUndoable("Change Easing") { $0.timeline.setEasing(easing, ofKeyAt: i) }
     }
 
     /// Straight or smooth camera travel through the keys.
     func setCameraPath(_ path: Timeline.CameraPath) {
-        pause()
-        var next = undoable
-        next.timeline.cameraPath = path
-        set(next, actionName: "Change Camera Path")
+        editUndoable("Change Camera Path") { $0.timeline.cameraPath = path }
     }
 
     /// The animation's length in seconds (never shorter than its last key).
     func setTimelineLength(_ length: Double) {
-        pause()
-        var next = undoable
-        next.timeline.length = length
-        set(next, actionName: "Change Length")
+        editUndoable("Change Length") { $0.timeline.length = length }
     }
 
     private func set(_ changed: Undoable, actionName: String) {

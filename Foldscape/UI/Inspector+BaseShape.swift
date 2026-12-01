@@ -10,7 +10,7 @@ extension Inspector {
             var fractal = state.scene.fractal
             fractal.shape = BaseShape()
             fractal.shapeMorph = nil
-            state.setFractal(fractal, actionName: "Reset Base Shape")
+            state.set(\.fractal, to: fractal, actionName: "Reset Base Shape")
         }) {
             if let morph = state.scene.fractal.shapeMorph {
                 // Left by Keep Mix part-way through a morph (step 12b). The rows below edit the
@@ -29,19 +29,19 @@ extension Inspector {
                 .labelsHidden()
                 .fixedSize()
             }
-            fractalRow("Size", \.shape.size, BaseShape.sizeRange, slider: BaseShape.sizeRange)
+            numberRow("Size", \.fractal.shape.size, range: BaseShape.sizeRange, slider: BaseShape.sizeRange)
             if shape.kind.usesThickness {
-                fractalRow(shape.kind == .ring ? "Tube" : "Thickness", \.shape.thickness,
-                           BaseShape.thicknessRange, slider: 0.01...1, actionName: "Change Thickness")
+                numberRow(shape.kind == .ring ? "Tube" : "Thickness", \.fractal.shape.thickness,
+                          range: BaseShape.thicknessRange, slider: 0.01...1, actionName: "Change Thickness")
             }
             if shape.kind.usesRounding {
-                fractalRow(shape.kind == .bevelledBox ? "Bevel" : "Rounding", \.shape.rounding,
-                           BaseShape.roundingRange, slider: 0...0.5, actionName: "Change Rounding")
+                numberRow(shape.kind == .bevelledBox ? "Bevel" : "Rounding", \.fractal.shape.rounding,
+                          range: BaseShape.roundingRange, slider: 0...0.5, actionName: "Change Rounding")
             }
-            fractalRow("Cut radius", \.shape.cutRadius, BaseShape.cutRadiusRange, slider: 0...1)
+            numberRow("Cut radius", \.fractal.shape.cutRadius, range: BaseShape.cutRadiusRange, slider: 0...1)
             if shape.cutRadius > 0 {
                 LabeledContent("Cut along") {
-                    Picker("Cut along", selection: shapeValue(\.cutAxis, actionName: "Change Cut Direction")) {
+                    Picker("Cut along", selection: sceneValue(\.fractal.shape.cutAxis, actionName: "Change Cut Direction")) {
                         ForEach(BaseShape.Axis.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }
                     .pickerStyle(.segmented)
@@ -65,18 +65,7 @@ extension Inspector {
                     var fractal = state.scene.fractal
                     fractal.shape.kind = newValue
                     fractal.shapeMorph = nil
-                    state.setFractal(fractal, actionName: "Change Base Shape")
-                })
-    }
-
-    /// A non-number base shape setting, written through `setFractal` so it can be undone.
-    private func shapeValue<Value>(_ keyPath: WritableKeyPath<BaseShape, Value>,
-                                   actionName: String) -> Binding<Value> {
-        Binding(get: { state.scene.fractal.shape[keyPath: keyPath] },
-                set: { newValue in
-                    var fractal = state.scene.fractal
-                    fractal.shape[keyPath: keyPath] = newValue
-                    state.setFractal(fractal, actionName: actionName)
+                    state.set(\.fractal, to: fractal, actionName: "Change Base Shape")
                 })
     }
 }

@@ -8,11 +8,12 @@ extension Inspector {
     var foldPlanesSection: some View {
         InspectorSection(title: "Fold Planes", isExpanded: $showsFoldPlanes, reset: {
             var fractal = state.scene.fractal
-            fractal.planes = Fractal().planes
-            fractal.foldPasses = Fractal().foldPasses
-            fractal.foldsTwice = Fractal().foldsTwice
-            fractal.shiftBetweenFolds = Fractal().shiftBetweenFolds
-            state.setFractal(fractal, actionName: "Reset Fold Planes")
+            let defaults = Fractal()
+            fractal.planes = defaults.planes
+            fractal.foldPasses = defaults.foldPasses
+            fractal.foldsTwice = defaults.foldsTwice
+            fractal.shiftBetweenFolds = defaults.shiftBetweenFolds
+            state.set(\.fractal, to: fractal, actionName: "Reset Fold Planes")
         }) {
             symmetryRow
             foldPassesRow
@@ -38,8 +39,8 @@ extension Inspector {
                     Menu(symmetry.name) {
                         ForEach(Symmetry.CentrePlace.allCases, id: \.self) { place in
                             Button("\(place.name): \(symmetry.shapeName(place))") {
-                                state.setFractal(state.scene.fractal.withSymmetry(symmetry, centreAt: place),
-                                                 actionName: "Set \(symmetry.name) Symmetry")
+                                state.set(\.fractal, to: state.scene.fractal.withSymmetry(symmetry, centreAt: place),
+                                          actionName: "Set \(symmetry.name) Symmetry")
                             }
                         }
                     }
@@ -52,15 +53,13 @@ extension Inspector {
 
     private var foldPassesRow: some View {
         LabeledContent("Fold passes") {
-            Stepper(value: Binding(get: { state.scene.fractal.foldPasses },
-                                   set: { newValue in
-                                       var fractal = state.scene.fractal
-                                       fractal.foldPasses = newValue.clamped(to: Fractal.foldPassRange)
-                                       state.setFractal(fractal, actionName: "Change Fold Passes")
-                                   }),
+            Stepper(value: sceneValue(\.fractal.foldPasses, actionName: "Change Fold Passes") {
+                        $0.clamped(to: Fractal.foldPassRange)
+                    },
                     in: Fractal.foldPassRange) {
                 Text("\(state.scene.fractal.foldPasses)").monospacedDigit()
             }
+            .accessibilityLabel("Fold passes")
         }
         .help("How many times each iteration goes through the planes. Icosahedral symmetry needs 5.")
     }
@@ -71,22 +70,15 @@ extension Inspector {
         // Xcode puts a checkbox's label beside it, in the right column.
         LabeledContent("") {
             Toggle("Fold twice", isOn: Binding(get: { state.scene.fractal.foldsTwice },
-                                               set: { newValue in
-                                                   var fractal = state.scene.fractal
-                                                   fractal.foldsTwice = newValue
-                                                   state.setFractal(fractal, actionName: newValue ? "Fold Twice" : "Fold Once")
-                                               }))
+                                               set: { state.set(\.fractal.foldsTwice, to: $0,
+                                                                actionName: $0 ? "Fold Twice" : "Fold Once") }))
                 .help("Fold through the planes a second time in each iteration, after the shift below")
         }
         if state.scene.fractal.foldsTwice {
-            // Ids far from the plane rows' (which are plane indices).
-            ForEach(100..<103, id: \.self) { row in
-                let axis = row - 100
-                fractalRow("Shift between \(Self.axisNames[axis])", Self.betweenFoldsAxis(axis),
-                           // The full range: the megastructure's shifts are about ±1.8.
-                           FractalTransform.translationRange, slider: FractalTransform.translationRange,
-                           actionName: "Change Shift Between Folds")
-            }
+            // The full range: the megastructure's shifts are under 2.
+            xyzRows("Shift between", \.fractal.shiftBetweenFolds,
+                    range: FractalTransform.translationRange, slider: FractalTransform.translationRange,
+                    actionName: "Change Shift Between Folds")
         }
     }
 
@@ -106,21 +98,26 @@ extension Inspector {
                         .help("Remove this plane")
                 }
             }
-            fractalRow("Azimuth",
-                       get: { plane(index, in: $0).azimuth },
-                       set: { fractal, value in
-                           if fractal.planes.indices.contains(index) { fractal.planes[index].azimuth = value }
-                       },
-                       FoldPlane.azimuthRange, slider: FoldPlane.azimuthRange, unit: "°",
-                       actionName: "Change \(name) Azimuth")
-            fractalRow("Elevation",
-                       get: { plane(index, in: $0).elevation },
-                       set: { fractal, value in
-                           if fractal.planes.indices.contains(index) { fractal.planes[index].elevation = value }
-                       },
-                       FoldPlane.elevationRange, slider: FoldPlane.elevationRange, unit: "°",
-                       actionName: "Change \(name) Elevation")
+            planeAngleRow("Azimuth", \.azimuth, of: index, range: FoldPlane.azimuthRange,
+                          actionName: "Change \(name) Azimuth")
+            planeAngleRow("Elevation", \.elevation, of: index, range: FoldPlane.elevationRange,
+                          actionName: "Change \(name) Elevation")
         }
+    }
+
+    /// One angle of plane `index`. Not a key path into the list: a row can outlive its plane
+    /// (below), so reading and writing check the index.
+    private func planeAngleRow(_ label: String, _ angle: WritableKeyPath<FoldPlane, Double>, of index: Int,
+                               range: ClosedRange<Double>, actionName: String) -> some View {
+        numberRow(label,
+                  value: Binding(get: { plane(index, in: state.scene.fractal)[keyPath: angle] },
+                                 set: { newValue in
+                                     var fractal = state.scene.fractal
+                                     guard fractal.planes.indices.contains(index) else { return }
+                                     fractal.planes[index][keyPath: angle] = newValue.clamped(to: range)
+                                     state.set(\.fractal, to: fractal, actionName: actionName)
+                                 }),
+                  slider: range, unit: "°", actionName: actionName)
     }
 
     /// The plane at `index`, or a stand-in while SwiftUI still shows a row for a plane
@@ -133,7 +130,7 @@ extension Inspector {
         var fractal = state.scene.fractal
         guard fractal.planes.count < Fractal.planeCountRange.upperBound else { return }
         fractal.planes.append(FoldPlane.added)
-        state.setFractal(fractal, actionName: "Add Plane")
+        state.set(\.fractal, to: fractal, actionName: "Add Plane")
     }
 
     private func removePlane(_ index: Int) {
@@ -141,6 +138,6 @@ extension Inspector {
         guard fractal.planes.count > Fractal.planeCountRange.lowerBound,
               fractal.planes.indices.contains(index) else { return }
         fractal.planes.remove(at: index)
-        state.setFractal(fractal, actionName: "Remove Plane")
+        state.set(\.fractal, to: fractal, actionName: "Remove Plane")
     }
 }

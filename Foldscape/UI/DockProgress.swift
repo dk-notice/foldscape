@@ -1,6 +1,6 @@
 import AppKit
 
-/// The Dock icon with a progress bar across its bottom while a final render runs, so a long
+/// The Dock icon with a progress bar across its bottom while a final render or video runs, so a long
 /// render can be watched from another app.
 enum DockProgress {
     /// 0…1 shows the bar; nil puts the plain icon back.
@@ -15,6 +15,10 @@ enum DockProgress {
         }
         tile.display()
     }
+
+    /// The fraction in steps of half a percent, for `onChange`: the bar is a few dozen pixels
+    /// long, and redrawing the icon on every sample of a fast video is wasted work.
+    static func step(_ fraction: Double) -> Int { Int(fraction * 200) }
 
     private final class BarView: NSView {
         var fraction = 0.0

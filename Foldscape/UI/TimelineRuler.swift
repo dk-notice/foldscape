@@ -30,8 +30,9 @@ struct TimelineRuler: View {
             ZStack(alignment: .topLeading) {
                 ticks(scale)
                 scrubArea(scale)
+                let currentKey = state.keyAtCursor?.id
                 ForEach(state.timeline.keys) { key in
-                    keyMark(key, scale)
+                    keyMark(key, scale, isCurrent: key.id == currentKey)
                 }
                 cursor(scale)
             }
@@ -96,7 +97,7 @@ struct TimelineRuler: View {
     static func label(_ time: Double) -> String {
         guard time >= 60 else { return time.formatted(.number.precision(.fractionLength(0...2))) }
         let seconds = Int(time.rounded())
-        return "\(seconds / 60):" + String(format: "%02d", seconds % 60)
+        return "\(seconds / 60):\((seconds % 60).formatted(.number.precision(.integerLength(2))))"
     }
 
     /// The cursor. While playing it follows the clock, drawn by a layer that moves with the screen's
@@ -108,9 +109,8 @@ struct TimelineRuler: View {
             .accessibilityHidden(true)
     }
 
-    private func keyMark(_ key: Timeline.Key, _ scale: Scale) -> some View {
-        let isCurrent = state.keyAtCursor?.id == key.id
-        return KeyMark(easing: key.easing)
+    private func keyMark(_ key: Timeline.Key, _ scale: Scale, isCurrent: Bool) -> some View {
+        KeyMark(easing: key.easing)
             .fill(isCurrent ? Color.accentColor : Color.primary.opacity(0.75))
             .frame(width: Self.keySize, height: Self.keySize)
             // A bigger target than the mark itself.
@@ -169,7 +169,7 @@ struct TimelineRuler: View {
     private func scrub(_ scale: Scale) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
-                endTyping()
+                FileMenu.endTyping()
                 let time = scale.time(value.location.x)
                 state.currentTime = snap(time, to: state.timeline.keys.map(\.time), scale)
             }
@@ -188,7 +188,7 @@ struct TimelineRuler: View {
                 let start = dragStart ?? key.time
                 let movesCursor = dragStart == nil ? state.keyAtCursor?.id == key.id : dragMovesCursor
                 if dragStart == nil {
-                    endTyping()
+                    FileMenu.endTyping()
                     dragStart = start
                     dragMovesCursor = movesCursor
                     state.beginEditDrag()
@@ -220,9 +220,6 @@ struct TimelineRuler: View {
         snapped = nearest
         return nearest
     }
-
-    /// A number box being typed in sends its value first, so the edit lands before the move.
-    private func endTyping() { NSApp.keyWindow?.makeFirstResponder(nil) }
 }
 
 /// The ruler's cursor: a line with a small triangle on top, in the accent color.

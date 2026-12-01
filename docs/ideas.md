@@ -9,12 +9,28 @@ step note says what was built).
 Tiny changes (a default, a label, a slider range) noticed while using the app; done together in one
 housekeeping session (`docs/plan.md`, Part 2).
 
+- "Centre x / y / z" in the Fractal section (and its undo names) should read "Center" (US spelling on
+  screen; found in 20c). Code names stay.
 - Render each built-in preset with Gradient coloring beside its Planes look, so the owner can decide
   whether any should switch (presets were left untouched in 13b). Better after step 17.
 - Suggested file names with the date and time, macOS screenshot style ("Megastructure 2026-11-30 at
   19.42.07.png"), so repeated renders never ask "Replace?". Today a final render suggests the scene's name
   or "Foldscape.png" (`FinalRenderDialog.chooseFileAndRender`, `AppState+FinalRender`); videos likewise.
   From the owner's gpucaster-mac (`uniqueNameStemForShape` in its `main.mm`).
+
+## Bugs (each a short session with a test)
+
+Found by the reviews in step 20c, not fixed there (a cleanup changes no behaviour):
+- **Inspector buttons don't commit a half-typed number first.** A box sends its value only when it loses
+  focus, and clicking a Mac button doesn't take focus. Strip and menu buttons go through
+  `FileMenu.afterEditing`; the inspector's don't (section Reset, Add/Remove Plane, the Symmetry menu,
+  Warm/Neutral/Cool, the gradient sets, From planes). Type in Plane 3's Azimuth, then click Remove on
+  Plane 2: the typed value lands on the plane that slid into slot 3. Fix: wrap them (Reset once, in
+  `InspectorSection`).
+- **A plain mouse wheel writes the scene on every click.** A wheel has no gesture phases, so
+  `ViewportView.endsGesture` is true for each event and the camera is committed per detent (the inspector
+  relays out each time; between keys the first click adds a key). Fix: commit once the wheel has been
+  still ~0.25 s.
 
 ## Exploring
 
@@ -78,6 +94,15 @@ housekeeping session (`docs/plan.md`, Part 2).
 - Deep-zoom precision: send the GPU positions relative to the camera (or split doubles) once `float` runs out → when needed.
 
 ## Rendering speed
+
+- **The window while scrubbing or dragging with keys** (20c's efficiency reviews; not measured): measure
+  first (Time Profiler while scrubbing between keys and while dragging an inspector slider on a key), then
+  only if it shows: (1) `AppState.scene` is worked out again by every inspector row's getter, ~50–100
+  times per redraw, and between keys each is a full blend: cache it, cleared when the timeline or cursor
+  changes; (2) the Mixer and Timeline menus read `timeline` and `mixer` in the App body, so every menu
+  rebuilds per mouse event while scrubbing: move them into `Commands` structs reading a few stored
+  facts (has keys, key at cursor, can keep mix …) that change only when a fact flips; (3) the ruler
+  redraws all key marks and ticks on every inspector edit.
 
 - **Faster draft videos** (20b's efficiency review): start rendering frame n + 1 while frame n's PNG is
   still being written. At low samples writing takes about as long as rendering, so drafts could take
@@ -255,6 +280,15 @@ space. Build it as it is there.
   which Claude sets values, runs menu commands and takes screenshots of the running app. Would cover what
   background computer use can't (pop-up menus, ⌘-shortcuts, slider drags; `docs/howto.md`), so fewer
   checks fall to the owner. Bigger job; testing benefit only → when on-screen checks get painful.
+
+- **Model rules living in the UI** (20c's altitude reviews), for a later cleanup: where an edit at time t
+  goes, the undoable state and "deleting the last key keeps its scene" could be a plain
+  `SceneDocument` struct in Model, testable without an undo manager (biggest of these); the reset rules in
+  `Inspector+BaseShape` / `+FoldPlanes` / `+Transforms` as `Fractal` methods; `Material.planeColour(at:)`
+  instead of padding in the view; `Lens` setting the focus from a distance (`ViewportView`); previous /
+  next key and `Playback.time(at:)` in Model. Also: clamping once in `AppState.edit` instead of per row
+  would make typed yaw and sun azimuth wrap (270 → −90) instead of stopping at 180, which needs the
+  owner's OK.
 
 ## Not wanted
 

@@ -5,7 +5,7 @@ import SwiftUI
 /// under it (mixer and timeline), the inspector on the right, and the
 /// viewing choices in the toolbar.
 struct ContentView: View {
-    let state: AppState
+    @Bindable var state: AppState
     @Environment(\.undoManager) private var undoManager
 
     var body: some View {
@@ -29,7 +29,7 @@ struct ContentView: View {
         .frame(minWidth: 400, minHeight: 300)
         // The standard Mac side panel: it takes its width from the viewport rather than
         // covering it, and hiding it gives the viewport the whole window again.
-        .inspector(isPresented: Binding(get: { state.showsInspector }, set: { state.showsInspector = $0 })) {
+        .inspector(isPresented: $state.showsInspector) {
             Inspector(state: state)
                 // It shows the scene at the cursor, not the playing picture: no edits until paused.
                 .disabled(state.isPlaying)
@@ -39,24 +39,21 @@ struct ContentView: View {
         // The open file's name ("Untitled" until saved), its icon and the unsaved-changes dot,
         // like any Mac document window.
         .navigationTitle(state.displayName)
-        .background(DocumentWindow(isEdited: state.hasUnsavedChanges, url: state.fileURL))
+        .background(DocumentWindowState(state: state))
         // Presets may have been added or deleted in Finder (Show Presets Folder).
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             state.reloadPresets()
         }
-        .sheet(isPresented: Binding(get: { state.showsFinalRenderDialog },
-                                    set: { state.showsFinalRenderDialog = $0 })) {
+        .sheet(isPresented: $state.showsFinalRenderDialog) {
             FinalRenderDialog(state: state)
         }
-        .sheet(isPresented: Binding(get: { state.showsVideoRenderDialog },
-                                    set: { state.showsVideoRenderDialog = $0 })) {
+        .sheet(isPresented: $state.showsVideoRenderDialog) {
             VideoRenderDialog(state: state)
         }
-        .onAppear { state.undoManager = undoManager }
         // While a final render or video runs the close button is greyed out (⌘W too); quitting asks
         // instead (AppDelegate). Otherwise a close goes through Quit (`CloseGuard`).
         .windowDismissBehavior(state.isRendering ? .disabled : .automatic)
-        .onChange(of: undoManager) { state.undoManager = undoManager }
+        .onChange(of: undoManager, initial: true) { state.undoManager = undoManager }
     }
 
     // MARK: Toolbar
@@ -65,23 +62,23 @@ struct ContentView: View {
     /// final render, the mixer strip and the inspector.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItemGroup {
-            Picker("View", selection: Binding(get: { state.debugView }, set: { state.debugView = $0 })) {
+            Picker("View", selection: $state.debugView) {
                 ForEach(DebugView.allCases, id: \.self) { Text($0.name).tag($0) }
             }
             .help("What the picture shows: the shaded render or a debug view (⌘1–⌘7)")
-            Picker("Samples", selection: Binding(get: { state.sampleTarget }, set: { state.sampleTarget = $0 })) {
+            Picker("Samples", selection: $state.sampleTarget) {
                 ForEach(AppState.sampleTargetChoices, id: \.self) { Text("\($0) samples").tag($0) }
             }
             .help("How many samples per pixel the picture refines to")
         }
         ToolbarSpacer(.fixed)
         ToolbarItemGroup {
-            Toggle(isOn: Binding(get: { state.denoise }, set: { state.denoise = $0 })) {
+            Toggle(isOn: $state.denoise) {
                 Label("Denoise", systemImage: "wand.and.sparkles")
             }
             .help("Denoise the picture while it refines (⌘D)")
             // Greyed out where no screen can go past white (macOS reports a potential of 1).
-            Toggle(isOn: Binding(get: { state.hdr }, set: { state.hdr = $0 })) {
+            Toggle(isOn: $state.hdr) {
                 Label("HDR Highlights", systemImage: "sun.max")
             }
             .disabled(!screenCanShowHDR)
@@ -94,7 +91,7 @@ struct ContentView: View {
             }
             .disabled(state.isRendering)
             .help("Render Final Image… (⌘R)")
-            Toggle(isOn: Binding(get: { state.showsMixer }, set: { state.showsMixer = $0 })) {
+            Toggle(isOn: $state.showsMixer) {
                 Label("Mixer and Timeline", systemImage: "rectangle.bottomthird.inset.filled")
             }
             .help("Show or hide the mixer and timeline under the picture (⌥⌘M)")
@@ -109,5 +106,16 @@ struct ContentView: View {
 
     private var screenCanShowHDR: Bool {
         NSScreen.screens.contains { $0.maximumPotentialExtendedDynamicRangeColorComponentValue > 1 }
+    }
+}
+
+/// The window's unsaved dot and file icon, read in this small view's own body: working out
+/// `hasUnsavedChanges` compares whole scenes and timelines, and read in `ContentView` every
+/// scene edit would rebuild the whole window's view.
+private struct DocumentWindowState: View {
+    let state: AppState
+
+    var body: some View {
+        DocumentWindow(isEdited: state.hasUnsavedChanges, url: state.fileURL)
     }
 }

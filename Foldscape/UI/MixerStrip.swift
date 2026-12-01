@@ -28,9 +28,9 @@ struct MixerStrip: View {
                 .help("What B holds: the current scene, a preset, or nothing")
             Text("A").foregroundStyle(.secondary)
                 .help("A is the current scene: what the inspector edits and Save writes.")
-            Slider(value: amount, in: 0...100, onEditingChanged: { began in
+            Slider(value: amount, in: 0...100) { Text("Mix") } onEditingChanged: { began in
                 began ? state.beginEditDrag() : state.endEditDrag(actionName: "Change Mix")
-            })
+            }
             .labelsHidden()
             .controlSize(.small)
             .frame(minWidth: 120)
@@ -43,10 +43,10 @@ struct MixerStrip: View {
             }
             .disabled(state.mixer.b == nil)
             Button("Keep Mix") { FileMenu.afterEditing { state.keepMix() } }
-                .disabled(!state.mixer.isMixing)
+                .disabled(!state.canKeepMix)
                 .help("Make the picture as it is now the current scene, with the mix back at A (⌘K).")
             Button("Swap A and B") { FileMenu.afterEditing { state.swapMixerEnds() } }
-                .disabled(state.mixer.b == nil)
+                .disabled(!state.canSwapMixerEnds)
                 .help("Edit B: it becomes the current scene. The picture stays the same (⇧⌘K).")
         }
         .controlSize(.small)

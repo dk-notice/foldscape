@@ -31,19 +31,18 @@ struct FoldscapeApp: App {
             // rebuilds when they become possible (as with debugView below).
             CommandMenu("Mixer") {
                 // Not between keys or while playing: the picture is the timeline's then.
-                let applies = state.mixerApplies
-                let canKeep = state.mixer.isMixing && applies, hasB = state.mixer.b != nil && applies
+                let canKeep = state.canKeepMix, canSwap = state.canSwapMixerEnds
                 Button("Keep Mix") { FileMenu.afterEditing { state.keepMix() } }
                     .keyboardShortcut("k")
                     .disabled(!canKeep)
                 Button("Swap A and B") { FileMenu.afterEditing { state.swapMixerEnds() } }
                     .keyboardShortcut("k", modifiers: [.command, .shift])
-                    .disabled(!hasB)
+                    .disabled(!canSwap)
             }
             // Also on the strip. Space plays too (AppDelegate), except while typing in a box.
             CommandMenu("Timeline") {
                 let playing = state.isPlaying, canPlay = state.canPlay
-                let onKey = state.keyIndexAtCursor != nil, hasKeys = !state.timeline.isEmpty
+                let canAdd = state.canAddKey, canDelete = state.canDeleteKey, hasKeys = !state.timeline.isEmpty
                 Button(playing ? "Pause" : "Play") { state.togglePlayback() }
                     .keyboardShortcut(.space, modifiers: .option)
                     .disabled(!canPlay)
@@ -55,12 +54,12 @@ struct FoldscapeApp: App {
                 Divider()
                 Button("Add Key") { FileMenu.afterEditing { state.addKey() } }
                     .keyboardShortcut("k", modifiers: [.command, .option])
-                    .disabled(onKey || playing)
+                    .disabled(!canAdd)
                 Button("Delete Key") {
                     FileMenu.afterEditing { if let key = state.keyAtCursor { state.deleteKey(id: key.id) } }
                 }
                 .keyboardShortcut(.delete, modifiers: [.command, .option])
-                .disabled(!onKey || playing)
+                .disabled(!canDelete)
                 Divider()
                 Button("Previous Key") { state.goToPreviousKey() }
                     .keyboardShortcut("[")
@@ -77,7 +76,7 @@ struct FoldscapeApp: App {
                 Button("Reset Camera") { state.resetCamera() }
                     .keyboardShortcut("0", modifiers: .command)
                 Divider()
-                // ⌘1…⌘5, in menu order. Toggles show a checkmark on the current view.
+                // ⌘1 onwards, in menu order. Toggles show a checkmark on the current view.
                 // Reading debugView here, in the body, makes the menu rebuild when it changes;
                 // a read inside the Binding's closure alone isn't tracked.
                 let current = state.debugView

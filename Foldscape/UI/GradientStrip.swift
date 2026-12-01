@@ -19,8 +19,8 @@ struct GradientStrip: View {
             }
         }
         .frame(height: 14)
-        .clipShape(RoundedRectangle(cornerRadius: 4))
-        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.secondary.opacity(0.5)))
+        .clipShape(.rect(cornerRadius: 4))
+        .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(.secondary.opacity(0.5)) }
         .accessibilityLabel("Gradient preview")
     }
 }

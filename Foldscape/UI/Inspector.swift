@@ -1,12 +1,10 @@
 import SwiftUI
 
 /// The panel on the right of the window, in three tabs (`InspectorTab`): every fractal, look and
-/// camera value, editable. Fractal, light, material, lens and post edits go through `AppState.setFractal` /
-/// `setLighting` / `setMaterial` / `setLens` / `setPost`, so they can be undone; camera edits write the camera
-/// directly (the camera isn't undoable, see `AppState`). The lens, the post stack, the light, the
-/// material, the base shape, the fold planes and the two transforms are in `Inspector+Lens`, `Inspector+Post`,
-/// `Inspector+Lighting`, `Inspector+Material`, `Inspector+BaseShape`, `Inspector+FoldPlanes` and
-/// `Inspector+Transforms`; the mixer is in the strip under the picture (`MixerStrip`).
+/// camera value, editable. Scene edits go through `AppState.set` (via `sceneValue` / `numberRow`
+/// below), so they can be undone; camera edits write the camera directly (the camera isn't
+/// undoable, see `AppState`). Each section but the camera's is in its own `Inspector+Name.swift`;
+/// the mixer is in the strip under the picture (`MixerStrip`).
 struct Inspector: View {
     let state: AppState
 
@@ -80,12 +78,13 @@ struct Inspector: View {
     // MARK: Camera
 
     private var cameraSection: some View {
-        InspectorSection(title: "Camera", isExpanded: $showsCamera, reset: { state.resetCamera() }) {
+        InspectorSection(title: "Camera", isExpanded: $showsCamera, reset: state.resetCamera) {
             LabeledContent("Target") {
                 HStack(spacing: 4) {
                     ForEach(0..<3, id: \.self) { axis in
-                        NumberField(label: "xyz".map(String.init)[axis], value: target(axis))
+                        NumberField(label: Self.axisNames[axis], value: target(axis))
                             .frame(width: 54)
+                            .accessibilityLabel("Target \(Self.axisNames[axis])")
                     }
                 }
             }
@@ -94,11 +93,11 @@ struct Inspector: View {
                       sliderRange: 0.01...20, scale: .logarithmic,
                       format: .number.precision(.significantDigits(1...4)))
             SliderRow(label: "Yaw", value: camera(\.yaw, -180...180),
-                      sliderRange: -180...180, format: degrees, unit: "°")
+                      sliderRange: -180...180, unit: "°")
             SliderRow(label: "Pitch", value: camera(\.pitch, OrbitCamera.pitchRange),
-                      sliderRange: OrbitCamera.pitchRange, format: degrees, unit: "°")
+                      sliderRange: OrbitCamera.pitchRange, unit: "°")
             SliderRow(label: "Field of view", value: camera(\.fieldOfView, OrbitCamera.fieldOfViewRange),
-                      sliderRange: OrbitCamera.fieldOfViewRange, format: degrees, unit: "°")
+                      sliderRange: OrbitCamera.fieldOfViewRange, unit: "°")
             LabeledContent("Position", value: vector(state.scene.camera.position))
         }
     }
@@ -119,70 +118,31 @@ struct Inspector: View {
 
     private var fractalSection: some View {
         InspectorSection(title: "Fractal", isExpanded: $showsFractal,
-                         reset: { state.setFractal(Fractal(), actionName: "Reset Fractal") }) {
+                         reset: { state.set(\.fractal, to: Fractal(), actionName: "Reset Fractal") }) {
             // Like a SliderRow: the stepper on the label's line, the slider under it.
             LabeledContent("Iterations") {
                 VStack(alignment: .leading, spacing: 2) {
                     Stepper(value: iterations, in: Fractal.iterationRange) {
                         Text("\(state.scene.fractal.iterations)").monospacedDigit()
                     }
+                    .accessibilityLabel("Iterations")
                     Slider(value: iterationsSlider,
                            in: Double(Fractal.iterationRange.lowerBound)...Double(Fractal.iterationRange.upperBound),
                            step: 1, onEditingChanged: drag("Change Iterations"))
                         .controlSize(.small)
                         .labelsHidden()
+                        .accessibilityLabel("Iterations")
                 }
             }
-            fractalRow("Scale", \.scale, Fractal.scaleRange, slider: Fractal.scaleRange)
-            ForEach(0..<3, id: \.self) { axis in
-                fractalRow("Centre \("xyz".map(String.init)[axis])", centreAxis(axis), Fractal.centreRange,
-                           slider: Fractal.centreRange)
-                    // Scaling by 1 about any point changes nothing.
-                    .disabled(state.scene.fractal.scale == 1)
-            }
+            numberRow("Scale", \.fractal.scale, range: Fractal.scaleRange, slider: Fractal.scaleRange)
+            xyzRows("Centre", \.fractal.centre, range: Fractal.centreRange, slider: Fractal.centreRange)
+                // Scaling by 1 about any point changes nothing.
+                .disabled(state.scene.fractal.scale == 1)
         }
     }
 
-    private func centreAxis(_ axis: Int) -> WritableKeyPath<Fractal, Double> {
-        let axes: [WritableKeyPath<Fractal, Double>] = [\.centre.x, \.centre.y, \.centre.z]
-        return axes[axis]
-    }
-
-    func fractalRow(_ label: String, _ keyPath: WritableKeyPath<Fractal, Double>,
-                    _ range: ClosedRange<Double>, slider: ClosedRange<Double>,
-                    unit: String = "", actionName: String? = nil) -> some View {
-        fractalRow(label, get: { $0[keyPath: keyPath] }, set: { $0[keyPath: keyPath] = $1 },
-                   range, slider: slider, unit: unit, actionName: actionName)
-    }
-
-    /// One fractal number: reads it with `get`, and writes a change (clamped to `range`)
-    /// with `set` through `setFractal`, so it can be undone.
-    func fractalRow(_ label: String, get: @escaping (Fractal) -> Double,
-                    set: @escaping (inout Fractal, Double) -> Void,
-                    _ range: ClosedRange<Double>, slider: ClosedRange<Double>,
-                    unit: String = "", actionName: String? = nil) -> some View {
-        let actionName = actionName ?? "Change \(label)"
-        return SliderRow(
-            label: label,
-            value: Binding(get: { get(state.scene.fractal) },
-                           set: { newValue in
-                               var fractal = state.scene.fractal
-                               set(&fractal, newValue.clamped(to: range))
-                               state.setFractal(fractal, actionName: actionName)
-                           }),
-            sliderRange: slider,
-            format: unit == "°" ? degrees : .number.precision(.fractionLength(0...3)),
-            unit: unit,
-            onDrag: drag(actionName))
-    }
-
     private var iterations: Binding<Int> {
-        Binding(get: { state.scene.fractal.iterations },
-                set: { newValue in
-                    var fractal = state.scene.fractal
-                    fractal.iterations = newValue.clamped(to: Fractal.iterationRange)
-                    state.setFractal(fractal, actionName: "Change Iterations")
-                })
+        sceneValue(\.fractal.iterations, actionName: "Change Iterations") { $0.clamped(to: Fractal.iterationRange) }
     }
 
     private var iterationsSlider: Binding<Double> {
@@ -190,14 +150,69 @@ struct Inspector: View {
                 set: { iterations.wrappedValue = Int($0.rounded()) })
     }
 
-    /// Start and end of a slider drag (fractal, light or material), so the whole drag is one undo step.
+    // MARK: Editing the scene
+
+    /// One scene value as a binding: a change goes through `clamp`, then `AppState.set`, so it
+    /// can be undone.
+    func sceneValue<Value>(_ keyPath: WritableKeyPath<SceneModel, Value>, actionName: String,
+                           clamp: @escaping (Value) -> Value = { $0 }) -> Binding<Value> {
+        Binding(get: { state.scene[keyPath: keyPath] },
+                set: { state.set(keyPath, to: clamp($0), actionName: actionName) })
+    }
+
+    /// One scene number as a slider row, clamped to `range`. `percent` shows a fraction ×100.
+    /// The undo name is "Change <label>" unless one is given (rows sharing one name, like the
+    /// three axes of a rotation).
+    func numberRow(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
+                   range: ClosedRange<Double>, slider: ClosedRange<Double>,
+                   scale: SliderRow.Scale = .linear, percent: Bool = false, unit: String = "",
+                   format: FloatingPointFormatStyle<Double>? = nil, actionName: String? = nil) -> some View {
+        let actionName = actionName ?? "Change \(label)"
+        let value = sceneValue(keyPath, actionName: actionName) { $0.clamped(to: range) }
+        return numberRow(label, value: percent ? Binding(get: { value.wrappedValue * 100 },
+                                                         set: { value.wrappedValue = $0 / 100 }) : value,
+                         slider: slider, scale: scale, unit: unit, format: format, actionName: actionName)
+    }
+
+    /// A slider row over any binding (the binding clamps and records the undo step); a drag is
+    /// one undo step named `actionName`.
+    func numberRow(_ label: String, value: Binding<Double>, slider: ClosedRange<Double>,
+                   scale: SliderRow.Scale = .linear, unit: String = "",
+                   format: FloatingPointFormatStyle<Double>? = nil, actionName: String) -> some View {
+        SliderRow(label: label, value: value, sliderRange: slider, scale: scale, format: format,
+                  unit: unit, onDrag: drag(actionName))
+    }
+
+    /// Three rows, "<label> x", "<label> y", "<label> z", for one vector's components.
+    @ViewBuilder func xyzRows(_ label: String, _ vector: WritableKeyPath<SceneModel, SIMD3<Double>>,
+                              range: ClosedRange<Double>, slider: ClosedRange<Double>, unit: String = "",
+                              actionName: String? = nil) -> some View {
+        numberRow("\(label) x", vector.appending(path: \.x), range: range, slider: slider, unit: unit,
+                  actionName: actionName)
+        numberRow("\(label) y", vector.appending(path: \.y), range: range, slider: slider, unit: unit,
+                  actionName: actionName)
+        numberRow("\(label) z", vector.appending(path: \.z), range: range, slider: slider, unit: unit,
+                  actionName: actionName)
+    }
+
+    /// A colour swatch for one scene colour, each channel clamped to `range`; `title` names it in
+    /// the popover and in undo.
+    func colourSwatch(_ title: String, _ keyPath: WritableKeyPath<SceneModel, SIMD3<Double>>,
+                      range: ClosedRange<Double>) -> some View {
+        let actionName = "Change \(title)"
+        return ColourSwatch(label: title, colour: state.scene[keyPath: keyPath],
+                            set: { state.set(keyPath, to: $0.clampedComponents(to: range), actionName: actionName) },
+                            onDrag: drag(actionName))
+    }
+
+    /// Start and end of a slider or colour drag, so the whole drag is one undo step.
     func drag(_ actionName: String) -> (Bool) -> Void {
         { began in began ? state.beginEditDrag() : state.endEditDrag(actionName: actionName) }
     }
 
     // MARK: Shared pieces
 
-    var degrees: FloatingPointFormatStyle<Double> { .number.precision(.fractionLength(0...2)) }
+    static let axisNames = ["x", "y", "z"]
 
     func vector(_ v: SIMD3<Double>) -> String {
         let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(3))

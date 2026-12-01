@@ -5,7 +5,7 @@ import SwiftUI
 /// the animation's length. Key edits go through `AppState` and can be undone; the cursor is a
 /// viewing choice.
 struct TimelineRow: View {
-    let state: AppState
+    @Bindable var state: AppState
 
     var body: some View {
         HStack(spacing: 10) {
@@ -56,7 +56,7 @@ struct TimelineRow: View {
                 Text("s").foregroundStyle(.secondary)
             }
         } else {
-            seconds(NumberField(label: "Time", value: currentTime, format: Self.secondsFormat))
+            seconds(NumberField(label: "Time", value: $state.currentTime, format: Self.secondsFormat))
                 .help("Where the cursor is, in seconds")
         }
     }
@@ -66,7 +66,7 @@ struct TimelineRow: View {
     @ViewBuilder private var keyControls: some View {
         let key = state.keyAtCursor
         Button("Add Key") { FileMenu.afterEditing { state.addKey() } }
-            .disabled(key != nil || state.isPlaying)
+            .disabled(!state.canAddKey)
             .help("Record the scene as it is here, camera included, as a key at the cursor (⌥⌘K)")
         Group {
             seconds(NumberField(label: "Key time", value: keyTime(key), format: Self.secondsFormat), label: "Key")
@@ -84,7 +84,7 @@ struct TimelineRow: View {
             Button("Delete Key") { FileMenu.afterEditing { key.map { state.deleteKey(id: $0.id) } } }
                 .help("Remove this key (⌥⌘⌫)")
         }
-        .disabled(key == nil || state.isPlaying)
+        .disabled(!state.canDeleteKey)
     }
 
     /// A number box with "s" after it, and a label before it when it needs one.
@@ -94,10 +94,6 @@ struct TimelineRow: View {
             field.frame(width: 46)
             Text("s").foregroundStyle(.secondary)
         }
-    }
-
-    private var currentTime: Binding<Double> {
-        Binding(get: { state.currentTime }, set: { state.currentTime = $0 })
     }
 
     private var length: Binding<Double> {

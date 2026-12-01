@@ -13,7 +13,8 @@ struct SliderRow: View {
     @Binding var value: Double
     let sliderRange: ClosedRange<Double>
     var scale = Scale.linear
-    var format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...3))
+    /// Nil: up to 2 decimals for degrees ("°"), up to 3 for anything else.
+    var format: FloatingPointFormatStyle<Double>? = nil
     var unit = ""
     var onDrag: (Bool) -> Void = { _ in }
 
@@ -24,7 +25,8 @@ struct SliderRow: View {
         LabeledContent(label) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 2) {
-                    NumberField(label: label, value: $value, format: format)
+                    NumberField(label: label, value: $value,
+                                format: format ?? .number.precision(.fractionLength(unit == "°" ? 0...2 : 0...3)))
                         .frame(width: 70)
                     // Wide enough for "%" and "EV" on one line; "°" and "×" fit easily.
                     Text(unit).lineLimit(1).fixedSize().frame(width: 16, alignment: .leading)
@@ -33,6 +35,7 @@ struct SliderRow: View {
                 Slider(value: sliderValue, in: sliderBounds, onEditingChanged: onDrag)
                     .controlSize(.small)
                     .labelsHidden()
+                    .accessibilityLabel(label)
             }
         }
     }

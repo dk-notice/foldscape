@@ -122,7 +122,7 @@ final class ViewportView: MTKView {
             guard let distance else { return }
             var lens = state.scene.lens
             lens.focus = (distance / scene.camera.distance).clamped(to: Lens.focusRange)
-            state.setLens(lens, actionName: "Focus")
+            state.set(\.lens, to: lens, actionName: "Focus")
         }
     }
 

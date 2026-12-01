@@ -26,7 +26,7 @@ struct TimelineUndoTests {
     private func setScale(_ scale: Double) {
         var fractal = state.scene.fractal
         fractal.scale = scale
-        asOneEvent { state.setFractal(fractal, actionName: "Change Scale") }
+        asOneEvent { state.set(\.fractal, to: fractal, actionName: "Change Scale") }
     }
 
     /// Keys at 0 s (the default) and 4 s (scale 3, camera further out), cursor at 4 s.

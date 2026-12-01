@@ -83,3 +83,16 @@ nonisolated extension Post {
         return post
     }
 }
+
+nonisolated extension Post.ToneMap {
+    /// The name in the inspector's Tone map menu.
+    var name: String {
+        switch self {
+        case .aces: "ACES"
+        case .agx: "AgX"
+        case .filmic: "Filmic"
+        case .reinhard: "Reinhard"
+        case .none: "None (clip)"
+        }
+    }
+}

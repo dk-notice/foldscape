@@ -60,7 +60,7 @@ extension AppState {
     /// Plays from the cursor; from the start if the cursor is at the end.
     func play() {
         guard canPlay, !isPlaying else { return }
-        NSApp.keyWindow?.makeFirstResponder(nil)  // a box being typed in sends its value first
+        FileMenu.endTyping()  // a box being typed in sends its value first
         if currentTime >= timeline.length - Timeline.minimumGap { currentTime = 0 }
         let run = Playback(startTime: currentTime, startDate: .now)
         playback = run

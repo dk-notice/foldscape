@@ -20,7 +20,7 @@ struct UnsavedChangesTests {
         var fractal = state.scene.fractal
         fractal.scale = 2.5
         undoManager.beginUndoGrouping()
-        state.setFractal(fractal, actionName: "Change Scale")
+        state.set(\.fractal, to: fractal, actionName: "Change Scale")
         undoManager.endUndoGrouping()
     }
 

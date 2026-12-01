@@ -91,9 +91,49 @@ Looked at and left (and why):
 - Speed ideas found on the way are parked in `docs/ideas.md` (Rendering speed): faster draft videos,
   frames on a network share, faster Making movie, tiles side by side.
 
+## 20c — UI (done)
+
+`/simplify`'s four reviews in two areas (the inspector and its controls; `AppState`, window, menus,
+timeline, mixer, strips), then the `swiftui-pro` skill over all of `UI/`, then `/code-review` (no bugs
+from this step; two older ones parked, below). Checked as above (gallery sheet byte-identical), plus the
+orbit benchmark (60 fps before and after) and screenshots of every inspector tab.
+
+Changed:
+- `AppState.set(\.lighting.sunSize, to:, actionName:)`: one undoable setter for any scene value, replacing
+  `setFractal` / `setLighting` / `setMaterial` / `setLens` / `setPost`.
+- Inspector: `sceneValue` (a binding through `set`, with an optional clamp), `numberRow` (slider row for
+  a scene number; `percent: true` shows a fraction ×100), `xyzRows` (three rows for a vector) and
+  `colourSwatch` replace five per-section row builders, two swatch builders, four axis key-path helpers
+  and the hand-picked `ForEach` ids (3..<6, 100..<103) that kept rows from showing twice. Plane angles
+  keep their own row (`planeAngleRow`): a row can outlive its plane, so they check the index.
+- `SliderRow` picks up to 2 decimals for "°" and 3 otherwise when no format is given.
+  `InspectorSection` builds its rows only while open. Tone map names moved to `Model/Post.swift`.
+- `AppState.editUndoable` (pause, change the undoable state, record) replaces six copies;
+  `canKeepMix` / `canSwapMixerEnds` / `canAddKey` / `canDeleteKey` are the one place for the menus' and
+  strip's enable rules; `FileMenu.endTyping` replaces three copies.
+- `RenderStrip.swift`: the two render strips' frame, Show in Finder and close button.
+- `@Bindable` instead of hand-made bindings (`ContentView`, `TimelineRow`, both render dialogs). The
+  unsaved-changes comparison sits in its own small view, so `ContentView` doesn't rebuild on every edit.
+  The Dock icon redraws in half-percent steps, not every sample.
+- `swiftui-pro`: VoiceOver labels (sliders, steppers, Target boxes, Mix slider, progress bars, close
+  button, section open/closed), closure forms of `overlay`/`background`, Show Presets Folder reports a
+  failure, the ruler finds the current key once.
+
+Looked at and left (and why):
+- Bigger speed ideas while scrubbing or dragging with keys (`AppState.scene` recomputed per row,
+  menus rebuilt per mouse event): unmeasured, so parked in `docs/ideas.md` (Rendering speed) to measure first.
+- Model rules living in the UI (a `SceneDocument` in Model, `Fractal` reset methods, …) and clamping once
+  in `edit` (would make typed yaw wrap instead of stop): parked (Working on Foldscape).
+- `DispatchQueue.main.async` in `FileMenu.afterEditing` and `DocumentWindow`: a `Task` might run before
+  SwiftUI's update, and the typed value must land first.
+- Toolbar `Label`s → title-plus-symbol initialisers: cosmetic.
+- Bugs found, not fixed in a cleanup (`docs/ideas.md`, Bugs): inspector buttons don't commit a half-typed
+  number first; a plain mouse wheel writes the scene on every click. "Centre" on screen → Small tweaks.
+
 ## Try in the app
 
-Nothing should look or behave differently. Worth a glance: the gradient strip in the Look tab, the
+Nothing should look or behave differently. Worth a glance (20c): every inspector section, opening and
+closing sections, Fold twice and its shift rows, Reset and undo in a few sections, the render strips. Earlier: the gradient strip in the Look tab, the
 Earth gradient set, Smooth camera path in the Timeline menu, a short video render (20b: a 4K one should
 leave the window a little smoother than before), the estimates in both render dialogs, a final render
 saved as HDR.

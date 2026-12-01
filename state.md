@@ -42,8 +42,9 @@ Only what a new step must respect. The reasons and the history are in the step n
 - Viewing choices (debug view, sample target, Denoise, HDR, render and video settings, timeline cursor)
   live in `AppState`: not saved, not undone.
 - Files: `.foldscape` JSON, version 1. New settings need no version bump: a missing field takes its
-  default, and where a default changed after a file could have been saved, the old value
-  (`forOlderFiles`), so **older files keep their look**. Everything loaded is clamped.
+  default. Everything loaded is clamped. **Older files must still open, but needn't keep their look**
+  (owner, 2026-11-30): a new default may change them, and no new `forOlderFiles` is needed. The
+  existing ones (13a's colours, light, post) stay.
 - Presets store their whole look, so changing a default never changes a preset.
 - The renderer never sees the mixer or timeline: both blend on the CPU into one `SceneModel`
   (rules in `docs/plan.md`, step 12). A new setting needs a blend rule there.
@@ -62,8 +63,7 @@ Only what a new step must respect. The reasons and the history are in the step n
 ### Formula and look
 - **One formula:** the KIFS fold stack. The megastructure is options on it (step 11b), so the mixer can
   morph between both kinds. The formula boundary is untested until a truly different formula exists.
-- Default look (13a) chosen from rendered sheets; step 17b replaces it. A file with no `fractal`
-  section takes today's `Fractal()`, so a new default shape needs `Fractal.forOlderFiles` (17a note). Coloring: Planes (default) or
+- Default look (13a) chosen from rendered sheets; step 17b replaces it. Coloring: Planes (default) or
   Gradient (13b). Compare looks with offscreen render sheets (`docs/howto.md`).
 
 ## Owner's direction

@@ -37,5 +37,6 @@ that run (`scripts/test.sh` touches `build/test-started`). `Canvas` (labelled sh
 ## For step 17b
 
 A file without a `fractal` section (or with fields missing from it) takes today's `Fractal()`. The
-fly-around clip is one. If 17b changes the default shape, add `Fractal.forOlderFiles` (today's
-default) as 13a did for colours; the gallery will show whether it's needed.
+fly-around clip is one, so a new default shape changes its gallery picture. The owner decided
+(2026-11-30) that older files needn't keep their look: re-approve such pictures after showing the
+owner. The gallery still matters for them, since it catches changes nobody intended.

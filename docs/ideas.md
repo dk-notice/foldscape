@@ -295,3 +295,7 @@ Kept so they aren't suggested again; the owner decided against them.
 - Denoised video drafts (dropped as 14d, owner 2026-11-30): MetalFX on each draft frame at 2–4 samples,
   ~4× quicker drafts, but smears detail and can flicker; raw 12–16 samples already look finished. Step 15
   measured it: 4 denoised ≈ 8–12 raw on stills, detail smeared; stays not wanted (owner, 2026-11-30).
+- Thermal / Low Power governor (owner, 2026-12-01): lowering resolution or capping samples when the Mac
+  is hot or in Low Power Mode. The window already idles at its sample target, `PreviewSize` already
+  shrinks the moving picture when frames slow, macOS throttles the chip itself, and a silent sample cap
+  would look like a bug.

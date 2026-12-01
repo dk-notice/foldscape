@@ -5,10 +5,10 @@ import SwiftUI
 extension Inspector {
     var lightingSection: some View {
         InspectorSection(title: "Light", isExpanded: $showsLighting, reset: { state.set(\.lighting, to: Lighting(), actionName: "Reset Light") }) {
-            numberRow("Sun azimuth", \.lighting.sunAzimuth, range: Lighting.sunAzimuthRange,
-                      slider: Lighting.sunAzimuthRange, unit: "°")
-            numberRow("Sun elevation", \.lighting.sunElevation, range: Lighting.sunElevationRange,
-                      slider: 0...90, unit: "°")
+            // The ball replaces the two angles' sliders (step 21b); the boxes stay for exact numbers.
+            LabeledContent("Sun") { LightBall(state: state) }
+            angleRow("Sun azimuth", \.lighting.sunAzimuth, range: Lighting.sunAzimuthRange)
+            angleRow("Sun elevation", \.lighting.sunElevation, range: Lighting.sunElevationRange)
             // Xcode puts a checkbox's label beside it, in the right column.
             LabeledContent("") {
                 Toggle("Follows camera", isOn: Binding(
@@ -49,6 +49,19 @@ extension Inspector {
             FileMenu.afterEditing { state.set(\.lighting.colours, to: colours, actionName: "\(name) Light") }
         }
         .help("Sets the sun and sky colors to \(name.lowercased()) light")
+    }
+
+    /// A number box in degrees, without a slider.
+    private func angleRow(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
+                          range: ClosedRange<Double>) -> some View {
+        LabeledContent(label) {
+            HStack(spacing: 2) {
+                NumberField(label: label, value: sceneValue(keyPath, actionName: "Change \(label)") { $0.clamped(to: range) },
+                            format: .number.precision(.fractionLength(0...2)))
+                    .frame(width: 70)
+                Text("°").foregroundStyle(.secondary)
+            }
+        }
     }
 
     private var bounces: Binding<Int> {

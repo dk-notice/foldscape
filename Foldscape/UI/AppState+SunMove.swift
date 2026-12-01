@@ -16,6 +16,26 @@ extension AppState {
         movingLighting = lighting
     }
 
+    /// Puts the sun at `inView` (the camera's terms, `Lighting.sunInView`): a drag on the light
+    /// ball (step 21b). Like `moveSun`, it lives in `movingLighting` until `commitMovingSun`.
+    func placeSun(inView: SIMD3<Double>) {
+        pause()
+        var lighting = scene.lighting
+        lighting.setSunInView(inView, of: scene.camera)
+        movingLighting = lighting
+    }
+
+    /// Mirrors the sun through the picture's plane: lighting the front becomes shining from
+    /// behind, at the same spot on the light ball. One undo step.
+    func flipSun() {
+        let scene = scene
+        var lighting = scene.lighting
+        var inView = lighting.sunInView(of: scene.camera)
+        inView.z = -inView.z
+        lighting.setSunInView(inView, of: scene.camera)
+        set(\.lighting, to: lighting, actionName: inView.z < 0 ? "Sun Behind" : "Sun in Front")
+    }
+
     /// Writes the moving sun into the scene the inspector edits: one undo step, "Move Sun".
     func commitMovingSun() {
         guard let lighting = movingLighting else { return }

@@ -58,6 +58,8 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
 - Comparing looks (step 13a): a throwaway test renders variants through `renderOffscreen` (480×300,
   384 samples) and pastes them into one labelled PNG with CoreGraphics/CoreText. Environment values reach
   the test host only with a `TEST_RUNNER_` prefix (`TEST_RUNNER_EXP=1.8 xcodebuild test …` → `EXP`).
+- Comparing sample counts (step 15): `SampleSheets` (opt-in, `TEST_RUNNER_SAMPLE_SHEETS=1`, run alone)
+  renders raw / window-fade / denoised sheets against a 4096-sample render, and 8–32-sample clips.
 - Temporary edits for measuring: copy the file to the scratchpad and restore from there. Never
   `git checkout` a file with uncommitted work.
 

@@ -77,7 +77,8 @@ housekeeping session (`docs/plan.md`, Part 2). None yet.
 - Bokeh shapes: polygonal aperture (blade count, rotation) instead of a perfect disc, maybe cat's-eye toward the edges → lens.
 - Focus aid: a debug view or overlay that tints the plane of sharp focus, for setting focus by slider → lens.
 - Guide images averaged over many lens samples (they're one lens sample today), if wide-aperture grain in
-  the denoised still ever bothers → lens.
+  the denoised still ever bothers → lens. Step 15: with aperture 0.04 the denoised error rises from 4 to
+  8 samples, likely because sharp guides meet a blurred picture.
 - **HDR video** (Claude suggested, owner agreed to park, 2026-11-30): HEVC 10-bit with the HDR highlights,
   as the HEIC stills have (HLG or PQ). Needs 16-bit frames and the HDR stretch per frame → after step 14.
 - **Headlight** (ray, 2026-11-30): a light at the camera for crevices and interiors, which the sun and sky
@@ -191,5 +192,5 @@ Kept so they aren't suggested again; the owner decided against them.
   sample at a moment within the shutter, per-sample scene on the CPU, no shader change. Only if a fast
   clip at 24/30 fps ever strobes → video.
 - Denoised video drafts (dropped as 14d, owner 2026-11-30): MetalFX on each draft frame at 2–4 samples,
-  ~4× quicker drafts, but smears detail and can flicker; raw 12–16 samples already look finished. Test
-  offscreen (4 denoised vs 16 raw) before building. Comes back only if step 15 (samples test) argues for it.
+  ~4× quicker drafts, but smears detail and can flicker; raw 12–16 samples already look finished. Step 15
+  measured it: 4 denoised ≈ 8–12 raw on stills, detail smeared; stays not wanted (owner, 2026-11-30).

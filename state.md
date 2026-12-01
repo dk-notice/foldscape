@@ -1,13 +1,11 @@
 # State
 
 Updated: 2026-11-30
-Current step: steps 0–13 done; 14a video frames and **14b movie files** (H.264, HEVC 10-bit, ProRes
-422 HQ from the frames) merged into `main` 2026-11-30 and pushed (`docs/steps/14a-frames.md`,
-`14b-movies.md`); owner rendered a movie in the app and confirmed it works.
-Part 1 is done and tagged `v1.0`. **Part 2 is planned** (owner agreed 2026-11-30, `docs/plan.md`, "Part 2"):
-five themed batches, steps 15–41, each step its own session started with `/next-step`. **Next: step 15,
-samples test** (Batch 1). Later, if wanted: render presets with Gradient so the owner can decide whether
-any should switch (presets untouched in 13b).
+Current step: steps 0–14 done (Part 1, tagged `v1.0`). **Step 15, samples test, done** 2026-11-30
+(`docs/steps/15-samples.md`): sheets and clips from the opt-in `SampleSheets` test; owner chose the new
+sample numbers (below). No app change. **Next: step 16, new sample settings** (Batch 1 of Part 2,
+`docs/plan.md`). Later, if wanted: render presets with Gradient so the owner can decide whether any
+should switch (presets untouched in 13b).
 
 Where things are: rules in `CLAUDE.md`; layers and one frame in `docs/architecture.md`; recipes and
 checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/math.md`.
@@ -61,7 +59,11 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
   camera** (orbiting shouldn't bury shape edits). One step = one drag, typed value, click, Reset,
   preset or Open.
 - **Viewing choices** live in `AppState`, not saved or undone: debug view, samples target (default
-  1024), Denoise (on), HDR highlights (on), final-render and video settings.
+  1024 until step 16 makes it 256), Denoise (on), HDR highlights (on), final-render and video settings.
+- **Sample numbers (owner, 2026-11-30, from step 15's sheets; step 16 applies them):** window target
+  default 256 (choices 16–16384, adding 32 and 128); final render from 32, default 256 (1024 for wide
+  apertures); video from 8, default 32; no denoised final render. Step 15 found the window's fade worse
+  than raw with a wide aperture from ~64 samples: step 16 checks it.
 - Files: `.foldscape` (owner chose 2026-11-29; its own type so Finder opens it in Foldscape), JSON with
   `format` + `version` 1; older `.json` scenes still open. Missing fields keep defaults (no version bump for
   new settings); everything loaded is clamped. PNG and HEIC renders carry the scene as XMP and File → Open
@@ -161,7 +163,7 @@ checklists in `docs/howto.md`; per-step detail in `docs/steps/`; maths in `docs/
 
 ## Open questions
 
-- None open. Sample counts (owner: looks finished at ~12) are step 15; window speed is steps 18–19.
+- None open. Window speed is steps 18–19.
 
 ## Known limits
 

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (step 22a)
+Updated: 2026-12-01 (step 22b)
 
 ## Now
 
@@ -10,10 +10,10 @@ settings), 17a (picture gallery test), 17b (new default look), 18a (speed measur
 owner 2026-12-01 (`docs/ideas.md`, Rendering speed). Step 20 (cleanup: 20a Model and Shaders, 20b
 Renderer and video, 20c UI) done (`docs/steps/20-cleanup.md`). **Batch 1 is finished and tagged `v1.1`
 (2026-12-01).** Batch 2 (Lighting and setting) re-read with the owner 2026-12-01 and adjusted (steps
-21a/b, 22b, 23b added). **Step 21 (sun control) done: 21a sun follows camera, Move picker,
+21a/b, 22b (now 22c), 23b added). **Step 21 (sun control) done: 21a sun follows camera, Move picker,
 sun drag (`docs/steps/21a-sun-control.md`); 21b light ball (`docs/steps/21b-light-ball.md`). Step 22
-(camera conveniences) split: 22a moves at the pointer done (`docs/steps/22a-pointer-camera.md`). Next:
-22b, Get Out and Frame.** Start each step with `/next-step`.
+(camera conveniences) done: 22a moves at the pointer (`docs/steps/22a-pointer-camera.md`), 22b Get Out and
+Frame Shape (`docs/steps/22b-get-out-and-frame.md`). Next: 22c, inspector layout.** Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -50,6 +50,9 @@ Only what a new step must respect. The reasons and the history are in the step n
 - **Camera at the pointer** (22a): scroll and pinch zoom towards the surface under the pointer (over the
   sky, to the target); ⌘-double-click turns to the clicked surface and orbits it; plain double-click only
   focuses. All use the surface probe (`Renderer+SurfaceProbe`, the world point under the cursor).
+- **Frame Shape ⌘9 / Get Out ⇧⌘0** (22b, View menu): camera moves that keep the direction. Frame fits the
+  shape seen (probe pictures, not the bounding ball); Get Out goes to the nearest spot outside the solid
+  with sky in sight. Measured by `Renderer+CameraProbes`, decided by `OrbitCamera+Framing`.
 - Every inspector button goes through `FileMenu.afterEditing`, so a half-typed number is sent first.
   A mouse wheel writes the camera once it has been still 0.25 s (`docs/steps/20d-bugs.md`).
 
@@ -104,7 +107,7 @@ Only what a new step must respect. The reasons and the history are in the step n
 - Drawn to **designed, symmetric, architectural** shapes as much as organic ones (folded megastructure,
   Jos Leys's polyhedral KIFS). Weigh this when choosing what comes after the planned steps.
 - **Features first, layout and lanes when they're needed** (owner, 2026-12-01): no UI or timeline rework
-  ahead of the features. Claude says when one is due: an inspector layout step (22b) before step 23,
+  ahead of the features. Claude says when one is due: an inspector layout step (22c) before step 23,
   timeline lanes (Batch 5) after the lighting and materials batches, unless clip-making starts to hurt.
 - **Everything moves independently** (owner, 2026-12-01): camera, fractal (placement, step 23b), sun and
   each extra light. A toolbar **Move** picker chooses what the mouse moves (Blender-like objects, but no
@@ -121,8 +124,8 @@ Only what a new step must respect. The reasons and the history are in the step n
   frames outside the stretch as this video's (the alert says so).
 - Computer use can't drive the Save panel (movie export) or pop-up menus: the owner checks those.
 - Movies tagged with the sRGB curve may look slightly different in non-Apple players.
-- While mixing towards B with another camera, scrolling, ⌘-double-click and focus measure through the
-  blended camera but edit end A's, so the point drifts (step 22a).
+- While mixing towards B with another camera, scrolling, ⌘-double-click, focus, Frame Shape and Get Out
+  measure through the blended camera but edit end A's (steps 22a, 22b).
 - Smooth camera: a looping clip whose last key repeats the first turns slightly at the seam.
 
 ## Machine setup

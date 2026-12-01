@@ -75,7 +75,7 @@ housekeeping session (`docs/plan.md`, Part 2).
   centre. Needs the focus probe's hit point → pairs with "orbit around a clicked point", any time. **Done: step 22a.**
 - **Get out and Frame** (ray, 2026-11-30): one command moves the camera from inside the shape to the nearest
   open space (12a: from the default view the camera ends up inside Megastructure, dark red); another fits
-  the view to the shape from its bounding radius → any time. **Planned: step 22b.**
+  the view to the shape from its bounding radius → any time. **Done: step 22b** (Frame fits the shape seen, not the bounding radius).
 - Fly-through path with a tunnel carved along it so the camera never hits geometry (the megastructure's
   fly-through) → with the fly camera / steps 12–14.
 - Orbit around a clicked point: a separate control (a modifier + double-click, or a menu item) that moves

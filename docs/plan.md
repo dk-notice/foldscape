@@ -291,7 +291,7 @@ Then tag `v1.1`.
 
 ## Batch 2 — Lighting and setting → `v1.2` (outline)
 
-### 21 — Sun control (21a done, `docs/steps/21a-sun-control.md`)
+### 21 — Sun control (done: `docs/steps/21a-sun-control.md`, `docs/steps/21b-light-ball.md`)
 Today the sun is fixed in the world, so when orbiting the lighting stays stuck to the fractal. Two sub-steps:
 - **21a Follows camera and the Move picker:** a **Light follows camera** switch (saved in the scene,
   undoable; follows the camera's side-to-side turn only, so the sun never drops below the horizon when
@@ -299,7 +299,7 @@ Today the sun is fixed in the world, so when orbiting the lighting stays stuck t
   Sun; Fractal joins in 23b, extra lights in 23): drag turns it, Shift-drag slides it, scroll moves it
   nearer or further, where that means something. **Option-drag** moves the sun whatever is picked.
 - **21b Light ball:** in the Look tab, the scene as the camera sees it with the sun as a dot to drag
-  (idea: From gpucaster-mac, built as it is there); azimuth and elevation stay as number fields under it.
+  (idea: From gpucaster-mac, built as it is there); azimuth and elevation stay as number fields under it. Done.
 
 **Done when:** with the switch on, orbiting keeps the lighting fixed on screen; dragging the sun moves the
 shadows live and is one undo step; the light ball moves the sun.

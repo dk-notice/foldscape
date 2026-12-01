@@ -1,4 +1,5 @@
 import Foundation
+import simd
 
 /// The light: a sun with an angular size, a sky, and how many times light may bounce.
 /// Part of the scene (saved with it, undoable), like the fractal.
@@ -103,6 +104,26 @@ nonisolated struct Lighting: Codable, Equatable {
     func sunIsBehindScene(seenFrom camera: OrbitCamera) -> Bool {
         let toSun = sunDirection(cameraYaw: camera.yaw)
         return (toSun * camera.forward).sum() > 0
+    }
+
+    /// The way to the sun in the camera's own terms, a unit vector: x towards the picture's right,
+    /// y up the picture, z towards the viewer (positive: the sun lights the side we see; negative:
+    /// it shines from behind the scene). The light ball (step 21b) draws its dot at (x, y).
+    /// Includes the camera's tilt, so it matches the picture, whatever `sunFollowsCamera` says.
+    func sunInView(of camera: OrbitCamera) -> SIMD3<Double> {
+        let toSun = sunDirection(cameraYaw: camera.yaw)
+        return [(toSun * camera.right).sum(), (toSun * camera.up).sum(), -(toSun * camera.forward).sum()]
+    }
+
+    /// Points the sun along `inView` (the camera's terms, as `sunInView`), stored as world angles
+    /// or camera-turn angles as `sunFollowsCamera` says. Straight up or down keeps the azimuth,
+    /// which means nothing there.
+    mutating func setSunInView(_ inView: SIMD3<Double>, of camera: OrbitCamera) {
+        let world = normalize(inView.x * camera.right + inView.y * camera.up - inView.z * camera.forward)
+        sunElevation = asin(world.y.clamped(to: -1...1)).degrees.clamped(to: Self.sunElevationRange)
+        guard world.x * world.x + world.z * world.z > 1e-12 else { return }
+        let worldAzimuth = atan2(world.x, world.z).degrees
+        sunAzimuth = remainder(sunFollowsCamera ? worldAzimuth - camera.yaw : worldAzimuth, 360)
     }
 }
 

@@ -10,7 +10,7 @@ settings), 17a (picture gallery test), 17b (new default look), 18a (speed measur
 owner 2026-12-01 (`docs/ideas.md`, Rendering speed). Step 20 (cleanup: 20a Model and Shaders, 20b
 Renderer and video, 20c UI) done (`docs/steps/20-cleanup.md`). **Batch 1 is finished and tagged `v1.1`
 (2026-12-01).** Batch 2 (Lighting and setting) re-read with the owner 2026-12-01 and adjusted (steps
-21a/b, 22b, 23b added). **Step 21 (sun control) done: 21a sun follows camera, Move picker,
+21a/b, 22b (now 22c), 23b added). **Step 21 (sun control) done: 21a sun follows camera, Move picker,
 sun drag (`docs/steps/21a-sun-control.md`); 21b light ball (`docs/steps/21b-light-ball.md`). Step 22
 (camera conveniences) split: 22a moves at the pointer done (`docs/steps/22a-pointer-camera.md`). Next:
 22b, Get Out and Frame.** Start each step with `/next-step`.
@@ -104,7 +104,7 @@ Only what a new step must respect. The reasons and the history are in the step n
 - Drawn to **designed, symmetric, architectural** shapes as much as organic ones (folded megastructure,
   Jos Leys's polyhedral KIFS). Weigh this when choosing what comes after the planned steps.
 - **Features first, layout and lanes when they're needed** (owner, 2026-12-01): no UI or timeline rework
-  ahead of the features. Claude says when one is due: an inspector layout step (22b) before step 23,
+  ahead of the features. Claude says when one is due: an inspector layout step (22c) before step 23,
   timeline lanes (Batch 5) after the lighting and materials batches, unless clip-making starts to hurt.
 - **Everything moves independently** (owner, 2026-12-01): camera, fractal (placement, step 23b), sun and
   each extra light. A toolbar **Move** picker chooses what the mouse moves (Blender-like objects, but no

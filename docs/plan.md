@@ -315,7 +315,7 @@ the surface probe's hit point are shared. Two sub-steps:
 **Done when:** a modifier + double-click recentres the orbit there; scrolling zooms towards the pointer and
 never passes through the surface; Get Out leaves a camera stuck inside Megastructure; Frame fits the shape.
 
-### 22b — Inspector layout (added 2026-12-01)
+### 22c — Inspector layout (added 2026-12-01; was "22b", renamed 2026-12-01 to free the number)
 Before 23 crowds the Look tab: likely split it into **Light** (lights, sky, later ground and fog) and
 **Surface** (coloring, material), post where it reads best. Decide with real content (after 21b's light
 ball). Layout only, no setting changes.

@@ -38,6 +38,8 @@ struct MetalViewport: NSViewRepresentable {
             FinalRender(renderer: renderer, scene: scene, width: size.x, height: size.y, samples: samples,
                         randomOffset: randomOffset)
         }
+        state.measureFraming = { [renderer] scene, aspect in await renderer.frameShape(scene: scene, aspect: aspect) }
+        state.measureGetOut = { [renderer] scene in await renderer.getOut(scene: scene) }
         return view
     }
 

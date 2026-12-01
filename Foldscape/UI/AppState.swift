@@ -43,6 +43,12 @@ final class AppState {
     @ObservationIgnored var movingCamera: OrbitCamera?
     /// A mouse wheel's commit, waiting for the wheel to stay still (`AppState+CameraMove`).
     @ObservationIgnored var stillWheelCommit: Task<Void, Never>?
+    /// Measure where View → Frame Shape and View → Get Out take the camera (`AppState+Framing`).
+    /// Set by `MetalViewport`, which holds the renderer: scene (+ window aspect) → camera, or nil.
+    @ObservationIgnored var measureFraming: ((SceneModel, _ aspect: Double) async -> OrbitCamera?)?
+    @ObservationIgnored var measureGetOut: ((SceneModel) async -> OrbitCamera?)?
+    /// True while one of them is measuring, so a second press waits its turn instead of racing it.
+    @ObservationIgnored var isMeasuringCamera = false
     /// The light while a drag in the picture swings the sun (`AppState+SunMove`), unobserved
     /// like `movingCamera` and written into the scene, as one undo step, when the drag ends.
     @ObservationIgnored var movingLighting: Lighting?

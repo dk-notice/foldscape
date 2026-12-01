@@ -75,6 +75,11 @@ struct FoldscapeApp: App {
             CommandGroup(before: .toolbar) {
                 Button("Reset Camera") { state.resetCamera() }
                     .keyboardShortcut("0", modifiers: .command)
+                // Step 22b. ⌘9 beside ⌘0 (the debug views take ⌘1 onwards, and stop well short of 9).
+                Button("Frame Shape") { state.frameShape() }
+                    .keyboardShortcut("9", modifiers: .command)
+                Button("Get Out") { state.getOut() }
+                    .keyboardShortcut("0", modifiers: [.command, .shift])
                 Divider()
                 // ⌘1 onwards, in menu order. Toggles show a checkmark on the current view.
                 // Reading debugView here, in the body, makes the menu rebuild when it changes;

@@ -278,7 +278,9 @@ it, final renders are byte-identical in every mode.
 ### 20 — Cleanup
 `/simplify` one area at a time, no features. For `Foldscape/UI/`, also run the `swiftui-pro` skill
 (SwiftUI review; owner installed it 2026-11-30) and fix the real findings with no change on screen.
-Ignore its feature-folder advice: the layer folders are fixed (owner agreed). Then tag `v1.1`.
+Ignore its feature-folder advice: the layer folders are fixed (owner agreed). For `Foldscape/Renderer/`
+and the final-render and video code, also run `swift-concurrency-pro` (background work, Swift 6 isolation).
+Then tag `v1.1`.
 
 ## Batch 2 — Lighting and setting → `v1.2` (outline)
 
@@ -327,7 +329,8 @@ after 24 (may split into 25b).
 controls; post changes still never restart the picture.
 
 ### 26 — Cleanup
-Then tag `v1.2`.
+Also run the `swift-testing-pro` skill on `FoldscapeTests/` (tidier tests, same coverage; reference images
+must stay identical; ignore its feature-folder advice). Then tag `v1.2`.
 
 ## Batch 3 — Materials → `v1.3` (outline)
 

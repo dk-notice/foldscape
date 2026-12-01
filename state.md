@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (step 21a)
+Updated: 2026-12-01 (step 21b)
 
 ## Now
 
@@ -10,8 +10,9 @@ settings), 17a (picture gallery test), 17b (new default look), 18a (speed measur
 owner 2026-12-01 (`docs/ideas.md`, Rendering speed). Step 20 (cleanup: 20a Model and Shaders, 20b
 Renderer and video, 20c UI) done (`docs/steps/20-cleanup.md`). **Batch 1 is finished and tagged `v1.1`
 (2026-12-01).** Batch 2 (Lighting and setting) re-read with the owner 2026-12-01 and adjusted (steps
-21a/b, 22b, 23b added). **Step 21a (sun follows camera, Move picker, sun drag) done
-(`docs/steps/21a-sun-control.md`). Next: 21b, the light ball.** Start each step with `/next-step`.
+21a/b, 22b, 23b added). **Step 21 (sun control) done: 21a sun follows camera, Move picker,
+sun drag (`docs/steps/21a-sun-control.md`); 21b light ball (`docs/steps/21b-light-ball.md`). Next: 22,
+camera conveniences.** Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -66,6 +67,9 @@ Only what a new step must respect. The reasons and the history are in the step n
 - **Follows camera** (21a): the sun's azimuth is then measured from the camera's turn (0 = behind the
   camera); elevation stays the world's. The renderer gets the world direction (`sunDirection(cameraYaw:)`).
   Keys or mixer ends that differ in the switch blend the sun in the world, switch flips at halfway.
+- **Light ball** (21b, Look → Light): the sun as a dot on a ball seen from the camera, tilt included
+  (`Lighting.sunInView` / `setSunInView`); solid = lights the front, hollow = from behind. Azimuth and
+  elevation are plain number boxes under it (no sliders). Step 23 adds one dot per extra light.
 - Random numbers from pixel + sample index only, so renders repeat exactly. Video frame `n` starts at
   sample `n × 65536` (noise changes per frame, still repeatable).
 - MetalFX denoiser in the window, fading to raw by 128 samples; final renders and video are raw.

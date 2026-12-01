@@ -254,7 +254,7 @@ space. Build it as it is there.
   move its light (it stays on its side while dragged), double-click to flip front/behind, click the ball
   to move the selected light. Directions are in the camera's terms (right, up, away), converted to world
   directions on the way in, so it pairs naturally with "Light follows camera". Clearer than azimuth and
-  elevation sliders → **Planned: steps 21 (one dot, the sun) and 23 (one per light).**
+  elevation sliders → **Built for the sun in step 21b (`LightBall`); step 23 adds one dot per light.**
 - **Lights named in plain words** (`DescribeLightDirection`): "Upper left, in front", "Straight on",
   "Directly behind", from the camera's view, instead of "Light 2". Plus a **hold-down button that shows the
   selected light alone** (picture only, the scene unchanged) to see what one light adds → **Planned:

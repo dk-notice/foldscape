@@ -136,8 +136,15 @@ final class ViewportView: MTKView {
         } else {
             state.moveCamera { $0.dolly(by: factor) }
         }
-        if Self.endsGesture(phase: event.phase, momentumPhase: event.momentumPhase) { state.commitMovingCamera() }
+        if event.phase.isEmpty && event.momentumPhase.isEmpty {
+            state.commitMovingCamera(afterStillFor: Self.wheelStillTime)  // a mouse wheel
+        } else if Self.endsGesture(phase: event.phase, momentumPhase: event.momentumPhase) {
+            state.commitMovingCamera()
+        }
     }
+
+    /// How long a mouse wheel stays still before its move counts as finished.
+    static let wheelStillTime = Duration.milliseconds(250)
 
     override func magnify(with event: NSEvent) {
         // Pinching outwards (positive magnification) moves closer.
@@ -147,9 +154,8 @@ final class ViewportView: MTKView {
 
     /// Whether this scroll or pinch event ends the move, so the camera is written into the scene.
     /// A trackpad scroll ends when the fingers lift (phase ended), then again when its coasting
-    /// stops (momentum phase ended); a mouse wheel has no phases, so each click is a move of its own.
+    /// stops (momentum phase ended). A mouse wheel has no phases: it ends on a timer (`scrollWheel`).
     static func endsGesture(phase: NSEvent.Phase, momentumPhase: NSEvent.Phase) -> Bool {
-        if phase.isEmpty && momentumPhase.isEmpty { return true }
         let over: NSEvent.Phase = [.ended, .cancelled]
         return !phase.intersection(over).isEmpty || !momentumPhase.intersection(over).isEmpty
     }

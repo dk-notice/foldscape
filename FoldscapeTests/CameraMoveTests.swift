@@ -71,13 +71,35 @@ struct CameraMoveTests {
         #expect(state.liveScene.camera == other.camera)
     }
 
-    /// Scrolls and pinches write the camera when the gesture ends, so nothing waits on a timer.
+    /// Trackpad scrolls and pinches write the camera when the gesture ends.
     @Test func scrollGesturesEndWhereTheTrackpadSaysSo() {
-        #expect(ViewportView.endsGesture(phase: [], momentumPhase: []))           // a mouse wheel click
         #expect(!ViewportView.endsGesture(phase: .changed, momentumPhase: []))    // fingers still moving
         #expect(ViewportView.endsGesture(phase: .ended, momentumPhase: []))       // fingers lifted
         #expect(!ViewportView.endsGesture(phase: [], momentumPhase: .changed))    // coasting
         #expect(ViewportView.endsGesture(phase: [], momentumPhase: .ended))       // coasting stopped
         #expect(ViewportView.endsGesture(phase: .cancelled, momentumPhase: []))
+    }
+
+    /// A mouse wheel has no gesture phases: its clicks write the camera once, when the wheel has
+    /// been still for a moment, not at every click (bug found in step 20c). Between keys this
+    /// used to add a key at the first click; now the whole spin lands in one new key.
+    @Test func aMouseWheelSpinIsWrittenOnceItStops() async throws {
+        undoManager.beginUndoGrouping()
+        state.addKey()
+        undoManager.endUndoGrouping()
+        state.currentTime = 4
+        let still = Duration.milliseconds(500)
+        state.moveCamera { $0.dolly(by: 2) }
+        state.commitMovingCamera(afterStillFor: still)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(state.timeline.keys.count == 1)  // not written at the click
+        state.moveCamera { $0.dolly(by: 2) }  // the next click, before the wheel was still
+        state.commitMovingCamera(afterStillFor: still)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(state.timeline.keys.count == 1)  // 600 ms after the first click, but the second restarted the wait
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(state.timeline.keys.count == 2)
+        #expect(state.timeline.keys[1].scene.camera.distance == OrbitCamera().distance * 4)
+        #expect(state.movingCamera == nil)
     }
 }

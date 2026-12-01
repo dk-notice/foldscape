@@ -10,6 +10,7 @@ extension AppState {
     func moveCamera(_ change: (inout OrbitCamera) -> Void) {
         // Like any edit, moving the camera stops playback and acts on the paused picture.
         pause()
+        stillWheelCommit?.cancel()  // a wheel click or another move: wait again
         var camera = scene.camera
         change(&camera)
         movingCamera = camera
@@ -18,7 +19,20 @@ extension AppState {
     /// Writes the moving camera into the scene (the live scene, the key at the cursor, or a
     /// new key between keys, as any camera edit does).
     func commitMovingCamera() {
+        stillWheelCommit?.cancel()
         guard movingCamera != nil else { return }
         scene = scene  // the getter carries the moving camera; the setter writes it and clears it
+    }
+
+    /// Commits once nothing has moved the camera for `delay`. A mouse wheel has no gesture
+    /// phases, so its move ends when it stops clicking; writing the scene at every click made
+    /// the inspector lay out each time and, between keys, added a key at the first click.
+    func commitMovingCamera(afterStillFor delay: Duration) {
+        stillWheelCommit?.cancel()
+        stillWheelCommit = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            self?.commitMovingCamera()
+        }
     }
 }

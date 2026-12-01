@@ -20,6 +20,17 @@ nonisolated struct FinalRenderSettings: Equatable {
         case window(scale: Int)
         case fixed(width: Int, height: Int, name: String)
         case custom
+
+        /// "Window × 2 (2880 × 1800)", "HD (1920 × 1080)", "Custom" (the video's sizes too).
+        func name(window: SIMD2<Int>) -> String {
+            switch self {
+            case .window(let scale):
+                let label = scale == 1 ? "Window size" : "Window × \(scale)"
+                return "\(label) (\(window.x * scale) × \(window.y * scale))"
+            case .fixed(let width, let height, let name): return "\(name) (\(width) × \(height))"
+            case .custom: return "Custom"
+            }
+        }
     }
 
     static let sizeChoices: [Size] = [

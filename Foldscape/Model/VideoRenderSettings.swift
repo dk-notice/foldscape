@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 
 /// How a video is rendered from the timeline (step 14): picture size, frame rate, samples,
 /// which stretch of the timeline, and the format. A choice for the render, not part of the
@@ -59,8 +60,9 @@ nonisolated struct VideoRenderSettings: Equatable {
 
         var isMovie: Bool { self != .png && self != .png16 }
 
-        /// "mp4" plays anywhere; ProRes, an editing format, goes in a QuickTime "mov".
-        var movieExtension: String { self == .prores ? "mov" : "mp4" }
+        /// MPEG-4 ("mp4") plays anywhere; ProRes, an editing format, goes in a QuickTime "mov".
+        var movieContentType: UTType { self == .prores ? .quickTimeMovie : .mpeg4Movie }
+        var movieExtension: String { movieContentType.preferredFilenameExtension ?? "mp4" }
 
         /// The frames rendered for this format: 8-bit for PNG and H.264, 16-bit for PNG 16-bit
         /// and the movies that keep more than 8 bits (HEVC 10-bit, ProRes).

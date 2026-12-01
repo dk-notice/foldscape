@@ -44,7 +44,7 @@ struct VideoRenderStrip: View {
     private func status(_ video: VideoRender) -> String {
         if let encoded = video.framesEncoded, let movie = video.movie {
             var parts = ["Making movie “\(movie.lastPathComponent)”", "\(encoded) of \(video.frames.count) frames"]
-            if let left = video.secondsLeft { parts.append(FinalRenderDialog.duration(left) + " left") }
+            if let left = video.secondsLeft { parts.append(RenderText.duration(left) + " left") }
             return parts.joined(separator: " · ")
         }
         var parts = ["Video \(video.width) × \(video.height)"]
@@ -56,7 +56,7 @@ struct VideoRenderStrip: View {
             } else if render.isPaused {
                 parts.append("paused while the window moves")
             } else if let left = video.secondsLeft {
-                parts.append(FinalRenderDialog.duration(left) + " left")
+                parts.append(RenderText.duration(left) + " left")
             }
         }
         return parts.joined(separator: " · ")
@@ -69,7 +69,7 @@ struct VideoRenderStrip: View {
                 Text("Video rendered: \(frames) frames in “\(url.lastPathComponent)”")
                 showInFinder(url)
             case .movieSaved(let url, let frames, let bytes, let framesKept):
-                Text("Movie saved: “\(url.lastPathComponent)” (\(frames) frames, \(bytes.formatted(.byteCount(style: .file))))"
+                Text("Movie saved: “\(url.lastPathComponent)” (\(frames) frames, \(RenderText.fileSize(bytes)))"
                      + (framesKept.map { ". Frames kept in “\($0.lastPathComponent)”" } ?? ""))
                 showInFinder(url)
             case .stopped(let url, let done, let frames):

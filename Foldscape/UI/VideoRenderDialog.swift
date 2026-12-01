@@ -20,7 +20,7 @@ struct VideoRenderDialog: View {
             Form {
                 Picker("Size", selection: settings.size) {
                     ForEach(VideoRenderSettings.sizeChoices, id: \.self) { size in
-                        Text(FinalRenderDialog.name(of: size, window: state.renderProgress.pixelSize)).tag(size)
+                        Text(size.name(window: state.renderProgress.pixelSize)).tag(size)
                     }
                 }
                 if state.videoRenderSettings.size == .custom {
@@ -138,12 +138,12 @@ struct VideoRenderDialog: View {
         let seconds = Double(frames.count) / Double(frames.frameRate)
         var parts = ["\(size.x) × \(size.y)",
                      "\(frames.count) frames (\(seconds.formatted(.number.precision(.fractionLength(0...2)))) s at \(frames.frameRate) fps)"]
-        if let perFrame = state.estimatedRenderSeconds(pixels: size, samples: settings.samples) {
-            parts.append("about " + FinalRenderDialog.duration(perFrame * Double(frames.count)))
+        if let perFrame = state.renderProgress.estimatedSeconds(pixels: size, samples: settings.samples) {
+            parts.append("about " + RenderText.duration(perFrame * Double(frames.count)))
         }
-        parts.append("up to " + Self.gigabytes(diskBytes(frames: frames.count)) + " of disk")
+        parts.append("up to " + RenderText.gigabytes(diskBytes(frames: frames.count)) + " of disk")
         if settings.format.isMovie {
-            parts.append("movie about " + Self.size(movieBytes(frames: frames.count)))
+            parts.append("movie about " + RenderText.fileSize(movieBytes(frames: frames.count)))
         }
         return parts.joined(separator: " · ")
     }
@@ -156,13 +156,6 @@ struct VideoRenderDialog: View {
     private func movieBytes(frames: Int) -> Int64 {
         let size = state.videoPixelSize
         return Int64(Double(frames * size.x * size.y) * state.videoRenderSettings.format.movieBytesPerPixel(samples: state.videoRenderSettings.samples))
-    }
-
-    /// "38 MB", "1.2 GB".
-    static func size(_ bytes: Int64) -> String { bytes.formatted(.byteCount(style: .file)) }
-
-    static func gigabytes(_ bytes: Int64) -> String {
-        (Double(bytes) / 1e9).formatted(.number.precision(.fractionLength(1))) + " GB"
     }
 
     // MARK: Choosing the folder
@@ -182,7 +175,7 @@ struct VideoRenderDialog: View {
     private func chooseMovieAndRender() {
         let format = state.videoRenderSettings.format
         let panel = NSSavePanel()
-        panel.allowedContentTypes = [format == .prores ? .quickTimeMovie : .mpeg4Movie]
+        panel.allowedContentTypes = [format.movieContentType]
         panel.nameFieldStringValue = state.displayName + "." + format.movieExtension
         panel.canCreateDirectories = true
         panel.prompt = "Render"
@@ -254,7 +247,7 @@ struct VideoRenderDialog: View {
     private func confirmLowDiskSpace(needed: Int64, free: Int64) -> Bool {
         let alert = NSAlert()
         alert.messageText = "The disk may run out of space"
-        alert.informativeText = "The frames could take up to \(Self.gigabytes(needed)); \(Self.gigabytes(free)) is free. Usually they take less."
+        alert.informativeText = "The frames could take up to \(RenderText.gigabytes(needed)); \(RenderText.gigabytes(free)) is free. Usually they take less."
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Render Anyway")
         return alert.runModal() == .alertSecondButtonReturn

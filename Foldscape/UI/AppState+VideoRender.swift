@@ -74,12 +74,4 @@ extension AppState {
 
     /// Stops at once; the frame under way is dropped, finished frames stay.
     func stopVideoRenderNow() { videoRenderTask?.cancel() }
-
-    /// Estimated seconds to render `pixels` at `samples`, from the window's measured time per
-    /// sample; nil until the window has measured one.
-    func estimatedRenderSeconds(pixels: SIMD2<Int>, samples: Int) -> Double? {
-        guard let milliseconds = renderProgress.millisecondsPerRefineSample else { return nil }
-        let window = renderProgress.pixelSize
-        return milliseconds / 1000 * Double(pixels.x * pixels.y) / Double(max(window.x * window.y, 1)) * Double(samples)
-    }
 }

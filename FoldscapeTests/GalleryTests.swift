@@ -12,7 +12,8 @@ import Testing
 /// - Old step 4 file: camera and fractal only; lighting, material, lens and post come from the
 ///   rules for older files (`forOlderFiles`).
 /// - Old v1.0 default: the default scene as v1.0 saved it, every field written.
-/// - Fly-around clip (`docs/clips/`), shown at `timelineTime`, between two keys. Its keys hold only
+/// - Fly-around clip: a frozen copy of `docs/clips/fly-around.foldscape` (editing that one doesn't
+///   change this), shown at `timelineTime`, between two keys. Its keys hold only
 ///   cameras, so its shape is today's default `Fractal()`: a new default shape changes it.
 /// - Mix halfway: Megastructure blended halfway to Fractal Dodecahedron (the shape morph).
 /// - Gradient coloring and Wide aperture: no preset uses either.
@@ -49,7 +50,9 @@ struct GalleryTests {
 
     @Test func galleryMatchesReferences() throws {
         let scenes = try Self.scenes()
-        #expect(scenes.count >= 19, "Expected 13 presets and 6 stored scenes, found \(scenes.count)")
+        let names = scenes.map(\.name)
+        #expect(Set(names).count == names.count, "Two gallery scenes share a name (and so one picture): \(names)")
+        #expect(scenes.count > 6, "Expected the presets and the stored scenes, found only \(names)")
         try clearOutputFolder()
 
         var rendered: [(name: String, image: PixelImage)] = []
@@ -60,10 +63,14 @@ struct GalleryTests {
             let image = PixelImage(texture: texture)
             rendered.append((name, image))
 
-            let reference = PixelImage(contentsOf: Self.referenceFolder.appending(path: "\(Self.prefix)\(name).png"))
-            guard let reference, reference.width == image.width, reference.height == image.height else {
+            guard let reference = PixelImage(contentsOf: Self.referenceFolder.appending(path: "\(Self.prefix)\(name).png")) else {
                 changed.append((name, nil, image, nil))
-                Issue.record("\(name): no reference picture of the right size. Render saved in \(Self.outputFolder.path).")
+                Issue.record("\(name): no reference picture yet. Render saved in \(Self.outputFolder.path).")
+                continue
+            }
+            guard reference.width == image.width, reference.height == image.height else {
+                changed.append((name, reference, image, nil))
+                Issue.record("\(name): the reference is \(reference.width)×\(reference.height), the render \(image.width)×\(image.height).")
                 continue
             }
             let comparison = ImageComparison(image, reference)
@@ -86,11 +93,10 @@ struct GalleryTests {
         }
 
         // A reference whose scene has gone (a renamed or removed preset) would never be checked again.
-        let names = Set(scenes.map(\.name))
         let orphans = try FileManager.default.contentsOfDirectory(atPath: Self.referenceFolder.path)
             .filter { $0.hasPrefix(Self.prefix) && $0.hasSuffix(".png") }
             .map { String($0.dropFirst(Self.prefix.count).dropLast(4)) }
-            .filter { !names.contains($0) }
+            .filter { !Set(names).contains($0) }
         #expect(orphans.isEmpty, "Reference pictures with no scene, delete them: \(orphans.sorted())")
     }
 

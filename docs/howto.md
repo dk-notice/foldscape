@@ -41,8 +41,13 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
 - On failure `<name>-actual.png` and `<name>-difference.png` (8× amplified) go to
   `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages`. A failure means "look at it": after a macOS
   or Xcode update small differences are expected.
-- **Re-approve only after showing the owner.** Then copy `<name>-actual.png` over the stored PNG, run
-  the tests again, and commit the PNG.
+- `GalleryTests` (step 17a): every built-in preset plus the scene files in `FoldscapeTests/Gallery/`,
+  160×100, 64 samples, against `ReferenceImages/gallery-<name>.png`. Each run writes
+  `gallery-contact-sheet.png`; a failure writes `gallery-changes.png` (old / new / difference). A new
+  preset or gallery file fails once for want of a picture; a removed one leaves an orphan it names.
+- **Re-approve only after showing the owner** (the changes sheet, or `-actual` and `-difference`).
+  Then `scripts/approve-references.sh` (copies every `-actual.png` from the last run over its stored
+  PNG; older leftovers are skipped), run the tests again, and commit the PNGs.
 - If a formula ever looks wrong, temporarily swapping in the textbook Menger sponge (`docs/math.md`)
   separates formula bugs from marcher bugs.
 

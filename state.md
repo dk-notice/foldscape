@@ -4,8 +4,8 @@ Updated: 2026-11-30
 
 ## Now
 
-Part 1 (steps 0–14) done, tagged `v1.0`. Part 2, Batch 1: steps 15 (samples test) and 16 (new sample
-settings) done. **Next: step 17a, picture gallery test, then 17b new default look** (`docs/plan.md`). Start each step with `/next-step`.
+Part 1 (steps 0–14) done, tagged `v1.0`. Part 2, Batch 1: steps 15 (samples test), 16 (new sample
+settings) and 17a (picture gallery test) done. **Next: step 17b, new default look** (`docs/plan.md`). Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -26,7 +26,9 @@ Only what a new step must respect. The reasons and the history are in the step n
 - The owner approves plans by what they'll see and checks results in the app (`CLAUDE.md`).
 - Ideas mentioned mid-step are parked in `docs/ideas.md`, tagged with the step they fit, never built
   mid-step. Tiny tweaks go under "Small tweaks" there and are done together in one housekeeping session.
-- Re-approve a reference image only after showing the owner.
+- Re-approve a reference image only after showing the owner (`scripts/approve-references.sh`). The
+  gallery test (17a) renders every preset, old files, a blend, gradient and depth of field: a change
+  to any of them fails it.
 - Before archiving a session, run wrap-up so its worktree and branch are removed.
 
 ### App
@@ -60,7 +62,8 @@ Only what a new step must respect. The reasons and the history are in the step n
 ### Formula and look
 - **One formula:** the KIFS fold stack. The megastructure is options on it (step 11b), so the mixer can
   morph between both kinds. The formula boundary is untested until a truly different formula exists.
-- Default look (13a) chosen from rendered sheets; step 17 replaces it. Coloring: Planes (default) or
+- Default look (13a) chosen from rendered sheets; step 17b replaces it. A file with no `fractal`
+  section takes today's `Fractal()`, so a new default shape needs `Fractal.forOlderFiles` (17a note). Coloring: Planes (default) or
   Gradient (13b). Compare looks with offscreen render sheets (`docs/howto.md`).
 
 ## Owner's direction

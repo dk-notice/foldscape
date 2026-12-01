@@ -35,6 +35,8 @@ for name in "$@"; do
 done
 
 start=$SECONDS
+# Marks when this run began: scripts/approve-references.sh only approves pictures newer than it.
+touch build/test-started
 xcodebuild test -project Foldscape.xcodeproj -scheme Foldscape -destination 'platform=macOS' \
     -derivedDataPath build -resultBundlePath "$result" "${filters[@]}" > "$log" 2>&1
 code=$?

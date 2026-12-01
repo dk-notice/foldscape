@@ -240,7 +240,7 @@ note). (The wide-aperture fade check was dropped with the owner: too small to ma
 ### 17 — New default look
 Two sub-steps, gallery first, so it proves the new default leaves presets and old files alone.
 
-- **17a Picture gallery test** (owner agreed 2026-11-30): today only one old scene is checked as a picture
+- **17a Picture gallery test** (done, `docs/steps/17a-gallery.md`; owner agreed 2026-11-30): today only one old scene is checked as a picture
   (`ReferenceImageTests`), so a shader change could alter Megastructure, Gradient coloring, symmetry
   presets or old files and every test would pass. Add a reference test that renders each built-in preset
   and two or three stored old files (a `v1.0`-era scene, `docs/clips/fly-around.foldscape`) small and
@@ -249,7 +249,8 @@ Two sub-steps, gallery first, so it proves the new default leaves presets and ol
   test to a few seconds. Batches 2 and 3 rework lighting and surfaces, which is where this pays off.
 - **17b New default look:** default shape and colouring, something cooler, starting from the Fractal
   Dodecahedron preset and the Pastels gradient set. A sheet of 4–6 candidate whole looks; the owner picks
-  (as in 13a).
+  (as in 13a). A file with no `fractal` section takes today's `Fractal()` (the fly-around clip does):
+  a new default shape needs `Fractal.forOlderFiles`, as 13a did for colours (`docs/steps/17a-gallery.md`).
 
 **Done when:** the gallery test passes with images the owner has seen; the app opens on the chosen look
 and View/Reset returns to it; presets and older files look exactly as before (the gallery test shows it);

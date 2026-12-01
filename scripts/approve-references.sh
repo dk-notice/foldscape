@@ -8,8 +8,12 @@ set -e
 out="$(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages"
 dest="FoldscapeTests/ReferenceImages"
 [[ -d "$dest" ]] || { echo "Run from the repo root."; exit 1; }
+marker=build/test-started
+[[ -f "$marker" ]] || { echo "No test run found: run scripts/test.sh first."; exit 1; }
 count=0
 for f in "$out"/*-actual.png(N); do
+  # A picture left by an earlier run (another suite failed then) was never shown: skip it.
+  if [[ ! "$f" -nt "$marker" ]]; then echo "skipped ${f:t}: from an earlier test run"; continue; fi
   name="${${f:t}%-actual.png}"
   cp "$f" "$dest/$name.png"
   echo "approved $name.png"

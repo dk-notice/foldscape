@@ -92,6 +92,9 @@ Only what a new step must respect. The reasons and the history are in the step n
 - **Features first, layout and lanes when they're needed** (owner, 2026-12-01): no UI or timeline rework
   ahead of the features. Claude says when one is due: an inspector layout step (22b) before step 23,
   timeline lanes (Batch 5) after the lighting and materials batches, unless clip-making starts to hurt.
+- **Everything moves independently** (owner, 2026-12-01): camera, fractal (placement, step 23b), sun and
+  each extra light. A toolbar **Move** picker chooses what the mouse moves (Blender-like objects, but no
+  click-to-select: directional lights have no position). The sun stays the main light; up to 3 extras.
 
 ## Open questions
 

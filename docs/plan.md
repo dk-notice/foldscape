@@ -292,13 +292,17 @@ Then tag `v1.1`.
 ## Batch 2 — Lighting and setting → `v1.2` (outline)
 
 ### 21 — Sun control
-Today the sun is fixed in the world, so when orbiting the lighting stays stuck to the fractal. Add both: a
-**Light follows camera** switch (lit from the same side of the screen while orbiting; saved in the scene)
-and **Option-drag in the picture** to swing the sun directly. In the Look tab, a **light ball** (the scene
-as the camera sees it, the sun as a dot to drag; idea: From gpucaster-mac) instead of direction sliders.
+Today the sun is fixed in the world, so when orbiting the lighting stays stuck to the fractal. Two sub-steps:
+- **21a Follows camera and the Move picker:** a **Light follows camera** switch (saved in the scene,
+  undoable; follows the camera's side-to-side turn only, so the sun never drops below the horizon when
+  tilting; owner agreed 2026-12-01). A **Move** picker in the toolbar chooses what the mouse moves (Camera,
+  Sun; Fractal joins in 23b, extra lights in 23): drag turns it, Shift-drag slides it, scroll moves it
+  nearer or further, where that means something. **Option-drag** moves the sun whatever is picked.
+- **21b Light ball:** in the Look tab, the scene as the camera sees it with the sun as a dot to drag
+  (idea: From gpucaster-mac, built as it is there); azimuth and elevation stay as number fields under it.
 
-**Done when:** with the switch on, orbiting keeps the lighting fixed on screen; an Option-drag moves the
-shadows live and is one undo step.
+**Done when:** with the switch on, orbiting keeps the lighting fixed on screen; dragging the sun moves the
+shadows live and is one undo step; the light ball moves the sun.
 
 ### 22 — Camera conveniences
 Orbit a clicked point, scroll towards the pointer, Get out and Frame (ideas: Camera). 21's gesture work and
@@ -319,8 +323,22 @@ and its own "follows camera"; plus a **headlight** type at the camera position t
 sun. Measure the cost per light. From gpucaster-mac (ideas): one dot per light on 21's light ball, lights
 named by where they shine from ("Upper left, in front"), and a hold-down button to see one light alone.
 
+The sun stays the main light, always there (brightness 0 turns it off); up to 3 extra lights are added only
+when wanted (owner agreed 2026-12-01). Each extra light joins the Move picker. Option: click the surface to
+light that spot (`docs/ideas.md`, Look).
+
 **Done when:** two differently coloured lights show at once, a headlight lights a crevice, old files look
 unchanged, the cost per light is in the step note.
+
+### 23b — Fractal placement
+Place the finished fractal in the world as a whole: position, rotation, size (owner asked 2026-12-01).
+Separate from the Shape tab's Center and transforms, which change the shape itself. Applied to the ray point
+before `distanceEstimate()` (and to the bounding ball), so the formula boundary holds. Saved, undoable,
+blended (position straight, rotation the short way round, size on a log scale). Fractal joins the Move
+picker. Before the ground, so the shape can be tilted and lifted onto it.
+
+**Done when:** the fractal turns and slides under a fixed sun and camera with the Move picker; saved and
+undone like any setting; old files look unchanged.
 
 ### 24 — Ground
 Starts with a short design talk and an option sheet (matte ground, shadow-only ground, endless or a disc,

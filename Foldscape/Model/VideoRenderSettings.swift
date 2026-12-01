@@ -64,19 +64,16 @@ nonisolated struct VideoRenderSettings: Equatable {
 
         /// The frames rendered for this format: 8-bit for PNG and H.264, 16-bit for PNG 16-bit
         /// and the movies that keep more than 8 bits (HEVC 10-bit, ProRes).
-        var framesFormat: Format {
+        var frameFormat: FinalRenderSettings.Format {
             switch self {
             case .png, .h264: .png
             case .png16, .hevc10, .prores: .png16
             }
         }
 
-        /// How each frame is written.
-        var frameFormat: FinalRenderSettings.Format { framesFormat == .png ? .png : .png16 }
-
         /// Disk space per pixel a frame may take: uncompressed RGB, which a PNG of a detailed,
         /// slightly noisy picture comes close to.
-        var bytesPerPixelOnDisk: Int { framesFormat == .png ? 3 : 6 }
+        var bytesPerPixelOnDisk: Int { frameFormat == .png ? 3 : 6 }
 
         /// The longest side the movie's encoder takes (measured, step 14b: H.264 refuses
         /// 4112 wide; HEVC took 8704 but 8192 is its standard's 8K). Checked in the dialog, so a

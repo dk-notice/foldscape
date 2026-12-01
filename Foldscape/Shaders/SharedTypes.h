@@ -45,7 +45,7 @@ typedef enum : uint32_t {
 #define MaxFoldPasses 5
 
 // The most bounces a light path can have (Lighting.bounceRange must agree). The path loop
-// runs to this fixed maximum and stops at LightingUniforms.bounces: a plain value, not a
+// runs to LightingUniforms.bounces, capped at this maximum: a plain value, not a
 // function constant, because a constant would multiply the pipelines by 8 for a speed gain
 // measured at about 1% (step 5 note).
 #define MaxBounces 8

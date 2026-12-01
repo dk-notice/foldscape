@@ -60,11 +60,15 @@ nonisolated struct Material: Codable, Equatable {
     static let planeColourCount = 7
 
     /// Earth tones that sit well with the sandstone: terracotta, ochre, moss, slate,
-    /// cream, rust, olive (screen colours).
-    static let defaultPlaneColours: [SIMD3<Double>] = [
+    /// cream, rust, olive (screen colours). The default plane colours, older files
+    /// (`forOlderFiles`) and the Earth gradient set are all built from these exact numbers,
+    /// so never change them: saved scenes would open looking different.
+    static let earthTones: [SIMD3<Double>] = [
         [0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25], [0.25, 0.38, 0.58],
         [0.90, 0.82, 0.62], [0.55, 0.18, 0.10], [0.55, 0.52, 0.30],
-    ].map(ScreenColour.linear)
+    ]
+
+    static let defaultPlaneColours = earthTones.map(ScreenColour.linear)
 
     /// Deep Pastels (step 17b), at Repeat 1 on the default shape: blue-violet faces, green rims and
     /// rose centres in the hollows (owner chose from a sheet after the gradient size fix).
@@ -79,13 +83,11 @@ nonisolated extension Material {
     /// step 13b's gradient switched off.
     static let forOlderFiles = Material(
         dark: [0.55, 0.36, 0.26], light: [0.86, 0.75, 0.61], top: [0.92, 0.89, 0.83],
-        planeColours: [[0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25], [0.25, 0.38, 0.58],
-                       [0.90, 0.82, 0.62], [0.55, 0.18, 0.10], [0.55, 0.52, 0.30]],
+        planeColours: earthTones,
         foldAmount: 0.8,
         // Step 13b's gradient written out, so a later change to its defaults leaves older files alone.
         gradientAmount: 0,
-        gradientColours: [[0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25], [0.25, 0.38, 0.58],
-                          [0.90, 0.82, 0.62]].map(ScreenColour.linear),
+        gradientColours: earthTones.prefix(5).map(ScreenColour.linear),
         gradientCount: 4, gradientRepeat: 2, gradientOffset: 0)
 
     /// A field missing from a saved file keeps its old value (`forOlderFiles`), so older files

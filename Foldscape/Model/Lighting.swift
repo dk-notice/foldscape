@@ -17,7 +17,7 @@ nonisolated struct Lighting: Codable, Equatable {
     var sunElevation = Lighting.referenceSunElevation
     /// The sun's apparent diameter. Bigger means softer shadow edges (the real sun is 0.53°;
     /// the reference's 4.6° is a hazy sun). 0 is a point: perfectly hard shadows.
-    var sunSize = 2 * atan(0.04) * 180 / .pi
+    var sunSize = (2 * atan(0.04)).degrees
     /// How strongly the sun lights a surface facing it. Doesn't change with the sun's size,
     /// so resizing only softens the shadows.
     var sunBrightness = 2.6
@@ -41,10 +41,10 @@ nonisolated struct Lighting: Codable, Equatable {
     static let colourRange: ClosedRange<Double> = 0...1
 
     private static let referenceSunDirection = SIMD3<Double>(0.75, 0.32, -0.55)
-    static let referenceSunAzimuth = atan2(referenceSunDirection.x, referenceSunDirection.z) * 180 / .pi
-    static let referenceSunElevation = asin(referenceSunDirection.y / (referenceSunDirection * referenceSunDirection).sum().squareRoot()) * 180 / .pi
+    static let referenceSunAzimuth = atan2(referenceSunDirection.x, referenceSunDirection.z).degrees
+    static let referenceSunElevation = asin(referenceSunDirection.y / (referenceSunDirection * referenceSunDirection).sum().squareRoot()).degrees
 
-    /// The sun and sky colours together: what the Warm and Neutral buttons set.
+    /// The sun and sky colours together: what the Warm, Neutral and Cool buttons set.
     struct Colours: Equatable {
         var sun: SIMD3<Double>
         var skyHorizon: SIMD3<Double>
@@ -64,7 +64,7 @@ nonisolated struct Lighting: Codable, Equatable {
     }
 
     /// Unit vector towards the sun.
-    var sunDirection: SIMD3<Double> { FoldPlane(azimuth: sunAzimuth, elevation: sunElevation).normal }
+    var sunDirection: SIMD3<Double> { SIMD3(azimuth: sunAzimuth, elevation: sunElevation) }
 }
 
 // MARK: Loading

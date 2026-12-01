@@ -42,7 +42,7 @@ nonisolated enum Symmetry: CaseIterable {
     /// their cyclic shifts.
     static let phi = (1 + 5.0.squareRoot()) / 2
 
-    /// The planes, in folding order. Octahedral is the default scene's six (abs, then sort
+    /// The planes, in folding order. Octahedral is the reference shape's six (abs, then sort
     /// x ≥ y ≥ z). Tetrahedral folds through the three planes of the Sierpinski tetrahedron,
     /// then sorts: x ≥ y ≥ |z|. Icosahedral is the bare Wythoff triangle: the mirrors x = 0
     /// and y = 0, and a third at 36° to the first and 60° to the second; no list of 7 or fewer

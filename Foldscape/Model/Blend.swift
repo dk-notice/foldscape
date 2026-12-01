@@ -193,16 +193,6 @@ nonisolated extension Material {
     }
 }
 
-nonisolated extension Material {
-    /// The gradient's colours as `count` stops: its own when the count matches, otherwise its ramp
-    /// sampled at `count` even steps.
-    func gradientStops(_ count: Int) -> [SIMD3<Double>] {
-        if count == gradientCount { return Array(gradientColours.prefix(count)) }
-        // Clamped: Oklab there and back can land a hair past 1.
-        return (0..<count).map { gradientColour(at: Double($0) / Double(count)).clampedComponents(to: Material.colourRange) }
-    }
-}
-
 nonisolated extension Lighting {
     static func blend(_ a: Lighting, _ b: Lighting, _ t: Double) -> Lighting {
         var mix = a

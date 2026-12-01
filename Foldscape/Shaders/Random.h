@@ -2,7 +2,7 @@
 //
 // The stream depends only on the pixel and the sample number, never on the clock, so the
 // same scene with the same sample count always gives the same image. Offscreen renders
-// (reference images, later the final render) are therefore repeatable.
+// (reference images, final renders, video frames) are therefore repeatable.
 
 #ifndef Random_h
 #define Random_h

@@ -13,6 +13,7 @@
 #include <metal_stdlib>
 #include "SharedTypes.h"
 #include "Random.h"
+#include "SRGB.h"
 using namespace metal;
 
 // MARK: Tone curves
@@ -71,26 +72,13 @@ static float3 toneCurve(float3 x, ToneCurve curve)
     }
 }
 
-// MARK: Screen encoding
-// The sRGB curve (IEC 61966-2-1) and its inverse, for the steps that work on what the eye
-// sees rather than on light. The GPU applies the same curve when it writes an sRGB texture.
-
-static float3 encodeSRGB(float3 linear)
-{
-    return select(1.055 * pow(linear, 1.0 / 2.4) - 0.055, 12.92 * linear, linear <= 0.0031308);
-}
-
-static float3 decodeSRGB(float3 encoded)
-{
-    return select(pow((encoded + 0.055) / 1.055, 2.4), encoded / 12.92, encoded <= 0.04045);
-}
-
 // MARK: Grain
 
 // One random value in −0.5…0.5 per point of a grid.
 static float grainAt(int2 point)
 {
-    return float(pcgHash(uint(point.x) + pcgHash(uint(point.y) + pcgHash(0x9e3779b9u)))) / 4294967296.0 - 0.5;
+    // Seeded like a sample's random stream, with a "sample" no real render reaches.
+    return float(RandomStream(uint2(point), 0x9e3779b9u).state) / 4294967296.0 - 0.5;
 }
 
 // Film grain at `pixel`, `size` pixels per grain (at least 1). At size 1 every pixel gets its

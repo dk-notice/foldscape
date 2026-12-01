@@ -74,29 +74,23 @@ nonisolated enum SceneFile {
         var version: Int
     }
 
-    private struct Envelope: Codable {
+    fileprivate struct Envelope: Codable {
         var format: String
         var version: Int
         var scene: SceneModel
         var mixer: Mixer?
         var timeline: Timeline?
+    }
+}
 
-        init(format: String, version: Int, scene: SceneModel, mixer: Mixer?, timeline: Timeline?) {
-            self.format = format
-            self.version = version
-            self.scene = scene
-            self.mixer = mixer
-            self.timeline = timeline
-        }
-
-        /// A damaged mixer or timeline is dropped rather than losing the scene with it.
-        init(from decoder: Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            format = try c.decode(String.self, forKey: .format)
-            version = try c.decode(Int.self, forKey: .version)
-            scene = try c.decode(SceneModel.self, forKey: .scene)
-            mixer = try? c.decodeIfPresent(Mixer.self, forKey: .mixer)
-            timeline = try? c.decodeIfPresent(Timeline.self, forKey: .timeline)
-        }
+nonisolated fileprivate extension SceneFile.Envelope {
+    /// A damaged mixer or timeline is dropped rather than losing the scene with it.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        format = try c.decode(String.self, forKey: .format)
+        version = try c.decode(Int.self, forKey: .version)
+        scene = try c.decode(SceneModel.self, forKey: .scene)
+        mixer = try? c.decodeIfPresent(Mixer.self, forKey: .mixer)
+        timeline = try? c.decodeIfPresent(Timeline.self, forKey: .timeline)
     }
 }

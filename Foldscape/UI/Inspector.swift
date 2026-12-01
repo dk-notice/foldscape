@@ -95,8 +95,8 @@ struct Inspector: View {
                       format: .number.precision(.significantDigits(1...4)))
             SliderRow(label: "Yaw", value: camera(\.yaw, -180...180),
                       sliderRange: -180...180, format: degrees, unit: "°")
-            SliderRow(label: "Pitch", value: camera(\.pitch, -OrbitCamera.pitchLimit...OrbitCamera.pitchLimit),
-                      sliderRange: -OrbitCamera.pitchLimit...OrbitCamera.pitchLimit, format: degrees, unit: "°")
+            SliderRow(label: "Pitch", value: camera(\.pitch, OrbitCamera.pitchRange),
+                      sliderRange: OrbitCamera.pitchRange, format: degrees, unit: "°")
             SliderRow(label: "Field of view", value: camera(\.fieldOfView, OrbitCamera.fieldOfViewRange),
                       sliderRange: OrbitCamera.fieldOfViewRange, format: degrees, unit: "°")
             LabeledContent("Position", value: vector(state.scene.camera.position))

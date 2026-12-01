@@ -7,14 +7,9 @@
 #include "SharedTypes.h"
 #include "DistanceEstimate.h"
 #include "Marcher.h"
+#include "SRGB.h"
 using namespace metal;
 
-// sRGB-encoded value (as picked in a colour picker) → linear light. The exact sRGB curve,
-// so the GPU's encode on write gives back the original value.
-static float3 linearFromSRGB(float3 c)
-{
-    return select(pow((c + 0.055) / 1.055, 2.4), c / 12.92, c <= 0.04045);
-}
 
 // The normal at the point where the march stopped.
 static float3 normalAtEnd(Ray ray, March marched, constant FractalUniforms& fractal, float pixelAngle)
@@ -51,7 +46,7 @@ static float3 normalsView(Ray ray, March marched, constant FractalUniforms& frac
 {
     if (marched.end == MarchEnd::leftBounds) return debugBackground;
     if (marched.end == MarchEnd::startedInside) return insideColour;
-    return linearFromSRGB(normalAtEnd(ray, marched, fractal, pixelAngle) * 0.5 + 0.5);
+    return decodeSRGB(normalAtEnd(ray, marched, fractal, pixelAngle) * 0.5 + 0.5);
 }
 
 // Steps on a log scale, so 4, 16, 64, 256 are evenly spaced: a linear scale would leave
@@ -64,7 +59,7 @@ static float3 stepsView(March marched)
     if (marched.end == MarchEnd::ranOutOfSteps) return float3(0.0, 1.0, 0.25);
     if (marched.steps == 0) return debugBackground;
     float x = log2(float(marched.steps)) / log2(float(maxSteps));
-    return linearFromSRGB(inferno(mix(0.1, 1.0, x)));
+    return decodeSRGB(inferno(mix(0.1, 1.0, x)));
 }
 
 // Depth relative to the camera's target distance, on a log scale: white at 0.7× the target
@@ -94,12 +89,20 @@ static float3 distanceView(Ray ray, constant CameraUniforms& camera, constant Fr
     float spacing = pow(10.0, floor(log10(visibleHeight))) / 10.0;
     float pixelSize = pixelAngle * t;  // world units per pixel on the plane
 
-    float3 colour = linearFromSRGB(d < 0.0 ? float3(0.30, 0.50, 0.85) : float3(0.85, 0.55, 0.30));
+    float3 colour = decodeSRGB(d < 0.0 ? float3(0.30, 0.50, 0.85) : float3(0.85, 0.55, 0.30));
     float toContour = abs(d - spacing * round(d / spacing));
     float contour = 1.0 - smoothstep(0.0, pixelSize, toContour);
     float surface = 1.0 - smoothstep(pixelSize, 2.5 * pixelSize, abs(d));
     colour = mix(colour, colour * 0.35, contour);
     return mix(colour, float3(1.0), surface);
+}
+
+// The motion guide as colour: red right, green down, full strength at 16 pixels, on grey
+// for no motion. Shows whether motion vectors follow the shape while orbiting.
+static float3 motionView(float2 shift, uint2 resolution)
+{
+    float2 pixels = -shift * float2(resolution) / 16.0;  // this frame minus last
+    return decodeSRGB(saturate(float3(0.5 + 0.5 * pixels.x, 0.5 + 0.5 * pixels.y, 0.5)));
 }
 
 #endif

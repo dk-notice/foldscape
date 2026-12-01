@@ -21,7 +21,7 @@ nonisolated struct VideoFolder {
         var height: Int
         var frameRate: Int
         var samples: Int
-        /// The frames' format, `VideoRenderSettings.Format.framesFormat` raw value ("png" or
+        /// The frames' format, `VideoRenderSettings.Format.frameFormat` raw value ("png" or
         /// "png16"): a PNG sequence and a movie made from the same frames share a record.
         var format: String
         /// How the random numbers change from frame to frame (`VideoRender.randomOffset`).
@@ -29,19 +29,6 @@ nonisolated struct VideoFolder {
         var noise = Record.perFrameNoise
 
         static let perFrameNoise = "per-frame-v1"
-
-        init(width: Int, height: Int, frameRate: Int, samples: Int, format: String) {
-            self.width = width
-            self.height = height
-            self.frameRate = frameRate
-            self.samples = samples
-            self.format = format
-        }
-
-        init(settings: VideoRenderSettings, pixelSize: SIMD2<Int>) {
-            self.init(width: pixelSize.x, height: pixelSize.y, frameRate: settings.frameRate,
-                      samples: settings.samples, format: settings.format.framesFormat.rawValue)
-        }
     }
 
     /// What the folder already holds, compared with the video about to render.
@@ -153,5 +140,12 @@ nonisolated struct VideoFolder {
         }
         return try? probe.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
             .volumeAvailableCapacityForImportantUsage
+    }
+}
+
+nonisolated extension VideoFolder.Record {
+    init(settings: VideoRenderSettings, pixelSize: SIMD2<Int>) {
+        self.init(width: pixelSize.x, height: pixelSize.y, frameRate: settings.frameRate,
+                  samples: settings.samples, format: settings.format.frameFormat.rawValue)
     }
 }

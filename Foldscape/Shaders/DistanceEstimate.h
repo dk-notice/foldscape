@@ -2,7 +2,7 @@
 //
 // Everything else (marcher, normals, shading) only asks "how far is the nearest surface
 // from this point?", "how big a ball around the origin holds the whole shape?" and, for
-// colour, "what should colour this point?" (colourSources(): trap banding and palette weights).
+// colour, "what should colour this point?" (colourSources(): trap banding, palette weights and the gradient's orbit value).
 
 #ifndef DistanceEstimate_h
 #define DistanceEstimate_h

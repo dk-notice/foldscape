@@ -21,7 +21,7 @@ extension MaterialUniforms {
         foldFalloff = Float(pow(2, 2 * material.foldDetail - 1))
         // The fade runs from the slope angle up to 0.3 of it (60° → 18°: the reference's
         // smoothstep from 0.5 to 0.95).
-        let angle = material.slopeAngle * .pi / 180
+        let angle = material.slopeAngle.radians
         slopeStart = Float(cos(angle))
         slopeFull = Float(cos(0.3 * angle))
         slopeAmount = Float(material.slopeAmount)

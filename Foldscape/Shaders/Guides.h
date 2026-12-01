@@ -28,7 +28,7 @@ struct FirstHit {
 
 // Where a point (w = 1) or a direction (w = 0, a point infinitely far away) lands in the
 // camera's image: 0…1 across, 0…1 down, as texture coordinates count. The inverse of
-// generateRay() in Render.metal.
+// generateRay() in CameraRay.h.
 static float2 imagePosition(float3 v, float w, constant CameraUniforms& camera)
 {
     float3 fromCamera = v - w * camera.position;

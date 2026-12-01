@@ -19,8 +19,7 @@ nonisolated struct GradientSet: Equatable {
                                                                [0.14, 0.18, 0.44], [0.84, 0.78, 0.64]])
     static let orchid = GradientSet(name: "Orchid", screen: [[0.86, 0.80, 0.78], [0.70, 0.20, 0.56], [0.28, 0.12, 0.40],
                                                              [0.76, 0.56, 0.24]])
-    static let earth = GradientSet(name: "Earth", screen: [[0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25],
-                                                           [0.25, 0.38, 0.58]])
+    static let earth = GradientSet(name: "Earth", screen: Array(Material.earthTones.prefix(4)))
     /// Twelve of FractalSet's built-in palettes (fractalset.com/assets, read 2026-11-30), made for 2D
     /// escape-time images: most run from near-black to white. On a lit surface black reads as a hole
     /// and white fills crevices with light, so each was remapped in Oklab (the owner asked): lightness

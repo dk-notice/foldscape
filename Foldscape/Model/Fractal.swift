@@ -60,17 +60,6 @@ nonisolated struct Fractal: Codable, Equatable {
     static let rotationStepRange: ClosedRange<Double> = -180...180
 }
 
-nonisolated extension Fractal {
-    /// Whether any megastructure option is in use: a base shape other than the plain box, a
-    /// shape morph, a rotation step or the second fold. The renderer then picks pipelines compiled with them
-    /// (a function constant: left in for every shape, they made the default scene 25% slower).
-    var usesExtendedStack: Bool {
-        foldsTwice || rotationStep != .zero
-            || shape.kind != .box || shape.rounding != 0 || shape.cutRadius != 0
-            || shapeMorph != nil
-    }
-}
-
 // MARK: Loading
 
 nonisolated extension Fractal {

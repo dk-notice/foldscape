@@ -53,14 +53,6 @@ static float3 focusProbe(March marched)
     }
 }
 
-// The motion guide as colour: red right, green down, full strength at 16 pixels, on grey
-// for no motion. Shows whether motion vectors follow the shape while orbiting.
-static float3 motionView(float2 shift, uint2 resolution)
-{
-    float2 pixels = -shift * float2(resolution) / 16.0;  // this frame minus last
-    return linearFromSRGB(saturate(float3(0.5 + 0.5 * pixels.x, 0.5 + 0.5 * pixels.y, 0.5)));
-}
-
 kernel void renderSample(texture2d<float, access::read_write> accumulation [[texture(0)]],
                          constant FrameUniforms& frame [[buffer(0)]],
                          constant CameraUniforms& camera [[buffer(1)]],

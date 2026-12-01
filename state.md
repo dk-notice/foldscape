@@ -5,7 +5,7 @@ Updated: 2026-11-30
 ## Now
 
 Part 1 (steps 0–14) done, tagged `v1.0`. Part 2, Batch 1: steps 15 (samples test) and 16 (new sample
-settings) done. **Next: step 17, new default look** (`docs/plan.md`). Start each step with `/next-step`.
+settings) done. **Next: step 17a, picture gallery test, then 17b new default look** (`docs/plan.md`). Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why

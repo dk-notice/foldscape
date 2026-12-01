@@ -238,11 +238,22 @@ note). (The wide-aperture fade check was dropped with the owner: too small to ma
 **Done when:** the menus and defaults show the chosen numbers, tests pass.
 
 ### 17 — New default look
-Default shape and colouring: something cooler, starting from the Fractal Dodecahedron preset and the
-Pastels gradient set. A sheet of 4–6 candidate whole looks; the owner picks (as in 13a).
+Two sub-steps, gallery first, so it proves the new default leaves presets and old files alone.
 
-**Done when:** the app opens on the chosen look and View/Reset returns to it; older files still look as
-before (`forOlderFiles`); reference images re-approved after showing the owner.
+- **17a Picture gallery test** (owner agreed 2026-11-30): today only one old scene is checked as a picture
+  (`ReferenceImageTests`), so a shader change could alter Megastructure, Gradient coloring, symmetry
+  presets or old files and every test would pass. Add a reference test that renders each built-in preset
+  and two or three stored old files (a `v1.0`-era scene, `docs/clips/fly-around.foldscape`) small and
+  quick (e.g. 160×100, 64 samples), each compared with its own stored PNG, same tolerance rules. On a
+  failure, one sheet of old / new / difference per changed picture, to show the owner. Keep the whole
+  test to a few seconds. Batches 2 and 3 rework lighting and surfaces, which is where this pays off.
+- **17b New default look:** default shape and colouring, something cooler, starting from the Fractal
+  Dodecahedron preset and the Pastels gradient set. A sheet of 4–6 candidate whole looks; the owner picks
+  (as in 13a).
+
+**Done when:** the gallery test passes with images the owner has seen; the app opens on the chosen look
+and View/Reset returns to it; presets and older files look exactly as before (the gallery test shows it);
+the default-scene reference images re-approved after showing the owner.
 
 ### 18 — Window speed-ups
 Time each candidate against today's preview on the default scene and Megastructure, then build the clear

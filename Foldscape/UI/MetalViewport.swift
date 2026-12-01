@@ -19,8 +19,8 @@ struct MetalViewport: NSViewRepresentable {
         // frame. All are values, so the copies can't be changed behind its back.
         let renderer = Renderer()
         renderer.buildAllPipelinesInBackground(startingWithPlaneCount: state.scene.fractal.planes.count)
-        view.measureFocusDistance = { [renderer] scene, x, y, pixelSize, completion in
-            renderer.measureFocusDistance(scene: scene, imageX: x, y: y, pixelSize: pixelSize, completion: completion)
+        view.probeSurface = { [renderer] scene, x, y, pixelSize, completion in
+            renderer.probeSurface(scene: scene, imageX: x, y: y, pixelSize: pixelSize, completion: completion)
         }
         context.coordinator.viewportRenderer = ViewportRenderer(
             view: view,

@@ -74,6 +74,49 @@ struct OrbitCameraTests {
         #expect(isClose(camera.position - camera.target, before.position - before.target))
     }
 
+    /// Scrolling towards the pointer (step 22a): the camera slides along its ray to the point
+    /// without turning, so the point stays on the same pixel; it gets closer but never arrives.
+    @Test func dollyTowardsAPointKeepsItOnItsPixel() {
+        var camera = OrbitCamera(target: [0.2, 0.1, 0], distance: 4, yaw: 30, pitch: 20, fieldOfView: 42)
+        let ray = camera.rayDirection(throughImageX: 0.8, y: 0.3, aspect: 1.5)
+        let point = camera.position + 2.5 * ray
+        let (yaw, pitch) = (camera.yaw, camera.pitch)
+        for _ in 0..<200 {
+            camera.dolly(by: 0.85, towards: point)
+            #expect(length(cross(normalize(point - camera.position), ray)) < 1e-9)
+            #expect(length(point - camera.position) > 0)
+        }
+        #expect(camera.yaw == yaw && camera.pitch == pitch)
+        #expect(length(point - camera.position) < 1e-6)  // 2.5 · 0.85²⁰⁰, at the distance limit
+        // Back out by the same amount and the camera returns to where it started.
+        var there = OrbitCamera(target: [0.2, 0.1, 0], distance: 4, yaw: 30, pitch: 20, fieldOfView: 42)
+        let start = there
+        there.dolly(by: 0.5, towards: point)
+        there.dolly(by: 2, towards: point)
+        #expect(isClose(there.position, start.position) && isClose(there.target, start.target))
+    }
+
+    /// With the target as the point it is the plain dolly.
+    @Test func dollyTowardsTheTargetIsThePlainDolly() {
+        var plain = OrbitCamera(target: [1, 2, 3], distance: 4, yaw: 10, pitch: -5)
+        var towards = plain
+        plain.dolly(by: 0.7)
+        towards.dolly(by: 0.7, towards: towards.target)
+        #expect(isClose(plain.position, towards.position) && isClose(plain.target, towards.target))
+    }
+
+    /// ⌘-double-click (step 22a): the camera stays put and turns so the point is in the middle
+    /// of the picture, and orbits around it from then on.
+    @Test func lookAtKeepsThePositionAndCentresThePoint() {
+        var camera = OrbitCamera(target: [0, 0, 0], distance: 5, yaw: -126, pitch: 24)
+        let position = camera.position
+        let point = SIMD3<Double>(0.7, -0.4, 1.1)
+        camera.look(at: point)
+        #expect(simd_distance(camera.position, position) < 1e-9)
+        #expect(isClose(camera.target, point))
+        #expect(isClose(camera.rayDirection(throughImageX: 0.5, y: 0.5, aspect: 1.6), normalize(point - position)))
+    }
+
     @Test func codableRoundTrip() throws {
         let camera = OrbitCamera(target: [0.1, -2, 3.5], distance: 0.001, yaw: -42, pitch: 12, fieldOfView: 30)
         let data = try JSONEncoder().encode(camera)

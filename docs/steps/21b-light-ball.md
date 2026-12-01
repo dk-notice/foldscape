@@ -19,13 +19,17 @@ sees it, the sun a dot on it. Built as gpucaster-mac's light ball (`LightControl
 - **A drag** goes through `AppState.placeSun` → `movingLighting` (unobserved, as 21a's picture drag), so
   only the ball and the picture redraw; release = one undo step, "Move Sun". A half-typed angle is sent
   at the press, before the drag.
+- A gray caption under the ball says what the dots mean and that a double-click flips the sun (owner
+  asked: the double-click was the way behind the shape, but nothing said so).
 - Sun azimuth and elevation lost their sliders (owner agreed): the ball does that job; the boxes stay
   for exact numbers.
 
 ## Known limits
 
-- The dot moves when a camera move ends, not during it (step 18a's rule: nothing SwiftUI observes
-  changes at mouse-event rate). Same for a sun drag in the picture.
+- The dot follows the camera each time a move is written into the scene: at the end of a drag or a
+  trackpad gesture, and with a mouse wheel each time it rests 0.25 s. Never per frame (step 18a's rule).
+  Measured with a temporary `_printChanges()` log: one long orbit drag = one ball redraw, at mouse-up.
+  The owner saw it move "during" a move, i.e. at those commits; it costs nothing visible.
 - While mixing, the ball shows and moves end A's sun (as every inspector edit).
 - VoiceOver reads the ball's value but can't move it; the number boxes under it can.
 

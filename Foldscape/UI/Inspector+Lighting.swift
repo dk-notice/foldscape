@@ -10,6 +10,13 @@ extension Inspector {
                 // The ball has no text, so without this the label would sit at its bottom edge.
                 LightBall(state: state).alignmentGuide(.firstTextBaseline) { $0.height / 2 + 4 }
             }
+            // The ball's two hidden meanings, said once on screen (owner asked, step 21b).
+            LabeledContent("") {
+                Text("Solid dot: sun in front. Hollow: behind the shape. Double-click the dot to flip it.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             angleRow("Sun azimuth", \.lighting.sunAzimuth, range: Lighting.sunAzimuthRange)
             angleRow("Sun elevation", \.lighting.sunElevation, range: Lighting.sunElevationRange)
             // Xcode puts a checkbox's label beside it, in the right column.

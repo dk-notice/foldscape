@@ -99,26 +99,13 @@ struct TimelineRuler: View {
         return "\(seconds / 60):" + String(format: "%02d", seconds % 60)
     }
 
-    /// While playing it follows the clock (`TimelineView` redraws it with the screen); only the
-    /// cursor redraws, not the strip or the inspector.
+    /// The cursor. While playing it follows the clock, drawn by a layer that moves with the screen's
+    /// refresh (`ClockLayerView`), so SwiftUI doesn't lay out the window every frame.
     private func cursor(_ scale: Scale) -> some View {
-        TimelineView(.animation(paused: !state.isPlaying)) { context in
-            cursorLine(at: scale.x(state.time(at: context.date)))
-        }
-    }
-
-    private func cursorLine(at x: CGFloat) -> some View {
-        Path { path in
-            path.move(to: CGPoint(x: x, y: 10))
-            path.addLine(to: CGPoint(x: x, y: Self.height))
-            path.move(to: CGPoint(x: x - 4, y: 9))
-            path.addLine(to: CGPoint(x: x + 4, y: 9))
-            path.addLine(to: CGPoint(x: x, y: 14))
-            path.closeSubpath()
-        }
-        .stroke(Color.accentColor, lineWidth: 1.5)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        PlaybackCursor(x: scale.x, time: state.currentTime, isPlaying: state.isPlaying,
+                       playingTime: { [state] in state.time(at: .now) })
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private func keyMark(_ key: Timeline.Key, _ scale: Scale) -> some View {
@@ -236,4 +223,48 @@ struct TimelineRuler: View {
 
     /// A number box being typed in sends its value first, so the edit lands before the move.
     private func endTyping() { NSApp.keyWindow?.makeFirstResponder(nil) }
+}
+
+/// The ruler's cursor: a line with a small triangle on top, in the accent color.
+private struct PlaybackCursor: NSViewRepresentable {
+    /// Seconds → points across the ruler.
+    let x: (Double) -> CGFloat
+    /// The cursor's time while paused.
+    let time: Double
+    let isPlaying: Bool
+    /// The time shown while playing, read every frame.
+    let playingTime: () -> Double
+
+    func makeNSView(context: Context) -> ClockLayerView {
+        let view = ClockLayerView()
+        let line = CAShapeLayer()
+        line.lineWidth = 1.5
+        line.fillColor = nil
+        line.lineJoin = .round
+        view.layer?.addSublayer(line)
+        return view
+    }
+
+    func updateNSView(_ view: ClockLayerView, context: Context) {
+        let x = self.x, time = self.time, isPlaying = self.isPlaying, playingTime = self.playingTime
+        view.onFrame = { view in
+            guard let line = view.layer?.sublayers?.first as? CAShapeLayer else { return }
+            let position = x(isPlaying ? playingTime() : time)
+            let height = view.bounds.height
+            view.updateLayers {
+                line.strokeColor = NSColor.controlAccentColor.cgColor
+                let path = CGMutablePath()
+                path.move(to: CGPoint(x: position, y: 10))
+                path.addLine(to: CGPoint(x: position, y: height))
+                path.move(to: CGPoint(x: position - 4, y: 9))
+                path.addLine(to: CGPoint(x: position + 4, y: 9))
+                path.addLine(to: CGPoint(x: position, y: 14))
+                path.closeSubpath()
+                line.frame = view.bounds
+                line.path = path
+            }
+        }
+        view.isRunning = isPlaying
+        view.onFrame(view)
+    }
 }

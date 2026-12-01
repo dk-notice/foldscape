@@ -48,13 +48,12 @@ struct TimelineRow: View {
     /// A box for the cursor's time; while playing, the clock's time instead.
     @ViewBuilder private var cursorTime: some View {
         if state.isPlaying {
-            TimelineView(.animation) { context in
-                HStack(spacing: 3) {
-                    Text(state.time(at: context.date).formatted(.number.precision(.fractionLength(2))))
-                        .monospacedDigit()
-                        .frame(width: 46, alignment: .trailing)
-                    Text("s").foregroundStyle(.secondary)
-                }
+            HStack(spacing: 3) {
+                // Follows the clock with the screen's refresh, outside SwiftUI (`ClockLayerView`).
+                PlaybackTime(time: { [state] in state.time(at: .now) })
+                    .frame(width: 46, height: 16)
+                    .accessibilityHidden(true)
+                Text("s").foregroundStyle(.secondary)
             }
         } else {
             seconds(NumberField(label: "Time", value: currentTime, format: Self.secondsFormat))
@@ -109,5 +108,38 @@ struct TimelineRow: View {
     private func keyTime(_ key: Timeline.Key?) -> Binding<Double> {
         Binding(get: { key?.time ?? state.currentTime },
                 set: { time in key.map { state.retimeKey(id: $0.id, to: time) } })
+    }
+}
+
+/// The time while playing, "12.34", right-aligned in the label color.
+private struct PlaybackTime: NSViewRepresentable {
+    let time: () -> Double
+
+    func makeNSView(context: Context) -> ClockLayerView {
+        let view = ClockLayerView()
+        let text = CATextLayer()
+        text.alignmentMode = .right
+        text.font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        text.fontSize = NSFont.systemFontSize
+        view.layer?.addSublayer(text)
+        view.isRunning = true
+        return view
+    }
+
+    func updateNSView(_ view: ClockLayerView, context: Context) {
+        let time = self.time
+        view.onFrame = { view in
+            guard let text = view.layer?.sublayers?.first as? CATextLayer else { return }
+            let string = time().formatted(.number.precision(.fractionLength(2)))
+            let lineHeight = ceil(NSFont.systemFontSize * 1.25)
+            view.updateLayers {
+                text.foregroundColor = NSColor.labelColor.cgColor
+                text.contentsScale = view.window?.backingScaleFactor ?? 2
+                text.frame = CGRect(x: 0, y: (view.bounds.height - lineHeight) / 2,
+                                    width: view.bounds.width, height: lineHeight)
+                if text.string as? String != string { text.string = string }
+            }
+        }
+        view.onFrame(view)
     }
 }

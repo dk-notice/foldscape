@@ -28,9 +28,9 @@ struct MixerStrip: View {
                 .help("What B holds: the current scene, a preset, or nothing")
             Text("A").foregroundStyle(.secondary)
                 .help("A is the current scene: what the inspector edits and Save writes.")
-            Slider(value: amount, in: 0...100, onEditingChanged: { began in
+            Slider(value: amount, in: 0...100) { Text("Mix") } onEditingChanged: { began in
                 began ? state.beginEditDrag() : state.endEditDrag(actionName: "Change Mix")
-            })
+            }
             .labelsHidden()
             .controlSize(.small)
             .frame(minWidth: 120)

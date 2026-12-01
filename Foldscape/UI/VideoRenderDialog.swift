@@ -7,18 +7,14 @@ import SwiftUI
 /// folder already holds (resume, or replace another video's frames) and the free space, then
 /// the render runs while the window stays usable (`AppState+VideoRender`, `VideoRenderStrip`).
 struct VideoRenderDialog: View {
-    let state: AppState
+    @Bindable var state: AppState
     @Environment(\.dismiss) private var dismiss
-
-    private var settings: Binding<VideoRenderSettings> {
-        Binding(get: { state.videoRenderSettings }, set: { state.videoRenderSettings = $0 })
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Render Video").font(.headline)
             Form {
-                Picker("Size", selection: settings.size) {
+                Picker("Size", selection: $state.videoRenderSettings.size) {
                     ForEach(VideoRenderSettings.sizeChoices, id: \.self) { size in
                         Text(size.name(window: state.renderProgress.pixelSize)).tag(size)
                     }
@@ -35,11 +31,11 @@ struct VideoRenderDialog: View {
                         .frame(width: 160)
                     }
                 }
-                Toggle("Draft: half size", isOn: settings.halfSize)
-                Picker("Frame rate", selection: settings.frameRate) {
+                Toggle("Draft: half size", isOn: $state.videoRenderSettings.halfSize)
+                Picker("Frame rate", selection: $state.videoRenderSettings.frameRate) {
                     ForEach(VideoRenderSettings.frameRateChoices, id: \.self) { Text("\($0) fps").tag($0) }
                 }
-                Picker("Samples", selection: settings.samples) {
+                Picker("Samples", selection: $state.videoRenderSettings.samples) {
                     ForEach(VideoRenderSettings.sampleChoices, id: \.self) { Text("\($0)").tag($0) }
                 }
                 LabeledContent("Seconds") {
@@ -50,12 +46,12 @@ struct VideoRenderDialog: View {
                     }
                     .frame(width: 160)
                 }
-                Picker("Format", selection: settings.format) {
+                Picker("Format", selection: $state.videoRenderSettings.format) {
                     ForEach(VideoRenderSettings.Format.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
                 .pickerStyle(.radioGroup)
                 if state.videoRenderSettings.format.isMovie {
-                    Toggle("Keep frames", isOn: settings.keepFrames)
+                    Toggle("Keep frames", isOn: $state.videoRenderSettings.keepFrames)
                         .help("Keep the PNG frames beside the movie after it’s saved. Otherwise they’re removed once the movie is checked.")
                 }
                 Text(note).font(.callout).foregroundStyle(.secondary)

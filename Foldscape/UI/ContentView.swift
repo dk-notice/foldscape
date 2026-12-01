@@ -50,11 +50,10 @@ struct ContentView: View {
         .sheet(isPresented: $state.showsVideoRenderDialog) {
             VideoRenderDialog(state: state)
         }
-        .onAppear { state.undoManager = undoManager }
         // While a final render or video runs the close button is greyed out (⌘W too); quitting asks
         // instead (AppDelegate). Otherwise a close goes through Quit (`CloseGuard`).
         .windowDismissBehavior(state.isRendering ? .disabled : .automatic)
-        .onChange(of: undoManager) { state.undoManager = undoManager }
+        .onChange(of: undoManager, initial: true) { state.undoManager = undoManager }
     }
 
     // MARK: Toolbar

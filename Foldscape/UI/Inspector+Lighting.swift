@@ -30,6 +30,7 @@ extension Inspector {
                 Stepper(value: bounces, in: Lighting.bounceRange) {
                     Text("\(state.scene.lighting.bounces)").monospacedDigit()
                 }
+                .accessibilityLabel("Bounces")
             }
         }
     }

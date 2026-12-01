@@ -58,7 +58,7 @@ struct ColourWheel: View {
         let point = hsb.wheelPoint * Double(diameter / 2)
         return Circle()
             .strokeBorder(.white, lineWidth: 2)
-            .background(Circle().strokeBorder(.black.opacity(0.5), lineWidth: 3.5))
+            .background { Circle().strokeBorder(.black.opacity(0.5), lineWidth: 3.5) }
             .frame(width: 14, height: 14)
             .offset(x: point.x, y: point.y)
             .allowsHitTesting(false)

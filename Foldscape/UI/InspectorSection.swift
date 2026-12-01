@@ -23,12 +23,14 @@ struct InspectorSection<Content: View>: View {
                                 .foregroundStyle(.secondary)
                                 .rotationEffect(.degrees(isExpanded ? 90 : 0))
                                 .frame(width: 10)
+                                .accessibilityHidden(true)
                             Text(title).font(.headline)
                         }
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .help(isExpanded ? "Hide \(title)" : "Show \(title)")
+                    .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
                     Spacer()
                     if let reset, isExpanded {
                         Button("Reset", action: reset)

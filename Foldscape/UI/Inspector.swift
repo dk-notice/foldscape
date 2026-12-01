@@ -78,12 +78,13 @@ struct Inspector: View {
     // MARK: Camera
 
     private var cameraSection: some View {
-        InspectorSection(title: "Camera", isExpanded: $showsCamera, reset: { state.resetCamera() }) {
+        InspectorSection(title: "Camera", isExpanded: $showsCamera, reset: state.resetCamera) {
             LabeledContent("Target") {
                 HStack(spacing: 4) {
                     ForEach(0..<3, id: \.self) { axis in
                         NumberField(label: Self.axisNames[axis], value: target(axis))
                             .frame(width: 54)
+                            .accessibilityLabel("Target \(Self.axisNames[axis])")
                     }
                 }
             }
@@ -124,11 +125,13 @@ struct Inspector: View {
                     Stepper(value: iterations, in: Fractal.iterationRange) {
                         Text("\(state.scene.fractal.iterations)").monospacedDigit()
                     }
+                    .accessibilityLabel("Iterations")
                     Slider(value: iterationsSlider,
                            in: Double(Fractal.iterationRange.lowerBound)...Double(Fractal.iterationRange.upperBound),
                            step: 1, onEditingChanged: drag("Change Iterations"))
                         .controlSize(.small)
                         .labelsHidden()
+                        .accessibilityLabel("Iterations")
                 }
             }
             numberRow("Scale", \.fractal.scale, range: Fractal.scaleRange, slider: Fractal.scaleRange)

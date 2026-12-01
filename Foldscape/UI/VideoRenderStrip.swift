@@ -21,6 +21,7 @@ struct VideoRenderStrip: View {
     private func running(_ video: VideoRender) -> some View {
         HStack(spacing: 10) {
             ProgressView(value: video.fractionDone).frame(width: 140)
+                .accessibilityLabel("Video render progress")
             Text(status(video)).monospacedDigit()
             if video.isMakingMovie {
                 Button("Stop") { state.stopVideoRenderNow() }

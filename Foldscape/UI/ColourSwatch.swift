@@ -26,7 +26,7 @@ struct ColourSwatch: View {
         Button { isEditing = true } label: {
             RoundedRectangle(cornerRadius: 4)
                 .fill(Color(.sRGBLinear, red: colour.x, green: colour.y, blue: colour.z))
-                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.secondary.opacity(0.5)))
+                .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(.secondary.opacity(0.5)) }
                 .frame(width: 26, height: 16)
         }
         .buttonStyle(.plain)

@@ -59,6 +59,7 @@ extension Inspector {
                     in: Fractal.foldPassRange) {
                 Text("\(state.scene.fractal.foldPasses)").monospacedDigit()
             }
+            .accessibilityLabel("Fold passes")
         }
         .help("How many times each iteration goes through the planes. Icosahedral symmetry needs 5.")
     }

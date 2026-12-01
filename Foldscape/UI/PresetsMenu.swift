@@ -54,7 +54,12 @@ struct PresetsMenu: Commands {
 
     private func showFolder() {
         let folder = state.presetLibrary.userFolder
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            FileMenu.showError("Couldn't create the presets folder.", error)
+            return
+        }
         NSWorkspace.shared.activateFileViewerSelecting([folder])
     }
 }

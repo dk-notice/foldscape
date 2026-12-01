@@ -35,6 +35,7 @@ struct SliderRow: View {
                 Slider(value: sliderValue, in: sliderBounds, onEditingChanged: onDrag)
                     .controlSize(.small)
                     .labelsHidden()
+                    .accessibilityLabel(label)
             }
         }
     }

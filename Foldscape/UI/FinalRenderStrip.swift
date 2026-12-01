@@ -19,6 +19,7 @@ struct FinalRenderStrip: View {
     private func running(_ render: FinalRender) -> some View {
         HStack(spacing: 10) {
             ProgressView(value: render.fractionDone).frame(width: 140)
+                .accessibilityLabel("Final render progress")
             Text(status(render)).monospacedDigit()
             Button("Stop & Save") { state.stopFinalRender() }
                 .disabled(render.isStopping || state.isSavingFinalRender)

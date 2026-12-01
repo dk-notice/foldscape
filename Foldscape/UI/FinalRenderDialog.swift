@@ -5,18 +5,14 @@ import SwiftUI
 /// memory. Render asks where to save, then the render runs while the window stays usable
 /// (`AppState+FinalRender`, progress in `FinalRenderStrip`).
 struct FinalRenderDialog: View {
-    let state: AppState
+    @Bindable var state: AppState
     @Environment(\.dismiss) private var dismiss
-
-    private var settings: Binding<FinalRenderSettings> {
-        Binding(get: { state.finalRenderSettings }, set: { state.finalRenderSettings = $0 })
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Render Final Image").font(.headline)
             Form {
-                Picker("Size", selection: settings.size) {
+                Picker("Size", selection: $state.finalRenderSettings.size) {
                     ForEach(FinalRenderSettings.sizeChoices, id: \.self) { size in
                         Text(size.name(window: state.renderProgress.pixelSize)).tag(size)
                     }
@@ -33,7 +29,7 @@ struct FinalRenderDialog: View {
                         .frame(width: 160)
                     }
                 }
-                Picker("Samples", selection: settings.samples) {
+                Picker("Samples", selection: $state.finalRenderSettings.samples) {
                     ForEach(FinalRenderSettings.sampleChoices, id: \.self) { Text("\($0)").tag($0) }
                 }
                 if state.finalRenderSettings.isDraft {
@@ -41,7 +37,7 @@ struct FinalRenderDialog: View {
                         .font(.callout).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Picker("Format", selection: settings.format) {
+                Picker("Format", selection: $state.finalRenderSettings.format) {
                     ForEach(FinalRenderSettings.Format.allCases, id: \.self) { format in
                         Text(format.name).tag(format)
                     }

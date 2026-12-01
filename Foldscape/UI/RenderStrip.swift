@@ -29,7 +29,8 @@ struct RenderStripCloseButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) { Image(systemName: "xmark") }
+        Button("Close", systemImage: "xmark", action: action)
+            .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
             .help("Close")
     }

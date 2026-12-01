@@ -7,7 +7,7 @@ Updated: 2026-11-30
 Part 1 (steps 0–14) done, tagged `v1.0`. Part 2, Batch 1: steps 15 (samples test), 16 (new sample
 settings), 17a (picture gallery test), 17b (new default look) and 18a (speed measurements) done, plus
 the Gradient size fix. **Next: step 18b**, building the window speed-ups the owner picks from 18a's
-table (`docs/steps/18a-speed-measurements.md`, Conclusions). Start each step with `/next-step`.
+table (`docs/steps/18a-speed-measurements.md`, Conclusions; recommended set in `docs/plan.md`, 18b). Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why

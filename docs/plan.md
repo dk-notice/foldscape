@@ -262,7 +262,11 @@ Split with the owner 2026-11-30:
   orbit benchmark and an offscreen timing test for every candidate, plus thread-group shape, frame
   pacing (120 Hz cap, frames in flight) and the MetalFX spatial scaler. Finding: the window shows 30 fps
   where the GPU could give ~50 (60 Hz cap, one frame at a time). Adaptive sampling moved out (parked).
-- **18b Build the winners** the owner picks from 18a's table.
+  Also fixed in 18a: real drags drew 16 fps (every mouse event made SwiftUI lay out the whole window);
+  the moving camera now skips SwiftUI's observation until the move ends, 16 → 30 fps.
+- **18b Build the winners** the owner picks from 18a's table. Recommended (18a note, Conclusions):
+  120 Hz cap, 8×4 thread groups, adaptive preview size; plus the same kind of fix as the drag for
+  playback, whose moving cursor still makes SwiftUI re-lay out the window (60 % of the main thread).
 
 Original outline: time each candidate against today's preview on the default scene and Megastructure, then build the clear
 wins: preview at ⅓ or ¼ size while moving with MetalFX enlarging; a size that adapts to a target frame

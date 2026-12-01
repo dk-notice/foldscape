@@ -14,7 +14,7 @@ winners the owner picks.
   `Renderer.sampleGroupWidth` (thread-group shape).
 - **`SpeedExperiment`** (`Renderer/SpeedExperiment.swift`): the window's experiments, read from
   `FOLDSCAPE_*` environment variables (frame-rate cap, frames in flight, preview size, relaxation,
-  preview bounces, group width), plus **`OrbitBenchmark`**, which orbits the drawn camera at 30° a
+  preview bounces, group width), plus **`OrbitBenchmark`** (`Renderer/OrbitBenchmark.swift`), which orbits the drawn camera at 30° a
   second (never the model) and writes the on-screen frame rate to
   `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeOrbitBenchmark.txt`. Temporary: 18b turns the winners
   into real settings and removes it. Example:

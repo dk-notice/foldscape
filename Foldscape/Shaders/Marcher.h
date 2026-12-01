@@ -116,6 +116,14 @@ static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, 
         previousDistance = abs(d);
         t += stepLength;
         if (t > tExit) {
+            if (omega > 1.0) {
+                // A relaxed step left the ball: it may have jumped a thin surface near the far
+                // side. Redo it as a plain step, which the next distance estimate can trust.
+                stepLength /= omega;
+                t -= stepLength * (omega - 1.0);
+                omega = 1.0;
+                continue;
+            }
             result.t = t;
             return result;  // leftBounds
         }

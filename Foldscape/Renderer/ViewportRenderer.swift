@@ -70,9 +70,10 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private var fullAccumulation: MTLTexture?
     private var previewAccumulation: MTLTexture?
     private var sampleCount = 0
-    /// Frames committed whose GPU work hasn't finished. One at a time: a heavy scene takes
-    /// ~90 ms a sample, and with the usual three frames queued, the first preview after a
-    /// change would wait behind a quarter of a second of stale samples.
+    /// Frames committed whose GPU work hasn't finished. One at a time by default: a heavy scene
+    /// takes ~90 ms a sample, and with the usual three frames queued, the first preview after a
+    /// change would wait behind a quarter of a second of stale samples. Step 18a's experiment
+    /// (`SpeedExperiment.framesInFlight`) allows up to three.
     private var framesInFlight = 0
 
     /// The camera of the last frame drawn, for the motion guide (kept here, never in the model).

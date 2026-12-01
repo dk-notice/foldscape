@@ -71,11 +71,14 @@ final class RenderProgress {
     @ObservationIgnored private var smoothedPresentInterval: Double?
 
     /// A preview frame reached the screen at `time` (`CAMetalDrawable.presentedTime`). A gap
-    /// longer than a quarter of a second is a pause between drags, not a slow frame, so it
-    /// isn't counted.
+    /// longer than a quarter of a second is a pause between drags, not a slow frame: it starts
+    /// a fresh average, so a new drag doesn't show the last one's rate.
     func recordPreviewPresented(at time: CFTimeInterval) {
         defer { lastPresentTime = time }
-        guard let last = lastPresentTime, time > last, time - last < 0.25 else { return }
+        guard let last = lastPresentTime, time > last, time - last < 0.25 else {
+            smoothedPresentInterval = nil
+            return
+        }
         let interval = time - last
         smoothedPresentInterval = smoothedPresentInterval.map { $0 + 0.1 * (interval - $0) } ?? interval
     }

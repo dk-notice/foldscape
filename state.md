@@ -23,7 +23,7 @@ Only what a new step must respect. The reasons and the history are in the step n
   main-actor by default, model types `nonisolated`. One test target (Swift Testing, hosted in the app).
 - Private. Signed with the owner's Apple Development certificate (team `T2XFMRXG55`, 2026-11-30), so macOS
   keeps its Documents permission across rebuilds (ad hoc signing asked again after every build). Git: `main` plus one branch per step; remote
-  https://github.com/dk-notice/foldscape (`origin`), pushed when the owner says so. A 2D Fractint-style
+  https://github.com/dk-notice/foldscape (`origin`), pushed by Claude when `main` is in a good state (owner, 2026-11-30), never force-pushed. A 2D Fractint-style
   app is a separate project for later.
 - The owner approves plans by what they'll see and checks results in the app (`CLAUDE.md`).
 - Ideas mentioned mid-step are parked in `docs/ideas.md`, tagged with the step they fit, never built

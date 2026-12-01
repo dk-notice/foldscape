@@ -72,6 +72,6 @@ Kind of session, from the arguments or the plan:
 - Merge into `main` (in the main checkout), rebuild and test `main`, then give the owner the one-line
   command to open the app:
   `open /Users/bobm/Documents/ClaudeCode/projects/foldscape/build/Build/Products/Debug/Foldscape.app`
-- Tell the owner what changed and what to try. Push to GitHub only when they say so.
+- Tell the owner what changed and what to try. Push `main` to GitHub after a merge that passed its tests (owner, 2026-11-30: push when it is the right time); never force-push.
 - If this step ends a batch, suggest tagging `main` (`v1.1`, …) and picking the next batch with them.
 - Don't start the next step unasked.

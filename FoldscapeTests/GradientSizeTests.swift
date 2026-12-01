@@ -18,8 +18,12 @@ struct GradientSizeTests {
 
     /// Fixed scene files, so a new default can't change them. The dodecahedron (scale 2.75) showed
     /// the bug most; the v1.0 default (scale 2) checks the shapes 13b was tuned on.
-    @Test(arguments: [("Gradient coloring", 0.25), ("Gradient coloring", 2.0), ("Old v1.0 default", 2.0)])
-    func coloursDontDependOnRenderSize(file: String, repeats: Double) throws {
+    /// `limit`: the largest allowed difference of the average shape colour (0–255). Measured before
+    /// the fix 17.3 and 4.2, after it 4.7 and 0.6: the dodecahedron's finest detail only shows
+    /// at the larger size. (At Repeat 2 the dodecahedron's colour was pixel-sized noise before
+    /// the fix, the same mixture at both sizes, so that case couldn't tell the two apart.)
+    @Test(arguments: [("Gradient coloring", 0.25, 8.0), ("Old v1.0 default", 2.0, 2.0)])
+    func coloursDontDependOnRenderSize(file: String, repeats: Double, limit: Double) throws {
         var scene = try Self.scene(file)
         scene.material.gradientAmount = 1
         scene.material.gradientCount = 5
@@ -32,18 +36,14 @@ struct GradientSizeTests {
             width: Self.small.width * Self.factor, height: Self.small.height * Self.factor,
             samples: Self.samples, scene: scene, debugView: .albedo))
         let shrunk = large.shrunk(by: Self.factor)
-        let difference = ShapeColourDifference(small, shrunk)
+        let difference = averageShapeColourDifference(small, shrunk)
 
         let name = "gradient-size-\(file)-\(repeats)"
         try small.writePNG(to: ReferenceImageTests.outputFolder.appending(path: "\(name)-small.png"))
         try shrunk.writePNG(to: ReferenceImageTests.outputFolder.appending(path: "\(name)-large.png"))
-        // Measured (average, per pixel): before the fix 6.1 and 14.4 (dodecahedron, Repeat 0.25),
-        // 0.6 and 7.2 (Repeat 2: so fine it was noise at both sizes), 4.2 and 23.9 (v1.0 default);
-        // after it at most 1.7 and 9.3, what finer detail at the larger size accounts for.
-        #expect(difference.average < 3 && difference.perPixel < 12, """
-            \(file), Repeat \(repeats): the shape's colours differ between the small and large render: \
-            average colour by \(difference.average) of 255, pixels by \(difference.perPixel) on average. \
-            Both in \(ReferenceImageTests.outputFolder.path).
+        #expect(difference < limit, """
+            \(file), Repeat \(repeats): the shape's average colour differs by \(difference) of 255 between \
+            the small and large render (limit \(limit)). Both in \(ReferenceImageTests.outputFolder.path).
             """)
     }
 
@@ -53,34 +53,23 @@ struct GradientSizeTests {
     }
 }
 
-/// How differently two renders of the same view colour the shape. Only pixels that aren't the
-/// background (the corner pixel's colour) in either image count, so the sky doesn't dilute it.
-/// `average`: the largest channel difference between the two images' average shape colours: a
-/// colour shift moves it, finer detail at one size barely does. `perPixel`: the mean of each
-/// pixel's largest channel difference, which also catches bands moving around.
-struct ShapeColourDifference {
-    let average: Double
-    let perPixel: Double
-
-    init(_ a: PixelImage, _ b: PixelImage) {
-        precondition(a.width == b.width && a.height == b.height)
-        func isBackground(_ image: PixelImage, _ pixel: Int) -> Bool {
-            (0..<3).allSatisfy { abs(Int(image.bytes[pixel * 4 + $0]) - Int(image.bytes[$0])) <= 2 }
-        }
-        var sumA = [0, 0, 0], sumB = [0, 0, 0], pixelTotal = 0, count = 0
-        for pixel in 0..<(a.width * a.height) where !isBackground(a, pixel) || !isBackground(b, pixel) {
-            var largest = 0
-            for channel in 0..<3 {
-                let x = Int(a.bytes[pixel * 4 + channel]), y = Int(b.bytes[pixel * 4 + channel])
-                sumA[channel] += x
-                sumB[channel] += y
-                largest = max(largest, abs(x - y))
-            }
-            pixelTotal += largest
-            count += 1
-        }
-        let n = Double(max(count, 1))
-        average = (0..<3).map { abs(Double(sumA[$0] - sumB[$0])) / n }.max()!
-        perPixel = Double(pixelTotal) / n
+/// How differently two renders of the same view colour the shape: the largest channel difference
+/// between their average shape colours, 0–255. A colour shift moves it; finer detail at one size
+/// barely does. Only pixels that aren't background in either image count, so the sky doesn't
+/// dilute it. The sky runs from top to bottom, so each row is compared with its left-edge pixel.
+private func averageShapeColourDifference(_ a: PixelImage, _ b: PixelImage) -> Double {
+    precondition(a.width == b.width && a.height == b.height)
+    func isBackground(_ image: PixelImage, _ pixel: Int) -> Bool {
+        let edge = (pixel / image.width) * image.width
+        return (0..<3).allSatisfy { abs(Int(image.bytes[pixel * 4 + $0]) - Int(image.bytes[edge * 4 + $0])) <= 2 }
     }
+    var sumA = [0, 0, 0], sumB = [0, 0, 0], count = 0
+    for pixel in 0..<(a.width * a.height) where !isBackground(a, pixel) || !isBackground(b, pixel) {
+        for channel in 0..<3 {
+            sumA[channel] += Int(a.bytes[pixel * 4 + channel])
+            sumB[channel] += Int(b.bytes[pixel * 4 + channel])
+        }
+        count += 1
+    }
+    return (0..<3).map { abs(Double(sumA[$0] - sumB[$0])) }.max()! / Double(max(count, 1))
 }

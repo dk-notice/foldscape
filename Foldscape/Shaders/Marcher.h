@@ -126,8 +126,9 @@ static float3 surfaceNormal(float3 p, constant FractalUniforms& fractal, float o
 // orbit) then changes with the render size. Stepping against the normal by the distance
 // estimate closes the gap: the estimate is close to the true distance near the surface, and
 // three steps leave the colour the same at 240 and 960 pixels wide (GradientSizeTests;
-// one or two steps weren't enough, five were no better). Each step is at most the remaining
-// distance, so the point stays within about a pixel of where the ray hit.
+// one or two steps weren't enough, five were no better). Each step is at most the distance
+// left, so after a normal hit the point stays within about a pixel of where the ray stopped
+// (after a march that ran out of steps, within a few times its last distance).
 static float3 onSurface(float3 p, float3 normal, constant FractalUniforms& fractal)
 {
     for (uint step = 0; step < 3; step++) p -= distanceEstimate(p, fractal) * normal;

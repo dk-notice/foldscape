@@ -42,6 +42,25 @@
   whose 13b gradient is written out (review fix), so changing a default later won't reach them. Presets
   weren't touched; the Shaded reference image didn't change.
 
+## Fix: colours changed with the render size (2026-11-30)
+
+- **Bug:** the same Gradient scene came out in different colours at different sizes (Fractal
+  Dodecahedron, 5 colours, Repeat 0.25: lilac at 480×300, green in the window). Planes was fine.
+- **Cause:** the march stops up to a pixel's width short of the surface, and every iteration
+  multiplies that gap by the scale. By the last iterations the point is far outside the shape by an
+  amount set by the pixel size, and at scale 2.75 those iterations outweigh the ½-per-iteration
+  falloff, so the orbit tracked the pixel size. At scale 2 (what 13b was tuned on) it was milder.
+- **Fix:** `onSurface()` (`Marcher.h`) steps the hit point onto the surface (three distance
+  estimates along the normal) before the gradient reads the orbit. Every hit, bounces too: fixing
+  only the camera's hit cost 0.3 ms instead of 1 but left bounce light a little size-dependent.
+  Capping |p| at the bounding radius instead was tried and wasn't enough.
+- **Look:** at scale 2 the bands look like the old window-size render. The dodecahedron's colours
+  span a narrower range than before (they were pixel-sized noise), so it needs a higher Repeat.
+  Gallery "Gradient coloring" re-approved (owner); presets unchanged (Planes doesn't run it).
+- **Speed:** Gradient about 1 ms per sample slower (dodecahedron 8.9 → 9.8, v1.0 default
+  15.4 → 16.4 at 1600×1000); Planes unchanged.
+- **Test:** `GradientSizeTests`: 240×150 against 960×600 shrunk, albedo view, average shape colour.
+
 ## Tests
 
 - `GradientTests` (Oklab round trip, ramp passes every colour and loops, lightness kept, sets, From

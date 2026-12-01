@@ -240,6 +240,10 @@ so another formula could fill the same slots from its own history.
   finer ripples. The trap (a minimum) was tried first: it sits on one value over whole surfaces
   (the default scene's walls came out one flat colour). Weighting late iterations more made the
   colour noisy, then flat.
+- The orbit is read at the hit point **moved onto the surface** (`onSurface()` in `Marcher.h`: three
+  steps of the distance estimate against the normal). The march stops up to a pixel short, and each
+  iteration multiplies that gap by the scale (×190 000 after 12 at scale 2.75), so read at the plain
+  hit point the last iterations measured the pixel size and colours changed with the render size.
 - u = orbit · repeat + offset. Each whole unit of u loops through the n colours and back to the
   first: x = fract(u) · n, colour i to i+1 (mod n) eased by smoothstep. Example: 4 colours,
   u = 0.375 → x = 1.5, halfway between colours 2 and 3.
@@ -248,6 +252,7 @@ so another formula could fill the same slots from its own history.
   converts back. `Material.gradientColour(at:)` is the same ramp on the CPU (preview strip, tests).
 - `gradientAmount` crossfades the two colourings (only between 0 and 1 during a blend). Measured:
   no cost (default 15.3 ms per sample with or without, 15.4 before; no function constant).
+  `onSurface()` adds about 1 ms per sample (7–10%) with Gradient on; Planes doesn't run it.
 
 Colour sliders work in hue, saturation and brightness of the screen (sRGB-encoded) colour
 (standard HSV; `HSBColour`), so equal steps look equal; the model stores linear light. Defaults are

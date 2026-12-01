@@ -64,7 +64,8 @@ Only what a new step must respect. The reasons and the history are in the step n
 - **One formula:** the KIFS fold stack. The megastructure is options on it (step 11b), so the mixer can
   morph between both kinds. The formula boundary is untested until a truly different formula exists.
 - Default look (13a) chosen from rendered sheets; step 17b replaces it. Coloring: Planes (default) or
-  Gradient (13b). Compare looks with offscreen render sheets (`docs/howto.md`).
+  Gradient (13b). Gradient reads the orbit on the surface itself (`onSurface()`), so its colours
+  don't change with render size (fix, 2026-11-30; `docs/steps/13b-gradient.md`). Compare looks with offscreen render sheets (`docs/howto.md`).
 
 ## Owner's direction
 

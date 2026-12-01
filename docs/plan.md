@@ -291,7 +291,7 @@ Then tag `v1.1`.
 
 ## Batch 2 — Lighting and setting → `v1.2` (outline)
 
-### 21 — Sun control
+### 21 — Sun control (21a done, `docs/steps/21a-sun-control.md`)
 Today the sun is fixed in the world, so when orbiting the lighting stays stuck to the fractal. Two sub-steps:
 - **21a Follows camera and the Move picker:** a **Light follows camera** switch (saved in the scene,
   undoable; follows the camera's side-to-side turn only, so the sun never drops below the horizon when

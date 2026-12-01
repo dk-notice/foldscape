@@ -8,8 +8,9 @@ import MetalKit
 ///   exception, like the screen's HDR headroom: they only change the present pass, so they
 ///   never restart (`presentAgain`).
 /// - Preview: the shaded view at half the resolution in each direction (a quarter of the
-///   pixels, so about four times the frame rate), stretched to fill the window. While the
-///   camera or a slider keeps moving, every frame is a fresh one-sample preview.
+///   pixels, so about four times the frame rate), or smaller when that's too slow for 60 fps
+///   (`PreviewSize`), stretched to fill the window. While the camera or a slider keeps moving,
+///   every frame is a fresh one-sample preview.
 /// - Refine: once nothing has changed for `stillDelay`, start again at full resolution and
 ///   add one sample per frame. Once the sample target is reached it stops drawing, the
 ///   window keeps showing the last frame, and the GPU rests.
@@ -37,9 +38,9 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private let finalRenderRunningSnapshot: () -> Bool
     private let progress: RenderProgress
 
-    /// Pixels per preview pixel along each axis. 2 measured about 10 ms a frame in a
-    /// large window where full resolution took about 40 (step 5 note).
-    private let previewScale = 2
+    /// Pixels per preview pixel along each axis: 2, or smaller to keep up (step 18b). 2 measured
+    /// about 10 ms a frame in a large window where full resolution took about 40 (step 5 note).
+    private var previewSize = PreviewSize()
     /// Step 18a's automatic orbit, when asked for (`OrbitBenchmark.fromEnvironment`).
     private let benchmark = OrbitBenchmark.fromEnvironment()
     /// How long nothing must change before refining at full resolution. Short enough to feel
@@ -177,15 +178,16 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         // the target afterwards carries on from here: the target isn't part of `Inputs`.
         if finalRenderRunningSnapshot() { target = min(target, Self.samplesDuringFinalRender) }
         progress.report(samples: sampleCount, target: target, isPreview: isPreview,
-                        pixelSize: SIMD2(inputs.width, inputs.height))
+                        pixelSize: SIMD2(inputs.width, inputs.height), previewScale: previewSize.scale)
         guard !frameInFlight else { return }
         guard isPreview || sampleCount < target else {
             presentAgain(look, in: view)
             return
         }
 
+        let previewPixels = previewSize.pixelSize(width: inputs.width, height: inputs.height)
         let accumulation = isPreview
-            ? texture(&previewAccumulation, inputs.width / previewScale, inputs.height / previewScale)
+            ? texture(&previewAccumulation, previewPixels.width, previewPixels.height)
             : texture(&fullAccumulation, inputs.width, inputs.height)
         guard let drawable = view.currentDrawable,
               drawable.texture.width == inputs.width, drawable.texture.height == inputs.height,
@@ -235,7 +237,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         previousCamera = inputs.scene.camera
         frameCounter += 1
         sampleCount += 1
-        commit(commandBuffer, drawable, recordingTimeFor: isPreview)
+        commit(commandBuffer, drawable, recordingTimeFor: isPreview ? .preview(scale: previewSize.scale) : .refine)
     }
 
     /// What the last present pass drew from: enough to draw it again with other post settings.
@@ -293,20 +295,34 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         commit(commandBuffer, drawable, recordingTimeFor: nil)
     }
 
-    /// Presents and commits, one frame at a time. `recordingTimeFor`: whether the frame was a
-    /// preview, for the GPU-time readout; nil for a frame that drew no sample.
-    private func commit(_ commandBuffer: MTLCommandBuffer, _ drawable: CAMetalDrawable, recordingTimeFor preview: Bool?) {
+    /// What a frame drew, for its GPU time: the readout, the benchmark and `previewSize`.
+    private enum Timed {
+        case preview(scale: Double)
+        case refine
+    }
+
+    /// Presents and commits, one frame at a time. `recordingTimeFor`: what the frame drew; nil
+    /// for a frame that drew no sample.
+    private func commit(_ commandBuffer: MTLCommandBuffer, _ drawable: CAMetalDrawable, recordingTimeFor timed: Timed?) {
         // The handler runs on a Metal thread once the GPU is done; the report lives on the main thread.
         frameInFlight = true
         commandBuffer.addCompletedHandler { @Sendable [weak self, progress, benchmark] buffer in
             let milliseconds = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
             Task { @MainActor in
                 self?.frameInFlight = false
-                if let preview { progress.recordGPUTime(milliseconds: milliseconds, isPreview: preview) }
-                if preview == true { benchmark?.recordGPUTime(milliseconds: milliseconds) }
+                switch timed {
+                case .preview(let scale):
+                    progress.recordGPUTime(milliseconds: milliseconds, isPreview: true)
+                    benchmark?.recordGPUTime(milliseconds: milliseconds)
+                    self?.previewSize.record(milliseconds: milliseconds, scale: scale)
+                case .refine:
+                    progress.recordGPUTime(milliseconds: milliseconds, isPreview: false)
+                case nil:
+                    break
+                }
             }
         }
-        if preview == true {
+        if case .preview = timed {
             drawable.addPresentedHandler { @Sendable [progress, benchmark] drawable in
                 let time = drawable.presentedTime  // 0 if the frame was dropped, never shown
                 guard time > 0 else { return }

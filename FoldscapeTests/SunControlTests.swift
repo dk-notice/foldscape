@@ -110,6 +110,23 @@ struct SunControlTests {
                 == Blend.angle(a.lighting.sunAzimuth, 30, 0.5))
     }
 
+    /// The same on a smooth camera path, whose camera turns differently from the straight blend.
+    @Test func mixedSwitchesDontJumpOnASmoothPath() {
+        var timeline = Timeline()
+        var scenes = [SceneModel(), SceneModel(), SceneModel()]
+        scenes[1].camera.orbit(yawBy: 90, pitchBy: 0)
+        scenes[1].lighting.sunFollowsCamera = true
+        scenes[2].camera.orbit(yawBy: -40, pitchBy: 0)
+        for (i, scene) in scenes.enumerated() { _ = timeline.addKey(scene, at: Double(i) * 4) }
+        timeline.cameraPath = .smooth
+        func world(_ time: Double) -> SIMD3<Double> {
+            let s = timeline.scene(at: time)!
+            return s.lighting.sunDirection(cameraYaw: s.camera.yaw)
+        }
+        let step = world(2.001) - world(1.999)  // the halfway point between keys 1 and 2
+        #expect((step * step).sum() < 1e-4)
+    }
+
     // MARK: Dragging the sun
 
     @Test func dragMovesTheSunWithTheHand() {

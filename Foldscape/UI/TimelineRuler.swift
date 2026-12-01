@@ -169,7 +169,7 @@ struct TimelineRuler: View {
     private func scrub(_ scale: Scale) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
-                endTyping()
+                FileMenu.endTyping()
                 let time = scale.time(value.location.x)
                 state.currentTime = snap(time, to: state.timeline.keys.map(\.time), scale)
             }
@@ -188,7 +188,7 @@ struct TimelineRuler: View {
                 let start = dragStart ?? key.time
                 let movesCursor = dragStart == nil ? state.keyAtCursor?.id == key.id : dragMovesCursor
                 if dragStart == nil {
-                    endTyping()
+                    FileMenu.endTyping()
                     dragStart = start
                     dragMovesCursor = movesCursor
                     state.beginEditDrag()
@@ -220,9 +220,6 @@ struct TimelineRuler: View {
         snapped = nearest
         return nearest
     }
-
-    /// A number box being typed in sends its value first, so the edit lands before the move.
-    private func endTyping() { NSApp.keyWindow?.makeFirstResponder(nil) }
 }
 
 /// The ruler's cursor: a line with a small triangle on top, in the accent color.

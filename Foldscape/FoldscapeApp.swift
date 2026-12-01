@@ -77,7 +77,7 @@ struct FoldscapeApp: App {
                 Button("Reset Camera") { state.resetCamera() }
                     .keyboardShortcut("0", modifiers: .command)
                 Divider()
-                // ⌘1…⌘5, in menu order. Toggles show a checkmark on the current view.
+                // ⌘1 onwards, in menu order. Toggles show a checkmark on the current view.
                 // Reading debugView here, in the body, makes the menu rebuild when it changes;
                 // a read inside the Binding's closure alone isn't tracked.
                 let current = state.debugView

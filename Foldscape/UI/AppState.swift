@@ -69,9 +69,7 @@ final class AppState {
             } else if let i = keyIndexAtCursor {
                 timeline.setScene(newValue, ofKeyAt: i)
             } else {
-                var next = undoable
-                next.timeline.addKey(newValue, at: currentTime)
-                set(next, actionName: "Add Key")
+                set(undoable(editing: newValue), actionName: "Add Key")
             }
         }
     }
@@ -310,12 +308,18 @@ final class AppState {
         edit(actionName) { $0[keyPath: keyPath] = value }
     }
 
+    /// Changes the mixer, the timeline or the scene together, as one undo step (one drag
+    /// outside `beginEditDrag` / `endEditDrag`). Like every edit it stops playback first.
+    private func editUndoable(_ actionName: String, _ change: (inout Undoable) -> Void) {
+        pause()
+        var next = undoable
+        change(&next)
+        set(next, actionName: actionName)
+    }
+
     /// Changes the mixer (B or the amount), undoable like `set`.
     func setMixer(_ mixer: Mixer, actionName: String) {
-        pause()
-        var changed = undoable
-        changed.mixer = mixer
-        set(changed, actionName: actionName)
+        editUndoable(actionName) { $0.mixer = mixer }
     }
 
     /// Puts the current scene's shape and look into B.
@@ -386,34 +390,24 @@ final class AppState {
         pause()
         guard let i = timeline.index(of: id) else { return }
         let followsCursor = cursorFollows ?? (keyIndexAtCursor == i)
-        var next = undoable
-        next.timeline.retimeKey(at: i, to: time)
-        set(next, actionName: "Move Key")
+        editUndoable("Move Key") { $0.timeline.retimeKey(at: i, to: time) }
         if followsCursor { currentTime = timeline.keys[i].time }
     }
 
     func setEasing(_ easing: Timeline.Easing, ofKey id: Timeline.Key.ID) {
         pause()
         guard let i = timeline.index(of: id) else { return }
-        var next = undoable
-        next.timeline.setEasing(easing, ofKeyAt: i)
-        set(next, actionName: "Change Easing")
+        editUndoable("Change Easing") { $0.timeline.setEasing(easing, ofKeyAt: i) }
     }
 
     /// Straight or smooth camera travel through the keys.
     func setCameraPath(_ path: Timeline.CameraPath) {
-        pause()
-        var next = undoable
-        next.timeline.cameraPath = path
-        set(next, actionName: "Change Camera Path")
+        editUndoable("Change Camera Path") { $0.timeline.cameraPath = path }
     }
 
     /// The animation's length in seconds (never shorter than its last key).
     func setTimelineLength(_ length: Double) {
-        pause()
-        var next = undoable
-        next.timeline.length = length
-        set(next, actionName: "Change Length")
+        editUndoable("Change Length") { $0.timeline.length = length }
     }
 
     private func set(_ changed: Undoable, actionName: String) {

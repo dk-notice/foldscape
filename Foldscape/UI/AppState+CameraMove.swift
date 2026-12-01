@@ -9,7 +9,7 @@ extension AppState {
     /// Moves the camera by `change`, applied to where it is now (moving or not).
     func moveCamera(_ change: (inout OrbitCamera) -> Void) {
         // Like any edit, moving the camera stops playback and acts on the paused picture.
-        if isPlaying { pause() }
+        pause()
         var camera = scene.camera
         change(&camera)
         movingCamera = camera

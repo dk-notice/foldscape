@@ -46,9 +46,13 @@ struct FileMenu: Commands {
     /// onto it afterwards. The box commits during SwiftUI's next update, so `action` waits a
     /// turn of the run loop.
     static func afterEditing(_ action: @escaping @MainActor () -> Void) {
-        NSApp.keyWindow?.makeFirstResponder(nil)
+        endTyping()
         DispatchQueue.main.async { action() }
     }
+
+    /// Ends typing in a number box, so it sends its value (during SwiftUI's next update) before
+    /// whatever comes next: a move on the ruler, playback, a menu command (`afterEditing`).
+    static func endTyping() { NSApp.keyWindow?.makeFirstResponder(nil) }
 
     static func showError(_ message: String, _ error: Error) {
         let alert = NSAlert()

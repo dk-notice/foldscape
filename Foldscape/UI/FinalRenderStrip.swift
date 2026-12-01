@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 /// A strip at the top of the viewport while a final render runs ("312 / 1024 samples ·
@@ -14,11 +13,7 @@ struct FinalRenderStrip: View {
                 finished(outcome)
             }
         }
-        .font(.system(size: 11))
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(.ultraThinMaterial, in: .rect(cornerRadius: 6))
-        .padding(10)
+        .renderStrip()
     }
 
     private func running(_ render: FinalRender) -> some View {
@@ -51,7 +46,7 @@ struct FinalRenderStrip: View {
             switch outcome {
             case .saved(let url):
                 Text("Saved “\(url.lastPathComponent)”")
-                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                ShowInFinderButton(url: url)
             case .failed(let message):
                 Text("Final render failed: \(message)").foregroundStyle(.red)
                 if state.unsavedFinalRender != nil {
@@ -59,12 +54,10 @@ struct FinalRenderStrip: View {
                         .disabled(state.isSavingFinalRender)
                 }
             }
-            Button {
+            RenderStripCloseButton {
                 state.finalRenderOutcome = nil
                 state.unsavedFinalRender = nil  // closing gives up the kept render (and its memory)
-            } label: { Image(systemName: "xmark") }
-                .buttonStyle(.borderless)
-                .help("Close")
+            }
         }
         .controlSize(.small)
     }

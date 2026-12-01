@@ -1,6 +1,6 @@
 import AppKit
 
-/// The Dock icon with a progress bar across its bottom while a final render runs, so a long
+/// The Dock icon with a progress bar across its bottom while a final render or video runs, so a long
 /// render can be watched from another app.
 enum DockProgress {
     /// 0…1 shows the bar; nil puts the plain icon back.

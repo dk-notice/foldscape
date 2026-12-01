@@ -26,7 +26,7 @@ struct DocumentWindow: NSViewRepresentable {
 }
 
 /// Closing the only window quits the app, so a close (red button, ⌘W) becomes a Quit: then one place,
-/// `AppDelegate.applicationShouldTerminate`, asks about a running final render and unsaved changes,
+/// `AppDelegate.applicationShouldTerminate`, asks about running renders and unsaved changes,
 /// and a Cancel there keeps the window. Quitting itself doesn't ask the window, so this can't loop.
 ///
 /// It stands in front of SwiftUI's own window delegate and passes everything else on to it

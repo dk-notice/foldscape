@@ -311,7 +311,7 @@ the surface probe's hit point are shared. Two sub-steps:
   surface and orbits it; scroll and pinch zoom towards the surface under the pointer.
 - **22b Get Out and Frame** (done, `docs/steps/22b-get-out-and-frame.md`): View → Frame Shape (⌘9) fits the
   shape actually seen (probe pictures from the current direction, centred with a margin); View → Get Out (⇧⌘0)
-  moves to the nearest spot outside the shape with sky in sight (also out of closed hollows).
+  backs out of the shape, orbiting its middle just beyond its farthest reach (owner's report, same day).
 
 **Done when:** a modifier + double-click recentres the orbit there; scrolling zooms towards the pointer and
 never passes through the surface; Get Out leaves a camera stuck inside Megastructure; Frame fits the shape.

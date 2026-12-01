@@ -50,12 +50,7 @@ extension Renderer {
         wide.target = .zero
         wide.fieldOfView = 60
         wide.distance = 8
-        var coarse = ProbePicture()
-        for _ in 0..<9 {  // 8 · 3⁸ ≈ 52 000: beyond the camera's reach (`OrbitCamera.targetRange`)
-            coarse = await probePicture(scene: scene, camera: wide, width: 96, height: 96)
-            if !coarse.touchesEdge && !coarse.startedInside { break }
-            wide.distance *= 3
-        }
+        let coarse = await wholeShape(scene: scene, seenBy: wide)
         // Orbit about the shape's middle: every shape is centred on the world's centre (the bounding
         // ball's centre). The visible points' own middle sits in front of it (only the front shows).
         guard let first = scene.camera.framing(coarse.hits, around: .zero, aspect: aspect) else { return nil }
@@ -64,87 +59,39 @@ extension Renderer {
         return scene.camera.framing(coarse.hits + sharp.hits, around: .zero, aspect: aspect)
     }
 
-    /// The camera moved to the nearest open space, still looking at its orbit centre (so the shape
-    /// keeps turning about the same point), or nil when it is already in open space (nothing to do)
-    /// or none was found. Open space means outside the shape with some sky in sight (`openSky`):
-    /// stepping out of the solid into a closed hollow, or one with a pinhole of sky, leaves the
-    /// picture black.
+    /// A coarse 96 × 96 probe picture through `camera` (which looks at the world's centre), backed
+    /// off ×3 at a time while the shape runs off its edges or the camera is inside the shape.
+    private func wholeShape(scene: SceneModel, seenBy camera: OrbitCamera) async -> ProbePicture {
+        var camera = camera
+        var picture = ProbePicture()
+        for _ in 0..<9 {  // 8 · 3⁸ ≈ 52 000: beyond the camera's reach (`OrbitCamera.targetRange`)
+            picture = await probePicture(scene: scene, camera: camera, width: 96, height: 96)
+            if !picture.touchesEdge && !picture.startedInside { break }
+            camera.distance *= 3
+        }
+        return picture
+    }
+
+    /// The camera backed out of the shape: looking the same way, orbiting the shape's middle (the
+    /// world's centre), just beyond the farthest reach of the shape, so dragging turns the whole
+    /// shape in place and never passes through it. Nil when that is where the camera already is,
+    /// or no shape is seen.
     ///
-    /// One GPU job says which spots (the camera's own and every candidate) are inside the solid;
-    /// then, nearest shell first, one job per shell measures the sky seen from the spots outside it.
+    /// Owner, 2026-12-01: the first version went to the nearest spot with some sky in sight and kept
+    /// the orbit centre. In Fractal Dodecahedron that was a crevice in the porous skin, facing a wall,
+    /// and after scrolling in (which puts the orbit centre on the surface) dragging swung the view
+    /// about a point just in front of the camera. Backing out only along the view until the sky
+    /// showed wasn't enough either: orbiting from there ran into Sierpinski Octahedron's tips.
+    ///
+    /// The shape's reach: the farthest surface point from the centre in coarse pictures from 26
+    /// directions around it (`OrbitCamera.aroundTheCentre`), about 240 000 rays.
     func getOut(scene: SceneModel) async -> OrbitCamera? {
-        let camera = scene.camera
-        let shells = camera.escapeCandidates()
-        guard let inside = await insideTest(scene: scene, at: [camera.position] + shells.flatMap { $0 }) else { return nil }
-        if !inside[0], await isOpen(scene: scene, from: [camera.position])?.first == true { return nil }
-        var rest = inside.dropFirst()
-        let insideByShell = shells.map { shell in
-            defer { rest = rest.dropFirst(shell.count) }
-            return Array(rest.prefix(shell.count))
+        var reach = 0.0
+        for camera in OrbitCamera.aroundTheCentre {
+            for hit in await wholeShape(scene: scene, seenBy: camera).hits { reach = max(reach, length(hit)) }
         }
-        for (shell, spots) in shells.enumerated() {
-            let outside = spots.indices.filter { !insideByShell[shell][$0] }
-            guard let sky = await isOpen(scene: scene, from: outside.map { spots[$0] }) else { return nil }
-            guard let direction = zip(outside, sky).first(where: { $0.1 })?.0 else { continue }
-            // One shell further the same way, when that is open too, so the camera isn't left
-            // touching a wall.
-            var spot = spots[direction]
-            if shell + 1 < shells.count, !insideByShell[shell + 1][direction] {
-                let further = shells[shell + 1][direction]
-                if await isOpen(scene: scene, from: [further]) == [true] { spot = further }
-            }
-            // Keep the orbit centre (owner, 2026-12-01), turning to it. When it was near, the turn can
-            // be large, but the camera then looks at the shape's middle or the ⌘-double-clicked spot.
-            var moved = camera.moved(by: spot - camera.position)
-            moved.look(at: camera.target)
-            return moved
-        }
-        return nil
-    }
-
-    /// For each spot, whether it is inside the solid: a one-pixel probe from there, which starts
-    /// inside exactly when the distance estimate at the spot is negative.
-    func insideTest(scene: SceneModel, at spots: [SIMD3<Double>]) async -> [Bool]? {
-        let cameras = spots.map { Self.probeCamera(at: $0, looking: [0, 0, -1], tanHalfFieldOfView: 1e-6) }
-        return await probe(scene: scene, cameras: cameras, width: 1, height: 1)?.map { $0[0] == -2 }
-    }
-
-    /// The share of directions with sky in sight that makes a spot open space: 2 %. Measured
-    /// (owner, 2026-12-01): Megastructure among its slabs 12–22 % (open: sky shows between them);
-    /// black pockets with a pinhole or two of sky 0–0.6 % (Fractal Dodecahedron at distance 0.3,
-    /// Carved Cube's channels), where "any sky at all" left the camera in the dark.
-    static let openSky = 0.02
-
-    /// For each spot, the share of directions (0…1) in which the sky can be seen: a small cube of six
-    /// 48 × 48 pictures, one per axis direction, 90° each (a ray about every 2°). Each ray counts a
-    /// surface within its own width as a hit, so coarse pictures close gaps: at 6 × 6 the gaps between
-    /// Megastructure's slabs vanished and Get Out threw the camera ~20 units out of open space.
-    /// About 14 000 rays a spot, 360 000 a shell: less than a fifth of one window frame.
-    func skyFraction(scene: SceneModel, from spots: [SIMD3<Double>], resolution: Int = 48) async -> [Double]? {
-        guard !spots.isEmpty else { return [] }
-        let axes: [SIMD3<Double>] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
-        let cameras = spots.flatMap { spot in axes.map { Self.probeCamera(at: spot, looking: $0, tanHalfFieldOfView: 1) } }
-        guard let faces = await probe(scene: scene, cameras: cameras, width: resolution, height: resolution) else { return nil }
-        let perSpot = Double(6 * resolution * resolution)
-        return spots.indices.map { i in
-            Double(faces[i * 6 ..< i * 6 + 6].reduce(0) { $0 + $1.filter { $0 == -1 }.count }) / perSpot
-        }
-    }
-
-    /// For each spot, whether it is open space: at least `openSky` of the directions see the sky.
-    func isOpen(scene: SceneModel, from spots: [SIMD3<Double>]) async -> [Bool]? {
-        await skyFraction(scene: scene, from: spots)?.map { $0 >= Self.openSky }
-    }
-
-    /// A square pinhole probe camera at `spot`.
-    private static func probeCamera(at spot: SIMD3<Double>, looking direction: SIMD3<Double>,
-                                    tanHalfFieldOfView: Float) -> CameraUniforms {
-        let forward = simd_float3(normalize(direction))
-        let side = abs(forward.y) < 0.99 ? simd_float3(0, 1, 0) : simd_float3(1, 0, 0)
-        let right = normalize(cross(forward, side))
-        return CameraUniforms(position: simd_float3(spot), forward: forward, right: right, up: cross(right, forward),
-                              tanHalfFieldOfView: tanHalfFieldOfView, targetDistance: 1, aspect: 1, near: 1e-3,
-                              lensRadius: 0, focusDistance: 0)
+        guard reach > 0 else { return nil }
+        return scene.camera.backedOut(ofShapeReaching: reach)
     }
 
     /// Runs the `.focusProbe` mode once per camera, each into its own `width` × `height` picture,

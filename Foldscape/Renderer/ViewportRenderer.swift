@@ -297,6 +297,13 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                 if let preview { progress.recordGPUTime(milliseconds: milliseconds, isPreview: preview) }
             }
         }
+        if preview == true {
+            drawable.addPresentedHandler { @Sendable [progress] drawable in
+                let time = drawable.presentedTime  // 0 if the frame was dropped, never shown
+                guard time > 0 else { return }
+                Task { @MainActor in progress.recordPreviewPresented(at: time) }
+            }
+        }
         commandBuffer.present(drawable)
         commandBuffer.commit()
     }

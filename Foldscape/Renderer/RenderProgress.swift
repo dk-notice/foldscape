@@ -20,6 +20,10 @@ final class RenderProgress {
     /// GPU time per frame (one sample plus the present pass) in the current mode, smoothed;
     /// nil until a frame in this mode has been timed.
     private(set) var millisecondsPerSample: Double?
+    /// Preview frames reaching the screen per second while something moves, smoothed; nil
+    /// until two have been shown in a row. Measured from when each frame was actually shown,
+    /// so it counts what the eye sees, not just how long the GPU took.
+    private(set) var framesPerSecond: Double?
     /// The window's picture in pixels (the final render's "Window size").
     private(set) var pixelSize = SIMD2(1, 1)
     /// GPU time of one full-resolution sample, smoothed; nil until one has been timed. For
@@ -51,6 +55,8 @@ final class RenderProgress {
         if self.isPreview != isPreview { self.isPreview = isPreview }
         let milliseconds = smoothedMilliseconds[isPreview]
         if millisecondsPerSample != milliseconds { millisecondsPerSample = milliseconds }
+        let rate = smoothedPresentInterval.map { 1 / $0 }
+        if framesPerSecond != rate { framesPerSecond = rate }
         lastPublished = Date()
     }
 
@@ -59,5 +65,18 @@ final class RenderProgress {
     func recordGPUTime(milliseconds: Double, isPreview: Bool) {
         smoothedMilliseconds[isPreview] = smoothedMilliseconds[isPreview].map { $0 + 0.1 * (milliseconds - $0) }
             ?? milliseconds
+    }
+
+    @ObservationIgnored private var lastPresentTime: CFTimeInterval?
+    @ObservationIgnored private var smoothedPresentInterval: Double?
+
+    /// A preview frame reached the screen at `time` (`CAMetalDrawable.presentedTime`). A gap
+    /// longer than a quarter of a second is a pause between drags, not a slow frame, so it
+    /// isn't counted.
+    func recordPreviewPresented(at time: CFTimeInterval) {
+        defer { lastPresentTime = time }
+        guard let last = lastPresentTime, time > last, time - last < 0.25 else { return }
+        let interval = time - last
+        smoothedPresentInterval = smoothedPresentInterval.map { $0 + 0.1 * (interval - $0) } ?? interval
     }
 }

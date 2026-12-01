@@ -43,7 +43,7 @@ work; the main thread's work in all down ~40 %.
   (`FrameUniforms.marchRelaxation` and the marcher's relaxed path, back to the pre-18a shader),
   the frames-in-flight option (one frame at a time stays), `PreviewSpeedSheets` (its numbers are
   in the 18a note). **Kept:** `OrbitBenchmark`, now read from its own environment variables, for
-  step 19 and later speed work (`docs/howto.md`, "Window frame rate").
+  later speed work (`docs/howto.md`, "Window frame rate").
 
 ## Decisions and why
 

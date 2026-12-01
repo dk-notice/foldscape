@@ -88,12 +88,18 @@ struct OrbitCameraTests {
         }
         #expect(camera.yaw == yaw && camera.pitch == pitch)
         #expect(length(point - camera.position) < 1e-6)  // 2.5 · 0.85²⁰⁰, at the distance limit
-        // Back out by the same amount and the camera returns to where it started.
-        var there = OrbitCamera(target: [0.2, 0.1, 0], distance: 4, yaw: 30, pitch: 20, fieldOfView: 42)
-        let start = there
-        there.dolly(by: 0.5, towards: point)
-        there.dolly(by: 2, towards: point)
-        #expect(isClose(there.position, start.position) && isClose(there.target, start.target))
+    }
+
+    /// Zooming out with the pointer off to one side backs straight away from the orbit centre,
+    /// which stays put (owner, 2026-12-01: it used to fly off behind the shape, and dragging then
+    /// swung the shape about an empty spot).
+    @Test func dollyOutKeepsTheOrbitCentre() {
+        let start = OrbitCamera(target: .zero, distance: 1.96, yaw: -126, pitch: 24, fieldOfView: 42)
+        let point = start.position + 0.3 * start.rayDirection(throughImageX: 0.85, y: 0.2, aspect: 1.5)
+        var camera = start
+        for _ in 0..<20 { camera.dolly(by: 1.15, towards: point) }
+        #expect(camera.target == .zero && camera.yaw == start.yaw && camera.pitch == start.pitch)
+        #expect(abs(camera.distance - 1.96 * pow(1.15, 20)) < 1e-9)
     }
 
     /// With the target as the point it is the plain dolly.

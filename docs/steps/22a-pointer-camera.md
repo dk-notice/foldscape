@@ -14,6 +14,10 @@ Two camera moves that use the surface under the cursor: zooming goes where you p
   point without turning, so the point stays on its pixel; the distance to it only multiplies, so the
   camera never passes through. Over the sky it zooms to the target as before. Option-scroll (field of
   view) is unchanged.
+  - **Zooming out** backs straight away from the orbit centre and leaves it where it is, and forgets the
+    scroll's surface point (changed 2026-12-01, owner's report in step 22b: zooming out away from a point
+    pushed the orbit centre ~15 units behind the shape, so dragging swung the shape about an empty spot;
+    zooming in again then headed for the stale point).
   - One probe per scroll: the point is kept while the cursor stays within 3 points and nothing else has
     moved the camera (`ZoomAnchor`). A wheel click that arrives while the probe is out (about a frame)
     is held and applied when it answers (`pendingZoom`), so even the first click heads for the pointer;

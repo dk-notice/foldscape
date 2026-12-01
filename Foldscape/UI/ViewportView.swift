@@ -190,6 +190,14 @@ final class ViewportView: MTKView {
     private let anchorSlack = 3.0
 
     private func zoom(by factor: Double, at cursor: CGPoint) {
+        // Zooming out backs straight away from the orbit centre (`OrbitCamera.dolly(by:towards:)`),
+        // so it needs no probe, and the surface found for zooming in is no longer under the cursor:
+        // zooming in again must look afresh (it used to head for that stale point).
+        if factor >= 1, pendingZoom == nil {
+            zoomAnchor = nil
+            _ = dolly(by: factor, towards: nil)
+            return
+        }
         if let pending = pendingZoom {
             pendingZoom = pending * factor
             return
@@ -236,8 +244,8 @@ final class ViewportView: MTKView {
 
     override func scrollWheel(with event: NSEvent) {
         let speed = event.hasPreciseScrollingDeltas ? preciseScrollSpeed : lineScrollSpeed
-        // exp turns an additive scroll amount into a multiplicative factor, so scrolling
-        // in and back out by the same amount returns exactly to the start.
+        // exp turns an additive scroll amount into a multiplicative factor, so every tick feels
+        // the same near or far, and in and back out by the same amount gives the same distance.
         let factor = exp(-event.scrollingDeltaY * speed)
         if event.modifierFlags.contains(.option) {
             state.moveCamera { $0.zoomFieldOfView(by: factor) }

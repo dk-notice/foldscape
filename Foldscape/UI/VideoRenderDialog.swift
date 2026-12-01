@@ -125,7 +125,7 @@ struct VideoRenderDialog: View {
         case .prores:
             lines = ["For editing in Final Cut or similar: large files. Frames are rendered first into a folder beside the movie."]
         }
-        if settings.samples < 128 || settings.halfSize {
+        if settings.isDraft {
             lines.append("Draft: grainy or small, but quick, to check the motion before a long render.")
         }
         return lines.joined(separator: " ")

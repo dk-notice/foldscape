@@ -11,7 +11,8 @@ nonisolated struct FinalRenderSettings: Equatable {
     /// Used when `size` is `.custom`.
     var customWidth = 3840
     var customHeight = 2160
-    var samples = 1024
+    /// 256: by eye the same as 1024 except with a wide aperture (step 15's sheets).
+    var samples = 256
     var format = Format.png
 
     enum Size: Hashable {
@@ -28,9 +29,15 @@ nonisolated struct FinalRenderSettings: Equatable {
         .fixed(width: 7680, height: 4320, name: "8K"),
         .custom,
     ]
-    /// From 128 up: the window shows the raw average from 128 samples (the denoiser has faded
-    /// out by then), so a final render needs no denoiser and matches the window exactly.
-    static let sampleChoices = [128, 256, 512, 1024, 2048, 4096, 8192, 16384]
+    /// A final render is always raw (no denoiser: step 15 measured the denoised image worse
+    /// than raw from ~32 samples). 32 and 64 are drafts (`isDraft`).
+    static let sampleChoices = [32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384]
+
+    /// Below 128 the window's picture is still partly denoised, so it looks cleaner than this
+    /// raw render will; from 128 the window shows the raw average and they match exactly.
+    /// (128 is where `ViewportRenderer.denoisedWeight` reaches 0; a test keeps them together.)
+    var isDraft: Bool { samples < Self.windowRawFromSamples }
+    static let windowRawFromSamples = 128
     /// Either side, in pixels. 16384 is the largest texture Apple Silicon GPUs make.
     static let sideRange = 16...16384
 

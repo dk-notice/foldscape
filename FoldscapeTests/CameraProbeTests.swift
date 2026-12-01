@@ -17,8 +17,8 @@ struct CameraProbeTests {
         SceneModel(camera: camera, fractal: FurnaceTests.box)
     }
 
-    /// From far away, from close by, from off to the side: the framed camera looks the same way
-    /// and the box fills the picture's tighter axis to the 8 % margin, centred. Within a pixel or
+    /// From far away, from close by, from off to the side: the framed camera looks the same way,
+    /// orbits the box's middle, and the box reaches the 8 % margin on one side. Within a pixel or
     /// two of the probe picture: rays through pixel centres can miss a corner by up to a pixel
     /// (the picture is 160 wide, so a pixel is about 0.02 of the −1…1 range).
     @Test(arguments: [
@@ -34,7 +34,10 @@ struct CameraProbeTests {
         let xs = spots.map(\.x), ys = spots.map(\.y)
         let reach = max(xs.map(abs).max()!, ys.map(abs).max()!)
         #expect(reach > 0.86 && reach < 0.96, "reach \(reach)")
-        #expect(abs(xs.max()! + xs.min()!) < 0.05 && abs(ys.max()! + ys.min()!) < 0.05, "\(xs) \(ys)")
+        #expect(framed.target == .zero)
+        // Seen at an angle the box is lopsided in the picture (its near corners loom larger), so it
+        // sits off the picture's centre: up to about a sixth of the height close up with a 60° view.
+        #expect(abs(xs.max()! + xs.min()!) < 0.4 && abs(ys.max()! + ys.min()!) < 0.4, "\(xs) \(ys)")
     }
 
     /// Looking away from the shape there is still a shape to frame: the camera turns nothing,
@@ -51,7 +54,8 @@ struct CameraProbeTests {
         let position = out.position
         #expect(max(abs(position.x), abs(position.y), abs(position.z)) > 1, "still inside at \(position)")
         #expect(length(position - inside.position) < 1.5)
-        #expect(out.forward == inside.forward && out.distance == inside.distance)
+        // The orbit centre stays put: the camera turns to keep looking at it.
+        #expect(length(out.target - inside.target) < 1e-9)
     }
 
     /// Carved Cube's middle is a closed hollow: outside the solid but with no sky in sight, so the
@@ -71,6 +75,15 @@ struct CameraProbeTests {
         let camera = OrbitCamera(target: [0.3, 0.2, 0.1], distance: 0.001, yaw: 40, pitch: 10, fieldOfView: 42)
         let out = try #require(await Self.renderer.getOut(scene: Self.scene(camera)))
         #expect(max(abs(out.position.x), abs(out.position.y), abs(out.position.z)) > 1)
+    }
+
+    /// Megastructure's sky shows only through narrow gaps between its slabs. From in among them the
+    /// camera is in open space, so Get Out has nothing to do (it used to jump ~20 units out).
+    @Test(arguments: [0.3, 1.0, 3.0, 6.0])
+    func getOutStaysAmongMegastructureSlabs(distance: Double) async throws {
+        var scene = try #require(PresetLibrary.standard.builtInPresets().first { $0.name == "Megastructure" }).scene
+        scene.camera.distance = distance
+        #expect(await Self.renderer.getOut(scene: scene) == nil)
     }
 
     @Test func getOutOutsideDoesNothing() async {

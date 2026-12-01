@@ -2,67 +2,34 @@ import simd
 
 /// The maths behind View → Frame Shape and View → Get Out (step 22b). The renderer measures
 /// (which points of the surface it sees, which spots are inside the shape); these decide where
-/// the camera goes. Both keep the camera's direction: only its position, target and distance change.
+/// the camera goes. Frame Shape keeps the camera's direction; Get Out keeps its orbit centre.
 nonisolated extension OrbitCamera {
-    /// The camera looking the same way, as close as it can be while every one of `points` stays
-    /// in the picture, with `margin` (a fraction of each half of the picture) left free at the
-    /// edges, and centred: the points' extremes sit at the same distance from opposite edges.
-    /// Nil without points.
+    /// The camera looking the same way and orbiting `centre`, as close as it can be while every one
+    /// of `points` stays in the picture with `margin` (a fraction of each half of the picture) left
+    /// free at the edges. Nil without points.
     ///
-    /// Each point must be inside the view's pyramid: |sideways offset| ≤ k · depth, with k the
-    /// half-width (or half-height) at depth 1, shrunk by the margin. Written in the camera's own
-    /// axes this separates per screen axis: for the horizontal one, with a = a point's offset
-    /// along `right` and c along `forward`, a camera at sideways offset x and depth z needs
-    /// z ≤ (c − a/k) + x/k and z ≤ (c + a/k) − x/k. The closest z meets both at their minima,
-    /// which fixes x (the centring) and z. The vertical axis gives its own pair; the camera takes
-    /// the further of the two depths, so the tighter axis just fits and the other has room.
-    ///
-    /// The new target is the middle of the points' depth range, so orbiting turns about the
-    /// visible shape's middle, not about a point in front of or behind it.
-    func framing(_ points: [SIMD3<Double>], aspect: Double, margin: Double = 0.08) -> OrbitCamera? {
+    /// The camera sits on the line through `centre` along its view, D back from it. A point at
+    /// sideways offsets a (along `right`) and b (along `up`) and depth c past the centre is in the
+    /// picture when |a| ≤ kX · (c + D) and |b| ≤ kY · (c + D), with kX and kY the picture's half-width
+    /// and half-height at depth 1, shrunk by the margin; so D is the largest of |a|/kX − c and
+    /// |b|/kY − c. The shape's middle stays the orbit centre (owner, 2026-12-01: after Frame the shape
+    /// should turn about its middle), so a lopsided view of it can sit slightly off the picture's centre.
+    func framing(_ points: [SIMD3<Double>], around centre: SIMD3<Double>, aspect: Double,
+                 margin: Double = 0.08) -> OrbitCamera? {
         guard !points.isEmpty else { return nil }
         let (forward, right, up) = (self.forward, self.right, self.up)
         let kY = tanHalfFieldOfView * (1 - margin)
         let kX = kY * aspect
-
-        // Per axis: min of (c − a/k) and of (c + a/k) over the points.
-        var lowX = Double.infinity, highX = Double.infinity
-        var lowY = Double.infinity, highY = Double.infinity
-        var nearest = Double.infinity, furthest = -Double.infinity
+        var back = -Double.infinity
         for p in points {
-            let a = dot(p, right), b = dot(p, up), c = dot(p, forward)
-            lowX = min(lowX, c - a / kX); highX = min(highX, c + a / kX)
-            lowY = min(lowY, c - b / kY); highY = min(highY, c + b / kY)
-            nearest = min(nearest, c); furthest = max(furthest, c)
+            let offset = p - centre
+            let c = dot(offset, forward)
+            back = max(back, abs(dot(offset, right)) / kX - c, abs(dot(offset, up)) / kY - c)
         }
-        let z = min((lowX + highX) / 2, (lowY + highY) / 2)
-        // The tighter axis's offset is exact; the other axis, now seen from further back, is
-        // centred again at this depth.
-        let depths = points.map { dot($0, forward) - z }
-        let x = Self.centre(points.map { dot($0, right) }, depths: depths)
-        let y = Self.centre(points.map { dot($0, up) }, depths: depths)
-
-        let position = x * right + y * up + z * forward
         var framed = self
-        framed.distance = max((nearest + furthest) / 2 - z, nearest - z).clamped(to: Self.distanceRange)
-        framed.target = position + framed.distance * forward
+        framed.target = centre
+        framed.distance = back.clamped(to: Self.distanceRange)
         return framed
-    }
-
-    /// The sideways camera offset at which the points' furthest screen positions either side are
-    /// equal: (offsets − x) ÷ depths reaches as far right as left. The rightmost reach falls and the
-    /// leftmost rises as x grows, so halving the interval finds it.
-    private static func centre(_ offsets: [Double], depths: [Double]) -> Double {
-        func imbalance(_ x: Double) -> Double {
-            let spots = zip(offsets, depths).map { ($0 - x) / $1 }
-            return spots.max()! + spots.min()!
-        }
-        var low = offsets.min()!, high = offsets.max()!
-        for _ in 0..<80 {
-            let middle = (low + high) / 2
-            if imbalance(middle) > 0 { low = middle } else { high = middle }
-        }
-        return (low + high) / 2
     }
 
     /// Where Get Out looks for open space: shells of spots around the camera, nearest shell first,
@@ -88,22 +55,7 @@ nonisolated extension OrbitCamera {
         }
     }
 
-    /// The spot Get Out moves to, given which `escapeCandidates` are inside the solid and which
-    /// are open (outside, with sky in sight; known for the first `open.count` shells, nearest first):
-    /// the first open spot of the nearest shell with one, or the same direction's spot in the next
-    /// shell when that is outside too, so the camera isn't left touching a wall. Nil when none of
-    /// the shells known yet has an open spot.
-    static func escapeSpot(_ candidates: [[SIMD3<Double>]], inside: [[Bool]], open: [[Bool]]) -> SIMD3<Double>? {
-        for shell in open.indices {
-            guard let direction = open[shell].firstIndex(of: true) else { continue }
-            let next = shell + 1
-            if next < candidates.count, !inside[next][direction] { return candidates[next][direction] }
-            return candidates[shell][direction]
-        }
-        return nil
-    }
-
-    /// The camera moved by `offset` without turning (Get Out): target and camera slide together.
+    /// The camera moved by `offset` without turning: target and camera slide together.
     func moved(by offset: SIMD3<Double>) -> OrbitCamera {
         var moved = self
         moved.target += offset

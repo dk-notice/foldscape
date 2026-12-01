@@ -133,10 +133,15 @@ static float3 gradientColour(thread const ColourSources& sources, constant Mater
 static float3 surfaceColour(float3 p, float3 normal, constant FractalUniforms& fractal,
                             constant MaterialUniforms& material)
 {
-    ColourSources sources = colourSources(p, fractal, material.foldFalloff);
     const float amount = material.gradientAmount;
-    float3 colour = amount < 1.0 ? foldColour(sources, material) : 0.0;
-    if (amount > 0.0) colour = mix(colour, gradientColour(sources, material), amount);
+    float3 colour = amount < 1.0 ? foldColour(colourSources(p, fractal, material.foldFalloff), material) : 0.0;
+    if (amount > 0.0) {
+        // The orbit, unlike the fold colour, needs the point on the surface itself (onSurface()).
+        // Measured from the plain hit point it followed the pixel size: small renders came out
+        // in different colours from large ones.
+        ColourSources sources = colourSources(onSurface(p, normal, fractal), fractal, material.foldFalloff);
+        colour = mix(colour, gradientColour(sources, material), amount);
+    }
 
     float slope = smoothstep(material.slopeStart, material.slopeFull, normal.y);
     return mix(colour, material.top, material.slopeAmount * slope);

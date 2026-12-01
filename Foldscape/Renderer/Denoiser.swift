@@ -49,17 +49,16 @@ final class Denoiser {
                                        width: inputWidth, height: inputHeight)
         else { return nil }
 
-        let outputDescriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: Self.outputPixelFormat, width: outputWidth, height: outputHeight, mipmapped: false)
-        outputDescriptor.usage = scaler.outputTextureUsage.union(.shaderRead)
-        outputDescriptor.storageMode = .private  // MetalFX requires it
         // The brightness the denoiser should judge the picture at: the post stack's exposure
         // (Present.metal), kept current by `encode`. Apple warns a mismatch causes flicker and ghosting.
-        let exposureDescriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .r16Float, width: 1, height: 1, mipmapped: false)
-        exposureDescriptor.storageMode = .shared
-        let exposures = (0..<3).compactMap { _ in device.makeTexture(descriptor: exposureDescriptor) }
-        guard let output = device.makeTexture(descriptor: outputDescriptor), exposures.count == 3 else { return nil }
+        let exposures = (0..<3).compactMap { _ in
+            device.makeTexture2D(.r16Float, width: 1, height: 1, usage: .shaderRead, storageMode: .shared)
+        }
+        // Private: MetalFX requires it.
+        guard let output = device.makeTexture2D(Self.outputPixelFormat, width: outputWidth, height: outputHeight,
+                                                usage: scaler.outputTextureUsage.union(.shaderRead)),
+              exposures.count == 3
+        else { return nil }
 
         self.inputWidth = inputWidth
         self.inputHeight = inputHeight

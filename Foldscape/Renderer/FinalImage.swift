@@ -91,11 +91,10 @@ enum FinalImage {
         guard let commandBuffer = renderer.commandQueue.makeCommandBuffer() else { throw WriteError.couldNotEncode }
         var outputs: [MTLTexture] = []
         for (pixelFormat, mode, headroom, _) in passes {
-            let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-                pixelFormat: pixelFormat, width: accumulation.width, height: accumulation.height, mipmapped: false)
-            descriptor.usage = [.shaderWrite]
-            descriptor.storageMode = .shared  // Apple Silicon shares memory, so the CPU reads it directly
-            guard let output = renderer.device.makeTexture(descriptor: descriptor) else { throw WriteError.couldNotEncode }
+            // Shared: Apple Silicon shares memory, so the CPU reads it directly.
+            guard let output = renderer.device.makeTexture2D(pixelFormat, width: accumulation.width, height: accumulation.height,
+                                                             usage: [.shaderWrite], storageMode: .shared)
+            else { throw WriteError.couldNotEncode }
             renderer.encodePresent(from: accumulation, sampleCount: samples, into: output, on: commandBuffer,
                                    debugView: .shaded, post: post, headroom: headroom, mode: mode)
             outputs.append(output)

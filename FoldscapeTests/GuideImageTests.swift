@@ -66,7 +66,7 @@ struct GuideImageTests {
     /// The ray through a pixel's centre, as generateRay builds it.
     static func rayDirection(_ x: Int, _ y: Int, _ camera: OrbitCamera) -> SIMD3<Double> {
         let aspect = Double(width) / Double(height)
-        let tanHalf = tan(camera.fieldOfView * .pi / 360)
+        let tanHalf = camera.tanHalfFieldOfView
         let ndcX = (Double(x) + 0.5) / Double(width) * 2 - 1
         let ndcY = -((Double(y) + 0.5) / Double(height) * 2 - 1)
         return normalize(camera.forward + ndcX * tanHalf * aspect * camera.right + ndcY * tanHalf * camera.up)
@@ -75,7 +75,7 @@ struct GuideImageTests {
     /// Where a point (or, with `isDirection`, a direction) lands in a camera's image, in pixels.
     static func pixelPosition(_ v: SIMD3<Double>, isDirection: Bool, _ camera: OrbitCamera) -> SIMD2<Double> {
         let aspect = Double(width) / Double(height)
-        let tanHalf = tan(camera.fieldOfView * .pi / 360)
+        let tanHalf = camera.tanHalfFieldOfView
         let fromCamera = isDirection ? v : v - camera.position
         let ahead = dot(fromCamera, camera.forward)
         let ndcX = dot(fromCamera, camera.right) / (ahead * tanHalf * aspect)

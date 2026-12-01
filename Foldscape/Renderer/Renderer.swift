@@ -78,12 +78,8 @@ final class Renderer {
 
     /// The same, or nil if Metal can't make one this big (a huge final render).
     func makeAccumulationIfPossible(width: Int, height: Int, storageMode: MTLStorageMode = .private) -> MTLTexture? {
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: Self.accumulationPixelFormat, width: max(width, 1), height: max(height, 1),
-            mipmapped: false)
-        descriptor.usage = [.shaderRead, .shaderWrite]
-        descriptor.storageMode = storageMode
-        return device.makeTexture(descriptor: descriptor)
+        device.makeTexture2D(Self.accumulationPixelFormat, width: max(width, 1), height: max(height, 1),
+                             usage: [.shaderRead, .shaderWrite], storageMode: storageMode)
     }
 
     /// The kernel compiled for these counts, from the cache or built now.
@@ -160,11 +156,7 @@ final class Renderer {
     private lazy var placeholderDenoised = makePlaceholder(usage: .shaderRead)
 
     private func makePlaceholder(usage: MTLTextureUsage) -> MTLTexture {
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .rgba16Float, width: 1, height: 1, mipmapped: false)
-        descriptor.usage = usage
-        descriptor.storageMode = .private
-        guard let texture = device.makeTexture(descriptor: descriptor) else {
+        guard let texture = device.makeTexture2D(.rgba16Float, width: 1, height: 1, usage: usage) else {
             fatalError("Could not create a placeholder texture")
         }
         return texture
@@ -309,11 +301,9 @@ final class Renderer {
         let samples = max(samples, 1)
         let accumulation = renderAccumulation(width: width, height: height, samples: samples,
                                               scene: scene, debugView: debugView)
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: Self.pixelFormat, width: width, height: height, mipmapped: false)
-        descriptor.usage = [.shaderWrite]
-        descriptor.storageMode = .shared  // Apple Silicon shares memory, so the CPU can read it back
-        guard let output = device.makeTexture(descriptor: descriptor),
+        // Shared: Apple Silicon shares memory, so the CPU can read it back.
+        guard let output = device.makeTexture2D(Self.pixelFormat, width: width, height: height,
+                                                usage: [.shaderWrite], storageMode: .shared),
               let commandBuffer = commandQueue.makeCommandBuffer()
         else { fatalError("Could not create an offscreen texture") }
         encodePresent(from: accumulation, sampleCount: samples, into: output,

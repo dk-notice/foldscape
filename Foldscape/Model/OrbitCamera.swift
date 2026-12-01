@@ -52,13 +52,17 @@ nonisolated struct OrbitCamera: Codable, Equatable {
     /// right, `y` 0…1 top to bottom, for an image `aspect` (width ÷ height) wide. The same
     /// projection as `generateRay` in CameraRay.h (docs/math.md, "The camera").
     func rayDirection(throughImageX x: Double, y: Double, aspect: Double) -> SIMD3<Double> {
-        let h = tan(fieldOfView * .pi / 360)
+        let h = tanHalfFieldOfView
         return normalize(forward + (x * 2 - 1) * aspect * h * right + (1 - y * 2) * h * up)
     }
 
     /// Height of the visible image measured at the target's distance, in world units.
     /// Panning by this much moves the scene by exactly one screen height.
-    var visibleHeightAtTarget: Double { 2 * distance * tan(fieldOfView * .pi / 360) }
+    var visibleHeightAtTarget: Double { 2 * distance * tanHalfFieldOfView }
+
+    /// tan(½ field of view): half the image's height at distance 1. Every copy of the camera's
+    /// projection (rays, the denoiser's matrices, the focus probe) starts from this.
+    var tanHalfFieldOfView: Double { tan(fieldOfView * .pi / 360) }
 
     // MARK: Edits
 

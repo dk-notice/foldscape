@@ -24,11 +24,7 @@ struct GuideImages {
     init?(device: MTLDevice, commandQueue: MTLCommandQueue, scaler: any MTLFXTemporalDenoisedScaler,
           width: Int, height: Int) {
         func make(_ format: MTLPixelFormat, _ usage: MTLTextureUsage) -> MTLTexture? {
-            let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-                pixelFormat: format, width: width, height: height, mipmapped: false)
-            descriptor.usage = usage
-            descriptor.storageMode = .private
-            return device.makeTexture(descriptor: descriptor)
+            device.makeTexture2D(format, width: width, height: height, usage: usage)
         }
         let written: MTLTextureUsage = .shaderWrite
         let cleared: MTLTextureUsage = .renderTarget  // filled by a render pass's clear

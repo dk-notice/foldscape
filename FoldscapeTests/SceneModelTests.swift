@@ -50,7 +50,7 @@ struct LightingTests {
     @Test func defaultSunMatchesReference() {
         let reference = SIMD3<Double>(0.75, 0.32, -0.55)
         let expected: SIMD3<Double> = reference / (reference * reference).sum().squareRoot()
-        let difference: SIMD3<Double> = Lighting().sunDirection - expected
+        let difference: SIMD3<Double> = Lighting().sunDirection(cameraYaw: 0) - expected
         #expect((difference * difference).sum() < 1e-20)
     }
 }

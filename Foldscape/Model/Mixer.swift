@@ -46,7 +46,8 @@ nonisolated struct Mixer: Codable, Equatable {
         } else {
             mixed.fractal = .blend(scene.fractal, b.fractal, amount)
             mixed.material = .blend(scene.material, b.material, amount)
-            mixed.lighting = .blend(scene.lighting, b.lighting, amount)
+            let yaw = scene.camera.yaw
+            mixed.lighting = .blend(scene.lighting, b.lighting, amount, cameraYaws: (yaw, yaw, yaw))
         }
         return mixed
     }

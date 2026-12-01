@@ -61,6 +61,14 @@ struct ContentView: View {
     /// Viewing choices for the picture (not part of the scene: not saved, not undone), then the
     /// final render, the mixer strip and the inspector.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem {
+            Picker("Move", selection: $state.moveTarget) {
+                ForEach(MoveTarget.allCases, id: \.self) { Label($0.name, systemImage: $0.systemImage).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .help("What a drag in the picture moves: the camera or the sun. Option-drag always moves the sun.")
+        }
+        ToolbarSpacer(.fixed)
         ToolbarItemGroup {
             Picker("View", selection: $state.debugView) {
                 ForEach(DebugView.allCases, id: \.self) { Text($0.name).tag($0) }

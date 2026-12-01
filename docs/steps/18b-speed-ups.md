@@ -70,6 +70,10 @@ work; the main thread's work in all down ~40 %.
 - On screen (computer use): the key shows `preview (40 % size)` while orbiting; playback moves the
   cursor and time together, pause and clicking a key put the cursor where it should be.
 
+## Owner's check
+
+2026-12-01: the real drag runs at 60 fps and looks like a fully rendered fractal while moving.
+
 ## Try in the app
 
 Make the window large and drag to orbit the default scene: the key bottom-left should read about

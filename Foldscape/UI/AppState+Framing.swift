@@ -3,7 +3,7 @@ import AppKit
 /// View → Frame Shape and View → Get Out (step 22b). The renderer measures the picture on screen
 /// (`Renderer+CameraProbes`, a frame or two on the GPU); the answer is a camera move like a drag:
 /// not undone, ⌘0 resets. A beep says there was nothing to do: no shape in sight to frame, or a
-/// camera that isn't inside the shape.
+/// camera already in open space (outside the shape with some sky in sight).
 extension AppState {
     func frameShape() {
         guard let measureFraming else { return }

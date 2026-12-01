@@ -85,13 +85,14 @@ nonisolated extension OrbitCamera {
         }
     }
 
-    /// The open spot Get Out moves to, given which `escapeCandidates` are inside the shape (same
-    /// layout): the first open spot of the nearest shell with one, or the same direction's spot in
-    /// the next shell when that is open too, so the camera isn't left touching a wall. Nil when
-    /// every spot is inside.
-    static func escapeSpot(_ candidates: [[SIMD3<Double>]], inside: [[Bool]]) -> SIMD3<Double>? {
-        for shell in candidates.indices {
-            guard let direction = inside[shell].firstIndex(of: false) else { continue }
+    /// The spot Get Out moves to, given which `escapeCandidates` are inside the solid and which
+    /// are open (outside, with sky in sight; known for the first `open.count` shells, nearest first):
+    /// the first open spot of the nearest shell with one, or the same direction's spot in the next
+    /// shell when that is outside too, so the camera isn't left touching a wall. Nil when none of
+    /// the shells known yet has an open spot.
+    static func escapeSpot(_ candidates: [[SIMD3<Double>]], inside: [[Bool]], open: [[Bool]]) -> SIMD3<Double>? {
+        for shell in open.indices {
+            guard let direction = open[shell].firstIndex(of: true) else { continue }
             let next = shell + 1
             if next < candidates.count, !inside[next][direction] { return candidates[next][direction] }
             return candidates[shell][direction]

@@ -54,6 +54,17 @@ struct CameraProbeTests {
         #expect(out.forward == inside.forward && out.distance == inside.distance)
     }
 
+    /// Carved Cube's middle is a closed hollow: outside the solid but with no sky in sight, so the
+    /// picture is black (found at distance 1.4 on screen). Get Out leaves it for a spot with sky.
+    @Test func getOutLeavesAClosedHollow() async throws {
+        var scene = try #require(PresetLibrary.standard.builtInPresets().first { $0.name == "Carved Cube" }).scene
+        scene.camera.distance = 1.4
+        #expect(await Self.renderer.insideTest(scene: scene, at: [scene.camera.position]) == [false])
+        #expect(await Self.renderer.seesSky(scene: scene, from: [scene.camera.position]) == [false])
+        let out = try #require(await Self.renderer.getOut(scene: scene))
+        #expect(await Self.renderer.seesSky(scene: scene, from: [out.position]) == [true])
+    }
+
     @Test func getOutOutsideDoesNothing() async {
         let outside = OrbitCamera(target: [0, 0, 0], distance: 5, yaw: 40, pitch: 10, fieldOfView: 42)
         #expect(await Self.renderer.getOut(scene: Self.scene(outside)) == nil)

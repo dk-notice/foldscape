@@ -4,7 +4,7 @@ import simd
 /// The measurements behind View → Frame Shape and View → Get Out (step 22b). Like the surface
 /// probe (`Renderer+SurfaceProbe`) they run the main kernel's `.focusProbe` mode, which returns
 /// each pixel's distance along its ray to the surface (or −1 for the sky, −2 when the ray starts
-/// inside the shape), so they march exactly like the picture. Where the camera goes is decided
+/// inside the solid), so they march exactly like the picture. Where the camera goes is decided
 /// by the model's maths (`OrbitCamera+Framing`); these only find out what is where.
 extension Renderer {
     /// What a probe picture saw: the surface points it hit, whether any hit lies on the picture's
@@ -20,7 +20,7 @@ extension Renderer {
         let aspect = Double(width) / Double(height)
         var uniforms = CameraUniforms(camera, lens: scene.lens, aspect: aspect)
         uniforms.lensRadius = 0
-        guard let distances = await probe(scene: scene, cameras: [uniforms], width: width, height: height) else {
+        guard let distances = await probe(scene: scene, cameras: [uniforms], width: width, height: height)?.first else {
             return ProbePicture()
         }
         var picture = ProbePicture()
@@ -62,60 +62,82 @@ extension Renderer {
         return scene.camera.framing(coarse.hits + sharp.hits, aspect: aspect)
     }
 
-    /// The camera slid without turning to the nearest open space, or nil when the camera isn't
-    /// inside the shape (nothing to do) or no open spot was found.
+    /// The camera slid without turning to the nearest open space, or nil when it is already in
+    /// open space (nothing to do) or none was found. Open space means outside the shape with some
+    /// sky in sight: stepping out of the solid into a closed hollow would leave the picture black.
+    ///
+    /// One GPU job says which spots (the camera's own and every candidate) are inside the solid;
+    /// then, nearest shell first, one job per shell looks for sky from the spots outside it.
     func getOut(scene: SceneModel) async -> OrbitCamera? {
         let camera = scene.camera
         let shells = camera.escapeCandidates()
-        let spots = [camera.position] + shells.flatMap { $0 }
-        guard let inside = await insideTest(scene: scene, at: spots, looking: camera.forward),
-              inside[0] else { return nil }
+        guard let inside = await insideTest(scene: scene, at: [camera.position] + shells.flatMap { $0 }) else { return nil }
+        if !inside[0], await seesSky(scene: scene, from: [camera.position])?.first == true { return nil }
         var rest = inside.dropFirst()
-        let layout = shells.map { shell in
+        let insideByShell = shells.map { shell in
             defer { rest = rest.dropFirst(shell.count) }
             return Array(rest.prefix(shell.count))
         }
-        guard let spot = OrbitCamera.escapeSpot(shells, inside: layout) else { return nil }
-        return camera.moved(by: spot - camera.position)
+        var open: [[Bool]] = []
+        for (shell, spots) in shells.enumerated() {
+            let outside = spots.indices.filter { !insideByShell[shell][$0] }
+            guard let sky = await seesSky(scene: scene, from: outside.map { spots[$0] }) else { return nil }
+            var openHere = spots.map { _ in false }
+            for (index, seen) in zip(outside, sky) { openHere[index] = seen }
+            open.append(openHere)
+            if let spot = OrbitCamera.escapeSpot(shells, inside: insideByShell, open: open) {
+                return camera.moved(by: spot - camera.position)
+            }
+        }
+        return nil
     }
 
-    /// For each spot, whether it is inside the shape: a one-pixel probe from there, which starts
-    /// inside exactly when the distance estimate at the spot is negative. One pixel per spot of a
-    /// single row, all in one GPU job.
-    func insideTest(scene: SceneModel, at spots: [SIMD3<Double>], looking direction: SIMD3<Double>) async -> [Bool]? {
+    /// For each spot, whether it is inside the solid: a one-pixel probe from there, which starts
+    /// inside exactly when the distance estimate at the spot is negative.
+    func insideTest(scene: SceneModel, at spots: [SIMD3<Double>]) async -> [Bool]? {
+        let cameras = spots.map { Self.probeCamera(at: $0, looking: [0, 0, -1], tanHalfFieldOfView: 1e-6) }
+        return await probe(scene: scene, cameras: cameras, width: 1, height: 1)?.map { $0[0] == -2 }
+    }
+
+    /// For each spot, whether any sky can be seen from it: a tiny cube of six 6 × 6 pictures, one per
+    /// axis direction, 90° each, so every direction is looked along to within about 8°.
+    func seesSky(scene: SceneModel, from spots: [SIMD3<Double>]) async -> [Bool]? {
+        guard !spots.isEmpty else { return [] }
+        let axes: [SIMD3<Double>] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
+        let cameras = spots.flatMap { spot in axes.map { Self.probeCamera(at: spot, looking: $0, tanHalfFieldOfView: 1) } }
+        guard let faces = await probe(scene: scene, cameras: cameras, width: 6, height: 6) else { return nil }
+        return spots.indices.map { i in faces[i * 6 ..< i * 6 + 6].contains { $0.contains(-1) } }
+    }
+
+    /// A square pinhole probe camera at `spot`.
+    private static func probeCamera(at spot: SIMD3<Double>, looking direction: SIMD3<Double>,
+                                    tanHalfFieldOfView: Float) -> CameraUniforms {
         let forward = simd_float3(normalize(direction))
         let side = abs(forward.y) < 0.99 ? simd_float3(0, 1, 0) : simd_float3(1, 0, 0)
         let right = normalize(cross(forward, side))
-        let cameras = spots.map { spot in
-            CameraUniforms(position: simd_float3(spot), forward: forward, right: right, up: cross(right, forward),
-                           tanHalfFieldOfView: 1e-6, targetDistance: 1, aspect: 1, near: 1e-3,
-                           lensRadius: 0, focusDistance: 0)
-        }
-        return await probe(scene: scene, cameras: cameras, width: spots.count, height: 1)?.map { $0 == -2 }
+        return CameraUniforms(position: simd_float3(spot), forward: forward, right: right, up: cross(right, forward),
+                              tanHalfFieldOfView: tanHalfFieldOfView, targetDistance: 1, aspect: 1, near: 1e-3,
+                              lensRadius: 0, focusDistance: 0)
     }
 
-    /// Runs the `.focusProbe` mode into a `width` × `height` picture and returns each pixel's
-    /// value, row by row. With one camera it covers the whole picture; with several, camera `i`
-    /// draws pixel `i` of a single row. Nil if the GPU can't take the job.
-    private func probe(scene: SceneModel, cameras: [CameraUniforms], width: Int, height: Int) async -> [Float]? {
-        let accumulation = makeAccumulation(width: width, height: height, storageMode: .shared)
+    /// Runs the `.focusProbe` mode once per camera, each into its own `width` × `height` picture,
+    /// all in one GPU job, and returns each picture's values row by row. Nil if the GPU can't take it.
+    private func probe(scene: SceneModel, cameras: [CameraUniforms], width: Int, height: Int) async -> [[Float]]? {
         guard let commandBuffer = commandQueue.makeCommandBuffer() else { return nil }
-        if cameras.count == 1 {
-            encodeSample(into: accumulation, sampleIndex: 0, on: commandBuffer, scene: scene,
-                         debugView: .focusProbe, camera: cameras[0])
-        } else {
-            for (i, camera) in cameras.enumerated() {
-                encodeSample(into: accumulation, sampleIndex: 0, on: commandBuffer, scene: scene,
-                             debugView: .focusProbe, camera: camera, tile: MTLRegionMake2D(i, 0, 1, 1))
-            }
+        let pictures = cameras.map { camera in
+            let picture = makeAccumulation(width: width, height: height, storageMode: .shared)
+            encodeSample(into: picture, sampleIndex: 0, on: commandBuffer, scene: scene, debugView: .focusProbe, camera: camera)
+            return picture
         }
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             commandBuffer.addCompletedHandler { _ in done.resume() }
             commandBuffer.commit()
         }
-        var pixels = [SIMD4<Float>](repeating: .zero, count: width * height)
-        accumulation.getBytes(&pixels, bytesPerRow: width * MemoryLayout<SIMD4<Float>>.stride,
-                              from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
-        return pixels.map(\.x)
+        return pictures.map { picture in
+            var pixels = [SIMD4<Float>](repeating: .zero, count: width * height)
+            picture.getBytes(&pixels, bytesPerRow: width * MemoryLayout<SIMD4<Float>>.stride,
+                             from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+            return pixels.map(\.x)
+        }
     }
 }

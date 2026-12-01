@@ -70,18 +70,24 @@ struct CameraFramingTests {
 
     @Test func escapeSpotPicksTheNearestOpening() {
         let candidates = Self.camera.escapeCandidates(shells: 4)
+        let closed = candidates.map { $0.map { _ in false } }
         var inside = candidates.map { $0.map { _ in true } }
-        #expect(OrbitCamera.escapeSpot(candidates, inside: inside) == nil)
-        // Open in shell 2, direction 5 and in shell 3 everywhere: one shell further, same way.
+        var open = closed
+        #expect(OrbitCamera.escapeSpot(candidates, inside: inside, open: open) == nil)
+        // Open in shell 2, direction 5, and shell 3 outside everywhere: one shell further, same way.
+        open[2][5] = true
         inside[2][5] = false
         inside[3] = inside[3].map { _ in false }
-        #expect(OrbitCamera.escapeSpot(candidates, inside: inside) == candidates[3][5])
+        #expect(OrbitCamera.escapeSpot(candidates, inside: inside, open: open) == candidates[3][5])
+        // Only the shells measured so far count.
+        #expect(OrbitCamera.escapeSpot(candidates, inside: inside, open: Array(open.prefix(2))) == nil)
         // The last shell has no next one to step out to.
-        inside[2][5] = true
-        #expect(OrbitCamera.escapeSpot(candidates, inside: inside) == candidates[3][0])
-        // A spot whose next shell is closed stays where it is.
-        inside[1][7] = false
-        #expect(OrbitCamera.escapeSpot(candidates, inside: inside) == candidates[1][7])
+        open = closed
+        open[3][0] = true
+        #expect(OrbitCamera.escapeSpot(candidates, inside: inside, open: open) == candidates[3][0])
+        // A spot whose next shell is inside stays where it is.
+        open[1][7] = true
+        #expect(OrbitCamera.escapeSpot(candidates, inside: inside, open: open) == candidates[1][7])
     }
 
     @Test func movedKeepsTheView() {

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (step 23c: fractal placement)
+Updated: 2026-12-01 (step 24a: ground in the renderer)
 
 ## Now
 
@@ -17,8 +17,10 @@ Frame Shape (`docs/steps/22b-get-out-and-frame.md`). Step 22c (inspector layout)
 (`docs/steps/22c-inspector-layout.md`). Bug fix after 22c: iterations past 12 now add detail
 close up (`docs/steps/22d-iteration-detail.md`). Step 23 split with the owner: **23a extra lights done**
 (`docs/steps/23a-extra-lights.md`), **23b handling the lights done** (`docs/steps/23b-handling-lights.md`).
-**23c fractal placement done** (`docs/steps/23c-fractal-placement.md`). Next: step 24 (ground), which
-starts with a design talk and an option sheet.** Start each step with `/next-step`.
+**23c fractal placement done** (`docs/steps/23c-fractal-placement.md`). Step 24 (ground) split with
+the owner 2026-12-01: **24a ground in the renderer built** (branch `claude/next-step-fe0ef2`, not merged;
+`docs/steps/24a-ground-renderer.md`): a plane met exactly per ray, not marched; option sheet rendered,
+waiting for the owner's pick (kind, color, height). Then review, merge, and 24b (model, Light tab).** Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why

@@ -49,12 +49,11 @@ static float3 cosineDirection(float3 n, thread RandomStream& random)
     return length2 > 1e-12 ? d * rsqrt(length2) : n;
 }
 
-// A direction picked uniformly within the sun's disc (a cone around its centre), so
-// shadows get soft edges as wide as the sun looks from the surface. On a sphere the cap
-// within angle θmax has uniform cos θ between cos θmax and 1.
-static float3 towardsSun(constant LightingUniforms& lighting, thread RandomStream& random)
+// A direction picked uniformly within a far light's disc (a cone of cos radius `cosRadius`
+// around its centre `w`), so shadows get soft edges as wide as the light looks from the surface.
+// On a sphere the cap within angle θmax has uniform cos θ between cos θmax and 1.
+static float3 towardsLight(float3 w, float cosRadius, thread RandomStream& random)
 {
-    float3 w = lighting.sunDirection;
     // Any two unit vectors perpendicular to w and each other (Duff et al., "Building an
     // Orthonormal Basis, Revisited", JCGT 2017): branch-free and stable for every w.
     float sign = w.z >= 0.0 ? 1.0 : -1.0;
@@ -64,7 +63,7 @@ static float3 towardsSun(constant LightingUniforms& lighting, thread RandomStrea
     float3 v = float3(b, sign + w.y * w.y * a, -w.y);
 
     float2 r = random.next2();
-    float cosTheta = 1.0 - r.x * (1.0 - lighting.sunCosRadius);
+    float cosTheta = 1.0 - r.x * (1.0 - cosRadius);
     float sinTheta = sqrt(max(1.0 - cosTheta * cosTheta, 0.0));
     float angle = 2.0 * M_PI_F * r.y;
     return normalize(sinTheta * (cos(angle) * u + sin(angle) * v) + cosTheta * w);
@@ -154,6 +153,39 @@ static bool reachesSky(Ray ray, constant FractalUniforms& fractal, float toleran
     return march(ray, fractal, 0.0, tolerance, maxBounceSteps).end == MarchEnd::leftBounds;
 }
 
+// A shadow ray towards a point light `distance` away: does anything block the way before it?
+static bool reachesPoint(Ray ray, float distance, constant FractalUniforms& fractal, float tolerance)
+{
+    March marched = march(ray, fractal, 0.0, tolerance, maxBounceSteps);
+    switch (marched.end) {
+        case MarchEnd::leftBounds: return true;
+        case MarchEnd::startedInside: return false;
+        default: return marched.t >= distance;
+    }
+}
+
+// What one extra light (step 23a) adds at a surface point `origin` with `normal`, before the
+// surface's colour: next event estimation as for the sun. A headlight sits at the camera; its
+// light falls off with the square of the distance, set to `light` at the camera's orbit distance
+// (capped at 100× that, for surfaces brushing the lens).
+static float3 extraLight(constant ExtraLightUniforms& extra, float3 origin, float3 normal,
+                         constant FractalUniforms& fractal, float tolerance, thread RandomStream& random)
+{
+    if (extra.kind == LightKindDirectional) {
+        float3 towards = towardsLight(extra.direction, extra.cosRadius, random);
+        float facing = dot(normal, towards);
+        if (facing > 0.0 && reachesSky(Ray{origin, towards}, fractal, tolerance)) return extra.light * facing;
+        return 0.0;
+    }
+    float3 offset = extra.direction - origin;
+    float distance = length(offset);
+    float3 towards = offset / max(distance, 1e-20);
+    float facing = dot(normal, towards);
+    if (facing <= 0.0 || !reachesPoint(Ray{origin, towards}, distance, fractal, tolerance)) return 0.0;
+    float reference2 = extra.referenceDistance * extra.referenceDistance;
+    return extra.light * facing * reference2 / max(distance * distance, 0.01 * reference2);
+}
+
 // The light arriving at the camera along `ray`, whose first march (`marched`) the kernel has
 // already done. At each surface the path meets:
 //   1. Next event estimation: aim a shadow ray at a random point on the sun and, if nothing
@@ -198,11 +230,17 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
 
         // (No shadow ray when the sun is off: it would march only to be multiplied by zero.)
         if (any(lighting.sunLight > 0.0)) {
-            float3 sunward = towardsSun(lighting, random);
+            float3 sunward = towardsLight(lighting.sunDirection, lighting.sunCosRadius, random);
             float facing = dot(normal, sunward);
             if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, tolerance)) {
                 light += throughput * albedo * lighting.sunLight * facing;
             }
+        }
+        // Each extra light the same way: one more shadow ray each (step 23a measured the cost).
+        uint lightCount = min(lighting.lightCount, uint(MaxExtraLights));
+        for (uint i = 0; i < lightCount; i++) {
+            if (all(lighting.lights[i].light <= 0.0)) continue;
+            light += throughput * albedo * extraLight(lighting.lights[i], origin, normal, fractal, tolerance, random);
         }
 
         throughput *= albedo;

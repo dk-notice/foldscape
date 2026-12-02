@@ -321,20 +321,29 @@ The Look tab split into **Surface** (material) and **Light** (sun, sky; later li
 joined the Camera tab (owner agreed 2026-12-01). Layout only, no setting changes.
 
 ### 23 — Several lights
-A list of up to ~4 lights (fixed maximum, a uniform loop), each with direction, size, colour, brightness
-and its own "follows camera"; plus a **headlight** type at the camera position that reaches interiors
-(idea: Headlight). Add and remove in the Light tab. Mixer and timeline blend lights; old files load as one
-sun. Measure the cost per light. From gpucaster-mac (ideas): one dot per light on 21's light ball, lights
-named by where they shine from ("Upper left, in front"), and a hold-down button to see one light alone.
+A list of up to 3 extra lights beside the sun (fixed maximum, a uniform loop), each with direction, size,
+colour, brightness and its own "follows camera"; plus a **headlight** type at the camera position that
+reaches interiors (idea: Headlight). The sun stays the main light, always there (brightness 0 turns it
+off); extras are added only when wanted (owner agreed 2026-12-01). Split with the owner 2026-12-01:
 
-The sun stays the main light, always there (brightness 0 turns it off); up to 3 extra lights are added only
-when wanted (owner agreed 2026-12-01). Each extra light joins the Move picker. Option: click the surface to
-light that spot (`docs/ideas.md`, Look).
+- **23a Lights in the picture:** add and remove lights in the Light tab (Directional or Headlight; a new
+  directional light starts as a fill light opposite the sun at ⅓ of its brightness). Extra lights don't
+  show in the sky. The headlight's brightness is set at the orbit distance: nearer surfaces brighter,
+  farther darker, zooming keeps what you look at equally bright (owner chose). Mixer and timeline blend
+  lights (a light on one end only fades in; different kinds fade out and in). Old files load with no
+  extras. Measure the cost per light (if high: one random light per bounce).
+- **23b Handling the lights:** one dot per light on 21's light ball; lights named by where they shine
+  from ("Upper left, in front"); a hold-down button to see one light alone (ideas: From gpucaster-mac).
+  The Move picker becomes **Camera / Light**: Light moves the light selected in the Light tab, as does
+  Option-drag (owner agreed 2026-12-01, instead of one picker entry per light).
+
+Click the surface to light that spot stays parked (`docs/ideas.md`, Look).
 
 **Done when:** two differently coloured lights show at once, a headlight lights a crevice, old files look
-unchanged, the cost per light is in the step note.
+unchanged, the cost per light is in the step note (23a); every light has a dot on the ball and can be
+dragged in the picture (23b).
 
-### 23b — Fractal placement
+### 23c — Fractal placement
 Place the finished fractal in the world as a whole: position, rotation, size (owner asked 2026-12-01).
 Separate from the Shape tab's Center and transforms, which change the shape itself. Applied to the ray point
 before `distanceEstimate()` (and to the bounding ball), so the formula boundary holds. Saved, undoable,

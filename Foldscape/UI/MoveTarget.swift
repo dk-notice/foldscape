@@ -1,4 +1,4 @@
-/// What a drag in the picture moves: the toolbar's Move picker (step 21a). The fractal (step 23b)
+/// What a drag in the picture moves: the toolbar's Move picker (step 21a). The fractal (step 23c)
 /// and extra lights (step 23) join later. Option-drag always moves the sun.
 enum MoveTarget: String, CaseIterable {
     case camera, sun

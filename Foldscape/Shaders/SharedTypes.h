@@ -196,6 +196,26 @@ typedef struct {
     float morphAmount;
 } FractalUniforms;
 
+// The most extra lights beside the sun (step 23a). Lighting.maxExtraLights must agree. A plain
+// loop to LightingUniforms.lightCount, not a function constant: see the step 23a note for the cost.
+#define MaxExtraLights 3
+
+// Model/Light.Kind.
+typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
+    LightKindDirectional = 0,  // infinitely far, like the sun
+    LightKindHeadlight = 1,    // a point at the camera
+} LightKind;
+
+// One extra light (Model/Light), brightness folded into the colour.
+typedef struct {
+    simd_float3 direction;   // directional: unit vector towards its centre; headlight: its position
+    simd_float3 light;       // colour × brightness: what a surface facing it receives (a headlight:
+                             // at referenceDistance)
+    float cosRadius;         // directional: cos of its angular radius; 1 is a point
+    float referenceDistance; // headlight: the camera's orbit distance
+    LightKind kind;
+} ExtraLightUniforms;
+
 // The light (Model/Lighting), with brightness folded into the colours.
 typedef struct {
     simd_float3 sunDirection;  // unit vector towards the sun's centre
@@ -204,6 +224,8 @@ typedef struct {
     simd_float3 skyZenith;     // colour × brightness, straight up
     float sunCosRadius;        // cos of the sun's angular radius; 1 is a point sun
     uint32_t bounces;          // 1…MaxBounces surfaces per path
+    uint32_t lightCount;       // how many of `lights` are in use, 0…MaxExtraLights
+    ExtraLightUniforms lights[MaxExtraLights];
 } LightingUniforms;
 
 // How many colours the formula can choose between (ColourSources in DistanceEstimate.h).

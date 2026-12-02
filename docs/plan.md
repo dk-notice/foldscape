@@ -394,7 +394,7 @@ which brings the glossy maths it needs anyway.
 (25a); glow has its own controls, and its strength, its color and the other post settings never
 restart the picture (25b).
 
-### 26 — Cleanup
+### 26 — Cleanup (done, `docs/steps/26-cleanup.md`)
 Also run the `swift-testing-pro` skill on `FoldscapeTests/` (tidier tests, same coverage; reference images
 must stay identical; ignore its feature-folder advice). Then tag `v1.2`.
 

@@ -48,7 +48,8 @@ reasons and history are in the step notes named there.
 - Ideas mentioned mid-step are parked in `docs/ideas.md`, never built mid-step. Tiny tweaks go under
   "Small tweaks" there and are done together in one housekeeping session.
 - Re-approve a reference or gallery picture only after showing the owner (`docs/testing.md`).
-- At the end of each batch, before tagging: the code-only read of the docs (`docs/plan.md`, Part 2).
+- At the end of each batch, before tagging: the code-only read of the docs and a fresh-eyes code
+  review (owner, 2026-12-02; `docs/plan.md`, Part 2; recipes in `docs/howto.md`).
 - Before archiving a session, run wrap-up so its worktree and branch are removed.
 
 ### App

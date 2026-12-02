@@ -210,3 +210,23 @@ fix the docs (or park a code fix in `docs/ideas.md`), and commit before the tag.
 `scripts/check-docs.py` first, so the agents needn't check links and names. The first read (27c-4b)
 found real points in every group; most were a sentence that was right for the common case
 and wrong at an edge.
+
+## Fresh-eyes code review (end of a batch)
+
+Before tagging a batch, beside the code-only read of the docs (`docs/plan.md`, Part 2). The review
+of each step looks at that step's changes; this one looks at the whole code with no history, which
+is how the "missed field silently resets" fault was found after 25 step reviews had passed it
+(an outside review, 2026-12-02; it became step 27d).
+
+1. Start one fresh agent with the repository only: the code, the README and `CLAUDE.md` (so it knows
+   the fixed architecture). No `state.md`, `docs/plan.md`, `docs/ideas.md` or step notes.
+2. Ask for at most ten points, most serious first, each with the file and line, what could go
+   wrong (a concrete case) and a suggested fix: places where a future change breaks something
+   silently, rules that live in the wrong layer, code that two places must keep in step by hand,
+   tests that would pass while the behaviour is wrong. Not style, not naming.
+3. Check every point against the code. Then sort them:
+   - real and small: fix now, with a test where one fits, before the tag;
+   - real and bigger: propose a step to the owner, or park it in `docs/ideas.md` with the reason;
+   - not taken: add it to "Not taken" in `docs/ideas.md` (under "From an outside code review") with
+     the reason, so it isn't raised again. Points already on that list are dropped without a note.
+4. Say in the batch's last step note how many points came back and where each went.

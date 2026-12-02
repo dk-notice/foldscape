@@ -3,7 +3,7 @@
 The docs had fallen behind: the README still described step 0, and everything else was organised by
 date (one note per step), so learning how one feature works meant reading several notes. 27c rewrites
 the docs for a stranger reading on GitHub, organised by feature. Parts (`docs/plan.md`): 27c-1 README
-and pictures (done), 27c-2 controls and overview (done), 27c-3 feature pages (done), 27c-4 testing page and rules.
+and pictures (done), 27c-2 controls and overview (done), 27c-3 feature pages (done), 27c-4a testing page and rules (done), 27c-4b every doc checked against the code (done).
 
 ## 27c-1 README and pictures (done)
 
@@ -284,4 +284,76 @@ Split from 27c-4 with the owner (2026-12-02): 27c-4a writes the testing page and
     `state.md`.
   - Two step notes (12a, 13b) pointed at the removed blend rules in the plan; now `mixer.md`.
 - All tests pass (375, plus the 8 opt-in sheets and pictures skipped).
+- Not checked on screen: this step changes no app code.
+
+
+## 27c-4b Every doc checked against the code (done)
+
+The first code-only read (`docs/howto.md`, "Docs for a step").
+
+- **`scripts/check-docs.py`** (new) settles what a script can: every relative link and `#section`
+  resolves (all 77 Markdown files), and every file and test suite named in backticks in the current
+  docs exists. It found nothing wrong; planted errors of each kind were caught. It runs before every
+  fact-check from now on (`CLAUDE.md`, `/next-step`, `howto.md`).
+- **Six fresh agents**, each given one group of docs and the code only (no step notes, `state.md` or
+  plan): the README and `controls.md`; `how-it-works.md` and `math.md`; three groups of feature
+  pages; `testing.md`, `howto.md` and the feature index. Each finding was checked against the code
+  before anything was changed. None turned out to be wrong; a few were judged too small to take.
+
+### What was wrong
+
+Most errors were a sentence right for the common case and wrong at an edge, or a number left from
+the old default scene.
+
+- **Left from the old defaults** (`math.md`): the post-transform's "small twist" (none since 17b),
+  the bounding ball "exactly 1.8" (1.78 for today's default), the lens example's camera distance
+  (2.3, now 5.6). The README still said the feature pages covered three features "so far".
+- **Older files:** three docs said a missing setting takes its default; material, lighting and post
+  take the look older files had (`forOlderFiles`), and a newer file is refused.
+- **Built-in presets don't store their whole look:** the 13 files hold nothing added since step 23
+  (placement, ground, fog, halo, extra lights, glow), and the test that guards this checks six part
+  names. The docs now say so; rewriting the files is parked (`docs/ideas.md`, Small tweaks).
+- **OpenEXR** holds the glow too, and its scene goes beside it as `name.exr.json` (missing from the
+  README and `how-it-works.md`).
+- **Final render:** it renders the Shaded view with every light, whatever the window shows, and
+  takes the scene when the Save panel is confirmed. The suggested name starts with the scene
+  file's name, or "Foldscape", never "Scene".
+- **Window:** a debug view restarts at full size, not as a preview; the preview is denoised only
+  with Denoise on; the key is in the picture's corner, not under it; dark red doesn't mean "inside"
+  in the Distance Estimate view; the window also stops at 128 samples during a video render.
+- **Blend rules** (`how-it-works.md`): only the placement turns by quaternion, and only four
+  settings use a log scale. Shape page: fold passes take the larger end's, Fold twice either end's;
+  a third base shape keeps the two heaviest.
+- **Timeline:** Add Key and the key's controls are all always shown (greyed when they don't apply);
+  a camera move between keys adds a key, the one camera change Undo takes back; the inspector is
+  off during playback and a camera move then only pauses.
+- **Tests described too strongly:** shared-struct layouts are compared with hand-written numbers,
+  not with Metal; the glow test doesn't check where the brightest glow is; resumed video frames
+  are pixel-identical (the test compares decoded pixels); three mixer tests render, not two; the
+  ground's "from below" test compares four corner pixels; no stored picture uses the default Cool
+  light; difference pictures are written by `ReferenceImageTests` only.
+- **Checklists** (`howto.md`): a new scene part inside `SceneModel` needs no `setX`; `Mixer.Channel`
+  has two initializers; `AppState.swapMixerEnds` copies B's parts one by one and was missing;
+  `BoundingBallTests` sets every function constant itself.
+- **Smaller:** the sun isn't behind the shape in the default view, it is off to the side; a camera
+  under the ground still sees the shape lit by it; the fill light sits at least 15° up; toolbar
+  labels' capitals; which commands are off when; opening from Finder; the window's title; the
+  Dock's progress and the notifications.
+
+### Parked, not fixed (no app code changes in this step)
+
+`docs/ideas.md`, Small tweaks: the built-in presets and their test; five code comments the code has
+outgrown.
+
+### Not taken
+
+Slider ranges and rows hidden while a section is off, on the feature pages (`controls.md` is the
+full list); the files missing from `how-it-works.md`'s folder tree and tables (small helpers); the
+maths of the ground, fog, halo, extra lights and placement, which `math.md` doesn't cover yet and
+the feature pages do in words.
+
+### Checked
+
+- `scripts/check-docs.py` passes after the fixes.
+- All tests pass (TESTCOUNT).
 - Not checked on screen: this step changes no app code.

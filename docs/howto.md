@@ -27,8 +27,10 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
   and the run looks hung for minutes. Count mismatches, expect once.
 - Furnace and reference tests check the raw image; offscreen renders never denoise. There's no stored
   denoised image (MetalFX may change with macOS).
-- GPU test kernels (`FoldscapeTests/*Check.metal`) include `DistanceEstimate.h` with the bool function
-  constants unset, which counts as off.
+- GPU test kernels (`FoldscapeTests/*Check.metal`) include the shader header they check. A bool
+  function constant left unset counts as off (`ColourSourcesTests` leaves both unset);
+  `BoundingBallTests` sets all four from the fractal, so a new constant that changes
+  `distanceEstimate()` must be set there too.
 - Testing undo: turn `groupsByEvent` off and open/close groups yourself (`UndoManager.groupedByHand()`
   and `asOneEvent` in `FoldscapeTests/TestAppState.swift`); closing the automatic group by hand crashes
   the test host later. An `AppState` for tests: `AppState(presetLibrary: .noPresets)`.
@@ -40,9 +42,10 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
 
 What the reference and gallery tests render and their tolerance: [testing.md](testing.md#reference-and-gallery-pictures).
 
-- On failure, `<name>-actual.png` and `<name>-difference.png` (8× amplified) go to
-  `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages`; `GalleryTests` also writes
-  `gallery-changes.png` there (old / new / difference). A new preset or gallery file fails once for
+- On failure, `ReferenceImageTests` writes `<name>-actual.png` and `<name>-difference.png` (8×
+  amplified) to `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages`; `GalleryTests` writes
+  `gallery-<name>-actual.png` and `gallery-changes.png` there (old / new / difference). A missing
+  or wrong-size reference gets only its `-actual.png`. A new preset or gallery file fails once for
   want of a picture; a removed one leaves an orphan it names.
 - **Re-approve only after showing the owner** (the changes sheet, or `-actual` and `-difference`).
   Then `scripts/approve-references.sh` (copies every `-actual.png` from the last run over its stored
@@ -140,16 +143,21 @@ computed property over a private stored one (`currentTime`).
 1. `Model/X.swift`: `nonisolated struct X: Codable, Equatable` with defaults, an `init(from:)` using
    `decodeIfPresent` (missing fields keep defaults, so no file version bump) and `clamped()`.
    Model extensions need `nonisolated extension` too.
-2. `SceneModel`: the field, its `decodeIfPresent` line, and `clamped()`.
-3. Undo (unless it's like the camera): `AppState.Undoable` (field, `init`, the `undoable` setter) and a
-   `setX(_:actionName:)`. Sliders pass `Inspector.drag(actionName)` as `SliderRow`'s `onDrag`
+2. `SceneModel`: the field, its `decodeIfPresent` line (today's default for a missing part; the
+   three `forOlderFiles` are not to be added to), and `clamped()`.
+3. Undo (unless it's like the camera): a part inside `SceneModel` is undone through
+   `AppState.set(_:to:actionName:)` with no more work; a part outside it (like the mixer) needs
+   `AppState.Undoable` (field, `init`, the `undoable` setter) and a `setX(_:actionName:)`. Its rows
+   go in a `UI/Inspector+X.swift` file (`InspectorCheckboxTests` reads only `Inspector*` files). Sliders pass `Inspector.drag(actionName)` as `SliderRow`'s `onDrag`
    (`beginEditDrag`/`endEditDrag`), so one drag is one undo step.
 4. GPU side, if the shader needs it: a struct in `Shaders/SharedTypes.h`, `Renderer/XUniforms+X.swift`,
-   bound in `Renderer.encodeSample`, and a layout test in `SharedTypesTests`.
+   bound in `Renderer.encodeSample`, and a layout test in `FoldscapeTests/SharedTypesTests.swift`. A
+   small part can ride in an existing struct instead (the ground and fog are in `LightingUniforms`,
+   the placement in `FractalUniforms`).
 5. Blending: a rule in `Model/Blend.swift` (the timeline blends every setting, the mixer what B
    carries; the rules are listed in `docs/features/mixer.md`), the part in `SceneModel.blend`, and,
-   if B should carry it, in `Mixer` (the `Channel` field and its `init(from:)`, `applied(to:)` and
-   `clamped()`). `clamped()` and `blend`
+   if B should carry it, in `Mixer` (the `Channel` field, both its initializers (from a scene and
+   from a file), `applied(to:)` and `clamped()`) and in `AppState.swapMixerEnds`. `clamped()` and `blend`
    rebuild the scene field by field, so a part left out there silently resets to its default.
 6. Tests: the new values in `SceneModelTests.edited`, defaults and clamping in `SceneFileTests`, undo in
    `UndoTests`, the blend in `MixerTests` or the part's own tests.
@@ -187,7 +195,8 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
    or the renderer changes; when it changes existing pictures, look at them and commit them with
    that change.
 6. **Step note** `docs/steps/NN-name.md`, and a row in `docs/plan.md`'s table of finished steps.
-7. **Fact-check:** a separate agent reads every changed doc against the code and lists what's wrong
+7. **Fact-check:** run `scripts/check-docs.py` (every link, every file and every test suite the
+   docs name must exist), then a separate agent reads every changed doc against the code and lists what's wrong
    or missing; fix the real ones. (In 27c it found real errors in every session.)
 8. **`state.md`:** a current snapshot; rewrite, don't append. Decisions a later step must respect
    stay there; how a feature behaves belongs on its page.
@@ -198,4 +207,7 @@ agents, each given one group of docs (for example the README and `controls.md`; 
 and `math.md`; a few feature pages each; `testing.md` and `howto.md`) and told to read only those
 docs and the code: no step notes, no `state.md`, no `plan.md`. Each lists every place where a doc
 and the code disagree, with the file and line on both sides. Check each finding against the code,
-fix the docs (or park a code fix in `docs/ideas.md`), and commit before the tag.
+fix the docs (or park a code fix in `docs/ideas.md`), and commit before the tag. Run
+`scripts/check-docs.py` first, so the agents needn't check links and names. The first read (27c-4b)
+found real points in every group; most were a sentence that was right for the common case
+and wrong at an edge.

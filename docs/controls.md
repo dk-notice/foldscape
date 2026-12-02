@@ -50,9 +50,9 @@ Left to right:
 | **View** | Shaded, or one of the debug views (View menu, ⌘1–⌘7). A key at the bottom left of the picture explains the colors (below). |
 | **Samples** | How many samples per pixel the window's picture refines to: 16, 32, 64, 128, 256 (default), 1024, 4096 or 16384. More is cleaner and slower. |
 | **Denoise** | Clean up the picture with Apple's MetalFX denoiser while it refines (⌘D). It fades out by 128 samples. |
-| **HDR highlights** | On a screen that can show light brighter than white, the brightest highlights use it. Never restarts the picture. |
+| **HDR Highlights** | On a screen that can show light brighter than white, the brightest highlights use it. Never restarts the picture. Off where no screen can show it. |
 | **Render Final Image** | Opens the Render Final Image dialog (⌘R). |
-| **Mixer and timeline** | Shows or hides the strip under the picture (⌥⌘M). |
+| **Mixer and Timeline** | Shows or hides the strip under the picture (⌥⌘M). |
 | **Inspector** | Shows or hides the inspector (⌃⌘I). |
 
 None of these are part of the scene: they aren't saved and aren't undone.
@@ -72,6 +72,9 @@ something moves (the preview's size along each side; [Rendering](features/render
 
 Every other key is a menu command, below.
 
+The window's title is the scene file's name ("Untitled" until saved), with the usual dot in the
+close button while there are unsaved changes.
+
 ## Menus
 
 ### File
@@ -80,10 +83,11 @@ Every other key is a menu command, below.
 |---|---|---|
 | Open… | ⌘O | Open a `.foldscape` scene (or an older `.json` one), or a PNG or HEIC final render made by Foldscape (its scene is inside). Asks to save unsaved changes first. |
 | Open Recent | | Recent scenes; Clear Menu empties the list. |
+| (in Finder or the Dock) | | Double-clicking a `.foldscape` file, dropping one on the Dock icon or picking one from the Dock's recent list opens it in the window, after "Save changes?". |
 | Save | ⌘S | Save the scene, mixer and timeline to its file (asks for a name the first time). |
 | Save As… | ⇧⌘S | Save under a new name. |
-| Render Final Image… | ⌘R | The final render dialog ([below](#render-final-image)). |
-| Render Video… | ⇧⌘R | The video dialog ([below](#render-video)). |
+| Render Final Image… | ⌘R | The final render dialog ([below](#render-final-image)). Off while a render runs. |
+| Render Video… | ⇧⌘R | The video dialog ([below](#render-video)). Off while a render runs or with no key on the timeline. |
 | Close | ⌘W | Close the window, which quits the app through the same questions as Quit. Not available while a render runs. |
 
 ### Edit
@@ -113,12 +117,12 @@ While a number box is being typed in, Undo steps back through the typing instead
 
 | Command | Key | What it does |
 |---|---|---|
-| Play / Pause | ⌥Space (or Space) | Play from the cursor in real time. |
+| Play / Pause | ⌥Space (or Space) | Play from the cursor in real time (from the start when the cursor is at the end). Needs a key; off while a render runs. The inspector is off while it plays. |
 | Loop | | Start again at the end. |
 | Smooth Camera Path | | The camera flows through the keys on a curve; off, it goes straight from key to key. |
 | Add Key | ⌥⌘K | Store the scene as it is, camera included, as a key at the cursor. |
 | Delete Key | ⌥⌘⌫ | Remove the key at the cursor. |
-| Previous Key / Next Key | ⌘[ / ⌘] | Move the cursor to the nearest key before or after it. |
+| Previous Key / Next Key | ⌘[ / ⌘] | Move the cursor to the nearest key before or after it; with none that way, to 0 seconds or the end. |
 | Go to Start | ⌥⌘← | Move the cursor to 0 seconds. |
 
 ### View
@@ -149,6 +153,8 @@ The rows work the same everywhere:
 - **Number rows:** a box to type an exact value (sent on Return or when you click elsewhere) and a
   slider under it. The box may take more than the slider's range: a slider pinned at its end means
   the value is past it. Some sliders are logarithmic (each power of ten gets the same travel).
+  A light's Azimuth and Elevation are a box only; Iterations, Fold passes and Bounces step by
+  whole numbers (Iterations also has a slider).
 - **Color swatches:** click one for a color wheel (hue around, saturation from the middle out), a
   brightness slider and boxes for exact hue, saturation and brightness.
 - **Checkboxes** show or hide a feature; its rows appear only while it is on.
@@ -159,7 +165,7 @@ The rows work the same everywhere:
 |---|---|
 | **Placement** | Where the whole fractal stands in the world, without changing its shape: Position x, y, z (±5), Turn about x, y, z (±180°), Size (¼–4). Move: Fractal does the same with a drag. |
 | **Fractal** | Iterations (0–20: how many times the folds repeat), Scale (1–3: how much each iteration shrinks), Center x, y, z (the point scaled about; off at scale 1). |
-| **Base Shape** | The shape that gets copied: Box, Bevelled box, Cylinder, Ring or Slab. Size; Thickness or Tube; Rounding or Bevel; Cut radius (cuts a cylinder out of it) and Cut along x, y or z. Rows a shape doesn't use are hidden. After Keep Mix part-way between two shapes, a line says "Morphing N % towards …". |
+| **Base Shape** | The shape that gets copied: Box, Bevelled box, Cylinder, Ring or Slab. Size; Thickness or Tube; Rounding or Bevel; Cut radius (cuts a cylinder out of it) and, once that is above 0, Cut along x, y or z. Rows a shape doesn't use are hidden. After Keep Mix part-way between two shapes, a line says "Morphing N % towards …". |
 | **Fold Planes** | **Symmetry** menu: Tetrahedral, Octahedral or Icosahedral, each with the center on a Vertex, Edge, Face or Truncated (the menu names the solid each gives, e.g. "Vertex: Dodecahedron"); "Custom" once a plane is edited. **Fold passes** (1–5; icosahedral needs 5). Each plane: the direction it faces (read only, x, y, z) with a − to remove it, then Azimuth and Elevation; **Add Plane** (2–7 planes). **Fold twice**: fold through the planes again in each iteration, after **Shift between** x, y, z. |
 | **Pre-transform** | Applied before the folds in each iteration: Rotation about x, y, z, Shift x, y, z, and Rotation step x, y, z (each iteration turns this much further than the one before). |
 | **Post-transform** | Applied after the folds: Rotation about x, y, z, Shift x, y, z. |
@@ -205,7 +211,7 @@ View → Show Mixer and Timeline (⌥⌘M) shows it under the picture.
 | Control | What it does |
 |---|---|
 | **B** menu | What B holds: Current Scene (a copy of A as it is now), any preset, or Empty. |
-| **A ━●━ B** slider and % box | How far the picture blends from A to B: shape, colors, light (with fog) and ground. Camera, placement, lens and post stay A's, so mixing never moves the view. The inspector keeps editing A, and a note on the picture says it is showing a mix. |
+| **A ━●━ B** slider and % box | Off while B is empty. How far the picture blends from A to B: shape, colors, light (with fog) and ground. Camera, placement, lens and post stay A's, so mixing never moves the view. The inspector keeps editing A, and a note on the picture says it is showing a mix. |
 | **Keep Mix** | As Mixer → Keep Mix (⌘K). |
 | **Swap A and B** | As Mixer → Swap A and B (⇧⌘K). |
 
@@ -220,12 +226,16 @@ The mixer works on a key: between keys and while playing, the picture is the tim
 | Loop, Smooth camera | As in the Timeline menu. |
 | Ruler | Click or drag to move the cursor; it snaps to keys (hold Option to place it freely). |
 | Key marks | Drag to retime a key (snaps to half seconds and the cursor; hold Option to place freely). Click to put the cursor on it. Right-click for its easing and Delete Key. The mark's shape is its easing: a diamond for Steady, an hourglass for Ease, a circle for Hold. |
-| Key at the cursor | Its time (type to move it), its Easing (Steady: through the key at an even speed; Ease: slows to a stop at the key; Hold: stays as this key until the next, then jumps) and Delete Key. With no key there: **Add Key**. |
+| **Add Key**, then the key at the cursor | Add Key works where there is no key. On a key: its time (type to move it), its Easing (Steady: through the key at an even speed; Ease: slows to a stop at the key; Hold: stays as this key until the next, then jumps) and Delete Key. All four are always shown; the ones that don't apply are off. |
 | Length | How long the animation runs, in seconds. |
 
 Editing the scene while the cursor is off a key adds a key there; a note on the picture says so.
+A camera move does the same, and that added key is the one camera change Undo takes back.
 
 ## Render dialogs
+
+While a render runs the Dock icon shows its progress, and a notification says when it has finished
+or failed (not when you stopped it).
 
 ### Render Final Image
 
@@ -234,11 +244,11 @@ needs.
 
 | Setting | Choices |
 |---|---|
-| Size | Window size, Window × 2, × 3, × 4, HD (1920 × 1080), 4K (3840 × 2160), 8K (7680 × 4320), Custom (width × height) |
+| Size | Window size, Window × 2, × 3, × 4, HD (1920 × 1080), 4K (3840 × 2160), 8K (7680 × 4320), Custom (width × height, 16 to 16384 pixels a side) |
 | Samples | 32 to 16384 (default 256; 1024 looks cleaner with a wide-open lens). Below 128 it notes the result will be a little grainy: final renders are never denoised. |
 | Format | PNG, PNG 16-bit, HDR (HEIC), OpenEXR |
 
-**Render…** asks where to save, suggesting a dated name ("Scene 2026-12-01 at 19.42.07.png"). The
+**Render…** asks where to save, suggesting a dated name (the scene file's name, or "Foldscape 2026-12-01 at 19.42.07.png" before the scene is saved). The
 window stays usable while it runs. A strip at the top of the picture shows progress, with
 **Stop & Save** (finish the sample under way and save what's done) and **Cancel** (stop without
 saving); when done, **Show in Finder** and **×** to close the strip. If the file couldn't be
@@ -254,7 +264,7 @@ File → Render Video… (⇧⌘R). Renders the timeline frame by frame.
 | Frame rate | 24, 25, 30 (default) or 60 fps |
 | Samples | 8 to 4096 (default 32; 8, 12 and 16 are drafts) |
 | Seconds | From … to … (typing the timeline's length means "to the end") |
-| Format | PNG sequence, PNG 16-bit sequence, H.264 movie, HEVC 10-bit movie, ProRes 422 HQ movie; for movies, **Keep frames** keeps the PNG frames after the movie is made |
+| Format | PNG sequence, PNG 16-bit sequence, H.264 movie, HEVC 10-bit movie, ProRes 422 HQ movie; for movies, **Keep frames** keeps the PNG frames after the movie is made. Render… is off when a side is over 4096 pixels for H.264 or 8192 for HEVC |
 
 **Render…** asks for a folder (sequences) or a movie file (its frames go in a folder beside it,
 "clip.mp4" → "clip frames"). If that folder already holds frames, it offers **Resume**, **Make

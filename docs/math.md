@@ -64,7 +64,7 @@ For iteration i = 0, 1, 2, …:
    rotation step: each iteration turns further than the one before (the megastructure's growing twist).
 2. Fold through each plane in turn (2–7 planes), `foldPasses` times at most (1–5).
 3. Only with Fold twice: `p ← p + t_m`, then fold through the planes again.
-4. Post-transform: `p ← R₂·p + t₂` (by default a small twist, no shift).
+4. Post-transform: `p ← R₂·p + t₂` (by default nothing: no turn, no shift).
 5. Scale away from a centre **c**: `p ← s·p − (s−1)·c`, with s ≥ 1. At s = 1 nothing shrinks and the
    centre does nothing: the shifts alone spread copies of the base shape around.
 
@@ -117,7 +117,8 @@ the shifts in one iteration move it by at most T = |t₁| + |t_m| (Fold twice on
 |s·q − (s−1)c| ≥ s|q| − (s−1)|c|. So one iteration takes radius r to at least s(r − T) − (s−1)|c|.
 
 - **s ≥ 1.1:** that exceeds r whenever r > |c| + T·s/(s−1), so `R = max(ρ, 1.03·(|c| + T·s/(s−1)))`.
-  Defaults: exactly 1.8. Unchanged since step 4, so the reference images are too.
+  The default shape: 1.03 · √3 ≈ 1.78; the reference shape: exactly 1.8. Unchanged since step 4, so
+  the reference images are too.
 - **s < 1.1:** that formula blows up as s → 1. Run the bound backwards over the n iterations instead:
   a point that ends within ρ started within r₀, with `rₙ = ρ`, `r_{k−1} = (r_k + (s−1)|c|)/s + T`,
   and `R = 1.03·r₀`. At s = 1 this is ρ + n·T. Example: the Megastructure preset (T ≈ 5.8, n = 4,
@@ -154,7 +155,8 @@ So yaw 0, pitch 0 sits on +z; yaw 90° on +x; pitch is clamped to ±89°.
 Example: the centre pixel gives x = y = 0, so its ray is `forward`.
 
 **One pixel's angle.** `pixelAngle = 2h / H` radians. At distance t a pixel is `pixelAngle · t` wide;
-it sets the hit tolerance, the normal's offset and the line widths in the sky and the distance view.
+it sets the hit tolerance, the normal's offset and the line widths in the Normals and Distance
+Estimate views.
 
 **Controls.** Dolly multiplies r by `exp(−scroll × speed)`, so in-then-out returns exactly. Pan moves
 **c** along right/up by (drag ÷ window height) × the visible height at the target, `2r·h`, so the scene
@@ -181,8 +183,8 @@ over a disc about 2·R·|1/D − 1/F| radians wide.
     F = focus × camera distance          (focus 1: the orbit target is sharp)
     R = aperture × F                     (blur angle far behind the plane → 2 × aperture)
 
-Example: default camera (distance 2.3), focus 0.5, aperture 1 %: F = 1.15, R = 0.0115. The far
-background spreads over 0.02 rad, about 46 pixels in a 1800-pixel-tall window at 42°.
+Example: default camera (distance 5.6), focus 0.5, aperture 1 %: F = 2.8, R = 0.028. The far
+background spreads over 0.02 rad, about 47 pixels in a 1800-pixel-tall window at 42°.
 
 **Rules that keep pictures stable:**
 - Aperture 0 draws no lens random numbers, so the image is bit-for-bit the pinhole one.
@@ -264,7 +266,8 @@ light reflected n times scales as albedo^n, so at 0.86 crevices filled with ligh
 
 - Start rays at the camera. At each hit, bounce in a random direction (cosine-weighted for matte
   surfaces) and multiply the path's throughput by the surface colour.
-- **Next event estimation:** at every hit, also send a shadow ray straight at the sun. Without it, a
+- **Next event estimation:** at every hit, also send a shadow ray straight at the sun and at each extra
+  light that is on. Without it, a
   small bright light is almost never hit by chance, and the image stays noisy.
 - **A sun with a size:** each shadow ray aims at a random point in the sun's disc (uniform over the
   cone: cos θ uniform between cos θmax and 1). One sample's shadow is hard; the average has soft
@@ -275,7 +278,7 @@ light reflected n times scales as albedo^n, so at 0.86 crevices filled with ligh
 - **No double counting:** the sun arrives only through the shadow rays. Bounce rays that escape see
   the sky without the sun's glow (camera rays do see the glow).
 - Average many samples per pixel (a running sum in 32-bit float, divided on display). Reset whenever
-  anything changes. Tone mapping comes after averaging: the average of tone-mapped samples isn't
+  anything but the post settings changes. Tone mapping comes after averaging: the average of tone-mapped samples isn't
   the tone-mapped average.
 - **Furnace test:** albedo 1 in a sky of 1 must give exactly 1 everywhere; more means light is
   created, less that it leaks.
@@ -321,7 +324,7 @@ white instead of clipping one channel; Reinhard never reaches white.
 
 **Final-render outputs** (`PresentUniforms.output`): the picture in linear light (8-bit PNG, the
 GPU encodes sRGB); the picture sRGB-encoded by the shader (16-bit PNG, a texture that doesn't
-encode); or, for OpenEXR, the light just before the tone curve (after exposure, vignette and
+encode); or, for OpenEXR, the light just before the tone curve (after exposure, glow, vignette and
 chromatic aberration), unclipped.
 
 **Grade** works on screen values s (sRGB-encoded, 0…1), where equal steps look equal:
@@ -332,7 +335,7 @@ gammas and gains multiply.
 **Grain** adds n · amount to s, the same for all channels, from a fixed seed: no clock, so the
 pattern is identical in every frame and every offscreen render. Grain size g = max(1, height / 1800)
 pixels, so grain looks the same at any picture size.
-- g = 1: n = h(pixel) − ½, with h = pcgHash / 2³² (one value per pixel).
+- g = 1: n = h(pixel) − ½, with h = a hash of the pixel's x and y / 2³² (one value per pixel; `grainAt`).
 - g > 1: random values sit on a grid g pixels apart, offset so g = 1 lands on the pixels:
   p = (pixel + ½)/g − ½. With f = smoothstep(fract(p)) and the four corner weights w,
   n = Σ wᵢ (h(cornerᵢ) − ½) / |w|. A weighted sum of independent values has spread

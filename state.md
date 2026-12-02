@@ -1,18 +1,19 @@
 # State
 
-Updated: 2026-12-02 (step 27c-4a done)
+Updated: 2026-12-02 (step 27c done)
 
 ## Now
 
 - Part 1 done (`v1.0`); Batch 1 (`v1.1`) and Batch 2 (`v1.2`) done. Every finished step is in the
   table at the top of `docs/plan.md`.
-- **Step 27c (documentation overhaul):** 27c-1 to 27c-3 and **27c-4a** (testing page, rules, this file
-  and the plan trimmed) done (`docs/steps/27c-documentation.md`). **Next: 27c-4b**, the first code-only
-  read of every doc against the code (`docs/howto.md`, "Docs for a step").
-- Then 28a (the slider control), 28b (sensible ranges), 29 (headlight beam), then Batch 3 (Materials)
+- **Step 27c (documentation overhaul) is done** (`docs/steps/27c-documentation.md`); its last part,
+  27c-4b, was the first code-only read of every doc against the code. `scripts/check-docs.py` checks
+  links and named files and suites; run it before every fact-check.
+- **Next: 28a** (the slider control), 28b (sensible ranges), 29 (headlight beam), then Batch 3 (Materials)
   from step 30. Start each step with `/next-step`.
 - Parked, not planned: the rest of an outside code review's points (`docs/ideas.md`, "From an
-  outside code review"; owner: park them; its code-only read became 27c-4b and a batch-end rule);
+  outside code review"; owner: park them; its code-only read became 27c-4b and a batch-end rule; its top point, a missed field silently
+  resetting, is suggested as a short step before Batch 3 adds material settings);
   a Metal validation run (suggested before Batch 3) and GPU profiling in speed steps (`docs/ideas.md`,
   Working on Foldscape).
 
@@ -76,7 +77,9 @@ reasons and history are in the step notes named there.
 - Files: `.foldscape` JSON, version 1. New settings need no version bump: a missing field takes its
   default. Everything loaded is clamped. **Older files must still open, but needn't keep their look**
   (owner, 2026-11-30): no new `forOlderFiles`; the existing three (material, lighting, post) stay.
-- Presets store their whole look, so changing a default never changes a preset. Presets use Planes
+- Presets store their whole look, so changing a default never changes a preset. (The built-in files
+  lack the settings added since step 23: placement, ground, fog, halo, extra lights, glow. Until
+  they are written out again, `docs/ideas.md`, Small tweaks, a changed default there changes them.) Presets use Planes
   coloring except Fractal Dodecahedron and Fractal Football, which use Gradient (owner, 27a).
 - The renderer never sees the mixer or timeline: both blend on the CPU into one `SceneModel`. **A new
   setting needs a blend rule** (`docs/features/mixer.md`; checklist in `docs/howto.md`, "Adding a

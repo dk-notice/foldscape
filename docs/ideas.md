@@ -12,6 +12,16 @@ housekeeping session (`docs/plan.md`, Part 2).
 - **"More sets" tooltip miscounts** (seen in 27c-2): the Surface tab's More sets menu says "Twelve more
   gradient sets" but holds thirteen (`Inspector+Material.swift`). Say "More gradient sets" instead, so it
   can't drift again.
+- **Built-in presets lack the newer settings** (seen in 27c-4b): the 13 files in `Foldscape/Presets/`
+  hold no placement, ground, fog, halo, extra lights or glow, so those follow today's defaults, and a
+  changed default would change every preset. `SceneFileTests.presetsStoreTheirWholeLook` checks only
+  six part names. Write the files out again with every field and make the test compare field by field.
+- **Comments the code has outgrown** (seen in 27c-4b): `SharedTypes.h` and `FinalRenderSettings.swift`
+  say the OpenEXR light is "exposure, vignette and chromatic aberration only" (the glow is in it too);
+  `Lighting.swift` and `PathTracer.h` say the horizon color holds "at and below the horizon" (it is
+  halfway there, full from about 56° down); `GradientSet.swift`'s header says the recipe is on `more`
+  (it is on `aurora`); `ExtraLightTests.swift` says "0.5 grey × 1.5 ×" for a headlight of 0.5;
+  `DocsPictures.swift` says the sun is behind the shape in the default view (it is off to the side).
 - **Post comment's old default** (seen in 27c-3): the doc comment on `Post` in `Post.swift` says the
   default is AgX at +2 EV; it is +1.2 EV since step 17b.
 - **Final render estimate comment** (seen in 27c-3): the comment on `estimate` in

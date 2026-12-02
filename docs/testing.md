@@ -30,7 +30,7 @@ argument, so Xcode counts more test cases (442) than the script's total.
 |---|---|---|
 | Model | Plain Swift values: saving and loading, defaults for missing fields, clamping bad values, blend rules | `SceneFileTests.roundTripKeepsEveryValue` saves a scene with every value changed and reads it back |
 | Undo and app state | An `AppState` built for tests drives edits as the inspector would; checks undo steps and unsaved-changes tracking | `UndoTests.wholeSliderDragIsOneUndoStep` |
-| CPU–GPU layout | Every struct shared with the shaders has the same size and field offsets on both sides | `LightingUniformsLayoutTests.lightingUniformsMatchesMetalLayout` |
+| CPU–GPU layout | Every struct shared with the shaders has the size and field offsets Metal gives it (written out by hand in the test; the fields most likely to shift, not every one) | `LightingUniformsLayoutTests.lightingUniformsMatchesMetalLayout` |
 | GPU maths kernels | Small test-only shaders (`FoldscapeTests/*Check.metal`) run one shader function on many points and return the numbers | `BoundingBallTests.shapeStaysInsideTheBoundingBall` (for 60 random fractals, points on shells at and beyond the ball's radius must be outside the shape) |
 | Rendered and measured | Renders a small picture offscreen and measures something in it: brightness, where an edge is, whether two pictures match | `FurnaceTests.whiteBoxDisappears`; `FogRenderTests.fogHidesTheHorizonLine` |
 | Reference pictures | Renders a fixed scene and compares it with an approved PNG within a tolerance | `ReferenceImageTests`, `GalleryTests` (below) |
@@ -58,7 +58,7 @@ Suites are named as in the code; a file can hold several (`FogTests.swift` holds
 | [Lens and post](features/lens-and-post.md) | `LensTests`, `PostTests`, `GlowModelTests`, `GlowRenderTests` | lens rays meet on the focus plane; exposure, tone curves, grade, grain, vignette, HDR; post never restarts the samples; glow gathering |
 | [Rendering](features/rendering.md) | `FurnaceTests`, `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`, `SharedTypesTests` | energy is kept (furnace); the denoiser beats raw; guide images; the adaptive preview size; sample choices; the frame and present uniforms' layout |
 | [Final render](features/final-render.md) | `FinalRenderTests`, `GrainSizeTests`, `FinalRenderSettingsTests`, `RenderFileNameTests` | tiles don't change the picture; every format writes; stopping and cancelling; grain size; dated file names |
-| [Mixer](features/mixer.md) | `MixerTests` | every blend rule; morphs; Swap; saving and clamping; two renders showing a repeated plane changes nothing |
+| [Mixer](features/mixer.md) | `MixerTests` | every blend rule; morphs; Swap; saving and clamping; two renders showing that a repeated plane and Fold twice with no shift change nothing |
 | [Timeline and video](features/timeline-and-video.md) | `TimelineTests`, `TimelineUndoTests`, `VideoRenderTests`, `MovieTests` | keys, easing, the smooth camera path; where an edit goes; frames, noise per frame, resume, stop and cancel; movie files |
 | [Files and presets](features/files-and-presets.md) | `SceneFileTests`, `PresetLibraryTests`, `SceneModelTests`, `UndoTests`, `UnsavedChangesTests`, `AutosaveTests`, `InspectorTabTests`, `InspectorCheckboxTests` | round trips, older files, clamping, newer versions refused; presets; undo steps; the unsaved dot; the crash backup; the remembered tab; checkboxes send a half-typed number first |
 
@@ -74,8 +74,7 @@ exact when the ground is far below). The sun is off in all of them.
 
 ## Reference and gallery pictures
 
-- **`ReferenceImageTests`** renders one fixed scene (the reference shader's fractal with step 2's
-  camera and light, all written out so a new default changes nothing) in the Normals view and shaded at 256 samples, 400 × 300, and
+- **`ReferenceImageTests`** renders one fixed scene (the reference shader's fractal, light, sandstone and ACES post, all written out so a new default changes nothing) in the Normals view and shaded at 256 samples, 400 × 300, and
   compares each with `FoldscapeTests/ReferenceImages/kifs-normals.png` and `kifs-shaded.png`.
 - **`GalleryTests`** renders every built-in preset (13) and the six scene files in
   `FoldscapeTests/Gallery/` (two older files, a clip between keys, a halfway mix, Gradient coloring,
@@ -83,8 +82,9 @@ exact when the ground is far below). The sun is off in all of them.
   `gallery-contact-sheet.png` every run; on a failure, `gallery-changes.png` shows old / new /
   difference for each changed picture. It also fails on a stored picture with no scene (a renamed
   or removed preset) and on two scenes with the same name.
-- **On a failure** each changed picture is saved as `<name>-actual.png` beside an 8× amplified
-  `<name>-difference.png`, and `scripts/test.sh` prints the folder.
+- **On a failure** each changed picture is saved as `<name>-actual.png`; `ReferenceImageTests` puts
+  an 8× amplified `<name>-difference.png` beside it, `GalleryTests` shows the difference in its
+  changes sheet. `scripts/test.sh` prints the folder.
 - **Tolerance** (both): the mean difference must be at most 0.25 of 255, and at most 0.1 % of pixels
   may differ by more than 8 of 255 (about the smallest step the eye sees in a mid-tone). Rounding and
   compiler changes move a few pixels slightly; a real change moves many or moves them a lot.

@@ -23,8 +23,8 @@ is in view.
 | ![The foggy view backlit by a low sun](../images/feature-sky-halo-default.jpg) | ![The same with a strong, wide halo](../images/feature-sky-halo-big.jpg) |
 
 The halo pictures add a low sun ahead of the camera and to the right (Follows camera, azimuth 160°,
-elevation 6°): the fog glows brightest on the sun's side. In the default view the sun is behind the
-shape, so the halo doesn't show.
+elevation 6°): the fog glows brightest on the sun's side. In the default view the sun is far off to
+the side, outside the picture, so the halo doesn't show.
 
 ## How to use it
 
@@ -39,7 +39,7 @@ Inspector → Light tab. Every row: [controls.md, Light tab](../controls.md#ligh
 - **Fog** section: **Show fog**, **Distance** (how far away a surface is half hidden; default 40, a
   log slider 1–200, typed up to 1000), **Hug ground** (0: even everywhere; higher: thick at the ground's height
   and thinning above it, a low mist). Hug ground measures from the ground's height even while the
-  ground is hidden. Its Reset keeps whether fog shows.
+  ground is hidden. Its Reset keeps whether fog shows, and makes a fog left half-thinned by a blend whole.
 
 Sky, halo and fog are part of the light, so they are saved, undone, carried by the mixer's B and
 blended by the timeline: fog distance on a log scale, Hug ground and the halo straight, a fog on one

@@ -9,8 +9,8 @@ picture rendered again, larger and cleaner, with the same look. Formats: PNG, 16
 
 ![The default scene, rendered like a final render](../images/default.jpg)
 
-The default scene at 960 × 600 with 512 samples. Every picture in these docs is made like a final
-render (`scripts/docs-pictures.sh`).
+The default scene at 960 × 600 with 512 samples. The pictures in these docs are raw like a final
+render unless a caption says otherwise (`scripts/docs-pictures.sh`).
 
 ## How to use it
 
@@ -35,7 +35,8 @@ render (`scripts/docs-pictures.sh`).
 - **File → Open** a PNG or HEIC made by Foldscape and its scene comes back. The picture isn't a
   scene file, so Save then asks where to save.
 
-What gets rendered is the picture on screen when you click Render: the scene as the inspector shows
+What gets rendered is the scene as it is once you have chosen where to save (always the Shaded
+view, with every light even while Solo is held): the scene as the inspector shows
 it, blended towards the mixer's B if you are mixing ([Mixer](mixer.md)). Edits made after that
 don't change the render.
 
@@ -71,7 +72,7 @@ included; [Lens and post](lens-and-post.md)):
 | PNG | 8-bit sRGB: the window's picture with HDR highlights off. Scene inside. |
 | PNG 16-bit | The same in 16 bits per color: no banding if it is edited heavily elsewhere. Scene inside. |
 | HDR (HEIC) | The 16-bit picture as the base, plus a gain map made from the same picture with highlights up to 4 × white (the window's limit). Preview and Photos show the highlights on an HDR screen and the ordinary picture elsewhere. Quality 0.95. Scene inside. |
-| OpenEXR | Half float, linear sRGB: the light before the tone curve (exposure, vignette and chromatic aberration only), nothing clipped, for finishing in another app. The scene goes beside it as `name.exr.json`. |
+| OpenEXR | Half float, linear sRGB: the light before the tone curve (exposure, glow, vignette and chromatic aberration only), nothing clipped, for finishing in another app. The scene goes beside it as `name.exr.json`. |
 
 For the HDR file the base image is Foldscape's own: left to itself, ImageIO tone maps the HDR
 picture its own way, which came out noticeably darker.

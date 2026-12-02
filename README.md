@@ -125,21 +125,24 @@ from A to B: shape, colors, light and ground together (camera, placement, lens a
 the blend the new A.
 
 The timeline holds whole scenes as keys. Add Key stores the current scene at the cursor; between keys
-the picture is their blend, eased. Play runs it in real time; Render Video renders it frame by frame.
+the picture is their blend, at an even speed unless a key's easing says otherwise. Play runs it in real time; Render Video renders it frame by frame.
 
 ### Files
 
-- **Scenes** are `.foldscape` files (JSON inside). A file from an older version always opens; newer
-  settings it lacks take their defaults.
+- **Scenes** are `.foldscape` files (JSON inside). A file from an older version always opens: a
+  setting it lacks takes its default, and a whole part it lacks (light, colors, post) takes the look
+  that version had. A file from a newer version is refused.
 - **Presets** you save go to `~/Library/Application Support/Foldscape/Presets/`.
-- **Final renders** suggest a dated name ("Scene 2026-12-01 at 19.42.07.png"). PNG and HEIC renders
-  carry the scene inside: File → Open on the picture brings the scene back.
+- **Final renders** suggest a dated name (the scene file's name, or "Foldscape 2026-12-01 at 19.42.07.png"
+  before the scene is saved). PNG and HEIC renders
+  carry the scene inside: File → Open on the picture brings the scene back. An OpenEXR render gets
+  the scene beside it (`name.exr.json`).
 - **Videos** render into a folder of frames first, so a stopped render resumes where it left off; a
   movie format then joins the frames and removes them.
 
 ## Documentation
 
-- [docs/features/](docs/features/README.md): one page per feature (shape, placement, surface so far):
+- [docs/features/](docs/features/README.md): one page per feature:
   what it does with a picture, how to use it, how it works, which files, how it was checked, and its
   known limits.
 - [docs/controls.md](docs/controls.md): every menu, key, toolbar item, mouse gesture and inspector

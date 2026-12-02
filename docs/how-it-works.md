@@ -34,7 +34,7 @@ happens each time the picture is drawn. The maths of the fractals and the render
 - **Next event estimation:** at each bounce, also aim one **shadow ray** straight at each light to see
   if it is in shadow. It finds small lights far sooner than random bounces would.
 - **Denoiser:** Apple's MetalFX turns a grainy picture with few samples into a clean one, guided by
-  **guide images** (each pixel's depth, surface direction and color). Used only in the window.
+  **guide images** (each pixel's depth, movement, surface direction and color). Used only in the window.
 - **Preview and refine:** while anything moves, the window draws a quick, smaller, denoised
   **preview**; once still, it **refines** at full size, sample after sample.
 - **Post (post-processing):** what happens to the finished light on its way to the screen: exposure,
@@ -45,7 +45,8 @@ happens each time the picture is drawn. The maths of the fractals and the render
 - **Scene:** everything that makes a picture: camera, fractal, placement, lights, ground, material,
   lens, post. It is what a `.foldscape` file holds and what undo works on.
 - **Viewing choice:** a setting about how you look at the scene (debug view, sample target, Denoise,
-  which inspector tab). Not part of the scene: not saved, not undone.
+  which inspector tab). Not part of the scene: not saved in scene files, not undone (the inspector tab and whether the
+  strip shows are remembered between launches).
 - **A and B, mix:** the mixer blends the scene being edited (A) towards another (B).
 - **Key:** a whole scene stored at a time on the timeline. Between keys, the picture is their blend.
 
@@ -60,7 +61,7 @@ Foldscape/              the app
   UI/                   the window: picture, inspector, toolbar, strip, dialogs
   Presets/              the built-in presets, one JSON file each
 FoldscapeTests/         the tests (Swift Testing); ReferenceImages/ holds approved pictures
-scripts/                test.sh (build and test), approve-references.sh, docs-pictures.sh
+scripts/                test.sh (build and test), approve-references.sh, docs-pictures.sh, check-docs.py
 reference/shadertoy/    the GLSL shaders Foldscape started from, kept for comparison
 docs/                   this documentation; images/ holds its pictures
 ```
@@ -96,11 +97,12 @@ timeline all work on plain data and can be tested without a GPU.
 Around the scene: `Mixer` (A, B and the amount), `Timeline` (keys with easing; `CameraPath` is its
 smooth camera curve), `Blend` (how every setting blends between two scenes), `SceneFile` (the
 `.foldscape` JSON and the scene inside PNG and HEIC renders), `PresetLibrary`, `FinalRenderSettings`,
-`VideoRenderSettings`, `VideoFrames` and `VideoFolder` (a video's frames and resuming), `RenderFileName`
+`VideoRenderSettings` and `VideoFolder` (a video's frames and resuming), `RenderFileName`
 (a final render's dated name), `Autosave` (the crash backup's files), `Direction` (degrees and the
 azimuth/elevation convention).
 
-Every part has `clamped()` and decodes missing fields as their defaults, so any file opens.
+Every part has `clamped()` and decodes missing fields as their defaults (material, lighting and
+post as the look older files had, `forOlderFiles`), so any file opens.
 
 ### Renderer
 
@@ -173,7 +175,7 @@ Up to 120 times a second, with one frame on the GPU at a time:
    - Only the look changed (post, HDR, the glow's strength or color): no restart. The samples already
      gathered are shown again with the new settings.
    - Anything else changed: restart in **preview**: half size (down to a third if frames take over
-     15 ms), denoised.
+     15 ms), denoised when Denoise is on. A debug view restarts at full size instead.
    - Nothing has changed for 0.15 s: restart in **refine**: full size, adding samples up to the
      target.
 2. **Sample.** `Renderer.encodeSample` picks the pipeline for the scene's function constants, fills
@@ -187,7 +189,8 @@ Up to 120 times a second, with one frame on the GPU at a time:
    denoised picture, applies the post stack and draws to the window (16-bit float, linear light).
 
 Random numbers come from the pixel and the sample number only, never the clock, so the same scene
-always gives exactly the same picture.
+always refines to exactly the same picture (only the denoised preview changes its numbers each
+frame; a video's frame `n` starts at sample `n × 65536`).
 
 **What makes it fast enough:** the preview is smaller while moving; SwiftUI never sees anything that
 changes every frame (the moving camera and playback's clock are kept out of its observation); the
@@ -196,22 +199,23 @@ about 60 frames a second on the default scene.
 
 ## Debug views
 
-View → ⌘2–⌘7 show what the renderer sees instead of the shaded picture. A line under the picture
-explains the colors. Here is the default scene in each (made by `scripts/docs-pictures.sh`):
+View → ⌘2–⌘7 show what the renderer sees instead of the shaded picture. A key at the bottom left of the
+picture explains the colors. Here is the default scene in each (made by `scripts/docs-pictures.sh`):
 
 | | | |
 |---|---|---|
-| ![](images/default.jpg) **Shaded** (⌘1): the path-traced picture | ![](images/debug-normals.jpg) **Normals** (⌘2): which way the surface faces, red = +x, green = +y, blue = +z | ![](images/debug-steps.jpg) **Steps** (⌘3): march effort, purple 1 step → yellow 256; the disc is the bounding ball |
+| ![](images/default.jpg) **Shaded** (⌘1): the path-traced picture | ![](images/debug-normals.jpg) **Normals** (⌘2): which way the surface faces, red = +x, green = +y, blue = +z | ![](images/debug-steps.jpg) **Steps** (⌘3): march effort, purple 1 step → yellow 256, bright green where it ran out; the disc is the bounding ball |
 | ![](images/debug-depth.jpg) **Depth** (⌘4): white near (0.7 × the target distance) → black far (1.4 ×) | ![](images/debug-distance-estimate.jpg) **Distance Estimate** (⌘5): a slice through the target, orange outside, blue inside, white at the surface; the rings are equal distances | ![](images/debug-albedo.jpg) **Albedo** (⌘6): the surface color without light (a denoiser guide) |
 
 **Motion** (⌘7) shows how far each pixel moved since the last frame (red right, green down); it is
-gray while nothing moves, so it has no picture here. Dark red in any view means the camera is inside
-the shape.
+gray while nothing moves, so it has no picture here. Dark red means the camera is inside
+the shape (the Distance Estimate view shows inside as blue instead).
 
 ## Mixer and timeline
 
 The renderer never sees the mixer or the timeline. `AppState.shownScene` blends them on the CPU into
-one ordinary scene, and the window, final renders and the surface probe all draw that:
+one ordinary scene, and the window (with one light alone while Solo is held), final renders and the surface probe all
+draw that (a video reads the timeline directly):
 
 - no keys: the scene blended towards B (`Mixer`); at A, the scene itself;
 - on a key: that key's scene blended towards B;
@@ -219,8 +223,8 @@ one ordinary scene, and the window, final renders and the surface probe all draw
 - playing: the timeline at the clock's time, worked out when the renderer asks each frame, so
   playback keeps to real time and nothing else redraws.
 
-The rules for blending each setting are in `Model/Blend.swift`: most numbers straight, turns by
-quaternion, sizes and distances on a log scale (½ to 2 passes 1 halfway), and fog, ground or glow
+The rules for blending each setting are in `Model/Blend.swift`: most numbers straight, angles the short way round (the placement's turn by
+quaternion), four sizes and distances on a log scale (placement size, camera distance, fog distance, glow size: ½ to 2 passes 1 halfway), and fog, ground or glow
 shown at one end only fades in or out with the blend. Two different base
 shapes become a `Fractal` carrying a `ShapeMorph`; the shader blends the two shapes' distances.
 
@@ -230,7 +234,8 @@ A **final render** runs the same kernel on a frozen copy of the scene, in tiles:
 short, so macOS never cancels one as stuck and the window's own frames slot in between. Every tile
 gets sample 1, then every tile sample 2, so the picture is even whenever it is stopped, and the result
 is exactly what one untiled render would give. It is never denoised. PNG and HEIC files carry the
-scene in their metadata (XMP), so File → Open on the picture brings the scene back.
+scene in their metadata (XMP), so File → Open on the picture brings the scene back; an OpenEXR gets
+it beside the file as `name.exr.json`.
 
 A **video** runs one final render per frame on the timeline at time `n ÷ frame rate` (never the
 playback clock). Frame `n` starts its random numbers at `n × 65536`, so the grain changes from frame to
@@ -242,12 +247,13 @@ reads back whole, moves it into place and only then removes the frames (unless K
 ## Files, presets, undo
 
 - **Scene files** (`.foldscape`): JSON with a format name, version 1, the scene, and the mixer and
-  timeline when they're in use. Everything read is clamped; missing fields take their defaults, so a
+  timeline when they're in use. Everything read is clamped; missing fields take their defaults (or, for material, lighting and post, the look older files had), so a
   new setting needs no new version and old files always open. A damaged mixer or timeline is dropped
   rather than refusing the file. Older `.json` scenes open too.
 - **Presets** are single scenes: built-in ones in `Foldscape/Presets/`, saved ones in
-  `~/Library/Application Support/Foldscape/Presets/`. A preset stores its whole look, so changing a
-  default never changes a preset.
+  `~/Library/Application Support/Foldscape/Presets/`. A saved preset stores its whole look, so changing a
+  default never changes it. The built-in files were written before placement, ground, fog, the halo,
+  extra lights and glow existed and take today's defaults for those.
 - **Undo** (the window's `UndoManager`) covers everything but the camera: scene, mixer and timeline.
   Every edit goes through `AppState.set`, which writes into the live scene, the key at the cursor, or a
   new key there. One drag, typed value, click, Reset, preset or Open is one step.

@@ -86,7 +86,7 @@ for file in current:
     for number, line in lines_outside_code_blocks(file):
         for name in re.findall(r"`([^`\s]+)`", line):
             if re.fullmatch(r"[\w+./-]+\.(swift|metal|h|sh|py|md)", name):
-                if re.search(r"(^|/)(X|NN-)", name):   # a placeholder in a checklist
+                if re.search(r"(^|/|\+)(X|NN-)", name):   # a placeholder in a checklist
                     continue
                 if "/" in name:
                     exists = any((base / name).exists() for base in (root, file.parent, root / "Foldscape"))

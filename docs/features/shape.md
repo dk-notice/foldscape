@@ -27,11 +27,11 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   menu names the polyhedron each gives ("Vertex: Dodecahedron"). Picking keeps the scale, so a high
   scale can give sparse dust: lower Scale after.
 - **Fold Planes, by hand:** each plane's Azimuth and Elevation (the direction it faces); Add Plane
-  (up to 7), the − button to remove one (at least 2). The Symmetry label then says Custom. **Fold
+  (up to 7), the − button to remove one (at least 2). The Symmetry label then says Custom (also when Fold passes is below what the symmetry needs). **Fold
   passes** (1–5) runs the planes again in each iteration; Icosahedral needs 5.
-- **Base Shape:** Box, Bevelled box, Cylinder, Ring or Slab, with Size, Thickness (Tube for the
+- **Base Shape:** Box, Bevelled box, Cylinder, Ring or Slab, with Size, Thickness (Cylinder and Slab; Tube for the
   ring), Rounding (Bevel for the bevelled box; the ring has none) and a Cut radius that drills a cylinder through every
-  copy, along x, y or z. At 12 iterations the base shape is far too small to see; set Iterations to 2
+  copy, along x, y or z (Cut along shows once the radius is above 0). At 12 iterations the base shape is far too small to see; set Iterations to 2
   to watch it.
 - **Pre-transform and Post-transform:** a rotation and a shift applied before or after the folds in
   every iteration. Small rotations twist the whole fractal; shifts change it completely.
@@ -68,21 +68,23 @@ mirrors nothing stops the loop early.
 **Base shapes** have their own distance functions (rounded box, bevelled box, cylinder, ring, slab;
 the cut is a `max` with a cylinder).
 
-**Mixer and timeline.** Both blend the shape setting by setting. When the two ends have different
+**Mixer and timeline.** Both blend the shape setting by setting (fold passes take the larger end's,
+and Fold twice is on if either end has it). When the two ends have different
 base shapes (another kind, or cuts along different axes), the distance is the weighted average
 (1 − t)·d₁ + t·d₂, which melts one shape into the other. Keep Mix part-way keeps that in-between
 shape (a **morph**, shown as "Morphing N % towards …"); it is saved with the scene, and choosing
-another Shape or the section's Reset ends it.
+another Shape, the section's Reset or the Fractal section's Reset ends it.
 
 The marcher only looks inside a **bounding ball**. Its radius comes from the base shape's reach, the
 center, the shifts and the scale (below scale 1.1 by running the bound backwards over the
 iterations), so no setting can clip the shape.
 
 The iteration count, the plane count, whether folds repeat and whether any megastructure option is
-on are **function constants**: each combination is its own compiled shader. A fixed iteration count
+on (which also counts any base shape but a plain box, and a morph) are **function constants**: each combination is its own compiled shader. A fixed iteration count
 lets the compiler unroll the loop; zeroed spare planes made 2–3-plane shapes almost twice as slow;
 an unused repeat loop cost 6–19%, and the megastructure options as plain settings 25%. 126 are built
-at launch, the rest when first needed (at most 504).
+at launch (those with one fold pass and no megastructure option), the rest when first needed (at
+most 504). The default shape has five fold passes, so its own is built on the first frame.
 
 Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distance estimate",
 "Base shapes", "The bounding ball").
@@ -102,9 +104,9 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 
 ## How it was checked
 
-- `ReferenceImageTests`: the reference shader's shape (`Fractal.reference`) in the Normals and
+- `ReferenceImageTests`: the reference shader's shape (written out in the test) in the Normals and
   Shaded views, compared with stored pictures.
-- `GalleryTests`: every built-in preset and a set of older files, rendered and compared with stored
+- `GalleryTests`: every built-in preset and six scene files (two of them older files), rendered and compared with stored
   pictures, so a change to any shape setting shows up.
 - `SymmetryTests`: the planes sort 5000 random points into the wedge (one icosahedral pass is not
   enough); the corners give the named polyhedra; the inspector names a symmetry only when the
@@ -132,7 +134,8 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - Past about 14 iterations at scale 2.75 nothing more appears: float rounding grows by the scale
   every iteration. Closer than about 10⁻⁵ to the surface the picture turns blocky. (Planned:
   double-float maths, then perturbation, in [plan.md](../plan.md), Batches 7 and 8.)
-- A morph holds two base shapes at most; blending a third replaces the lighter one.
+- A morph holds two base shapes at most; blending towards a third keeps the two heaviest, so the
+  picture jumps where the newcomer outweighs one of them.
 - The Megastructure is meant to be seen from outside: from inside it is nearly black.
 - Picking a symmetry keeps the scale, so the new shape can come out as sparse dust.
 

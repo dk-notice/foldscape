@@ -14,8 +14,9 @@ Updated: 2026-12-02 (step 27c done)
   from step 30. Start each step with `/next-step`.
 - Parked, not planned: the rest of an outside code review's points (`docs/ideas.md`, "From an
   outside code review"; owner: park them; its code-only read became 27c-4b and a batch-end rule; its top point became step 27d);
-  a Metal validation run (suggested before Batch 3) and GPU profiling in speed steps (`docs/ideas.md`,
-  Working on Foldscape).
+  GPU profiling in speed steps (`docs/ideas.md`, Working on Foldscape).
+- Metal validation (API and shader) was first run on the whole suite 2026-12-02: clean
+  (`docs/testing.md`). It is now an end-of-batch check; `scripts/test.sh` fails on a validation report.
 
 Where things are: rules in `CLAUDE.md`; the plan in `docs/plan.md`; how each feature works now in
 `docs/features/`; terms, layers and one frame in `docs/how-it-works.md`; every control in
@@ -48,8 +49,8 @@ reasons and history are in the step notes named there.
 - Ideas mentioned mid-step are parked in `docs/ideas.md`, never built mid-step. Tiny tweaks go under
   "Small tweaks" there and are done together in one housekeeping session.
 - Re-approve a reference or gallery picture only after showing the owner (`docs/testing.md`).
-- At the end of each batch, before tagging: the code-only read of the docs and a fresh-eyes code
-  review (owner, 2026-12-02; `docs/plan.md`, Part 2; recipes in `docs/howto.md`).
+- At the end of each batch, before tagging: the code-only read of the docs, a fresh-eyes code
+  review and a Metal validation run (owner, 2026-12-02; `docs/plan.md`, Part 2; recipes in `docs/howto.md`).
 - Before archiving a session, run wrap-up so its worktree and branch are removed.
 
 ### App

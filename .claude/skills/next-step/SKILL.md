@@ -79,7 +79,7 @@ Kind of session, from the arguments or the plan:
   `open <main checkout>/build/Build/Products/Debug/Foldscape.app` (fill in the main checkout's absolute path)
 - Tell the owner what changed and what to try. Push `main` to GitHub after a merge that passed its tests (owner, 2026-11-30: push when it is the right time); never force-push.
 - If this step ends a batch: before tagging, run the code-only read of the docs (`docs/howto.md`, "Docs
-  for a step") and the fresh-eyes code review (`docs/howto.md`, "Fresh-eyes code review"), and deal
+  for a step") the fresh-eyes code review and the Metal validation run (both in `docs/howto.md`), and deal
   with what they find; then suggest tagging `main` (`v1.1`, …) and picking the next
   batch with the owner.
 - Don't start the next step unasked.

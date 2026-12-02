@@ -75,6 +75,15 @@ done
 if (( count > 0 )) && grep -q ReferenceImage "$summary"; then
     echo "Reference images (actual and 8x difference): $(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages"
 fi
+# A Metal validation run (docs/howto.md, "Metal validation run") reports what it finds in the log
+# only: the command buffer still completes and the tests still pass. So look for its reports.
+faults=$(grep -c -E "Invalid Metal usage|failed assertion" "$log")
+if (( faults > 0 )); then
+    echo "Metal validation: $faults report(s). First ones:"
+    grep -E -A1 "Invalid Metal usage|failed assertion" "$log" | cut -c1-300 | sort -u | head -10
+    echo "Full log: $log"
+    exit 1
+fi
 if (( failed > 0 || count > 0 )); then
     echo "Full log: $log"
     exit 1

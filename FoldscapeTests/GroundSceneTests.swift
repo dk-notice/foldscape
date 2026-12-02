@@ -210,16 +210,28 @@ struct GroundRenderTests {
         #expect(colour(.depth, scene) != colour(.depth, without))
     }
 
-    /// A white box on a white ground under a white sky nearly disappears: paths between the box
-    /// and the ground take extra bounces, so some may run out (darker), but none may come out
-    /// brighter than the sky.
+    /// A white box on a white ground under a white sky nearly disappears. The ground and the box's
+    /// sides make a corner where a few paths bounce back and forth until the 8-bounce limit and are
+    /// lost, as in the fractal's crevices: measured, about 10 pixels of 19 200 lose one sample of 16
+    /// (also with the ground 2 below the box; none with it 40 below). None may come out brighter.
     @Test func furnaceWithAWhiteGround() {
         var scene = FurnaceTests.furnace(FurnaceTests.box)
         scene.ground = Ground(isShown: true, height: -1, colour: [1, 1, 1])
         let values = FurnaceTests.averages(scene)
         let mean = values.reduce(0, +) / Float(values.count)
         #expect(values.max()! <= 1.0001, "light created: brightest pixel \(values.max()!)")
-        #expect(mean >= 0.98, "light lost: mean \(mean), darkest pixel \(values.min()!)")
+        #expect(mean >= 0.999, "light lost: mean \(mean), darkest pixel \(values.min()!)")
+        #expect(values.filter { $0 < 0.999 }.count <= values.count / 1000)
+    }
+
+    /// Far below the box nothing traps paths, so a white ground disappears exactly: the ground's
+    /// own shading loses and creates no light.
+    @Test func furnaceWithAFarWhiteGroundIsExact() {
+        var scene = FurnaceTests.furnace(FurnaceTests.box)
+        scene.ground = Ground(isShown: true, height: -19, colour: [1, 1, 1])
+        let values = FurnaceTests.averages(scene)
+        #expect(values.max()! <= 1.0001, "light created: brightest pixel \(values.max()!)")
+        #expect(values.min()! >= 0.999, "light lost: darkest pixel \(values.min()!)")
     }
 
     /// Half dissolved, a far ground point under a white sky (0.5 when whole, 1 when gone) averages

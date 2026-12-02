@@ -56,7 +56,9 @@ The second half of step 24. 24a put a ground into the shader (`docs/steps/24a-gr
 - `GroundRenderTests`: lowest point of a lifted, enlarged box (−1.5) and of a box tilted 20° on an
   edge (−(cos 20° + sin 20°)), both within 0.003; the surface probe finds the ground, Frame Shape
   gives the same camera with or without it; Normals and Depth views show it; the furnace with a white
-  box on a white ground (nothing brighter than the sky, mean ≥ 0.98); a half-dissolved ground
+  box on a white ground (nothing brighter than the sky; mean ≥ 0.999, at most 0.1 % of pixels
+  low: measured, ~10 of 19 200 lose one sample of 16 to the bounce limit in the corner between box
+  and ground) and a white ground far below the box (exact: every pixel 0.999–1.0001); a half-dissolved ground
   averages 0.75 between its 0.5 and the sky's 1 and repeats exactly.
 - `GroundTests` (24a) and the opt-in `GroundSheets` now set the ground through the model.
 - Gallery and reference images unchanged (ground off changes no float).

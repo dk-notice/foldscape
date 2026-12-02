@@ -52,8 +52,8 @@ nonisolated extension Placement {
     /// near side follows the pointer up). The axes are the camera's, so a drag turns the shape the
     /// way it is seen, whatever its angles already are.
     func turned(right: Double, up: Double, seenFrom camera: OrbitCamera) -> Placement {
-        let byRight = simd_quatd(angle: right * .pi / 180, axis: camera.up)
-        let byUp = simd_quatd(angle: -up * .pi / 180, axis: camera.right)
+        let byRight = simd_quatd(angle: right.radians, axis: camera.up)
+        let byUp = simd_quatd(angle: -up.radians, axis: camera.right)
         var turned = self
         turned.rotation = Rotation.degrees(of: byUp * byRight * Rotation.quaternion(degrees: rotation))
         return turned.clamped()

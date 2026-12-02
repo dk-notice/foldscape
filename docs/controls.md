@@ -150,11 +150,22 @@ sun and removes the extra lights.
 
 The rows work the same everywhere:
 
-- **Number rows:** a box to type an exact value (sent on Return or when you click elsewhere) and a
-  slider under it. The box may take more than the slider's range: a slider pinned at its end means
-  the value is past it. Some sliders are logarithmic (each power of ten gets the same travel).
-  A light's Azimuth and Elevation are a box only; Iterations, Fold passes, Bounces and the gradient's color count step by
-  whole numbers (Iterations also has a slider).
+- **Number rows:** one strip: a bar with the setting's name on it, and the number beside it.
+  - **Drag the bar** to change the value. A press jumps to the pointer; the bar fills up to the
+    value, and from zero for a value that goes both ways (a rotation, a position, Exposure), so its
+    sign shows at a glance.
+  - **Fine control:** while dragging, move the pointer above or below the bar and the value
+    follows more slowly (half speed about 54 points away, a quarter at 114, never below a
+    twentieth). Or hold **Option**: the press doesn't jump, and the drag is ten times finer, so a
+    value can be nudged from where it is. The two combine.
+  - **Click the number** to type an exact value (sent on Return or when you click elsewhere). The
+    box may take more than the bar's range: a bar pinned at its end means the value is past it.
+  - Some bars are logarithmic (each power of ten gets the same travel). Iterations moves in whole
+    numbers.
+  - One drag is one undo step. A press on a bar first sends a number half-typed in any box.
+  - The unit (°, %, EV) sits after the number. A row that is off is dimmed.
+  - The camera's Target and a light's Azimuth and Elevation are boxes only; Fold passes, Bounces and the gradient's color
+    count are steppers.
 - **Color swatches:** click one for a color wheel (hue around, saturation from the middle out), a
   brightness slider and boxes for exact hue, saturation and brightness.
 - **Checkboxes** show or hide a feature; its rows appear only while it is on.
@@ -166,7 +177,30 @@ Why it is laid out this way:
   on Light, new material settings on Surface, glow with Post (step 22c).
 - **A remembered tab named "look" opens Surface** (`InspectorTab(remembered:)`): the Look tab was
   split into Surface and Light, and the old name is still in people's preferences (step 22c).
-- **Rows use a fixed 92-point label column** (`InspectorRow.labelWidth`), not
+- **Number rows are one strip with the name on the bar** (`SliderRow`, `SliderBar`; the
+  arithmetic is `SliderTravel`), drawn by Foldscape instead of the system slider (step 28a).
+  Before, each was two lines (label and box, then a slider), which made every tab about twice as
+  long. Three looks were compared on screen: the two-line rows, this strip, and a strip that kept
+  the label column. This one is the shortest and its bar is nearly twice as long as beside a
+  label column, so a pixel of drag moves the value half as far. The price: number rows don't line
+  up with the label column of the menus and checkboxes.
+  - The number sits beside the bar, not on it: a number on the bar that could be clicked to type
+    would make the bar's right end undraggable.
+  - The fill starts at zero whenever zero is inside the bar's range, by rule, so no row has to
+    ask for it.
+  - Scroll-to-nudge was left out: it would fight scrolling the inspector
+    ([ideas.md](ideas.md)).
+  - Known limits: the bar takes no keyboard focus (Tab goes to the number); VoiceOver gets a
+    standard slider in its place. An Option-drag on a value typed past the bar's range brings it
+    back inside the range at the first inward movement. A logarithmic bar's range must start
+    above zero (`SliderTravel` stops the app otherwise).
+  - Checked by `SliderTravelTests` (value and place on linear, logarithmic and stepped bars; the
+    fill's start; the slow-down by distance and by the fine key; the bar's ends) and `UndoTests.wholeSliderDragIsOneUndoStep`.
+    On screen: a drag, one Undo taking the whole drag back, typing a number, whole-number
+    Iterations, all four tabs. Not checked by a test: the view itself (the gesture, reading the
+    Option key, the drawing, sending a half-typed number at a press, and closing the undo step
+    when a row goes away mid-drag).
+- **Other rows use a fixed 92-point label column** (`InspectorRow.labelWidth`), not
   `.formStyle(.columns)`: that style makes the column as wide as the longest label, which made the
   panel's width jump between tabs (step 12c).
 

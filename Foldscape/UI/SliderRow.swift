@@ -1,57 +1,43 @@
 import SwiftUI
 
-/// One number in the inspector: a label, a slider for quick exploring and a box for typing
-/// an exact value. The box may allow more than the slider (a slider pinned at its end
-/// means the value is past it).
+/// One number in the inspector, in one strip: a bar to drag (`SliderBar`) with the label on it,
+/// and beside it the number, which is a box for typing an exact value (drawn without a border;
+/// click it to type). The box may allow more than the bar (a bar pinned at its end means the
+/// value is past it).
 ///
-/// `onDrag(true)` is called when a slider drag starts and `onDrag(false)` when it ends,
+/// `onDrag(true)` is called when a drag on the bar starts and `onDrag(false)` when it ends,
 /// so the owner can make the whole drag one undo step.
 struct SliderRow: View {
-    enum Scale { case linear, logarithmic }
+    typealias Scale = SliderTravel.Scale
 
     let label: String
     @Binding var value: Double
     let sliderRange: ClosedRange<Double>
     var scale = Scale.linear
+    /// The bar gives whole multiples of this (Iterations: 1). Nil: any value.
+    var step: Double? = nil
     /// Nil: up to 2 decimals for degrees ("°"), up to 3 for anything else.
     var format: FloatingPointFormatStyle<Double>? = nil
     var unit = ""
     var onDrag: (Bool) -> Void = { _ in }
 
     var body: some View {
-        // The label in the form's left column; on the right, the box on the label's line and the
-        // slider on its own line under it, so it gets the whole right column: beside the box it would
-        // be a few dozen points long, and a few pixels would sweep the whole range.
-        LabeledContent(label) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 2) {
-                    NumberField(label: label, value: $value,
-                                format: format ?? .number.precision(.fractionLength(unit == "°" ? 0...2 : 0...3)))
-                        .frame(width: 70)
-                    // Wide enough for "%" and "EV" on one line; "°" and "×" fit easily.
-                    Text(unit).lineLimit(1).fixedSize().frame(width: 16, alignment: .leading)
-                        .foregroundStyle(.secondary)
-                }
-                Slider(value: sliderValue, in: sliderBounds, onEditingChanged: onDrag)
-                    .controlSize(.small)
-                    .labelsHidden()
-                    .accessibilityLabel(label)
-            }
-        }
-    }
-
-    /// A logarithmic slider moves in powers of ten, so 0.01–0.1 gets as much travel as 1–10.
-    private var sliderBounds: ClosedRange<Double> {
-        switch scale {
-        case .linear: sliderRange
-        case .logarithmic: log10(sliderRange.lowerBound)...log10(sliderRange.upperBound)
-        }
-    }
-
-    private var sliderValue: Binding<Double> {
-        switch scale {
-        case .linear: $value
-        case .logarithmic: Binding(get: { log10(value) }, set: { value = pow(10, $0) })
+        // No label column here (unlike the menus and checkboxes, `InspectorRow`): the bar gets
+        // the row's whole width, about twice what it had beside a label, so a pixel of drag
+        // moves the value half as far.
+        let format = format ?? .number.precision(.fractionLength(unit == "°" ? 0...2 : 0...3))
+        HStack(spacing: 4) {
+            SliderBar(label: label, value: $value,
+                      travel: SliderTravel(range: sliderRange, scale: scale, step: step),
+                      valueText: unit.isEmpty ? value.formatted(format) : "\(value.formatted(format)) \(unit)",
+                      onDrag: onDrag)
+            NumberField(label: label, value: $value, format: format)
+                .textFieldStyle(.plain)
+                .monospacedDigit()
+                .frame(width: 50)
+            // Wide enough for "%" and "EV" on one line; "°" and "×" fit easily.
+            Text(unit).lineLimit(1).fixedSize().frame(width: 16, alignment: .leading)
+                .foregroundStyle(.secondary)
         }
     }
 }

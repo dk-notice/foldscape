@@ -28,7 +28,8 @@ echo "$count pictures written to docs/images/"
 
 # Copies such as "default 2.jpg" have twice been committed by mistake. They are most likely
 # iCloud Drive's conflict copies (the project sits in a synced Documents folder), made when a
-# picture is rewritten. Nothing links them; stop here so they are removed, not committed.
+# picture is rewritten, sometimes minutes later. `.gitignore` keeps them out of git; stop here so
+# they are deleted too.
 copies=(docs/images/*\ [0-9].jpg(N))
 if (( ${#copies} )); then
     echo "Stray copies in docs/images/ (delete them; nothing should link them):"

@@ -1,0 +1,20 @@
+import Testing
+@testable import Foldscape
+
+/// The remembered inspector tab (step 22c split Look into Surface and Light).
+@MainActor struct InspectorTabTests {
+    @Test func rememberedChoiceComesBack() {
+        for tab in InspectorTab.allCases {
+            #expect(InspectorTab(remembered: tab.rawValue) == tab)
+        }
+    }
+
+    @Test func oldLookTabOpensSurface() {
+        #expect(InspectorTab(remembered: "look") == .surface)
+    }
+
+    @Test func nothingOrUnknownOpensShape() {
+        #expect(InspectorTab(remembered: nil) == .shape)
+        #expect(InspectorTab(remembered: "nonsense") == .shape)
+    }
+}

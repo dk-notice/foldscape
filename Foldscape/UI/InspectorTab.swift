@@ -1,12 +1,20 @@
-/// The inspector's three tabs, Xcode-style icons at the top of the panel (step 12c). Which one
-/// is showing is a viewing choice, remembered across launches (`AppState.inspectorTab`).
+/// The inspector's four tabs, Xcode-style icons at the top of the panel (step 12c; four since
+/// step 22c, ordered from the object out to the viewer). Which one is showing is a viewing
+/// choice, remembered across launches (`AppState.inspectorTab`).
 enum InspectorTab: String, CaseIterable {
-    case shape, look, camera
+    case shape, surface, light, camera
+
+    /// The tab a remembered choice names. "look" is the tab before step 22c split it into
+    /// Surface and Light: it comes back as Surface, the tab that kept its first section.
+    init(remembered: String?) {
+        self = remembered == "look" ? .surface : InspectorTab(rawValue: remembered ?? "") ?? .shape
+    }
 
     var name: String {
         switch self {
         case .shape: "Shape"
-        case .look: "Look"
+        case .surface: "Surface"
+        case .light: "Light"
         case .camera: "Camera"
         }
     }
@@ -15,7 +23,8 @@ enum InspectorTab: String, CaseIterable {
     var symbol: String {
         switch self {
         case .shape: "cube"
-        case .look: "paintpalette"
+        case .surface: "paintpalette"
+        case .light: "sun.max"
         case .camera: "camera"
         }
     }
@@ -24,8 +33,9 @@ enum InspectorTab: String, CaseIterable {
     var contents: String {
         switch self {
         case .shape: "Fractal, base shape, fold planes, transforms"
-        case .look: "Material, light, post"
-        case .camera: "Camera, lens"
+        case .surface: "Material"
+        case .light: "Sun, sky"
+        case .camera: "Camera, lens, post"
         }
     }
 }

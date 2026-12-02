@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The panel on the right of the window, in three tabs (`InspectorTab`): every fractal, look and
+/// The panel on the right of the window, in four tabs (`InspectorTab`): every fractal, look and
 /// camera value, editable. Scene edits go through `AppState.set` (via `sceneValue` / `numberRow`
 /// below), so they can be undone; camera edits write the camera directly (the camera isn't
 /// undoable, see `AppState`). Each section but the camera's is in its own `Inspector+Name.swift`;
@@ -37,13 +37,15 @@ struct Inspector: View {
                         foldPlanesSection
                         transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)
                         transformSection("Post-transform", \.postTransform, isExpanded: $showsPostTransform)
-                    case .look:
+                    case .surface:
                         materialSection
+                    case .light:
                         lightingSection
-                        postSection
                     case .camera:
                         cameraSection
                         lensSection
+                        // Exposure, vignette, grain and fringes are camera and film effects.
+                        postSection
                     }
                 }
                 .labeledContentStyle(InspectorRow())
@@ -53,7 +55,7 @@ struct Inspector: View {
         }
     }
 
-    /// Icon tabs, as at the top of Xcode's inspector; ⌘⌥1–3 in the View menu do the same.
+    /// Icon tabs, as at the top of Xcode's inspector; ⌘⌥1–4 in the View menu do the same.
     private var tabBar: some View {
         HStack(spacing: 20) {
             ForEach(InspectorTab.allCases, id: \.self) { tab in

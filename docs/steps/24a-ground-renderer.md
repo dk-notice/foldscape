@@ -51,6 +51,13 @@ almost like no ground. "Sunk in" barely differs from touching: a height control 
 
 ## Known limits (for 24b or 25)
 
-- Debug views (normals, depth, steps) and the surface probe don't see the ground yet (24b).
+- Debug views (normals, depth, steps) and the surface probe don't see the ground yet (24b; Frame
+  Shape and Get Out must keep ignoring it).
+- The ground's colour isn't clamped on its way to the GPU: 24b clamps it in the model (above 1 it
+  would reflect more than it receives).
+- A bounce ray marches the fractal to the bounding ball's exit even when the ground is nearer;
+  stopping at the ground is a possible speed-up, to be measured before it's done.
+- A ground hit sets the hit width later rays use (one pixel's footprint there), so a shape's
+  shadow on far ground is resolved to about a ground pixel: as fine as can be seen, by design.
 - An endless ground meets the sky in a hard line at the horizon; fog is step 25.
 - A disc has a hard edge.

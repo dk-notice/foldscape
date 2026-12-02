@@ -18,7 +18,7 @@ struct GroundSheets {
     static let tileWidth = 360, tileHeight = 240, samples = 256
 
     /// Ground colours as reflectance in linear light (what the shader takes).
-    static let grey = simd_float3(repeating: 0.25)
+    nonisolated static let grey = simd_float3(repeating: 0.25)
     static let warm = simd_float3(0.40, 0.25, 0.15)
     static let dark = simd_float3(repeating: 0.04)
 
@@ -55,7 +55,7 @@ struct GroundSheets {
     struct Option {
         var name: String
         var mode: GroundMode
-        var colour = simd_float3(repeating: 0.25)  // GroundSheets.grey
+        var colour = GroundSheets.grey
         var sunk = false   // a little into the shape instead of touching it
         var disc = false
     }

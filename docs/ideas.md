@@ -17,6 +17,9 @@ housekeeping session (`docs/plan.md`, Part 2).
 - **Final render estimate comment** (seen in 27c-3): the comment on `estimate` in
   `FinalRenderDialog.swift` gives "5760 × 3600 · … · 1.7 GB of memory" as an example; the code makes
   0.5 GB for a PNG at that size (1.0 GB for HEIC).
+- **Blend rules comment points at a removed section** (seen in 27c-4a): the doc comment at the top of
+  `Blend.swift` says the rules are in `docs/plan.md`, step 12; they moved to
+  `docs/features/mixer.md`.
 
 ## Bugs (each a short session with a test)
 
@@ -30,6 +33,11 @@ housekeeping session (`docs/plan.md`, Part 2).
   ("fill B with a variation of A"). **Planned: step 39.**
 - Mixer: more than two channels, or a separate weight per group (folds, base shape, colour, light) →
   if the A↔B crossfader leaves the owner wanting more. **Planned: step 45** (weight per group, reusing the timeline lanes' groups).
+- Timeline ruler zoom (12d): key marks are small targets on a narrow strip → with timeline lanes
+  (Batch 5).
+- Iterations step one level of detail at a time in an animation (12a's blend rules: whole numbers
+  are rounded); fading between levels needs a shader change → only if it shows in a clip.
+- Floating tool windows (left out of 12c's layout) → only if the one-window layout gets crowded.
 - **Mixes between unrelated symmetries vanish** (seen in 27c-3, rendering the Mixer page's pictures): the
   default scene mixed towards Sierpinski Octahedron shows nothing from about 25 % to 75 % (also from 40
   units away), towards Cathedral or Carved Cube nothing at 50 %; towards Coral and Sierpinski

@@ -22,9 +22,10 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     DebugViewDistance,    // the distance estimate on a plane through the camera's target
     DebugViewAlbedo,      // the surface colour the denoiser is given (a guide image)
     DebugViewMotion,      // how far each pixel moved since the last frame (a guide image)
-    // Not a view (never in the View menu): writes how far along the ray the surface is, or
-    // −1 for a miss, −2 if the camera is inside. Renderer+SurfaceProbe renders one pixel of it
-    // to find the surface under a double-click.
+    // Not a view (never in the View menu): writes how far along the ray the surface (or the
+    // ground) is, or −1 for a miss, −2 if the camera is inside. Renderer+SurfaceProbe renders one
+    // pixel of it to find the surface under the pointer; Renderer+CameraProbes small pictures of
+    // it for Frame Shape, Get Out and the shape's lowest point. (The name is from step 8.)
     DebugViewFocusProbe,
 } DebugView;
 

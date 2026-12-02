@@ -151,8 +151,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     func draw(in view: MTKView) {
         // Post settings and the screen's HDR headroom only change the present pass, so they're
         // kept out of `Inputs`: changing them never restarts the picture (turning the glow on and
-        // its size do: the samples gather it). The next present
-        // picks them up, or, once nothing else is being drawn, `presentAgain`.
+        // its size do: the samples gather it). The next present picks them up, or, once nothing
+        // else is being drawn, `presentAgain`.
         let now = CACurrentMediaTime()
         var scene = sceneSnapshot()
         if let benchmark { scene.camera = benchmark.camera(scene.camera, at: now) }

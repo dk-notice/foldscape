@@ -67,7 +67,25 @@ struct March {
     float t;        // distance along the ray where marching stopped
     uint steps;     // distance estimates taken (shown by the steps debug view)
     MarchEnd end;
+    float glow;     // how much the ray passed close to the shape (glowAlong); 0 unless asked for
 };
+
+// Glow (step 25b): an artistic layer, not light. Every stretch of the ray that passes within
+// about `size` of the shape adds up: the integral of exp(−(d/size)²) dt ÷ size along the ray,
+// where d is the distance to the shape. Sphere tracing's steps are the integral's stretches (each
+// step is d long). A ray grazing an edge or running into a crevice stays close for long and glows
+// most; one meeting a face head-on crosses the glow in about one size and barely does. The sum
+// counts in sizes, so it is the same for a shape twice as big with a glow twice as big.
+// A Gaussian falloff, not exp(−d/size): with the slower falloff the ray's start inside the
+// bounding ball (where nothing is counted before it) showed as a circle round the shape
+// (step 25b's option sheet). The step that reaches the surface adds nothing.
+// Source: the glow of distance-estimated fractal renderers (Mikael Hvidtfeldt Christensen,
+// "Distance Estimated 3D Fractals", part II, 2011), here as a fixed-size integral.
+static float glowAlong(float d, float size)
+{
+    float x = d / size;
+    return x * exp(-x * x);
+}
 
 // Enough for fractal crevices, where rays crawl along close to the surface.
 // A sphere needs 10–30. Bounce and shadow rays get fewer (the reference's 160): they start
@@ -77,9 +95,12 @@ constant uint maxBounceSteps = 160;
 
 // Sphere tracing (John C. Hart, 1996): the distance estimate says no surface is closer
 // than d, so stepping d along the ray can never overshoot. Repeat until close enough.
-static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, float minTolerance, uint stepLimit)
+// `glowSize` above 0 (camera rays only) also adds up the glow (glowAlong) while t < `glowEnd`
+// (where the ground hides the rest).
+static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, float minTolerance, uint stepLimit,
+                   float glowSize = 0.0, float glowEnd = 0.0)
 {
-    March result = { 0.0, 0, MarchEnd::leftBounds };
+    March result = { 0.0, 0, MarchEnd::leftBounds, 0.0 };
     float tEnter, tExit;
     if (!intersectBounds(ray, fractal, tEnter, tExit)) return result;
 
@@ -100,6 +121,7 @@ static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, 
             result.end = MarchEnd::hitSurface;
             return result;
         }
+        if (glowSize > 0.0 && t < glowEnd) result.glow += glowAlong(d, glowSize);
         t += d;
         if (t > tExit) {
             result.t = t;

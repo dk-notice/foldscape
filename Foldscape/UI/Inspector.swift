@@ -22,6 +22,7 @@ struct Inspector: View {
     @AppStorage("section.fog") var showsFog = true
     @AppStorage("section.ground") var showsGround = true
     @AppStorage("section.post") var showsPost = true
+    @AppStorage("section.glow") var showsGlow = true
     @AppStorage("section.camera") var showsCamera = true
     @AppStorage("section.lens") var showsLens = true
     /// Which channel the post section's lift / gamma / gain sliders edit.
@@ -54,6 +55,7 @@ struct Inspector: View {
                         lensSection
                         // Exposure, vignette, grain and fringes are camera and film effects.
                         postSection
+                        glowSection
                     }
                 }
                 .labeledContentStyle(InspectorRow())

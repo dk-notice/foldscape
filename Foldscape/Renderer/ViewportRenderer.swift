@@ -48,7 +48,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// frame before it moves on.
     private static let stillDelay: CFTimeInterval = 0.15
 
-    /// Everything the samples depend on (the scene without its post settings). Any change means a restart.
+    /// Everything the samples depend on (the scene without its post settings, but for the glow's
+    /// size: `Post.forSamples`). Any change means a restart.
     private struct Inputs: Equatable {
         var scene: SceneModel
         var debugView: DebugView
@@ -149,13 +150,14 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
 
     func draw(in view: MTKView) {
         // Post settings and the screen's HDR headroom only change the present pass, so they're
-        // kept out of `Inputs`: changing them never restarts the picture. The next present
+        // kept out of `Inputs`: changing them never restarts the picture (turning the glow on and
+        // its size do: the samples gather it). The next present
         // picks them up, or, once nothing else is being drawn, `presentAgain`.
         let now = CACurrentMediaTime()
         var scene = sceneSnapshot()
         if let benchmark { scene.camera = benchmark.camera(scene.camera, at: now) }
         let look = Look(post: scene.post, headroom: headroom(of: view))
-        scene.post = Post()
+        scene.post = scene.post.forSamples
         // The drawable is measured in pixels, so on a Retina screen this is twice
         // the window's size in points. Using it keeps the image sharp.
         let inputs = Inputs(scene: scene, debugView: debugViewSnapshot(), denoise: denoiseSnapshot(),

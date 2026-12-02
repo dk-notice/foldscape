@@ -1,0 +1,163 @@
+import Foundation
+import Metal
+import Testing
+@testable import Foldscape
+
+/// Step 25b: glow as a post setting: saved, clamped, blended; only its size reaches the samples.
+struct GlowModelTests {
+    static let shown = Glow(isShown: true, strength: 0.5, size: 0.01, colour: [0.2, 0.4, 1])
+
+    @Test func olderFilesHaveNoGlow() throws {
+        let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "post": { "exposure": 1 } } }"#
+        #expect(try SceneFile.scene(from: Data(json.utf8)).post.glow == Glow())
+        #expect(!Glow().isShown)
+    }
+
+    @Test func badValuesAreClampedOnLoad() throws {
+        let json = #"""
+        { "format": "foldscape-scene", "version": 1, "scene": { "post": {
+            "glow": { "isShown": true, "strength": -1, "size": 9, "colour": [2, -1, 0.5] } } } }
+        """#
+        let glow = try SceneFile.scene(from: Data(json.utf8)).post.glow
+        #expect(glow == Glow(isShown: true, strength: 0, size: Glow.sizeRange.upperBound, colour: [1, 0, 0.5]))
+    }
+
+    @Test func savedAndLoaded() throws {
+        var scene = SceneModel()
+        scene.post.glow = Self.shown
+        let data = try SceneFile.data(for: scene)
+        #expect(try SceneFile.scene(from: data).post.glow == Self.shown)
+    }
+
+    /// Both shown: size on a log scale. One end only: its strength fades, nothing else moves.
+    @Test func blends() {
+        var b = Self.shown
+        b.size = 0.04
+        b.strength = 1
+        let mix = Glow.blend(Self.shown, b, 0.5)
+        #expect(abs(mix.size - 0.02) < 1e-12)
+        #expect(mix.strength == 0.75)
+        let fading = Glow.blend(Self.shown, Glow(), 0.25)
+        #expect(fading.isShown && fading.size == 0.01 && fading.strength == 0.375 && fading.colour == Self.shown.colour)
+        #expect(Glow.blend(Glow(), Self.shown, 0.25).strength == 0.125)
+        #expect(Glow.blend(Glow(), Glow(), 0.5) == Glow())
+    }
+
+    /// The window restarts on what the samples depend on: Show glow and its size, not strength
+    /// or colour, nor any other post setting.
+    @Test func onlyTheSizeReachesTheSamples() {
+        var post = Post()
+        post.exposure = 3
+        #expect(post.forSamples == Post())
+        post.glow = Self.shown
+        var brighter = post
+        brighter.glow.strength = 2
+        brighter.glow.colour = [1, 1, 1]
+        #expect(brighter.forSamples == post.forSamples)
+        var bigger = post
+        bigger.glow.size = 0.03
+        #expect(bigger.forSamples != post.forSamples)
+        #expect(post.forSamples != Post())
+        post.glow.strength = 0
+        #expect(post.forSamples == Post(), "strength 0 shows nothing, so nothing is gathered")
+    }
+
+    @Test func presentUniforms() {
+        var post = Post()
+        post.glow = Self.shown
+        let shown = PresentUniforms(sampleCount: 1, debugView: .shaded, denoisedWeight: 0, denoisedSampleCount: 1,
+                                    post: post, headroom: 1, output: .picture, height: 100)
+        #expect(shown.glowLight == simd_float3(0.1, 0.2, 0.5))
+        post.glow.isShown = false
+        let hidden = PresentUniforms(sampleCount: 1, debugView: .shaded, denoisedWeight: 0, denoisedSampleCount: 1,
+                                     post: post, headroom: 1, output: .picture, height: 100)
+        #expect(hidden.glowLight == .zero)
+    }
+}
+
+/// Step 25b: the glow in the renderer (`glowAlong` in `Marcher.h`, the accumulation's alpha, the
+/// present pass). The bare box of `ExtraLightTests` seen from above in the dark: no sky, no sun,
+/// so the glow is the only light.
+@MainActor
+struct GlowRenderTests {
+    static let renderer = ExtraLightTests.renderer
+    static let width = 120, height = 90, samples = 16
+
+    static func scene(glow: Glow = Glow(isShown: true, strength: 1, size: 0.02, colour: [1, 0, 0])) -> SceneModel {
+        var scene = ExtraLightTests.boxScene()
+        scene.camera = OrbitCamera(target: [0, 0, 0], distance: 8, yaw: -30, pitch: 35, fieldOfView: 50)
+        scene.post = Post(exposure: 0, toneMap: .none)
+        scene.post.glow = glow
+        return scene
+    }
+
+    /// Red, green, blue, glow per pixel, summed over the samples.
+    static func sums(_ scene: SceneModel, debugView: DebugView = .shaded) -> [SIMD4<Float>] {
+        let texture = renderer.renderAccumulation(width: width, height: height, samples: samples,
+                                                  scene: scene, debugView: debugView)
+        var values = [Float](repeating: 0, count: width * height * 4)
+        texture.getBytes(&values, bytesPerRow: width * 16, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        return (0..<width * height).map { SIMD4(values[4 * $0], values[4 * $0 + 1], values[4 * $0 + 2], values[4 * $0 + 3]) }
+    }
+
+    /// The light gathered is the same with and without glow; the glow goes into alpha only: none
+    /// in the far corner, most along the box's outline, little on faces seen head-on.
+    @Test func glowIsGatheredBesideTheLight() {
+        var lit = Self.scene()
+        lit.lighting.skyBrightness = 1
+        var unlit = lit
+        unlit.post.glow.isShown = false
+        let with = Self.sums(lit), without = Self.sums(unlit)
+        #expect(with.map { SIMD3($0.x, $0.y, $0.z) } == without.map { SIMD3($0.x, $0.y, $0.z) })
+        #expect(without.allSatisfy { $0.w == 0 })
+
+        let glow = with.map { $0.w / Float(Self.samples) }
+        #expect(glow[0] < 1e-3, "far corner glows: \(glow[0])")
+        let centre = glow[Self.height / 2 * Self.width + Self.width / 2]  // the top face, head-on
+        let brightest = glow.max()!
+        // A plain box has no crevices to run along, so it glows far less than a fractal.
+        #expect(brightest > 0.02, "brightest glow \(brightest)")
+        #expect(centre < brightest / 5, "face \(centre), brightest \(brightest)")
+    }
+
+    /// A bigger glow reaches further: more pixels glow at all.
+    @Test func sizeReachesFurther() {
+        func glowing(_ size: Double) -> Int {
+            Self.sums(Self.scene(glow: Glow(isShown: true, strength: 1, size: size))).filter { $0.w / Float(Self.samples) > 0.01 }.count
+        }
+        #expect(glowing(0.04) > glowing(0.01) + 50)
+    }
+
+    /// A ground above the whole box hides it: no glow through the ground.
+    @Test func noGlowThroughTheGround() {
+        var scene = Self.scene()
+        scene.ground = Ground(isShown: true, height: 1.5)
+        #expect(Self.sums(scene).allSatisfy { $0.w == 0 })
+    }
+
+    @Test func debugViewsGatherNoGlow() {
+        #expect(Self.sums(Self.scene(), debugView: .normals).allSatisfy { $0.w == 0 })
+    }
+
+    /// In the picture, the glow is its colour × strength × the gathered glow: red alone in the
+    /// dark, nothing at strength 0, and the same samples whatever the strength.
+    @Test func presentAddsTheGlowsColour() {
+        func picture(strength: Double) -> PixelImage {
+            var scene = Self.scene()
+            scene.post.glow.strength = strength
+            return PixelImage(texture: Self.renderer.renderOffscreen(width: Self.width, height: Self.height,
+                                                                     samples: Self.samples, scene: scene, debugView: .shaded))
+        }
+        var off = Self.scene()
+        off.post.glow.isShown = false
+        let dark = PixelImage(texture: Self.renderer.renderOffscreen(width: Self.width, height: Self.height,
+                                                                     samples: Self.samples, scene: off, debugView: .shaded))
+        #expect(dark.bytes.enumerated().allSatisfy { $0.offset % 4 == 3 || $0.element == 0 }, "the scene should be black")
+        // Strength 0 is still "shown" for the samples, but adds nothing.
+        #expect(picture(strength: 0).bytes == dark.bytes)
+        let glowing = picture(strength: 10)
+        let pixels = (0..<Self.width * Self.height).map { i in (b: glowing.bytes[4 * i], g: glowing.bytes[4 * i + 1], r: glowing.bytes[4 * i + 2]) }
+        #expect(pixels.contains { $0.r > 100 })
+        #expect(pixels.allSatisfy { $0.g == 0 && $0.b == 0 })
+    }
+}

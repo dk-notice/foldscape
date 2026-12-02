@@ -360,7 +360,33 @@ nonisolated extension Post {
              vignette: Blend.value(a.vignette, b.vignette, t),
              grain: Blend.value(a.grain, b.grain, t),
              chromaticAberration: Blend.value(a.chromaticAberration, b.chromaticAberration, t),
-             grade: .blend(a.grade, b.grade, t))
+             grade: .blend(a.grade, b.grade, t),
+             glow: .blend(a.glow, b.glow, t))
+    }
+}
+
+nonisolated extension Glow {
+    /// Both shown: strength and colour straight, size on a log scale. Shown on one end only: that
+    /// end's glow, its strength fading to 0 at the other end, so it never pops. Neither: A's, off.
+    static func blend(_ a: Glow, _ b: Glow, _ t: Double) -> Glow {
+        switch (a.isShown, b.isShown) {
+        case (true, true):
+            var mix = a
+            mix.strength = Blend.value(a.strength, b.strength, t)
+            if a.size != b.size { mix.size = exp(Blend.value(log(a.size), log(b.size), t)) }
+            mix.colour = Blend.vector(a.colour, b.colour, t)
+            return mix
+        case (true, false):
+            var mix = a
+            mix.strength *= 1 - t
+            return mix
+        case (false, true):
+            var mix = b
+            mix.strength *= t
+            return mix
+        case (false, false):
+            return a
+        }
     }
 }
 

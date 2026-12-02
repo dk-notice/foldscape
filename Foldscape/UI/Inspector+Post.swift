@@ -5,7 +5,12 @@ import SwiftUI
 /// the samples already gathered are shown again with the new settings.
 extension Inspector {
     var postSection: some View {
-        InspectorSection(title: "Post", isExpanded: $showsPost, reset: { state.set(\.post, to: Post(), actionName: "Reset Post") }) {
+        // Reset keeps the glow: it has its own section and Reset.
+        InspectorSection(title: "Post", isExpanded: $showsPost, reset: {
+            var post = Post()
+            post.glow = state.scene.post.glow
+            state.set(\.post, to: post, actionName: "Reset Post")
+        }) {
             postRow("Exposure", \.post.exposure, range: Post.exposureRange, slider: -4...4, unit: "EV")
             LabeledContent("Tone map") {
                 Picker("Tone map", selection: sceneValue(\.post.toneMap, actionName: "Change Tone Map")) {

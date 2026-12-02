@@ -26,6 +26,8 @@ nonisolated struct Post: Codable, Equatable {
     var chromaticAberration = 0.0
     /// Lift, gamma and gain, overall and per colour, after the tone curve.
     var grade = Grade()
+    /// Glow round the shape's edges (step 25b), added to the light after exposure. Off by default.
+    var glow = Glow()
 
     /// The factor the light is multiplied by: 2^exposure.
     var exposureScale: Double { exp2(exposure) }
@@ -71,6 +73,7 @@ nonisolated extension Post {
         grain = try c.decodeIfPresent(Double.self, forKey: .grain) ?? d.grain
         chromaticAberration = try c.decodeIfPresent(Double.self, forKey: .chromaticAberration) ?? d.chromaticAberration
         grade = try c.decodeIfPresent(Grade.self, forKey: .grade) ?? d.grade
+        glow = try c.decodeIfPresent(Glow.self, forKey: .glow) ?? d.glow
     }
 
     func clamped() -> Post {
@@ -80,6 +83,19 @@ nonisolated extension Post {
         post.grain = grain.clamped(to: Self.grainRange)
         post.chromaticAberration = chromaticAberration.clamped(to: Self.chromaticAberrationRange)
         post.grade = grade.clamped()
+        post.glow = glow.clamped()
+        return post
+    }
+
+    /// The part of the post settings the samples depend on: only the glow's size, while it shows
+    /// (the renderer sums the glow per pixel at that size; its strength and colour are applied in
+    /// the present pass). Everything else at its default. The window restarts when this changes.
+    var forSamples: Post {
+        var post = Post()
+        if glow.sampledSize > 0 {
+            post.glow.isShown = true
+            post.glow.size = glow.size
+        }
         return post
     }
 }

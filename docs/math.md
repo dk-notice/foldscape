@@ -292,6 +292,16 @@ a 2880-pixel-wide window moves red ~2 pixels at the left and right edges, nothin
 **Exposure** multiplies light by 2^EV before anything else. Default +2 EV = ×4 with AgX (step 13a);
 before that +0.14 EV = ×1.1 with ACES, the reference's, which older files without post settings keep.
 
+**Glow** (step 25b, `glowAlong` in `Shaders/Marcher.h`) is gathered by the samples, coloured here.
+While a camera ray marches, each step of length d (the distance to the shape) adds x·e^(−x²),
+x = d / s, s = Size × the bounding ball's radius: sphere tracing's own steps as the stretches of
+∫ e^(−(d/s)²) dt / s, stopping at the surface or the ground. The per-pixel sum sits in the
+accumulation's alpha; present adds Strength × Color × (alpha ÷ samples) to the light after
+exposure. A ray grazing an edge takes many small steps near the shape and gathers a lot; one
+meeting a face head-on jumps there in one long step (large x) and gathers almost nothing. Measured
+in sizes, so a shape twice as big with a glow twice as big gathers the same. The Gaussian replaced
+e^(−x), whose slow tail made the bounding ball's edge show as a circle (option sheet, step 25b).
+
 **Vignette** multiplies light by v^k, v = 0.45 + 0.55·(16·u(1−u)·w(1−w))^0.2 (the reference shader's
 falloff: 1 in the middle, 0.45 in the corners), k = the Vignette setting. It's applied before the
 tone curve, as a lens dims light, so bright corners still roll off softly.

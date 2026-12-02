@@ -131,21 +131,9 @@ struct Inspector: View {
     private var fractalSection: some View {
         InspectorSection(title: "Fractal", isExpanded: $showsFractal,
                          reset: { state.set(\.fractal, to: Fractal(), actionName: "Reset Fractal") }) {
-            // Like a SliderRow: the stepper on the label's line, the slider under it.
-            LabeledContent("Iterations") {
-                VStack(alignment: .leading, spacing: 2) {
-                    Stepper(value: iterations, in: Fractal.iterationRange) {
-                        Text("\(state.scene.fractal.iterations)").monospacedDigit()
-                    }
-                    .accessibilityLabel("Iterations")
-                    Slider(value: iterationsSlider,
-                           in: Double(Fractal.iterationRange.lowerBound)...Double(Fractal.iterationRange.upperBound),
-                           step: 1, onEditingChanged: drag("Change Iterations"))
-                        .controlSize(.small)
-                        .labelsHidden()
-                        .accessibilityLabel("Iterations")
-                }
-            }
+            SliderRow(label: "Iterations", value: iterationsNumber,
+                      sliderRange: Double(Fractal.iterationRange.lowerBound)...Double(Fractal.iterationRange.upperBound),
+                      step: 1, onDrag: drag("Change Iterations"))
             numberRow("Scale", \.fractal.scale, range: Fractal.scaleRange, slider: Fractal.scaleRange)
             xyzRows("Center", \.fractal.centre, range: Fractal.centreRange, slider: Fractal.centreRange)
                 // Scaling by 1 about any point changes nothing.
@@ -153,13 +141,14 @@ struct Inspector: View {
         }
     }
 
-    private var iterations: Binding<Int> {
-        sceneValue(\.fractal.iterations, actionName: "Change Iterations") { $0.clamped(to: Fractal.iterationRange) }
-    }
-
-    private var iterationsSlider: Binding<Double> {
-        Binding(get: { Double(state.scene.fractal.iterations) },
-                set: { iterations.wrappedValue = Int($0.rounded()) })
+    /// Iterations as the row's number: a whole number, whether dragged or typed.
+    private var iterationsNumber: Binding<Double> {
+        let iterations = sceneValue(\.fractal.iterations, actionName: "Change Iterations") {
+            $0.clamped(to: Fractal.iterationRange)
+        }
+        return Binding(get: { Double(iterations.wrappedValue) },
+                       // Clamped before the conversion: a huge typed number must not overflow Int.
+                       set: { iterations.wrappedValue = Int($0.rounded().clamped(to: -1000...1000)) })
     }
 
     // MARK: Editing the scene

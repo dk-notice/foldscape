@@ -118,6 +118,23 @@ struct EverySettingTests {
         let standard = try Self.settings(of: SceneModel()), changed = try Self.settings(of: Self.changed)
         let unchanged = standard.keys.filter { standard[$0] == changed[$0] }.sorted()
         #expect(unchanged.isEmpty, "Give these a value other than the default in EverySettingTests.changed: \(unchanged)")
+
+        // A setting that is nil by default isn't in the default scene's saved form at all.
+        let unset = Self.emptyByDefault(SceneModel()).filter { path in
+            !changed.keys.contains { $0 == path || $0.hasPrefix(path + ".") }
+        }
+        #expect(unset.isEmpty, "Nil by default: give these a value in EverySettingTests.changed: \(unset)")
+    }
+
+    /// The paths of a model value's optional fields that are nil, found by reflection (the field
+    /// names are the saved form's keys).
+    static func emptyByDefault(_ value: Any, _ path: String = "") -> [String] {
+        let mirror = Mirror(reflecting: value)
+        if mirror.displayStyle == .optional { return mirror.children.isEmpty ? [path] : [] }
+        guard mirror.displayStyle == .struct else { return [] }
+        return mirror.children.flatMap { child in
+            emptyByDefault(child.value, [path, child.label ?? "?"].filter { !$0.isEmpty }.joined(separator: "."))
+        }
     }
 
     @Test func theBlendEndsDifferInEverySetting() throws {
@@ -133,6 +150,20 @@ struct EverySettingTests {
         let loaded = try SceneFile.scene(from: SceneFile.data(for: Self.changed))
         let lost = Self.differences(try Self.settings(of: loaded), try Self.settings(of: Self.changed))
         #expect(lost.isEmpty, "Lost or changed by a save and load (init(from:) or clamped()): \(lost)")
+    }
+
+    /// End B and a timeline key have loading code of their own.
+    @Test func aFileKeepsEverySettingInTheMixerAndInAKey() throws {
+        let mixer = Mixer(b: .init(name: "B", from: Self.changed), amount: 0.5)
+        var timeline = Timeline()
+        timeline.addKey(Self.changed, at: 2)
+        let file = try SceneFile.contents(from: SceneFile.data(for: Self.other, mixer: mixer, timeline: timeline))
+
+        let lostInB = Self.differences(try Self.settings(of: file.mixer), try Self.settings(of: mixer))
+        #expect(lostInB.isEmpty, "Lost from end B by a save and load (Mixer.Channel.init(from:)): \(lostInB)")
+        let lostInKey = Self.differences(try Self.settings(of: try #require(file.timeline.keys.first).scene),
+                                         try Self.settings(of: Self.changed))
+        #expect(lostInKey.isEmpty, "Lost from a key by a save and load: \(lostInKey)")
     }
 
     @Test func clampingKeepsEverySetting() throws {

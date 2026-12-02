@@ -37,7 +37,7 @@ nonisolated extension SceneModel {
 
     /// Every value made safe to draw. Used on everything loaded from a file.
     ///
-    /// A copy with its parts changed, here and in every part's `clamped()` and `blend`, never a new
+    /// A copy with its parts changed, here and in every part's `clamped()` and `blend`, not a new
     /// value from the memberwise initializer: every field has a default, so a field left out of an
     /// initializer call would reset without a build error (step 27d; `EverySettingTests`).
     func clamped() -> SceneModel {

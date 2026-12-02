@@ -232,10 +232,12 @@ computed property over a private stored one (`currentTime`).
    `decodeIfPresent` (missing fields keep defaults, so no file version bump) and `clamped()`.
    Model extensions need `nonisolated extension` too.
 2. `SceneModel`: the field, its `decodeIfPresent` line (today's default for a missing part; the
-   three `forOlderFiles` are not to be added to), and `clamped()`.
-3. Undo (unless it's like the camera): `AppState.Undoable` (field, `init`, the `undoable` setter:
-   a part left out is neither undone nor written). A part inside `SceneModel` is then edited through
-   `AppState.set(_:to:actionName:)`; one outside it (like the mixer) also needs a `setX(_:actionName:)`. Its rows
+   three `forOlderFiles` are not to be added to), and its line in `clamped()`.
+3. Undo needs nothing for a part inside `SceneModel`: `AppState.Undoable` holds the whole scene
+   with the camera put aside. Such a part is edited through
+   `AppState.set(_:to:actionName:)`. One outside it (like the mixer) needs its own field in
+   `Undoable`, its lines in `Undoable.init` and the `undoable` setter (left out, it is neither
+   undone nor written), and a `setX(_:actionName:)`. Its rows
    go in a `UI/Inspector+X.swift` file (`InspectorCheckboxTests` reads only `Inspector*` files). Sliders pass `Inspector.drag(actionName)` as `SliderRow`'s `onDrag`
    (`beginEditDrag`/`endEditDrag`), so one drag is one undo step.
 4. GPU side, if the shader needs it: a struct in `Shaders/SharedTypes.h`, `Renderer/XUniforms+X.swift`,
@@ -243,12 +245,25 @@ computed property over a private stored one (`currentTime`).
    small part can ride in an existing struct instead (the ground and fog are in `LightingUniforms`,
    the placement in `FractalUniforms`).
 5. Blending: a rule in `Model/Blend.swift` (the timeline blends every setting, the mixer what B
-   carries; the rules are listed in `docs/features/mixer.md`), the part in `SceneModel.blend`, and,
-   if B should carry it, in `Mixer` (the `Channel` field, both its initializers (from a scene and
-   from a file), `applied(to:)` and `clamped()`) and in `AppState.swapMixerEnds`. `clamped()` and `blend`
-   rebuild the scene field by field, so a part left out there silently resets to its default.
-6. Tests: the new values in `SceneModelTests.edited`, defaults and clamping in `SceneFileTests`, undo in
-   `UndoTests`, the blend in `MixerTests` or the part's own tests.
+   carries; the rules are listed in `docs/features/mixer.md`), the part's line in
+   `SceneModel.blend`, and, if B should carry it, in `Mixer.Channel` (the field, both its
+   initializers (from a scene and from a file), `written(into:)`, `blended(into:_:)` and
+   `clamped()`); Swap and the picture at B use `written(into:)`. A `clamped()` or `blend`
+   changes a copy of the value it was given (`var mix = a`) and never rebuilds it with the
+   memberwise initializer: a setting with no line of its own then keeps its value instead of
+   resetting to its default. (The one value made new is the `ShapeMorph` in
+   `Fractal.blendShapes`, where there is none to copy: a setting added to `ShapeMorph` needs
+   adding there by hand, and no test would say so.)
+6. Tests: `EverySettingTests` fails until the new part, or a new setting in an old part, has a
+   value in its `changed` scene (and a different one in `other`), is loaded, and moves with a
+   blend, and until a new part is either carried by B or listed in `partsThatStayWithA`. Its
+   failure messages say which. `other` is the default scene plus extra lights and a shown fog,
+   ground and glow, so only settings inside those need a second value there. Two more lists in
+   the test are by hand: a switch or kind that must be alike at both ends for its neighbours to
+   blend goes in `sameAtBothEnds`, a setting whose blend is the larger end's in `takeTheLarger`.
+   It reads the scene's settings only: the mixer's amount and the timeline's own settings have
+   their own tests. Then defaults and out-of-range clamping in `SceneFileTests`, and
+   the blend rule itself in `MixerTests` or the part's own tests.
 7. `ViewportRenderer` restarts on any scene change by itself. Anything that should only re-present
    (like `post`) must be stripped from `Inputs` there.
 

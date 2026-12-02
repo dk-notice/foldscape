@@ -96,7 +96,9 @@ nonisolated extension Fractal {
         let count = max(a.planes.count, b.planes.count)
         let planesA = a.planes.padded(to: count), planesB = b.planes.padded(to: count)
         mix.planes = (0..<count).map {
-            FoldPlane(normal: Blend.direction(planesA[$0].normal, planesB[$0].normal, t))
+            var plane = planesA[$0]
+            plane.normal = Blend.direction(planesA[$0].normal, planesB[$0].normal, t)
+            return plane
         }
         // More passes only matter where a pass still mirrors something; fewer could leave
         // points unsorted halfway through.

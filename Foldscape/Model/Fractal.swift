@@ -121,7 +121,9 @@ nonisolated extension Fractal {
             if morph.amount >= 1 {
                 fractal.shape = morph.shape.clamped()
             } else if morph.amount > 0 {
-                fractal.shapeMorph = ShapeMorph(shape: morph.shape.clamped(), amount: morph.amount)
+                var kept = morph
+                kept.shape = morph.shape.clamped()
+                fractal.shapeMorph = kept
             }
         }
         return fractal

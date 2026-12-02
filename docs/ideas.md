@@ -157,7 +157,7 @@ housekeeping session (`docs/plan.md`, Part 2).
 - Textures that follow the folds (triplanar on folded coordinates, a 2D pattern as colour/bump) → materials pass.
 - A football with dark pentagons (colour by which face a point lands on, not by fold plane) → materials pass.
 - Orange horizon sky with a glowing halo, distance fog → sky settings (not post: fog needs depth, the sky
-  is in the path tracer). **Planned: step 25.**
+  is in the path tracer). **Planned: step 25a.**
 - Spectral chromatic aberration (Kaleo-style) instead of the simple RGB version → post.
 - Curve editor with draggable points per channel (Photoshop-style) instead of / beside lift, gamma, gain → post.
 - Bokeh shapes: polygonal aperture (blade count, rotation) instead of a perfect disc, maybe cat's-eye toward the edges → lens.
@@ -192,9 +192,11 @@ housekeeping session (`docs/plan.md`, Part 2).
 - **Finer gradient bands**: weighting later iterations more in the orbit average turned the colour
   noisy, then flat (13b); understand why before offering a "band size" slider → materials pass.
 - **Reflective floor** (video 3, 2026-11-30): a water or mirror plane under the fractal with ripples
-  → its own step (a second object for the marcher, reflections). **Planned: option in step 25, after the ground (24).**
+  → its own step (a second object for the marcher, reflections). **Planned: step 27, with roughness and metal (moved from 25, owner 2026-12-01).**
+- **Light shafts** (step 25a): fog that the sun lights and the shape shadows (god rays), and sunlight
+  dimmed by the fog. Needs volume path tracing (scattering inside the fog): slow and noisy → after Batch 3.
 - **Glow** (Syntopia part II): brighten pixels by marching steps or closest approach, an artistic layer in
-  `Present.metal`, not physical light → post. **Planned: step 25.**
+  `Present.metal`, not physical light → post. **Planned: step 25b.**
 - **Translucent materials** (owner asked about materials, 2026-11-30): jade, wax, marble; light enters
   and comes back out (subsurface scattering). Slow and noisy → after the materials batch (27–29).
 - **Glass and crystal**: light passes through and bends; rays would travel inside the fractal, which the

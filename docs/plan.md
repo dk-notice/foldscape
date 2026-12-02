@@ -376,12 +376,20 @@ Split with the owner 2026-12-01:
 colour controls; the furnace test still passes.
 
 ### 25 — Horizon, fog and glow
-Sky meets ground at a horizon; distance fog; a halo around the sun (idea: Orange horizon sky). Glow as an
-artistic post layer (idea: Glow). A mirror or water ground (idea: Reflective floor) if the owner wants it
-after 24 (may split into 25b).
+Split with the owner 2026-12-01; the mirror or water ground (idea: Reflective floor) moved to step 27,
+which brings the glossy maths it needs anyway.
+- **25a Fog and sun halo:** distance fog on camera rays, coloured like the sky in each direction, so an
+  endless ground melts into the sky at the horizon (no separate horizon setting). Light tab **Fog**
+  section between Sky and Ground: Show fog (off by default), Distance (half hidden there), Hug the ground
+  (0 even everywhere, more: thick low down, measured from the ground's height). The sun's halo in the sky
+  (and so in the fog) gets **Halo** and **Halo size** rows in the Sky section, defaults matching today's
+  halo so older pictures and presets stay. Saved, undone, blended (a fog on one end only thins in).
+  Picture fog only: no light shafts, sunlight not dimmed (light shafts parked in `docs/ideas.md`).
+- **25b Glow:** an artistic post layer (idea: Glow): the camera ray's closest approach to the shape,
+  kept per pixel, brightens the picture in post, so changing it never restarts the picture.
 
-**Done when:** a scene with a ground fades into fog at the horizon; fog, halo and glow have their own
-controls; post changes still never restart the picture.
+**Done when:** a scene with a ground fades into fog at the horizon; fog and halo have their own controls
+(25a); glow has its own controls and post changes still never restart the picture (25b).
 
 ### 26 — Cleanup
 Also run the `swift-testing-pro` skill on `FoldscapeTests/` (tidier tests, same coverage; reference images
@@ -395,6 +403,7 @@ surfaces need more samples (sharp highlights, fireflies): re-check step 15's num
 with a shiny scene.
 
 ### 27 — Roughness and metal
+Also the ground (moved here from step 25): glossy or mirror, maybe water ripples (idea: Reflective floor).
 **Done when:** two sliders turn chalk into satin, polished stone or gold; the sun puts a highlight on shiny
 surfaces; the furnace test passes (no material reflects more than it receives); old files stay matte.
 

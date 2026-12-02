@@ -81,6 +81,8 @@ into the app when it is built; yours are `.json` files in the Presets folder. Ev
 stores its camera, shape, colors, sun and sky, lens and post, so changing one of those defaults
 never changes a preset. They were written before Follows camera, placement, ground, fog, the halo, extra lights
 and glow existed and take today's defaults for those; a preset you save stores everything.
+Fractal Dodecahedron and Fractal Football use Gradient coloring, because they were near-white in
+Planes; the other built-in presets use Planes (step 27a).
 
 **Undo** keeps the scene's parts (shape, placement, light, ground, material, lens, post), the mixer
 and the timeline in one value, and each step stores a copy of it. The camera sits outside that value:

@@ -21,8 +21,8 @@ Recipes and gotchas for working on Foldscape. The one place for each.
   for a test name without `()`, so it adds them; an old result is easy to mistake for a new one, so it
   deletes the last result first and says so when no tests ran; a failed build still leaves a result
   bundle, so it looks for compiler errors first.
-- Tests never touch the source folder: macOS guards ~/Documents and asks again after every build
-  (each build is signed afresh). Read from the test bundle, write to the temp folder.
+- Tests never touch the source folder: macOS guards folders such as ~/Documents and may ask for
+  access. Read from the test bundle, write to the temp folder.
 - Never put a failing-prone `#expect` inside a per-pixel loop: each failure is symbolicated (~0.1 s)
   and the run looks hung for minutes. Count mismatches, expect once.
 - Furnace and reference tests check the raw image; offscreen renders never denoise. There's no stored

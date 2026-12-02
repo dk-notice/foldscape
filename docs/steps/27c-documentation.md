@@ -118,3 +118,30 @@ the ones still to come.
   (a morph is saved; Option-drag and right-drag while Move is Fractal).
 - All tests pass (375, plus the 8 opt-in sheets and pictures skipped).
 - Not checked on screen: this step changes no app code.
+
+### Second session: Lights, Sky and fog, Ground
+
+- **`docs/features/lights.md`**, **`sky-and-fog.md`**, **`ground.md`**, linked from the index in
+  `docs/features/README.md`.
+- **Pictures:** `DocsPictures.featurePictures` now also renders ten more (`feature-lights-*`,
+  `feature-sky-*`, `feature-ground-*`, `feature-fog-*`, 252 KB together): the sun alone, plus a fill
+  light, plus a headlight; the Warm sky; an endless ground and a disc at the shape's lowest point
+  (measured with `Renderer.lowestPoint`, as Show ground does); the ground from a level camera without
+  and with fog; that foggy view backlit by a low sun with the default halo and a strong, wide one.
+  The test became `async` for the measurement.
+- Tried and dropped: the sun flipped to the front (on the default scene it looked the same as the
+  default), and the halo in the default view (the sun sits behind the shape, and the halo only
+  whitened the sky).
+
+### Decisions
+
+- **Some pictures change more than one thing** when one change alone shows nothing: fog and halo
+  need the horizon or the sun in view, so those pictures also lower the camera and turn the ground
+  on. The captions say what changed.
+- The Sky and fog page shares the default picture (`feature-lights-sun.jpg`) for "Cool" instead of
+  rendering the same scene twice.
+
+### Checked
+
+- Every new picture looked at. Re-running the script left every existing picture byte-for-byte the
+  same.

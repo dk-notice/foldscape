@@ -49,7 +49,7 @@ struct DocsPictures {
 
     /// The pictures on the feature pages in `docs/features/` (27c-3), half size like the debug
     /// views: each shows one setting changed on the default scene.
-    @Test func featurePictures() throws {
+    @Test func featurePictures() async throws {
         try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
         var scenes: [(name: String, scene: SceneModel)] = []
         // Shape: how the detail builds up, one iteration at a time.
@@ -71,10 +71,59 @@ struct DocsPictures {
         scenes.append(("feature-surface-gradient", SceneModel()))
         scenes.append(("feature-surface-gradient-repeat-4", narrow))
         scenes.append(("feature-surface-planes", planes))
+        scenes += try await lightSkyGroundScenes()
         for (name, scene) in scenes {
             let picture = PixelImage(texture: Self.renderer.renderOffscreen(
                 width: Self.width / 2, height: Self.height / 2, samples: 256, scene: scene, debugView: .shaded))
             try picture.writePNG(to: Self.output.appending(path: name + ".png"))
         }
+    }
+
+    /// The Lights, Sky and fog, and Ground pages (27c-3, second session). The halo and fog need
+    /// the sun or the horizon in view, so those pictures also lower the camera; the captions say so.
+    private func lightSkyGroundScenes() async throws -> [(name: String, scene: SceneModel)] {
+        var scenes: [(name: String, scene: SceneModel)] = []
+        // Lights: the sun alone (the default), plus a fill light, plus a headlight. (The sun
+        // flipped to the front was tried and dropped: on the default scene it looked the same.)
+        var fill = SceneModel()
+        fill.lighting.lights = [Light.fill(for: fill.lighting)]
+        var headlight = SceneModel()
+        headlight.lighting.lights = [Light.headlight]
+        scenes.append(("feature-lights-sun", SceneModel()))
+        scenes.append(("feature-lights-fill", fill))
+        scenes.append(("feature-lights-headlight", headlight))
+        // Sky: the Warm colors (Cool is the default, the picture above).
+        var warm = SceneModel()
+        warm.lighting.colours = .warm
+        scenes.append(("feature-sky-warm", warm))
+        // Ground: shown at the shape's lowest point, measured as Show ground does.
+        var ground = SceneModel()
+        ground.ground.isShown = true
+        ground.ground.height = try #require(await Self.renderer.lowestPoint(scene: ground))
+        var disc = ground
+        disc.ground.shape = .disc
+        scenes.append(("feature-ground-endless", ground))
+        scenes.append(("feature-ground-disc", disc))
+        // Fog: the ground seen from a level camera further out (step 25a's try), without and with fog.
+        var horizon = ground
+        horizon.camera.pitch = 8
+        horizon.camera.distance = 14
+        var fog = horizon
+        fog.lighting.fog.isShown = true
+        scenes.append(("feature-fog-off", horizon))
+        scenes.append(("feature-fog-on", fog))
+        // Halo: the foggy view above with a low sun ahead and to one side, following the camera
+        // (like step 25a's on-screen try), with the default halo and a strong, wide one. In the
+        // default view the sun is behind the shape and the haze hides the halo.
+        var sunAhead = fog
+        sunAhead.lighting.sunFollowsCamera = true
+        sunAhead.lighting.sunAzimuth = 160
+        sunAhead.lighting.sunElevation = 6
+        var bigHalo = sunAhead
+        bigHalo.lighting.haloStrength = 6
+        bigHalo.lighting.haloSize = 35
+        scenes.append(("feature-sky-halo-default", sunAhead))
+        scenes.append(("feature-sky-halo-big", bigHalo))
+        return scenes
     }
 }

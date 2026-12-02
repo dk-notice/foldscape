@@ -426,8 +426,8 @@ GitHub first. No code changes beyond the picture-making test. Several sessions, 
 - **27c-3 Feature pages:** `docs/features/`, one page per feature, each with the same sections: what it
   does (a picture), how to use it, how it works, which files, how it was checked, what was not checked,
   known limits, the step notes that built it. Three or four pages per session, each checked against the code.
-  13 pages, listed in `docs/features/README.md`. Done: Shape, Placement, Surface. Next: Lights, Sky and
-  fog, Ground; then Camera, Lens and post, Rendering; then Final render, Mixer, Timeline and video, Files
+  13 pages, listed in `docs/features/README.md`. Done: Shape, Placement, Surface, Lights, Sky
+  and fog, Ground. Next: Camera, Lens and post, Rendering; then Final render, Mixer, Timeline and video, Files
   and presets.
 - **27c-4 Testing page and rules:** `docs/testing.md` (what is tested, how, and what isn't); the
   project `CLAUDE.md`, `/next-step` and `docs/howto.md` changed so every step updates its feature

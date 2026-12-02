@@ -298,7 +298,7 @@ Today the sun is fixed in the world, so when orbiting the lighting stays stuck t
   tilting; owner agreed 2026-12-01). A **Move** picker in the toolbar chooses what the mouse moves (Camera,
   Sun; Fractal joins in 23b, extra lights in 23): drag turns it, Shift-drag slides it, scroll moves it
   nearer or further, where that means something. **Option-drag** moves the sun whatever is picked.
-- **21b Light ball:** in the Look tab, the scene as the camera sees it with the sun as a dot to drag
+- **21b Light ball:** in the Look tab (Light tab since 22c), the scene as the camera sees it with the sun as a dot to drag
   (idea: From gpucaster-mac, built as it is there); azimuth and elevation stay as number fields under it. Done.
 
 **Done when:** with the switch on, orbiting keeps the lighting fixed on screen; dragging the sun moves the
@@ -316,15 +316,14 @@ the surface probe's hit point are shared. Two sub-steps:
 **Done when:** a modifier + double-click recentres the orbit there; scrolling zooms towards the pointer and
 never passes through the surface; Get Out leaves a camera stuck inside Megastructure; Frame fits the shape.
 
-### 22c — Inspector layout (added 2026-12-01; was "22b", renamed 2026-12-01 to free the number)
-Before 23 crowds the Look tab: likely split it into **Light** (lights, sky, later ground and fog) and
-**Surface** (coloring, material), post where it reads best. Decide with real content (after 21b's light
-ball). Layout only, no setting changes.
+### 22c — Inspector layout (done, `docs/steps/22c-inspector-layout.md`)
+The Look tab split into **Surface** (material) and **Light** (sun, sky; later lights, ground, fog); Post
+joined the Camera tab (owner agreed 2026-12-01). Layout only, no setting changes.
 
 ### 23 — Several lights
 A list of up to ~4 lights (fixed maximum, a uniform loop), each with direction, size, colour, brightness
 and its own "follows camera"; plus a **headlight** type at the camera position that reaches interiors
-(idea: Headlight). Add and remove in the Look tab. Mixer and timeline blend lights; old files load as one
+(idea: Headlight). Add and remove in the Light tab. Mixer and timeline blend lights; old files load as one
 sun. Measure the cost per light. From gpucaster-mac (ideas): one dot per light on 21's light ball, lights
 named by where they shine from ("Upper left, in front"), and a hold-down button to see one light alone.
 

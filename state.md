@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (step 22b)
+Updated: 2026-12-01 (step 22c)
 
 ## Now
 
@@ -13,7 +13,8 @@ Renderer and video, 20c UI) done (`docs/steps/20-cleanup.md`). **Batch 1 is fini
 21a/b, 22b (now 22c), 23b added). **Step 21 (sun control) done: 21a sun follows camera, Move picker,
 sun drag (`docs/steps/21a-sun-control.md`); 21b light ball (`docs/steps/21b-light-ball.md`). Step 22
 (camera conveniences) done: 22a moves at the pointer (`docs/steps/22a-pointer-camera.md`), 22b Get Out and
-Frame Shape (`docs/steps/22b-get-out-and-frame.md`). Next: 22c, inspector layout.** Start each step with `/next-step`.
+Frame Shape (`docs/steps/22b-get-out-and-frame.md`). Step 22c (inspector layout) done
+(`docs/steps/22c-inspector-layout.md`). Next: 23, several lights.** Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -43,7 +44,8 @@ Only what a new step must respect. The reasons and the history are in the step n
 
 ### App
 - One window; closing it quits through the same questions as Quit. Not a document app: no autosave.
-- Inspector tabs Shape / Look / Camera; viewing choices in the toolbar; mixer and timeline in a strip
+- Inspector tabs Shape / Surface / Light / Camera (22c: Surface = material, Light = sun and sky, Camera
+  = camera, lens, post; new lights, ground and fog go on Light, new material settings on Surface); viewing choices in the toolbar; mixer and timeline in a strip
   under the picture (step 12c). On-screen text uses US spelling; code names and file keys keep "colour".
 - The toolbar's **Move** picker (Camera / Sun) chooses what a drag in the picture moves; Option-drag
   always moves the sun. A viewing choice. Later steps add Fractal (23b) and extra lights (23).
@@ -78,7 +80,7 @@ Only what a new step must respect. The reasons and the history are in the step n
 - **Follows camera** (21a): the sun's azimuth is then measured from the camera's turn (0 = behind the
   camera); elevation stays the world's. The renderer gets the world direction (`sunDirection(cameraYaw:)`).
   Keys or mixer ends that differ in the switch blend the sun in the world, switch flips at halfway.
-- **Light ball** (21b, Look → Light): the sun as a dot on a ball seen from the camera, tilt included
+- **Light ball** (21b, Light tab): the sun as a dot on a ball seen from the camera, tilt included
   (`Lighting.sunInView` / `setSunInView`); solid = lights the front, hollow = from behind, double-click flips (a caption says so). Azimuth and
   elevation are plain number boxes under it (no sliders). Step 23 adds one dot per extra light.
 - Random numbers from pixel + sample index only, so renders repeat exactly. Video frame `n` starts at

@@ -132,7 +132,7 @@ final class AppState {
     /// whether the strip under the picture shows are remembered across launches (in the app's
     /// preferences, not in scene files).
     var showsInspector = true
-    var inspectorTab = InspectorTab(rawValue: UserDefaults.standard.string(forKey: "inspectorTab") ?? "") ?? .shape {
+    var inspectorTab = InspectorTab(remembered: UserDefaults.standard.string(forKey: "inspectorTab")) {
         didSet { UserDefaults.standard.set(inspectorTab.rawValue, forKey: "inspectorTab") }
     }
     var showsMixer = UserDefaults.standard.object(forKey: "showsMixer") as? Bool ?? true {

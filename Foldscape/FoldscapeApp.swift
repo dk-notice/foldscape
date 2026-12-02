@@ -98,7 +98,7 @@ struct FoldscapeApp: App {
                 Toggle("Denoise", isOn: Binding(get: { denoise }, set: { state.denoise = $0 }))
                     .keyboardShortcut("d", modifiers: .command)
                 Divider()
-                // ⌥⌘1–3 like Xcode's inspector tabs; they open the inspector if it's hidden.
+                // ⌥⌘1–4 like Xcode's inspector tabs; they open the inspector if it's hidden.
                 let tab = state.inspectorTab
                 ForEach(Array(InspectorTab.allCases.enumerated()), id: \.offset) { index, choice in
                     Toggle(choice.name, isOn: Binding(

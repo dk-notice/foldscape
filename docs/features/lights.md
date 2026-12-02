@@ -138,6 +138,9 @@ about 25–28% per light.
 
 ## Decisions
 
+- **The Move picker chooses what a drag moves; there is no click-to-select.** A directional light
+  has no position in the picture to click on. Which light is shown in the inspector is a viewing
+  choice: not saved, not undone (steps 21a, 23b).
 - **Only the turn follows the camera, not the tilt.** With Follows camera on, azimuth is measured
   from the camera's turn and elevation stays the world's; otherwise tilting the view could drop a
   light below the horizon. Switching it converts the azimuth so the light stays put

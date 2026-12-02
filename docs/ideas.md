@@ -13,7 +13,9 @@ housekeeping session (`docs/plan.md`, Part 2).
 
 ## Bugs (each a short session with a test)
 
-(None open.)
+- **Timeline row clipped in a narrow window** (seen in 27c's screenshot, window about 1000 points
+  wide): the row's left end is cut off and Add Key / Delete Key show as "Ad…" / "Del…". The mixer
+  line above fits. → housekeeping, or with step 28's compact rows.
 
 ## Exploring
 

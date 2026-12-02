@@ -35,6 +35,9 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
 - Several checkouts testing at once (parallel agents) share the temporary folder: run each through one
   lock, `lockf -t 3000 <lock file> scripts/test.sh` (step 26).
 - Timing tests run in parallel with other tests unless run alone.
+- Pictures for the README and `docs/`: `scripts/docs-pictures.sh` renders the default scene and every
+  built-in preset into `docs/images/` (JPEG). Run it when a preset or the default look changes, look at
+  the pictures, commit them with that change (step 27c).
 
 ## Reference images
 

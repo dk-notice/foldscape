@@ -70,7 +70,7 @@ struct ContentView: View {
                 }
             }
             .pickerStyle(.segmented)
-            .help("What a drag in the picture moves: the camera, or the light picked in the Light tab. Option-drag always moves that light.")
+            .help("What a drag in the picture moves: the camera, the light picked in the Light tab, or the fractal (Shift-drag slides it). Option-drag always moves that light.")
         }
         ToolbarSpacer(.fixed)
         ToolbarItemGroup {

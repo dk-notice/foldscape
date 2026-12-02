@@ -83,7 +83,7 @@ static float3 depthView(March marched, constant CameraUniforms& camera)
 static float3 distanceView(Ray ray, constant CameraUniforms& camera, constant FractalUniforms& fractal, float pixelAngle)
 {
     float t = camera.targetDistance / dot(ray.direction, camera.forward);
-    float d = distanceEstimate(ray.origin + t * ray.direction, fractal);
+    float d = placedDistance(ray.origin + t * ray.direction, fractal);
 
     float visibleHeight = 2.0 * camera.tanHalfFieldOfView * camera.targetDistance;
     float spacing = pow(10.0, floor(log10(visibleHeight))) / 10.0;

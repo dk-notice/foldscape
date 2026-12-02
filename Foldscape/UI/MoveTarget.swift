@@ -1,13 +1,15 @@
 /// What a drag in the picture moves: the toolbar's Move picker (steps 21a, 23b). Light moves the
 /// light the Light tab shows (`AppState.draggableLight`), as Option-drag always does; with a
-/// headlight shown the drag moves the camera, which carries the headlight. The fractal joins in 23c.
+/// headlight shown the drag moves the camera, which carries the headlight. Fractal (step 23c) turns
+/// the whole fractal about its middle, and Shift-drag slides it (`AppState+PlacementMove`).
 enum MoveTarget: String, CaseIterable {
-    case camera, light
+    case camera, light, fractal
 
     var name: String {
         switch self {
         case .camera: "Camera"
         case .light: "Light"
+        case .fractal: "Fractal"
         }
     }
 
@@ -15,6 +17,7 @@ enum MoveTarget: String, CaseIterable {
         switch self {
         case .camera: "camera"
         case .light: "lightbulb"
+        case .fractal: "cube.transparent"
         }
     }
 }

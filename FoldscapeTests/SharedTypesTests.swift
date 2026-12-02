@@ -107,7 +107,8 @@ struct LightingUniformsLayoutTests {
 /// FractalUniforms: 7 plane normals (112 bytes), 20 pre-rotations (960) from 112, the pre-shift at
 /// 1072, the post-transform at 1088, the shift between folds and the centre at 1152 and 1168, then
 /// scale, fold passes and folds-twice at 1184–1192, the 24-byte base shape at 1196, the morph's
-/// second shape at 1220 and its amount at 1244, rounded up to its 16-byte alignment, 1248.
+/// second shape at 1220 and its amount at 1244, then the placement (step 23c) at its 16-byte
+/// alignment, 1248: its matrix (48), position (16) and size, 80 bytes with padding. 1328 in all.
 struct FractalUniformsLayoutTests {
     @Test func fractalUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<FractalTransformUniforms>.offset(of: \.translation) == 48)
@@ -127,7 +128,11 @@ struct FractalUniformsLayoutTests {
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.shape) == 1196)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.morphShape) == 1220)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.morphAmount) == 1244)
-        #expect(MemoryLayout<FractalUniforms>.stride == 1248)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.placement) == 1248)
+        #expect(MemoryLayout<PlacementUniforms>.offset(of: \.position) == 48)
+        #expect(MemoryLayout<PlacementUniforms>.offset(of: \.size) == 64)
+        #expect(MemoryLayout<PlacementUniforms>.stride == 80)
+        #expect(MemoryLayout<FractalUniforms>.stride == 1328)
     }
 
     /// The model's plane limit and the GPU struct's slots must agree.
@@ -153,7 +158,7 @@ struct FractalUniformsLayoutTests {
         #expect(plain.preRotations.0 == single && plain.preRotations.19 == single)
         fractal.rotationStep = [5, 0, 0]
         let stepped = FractalUniforms(fractal)
-        let third = simd_float3x3(FractalTransformUniforms.rotationMatrix(degrees: [20, 0, 0]))
+        let third = simd_float3x3(Rotation.matrix(degrees: [20, 0, 0]))
         #expect(stepped.preRotations.0 == single)
         #expect(stepped.preRotations.2 == third)
     }

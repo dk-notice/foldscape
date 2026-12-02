@@ -18,7 +18,8 @@ extension AppState {
     }
 
     /// Measures on the picture on screen (mixed or not) and moves the camera there, unless
-    /// something else moved the camera meanwhile: then the answer is out of date and is dropped.
+    /// something else moved the camera or the fractal meanwhile: then the answer is out of date
+    /// and is dropped.
     private func measureCamera(_ measure: @escaping (SceneModel) async -> OrbitCamera?) {
         guard !isMeasuringCamera else { return }
         pause()  // during playback the picture's camera changes every frame, so no answer would stay valid
@@ -27,7 +28,7 @@ extension AppState {
         Task {
             let camera = await measure(scene)
             isMeasuringCamera = false
-            guard shownScene.camera == scene.camera else { return }
+            guard shownScene.camera == scene.camera, shownScene.placement == scene.placement else { return }
             guard let camera else {
                 NSSound.beep()
                 return

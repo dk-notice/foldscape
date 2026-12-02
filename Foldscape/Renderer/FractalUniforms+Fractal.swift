@@ -5,8 +5,9 @@ extension FractalUniforms {
     /// The GPU's float copy of the fractal settings, rotations turned into matrices.
     /// The two counts (iterations, planes) aren't here: they're function constants, chosen
     /// with the pipeline. Unused plane slots stay zero; all `MaxIterations` pre-rotations are
-    /// filled, so any iteration count finds its matrices.
-    nonisolated init(_ fractal: Fractal) {
+    /// filled, so any iteration count finds its matrices. `placement` stands the shape in the
+    /// world (step 23c); the default leaves it where the formula puts it.
+    nonisolated init(_ fractal: Fractal, placement: Placement = Placement()) {
         self.init()
         withUnsafeMutableBytes(of: &planes) { slots in
             let normals = slots.bindMemory(to: simd_float3.self)
@@ -20,7 +21,7 @@ extension FractalUniforms {
             for i in 0..<matrices.count {
                 // i × 0 adds exactly nothing, so without a step every matrix is the
                 // pre-transform's, bit for bit as before step 11b.
-                let m = FractalTransformUniforms.rotationMatrix(degrees: angles + Double(i) * fractal.rotationStep)
+                let m = Rotation.matrix(degrees: angles + Double(i) * fractal.rotationStep)
                 matrices[i] = simd_float3x3(m)
             }
         }
@@ -37,27 +38,24 @@ extension FractalUniforms {
             morphShape = BaseShapeUniforms(morph.shape)
             morphAmount = Float(morph.amount.clamped(to: 0...1))
         }
+        self.placement = PlacementUniforms(placement)
+    }
+}
+
+extension PlacementUniforms {
+    /// The matrix takes a world offset from the middle into the fractal's space: Rᵀ / size, worked
+    /// out in Double. Unplaced it is exactly the identity (cos 0 = 1, sin 0 = 0, ÷ 1).
+    nonisolated init(_ placement: Placement) {
+        let toFractal = Rotation.matrix(degrees: placement.rotation).transpose * (1 / placement.size)
+        self.init(toFractal: simd_float3x3(toFractal), position: simd_float3(placement.position),
+                  size: Float(placement.size))
     }
 }
 
 extension FractalTransformUniforms {
     nonisolated init(_ transform: FractalTransform) {
-        self.init(rotation: simd_float3x3(Self.rotationMatrix(degrees: transform.rotation)),
+        self.init(rotation: simd_float3x3(Rotation.matrix(degrees: transform.rotation)),
                   translation: simd_float3(transform.translation))
-    }
-
-    /// Rotation about z, then y, then x (so the matrix is Rx · Ry · Rz), worked out in Double.
-    /// Each axis rotation is anticlockwise looking down that axis towards the origin.
-    nonisolated static func rotationMatrix(degrees angles: SIMD3<Double>) -> simd_double3x3 {
-        let r = angles * .pi / 180
-        let (cx, sx) = (cos(r.x), sin(r.x))
-        let (cy, sy) = (cos(r.y), sin(r.y))
-        let (cz, sz) = (cos(r.z), sin(r.z))
-        // simd matrices are built from columns.
-        let aboutX = simd_double3x3(columns: ([1, 0, 0], [0, cx, sx], [0, -sx, cx]))
-        let aboutY = simd_double3x3(columns: ([cy, 0, -sy], [0, 1, 0], [sy, 0, cy]))
-        let aboutZ = simd_double3x3(columns: ([cz, sz, 0], [-sz, cz, 0], [0, 0, 1]))
-        return aboutX * aboutY * aboutZ
     }
 }
 

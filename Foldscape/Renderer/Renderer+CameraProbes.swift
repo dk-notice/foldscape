@@ -41,25 +41,26 @@ extension Renderer {
     /// The camera looking the same way with the whole visible shape filling a window `aspect` wide,
     /// or nil when nothing of the shape can be seen.
     ///
-    /// First a coarse wide picture from far back on the line through the world's centre (where
-    /// the shape is), backing off further while the shape runs off its edges or the probe camera
+    /// First a coarse wide picture from far back on the line through the shape's middle (the
+    /// world's centre, or where Placement put it), backing off further while the shape runs off its edges or the probe camera
     /// is inside it; then one sharper picture from the camera that fits those points, which
     /// adds the detail the coarse one missed. Both pictures' points are fitted together.
     func frameShape(scene: SceneModel, aspect: Double) async -> OrbitCamera? {
+        let middle = scene.placement.position
         var wide = scene.camera
-        wide.target = .zero
+        wide.target = middle
         wide.fieldOfView = 60
-        wide.distance = 8
+        wide.distance = 8 * scene.placement.size
         let coarse = await wholeShape(scene: scene, seenBy: wide)
-        // Orbit about the shape's middle: every shape is centred on the world's centre (the bounding
-        // ball's centre). The visible points' own middle sits in front of it (only the front shows).
-        guard let first = scene.camera.framing(coarse.hits, around: .zero, aspect: aspect) else { return nil }
+        // Orbit about the shape's middle: every shape is centred there (the bounding ball's centre).
+        // The visible points' own middle sits in front of it (only the front shows).
+        guard let first = scene.camera.framing(coarse.hits, around: middle, aspect: aspect) else { return nil }
         let width = 160, height = max(Int((Double(width) / aspect).rounded()), 1)
         let sharp = await probePicture(scene: scene, camera: first, width: width, height: height)
-        return scene.camera.framing(coarse.hits + sharp.hits, around: .zero, aspect: aspect)
+        return scene.camera.framing(coarse.hits + sharp.hits, around: middle, aspect: aspect)
     }
 
-    /// A coarse 96 × 96 probe picture through `camera` (which looks at the world's centre), backed
+    /// A coarse 96 × 96 probe picture through `camera` (which looks at the shape's middle), backed
     /// off ×3 at a time while the shape runs off its edges or the camera is inside the shape.
     private func wholeShape(scene: SceneModel, seenBy camera: OrbitCamera) async -> ProbePicture {
         var camera = camera
@@ -73,7 +74,7 @@ extension Renderer {
     }
 
     /// The camera backed out of the shape: looking the same way, orbiting the shape's middle (the
-    /// world's centre), just beyond the farthest reach of the shape, so dragging turns the whole
+    /// world's centre, or where Placement put it), just beyond the farthest reach of the shape, so dragging turns the whole
     /// shape in place and never passes through it. Nil when that is where the camera already is,
     /// or no shape is seen.
     ///
@@ -83,15 +84,19 @@ extension Renderer {
     /// about a point just in front of the camera. Backing out only along the view until the sky
     /// showed wasn't enough either: orbiting from there ran into Sierpinski Octahedron's tips.
     ///
-    /// The shape's reach: the farthest surface point from the centre in coarse pictures from 26
-    /// directions around it (`OrbitCamera.aroundTheCentre`), about 240 000 rays.
+    /// The shape's reach: the farthest surface point from its middle in coarse pictures from 26
+    /// directions around it (`OrbitCamera.aroundTheCentre`, moved and sized with the placement),
+    /// about 240 000 rays.
     func getOut(scene: SceneModel) async -> OrbitCamera? {
+        let middle = scene.placement.position
         var reach = 0.0
-        for camera in OrbitCamera.aroundTheCentre {
-            for hit in await wholeShape(scene: scene, seenBy: camera).hits { reach = max(reach, length(hit)) }
+        for var camera in OrbitCamera.aroundTheCentre {
+            camera.target = middle
+            camera.distance *= scene.placement.size
+            for hit in await wholeShape(scene: scene, seenBy: camera).hits { reach = max(reach, length(hit - middle)) }
         }
         guard reach > 0 else { return nil }
-        return scene.camera.backedOut(ofShapeReaching: reach)
+        return scene.camera.backedOut(ofShapeReaching: reach, around: middle)
     }
 
     /// Runs the `.focusProbe` mode once per camera, each into its own `width` × `height` picture,

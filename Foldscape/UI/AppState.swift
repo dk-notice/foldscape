@@ -49,9 +49,12 @@ final class AppState {
     @ObservationIgnored var measureGetOut: ((SceneModel) async -> OrbitCamera?)?
     /// True while one of them is measuring, so a second press waits its turn instead of racing it.
     @ObservationIgnored var isMeasuringCamera = false
-    /// The light while a drag in the picture swings the sun (`AppState+SunMove`), unobserved
+    /// The light while a drag in the picture swings a light (`AppState+LightMove`), unobserved
     /// like `movingCamera` and written into the scene, as one undo step, when the drag ends.
     @ObservationIgnored var movingLighting: Lighting?
+    /// The fractal's placement while a Fractal drag in the picture turns or slides it
+    /// (`AppState+PlacementMove`), unobserved and committed the same way.
+    @ObservationIgnored var movingPlacement: Placement?
     /// What a drag in the picture moves (step 21a). A viewing choice: not saved, not undone.
     var moveTarget = MoveTarget.camera
     /// The light the Light tab shows, the light ball rings and a Light drag moves (steps 23a,
@@ -76,6 +79,7 @@ final class AppState {
             var scene = editedScene
             if let movingCamera { scene.camera = movingCamera }
             if let movingLighting { scene.lighting = movingLighting }
+            if let movingPlacement { scene.placement = movingPlacement }
             return scene
         }
         set {
@@ -84,6 +88,7 @@ final class AppState {
             // A sun still being dragged is written by its own commit, as an undo step.
             var newValue = newValue
             if movingLighting != nil { newValue.lighting = editedScene.lighting }
+            if movingPlacement != nil { newValue.placement = editedScene.placement }
             // The new value was worked out from the scene at the cursor, not the playing picture:
             // stop instead, and let the next move act on the paused picture.
             if isPlaying { pause(); return }
@@ -234,6 +239,7 @@ final class AppState {
         pause()
         movingCamera = nil  // the loaded scene brings its own camera
         movingLighting = nil
+        movingPlacement = nil
         let wasSaved = !hasUnsavedChanges
         defer { if countsAsSaved || wasSaved { markSaved() } }
         // One group, so the scene and the file are undone together even when no event's
@@ -276,6 +282,7 @@ final class AppState {
     /// keys hold cameras: see the setter).
     private struct Undoable: Equatable {
         var fractal: Fractal
+        var placement: Placement
         var lighting: Lighting
         var material: Material
         var lens: Lens
@@ -285,6 +292,7 @@ final class AppState {
 
         init(_ scene: SceneModel, mixer: Mixer, timeline: Timeline) {
             fractal = scene.fractal
+            placement = scene.placement
             lighting = scene.lighting
             material = scene.material
             lens = scene.lens
@@ -298,6 +306,7 @@ final class AppState {
         get { Undoable(liveScene, mixer: mixer, timeline: timeline) }
         set {
             liveScene.fractal = newValue.fractal
+            liveScene.placement = newValue.placement
             liveScene.lighting = newValue.lighting
             liveScene.material = newValue.material
             liveScene.lens = newValue.lens

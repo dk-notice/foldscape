@@ -6,6 +6,8 @@
 nonisolated struct SceneModel: Codable, Equatable {
     var camera = OrbitCamera()
     var fractal = Fractal()
+    /// Where the fractal stands in the world: position, turn, size (step 23c).
+    var placement = Placement()
     var lighting = Lighting()
     var material = Material()
     var lens = Lens()
@@ -23,6 +25,7 @@ nonisolated extension SceneModel {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         camera = try c.decodeIfPresent(OrbitCamera.self, forKey: .camera) ?? OrbitCamera()
         fractal = try c.decodeIfPresent(Fractal.self, forKey: .fractal) ?? Fractal()
+        placement = try c.decodeIfPresent(Placement.self, forKey: .placement) ?? Placement()
         lighting = try c.decodeIfPresent(Lighting.self, forKey: .lighting) ?? .forOlderFiles
         material = try c.decodeIfPresent(Material.self, forKey: .material) ?? .forOlderFiles
         lens = try c.decodeIfPresent(Lens.self, forKey: .lens) ?? Lens()
@@ -31,7 +34,7 @@ nonisolated extension SceneModel {
 
     /// Every value made safe to draw. Used on everything loaded from a file.
     func clamped() -> SceneModel {
-        SceneModel(camera: camera.clamped(), fractal: fractal.clamped(),
+        SceneModel(camera: camera.clamped(), fractal: fractal.clamped(), placement: placement.clamped(),
                    lighting: lighting.clamped(), material: material.clamped(), lens: lens.clamped(),
                    post: post.clamped())
     }

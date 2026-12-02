@@ -9,7 +9,8 @@ struct Inspector: View {
     let state: AppState
 
     // Which sections are open: a viewing choice, remembered across launches, not in scene files.
-    // The busy ones (fold planes, transforms) start closed.
+    // The busy ones (placement, fold planes, transforms) start closed.
+    @AppStorage("section.placement") var showsPlacement = false
     @AppStorage("section.fractal") var showsFractal = true
     @AppStorage("section.baseShape") var showsBaseShape = true
     @AppStorage("section.foldPlanes") var showsFoldPlanes = false
@@ -33,6 +34,7 @@ struct Inspector: View {
                 VStack(alignment: .leading, spacing: 8) {
                     switch state.inspectorTab {
                     case .shape:
+                        placementSection
                         fractalSection
                         baseShapeSection
                         foldPlanesSection
@@ -139,7 +141,7 @@ struct Inspector: View {
                 }
             }
             numberRow("Scale", \.fractal.scale, range: Fractal.scaleRange, slider: Fractal.scaleRange)
-            xyzRows("Centre", \.fractal.centre, range: Fractal.centreRange, slider: Fractal.centreRange)
+            xyzRows("Center", \.fractal.centre, range: Fractal.centreRange, slider: Fractal.centreRange)
                 // Scaling by 1 about any point changes nothing.
                 .disabled(state.scene.fractal.scale == 1)
         }

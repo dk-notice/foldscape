@@ -7,6 +7,7 @@
 #include <metal_stdlib>
 #include "SharedTypes.h"
 #include "DistanceEstimate.h"
+#include "Placement.h"
 using namespace metal;
 
 struct Ray {
@@ -14,15 +15,16 @@ struct Ray {
     float3 direction;  // unit length
 };
 
-// Where a ray is inside the bounding ball: false if it misses, else the distances along
-// the ray where it enters and leaves (entry clamped to 0 when the camera is inside).
-// Solved via the ray's closest approach to the origin rather than the textbook quadratic,
+// Where a ray is inside the bounding ball (centred on the placed fractal's middle): false if it
+// misses, else the distances along the ray where it enters and leaves (entry clamped to 0 when
+// the camera is inside). Solved via the ray's closest approach to the centre rather than the textbook quadratic,
 // which loses all precision in float when the camera is far away (b² − c cancels).
 static bool intersectBounds(Ray ray, constant FractalUniforms& fractal, thread float& tEnter, thread float& tExit)
 {
-    float radius = boundingRadius(fractal);
-    float tClosest = -dot(ray.origin, ray.direction);
-    float3 closest = ray.origin + tClosest * ray.direction;
+    float radius = placedBoundingRadius(fractal);
+    float3 origin = ray.origin - fractal.placement.position;
+    float tClosest = -dot(origin, ray.direction);
+    float3 closest = origin + tClosest * ray.direction;
     float halfChordSquared = radius * radius - dot(closest, closest);
     if (halfChordSquared < 0.0) return false;
     float halfChord = sqrt(halfChordSquared);
@@ -84,7 +86,7 @@ static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, 
     float t = tEnter;
     for (uint step = 1; step <= stepLimit; step++) {
         float3 p = ray.origin + t * ray.direction;
-        float d = distanceEstimate(p, fractal);
+        float d = placedDistance(p, fractal);
         result.steps = step;
         // Inside on the first sample: there is no surface in front to find. (If the camera is
         // outside the bounding ball this would mean the ball doesn't hold the whole shape;
@@ -116,10 +118,10 @@ static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, 
 static float3 surfaceNormal(float3 p, constant FractalUniforms& fractal, float offset)
 {
     const float2 k = float2(1.0, -1.0);
-    return normalize(k.xyy * distanceEstimate(p + k.xyy * offset, fractal) +
-                     k.yyx * distanceEstimate(p + k.yyx * offset, fractal) +
-                     k.yxy * distanceEstimate(p + k.yxy * offset, fractal) +
-                     k.xxx * distanceEstimate(p + k.xxx * offset, fractal));
+    return normalize(k.xyy * placedDistance(p + k.xyy * offset, fractal) +
+                     k.yyx * placedDistance(p + k.yyx * offset, fractal) +
+                     k.yxy * placedDistance(p + k.yxy * offset, fractal) +
+                     k.xxx * placedDistance(p + k.xxx * offset, fractal));
 }
 
 // The hit point moved onto the surface itself. A march stops up to a pixel's width short of
@@ -134,7 +136,7 @@ static float3 surfaceNormal(float3 p, constant FractalUniforms& fractal, float o
 // (after a march that ran out of steps, within a few times its last distance).
 static float3 onSurface(float3 p, float3 normal, constant FractalUniforms& fractal)
 {
-    for (uint step = 0; step < 3; step++) p -= distanceEstimate(p, fractal) * normal;
+    for (uint step = 0; step < 3; step++) p -= placedDistance(p, fractal) * normal;
     return p;
 }
 

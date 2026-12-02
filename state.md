@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-02 (step 27c-3 done: the last four feature pages)
+Updated: 2026-12-02 (step 27c-3 done; outside code review parked)
 
 ## Now
 
@@ -27,7 +27,9 @@ water ground moved to step 30b): **25a fog and sun halo done** (`docs/steps/25a-
 **25b glow done** (`docs/steps/25b-glow.md`). **Step 26 (cleanup) done** (`docs/steps/26-cleanup.md`): four
 parallel agents, one per area, no change on screen. **Batch 2 is finished and tagged `v1.2` (2026-12-01).** Batches 3–5 re-ordered with the owner 2026-12-01 (`docs/plan.md`): **27a (bug and small tweaks) done**
 (`docs/steps/27a-housekeeping.md`), **27b (autosave) done** (`docs/steps/27b-autosave.md`); **27c (documentation overhaul) under way**: 27c-1 (README and pictures) and 27c-2 (`docs/controls.md`, `docs/how-it-works.md`, which replaced `architecture.md`) done; **27c-3 (feature pages) done**: all 13 pages in `docs/features/` (`docs/steps/27c-documentation.md`).
-**Next: 27c-4** (testing page, rules, this file trimmed). Then 28a (the slider control), 28b (sensible ranges), 29 (headlight beam), then Batch 3 (Materials) from step 30.** Start each step with `/next-step`.
+**Next: 27c-4** (testing page, rules, this file trimmed). An outside code review (2026-12-02) is
+parked in `docs/ideas.md` ("From an outside code review", with Claude's view on each); the owner
+said park it all for now. Its code-only-read-per-batch point fits 27c-4's rules; propose it there. Then 28a (the slider control), 28b (sensible ranges), 29 (headlight beam), then Batch 3 (Materials) from step 30.** Start each step with `/next-step`.
 **Deep zoom** added 2026-12-01 as Batches 7 (double-float) and 8 (perturbation) in `docs/plan.md`, chosen
 at a batch boundary from step 40; suggested after Batch 6's new shapes.
 

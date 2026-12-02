@@ -11,14 +11,25 @@ next unfinished step of the current batch in `docs/plan.md` (Part 2).
 
 ## 1. Read first (before saying anything about the plan)
 
+Every step:
+
 - `state.md` in full: current status, decisions, open questions, known limits.
-- `CLAUDE.md` (rules), `docs/how-it-works.md` (terms, layers, one frame), `docs/plan.md` Part 2 (how batches
-  work, the current batch), and the `docs/howto.md` sections that apply (testing; "Checking on screen" if
-  the step shows on screen; the checklists for a new scene part or function constant).
+- `CLAUDE.md` (rules), the step's own section of `docs/plan.md` and the top of its Part 2 (how
+  batches work), and "Tests" and "Docs for a step" in `docs/howto.md`.
 - The feature pages in `docs/features/` for the areas the step touches (their "Decisions" say why
   things are as they are), the `docs/ideas.md` entries the step comes from (they often hold
   measurements and sources), and `docs/bugs.md` for an open bug in the same area.
 - The code the step touches. Name the files you read in the plan.
+
+Only when the step is of that kind (a model-only step with nothing on screen needs none of these):
+
+- It touches the renderer or the shaders, or you don't know a term: `docs/how-it-works.md` (terms,
+  layers, one frame).
+- It shows on screen: `docs/howto.md`, "Checking on screen".
+- It changes a shader's speed or adds a function constant: "Timing a shader change" and "Adding a
+  function constant" there. A new scene part: "Adding a scene part". A cleanup: "Checking a
+  cleanup". The Metal validation section is for the end of a batch.
+
 
 Once you know which step it is, rename the session to the step number and its short name from
 `docs/plan.md`, e.g. "Step 17a: Picture gallery test" (`mcp__ccd_session_mgmt__set_session_title`
@@ -75,12 +86,18 @@ Kind of session, from the arguments or the plan:
   pictures through `scripts/docs-pictures.sh`. Put each key decision and its reason in the feature page's
   "Decisions" section, and add the step to the table of finished steps in `docs/plan.md`. There is
   no separate step note: the merge commit's message is the step's record, so start it "Step NN: …"
-  and say what was built and how it was tested. Then run `scripts/check-docs.py`, and a separate
+  and say what was built and how it was tested, with the details of any one-off check (a planted
+  fault, a before/after comparison). Then run `scripts/check-docs.py`, and a separate
   agent fact-checks every changed doc against the code; fix what it finds.
 - Update `state.md` (a current snapshot: rewrite, don't append). Tell the owner in one line that it was
   updated.
-- Merge into `main` (in the main checkout), rebuild and test `main`, then give the owner the one-line
-  command to open the app:
+- Merge into `main` in the main checkout, then rebuild and test `main` there. From a worktree
+  session, don't `cd` out: the first line of `git worktree list` is the main checkout's path, and
+  `git -C` runs git there.
+  `git -C <main checkout> merge --no-ff <branch> -m "Step NN: …"`, then
+  `<main checkout>/scripts/test.sh`, and after it passes `git -C <main checkout> push origin main`
+  (below). If the main checkout isn't on `main` or has uncommitted changes, stop and tell the owner.
+  Then give the owner the one-line command to open the app:
   `open <main checkout>/build/Build/Products/Debug/Foldscape.app` (fill in the main checkout's absolute path)
 - Tell the owner what changed and what to try. Push `main` to GitHub after a merge that passed its
   tests (owner, 2026-11-30: push when it is the right time); never force-push. If GitHub refuses

@@ -98,7 +98,9 @@ Three layers that never mix. Code lives in `Foldscape/`:
 `state.md` ("Where things are") lists the main docs and what each holds. Read before the work it
 covers:
 
-- `docs/plan.md` (the steps) and `docs/how-it-works.md` (terms, layers, one frame): before a step.
+- `docs/plan.md` (the step's own section) before a step; `docs/how-it-works.md` (terms, layers,
+  one frame) before one that touches the renderer or shaders. `/next-step` lists the reading by
+  kind of step.
 - `docs/howto.md`: before testing, timing, checking on screen, or adding a scene part or a function
   constant.
 - `docs/math.md` and `docs/references.md`: when the maths or a technique is unclear.

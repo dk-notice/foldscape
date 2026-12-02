@@ -4,7 +4,9 @@ import Testing
 @testable import Foldscape
 
 struct SceneModelTests {
-    /// Every field changed from its default, so a field the encoder dropped would show up.
+    /// A scene with many fields changed from their defaults, used across the tests as "an edited
+    /// scene". Not every field: the scene with every setting changed, and a test that says so,
+    /// is `EverySettingTests.changed`.
     static let edited = SceneModel(
         camera: OrbitCamera(target: [0.5, -1, 2], distance: 0.01, yaw: 33, pitch: -12, fieldOfView: 70),
         fractal: Fractal(iterations: 7,

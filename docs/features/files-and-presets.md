@@ -130,7 +130,7 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   scene fails the test, so a new setting can't be left out. A setting that is nil by default (not
   in the JSON) is found by reflection. Checked by breaking it: a dummy part and a dummy material
   setting, each without a loading line, failed the save-and-load test by name, and both survived
-  clamping and undo with no line of their own (step 27d).
+  clamping and undo with no line of their own (one-off, step 27d).
 - `PresetLibraryTests`: a saved preset comes back by name; unreadable files are skipped; a missing
   folder means no presets; every built-in preset loads.
 - `UndoTests`: a whole slider drag, a symmetry pick, a color drag, a light drag, a gradient set, a lens

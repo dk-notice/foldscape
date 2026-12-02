@@ -218,6 +218,31 @@ struct EverySettingTests {
         #expect(wrongAtB.isEmpty, "With Mix at B these aren't B's (Mixer.Channel.written): \(wrongAtB)")
     }
 
+    /// Swap A and B is meant to keep the picture at any amount, not only at 50 %: B towards A at
+    /// 1 − t is the same blend as A towards B at t. (Exactly 50 % is the one exception, and not
+    /// tried here: a switch with no in-between goes to end B on a tie, and Swap changes which
+    /// end that is.) Numbers may differ in their last bits.
+    @Test(arguments: [0.25, 0.4, 0.75])
+    func swappingTheEndsKeepsTheMixedScene(amount: Double) throws {
+        let a = Self.other, b = Self.blendEnd
+        let before = Mixer(b: .init(name: "B", from: b), amount: amount).applied(to: a)
+        let swapped = Mixer.Channel(name: "B", from: b).written(into: a)
+        let after = Mixer(b: .init(name: "Previous A", from: a), amount: 1 - amount).applied(to: swapped)
+
+        func alike(_ x: NSObject?, _ y: NSObject?) -> Bool {
+            if let x = x as? [NSNumber], let y = y as? [NSNumber] {
+                return x.count == y.count && zip(x, y).allSatisfy { alike($0, $1) }
+            }
+            if let x = x as? NSNumber, let y = y as? NSNumber {
+                return abs(x.doubleValue - y.doubleValue) <= 1e-9 * max(1, abs(x.doubleValue))
+            }
+            return x == y
+        }
+        let one = try Self.settings(of: before), other = try Self.settings(of: after)
+        let changed = Set(one.keys).union(other.keys).filter { !alike(one[$0], other[$0]) }.sorted()
+        #expect(changed.isEmpty, "Swap at \(amount) changes the mixed scene in: \(changed)")
+    }
+
     @Test func everyPartIsSortedForTheMixer() throws {
         let parts = Set(try Self.settings(of: Self.changed).keys.map(Self.part))
         let carried = try Self.channelParts

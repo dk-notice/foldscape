@@ -17,6 +17,11 @@ hold in every session, with or without it.
 - **Plan first:** before writing code, explain in plain language what will change and what will be
   visible on screen, then wait for approval. Code-level details are Claude's call.
 - Keep commits small, so any bad change can be undone cleanly.
+- **Worktrees only for parallel work.** One session at a time works in the main checkout on a step
+  branch. In parallel work, the orchestrating session gives each file-editing subagent its own
+  worktree and merges their branches. Read-only agents don't need one. While a step is in
+  progress the main checkout is on the step branch, so the owner shouldn't build or open the app
+  from it until the merge.
 - **A step is done when** it works on screen (checked by Claude with a screenshot), the tests pass,
   it has had a review, and the docs are current (below). Then tell the owner what changed and what
   to try in the app.

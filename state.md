@@ -1,6 +1,7 @@
 # State
 
-Updated: 2026-12-02 (step 27d done; workflow reorganised, see the first bullet under Now)
+Updated: 2026-12-02 (step 27d done; workflow reorganised, see the first bullet under Now;
+sessions now work in the main checkout, not a worktree)
 
 ## Now
 
@@ -55,7 +56,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - The project is outside iCloud since 2026-12-02 (moved out of the synced Documents folder, where
   "name 2.jpg"-style conflict copies kept appearing). `.gitignore` still ignores such copies and
   `scripts/docs-pictures.sh` still stops on them, in case the folder is ever synced again.
-- Before archiving a session, run wrap-up so its worktree and branch are removed.
+- Worktrees are off by default: one session at a time works in the main checkout on a step
+  branch; worktrees only for parallel work (owner, 2026-12-02; `CLAUDE.md`, "How we work").
 
 ### Rules a step in any area can break
 - **A new setting needs a blend rule** (`docs/features/mixer.md`; checklist in `docs/howto.md`,

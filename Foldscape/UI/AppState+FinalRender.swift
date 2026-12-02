@@ -68,13 +68,18 @@ extension AppState {
         }
     }
 
+    /// The save box's suggestion: the scene file's name (or "Foldscape") with the date and time.
+    var finalRenderName: String {
+        RenderFileName.stem(fileURL?.deletingPathExtension().lastPathComponent ?? "Foldscape", at: .now)
+    }
+
     /// After a failed save: asks where to put the kept render as a 16-bit PNG (the format with
     /// the fewest limits), and writes it.
     func saveUnsavedFinalRenderAsPNG() {
         guard let render = unsavedFinalRender else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.png]
-        panel.nameFieldStringValue = "Foldscape.png"
+        panel.nameFieldStringValue = finalRenderName + ".png"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         Task { await save(render, as: .png16, to: url) }
     }

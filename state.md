@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (step 24a: ground in the renderer)
+Updated: 2026-12-01 (step 24b: ground in the scene)
 
 ## Now
 
@@ -20,8 +20,9 @@ close up (`docs/steps/22d-iteration-detail.md`). Step 23 split with the owner: *
 **23c fractal placement done** (`docs/steps/23c-fractal-placement.md`). Step 24 (ground) split with
 the owner 2026-12-01: **24a ground in the renderer done** (`docs/steps/24a-ground-renderer.md`): a plane
 met exactly per ray, not marched; from the option sheet the owner chose matte, endless, with an
-optional disc. Next: 24b (the ground in the model and the Light tab), already approved by the owner as written in
-`docs/plan.md` (step 24, 24b): build it without proposing again.** Start each step with `/next-step`.
+optional disc. **24b ground in the scene done** (`docs/steps/24b-ground-scene.md`): Light tab Ground
+section, saved, undone, blended (dissolves in). Its controls still want a check by hand in the app
+(computer use was not granted that session). Next: step 25 (horizon, fog and glow).** Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -75,7 +76,7 @@ Only what a new step must respect. The reasons and the history are in the step n
   A mouse wheel writes the camera once it has been still 0.25 s (`docs/steps/20d-bugs.md`).
 
 ### Model, files, undo
-- `SceneModel` = camera + fractal + placement + lighting + material + lens + post. **Placement** (23c,
+- `SceneModel` = camera + fractal + placement + lighting + ground + material + lens + post. **Placement** (23c,
   Shape tab's Placement section): where the whole fractal stands (position ±5, turn, size ¼–4), kept
   out of `Fractal` so shape resets leave it; blended position straight, turn by quaternion slerp,
   size on a log scale. Undo covers everything but the
@@ -119,7 +120,11 @@ Only what a new step must respect. The reasons and the history are in the step n
   interpolation and two frames in flight were measured and dropped (`docs/ideas.md`, Not wanted).
 - **Ground** (24a, owner chose from a sheet): matte, endless or a disc, a plane y = height met by one
   division per ray in `Ground.h` (not marched; the bounding ball is unchanged), seen from above only.
-  Its uniforms ride in `LightingUniforms` (shadow rays test it). Not in the model until 24b.
+  Its uniforms ride in `LightingUniforms` (shadow rays test it). In the model as `Ground` (24b): Light
+  tab under Sky; Show ground / Touch Shape put it at the shape's lowest point (`Renderer.lowestPoint`);
+  a disc is centred under the placement; mixer B carries it (with the light); a ground on one end of a
+  blend dissolves (hidden saved `amount`, rays pass with chance 1 − amount). The pointer probe and
+  Normals / Depth views see it; Frame Shape, Get Out and the lowest point switch it off.
 - **Placement in the shader** (23c): `Placement.h` takes world points into the fractal's space
   (Rᵀ(p − position)/size, distance × size) for everything that measures the shape, so
   `DistanceEstimate.h` stays the formula's only file. A uniform: unplaced changes no float; it costs

@@ -361,7 +361,7 @@ Split with the owner 2026-12-01:
   exactly by every ray (one division), not a second shape for the marcher, so the bounding ball
   stays and endless costs the same as a disc. Option sheet: the owner chose **matte, endless, with an
   optional disc** (shadow-only dropped).
-- **24b Ground in the scene** (approved by the owner 2026-12-01, as written here): a **Ground**
+- **24b Ground in the scene** (done, `docs/steps/24b-ground-scene.md`): a **Ground**
   section in the Light tab under Sky: Show Ground (off by default; switching on puts it touching
   the shape's lowest point), Height with a **Touch Shape** button (back to the lowest point after the
   fractal moved), Color (mid grey default; clamped 0–1), Endless / Disc with a Radius (the disc stays

@@ -90,9 +90,12 @@ struct CameraMoveTests {
         let clock = ContinuousClock()
         let secondClick = clock.now
         state.moveCamera { $0.dolly(by: 2) }  // the next click, before the wheel was still
-        state.commitMovingCamera(afterStillFor: still)
+        // The click cancelled the first wait, which then writes nothing. Awaited before the
+        // second wait starts, so only the first one can have written.
+        #expect(firstWait.isCancelled)
         await firstWait.value
-        #expect(state.timeline.keys.count == 1)  // the second click cancelled the first wait
+        #expect(state.timeline.keys.count == 1)
+        state.commitMovingCamera(afterStillFor: still)
         await state.stillWheelCommit?.value
         #expect(clock.now - secondClick >= still)  // written only once the wheel was still
         // #require, not #expect: indexing a missing key would crash the whole test run.

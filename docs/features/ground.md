@@ -24,7 +24,8 @@ Inspector → Light tab, **Ground** section. Every row: [controls.md, Light tab]
 - **Color** (mid grey by default), **Shape** (Endless or Disc) and the disc's **Radius** (0.5–20 on
   the slider, 0.1–50 typed). A disc is centered under the fractal's [placement](placement.md), so it
   moves with it.
-- Reset puts color, shape and radius back and keeps whether it shows and its height.
+- Reset puts color, shape and radius back and keeps whether it shows and its height (it also makes
+  a half-dissolved ground whole).
 
 Double-clicking the ground focuses the lens on it, and ⌘-double-click orbits a spot on it, like the
 shape ([controls.md, In the picture](../controls.md#in-the-picture)). Frame Shape and Get Out ignore it.
@@ -49,9 +50,9 @@ A ground hit is shaded like the shape: matte, facing straight up, with shadow ra
 every light, and bounces. Shadow rays are blocked by it, so it can shadow the shape too. With the
 ground off, nothing in the shader changes (the reference pictures stayed the same).
 
-**The lowest point** (Show ground, Touch Shape) is measured by the renderer with three small probe
-pictures looking straight up from below the shape: a wide one from far below, then two narrower ones
-closer under the lowest point found so far. Each pass stops up to half a pixel short of the surface,
+**The lowest point** (Show ground, Touch Shape) is measured by the renderer with small probe pictures
+looking straight up from below the shape: a narrow view from far below (backing off if the shape
+fills it), then a wider and a narrow one close under the lowest point found so far. Each pass stops up to half a pixel short of the surface,
 so the passes refine it to about 0.001 × the fractal's size. If the shape changes while measuring,
 it measures again.
 
@@ -63,8 +64,8 @@ ground (off, then on) makes a dissolved ground whole again.
 
 **Probes and debug views:** the pointer's surface probe sees the ground (double-click focus,
 ⌘-double-click, scrolling towards the pointer). Frame Shape, Get Out and the lowest point measure the
-shape alone, with the ground switched off in their copy of the scene. The Normals and Depth
-[debug views](../how-it-works.md#debug-views) show it.
+shape alone, with the ground switched off in their copy of the scene. The Normals, Depth and
+Albedo [debug views](../how-it-works.md#debug-views) show it, and the denoiser's guides see it.
 
 ## Files
 
@@ -109,6 +110,8 @@ shape alone, with the ground switched off in their copy of the scene. The Normal
 
 - Matte only. A mirror or water ground is planned (step 30b, [plan.md](../plan.md)).
 - A disc has a hard edge.
+- A shadow on far ground is only as sharp as one ground pixel there (by design: a ground hit sets
+  the footprint later rays use).
 - A bounce ray still marches the fractal to its bounding ball even when the ground is nearer (a
   possible speed-up, not measured).
 - ⌘-double-clicking the endless ground near the horizon makes a point far away the orbit center; ⌘0

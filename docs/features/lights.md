@@ -4,8 +4,9 @@
 
 The fractal is lit by the sun and the sky (see [Sky and fog](sky-and-fog.md)), plus up to three
 extra lights. An extra light is either **directional** (far away, like a second sun) or a
-**headlight** (a point at the camera that reaches into crevices and insides). Every light can be
-placed by eye on a light ball, dragged in the picture, or typed in as angles.
+**headlight** (a point at the camera that reaches into crevices and insides). Every directional light
+can be placed by eye on a light ball, dragged in the picture, or typed in as angles; a headlight
+always sits at the camera.
 
 | The sun alone (the default) | Plus a fill light (+) | Plus a headlight |
 |---|---|---|
@@ -19,7 +20,7 @@ camera.
 Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab](../controls.md#light-tab).
 
 - **Pick a light:** the picker **Sun · 1 · 2 · 3** shows one light's rows. **+** adds a fill
-  light (opposite the sun, a third as bright), the flashlight adds a headlight (brightness 0.5),
+  light (opposite the sun, a third as bright, or brightness 1 with the sun off), the flashlight adds a headlight (brightness 0.5),
   **−** removes the extra light shown.
 - **The light ball** is the scene as the camera sees it, with a dot per light in its color. A solid
   dot lights the side you see; a hollow ring shines from behind, towards the camera (rim light). A
@@ -65,7 +66,7 @@ Its shadows fall straight away from the viewer, so it shows none of its own.
 
 The extra lights are a plain loop over up to three lights in the shader, not a
 [function constant](../how-it-works.md#function-constants). A light at brightness 0 is skipped. Extra
-lights don't show in the sky (no glow), like studio lights; the sun does (the halo,
+lights don't show in the sky (no halo), like studio lights; the sun does (the halo,
 [Sky and fog](sky-and-fog.md)).
 
 The ball and the names use the light's direction in the camera's terms (right, up, towards the
@@ -86,7 +87,8 @@ about 25–28% per light.
   `Light.swift` (kinds, the fill light, the headlight, clamping), `Light+View.swift` (the ball
   maths, swinging, names), `LightChoice.swift`; blending in `Blend.swift`.
 - Renderer: `LightingUniforms+Lighting.swift` (world directions for the GPU).
-- Shaders: `radiance()` in `Foldscape/Shaders/PathTracer.h` (the shadow rays per light).
+- Shaders: in `Foldscape/Shaders/PathTracer.h`, `radiance()` (the loop over the lights),
+  `extraLight()` (one extra light's shadow ray), `towardsLight()` (a random point of a light's disc).
 - Interface: `Foldscape/UI/Inspector+Lights.swift`, `LightBall.swift`, `SoloButton.swift`,
   `AppState+Lights.swift`, `AppState+LightMove.swift` (the drags), `MoveTarget.swift`.
 
@@ -107,11 +109,12 @@ about 25–28% per light.
   default sun's name matches its hollow dot; Solo keeps only the shown light and changes only the
   window's picture; a picture drag moves the picked extra light only; a picked headlight can't be
   dragged; the shown light falls back when its light goes.
-- `FurnaceTests` and the gallery and reference pictures cover the sun and sky.
+- The gallery and reference pictures cover the default sun and sky.
 - On screen (steps 21a, 21b, 23a, 23b): a sun drag moved the light with the camera still, one Undo put
   it back; Follows camera on caused no jump and kept the lit side while orbiting; ball drags, clicks
-  and double-clicks; + lifted the default shape's shadow side; a headlight lit Megastructure's dark
-  slabs (1.5 was too strong, hence 0.5); Move → Light dragged light 1 only; a picked headlight's drag
+  and double-clicks; + lifted the default shape's shadow side; a headlight at 1.5 washed the default
+  shape nearly white, at 0.5 it opened the crevices; inside Megastructure a headlight lit the dark
+  slabs; Move → Light dragged light 1 only; a picked headlight's drag
   orbited. Checked by hand: Option-drag, holding Solo, and the picker's hover names.
 
 ## Not checked

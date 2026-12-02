@@ -33,8 +33,9 @@ Inspector → Light tab. Every row: [controls.md, Light tab](../controls.md#ligh
 - **Sky** section: **Warm / Neutral / Cool** set the sun's color and both sky colors together (one
   undo step). Sky brightness, the horizon and zenith colors, **Halo** (strength; 0 is off) and **Halo
   size** (degrees from the sun where it is half as bright), and **Bounces** (1–8: how many times
-  light bounces; more fills crevices, and costs time). Its Reset puts these back and leaves the
-  lights alone.
+  light bounces; more fills crevices, and costs time). Its Reset puts back sky brightness,
+  the sky colors, the halo and Bounces; the sun's color (set by Warm / Neutral / Cool too) is the
+  Lights section's Reset.
 - **Fog** section: **Show fog**, **Distance** (how far away a surface is half hidden; a log slider
   1–200, typed up to 1000), **Hug ground** (0: even everywhere; higher: thick at the ground's height
   and thinning above it, a low mist). Hug ground measures from the ground's height even while the
@@ -50,8 +51,8 @@ end only thins in.
 zenith color (about 56° up or more), halfway at the horizon itself. Rays that bounce off the shape and escape
 pick up the sky's light; that is what lights the shadows.
 
-**The halo** is added only to rays straight from the camera: the sun's light × Halo ×
-cos(angle to the sun)^power, where the power is worked out from Halo size. Rays that bounce don't see
+**The halo** is added only to rays straight from the camera: 0.08 × the sun's light × Halo ×
+cos(angle to the sun)^power (0.08 is the reference shader's), where the power is worked out from Halo size. Rays that bounce don't see
 it: the sun's light already arrives through its shadow rays ([Lights](lights.md)), and seeing it again
 in the sky would count it twice. The default (strength 1, size about 13.7°) is exactly the cos²⁴ glow
 of the reference shader, so older scenes kept their look.
@@ -98,7 +99,7 @@ Path tracing, bounces and the sun's shadow rays: [math.md, "Path tracing, briefl
 - `FogUndoTests`: Show fog is one undo step; showing it again makes a thinned fog whole.
 - `LightHandlingTests`: Solo turns the fog off.
 - `FurnaceTests`: a white shape in a white sky disappears (the sky's light is counted right);
-  `LightColoursTests`: the Warm / Neutral / Cool sets.
+  `LightColoursTests`: Cool is the default; Warm sets the sun and sky colors and nothing else.
 - The gallery and reference pictures cover the default sky and halo.
 - On screen (step 25a): ground and fog on, a level camera at distance 14: no horizon line, the shape
   hazed; fog off: a hard line. Halo 6 at 35° with the sun just left of straight ahead: a big glow,
@@ -114,7 +115,7 @@ Path tracing, bounces and the sun's shadow rays: [math.md, "Path tracing, briefl
 - No light shafts: bounce and shadow rays ignore the fog. True fog would be volume path tracing,
   slow and noisy (parked in [ideas.md](../ideas.md)).
 - Extra lights have no halo and don't show in the sky.
-- The glow (Camera tab, Post; [controls.md](../controls.md#camera-tab)) is not fogged.
+- The glow (Camera tab, Glow section; [controls.md](../controls.md#camera-tab)) is not fogged.
 
 ## History
 

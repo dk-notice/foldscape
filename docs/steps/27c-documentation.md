@@ -145,3 +145,13 @@ the ones still to come.
 
 - Every new picture looked at. Re-running the script left every existing picture byte-for-byte the
   same.
+- A separate review agent read the three pages against the code and the step notes. It found three
+  errors and a near-error, all fixed: the halo has a fixed factor of 0.08 (the reference's); Glow is
+  its own Camera tab section, not under Post; the Sky section's Reset doesn't put back the sun's
+  color (the Lights section's Reset does); the lowest-point probes go narrow, wide, narrow, not wide
+  then narrow. Its smaller points were taken too (headlights can't be dragged or typed in as angles;
+  the furnace test has the sun off; `LightColoursTests` checks Cool and Warm only; Ground Reset makes
+  a dissolved ground whole; Albedo view and denoiser guides see the ground; the shader functions per
+  light). `controls.md` now says Solo also turns fog off.
+- All tests pass (375, plus the 8 opt-in sheets and pictures skipped).
+- Not checked on screen: this step changes no app code.

@@ -5,5 +5,5 @@ DerivedData/
 build/
 .claude/worktrees/
 
-# iCloud Drive conflict copies ("default 2.jpg"): the project sits in a synced folder
+# File-sync conflict copies ("default 2.jpg"), in case the project sits in a synced folder
 *\ [0-9].*

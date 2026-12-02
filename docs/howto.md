@@ -190,8 +190,8 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
 5. **Pictures:** add a scene in `DocsPictures.featurePictures()` or its helper for that page (the
    default scene with one thing changed; when that alone shows nothing, change what it needs and say so in the caption), run
    `scripts/docs-pictures.sh`, look at every new picture, commit them with the change. The script
-   stops on stray "name 2.jpg" copies (likely iCloud Drive conflict copies: the project sits in a
-   synced Documents folder); delete them. Run the script again whenever a preset, the default look
+   stops on stray "name 2.jpg" copies (a file-sync service such as iCloud Drive makes them when
+   the project sits in a synced folder); delete them. Run the script again whenever a preset, the default look
    or the renderer changes; when it changes existing pictures, look at them and commit them with
    that change.
 6. **Step note** `docs/steps/NN-name.md`, and a row in `docs/plan.md`'s table of finished steps.
@@ -200,7 +200,6 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
    or missing; fix the real ones. (In 27c it found real errors in every session.)
 8. **`state.md`:** a current snapshot; rewrite, don't append. Decisions a later step must respect
    stay there; how a feature behaves belongs on its page.
-9. `git status` before committing: no "name 2.jpg"-style copies.
 
 **The code-only read, at the end of each batch** (before tagging; `docs/plan.md`, Part 2): fresh
 agents, each given one group of docs (for example the README and `controls.md`; `how-it-works.md`

@@ -165,7 +165,7 @@ Placement, Fold Planes and the transforms start closed.
 
 | Section | Settings |
 |---|---|
-| **Material** | **Coloring:** Planes (each patch takes the color of the fold plane that mirrored it most) or Gradient (smooth bands that follow the form). A blend half-way between the two shows a third choice, Mixed. |
+| **Material** | **Coloring:** Planes (each patch takes the color of the fold plane that mirrored it most) or Gradient (smooth bands that follow the form). A third choice, Mixed, shows when the scene is part-way between the two (Keep Mix part-way, or the timeline cursor between keys that differ). |
 | | *Planes:* one swatch per fold plane in use; Fold color (0: plain banding, 1: the plane colors replace its hue, keeping its light and dark); Fold detail (0: big patches, picked by the first folds; 1: fine detail, picked by the last); Banding dark and light colors (bands that follow the fractal's structure). |
 | | *Gradient:* a preview strip, its colors (the stepper sets how many), named sets (Geode, Kaleido, Orchid, Earth, **From planes** to use the plane colors, and **More sets** with thirteen more), Repeat and Offset. |
 | | *Both:* Top color, Slope amount (how much of it covers surfaces facing straight up, like snow) and Slope angle (the tilt from straight up where it starts to appear). |

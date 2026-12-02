@@ -3,7 +3,7 @@
 The docs had fallen behind: the README still described step 0, and everything else was organised by
 date (one note per step), so learning how one feature works meant reading several notes. 27c rewrites
 the docs for a stranger reading on GitHub, organised by feature. Parts (`docs/plan.md`): 27c-1 README
-and pictures (done), 27c-2 controls and overview (done), 27c-3 feature pages, 27c-4 testing page and rules.
+and pictures (done), 27c-2 controls and overview (done), 27c-3 feature pages (under way), 27c-4 testing page and rules.
 
 ## 27c-1 README and pictures (done)
 
@@ -77,4 +77,44 @@ and pictures (done), 27c-2 controls and overview (done), 27c-3 feature pages, 27
 - Found while reading: the More sets tooltip says twelve sets, the menu has thirteen. Parked in
   `docs/ideas.md`, Small tweaks (no app code changes in this step).
 - All tests pass (375, plus the 7 opt-in sheets and pictures skipped).
+- Not checked on screen: this step changes no app code.
+
+## 27c-3 Feature pages (under way)
+
+One page per feature in `docs/features/`, three or four per session. Each has the same sections (what
+it does with a picture, how to use it, how it works, files, how it was checked, not checked, known
+limits, history), listed in `docs/features/README.md`, which also lists the 13 pages planned and marks
+the ones still to come.
+
+### First session: Shape, Placement, Surface
+
+- **`docs/features/README.md`** (the index and the page template), **`shape.md`**, **`placement.md`**,
+  **`surface.md`**. The README's docs list links the folder.
+- **Pictures:** `DocsPictures.featurePictures` renders nine at 480 × 300, 256 samples, each the
+  default scene with one thing changed: iterations 1, 2, 3 and 12; unplaced and placed; Gradient,
+  Gradient at Repeat 4, and Planes (`docs/images/feature-*.jpg`, 280 KB together). A Fold detail 1
+  picture was tried and dropped: on the default shape it came out one plain color.
+
+### Decisions
+
+- **Pages don't repeat every row:** "How to use it" walks through the controls that matter and links
+  the section of `controls.md` that lists them all, so there is one full list to keep current.
+- **The maths stays in `math.md`;** a page explains the idea in a few paragraphs and links the
+  sections.
+- **"How it was checked" names real tests,** each looked up in `FoldscapeTests/`; measurements come
+  from the step notes.
+
+### Checked
+
+- Every new picture looked at. Re-running the script left every existing picture byte-for-byte the
+  same.
+- A separate review agent read the four pages against the code and the step notes. It found eight
+  errors, all fixed: "Mixed" shows only after Keep Mix part-way or between timeline keys, not while
+  mixing (`controls.md` said the same; fixed there too); the Symmetry menu was checked with full-screen
+  computer use, not by hand, and no check of the Shape pop-up is recorded; each function constant has
+  its own reason (only two were timed as loops); the timeline morphs shapes as well as the mixer; the
+  twelve More sets came from a recipe, not a sheet; a Shift-drag moves the shape by the pointer's
+  movement; one invented number dropped; "same settings" became "same controls". Its gaps were added
+  (a morph is saved; Option-drag and right-drag while Move is Fractal).
+- All tests pass (375, plus the 8 opt-in sheets and pictures skipped).
 - Not checked on screen: this step changes no app code.

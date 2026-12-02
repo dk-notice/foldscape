@@ -1,0 +1,36 @@
+# Features
+
+One page per feature of Foldscape. Every page has the same sections:
+
+- **What it does**, with a picture
+- **How to use it**: a short walk-through; every row and key is in [controls.md](../controls.md)
+- **How it works**: the idea, in a few paragraphs, with links to [math.md](../math.md) for the maths
+- **Files**: where the code is
+- **How it was checked**: the tests, and what was looked at on screen
+- **Not checked**: what no test covers
+- **Known limits**
+- **History**: the step notes in [steps/](../steps/) that built it
+
+For the terms (KIFS, distance estimate, sample, …) and how the code is laid out, see
+[how-it-works.md](../how-it-works.md).
+
+## The pages
+
+| Page | Covers |
+|---|---|
+| [Shape](shape.md) | the fractal itself: iterations, scale, center, symmetry and fold planes, base shapes, transforms, the megastructure options |
+| [Placement](placement.md) | where the whole fractal stands in the world: position, turn, size, dragging it |
+| [Surface](surface.md) | what the surface is made of: coloring by fold planes or by a gradient, banding, the top color |
+| Lights *(to come)* | the sun, up to three extra lights and the headlight, the light ball, Follows camera, Solo |
+| Sky and fog *(to come)* | the sky, the sun's halo, fog |
+| Ground *(to come)* | the ground plane: endless or a disc, Touch Shape |
+| Camera *(to come)* | orbiting, zooming towards the pointer, double-clicks, Frame Shape, Get Out |
+| Lens and post *(to come)* | depth of field, exposure and tone mapping, glow, HDR |
+| Rendering *(to come)* | how the window picture builds up: samples, the denoiser, the smaller preview while moving |
+| Final render *(to come)* | saving a still image |
+| Mixer *(to come)* | blending two scenes |
+| Timeline and video *(to come)* | keyframes and making movies |
+| Files and presets *(to come)* | scene files, presets, undo, the crash backup |
+
+The debug views (Normals, Steps, Depth, …) are described with pictures in
+[how-it-works.md](../how-it-works.md#debug-views).

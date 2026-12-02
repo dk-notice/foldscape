@@ -58,8 +58,9 @@ Agreed with the owner 2026-11-30. How it works:
   written here before they're built. Finish a batch, the owner uses the app for a while, then re-read
   the next batch's outline with them and adjust it. Steps keep numbering on from 15.
 - **Step sizes:** features follow the usual step process (`CLAUDE.md`). Tiny tweaks (a default, a label,
-  a range) collect in `docs/ideas.md` under "Small tweaks" and are done together in one housekeeping
-  session. Bugs get a short session of their own, with a test that would have caught them.
+  a range) collect in `docs/tweaks.md` and are done together in one housekeeping
+  session. Bugs are listed in `docs/bugs.md`; each gets a short session of its own, with a test
+  that would have caught it.
 - **Cleanup:** every few steps, one session that only tidies (`/simplify` on one area at a time, no
   features), so the code stays easy for the next session. Also the review skills for each area:
   `swiftui-pro` on `Foldscape/UI/`, `swift-concurrency-pro` on the renderer, final render and video,

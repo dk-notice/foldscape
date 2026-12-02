@@ -158,7 +158,8 @@ the picture is their blend, at an even speed unless a key's easing says otherwis
   where to look when stuck.
 
 Project working notes, not needed to use the app: [docs/plan.md](docs/plan.md) (the build plan),
-[docs/ideas.md](docs/ideas.md) (parked ideas), [state.md](state.md) and [CLAUDE.md](CLAUDE.md) (status
+[docs/ideas.md](docs/ideas.md) (parked ideas), [docs/bugs.md](docs/bugs.md) (known bugs),
+[docs/tweaks.md](docs/tweaks.md) (small changes waiting their turn), [state.md](state.md) and [CLAUDE.md](CLAUDE.md) (status
 and rules for the AI coding assistant, Claude Code, that the project is built with).
 
 ## Credits and sources

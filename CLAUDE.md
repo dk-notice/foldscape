@@ -23,7 +23,8 @@ hold in every session, with or without it.
 - **Review before merging:** no human reviews the code, so run `/simplify` (messy or duplicated code)
   or `/code-review` (bugs) on the step's changes and fix what's real.
 - Ideas in `docs/ideas.md` are not part of the plan. Don't build them unasked. If one fits the current
-  step well, suggest promoting it into the plan.
+  step well, suggest promoting it into the plan. A bug noticed in passing goes in `docs/bugs.md`, a
+  tiny change in `docs/tweaks.md`; neither is fixed mid-step unasked.
 - If a decision is needed that `state.md` doesn't settle, ask. Don't guess.
 
 ## Architecture (fixed)

@@ -4,9 +4,12 @@ import simd
 extension LightingUniforms {
     /// The GPU's float copy of the light: angles turned into directions and cones, brightness
     /// folded into the colours. The camera's turn places lights that follow it; its position and
-    /// orbit distance place a headlight (step 23a).
-    nonisolated init(_ lighting: Lighting, camera: OrbitCamera) {
+    /// orbit distance place a headlight (step 23a). The ground and the fog travel with the light
+    /// (shadow rays test the ground too): the ground stands under the placement, and the fog is
+    /// thickest at the ground's height.
+    nonisolated init(_ scene: SceneModel) {
         self.init()
+        let lighting = scene.lighting, camera = scene.camera
         sunDirection = simd_float3(lighting.sunDirection(cameraYaw: camera.yaw))
         sunLight = simd_float3(lighting.sunColour * lighting.sunBrightness)
         skyHorizon = simd_float3(lighting.skyHorizon * lighting.skyBrightness)
@@ -23,6 +26,8 @@ extension LightingUniforms {
                 slots[index] = ExtraLightUniforms(light, camera: camera)
             }
         }
+        ground = GroundUniforms(scene.ground, placement: scene.placement)
+        fog = FogUniforms(lighting.fog, groundHeight: scene.ground.height)
     }
 }
 

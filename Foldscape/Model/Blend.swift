@@ -243,6 +243,34 @@ nonisolated extension Lighting {
     }
 }
 
+nonisolated extension Ground {
+    /// Both shown: height, colour, radius and amount straight, endless ↔ disc at the halfway point.
+    /// Shown on one end only: that end's ground dissolving in (or out) with the blend, so it never
+    /// pops. Neither: A's, off.
+    static func blend(_ a: Ground, _ b: Ground, _ t: Double) -> Ground {
+        switch (a.isShown, b.isShown) {
+        case (true, true):
+            var mix = a
+            mix.height = Blend.value(a.height, b.height, t)
+            mix.colour = Blend.vector(a.colour, b.colour, t)
+            mix.shape = Blend.choice(a.shape, b.shape, t)
+            mix.radius = Blend.value(a.radius, b.radius, t)
+            mix.amount = Blend.value(a.amount, b.amount, t)
+            return mix
+        case (true, false):
+            var mix = a
+            mix.amount *= 1 - t
+            return mix
+        case (false, true):
+            var mix = b
+            mix.amount *= t
+            return mix
+        case (false, false):
+            return a
+        }
+    }
+}
+
 nonisolated extension Light {
     /// Two lights of the same kind. The cameras' turns matter only when one end follows the camera
     /// and the other doesn't (step 21a): then both blend in the world, and the switch flips at the
@@ -330,6 +358,7 @@ nonisolated extension SceneModel {
                           placement: .blend(a.placement, b.placement, t),
                           lighting: .blend(a.lighting, b.lighting, t,
                                            cameraYaws: (a.camera.yaw, b.camera.yaw, camera.yaw)),
+                          ground: .blend(a.ground, b.ground, t),
                           material: .blend(a.material, b.material, t),
                           lens: .blend(a.lens, b.lens, t), post: .blend(a.post, b.post, t))
     }

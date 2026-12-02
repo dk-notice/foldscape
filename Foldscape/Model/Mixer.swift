@@ -15,12 +15,15 @@ nonisolated struct Mixer: Codable, Equatable {
         var fractal: Fractal
         var material: Material
         var lighting: Lighting
+        /// The ground goes with the light (step 24b): a ground on one end only dissolves in.
+        var ground: Ground
 
         init(name: String, from scene: SceneModel) {
             self.name = name
             fractal = scene.fractal
             material = scene.material
             lighting = scene.lighting
+            ground = scene.ground
         }
     }
 
@@ -43,11 +46,13 @@ nonisolated struct Mixer: Codable, Equatable {
             mixed.fractal = b.fractal
             mixed.material = b.material
             mixed.lighting = b.lighting
+            mixed.ground = b.ground
         } else {
             mixed.fractal = .blend(scene.fractal, b.fractal, amount)
             mixed.material = .blend(scene.material, b.material, amount)
             let yaw = scene.camera.yaw
             mixed.lighting = .blend(scene.lighting, b.lighting, amount, cameraYaws: (yaw, yaw, yaw))
+            mixed.ground = .blend(scene.ground, b.ground, amount)
         }
         return mixed
     }
@@ -70,6 +75,7 @@ nonisolated extension Mixer {
             channel.fractal = channel.fractal.clamped()
             channel.material = channel.material.clamped()
             channel.lighting = channel.lighting.clamped()
+            channel.ground = channel.ground.clamped()
             return channel
         }
         mixer.amount = amount.clamped(to: Self.amountRange)
@@ -84,5 +90,6 @@ nonisolated extension Mixer.Channel {
         fractal = try c.decodeIfPresent(Fractal.self, forKey: .fractal) ?? Fractal()
         material = try c.decodeIfPresent(Material.self, forKey: .material) ?? .forOlderFiles
         lighting = try c.decodeIfPresent(Lighting.self, forKey: .lighting) ?? .forOlderFiles
+        ground = try c.decodeIfPresent(Ground.self, forKey: .ground) ?? Ground()
     }
 }

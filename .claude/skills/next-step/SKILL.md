@@ -95,7 +95,9 @@ Kind of session, from the arguments or the plan:
 - Merge into `main`, then rebuild and test `main`. The session is in the main checkout, on the
   step branch. If `git status --short` shows uncommitted changes, stop and tell the owner.
   Otherwise `git checkout main`, `git merge --no-ff <branch> -m "Step NN: …"`, then
-  `scripts/test.sh`, and after it passes `git push origin main` (below).
+  `scripts/test.sh`, and after it passes `git push origin main` (below). After the push, delete
+  the step branch: `git branch -d <branch>` (lower-case `-d` refuses a branch with work `main`
+  lacks; never `-D`).
   Then give the owner the one-line command to open the app:
   `open <main checkout>/build/Build/Products/Debug/Foldscape.app` (fill in the main checkout's absolute path)
 - Only in a worktree session (parallel work, rare): merge from where you are, don't `cd` out. The

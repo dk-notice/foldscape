@@ -99,11 +99,11 @@ Albedo [debug views](../how-it-works.md#debug-views) show it, and the denoiser's
 - The opt-in `GroundSheets` renders the option sheet the look was chosen from (matte, endless, with
   an optional disc).
 - Gallery and reference pictures unchanged with the ground off.
+- On screen: the Ground section's controls (Show ground, Height, Touch Shape, Color, Endless / Disc,
+  Radius) were checked by hand in the app after step 24b (2026-12-02); they work.
 
 ## Not checked
 
-- The Ground section's controls were not checked on screen when they were built (computer use was
-  not available that session); they are left for a check by hand in the app.
 - The cost of a ground was not measured.
 
 ## Known limits

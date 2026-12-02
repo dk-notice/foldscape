@@ -6,9 +6,10 @@ import MetalKit
 ///
 /// Controls (drag directions follow "grab the scene and move it"):
 /// - drag: orbit, or with the toolbar's Move picker on Light, swing the light the Light tab shows
-///   (steps 21a, 23b; a headlight sits at the camera, so then the camera orbits)
+///   (steps 21a, 23b; a headlight sits at the camera, so then the camera orbits), or on Fractal,
+///   turn the fractal about its middle (step 23c)
 /// - Option-drag: swing that light, whatever the picker says
-/// - right-drag or Shift-drag: pan
+/// - right-drag or Shift-drag: pan; on Fractal, Shift-drag slides the fractal instead
 /// - scroll, or pinch on a trackpad: move closer / further, towards the surface under the pointer
 ///   (step 22a; over the sky, towards the orbit target)
 /// - Option-scroll: change the field of view
@@ -62,6 +63,9 @@ final class ViewportView: MTKView {
     /// Set at the press when the drag swings a light: which one, and whether it was behind the
     /// scene then, kept for the whole drag (`Light.swing`). Nil when the drag moves the camera.
     private var lightDrag: (light: LightChoice, fromBehind: Bool)?
+    /// Set at the press when the drag moves the fractal (Move: Fractal, no Option): a drag turns
+    /// it, Shift-drag slides it.
+    private var movesFractal = false
 
     override func mouseDown(with event: NSEvent) {
         if event.clickCount == 2 {
@@ -81,6 +85,7 @@ final class ViewportView: MTKView {
             } else {
                 lightDrag = nil
             }
+            movesFractal = state.moveTarget == .fractal && !flags.contains(.option)
         }
     }
     override func rightMouseDown(with event: NSEvent) { lastDragPoint = point(of: event) }
@@ -88,8 +93,10 @@ final class ViewportView: MTKView {
         lastDragPoint = nil
         isFocusClick = false
         lightDrag = nil
+        movesFractal = false
         state.commitMovingCamera()
         state.commitMovingLight()
+        state.commitMovingPlacement()
     }
     override func rightMouseUp(with event: NSEvent) {
         lastDragPoint = nil
@@ -102,6 +109,14 @@ final class ViewportView: MTKView {
         if let lightDrag {
             state.moveLight(lightDrag.light, right: dx * orbitSpeed, up: dy * orbitSpeed,
                             fromBehind: lightDrag.fromBehind)
+        } else if movesFractal {
+            if event.modifierFlags.contains(.shift) {
+                // The shape follows the pointer, so no minus sign as in `pan`.
+                let height = max(bounds.height, 1)
+                state.slideFractal(rightFraction: dx / height, upFraction: dy / height)
+            } else {
+                state.turnFractal(right: dx * orbitSpeed, up: dy * orbitSpeed)
+            }
         } else if event.modifierFlags.contains(.shift) {
             pan(dx: dx, dy: dy)
         } else {

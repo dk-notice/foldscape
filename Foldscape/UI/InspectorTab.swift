@@ -32,7 +32,7 @@ enum InspectorTab: String, CaseIterable {
     /// What the tab holds, for its tooltip.
     var contents: String {
         switch self {
-        case .shape: "Fractal, base shape, fold planes, transforms"
+        case .shape: "Placement, fractal, base shape, fold planes, transforms"
         case .surface: "Material"
         case .light: "Sun, sky"
         case .camera: "Camera, lens, post"

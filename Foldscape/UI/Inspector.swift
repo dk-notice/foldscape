@@ -9,7 +9,8 @@ struct Inspector: View {
     let state: AppState
 
     // Which sections are open: a viewing choice, remembered across launches, not in scene files.
-    // The busy ones (fold planes, transforms) start closed.
+    // The busy ones (placement, fold planes, transforms) start closed.
+    @AppStorage("section.placement") var showsPlacement = false
     @AppStorage("section.fractal") var showsFractal = true
     @AppStorage("section.baseShape") var showsBaseShape = true
     @AppStorage("section.foldPlanes") var showsFoldPlanes = false
@@ -33,6 +34,7 @@ struct Inspector: View {
                 VStack(alignment: .leading, spacing: 8) {
                     switch state.inspectorTab {
                     case .shape:
+                        placementSection
                         fractalSection
                         baseShapeSection
                         foldPlanesSection

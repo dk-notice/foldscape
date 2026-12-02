@@ -9,11 +9,11 @@ Updated: 2026-12-02 (step 27c done)
 - **Step 27c (documentation overhaul) is done** (`docs/steps/27c-documentation.md`); its last part,
   27c-4b, was the first code-only read of every doc against the code. `scripts/check-docs.py` checks
   links and named files and suites; run it before every fact-check.
-- **Next: 28a** (the slider control), 28b (sensible ranges), 29 (headlight beam), then Batch 3 (Materials)
+- **Next: 27d** (a missed field can't silently reset: `clamped()`, `blend`, undo and Swap made safe
+  for new scene parts, with a test; owner agreed 2026-12-02; no change on screen). Then 28a (the slider control), 28b (sensible ranges), 29 (headlight beam), then Batch 3 (Materials)
   from step 30. Start each step with `/next-step`.
 - Parked, not planned: the rest of an outside code review's points (`docs/ideas.md`, "From an
-  outside code review"; owner: park them; its code-only read became 27c-4b and a batch-end rule; its top point, a missed field silently
-  resetting, is suggested as a short step before Batch 3 adds material settings);
+  outside code review"; owner: park them; its code-only read became 27c-4b and a batch-end rule; its top point became step 27d);
   a Metal validation run (suggested before Batch 3) and GPU profiling in speed steps (`docs/ideas.md`,
   Working on Foldscape).
 

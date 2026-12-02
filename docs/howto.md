@@ -198,6 +198,15 @@ Before starting, run `scripts/test.sh GalleryTests` on the old commit and copy
 same on the new commit and `cmp` the two files: they must be byte-identical. Also run
 `OrbitBenchmark` before and after.
 
+**When the change is to numbers, not pictures** (model code: clamping, blending, loading), the
+gallery proves little: compare the numbers themselves. Write a throwaway test that runs the code
+on scenes that exercise it (`EverySettingTests.changed` and `other` have every setting changed)
+and writes each result as JSON with `JSONEncoder`'s `.sortedKeys` to a file in the temp folder.
+Run it on the old commit (a second checkout, as in "Timing a shader change", or before starting),
+move the file aside, run it on the new code and `cmp` the two: they must be byte-identical.
+Delete the test; record the check as a one-off ("Docs for a step", 7). Step 27d compared blend
+and clamp results this way.
+
 For that reason a cleanup leaves alone any tidy-up that could change the last bit of a float, even
 where the code repeats itself: `generateRay()` works out the aspect itself instead of reading
 `CameraUniforms.aspect`. Moving per-frame values out of shader loops (the bounding radius per march,
@@ -305,10 +314,18 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
    changes a decision, rewrite the entry; don't add a second one. Add a row to `docs/plan.md`'s
    table of finished steps. There is no separate note per step: what was built and how it was
    tested go in the merge commit's message (start it "Step NN: …").
-7. **Fact-check:** run `scripts/check-docs.py` (every link, every file and every test suite the
-   docs name must exist; no built idea left in `docs/ideas.md`), then a separate agent reads every changed doc against the code and lists what's wrong
+7. **One-off checks** leave nothing in the repository: a fault planted to prove a test catches
+   it, a before/after comparison, a throwaway test. Give each one line under "How it was checked"
+   on the feature page, saying what was done and what happened, ending "(one-off, step NN)"; the
+   details (the scenes, the command, the numbers) go in the merge commit's message. Nobody can
+   re-check such a line, so keep it to what was seen, and tell the fact-check agent to check
+   only that the tests and files it names exist. Lines from before step 27d say "checked by
+   breaking it" or "planted" without the mark; they are the same thing.
+8. **Fact-check:** run `scripts/check-docs.py` (every link, every file and every test suite the
+   docs name must exist; the number of tests in `docs/testing.md` is the number in the code; no
+   built idea left in `docs/ideas.md`), then a separate agent reads every changed doc against the code and lists what's wrong
    or missing; fix the real ones. (In 27c it found real errors in every session.)
-8. **`state.md`:** a current snapshot; rewrite, don't append. Decisions a later step must respect
+9. **`state.md`:** a current snapshot; rewrite, don't append. Decisions a later step must respect
    stay there; how a feature behaves belongs on its page.
 
 **The code-only read, at the end of each batch** (before tagging; `docs/plan.md`, Part 2): fresh

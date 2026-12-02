@@ -19,6 +19,7 @@ Every step:
 - The feature pages in `docs/features/` for the areas the step touches (their "Decisions" say why
   things are as they are), the `docs/ideas.md` entries the step comes from (they often hold
   measurements and sources), and `docs/bugs.md` for an open bug in the same area.
+- The code the step touches. Name the files you read in the plan.
 
 Only when the step is of that kind (a model-only step with nothing on screen needs none of these):
 
@@ -29,9 +30,6 @@ Only when the step is of that kind (a model-only step with nothing on screen nee
   function constant" there. A new scene part: "Adding a scene part". A cleanup: "Checking a
   cleanup". The Metal validation section is for the end of a batch.
 
-Always:
-
-- The code the step touches. Name the files you read in the plan.
 
 Once you know which step it is, rename the session to the step number and its short name from
 `docs/plan.md`, e.g. "Step 17a: Picture gallery test" (`mcp__ccd_session_mgmt__set_session_title`
@@ -88,7 +86,8 @@ Kind of session, from the arguments or the plan:
   pictures through `scripts/docs-pictures.sh`. Put each key decision and its reason in the feature page's
   "Decisions" section, and add the step to the table of finished steps in `docs/plan.md`. There is
   no separate step note: the merge commit's message is the step's record, so start it "Step NN: …"
-  and say what was built and how it was tested. Then run `scripts/check-docs.py`, and a separate
+  and say what was built and how it was tested, with the details of any one-off check (a planted
+  fault, a before/after comparison). Then run `scripts/check-docs.py`, and a separate
   agent fact-checks every changed doc against the code; fix what it finds.
 - Update `state.md` (a current snapshot: rewrite, don't append). Tell the owner in one line that it was
   updated.

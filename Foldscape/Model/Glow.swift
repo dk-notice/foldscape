@@ -41,7 +41,10 @@ nonisolated extension Glow {
     }
 
     func clamped() -> Glow {
-        Glow(isShown: isShown, strength: strength.clamped(to: Self.strengthRange),
-             size: size.clamped(to: Self.sizeRange), colour: colour.clampedComponents(to: Self.colourRange))
+        var glow = self
+        glow.strength = strength.clamped(to: Self.strengthRange)
+        glow.size = size.clamped(to: Self.sizeRange)
+        glow.colour = colour.clampedComponents(to: Self.colourRange)
+        return glow
     }
 }

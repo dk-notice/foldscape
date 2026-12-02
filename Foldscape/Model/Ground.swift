@@ -50,8 +50,11 @@ nonisolated extension Ground {
     }
 
     func clamped() -> Ground {
-        Ground(isShown: isShown, height: height.clamped(to: Self.heightRange),
-               colour: colour.clampedComponents(to: Self.colourRange), shape: shape,
-               radius: radius.clamped(to: Self.radiusRange), amount: amount.clamped(to: Self.amountRange))
+        var ground = self
+        ground.height = height.clamped(to: Self.heightRange)
+        ground.colour = colour.clampedComponents(to: Self.colourRange)
+        ground.radius = radius.clamped(to: Self.radiusRange)
+        ground.amount = amount.clamped(to: Self.amountRange)
+        return ground
     }
 }

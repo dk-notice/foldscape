@@ -36,9 +36,20 @@ nonisolated extension SceneModel {
     }
 
     /// Every value made safe to draw. Used on everything loaded from a file.
+    ///
+    /// A copy with its parts changed, here and in every part's `clamped()` and `blend`, never a new
+    /// value from the memberwise initializer: every field has a default, so a field left out of an
+    /// initializer call would reset without a build error (step 27d; `EverySettingTests`).
     func clamped() -> SceneModel {
-        SceneModel(camera: camera.clamped(), fractal: fractal.clamped(), placement: placement.clamped(),
-                   lighting: lighting.clamped(), ground: ground.clamped(), material: material.clamped(), lens: lens.clamped(),
-                   post: post.clamped())
+        var scene = self
+        scene.camera = camera.clamped()
+        scene.fractal = fractal.clamped()
+        scene.placement = placement.clamped()
+        scene.lighting = lighting.clamped()
+        scene.ground = ground.clamped()
+        scene.material = material.clamped()
+        scene.lens = lens.clamped()
+        scene.post = post.clamped()
+        return scene
     }
 }

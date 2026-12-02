@@ -175,8 +175,10 @@ private nonisolated extension Array where Element == FoldPlane {
 
 nonisolated extension FractalTransform {
     static func blend(_ a: FractalTransform, _ b: FractalTransform, _ t: Double) -> FractalTransform {
-        FractalTransform(rotation: Blend.angles(a.rotation, b.rotation, t),
-                         translation: Blend.vector(a.translation, b.translation, t))
+        var mix = a
+        mix.rotation = Blend.angles(a.rotation, b.rotation, t)
+        mix.translation = Blend.vector(a.translation, b.translation, t)
+        return mix
     }
 }
 
@@ -341,31 +343,38 @@ nonisolated extension OrbitCamera {
     /// time, instead of rushing through the close-up part at the end. Yaw goes the short way round;
     /// pitch stays inside ±89°, so it blends straight.
     static func blend(_ a: OrbitCamera, _ b: OrbitCamera, _ t: Double) -> OrbitCamera {
-        OrbitCamera(target: Blend.vector(a.target, b.target, t),
-                    distance: exp(Blend.value(log(a.distance), log(b.distance), t)),
-                    yaw: Blend.angle(a.yaw, b.yaw, t),
-                    pitch: Blend.value(a.pitch, b.pitch, t),
-                    fieldOfView: Blend.value(a.fieldOfView, b.fieldOfView, t))
+        var mix = a
+        mix.target = Blend.vector(a.target, b.target, t)
+        mix.distance = exp(Blend.value(log(a.distance), log(b.distance), t))
+        mix.yaw = Blend.angle(a.yaw, b.yaw, t)
+        mix.pitch = Blend.value(a.pitch, b.pitch, t)
+        mix.fieldOfView = Blend.value(a.fieldOfView, b.fieldOfView, t)
+        return mix
     }
 }
 
 nonisolated extension Lens {
     /// Both values are relative to the camera's distance, so they blend straight.
     static func blend(_ a: Lens, _ b: Lens, _ t: Double) -> Lens {
-        Lens(aperture: Blend.value(a.aperture, b.aperture, t), focus: Blend.value(a.focus, b.focus, t))
+        var mix = a
+        mix.aperture = Blend.value(a.aperture, b.aperture, t)
+        mix.focus = Blend.value(a.focus, b.focus, t)
+        return mix
     }
 }
 
 nonisolated extension Post {
     /// Numbers straight; the tone map has no in-between, so it switches at the halfway point.
     static func blend(_ a: Post, _ b: Post, _ t: Double) -> Post {
-        Post(exposure: Blend.value(a.exposure, b.exposure, t),
-             toneMap: Blend.choice(a.toneMap, b.toneMap, t),
-             vignette: Blend.value(a.vignette, b.vignette, t),
-             grain: Blend.value(a.grain, b.grain, t),
-             chromaticAberration: Blend.value(a.chromaticAberration, b.chromaticAberration, t),
-             grade: .blend(a.grade, b.grade, t),
-             glow: .blend(a.glow, b.glow, t))
+        var mix = a
+        mix.exposure = Blend.value(a.exposure, b.exposure, t)
+        mix.toneMap = Blend.choice(a.toneMap, b.toneMap, t)
+        mix.vignette = Blend.value(a.vignette, b.vignette, t)
+        mix.grain = Blend.value(a.grain, b.grain, t)
+        mix.chromaticAberration = Blend.value(a.chromaticAberration, b.chromaticAberration, t)
+        mix.grade = .blend(a.grade, b.grade, t)
+        mix.glow = .blend(a.glow, b.glow, t)
+        return mix
     }
 }
 
@@ -386,11 +395,18 @@ nonisolated extension Glow {
 nonisolated extension Grade {
     static func blend(_ a: Grade, _ b: Grade, _ t: Double) -> Grade {
         func channel(_ a: Channel, _ b: Channel) -> Channel {
-            Channel(lift: Blend.value(a.lift, b.lift, t), gamma: Blend.value(a.gamma, b.gamma, t),
-                    gain: Blend.value(a.gain, b.gain, t))
+            var mix = a
+            mix.lift = Blend.value(a.lift, b.lift, t)
+            mix.gamma = Blend.value(a.gamma, b.gamma, t)
+            mix.gain = Blend.value(a.gain, b.gain, t)
+            return mix
         }
-        return Grade(all: channel(a.all, b.all), red: channel(a.red, b.red),
-                     green: channel(a.green, b.green), blue: channel(a.blue, b.blue))
+        var mix = a
+        mix.all = channel(a.all, b.all)
+        mix.red = channel(a.red, b.red)
+        mix.green = channel(a.green, b.green)
+        mix.blue = channel(a.blue, b.blue)
+        return mix
     }
 }
 
@@ -400,13 +416,18 @@ nonisolated extension SceneModel {
     static func blend(_ a: SceneModel, _ b: SceneModel, _ t: Double) -> SceneModel {
         if t <= 0 { return a }
         if t >= 1 { return b }
-        let camera = OrbitCamera.blend(a.camera, b.camera, t)
-        return SceneModel(camera: camera, fractal: .blend(a.fractal, b.fractal, t),
-                          placement: .blend(a.placement, b.placement, t),
-                          lighting: .blend(a.lighting, b.lighting, t,
-                                           cameraYaws: (a.camera.yaw, b.camera.yaw, camera.yaw)),
-                          ground: .blend(a.ground, b.ground, t),
-                          material: .blend(a.material, b.material, t),
-                          lens: .blend(a.lens, b.lens, t), post: .blend(a.post, b.post, t))
+        // A copy of A, so a part with no blend line stays A's instead of resetting to its default
+        // (step 27d). `EverySettingTests` fails for a setting that doesn't move with the blend.
+        var mix = a
+        mix.camera = .blend(a.camera, b.camera, t)
+        mix.fractal = .blend(a.fractal, b.fractal, t)
+        mix.placement = .blend(a.placement, b.placement, t)
+        mix.lighting = .blend(a.lighting, b.lighting, t,
+                              cameraYaws: (a.camera.yaw, b.camera.yaw, mix.camera.yaw))
+        mix.ground = .blend(a.ground, b.ground, t)
+        mix.material = .blend(a.material, b.material, t)
+        mix.lens = .blend(a.lens, b.lens, t)
+        mix.post = .blend(a.post, b.post, t)
+        return mix
     }
 }

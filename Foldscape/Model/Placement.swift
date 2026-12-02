@@ -38,9 +38,11 @@ nonisolated extension Placement {
     }
 
     func clamped() -> Placement {
-        Placement(position: position.clampedComponents(to: Self.positionRange),
-                  rotation: rotation.clampedComponents(to: Self.rotationRange),
-                  size: size.clamped(to: Self.sizeRange))
+        var placement = self
+        placement.position = position.clampedComponents(to: Self.positionRange)
+        placement.rotation = rotation.clampedComponents(to: Self.rotationRange)
+        placement.size = size.clamped(to: Self.sizeRange)
+        return placement
     }
 }
 

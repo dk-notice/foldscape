@@ -21,8 +21,8 @@ close up (`docs/steps/22d-iteration-detail.md`). Step 23 split with the owner: *
 the owner 2026-12-01: **24a ground in the renderer done** (`docs/steps/24a-ground-renderer.md`): a plane
 met exactly per ray, not marched; from the option sheet the owner chose matte, endless, with an
 optional disc. **24b ground in the scene done** (`docs/steps/24b-ground-scene.md`): Light tab Ground
-section, saved, undone, blended (dissolves in). Its controls still want a check by hand in the app
-(computer use was not granted that session). Step 25 split with the owner 2026-12-01 (the mirror or
+section, saved, undone, blended (dissolves in). Its controls were checked by hand in the app
+(2026-12-02). Step 25 split with the owner 2026-12-01 (the mirror or
 water ground moved to step 30b): **25a fog and sun halo done** (`docs/steps/25a-fog-and-halo.md`),
 **25b glow done** (`docs/steps/25b-glow.md`). **Step 26 (cleanup) done** (`docs/steps/26-cleanup.md`): four
 parallel agents, one per area, no change on screen. **Batch 2 is finished and tagged `v1.2` (2026-12-01).** Batches 3–5 re-ordered with the owner 2026-12-01 (`docs/plan.md`): **27a (bug and small tweaks) done**

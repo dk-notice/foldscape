@@ -2,7 +2,7 @@
 // ray from surface to surface. A port of radiance() in reference/shadertoy/kifs_pt_bufferA.glsl.
 //
 // Like the marcher, it knows nothing about the formula: it only calls distanceEstimate()
-// (through march() and surfaceNormal()) and colourSources() (for colour).
+// (through march() and surfaceNormal()) and colourSources() (for colour), both through Placement.h.
 
 #ifndef PathTracer_h
 #define PathTracer_h
@@ -133,12 +133,12 @@ static float3 surfaceColour(float3 p, float3 normal, constant FractalUniforms& f
                             constant MaterialUniforms& material)
 {
     const float amount = material.gradientAmount;
-    float3 colour = amount < 1.0 ? foldColour(colourSources(p, fractal, material.foldFalloff), material) : 0.0;
+    float3 colour = amount < 1.0 ? foldColour(placedColourSources(p, fractal, material.foldFalloff), material) : 0.0;
     if (amount > 0.0) {
         // The orbit, unlike the fold colour, needs the point on the surface itself (onSurface()).
         // Measured from the plain hit point it followed the pixel size: small renders came out
         // in different colours from large ones.
-        ColourSources sources = colourSources(onSurface(p, normal, fractal), fractal, material.foldFalloff);
+        ColourSources sources = placedColourSources(onSurface(p, normal, fractal), fractal, material.foldFalloff);
         colour = mix(colour, gradientColour(sources, material), amount);
     }
 

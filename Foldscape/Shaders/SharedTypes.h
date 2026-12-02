@@ -173,9 +173,20 @@ typedef struct {
     uint32_t cutAxis; // 0 x, 1 y, 2 z
 } BaseShapeUniforms;
 
+// Where the finished fractal stands in the world (Model/Placement, step 23c). A world point p
+// is p_fractal = toFractal × (p − position) in the fractal's own space, and a distance found
+// there times size is the world's. Unplaced: the identity, the origin and 1, which change no
+// float, so the picture is bit for bit the one from before 23c.
+typedef struct {
+    simd_float3x3 toFractal;  // Rᵀ / size
+    simd_float3 position;     // the fractal's middle
+    float size;
+} PlacementUniforms;
+
 // The fractal's settings other than the two counts (iterations and planes, both function
 // constants), which change values in the formula but not the shape of its loops. Only
-// DistanceEstimate.h reads the fields; everything else passes the struct through unopened.
+// DistanceEstimate.h reads the fields, and Placement.h `placement`; everything else passes the
+// struct through unopened.
 typedef struct {
     simd_float3 planes[MaxFoldPlanes];   // unit normals; only the first FoldPlaneCount are used
     // Iteration i's pre-transform rotation: the pre-transform's angles + i × the rotation step,
@@ -194,6 +205,7 @@ typedef struct {
     // morphShape is never read. Both only with the extendedStack function constant on.
     BaseShapeUniforms morphShape;
     float morphAmount;
+    PlacementUniforms placement;  // not the formula's: only Placement.h reads it
 } FractalUniforms;
 
 // The most extra lights beside the sun (step 23a). Lighting.maxExtraLights must agree. A plain

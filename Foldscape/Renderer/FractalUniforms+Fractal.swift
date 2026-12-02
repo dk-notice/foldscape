@@ -5,8 +5,9 @@ extension FractalUniforms {
     /// The GPU's float copy of the fractal settings, rotations turned into matrices.
     /// The two counts (iterations, planes) aren't here: they're function constants, chosen
     /// with the pipeline. Unused plane slots stay zero; all `MaxIterations` pre-rotations are
-    /// filled, so any iteration count finds its matrices.
-    nonisolated init(_ fractal: Fractal) {
+    /// filled, so any iteration count finds its matrices. `placement` stands the shape in the
+    /// world (step 23c); the default leaves it where the formula puts it.
+    nonisolated init(_ fractal: Fractal, placement: Placement = Placement()) {
         self.init()
         withUnsafeMutableBytes(of: &planes) { slots in
             let normals = slots.bindMemory(to: simd_float3.self)
@@ -37,6 +38,17 @@ extension FractalUniforms {
             morphShape = BaseShapeUniforms(morph.shape)
             morphAmount = Float(morph.amount.clamped(to: 0...1))
         }
+        self.placement = PlacementUniforms(placement)
+    }
+}
+
+extension PlacementUniforms {
+    /// The matrix takes a world offset from the middle into the fractal's space: Rᵀ / size, worked
+    /// out in Double. Unplaced it is exactly the identity (cos 0 = 1, sin 0 = 0, ÷ 1).
+    nonisolated init(_ placement: Placement) {
+        let toFractal = Rotation.matrix(degrees: placement.rotation).transpose * (1 / placement.size)
+        self.init(toFractal: simd_float3x3(toFractal), position: simd_float3(placement.position),
+                  size: Float(placement.size))
     }
 }
 

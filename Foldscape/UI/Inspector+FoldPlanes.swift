@@ -49,7 +49,7 @@ extension Inspector {
                 }
             }
             .fixedSize()
-            .help("Fill in the fold planes for a Platonic solid's symmetry and put the centre on one of its corners")
+            .help("Fill in the fold planes for a Platonic solid's symmetry and put the center on one of its corners")
         }
     }
 

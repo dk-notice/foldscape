@@ -27,7 +27,7 @@ extension DebugView {
         case .depth: "white: 0.7× the target distance → black: 1.4×"
         case .distance: "slice through the target · orange outside · blue inside · white: surface"
         case .albedo: "surface color without light (the denoiser's guide) · sky as seen"
-        case .motion: "move since last frame: red →, green ↓, full at 16 pixels · grey: still"
+        case .motion: "move since last frame: red →, green ↓, full at 16 pixels · gray: still"
         case .focusProbe: "internal: distance to the surface under a double-click"
         }
     }
@@ -36,7 +36,7 @@ extension DebugView {
     var footnote: String? {
         switch self {
         case .shaded: "dark red: camera inside"
-        case .normals, .steps, .depth: "dark grey: missed · dark red: camera inside"
+        case .normals, .steps, .depth: "dark gray: missed · dark red: camera inside"
         case .albedo: "dark red: camera inside"
         case .motion, .focusProbe: nil
         case .distance: nil  // the slice shows inside as blue, and has no misses

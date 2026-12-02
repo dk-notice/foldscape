@@ -208,8 +208,6 @@ struct LightBall: View {
     private var accessibilityText: String {
         let lighting = state.scene.lighting
         let camera = state.scene.camera
-        return lighting.choices.compactMap { choice in
-            lighting.light(choice).map { "\(choice.name): \($0.placeName(seenFrom: camera).lowercased())" }
-        }.joined(separator: "; ")
+        return lighting.choices.map { lighting.describe($0, seenFrom: camera) }.joined(separator: "; ")
     }
 }

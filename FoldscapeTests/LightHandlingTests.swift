@@ -33,6 +33,16 @@ struct LightHandlingTests {
         #expect(Light.headlight.placeName(seenFrom: camera) == "At the camera")
     }
 
+    /// The Light tab and the light ball's VoiceOver text share one name (step 27a: the ball said "Light 1").
+    @Test func aHeadlightIsCalledAHeadlight() {
+        var lighting = Lighting()
+        lighting.lights = [Light.headlight]
+        let camera = SceneModel().camera
+        #expect(lighting.describe(.extra(0), seenFrom: camera) == "Headlight 1: at the camera")
+        #expect(lighting.describe(.extra(2), seenFrom: camera) == "Light 3")
+        #expect(lighting.describe(.sun, seenFrom: camera).hasPrefix("Sun: "))
+    }
+
     @Test(arguments: [
         (SIMD3<Double>(0, 0, 1), "Straight on"),
         (SIMD3<Double>(0, 0, -1), "Directly behind"),

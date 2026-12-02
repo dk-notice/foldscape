@@ -37,7 +37,7 @@ extension Inspector {
             Picker("Light", selection: Binding(get: { state.shownLight }, set: { state.selectedLight = $0 })) {
                 ForEach(state.scene.lighting.choices, id: \.self) { choice in
                     Text(choice.shortName)
-                        .help(name(of: choice))
+                        .help(state.scene.lighting.describe(choice, seenFrom: state.scene.camera))
                         .tag(choice)
                 }
             }
@@ -67,15 +67,9 @@ extension Inspector {
         .controlSize(.small)
     }
 
-    /// "Light 2: upper left, in front", "Headlight 1: at the camera".
-    private func name(of choice: LightChoice) -> String {
-        let scene = state.scene
-        guard let light = scene.lighting.light(choice) else { return choice.name }
-        let title = light.kind == .headlight ? choice.name.replacing("Light", with: "Headlight") : choice.name
-        return "\(title): \(light.placeName(seenFrom: scene.camera).lowercased())"
+    private var shownLightName: String {
+        state.scene.lighting.describe(state.shownLight, seenFrom: state.scene.camera)
     }
-
-    private var shownLightName: String { name(of: state.shownLight) }
 
     /// The sun back to its default; the extra lights go. The sky stays (its own section).
     private func resetLights() {

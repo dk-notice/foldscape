@@ -98,7 +98,9 @@ struct CameraMoveTests {
         try await Task.sleep(for: .milliseconds(300))
         #expect(state.timeline.keys.count == 1)  // 600 ms after the first click, but the second restarted the wait
         try await Task.sleep(for: .milliseconds(500))
-        #expect(state.timeline.keys.count == 2)
+        // #require, not #expect: on a loaded machine the wait can come up short, and indexing a
+        // missing key would crash the whole test run instead of failing this test.
+        try #require(state.timeline.keys.count == 2)
         #expect(state.timeline.keys[1].scene.camera.distance == OrbitCamera().distance * 4)
         #expect(state.movingCamera == nil)
     }

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (step 27c-3, second session: feature pages for lights, sky and fog, ground)
+Updated: 2026-12-02 (step 27c-3, second session: feature pages for lights, sky and fog, ground)
 
 ## Now
 
@@ -48,7 +48,8 @@ Only what a new step must respect. The reasons and the history are in the step n
   them). Step notes stay as history. Pictures come from `scripts/docs-pictures.sh`
   (`DocsPictures`), never by hand. How a page is made (27c-3): read the step notes and code, add a few
   half-size pictures to `DocsPictures.featurePictures` (the default scene with one thing changed), look
-  at them, write the page, then a separate agent fact-checks it against the code; name only tests that
+  at them (when one change alone shows nothing, change what it needs, e.g. lower the camera for fog,
+  and say so in the caption), write the page, then a separate agent fact-checks it against the code; name only tests that
   exist; label guesses as such.
 - Native macOS app, SwiftUI + Metal, Apple Silicon, minimum macOS 26, classic Metal API (Metal 4 has no speed gain for a GPU-bound
   renderer; reason in `CLAUDE.md`, owner agreed 2026-11-30). **No third-party

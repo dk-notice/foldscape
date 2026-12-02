@@ -13,8 +13,9 @@ import Foundation
 nonisolated struct Fog: Codable, Equatable {
     var isShown = false
     /// How far away, in world units, a surface is half hidden (at the ground's height when the fog
-    /// hugs the ground). Twice as far, three quarters hidden.
-    var distance: Double = 15
+    /// hugs the ground). Twice as far, three quarters hidden. The default 40 only veils the default
+    /// scene (camera ~6 away), yet an endless ground still melts into the sky.
+    var distance: Double = 40
     /// How quickly the fog thins with height above the ground (`Ground.height`, used even while the
     /// ground is hidden): 0 is even everywhere; at 1 it is half as thick 0.69 units up, at 4 already
     /// 0.17 units up.

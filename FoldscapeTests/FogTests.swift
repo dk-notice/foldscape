@@ -171,7 +171,7 @@ struct FogUndoTests {
     @Test func showFogIsOneStep() {
         state.setFogShown(true)
         #expect(state.scene.lighting.fog.isShown)
-        state.set(\.lighting.fog.distance, to: 40, actionName: "Change Fog Distance")
+        state.set(\.lighting.fog.distance, to: 25, actionName: "Change Fog Distance")
         undoManager.undo()
         #expect(state.scene.lighting.fog == Fog(isShown: true))
         undoManager.undo()

@@ -37,10 +37,13 @@ static bool intersectBounds(Ray ray, constant FractalUniforms& fractal, thread f
 // use a fixed width taken from the camera ray's hit (minTolerance, as in the reference path
 // tracer), so they see the surface at the same level of detail the camera did.
 // The floor stops it shrinking below what float can resolve near p: floats carry about 7
-// significant digits, so the floor grows with |p|.
+// significant digits (one step of a coordinate between 1 and 2 is 1.2e-7), so the floor grows
+// with |p|; at |p| ≈ 1.4 it is 2.4e-7, two such steps. It was 10× higher until a bug fix
+// after step 22c, and that hid every iteration past 12 at scale 2.75 (iteration 13's detail
+// is about 2e-6 across): IterationDetailTests, docs/steps/22d-iteration-detail.md.
 static float surfaceTolerance(float t, float3 p, float coneAngle, float minTolerance)
 {
-    return max(max(coneAngle * t, minTolerance), 1e-6 * (1.0 + length(p)));
+    return max(max(coneAngle * t, minTolerance), 1e-7 * (1.0 + length(p)));
 }
 
 // Size of the tetrahedron used for the normal: one pixel, like the hit tolerance, but with
@@ -48,7 +51,7 @@ static float surfaceTolerance(float t, float3 p, float coneAngle, float minToler
 // more headroom above float rounding than the hit test does.
 static float normalOffset(float t, float3 p, float pixelAngle)
 {
-    return max(pixelAngle * t, 1e-5 * (1.0 + length(p)));
+    return max(pixelAngle * t, 1e-6 * (1.0 + length(p)));
 }
 
 enum class MarchEnd {

@@ -1,0 +1,135 @@
+# Testing
+
+What Foldscape's tests check, how, and what they don't. The recipes (running one test, approving
+pictures, timing) are in [howto.md](howto.md); each feature page in [features/](features/) lists its
+own tests under "How it was checked" and its gaps under "Not checked".
+
+## Running them
+
+```bash
+scripts/test.sh                                          # everything
+scripts/test.sh SceneFileTests                           # one suite
+scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
+```
+
+The script builds the app, runs the tests and prints one line (`Succeeded: 383 tests, 375 passed,
+0 failed, 8 skipped …`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
+any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
+waits silently while this checkout's app is open (the script refuses to start then), a Swift
+Testing name without `()` runs nothing (it adds them), and an old result is easy to mistake for a
+new one (it deletes the last one first).
+
+There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 383 tests;
+the 8 opt-in ones (below) are skipped unless asked for.
+
+## Kinds of test
+
+| Kind | What it does | Example |
+|---|---|---|
+| Model | Plain Swift values: saving and loading, defaults for missing fields, clamping bad values, blend rules | `SceneFileTests.roundTripKeepsEveryValue` saves a scene with every value changed and reads it back |
+| Undo and app state | An `AppState` built for tests drives edits as the inspector would; checks undo steps and unsaved-changes tracking | `UndoTests.wholeSliderDragIsOneUndoStep` |
+| CPU–GPU layout | Every struct shared with the shaders has the same size and field offsets on both sides | `LightingUniformsLayoutTests.lightingUniformsMatchesMetalLayout` |
+| GPU maths kernels | Small test-only shaders (`FoldscapeTests/*Check.metal`) run one shader function on many points and return the numbers | `BoundingBallTests.shapeStaysInsideTheBoundingBall` (random points outside the ball must be outside the shape) |
+| Rendered and measured | Renders a small picture offscreen and measures something in it: brightness, where an edge is, whether two pictures match | `FurnaceTests.whiteBoxDisappears`; `FogRenderTests.fogHidesTheHorizonLine` |
+| Reference pictures | Renders a fixed scene and compares it with an approved PNG within a tolerance | `ReferenceImageTests`, `GalleryTests` (below) |
+| Files written | Final renders and videos write real files to the temporary folder, which are read back | `FinalRenderTests.everyFormatWritesItsFile`, `MovieTests` |
+| Source check | Reads the app's source files and looks for a pattern that a test can't catch by clicking | `InspectorCheckboxTests`: every inspector checkbox goes through `toggleRow` |
+
+Renders in tests are offscreen and raw (no denoiser), with random numbers taken from the pixel and
+sample number only, so the same scene gives the same picture every run.
+
+## What each area's tests cover
+
+Suites are named as in the code; a file can hold several (`FogTests.swift` holds `FogModelTests`,
+`FogRenderTests` and `FogUndoTests`).
+
+| Area | Suites | What they check |
+|---|---|---|
+| [Shape](features/shape.md) | `SymmetryTests`, `FoldPassesRenderTests`, `FoldPlaneAngleTests`, `IterationDetailTests`, `BoundingBallTests`, `ColourSourcesTests`, `FractalUniformsLayoutTests` | symmetry planes sort every point; named polyhedra; fold passes; plane angles; each iteration adds detail close up; the shape (and every morph) stays inside its bounding ball; the plane that mirrored a point gives its color |
+| [Placement](features/placement.md) | `PlacementTests`, `PlacementPictureTests` | angles survive the matrix; loading, clamping and blending; dragging follows the pointer and is one undo step; the shader's world-to-fractal maths |
+| [Surface](features/surface.md) | `GradientTests`, `GradientSizeTests`, `HSBColourTests`, `LightingUniformsLayoutTests` | Oklab ramps; gradient sets; the gradient doesn't change with render size; the color wheel's maths |
+| [Lights](features/lights.md) | `SunControlTests`, `LightBallTests`, `ExtraLightTests`, `LightHandlingTests`, `LightingTests`, `LightColoursTests` | Follows camera; the light ball places and reads lights; extra lights saved, blended, rendered (two colored lights, a headlight's falloff); Solo; dragging; undo |
+| [Sky and fog](features/sky-and-fog.md) | `FogModelTests`, `FogRenderTests`, `FogUndoTests` | fog density, blending, clamping; fog hides the horizon; the furnace with fog; halo settings |
+| [Ground](features/ground.md) | `GroundTests`, `GroundModelTests`, `GroundUndoTests`, `GroundRenderTests` | the ground's color, shadows and light from below; disc edge; invisible from below; lowest point; the furnace with a white ground; dissolving |
+| [Camera](features/camera.md) | `OrbitCameraTests`, `CameraMoveTests`, `CameraFramingTests`, `CameraProbeTests`, `SurfaceProbeTests`, `CameraUniformsLayoutTests` | the orbit maths; zooming towards a point; moves written once they end; Frame Shape and Get Out; the surface probe |
+| [Lens and post](features/lens-and-post.md) | `LensTests`, `PostTests`, `GlowModelTests`, `GlowRenderTests` | lens rays meet on the focus plane; exposure, tone curves, grade, grain, vignette, HDR; post never restarts the samples; glow gathering |
+| [Rendering](features/rendering.md) | `FurnaceTests`, `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`, `SharedTypesTests` | energy is kept (furnace); the denoiser beats raw; guide images; the adaptive preview size; sample choices |
+| [Final render](features/final-render.md) | `FinalRenderTests`, `GrainSizeTests`, `FinalRenderSettingsTests`, `RenderFileNameTests` | tiles don't change the picture; every format writes; stopping and cancelling; grain size; dated file names |
+| [Mixer](features/mixer.md) | `MixerTests` | every blend rule; morphs; Swap; saving and clamping; two renders showing a repeated plane changes nothing |
+| [Timeline and video](features/timeline-and-video.md) | `TimelineTests`, `TimelineUndoTests`, `VideoRenderTests`, `MovieTests` | keys, easing, the smooth camera path; where an edit goes; frames, noise per frame, resume, stop and cancel; movie files |
+| [Files and presets](features/files-and-presets.md) | `SceneFileTests`, `PresetLibraryTests`, `SceneModelTests`, `UndoTests`, `UnsavedChangesTests`, `AutosaveTests`, `InspectorTabTests`, `InspectorCheckboxTests` | round trips, older files, clamping, newer versions refused; presets; undo steps; the unsaved dot; the crash backup; the remembered tab; checkboxes send a half-typed number first |
+
+## The furnace test
+
+A white object under a uniform white sky must disappear: every bounce returns all the light it
+gets, so the object comes out exactly the sky's color. A path tracer that loses or adds energy
+shows the object darker or brighter. `FurnaceTests` checks a white box, a grey box (half the light),
+a grey gradient and a white fractal (nearly gone: the marcher stops a little short of the surface);
+`FogRenderTests` and `GroundRenderTests` repeat it with fog and a white ground. The sun is off in all
+of them.
+
+## Reference and gallery pictures
+
+- **`ReferenceImageTests`** renders one fixed scene (the reference shader's box, with fixed values
+  so a new default changes nothing) in the Normals view and shaded at 256 samples, 400 × 300, and
+  compares each with `FoldscapeTests/ReferenceImages/kifs-normals.png` and `kifs-shaded.png`.
+- **`GalleryTests`** renders every built-in preset (13) and the six scene files in
+  `FoldscapeTests/Gallery/` (two older files, a clip between keys, a halfway mix, Gradient coloring,
+  a wide aperture) at 160 × 100, 64 samples, against `ReferenceImages/gallery-<name>.png`. It writes
+  `gallery-contact-sheet.png` every run; on a failure, `gallery-changes.png` shows old / new /
+  difference for each changed picture.
+- **Tolerance** (both): the mean difference must be at most 0.25 of 255, and at most 0.1 % of pixels
+  may differ by more than 8 of 255 (about the smallest step the eye sees in a mid-tone). Rounding and
+  compiler changes move a few pixels slightly; a real change moves many or moves them a lot.
+- **A failure means "look at it"**, not "it's broken": after a macOS or Xcode update small
+  differences are expected. The changed pictures are shown to the owner and approved with
+  `scripts/approve-references.sh` (it copies the last run's `-actual.png` files over the stored ones);
+  then the tests run again and the PNGs are committed. Recipe: [howto.md](howto.md#reference-images).
+- Output goes to `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages`: tests never write into
+  the project folder, which macOS guards.
+
+## Opt-in sheets and pictures
+
+Not pass/fail tests: they render pictures to look at. Each is off unless its environment variable
+is set (with the `TEST_RUNNER_` prefix, so it reaches the test host), and writes to the temporary
+folder.
+
+| Suite | Variable | Makes |
+|---|---|---|
+| `DocsPictures` (3 tests) | `TEST_RUNNER_DOCS_PICTURES=1` | the README's and `docs/`'s pictures; run through `scripts/docs-pictures.sh`, which copies them into `docs/images/` as JPEG |
+| `SampleSheets` (2) | `TEST_RUNNER_SAMPLE_SHEETS=1` | raw / window / denoised sheets at 8–1024 samples against a 4096-sample render, and short clips (step 15) |
+| `GlowSheets` | `TEST_RUNNER_GLOW_SHEETS=1` | glow sizes on several presets (step 25b) |
+| `GroundSheets` | `TEST_RUNNER_GROUND_SHEETS=1` | kinds of ground, colors and heights (step 24a) |
+| `PresetColoringSheets` | `TEST_RUNNER_PRESET_SHEETS=1` | each preset in Planes beside Gradient (step 27a) |
+
+Speed is measured outside the tests: `OrbitBenchmark` is built into the app and run with an
+environment variable ([howto.md](howto.md#timing-a-shader-change)).
+
+## On screen
+
+Changes that show on screen are also checked in the running app with screenshots (background
+computer use, [howto.md](howto.md#checking-on-screen-computer-use)). Background control can't open
+pop-up menus, press ⌘-shortcuts, drive a Save panel or see HDR brightness; those are left to the
+owner, and each step note says which were checked.
+
+## Not tested
+
+Gathered from the feature pages; each page has the details.
+
+- **The window itself:** no test clicks the interface. Pop-up menus (Shape, Symmetry, Tone map, the
+  mixer's B, the video dialog's), Option-scroll and pan through the gestures, Space and ⇧⌘R, right-click
+  menus and the Quit questions during a video are checked by hand or not at all.
+- **The denoiser's look:** no stored picture, because MetalFX is Apple's code and may change with
+  macOS; the tests only check that it beats raw.
+- **HDR on screen and in HEIC files:** a screenshot can't show it; checked by eye on an HDR screen.
+- **Speed:** no test fails when the app gets slower; frame rate is measured by hand with
+  `OrbitBenchmark`. The cost of a ground was never measured.
+- **Time and size estimates** in the render dialogs.
+- **Older files:** only the two old files in the gallery, not every version in between.
+- **Mixes between different symmetries,** which can show nothing part-way (known limit on the Mixer
+  page).
+- **The formula boundary** (only `DistanceEstimate.h` knows the formula): untestable until a second
+  formula exists.
+- **Bounces and Fold detail** have no test of what a given value looks like; only the gallery
+  pictures would catch a change.

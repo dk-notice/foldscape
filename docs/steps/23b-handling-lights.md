@@ -51,8 +51,8 @@ Checked on screen (background control): + added light 1, ringed and named "Light
 front"; clicking the sun's dot picked the sun; Move: Light + an upward drag raised light 1 only;
 one Undo restored it; dragging light 1's dot on the ball moved it; the flashlight added a diamond in
 the middle, "Headlight 3: at the camera"; with it picked a drag orbited the camera.
-Not driven (owner checks by hand): holding Solo (background control only clicks), the picker
-segments' hover names, Option-drag (a modifier drag).
+Checked by the owner by hand: holding Solo, and Option-drag moving the picked light (background
+control can't hold a button or drag with a modifier). Not checked: the picker segments' hover names.
 
 ## Known limits
 

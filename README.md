@@ -88,54 +88,35 @@ picture moves it is drawn at reduced size and cleaned up by Apple's MetalFX deno
 | Orbit the camera around the shape | Drag |
 | Pan (slide the view) | Right-drag or Shift-drag |
 | Move closer or further, towards what's under the pointer | Scroll, or pinch on a trackpad |
-| Change the field of view | Option-scroll |
 | Focus the lens on a spot (for depth of field) | Double-click it |
-| Turn to a spot and orbit around it | ⌘-double-click it |
-| Swing the light chosen in the Light tab | Option-drag (or set the toolbar's **Move** picker to Light and drag) |
-| Turn the fractal / slide it | Set **Move** to Fractal, then drag / Shift-drag |
 | Frame the whole shape | View → Frame Shape (⌘9) |
-| Back out until the whole shape is outside the camera's path | View → Get Out (⇧⌘0) |
-| Reset the camera | View → Reset Camera (⌘0) |
+
+The toolbar's **Move** picker makes a drag move a light or the fractal instead. Every gesture:
+[docs/controls.md](docs/controls.md#in-the-picture).
 
 ### The inspector
 
 Four tabs (View menu, ⌥⌘1–4):
 
-- **Shape:** Placement (where the fractal stands), Fractal (iterations, scale, symmetry), Base Shape,
-  Fold Planes, Transforms.
+- **Shape:** Placement (where the fractal stands), Fractal (iterations, scale), Base Shape,
+  Fold Planes (symmetry), Pre- and Post-transform.
 - **Surface:** Material (coloring by planes or gradient, colors).
 - **Light:** Lights (the sun and up to 3 more, a ball showing where each shines from, Solo to see one
-  alone), Sky, Ground, Fog.
+  alone), Sky, Fog, Ground.
 - **Camera:** Camera, Lens (aperture and focus), Post (exposure, tone, grade), Glow.
 
 Every section has a Reset button. Every change can be undone (⌘Z) except camera moves; one drag,
-typed value or click is one undo step.
+typed value or click is one undo step. What each row does: [docs/controls.md](docs/controls.md#inspector).
 
 ### Menus and keys
 
-| Menu | Command | Key |
-|---|---|---|
-| File | Open…, Open Recent | ⌘O |
-| | Save / Save As… | ⌘S / ⇧⌘S |
-| | Render Final Image… | ⌘R |
-| | Render Video… | ⇧⌘R |
-| Presets | each built-in and saved preset; Save as Preset…; Show Presets Folder | |
-| Mixer | Keep Mix (make the blend the new A) | ⌘K |
-| | Swap A and B | ⇧⌘K |
-| Timeline | Play / Pause | ⌥Space |
-| | Add Key / Delete Key | ⌥⌘K / ⌥⌘⌫ |
-| | Previous Key / Next Key | ⌘[ / ⌘] |
-| | Go to Start | ⌥⌘← |
-| | Loop, Smooth Camera Path | |
-| View | Reset Camera / Frame Shape / Get Out | ⌘0 / ⌘9 / ⇧⌘0 |
-| | Shaded, Normals, Steps, Depth, Distance Estimate, Albedo, Motion (debug views) | ⌘1 – ⌘7 |
-| | Denoise | ⌘D |
-| | Shape / Surface / Light / Camera tab | ⌥⌘1 – ⌥⌘4 |
-| | Show or Hide Mixer and Timeline | ⌥⌘M |
-| | Show or Hide Inspector | ⌃⌘I |
+The everyday ones: Open ⌘O, Save ⌘S, Render Final Image ⌘R, Render Video ⇧⌘R, Undo ⌘Z, Reset
+Camera ⌘0, the debug views ⌘1–⌘7, Denoise ⌘D, Space to play the timeline. Every menu command and key,
+the toolbar, the mixer and timeline strip and the render dialogs: [docs/controls.md](docs/controls.md).
 
 The debug views show what the renderer sees (surface directions, march effort, depth, the distance
-estimate, surface color, motion): useful for understanding a shape and for finding faults.
+estimate, surface color, motion): useful for understanding a shape and for finding faults. Pictures of
+each: [docs/how-it-works.md](docs/how-it-works.md#debug-views).
 
 ### Mixer and timeline
 
@@ -158,9 +139,12 @@ the picture is their blend, eased. Play runs it in real time; Render Video rende
 
 ## Documentation
 
+- [docs/controls.md](docs/controls.md): every menu, key, toolbar item, mouse gesture and inspector
+  setting.
+- [docs/how-it-works.md](docs/how-it-works.md): the terms (KIFS, distance estimate, path tracing,
+  sample, …), how the code is organised (three layers: model, renderer, interface), what happens in one
+  frame, and pictures of the debug views.
 - [docs/math.md](docs/math.md): how kaleidoscopic fractals work, and the maths of the renderer.
-- [docs/architecture.md](docs/architecture.md): how the code is organised (three layers: model,
-  renderer, interface) and what happens in one frame.
 - [docs/howto.md](docs/howto.md): building, testing, timing and extending the app.
 - [docs/references.md](docs/references.md) and [docs/research/](docs/research/): the sources used and
   where to look when stuck.

@@ -3,7 +3,7 @@
 The docs had fallen behind: the README still described step 0, and everything else was organised by
 date (one note per step), so learning how one feature works meant reading several notes. 27c rewrites
 the docs for a stranger reading on GitHub, organised by feature. Parts (`docs/plan.md`): 27c-1 README
-and pictures, 27c-2 controls and overview, 27c-3 feature pages, 27c-4 testing page and rules.
+and pictures (done), 27c-2 controls and overview (done), 27c-3 feature pages, 27c-4 testing page and rules.
 
 ## 27c-1 README and pictures (done)
 
@@ -34,3 +34,42 @@ and pictures, 27c-2 controls and overview, 27c-3 feature pages, 27c-4 testing pa
   three were looked at (default, Megastructure, Lichen).
 - The screenshot showed one fault, parked in `docs/ideas.md` (Bugs): in a window about 1000 points
   wide the timeline row is clipped.
+
+## 27c-2 Controls and overview (done)
+
+- **`docs/controls.md`**: every gesture in the picture (and what each Move setting changes), the
+  toolbar, the keys, every menu command, every inspector section and row, the mixer and timeline
+  strip, both render dialogs and every question the app asks. Read from the code: `FoldscapeApp.swift`,
+  `FileMenu.swift`, `PresetsMenu.swift`, `ContentView.swift`, `ViewportView.swift`, the `Inspector*`
+  files, `LightBall`, `MixerStrip`, `TimelineRow`, `TimelineRuler`, the render dialogs and strips, and
+  the alerts in `FoldscapeApp`, `AppState+Files` and `AppState+Autosave`.
+- **`docs/how-it-works.md`** replaces `docs/architecture.md`: terms (a glossary), the folders, the three
+  layers (each layer's files grouped by job), the shaders and the formula boundary, function
+  constants, one frame, the debug views with pictures, mixer and timeline, final renders and video,
+  files, presets and undo.
+- **Debug-view pictures:** `DocsPictures.debugViewPictures` renders the default scene in Normals,
+  Steps, Depth, Distance Estimate and Albedo at 480 × 300 (`docs/images/debug-*.jpg`, 14–76 KB).
+  Motion is left out: it is gray while nothing moves. `scripts/docs-pictures.sh` now empties its
+  temporary folder first, so a picture no longer made isn't copied again.
+- **README:** the full menu table and gesture list moved to `controls.md`; the README keeps the five
+  everyday gestures, the tabs, the everyday keys and links. Its docs index lists both new pages.
+
+### Decisions
+
+- `architecture.md` removed rather than kept as a pointer: a pointer page is one more thing to keep
+  current. `CLAUDE.md`, the `/next-step` skill, `docs/howto.md` and `state.md` now name
+  `how-it-works.md`; `CLAUDE.md` also lists `controls.md` as a doc to update with any control. Old step
+  notes keep their mentions as history.
+- The README keeps a short version of the controls and links to `controls.md`, so there is one full
+  copy.
+
+### Checked
+
+- Every new picture looked at: each view shows what its caption says (the Steps view also shows the
+  bounding ball as a disc). Re-running the script left the 14 existing pictures byte-for-byte the same.
+- Facts checked against the code while writing; two first-draft errors fixed that way (colors don't
+  blend in Oklab; final renders are tiled for the GPU watchdog, not for memory).
+- Found while reading: the More sets tooltip says twelve sets, the menu has thirteen. Parked in
+  `docs/ideas.md`, Small tweaks (no app code changes in this step).
+- All tests pass (375, plus the 7 opt-in sheets and pictures skipped).
+- Not checked on screen: this step changes no app code.

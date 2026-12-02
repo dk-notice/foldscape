@@ -40,7 +40,7 @@ Three layers that never mix. Code lives in `Foldscape/`:
 - **Formula boundary:** the only fractal-specific shader code is `distanceEstimate()` (plus its colour/trap
   output). The marcher, lighting, lens and post code must not know which formula is in use.
 - **Function constants:** settings that change shader structure may be Metal function constants, one
-  cached pipeline per combination (today's list and count: `docs/architecture.md`; path depth was
+  cached pipeline per combination (today's list and count: `docs/how-it-works.md`; path depth was
   measured and stays a uniform). Combinations multiply, so a new one must earn it: only when a measured speed gain justifies it,
   otherwise use a uniform with a fixed maximum loop. Build pipelines when first needed plus the
   likely next ones in the background, never every combination at launch once that's more than a few hundred.
@@ -72,8 +72,10 @@ Three layers that never mix. Code lives in `Foldscape/`:
 
 These docs are written for future Claude sessions first, and for the owner second.
 
-- `docs/architecture.md` — one page: the three layers and what happens in one frame. Update it in the
+- `docs/how-it-works.md` — terms, folders, the three layers, one frame. Update it in the
   same commit as any change that would make it wrong.
+- `docs/controls.md` — every menu, key, toolbar item, gesture and inspector row, read from the code.
+  Update it in the same commit as any control that is added, renamed or removed.
 - `docs/steps/NN-name.md` — one per step, short: what was built, key decisions and why, what to try in the app.
 - Writing style: short, plain language, an example instead of a paragraph. Delete out-of-date text
   instead of adding caveats. No filler, no marketing tone.

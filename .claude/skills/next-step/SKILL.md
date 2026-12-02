@@ -12,7 +12,7 @@ next unfinished step of the current batch in `docs/plan.md` (Part 2).
 ## 1. Read first (before saying anything about the plan)
 
 - `state.md` in full: current status, decisions, open questions, known limits.
-- `CLAUDE.md` (rules), `docs/architecture.md` (layers, one frame), `docs/plan.md` Part 2 (how batches
+- `CLAUDE.md` (rules), `docs/how-it-works.md` (terms, layers, one frame), `docs/plan.md` Part 2 (how batches
   work, the current batch), and the `docs/howto.md` sections that apply (testing; "Checking on screen" if
   the step shows on screen; the checklists for a new scene part or function constant).
 - The step notes in `docs/steps/` for the areas the step touches, and the `docs/ideas.md` entries it
@@ -66,7 +66,7 @@ Kind of session, from the arguments or the plan:
 - Run `/code-review` (bugs) or `/simplify` (messy code) on the branch's changes; fix what's real and
   re-run the tests.
 - Write `docs/steps/NN-name.md` (what was built, key decisions and why, tests, what to try in the
-  app), update `docs/architecture.md` if anything there became wrong, mark the step done in
+  app), update `docs/how-it-works.md` and `docs/controls.md` if anything there became wrong, mark the step done in
   `docs/plan.md`, and update `state.md` (a current snapshot: rewrite, don't append). Tell the owner in
   one line that `state.md` was updated.
 - Merge into `main` (in the main checkout), rebuild and test `main`, then give the owner the one-line

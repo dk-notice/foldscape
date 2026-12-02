@@ -1,0 +1,267 @@
+# How it works
+
+How Foldscape is put together: the words it uses, where the code lives, its three layers, and what
+happens each time the picture is drawn. The maths of the fractals and the renderer is in
+[math.md](math.md); every button and key is in [controls.md](controls.md).
+
+## Terms
+
+- **GPU (graphics chip):** the part of the Mac built for drawing. It runs the same small calculation
+  for millions of pixels at once.
+- **Metal:** Apple's way of telling the GPU what to do. **Shader:** a small program that runs on the GPU,
+  here once per pixel.
+- **KIFS (kaleidoscopic iterated function system):** the kind of fractal Foldscape draws. Space is
+  folded through a few mirrors, scaled up and shifted, and that is repeated; whatever lands inside a
+  simple shape is part of the fractal. Introduced by knighty (Fractal Forums, 2010).
+- **Fold:** reflecting a point through a mirror plane when it is on the wrong side of it. A **fold
+  plane** is one such mirror. A set of planes with a Platonic solid's **symmetry** (tetrahedral,
+  octahedral, icosahedral) gives that solid's look.
+- **Iteration:** one round of fold, scale and shift. More iterations, finer detail (up to 20).
+- **Base shape:** the simple shape (box, cylinder, ring, …) that the folds copy at every scale.
+- **Distance estimate (DE):** a number that says how far a point is from the fractal's surface, at
+  least roughly. It never says "too far", so a ray can safely step that far.
+- **Sphere tracing (ray marching):** finding where a ray meets the surface by stepping along it by the
+  distance estimate each time, until the distance is tiny. Each step is a **march step**.
+- **Bounding ball:** a sphere known to contain the whole fractal. Rays jump straight to it and stop
+  marching once they leave it.
+- **Path tracing:** drawing a picture by following light backwards from the camera: a ray hits the
+  surface, bounces off in a random direction, maybe hits it again, and finally reaches the sky or a
+  light. Averaging many such paths gives soft shadows and light bounced between surfaces, as in a
+  photograph.
+- **Sample:** one path per pixel. The picture **accumulates** samples: each pass adds one more to
+  every pixel and the average gets less grainy. "256 samples" means 256 paths averaged per pixel.
+- **Bounce:** one change of direction of a path at the surface (up to 8).
+- **Next event estimation:** at each bounce, also aim one **shadow ray** straight at each light to see
+  if it is in shadow. It finds small lights far sooner than random bounces would.
+- **Denoiser:** Apple's MetalFX turns a grainy picture with few samples into a clean one, guided by
+  **guide images** (each pixel's depth, surface direction and color). Used only in the window.
+- **Preview and refine:** while anything moves, the window draws a quick, smaller, denoised
+  **preview**; once still, it **refines** at full size, sample after sample.
+- **Post (post-processing):** what happens to the finished light on its way to the screen: exposure,
+  tone map (bright light squeezed into what a screen shows), grade, vignette, grain. Changing it
+  never restarts the samples.
+- **Function constant:** a setting baked into a shader when it is compiled, so the GPU runs a version
+  made for it. Faster, but each combination is a separate compiled **pipeline**.
+- **Scene:** everything that makes a picture: camera, fractal, placement, lights, ground, material,
+  lens, post. It is what a `.foldscape` file holds and what undo works on.
+- **Viewing choice:** a setting about how you look at the scene (debug view, sample target, Denoise,
+  which inspector tab). Not part of the scene: not saved, not undone.
+- **A and B, mix:** the mixer blends the scene being edited (A) towards another (B).
+- **Key:** a whole scene stored at a time on the timeline. Between keys, the picture is their blend.
+
+## Folders
+
+```
+Foldscape/              the app
+  FoldscapeApp.swift    the app, its menus, quitting
+  Model/                the scene as plain data: no graphics, no windows
+  Renderer/             everything that talks to Metal
+  Shaders/              the GPU code (Metal Shading Language)
+  UI/                   the window: picture, inspector, toolbar, strip, dialogs
+  Presets/              the built-in presets, one JSON file each
+FoldscapeTests/         the tests (Swift Testing); ReferenceImages/ holds approved pictures
+scripts/                test.sh (build and test), approve-references.sh, docs-pictures.sh
+reference/shadertoy/    the GLSL shaders Foldscape started from, kept for comparison
+docs/                   this documentation; images/ holds its pictures
+```
+
+## Three layers
+
+The code is in three layers that never mix:
+
+| Layer | Folder | Rule |
+|---|---|---|
+| Model | `Foldscape/Model/` | Plain Swift data that can be saved and compared. Knows nothing about Metal or the window. |
+| Renderer | `Foldscape/Renderer/` + `Shaders/` | Owns every Metal object. Each frame it receives a frozen copy (a **snapshot**) of the scene and never changes it; it only reports progress back. |
+| UI | `Foldscape/UI/` | SwiftUI views that edit the model. Only `MetalViewport` creates renderer objects. |
+
+This keeps the one source of truth (the model) simple: undo, saving, presets, the mixer and the
+timeline all work on plain data and can be tested without a GPU.
+
+### Model
+
+`SceneModel` is the scene: `OrbitCamera` + `Fractal` + `Placement` + `Lighting` + `Ground` +
+`Material` + `Lens` + `Post`.
+
+| Part | What it holds |
+|---|---|
+| `OrbitCamera` | Target, distance, yaw, pitch, field of view; the position is worked out from them (as `Double`). `OrbitCamera+Framing` decides where Frame Shape and Get Out put it. |
+| `Fractal` | The fold stack: iterations, scale, center, fold planes (`FoldPlane`), fold passes, fold twice, pre- and post-transforms (`FractalTransform`), the `BaseShape`, and a `ShapeMorph` when a blend left one between two shapes. `Symmetry` fills in planes for a Platonic symmetry (not stored). |
+| `Placement` | Where the whole fractal stands: position, turn, size. Angles, matrices and quaternions in `Rotation`. |
+| `Lighting` | The sun and up to 3 extra `Light`s (directional or headlight), the sky and the sun's halo, `Fog`, bounces. `LightChoice` names one light; `Light+View` places a light in the camera's terms and names it. |
+| `Ground` | A matte level ground, endless or a disc, off by default. |
+| `Material` | Plane colors, banding, the gradient (`GradientSet`, `GradientRamp`, blended in `Oklab`), top color. |
+| `Lens`, `Post` | Aperture and focus; exposure, tone map, `Grade`, vignette, grain, chromatic aberration, `Glow`. |
+
+Around the scene: `Mixer` (A, B and the amount), `Timeline` (keys with easing; `CameraPath` is its
+smooth camera curve), `Blend` (how every setting blends between two scenes), `SceneFile` (the
+`.foldscape` JSON and the scene inside PNG and HEIC renders), `PresetLibrary`, `FinalRenderSettings`,
+`VideoRenderSettings`, `VideoFrames` and `VideoFolder` (a video's frames and resuming), `RenderFileName`
+(a final render's dated name), `Autosave` (the crash backup's files), `Direction` (degrees and the
+azimuth/elevation convention).
+
+Every part has `clamped()` and decodes missing fields as their defaults, so any file opens.
+
+### Renderer
+
+| File | Job |
+|---|---|
+| `Renderer` | Builds the pipelines; `encodeSample` (one sample for every pixel) and `encodePresent` (to the screen); offscreen renders for tests. |
+| `ViewportRenderer` | The window's drawing: when to restart, preview or refine, the denoiser, HDR. |
+| `PreviewSize` | The moving preview's size: half, or down to a third when frames take too long. |
+| `Denoiser`, `GuideImages` | MetalFX and the guide images it needs. |
+| `FinalRender`, `FinalImage` | Final renders, tile by tile, and their file formats. |
+| `Renderer+SurfaceProbe` | The surface point under the pointer (focus, ⌘-double-click, scrolling towards it). |
+| `Renderer+CameraProbes` | Small pictures of the shape alone: how big it looks from a direction and how far it reaches (Frame Shape, Get Out), its lowest point (the ground). |
+| `XUniforms+X` | Turn model parts into the structs the GPU reads. |
+| `MTLDevice+Texture2D`, `RenderProgress`, `OrbitBenchmark` | Textures; the progress it reports; a frame-rate benchmark ([howto.md](howto.md)). |
+
+### UI
+
+| Files | Job |
+|---|---|
+| `AppState` and `AppState+*` | The app's state: the timeline and its cursor, the mixer, the scene the inspector edits (`scene`) and the one the picture shows (`shownScene`), viewing choices, the current file, undo, renders under way. Each `+` file is one job: files, autosave, timeline, lights, ground, fog, framing, final render, video, and the camera, light or fractal while a drag moves it. |
+| `ContentView`, `ViewportView`, `MetalViewport` | The window: picture, strip, inspector, toolbar; the mouse in the picture; the bridge to the renderer. |
+| `Inspector`, `Inspector+*`, `InspectorSection`, `InspectorTab`, `SliderRow`, `NumberField`, `ColourSwatch`, `LightBall`, `SoloButton` | The inspector, one file per section, and its controls. |
+| `MixerStrip`, `TimelineRow`, `TimelineRuler`, `KeyMark`, `ClockLayerView`, `MixLabel` | The strip under the picture, and the note over the picture while it shows a mix. |
+| `FileMenu`, `PresetsMenu` (Mixer, Timeline and View are in `FoldscapeApp`) | Menus. |
+| `FinalRender*`, `VideoRender*`, `RenderStrip`, `RenderText`, `MovieWriter` | Render dialogs and progress strips; joining frames into a movie with AVFoundation. |
+
+`MetalViewport` feeds the window's renderer a snapshot each frame and hands out closures for one-off
+jobs: a final render (to `AppState`), the Frame Shape, Get Out and lowest-point measurements (to
+`AppState`), and the surface probe (to `ViewportView`). Nothing else touches the renderer.
+
+## Shaders
+
+Every struct shared by Swift and Metal is defined once, in `SharedTypes.h`; Swift reads it through the
+bridging header.
+
+**Only `DistanceEstimate.h` knows the fractal's formula.** It gives `distanceEstimate()`, the color
+sources (`colourSources()`: trap value, plane weights, the gradient's orbit value), the base shape's
+distance and the bounding radius, all in the fractal's own space. `Placement.h` moves world points into
+that space. Everything else (marching, lighting, lens, post) passes the fractal's settings through
+unopened, so a new formula would change one file.
+
+| File | Holds |
+|---|---|
+| `Render.metal` | The main kernel `renderSample`: camera ray → march → shade (or a debug view) → accumulate; also guide images and the surface probe. |
+| `CameraRay.h` | Pinhole and thin-lens rays, with random offsets inside each pixel and across the lens. |
+| `Placement.h` | The placed fractal: world point → fractal space, distances scaled back, the moved bounding ball. |
+| `Marcher.h` | The bounding ball, sphere tracing, surface directions; camera rays also gather the glow. |
+| `PathTracer.h` | The ground or the shape, whichever is nearer; sky, halo, fog; the sun and extra lights (next event estimation); bounces; surface color. |
+| `Ground.h` | The ground: a level plane met exactly by one division per ray, not marched. |
+| `Fog.h` | Height fog: how much of a surface shows through along a camera ray. |
+| `Guides.h`, `DebugViews.h`, `Random.h`, `SRGB.h` | Denoiser guides; the debug views; random numbers from pixel and sample number only; the sRGB curve. |
+| `Present.metal` | Sum ÷ samples, the denoised blend, the post stack, HDR, the output format. |
+
+### Function constants
+
+Four settings are function constants, because each was measured to make the shader faster when
+compiled in: iteration count, plane count, folds repeat, and the extended stack (any base shape but the
+plain box, a rotation step, Fold twice, or a shape morph). One pipeline per combination: the 126 plain
+ones are built in the background at launch, any other combination builds its 21 iteration counts on
+first use (at most 504 in all). Everything else (plane directions, transforms, placement, bounces,
+lights, …) is an ordinary setting read each frame. A new function constant needs a measured speed
+gain ([howto.md](howto.md#adding-a-function-constant)).
+
+## One frame
+
+Up to 120 times a second, with one frame on the GPU at a time:
+
+1. **Snapshot.** `ViewportRenderer` takes the scene the picture shows and the viewing choices, and
+   compares them with last frame's.
+   - Only the look changed (post, HDR, the glow's strength or color): no restart. The samples already
+     gathered are shown again with the new settings.
+   - Anything else changed: restart in **preview**: half size (down to a third if frames take over
+     15 ms), denoised.
+   - Nothing has changed for 0.15 s: restart in **refine**: full size, adding samples up to the
+     target.
+2. **Sample.** `Renderer.encodeSample` picks the pipeline for the scene's function constants, fills
+   the uniforms, and runs `renderSample` with one GPU thread per pixel (in blocks of 8 × 4). Each
+   thread makes a camera ray (through the lens, if any), marches it inside the bounding ball, follows
+   its bounces and adds the light it found to the pixel's running sum; the glow rides in the sum's
+   alpha. This is committed to the GPU at once, so the GPU starts while the CPU prepares the rest.
+3. **Denoise** (Shaded view, Denoise on): in preview, MetalFX cleans up and scales up 2–3×; in refine it
+   works at full size and fades out by 128 samples.
+4. **Present.** `Renderer.encodePresent` divides the sum by the number of samples, blends in the
+   denoised picture, applies the post stack and draws to the window (16-bit float, linear light).
+
+Random numbers come from the pixel and the sample number only, never the clock, so the same scene
+always gives exactly the same picture.
+
+**What makes it fast enough:** the preview is smaller while moving; SwiftUI never sees anything that
+changes every frame (the moving camera and playback's clock are kept out of its observation); the
+sample pass starts on the GPU before the denoiser is even set up. Orbiting a full-size window runs at
+about 60 frames a second on the default scene.
+
+## Debug views
+
+View → ⌘2–⌘7 show what the renderer sees instead of the shaded picture. A line under the picture
+explains the colors. Here is the default scene in each (made by `scripts/docs-pictures.sh`):
+
+| | | |
+|---|---|---|
+| ![](images/default.jpg) **Shaded** (⌘1): the path-traced picture | ![](images/debug-normals.jpg) **Normals** (⌘2): which way the surface faces, red = +x, green = +y, blue = +z | ![](images/debug-steps.jpg) **Steps** (⌘3): march effort, purple 1 step → yellow 256; the disc is the bounding ball |
+| ![](images/debug-depth.jpg) **Depth** (⌘4): white near (0.7 × the target distance) → black far (1.4 ×) | ![](images/debug-distance-estimate.jpg) **Distance Estimate** (⌘5): a slice through the target, orange outside, blue inside, white at the surface; the rings are equal distances | ![](images/debug-albedo.jpg) **Albedo** (⌘6): the surface color without light (a denoiser guide) |
+
+**Motion** (⌘7) shows how far each pixel moved since the last frame (red right, green down); it is
+gray while nothing moves, so it has no picture here. Dark red in any view means the camera is inside
+the shape.
+
+## Mixer and timeline
+
+The renderer never sees the mixer or the timeline. `AppState.shownScene` blends them on the CPU into
+one ordinary scene, and the window, final renders and the surface probe all draw that:
+
+- no keys: the scene blended towards B (`Mixer`); at A, the scene itself;
+- on a key: that key's scene blended towards B;
+- between keys: the timeline's blend at the cursor (`Timeline.scene(at:)`), no mixer;
+- playing: the timeline at the clock's time, worked out when the renderer asks each frame, so
+  playback keeps to real time and nothing else redraws.
+
+The rules for blending each setting are in `Model/Blend.swift`: most numbers straight, turns by
+quaternion, sizes and distances on a log scale (½ to 2 passes 1 halfway), and fog, ground or glow
+shown at one end only fades in or out with the blend. Two different base
+shapes become a `Fractal` carrying a `ShapeMorph`; the shader blends the two shapes' distances.
+
+## Final renders and video
+
+A **final render** runs the same kernel on a frozen copy of the scene, in tiles: each GPU job is
+short, so macOS never cancels one as stuck and the window's own frames slot in between. Every tile
+gets sample 1, then every tile sample 2, so the picture is even whenever it is stopped, and the result
+is exactly what one untiled render would give. It is never denoised. PNG and HEIC files carry the
+scene in their metadata (XMP), so File → Open on the picture brings the scene back.
+
+A **video** runs one final render per frame on the timeline at time `n ÷ frame rate` (never the
+playback clock). Frame `n` starts its random numbers at `n × 65536`, so the grain changes from frame to
+frame and still repeats exactly. Each frame is saved as a PNG in a folder; frames already there are
+skipped, so a stopped video resumes. A movie format then hands the frames to `MovieWriter`
+(AVFoundation; tagged sRGB curve and Rec. 709 colors so QuickTime matches the PNGs), checks the movie
+reads back whole, moves it into place and only then removes the frames (unless Keep frames).
+
+## Files, presets, undo
+
+- **Scene files** (`.foldscape`): JSON with a format name, version 1, the scene, and the mixer and
+  timeline when they're in use. Everything read is clamped; missing fields take their defaults, so a
+  new setting needs no new version and old files always open. A damaged mixer or timeline is dropped
+  rather than refusing the file. Older `.json` scenes open too.
+- **Presets** are single scenes: built-in ones in `Foldscape/Presets/`, saved ones in
+  `~/Library/Application Support/Foldscape/Presets/`. A preset stores its whole look, so changing a
+  default never changes a preset.
+- **Undo** (the window's `UndoManager`) covers everything but the camera: scene, mixer and timeline.
+  Every edit goes through `AppState.set`, which writes into the live scene, the key at the cursor, or a
+  new key there. One drag, typed value, click, Reset, preset or Open is one step.
+- **Unsaved changes** (scene, camera included, mixer or timeline differ from the file; the cursor never
+  counts) drive the window's dot, the "Save changes?" question, and the **crash backup**: while there
+  are any, they are written to `~/Library/Application Support/Foldscape/Autosave/` every 15 seconds.
+  Saving or a clean quit deletes the backup, so one found at launch is offered back.
+- **One window:** closing it quits, through the same questions as Quit. Files opened from Finder load
+  into that window.
+
+## Where next
+
+- [math.md](math.md): the folds, the distance estimate, the camera, lens, color and post, with the
+  formulas.
+- [howto.md](howto.md): building, testing, timing a change, checking on screen, and checklists for
+  adding a scene part or a function constant.
+- [steps/](steps/): what each development step built and why, in order.

@@ -159,7 +159,7 @@ computed property over a private stored one (`currentTime`).
 
 ## Adding a function constant
 
-Only with a measured speed reason (`CLAUDE.md`). Today there are four (`docs/architecture.md`).
+Only with a measured speed reason (`CLAUDE.md`). Today there are four (`docs/how-it-works.md`).
 1. An index in the `FunctionConstant` enum in `SharedTypes.h`.
 2. In the shader: `constant bool xValue [[function_constant(...)]]` plus
    `constant bool x = is_function_constant_defined(xValue) && xValue;` so unset (test kernels) is off.

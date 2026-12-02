@@ -9,7 +9,9 @@ step note says what was built).
 Tiny changes (a default, a label, a slider range) noticed while using the app; done together in one
 housekeeping session (`docs/plan.md`, Part 2).
 
-(None open. The last batch was done in step 27a, `docs/steps/27a-housekeeping.md`.)
+- **"More sets" tooltip miscounts** (seen in 27c-2): the Surface tab's More sets menu says "Twelve more
+  gradient sets" but holds thirteen (`Inspector+Material.swift`). Say "More gradient sets" instead, so it
+  can't drift again.
 
 ## Bugs (each a short session with a test)
 

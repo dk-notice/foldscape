@@ -121,7 +121,9 @@ struct LightBall: View {
                 Circle().strokeBorder(.black.opacity(0.5), lineWidth: 1)
             }
             if isPicked {
-                Circle().strokeBorder(.white, lineWidth: 1.5).frame(width: 2 * r + 7, height: 2 * r + 7)
+                // A dark gap, then a white ring: it stays apart from a white dot.
+                Circle().strokeBorder(.black.opacity(0.6), lineWidth: 2.5).frame(width: 2 * r + 7, height: 2 * r + 7)
+                Circle().strokeBorder(.white, lineWidth: 1.5).frame(width: 2 * r + 10, height: 2 * r + 10)
             }
         }
         .frame(width: 2 * r, height: 2 * r)

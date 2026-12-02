@@ -37,18 +37,20 @@ nonisolated extension OrbitCamera {
         return framed
     }
 
-    /// The camera backed out of a shape that reaches `radius` from the world's centre: looking the
-    /// same way, orbiting the centre (the shape's middle), `margin` times that radius away, so every
-    /// orbit position is outside the shape. A camera already further out keeps its distance from the
-    /// centre and only orbits it again. Nil when that changes nothing.
+    /// The camera backed out of a shape that reaches `radius` from its middle, `centre` (the world's
+    /// centre unless the shape was placed elsewhere, step 23c): looking the same way, orbiting the
+    /// middle, `margin` times that radius away, so every orbit position is outside the shape. A
+    /// camera already further out keeps its distance from the middle and only orbits it again.
+    /// Nil when that changes nothing.
     ///
     /// From `margin` × radius the shape covers at most a cap of the view, 29 % of all directions at
     /// 1.1 (half-angle asin(1/1.1)), so the camera always sees mostly sky around it.
-    func backedOut(ofShapeReaching radius: Double, margin: Double = 1.1) -> OrbitCamera? {
+    func backedOut(ofShapeReaching radius: Double, around centre: SIMD3<Double> = .zero,
+                   margin: Double = 1.1) -> OrbitCamera? {
         var out = self
-        out.target = .zero
-        out.distance = max(margin * radius, length(position)).clamped(to: Self.distanceRange)
-        let unchanged = target == .zero && abs(distance - out.distance) <= 1e-9 * out.distance
+        out.target = centre
+        out.distance = max(margin * radius, length(position - centre)).clamped(to: Self.distanceRange)
+        let unchanged = target == centre && abs(distance - out.distance) <= 1e-9 * out.distance
         return unchanged ? nil : out
     }
 

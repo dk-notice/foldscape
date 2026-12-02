@@ -98,4 +98,36 @@ struct CameraProbeTests {
         let out = try #require(await Self.renderer.getOut(scene: Self.scene(outside)))
         #expect(out.target == .zero && abs(out.distance - length(outside.position)) < 1e-9)
     }
+
+    // MARK: A placed shape (step 23c)
+
+    static let placement = Placement(position: [3, 1, -2], rotation: [0, 30, 0], size: 2)
+
+    static func placedScene(_ camera: OrbitCamera) -> SceneModel {
+        var scene = scene(camera)
+        scene.placement = placement
+        return scene
+    }
+
+    /// Frame Shape finds the moved, turned, enlarged box and orbits its middle.
+    @Test func frameFitsAPlacedBox() async throws {
+        let start = OrbitCamera(target: [0, 0, 0], distance: 6, yaw: 30, pitch: 20, fieldOfView: 42)
+        let aspect = 1.5
+        let framed = try #require(await Self.renderer.frameShape(scene: Self.placedScene(start), aspect: aspect))
+        #expect(framed.target == Self.placement.position)
+        let turn = Rotation.matrix(degrees: Self.placement.rotation)
+        let corners = Self.corners.map { turn * $0 * Self.placement.size + Self.placement.position }
+        let spots = corners.map { CameraFramingTests.screen($0, framed, aspect: aspect) }
+        let reach = max(spots.map { abs($0.x) }.max()!, spots.map { abs($0.y) }.max()!)
+        #expect(reach > 0.86 && reach < 0.96, "reach \(reach)")
+    }
+
+    /// Get Out from inside the placed box orbits its middle, beyond its corners (2√3 · 1.1 ≈ 3.8).
+    @Test func getOutBacksOutOfAPlacedBox() async throws {
+        let inside = OrbitCamera(target: Self.placement.position + [0.3, 0.2, 0], distance: 0.5, yaw: 40,
+                                 pitch: 10, fieldOfView: 42)
+        let out = try #require(await Self.renderer.getOut(scene: Self.placedScene(inside)))
+        #expect(out.target == Self.placement.position)
+        #expect(out.distance > 3.6 && out.distance < 4.2, "\(out.distance)")
+    }
 }

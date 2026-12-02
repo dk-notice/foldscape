@@ -296,7 +296,7 @@ Today the sun is fixed in the world, so when orbiting the lighting stays stuck t
 - **21a Follows camera and the Move picker:** a **Light follows camera** switch (saved in the scene,
   undoable; follows the camera's side-to-side turn only, so the sun never drops below the horizon when
   tilting; owner agreed 2026-12-01). A **Move** picker in the toolbar chooses what the mouse moves (Camera,
-  Sun; Fractal joins in 23b, extra lights in 23): drag turns it, Shift-drag slides it, scroll moves it
+  Sun; Light replaced Sun in 23b, Fractal joins in 23c): drag turns it, Shift-drag slides it, scroll moves it
   nearer or further, where that means something. **Option-drag** moves the sun whatever is picked.
 - **21b Light ball:** in the Look tab (Light tab since 22c), the scene as the camera sees it with the sun as a dot to drag
   (idea: From gpucaster-mac, built as it is there); azimuth and elevation stay as number fields under it. Done.
@@ -332,7 +332,7 @@ off); extras are added only when wanted (owner agreed 2026-12-01). Split with th
   farther darker, zooming keeps what you look at equally bright (owner chose). Mixer and timeline blend
   lights (a light on one end only fades in; different kinds fade out and in). Old files load with no
   extras. Measure the cost per light (if high: one random light per bounce).
-- **23b Handling the lights:** one dot per light on 21's light ball; lights named by where they shine
+- **23b Handling the lights** (done, `docs/steps/23b-handling-lights.md`): one dot per light on 21's light ball; lights named by where they shine
   from ("Upper left, in front"); a hold-down button to see one light alone (ideas: From gpucaster-mac).
   The Move picker becomes **Camera / Light**: Light moves the light selected in the Light tab, as does
   Option-drag (owner agreed 2026-12-01, instead of one picker entry per light).

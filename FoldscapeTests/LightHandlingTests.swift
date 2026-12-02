@@ -1,0 +1,162 @@
+import Foundation
+import Testing
+@testable import Foldscape
+
+/// Step 23b: every light on the light ball, picked and moved like the sun, named in plain words,
+/// and seen alone with Solo.
+@MainActor
+struct LightHandlingTests {
+    let state = AppState(presetLibrary: PresetLibrary(
+        builtInFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets"),
+        userFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")))
+    let undoManager = UndoManager()
+
+    init() {
+        undoManager.groupsByEvent = false
+        state.undoManager = undoManager
+    }
+
+    private func asOneEvent(_ edit: () -> Void) {
+        undoManager.beginUndoGrouping()
+        edit()
+        undoManager.endUndoGrouping()
+    }
+
+    private static func isClose(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Bool {
+        let d = a - b
+        return (d * d).sum() < 1e-18
+    }
+
+    /// The tilted default camera, the switch on and off: a ball point gives back the same point.
+    @Test(arguments: [false, true])
+    func anExtraLightGoesWhereTheBallSays(follows: Bool) {
+        var camera = SceneModel().camera
+        camera.orbit(yawBy: 35, pitchBy: 0)
+        var light = Light()
+        light.followsCamera = follows
+        for inView: SIMD3<Double> in [[0.6, 0.3, 0.74], [-0.5, 0.2, -0.84], [0, 0, 1], [0.99, 0, -0.14]] {
+            let unit = normalize(inView)
+            light.setInView(unit, of: camera)
+            #expect(Self.isClose(light.inView(of: camera), unit))
+        }
+    }
+
+    @Test func aHeadlightIsStraightOnAndNamedAtTheCamera() {
+        let camera = SceneModel().camera
+        #expect(Light.headlight.inView(of: camera) == [0, 0, 1])
+        #expect(Light.headlight.placeName(seenFrom: camera) == "At the camera")
+    }
+
+    @Test(arguments: [
+        (SIMD3<Double>(0, 0, 1), "Straight on"),
+        (SIMD3<Double>(0, 0, -1), "Directly behind"),
+        (SIMD3<Double>(0, 1, 0), "Straight above"),
+        (SIMD3<Double>(-0.6, 0.6, 0.53), "Upper left, in front"),
+        (SIMD3<Double>(0.6, -0.6, -0.53), "Lower right, behind"),
+        (SIMD3<Double>(0.9, 0.1, 0.42), "Right, in front"),
+        (SIMD3<Double>(0.1, 0.9, -0.42), "Above, behind"),
+        (SIMD3<Double>(-0.95, -0.1, 0.02), "Left"),
+        (SIMD3<Double>(0.3, 0.3, 0.9), "Nearly straight on"),
+        (SIMD3<Double>(-0.3, 0.3, -0.9), "Nearly behind"),
+        (SIMD3<Double>(-0.95, -0.1, 0.1), "Left, in front"),
+    ])
+    func namesSayWhereTheLightIs(inView: SIMD3<Double>, name: String) {
+        #expect(Light.placeName(inView: normalize(inView)) == name)
+    }
+
+    /// The default sun, seen from the default camera: behind the shape, to the upper left.
+    @Test func theDefaultSunsNameMatchesTheBall() {
+        let scene = SceneModel()
+        let v = scene.lighting.sunInView(of: scene.camera)
+        let name = scene.lighting.sun.placeName(seenFrom: scene.camera)
+        #expect(name.contains(v.z < 0 ? "behind" : "front"))
+        #expect(name.lowercased().contains(v.x < 0 ? "left" : "right"))
+    }
+
+    @Test func soloKeepsOnlyTheChosenLight() {
+        var lighting = Lighting()
+        lighting.lights = [Light.fill(for: lighting), Light.headlight]
+        let sunAlone = lighting.soloed(.sun)
+        #expect(sunAlone.sunBrightness == lighting.sunBrightness && sunAlone.skyBrightness == 0)
+        #expect(sunAlone.lights.allSatisfy { $0.brightness == 0 })
+        let headlightAlone = lighting.soloed(.extra(1))
+        #expect(headlightAlone.sunBrightness == 0 && headlightAlone.skyBrightness == 0)
+        #expect(headlightAlone.lights.map(\.brightness) == [0, Light.headlight.brightness])
+        #expect(headlightAlone.lights.map(\.kind) == lighting.lights.map(\.kind))
+    }
+
+    /// Solo is a viewing choice: only the window's picture changes, never the scene, its undo,
+    /// what a final render or a preset gets (`shownScene`).
+    @Test func soloOnlyChangesThePicture() {
+        asOneEvent { state.addLight(.directional) }
+        let scene = state.scene
+        state.solosLight = true
+        #expect(state.scene == scene && state.shownScene == scene)
+        #expect(state.pictureScene.lighting == scene.lighting.soloed(.extra(0)))
+        #expect(undoManager.undoActionName == "Add Light")
+        state.solosLight = false
+        #expect(state.pictureScene == scene)
+    }
+
+    /// A drag in the picture with Move: Light moves the picked extra light, as one undo step, and
+    /// leaves the sun alone.
+    @Test func draggingMovesThePickedLight() {
+        asOneEvent { state.addLight(.directional) }
+        let before = state.scene.lighting
+        #expect(state.draggableLight == .extra(0))
+        let fromBehind = state.isBehindScene(.extra(0))
+        state.moveLight(.extra(0), right: 10, up: 0, fromBehind: fromBehind)
+        state.moveLight(.extra(0), right: 10, up: 5, fromBehind: fromBehind)
+        #expect(state.shownScene.lighting.lights[0].elevation == before.lights[0].elevation + 5)  // the picture follows
+        asOneEvent { state.commitMovingLight() }
+        #expect(undoManager.undoActionName == "Move Light")
+        #expect(state.scene.lighting.sun == before.sun)
+        #expect(state.scene.lighting.lights[0].azimuth == remainder(before.lights[0].azimuth + (fromBehind ? -20 : 20), 360))
+        undoManager.undo()
+        #expect(state.scene.lighting == before)
+    }
+
+    /// A headlight sits at the camera: picked, a Light drag moves the camera instead.
+    @Test func aPickedHeadlightCantBeDragged() {
+        asOneEvent { state.addLight(.headlight) }
+        #expect(state.shownLight == .extra(0))
+        #expect(state.draggableLight == nil)
+        state.selectedLight = .sun
+        #expect(state.draggableLight == .sun)
+    }
+
+    @Test func aBallDragOfAnExtraLightIsOneUndoStep() {
+        asOneEvent { state.addLight(.directional) }
+        let before = state.scene.lighting
+        let target = normalize(SIMD3<Double>(-0.4, 0.2, 0.9))
+        asOneEvent {
+            state.placeLight(.extra(0), inView: normalize([0.3, 0.5, 0.8]))
+            state.placeLight(.extra(0), inView: target)
+            state.commitMovingLight()
+        }
+        #expect(state.scene.lighting.sun == before.sun)
+        #expect(Self.isClose(state.scene.lighting.lights[0].inView(of: state.scene.camera), target))
+        undoManager.undo()
+        #expect(state.scene.lighting == before)
+    }
+
+    @Test func flippingAnExtraLightMirrorsIt() {
+        asOneEvent { state.addLight(.directional) }
+        let camera = state.scene.camera
+        let before = state.scene.lighting.lights[0].inView(of: camera)
+        asOneEvent { state.flipLight(.extra(0)) }
+        #expect(Self.isClose(state.scene.lighting.lights[0].inView(of: camera), [before.x, before.y, -before.z]))
+        #expect(undoManager.undoActionName.hasPrefix("Light 1"))
+    }
+
+    /// The shown light falls back when the picked one goes: to the last extra light, then the sun.
+    @Test func theShownLightFallsBack() {
+        asOneEvent { state.addLight(.directional) }
+        asOneEvent { state.addLight(.directional) }
+        #expect(state.shownLight == .extra(1))
+        undoManager.undo()
+        #expect(state.shownLight == .extra(0))
+        undoManager.undo()
+        #expect(state.shownLight == .sun)
+    }
+}

@@ -102,40 +102,22 @@ nonisolated struct Lighting: Codable, Equatable {
         return lighting
     }
 
-    /// Swings the sun by a drag in the picture, so its spot on a ball in front of the camera moves
-    /// with the hand: right moves the light towards the picture's right, up raises it. Behind
-    /// the scene (lighting it from the back) right and left swap, as on the far side of a globe;
-    /// the caller decides the side once per drag, so the sun doesn't stall at the edge.
+    /// Swings the sun by a drag in the picture (`Light.swing`).
     mutating func swingSun(right degreesRight: Double, up degreesUp: Double, fromBehind: Bool) {
-        sunAzimuth = remainder(sunAzimuth + (fromBehind ? -degreesRight : degreesRight), 360)
-        sunElevation = (sunElevation + degreesUp).clamped(to: Self.sunElevationRange)
+        sun.swing(right: degreesRight, up: degreesUp, fromBehind: fromBehind)
     }
 
     /// Whether the sun shines from behind the scene, towards the camera, rather than from the
     /// camera's side.
-    func sunIsBehindScene(seenFrom camera: OrbitCamera) -> Bool {
-        let toSun = sunDirection(cameraYaw: camera.yaw)
-        return (toSun * camera.forward).sum() > 0
-    }
+    func sunIsBehindScene(seenFrom camera: OrbitCamera) -> Bool { sun.isBehindScene(seenFrom: camera) }
 
-    /// The way to the sun in the camera's own terms, a unit vector: x towards the picture's right,
-    /// y up the picture, z towards the viewer (positive: the sun lights the side we see; negative:
-    /// it shines from behind the scene). The light ball (step 21b) draws its dot at (x, y).
-    /// Includes the camera's tilt, so it matches the picture, whatever `sunFollowsCamera` says.
-    func sunInView(of camera: OrbitCamera) -> SIMD3<Double> {
-        let toSun = sunDirection(cameraYaw: camera.yaw)
-        return [(toSun * camera.right).sum(), (toSun * camera.up).sum(), -(toSun * camera.forward).sum()]
-    }
+    /// The way to the sun in the camera's own terms (`Light.inView`): the light ball (step 21b)
+    /// draws its dot at (x, y).
+    func sunInView(of camera: OrbitCamera) -> SIMD3<Double> { sun.inView(of: camera) }
 
-    /// Points the sun along `inView` (the camera's terms, as `sunInView`), stored as world angles
-    /// or camera-turn angles as `sunFollowsCamera` says. Straight up or down keeps the azimuth,
-    /// which means nothing there.
+    /// Points the sun along `inView` (`Light.setInView`).
     mutating func setSunInView(_ inView: SIMD3<Double>, of camera: OrbitCamera) {
-        let world = normalize(inView.x * camera.right + inView.y * camera.up - inView.z * camera.forward)
-        sunElevation = asin(world.y.clamped(to: -1...1)).degrees.clamped(to: Self.sunElevationRange)
-        guard world.x * world.x + world.z * world.z > 1e-12 else { return }
-        let worldAzimuth = atan2(world.x, world.z).degrees
-        sunAzimuth = remainder(sunFollowsCamera ? worldAzimuth - camera.yaw : worldAzimuth, 360)
+        sun.setInView(inView, of: camera)
     }
 }
 

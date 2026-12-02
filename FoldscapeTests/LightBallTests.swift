@@ -67,9 +67,9 @@ struct LightBallTests {
     @Test func aBallDragIsOneUndoStep() {
         let before = state.scene.lighting
         asOneEvent {
-            state.placeSun(inView: normalize([0.3, 0.5, 0.8]))
-            state.placeSun(inView: normalize([-0.4, 0.2, 0.9]))
-            state.commitMovingSun()
+            state.placeLight(.sun, inView: normalize([0.3, 0.5, 0.8]))
+            state.placeLight(.sun, inView: normalize([-0.4, 0.2, 0.9]))
+            state.commitMovingLight()
         }
         #expect(state.scene.lighting != before)
         #expect(Self.isClose(state.scene.lighting.sunInView(of: state.scene.camera), normalize([-0.4, 0.2, 0.9])))
@@ -80,7 +80,7 @@ struct LightBallTests {
     @Test func flippingMirrorsTheSunFrontToBack() {
         let camera = state.scene.camera
         let before = state.scene.lighting.sunInView(of: camera)
-        asOneEvent { state.flipSun() }
+        asOneEvent { state.flipLight(.sun) }
         let after = state.scene.lighting.sunInView(of: camera)
         #expect(Self.isClose(after, [before.x, before.y, -before.z]))
         undoManager.undo()

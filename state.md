@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (step 23a: extra lights)
+Updated: 2026-12-01 (step 23b: handling the lights)
 
 ## Now
 
@@ -16,8 +16,8 @@ sun drag (`docs/steps/21a-sun-control.md`); 21b light ball (`docs/steps/21b-ligh
 Frame Shape (`docs/steps/22b-get-out-and-frame.md`). Step 22c (inspector layout) done
 (`docs/steps/22c-inspector-layout.md`). Bug fix after 22c: iterations past 12 now add detail
 close up (`docs/steps/22d-iteration-detail.md`). Step 23 split with the owner: **23a extra lights done**
-(`docs/steps/23a-extra-lights.md`). Next: 23b (lights on the light ball, names, solo, Move picker
-Camera / Light), then 23c fractal placement.** Start each step with `/next-step`.
+(`docs/steps/23a-extra-lights.md`), **23b handling the lights done** (`docs/steps/23b-handling-lights.md`).
+Next: 23c fractal placement.** Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -50,9 +50,12 @@ Only what a new step must respect. The reasons and the history are in the step n
 - Inspector tabs Shape / Surface / Light / Camera (22c: Surface = material, Light = sun and sky, Camera
   = camera, lens, post; new lights, ground and fog go on Light, new material settings on Surface); viewing choices in the toolbar; mixer and timeline in a strip
   under the picture (step 12c). On-screen text uses US spelling; code names and file keys keep "colour".
-- The toolbar's **Move** picker (Camera / Sun) chooses what a drag in the picture moves; Option-drag
-  always moves the sun. A viewing choice. 23b makes it **Camera / Light** (Light = the light selected in
-  the Light tab, Option-drag too; owner agreed 2026-12-01, instead of one entry per light); 23c adds Fractal.
+- The toolbar's **Move** picker (**Camera / Light**, 23b) chooses what a drag in the picture moves; Light
+  = the light picked in the Light tab (`AppState.selectedLight`, a viewing choice), as Option-drag always
+  does; a picked headlight makes the drag move the camera. 23c adds Fractal.
+- **Lights section** (23b, Light tab): picker Sun · 1 · 2 · 3, the ball, the shown light's rows; the sky,
+  colors and bounces in a Sky section. **Solo** (hold) shows the shown light alone with the sky dark,
+  window picture only (`AppState.pictureScene`).
 - **Camera at the pointer** (22a): scroll and pinch zoom in towards the surface under the pointer (over the
   sky, to the target); zooming out backs straight away from the orbit centre and keeps it (owner,
   2026-12-01); ⌘-double-click turns to the clicked surface and orbits it; plain double-click only
@@ -85,9 +88,10 @@ Only what a new step must respect. The reasons and the history are in the step n
 - **Follows camera** (21a): the sun's azimuth is then measured from the camera's turn (0 = behind the
   camera); elevation stays the world's. The renderer gets the world direction (`sunDirection(cameraYaw:)`).
   Keys or mixer ends that differ in the switch blend the sun in the world, switch flips at halfway.
-- **Light ball** (21b, Light tab): the sun as a dot on a ball seen from the camera, tilt included
-  (`Lighting.sunInView` / `setSunInView`); solid = lights the front, hollow = from behind, double-click flips (a caption says so). Azimuth and
-  elevation are plain number boxes under it (no sliders). Step 23b adds one dot per extra light.
+- **Light ball** (21b, every light 23b): each light a dot on a ball seen from the camera, tilt included
+  (`Light.inView` / `setInView`); solid = lights the front, hollow = from behind, a headlight a diamond in
+  the middle; click a dot to pick its light, double-click flips (a caption says so). Lights are named by
+  where they shine from (`Light.placeName`). Azimuth and elevation are plain number boxes (no sliders).
 - **Extra lights** (23a, Light tab): up to 3 beside the sun (`Lighting.lights`, a uniform loop, no
   function constant), directional or headlight. A headlight is a point at the camera whose brightness is
   set at the orbit distance, inverse square (owner chose). Extra lights don't show in the sky. Each costs

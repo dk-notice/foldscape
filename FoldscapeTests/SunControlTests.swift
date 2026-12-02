@@ -81,7 +81,7 @@ struct SunControlTests {
     }
 
     @Test func undoableAsOneStep() {
-        asOneEvent { state.setSunFollowsCamera(true) }
+        asOneEvent { state.setFollowsCamera(.sun, true) }
         #expect(state.scene.lighting.sunFollowsCamera)
         #expect(undoManager.undoActionName == "Sun Follows Camera")
         undoManager.undo()
@@ -145,11 +145,11 @@ struct SunControlTests {
 
     @Test func dragIsOneUndoStepWrittenOnRelease() {
         let start = state.scene.lighting
-        state.moveSun(right: 10, up: 0, fromBehind: false)
-        state.moveSun(right: 10, up: 4, fromBehind: false)
+        state.moveLight(.sun, right: 10, up: 0, fromBehind: false)
+        state.moveLight(.sun, right: 10, up: 4, fromBehind: false)
         #expect(state.shownScene.lighting.sunElevation == start.sunElevation + 4)  // the picture follows
         #expect(state.liveScene.lighting == start)                                  // nothing written yet
-        asOneEvent { state.commitMovingSun() }
+        asOneEvent { state.commitMovingLight() }
         #expect(state.liveScene.lighting.sunElevation == start.sunElevation + 4)
         #expect(undoManager.undoActionName == "Move Sun")
         undoManager.undo()
@@ -159,7 +159,7 @@ struct SunControlTests {
     /// A mouse wheel's camera commit can land mid-drag; it mustn't write the sun without undo.
     @Test func cameraCommitDuringASunDragLeavesTheSun() {
         let start = state.scene.lighting
-        state.moveSun(right: 10, up: 0, fromBehind: false)
+        state.moveLight(.sun, right: 10, up: 0, fromBehind: false)
         state.moveCamera { $0.dolly(by: 2) }
         state.commitMovingCamera()
         #expect(state.liveScene.lighting == start)

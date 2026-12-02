@@ -1,0 +1,62 @@
+import Foundation
+
+/// Moving a light with a drag in the picture (steps 21a, 23b) or on the light ball (step 21b), the
+/// way `AppState+CameraMove` moves the camera: the light goes into `movingLighting`, which the
+/// renderer reads each frame but SwiftUI doesn't observe, and is written into the scene once, as
+/// one undo step, when the drag ends. Only directional lights move; a headlight sits at the camera.
+extension AppState {
+    /// Whether the light is lighting the scene from behind, as the picture shows it now. Read
+    /// once at the start of a drag (`Light.swing`).
+    func isBehindScene(_ choice: LightChoice) -> Bool {
+        scene.lighting.light(choice)?.isBehindScene(seenFrom: scene.camera) ?? false
+    }
+
+    /// Swings the light by a drag in degrees, from where it is now (moving or not).
+    func moveLight(_ choice: LightChoice, right: Double, up: Double, fromBehind: Bool) {
+        pause()
+        var lighting = scene.lighting
+        lighting.changeLight(choice) { $0.swing(right: right, up: up, fromBehind: fromBehind) }
+        movingLighting = lighting
+    }
+
+    /// Puts the light at `inView` (the camera's terms, `Light.inView`): a drag on the light
+    /// ball. Like `moveLight`, it lives in `movingLighting` until `commitMovingLight`.
+    func placeLight(_ choice: LightChoice, inView: SIMD3<Double>) {
+        pause()
+        let camera = scene.camera
+        var lighting = scene.lighting
+        lighting.changeLight(choice) { $0.setInView(inView, of: camera) }
+        movingLighting = lighting
+    }
+
+    /// Mirrors the light through the picture's plane: lighting the front becomes shining from
+    /// behind, at the same spot on the light ball. One undo step.
+    func flipLight(_ choice: LightChoice) {
+        let scene = scene
+        guard let light = scene.lighting.light(choice), light.kind == .directional else { return }
+        var inView = light.inView(of: scene.camera)
+        guard abs(inView.z) > 1e-9 else { return }  // side-on: the mirror image is the same light
+        inView.z = -inView.z
+        var lighting = scene.lighting
+        lighting.changeLight(choice) { $0.setInView(inView, of: scene.camera) }
+        set(\.lighting, to: lighting, actionName: "\(choice.name) \(inView.z < 0 ? "Behind" : "in Front")")
+    }
+
+    /// Writes the moving light into the scene the inspector edits: one undo step, "Move Sun" or
+    /// "Move Light".
+    func commitMovingLight() {
+        guard let lighting = movingLighting else { return }
+        movingLighting = nil  // so `set` compares against the light before the drag
+        let movedSun = lighting.sun != scene.lighting.sun
+        set(\.lighting, to: lighting, actionName: movedSun ? "Move Sun" : "Move Light")
+    }
+
+    /// Turns "Follows camera" on or off, leaving the light where it is in the picture.
+    func setFollowsCamera(_ choice: LightChoice, _ follows: Bool) {
+        let scene = scene
+        var lighting = scene.lighting
+        lighting.changeLight(choice) { $0 = $0.withFollowingCamera(follows, cameraYaw: scene.camera.yaw) }
+        set(\.lighting, to: lighting,
+            actionName: "\(choice == .sun ? "Sun" : "Light") \(follows ? "Follows Camera" : "Fixed in World")")
+    }
+}

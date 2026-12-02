@@ -228,6 +228,23 @@ typedef struct {
     LightKind kind;
 } ExtraLightUniforms;
 
+// What the ground is (step 24, Ground.h).
+typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
+    GroundModeOff = 0,
+    GroundModeMatte,       // a matte surface: lit, shadowed, bouncing its colour onto the shape
+    GroundModeShadowOnly,  // invisible but for the shadows on it: the sky behind, darkened
+} GroundMode;
+
+// A level ground under the fractal (step 24): the plane y = height, seen from above only.
+// Off (the default) changes no float: every ground test is skipped.
+typedef struct {
+    simd_float3 colour;   // reflectance, 0…1 per channel (matte)
+    simd_float2 centre;   // x, z of a disc's middle
+    float height;         // world y of the plane
+    float radius;         // a disc's radius; 0 is endless
+    GroundMode mode;
+} GroundUniforms;
+
 // The light (Model/Lighting), with brightness folded into the colours.
 typedef struct {
     simd_float3 sunDirection;  // unit vector towards the sun's centre
@@ -238,6 +255,7 @@ typedef struct {
     uint32_t bounces;          // 1…MaxBounces surfaces per path
     uint32_t lightCount;       // how many of `lights` are in use, 0…MaxExtraLights
     ExtraLightUniforms lights[MaxExtraLights];
+    GroundUniforms ground;     // with the light, because shadow rays must test it too
 } LightingUniforms;
 
 // How many colours the formula can choose between (ColourSources in DistanceEstimate.h).

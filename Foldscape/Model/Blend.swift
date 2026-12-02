@@ -28,6 +28,33 @@ nonisolated enum Blend {
         Int(value(Double(a), Double(b), t).rounded())
     }
 
+    /// A size or distance on a log scale, so ½ to 2 passes 1 at halfway. Equal ends stay exactly as
+    /// they are (exp(log(x)) can miss x by a bit).
+    static func logScale(_ a: Double, _ b: Double, _ t: Double) -> Double {
+        a == b ? a : exp(value(log(a), log(b), t))
+    }
+
+    /// A part that can be off (fog, ground, glow): shown at both ends, `bothShown` blends it. Shown
+    /// at one end only, that end's part comes in (or goes) with the blend, its `fade` value (amount
+    /// or strength) scaled towards 0 at the other end, so it never pops. Off at both: A's.
+    static func fading<T>(_ a: T, _ b: T, _ t: Double, isShown: KeyPath<T, Bool>,
+                          fade: WritableKeyPath<T, Double>, bothShown: () -> T) -> T {
+        switch (a[keyPath: isShown], b[keyPath: isShown]) {
+        case (true, true):
+            return bothShown()
+        case (true, false):
+            var mix = a
+            mix[keyPath: fade] *= 1 - t
+            return mix
+        case (false, true):
+            var mix = b
+            mix[keyPath: fade] *= t
+            return mix
+        case (false, false):
+            return a
+        }
+    }
+
     /// Settings with no in-between (a shape kind, an axis): the nearer end.
     static func choice<T>(_ a: T, _ b: T, _ t: Double) -> T { t < 0.5 ? a : b }
 
@@ -54,7 +81,7 @@ nonisolated extension Placement {
             mix.rotation = Rotation.degrees(of: simd_slerp(Rotation.quaternion(degrees: a.rotation),
                                                            Rotation.quaternion(degrees: b.rotation), t))
         }
-        if a.size != b.size { mix.size = exp(Blend.value(log(a.size), log(b.size), t)) }
+        mix.size = Blend.logScale(a.size, b.size, t)
         return mix
     }
 }
@@ -248,36 +275,23 @@ nonisolated extension Lighting {
 
 nonisolated extension Fog {
     /// Both shown: distance on a log scale (15 → 60 passes 30 halfway), hug and amount straight.
-    /// Shown on one end only: that end's fog thinning in (or out) with the blend. Neither: A's, off.
+    /// Shown on one end only: that end's fog thinning in (or out) with the blend.
     static func blend(_ a: Fog, _ b: Fog, _ t: Double) -> Fog {
-        switch (a.isShown, b.isShown) {
-        case (true, true):
+        Blend.fading(a, b, t, isShown: \.isShown, fade: \.amount) {
             var mix = a
-            if a.distance != b.distance { mix.distance = exp(Blend.value(log(a.distance), log(b.distance), t)) }
+            mix.distance = Blend.logScale(a.distance, b.distance, t)
             mix.hug = Blend.value(a.hug, b.hug, t)
             mix.amount = Blend.value(a.amount, b.amount, t)
             return mix
-        case (true, false):
-            var mix = a
-            mix.amount *= 1 - t
-            return mix
-        case (false, true):
-            var mix = b
-            mix.amount *= t
-            return mix
-        case (false, false):
-            return a
         }
     }
 }
 
 nonisolated extension Ground {
     /// Both shown: height, colour, radius and amount straight, endless ↔ disc at the halfway point.
-    /// Shown on one end only: that end's ground dissolving in (or out) with the blend, so it never
-    /// pops. Neither: A's, off.
+    /// Shown on one end only: that end's ground dissolving in (or out) with the blend.
     static func blend(_ a: Ground, _ b: Ground, _ t: Double) -> Ground {
-        switch (a.isShown, b.isShown) {
-        case (true, true):
+        Blend.fading(a, b, t, isShown: \.isShown, fade: \.amount) {
             var mix = a
             mix.height = Blend.value(a.height, b.height, t)
             mix.colour = Blend.vector(a.colour, b.colour, t)
@@ -285,16 +299,6 @@ nonisolated extension Ground {
             mix.radius = Blend.value(a.radius, b.radius, t)
             mix.amount = Blend.value(a.amount, b.amount, t)
             return mix
-        case (true, false):
-            var mix = a
-            mix.amount *= 1 - t
-            return mix
-        case (false, true):
-            var mix = b
-            mix.amount *= t
-            return mix
-        case (false, false):
-            return a
         }
     }
 }
@@ -367,25 +371,14 @@ nonisolated extension Post {
 
 nonisolated extension Glow {
     /// Both shown: strength and colour straight, size on a log scale. Shown on one end only: that
-    /// end's glow, its strength fading to 0 at the other end, so it never pops. Neither: A's, off.
+    /// end's glow, its strength fading to 0 at the other end.
     static func blend(_ a: Glow, _ b: Glow, _ t: Double) -> Glow {
-        switch (a.isShown, b.isShown) {
-        case (true, true):
+        Blend.fading(a, b, t, isShown: \.isShown, fade: \.strength) {
             var mix = a
             mix.strength = Blend.value(a.strength, b.strength, t)
-            if a.size != b.size { mix.size = exp(Blend.value(log(a.size), log(b.size), t)) }
+            mix.size = Blend.logScale(a.size, b.size, t)
             mix.colour = Blend.vector(a.colour, b.colour, t)
             return mix
-        case (true, false):
-            var mix = a
-            mix.strength *= 1 - t
-            return mix
-        case (false, true):
-            var mix = b
-            mix.strength *= t
-            return mix
-        case (false, false):
-            return a
         }
     }
 }

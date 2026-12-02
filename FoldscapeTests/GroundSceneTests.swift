@@ -22,7 +22,7 @@ struct GroundModelTests {
     @Test func olderFilesHaveNoGround() throws {
         let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "scale": 2 } } }"#
         #expect(try SceneFile.scene(from: Data(json.utf8)).ground == Ground())
-        #expect(!Ground().isShown)
+        #expect(Ground().isShown == false)
     }
 
     @Test func badValuesAreClampedOnLoad() throws {
@@ -84,13 +84,10 @@ struct GroundModelTests {
 /// Show Ground, Touch Shape and editing the ground through `AppState`: one undo step each.
 @MainActor
 struct GroundUndoTests {
-    let state = AppState(presetLibrary: PresetLibrary(
-        builtInFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets"),
-        userFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")))
-    let undoManager = UndoManager()
+    let state = AppState(presetLibrary: .noPresets)
+    let undoManager = UndoManager.groupedByHand()
 
     init() {
-        undoManager.groupsByEvent = false
         state.undoManager = undoManager
     }
 
@@ -133,7 +130,7 @@ struct GroundUndoTests {
         await settle()
         #expect(state.scene.ground.amount == 1 && state.scene.ground.isShown)
         state.setGroundShown(false)
-        #expect(!state.scene.ground.isShown)
+        #expect(state.scene.ground.isShown == false)
         undoManager.undo()
         #expect(state.scene.ground.isShown)
     }
@@ -198,9 +195,7 @@ struct GroundRenderTests {
         func colour(_ view: DebugView, _ scene: SceneModel) -> SIMD3<Float> {
             let texture = Self.renderer.renderAccumulation(width: GroundTests.width, height: GroundTests.height,
                                                            samples: 1, scene: scene, debugView: view)
-            var values = [Float](repeating: 0, count: GroundTests.width * GroundTests.height * 4)
-            texture.getBytes(&values, bytesPerRow: GroundTests.width * 4 * MemoryLayout<Float>.stride,
-                             from: MTLRegionMake2D(0, 0, GroundTests.width, GroundTests.height), mipmapLevel: 0)
+            let values = texture.rgbaFloats()
             return SIMD3(values[4 * pixel], values[4 * pixel + 1], values[4 * pixel + 2])
         }
         let normal = colour(.normals, scene)
@@ -214,24 +209,23 @@ struct GroundRenderTests {
     /// sides make a corner where a few paths bounce back and forth until the 8-bounce limit and are
     /// lost, as in the fractal's crevices: measured, about 10 pixels of 19 200 lose one sample of 16
     /// (also with the ground 2 below the box; none with it 40 below). None may come out brighter.
-    @Test func furnaceWithAWhiteGround() {
+    @Test func furnaceWithAWhiteGround() throws {
         var scene = FurnaceTests.furnace(FurnaceTests.box)
         scene.ground = Ground(isShown: true, height: -1, colour: [1, 1, 1])
         let values = FurnaceTests.averages(scene)
         let mean = values.reduce(0, +) / Float(values.count)
-        #expect(values.max()! <= 1.0001, "light created: brightest pixel \(values.max()!)")
-        #expect(mean >= 0.999, "light lost: mean \(mean), darkest pixel \(values.min()!)")
+        try FurnaceTests.expectNoLightCreated(values)
+        #expect(mean >= 0.999, "light lost: mean \(mean), darkest pixel \(values.min() ?? .nan)")
         #expect(values.filter { $0 < 0.999 }.count <= values.count / 1000)
     }
 
     /// Far below the box nothing traps paths, so a white ground disappears exactly: the ground's
     /// own shading loses and creates no light.
-    @Test func furnaceWithAFarWhiteGroundIsExact() {
+    @Test func furnaceWithAFarWhiteGroundIsExact() throws {
         var scene = FurnaceTests.furnace(FurnaceTests.box)
         scene.ground = Ground(isShown: true, height: -19, colour: [1, 1, 1])
         let values = FurnaceTests.averages(scene)
-        #expect(values.max()! <= 1.0001, "light created: brightest pixel \(values.max()!)")
-        #expect(values.min()! >= 0.999, "light lost: darkest pixel \(values.min()!)")
+        try FurnaceTests.expectDisappears(values)
     }
 
     /// Half dissolved, a far ground point under a white sky (0.5 when whole, 1 when gone) averages

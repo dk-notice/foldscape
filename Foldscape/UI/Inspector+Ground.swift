@@ -6,12 +6,9 @@ import SwiftUI
 extension Inspector {
     var groundSection: some View {
         InspectorSection(title: "Ground", isExpanded: $showsGround, reset: resetGround) {
-            LabeledContent("") {
-                Toggle("Show ground", isOn: Binding(
-                    get: { state.scene.ground.isShown },
-                    set: { shown in FileMenu.afterEditing { state.setGroundShown(shown) } }))
-                    .help("A matte ground under the fractal, catching its shadows. Seen from above only.")
-            }
+            toggleRow("Show ground", isOn: state.scene.ground.isShown,
+                      help: "A matte ground under the fractal, catching its shadows. Seen from above only.",
+                      set: state.setGroundShown)
             if state.scene.ground.isShown {
                 numberRow("Height", \.ground.height, range: Ground.heightRange, slider: -5...5,
                           actionName: "Change Ground Height")

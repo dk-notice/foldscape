@@ -22,13 +22,13 @@ nonisolated struct Light: Codable, Equatable {
     var kind = Kind.directional
     var azimuth = 0.0
     var elevation = 30.0
-    var size = (2 * atan(0.04)).degrees
+    var size = Lighting.referenceSunSize
     var brightness = 1.0
     var colour = SIMD3<Double>(1, 1, 1)
     /// As `Lighting.sunFollowsCamera`: the azimuth is then measured from the camera's turn.
     var followsCamera = false
 
-    static let brightnessRange: ClosedRange<Double> = 0...20
+    static let brightnessRange = Lighting.sunBrightnessRange
 
     /// The way to the light in the world, for a camera turned to `cameraYaw`. Directional only.
     func direction(cameraYaw: Double) -> SIMD3<Double> {
@@ -40,7 +40,7 @@ nonisolated struct Light: Codable, Equatable {
     }
 
     /// The same light with the switch set, left where it is in the world for a camera turned to
-    /// `cameraYaw` (as `Lighting.withSunFollowingCamera`).
+    /// `cameraYaw`.
     func withFollowingCamera(_ follows: Bool, cameraYaw: Double) -> Light {
         var light = self
         light.azimuth = worldAzimuth(cameraYaw: cameraYaw)
@@ -50,8 +50,7 @@ nonisolated struct Light: Codable, Equatable {
     }
 
     /// A fill light for `lighting`: from the side opposite the sun, a third as bright (1 with the
-    /// sun off), white,
-    /// as soft as the sun and following the camera if the sun does. Photographers' classic
+    /// sun off), white, as soft as the sun and following the camera if the sun does. Photographers' classic
     /// second light: it lifts the sun's shadows without making new ones of its own.
     static func fill(for lighting: Lighting) -> Light {
         Light(kind: .directional,
@@ -83,9 +82,11 @@ nonisolated extension Light {
         followsCamera = try c.decodeIfPresent(Bool.self, forKey: .followsCamera) ?? d.followsCamera
     }
 
-    /// The sun's ranges (`Lighting`), so a light can do anything the sun can.
+    /// The sun's ranges (`Lighting`), so a light can do anything the sun can. The sun is clamped
+    /// through this too.
     func clamped() -> Light {
         var light = self
+        // Wrapped like the camera's yaw: 270° is the same direction as −90°.
         light.azimuth = remainder(azimuth, 360)
         light.elevation = elevation.clamped(to: Lighting.sunElevationRange)
         light.size = size.clamped(to: Lighting.sunSizeRange)

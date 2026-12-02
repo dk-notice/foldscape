@@ -20,10 +20,9 @@ nonisolated extension Light {
     /// azimuth, which means nothing there.
     mutating func setInView(_ inView: SIMD3<Double>, of camera: OrbitCamera) {
         let world = normalize(inView.x * camera.right + inView.y * camera.up - inView.z * camera.forward)
-        elevation = asin(world.y.clamped(to: -1...1)).degrees.clamped(to: Lighting.sunElevationRange)
+        elevation = world.elevation.clamped(to: Lighting.sunElevationRange)
         guard world.x * world.x + world.z * world.z > 1e-12 else { return }
-        let worldAzimuth = atan2(world.x, world.z).degrees
-        azimuth = remainder(followsCamera ? worldAzimuth - camera.yaw : worldAzimuth, 360)
+        azimuth = remainder(followsCamera ? world.azimuth - camera.yaw : world.azimuth, 360)
     }
 
     /// Whether the light shines from behind the scene, towards the camera.

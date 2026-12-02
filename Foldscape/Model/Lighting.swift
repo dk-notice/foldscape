@@ -20,7 +20,7 @@ nonisolated struct Lighting: Codable, Equatable {
     var sunElevation = Lighting.referenceSunElevation
     /// The sun's apparent diameter. Bigger means softer shadow edges (the real sun is 0.53°;
     /// the reference's 4.6° is a hazy sun). 0 is a point: perfectly hard shadows.
-    var sunSize = (2 * atan(0.04)).degrees
+    var sunSize = Lighting.referenceSunSize
     /// How strongly the sun lights a surface facing it. Doesn't change with the sun's size,
     /// so resizing only softens the shadows.
     var sunBrightness = 2.6
@@ -69,7 +69,9 @@ nonisolated struct Lighting: Codable, Equatable {
     var haloPower: Double { log(0.5) / log(cos(haloSize.radians)) }
 
     private static let referenceSunDirection = SIMD3<Double>(0.75, 0.32, -0.55)
-    static let referenceSunAzimuth = atan2(referenceSunDirection.x, referenceSunDirection.z).degrees
+    static let referenceSunAzimuth = referenceSunDirection.azimuth
+    /// The reference's sun disc, radius 0.04 at distance 1: about 4.6°.
+    static let referenceSunSize = (2 * atan(0.04)).degrees
     static let referenceSunElevation = asin(referenceSunDirection.y / (referenceSunDirection * referenceSunDirection).sum().squareRoot()).degrees
 
     /// The sun and sky colours together: what the Warm, Neutral and Cool buttons set.
@@ -104,37 +106,8 @@ nonisolated struct Lighting: Codable, Equatable {
         set { sunColour = newValue.sun; skyHorizon = newValue.skyHorizon; skyZenith = newValue.skyZenith }
     }
 
-    /// The sun's azimuth in the world, for a camera turned to `cameraYaw` (`OrbitCamera.yaw`).
-    func worldSunAzimuth(cameraYaw: Double) -> Double { sun.worldAzimuth(cameraYaw: cameraYaw) }
-
     /// Unit vector towards the sun, in the world.
     func sunDirection(cameraYaw: Double) -> SIMD3<Double> { sun.direction(cameraYaw: cameraYaw) }
-
-    /// The same light with the switch set, the sun left where it is in the world for a camera
-    /// turned to `cameraYaw`: switching never moves the shadows.
-    func withSunFollowingCamera(_ follows: Bool, cameraYaw: Double) -> Lighting {
-        var lighting = self
-        lighting.sun = sun.withFollowingCamera(follows, cameraYaw: cameraYaw)
-        return lighting
-    }
-
-    /// Swings the sun by a drag in the picture (`Light.swing`).
-    mutating func swingSun(right degreesRight: Double, up degreesUp: Double, fromBehind: Bool) {
-        sun.swing(right: degreesRight, up: degreesUp, fromBehind: fromBehind)
-    }
-
-    /// Whether the sun shines from behind the scene, towards the camera, rather than from the
-    /// camera's side.
-    func sunIsBehindScene(seenFrom camera: OrbitCamera) -> Bool { sun.isBehindScene(seenFrom: camera) }
-
-    /// The way to the sun in the camera's own terms (`Light.inView`): the light ball (step 21b)
-    /// draws its dot at (x, y).
-    func sunInView(of camera: OrbitCamera) -> SIMD3<Double> { sun.inView(of: camera) }
-
-    /// Points the sun along `inView` (`Light.setInView`).
-    mutating func setSunInView(_ inView: SIMD3<Double>, of camera: OrbitCamera) {
-        sun.setInView(inView, of: camera)
-    }
 }
 
 // MARK: Loading
@@ -173,12 +146,7 @@ nonisolated extension Lighting {
     /// disguise; that's what the brightness values are for.
     func clamped() -> Lighting {
         var lighting = self
-        // Wrapped like the camera's yaw: 270° is the same direction as −90°.
-        lighting.sunAzimuth = remainder(sunAzimuth, 360)
-        lighting.sunElevation = sunElevation.clamped(to: Self.sunElevationRange)
-        lighting.sunSize = sunSize.clamped(to: Self.sunSizeRange)
-        lighting.sunBrightness = sunBrightness.clamped(to: Self.sunBrightnessRange)
-        lighting.sunColour = sunColour.clampedComponents(to: Self.colourRange)
+        lighting.sun = sun.clamped()
         lighting.skyBrightness = skyBrightness.clamped(to: Self.skyBrightnessRange)
         lighting.skyHorizon = skyHorizon.clampedComponents(to: Self.colourRange)
         lighting.skyZenith = skyZenith.clampedComponents(to: Self.colourRange)

@@ -5,12 +5,9 @@ import SwiftUI
 extension Inspector {
     var fogSection: some View {
         InspectorSection(title: "Fog", isExpanded: $showsFog, reset: resetFog) {
-            LabeledContent("") {
-                Toggle("Show fog", isOn: Binding(
-                    get: { state.scene.lighting.fog.isShown },
-                    set: { shown in FileMenu.afterEditing { state.setFogShown(shown) } }))
-                    .help("Far things fade into the sky, and an endless ground melts into it at the horizon")
-            }
+            toggleRow("Show fog", isOn: state.scene.lighting.fog.isShown,
+                      help: "Far things fade into the sky, and an endless ground melts into it at the horizon",
+                      set: state.setFogShown)
             if state.scene.lighting.fog.isShown {
                 numberRow("Distance", \.lighting.fog.distance, range: Fog.distanceRange, slider: 1...200,
                           scale: .logarithmic, actionName: "Change Fog Distance")

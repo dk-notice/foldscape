@@ -21,11 +21,10 @@ struct SceneFileTests {
         #expect(throws: SceneFile.ReadError.newerVersion(2)) { try SceneFile.scene(from: Data(json.utf8)) }
     }
 
-    @Test func otherJSONIsRefused() {
-        for json in [#"{ "hello": 1 }"#, "not json", #"{ "format": "something-else", "version": 1, "scene": {} }"#,
-                     #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "iterations": "many" } } }"#] {
-            #expect(throws: SceneFile.ReadError.notAScene) { try SceneFile.scene(from: Data(json.utf8)) }
-        }
+    @Test(arguments: [#"{ "hello": 1 }"#, "not json", #"{ "format": "something-else", "version": 1, "scene": {} }"#,
+                      #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "iterations": "many" } } }"#])
+    func otherJSONIsRefused(_ json: String) {
+        #expect(throws: SceneFile.ReadError.notAScene) { try SceneFile.scene(from: Data(json.utf8)) }
     }
 
     /// An older file lacks fields added later: they keep the values they had when it was saved
@@ -45,15 +44,15 @@ struct SceneFileTests {
         let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "shapeSize": 0.7 } } }"#
         let fractal = try SceneFile.scene(from: Data(json.utf8)).fractal
         #expect(fractal.shape == BaseShape(size: 0.7))
-        #expect(fractal.rotationStep == .zero && !fractal.foldsTwice)
-        #expect(!fractal.usesExtendedStack)
+        #expect(fractal.rotationStep == .zero && fractal.foldsTwice == false)
+        #expect(fractal.usesExtendedStack == false)
     }
 
     /// A shape morph (step 12b) is written only when there is one, so single shapes save exactly
     /// as before; no preset has one.
     @Test func noMorphIsNotWritten() throws {
         let json = String(decoding: try SceneFile.data(for: SceneModel()), as: UTF8.self)
-        #expect(!json.contains("shapeMorph"))
+        #expect(json.contains("shapeMorph") == false)
         for preset in PresetLibrary.standard.builtInPresets() {
             #expect(preset.scene.fractal.shapeMorph == nil, "\(preset.name)")
         }
@@ -98,7 +97,7 @@ struct SceneFileTests {
         let older = PresetLibrary.standard.builtInPresets().filter { names.contains($0.name) }
         #expect(older.count == names.count)
         for preset in older {
-            #expect(!preset.scene.fractal.usesExtendedStack, "\(preset.name)")
+            #expect(preset.scene.fractal.usesExtendedStack == false, "\(preset.name)")
         }
     }
 

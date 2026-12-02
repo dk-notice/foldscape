@@ -164,13 +164,14 @@ struct PostTests {
     /// HDR stretches only the brightest part: anything at or below half white is untouched,
     /// nothing passes the headroom, and some highlights go past white. Headroom 1 is the
     /// ordinary picture, never past white.
-    @Test func hdrStretchesOnlyTheHighlights() {
+    @Test func hdrStretchesOnlyTheHighlights() throws {
         var post = Self.plain
         post.exposure = 1.5  // so the small test image has highlights
         let ordinary = Self.presentForWindow(post, headroom: 1)
         let hdr = Self.presentForWindow(post, headroom: 4)
-        #expect(ordinary.max()! <= 1)
-        #expect(hdr.max()! > 1.5 && hdr.max()! <= 4.01)
+        #expect(ordinary.allSatisfy { $0 <= 1 })
+        let hdrBrightest = try #require(hdr.max())
+        #expect(hdrBrightest > 1.5 && hdrBrightest <= 4.01)
         for pixel in stride(from: 0, to: ordinary.count, by: 4) {
             let brightest = ordinary[pixel..<pixel + 3].max()!
             if brightest <= 0.5 {

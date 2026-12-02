@@ -6,26 +6,21 @@ import Testing
 /// `AppState.hasUnsavedChanges`. The questions themselves are alerts, checked on screen.
 @MainActor
 struct UnsavedChangesTests {
-    let state = AppState(presetLibrary: PresetLibrary(
-        builtInFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets"),
-        userFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")))
-    let undoManager = UndoManager()
+    let state = AppState(presetLibrary: .noPresets)
+    let undoManager = UndoManager.groupedByHand()
 
     init() {
-        undoManager.groupsByEvent = false
         state.undoManager = undoManager
     }
 
     private func editScale() {
         var fractal = state.scene.fractal
         fractal.scale = 2.5
-        undoManager.beginUndoGrouping()
-        state.set(\.fractal, to: fractal, actionName: "Change Scale")
-        undoManager.endUndoGrouping()
+        undoManager.asOneEvent { state.set(\.fractal, to: fractal, actionName: "Change Scale") }
     }
 
     @Test func startsSaved() {
-        #expect(!state.hasUnsavedChanges)
+        #expect(state.hasUnsavedChanges == false)
     }
 
     /// Compared, not counted: undoing back to the saved scene clears the dot.
@@ -33,7 +28,7 @@ struct UnsavedChangesTests {
         editScale()
         #expect(state.hasUnsavedChanges)
         undoManager.undo()
-        #expect(!state.hasUnsavedChanges)
+        #expect(state.hasUnsavedChanges == false)
     }
 
     /// The camera is saved in the file, so moving it counts (owner agreed 2026-11-29).
@@ -52,7 +47,7 @@ struct UnsavedChangesTests {
     @Test func savingMarksSaved() {
         editScale()
         state.markSaved()
-        #expect(!state.hasUnsavedChanges)
+        #expect(state.hasUnsavedChanges == false)
     }
 
     /// An opened file (the user was asked first) is the new saved state, even over edits.
@@ -60,14 +55,14 @@ struct UnsavedChangesTests {
         editScale()
         state.load(SceneModelTests.edited, from: URL(filePath: "/nowhere/B.foldscape"),
                    actionName: "Open Scene", countsAsSaved: true)
-        #expect(!state.hasUnsavedChanges)
+        #expect(state.hasUnsavedChanges == false)
     }
 
     /// A preset over a saved scene is a fresh start; over unsaved edits it keeps them counted,
     /// so quitting still asks (undo can bring them back).
     @Test func presetCountsAsSavedOnlyOverSavedScene() {
         state.load(SceneModelTests.edited, from: nil, actionName: "Choose Preset")
-        #expect(!state.hasUnsavedChanges)
+        #expect(state.hasUnsavedChanges == false)
         editScale()
         state.load(SceneModel(), from: nil, actionName: "Choose Preset")
         #expect(state.hasUnsavedChanges)

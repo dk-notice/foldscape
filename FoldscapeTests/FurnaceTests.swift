@@ -41,20 +41,27 @@ struct FurnaceTests {
     static func averages(_ scene: SceneModel) -> [Float] {
         let texture = renderer.renderAccumulation(width: width, height: height, samples: samples,
                                                   scene: scene, debugView: .shaded)
-        var sums = [Float](repeating: 0, count: width * height * 4)
-        texture.getBytes(&sums, bytesPerRow: width * 4 * MemoryLayout<Float>.stride,
-                         from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
-        return (0..<width * height).map { pixel in
-            (sums[4 * pixel] + sums[4 * pixel + 1] + sums[4 * pixel + 2]) / Float(3 * samples)
-        }
+        return texture.averageBrightness(samples: samples)
+    }
+
+    /// No pixel brighter than the white sky: the renderer created no light.
+    static func expectNoLightCreated(_ values: [Float], sourceLocation: SourceLocation = #_sourceLocation) throws {
+        let brightest = try #require(values.max(), sourceLocation: sourceLocation)
+        #expect(brightest <= 1.0001, "light created: brightest pixel \(brightest)", sourceLocation: sourceLocation)
+    }
+
+    /// Every pixel exactly as bright as the white sky: the object disappears.
+    static func expectDisappears(_ values: [Float], sourceLocation: SourceLocation = #_sourceLocation) throws {
+        try expectNoLightCreated(values, sourceLocation: sourceLocation)
+        let darkest = try #require(values.min(), sourceLocation: sourceLocation)
+        #expect(darkest >= 0.999, "light lost: darkest pixel \(darkest)", sourceLocation: sourceLocation)
     }
 
     /// 0 iterations is a plain box. It's convex, so a path that leaves it can't hit it
     /// again: every pixel, box or sky, is exactly 1.
-    @Test func whiteBoxDisappears() {
+    @Test func whiteBoxDisappears() throws {
         let values = Self.averages(Self.furnace(Self.box))
-        #expect(values.max()! <= 1.0001, "light created: brightest pixel \(values.max()!)")
-        #expect(values.min()! >= 0.999, "light lost: darkest pixel \(values.min()!)")
+        try Self.expectDisappears(values)
     }
 
     /// A box reflecting half the light shows as 0.5 against the sky's 1: the albedo is
@@ -63,11 +70,11 @@ struct FurnaceTests {
     /// occasional bounce ray hits the next face and the path reflects twice (0.25). Measured:
     /// 9 pixels of 19 200, each with one such sample of 16. A small share is allowed; nothing
     /// may come out above 1.
-    @Test func greyBoxReflectsHalf() {
+    @Test func greyBoxReflectsHalf() throws {
         let values = Self.averages(Self.furnace(Self.box, albedo: 0.5))
         let onBox = values.filter { abs($0 - 0.5) < 0.0005 }.count
         #expect(onBox > values.count / 10, "only \(onBox) pixels at 0.5")
-        #expect(values.max()! <= 1.0001, "light created: brightest pixel \(values.max()!)")
+        try Self.expectNoLightCreated(values)
         let doubleBounced = values.filter { $0 <= 0.4995 }
         #expect(doubleBounced.count <= values.count / 1000 && doubleBounced.allSatisfy { $0 >= 0.25 },
                 "\(doubleBounced.count) pixels below 0.5: \(doubleBounced.sorted().prefix(10))")
@@ -75,7 +82,7 @@ struct FurnaceTests {
 
     /// The gradient path gives exactly its colour: grey 0.5 gradient colours on a box whose fold
     /// colours are white still reflect half (Oklab there and back loses nothing that shows).
-    @Test func greyGradientReflectsHalf() {
+    @Test func greyGradientReflectsHalf() throws {
         var scene = Self.furnace(Self.box)
         scene.material.gradientAmount = 1
         scene.material.gradientColours = Array(repeating: [0.5, 0.5, 0.5], count: Material.gradientColourCount)
@@ -83,15 +90,15 @@ struct FurnaceTests {
         let values = Self.averages(scene)
         let onBox = values.filter { abs($0 - 0.5) < 0.0005 }.count
         #expect(onBox > values.count / 10, "only \(onBox) pixels at 0.5")
-        #expect(values.max()! <= 1.0001, "light created: brightest pixel \(values.max()!)")
+        try Self.expectNoLightCreated(values)
     }
 
     /// The real fractal traps paths in its crevices; some don't escape within 8 bounces, so
     /// it can come out slightly darker than the sky, but never brighter.
-    @Test func whiteFractalNearlyDisappears() {
+    @Test func whiteFractalNearlyDisappears() throws {
         let values = Self.averages(Self.furnace(.reference))
         let mean = values.reduce(0, +) / Float(values.count)
-        #expect(values.max()! <= 1.0001, "light created: brightest pixel \(values.max()!)")
-        #expect(mean >= 0.98, "light lost: mean \(mean), darkest pixel \(values.min()!)")
+        try Self.expectNoLightCreated(values)
+        #expect(mean >= 0.98, "light lost: mean \(mean), darkest pixel \(values.min() ?? .nan)")
     }
 }

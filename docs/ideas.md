@@ -17,10 +17,15 @@ housekeeping session (`docs/plan.md`, Part 2).
   19.42.07.png"), so repeated renders never ask "Replace?". Today a final render suggests the scene's name
   or "Foldscape.png" (`FinalRenderDialog.chooseFileAndRender`, `AppState+FinalRender`); videos likewise.
   From the owner's gpucaster-mac (`uniqueNameStemForShape` in its `main.mm`).
+- The inspector tab tooltips are out of date (`InspectorTab.contents`): Light says "Sun, sky" (now lights,
+  sky, fog, ground), Camera says "Camera, lens, post" (glow missing). Found in 26.
+- VoiceOver on the light ball says "Light 1" for a headlight; the inspector says "Headlight 1"
+  (`LightBall.accessibilityText` vs `Inspector+Lights.name(of:)`). Found in 26.
 
 ## Bugs (each a short session with a test)
 
-- None open.
+- The **Fold twice** checkbox (`Inspector+FoldPlanes`) doesn't send a half-typed number first, unlike every
+  other checkbox (they use `Inspector.toggleRow`, which goes through `FileMenu.afterEditing`). Found in 26.
 
 ## Exploring
 

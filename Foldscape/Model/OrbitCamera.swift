@@ -113,8 +113,8 @@ nonisolated struct OrbitCamera: Codable, Equatable {
         let direction = offset / newDistance  // from the target towards the camera
         target = point
         distance = newDistance.clamped(to: Self.distanceRange)
-        yaw = atan2(direction.x, direction.z).degrees
-        pitch = asin(direction.y.clamped(to: -1...1)).degrees.clamped(to: Self.pitchRange)
+        yaw = direction.azimuth
+        pitch = direction.elevation.clamped(to: Self.pitchRange)
     }
 
     /// Multiplies the field of view: below 1 zooms in, above 1 zooms out.

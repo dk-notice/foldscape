@@ -29,8 +29,11 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
   denoised image (MetalFX may change with macOS).
 - GPU test kernels (`FoldscapeTests/*Check.metal`) include `DistanceEstimate.h` with the bool function
   constants unset, which counts as off.
-- Testing undo: turn `groupsByEvent` off and open/close groups yourself; closing the automatic group
-  by hand crashes the test host later.
+- Testing undo: turn `groupsByEvent` off and open/close groups yourself (`UndoManager.groupedByHand()`
+  and `asOneEvent` in `FoldscapeTests/TestAppState.swift`); closing the automatic group by hand crashes
+  the test host later. An `AppState` for tests: `AppState(presetLibrary: .noPresets)`.
+- Several checkouts testing at once (parallel agents) share the temporary folder: run each through one
+  lock, `lockf -t 3000 <lock file> scripts/test.sh` (step 26).
 - Timing tests run in parallel with other tests unless run alone.
 
 ## Reference images

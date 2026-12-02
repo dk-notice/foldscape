@@ -12,7 +12,7 @@ struct FogModelTests {
         let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lighting": { "bounces": 2 } } }"#
         let lighting = try SceneFile.scene(from: Data(json.utf8)).lighting
         #expect(lighting.fog == Fog())
-        #expect(!lighting.fog.isShown)
+        #expect(lighting.fog.isShown == false)
         #expect(lighting.haloStrength == 1)
         #expect(abs(lighting.haloPower - 24) < 1e-9)
     }
@@ -127,12 +127,11 @@ struct FogRenderTests {
     }
 
     /// A white box in a white world disappears with fog too: the fog is white there.
-    @Test func furnaceWithFog() {
+    @Test func furnaceWithFog() throws {
         var scene = FurnaceTests.furnace(FurnaceTests.box)
         scene.lighting.fog = Fog(isShown: true, distance: 3, hug: 0.5)
         let values = FurnaceTests.averages(scene)
-        #expect(values.max()! <= 1.0001, "light created: brightest pixel \(values.max()!)")
-        #expect(values.min()! >= 0.999, "light lost: darkest pixel \(values.min()!)")
+        try FurnaceTests.expectDisappears(values)
     }
 
     /// Looking into the sun with no sky: the sky shows the halo alone. Strength 0 removes it;
@@ -158,13 +157,10 @@ struct FogRenderTests {
 /// Showing fog is one undo step and makes a half-thinned fog whole.
 @MainActor
 struct FogUndoTests {
-    let state = AppState(presetLibrary: PresetLibrary(
-        builtInFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets"),
-        userFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")))
-    let undoManager = UndoManager()
+    let state = AppState(presetLibrary: .noPresets)
+    let undoManager = UndoManager.groupedByHand()
 
     init() {
-        undoManager.groupsByEvent = false
         state.undoManager = undoManager
     }
 

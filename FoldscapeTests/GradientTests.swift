@@ -4,11 +4,12 @@ import Testing
 
 /// The gradient colouring's model side (step 13b): the ramp, the named sets, blending.
 struct GradientTests {
-    @Test func oklabRoundTrip() {
-        for colour: SIMD3<Double> in [[0, 0, 0], [1, 1, 1], [0.5, 0.2, 0.1], [0.05, 0.6, 0.9]] {
-            #expect(simd_distance(Oklab.toLinear(Oklab.fromLinear(colour)), colour) < 1e-6)
-        }
-        // White is lightness 1 with no hue.
+    @Test(arguments: [SIMD3<Double>(0, 0, 0), [1, 1, 1], [0.5, 0.2, 0.1], [0.05, 0.6, 0.9]])
+    func oklabRoundTrip(_ colour: SIMD3<Double>) {
+        #expect(simd_distance(Oklab.toLinear(Oklab.fromLinear(colour)), colour) < 1e-6)
+    }
+
+    @Test func whiteIsLightnessOneWithNoHue() {
         #expect(simd_distance(Oklab.fromLinear([1, 1, 1]), [1, 0, 0]) < 1e-4)
     }
 

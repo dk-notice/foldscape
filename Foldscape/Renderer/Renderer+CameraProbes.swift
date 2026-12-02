@@ -21,7 +21,7 @@ extension Renderer {
         let aspect = Double(width) / Double(height)
         var uniforms = CameraUniforms(camera, lens: scene.lens, aspect: aspect)
         uniforms.lensRadius = 0
-        guard let distances = await probe(scene: scene, cameras: [uniforms], width: width, height: height)?.first else {
+        guard let distances = await probe(scene: scene, camera: uniforms, width: width, height: height) else {
             return ProbePicture()
         }
         var picture = ProbePicture()
@@ -128,26 +128,22 @@ extension Renderer {
         return lowest.y
     }
 
-    /// Runs the `.focusProbe` mode once per camera, each into its own `width` × `height` picture,
-    /// all in one GPU job, and returns each picture's values row by row. Nil if the GPU can't take it.
-    private func probe(scene: SceneModel, cameras: [CameraUniforms], width: Int, height: Int) async -> [[Float]]? {
+    /// Runs the `.focusProbe` mode through `camera` into a `width` × `height` picture and returns
+    /// its values row by row. Nil if the GPU can't take it.
+    private func probe(scene: SceneModel, camera: CameraUniforms, width: Int, height: Int) async -> [Float]? {
         var scene = scene
         scene.ground.isShown = false  // the shape alone
         guard let commandBuffer = commandQueue.makeCommandBuffer() else { return nil }
-        let pictures = cameras.map { camera in
-            let picture = makeAccumulation(width: width, height: height, storageMode: .shared)
-            encodeSample(into: picture, sampleIndex: 0, on: commandBuffer, scene: scene, debugView: .focusProbe, camera: camera)
-            return picture
-        }
+        let picture = makeAccumulation(width: width, height: height, storageMode: .shared)
+        encodeSample(into: picture, sampleIndex: 0, on: commandBuffer, scene: scene, debugView: .focusProbe, camera: camera)
+        // The completed handler runs exactly once after commit, so the continuation resumes once.
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             commandBuffer.addCompletedHandler { _ in done.resume() }
             commandBuffer.commit()
         }
-        return pictures.map { picture in
-            var pixels = [SIMD4<Float>](repeating: .zero, count: width * height)
-            picture.getBytes(&pixels, bytesPerRow: width * MemoryLayout<SIMD4<Float>>.stride,
-                             from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
-            return pixels.map(\.x)
-        }
+        var pixels = [SIMD4<Float>](repeating: .zero, count: width * height)
+        picture.getBytes(&pixels, bytesPerRow: width * MemoryLayout<SIMD4<Float>>.stride,
+                         from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        return pixels.map(\.x)
     }
 }

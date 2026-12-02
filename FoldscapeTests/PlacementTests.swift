@@ -7,24 +7,11 @@ import simd
 /// `PlacementPictureTests`.
 @MainActor
 struct PlacementTests {
-    let state = AppState(presetLibrary: PresetLibrary(
-        builtInFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets"),
-        userFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")))
-    let undoManager = UndoManager()
+    let state = AppState(presetLibrary: .noPresets)
+    let undoManager = UndoManager.groupedByHand()
 
     init() {
-        undoManager.groupsByEvent = false
         state.undoManager = undoManager
-    }
-
-    private func asOneEvent(_ edit: () -> Void) {
-        undoManager.beginUndoGrouping()
-        edit()
-        undoManager.endUndoGrouping()
-    }
-
-    static func isClose(_ a: SIMD3<Double>, _ b: SIMD3<Double>, within tolerance: Double = 1e-9) -> Bool {
-        simd_length(a - b) < tolerance
     }
 
     /// The same turn: matrices compared, since the angles of one turn aren't unique.
@@ -37,7 +24,7 @@ struct PlacementTests {
 
     @Test(arguments: [SIMD3<Double>(0, 0, 0), [10, -35, 120], [-170, 80, 45], [90, -60, -150], [5, 0, 179]])
     func anglesSurviveTheMatrix(_ angles: SIMD3<Double>) {
-        #expect(Self.isClose(Rotation.degrees(of: Rotation.matrix(degrees: angles)), angles))
+        #expect(isClose(Rotation.degrees(of: Rotation.matrix(degrees: angles)), angles))
     }
 
     /// At y = ±90° only x and z together show: the angles come back different, the turn the same.
@@ -118,7 +105,7 @@ struct PlacementTests {
         let camera = OrbitCamera(target: .zero, distance: 5, yaw: 30, pitch: 20, fieldOfView: 40)
         let slid = Placement().slid(rightFraction: 0.1, upFraction: -0.05, seenFrom: camera)
         let height = camera.visibleHeightAtTarget
-        #expect(Self.isClose(slid.position, (0.1 * camera.right - 0.05 * camera.up) * height))
+        #expect(isClose(slid.position, (0.1 * camera.right - 0.05 * camera.up) * height))
     }
 
     @Test func aFractalDragIsOneUndoStep() {
@@ -127,14 +114,14 @@ struct PlacementTests {
         #expect(state.shownScene.placement != Placement())  // the picture follows
         #expect(state.savedScene.placement == Placement())
         state.slideFractal(rightFraction: 0.1, upFraction: 0)
-        asOneEvent { state.commitMovingPlacement() }
+        undoManager.asOneEvent { state.commitMovingPlacement() }
         #expect(state.movingPlacement == nil)
         #expect(undoManager.undoActionName == "Move Fractal")
         let moved = state.scene.placement
         #expect(moved.rotation != .zero && moved.position != .zero)
         undoManager.undo()
         #expect(state.scene.placement == Placement())
-        #expect(!undoManager.canUndo)
+        #expect(undoManager.canUndo == false)
         undoManager.redo()
         #expect(state.scene.placement == moved)
     }

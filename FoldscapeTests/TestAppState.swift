@@ -1,0 +1,30 @@
+import Foundation
+@testable import Foldscape
+
+// What the suites that edit through `AppState` share: an app state that never reads the user's
+// real presets, and undo grouped the way one mouse event groups it in the app.
+
+extension PresetLibrary {
+    /// Empty preset folders in the temp folder: tests never read the user's real presets.
+    static var noPresets: PresetLibrary {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")
+        return PresetLibrary(builtInFolder: folder, userFolder: folder)
+    }
+}
+
+extension UndoManager {
+    /// An undo manager that groups only where a test says so (`asOneEvent`). In the app the run
+    /// loop groups each mouse event; a test has no events, so it marks them itself.
+    static func groupedByHand() -> UndoManager {
+        let undoManager = UndoManager()
+        undoManager.groupsByEvent = false
+        return undoManager
+    }
+
+    /// Runs `edit` as one event: one undo step, as the app's run loop would group it.
+    func asOneEvent(_ edit: () -> Void) {
+        beginUndoGrouping()
+        edit()
+        endUndoGrouping()
+    }
+}

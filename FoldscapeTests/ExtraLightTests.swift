@@ -106,21 +106,15 @@ struct ExtraLightTests {
     // MARK: Undo
 
     @Test func addingAndRemovingAreOneUndoStepEach() {
-        let state = AppState(presetLibrary: PresetLibrary(
-            builtInFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets"),
-            userFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")))
-        let undoManager = UndoManager()
-        undoManager.groupsByEvent = false
+        let state = AppState(presetLibrary: .noPresets)
+        let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
-        func asOneEvent(_ edit: () -> Void) {
-            undoManager.beginUndoGrouping(); edit(); undoManager.endUndoGrouping()
-        }
 
-        asOneEvent { state.addLight(.directional) }
-        asOneEvent { state.addLight(.headlight) }
+        undoManager.asOneEvent { state.addLight(.directional) }
+        undoManager.asOneEvent { state.addLight(.headlight) }
         #expect(state.scene.lighting.lights.map(\.kind) == [.directional, .headlight])
         #expect(state.shownLight == .extra(1))
-        asOneEvent { state.removeLight(at: 0) }
+        undoManager.asOneEvent { state.removeLight(at: 0) }
         #expect(state.scene.lighting.lights.map(\.kind) == [.headlight])
         undoManager.undo()
         #expect(state.scene.lighting.lights.map(\.kind) == [.directional, .headlight])
@@ -130,9 +124,9 @@ struct ExtraLightTests {
         #expect(state.scene.lighting.lights.isEmpty)
         #expect(state.shownLight == .sun)
 
-        for _ in 0..<5 { asOneEvent { state.addLight(.directional) } }
+        for _ in 0..<5 { undoManager.asOneEvent { state.addLight(.directional) } }
         #expect(state.scene.lighting.lights.count == Lighting.maxExtraLights)
-        #expect(!state.canAddLight)
+        #expect(state.canAddLight == false)
     }
 
     // MARK: Drawing
@@ -158,12 +152,7 @@ struct ExtraLightTests {
     static func averages(_ scene: SceneModel, samples: Int) -> [Float] {
         let texture = renderer.renderAccumulation(width: width, height: height, samples: samples,
                                                   scene: scene, debugView: .shaded)
-        var sums = [Float](repeating: 0, count: width * height * 4)
-        texture.getBytes(&sums, bytesPerRow: width * 4 * MemoryLayout<Float>.stride,
-                         from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
-        return (0..<width * height).map { pixel in
-            (sums[4 * pixel] + sums[4 * pixel + 1] + sums[4 * pixel + 2]) / Float(3 * samples)
-        }
+        return texture.averageBrightness(samples: samples)
     }
 
     /// An extra directional light lights exactly as the sun does: the sun alone, and the sun off
@@ -182,8 +171,8 @@ struct ExtraLightTests {
         extraLit.lighting.sunBrightness = 0
 
         let a = Self.averages(sunLit, samples: 8), b = Self.averages(extraLit, samples: 8)
-        let worst = zip(a, b).map { abs($0 - $1) }.max()!
-        #expect(a.max()! > 0.3, "the sun lit nothing")
+        let worst = zip(a, b).map { abs($0 - $1) }.max() ?? 0
+        #expect(a.contains { $0 > 0.3 }, "the sun lit nothing")
         #expect(worst < 1e-4, "differ by up to \(worst)")
     }
 
@@ -199,17 +188,14 @@ struct ExtraLightTests {
         let middle = values[centre]
         let probe = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 1,
                                                      scene: scene, debugView: .focusProbe)
-        var distances = [Float](repeating: 0, count: Self.width * Self.height * 4)
-        probe.getBytes(&distances, bytesPerRow: Self.width * 4 * MemoryLayout<Float>.stride,
-                       from: MTLRegionMake2D(0, 0, Self.width, Self.height), mipmapLevel: 0)
-        let d = Double(distances[4 * centre])
+        let d = Double(probe.rgbaFloats()[4 * centre])
         #expect(d > 1 && d < 5, "the face is \(d) away")
         let expected = Float(0.5 * Light.headlight.brightness * 25 / (d * d))
         #expect(abs(middle - expected) / expected < 0.01, "middle \(middle), expected \(expected)")
         #expect(values[0] == 0, "the sky is black without a sky")
 
         scene.lighting.lights = []
-        #expect(Self.averages(scene, samples: 1).max()! == 0, "no light, no picture")
+        #expect(Self.averages(scene, samples: 1).allSatisfy { $0 == 0 }, "no light, no picture")
     }
 
     /// Two differently coloured lights show at once: one red from the left, one blue from the
@@ -222,9 +208,7 @@ struct ExtraLightTests {
         ]
         let texture = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 2,
                                                        scene: scene, debugView: .shaded)
-        var sums = [Float](repeating: 0, count: Self.width * Self.height * 4)
-        texture.getBytes(&sums, bytesPerRow: Self.width * 4 * MemoryLayout<Float>.stride,
-                         from: MTLRegionMake2D(0, 0, Self.width, Self.height), mipmapLevel: 0)
+        let sums = texture.rgbaFloats()
         let middle = 4 * ((Self.height / 2) * Self.width + Self.width / 2)
         // The front face faces the camera: both lights reach it at 30° from its normal.
         #expect(sums[middle] > 0.1 && sums[middle + 2] > 0.1, "red \(sums[middle]), blue \(sums[middle + 2])")

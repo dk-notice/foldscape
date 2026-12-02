@@ -45,7 +45,7 @@ elapsed=$(( SECONDS - start ))
 # A failed build still leaves a result bundle (with no tests), so look for compiler errors first:
 # "file.swift:12:5: error: …", "error: …" or "** BUILD FAILED **". The app's own log lines also say
 # "error:" mid-line, so match only these shapes.
-build_error='^/[^ ]+:[0-9]+:[0-9]+: error:|^error:|\*\* (TEST )?BUILD FAILED \*\*'
+build_error='^/[^ ]+:[0-9]+:[0-9]+: error:|^error:|^macro expansion .*: error:|\*\* (TEST )?BUILD FAILED \*\*'
 summary=build/TestResults/last-summary.json
 if grep -q -E "$build_error" "$log" ||
    [[ ! -d $result ]] || ! xcrun xcresulttool get test-results summary --path "$result" > "$summary" 2>/dev/null; then

@@ -3,10 +3,9 @@ import Testing
 
 /// The remembered inspector tab (step 22c split Look into Surface and Light).
 @MainActor struct InspectorTabTests {
-    @Test func rememberedChoiceComesBack() {
-        for tab in InspectorTab.allCases {
-            #expect(InspectorTab(remembered: tab.rawValue) == tab)
-        }
+    @Test(arguments: InspectorTab.allCases)
+    func rememberedChoiceComesBack(_ tab: InspectorTab) {
+        #expect(InspectorTab(remembered: tab.rawValue) == tab)
     }
 
     @Test func oldLookTabOpensSurface() {

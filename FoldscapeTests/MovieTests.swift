@@ -142,6 +142,6 @@ struct MovieTests {
             })
         }
         await #expect(throws: CancellationError.self) { try await task.value }
-        #expect(!FileManager.default.fileExists(atPath: movie.path))
+        #expect(FileManager.default.fileExists(atPath: movie.path) == false)
     }
 }

@@ -25,10 +25,7 @@ struct FinalRenderTests {
         blit.endEncoding()
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
-        var values = [Float](repeating: 0, count: texture.width * texture.height * 4)
-        copy.getBytes(&values, bytesPerRow: texture.width * 16, from: MTLRegionMake2D(0, 0, texture.width, texture.height),
-                      mipmapLevel: 0)
-        return values
+        return copy.rgbaFloats()
     }
 
     static func file(_ name: String) throws -> URL {
@@ -41,9 +38,7 @@ struct FinalRenderTests {
         let render = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 100, height: 70, samples: 5, tileSide: 32)
         try await render.run()
         let whole = Self.renderer.renderAccumulation(width: 100, height: 70, samples: 5, scene: Self.scene, debugView: .shaded)
-        var expected = [Float](repeating: 0, count: 100 * 70 * 4)
-        whole.getBytes(&expected, bytesPerRow: 100 * 16, from: MTLRegionMake2D(0, 0, 100, 70), mipmapLevel: 0)
-        #expect(Self.floats(render.accumulation!) == expected)
+        #expect(Self.floats(try #require(render.accumulation)) == whole.rgbaFloats())
         #expect(render.samplesDone == 5)
     }
 
@@ -103,21 +98,23 @@ struct FinalRenderTests {
             urls[format] = url
             if format.carriesScene { #expect(try SceneFile.scene(fromImageAt: url) == scene, "\(format)") }
         }
-        let png = try #require(PixelImage(contentsOf: urls[.png]!))
-        let png16 = try #require(PixelImage(contentsOf: urls[.png16]!))
-        let heic = try #require(PixelImage(contentsOf: urls[.hdr]!))
+        let pngURL = try #require(urls[.png]), png16URL = try #require(urls[.png16])
+        let hdrURL = try #require(urls[.hdr]), exrURL = try #require(urls[.exr])
+        let png = try #require(PixelImage(contentsOf: pngURL))
+        let png16 = try #require(PixelImage(contentsOf: png16URL))
+        let heic = try #require(PixelImage(contentsOf: hdrURL))
         #expect(Self.largestDifference(png, png16) <= 1)
         // HEIC is lossy (colour is stored at half resolution), so sharp colour edges in this
         // tiny noisy picture shift by up to ~35 of 255; on average it's the same picture.
         let heicDifference = Self.meanDifference(png, heic)
         #expect(heicDifference < 2, "mean difference \(heicDifference)")
 
-        let hdrSource = try #require(CGImageSourceCreateWithURL(urls[.hdr]! as CFURL, nil))
+        let hdrSource = try #require(CGImageSourceCreateWithURL(hdrURL as CFURL, nil))
         #expect(CGImageSourceCopyAuxiliaryDataInfoAtIndex(hdrSource, 0, kCGImageAuxiliaryDataTypeISOGainMap) != nil)
 
-        let exr = try #require(Self.largestValue(urls[.exr]!))
+        let exr = try #require(Self.largestValue(exrURL))
         #expect(exr > 1.5, "light past white is kept")
-        let beside = FinalImage.sceneFileURL(besideImageAt: urls[.exr]!)
+        let beside = FinalImage.sceneFileURL(besideImageAt: exrURL)
         #expect(try SceneFile.scene(from: Data(contentsOf: beside)) == scene)
     }
 

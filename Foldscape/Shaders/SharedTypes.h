@@ -48,7 +48,7 @@ typedef enum : uint32_t {
 // The most bounces a light path can have (Lighting.bounceRange must agree). The path loop
 // runs to LightingUniforms.bounces, capped at this maximum: a plain value, not a
 // function constant, because a constant would multiply the pipelines by 8 for a speed gain
-// measured at about 1% (step 5 note).
+// measured at about 1% (step 5; docs/features/rendering.md).
 #define MaxBounces 8
 
 // Per-sample values the renderer hands to renderSample.
@@ -216,7 +216,7 @@ typedef struct {
 } FractalUniforms;
 
 // The most extra lights beside the sun (step 23a). Lighting.maxExtraLights must agree. A plain
-// loop to LightingUniforms.lightCount, not a function constant: see the step 23a note for the cost.
+// loop to LightingUniforms.lightCount, not a function constant: see docs/features/lights.md, Decisions, for the cost.
 #define MaxExtraLights 3
 
 // Model/Light.Kind.

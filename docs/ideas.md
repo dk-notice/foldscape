@@ -1,13 +1,17 @@
 # Parked ideas
 
 One line each, with what it relates to. Not part of the plan until promoted into `plan.md`.
-Ideas promoted into Part 2 are marked **Planned: step N**; built ideas are deleted from here (their
-step note says what was built).
+Ideas promoted into Part 2 are marked **Planned: step N**; built ideas are deleted from here (the
+feature page says what was built).
 
 ## Small tweaks
 
 Tiny changes (a default, a label, a slider range) noticed while using the app; done together in one
 housekeeping session (`docs/plan.md`, Part 2).
+
+- **Two stale texts in the code** (found 2026-12-02): the gradient sets' tooltip in
+  `Inspector+Material.swift` says "Twelve more gradient sets" (there are 13), and a comment in
+  `DistanceEstimate.h` calls the old six-plane shape "the default settings".
 
 - **"More sets" tooltip miscounts** (seen in 27c-2): the Surface tab's More sets menu says "Twelve more
   gradient sets" but holds thirteen (`Inspector+Material.swift`). Say "More gradient sets" instead, so it
@@ -42,6 +46,9 @@ housekeeping session (`docs/plan.md`, Part 2).
 - **Timeline row clipped in a narrow window** (seen in 27c's screenshot, window about 1000 points
   wide): the row's left end is cut off and Add Key / Delete Key show as "Ad…" / "Del…". The mixer
   line above fits. → housekeeping, or with step 28's compact rows.
+- **A light dragged to the ball's rim from behind may come back in front** (seen while reading
+  `LightBall.swift`, 2026-12-02; not reproduced): the side is re-read from the last position's z on
+  each move, and at the rim z is ±0. → reproduce first, with a test.
 
 ## Exploring
 
@@ -105,7 +112,7 @@ housekeeping session (`docs/plan.md`, Part 2).
   fly-through) → with the fly camera.
 - Deep-zoom precision: past about 14 iterations at scale 2.75 (more at lower scales) `float` runs out:
   the formula magnifies a point's rounding by the scale every iteration, and from 10⁻⁵ away the
-  close-up turns flat and blocky (measured, `docs/steps/22d-iteration-detail.md`). Camera-relative
+  close-up turns flat and blocky (measured, `docs/features/shape.md`). Camera-relative
   positions alone don't help, since the folds need the absolute point.
   **Planned: Batches 7 and 8** (owner, 2026-12-01: zoom forever). Full research, sources and a check against
   the code: `docs/research/deep-zoom-precision.md`. In short, in order:
@@ -351,7 +358,7 @@ checked against the code the same day). Claude's view on each is in brackets.
   (one undo step per keystroke, the shape drawn at 0 while typing "0.6"), so not that. Instead: extend
   `InspectorCheckboxTests`' source check to buttons → Small tweaks.
 - **Step numbers in code comments** (~200 mention "step N" or "owner asked"): the why and the maths are
-  worth keeping; the history goes stale and belongs in the step notes and git → a later cleanup step,
+  worth keeping; the history goes stale and belongs in git → a later cleanup step,
   one area at a time.
 - **`MovieWriter` in `UI/`**: AVFoundation encoding, no Metal, no timeline; could move out of the UI
   layer. `VideoRender` stays in `UI/` because it holds the timeline, which the renderer must never see →
@@ -364,6 +371,27 @@ checked against the code the same day). Claude's view on each is in brackets.
     architecture in `CLAUDE.md`; tests that need them supply their own.
   - Deep zoom before more features: placed after the formula settles (Batches 7–8), so the precision
     work is done once.
+- **Looked at in the cleanup steps and left** (steps 20, 26), so they aren't raised again without a
+  new reason:
+  - A decode helper for the many `decodeIfPresent … ?? d.x` lines in the model: churn for little gain.
+  - Moving the 128-sample cap during a final render out of `ViewportRenderer` into `MetalViewport`:
+    stopping there to share the GPU is a renderer decision.
+  - Removing `MovieWriter.Codec.fileType` / `fileExtension` now that
+    `VideoRenderSettings.Format.movieContentType` picks mov or mp4 for the save panel: the writer
+    needs its own answer for AVFoundation.
+  - Batching Get Out's 26 probe directions into one GPU job: each direction backs off on its own,
+    and it is a one-off action.
+  - Renaming `DebugViewFocusProbe` and `ExtraLightUniforms.direction` (which holds a headlight's
+    position): churn in a CPU/GPU struct; both are explained in comments.
+  - Moving the file type (`contentType`, a `UTType`) and the GPU bytes per pixel off
+    `FinalRenderSettings.Format` and `VideoRenderSettings.Format`: the Model rule forbids Metal and
+    SwiftUI, and `UniformTypeIdentifiers` is neither; they are facts about the format, used by both
+    other layers.
+  - Replacing three concurrency patterns a review found sound: the GPU completion handler's hop to
+    the main actor each frame (that hop is how "one frame in flight" is cleared), `MovieWriter`'s
+    5 ms polling of `isReadyForMoreMediaData`, and its progress call per encoded frame.
+  - Moving `onSurface()` out of `Marcher.h`: it only calls the distance estimate, so it doesn't
+    break the formula boundary.
 
 ## Not wanted
 

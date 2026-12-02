@@ -81,13 +81,21 @@ exact when the ground is far below). The sun is off in all of them.
   a wide aperture) at 160 × 100, 64 samples, against `ReferenceImages/gallery-<name>.png`. It writes
   `gallery-contact-sheet.png` every run; on a failure, `gallery-changes.png` shows old / new /
   difference for each changed picture. It also fails on a stored picture with no scene (a renamed
-  or removed preset) and on two scenes with the same name.
+  or removed preset) and on two scenes with the same name. The "Mix halfway" file moves the camera
+  in to distance 13: Megastructure is about 10 times the other presets' size, so from its own
+  camera the halfway mix was a tiny blob. When the gallery was built it was tried against a planted
+  change: a +0.05 gradient offset in the shader failed only "Gradient coloring" (mean difference
+  0.74, 0.7 % of pixels), while `ReferenceImageTests` passed (step 17a).
 - **On a failure** each changed picture is saved as `<name>-actual.png`; `ReferenceImageTests` puts
   an 8× amplified `<name>-difference.png` beside it, `GalleryTests` shows the difference in its
   changes sheet. `scripts/test.sh` prints the folder.
 - **Tolerance** (both): the mean difference must be at most 0.25 of 255, and at most 0.1 % of pixels
   may differ by more than 8 of 255 (about the smallest step the eye sees in a mid-tone). Rounding and
   compiler changes move a few pixels slightly; a real change moves many or moves them a lot.
+  How the numbers were set: a repeat render on the same Mac is identical, and the smallest real
+  change tried, one iteration fewer (11 → 10), gave a mean difference of 0.6–0.8 and 0.3–1 % of
+  pixels over 8, so it fails clearly on both counts. Don't loosen the tolerance past those figures
+  (step 2).
 - **A failure means "look at it"**, not "it's broken": after a macOS or Xcode update small
   differences are expected. The changed pictures are shown to the owner and approved with
   `scripts/approve-references.sh` (it copies the last run's `-actual.png` files over the stored ones);
@@ -125,7 +133,7 @@ render: the window's own drawing path (the `MTKView` and its drawable) is not ex
 Changes that show on screen are also checked in the running app with screenshots (background
 computer use, [howto.md](howto.md#checking-on-screen-computer-use)). Background control can't open
 pop-up menus, press ⌘-shortcuts, drive a Save panel or see HDR brightness; those are left to the
-owner, and each step note says which were checked.
+owner.
 
 ## Not tested
 

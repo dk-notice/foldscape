@@ -9,7 +9,8 @@ One page per feature of Foldscape. Every page has the same sections:
 - **How it was checked**: the tests, and what was looked at on screen
 - **Not checked**: what no test covers
 - **Known limits**
-- **History**: the step notes in [steps/](../steps/) that built it
+- **Decisions**: the choices a later change could undo by mistake, each with its reason and the
+  step that made it
 
 For the terms (KIFS, distance estimate, sample, …) and how the code is laid out, see
 [how-it-works.md](../how-it-works.md).

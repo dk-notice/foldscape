@@ -1,52 +1,62 @@
 # Build plan
 
 What gets built, in order. Each step ends with something visible on screen (or a measured result),
-committed, with a step note in `docs/steps/`. Finished steps are listed in the table below; what
-each built, why and how it was tested is in its step note, and how each feature works now is in
-`docs/features/`.
+committed. Finished steps are listed in the table below. How each feature works now, how it was
+checked and why it is built that way (its "Decisions") is on its page in `docs/features/`; the
+detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-02 each step also
+had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
 `v1.2`. Now: step 27d, before Batch 3.
 
 ## Finished steps
 
-| Step | What it built | Note |
-|---|---|---|
-| 0 | Skeleton: the Xcode project, an `MTKView` in SwiftUI, the shared-types header | [00](steps/00-skeleton.md) |
-| 1a–c | Orbit camera, a ray-marched sphere, debug views | [01a](steps/01a-camera.md), [01b](steps/01b-sphere.md), [01c](steps/01c-debug-views.md) |
-| 2 | First KIFS fractal, iterations as a function constant, the first reference-image test | [02](steps/02-first-kifs.md) |
-| 3 | Scene model, inspector, undo | [03](steps/03-scene-model.md) |
-| 4 | Editable fold stack, presets, saving and opening | [04](steps/04-fold-stack.md) |
-| 5 | Progressive path tracing, the furnace test | [05](steps/05-path-tracing.md) |
-| 6 | MetalFX denoiser | [06](steps/06-denoiser.md) |
-| 7 | Materials: a color per fold plane | [07](steps/07-materials.md) |
-| 8 | Lens: depth of field | [08](steps/08-lens.md) |
-| 9 | Post: exposure, tone maps, grade, grain, vignette, HDR | [09](steps/09-post.md) |
-| 10 | Final render: PNG, 16-bit PNG, EXR, HEIC, the scene stored inside | [10](steps/10-final-render.md) |
-| 11a–b | Symmetry picker; the megastructure as options on the one formula | [11a](steps/11a-symmetry.md), [11b](steps/11b-megastructure.md) |
-| 12a–d | Mixer, base-shape morph, window layout, timeline (blend rules: [Mixer](features/mixer.md)) | [12a](steps/12a-mixer.md), [12b](steps/12b-shape-morph.md), [12c](steps/12c-window-layout.md), [12d](steps/12d-timeline.md) |
-| 13a–b | Color defaults fixed; Gradient coloring | [13a](steps/13a-colour-defaults.md), [13b](steps/13b-gradient.md) |
-| 14a–b | Video: frames, then movie files (14c motion blur and 14d denoised drafts dropped) | [14a](steps/14a-frames.md), [14b](steps/14b-movies.md) |
-| 15 | Samples test: sheets from 8 to 1024 samples, for choosing new numbers | [15](steps/15-samples.md) |
-| 16 | New sample settings | [16](steps/16-sample-settings.md) |
-| 17a–b | Picture gallery test; the new default look | [17a](steps/17a-gallery.md), [17b](steps/17b-default-look.md) |
-| 18a–b | Speed measurements; speed-ups (orbiting 30 → 60 fps) | [18a](steps/18a-speed-measurements.md), [18b](steps/18b-speed-ups.md) |
-| 19 | Quality modes: parked (design in `ideas.md`, Rendering speed) | — |
-| 20a–d | Cleanup by layer; bug fixes | [20](steps/20-cleanup.md), [20d](steps/20d-bugs.md) |
-| 21a–b | Sun follows camera and the Move picker; the light ball | [21a](steps/21a-sun-control.md), [21b](steps/21b-light-ball.md) |
-| 22a–d | Camera moves at the pointer; Get Out and Frame Shape; inspector tabs; iteration detail fix | [22a](steps/22a-pointer-camera.md), [22b](steps/22b-get-out-and-frame.md), [22c](steps/22c-inspector-layout.md), [22d](steps/22d-iteration-detail.md) |
-| 23a–c | Extra lights; handling the lights; fractal placement | [23a](steps/23a-extra-lights.md), [23b](steps/23b-handling-lights.md), [23c](steps/23c-fractal-placement.md) |
-| 24a–b | Ground in the renderer; ground in the scene | [24a](steps/24a-ground-renderer.md), [24b](steps/24b-ground-scene.md) |
-| 25a–b | Fog and sun halo; glow | [25a](steps/25a-fog-and-halo.md), [25b](steps/25b-glow.md) |
-| 26 | Cleanup in four areas | [26](steps/26-cleanup.md) |
-| 27a–c | Bug and small tweaks; autosave; the documentation overhaul | [27a](steps/27a-housekeeping.md), [27b](steps/27b-autosave.md), [27c](steps/27c-documentation.md) |
+| Step | What it built |
+|---|---|
+| 0 | Skeleton: the Xcode project, an `MTKView` in SwiftUI, the shared-types header |
+| 1a–c | Orbit camera, a ray-marched sphere, debug views |
+| 2 | First KIFS fractal, iterations as a function constant, the first reference-image test |
+| 3 | Scene model, inspector, undo |
+| 4 | Editable fold stack, presets, saving and opening |
+| 5 | Progressive path tracing, the furnace test |
+| 6 | MetalFX denoiser |
+| 7 | Materials: a color per fold plane |
+| 8 | Lens: depth of field |
+| 9 | Post: exposure, tone maps, grade, grain, vignette, HDR |
+| 10 | Final render: PNG, 16-bit PNG, EXR, HEIC, the scene stored inside |
+| 11a–b | Symmetry picker; the megastructure as options on the one formula |
+| 12a–d | Mixer, base-shape morph, window layout, timeline (blend rules: [Mixer](features/mixer.md)) |
+| 13a–b | Color defaults fixed; Gradient coloring |
+| 14a–b | Video: frames, then movie files (14c motion blur and 14d denoised drafts dropped) |
+| 15 | Samples test: sheets from 8 to 1024 samples, for choosing new numbers |
+| 16 | New sample settings |
+| 17a–b | Picture gallery test; the new default look |
+| 18a–b | Speed measurements; speed-ups (orbiting 30 → 60 fps) |
+| 19 | Quality modes: parked (design in `ideas.md`, Rendering speed) |
+| 20a–d | Cleanup by layer; bug fixes |
+| 21a–b | Sun follows camera and the Move picker; the light ball |
+| 22a–d | Camera moves at the pointer; Get Out and Frame Shape; inspector tabs; iteration detail fix |
+| 23a–c | Extra lights; handling the lights; fractal placement |
+| 24a–b | Ground in the renderer; ground in the scene |
+| 25a–b | Fog and sun halo; glow |
+| 26 | Cleanup in four areas |
+| 27a–c | Bug and small tweaks; autosave; the documentation overhaul |
+
+## Batch-end checks
+
+One line per check: when, what it covered, how many points came back and where each went.
+
+- 2026-12-02, code-only read of the docs (step 27c): every doc read against the code in groups;
+  real points in every group, all fixed in the docs before the merge.
+- 2026-12-02, Metal validation run (whole suite): API validation and shader validation both clean
+  (`docs/testing.md`, "Metal validation").
 
 # Part 2 — improving a working app
 
 Agreed with the owner 2026-11-30. How it works:
 - **Batches:** work in themed batches of 3–5 steps, chosen with the owner from `docs/ideas.md` and
   written here before they're built. Finish a batch, the owner uses the app for a while, then re-read
-  the next batch's outline with them and adjust it. Steps keep numbering on from 15; each still gets a note in `docs/steps/`.
+  the next batch's outline with them and adjust it. Steps keep numbering on from 15.
 - **Step sizes:** features follow the usual step process (`CLAUDE.md`). Tiny tweaks (a default, a label,
   a range) collect in `docs/ideas.md` under "Small tweaks" and are done together in one housekeeping
   session. Bugs get a short session of their own, with a test that would have caught them.
@@ -57,12 +67,13 @@ Agreed with the owner 2026-11-30. How it works:
   the layer folders are fixed (owner agreed).
 - **Versions:** tag `main` at the end of each batch (`v1.1`, `v1.2`, …).
 - **End of a batch:** before tagging, a code-only read of the docs: fresh agents, given only the code
-  and one group of docs each (no step notes, `state.md` or `plan.md`), list every place where they disagree;
+  and one group of docs each (no `state.md` or `plan.md`), list every place where they disagree;
   the fixes are committed before the tag (from an outside code review, 2026-12-02; `docs/howto.md`).
   Also a fresh-eyes code review: one fresh agent, given only the repository, lists where the code
   could break silently; each point is fixed, planned, parked or noted as not taken (owner,
   2026-12-02; `docs/howto.md`, "Fresh-eyes code review"). And a Metal validation run of the whole
-  test suite (`docs/howto.md`, "Metal validation run").
+  test suite (`docs/howto.md`, "Metal validation run"). What each found is noted under
+  "Batch-end checks" below.
 - Start a step's session with `/next-step` (`.claude/skills/next-step/`).
 
 Batches are chosen from the owner's wishes and `docs/ideas.md` (marked "Planned: step N" there; the
@@ -169,7 +180,7 @@ One sheet per shape control (folds, transforms, symmetry, base shape, megastruct
 range. No app change.
 
 **Done when:** the owner has decided per control: keep, cut, re-range, rename or merge; written in the
-step note, plus which new options step 38b should try.
+Shape page's Decisions, plus which new options step 38b should try.
 
 ### 37 — Apply the review
 The Shape tab: the decisions, a description on every setting (idea) and the morph slider in Base Shape (idea).
@@ -247,7 +258,7 @@ the formula boundary (only `distanceEstimate()` knows the formula).
 ## Batches 7 and 8 — Deep zoom (agreed, not yet scheduled)
 
 Owner, 2026-12-01: "it's a fractal — we want to zoom forever." Today float stops new detail at about
-10⁻⁵ from the surface (`docs/steps/22d-iteration-detail.md`). Research, sources and a check against
+10⁻⁵ from the surface (`docs/features/shape.md`, Known limits). Research, sources and a check against
 the code: `docs/research/deep-zoom-precision.md`; read it before starting either batch. Steps numbered
 when each batch is chosen at a batch boundary (from step 40 on).
 

@@ -7,15 +7,14 @@
    (GitHub's rule for heading anchors). Checked in every .md file of the repository.
 2. Every file named in backticks (`Mixer.swift`, `Foldscape/Shaders/SharedTypes.h`,
    `scripts/test.sh`) exists. Checked in the current docs only: the README, docs/*.md and
-   docs/features/. Step notes are history and may name files since removed; the plan and the ideas
+   docs/features/. The plan and the ideas
    list name files not written yet; references.md names files of other projects. A path may leave
-   out the leading Foldscape/ (`Model/Blend.swift`). Placeholders (`Model/X.swift`,
-   `docs/steps/NN-name.md`) are skipped.
+   out the leading Foldscape/ (`Model/Blend.swift`). Placeholders (`Model/X.swift`) are skipped.
 3. Every test suite and test named in backticks (`SceneFileTests`,
    `SceneFileTests/roundTripKeepsEveryValue` or `SceneFileTests.roundTripKeepsEveryValue`) exists in FoldscapeTests/. Same docs as 2.
 4. docs/ideas.md holds only ideas not yet built: no "**Planned: step N**" that names a step in
    docs/plan.md's table of finished steps, and no "**Done: step" or "**Built" marker (a built idea
-   is deleted; its step note says what was built).
+   is deleted; its feature page says what was built).
 
 Prints each problem as file:line and exits 1 if there were any. It cannot tell whether a sentence
 is true: that is the fact-check agent's job (docs/howto.md, "Docs for a step").
@@ -119,7 +118,7 @@ for number, line in lines_outside_code_blocks(ideas):
         if step in finished:
             report(ideas, number, f"planned for step {step}, which is finished: delete the idea if it was built")
     if re.search(r"\*\*(Done: step|Built[ :])", line):
-        report(ideas, number, "a built idea: delete it (its step note says what was built)")
+        report(ideas, number, "a built idea: delete it (its feature page says what was built)")
 
 print("\n".join(problems))
 print(f"{len(problems)} problem(s) in {len(markdown)} Markdown files." if problems

@@ -30,7 +30,7 @@ static float2 subpixelOffset(constant FrameUniforms& frame, thread RandomStream&
 // sharp. The shaded view uses a random lens point from the very first sample, unlike the
 // pixel's centre-first rule: the denoiser's guide images come from sample 0, and guides
 // through the lens centre are sharp where the colour is blurred, so the denoiser
-// re-sharpens the blur (measured, step 8 note). With no lens, no random number is drawn
+// re-sharpens the blur (measured, step 8; docs/features/lens-and-post.md). With no lens, no random number is drawn
 // at all: the path tracer then gets the same random numbers as before step 8, and the same
 // picture. Uniform over the disc: radius √u, because the area within radius r grows as r².
 static float2 lensOffset(constant FrameUniforms& frame, constant CameraUniforms& camera,

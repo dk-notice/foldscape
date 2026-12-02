@@ -113,7 +113,7 @@ both are seen at the same size.
 ## Not checked
 
 - No recorded on-screen check of the strip, the pause while orbiting, or HDR (HEIC) files in
-  Preview on an HDR screen; step 10 lists them as things to try.
+  Preview on an HDR screen (sunlit edges should glow like the window with HDR highlights on).
 - The time estimate is not tested.
 - The Save panel's suggested name can't be driven from a test or background computer use.
 
@@ -126,8 +126,47 @@ both are seen at the same size.
   closing the strip gives it up. That dated name uses the time of the retry, not of the render.
 - Above about 8K the memory adds up quickly: the dialog's estimate says how much.
 
-## History
+## Decisions
 
-[Step 10](../steps/10-final-render.md) (final render),
-[16](../steps/16-sample-settings.md) (sample choices and the draft note),
-[27a](../steps/27a-housekeeping.md) (dated names).
+- **Never denoised.** Against a 4096-sample render, the denoiser alone stops improving (error
+  about 4.3 of 255 from 32 samples up, default scene at 1600 × 1000) while raw keeps falling (3.1
+  at 32, 1.6 at 128): denoised is worse than raw from about 32 samples, where the choices start.
+  Raw also makes the file equal the window's picture from 128 samples; `FinalRenderTests` checks
+  a PNG against the offscreen picture, exactly. (steps 10, 15)
+- **Samples start at 32 and default to 256** (they were 128 and 1024). 32 and 64 are drafts; 256
+  is where the default scene is clean, and a wide aperture wants about 1024 (the measurements are
+  in [Rendering](rendering.md), Decisions). (steps 15, 16)
+- **The draft note's 128 is the window's number, kept in two places.** The model can't import the
+  renderer, so `FinalRenderSettings.windowRawFromSamples` repeats where
+  `ViewportRenderer.denoisedWeight` reaches 0; `SampleSettingsTests` fails if they drift apart.
+  (step 16)
+- **Random numbers come from the pixel's place in the whole picture** (`FrameUniforms.tileOrigin`
+  shifts each tile's threads), so tiling can never show. Tile origin, output format and grain size
+  are uniforms, not function constants: no new pipelines. (step 10)
+- **The whole sum stays in GPU memory although the work is tiled,** because chromatic aberration
+  reads across the picture, so the present pass needs all of it at once. (step 10)
+- **One GPU job at a time, awaited, about 60 ms each** (`FinalRender.jobMilliseconds`,
+  `commitAndWait`): the main thread is never blocked, the window's frames fit between jobs, and no
+  job runs long enough for macOS to cancel it. (step 10)
+- **The render pauses only while the window is in preview and still drawing**
+  (`RenderProgress.isFollowingTheMouse`). Preview alone isn't enough: a window minimised mid-drag
+  never leaves preview, and the render would wait for ever. (step 10)
+- **A size Metal can't allocate fails with a message** (`makeAccumulationIfPossible`) instead of
+  crashing, and a failed save keeps the render. (step 10)
+- **The HEIC's base picture is written by Foldscape, not derived by ImageIO**
+  (`kCGImageDestinationEncodeIsBaseImage`, then `…GenerateGainMapWithBaseImage`): ImageIO's own
+  base came out noticeably darker. The HDR picture must go through
+  `CGImageCreateCopyWithContentHeadroom(4, …)`, or the gain map comes out empty. (step 10)
+- **HEIC is compared on averages in the tests.** It is lossy with half-resolution colour: in a
+  tiny noisy test picture single pixels differ from the PNG by up to about 35 of 255. (step 10)
+- **An EXR's scene goes in `name.exr.json`, not `name.json`,** which may be the user's own scene
+  file. (step 10)
+- **Grain's reference height is 1800 pixels** (`GrainReferenceHeight`), so the window's grain looks
+  as it did before final renders existed. (step 10)
+- **Final renders get a dated name; videos keep the scene's name.** The date (macOS screenshot
+  style) stops a second render asking "Replace?". Videos don't get one, because choosing the same
+  movie again is how a stopped video resumes. (step 27a)
+- **Small traps in the image code:** a `CGImage` with 32-bit float components and `noneSkipLast`
+  fails to create (use `premultipliedLast` with alpha 1); XMP written with a custom prefix reads
+  back by the same `prefix:name` path without registering the namespace again; `thread` is a Metal
+  keyword, so no kernel parameter may be called that. (step 10)

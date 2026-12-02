@@ -211,6 +211,23 @@ picture explains the colors. Here is the default scene in each (made by `scripts
 gray while nothing moves, so it has no picture here. Dark red means the camera is inside
 the shape (not in the Distance Estimate view, which shows inside as blue, or in Motion).
 
+Why they are built this way (step 1c):
+
+- **The view is a plain uniform (`FrameUniforms.debugView`), not a function constant.** It only picks
+  the colour written after marching, and every pixel takes the same branch, so it costs nothing
+  measurable.
+- **The view lives in `AppState`, not the model.** It is a viewing choice: not saved, not undone.
+- **`DebugView` is a C enum in `SharedTypes.h`** (`enum_extensibility(closed)`), so there is one
+  definition. Swift can't make `CaseIterable` for an imported enum, so `allCases` is written out in
+  `UI/DebugView+Names.swift`: a new view must be added there too.
+- **Normals, Steps and Depth only see what `march()` returns and the normal,** so they work for any
+  formula; the distance view evaluates the distance estimate itself (`placedDistance()`), and
+  Albedo and Motion come from the path tracer's first hit.
+- **Inside is dark red (`MarchEnd::startedInside`).** Before, a camera inside the shape "hit" at
+  distance 0 and shaded flat grey, which looked like a bug.
+- **Depth runs from 0.7 × to 1.4 × the target distance** because 0.5 × to 2 × left a sphere one flat
+  grey. Steps are on a log scale, so 1 step stands out and 10 to 30 steps aren't all dark.
+
 ## Mixer and timeline
 
 The renderer never sees the mixer or the timeline. `AppState.shownScene` blends them on the CPU into
@@ -270,4 +287,3 @@ reads back whole, moves it into place and only then removes the frames (unless K
   formulas.
 - [howto.md](howto.md): building, testing, timing a change, checking on screen, and checklists for
   adding a scene part or a function constant.
-- [steps/](steps/): what each development step built and why, in order.

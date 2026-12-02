@@ -147,10 +147,50 @@ numbers change when you let go.
 - Moves are instant; there is no glide.
 - Smooth camera path: a looping clip whose last key repeats the first turns slightly at the seam.
 
-## History
+## Decisions
 
-[Step 1a](../steps/01a-camera.md) (the orbit camera and its gestures),
-[18a](../steps/18a-speed-measurements.md) (the moving camera kept out of SwiftUI),
-[22a](../steps/22a-pointer-camera.md) (moving at the pointer, ⌘-double-click),
-[22b](../steps/22b-get-out-and-frame.md) (Frame Shape, Get Out),
-[23c](../steps/23c-fractal-placement.md) (both orbit the placed shape's middle).
+- **Drags are measured from pointer positions, not the event's `deltaX`/`deltaY`.** Synthesized
+  events (remote control, screen recorders, automated checks) often leave the deltas at zero, and
+  the drag would do nothing (step 1a).
+- **Angles are stored in degrees**, so a saved scene's camera can be read and edited by hand
+  (step 1a).
+- **The moving camera is kept out of SwiftUI's sight (`AppState.movingCamera`).** A time profile of
+  a real drag showed the main thread 100% busy, about half of it in `NSHostingView.layout`, and the
+  renderer's draw at 0.4%. Fixed, the same drag went from 16 to 30 frames a second, measured once on
+  an M4 Max when the window was capped at 60 Hz (step 18a).
+- **Scrolling out keeps the target and forgets the scroll's surface point.** Scaling about the
+  surface point on the way out pushed the target about 15 units behind the shape, so the next drag
+  swung the shape about an empty spot; scrolling in again then headed for the stale point (steps
+  22a, 22b).
+- **A wheel click waits for the probe's answer** instead of zooming towards the target meanwhile, so
+  even the first click of a scroll heads for the pointer (step 22a).
+- **⌘-double-click, and no glide.** Shift is taken by pan and Option by the light. The turn is
+  instant by choice; a short glide was left for later (step 22a).
+- **Frame Shape keeps a long shape's near tip a quarter of its width ahead of the camera.** A
+  needle seen end-on fits the picture with its near tip at the camera itself (`OrbitCamera.framing`,
+  guarded by `CameraFramingTests.framingKeepsANeedleTipAhead`) (step 22b).
+- **Frame Shape and Get Out make the shape's middle the target, whatever was the target before.**
+  Scrolling in leaves the target on the surface about 0.01 ahead; from there a 60-pixel drag swung
+  the view about 25°. With the middle as target a drag turns the whole shape in place. The price is
+  the off-centre picture under Known limits (step 22b).
+- **Get Out goes beyond the shape's reach; three nearer answers were tried and dropped** (step 22b):
+  - The nearest spot outside the solid, sliding the target along: the shape then turned about a
+    point off to one side (0.1–0.6 off in Carved Cube, about 20 in Megastructure).
+  - The nearest spot with sky in at least 2% of directions: in Fractal Dodecahedron that is a
+    crevice in the skin facing a wall, and 6–8 of 12 orbit positions from it were black.
+  - Backing out along the view until 40% of directions are sky: outside the skin (Dodecahedron
+    1.6, Football 1.85, Cathedral 2.1), but orbiting from there still entered Sierpinski
+    Octahedron's tips (44 of 60 positions) and Coral's bumps.
+  - Beyond the reach: from inside every preset, 60 orbit positions around the new camera, none
+    inside and the nearest surface at least 0.24 away.
+- **The margin is 1.1 × the reach.** From there the shape covers at most 29% of the directions
+  around the camera (a cap of half-angle asin(1/1.1)), so the view is mostly sky wherever the orbit
+  goes (step 22b).
+- **The middle is the placement's position, not a measured centre.** A shape pushed off its own
+  middle by the Shape tab's Center or shifts turns about an empty point after Frame Shape or Get
+  Out. Accepted: the presets are centred (steps 22b, 23c).
+- **Both commands pause playback first and drop the answer if the camera or the placement changed
+  while they measured.** During playback the camera changes every frame, so no answer would still
+  be valid when it arrived (steps 22b, 23c).
+- **The probe distances scale with the placement's size**, so a shape placed at size 4 or ¼ is
+  measured from as far away, in its own terms, as an unplaced one (step 23c).

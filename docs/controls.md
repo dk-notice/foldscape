@@ -159,6 +159,17 @@ The rows work the same everywhere:
   brightness slider and boxes for exact hue, saturation and brightness.
 - **Checkboxes** show or hide a feature; its rows appear only while it is on.
 
+Why it is laid out this way:
+
+- **Post is on the Camera tab, not Light.** Exposure, vignette, grain and chromatic aberration are
+  camera and film effects, and Camera was the shortest tab. New light, ground and fog settings go
+  on Light, new material settings on Surface, glow with Post (step 22c).
+- **A remembered tab named "look" opens Surface** (`InspectorTab(remembered:)`): the Look tab was
+  split into Surface and Light, and the old name is still in people's preferences (step 22c).
+- **Rows use a fixed 92-point label column** (`InspectorRow.labelWidth`), not
+  `.formStyle(.columns)`: that style makes the column as wide as the longest label, which made the
+  panel's width jump between tabs (step 12c).
+
 ### Shape tab
 
 | Section | Settings |

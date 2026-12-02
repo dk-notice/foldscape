@@ -1,12 +1,12 @@
 # State
 
-Updated: 2026-12-02 (step 27c done)
+Updated: 2026-12-02 (step 27c done; step notes replaced by Decisions on the feature pages)
 
 ## Now
 
 - Part 1 done (`v1.0`); Batch 1 (`v1.1`) and Batch 2 (`v1.2`) done. Every finished step is in the
   table at the top of `docs/plan.md`.
-- **Step 27c (documentation overhaul) is done** (`docs/steps/27c-documentation.md`); its last part,
+- **Step 27c (documentation overhaul) is done**; its last part,
   27c-4b, was the first code-only read of every doc against the code. `scripts/check-docs.py` checks
   links and named files and suites; run it before every fact-check.
 - **Next: 27d** (a missed field can't silently reset: `clamped()`, `blend`, undo and Swap made safe
@@ -21,20 +21,21 @@ Updated: 2026-12-02 (step 27c done)
 Where things are: rules in `CLAUDE.md`; the plan in `docs/plan.md`; how each feature works now in
 `docs/features/`; terms, layers and one frame in `docs/how-it-works.md`; every control in
 `docs/controls.md`; what is tested in `docs/testing.md`; recipes and checklists in `docs/howto.md`;
-the history of each step in `docs/steps/`; maths in `docs/math.md`; parked and not-wanted ideas in
+maths in `docs/math.md`; parked and not-wanted ideas in
 `docs/ideas.md`.
 
 **Every step:** the docs checklist in `docs/howto.md`, "Docs for a step" (feature page, README,
-`testing.md`, pictures, step note, fact-check agent, this file).
+`testing.md`, pictures, Decisions, fact-check agent, this file).
 
 ## Decisions that steer future work
 
-Only what a new step must respect. How each feature behaves is on its page in `docs/features/`; the
-reasons and history are in the step notes named there.
+Only what a new step must respect. How each feature behaves, and why (its "Decisions"), is on its page in `docs/features/`.
 
 ### Project and working rules
 - **Docs are for a stranger reading on GitHub first** (owner, 2026-12-01), organised by feature.
-  Pictures come from `scripts/docs-pictures.sh`, never by hand. Step notes are history.
+  Pictures come from `scripts/docs-pictures.sh`, never by hand. No per-step notes (owner,
+  2026-12-02): a reason lives in its feature page's "Decisions" and is kept current; the old
+  notes are in git at the tag `step-notes-archive`.
 - Native macOS app, SwiftUI + Metal, Apple Silicon, minimum macOS 26, classic Metal API (reason in
   `CLAUDE.md`, owner agreed 2026-11-30). **No third-party packages** (owner, 2026-11-30): borrow
   ideas, write our own. Swift 6, main-actor by default, model types `nonisolated`. One test target
@@ -144,7 +145,7 @@ reasons and history are in the step notes named there.
 Each feature page lists its own; these are the ones that cut across.
 
 - Float precision: past about 14 iterations at scale 2.75 nothing more appears, and closer than
-  about 10⁻⁵ to the surface the picture turns blocky (`docs/steps/22d-iteration-detail.md`; the fix
+  about 10⁻⁵ to the surface the picture turns blocky (`docs/features/shape.md`; the fix
   is Batches 7 and 8).
 - Computer use can't drive the Save panel (movie export) or pop-up menus: the owner checks those.
 - A mix between unrelated fold-plane sets can show nothing part-way (`docs/features/mixer.md`).

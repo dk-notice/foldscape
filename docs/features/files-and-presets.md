@@ -111,7 +111,9 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   `AppState.swift` (`load`, undo), `AppState+Autosave.swift`, `FileMenu.swift`, `PresetsMenu.swift`,
   `DocumentWindow.swift` (closing the window quits through the same questions as Quit),
   `NumberField.swift`.
-- Presets: `Foldscape/Presets/`. The file type: `Foldscape-Info.plist`.
+- Presets: `Foldscape/Presets/`. The file type: `Foldscape-Info.plist`. It holds only the file-type
+  declarations; Xcode merges it into the Info.plist it generates (`GENERATE_INFOPLIST_FILE` and
+  `INFOPLIST_FILE` are both set on purpose).
 
 ## How it was checked
 
@@ -144,7 +146,7 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 
 - Older files' looks are checked only for the two old files in the gallery, not for every version
   in between.
-- No step note records an on-screen check of the Presets menu or Save as Preset.
+- No on-screen check of the Presets menu or Save as Preset is recorded.
 
 ## Known limits
 
@@ -155,11 +157,66 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 - A file saved by a later Foldscape with a higher version number won't open (none exists yet:
   the version is still 1).
 
-## History
+## Decisions
 
-[Step 3](../steps/03-scene-model.md) (the scene model and undo),
-[12a](../steps/12a-mixer.md) and [12d](../steps/12d-timeline.md) (mixer and timeline in files),
-[12c](../steps/12c-window-layout.md) (`.foldscape` files, Open Recent, "Save changes?"),
-[13a](../steps/13a-colour-defaults.md) (presets store their whole look, `forOlderFiles`),
-[17b](../steps/17b-default-look.md) (older files take the new default shape),
-[20d](../steps/20d-bugs.md) (half-typed numbers), [27b](../steps/27b-autosave.md) (the crash backup).
+- **File keys are never renamed, and the version stays 1 until old code can't read a file safely.**
+  Every saved scene and preset holds today's key names, so they stay as they are even where the
+  screen text changed: labels say "color", the keys stay `planeColours`, `sunColour`. A new setting
+  is a new optional key whose absence means its default (or "off"), not a version bump. That is how
+  the mixer, the timeline, the kept morph and every later scene part were added (steps 12a to 12d).
+- **`mixer` and `timeline` sit beside `scene`, not inside it, and an empty one isn't written.**
+  `SceneModel` stays one picture, so presets and the scene inside a rendered image are plain scenes,
+  and files and presets from before the mixer read as before (steps 12a, 12d).
+- **Missing material, lighting or post take `forOlderFiles`, not today's defaults, also in a mixer's
+  B.** Without it a file from before post existed would open at today's AgX exposure with the newer,
+  paler colours and blow out. Files saved since step 13a hold every field, so they aren't affected.
+  The `forOlderFiles` numbers are a file-format promise: don't retune them with the defaults.
+  Guarded by `SceneFileTests`, `MixerTests` and the two old files in `GalleryTests` (step 13a).
+- **A fractal with planes but no `foldPasses` reads 1 pass, not the default 5.** Files from before
+  symmetries fold once through their own planes; only a file with no planes either takes today's
+  planes and the passes they need. Guarded by `SymmetryTests.foldPassesLoadAndClamp` (step 17b).
+- **A file with no shape, or half of one, takes today's default for what is missing.** Accepted when
+  the default became the dodecahedron: a section that lists planes but leaves out centre or scale
+  mixes them with the new defaults. Only hand-made or very old files do that; anything the app
+  saved has every field (step 17b).
+- **Number boxes are `NumberField`, not SwiftUI's `TextField(value:format:)`.** That one sends every
+  keystroke (typing "0.6" drew the shape at 0 and left three undo steps), and while focused it
+  ignores outside changes, then writes its stale number back when focus leaves. `NumberField` edits
+  plain text and parses it only on Return or focus loss (step 3).
+- **Buttons, checkboxes and menus act through `FileMenu.afterEditing`.** A number box sends its
+  value only when it loses focus, and clicking a Mac button doesn't take focus: 45 typed in Plane
+  3's box followed by Remove on Plane 2 was lost or landed on the wrong plane. Pickers are left
+  alone: the typed value and the choice are both kept, in either order. `endTyping` looks for the
+  window whose first responder is the field editor, not `NSApp.keyWindow`, which is nil while the
+  app is in the background (step 20d).
+- **`AppState.inUndoGroup` opens its own undo group when none is open.** A slider reports the end of
+  its drag after the mouse event has finished, and accessibility presses aren't events at all; the
+  undo manager's automatic group would then stay open and the next edit would join the same step
+  (step 3).
+- **Undoing an Open leaves the unsaved dot on.** Knowing that the scene is saved again would need
+  the saved state tracked through undo; the dot staying on only asks once too often, never too
+  seldom (step 12c).
+- **Not a document app (`DocumentGroup`), and no window tabs.** A document app means a window per
+  file, and the renderer is built around one window. So Open Recent, the dot and "Save changes?" are
+  done by hand, `NSWindow.allowsAutomaticWindowTabbing` is off, and the crash backup is a timed file
+  rather than document autosave. macOS window restoration was no substitute: it brings back
+  windows, not edits (steps 12c, 27b).
+- **Closing the window goes through Quit, so one place asks.** `CloseGuard` sits in front of
+  SwiftUI's window delegate and calls `NSApp.terminate`; `applicationShouldTerminate` asks about a
+  finished render that couldn't be saved, a running final render, a running video, then unsaved
+  changes. Nothing is stopped or saved until every question is answered, so Cancel at any of them
+  keeps everything. A number box being typed in is committed first, and Quit runs again on the next
+  run-loop turn (step 12c).
+- **Finder opens: `.handlesExternalEvents(matching: windowIsOpen ? [] : ["*"])`.** With the window
+  open SwiftUI must not see the file: a `WindowGroup` would make a second window and renderer, and a
+  `Window` scene closes and reopens its window (and closing quits). Before the window exists the
+  scene must take the event or no window appears; `AppDelegate` holds the file until the app is
+  ready. `handlesExternalEvents(preferring:allowing:)` on the view was tried and did not stop the
+  second window. `.json`, PNG and HEIC are declared as Viewer, so Foldscape never claims them
+  (step 12c).
+- **The crash backup: every 15 seconds, and removed on every clean quit.** 15 s is the most work a
+  crash can lose; comparing and writing cost nothing measurable. Because Don't Save removes it too,
+  a backup found at launch can only mean a crash. After Restore the backup is written again at
+  once, so a second crash still finds it. If the scene's file was deleted meanwhile, the restored
+  scene is Untitled, so Save asks where instead of recreating the file unseen. A backup that can't
+  be read (damaged, or from a newer version) is deleted without asking (step 27b).

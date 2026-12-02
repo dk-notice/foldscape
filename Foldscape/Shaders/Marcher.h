@@ -42,7 +42,7 @@ static bool intersectBounds(Ray ray, constant FractalUniforms& fractal, thread f
 // significant digits (one step of a coordinate between 1 and 2 is 1.2e-7), so the floor grows
 // with |p|; at |p| ≈ 1.4 it is 2.4e-7, two such steps. It was 10× higher until a bug fix
 // after step 22c, and that hid every iteration past 12 at scale 2.75 (iteration 13's detail
-// is about 2e-6 across): IterationDetailTests, docs/steps/22d-iteration-detail.md.
+// is about 2e-6 across): IterationDetailTests, docs/features/shape.md.
 static float surfaceTolerance(float t, float3 p, float coneAngle, float minTolerance)
 {
     return max(max(coneAngle * t, minTolerance), 1e-7 * (1.0 + length(p)));

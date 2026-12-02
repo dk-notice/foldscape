@@ -78,7 +78,7 @@ second on the default scene and Megastructure (30 before step 18b). What got it 
   kept out of its sight.
 
 One frame at a time is on the GPU. Over-relaxed marching, frame interpolation and two frames in
-flight were measured and dropped ([ideas.md](../ideas.md), Not wanted).
+flight were measured and dropped: the numbers are under Decisions, below.
 
 ## Files
 
@@ -131,9 +131,171 @@ flight were measured and dropped ([ideas.md](../ideas.md), Not wanted).
 - During a final render or a video render the window stops refining at 128 samples, leaving the GPU to the render.
 - Turning Denoise on or off restarts the picture even past 128 samples, where it changes nothing.
 
-## History
+## Decisions
 
-[Step 5](../steps/05-path-tracing.md) (path tracing),
-[6](../steps/06-denoiser.md) (the denoiser and its fade),
-[15](../steps/15-samples.md) and [16](../steps/16-sample-settings.md) (the sample numbers),
-[18a](../steps/18a-speed-measurements.md) and [18b](../steps/18b-speed-ups.md) (window speed).
+### Path tracing
+
+- **Bounces are a uniform, not a function constant.** Measured on the default scene at 1440 × 1800
+  with 3 bounces: 26.5 ms per sample as a uniform, 26.25 baked in, about 1 % (M4 Max). A constant
+  would multiply the number of pipelines by 8. The loop runs to `MaxBounces` (8) and stops at the
+  scene's count. (step 5)
+- **The debug views stay in the main kernel.** Compiled without them it was 26.3 ms against 26.4,
+  about 0.5 %: not worth a second kernel. (step 5)
+- **One frame on the GPU at a time** (`ViewportRenderer.frameInFlight`). A heavy scene takes about
+  90 ms a sample; with the usual three frames queued, the first preview after a change waited
+  behind them. Two in flight was measured again later and dropped again (table below). (steps 5, 18b)
+- **Sample 0 goes through pixel centres; later samples through random points in the pixel.** The
+  guide images are written by that first sample, so they have no noise or jitter. (steps 5, 6)
+- **The preview is stretched with linear filtering of an `rgba32Float` image** when Denoise is off.
+  That relies on the GPU filtering 32-bit float textures, which Apple Silicon does. (step 5)
+- **Offscreen renders put 8 samples in each command buffer,** not all of them: macOS cancels a
+  GPU job that runs for seconds. The window's one sample per frame is far below that. (step 5)
+
+### The denoiser
+
+- **MetalFX needs all seven inputs** (`MTLFXTemporalDenoisedScaler`, classic Metal, macOS 26 SDK):
+  colour, depth, motion, normal, diffuse albedo, specular albedo, roughness. The debug layer stops
+  on a missing one. The surfaces are matte, so specular albedo is a constant 0 and roughness 1,
+  filled once (`GuideImages`). It also wants a 1 × 1 exposure texture holding the post exposure.
+  (step 6)
+- **The present pass divides the denoiser's output by the sample count.** `preExposure` (the number
+  of samples in the colour sum) only keeps MetalFX's memory consistent between frames; the output
+  comes back scaled like the input. Without the division the first try was 118 of 255 steps too
+  bright. (step 6)
+- **Motion vectors point from this frame back to the last** (conventions in
+  [math.md](../math.md#guide-images)). Measured while orbiting, 12 frames, error against a clean
+  render: 7.8 this way, 12.7 reversed, 12.0 with none. A point that was beside or behind last
+  frame's camera gets no motion: projecting it would divide by zero or flip. (step 6)
+- **The preview denoiser's memory is wiped on every edit that isn't a camera move.** Keeping it
+  during slider drags was measured: better only for sun brightness (error 15.8 against 17.3), worse
+  for sun direction (16.6 against 14.9: shadows lag) and for the shape (17.8 against 15.8). (step 6)
+- **Preview frames shift every pixel by one Halton (2, 3) offset, given to MetalFX with the
+  opposite sign** (`0.5 − jitter` in `Denoiser.swift`): measured, the reversed sign came out
+  sharpest. The still picture keeps a random point per pixel instead: a frame-wide Halton shift
+  converged worse (error 1.07 against 0.87 at 512 samples). (step 6)
+- **The still picture fades to raw instead of staying denoised.** Denoising the running average
+  levels off: error 10.7 / 8.0 / 4.9 / 4.1 at 1 / 4 / 32 / 256 samples, against the fade's
+  10.7 / 7.3 / 3.3 / 1.2 (800 × 600, against 4096 samples). Feeding the still denoiser a fresh
+  sample each frame, as the preview does, was no better and needs the worse frame-wide jitter.
+  (step 6)
+- **The fade ends at 128 samples whatever the aperture.** With aperture 0.04 the fade is worse
+  than raw between about 48 and 128 samples, by about 4 %: a few seconds while settling. Ending it
+  sooner for wide apertures was judged not worth a special case. (steps 15, 16)
+- **Guide images come from the same kernel, behind a uniform** (`writesGuides`), not a function
+  constant: writing them costs nothing measurable (43.9 against 44.3 ms). (step 6)
+- **Offscreen renders never denoise,** so the furnace and reference tests compare exact raw
+  samples. See Not checked for why no denoised picture is stored. (step 6)
+- **When timing the denoiser, warm it up first.** A new one is quick to make but slow for its
+  first frames while it compiles in the background. (step 6)
+
+### Sample numbers
+
+- **The window's default target is 256** (it was 1024). On the default scene at 1600 × 1000, raw
+  error against a 4096-sample render is 1.6 of 255 at 128 samples (0.5 % of pixels off by more than
+  8) and 0.6 at 1024, and in the window the eye saw no difference between 12 and 128. So 256 is on
+  the cautious side, for pictures that get zoomed or printed. A
+  wide aperture is the hard case: raw 4.1 (8.5 % over 8) at 128 with aperture 0.04, clean only by
+  about 1024. Measured with `SampleSheets` (M4 Max, macOS 26, 2026-11-30). (steps 15, 16)
+- **Denoised alone is never the final answer:** on the default scene its error stays near 4.3
+  from 32 to 1024 samples (15 % of pixels over 8). It was worse than raw from about 32 samples on
+  in all four scenes measured. This is why final renders and videos are raw. (step 15)
+
+### Window speed
+
+Measured on an M4 Max, built-in 120 Hz screen, macOS 27, on 2026-11-30 (the "As built" row on
+2026-12-01, Debug build). "Before" means: 60 Hz cap, one frame at a time, the GPU's own thread
+groups (rows of 32 pixels), preview always at half size. The switches used for these
+measurements (environment-variable knobs in the app, an opt-in timing test and a relaxation
+factor in the marcher) were removed afterwards and are in git history at step 18a;
+`OrbitBenchmark` stayed ([howto.md](../howto.md#timing-a-shader-change), "Window frame rate").
+
+On screen, orbiting at 30° a second, window nearly full screen (about 3400 × 2200 pixels):
+
+| Setup | Default fps | Megastructure fps |
+|---|---|---|
+| Before | 30 | 30 |
+| 120 Hz cap | 40 | 39 |
+| 2 frames in flight | 51 | 38 |
+| 120 Hz + 2 in flight | 50 | 38 |
+| 120 Hz + 2 in flight + 8 × 4 groups | 53 | 43 |
+| … + 2 bounces while moving | 63 | 57 |
+| … + ⅓ preview size instead of ½ | 94 | 95 |
+| As built (120 Hz, 8 × 4, adaptive size, sample pass first) | 60 | 60 |
+
+As built, the GPU took 12.5 ms a frame at 40 % size on both scenes (19.1 and 16.6 ms before), and
+the 95th-percentile gap between frames fell from 33.3 to 16.7 ms.
+
+Offscreen, the moving preview at 2304 × 1800, denoised. GPU ms per frame · error against a
+512-sample render (mean difference in 8-bit steps, last of 40 orbiting frames):
+
+| Scene | Before (½) | ⅓ size | Relaxed 1.2 | Relaxed 1.5 | 1 bounce | 2 bounces | 8 × 4 groups | 16 × 2 groups |
+|---|---|---|---|---|---|---|---|---|
+| Default | 13.7 · 5.9 | 6.8 · 8.4 | 12.0 · 5.9 | 13.6 · 5.9 | 8.0 · 38.9 | 10.2 · 6.4 | 12.8 · 5.9 | 13.2 · 5.9 |
+| Megastructure | 10.7 · 8.2 | 6.4 · 14.2 | 10.4 · 8.1 | 10.6 · 8.2 | 7.0 · 39.7 | 9.4 · 8.6 | 9.7 · 8.2 | 10.2 · 8.2 |
+| Coral | 7.4 · 3.0 | 4.1 · 4.0 | 7.5 · 3.0 | 7.2 · 3.0 | 5.7 · 20.1 | 6.7 · 3.2 | 7.2 · 3.0 | 7.4 · 3.0 |
+
+Full-size samples (refining, final renders), GPU ms per sample at 2304 × 1800:
+
+| Scene | Before | 8 × 4 groups | 16 × 2 groups | Relaxed 1.2 | Relaxed 1.5 |
+|---|---|---|---|---|---|
+| Default | 32.6 | 30.3 (−7 %) | 32.0 | 29.9 | 31.5 |
+| Megastructure | 20.3 | 16.9 (−17 %) | 18.1 | 19.3 | 19.8 |
+| Coral | 11.4 | 10.6 (−7 %) | 10.9 | 10.2 | 10.6 |
+
+MetalFX passes at 2304 × 1800: frame interpolation 2.4 ms per invented frame; the spatial scaler
+(enlarging the raw preview when Denoise is off) 1.0 ms from ½ size, 0.2 ms from ⅓.
+
+What was built, and why:
+
+- **120 Hz cap** (`preferredFramesPerSecond = 120`). `MTKView` caps a window at 60 Hz by default.
+  With one frame at a time, a frame that misses a refresh waits for the next: a 19 ms frame cost
+  two 60 Hz refreshes (30 fps) though the GPU could do 50. At 120 Hz the wait is shorter (three
+  refreshes of 8.3 ms, 40 fps). (steps 18a, 18b)
+- **8 × 4 thread groups** (`Renderer.sampleGroupWidth = 8`): 7–17 % faster full-size samples with
+  identical pictures (the reference and gallery tests pass unchanged); 16 × 2 gained less. (steps 18a, 18b)
+- **The preview aims at 60 fps, not 120.** At the 120 Hz cap every frame of 9–16 ms shows at 60;
+  120 needs 8.3 ms or less, so ⅓ size or smaller, which is softer for little gain. Light scenes
+  and small windows reach 120 at half size anyway. The budget is 15 ms (two refreshes less a
+  margin for slow frames). (step 18b)
+- **The preview size moves in fixed steps (50, 44, 40, 36, 33 %), not smoothly,** because each
+  change rebuilds the MetalFX denoiser: a few hundredths of a second, and its memory of earlier
+  frames is lost. Never below a third: MetalFX enlarges 3 × at most. A fixed ⅓ was rejected: it is
+  visibly blotchy at edges (Megastructure, error 14.2 against 8.2). (steps 18a, 18b)
+- **The sample pass has its own command buffer, committed before the denoiser is encoded.**
+  Encoding MetalFX takes 1.5–2.3 ms of CPU, which sat in front of the GPU's work: a 12 ms GPU frame
+  took about 15.5 ms and often missed the second refresh. (step 18b)
+- **Nothing SwiftUI observes may change at frame or mouse rate.** A real drag ran at 16 fps while
+  the automatic orbit ran at 30: a time profile showed the main thread 100 % busy, half of it in
+  `NSHostingView.layout`, because each mouse event wrote the camera into the observed scene and
+  SwiftUI laid out the whole window. The moving camera now lives in `AppState.movingCamera`
+  (unobserved) and is written on release, which is why the Camera tab's numbers update only then.
+  Playback had the same fault (the timeline cursor: window layout was 60 % of the main thread, 2 %
+  after); its cursor and clock are layers moved by a display link (`ClockLayerView.swift`). Those
+  layers switch off their own implicit animations and make no explicit `CATransaction` commit: that
+  commit alone was a quarter of the main thread's playback work. (steps 18a, 18b)
+
+What was measured and rejected. Don't try these again without a new reason:
+
+- **Over-relaxed marching** (bigger steps, Keinert et al. 2014): at most 10 % at factor 1.2,
+  inconsistent between scenes, nothing at 1.5, because the fractal's crevices make the big steps
+  fail. Its pictures differed from plain marching only like noise. Removed from the
+  shader. (steps 18a, 18b)
+- **Two frames in flight:** 40 → 50 fps on the default scene, no gain on Megastructure, and the
+  picture trails the mouse by one more frame. It would also hide the CPU encode time, but sending
+  the sample pass first gets that without the lag. (steps 18a, 18b)
+- **MetalFX frame interpolation:** 2.4 ms per invented frame plus a frame of lag, for a gain the
+  adaptive preview size already gives. (step 18a)
+- **1 bounce while moving:** every shadow turns black (error 38.9 against 5.9). (step 18a)
+- **2 bounces while moving:** about 20 % faster, but crevices are slightly darker while moving and
+  brighten on release. Not built; it is part of the parked quality modes in
+  [ideas.md](../ideas.md). (step 18a)
+- **`present(afterMinimumDuration:)`:** no difference with the window in front, and it would stop
+  light scenes going above 60 fps. (step 18b)
+- **A separate display link (`CAMetalDisplayLink`):** not built. `MTKView` already runs from the
+  display's refresh; a display link only times frames to the refresh, which the 120 Hz cap and a
+  frame that fits already do. (step 18a)
+- **The MetalFX spatial scaler** for the raw preview: cheap (1.0 ms), but it only matters with
+  Denoise off. Not built. (step 18a)
+- **Benchmarks run with the window in front.** Behind other windows macOS showed frames
+  irregularly: 35–53 fps for a build that gives a steady 60 in front. So start `OrbitBenchmark`
+  without `open -g`. (step 18b)

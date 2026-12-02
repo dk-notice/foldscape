@@ -117,8 +117,54 @@ Maths: [math.md, "Colour"](../math.md#colour).
 - The surface is matte only. Roughness and metal are planned in Batch 3
   ([plan.md](../plan.md)).
 
-## History
+## Decisions
 
-[Step 7](../steps/07-materials.md) (fold colors), [13a](../steps/13a-colour-defaults.md) (the
-default colors), [13b](../steps/13b-gradient.md) (gradient, and the size fix),
-[17b](../steps/17b-default-look.md) (Gradient as the default).
+- **Strongest plane wins, plus the Fold detail slider.** Chosen from comparison renders of three
+  rules. Averaging gave one muddy tint (most planes mirror most points). "The last plane to mirror
+  the point" gave one color with veins, nearly what strongest gives at Fold detail 1, so one rule
+  and the slider cover both looks (step 7).
+- **Fold detail maps to falloff = 2^(2·detail − 1); the default is 0.1.** 0 gives big wedges with
+  straight edges, about 0.35 a blotchy camouflage (the least liked), 0.65–1 one main color with fine
+  veins (step 7).
+- **Always seven plane colors and five gradient colors stored,** whatever the number in use, so
+  removing a plane and adding it back keeps its color. Only those in use show a swatch; a list of
+  the wrong length in a file is cut or topped up from the defaults (steps 7, 13b).
+- **Our own color popover, not the system color picker.** The system picker sends a stream of
+  changes with no start or end, so a drag could not be one undo step. The popover keeps its own hue
+  while open: worked out again from the color each time, the hue is lost whenever saturation or
+  brightness touches 0 (step 7).
+- **Defaults are written as screen colors and converted** (`ScreenColour.linear`). Before, screen
+  numbers sat in the linear fields and came out pale: terracotta (0.70, 0.25, 0.14) showed as
+  salmon. Fold color is 1 by default because below it the banding's beige greys every plane color
+  (step 13a).
+- **A field missing from a file means its old value, not today's default**
+  (`Material.forOlderFiles`: the pre-13a colors, Fold color 0.8, the gradient off and written out
+  in full), so changing a default never changes a saved scene. `Material.earthTones` feeds the
+  defaults, older files and the Earth set, so its numbers must not change (steps 13a, 13b).
+- **The gradient reads the orbit average, not the trap.** The trap is a minimum and sits on one
+  value over whole surfaces. The weight is ½ per iteration (`orbitFalloff`): versions weighting
+  later iterations more came out noisy, then flat (step 13b).
+- **The gradient has its own colors, not the plane swatches.** The number of plane swatches follows
+  the plane count (3 on Coral), and one swatch editing two colorings would surprise. From planes
+  copies them over (step 13b).
+- **Sets fill in colors; files store the colors, not the set's name.** So a set can be changed
+  afterwards, and two scenes blend color by color (step 13b).
+- **Planes ↔ Gradient crossfades: the shader mixes the two finished colors** by `gradientAmount`.
+  When two ramps of different lengths blend, the shorter is resampled at the longer one's steps;
+  rounding the count instead made colors pop in twice (step 13b).
+- **The More sets were remapped, not copied.** FractalSet's palettes run from near black to white,
+  for 2D images; on a lit surface black reads as a hole and white floods crevices with light. Hence
+  the recipe: lightness into 0.36–0.86, channels at most 0.85 (step 13b).
+- **`onSurface()` runs at every hit, bounces included, with three steps.** Correcting only the
+  camera's hit cost 0.3 ms instead of 1 but left bounced light a little size-dependent. Capping |p|
+  at the bounding radius was tried and was not enough; one or two steps were not enough, five no
+  better. The bug showed at scale 2.75 (Fractal Dodecahedron: lilac at 480 × 300, green in the
+  window), much less at scale 2. Guarded by `GradientSizeTests` (step 13b).
+- **Coloring is a uniform, not a function constant.** Measured on the then default scene at
+  1600 × 1000, 2026-11-30: 15.3 ms per sample with Planes, Gradient or a crossfade, 15.4 before the
+  gradient existed. Fold colors cost 2 % or less over plain banding at 2304 × 1800 on an M4 Max
+  (steps 7, 13b).
+- **The default is Deep Pastels at Repeat 1.** Pastels as written came out nearly white under the
+  exposure of the time, so Deep Pastels is Pastels with Oklab lightness × 0.72 and chroma × 2.2.
+  Repeat was picked again after the size fix, because the small render sheets had not matched the
+  window (step 17b).

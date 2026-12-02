@@ -39,7 +39,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private let progress: RenderProgress
 
     /// Pixels per preview pixel along each axis: 2, or smaller to keep up (step 18b). 2 measured
-    /// about 10 ms a frame in a large window where full resolution took about 40 (step 5 note).
+    /// about 10 ms a frame in a large window where full resolution took about 40 (step 5; docs/features/rendering.md).
     private var previewSize = PreviewSize()
     /// Step 18a's automatic orbit, when asked for (`OrbitBenchmark.fromEnvironment`).
     private let benchmark = OrbitBenchmark.fromEnvironment()
@@ -365,7 +365,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// none from 128, after which the denoiser no longer runs.
     /// Why fade at all: the denoiser smooths away fine detail along with the noise, so its
     /// error against a clean render levels off, while the raw average's keeps falling. Measured
-    /// (step 6 note): raw is better from about 8 samples; the best blend falls roughly evenly
+    /// (step 6; docs/features/rendering.md): raw is better from about 8 samples; the best blend falls roughly evenly
     /// with log₂(samples), from 0.8 at 1–2 samples to 0 at 128.
     static func denoisedWeight(samples: Int) -> Float {
         max(0, 1 - log2(Float(max(samples, 1))) / Float(fadeOutSamplesLog2))

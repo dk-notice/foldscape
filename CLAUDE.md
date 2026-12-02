@@ -78,8 +78,8 @@ Three layers that never mix. Code lives in `Foldscape/`:
   `scripts/docs-pictures.sh`, never by hand.
 - Before merging: `scripts/check-docs.py`, then a separate agent fact-checks every changed doc
   against the code. Name only tests that exist, and label guesses as guesses.
-- Step notes (`docs/steps/`) are short and are history: not brought up to date later (only a plain
-  error is fixed).
+- The reason for a choice goes in the "Decisions" section of its feature page, and is rewritten
+  when the choice changes. There are no per-step notes (`docs/howto.md`, "Docs for a step").
 - Writing style: short, plain language, an example instead of a paragraph. Delete out-of-date text
   instead of adding caveats. No filler, no marketing tone.
 

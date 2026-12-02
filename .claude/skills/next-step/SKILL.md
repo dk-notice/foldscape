@@ -15,7 +15,7 @@ next unfinished step of the current batch in `docs/plan.md` (Part 2).
 - `CLAUDE.md` (rules), `docs/how-it-works.md` (terms, layers, one frame), `docs/plan.md` Part 2 (how batches
   work, the current batch), and the `docs/howto.md` sections that apply (testing; "Checking on screen" if
   the step shows on screen; the checklists for a new scene part or function constant).
-- The feature pages in `docs/features/` for the areas the step touches, then their step notes in `docs/steps/`, and the `docs/ideas.md` entries it
+- The feature pages in `docs/features/` for the areas the step touches (their "Decisions" say why things are as they are), and the `docs/ideas.md` entries it
   comes from (they often hold measurements and sources).
 - The code the step touches. Name the files you read in the plan.
 
@@ -68,9 +68,9 @@ Kind of session, from the arguments or the plan:
 - Update the docs, following `docs/howto.md`, "Docs for a step": the feature page of everything the
   step changed (or a new page), the README if a user would see it, `docs/testing.md` if tests were
   added or removed, `docs/controls.md` and `docs/how-it-works.md` if anything there became wrong,
-  pictures through `scripts/docs-pictures.sh`. Write `docs/steps/NN-name.md` (what was built, key
-  decisions and why, tests, what to try in the app) and add the step to the table of finished steps
-  in `docs/plan.md`. Then run `scripts/check-docs.py`, and a separate agent fact-checks every changed doc against the code; fix what
+  pictures through `scripts/docs-pictures.sh`. Put each key decision and its reason in the feature page's
+  "Decisions" section, and add the step to the table of finished steps in `docs/plan.md` (there is
+  no separate step note; the merge commit's message says what was built and how it was tested). Then run `scripts/check-docs.py`, and a separate agent fact-checks every changed doc against the code; fix what
   it finds.
 - Update `state.md` (a current snapshot: rewrite, don't append). Tell the owner in one line that it was
   updated.

@@ -48,12 +48,12 @@ nonisolated struct FoldPlane: Codable, Equatable {
     /// Straight up or down (elevation ±90°) every azimuth is the same plane; it reads back
     /// the azimuth the plane was given (or 0 for an exact (0, ±1, 0)).
     var azimuth: Double {
-        get { atan2(normal.x, normal.z).degrees }
+        get { normal.azimuth }
         set { self = FoldPlane(azimuth: newValue, elevation: elevation) }
     }
 
     var elevation: Double {
-        get { asin(normal.y.clamped(to: -1...1)).degrees }
+        get { normal.elevation }
         set { self = FoldPlane(azimuth: azimuth, elevation: newValue) }
     }
 

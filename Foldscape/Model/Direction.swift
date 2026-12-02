@@ -16,4 +16,12 @@ nonisolated extension SIMD3 where Scalar == Double {
         let a = azimuth.radians, e = elevation.radians
         self.init(cos(e) * sin(a), sin(e), cos(e) * cos(a))
     }
+
+    /// The other way: the azimuth of a direction, in −180…180. Straight up or down it is whatever
+    /// crumbs of x and z are left (0 for an exact (0, ±1, 0)).
+    var azimuth: Double { atan2(x, z).degrees }
+
+    /// The other way: the elevation of a unit vector, in −90…90. Clamped first, so a vector a crumb
+    /// longer than 1 doesn't give NaN.
+    var elevation: Double { asin(y.clamped(to: -1...1)).degrees }
 }

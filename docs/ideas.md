@@ -326,7 +326,43 @@ space. Build it as it is there.
   instead of padding in the view; `Lens` setting the focus from a distance (`ViewportView`); previous /
   next key and `Playback.time(at:)` in Model. Also: clamping once in `AppState.edit` instead of per row
   would make typed yaw and sun azimuth wrap (270 → −90) instead of stopping at 180, which needs the
-  owner's OK. **Planned: step 41** (before timeline lanes).
+  owner's OK. **Planned: step 41** (before timeline lanes). An outside code review (2026-12-02)
+  suggested the same `SceneDocument` with an `apply(edit:)`, and noted that the `AppState.scene` setter
+  drops an edit made while playing (`if isPlaying { pause(); return }`): intended (the edit was worked
+  out from the cursor's scene, not the playing picture), but it belongs in that struct, stated and tested.
+
+**From an outside code review** (a fresh Claude session reading the GitHub repository, 2026-12-02;
+checked against the code the same day). Claude's view on each is in brackets.
+
+- **A missed field silently resets** (the review's top point; Claude agrees, cheapest and most useful):
+  `SceneModel.clamped()` and `SceneModel.blend` rebuild the scene with the memberwise initializer, and
+  every field has a default, so a new field left out there resets to its default without a build error;
+  `AppState.Undoable` copies fields one by one, so a missed one isn't undone. Fix: build both from
+  `var copy = self` and change the copy (as `Fractal.blend` does); store `Undoable` as the scene minus
+  the camera; one test that changes every part and checks clamping, blending and undo keep it; add the
+  blend rule to `docs/howto.md`, "Adding a scene part" (it's missing there, though `state.md` requires
+  it). No change on screen → a short step before 28, or before Batch 3 adds material settings.
+- **A code-only read once per batch** (Claude agrees): a fresh session with no instructions reads only the
+  code and lists where it disagrees with the docs, since the docs are what every session relies on →
+  27c-4's rules.
+- **Inspector buttons that forget `FileMenu.afterEditing`** (41 calls): a new button without it loses a
+  half-typed number. The review's fix (number boxes that send every change) is the bug step 3 found
+  (one undo step per keystroke, the shape drawn at 0 while typing "0.6"), so not that. Instead: extend
+  `InspectorCheckboxTests`' source check to buttons → Small tweaks.
+- **Step numbers in code comments** (~200 mention "step N" or "owner asked"): the why and the maths are
+  worth keeping; the history goes stale and belongs in the step notes and git → a later cleanup step,
+  one area at a time.
+- **`MovieWriter` in `UI/`**: AVFoundation encoding, no Metal, no timeline; could move out of the UI
+  layer. `VideoRender` stays in `UI/` because it holds the timeline, which the renderer must never see →
+  with the next cleanup.
+- **Not taken** (Claude disagrees; kept so they aren't raised again without new reasons):
+  - Drop the older-file fallbacks and add a format version: the file already has `"version": 1` and
+    refuses newer files, and there are three fallbacks (`forOlderFiles` on material, lighting, post),
+    not 25; the owner decided 2026-11-30 that those stay.
+  - A protocol for the renderer closures `MetalViewport` hands to `AppState`: that is the fixed
+    architecture in `CLAUDE.md`; tests that need them supply their own.
+  - Deep zoom before more features: placed after the formula settles (Batches 7–8), so the precision
+    work is done once.
 
 ## Not wanted
 

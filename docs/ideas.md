@@ -247,6 +247,16 @@ housekeeping session (`docs/plan.md`, Part 2).
 - **Per-iteration fold recipes** (dom767's hybrid KIFS 2015, Syntopia part VIII; reading list): choose which fold
   set (our planes, Menger, tetrahedral, later box/sphere) runs on which iterations, e.g. "CTT". Model: a short
   list of iteration ranges. KIFS-only hybrids need nothing new in the DE → any time; more with the box/sphere fold.
+- **Smooth folding** (2026-12-01): replace each fold's sharp mirror with a smooth one (fold by
+  `sqrt(x² + ε)` instead of `abs(x)`, or Quilez's smooth min/max), so every crease rounds off: a melted,
+  organic look, ε as a slider (0 = today's sharp folds). Cheap; the DE stays nearly safe (check for holes).
+  Organic rather than architectural, so an option, not a new default → any time.
+- **Surface patterns** (2026-12-01): after the loop, carve a small 3D pattern into the surface (gyroid,
+  cells, layered noise): `d − amplitude × pattern(p × frequency)`. Keeps the shape, adds texture or greebles.
+  Small amplitudes only, or the DE overshoots (needs a step factor, measure for holes) → with materials.
+- **Orbit-trap grooves** (2026-12-01): feed the orbit trap the colouring already records back into the
+  distance (`d −= strength × trap`), carving grooves and ridges that follow the fractal's own structure.
+  Same DE caveat as surface patterns → any time, after smooth folding.
 - **Plane offsets** (Mandelbulber's `kaleidoscopic_ifs`; reading list): each fold plane gets a distance from
   the centre (Mandelbulber also has a rotation and strength per plane). Off-centre mirrors are still mirrors,
   so the DE stays safe (Hart, Appendix E); exact symmetry breaks, giving lopsided, more architectural forms.

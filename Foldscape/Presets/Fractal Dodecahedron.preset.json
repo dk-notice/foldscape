@@ -122,6 +122,7 @@
         0.38
       ],
       "foldAmount" : 0.45,
+      "gradientAmount" : 1,
       "foldDetail" : 0.1,
       "light" : [
         0.88,

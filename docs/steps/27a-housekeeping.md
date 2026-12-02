@@ -25,8 +25,9 @@ its own session.
   stopped video resumes, and a dated name would hide that.
 - **Preset sheet:** `PresetColoringSheets` (opt-in, `TEST_RUNNER_PRESET_SHEETS=1`) renders every
   built-in preset as it is (Planes coloring: the presets predate the gradient) beside the same
-  preset with `gradientAmount = 1` and its default gradient colors, 360×240 at 128 samples. Presets
-  are unchanged: which (if any) switch is the owner's call (`state.md`, Open questions).
+  preset with `gradientAmount = 1` and its default gradient colors, 360×240 at 128 samples. From it
+  the owner switched **Fractal Dodecahedron** and **Fractal Football** to Gradient (both were near-white
+  in Planes); the rest stay Planes. Their gallery images were re-approved after the owner saw them.
 
 ## Tests and checks
 

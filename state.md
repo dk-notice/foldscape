@@ -98,6 +98,8 @@ Only what a new step must respect. The reasons and the history are in the step n
   (owner, 2026-11-30): a new default may change them, and no new `forOlderFiles` is needed. The
   existing ones (13a's colours, light, post) stay.
 - Presets store their whole look, so changing a default never changes a preset.
+- Presets keep Planes coloring except Fractal Dodecahedron and Fractal Football, which use Gradient
+  (owner chose from the 27a sheet, 2026-12-01).
 - The renderer never sees the mixer or timeline: both blend on the CPU into one `SceneModel`
   (rules in `docs/plan.md`, step 12). A new setting needs a blend rule there.
 
@@ -180,10 +182,7 @@ Only what a new step must respect. The reasons and the history are in the step n
 
 ## Open questions
 
-- **Presets: Planes or Gradient?** Step 27a's sheet (`PresetColoringSheets`, `docs/howto.md`) shows each
-  built-in preset in its Planes look beside Gradient. Claude's read: Fractal Dodecahedron and Fractal
-  Football gain most (near-white in Planes); Cathedral, Coral and Lichen lose their stone, coral and moss
-  character. Switching any is a small change that re-approves the gallery images; the owner decides.
+- None.
 
 ## Known limits
 

@@ -13,6 +13,8 @@ extension LightingUniforms {
         skyZenith = simd_float3(lighting.skyZenith * lighting.skyBrightness)
         sunCosRadius = Float(cos((lighting.sunSize / 2).radians))
         bounces = UInt32(clamping: lighting.bounces)
+        haloStrength = Float(0.08 * lighting.haloStrength)
+        haloPower = Float(lighting.haloPower)
         let used = lighting.lights.prefix(Int(MaxExtraLights))
         lightCount = UInt32(used.count)
         withUnsafeMutableBytes(of: &lights) { slots in
@@ -21,6 +23,13 @@ extension LightingUniforms {
                 slots[index] = ExtraLightUniforms(light, camera: camera)
             }
         }
+    }
+}
+
+extension FogUniforms {
+    /// The fog thickest at the ground's height, which it keeps while the ground is hidden.
+    nonisolated init(_ fog: Fog, groundHeight: Double) {
+        self.init(density: Float(fog.density), falloff: Float(fog.hug), height: Float(groundHeight))
     }
 }
 

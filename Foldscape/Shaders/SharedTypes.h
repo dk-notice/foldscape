@@ -245,6 +245,14 @@ typedef struct {
     float amount;         // 0…1: below 1 (dissolving during a blend) a ray passes with chance 1 − amount
 } GroundUniforms;
 
+// Distance fog (Model/Fog, step 25a, Fog.h): thickest at `height`, thinning above it.
+// Density 0 (the default) is off and changes no float.
+typedef struct {
+    float density;  // per world unit at `height`: light crossing s units keeps exp(−density · s)
+    float falloff;  // how fast it thins with height: density · exp(−falloff · (y − height)); 0 is even
+    float height;   // world y where it is `density` thick: the ground's height
+} FogUniforms;
+
 // The light (Model/Lighting), with brightness folded into the colours.
 typedef struct {
     simd_float3 sunDirection;  // unit vector towards the sun's centre
@@ -256,6 +264,9 @@ typedef struct {
     uint32_t lightCount;       // how many of `lights` are in use, 0…MaxExtraLights
     ExtraLightUniforms lights[MaxExtraLights];
     GroundUniforms ground;     // with the light, because shadow rays must test it too
+    float haloStrength;        // the sun's halo at its middle, × sunLight (0.08 is the reference's); 0 is off
+    float haloPower;           // halo = haloStrength · sunLight · cos(angle from the sun)^haloPower
+    FogUniforms fog;
 } LightingUniforms;
 
 // How many colours the formula can choose between (ColourSources in DistanceEstimate.h).

@@ -201,6 +201,7 @@ final class Renderer {
         var fractalUniforms = FractalUniforms(scene.fractal, placement: scene.placement)
         var lightingUniforms = LightingUniforms(scene.lighting, camera: scene.camera)
         lightingUniforms.ground = GroundUniforms(scene.ground, placement: scene.placement)
+        lightingUniforms.fog = FogUniforms(scene.lighting.fog, groundHeight: scene.ground.height)
         var materialUniforms = MaterialUniforms(scene.material)
 
         let renderPipeline = pipeline(PipelineKey(iterations: scene.fractal.iterations,

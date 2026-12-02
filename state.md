@@ -23,10 +23,10 @@ met exactly per ray, not marched; from the option sheet the owner chose matte, e
 optional disc. **24b ground in the scene done** (`docs/steps/24b-ground-scene.md`): Light tab Ground
 section, saved, undone, blended (dissolves in). Its controls still want a check by hand in the app
 (computer use was not granted that session). Step 25 split with the owner 2026-12-01 (the mirror or
-water ground moved to step 27): **25a fog and sun halo done** (`docs/steps/25a-fog-and-halo.md`),
+water ground moved to step 28b): **25a fog and sun halo done** (`docs/steps/25a-fog-and-halo.md`),
 **25b glow done** (`docs/steps/25b-glow.md`). **Step 26 (cleanup) done** (`docs/steps/26-cleanup.md`): four
-parallel agents, one per area, no change on screen. **Batch 2 is finished and tagged `v1.2` (2026-12-01).** Next: once the owner has used the app
-a while, re-read Batch 3 (Materials) with them.** Start each step with `/next-step`.
+parallel agents, one per area, no change on screen. **Batch 2 is finished and tagged `v1.2` (2026-12-01).** Batches 3–5 re-ordered with the owner 2026-12-01 (`docs/plan.md`): next is **step 27
+(housekeeping: the bug, small tweaks, autosave)**, then Batch 3 (Materials) from step 28.** Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why

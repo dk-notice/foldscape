@@ -30,23 +30,23 @@ housekeeping session (`docs/plan.md`, Part 2).
 ## Exploring
 
 - Randomize and Mutate buttons, within sensible parameter ranges → pairs well with the step 12a mixer
-  ("fill B with a variation of A"). **Planned: step 35.**
+  ("fill B with a variation of A"). **Planned: step 37.**
 - Mixer: more than two channels, or a separate weight per group (folds, base shape, colour, light) →
-  if the A↔B crossfader leaves the owner wanting more. **Planned: step 40** (weight per group, reusing the timeline lanes' groups).
+  if the A↔B crossfader leaves the owner wanting more. **Planned: step 43** (weight per group, reusing the timeline lanes' groups).
 - **Quick look lighting mode** (owner asked, 2026-11-29): a non-path-traced shaded view for fast exploring,
   like the reference shader's preview lighting (soft shadows + ambient occlusion, or the cheaper step-count
   "fake AO"; one sample, no denoiser). Today's nearest: Bounces 1, Samples 16, or the Normals view. Only if
   exploring feels slow; measure against Bounces 1 first. A plain uniform beside the debug views, not a
   function constant → any step, if needed. Not built in 18; would go with the parked quality modes (Rendering speed).
 - Morph slider in Base Shape: fine-tune or remove a morph that Keep Mix left (today only a note) → with
-  the shape editor. **Planned: step 33.**
-- Small rendered thumbnails in the Symmetry menu (the renderer can draw offscreen) → any time. **Planned: step 31.**
+  the shape editor. **Planned: step 35a.**
+- Small rendered thumbnails in the Symmetry menu (the renderer can draw offscreen) → any time. **Planned: step 33a.**
 - Preset browser with small rendered thumbnails instead of the text menu, also for filling mixer B → any time (12c settled the layout).
   Pattern from ray (`docs/references.md`): render them on a background queue, small (~112 px, ~12 samples),
-  the one being edited first, kept by key.
+  the one being edited first, kept by key. **Planned: step 33b.**
 - **A description on every setting** (ray, 2026-11-30): hover text on each inspector row, and a one-line
   description under each section heading. Today only the toolbar, mixer and a few rows have `.help` →
-  housekeeping, any step. **Planned: step 33.**
+  housekeeping, any step. **Planned: step 35a.**
 - **Our own Photos-style slider** (owner asked, 2026-11-30): **built ourselves, no package** (owner prefers
   no dependencies). Ideas and techniques from https://github.com/buh/CompactSlider (MIT; read its
   `CompactSlider+Dragging.swift`, `+ScrollWheel.swift`, `CompactSliderOption.swift`); it's ~60 files
@@ -64,11 +64,11 @@ housekeeping session (`docs/plan.md`, Part 2).
   Later, where it fits: a dial-style slider (scale moves under a fixed handle) for looping values (angles,
   sun azimuth, Gradient Offset); two handles for the video dialog's seconds from/to.
   Keep one undo step per drag. Start with a visual trial (the Look tab today vs the new rows, screenshots),
-  because 12c chose the Xcode look on purpose → **Candidate for step 33.**
+  because 12c chose the Xcode look on purpose → **Planned as a trial: step 35b.**
 - Autosave / crash recovery: a document app (`DocumentGroup`) would give it, but means one window per
   file. A plain timed save of the scene to Application Support, offered back after a crash → any time.
-  **Candidate for a batch** (Claude suggested, 2026-11-30): long tweaking sessions have no safety net;
-  video renders already resume, scene edits don't. Small; raise at the next batch re-read.
+  **Planned: step 27b** (owner, 2026-12-01): long tweaking sessions have no safety net; video renders
+  already resume, scene edits don't.
 
 ## Camera
 
@@ -145,6 +145,7 @@ housekeeping session (`docs/plan.md`, Part 2).
   tile's slowest rays leave cores idle; one concurrent pass for all of a job's tiles might gain a few
   percent, same picture. Measure first.
 - Adaptive sampling: more samples where pixels are still noisy → any time. Speeds settling, not orbiting (18a).
+  Weighed in step 29 (noise check).
 - **Quality modes Fast / Normal / High Quality** (was step 19; parked by the owner 2026-12-01): a toolbar
   choice for the moving preview, a viewing choice in `AppState`; final renders and movies never affected.
   Parked because 18b already orbits a full-size window at 60 fps and the owner finds the moving picture
@@ -152,12 +153,12 @@ housekeeping session (`docs/plan.md`, Part 2).
   + 2 bounces reached 94 fps, not a steady 120 (needs ≤ 8.3 ms frames); full size while moving ≈ 30 ms a
   frame, so High Quality would orbit at ~30 fps. A slim version: Fast = 2 bounces and down to ⅓ size,
   aiming at 120 fps; Normal = today; High Quality = full size while moving; fps shown beside the choice
-  (`OrbitBenchmark` to measure). → revisit after Batch 3 (shiny materials need many more samples), or if
-  a bigger screen or battery makes the window slow.
+  (`OrbitBenchmark` to measure). → weighed in step 29 (noise check with shiny materials), or if a
+  bigger screen or battery makes the window slow.
 
 ## Look
 
-- Fresnel / "wet" glossy coat over the matte base → materials pass. **Planned: step 28** (GGX roughness and metal in 27).
+- Fresnel / "wet" glossy coat over the matte base → materials pass. **Planned: step 30** (GGX roughness and metal in 28a).
 - Soft fold-colour edges (blend the top two planes near a tie) if the hard patch edges ever look harsh → materials pass.
 - Textures that follow the folds (triplanar on folded coordinates, a 2D pattern as colour/bump) → materials pass.
 - A football with dark pentagons (colour by which face a point lands on, not by fold plane) → materials pass.
@@ -182,7 +183,7 @@ housekeeping session (`docs/plan.md`, Part 2).
   there). The focus probe already finds the clicked point. Left out of step 23 (owner agreed 2026-12-01): a later option for 23b's selected light.
 - **Slice** (ray, 2026-11-30): a cutting plane (normal, offset, optional slab thickness) through the whole
   fractal, to see inside. A `max()` on the final distance, so a uniform; the marcher and colours don't change
-  → any time. **Planned: step 34.**
+  → any time. **Planned: step 36a.**
 - **More orbit-trap shapes** (tried in 13b as plane/axis traps: soft, gentle blends of the plane colours; not built) (iq "3D orbit traps", Syntopia part VIII; reading list): today one point trap
   drives the banding. Add plane, cylinder and sine traps (closest approach to each along the orbit), chosen per
   scene → materials pass.
@@ -197,7 +198,7 @@ housekeeping session (`docs/plan.md`, Part 2).
 - **Finer gradient bands**: weighting later iterations more in the orbit average turned the colour
   noisy, then flat (13b); understand why before offering a "band size" slider → materials pass.
 - **Reflective floor** (video 3, 2026-11-30): a water or mirror plane under the fractal with ripples
-  → its own step (a second object for the marcher, reflections). **Planned: step 27, with roughness and metal (moved from 25, owner 2026-12-01).**
+  → its own step (a second object for the marcher, reflections). **Planned: step 28b, after roughness and metal (moved from 25, owner 2026-12-01).**
 - **Light shafts** (step 25a): fog that the sun lights and the shape shadows (god rays), and sunlight
   dimmed by the fog. Needs volume path tracing (scattering inside the fog): slow and noisy → after Batch 3.
 - **Glow** (Syntopia part II): brighten pixels by marching steps or closest approach, an artistic layer in
@@ -243,7 +244,7 @@ housekeeping session (`docs/plan.md`, Part 2).
   places (vertex, edge, face, truncated). Instead, weights on the wedge's three corners put it anywhere,
   giving every in-between truncation; UI: a small triangle with a draggable dot. ray adds a roundness
   (each copy's polyhedron blended towards a ball) and a twist about the centre's axis. Best fit for the
-  Leys direction → any time (Symmetry is model + UI; roundness touches the base shape). **Candidate for step 34.**
+  Leys direction → any time (Symmetry is model + UI; roundness touches the base shape). **Candidate for step 36b.**
 - **Detail that grows as you zoom** (ray, 2026-11-30): add iterations where pixels can resolve them (up to
   ~24), larger copies unchanged. Iterations are a function constant here, so this needs a uniform loop or a
   per-distance choice: measure first → with deep-zoom precision.
@@ -259,17 +260,17 @@ housekeeping session (`docs/plan.md`, Part 2).
   aren't mirrors, so the DE needs Buddhi's running derivative (`dr = dr·|scale| + 1`). Reaches Mandelbox,
   Kali-like and pseudo-Kleinian shapes as **options on the one formula** (as 11b did for the megastructure), so
   the mixer blends into them: a cheaper first step than separate formula families. Likely a function-constant
-  question: measure → after the planned steps. **Candidate for a Batch 6** (Claude suggested, 2026-11-30):
+  question: measure → after the planned steps. **Batch 6 candidate** (outlined in `docs/plan.md`; Claude suggested, 2026-11-30):
   no Part 2 batch adds new kinds of shape, and the rule that only `distanceEstimate()` knows the formula
-  has never been tested. This is the cheapest real test of it. Raise when Batch 5 ends, or sooner if the
-  owner wants new shapes more than lanes.
+  has never been tested. This is the cheapest real test of it. Chosen at the end of Batch 4 (step 38):
+  Batch 6 before Batch 5 unless making clips has started to hurt.
 - **Per-iteration fold recipes** (dom767's hybrid KIFS 2015, Syntopia part VIII; reading list): choose which fold
   set (our planes, Menger, tetrahedral, later box/sphere) runs on which iterations, e.g. "CTT". Model: a short
   list of iteration ranges. KIFS-only hybrids need nothing new in the DE → any time; more with the box/sphere fold.
 - **Smooth folding** (2026-12-01): replace each fold's sharp mirror with a smooth one (fold by
   `sqrt(x² + ε)` instead of `abs(x)`, or Quilez's smooth min/max), so every crease rounds off: a melted,
   organic look, ε as a slider (0 = today's sharp folds). Cheap; the DE stays nearly safe (check for holes).
-  Organic rather than architectural, so an option, not a new default → any time.
+  Organic rather than architectural, so an option, not a new default → any time. **Candidate for step 36b.**
 - **Surface patterns** (2026-12-01): after the loop, carve a small 3D pattern into the surface (gyroid,
   cells, layered noise): `d − amplitude × pattern(p × frequency)`. Keeps the shape, adds texture or greebles.
   Small amplitudes only, or the DE overshoots (needs a step factor, measure for holes) → with materials.
@@ -279,11 +280,11 @@ housekeeping session (`docs/plan.md`, Part 2).
 - **Plane offsets** (Mandelbulber's `kaleidoscopic_ifs`; reading list): each fold plane gets a distance from
   the centre (Mandelbulber also has a rotation and strength per plane). Off-centre mirrors are still mirrors,
   so the DE stays safe (Hart, Appendix E); exact symmetry breaks, giving lopsided, more architectural forms.
-  Model + uniforms → any time. **Candidate for step 34.**
+  Model + uniforms → any time. **Candidate for step 36b.**
 - **Fold-and-cut base shapes** (Knighty, Fragmentarium "Knighty Collection"; reading list): cut the base shape
   with the same mirror planes the stack folds by, giving a polyhedron that matches the chosen symmetry (and,
   with the free centre, its truncations). Pairs with "free centre" and ray's roundness → with the symmetry
-  picker or the shape editor. **Candidate for step 34.**
+  picker or the shape editor. **Candidate for step 36b.**
 - Shape inversions (Gregg Helt, Bridges 2018; reading list): replace the sphere fold's inversion with a cube or
   blended shape → after the sphere fold.
 
@@ -311,7 +312,7 @@ space. Build it as it is there.
 - **Random lighting with a history strip**: one key (L) makes a random lighting; the last twelve stay as
   small pictures (4 × 3) in the sidebar, click one to go back, "Keep current" pins it. Makes randomizing
   safe, since a good result is never lost. Same pattern for Randomize / Mutate of the whole scene; the
-  pictures need step 31's thumbnail renderer → **Planned: step 35.**
+  pictures need step 33's thumbnail renderer → **Planned: step 37.**
 - **Speed number beside the speed switches**: its Experimental section shows passes per second right next
   to the toggles, so each one's gain is visible. Foldscape's corner key already shows ms per sample →
   with the parked quality modes (Rendering speed), shown beside the choice.
@@ -330,7 +331,7 @@ space. Build it as it is there.
   instead of padding in the view; `Lens` setting the focus from a distance (`ViewportView`); previous /
   next key and `Playback.time(at:)` in Model. Also: clamping once in `AppState.edit` instead of per row
   would make typed yaw and sun azimuth wrap (270 → −90) instead of stopping at 180, which needs the
-  owner's OK.
+  owner's OK. **Planned: step 39** (before timeline lanes).
 
 ## Not wanted
 

@@ -1,0 +1,263 @@
+# Controls
+
+Every way to drive Foldscape: the mouse and trackpad in the picture, the toolbar, the menus and their
+keys, the inspector's tabs and sections, the mixer and timeline strip, and the render dialogs. For a
+first tour of the window, start with the [README](../README.md#using-it); for what the words mean
+(sample, fold plane, distance estimate), see [how-it-works.md](how-it-works.md#terms).
+
+## In the picture
+
+Drags follow "grab the scene and move it".
+
+| To do this | Do this |
+|---|---|
+| Orbit the camera around its target | Drag |
+| Pan (slide the camera and its target sideways) | Right-drag, or Shift-drag |
+| Move closer or further | Scroll, or pinch on a trackpad |
+| Change the field of view | Option-scroll |
+| Focus the lens on a spot (for depth of field) | Double-click it |
+| Turn to a spot and orbit around it from now on | ⌘-double-click it |
+| Swing the light the Light tab shows | Option-drag (whatever **Move** says) |
+
+Scrolling and pinching move towards the surface under the pointer, and the camera then orbits that
+spot. Over the sky they move towards the orbit target. Moving out backs straight away from the
+target and keeps it. Double-click and ⌘-double-click do nothing over the sky.
+
+### The Move picker
+
+The toolbar's **Move** picker chooses what a plain drag moves:
+
+| Move | Drag | Shift-drag | Right-drag |
+|---|---|---|---|
+| **Camera** | orbits the camera | pans | pans |
+| **Light** | swings the light the Light tab shows (a headlight sits at the camera, so the camera orbits instead) | pans | pans |
+| **Fractal** | turns the whole fractal about its middle | slides it | pans |
+
+Scrolling, Option-scroll and the double-clicks always act on the camera. A Light or Fractal drag is
+one undo step; camera moves are never undone.
+
+## Toolbar
+
+Left to right:
+
+| Item | What it does |
+|---|---|
+| **Move** | Camera / Light / Fractal: what a drag in the picture moves (above). |
+| **View** | Shaded, or one of the debug views (View menu, ⌘1–⌘7). A line under the picture explains the colors. |
+| **Samples** | How many samples per pixel the window's picture refines to: 16, 32, 64, 128, 256 (default), 1024, 4096 or 16384. More is cleaner and slower. |
+| **Denoise** | Clean up the picture with Apple's MetalFX denoiser while it refines (⌘D). It fades out by 128 samples. |
+| **HDR highlights** | On a screen that can show light brighter than white, the brightest highlights use it. Never restarts the picture. |
+| **Render Final Image** | Opens the Render Final Image dialog (⌘R). |
+| **Mixer and timeline** | Shows or hides the strip under the picture (⌥⌘M). |
+| **Inspector** | Shows or hides the inspector (⌃⌘I). |
+
+None of these are part of the scene: they aren't saved and aren't undone.
+
+## Keys
+
+| Key | Does |
+|---|---|
+| Space | Play or pause the timeline (when no number box is being typed in) |
+| Return | In a number box: send the typed number |
+| ⌘Z / ⇧⌘Z | Undo / Redo (Edit menu) |
+
+Every other key is a menu command, below.
+
+## Menus
+
+### File
+
+| Command | Key | What it does |
+|---|---|---|
+| Open… | ⌘O | Open a `.foldscape` scene, or a PNG or HEIC final render made by Foldscape (its scene is inside). Asks to save unsaved changes first. |
+| Open Recent | | Recent scenes; Clear Menu empties the list. |
+| Save | ⌘S | Save the scene, mixer and timeline to its file (asks for a name the first time). |
+| Save As… | ⇧⌘S | Save under a new name. |
+| Render Final Image… | ⌘R | The final render dialog ([below](#render-final-image)). |
+| Render Video… | ⇧⌘R | The video dialog ([below](#render-video)). |
+
+Closing the window quits the app, through the same questions as Quit.
+
+### Edit
+
+Undo and Redo, with the name of what they undo ("Undo Change Scale"). One drag, one typed value,
+one click, one Reset, one preset or one Open is one undo step. Camera moves are never undone.
+While a number box is being typed in, Undo steps back through the typing instead.
+
+### Presets
+
+| Command | What it does |
+|---|---|
+| (each built-in preset) | Load it: shape, colors, light and camera. It replaces A (or the key at the timeline's cursor) and keeps B, as one undo step. |
+| (each saved preset) | The same, for presets you saved, listed below a line. |
+| Save as Preset… | Save the picture as it is on screen as a preset, under a name you type. |
+| Show Presets Folder | Open `~/Library/Application Support/Foldscape/Presets/` in Finder. |
+
+### Mixer
+
+| Command | Key | What it does |
+|---|---|---|
+| Keep Mix | ⌘K | Make the picture as it is now the current scene (A), with the mixer back at A. |
+| Swap A and B | ⇧⌘K | Edit B: it becomes A. The picture stays the same. |
+
+### Timeline
+
+| Command | Key | What it does |
+|---|---|---|
+| Play / Pause | ⌥Space (or Space) | Play from the cursor in real time. |
+| Loop | | Start again at the end. |
+| Smooth Camera Path | | The camera flows through the keys on a curve; off, it goes straight from key to key. |
+| Add Key | ⌥⌘K | Store the scene as it is, camera included, as a key at the cursor. |
+| Delete Key | ⌥⌘⌫ | Remove the key at the cursor. |
+| Previous Key / Next Key | ⌘[ / ⌘] | Move the cursor to the nearest key before or after it. |
+| Go to Start | ⌥⌘← | Move the cursor to 0 seconds. |
+
+### View
+
+| Command | Key | What it does |
+|---|---|---|
+| Reset Camera | ⌘0 | Put the camera back where it starts. |
+| Frame Shape | ⌘9 | Keep the viewing direction, orbit the shape's middle and fit the whole shape in the picture. |
+| Get Out | ⇧⌘0 | Keep the direction and back out until no orbit can pass through the shape. |
+| Shaded, Normals, Steps, Depth, Distance Estimate, Albedo, Motion | ⌘1–⌘7 | What the picture shows ([debug views](how-it-works.md#debug-views)). |
+| Denoise | ⌘D | As the toolbar's Denoise. |
+| Shape / Surface / Light / Camera | ⌥⌘1–⌥⌘4 | Show that inspector tab (and the inspector, if hidden). |
+| Show / Hide Mixer and Timeline | ⌥⌘M | The strip under the picture. |
+| Show / Hide Inspector | ⌃⌘I | The panel on the right. |
+
+## Inspector
+
+Four tabs, from the object out to the viewer. Click a tab's icon at the top, or press ⌥⌘1–⌥⌘4.
+
+Each section's heading opens and closes it; which sections are open is remembered. An open section
+has a **Reset** link on the right that puts its settings back to their defaults (one undo step).
+
+The rows work the same everywhere:
+
+- **Number rows:** a box to type an exact value (sent on Return or when you click elsewhere) and a
+  slider under it. The box may take more than the slider's range: a slider pinned at its end means
+  the value is past it. Some sliders are logarithmic (each power of ten gets the same travel).
+- **Color swatches:** click one for a color wheel (hue around, saturation from the middle out), a
+  brightness slider and boxes for exact hue, saturation and brightness.
+- **Checkboxes** show or hide a feature; its rows appear only while it is on.
+
+### Shape tab
+
+| Section | Settings |
+|---|---|
+| **Placement** | Where the whole fractal stands in the world, without changing its shape: Position x, y, z (±5), Turn about x, y, z (±180°), Size (¼–4). Move: Fractal does the same with a drag. |
+| **Fractal** | Iterations (0–20: how many times the folds repeat), Scale (1–3: how much each iteration shrinks), Center x, y, z (the point scaled about; off at scale 1). |
+| **Base Shape** | The shape that gets copied: Box, Bevelled box, Cylinder, Ring or Slab. Size; Thickness or Tube; Rounding or Bevel; Cut radius (cuts a cylinder out of it) and Cut along x, y or z. Rows a shape doesn't use are hidden. After Keep Mix part-way between two shapes, a line says "Morphing N % towards …". |
+| **Fold Planes** | **Symmetry** menu: Tetrahedral, Octahedral or Icosahedral, each with the center on a Vertex, Edge, Face or Truncated (the menu names the solid each gives, e.g. "Vertex: Dodecahedron"); "Custom" once a plane is edited. **Fold passes** (1–5; icosahedral needs 5). Each plane's direction as Azimuth and Elevation, with a − to remove it; **Add Plane** (2–7 planes). **Fold twice**: fold through the planes again in each iteration, after **Shift between** x, y, z. |
+| **Pre-transform** | Applied before the folds in each iteration: Rotation about x, y, z, Shift x, y, z, and Rotation step x, y, z (each iteration turns this much further than the one before). |
+| **Post-transform** | Applied after the folds: Rotation about x, y, z, Shift x, y, z. |
+
+Placement, Fold Planes and the transforms start closed.
+
+### Surface tab
+
+| Section | Settings |
+|---|---|
+| **Material** | **Coloring:** Planes (each patch takes the color of the fold plane that mirrored it most) or Gradient (smooth bands that follow the form). A blend half-way between the two shows a third choice, Mixed. |
+| | *Planes:* one swatch per fold plane in use; Fold color (0: plain banding, 1: the plane colors replace its hue, keeping its light and dark); Fold detail (0: big patches, picked by the first folds; 1: fine detail, picked by the last); Banding dark and light colors (bands that follow the fractal's structure). |
+| | *Gradient:* a preview strip, its colors (the stepper sets how many), named sets (Geode, Kaleido, Orchid, Earth, **From planes** to use the plane colors, and **More sets** with thirteen more), Repeat and Offset. |
+| | *Both:* Top color, Slope amount (how much of it covers surfaces facing straight up, like snow) and Slope angle (the tilt from straight up where it starts to appear). |
+
+### Light tab
+
+| Section | Settings |
+|---|---|
+| **Lights** | A picker: **Sun**, **1**, **2**, **3** (the lights there are), **+** to add a directional light (a fill opposite the sun, a third as bright), the flashlight to add a headlight (a light at the camera), **−** to remove the light shown. Up to three besides the sun. |
+| | The **light ball** shows where every light shines from, as the camera sees the scene. A solid dot lights the side you see; a hollow ring shines from behind. A headlight is a diamond in the middle. The light shown has a white ring. Click a dot to show its light, drag it to move it, click elsewhere on the ball to move the shown light there, double-click a dot to flip it front to back. |
+| | The light's name (where it shines from) and **Solo**: hold it to see this light alone, with the other lights and the sky dark. Nothing is changed or saved. |
+| | The light's rows. Directional: Azimuth and Elevation (degrees), **Follows camera** (it turns with the camera, so the picture stays lit from the same side; azimuth 0 is then behind the camera), Size (softer shadows). Every light: Brightness and Color. |
+| **Sky** | **Warm / Neutral / Cool**: set the sun and sky colors together. Sky brightness, horizon and zenith colors, Halo (the glow around the sun; 0 is off) and Halo size, Bounces (1–8: how many times light bounces). |
+| **Fog** | **Show fog**: far things fade into the sky's color. Distance (how far away things are half hidden), Hug ground (0: even everywhere; higher: thick at the ground's height, thinning above). |
+| **Ground** | **Show ground**: a matte level ground under the fractal, catching its shadows, seen from above only. Switching it on puts it at the shape's lowest point. Height, **Touch Shape** (put it at the lowest point again), Color, Shape (Endless or Disc) and the disc's Radius. |
+
+### Camera tab
+
+| Section | Settings |
+|---|---|
+| **Camera** | Target x, y, z (what the camera orbits), Distance, Yaw, Pitch, Field of view, and the camera's Position (read only). Reset puts the camera back where it starts. |
+| **Lens** | Aperture (0 = everything sharp; as a percentage of the focus distance), Focus (as a multiple of the camera's distance) and the Focus distance it gives. Double-click the picture to focus there. |
+| **Post** | Exposure (EV), Tone map (ACES, AgX, Filmic, Reinhard, None), Vignette, Grain, Chromatic aberration, and the Grade: All / R / G / B, then Lift, Gamma and Gain for that channel. Post changes never restart the picture. |
+| **Glow** | **Show glow**: edges, rims and crevices light up where the camera's view passes close to the shape. Strength, Size (a share of the shape's size; changing it restarts the picture) and Color. |
+
+## Mixer and timeline strip
+
+View → Show Mixer and Timeline (⌥⌘M) shows it under the picture.
+
+**Mixer line:**
+
+| Control | What it does |
+|---|---|
+| **B** menu | What B holds: Current Scene (a copy of A as it is now), any preset, or Empty. |
+| **A ━●━ B** slider and % box | How far the picture blends from A to B: shape, colors, light, ground and camera; post stays A's. The inspector keeps editing A, and a note on the picture says it is showing a mix. |
+| **Keep Mix** | As Mixer → Keep Mix (⌘K). |
+| **Swap A and B** | As Mixer → Swap A and B (⇧⌘K). |
+
+The mixer works on a key: between keys and while playing, the picture is the timeline's alone.
+
+**Timeline line:**
+
+| Control | What it does |
+|---|---|
+| ▶ / ❚❚ | Play from the cursor / pause (Space). |
+| Time box | Where the cursor is, in seconds; type to move it. |
+| Loop, Smooth camera | As in the Timeline menu. |
+| Ruler | Click or drag to move the cursor; it snaps to keys. |
+| Key marks | Drag to retime a key (snaps to half seconds and the cursor; hold Option to place freely). Click to put the cursor on it. Right-click for its easing and Delete Key. The mark's shape is its easing: a diamond for Steady, an hourglass for Ease, a circle for Hold. |
+| Key at the cursor | Its time (type to move it), its Easing (Steady: through the key at an even speed; Ease: slows to a stop at the key; Hold: stays as this key until the next, then jumps) and Delete Key. With no key there: **Add Key**. |
+| Length | How long the animation runs, in seconds. |
+
+Editing the scene while the cursor is off a key adds a key there; a note on the picture says so.
+
+## Render dialogs
+
+### Render Final Image
+
+File → Render Final Image… (⌘R). The dialog shows the size, the estimated time and the memory it
+needs.
+
+| Setting | Choices |
+|---|---|
+| Size | Window size, Window × 2, × 3, × 4, HD (1920 × 1080), 4K (3840 × 2160), 8K (7680 × 4320), Custom (width × height) |
+| Samples | 32 to 16384 (default 256, 1024 when the lens is wide open). Below 128 it notes the result will be a little grainy: final renders are never denoised. |
+| Format | PNG, PNG 16-bit, HDR (HEIC), OpenEXR |
+
+**Render…** asks where to save, suggesting a dated name ("Scene 2026-12-01 at 19.42.07.png"). The
+window stays usable while it runs. A strip at the top of the picture shows progress, with
+**Stop & Save** (finish the sample under way and save what's done) and **Cancel** (stop without
+saving); when done, **Show in Finder**.
+
+### Render Video
+
+File → Render Video… (⇧⌘R). Renders the timeline frame by frame.
+
+| Setting | Choices |
+|---|---|
+| Size | As above; **Draft: half size** for a quick look |
+| Frame rate | 24, 25, 30 or 60 fps |
+| Samples | 8 to 4096 (8, 12 and 16 are drafts) |
+| Seconds | From … to … (typing the timeline's length means "to the end") |
+| Format | PNG sequence, PNG 16-bit sequence, H.264 movie, HEVC 10-bit movie, ProRes 422 HQ movie; for movies, **Keep frames** keeps the PNG frames after the movie is made |
+
+**Render…** asks for a folder (sequences) or a movie file (its frames go in a folder beside it,
+"clip.mp4" → "clip frames"). If that folder already holds frames, it offers **Resume**, **Make
+Movie** (all frames done) or **Render All Again**; frames from another video ask before **Replace**;
+too little disk space asks before **Render Anyway**. The strip shows progress, with **Stop After
+Frame** and **Stop Now**; finished frames stay, and rendering the same video again resumes.
+
+## Questions the app asks
+
+| When | Choices |
+|---|---|
+| Open, Quit or closing the window with unsaved changes | **Save** (Return), Cancel (Escape), Don't Save |
+| Quit while a final render runs | **Keep Rendering**, Save What's Done and Quit, Quit Without Saving |
+| Quit while a video renders | **Keep Rendering**, Finish This Frame and Quit, Quit Now |
+| Quit while a movie is being made | **Keep Making Movie**, Quit Now |
+| Quit when the last final render's file couldn't be written | **Cancel** (then save it from the strip), Quit Without Saving |
+| Launch after a crash, when unsaved changes were backed up | **Restore**, Don't Restore |
+
+The bold choice is the default (Return).

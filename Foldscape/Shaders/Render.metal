@@ -20,12 +20,13 @@ using namespace metal;
 
 // Adds this sample to the pixel's running sum. The first sample after a reset overwrites
 // whatever an earlier scene left there. A sum (not a running average) in 32-bit float keeps
-// full precision for millions of samples; the alpha channel is unused.
+// full precision for millions of samples. The alpha channel sums the glow (step 25b), which
+// the present pass colours, so its strength and colour never restart the picture.
 static void accumulate(texture2d<float, access::read_write> accumulation, uint2 pixel,
-                       float3 colour, uint sampleIndex)
+                       float3 colour, float glow, uint sampleIndex)
 {
-    float3 sum = sampleIndex == 0 ? colour : accumulation.read(pixel).rgb + colour;
-    accumulation.write(float4(sum, 1.0), pixel);
+    float4 sample = float4(colour, glow);
+    accumulation.write(sampleIndex == 0 ? sample : accumulation.read(pixel) + sample, pixel);
 }
 
 // The denoiser's guide images for this pixel (Guides.h). The sky gets the camera-facing
@@ -79,10 +80,15 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
     float pixelAngle = 2.0 * camera.tanHalfFieldOfView / float(frame.resolution.y);
 
     float3 colour;
+    float glow = 0.0;
     if (frame.debugView == DebugViewDistance) {
         colour = distanceView(ray, camera, fractal, pixelAngle);
     } else {
-        March marched = march(ray, fractal, pixelAngle, 0.0, maxSteps);
+        // Glow in the shaded picture only, in world units, and not through the ground.
+        float glowSize = frame.debugView == DebugViewShaded ? frame.glowSize * placedBoundingRadius(fractal) : 0.0;
+        float glowEnd = glowSize > 0.0 ? groundSeen(ray.origin, ray.direction, lighting.ground) : 0.0;
+        March marched = march(ray, fractal, pixelAngle, 0.0, maxSteps, glowSize, glowEnd);
+        glow = marched.glow;
         switch (frame.debugView) {
             case DebugViewNormals: colour = normalsView(ray, marched, fractal, lighting.ground, pixelAngle); break;
             case DebugViewSteps:   colour = stepsView(marched); break;
@@ -100,5 +106,5 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
             }
         }
     }
-    accumulate(accumulation, pixel, colour, frame.sampleIndex);
+    accumulate(accumulation, pixel, colour, glow, frame.sampleIndex);
 }

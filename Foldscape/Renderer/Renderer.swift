@@ -192,7 +192,8 @@ final class Renderer {
             jitter: jitter ?? SIMD2(-1, -1),  // below 0: the per-pixel random spread
             debugView: debugView,
             writesGuides: guides == nil ? 0 : 1,
-            tileOrigin: simd_uint2(UInt32(tile.origin.x), UInt32(tile.origin.y))
+            tileOrigin: simd_uint2(UInt32(tile.origin.x), UInt32(tile.origin.y)),
+            glowSize: Float(scene.post.glow.sampledSize)
         )
         let aspect = Double(accumulation.width) / Double(accumulation.height)
         var cameraUniforms = camera ?? CameraUniforms(scene.camera, lens: scene.lens, aspect: aspect)

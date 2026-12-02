@@ -34,6 +34,7 @@ extension PresentUniforms {
                   inverseGamma: simd_float3(1 / post.grade.gamma),
                   headroom: max(headroom, 1),
                   output: output,
-                  grainSize: max(Float(height) / Float(GrainReferenceHeight), 1))
+                  grainSize: max(Float(height) / Float(GrainReferenceHeight), 1),
+                  glowLight: post.glow.isShown ? simd_float3(post.glow.colour * post.glow.strength) : .zero)
     }
 }

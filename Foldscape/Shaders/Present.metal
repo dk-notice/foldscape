@@ -2,7 +2,7 @@
 // The accumulation may be smaller than the screen (the quick preview while moving).
 //
 // Reads top to bottom like the post stack (docs/math.md, "Post"):
-//   average (+ denoised blend, at three points for chromatic aberration) → exposure → vignette
+//   average (+ denoised blend, at three points for chromatic aberration) → exposure → glow → vignette
 //   → tone curve → grade → grain → HDR highlights → write
 // Everything up to the tone curve is linear light; the grade and grain work on screen values
 // (sRGB-encoded), where equal steps look equal, as in photo and video editors. The output is the window's drawable or an
@@ -168,6 +168,13 @@ kernel void presentImage(texture2d<float, access::sample> accumulation [[texture
     }
 
     colour *= present.exposureScale;
+    // Glow (step 25b): the camera ray's glow, averaged like the light, in its own colour. Added
+    // after exposure, so it keeps its strength whatever the exposure; before the vignette and the
+    // tone curve, like light.
+    if (any(present.glowLight > 0.0)) {
+        constexpr sampler smooth(coord::normalized, filter::linear, address::clamp_to_edge);
+        colour += present.glowLight * accumulation.sample(smooth, position).a / float(present.sampleCount);
+    }
     // Vignette: the reference shader's falloff, 1 in the middle to 0.45 at the corners, raised
     // to a power so 0 is off and 2 is twice as many stops. Applied to light (before the tone
     // curve) as a lens would, so bright corners still roll off softly.

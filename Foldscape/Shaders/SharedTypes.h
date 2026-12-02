@@ -68,6 +68,9 @@ typedef struct {
     // (0, 0); the final render draws a tile at a time (FinalRender), with the same random
     // numbers per pixel, so tiling never changes the picture.
     simd_uint2 tileOrigin;
+    // Glow (Model/Glow, step 25b): how far from the shape the glow reaches, as a share of the
+    // shape's bounding radius. 0: off, the camera ray adds nothing up (accumulation alpha 0).
+    float glowSize;
 } FrameUniforms;
 
 // The tone curves of the post stack (Model/Post.ToneMap, Present.metal).
@@ -115,6 +118,9 @@ typedef struct {
     // Grain clumps are this many pixels across (at least 1): the picture's height ÷
     // GrainReferenceHeight, so grain looks the same at any size (docs/math.md, "Post").
     float grainSize;
+    // Glow (step 25b): its strength × colour, added to the light × the pixel's average glow
+    // (the accumulation's alpha ÷ samples). 0: no glow.
+    simd_float3 glowLight;
 } PresentUniforms;
 
 // The picture height, in pixels, at which grain is one pixel: about the window's height on

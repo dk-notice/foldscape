@@ -59,8 +59,11 @@ function constant, which would double the pipelines.
   backs out of it. `SharedTypesTests`: the new layout. All reference and gallery images unchanged.
 
 Checked offscreen (a throwaway sheet: unplaced, turned, slid, size 0.6; the shape turns and moves
-under the same sun with its colours on it). Not checked on screen by Claude (computer use declined
-this session): the owner checks Move: Fractal drags, Shift-drag, the Placement boxes and Undo by hand.
+under the same sun with its colors on it). Checked on screen (background control): Move: Fractal and a
+drag right turned the shape with the sun's numbers unchanged (Turn 20.6°, 60.7°, 5.1°: one turn about
+the camera's tilted up); one Undo set Placement back to zeros; typed Position x 3 and Size 0.5 moved
+it aside at half size; Frame Shape found it, and a camera drag then orbited its middle. Checked by the
+owner by hand: Shift-drag sliding (background control can't hold a modifier).
 
 ## Known limits
 

@@ -209,7 +209,7 @@ picture explains the colors. Here is the default scene in each (made by `scripts
 
 **Motion** (⌘7) shows how far each pixel moved since the last frame (red right, green down); it is
 gray while nothing moves, so it has no picture here. Dark red means the camera is inside
-the shape (the Distance Estimate view shows inside as blue instead).
+the shape (not in the Distance Estimate view, which shows inside as blue, or in Motion).
 
 ## Mixer and timeline
 
@@ -252,7 +252,7 @@ reads back whole, moves it into place and only then removes the frames (unless K
   rather than refusing the file. Older `.json` scenes open too.
 - **Presets** are single scenes: built-in ones in `Foldscape/Presets/`, saved ones in
   `~/Library/Application Support/Foldscape/Presets/`. A saved preset stores its whole look, so changing a
-  default never changes it. The built-in files were written before placement, ground, fog, the halo,
+  default never changes it. The built-in files were written before Follows camera, placement, ground, fog, the halo,
   extra lights and glow existed and take today's defaults for those.
 - **Undo** (the window's `UndoManager`) covers everything but the camera: scene, mixer and timeline.
   Every edit goes through `AppState.set`, which writes into the live scene, the key at the cursor, or a

@@ -11,8 +11,8 @@
    list name files not written yet; references.md names files of other projects. A path may leave
    out the leading Foldscape/ (`Model/Blend.swift`). Placeholders (`Model/X.swift`,
    `docs/steps/NN-name.md`) are skipped.
-3. Every test suite named in backticks (`SceneFileTests`, `SceneFileTests/roundTripKeepsEveryValue`)
-   exists in FoldscapeTests/. Same docs as 2.
+3. Every test suite and test named in backticks (`SceneFileTests`,
+   `SceneFileTests/roundTripKeepsEveryValue` or `SceneFileTests.roundTripKeepsEveryValue`) exists in FoldscapeTests/. Same docs as 2.
 
 Prints each problem as file:line and exits 1 if there were any. It cannot tell whether a sentence
 is true: that is the fact-check agent's job (docs/howto.md, "Docs for a step").
@@ -94,11 +94,12 @@ for file in current:
                     exists = name in names
                 if not exists:
                     report(file, number, f"names a file that doesn't exist: {name}")
-            suite = re.fullmatch(r"(\w+(?:Tests|Sheets))(?:/(\w+))?", name)
+                continue
+            suite = re.fullmatch(r"(\w+(?:Tests|Sheets))(?:[/.](\w+))?", name)
             if suite and suite.group(1) != "FoldscapeTests":   # the target, not a suite
                 if not re.search(rf"\b(struct|class|enum|extension)\s+{suite.group(1)}\b", tests):
                     report(file, number, f"names a test suite that doesn't exist: {suite.group(1)}")
-                elif suite.group(2) and not re.search(rf"\bfunc\s+{suite.group(2)}\b", tests):
+                elif suite.group(2) and not re.search(rf"\b(func|let|var)\s+{suite.group(2)}\b", tests):
                     report(file, number, f"names a test that doesn't exist: {name}")
 
 print("\n".join(problems))

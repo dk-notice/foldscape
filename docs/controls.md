@@ -153,7 +153,7 @@ The rows work the same everywhere:
 - **Number rows:** a box to type an exact value (sent on Return or when you click elsewhere) and a
   slider under it. The box may take more than the slider's range: a slider pinned at its end means
   the value is past it. Some sliders are logarithmic (each power of ten gets the same travel).
-  A light's Azimuth and Elevation are a box only; Iterations, Fold passes and Bounces step by
+  A light's Azimuth and Elevation are a box only; Iterations, Fold passes, Bounces and the gradient's color count step by
   whole numbers (Iterations also has a slider).
 - **Color swatches:** click one for a color wheel (hue around, saturation from the middle out), a
   brightness slider and boxes for exact hue, saturation and brightness.
@@ -235,7 +235,7 @@ A camera move does the same, and that added key is the one camera change Undo ta
 ## Render dialogs
 
 While a render runs the Dock icon shows its progress, and a notification says when it has finished
-or failed (not when you stopped it).
+or failed (not after Cancel, or a video you stopped).
 
 ### Render Final Image
 

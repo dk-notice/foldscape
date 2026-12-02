@@ -110,7 +110,7 @@ about 25–28% per light.
   default sun's name matches its hollow dot; Solo keeps only the shown light and changes only the
   window's picture; a picture drag moves the picked extra light only; a picked headlight can't be
   dragged; the shown light falls back when its light goes.
-- The gallery and reference pictures cover the sun and sky in warm and neutral colors. No stored
+- The gallery and reference pictures cover the sun and sky in warm, neutral and orange colors. No stored
   picture uses the default (Cool) colors.
 - On screen (steps 21a, 21b, 23a, 23b): a sun drag moved the light with the camera still, one Undo put
   it back; Follows camera on caused no jump and kept the lit side while orbiting; ball drags, clicks

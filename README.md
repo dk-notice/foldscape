@@ -130,8 +130,7 @@ the picture is their blend, at an even speed unless a key's easing says otherwis
 ### Files
 
 - **Scenes** are `.foldscape` files (JSON inside). A file from an older version always opens: a
-  setting it lacks takes its default, and a whole part it lacks (light, colors, post) takes the look
-  that version had. A file from a newer version is refused.
+  setting it lacks takes its default, or for light, colors and post the look that version had. A file from a newer version is refused.
 - **Presets** you save go to `~/Library/Application Support/Foldscape/Presets/`.
 - **Final renders** suggest a dated name (the scene file's name, or "Foldscape 2026-12-01 at 19.42.07.png"
   before the scene is saved). PNG and HEIC renders

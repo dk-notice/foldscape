@@ -13,7 +13,7 @@ housekeeping session (`docs/plan.md`, Part 2).
   gradient sets" but holds thirteen (`Inspector+Material.swift`). Say "More gradient sets" instead, so it
   can't drift again.
 - **Built-in presets lack the newer settings** (seen in 27c-4b): the 13 files in `Foldscape/Presets/`
-  hold no placement, ground, fog, halo, extra lights or glow, so those follow today's defaults, and a
+  hold no Follows camera, placement, ground, fog, halo, extra lights or glow, so those follow today's defaults, and a
   changed default would change every preset. `SceneFileTests.presetsStoreTheirWholeLook` checks only
   six part names. Write the files out again with every field and make the test compare field by field.
 - **Comments the code has outgrown** (seen in 27c-4b): `SharedTypes.h` and `FinalRenderSettings.swift`

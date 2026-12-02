@@ -292,13 +292,15 @@ Split from 27c-4 with the owner (2026-12-02): 27c-4a writes the testing page and
 The first code-only read (`docs/howto.md`, "Docs for a step").
 
 - **`scripts/check-docs.py`** (new) settles what a script can: every relative link and `#section`
-  resolves (all 77 Markdown files), and every file and test suite named in backticks in the current
+  resolves (all 77 Markdown files), and every file, test suite and test named in backticks in the current
   docs exists. It found nothing wrong; planted errors of each kind were caught. It runs before every
   fact-check from now on (`CLAUDE.md`, `/next-step`, `howto.md`).
 - **Six fresh agents**, each given one group of docs and the code only (no step notes, `state.md` or
   plan): the README and `controls.md`; `how-it-works.md` and `math.md`; three groups of feature
   pages; `testing.md`, `howto.md` and the feature index. Each finding was checked against the code
   before anything was changed. None turned out to be wrong; a few were judged too small to take.
+  A seventh agent then checked the corrections themselves and found three of them wrong (undo for
+  a new scene part, a camera move while playing, when a notification comes) and four loose; fixed.
 
 ### What was wrong
 
@@ -310,8 +312,8 @@ the old default scene.
   (2.3, now 5.6). The README still said the feature pages covered three features "so far".
 - **Older files:** three docs said a missing setting takes its default; material, lighting and post
   take the look older files had (`forOlderFiles`), and a newer file is refused.
-- **Built-in presets don't store their whole look:** the 13 files hold nothing added since step 23
-  (placement, ground, fog, halo, extra lights, glow), and the test that guards this checks six part
+- **Built-in presets don't store their whole look:** the 13 files hold nothing added since step 21
+  (Follows camera, placement, ground, fog, halo, extra lights, glow), and the test that guards this checks six part
   names. The docs now say so; rewriting the files is parked (`docs/ideas.md`, Small tweaks).
 - **OpenEXR** holds the glow too, and its scene goes beside it as `name.exr.json` (missing from the
   README and `how-it-works.md`).
@@ -326,13 +328,13 @@ the old default scene.
   a third base shape keeps the two heaviest.
 - **Timeline:** Add Key and the key's controls are all always shown (greyed when they don't apply);
   a camera move between keys adds a key, the one camera change Undo takes back; the inspector is
-  off during playback and a camera move then only pauses.
+  off during playback.
 - **Tests described too strongly:** shared-struct layouts are compared with hand-written numbers,
   not with Metal; the glow test doesn't check where the brightest glow is; resumed video frames
   are pixel-identical (the test compares decoded pixels); three mixer tests render, not two; the
   ground's "from below" test compares four corner pixels; no stored picture uses the default Cool
   light; difference pictures are written by `ReferenceImageTests` only.
-- **Checklists** (`howto.md`): a new scene part inside `SceneModel` needs no `setX`; `Mixer.Channel`
+- **Checklists** (`howto.md`): a new scene part inside `SceneModel` needs `AppState.Undoable` but no `setX`; `Mixer.Channel`
   has two initializers; `AppState.swapMixerEnds` copies B's parts one by one and was missing;
   `BoundingBallTests` sets every function constant itself.
 - **Smaller:** the sun isn't behind the shape in the default view, it is off to the side; a camera
@@ -355,5 +357,5 @@ the feature pages do in words.
 ### Checked
 
 - `scripts/check-docs.py` passes after the fixes.
-- All tests pass (TESTCOUNT).
+- All tests pass (375, plus the 8 opt-in sheets and pictures skipped).
 - Not checked on screen: this step changes no app code.

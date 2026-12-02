@@ -78,7 +78,7 @@ reasons and history are in the step notes named there.
   default. Everything loaded is clamped. **Older files must still open, but needn't keep their look**
   (owner, 2026-11-30): no new `forOlderFiles`; the existing three (material, lighting, post) stay.
 - Presets store their whole look, so changing a default never changes a preset. (The built-in files
-  lack the settings added since step 23: placement, ground, fog, halo, extra lights, glow. Until
+  lack the settings added since step 21: Follows camera, placement, ground, fog, halo, extra lights, glow. Until
   they are written out again, `docs/ideas.md`, Small tweaks, a changed default there changes them.) Presets use Planes
   coloring except Fractal Dodecahedron and Fractal Football, which use Gradient (owner, 27a).
 - The renderer never sees the mixer or timeline: both blend on the CPU into one `SceneModel`. **A new

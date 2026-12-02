@@ -79,7 +79,7 @@ look from before step 13a (`forOlderFiles`), because today's defaults would make
 **Presets are scene files** too. The built-in ones are `Foldscape/Presets/*.preset.json`, copied
 into the app when it is built; yours are `.json` files in the Presets folder. Every built-in preset
 stores its camera, shape, colors, sun and sky, lens and post, so changing one of those defaults
-never changes a preset. They were written before placement, ground, fog, the halo, extra lights
+never changes a preset. They were written before Follows camera, placement, ground, fog, the halo, extra lights
 and glow existed and take today's defaults for those; a preset you save stores everything.
 
 **Undo** keeps the scene's parts (shape, placement, light, ground, material, lens, post), the mixer

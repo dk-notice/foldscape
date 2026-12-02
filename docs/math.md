@@ -155,8 +155,8 @@ So yaw 0, pitch 0 sits on +z; yaw 90° on +x; pitch is clamped to ±89°.
 Example: the centre pixel gives x = y = 0, so its ray is `forward`.
 
 **One pixel's angle.** `pixelAngle = 2h / H` radians. At distance t a pixel is `pixelAngle · t` wide;
-it sets the hit tolerance, the normal's offset and the line widths in the Normals and Distance
-Estimate views.
+it sets the hit tolerance, the normal's offset and the line widths in the Distance
+Estimate view.
 
 **Controls.** Dolly multiplies r by `exp(−scroll × speed)`, so in-then-out returns exactly. Pan moves
 **c** along right/up by (drag ÷ window height) × the visible height at the target, `2r·h`, so the scene
@@ -278,7 +278,7 @@ light reflected n times scales as albedo^n, so at 0.86 crevices filled with ligh
 - **No double counting:** the sun arrives only through the shadow rays. Bounce rays that escape see
   the sky without the sun's glow (camera rays do see the glow).
 - Average many samples per pixel (a running sum in 32-bit float, divided on display). Reset whenever
-  anything but the post settings changes. Tone mapping comes after averaging: the average of tone-mapped samples isn't
+  anything but the post settings changes (turning the glow on, or its size, does reset). Tone mapping comes after averaging: the average of tone-mapped samples isn't
   the tone-mapped average.
 - **Furnace test:** albedo 1 in a sky of 1 must give exactly 1 everywhere; more means light is
   created, less that it leaks.

@@ -145,9 +145,9 @@ computed property over a private stored one (`currentTime`).
    Model extensions need `nonisolated extension` too.
 2. `SceneModel`: the field, its `decodeIfPresent` line (today's default for a missing part; the
    three `forOlderFiles` are not to be added to), and `clamped()`.
-3. Undo (unless it's like the camera): a part inside `SceneModel` is undone through
-   `AppState.set(_:to:actionName:)` with no more work; a part outside it (like the mixer) needs
-   `AppState.Undoable` (field, `init`, the `undoable` setter) and a `setX(_:actionName:)`. Its rows
+3. Undo (unless it's like the camera): `AppState.Undoable` (field, `init`, the `undoable` setter:
+   a part left out is neither undone nor written). A part inside `SceneModel` is then edited through
+   `AppState.set(_:to:actionName:)`; one outside it (like the mixer) also needs a `setX(_:actionName:)`. Its rows
    go in a `UI/Inspector+X.swift` file (`InspectorCheckboxTests` reads only `Inspector*` files). Sliders pass `Inspector.drag(actionName)` as `SliderRow`'s `onDrag`
    (`beginEditDrag`/`endEditDrag`), so one drag is one undo step.
 4. GPU side, if the shader needs it: a struct in `Shaders/SharedTypes.h`, `Renderer/XUniforms+X.swift`,

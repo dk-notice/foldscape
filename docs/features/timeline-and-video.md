@@ -78,8 +78,7 @@ includes a mix: Keep Mix stores it in the key first. Add Key stores the scene wi
 the cursor), so nothing SwiftUI watches changes 60 times a second (the cursor line and time readout are drawn
 apart) and a slow frame skips ahead: playback keeps to
 real time. It plays the window's moving preview: smaller, denoised ([Rendering](rendering.md)). The
-inspector is off while it plays; a menu or strip edit pauses it first, a camera move only pauses
-it, and starting a final render pauses it too.
+inspector is off while it plays; a menu or strip edit or a camera move pauses it first, and starting a final render pauses it too.
 
 **A video** renders one [final render](final-render.md) per frame. Frame `n` shows the timeline at
 `n ÷ frame rate` seconds, never the playback clock, so an 8-second video at 30 frames a second is

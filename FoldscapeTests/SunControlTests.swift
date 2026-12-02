@@ -34,9 +34,9 @@ struct SunControlTests {
         let camera = SceneModel().camera
         var lighting = Lighting()
         lighting.sunFollowsCamera = !follows
-        let switched = lighting.withSunFollowingCamera(follows, cameraYaw: camera.yaw)
-        #expect(switched.sunFollowsCamera == follows)
-        #expect(isClose(switched.sunDirection(cameraYaw: camera.yaw),
+        let switched = lighting.sun.withFollowingCamera(follows, cameraYaw: camera.yaw)
+        #expect(switched.followsCamera == follows)
+        #expect(isClose(switched.direction(cameraYaw: camera.yaw),
                         lighting.sunDirection(cameraYaw: camera.yaw), within: 1e-10))
     }
 
@@ -119,9 +119,9 @@ struct SunControlTests {
         var scene = SceneModel()
         scene.lighting.sunElevation = 20
         scene.lighting.sunAzimuth = fromBehind ? remainder(scene.camera.yaw + 160, 360) : remainder(scene.camera.yaw + 20, 360)
-        #expect(scene.lighting.sunIsBehindScene(seenFrom: scene.camera) == fromBehind)
+        #expect(scene.lighting.sun.isBehindScene(seenFrom: scene.camera) == fromBehind)
         let before = Self.sunInView(scene)
-        scene.lighting.swingSun(right: 10, up: 5, fromBehind: fromBehind)
+        scene.lighting.sun.swing(right: 10, up: 5, fromBehind: fromBehind)
         let after = Self.sunInView(scene)
         #expect(after.x > before.x)  // further right in the picture
         #expect(after.y > before.y)  // higher

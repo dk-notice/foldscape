@@ -40,7 +40,7 @@ nonisolated struct Light: Codable, Equatable {
     }
 
     /// The same light with the switch set, left where it is in the world for a camera turned to
-    /// `cameraYaw` (as `Lighting.withSunFollowingCamera`).
+    /// `cameraYaw`.
     func withFollowingCamera(_ follows: Bool, cameraYaw: Double) -> Light {
         var light = self
         light.azimuth = worldAzimuth(cameraYaw: cameraYaw)

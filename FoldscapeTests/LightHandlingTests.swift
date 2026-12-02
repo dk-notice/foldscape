@@ -53,7 +53,7 @@ struct LightHandlingTests {
     /// The default sun, seen from the default camera: behind the shape, to the upper left.
     @Test func theDefaultSunsNameMatchesTheBall() {
         let scene = SceneModel()
-        let v = scene.lighting.sunInView(of: scene.camera)
+        let v = scene.lighting.sun.inView(of: scene.camera)
         let name = scene.lighting.sun.placeName(seenFrom: scene.camera)
         #expect(name.contains(v.z < 0 ? "behind" : "front"))
         #expect(name.lowercased().contains(v.x < 0 ? "left" : "right"))

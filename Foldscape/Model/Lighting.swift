@@ -108,32 +108,6 @@ nonisolated struct Lighting: Codable, Equatable {
 
     /// Unit vector towards the sun, in the world.
     func sunDirection(cameraYaw: Double) -> SIMD3<Double> { sun.direction(cameraYaw: cameraYaw) }
-
-    /// The same light with the switch set, the sun left where it is in the world for a camera
-    /// turned to `cameraYaw`: switching never moves the shadows.
-    func withSunFollowingCamera(_ follows: Bool, cameraYaw: Double) -> Lighting {
-        var lighting = self
-        lighting.sun = sun.withFollowingCamera(follows, cameraYaw: cameraYaw)
-        return lighting
-    }
-
-    /// Swings the sun by a drag in the picture (`Light.swing`).
-    mutating func swingSun(right degreesRight: Double, up degreesUp: Double, fromBehind: Bool) {
-        sun.swing(right: degreesRight, up: degreesUp, fromBehind: fromBehind)
-    }
-
-    /// Whether the sun shines from behind the scene, towards the camera, rather than from the
-    /// camera's side.
-    func sunIsBehindScene(seenFrom camera: OrbitCamera) -> Bool { sun.isBehindScene(seenFrom: camera) }
-
-    /// The way to the sun in the camera's own terms (`Light.inView`): the light ball (step 21b)
-    /// draws its dot at (x, y).
-    func sunInView(of camera: OrbitCamera) -> SIMD3<Double> { sun.inView(of: camera) }
-
-    /// Points the sun along `inView` (`Light.setInView`).
-    mutating func setSunInView(_ inView: SIMD3<Double>, of camera: OrbitCamera) {
-        sun.setInView(inView, of: camera)
-    }
 }
 
 // MARK: Loading

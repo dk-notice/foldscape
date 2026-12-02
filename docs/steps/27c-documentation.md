@@ -257,7 +257,7 @@ Split from 27c-4 with the owner (2026-12-02): 27c-4a writes the testing page and
   step notes. The blend rules that lived under step 12 moved to `docs/features/mixer.md`, which now
   lists all of them. Three items that existed only in the plan were parked in `docs/ideas.md`
   (timeline ruler zoom, fading between iteration levels, floating tool windows).
-- **`state.md`:** trimmed to a snapshot (about 200 → 150 lines): "Now" is a few lines; the decisions
+- **`state.md`:** trimmed to a snapshot (220 → 151 lines): "Now" is a few lines; the decisions
   keep every rule a step must respect and drop descriptions of how a feature behaves, which are on
   the feature pages.
 - **Parked:** a Metal validation run and GPU profiling with Apple's command-line tools

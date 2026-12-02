@@ -22,7 +22,7 @@ Updated: 2026-12-02 (step 28a done; workflow reorganised, see the first bullet u
 - **Step 27d is done:** a scene setting left out of clamping, blending, undo or Swap can no longer
   reset silently, and `EverySettingTests` reads the scene's settings from the saved JSON, so a
   new one is checked without being listed (what to do for a new part: `docs/howto.md`, "Adding a scene part").
-- **Step 28a is done:** every inspector number is one strip (`SliderRow`: our own bar, `SliderBar`,
+- **Step 28a is done:** every inspector number that had a slider is one strip (`SliderRow`: our own bar, `SliderBar`,
   with the name on it and the number beside it), with fine control and fill from zero; Iterations
   is on it too. How it behaves and why: `docs/controls.md`, Inspector.
 - **Next: 28b** (sensible ranges; a logarithmic bar's range must start above zero, `SliderTravel`).

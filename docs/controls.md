@@ -152,18 +152,19 @@ The rows work the same everywhere:
 
 - **Number rows:** one strip: a bar with the setting's name on it, and the number beside it.
   - **Drag the bar** to change the value. A press jumps to the pointer; the bar fills up to the
-    value, and from zero for a value that goes both ways (a rotation, an offset, Exposure), so its
+    value, and from zero for a value that goes both ways (a rotation, a position, Exposure), so its
     sign shows at a glance.
   - **Fine control:** while dragging, move the pointer above or below the bar and the value
     follows more slowly (half speed about 54 points away, a quarter at 114, never below a
     twentieth). Or hold **Option**: the press doesn't jump, and the drag is ten times finer, so a
-    value can be nudged from where it is.
+    value can be nudged from where it is. The two combine.
   - **Click the number** to type an exact value (sent on Return or when you click elsewhere). The
     box may take more than the bar's range: a bar pinned at its end means the value is past it.
   - Some bars are logarithmic (each power of ten gets the same travel). Iterations moves in whole
     numbers.
-  - One drag is one undo step.
-  - A light's Azimuth and Elevation are a box only; Fold passes, Bounces and the gradient's color
+  - One drag is one undo step. A press on a bar first sends a number half-typed in any box.
+  - The unit (°, %, EV) sits after the number. A row that is off is dimmed.
+  - The camera's Target and a light's Azimuth and Elevation are boxes only; Fold passes, Bounces and the gradient's color
     count are steppers.
 - **Color swatches:** click one for a color wheel (hue around, saturation from the middle out), a
   brightness slider and boxes for exact hue, saturation and brightness.
@@ -191,12 +192,14 @@ Why it is laid out this way:
     ([ideas.md](ideas.md)).
   - Known limits: the bar takes no keyboard focus (Tab goes to the number); VoiceOver gets a
     standard slider in its place. An Option-drag on a value typed past the bar's range brings it
-    back inside the range at the first inward movement.
+    back inside the range at the first inward movement. A logarithmic bar's range must start
+    above zero (`SliderTravel` stops the app otherwise).
   - Checked by `SliderTravelTests` (value and place on linear, logarithmic and stepped bars; the
-    fill's start; the slow-down; the bar's ends) and `UndoTests.wholeSliderDragIsOneUndoStep`.
+    fill's start; the slow-down by distance and by the fine key; the bar's ends) and `UndoTests.wholeSliderDragIsOneUndoStep`.
     On screen: a drag, one Undo taking the whole drag back, typing a number, whole-number
-    Iterations, all four tabs. Not checked by a test: the view itself (the gesture, the Option
-    key, the drawing).
+    Iterations, all four tabs. Not checked by a test: the view itself (the gesture, reading the
+    Option key, the drawing, sending a half-typed number at a press, and closing the undo step
+    when a row goes away mid-drag).
 - **Other rows use a fixed 92-point label column** (`InspectorRow.labelWidth`), not
   `.formStyle(.columns)`: that style makes the column as wide as the longest label, which made the
   panel's width jump between tabs (step 12c).

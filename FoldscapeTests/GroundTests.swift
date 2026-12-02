@@ -53,12 +53,7 @@ struct GroundTests {
         scene.ground = ground ?? Ground()
         let texture = renderer.renderAccumulation(width: width, height: height, samples: samples,
                                                   scene: scene, debugView: .shaded)
-        var sums = [Float](repeating: 0, count: width * height * 4)
-        texture.getBytes(&sums, bytesPerRow: width * 4 * MemoryLayout<Float>.stride,
-                         from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
-        return (0..<width * height).map { pixel in
-            (sums[4 * pixel] + sums[4 * pixel + 1] + sums[4 * pixel + 2]) / Float(3 * samples)
-        }
+        return texture.averageBrightness(samples: samples)
     }
 
     /// The pixel a world point lands on (the inverse of `generateRay`, as in `Guides.h`).

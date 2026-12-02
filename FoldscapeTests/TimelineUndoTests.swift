@@ -7,31 +7,22 @@ import Testing
 /// changes. Grouping as in `UndoTests`.
 @MainActor
 struct TimelineUndoTests {
-    let state = AppState(presetLibrary: PresetLibrary(
-        builtInFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets"),
-        userFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")))
-    let undoManager = UndoManager()
+    let state = AppState(presetLibrary: .noPresets)
+    let undoManager = UndoManager.groupedByHand()
 
     init() {
-        undoManager.groupsByEvent = false
         state.undoManager = undoManager
-    }
-
-    private func asOneEvent(_ edit: () -> Void) {
-        undoManager.beginUndoGrouping()
-        edit()
-        undoManager.endUndoGrouping()
     }
 
     private func setScale(_ scale: Double) {
         var fractal = state.scene.fractal
         fractal.scale = scale
-        asOneEvent { state.set(\.fractal, to: fractal, actionName: "Change Scale") }
+        undoManager.asOneEvent { state.set(\.fractal, to: fractal, actionName: "Change Scale") }
     }
 
     /// Keys at 0 s (the default) and 4 s (scale 3, camera further out), cursor at 4 s.
     private func twoKeys() {
-        asOneEvent { state.addKey() }
+        undoManager.asOneEvent { state.addKey() }
         state.currentTime = 4
         state.scene.camera.distance = 10  // between keys: adds the second key (its own undo step)
         setScale(3)
@@ -73,7 +64,7 @@ struct TimelineUndoTests {
         state.fillMixerB(named: "B", from: SceneModelTests.edited, actionName: "Put Scene in B")
         var mixer = state.mixer
         mixer.amount = 0.5
-        asOneEvent { state.setMixer(mixer, actionName: "Change Mix") }
+        undoManager.asOneEvent { state.setMixer(mixer, actionName: "Change Mix") }
         #expect(state.shownScene != state.scene)
         state.currentTime = 2
         #expect(state.shownScene == state.scene)
@@ -82,7 +73,7 @@ struct TimelineUndoTests {
     // MARK: Undo
 
     @Test func undoingAddKeyRemovesItsCamera() {
-        asOneEvent { state.addKey() }
+        undoManager.asOneEvent { state.addKey() }
         state.currentTime = 4
         state.scene.camera.distance = 10
         #expect(state.timeline.keys.count == 2)
@@ -108,10 +99,10 @@ struct TimelineUndoTests {
     @Test func retimeEasingAndDeleteUndo() {
         twoKeys()
         let id = state.timeline.keys[1].id
-        asOneEvent { state.retimeKey(id: id, to: 6) }
+        undoManager.asOneEvent { state.retimeKey(id: id, to: 6) }
         #expect(state.timeline.keys[1].time == 6 && state.currentTime == 6)  // the cursor went along
-        asOneEvent { state.setEasing(.hold, ofKey: id) }
-        asOneEvent { state.deleteKey(id: id) }
+        undoManager.asOneEvent { state.setEasing(.hold, ofKey: id) }
+        undoManager.asOneEvent { state.deleteKey(id: id) }
         #expect(state.timeline.keys.count == 1)
         undoManager.undo()
         #expect(state.timeline.keys[1].easing == .hold)
@@ -123,7 +114,7 @@ struct TimelineUndoTests {
 
     @Test func cameraPathIsUndoable() {
         twoKeys()
-        asOneEvent { state.setCameraPath(.straight) }
+        undoManager.asOneEvent { state.setCameraPath(.straight) }
         #expect(state.timeline.cameraPath == .straight)
         undoManager.undo()
         #expect(state.timeline.cameraPath == .smooth)
@@ -154,9 +145,9 @@ struct TimelineUndoTests {
     /// Deleting the last key keeps the picture: its scene becomes the live scene.
     @Test func deletingTheLastKeyKeepsThePicture() {
         twoKeys()
-        asOneEvent { state.deleteKey(id: state.timeline.keys[0].id) }
+        undoManager.asOneEvent { state.deleteKey(id: state.timeline.keys[0].id) }
         let last = state.scene
-        asOneEvent { state.deleteKey(id: state.timeline.keys[0].id) }
+        undoManager.asOneEvent { state.deleteKey(id: state.timeline.keys[0].id) }
         #expect(state.timeline.isEmpty && state.scene == last)
         undoManager.undo()
         #expect(state.timeline.keys.count == 1)
@@ -165,17 +156,17 @@ struct TimelineUndoTests {
     // MARK: Unsaved changes
 
     @Test func keysCountButTheCursorDoesNot() {
-        asOneEvent { state.addKey() }
+        undoManager.asOneEvent { state.addKey() }
         #expect(state.hasUnsavedChanges)
         state.markSaved()
         state.currentTime = 3
-        #expect(!state.hasUnsavedChanges)
+        #expect(state.hasUnsavedChanges == false)
         undoManager.undo()
         #expect(state.hasUnsavedChanges)
     }
 
     @Test func orbitingOnAKeyCounts() {
-        asOneEvent { state.addKey() }
+        undoManager.asOneEvent { state.addKey() }
         state.markSaved()
         state.scene.camera.dolly(by: 0.5)
         #expect(state.hasUnsavedChanges)
@@ -187,11 +178,11 @@ struct TimelineUndoTests {
         timeline.addKey(SceneModelTests.edited, at: 2)
         let contents = try SceneFile.contents(from: SceneFile.data(for: SceneModel(), timeline: timeline))
         state.currentTime = 5
-        asOneEvent {
+        undoManager.asOneEvent {
             state.load(contents.scene, mixer: contents.mixer, timeline: contents.timeline, from: nil,
                        actionName: "Open Scene", countsAsSaved: true)
         }
-        #expect(state.timeline == timeline && state.currentTime == 0 && !state.hasUnsavedChanges)
+        #expect(state.timeline == timeline && state.currentTime == 0 && state.hasUnsavedChanges == false)
         #expect(state.scene == SceneModelTests.edited)  // before the first key: the first key
         undoManager.undo()
         #expect(state.timeline.isEmpty)
@@ -211,7 +202,7 @@ struct TimelineUndoTests {
         state.setLoops(false)
         #expect(state.time(at: .now.addingTimeInterval(60)) == state.timeline.length)
         state.pause()
-        #expect(!state.isPlaying && state.currentTime >= 1)
+        #expect(state.isPlaying == false && state.currentTime >= 1)
     }
 
     /// While playing, the picture is the timeline's and the mixer rests; an edit pauses first.
@@ -219,13 +210,13 @@ struct TimelineUndoTests {
         twoKeys()
         state.currentTime = 0
         state.play()
-        #expect(state.isPlaying && !state.mixerApplies)
+        #expect(state.isPlaying && state.mixerApplies == false)
         setScale(2.2)
-        #expect(!state.isPlaying)
+        #expect(state.isPlaying == false)
     }
 
     @Test func nothingToPlayWithoutKeys() {
         state.play()
-        #expect(!state.isPlaying && !state.canPlay)
+        #expect(state.isPlaying == false && state.canPlay == false)
     }
 }

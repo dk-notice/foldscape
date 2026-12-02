@@ -32,9 +32,7 @@ struct GroundSheets {
         shaped.camera = camera
         shaped.lens.aperture = 0
         let probe = renderer.renderAccumulation(width: size, height: size, samples: 1, scene: shaped, debugView: .focusProbe)
-        var values = [Float](repeating: 0, count: size * size * 4)
-        probe.getBytes(&values, bytesPerRow: size * 4 * MemoryLayout<Float>.stride,
-                       from: MTLRegionMake2D(0, 0, size, size), mipmapLevel: 0)
+        let values = probe.rgbaFloats()
         var lowest = Double.infinity, reach = 0.0
         for row in 0..<size {
             for column in 0..<size {

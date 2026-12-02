@@ -20,7 +20,7 @@ struct MixerTests {
         let scene = SceneModelTests.edited
         #expect(Mixer().applied(to: scene) == scene)
         #expect(Self.mixer(towards: try Self.preset("Megastructure"), 0).applied(to: scene) == scene)
-        #expect(!Self.mixer(towards: scene, 0).isMixing)
+        #expect(Self.mixer(towards: scene, 0).isMixing == false)
     }
 
     /// At 1 the shape and look are exactly B's; the view and its post stay A's.
@@ -84,7 +84,7 @@ struct MixerTests {
         let mix = Fractal.blend(Fractal.reference, b, 0.3)
         #expect(mix.shape == Fractal.reference.shape)
         #expect(mix.shapeMorph == ShapeMorph(shape: b.shape, amount: 0.3))
-        #expect(mix.usesExtendedStack && !Fractal.reference.usesExtendedStack)
+        #expect(mix.usesExtendedStack && Fractal.reference.usesExtendedStack == false)
     }
 
     /// A cut on one end only grows from nothing along its own axis: no morph needed.
@@ -107,15 +107,16 @@ struct MixerTests {
 
     /// An end that already morphs (Keep Mix mid-morph) towards a shape it contains: still smooth.
     /// Box 60 % / ring 40 %, half-way to a bigger ring: box 30 %, the rings merged into 70 %.
-    @Test func keptMorphBlendsSmoothly() {
+    @Test func keptMorphBlendsSmoothly() throws {
         var a = Fractal.reference, b = Fractal.reference
         let ring = BaseShape(kind: .ring, size: 1, thickness: 0.2)
         a.shapeMorph = ShapeMorph(shape: ring, amount: 0.4)
         b.shape = ring; b.shape.size = 1.7
         let mix = Fractal.blend(a, b, 0.5)
         #expect(mix.shape == a.shape)
-        #expect(abs(mix.shapeMorph!.amount - 0.7) < 1e-12)
-        #expect(abs(mix.shapeMorph!.shape.size - (0.2 * 1 + 0.5 * 1.7) / 0.7) < 1e-12)
+        let morph = try #require(mix.shapeMorph)
+        #expect(abs(morph.amount - 0.7) < 1e-12)
+        #expect(abs(morph.shape.size - (0.2 * 1 + 0.5 * 1.7) / 0.7) < 1e-12)
         // The ends of the blend are the ends.
         #expect(Fractal.blend(a, b, 0).shape == a.shape && Fractal.blend(a, b, 0).shapeMorph == a.shapeMorph)
         #expect(Fractal.blend(a, b, 1).shape == b.shape && Fractal.blend(a, b, 1).shapeMorph == nil)
@@ -124,17 +125,17 @@ struct MixerTests {
     /// Three different kinds don't fit the shader's two slots: the two heaviest are kept, so the
     /// kept morph carries on unchanged as Mix leaves 0. Box 60 % / ring 40 % towards a slab:
     /// at 0.01 the slab (1 %) is dropped; at 0.3 the ring (28 %) is, box 42 % and slab 30 % kept.
-    @Test func threeKindsKeepTheHeaviestTwo() {
+    @Test func threeKindsKeepTheHeaviestTwo() throws {
         var a = Fractal.reference, b = Fractal.reference
         let ring = BaseShape(kind: .ring)
         a.shapeMorph = ShapeMorph(shape: ring, amount: 0.4)
         b.shape.kind = .slab
         let early = Fractal.blend(a, b, 0.01)
         #expect(early.shape == a.shape && early.shapeMorph?.shape == ring)
-        #expect(abs(early.shapeMorph!.amount - 0.4) < 1e-12)
+        #expect(abs(try #require(early.shapeMorph).amount - 0.4) < 1e-12)
         let later = Fractal.blend(a, b, 0.3)
         #expect(later.shape == a.shape && later.shapeMorph?.shape == b.shape)
-        #expect(abs(later.shapeMorph!.amount - 0.3 / 0.72) < 1e-12)
+        #expect(abs(try #require(later.shapeMorph).amount - 0.3 / 0.72) < 1e-12)
     }
 
     /// Swap at exactly 50 % (a 12a known limit): ½ A + ½ B either way round, the same picture.
@@ -150,7 +151,7 @@ struct MixerTests {
         let comparison = ImageComparison(Self.render(forwards), Self.render(backwards))
         #expect(comparison.isWithinTolerance, "mean \(comparison.meanDifference), share \(comparison.noticeableShare)")
         // And it really differs from either end.
-        #expect(!ImageComparison(Self.render(forwards), Self.render(a)).isWithinTolerance)
+        #expect(ImageComparison(Self.render(forwards), Self.render(a)).isWithinTolerance == false)
     }
 
     /// Blends between the default scene and every preset stay inside what `clamped()` allows, so
@@ -183,7 +184,7 @@ struct MixerTests {
     /// exactly as before, in this Foldscape and older ones.
     @Test func emptyMixerIsNotWritten() throws {
         let json = String(decoding: try SceneFile.data(for: SceneModel()), as: UTF8.self)
-        #expect(!json.contains("mixer"))
+        #expect(json.contains("mixer") == false)
         let old = #"{ "format": "foldscape-scene", "version": 1, "scene": { } }"#
         #expect(try SceneFile.contents(from: Data(old.utf8)).mixer == Mixer())
     }

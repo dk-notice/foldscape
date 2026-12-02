@@ -150,17 +150,18 @@ static float3 surfaceColour(float3 p, float3 normal, constant FractalUniforms& f
 // A shadow ray: does anything (the ground, or the shape before it leaves the bounding ball)
 // block the way from `origin` to the sky? Hard-edged, but each sample aims at a different
 // point on the sun, so the average is soft.
-static bool reachesSky(Ray ray, constant FractalUniforms& fractal, constant GroundUniforms& ground, float tolerance)
+static bool reachesSky(Ray ray, constant FractalUniforms& fractal, constant GroundUniforms& ground, float tolerance,
+                       thread RandomStream& random)
 {
-    if (groundBlocks(ray.origin, ray.direction, noGround, ground)) return false;
+    if (groundBlocks(ray.origin, ray.direction, noGround, ground, random)) return false;
     return march(ray, fractal, 0.0, tolerance, maxBounceSteps).end == MarchEnd::leftBounds;
 }
 
 // A shadow ray towards a point light `distance` away: does anything block the way before it?
 static bool reachesPoint(Ray ray, float distance, constant FractalUniforms& fractal, constant GroundUniforms& ground,
-                         float tolerance)
+                         float tolerance, thread RandomStream& random)
 {
-    if (groundBlocks(ray.origin, ray.direction, distance, ground)) return false;
+    if (groundBlocks(ray.origin, ray.direction, distance, ground, random)) return false;
     March marched = march(ray, fractal, 0.0, tolerance, maxBounceSteps);
     switch (marched.end) {
         case MarchEnd::leftBounds: return true;
@@ -181,14 +182,14 @@ static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 or
     if (extra.kind == LightKindDirectional) {
         float3 towards = towardsLight(extra.direction, extra.cosRadius, random);
         float facing = dot(normal, towards);
-        if (facing > 0.0 && reachesSky(Ray{origin, towards}, fractal, ground, tolerance)) return extra.light * facing;
+        if (facing > 0.0 && reachesSky(Ray{origin, towards}, fractal, ground, tolerance, random)) return extra.light * facing;
         return 0.0;
     }
     float3 offset = extra.direction - origin;
     float distance = length(offset);
     float3 towards = offset / max(distance, 1e-20);
     float facing = dot(normal, towards);
-    if (facing <= 0.0 || !reachesPoint(Ray{origin, towards}, distance, fractal, ground, tolerance)) return 0.0;
+    if (facing <= 0.0 || !reachesPoint(Ray{origin, towards}, distance, fractal, ground, tolerance, random)) return 0.0;
     float3 fromSurface = extra.direction - p;
     float reference2 = extra.referenceDistance * extra.referenceDistance;
     return extra.light * facing * reference2 / max(dot(fromSurface, fromSurface), 0.01 * reference2);
@@ -223,7 +224,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         }
         // The ground (step 24), if it is nearer than the shape.
         float tShape = marched.end == MarchEnd::leftBounds ? noGround : marched.t;
-        float tGround = groundDistance(ray.origin, ray.direction, lighting.ground);
+        float tGround = groundDistance(ray.origin, ray.direction, lighting.ground, random);
         bool onGround = tGround < tShape;
         if (!onGround && marched.end == MarchEnd::leftBounds) {
             float3 skyLight = sky(ray.direction, lighting, bounce == 0);
@@ -245,7 +246,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         if (any(lighting.sunLight > 0.0)) {
             float3 sunward = towardsLight(lighting.sunDirection, lighting.sunCosRadius, random);
             float facing = dot(normal, sunward);
-            if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, lighting.ground, tolerance)) {
+            if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, lighting.ground, tolerance, random)) {
                 light += throughput * albedo * lighting.sunLight * facing;
             }
         }

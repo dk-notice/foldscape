@@ -43,9 +43,12 @@ static void writeGuides(uint2 pixel, uint2 resolution, FirstHit hit, Ray ray, co
 }
 
 // What the surface probe reads back (DebugViewFocusProbe): the distance along the ray to the
-// surface, or a negative code. Running out of steps counts as a hit, as everywhere else.
-static float3 focusProbe(March marched)
+// surface or the ground, or a negative code. Running out of steps counts as a hit, as everywhere
+// else. Frame Shape and Get Out measure the shape alone: they send a scene with the ground off.
+static float3 focusProbe(Ray ray, March marched, constant GroundUniforms& ground)
 {
+    float tGround = groundBeforeShape(ray, marched, ground);
+    if (tGround < noGround) return float3(tGround);
     switch (marched.end) {
         case MarchEnd::leftBounds:    return float3(-1.0);
         case MarchEnd::startedInside: return float3(-2.0);
@@ -81,10 +84,10 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
     } else {
         March marched = march(ray, fractal, pixelAngle, 0.0, maxSteps);
         switch (frame.debugView) {
-            case DebugViewNormals: colour = normalsView(ray, marched, fractal, pixelAngle); break;
+            case DebugViewNormals: colour = normalsView(ray, marched, fractal, lighting.ground, pixelAngle); break;
             case DebugViewSteps:   colour = stepsView(marched); break;
-            case DebugViewDepth:   colour = depthView(marched, camera); break;
-            case DebugViewFocusProbe: colour = focusProbe(marched); break;
+            case DebugViewDepth:   colour = depthView(ray, marched, camera, lighting.ground); break;
+            case DebugViewFocusProbe: colour = focusProbe(ray, marched, lighting.ground); break;
             default: {
                 FirstHit hit;
                 colour = radiance(ray, marched, fractal, lighting, material, pixelAngle, random, hit);

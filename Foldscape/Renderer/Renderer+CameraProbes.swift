@@ -5,7 +5,8 @@ import simd
 /// probe (`Renderer+SurfaceProbe`) they run the main kernel's `.focusProbe` mode, which returns
 /// each pixel's distance along its ray to the surface (or −1 for the sky, −2 when the ray starts
 /// inside the solid), so they march exactly like the picture. Where the camera goes is decided
-/// by the model's maths (`OrbitCamera+Framing`); these only find out what is where.
+/// by the model's maths (`OrbitCamera+Framing`); these only find out what is where. They measure
+/// the shape alone: the ground (step 24b) is switched off for them.
 extension Renderer {
     /// What a probe picture saw: the surface points it hit, whether any hit lies on the picture's
     /// border (so the shape may go on past it), and whether the camera was inside the shape.
@@ -99,9 +100,39 @@ extension Renderer {
         return scene.camera.backedOut(ofShapeReaching: reach, around: middle)
     }
 
+    /// The world height of the shape's lowest point, where Show Ground and Touch Shape put the
+    /// ground (step 24b); nil when no shape is seen. A narrow camera far below looks straight up and
+    /// finds roughly where the bottom is; then two closer pictures under the lowest point found so
+    /// far refine it. Each pass's march stops up to about half its pixel short of the surface (below
+    /// it, seen from under), so the coarse answer alone would leave a gap under the shape, and on a
+    /// broad or tilted bottom it can pick the wrong spot: the middle pass (30°, from 2 × size, about
+    /// the whole bottom) settles where, the last (12°, from 0.25 × size) how high, to ~0.001 × size.
+    func lowestPoint(scene: SceneModel) async -> Double? {
+        let size = scene.placement.size
+        var below = OrbitCamera(target: scene.placement.position, distance: 60 * size, yaw: 0, pitch: -89,
+                                fieldOfView: 12)
+        var picture = await probePicture(scene: scene, camera: below, width: 160, height: 160)
+        for _ in 0..<3 where picture.touchesEdge {  // a shape wider than the view: back off
+            below.distance *= 3
+            picture = await probePicture(scene: scene, camera: below, width: 160, height: 160)
+        }
+        guard var lowest = picture.hits.min(by: { $0.y < $1.y }) else { return nil }
+        for (distance, fieldOfView, pixels) in [(2.0, 30.0, 256), (0.25, 12.0, 128)] {
+            below.target = lowest
+            below.distance = distance * size
+            below.fieldOfView = fieldOfView
+            let closer = await probePicture(scene: scene, camera: below, width: pixels, height: pixels)
+            // A closer pass replaces the coarser one's answer, which lies short of the surface.
+            if let found = closer.hits.min(by: { $0.y < $1.y }) { lowest = found }
+        }
+        return lowest.y
+    }
+
     /// Runs the `.focusProbe` mode once per camera, each into its own `width` × `height` picture,
     /// all in one GPU job, and returns each picture's values row by row. Nil if the GPU can't take it.
     private func probe(scene: SceneModel, cameras: [CameraUniforms], width: Int, height: Int) async -> [[Float]]? {
+        var scene = scene
+        scene.ground.isShown = false  // the shape alone
         guard let commandBuffer = commandQueue.makeCommandBuffer() else { return nil }
         let pictures = cameras.map { camera in
             let picture = makeAccumulation(width: width, height: height, storageMode: .shared)

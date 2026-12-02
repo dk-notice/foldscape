@@ -4,7 +4,7 @@ import Testing
 @testable import Foldscape
 
 /// Step 24a's option sheet: kinds of ground, colours and heights under two scenes, with a high
-/// and a low sun, for the owner to choose from before step 24b puts the ground in the model.
+/// and a low sun, for the owner to choose from (step 24a). Kept to compare grounds again.
 /// Not a pass/fail test, and off unless asked for:
 ///
 ///     TEST_RUNNER_GROUND_SHEETS=1 scripts/test.sh GroundSheets
@@ -109,13 +109,12 @@ struct GroundSheets {
             canvas.text("\(name), \(sunName) (\(Int(elevation))°)", x: margin, y: top + 4, size: 16)
             for (column, option) in Self.options.enumerated() {
                 let height = option.sunk ? lowest + 0.12 * reach : lowest
-                let ground = GroundUniforms(colour: option.colour,
-                                            centre: simd_float2(Float(base.placement.position.x), Float(base.placement.position.z)),
-                                            height: Float(height), radius: option.disc ? Float(1.25 * reach) : 0,
-                                            mode: option.mode)
+                var tile = scene
+                tile.ground = Ground(isShown: option.mode == .matte, height: height, colour: SIMD3(option.colour),
+                                     shape: option.disc ? .disc : .endless, radius: 1.25 * reach)
                 let picture = PixelImage(texture: Self.renderer.renderOffscreen(
                     width: Self.tileWidth, height: Self.tileHeight, samples: Self.samples,
-                    scene: scene, debugView: .shaded, ground: ground))
+                    scene: tile, debugView: .shaded))
                 canvas.image(picture, x: margin + column * (Self.tileWidth + margin), y: top + labelHeight)
             }
         }

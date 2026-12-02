@@ -49,6 +49,10 @@ final class AppState {
     @ObservationIgnored var measureGetOut: ((SceneModel) async -> OrbitCamera?)?
     /// True while one of them is measuring, so a second press waits its turn instead of racing it.
     @ObservationIgnored var isMeasuringCamera = false
+    /// Measures the shape's lowest point for Show Ground and Touch Shape (`AppState+Ground`), set
+    /// by `MetalViewport` like the two above: scene → world height, or nil when no shape is seen.
+    @ObservationIgnored var measureLowestPoint: ((SceneModel) async -> Double?)?
+    @ObservationIgnored var isMeasuringGround = false
     /// The light while a drag in the picture swings a light (`AppState+LightMove`), unobserved
     /// like `movingCamera` and written into the scene, as one undo step, when the drag ends.
     @ObservationIgnored var movingLighting: Lighting?
@@ -284,6 +288,7 @@ final class AppState {
         var fractal: Fractal
         var placement: Placement
         var lighting: Lighting
+        var ground: Ground
         var material: Material
         var lens: Lens
         var post: Post
@@ -294,6 +299,7 @@ final class AppState {
             fractal = scene.fractal
             placement = scene.placement
             lighting = scene.lighting
+            ground = scene.ground
             material = scene.material
             lens = scene.lens
             post = scene.post
@@ -308,6 +314,7 @@ final class AppState {
             liveScene.fractal = newValue.fractal
             liveScene.placement = newValue.placement
             liveScene.lighting = newValue.lighting
+            liveScene.ground = newValue.ground
             liveScene.material = newValue.material
             liveScene.lens = newValue.lens
             liveScene.post = newValue.post
@@ -397,6 +404,7 @@ final class AppState {
         edited.fractal = b.fractal
         edited.material = b.material
         edited.lighting = b.lighting
+        edited.ground = b.ground
         var mixer = self.mixer
         mixer.b = Mixer.Channel(name: "Previous A", from: scene)
         mixer.amount = 1 - mixer.amount

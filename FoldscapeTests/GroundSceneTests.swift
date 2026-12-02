@@ -1,0 +1,235 @@
+import Foundation
+import Metal
+import Testing
+import simd
+@testable import Foldscape
+
+/// Step 24b: the ground as a scene part (`Ground`): saved, clamped, blended, undone, placed at
+/// the shape's lowest point, seen by the surface probe and the debug views but not by Frame
+/// Shape, and still passing the furnace test. The renderer's own ground maths is `GroundTests`.
+struct GroundModelTests {
+    static let shown = Ground(isShown: true, height: -1.5, colour: [0.6, 0.4, 0.2], shape: .disc, radius: 4)
+
+    @Test func roundTripKeepsEveryValue() throws {
+        var scene = SceneModel()
+        scene.ground = Ground(isShown: true, height: -1.5, colour: [0.6, 0.4, 0.2], shape: .disc, radius: 4,
+                              amount: 0.3)
+        let data = try SceneFile.data(for: scene)
+        #expect(try SceneFile.scene(from: data).ground == scene.ground)
+    }
+
+    /// A file from before step 24b has no ground: it opens with the ground off.
+    @Test func olderFilesHaveNoGround() throws {
+        let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "scale": 2 } } }"#
+        #expect(try SceneFile.scene(from: Data(json.utf8)).ground == Ground())
+        #expect(!Ground().isShown)
+    }
+
+    @Test func badValuesAreClampedOnLoad() throws {
+        let json = #"""
+        { "format": "foldscape-scene", "version": 1, "scene": {
+            "ground": { "isShown": true, "height": 99, "colour": [2, -1, 0.5], "radius": 0, "amount": 3 } } }
+        """#
+        let ground = try SceneFile.scene(from: Data(json.utf8)).ground
+        #expect(ground.height == Ground.heightRange.upperBound)
+        #expect(ground.colour == [1, 0, 0.5])
+        #expect(ground.radius == Ground.radiusRange.lowerBound)
+        #expect(ground.amount == 1)
+    }
+
+    @Test func twoGroundsBlendStraight() {
+        let a = Ground(isShown: true, height: -2, colour: [0, 0, 0], shape: .endless, radius: 2)
+        let b = Ground(isShown: true, height: 0, colour: [1, 1, 1], shape: .disc, radius: 6)
+        let quarter = Ground.blend(a, b, 0.25)
+        #expect(quarter.height == -1.5 && quarter.colour == [0.25, 0.25, 0.25] && quarter.radius == 3)
+        #expect(quarter.shape == .endless && Ground.blend(a, b, 0.75).shape == .disc)
+        #expect(quarter.amount == 1)
+    }
+
+    /// A ground on one end only dissolves in: its own settings, `amount` the share of the way.
+    @Test func aGroundOnOneEndDissolves() {
+        let hidden = Ground()
+        #expect(Ground.blend(Self.shown, hidden, 0.25) == { var g = Self.shown; g.amount = 0.75; return g }())
+        #expect(Ground.blend(hidden, Self.shown, 0.25) == { var g = Self.shown; g.amount = 0.25; return g }())
+        #expect(Ground.blend(hidden, hidden, 0.5) == hidden)
+    }
+
+    /// The mixer and the timeline both carry it.
+    @Test func mixerAndTimelineBlendIt() {
+        var a = SceneModel(), b = SceneModel()
+        b.ground = Self.shown
+        #expect(SceneModel.blend(a, b, 0.4).ground.amount == 0.4)
+        let mixer = Mixer(b: Mixer.Channel(name: "B", from: b), amount: 0.4)
+        #expect(mixer.applied(to: a).ground.amount == 0.4)
+        a.ground = Self.shown
+        #expect(mixer.applied(to: a).ground == Self.shown)
+    }
+
+    /// The GPU's copy: off when hidden or fully dissolved; a disc under the fractal's middle.
+    @Test func uniforms() {
+        var placement = Placement()
+        placement.position = [1, 2, -3]
+        let uniforms = GroundUniforms(Self.shown, placement: placement)
+        #expect(uniforms.mode == .matte && uniforms.radius == 4 && uniforms.centre == [1, -3])
+        var endless = Self.shown
+        endless.shape = .endless
+        #expect(GroundUniforms(endless, placement: placement).radius == 0)
+        var gone = Self.shown
+        gone.amount = 0
+        #expect(GroundUniforms(gone, placement: placement).mode == .off)
+        #expect(GroundUniforms(Ground(), placement: placement).mode == .off)
+    }
+}
+
+/// Show Ground, Touch Shape and editing the ground through `AppState`: one undo step each.
+@MainActor
+struct GroundUndoTests {
+    let state = AppState(presetLibrary: PresetLibrary(
+        builtInFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets"),
+        userFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")))
+    let undoManager = UndoManager()
+
+    init() {
+        undoManager.groupsByEvent = false
+        state.undoManager = undoManager
+    }
+
+    private func settle() async {
+        while state.isMeasuringGround { await Task.yield() }
+    }
+
+    /// Switching it on measures the shape and puts the ground there, as one step.
+    @Test func showGroundTouchesTheShapeInOneStep() async {
+        state.measureLowestPoint = { _ in -1.25 }
+        state.setGroundShown(true)
+        await settle()
+        #expect(state.scene.ground.isShown && state.scene.ground.height == -1.25)
+        undoManager.undo()
+        #expect(state.scene.ground == Ground())
+    }
+
+    /// Touch Shape moves only the height; with no shape in sight the height stays.
+    @Test func touchShape() async {
+        state.measureLowestPoint = { _ in -1 }
+        state.setGroundShown(true)
+        await settle()
+        state.set(\.ground.colour, to: [0.5, 0.5, 0.5], actionName: "Change Ground Color")
+        state.measureLowestPoint = { _ in 0.75 }
+        state.touchShape()
+        await settle()
+        #expect(state.scene.ground.height == 0.75 && state.scene.ground.colour == [0.5, 0.5, 0.5])
+        state.measureLowestPoint = { _ in nil }
+        state.touchShape()
+        await settle()
+        #expect(state.scene.ground.height == 0.75)
+        undoManager.undo()
+        #expect(state.scene.ground.height == -1)
+    }
+
+    /// Showing again after Keep Mix left it half dissolved brings it back whole.
+    @Test func showingAgainMakesItWhole() async {
+        state.set(\.ground, to: Ground(isShown: false, amount: 0.4), actionName: "Keep Mix")
+        state.setGroundShown(true)
+        await settle()
+        #expect(state.scene.ground.amount == 1 && state.scene.ground.isShown)
+        state.setGroundShown(false)
+        #expect(!state.scene.ground.isShown)
+        undoManager.undo()
+        #expect(state.scene.ground.isShown)
+    }
+}
+
+/// The ground on the GPU through the scene: probes, debug views, the furnace, the dissolve.
+@MainActor
+struct GroundRenderTests {
+    static let renderer = ReferenceImageTests.renderer
+
+    /// The bare box (half-side 1), lifted by 0.5 and doubled in size: its lowest point is at
+    /// 0.5 − 2 = −1.5.
+    @Test func lowestPointOfAPlacedBox() async throws {
+        var scene = SceneModel(fractal: FurnaceTests.box)
+        scene.placement = Placement(position: [0.3, 0.5, -0.2], rotation: .zero, size: 2)
+        let lowest = try #require(await Self.renderer.lowestPoint(scene: scene))
+        #expect(abs(lowest - -1.5) < 0.003, "lowest \(lowest)")
+        // A ground already there doesn't change the answer.
+        scene.ground = Ground(isShown: true, height: 0)
+        #expect(await Self.renderer.lowestPoint(scene: scene) == lowest)
+    }
+
+    /// Turned 20° about z, the box stands on an edge at −(cos 20° + sin 20°): its bottom faces slope
+    /// away, so the lowest spot must be found, not just any point of the bottom.
+    @Test func lowestPointOfATiltedBox() async throws {
+        var scene = SceneModel(fractal: FurnaceTests.box)
+        scene.placement = Placement(position: .zero, rotation: [0, 0, 20], size: 1)
+        let lowest = try #require(await Self.renderer.lowestPoint(scene: scene))
+        let expected = -(cos(20 * Double.pi / 180) + sin(20 * Double.pi / 180))
+        #expect(abs(lowest - expected) < 0.003, "lowest \(lowest), expected \(expected)")
+    }
+
+    /// The box over a ground at y = −2, seen from above.
+    static func boxOverGround() -> SceneModel {
+        var scene = GroundTests.skyLitScene()
+        scene.ground = GroundTests.ground()
+        return scene
+    }
+
+    /// Pointing at the ground finds the ground; Frame Shape ignores it.
+    @Test func surfaceProbeSeesTheGroundButFrameShapeDoesNot() async throws {
+        let scene = Self.boxOverGround()
+        let size = SIMD2(GroundTests.width, GroundTests.height)
+        let pixel = GroundTests.pixel(of: GroundTests.onGround(-6, 3), camera: scene.camera)
+        let x = (Double(pixel % size.x) + 0.5) / Double(size.x), y = (Double(pixel / size.x) + 0.5) / Double(size.y)
+        let point = try #require(await withCheckedContinuation { continuation in
+            Self.renderer.probeSurface(scene: scene, imageX: x, y: y, pixelSize: size) { continuation.resume(returning: $0) }
+        })
+        #expect(abs(point.y - Double(GroundTests.groundHeight)) < 1e-3, "probed \(point)")
+
+        var without = scene
+        without.ground = Ground()
+        let framed = await Self.renderer.frameShape(scene: scene, aspect: 1.5)
+        let framedWithout = await Self.renderer.frameShape(scene: without, aspect: 1.5)
+        #expect(framed != nil && framed == framedWithout)
+    }
+
+    /// Normals: the ground faces straight up (green). Depth: not the background.
+    @Test func debugViewsShowTheGround() {
+        let scene = Self.boxOverGround()
+        let pixel = GroundTests.pixel(of: GroundTests.onGround(-6, 3), camera: scene.camera)
+        func colour(_ view: DebugView, _ scene: SceneModel) -> SIMD3<Float> {
+            let texture = Self.renderer.renderAccumulation(width: GroundTests.width, height: GroundTests.height,
+                                                           samples: 1, scene: scene, debugView: view)
+            var values = [Float](repeating: 0, count: GroundTests.width * GroundTests.height * 4)
+            texture.getBytes(&values, bytesPerRow: GroundTests.width * 4 * MemoryLayout<Float>.stride,
+                             from: MTLRegionMake2D(0, 0, GroundTests.width, GroundTests.height), mipmapLevel: 0)
+            return SIMD3(values[4 * pixel], values[4 * pixel + 1], values[4 * pixel + 2])
+        }
+        let normal = colour(.normals, scene)
+        #expect(abs(normal.y - 1) < 1e-3 && abs(normal.x - normal.z) < 1e-4 && normal.x < 0.3, "\(normal)")
+        var without = scene
+        without.ground = Ground()
+        #expect(colour(.depth, scene) != colour(.depth, without))
+    }
+
+    /// A white box on a white ground under a white sky nearly disappears: paths between the box
+    /// and the ground take extra bounces, so some may run out (darker), but none may come out
+    /// brighter than the sky.
+    @Test func furnaceWithAWhiteGround() {
+        var scene = FurnaceTests.furnace(FurnaceTests.box)
+        scene.ground = Ground(isShown: true, height: -1, colour: [1, 1, 1])
+        let values = FurnaceTests.averages(scene)
+        let mean = values.reduce(0, +) / Float(values.count)
+        #expect(values.max()! <= 1.0001, "light created: brightest pixel \(values.max()!)")
+        #expect(mean >= 0.98, "light lost: mean \(mean), darkest pixel \(values.min()!)")
+    }
+
+    /// Half dissolved, a far ground point under a white sky (0.5 when whole, 1 when gone) averages
+    /// about 0.75, and the picture still repeats exactly.
+    @Test func halfDissolvedGround() {
+        var scene = Self.boxOverGround()
+        scene.ground.amount = 0.5
+        let values = GroundTests.averages(scene, ground: scene.ground, samples: 128)
+        let far = values[GroundTests.pixel(of: GroundTests.onGround(-6, 3), camera: scene.camera)]
+        #expect(abs(far - 0.75) < 0.08, "far ground \(far)")
+        #expect(values == GroundTests.averages(scene, ground: scene.ground, samples: 128))
+    }
+}

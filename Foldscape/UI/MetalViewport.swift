@@ -40,6 +40,7 @@ struct MetalViewport: NSViewRepresentable {
         }
         state.measureFraming = { [renderer] scene, aspect in await renderer.frameShape(scene: scene, aspect: aspect) }
         state.measureGetOut = { [renderer] scene in await renderer.getOut(scene: scene) }
+        state.measureLowestPoint = { [renderer] scene in await renderer.lowestPoint(scene: scene) }
         return view
     }
 

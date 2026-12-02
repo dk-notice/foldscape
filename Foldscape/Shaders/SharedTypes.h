@@ -234,14 +234,15 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     GroundModeMatte,       // a matte surface: lit, shadowed, bouncing its colour onto the shape
 } GroundMode;
 
-// A level ground under the fractal (step 24): the plane y = height, seen from above only.
-// Off (the default) changes no float: every ground test is skipped.
+// A level ground under the fractal (Model/Ground, step 24): the plane y = height, seen from
+// above only. Off (the default) changes no float: every ground test is skipped.
 typedef struct {
     simd_float3 colour;   // reflectance, 0…1 per channel (matte)
-    simd_float2 centre;   // x, z of a disc's middle
+    simd_float2 centre;   // x, z of a disc's middle: under the fractal's placement
     float height;         // world y of the plane
     float radius;         // a disc's radius; 0 is endless
     GroundMode mode;
+    float amount;         // 0…1: below 1 (dissolving during a blend) a ray passes with chance 1 − amount
 } GroundUniforms;
 
 // The light (Model/Lighting), with brightness folded into the colours.

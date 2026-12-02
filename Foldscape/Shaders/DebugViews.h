@@ -8,6 +8,7 @@
 #include "DistanceEstimate.h"
 #include "Marcher.h"
 #include "SRGB.h"
+#include "Ground.h"
 using namespace metal;
 
 
@@ -16,6 +17,17 @@ static float3 normalAtEnd(Ray ray, March marched, constant FractalUniforms& frac
 {
     float3 p = ray.origin + marched.t * ray.direction;
     return surfaceNormal(p, fractal, normalOffset(marched.t, p, pixelAngle));
+}
+
+// The ground's distance along the ray where it comes before the marched surface (step 24b),
+// else noGround. Debug views and the surface probe take one look, so a ground still dissolving
+// in counts once at least half there (groundSeen).
+static float groundBeforeShape(Ray ray, March marched, constant GroundUniforms& ground)
+{
+    if (marched.end == MarchEnd::startedInside) return noGround;
+    float tGround = groundSeen(ray.origin, ray.direction, ground);
+    float tShape = marched.end == MarchEnd::leftBounds ? noGround : marched.t;
+    return tGround < tShape ? tGround : noGround;
 }
 
 // They show what the marcher did, using only what march() returns and the normal, so they
@@ -42,8 +54,10 @@ static float3 inferno(float x)
 
 // Normals as colour: each axis −1…1 becomes 0…1, so right-facing is red, up-facing green,
 // +z-facing blue. The usual convention, picked as screen values.
-static float3 normalsView(Ray ray, March marched, constant FractalUniforms& fractal, float pixelAngle)
+static float3 normalsView(Ray ray, March marched, constant FractalUniforms& fractal, constant GroundUniforms& ground,
+                          float pixelAngle)
 {
+    if (groundBeforeShape(ray, marched, ground) < noGround) return decodeSRGB(groundNormal * 0.5 + 0.5);
     if (marched.end == MarchEnd::leftBounds) return debugBackground;
     if (marched.end == MarchEnd::startedInside) return insideColour;
     return decodeSRGB(normalAtEnd(ray, marched, fractal, pixelAngle) * 0.5 + 0.5);
@@ -66,11 +80,13 @@ static float3 stepsView(March marched)
 // distance, black at 1.4× (half an octave either side). A surface usually sits within that
 // range of the target; a wider range left a sphere one flat grey. Following the target
 // means the view still has contrast when the camera is a millionth of a unit away.
-static float3 depthView(March marched, constant CameraUniforms& camera)
+static float3 depthView(Ray ray, March marched, constant CameraUniforms& camera, constant GroundUniforms& ground)
 {
-    if (marched.end == MarchEnd::leftBounds) return debugBackground;
+    float tGround = groundBeforeShape(ray, marched, ground);
+    float t = tGround < noGround ? tGround : marched.t;
+    if (tGround == noGround && marched.end == MarchEnd::leftBounds) return debugBackground;
     if (marched.end == MarchEnd::startedInside) return insideColour;
-    float relative = log2(marched.t / camera.targetDistance);  // −½ … ½ is 0.7× … 1.4×
+    float relative = log2(t / camera.targetDistance);  // −½ … ½ is 0.7× … 1.4×
     float brightness = saturate(0.5 - relative);
     return float3(brightness * brightness);  // squared ≈ sRGB → linear, so grey steps look even
 }

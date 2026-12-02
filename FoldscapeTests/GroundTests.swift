@@ -3,9 +3,9 @@ import Metal
 import Testing
 @testable import Foldscape
 
-/// Step 24a: the ground in the renderer (`Ground.h`). A bare box of half-side 1 over a ground
-/// 1 below its bottom (y = −2), grey 0.5 everywhere, so every expected value is simple
-/// arithmetic. The ground isn't in the model yet: the tests hand the renderer its uniforms.
+/// Step 24a: the ground in the renderer (`Ground.h`), set through the model's `Ground` since 24b.
+/// A bare box of half-side 1 over a ground 1 below its bottom (y = −2), grey 0.5 everywhere, so
+/// every expected value is simple arithmetic.
 @MainActor
 struct GroundTests {
     static let renderer = ExtraLightTests.renderer
@@ -13,9 +13,10 @@ struct GroundTests {
     static let groundHeight: Float = -2
     static let albedo: Float = 0.5
 
-    static func ground(_ mode: GroundMode, radius: Float = 0) -> GroundUniforms {
-        GroundUniforms(colour: simd_float3(repeating: albedo), centre: .zero, height: groundHeight,
-                       radius: radius, mode: mode)
+    /// A grey ground at y = −2, shown, endless or (with a radius) a disc under the box.
+    static func ground(shown: Bool = true, radius: Double? = nil) -> Ground {
+        Ground(isShown: shown, height: Double(groundHeight), colour: SIMD3(repeating: Double(albedo)),
+               shape: radius == nil ? .endless : .disc, radius: radius ?? 3)
     }
 
     /// The box seen from high up (pitch 70), under a white sky of brightness 1 (the same in
@@ -47,9 +48,11 @@ struct GroundTests {
     }
 
     /// Mean of red, green and blue per pixel, linear, before tone mapping.
-    static func averages(_ scene: SceneModel, ground: GroundUniforms?, samples: Int) -> [Float] {
+    static func averages(_ scene: SceneModel, ground: Ground?, samples: Int) -> [Float] {
+        var scene = scene
+        scene.ground = ground ?? Ground()
         let texture = renderer.renderAccumulation(width: width, height: height, samples: samples,
-                                                  scene: scene, debugView: .shaded, ground: ground)
+                                                  scene: scene, debugView: .shaded)
         var sums = [Float](repeating: 0, count: width * height * 4)
         texture.getBytes(&sums, bytesPerRow: width * 4 * MemoryLayout<Float>.stride,
                          from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
@@ -93,7 +96,7 @@ struct GroundTests {
     /// Far from the box a ground point sees nearly the whole sky: 0.5. Near the box's foot less.
     @Test func matteGroundUnderAWhiteSkyShowsItsColour() {
         let scene = Self.skyLitScene()
-        let values = Self.averages(scene, ground: Self.ground(.matte), samples: 64)
+        let values = Self.averages(scene, ground: Self.ground(), samples: 64)
         let far = values[Self.pixel(of: Self.onGround(-6, 3), camera: scene.camera)]
         #expect(abs(far - Self.albedo) < 0.02, "far ground \(far)")
         var nearFoot = Self.onFacingSide(scene.camera, height: Double(Self.groundHeight))
@@ -106,7 +109,7 @@ struct GroundTests {
     /// on the sun's side.
     @Test func theShapeShadowsTheGround() {
         let scene = Self.sunLitScene()
-        let values = Self.averages(scene, ground: Self.ground(.matte), samples: 4)
+        let values = Self.averages(scene, ground: Self.ground(), samples: 4)
         let (shadow, lit) = Self.shadowAndLitPoints(scene)
         let expected = Self.albedo * 2 * Float(sin(Double.pi / 4))
         #expect(values[Self.pixel(of: shadow, camera: scene.camera)] < 0.01)
@@ -118,9 +121,9 @@ struct GroundTests {
     @Test func theGroundLightsTheShapeFromBelow() {
         var scene = Self.skyLitScene()
         scene.lighting.bounces = 3
-        var white = Self.ground(.matte), black = white
-        white.colour = simd_float3(repeating: 1)
-        black.colour = simd_float3(repeating: 0)
+        var white = Self.ground(), black = white
+        white.colour = SIMD3(repeating: 1)
+        black.colour = SIMD3(repeating: 0)
         let side = Self.pixel(of: Self.onFacingSide(scene.camera, height: -0.8), camera: scene.camera)
         let overWhite = Self.averages(scene, ground: white, samples: 64)[side]
         let overBlack = Self.averages(scene, ground: black, samples: 64)[side]
@@ -132,7 +135,7 @@ struct GroundTests {
     /// A disc of radius 3: ground inside, sky (white, 1) beyond its edge.
     @Test func aDiscEndsAtItsRadius() {
         let scene = Self.skyLitScene()
-        let values = Self.averages(scene, ground: Self.ground(.matte, radius: 3), samples: 64)
+        let values = Self.averages(scene, ground: Self.ground(radius: 3), samples: 64)
         // Inside, but near enough to the box that it hides part of the sky.
         let inside = values[Self.pixel(of: Self.onGround(-2.5, 0.5), camera: scene.camera)]
         #expect(inside > 0.3 && inside <= Self.albedo, "inside \(inside)")
@@ -147,7 +150,7 @@ struct GroundTests {
         scene.lighting.skyBrightness = 1
         scene.lighting.bounces = 2
         scene.camera.pitch = -40  // the camera 14 × sin 40° ≈ 9 below the target, under the ground
-        let with = Self.averages(scene, ground: Self.ground(.matte), samples: 4)
+        let with = Self.averages(scene, ground: Self.ground(), samples: 4)
         let without = Self.averages(scene, ground: nil, samples: 4)
         let corners = [0, Self.width - 1, (Self.height - 1) * Self.width, Self.height * Self.width - 1]
         #expect(corners.map { with[$0] } == corners.map { without[$0] })
@@ -157,7 +160,7 @@ struct GroundTests {
     /// A ground that is off changes no value.
     @Test func anOffGroundChangesNothing() {
         let scene = Self.sunLitScene()
-        #expect(Self.averages(scene, ground: Self.ground(.off), samples: 2)
+        #expect(Self.averages(scene, ground: Self.ground(shown: false), samples: 2)
                 == Self.averages(scene, ground: nil, samples: 2))
     }
 }

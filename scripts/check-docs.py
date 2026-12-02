@@ -15,6 +15,9 @@
 4. docs/ideas.md holds only ideas not yet built: no "**Planned: step N**" that names a step in
    docs/plan.md's table of finished steps, and no "**Done: step" or "**Built" marker (a built idea
    is deleted; its feature page says what was built).
+5. The number of tests docs/testing.md gives ("394 tests", above its "Kinds of test" heading) is
+   the number of @Test in FoldscapeTests/. Dated counts further down (a past validation run) are
+   left alone.
 
 Prints each problem as file:line and exits 1 if there were any. It cannot tell whether a sentence
 is true: that is the fact-check agent's job (docs/howto.md, "Docs for a step").
@@ -119,6 +122,16 @@ for number, line in lines_outside_code_blocks(ideas):
             report(ideas, number, f"planned for step {step}, which is finished: delete the idea if it was built")
     if re.search(r"\*\*(Done: step|Built[ :])", line):
         report(ideas, number, "a built idea: delete it (its feature page says what was built)")
+
+# 5. The number of tests.
+count = len(re.findall(r"^(?!\s*//).*@Test\b", tests, flags=re.MULTILINE))
+testing = root / "docs" / "testing.md"
+for number, line in enumerate(testing.read_text().splitlines(), 1):
+    if line.startswith("## Kinds of test"):
+        break
+    for stated in re.findall(r"\b(\d+) tests\b", line):
+        if int(stated) != count:
+            report(testing, number, f"says {stated} tests; FoldscapeTests/ has {count} (@Test)")
 
 print("\n".join(problems))
 print(f"{len(problems)} problem(s) in {len(markdown)} Markdown files." if problems

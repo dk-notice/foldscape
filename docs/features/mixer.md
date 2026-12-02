@@ -26,7 +26,9 @@ line. Every control: [controls.md, Mixer and timeline strip](../controls.md#mixe
 - **Keep Mix** (Mixer menu, ⌘K): the picture as it is becomes A, and the slider goes back to 0. B
   stays, for mixing on.
 - **Swap A and B** (⇧⌘K): B becomes A, so you can edit it, and the slider becomes 100 % minus what
-  it was, so the picture stays the same. The old A becomes B, named "Previous A".
+  it was, so the picture stays the same at any slider position. The old A becomes B, named
+  "Previous A". (One exception, at exactly 50 %: a switch with no in-between that differs between
+  A and B, such as an endless ground against a disc, takes the other end's value after the swap.)
 - With a timeline, the mixer works on the key at the cursor: between keys and while playing the
   picture is the timeline's alone, and the mixer line is greyed out ([Timeline and
   video](timeline-and-video.md)). Keep Mix on a key stores the mix in that key.
@@ -120,10 +122,11 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
   and three quarters of the way through a timeline blend, nor through the mixer if B carries its
   part (except fold passes and the gradient's count, which take the larger end); the mixer
   changes nothing else; at 100 % the carried parts are exactly B's;
-  Swap exchanges exactly those parts; every scene part is either carried by B or on the test's
+  Swap exchanges exactly those parts, and at 25, 40 and 75 % the mixed scene is the same after
+  it (`swappingTheEndsKeepsTheMixedScene`); every scene part is either carried by B or on the test's
   list of parts that stay A's. The settings are read from the scene's saved JSON, so a new one is
   checked without being added to a list. Checked by breaking it: a dummy part and a dummy
-  material setting with no blend line failed the blend tests by name (step 27d).
+  material setting with no blend line failed the blend tests by name (one-off, step 27d).
 - `BoundingBallTests.morphStaysInsideTheBoundingBall`: every pair of shape kinds at 25, 50 and 75 %
   stays inside the bounding ball (checked by breaking it: dropping the second shape's reach fails).
 - `GalleryTests`: "Mix halfway" (Megastructure halfway to Fractal Dodecahedron, a morph) matches its

@@ -51,7 +51,10 @@ nonisolated extension Fog {
     }
 
     func clamped() -> Fog {
-        Fog(isShown: isShown, distance: distance.clamped(to: Self.distanceRange),
-            hug: hug.clamped(to: Self.hugRange), amount: amount.clamped(to: Self.amountRange))
+        var fog = self
+        fog.distance = distance.clamped(to: Self.distanceRange)
+        fog.hug = hug.clamped(to: Self.hugRange)
+        fog.amount = amount.clamped(to: Self.amountRange)
+        return fog
     }
 }

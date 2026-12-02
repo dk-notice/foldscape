@@ -25,6 +25,38 @@ nonisolated struct Mixer: Codable, Equatable {
             lighting = scene.lighting
             ground = scene.ground
         }
+
+        /// `scene` with this end's parts in place of its own: the picture at B, and what Swap makes
+        /// the scene. With `init(name:from:)` the one list of what B carries; a scene part in
+        /// neither stays A's (`EverySettingTests` holds the list of those).
+        func written(into scene: SceneModel) -> SceneModel {
+            var scene = scene
+            scene.fractal = fractal
+            scene.material = material
+            scene.lighting = lighting
+            scene.ground = ground
+            return scene
+        }
+
+        /// This end blended from `scene`'s own parts towards B's; the view is `scene`'s at both ends.
+        func blended(into scene: SceneModel, _ amount: Double) -> SceneModel {
+            var mixed = scene
+            mixed.fractal = .blend(scene.fractal, fractal, amount)
+            mixed.material = .blend(scene.material, material, amount)
+            let yaw = scene.camera.yaw
+            mixed.lighting = .blend(scene.lighting, lighting, amount, cameraYaws: (yaw, yaw, yaw))
+            mixed.ground = .blend(scene.ground, ground, amount)
+            return mixed
+        }
+
+        func clamped() -> Channel {
+            var channel = self
+            channel.fractal = fractal.clamped()
+            channel.material = material.clamped()
+            channel.lighting = lighting.clamped()
+            channel.ground = ground.clamped()
+            return channel
+        }
     }
 
     /// Empty until something is put there; an empty mixer leaves the scene as it is.
@@ -41,20 +73,7 @@ nonisolated struct Mixer: Codable, Equatable {
     /// blend is skipped there): at 0 nothing at all changes, at 1 it is exactly B.
     func applied(to scene: SceneModel) -> SceneModel {
         guard let b, amount > 0 else { return scene }
-        var mixed = scene
-        if amount >= 1 {
-            mixed.fractal = b.fractal
-            mixed.material = b.material
-            mixed.lighting = b.lighting
-            mixed.ground = b.ground
-        } else {
-            mixed.fractal = .blend(scene.fractal, b.fractal, amount)
-            mixed.material = .blend(scene.material, b.material, amount)
-            let yaw = scene.camera.yaw
-            mixed.lighting = .blend(scene.lighting, b.lighting, amount, cameraYaws: (yaw, yaw, yaw))
-            mixed.ground = .blend(scene.ground, b.ground, amount)
-        }
-        return mixed
+        return amount >= 1 ? b.written(into: scene) : b.blended(into: scene, amount)
     }
 }
 
@@ -70,14 +89,7 @@ nonisolated extension Mixer {
 
     func clamped() -> Mixer {
         var mixer = self
-        mixer.b = b.map {
-            var channel = $0
-            channel.fractal = channel.fractal.clamped()
-            channel.material = channel.material.clamped()
-            channel.lighting = channel.lighting.clamped()
-            channel.ground = channel.ground.clamped()
-            return channel
-        }
+        mixer.b = b?.clamped()
         mixer.amount = amount.clamped(to: Self.amountRange)
         return mixer
     }

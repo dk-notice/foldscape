@@ -44,8 +44,11 @@ nonisolated extension Grade.Channel {
     }
 
     func clamped() -> Grade.Channel {
-        Grade.Channel(lift: lift.clamped(to: Self.liftRange), gamma: gamma.clamped(to: Self.gammaRange),
-                      gain: gain.clamped(to: Self.gainRange))
+        var channel = self
+        channel.lift = lift.clamped(to: Self.liftRange)
+        channel.gamma = gamma.clamped(to: Self.gammaRange)
+        channel.gain = gain.clamped(to: Self.gainRange)
+        return channel
     }
 }
 
@@ -59,6 +62,11 @@ nonisolated extension Grade {
     }
 
     func clamped() -> Grade {
-        Grade(all: all.clamped(), red: red.clamped(), green: green.clamped(), blue: blue.clamped())
+        var grade = self
+        grade.all = all.clamped()
+        grade.red = red.clamped()
+        grade.green = green.clamped()
+        grade.blue = blue.clamped()
+        return grade
     }
 }

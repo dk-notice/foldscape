@@ -29,8 +29,9 @@ nonisolated extension FractalTransform {
     }
 
     func clamped() -> FractalTransform {
-        FractalTransform(
-            rotation: rotation.clampedComponents(to: Self.rotationRange),
-            translation: translation.clampedComponents(to: Self.translationRange))
+        var transform = self
+        transform.rotation = rotation.clampedComponents(to: Self.rotationRange)
+        transform.translation = translation.clampedComponents(to: Self.translationRange)
+        return transform
     }
 }

@@ -301,13 +301,6 @@ as proposals to show the owner. Owner agreed to park these, 2026-11-30. The ligh
 **From an outside code review** (a fresh Claude session reading the GitHub repository, 2026-12-02;
 checked against the code the same day). Claude's view on each is in brackets.
 
-- **A missed field silently resets** (the review's top point; Claude agrees, cheapest and most useful):
-  `SceneModel.clamped()` and `SceneModel.blend` rebuild the scene with the memberwise initializer, and
-  every field has a default, so a new field left out there resets to its default without a build error;
-  `AppState.Undoable` copies fields one by one, so a missed one isn't undone. Fix: build both from
-  `var copy = self` and change the copy (as `Fractal.blend` does); store `Undoable` as the scene minus
-  the camera; one test that changes every part and checks clamping, blending and undo keep it; the
-  blend rule in `docs/howto.md`, "Adding a scene part", was added in 27c-4a. No change on screen. **Planned: step 27d** (`docs/plan.md`).
 - **Inspector buttons that forget `FileMenu.afterEditing`** (41 calls): a new button without it loses a
   half-typed number. The review's fix (number boxes that send every change) is the bug step 3 found
   (one undo step per keystroke, the shape drawn at 0 while typing "0.6"), so not that. Instead: extend

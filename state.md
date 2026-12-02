@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-02 (step 27c done; workflow reorganised, see the first bullet under Now)
+Updated: 2026-12-02 (step 27d done; workflow reorganised, see the first bullet under Now)
 
 ## Now
 
@@ -12,18 +12,20 @@ Updated: 2026-12-02 (step 27c done; workflow reorganised, see the first bullet u
   place; (2) what you read and didn't need; (3) where you had to guess why the code is as it is;
   (4) any decision, bug or tweak you weren't sure where to record; (5) docs that disagreed with
   each other or the code; (6) one change you'd make, or "none". Problems matter more than
-  reassurance. Reports given so far: 0 of 3. Raise the count after each; delete this bullet after
+  reassurance. Reports given so far: 1 of 3. Raise the count after each; delete this bullet after
   the third.
 - Part 1 done (`v1.0`); Batch 1 (`v1.1`) and Batch 2 (`v1.2`) done. Every finished step is in the
   table at the top of `docs/plan.md`.
 - **Step 27c (documentation overhaul) is done**; its last part,
   27c-4b, was the first code-only read of every doc against the code. `scripts/check-docs.py` checks
   links and named files and suites; run it before every fact-check.
-- **Next: 27d** (a missed field can't silently reset: `clamped()`, `blend`, undo and Swap made safe
-  for new scene parts, with a test; owner agreed 2026-12-02; no change on screen). Then 28a (the slider control), 28b (sensible ranges), 29 (headlight beam), then Batch 3 (Materials)
-  from step 30. Start each step with `/next-step`.
+- **Step 27d is done:** a scene setting left out of clamping, blending, undo or Swap can no longer
+  reset silently, and `EverySettingTests` reads the scene's settings from the saved JSON, so a
+  new one is checked without being listed (what to do for a new part: `docs/howto.md`, "Adding a scene part").
+- **Next: 28a** (the slider control). Then 28b (sensible ranges), 29 (headlight beam), then
+  Batch 3 (Materials) from step 30. Start each step with `/next-step`.
 - Parked, not planned: the rest of an outside code review's points (`docs/ideas.md`, "From an
-  outside code review"; owner: park them; its code-only read became 27c-4b and a batch-end rule; its top point became step 27d);
+  outside code review"; owner: park them; its code-only read became 27c-4b and a batch-end rule; its top point was step 27d);
   GPU profiling in speed steps (`docs/ideas.md`, Working on Foldscape).
 - Metal validation (API and shader) was first run on the whole suite 2026-12-02: clean
   (`docs/testing.md`). It is now an end-of-batch check; `scripts/test.sh` fails on a validation report.
@@ -57,7 +59,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 
 ### Rules a step in any area can break
 - **A new setting needs a blend rule** (`docs/features/mixer.md`; checklist in `docs/howto.md`,
-  "Adding a scene part"). The renderer never sees the mixer or timeline: both blend on the CPU into
+  "Adding a scene part"), and `clamped()` and `blend` change a copy instead of rebuilding the value
+  (`EverySettingTests` holds both). The renderer never sees the mixer or timeline: both blend on the CPU into
   one `SceneModel`.
 - **Files:** a new setting is a new optional key, with no version bump: a missing field takes its
   default, and everything loaded is clamped. No new `forOlderFiles`; the existing three stay

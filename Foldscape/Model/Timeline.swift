@@ -204,7 +204,10 @@ nonisolated extension Timeline {
             keys[i].time = max(keys[i].time, keys[i - 1].time + Self.minimumGap)
         }
         keys.removeAll { $0.time > Self.lengthRange.upperBound }
-        return Timeline(keys: keys, length: length, cameraPath: cameraPath)
+        var timeline = self
+        timeline.keys = keys
+        timeline.length = length  // set again, so it is checked against the keys as they are now
+        return timeline
     }
 }
 

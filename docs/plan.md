@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`. Now: step 27d, before Batch 3.
+`v1.2`. Now: step 28 (sliders), before Batch 3.
 
 ## Finished steps
 
@@ -40,7 +40,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 24a–b | Ground in the renderer; ground in the scene |
 | 25a–b | Fog and sun halo; glow |
 | 26 | Cleanup in four areas |
-| 27a–c | Bug and small tweaks; autosave; the documentation overhaul |
+| 27a–d | Bug and small tweaks; autosave; the documentation overhaul; no scene setting can be silently lost (`EverySettingTests`) |
 
 ## Batch-end checks
 
@@ -84,20 +84,8 @@ re-read it with the owner after they've used the app, and adjust.
 ## Before Batch 3 — Housekeeping, sliders, headlight (part of `v1.3`)
 
 Re-ordered with the owner 2026-12-01 (after `v1.2`): the open bug, small tweaks, autosave and the
-docs overhaul first (27a–c, done); then 27d; then the sliders, which bother the owner now and which
+docs overhaul first, then making a missed field unable to reset silently (27a–d, done); then the sliders, which bother the owner now and which
 every later step adds more of; then the headlight's beam, so its controls use the new ranges.
-
-### 27d — A missed field can't silently reset
-Agreed with the owner 2026-12-02, from the outside code review (`docs/ideas.md`, "From an outside
-code review"). `SceneModel.clamped()` and `SceneModel.blend` rebuild the scene field by field, and
-`AppState.Undoable` and `AppState.swapMixerEnds` copy its parts one by one, so a new part left out
-of any of them resets to its default, or isn't undone, with no build error. Batch 3 adds material
-settings, where this would bite. Build `clamped()` and `blend` from `var copy = self` (as
-`Fractal.blend` does); keep `Undoable` as the scene minus the camera; one test that changes every
-part and checks that clamping, blending, undo and Swap all keep it. No change on screen.
-
-**Done when:** a part added to `SceneModel` and nowhere else survives clamping and undo, and the new
-test fails if a blend or Swap leaves a part out; every existing test and picture is unchanged.
 
 ### 28 — Sliders
 Every inspector slider (51 today) goes through one row (`SliderRow`), so both parts change every tab at once.

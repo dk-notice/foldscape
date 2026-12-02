@@ -123,6 +123,14 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   newer version is refused; missing fields keep their defaults; files from before base shapes, lens,
   post or the gradient open as they used to; bad values are clamped on load; too few planes are
   topped up; every built-in preset has its camera, fractal, lighting, material, lens and post parts.
+- `EverySettingTests`: a scene with every setting changed from its default comes back from a save
+  and load with every setting as it was, also as the mixer's end B and in a timeline key;
+  clamping changes none of them; loading it is undone and redone in every setting but the camera.
+  The settings are read from the saved JSON, and a setting still at its default in the test's
+  scene fails the test, so a new setting can't be left out. A setting that is nil by default (not
+  in the JSON) is found by reflection. Checked by breaking it: a dummy part and a dummy material
+  setting, each without a loading line, failed the save-and-load test by name, and both survived
+  clamping and undo with no line of their own (step 27d).
 - `PresetLibraryTests`: a saved preset comes back by name; unreadable files are skipped; a missing
   folder means no presets; every built-in preset loads.
 - `UndoTests`: a whole slider drag, a symmetry pick, a color drag, a light drag, a gradient set, a lens
@@ -160,6 +168,15 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   the version is still 1).
 
 ## Decisions
+
+- **`clamped()` changes a copy of the value, and undo stores the whole scene.** Before step 27d
+  nine `clamped()` functions built a new value with the memberwise initializer, and
+  `AppState.Undoable` held the scene's parts one by one: a new setting left out of a `clamped()`
+  compiled and silently reset to its default, and a new part left out of `Undoable` wasn't undone. Now a setting with no line of its own is
+  kept unclamped, and undone. `Undoable` holds the scene with the default camera in place of its
+  own, so two states that differ only in the view still compare equal. The loading code
+  (`init(from:)`) still names every field: `EverySettingTests` is what catches a missing line
+  there (step 27d).
 
 - **File keys are never renamed, and the version stays 1 until old code can't read a file safely.**
   Every saved scene and preset holds today's key names, so they stay as they are even where the

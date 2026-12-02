@@ -12,7 +12,7 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 383 tests, 375 passed,
+The script builds the app, runs the tests and prints one line (`Passed: 393 tests, 385 passed,
 0 failed, 8 skipped (20 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
@@ -20,9 +20,9 @@ Testing name without `()` runs nothing (it adds them), and an old result is easy
 new one (it deletes the last one first).
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 383 tests;
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 393 tests;
 the 8 opt-in ones (below) are skipped unless asked for. 26 tests take arguments and run once per
-argument, so Xcode counts more test cases (442) than the script's total.
+argument, so Xcode counts more test cases (452) than the script's total.
 
 ## Kinds of test
 
@@ -58,9 +58,9 @@ Suites are named as in the code; a file can hold several (`FogTests.swift` holds
 | [Lens and post](features/lens-and-post.md) | `LensTests`, `PostTests`, `GlowModelTests`, `GlowRenderTests` | lens rays meet on the focus plane; exposure, tone curves, grade, grain, vignette, HDR; post never restarts the samples; glow gathering |
 | [Rendering](features/rendering.md) | `FurnaceTests`, `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`, `SharedTypesTests` | energy is kept (furnace); the denoiser beats raw; guide images; the adaptive preview size; sample choices; the frame and present uniforms' layout |
 | [Final render](features/final-render.md) | `FinalRenderTests`, `GrainSizeTests`, `FinalRenderSettingsTests`, `RenderFileNameTests` | tiles don't change the picture; every format writes; stopping and cancelling; grain size; dated file names |
-| [Mixer](features/mixer.md) | `MixerTests` | every blend rule; morphs; Swap; saving and clamping; two renders showing that a repeated plane and Fold twice with no shift change nothing |
+| [Mixer](features/mixer.md) | `MixerTests`, `EverySettingTests` | every blend rule; morphs; Swap; saving and clamping; two renders showing that a repeated plane and Fold twice with no shift change nothing; no setting stays stuck at A through a blend |
 | [Timeline and video](features/timeline-and-video.md) | `TimelineTests`, `TimelineUndoTests`, `VideoRenderTests`, `MovieTests` | keys, easing, the smooth camera path; where an edit goes; frames, noise per frame, resume, stop and cancel; movie files |
-| [Files and presets](features/files-and-presets.md) | `SceneFileTests`, `PresetLibraryTests`, `SceneModelTests`, `UndoTests`, `UnsavedChangesTests`, `AutosaveTests`, `InspectorTabTests`, `InspectorCheckboxTests` | round trips, older files, clamping, newer versions refused; presets; undo steps; the unsaved dot; the crash backup; the remembered tab; checkboxes send a half-typed number first |
+| [Files and presets](features/files-and-presets.md) | `SceneFileTests`, `PresetLibraryTests`, `SceneModelTests`, `EverySettingTests`, `UndoTests`, `UnsavedChangesTests`, `AutosaveTests`, `InspectorTabTests`, `InspectorCheckboxTests` | round trips, older files, clamping, newer versions refused; presets; undo steps; the unsaved dot; the crash backup; the remembered tab; checkboxes send a half-typed number first; no setting is lost by a save and load, clamping, undo or Swap |
 
 ## The furnace test
 

@@ -60,7 +60,8 @@ nonisolated struct FoldPlane: Codable, Equatable {
     /// The same plane with its normal rescaled to length 1; a zero or broken vector becomes +x.
     func normalized() -> FoldPlane {
         let length = simd_length(normal)
-        guard length.isFinite, length > 1e-9 else { return FoldPlane(normal: [1, 0, 0]) }
-        return FoldPlane(normal: normal / length)
+        var plane = self
+        plane.normal = length.isFinite && length > 1e-9 ? normal / length : [1, 0, 0]
+        return plane
     }
 }

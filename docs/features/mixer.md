@@ -98,7 +98,7 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
 
 ## Files
 
-- Model: `Foldscape/Model/Mixer.swift` (what B holds, `applied(to:)`), `Blend.swift` (every rule),
+- Model: `Foldscape/Model/Mixer.swift` (what B holds: `Mixer.Channel`; `applied(to:)`), `Blend.swift` (every rule),
   `ShapeMorph.swift`.
 - Shaders: `Foldscape/Shaders/DistanceEstimate.h` (the morph, in `iterate()`).
 - Interface: `Foldscape/UI/MixerStrip.swift`, `MixLabel.swift` (the note on the picture),
@@ -115,12 +115,23 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
   no shift, draw the same picture as before; swapping at 50 % keeps the picture.
 - `UndoTests`: one Mix drag is one undo step; Keep Mix and Swap keep the picture; a preset keeps B,
   a file replaces it. `UnsavedChangesTests`: a mixer change counts as unsaved.
+- `EverySettingTests`: between two scenes that differ in every setting but six (switches and kinds
+  that must match for their neighbours to blend), no setting is still at A's value both a quarter
+  and three quarters of the way through a timeline blend, nor through the mixer if B carries its
+  part (except fold passes and the gradient's count, which take the larger end); the mixer
+  changes nothing else; at 100 % the carried parts are exactly B's;
+  Swap exchanges exactly those parts; every scene part is either carried by B or on the test's
+  list of parts that stay A's. The settings are read from the scene's saved JSON, so a new one is
+  checked without being added to a list. Checked by breaking it: a dummy part and a dummy
+  material setting with no blend line failed the blend tests by name (step 27d).
 - `BoundingBallTests.morphStaysInsideTheBoundingBall`: every pair of shape kinds at 25, 50 and 75 %
   stays inside the bounding ball (checked by breaking it: dropping the second shape's reach fails).
 - `GalleryTests`: "Mix halfway" (Megastructure halfway to Fractal Dodecahedron, a morph) matches its
   stored picture.
 - On screen (step 12b): Swap A and B at exactly 50 % leaves the picture unchanged. Step 12c: the
   strip, the note on the picture (from a scene file with a 40 % mix), and Keep Mix from the menu.
+  Step 27d: Swap at 40 % from the menu (the picture settles to the same one, B becomes
+  "Previous A" at 60 %), and undoing it.
 
 ## Not checked
 
@@ -145,6 +156,20 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
 - Only two ends: no third scene or per-part weights.
 
 ## Decisions
+
+- **Every blend changes a copy of A (`var mix = a`) instead of building a new value.** (One
+  exception: `Fractal.blendShapes` makes a `ShapeMorph` where neither end has one to copy.) Every setting has
+  a default, so a value built with the memberwise initializer silently resets any setting left
+  out of the call; a copy keeps A's instead, and `EverySettingTests` then fails because that
+  setting doesn't move. Found by an outside code review after 25 step reviews had passed it. The
+  results are bit for bit what the old code gave (a text dump of blends between four scenes at
+  five amounts, compared before and after; step 27d).
+- **What B carries is listed in one type, `Mixer.Channel`** (its fields, two initializers,
+  `written(into:)`, `blended(into:_:)` and `clamped()`). `written(into:)` is both the picture at
+  100 % and what Swap makes the scene; before, `Mixer.applied(to:)` and `AppState.swapMixerEnds`
+  each copied the four parts themselves. Whether B carries a new part is a choice, so the test
+  can't make it: it fails until the part is in `Channel` or on its `partsThatStayWithA` list
+  (step 27d).
 
 - **Blended on the CPU, and skipped at 0 or with no B.** The renderer, shaders and pipelines need to
   know nothing about the mixer, and a scene that isn't mixing is handed over untouched, so adding or

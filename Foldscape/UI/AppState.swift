@@ -291,24 +291,16 @@ final class AppState {
     /// Everything undo covers: the live scene minus the camera, the mixer and the timeline (whose
     /// keys hold cameras: see the setter).
     private struct Undoable: Equatable {
-        var fractal: Fractal
-        var placement: Placement
-        var lighting: Lighting
-        var ground: Ground
-        var material: Material
-        var lens: Lens
-        var post: Post
+        /// The whole scene with the camera put aside (always the default one, so two states that
+        /// differ only in the view are equal): a part added to `SceneModel` is undone without
+        /// being named here (step 27d).
+        private(set) var sceneWithoutCamera: SceneModel
         var mixer: Mixer
         var timeline: Timeline
 
         init(_ scene: SceneModel, mixer: Mixer, timeline: Timeline) {
-            fractal = scene.fractal
-            placement = scene.placement
-            lighting = scene.lighting
-            ground = scene.ground
-            material = scene.material
-            lens = scene.lens
-            post = scene.post
+            sceneWithoutCamera = scene
+            sceneWithoutCamera.camera = OrbitCamera()
             self.mixer = mixer
             self.timeline = timeline
         }
@@ -317,13 +309,9 @@ final class AppState {
     private var undoable: Undoable {
         get { Undoable(liveScene, mixer: mixer, timeline: timeline) }
         set {
-            liveScene.fractal = newValue.fractal
-            liveScene.placement = newValue.placement
-            liveScene.lighting = newValue.lighting
-            liveScene.ground = newValue.ground
-            liveScene.material = newValue.material
-            liveScene.lens = newValue.lens
-            liveScene.post = newValue.post
+            var scene = newValue.sceneWithoutCamera
+            scene.camera = liveScene.camera
+            liveScene = scene
             mixer = newValue.mixer
             // Cameras aren't undone: a key that stays keeps the camera it has now. Only a key
             // that comes back (undoing Delete Key, redoing Add Key) brings its own.
@@ -406,11 +394,7 @@ final class AppState {
     func swapMixerEnds() {
         pause()
         guard let b = mixer.b, mixerApplies else { return }
-        var edited = scene
-        edited.fractal = b.fractal
-        edited.material = b.material
-        edited.lighting = b.lighting
-        edited.ground = b.ground
+        let edited = b.written(into: scene)
         var mixer = self.mixer
         mixer.b = Mixer.Channel(name: "Previous A", from: scene)
         mixer.amount = 1 - mixer.amount

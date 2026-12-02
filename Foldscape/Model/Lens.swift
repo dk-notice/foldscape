@@ -40,6 +40,9 @@ nonisolated extension Lens {
     }
 
     func clamped() -> Lens {
-        Lens(aperture: aperture.clamped(to: Self.apertureRange), focus: focus.clamped(to: Self.focusRange))
+        var lens = self
+        lens.aperture = aperture.clamped(to: Self.apertureRange)
+        lens.focus = focus.clamped(to: Self.focusRange)
+        return lens
     }
 }

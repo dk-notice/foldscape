@@ -179,10 +179,12 @@ final class Renderer {
     /// - `camera`: rays from these uniforms instead of the scene's camera (the surface probe).
     /// - `tile`: only this part of the image (inside it), for `FinalRender`; nil for all of it.
     ///   Each pixel gets the same sample whichever way the image is split.
+    /// - `ground`: a ground under the fractal (step 24a). Not in the scene yet: only the tests
+    ///   and the option sheet set it, until step 24b adds it to the model. nil: no ground.
     func encodeSample(into accumulation: MTLTexture, sampleIndex: Int, on commandBuffer: MTLCommandBuffer,
                       scene: SceneModel, debugView: DebugView, randomOffset: Int = 0,
                       jitter: SIMD2<Float>? = nil, guides: GuideImages? = nil, previousCamera: OrbitCamera? = nil,
-                      camera: CameraUniforms? = nil, tile: MTLRegion? = nil) {
+                      camera: CameraUniforms? = nil, tile: MTLRegion? = nil, ground: GroundUniforms? = nil) {
         let tile = tile ?? MTLRegionMake2D(0, 0, accumulation.width, accumulation.height)
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         var frame = FrameUniforms(
@@ -200,6 +202,7 @@ final class Renderer {
         var previousCameraUniforms = CameraUniforms(previousCamera ?? scene.camera, lens: scene.lens, aspect: aspect)
         var fractalUniforms = FractalUniforms(scene.fractal, placement: scene.placement)
         var lightingUniforms = LightingUniforms(scene.lighting, camera: scene.camera)
+        if let ground { lightingUniforms.ground = ground }
         var materialUniforms = MaterialUniforms(scene.material)
 
         let renderPipeline = pipeline(PipelineKey(iterations: scene.fractal.iterations,
@@ -274,7 +277,7 @@ final class Renderer {
     /// for the GPU. The furnace tests read it directly; `renderOffscreen` presents it.
     /// The same scene and sample count always give the same values.
     func renderAccumulation(width: Int, height: Int, samples: Int,
-                            scene: SceneModel, debugView: DebugView) -> MTLTexture {
+                            scene: SceneModel, debugView: DebugView, ground: GroundUniforms? = nil) -> MTLTexture {
         let samples = max(samples, 1)  // zero would return a texture nothing ever wrote
         let accumulation = makeAccumulation(width: width, height: height, storageMode: .shared)
         // A few samples per command buffer, so no single GPU job runs long enough to trip
@@ -287,7 +290,7 @@ final class Renderer {
             }
             for index in first..<min(first + samplesPerBuffer, samples) {
                 encodeSample(into: accumulation, sampleIndex: index, on: commandBuffer,
-                             scene: scene, debugView: debugView)
+                             scene: scene, debugView: debugView, ground: ground)
             }
             commandBuffer.commit()
             lastBuffer = commandBuffer
@@ -301,10 +304,10 @@ final class Renderer {
     /// GPU to finish. The result is in `pixelFormat` (8-bit BGRA, sRGB-encoded) and readable
     /// by the CPU. The same scene and sample count always give the same image.
     func renderOffscreen(width: Int, height: Int, samples: Int = 1,
-                         scene: SceneModel, debugView: DebugView) -> MTLTexture {
+                         scene: SceneModel, debugView: DebugView, ground: GroundUniforms? = nil) -> MTLTexture {
         let samples = max(samples, 1)
         let accumulation = renderAccumulation(width: width, height: height, samples: samples,
-                                              scene: scene, debugView: debugView)
+                                              scene: scene, debugView: debugView, ground: ground)
         // Shared: Apple Silicon shares memory, so the CPU can read it back.
         guard let output = device.makeTexture2D(Self.pixelFormat, width: width, height: height,
                                                 usage: [.shaderWrite], storageMode: .shared),

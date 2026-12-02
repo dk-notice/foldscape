@@ -356,11 +356,14 @@ picker. Before the ground, so the shape can be tilted and lifted onto it.
 undone like any setting; old files look unchanged.
 
 ### 24 — Ground
-Starts with a short design talk and an option sheet (matte ground, shadow-only ground, endless or a disc,
-height). Then build the chosen one: a second object for the marcher.
-Check first: rays only march inside the fractal's bounding ball today. An endless ground breaks that and
-needs a new ray limit (a horizon distance) for camera, bounce and shadow rays; a disc or shadow-only
-ground inside a larger ball keeps the marcher as it is. Say this in the option sheet.
+Split with the owner 2026-12-01:
+- **24a Ground in the renderer** (done, `docs/steps/24a-ground-renderer.md`): a level plane met
+  exactly by every ray (one division), not a second shape for the marcher, so the bounding ball
+  stays and endless costs the same as a disc. Option sheet: the owner chose **matte, endless, with an
+  optional disc** (shadow-only dropped).
+- **24b Ground in the scene:** a Ground section in the Light tab (on/off, height, color, disc
+  radius), saved, undone, blended; debug views and the surface probe see it; Frame Shape and Get
+  Out ignore it.
 
 **Done when:** a ground can be switched on under the fractal and catches its shadows, with height and
 colour controls; the furnace test still passes.

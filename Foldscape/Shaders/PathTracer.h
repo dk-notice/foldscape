@@ -13,6 +13,7 @@
 #include "Marcher.h"
 #include "Random.h"
 #include "Guides.h"
+#include "Ground.h"
 using namespace metal;
 
 // The sky seen in a direction: a fade from the horizon colour (at and below the horizon) to
@@ -146,16 +147,20 @@ static float3 surfaceColour(float3 p, float3 normal, constant FractalUniforms& f
     return mix(colour, material.top, material.slopeAmount * slope);
 }
 
-// A shadow ray: does anything block the way from `origin` out of the bounding ball?
-// Hard-edged, but each sample aims at a different point on the sun, so the average is soft.
-static bool reachesSky(Ray ray, constant FractalUniforms& fractal, float tolerance)
+// A shadow ray: does anything (the ground, or the shape before it leaves the bounding ball)
+// block the way from `origin` to the sky? Hard-edged, but each sample aims at a different
+// point on the sun, so the average is soft.
+static bool reachesSky(Ray ray, constant FractalUniforms& fractal, constant GroundUniforms& ground, float tolerance)
 {
+    if (groundBlocks(ray.origin, ray.direction, noGround, ground)) return false;
     return march(ray, fractal, 0.0, tolerance, maxBounceSteps).end == MarchEnd::leftBounds;
 }
 
 // A shadow ray towards a point light `distance` away: does anything block the way before it?
-static bool reachesPoint(Ray ray, float distance, constant FractalUniforms& fractal, float tolerance)
+static bool reachesPoint(Ray ray, float distance, constant FractalUniforms& fractal, constant GroundUniforms& ground,
+                         float tolerance)
 {
+    if (groundBlocks(ray.origin, ray.direction, distance, ground)) return false;
     March marched = march(ray, fractal, 0.0, tolerance, maxBounceSteps);
     switch (marched.end) {
         case MarchEnd::leftBounds: return true;
@@ -170,19 +175,20 @@ static bool reachesPoint(Ray ray, float distance, constant FractalUniforms& frac
 // from `p` (not `origin`, which is several pixel widths nearer), set to `light` at the camera's
 // orbit distance and capped at 100× that, for surfaces brushing the lens.
 static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 origin, float3 normal,
-                         constant FractalUniforms& fractal, float tolerance, thread RandomStream& random)
+                         constant FractalUniforms& fractal, constant GroundUniforms& ground, float tolerance,
+                         thread RandomStream& random)
 {
     if (extra.kind == LightKindDirectional) {
         float3 towards = towardsLight(extra.direction, extra.cosRadius, random);
         float facing = dot(normal, towards);
-        if (facing > 0.0 && reachesSky(Ray{origin, towards}, fractal, tolerance)) return extra.light * facing;
+        if (facing > 0.0 && reachesSky(Ray{origin, towards}, fractal, ground, tolerance)) return extra.light * facing;
         return 0.0;
     }
     float3 offset = extra.direction - origin;
     float distance = length(offset);
     float3 towards = offset / max(distance, 1e-20);
     float facing = dot(normal, towards);
-    if (facing <= 0.0 || !reachesPoint(Ray{origin, towards}, distance, fractal, tolerance)) return 0.0;
+    if (facing <= 0.0 || !reachesPoint(Ray{origin, towards}, distance, fractal, ground, tolerance)) return 0.0;
     float3 fromSurface = extra.direction - p;
     float reference2 = extra.referenceDistance * extra.referenceDistance;
     return extra.light * facing * reference2 / max(dot(fromSurface, fromSurface), 0.01 * reference2);
@@ -210,22 +216,27 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
     uint bounces = min(lighting.bounces, uint(MaxBounces));
     for (uint bounce = 0; bounce < bounces; bounce++) {
         if (bounce > 0) marched = march(ray, fractal, 0.0, tolerance, maxBounceSteps);
-        if (marched.end == MarchEnd::leftBounds) {
-            float3 skyLight = sky(ray.direction, lighting, bounce == 0);
-            if (bounce == 0) firstHit.albedo = skyLight;
-            light += throughput * skyLight;
-            break;
-        }
         if (marched.end == MarchEnd::startedInside) {
             // Tone mapped with the rest of the picture, so a little brighter than in the debug views.
             if (bounce == 0) return insideColour;
             break;  // a bounce ray started in a crack: no light found on this path
         }
+        // The ground (step 24), if it is nearer than the shape.
+        float tShape = marched.end == MarchEnd::leftBounds ? noGround : marched.t;
+        float tGround = groundDistance(ray.origin, ray.direction, lighting.ground);
+        bool onGround = tGround < tShape;
+        if (!onGround && marched.end == MarchEnd::leftBounds) {
+            float3 skyLight = sky(ray.direction, lighting, bounce == 0);
+            if (bounce == 0) firstHit.albedo = skyLight;
+            light += throughput * skyLight;
+            break;
+        }
 
-        float3 p = ray.origin + marched.t * ray.direction;
-        if (bounce == 0) tolerance = normalOffset(marched.t, p, pixelAngle);
-        float3 normal = surfaceNormal(p, fractal, tolerance);
-        float3 albedo = surfaceColour(p, normal, fractal, material);
+        float t = onGround ? tGround : marched.t;
+        float3 p = ray.origin + t * ray.direction;
+        if (bounce == 0) tolerance = normalOffset(t, p, pixelAngle);
+        float3 normal = onGround ? groundNormal : surfaceNormal(p, fractal, tolerance);
+        float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, fractal, material);
         if (bounce == 0) firstHit = FirstHit{true, p, normal, albedo};
         // Start the next rays a few tolerances off the surface, so they don't hit it at once.
         float3 origin = p + 4.0 * tolerance * normal;
@@ -234,7 +245,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         if (any(lighting.sunLight > 0.0)) {
             float3 sunward = towardsLight(lighting.sunDirection, lighting.sunCosRadius, random);
             float facing = dot(normal, sunward);
-            if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, tolerance)) {
+            if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, lighting.ground, tolerance)) {
                 light += throughput * albedo * lighting.sunLight * facing;
             }
         }
@@ -242,7 +253,8 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         uint lightCount = min(lighting.lightCount, uint(MaxExtraLights));
         for (uint i = 0; i < lightCount; i++) {
             if (all(lighting.lights[i].light <= 0.0)) continue;
-            light += throughput * albedo * extraLight(lighting.lights[i], p, origin, normal, fractal, tolerance, random);
+            light += throughput * albedo * extraLight(lighting.lights[i], p, origin, normal, fractal, lighting.ground,
+                                                      tolerance, random);
         }
 
         throughput *= albedo;

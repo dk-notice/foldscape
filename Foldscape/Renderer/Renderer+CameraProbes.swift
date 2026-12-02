@@ -116,8 +116,9 @@ extension Renderer {
         guard let coarse = picture.hits.min(by: { $0.y < $1.y }) else { return nil }
         below.target = coarse
         below.distance = 0.5 * size
+        // The coarse point lies short of the surface, so below it: the sharp one replaces it.
         let sharp = await probePicture(scene: scene, camera: below, width: 64, height: 64).hits.map(\.y).min()
-        return min(coarse.y, sharp ?? coarse.y)
+        return sharp ?? coarse.y
     }
 
     /// Runs the `.focusProbe` mode once per camera, each into its own `width` × `height` picture,

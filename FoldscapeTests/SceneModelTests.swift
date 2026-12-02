@@ -22,6 +22,7 @@ struct SceneModelTests {
         lighting: Lighting(sunAzimuth: -40, sunElevation: 55, sunSize: 0.5, sunBrightness: 4,
                            sunColour: [1, 0.9, 0.8], skyBrightness: 1.2, skyHorizon: [0.9, 0.8, 0.7],
                            skyZenith: [0.2, 0.3, 0.6], bounces: 5),
+        ground: Ground(isShown: true, height: -1.75, colour: [0.3, 0.35, 0.4], shape: .disc, radius: 5, amount: 0.8),
         material: Material(dark: [0.3, 0.3, 0.3], light: [0.7, 0.6, 0.5], top: [1, 1, 1],
                            gradientAmount: 1, gradientColours: [[0.1, 0.2, 0.3], [0.4, 0.5, 0.6], [0.7, 0.8, 0.9],
                                                                  [0.2, 0.2, 0.2], [0.6, 0.6, 0.6]],
@@ -41,6 +42,7 @@ struct SceneModelTests {
         #expect(Self.edited.fractal != Fractal())
         #expect(Self.edited.placement != Placement())
         #expect(Self.edited.lighting != Lighting())
+        #expect(Self.edited.ground != Ground())
         #expect(Self.edited.material != Material())
         #expect(Self.edited.lens != Lens())
         #expect(Self.edited.post != Post())

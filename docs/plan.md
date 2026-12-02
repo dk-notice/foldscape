@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`. Now: step 28 (sliders), before Batch 3.
+`v1.2`. Now: step 28b (slider ranges), before Batch 3.
 
 ## Finished steps
 
@@ -41,6 +41,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 25a–b | Fog and sun halo; glow |
 | 26 | Cleanup in four areas |
 | 27a–d | Bug and small tweaks; autosave; the documentation overhaul; no scene setting can be silently lost (`EverySettingTests`) |
+| 28a | The inspector's own slider: one strip per number, fine control, fill from zero |
 
 ## Batch-end checks
 
@@ -88,12 +89,8 @@ docs overhaul first, then making a missed field unable to reset silently (27a–
 every later step adds more of; then the headlight's beam, so its controls use the new ranges.
 
 ### 28 — Sliders
-Every inspector slider (51 today) goes through one row (`SliderRow`), so both parts change every tab at once.
-- **28a The slider control** (idea: Our own Photos-style slider; ideas from CompactSlider, written
-  ourselves): fine control while dragging (move away from the slider to slow it down), fill from the
-  middle for values that go both ways, compact rows (label, value and bar in one strip; double-click
-  the value to type), scroll to nudge if it doesn't fight the inspector's scrolling. First a screenshot
-  trial beside today's Xcode-style rows (12c chose that look on purpose); the owner picks before it's built.
+Every inspector slider goes through one row (`SliderRow`), so both parts change every tab at once.
+28a (the slider control) is done: `docs/controls.md`, Inspector.
 - **28b Ranges:** every slider's range checked, tab by tab, from render sheets across the proposed
   range: the slider covers what's useful, typing can still go wider (saved files are clamped to the
   wide range, so nothing old breaks). A log scale where small values matter (brightness, sizes,
@@ -101,7 +98,7 @@ Every inspector slider (51 today) goes through one row (`SliderRow`), so both pa
   0.5, so all the useful values sit in the bottom 6 %. The Shape tab only gets its obviously too wide
   ranges here; its full review is steps 36–37.
 
-**Done when:** the owner has chosen the slider look; every slider's useful values fill most of its
+**Done when:** every slider's useful values fill most of its
 travel (checked on the sheets); one undo step per drag as today.
 
 ### 29 — Headlight beam
@@ -109,6 +106,11 @@ Today the headlight is a bare bulb at the camera, shining every way. Add a **bea
 soft edge, like a torch or a car's headlight (one more factor in the shader, a uniform, no function
 constant), and a **size** for softer shadows, as the sun has. Directional lights are unchanged. A
 patterned beam (a stencil in front of the light) is parked in `docs/ideas.md`.
+
+Owner asked (2026-12-02, to be agreed in the step's proposal): the flashlight button becomes an
+**on/off toggle** (grey/blue) for one headlight, instead of adding another light each time. To
+settle then: whether switching it off keeps its settings, and whether it still counts as one of the
+three extra lights.
 
 **Done when:** a headlight can be a narrow spot or a wide flood with a soft or hard edge; old files keep
 today's all-round headlight; blends carry the new settings.

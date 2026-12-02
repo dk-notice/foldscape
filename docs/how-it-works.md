@@ -124,7 +124,7 @@ post as the look older files had, `forOlderFiles`), so any file opens.
 |---|---|
 | `AppState` and `AppState+*` | The app's state: the timeline and its cursor, the mixer, the scene the inspector edits (`scene`) and the one the picture shows (`shownScene`), viewing choices, the current file, undo, renders under way. Each `+` file is one job: files, autosave, timeline, lights, ground, fog, framing, final render, video, and the camera, light or fractal while a drag moves it. |
 | `ContentView`, `ViewportView`, `MetalViewport` | The window: picture, strip, inspector, toolbar; the mouse in the picture; the bridge to the renderer. |
-| `Inspector`, `Inspector+*`, `InspectorSection`, `InspectorTab`, `SliderRow`, `NumberField`, `ColourSwatch`, `LightBall`, `SoloButton` | The inspector, one file per section, and its controls. |
+| `Inspector`, `Inspector+*`, `InspectorSection`, `InspectorTab`, `SliderRow`, `SliderBar`, `SliderTravel`, `NumberField`, `ColourSwatch`, `LightBall`, `SoloButton` | The inspector, one file per section, and its controls. |
 | `MixerStrip`, `TimelineRow`, `TimelineRuler`, `KeyMark`, `ClockLayerView`, `MixLabel` | The strip under the picture, and the note over the picture while it shows a mix. |
 | `FileMenu`, `PresetsMenu` (Mixer, Timeline and View are in `FoldscapeApp`) | Menus. |
 | `FinalRender*`, `VideoRender*`, `RenderStrip`, `RenderText`, `MovieWriter` | Render dialogs and progress strips; joining frames into a movie with AVFoundation. |

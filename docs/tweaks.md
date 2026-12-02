@@ -30,3 +30,11 @@ that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.
   and closed empty, on a background thread just after launch); "redundant setComputePipelineState"
   116 times and redundant buffer and texture settings; "unused binding" for buffers 0, 1 and 27
   on most dispatches. Find where each comes from and drop the calls that do nothing.
+- **Toolbar pop-ups scroll** (owner, 2026-12-02): the View and Samples pop-ups in the toolbar open
+  with the current choice over the button, so at the top of the screen the choices above it are cut
+  off and the short list has to be scrolled. Make both pull-down menus that open downwards (a `Menu`
+  holding an inline `Picker`, the current choice checked). Whether they belong in the toolbar at all
+  (Samples beside the sample readout on the picture; the debug views are already in the View menu
+  with ⌘1–⌘7) is a layout question for step 34.
+- **README's window picture caption** (seen in 28a): it says "the toolbar along the top", but
+  `docs/images/window.jpg` is cropped below the toolbar. Fix the caption or the crop.

@@ -39,24 +39,16 @@ feature page says what was built).
 - **A description on every setting** (ray, 2026-11-30): hover text on each inspector row, and a one-line
   description under each section heading. Today only the toolbar, mixer and a few rows have `.help` →
   housekeeping, any step. **Planned: step 37.**
-- **Our own Photos-style slider** (owner asked, 2026-11-30): **built ourselves, no package** (owner prefers
-  no dependencies). Ideas and techniques from https://github.com/buh/CompactSlider (MIT; read its
-  `CompactSlider+Dragging.swift`, `+ScrollWheel.swift`, `CompactSliderOption.swift`); it's ~60 files
-  because it's general, we need one style in `SliderRow` (every slider goes through it). Features, most
-  useful first:
-  1. **Fine control:** while dragging, moving the mouse away from the slider slows the value down (fold
-     angles and scale are touchy; today only typing is precise).
-  2. **Fill from the middle** for values that go both ways (rotations, offsets, exposure, lift/gamma/gain):
-     the bar grows from zero, so its sign shows at a glance.
-  3. **Compact row:** label, value and bar in one slim strip instead of two lines; could roughly halve the
-     inspector's height, most on the Shape tab. Double-click the value to type an exact number.
-  4. **Scroll to nudge** while hovering. Must not fight scrolling the inspector (a modifier key, or only
-     after resting on the slider). SwiftUI's scroll events are limited on the Mac: may need a small AppKit
-     piece, as the viewport already has.
-  Later, where it fits: a dial-style slider (scale moves under a fixed handle) for looping values (angles,
-  sun azimuth, Gradient Offset); two handles for the video dialog's seconds from/to.
-  Keep one undo step per drag. Start with a visual trial (the Look tab today vs the new rows, screenshots),
-  because 12c chose the Xcode look on purpose → **Planned: step 28a** (a screenshot trial first).
+- **More for the inspector's slider** (built in step 28a: the one-strip bar with fine control and fill from
+  zero; `docs/controls.md`, Inspector). Left out, parked:
+  1. **Scroll to nudge** while hovering. Must not fight scrolling the inspector (a modifier key, or only
+     after resting on the bar). SwiftUI's scroll events are limited on the Mac: may need a small AppKit
+     piece, as the viewport already has. Technique: CompactSlider's `+ScrollWheel.swift`
+     (https://github.com/buh/CompactSlider, MIT).
+  2. A dial-style slider (scale moves under a fixed handle) for looping values (angles, sun azimuth,
+     Gradient Offset); two handles for the video dialog's seconds from/to.
+  3. The same bar for the mixer's A–B slider and the color popover's brightness (system sliders today).
+  4. Keyboard focus and arrow keys on the bar.
 
 ## Camera
 

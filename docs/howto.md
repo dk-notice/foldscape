@@ -165,8 +165,12 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   "Restore…?". Quit test copies through the menu (Don't Save), or delete that folder after a kill.
 - Number boxes: `app_type` with `mode: replace` works only while Foldscape is in the background. Once
   it's frontmost (e.g. after full-screen control): `app_click` the box with `count: 2` (selects the
-  value), then `app_type` without `element_index`, `overwrite_existing: true`, then Return; or click a
-  slider's track (it sets the exact value). Slider drags don't register in the background.
+  value), then `app_type` without `element_index`, `overwrite_existing: true`, then Return.
+- Sliders (the inspector's own bars since step 28a): `app_drag` along a bar works in the background
+  (a press jumps to the pointer, then the value follows). A plain `app_click` on a bar goes through
+  accessibility and lands near, not on, the clicked value (the middle of Scale's 1–3 bar gave 2.008).
+  The mixer's A–B slider and the color popover's brightness are still system sliders, where drags
+  don't register in the background. Holding Option for a fine drag can't be sent: the owner checks it.
 - Screenshots can't show HDR brightness: the owner checks HDR (window and HEIC) by eye.
 - Without screenshots, offscreen renders through the same renderer and `Denoiser` show the look.
 

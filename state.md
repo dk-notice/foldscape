@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-02 (step 27d done; workflow reorganised, see the first bullet under Now)
+Updated: 2026-12-02 (step 28a done; workflow reorganised, see the first bullet under Now)
 
 ## Now
 
@@ -12,7 +12,7 @@ Updated: 2026-12-02 (step 27d done; workflow reorganised, see the first bullet u
   place; (2) what you read and didn't need; (3) where you had to guess why the code is as it is;
   (4) any decision, bug or tweak you weren't sure where to record; (5) docs that disagreed with
   each other or the code; (6) one change you'd make, or "none". Problems matter more than
-  reassurance. Reports given so far: 1 of 3. Raise the count after each; delete this bullet after
+  reassurance. Reports given so far: 2 of 3. Raise the count after each; delete this bullet after
   the third.
 - Part 1 done (`v1.0`); Batch 1 (`v1.1`) and Batch 2 (`v1.2`) done. Every finished step is in the
   table at the top of `docs/plan.md`.
@@ -22,8 +22,16 @@ Updated: 2026-12-02 (step 27d done; workflow reorganised, see the first bullet u
 - **Step 27d is done:** a scene setting left out of clamping, blending, undo or Swap can no longer
   reset silently, and `EverySettingTests` reads the scene's settings from the saved JSON, so a
   new one is checked without being listed (what to do for a new part: `docs/howto.md`, "Adding a scene part").
-- **Next: 28a** (the slider control). Then 28b (sensible ranges), 29 (headlight beam), then
-  Batch 3 (Materials) from step 30. Start each step with `/next-step`.
+- **Step 28a is done:** every inspector number is one strip (`SliderRow`: our own bar, `SliderBar`,
+  with the name on it and the number beside it), with fine control and fill from zero; Iterations
+  is on it too. How it behaves and why: `docs/controls.md`, Inspector.
+- **Next: 28b** (sensible ranges; a logarithmic bar's range must start above zero, `SliderTravel`).
+  Then 29 (headlight beam; the owner also asked for the flashlight button to become an on/off
+  toggle, to be agreed in that step's proposal: `docs/plan.md`), then Batch 3 (Materials) from
+  step 30. Start each step with `/next-step`.
+- Owner's questions from 2026-12-02, recorded: the Light tab's width shift between Sun and an
+  extra light (`docs/bugs.md`); toolbar pop-ups that scroll, and whether View and Samples belong in
+  the toolbar (`docs/tweaks.md`; the layout question is for step 34).
 - Parked, not planned: the rest of an outside code review's points (`docs/ideas.md`, "From an
   outside code review"; owner: park them; its code-only read became 27c-4b and a batch-end rule; its top point was step 27d);
   GPU profiling in speed steps (`docs/ideas.md`, Working on Foldscape).
@@ -71,7 +79,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   the Move picker, the shown light, Solo) live in `AppState`: not saved, not undone. Undo covers
   everything in the scene but the camera; one user action is one undo step.
 - **Inspector:** every button and checkbox goes through `FileMenu.afterEditing`; checkboxes use
-  `toggleRow`. `InspectorCheckboxTests` reads only the `Inspector*` files, so keep inspector
+  `toggleRow`; every number with a bar goes through `SliderRow`. `InspectorCheckboxTests` reads only the `Inspector*` files, so keep inspector
   sections in them. Which tab a new control goes on: `docs/controls.md`, Inspector.
 - **Nothing SwiftUI observes may change at frame or mouse-event rate** (`docs/features/rendering.md`).
   Measure window speed with `OrbitBenchmark`, window in front (`docs/howto.md`).

@@ -1,4 +1,5 @@
 import Foundation
+import Metal
 import Testing
 @testable import Foldscape
 
@@ -72,11 +73,79 @@ struct DocsPictures {
         scenes.append(("feature-surface-gradient-repeat-4", narrow))
         scenes.append(("feature-surface-planes", planes))
         scenes += try await lightSkyGroundScenes()
+        scenes += cameraLensScenes()
         for (name, scene) in scenes {
             let picture = PixelImage(texture: Self.renderer.renderOffscreen(
                 width: Self.width / 2, height: Self.height / 2, samples: 256, scene: scene, debugView: .shaded))
             try picture.writePNG(to: Self.output.appending(path: name + ".png"))
         }
+        try renderingPictures()
+    }
+
+    /// The Camera and Lens and post pages (27c-3, third session).
+    private func cameraLensScenes() -> [(name: String, scene: SceneModel)] {
+        var scenes: [(name: String, scene: SceneModel)] = []
+        // Camera: a narrow and a wide field of view, the distance changed with it so the shape
+        // stays about the same size (the height seen at the target is distance × tan(½ field of view)).
+        let heightSeen = OrbitCamera().visibleHeightAtTarget
+        for fieldOfView in [20.0, 80.0] {
+            var scene = SceneModel()
+            scene.camera.fieldOfView = fieldOfView
+            scene.camera.distance = heightSeen / (2 * scene.camera.tanHalfFieldOfView)
+            scenes.append(("feature-camera-fov-\(Int(fieldOfView))", scene))
+        }
+        // Lens: depth of field, focused on the nearest part (the target is the middle, 5.6 away).
+        var blur = SceneModel()
+        blur.lens = Lens(aperture: 0.02, focus: 0.72)
+        scenes.append(("feature-lens-depth-of-field", blur))
+        // Post: the glow, the reference shader's look (step 9), and no tone curve.
+        var glow = SceneModel()
+        glow.post.glow.isShown = true
+        var reference = SceneModel()
+        reference.post.chromaticAberration = 0.0015
+        reference.post.vignette = 1
+        reference.post.grain = 0.02
+        reference.post.grade.red.gain = 1.03
+        reference.post.grade.blue.gain = 0.95
+        var clipped = SceneModel()
+        clipped.post.toneMap = .none
+        scenes.append(("feature-post-glow", glow))
+        scenes.append(("feature-post-reference-look", reference))
+        scenes.append(("feature-post-tone-map-none", clipped))
+        return scenes
+    }
+
+    /// The Rendering page (27c-3, third session): the default scene raw at 1 and 16 samples, and
+    /// one sample through the denoiser, presented as the window shows it while moving (as
+    /// `DenoiserTests` does; 256 samples is the default picture). MetalFX is Apple's code, so the
+    /// denoised picture may change a little with macOS.
+    private func renderingPictures() throws {
+        let width = Self.width / 2, height = Self.height / 2
+        for samples in [1, 16] {
+            let picture = PixelImage(texture: Self.renderer.renderOffscreen(
+                width: width, height: height, samples: samples, scene: SceneModel(), debugView: .shaded))
+            try picture.writePNG(to: Self.output.appending(path: "feature-rendering-samples-\(samples).png"))
+        }
+        let renderer = Self.renderer
+        let scene = SceneModel()
+        let denoiser = try #require(Denoiser(device: renderer.device, commandQueue: renderer.commandQueue,
+                                             inputWidth: width, inputHeight: height, outputWidth: width, outputHeight: height))
+        let commandBuffer = try #require(renderer.commandQueue.makeCommandBuffer())
+        let accumulation = renderer.makeAccumulation(width: width, height: height)
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: Renderer.pixelFormat, width: width, height: height, mipmapped: false)
+        descriptor.usage = [.shaderWrite]
+        descriptor.storageMode = .shared
+        let output = try #require(renderer.device.makeTexture(descriptor: descriptor))
+        renderer.encodeSample(into: accumulation, sampleIndex: 0, on: commandBuffer, scene: scene, debugView: .shaded,
+                              guides: denoiser.guides)
+        denoiser.encode(colour: accumulation, sampleCount: 1, camera: scene.camera, jitter: SIMD2(0.5, 0.5),
+                        resetHistory: true, exposureScale: Float(scene.post.exposureScale), on: commandBuffer)
+        renderer.encodePresent(from: accumulation, sampleCount: 1, into: output, on: commandBuffer,
+                               debugView: .shaded, post: scene.post, denoised: denoiser.output)
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        try PixelImage(texture: output).writePNG(to: Self.output.appending(path: "feature-rendering-denoised-1.png"))
     }
 
     /// The Lights, Sky and fog, and Ground pages (27c-3, second session). The halo and fog need

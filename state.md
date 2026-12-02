@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-02 (step 27c-3, second session: feature pages for lights, sky and fog, ground)
+Updated: 2026-12-02 (step 27c-3, third session: feature pages for camera, lens and post, rendering)
 
 ## Now
 
@@ -26,8 +26,8 @@ section, saved, undone, blended (dissolves in). Its controls were checked by han
 water ground moved to step 30b): **25a fog and sun halo done** (`docs/steps/25a-fog-and-halo.md`),
 **25b glow done** (`docs/steps/25b-glow.md`). **Step 26 (cleanup) done** (`docs/steps/26-cleanup.md`): four
 parallel agents, one per area, no change on screen. **Batch 2 is finished and tagged `v1.2` (2026-12-01).** Batches 3–5 re-ordered with the owner 2026-12-01 (`docs/plan.md`): **27a (bug and small tweaks) done**
-(`docs/steps/27a-housekeeping.md`), **27b (autosave) done** (`docs/steps/27b-autosave.md`); **27c (documentation overhaul) under way**: 27c-1 (README and pictures) and 27c-2 (`docs/controls.md`, `docs/how-it-works.md`, which replaced `architecture.md`) done; **27c-3 (feature pages in `docs/features/`) under way**: Shape, Placement, Surface, Lights, Sky and fog
-and Ground done; next session Camera, Lens and post, Rendering (the 13 pages and their order: `docs/plan.md`, 27c-3), then 27c-4 (testing page, rules, this file
+(`docs/steps/27a-housekeeping.md`), **27b (autosave) done** (`docs/steps/27b-autosave.md`); **27c (documentation overhaul) under way**: 27c-1 (README and pictures) and 27c-2 (`docs/controls.md`, `docs/how-it-works.md`, which replaced `architecture.md`) done; **27c-3 (feature pages in `docs/features/`) under way**: Shape, Placement, Surface, Lights, Sky and fog,
+Ground, Camera, Lens and post and Rendering done; next session Final render, Mixer, Timeline and video, Files and presets (the 13 pages and their order: `docs/plan.md`, 27c-3), then 27c-4 (testing page, rules, this file
 trimmed). Then 28a (the slider control), 28b (sensible ranges), 29 (headlight beam), then Batch 3 (Materials) from step 30.** Start each step with `/next-step`.
 **Deep zoom** added 2026-12-01 as Batches 7 (double-float) and 8 (perturbation) in `docs/plan.md`, chosen
 at a batch boundary from step 40; suggested after Batch 6's new shapes.
@@ -206,9 +206,6 @@ Only what a new step must respect. The reasons and the history are in the step n
   frames outside the stretch as this video's (the alert says so).
 - Computer use can't drive the Save panel (movie export) or pop-up menus: the owner checks those.
 - Movies tagged with the sRGB curve may look slightly different in non-Apple players.
-- While mixing towards B with another camera, scrolling, ⌘-double-click, focus, Frame Shape and Get Out
-  measure through the blended camera but edit end A's (steps 22a, 22b); a Fractal drag turns end A's
-  placement through end A's camera (23c).
 - The Turn boxes show one of the equivalent angle sets: after a drag or blend y stays within ±90°
   (23c).
 - Smooth camera: a looping clip whose last key repeats the first turns slightly at the seam.

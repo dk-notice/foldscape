@@ -24,9 +24,9 @@ For the terms (KIFS, distance estimate, sample, …) and how the code is laid ou
 | [Lights](lights.md) | the sun, up to three extra lights and the headlight, the light ball, Follows camera, Solo |
 | [Sky and fog](sky-and-fog.md) | the sky, the sun's halo, fog |
 | [Ground](ground.md) | the ground plane: endless or a disc, Touch Shape |
-| Camera *(to come)* | orbiting, zooming towards the pointer, double-clicks, Frame Shape, Get Out |
-| Lens and post *(to come)* | depth of field, exposure and tone mapping, glow, HDR |
-| Rendering *(to come)* | how the window picture builds up: samples, the denoiser, the smaller preview while moving |
+| [Camera](camera.md) | orbiting, zooming towards the pointer, double-clicks, Frame Shape, Get Out |
+| [Lens and post](lens-and-post.md) | depth of field, exposure and tone mapping, glow, HDR |
+| [Rendering](rendering.md) | how the window picture builds up: samples, the denoiser, the smaller preview while moving |
 | Final render *(to come)* | saving a still image |
 | Mixer *(to come)* | blending two scenes |
 | Timeline and video *(to come)* | keyframes and making movies |

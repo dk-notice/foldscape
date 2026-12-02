@@ -1,0 +1,150 @@
+# Lens and post
+
+## What it does
+
+The **lens** gives depth of field: one distance is sharp, nearer and farther things blur, as with a
+real camera's open aperture. **Post** is what happens to the finished light on its way to the
+screen: exposure, a tone curve, vignette, grain, colored fringes, a color grade, and a **glow**
+round the shape's edges. **HDR highlights** let the brightest parts shine past white on a screen
+that can show it.
+
+| The default (no blur, AgX tone map) | Depth of field: Aperture 2 %, Focus 0.72 × |
+|---|---|
+| ![The default scene](../images/feature-lights-sun.jpg) | ![The nearest cubes sharp, the rest blurred](../images/feature-lens-depth-of-field.jpg) |
+
+Focus 0.72 × puts the sharp plane on the nearest cubes (the target, the shape's middle, is 5.6 away).
+
+| Glow on (the default strength, size and color) | The reference shader's look | Tone map None (clip) |
+|---|---|---|
+| ![Orange glow along the edges](../images/feature-post-glow.jpg) | ![Darker corners, slight fringes, grain, a warm grade](../images/feature-post-reference-look.jpg) | ![Flatter, brighter, bluer](../images/feature-post-tone-map-none.jpg) |
+
+The reference look is the original Shadertoy's post: Chromatic aberration 0.15 %, Vignette 1,
+Grain 2 %, Grade Red gain 1.03 and Blue gain 0.95. With no tone curve the light is clipped at white
+and colors stay as saturated as they are; AgX rolls bright colors off towards white.
+
+## How to use it
+
+Inspector → Camera tab, **Lens**, **Post** and **Glow** sections; the toolbar's **HDR
+highlights**. Every row: [controls.md, Camera tab](../controls.md#camera-tab).
+
+- **Lens:** **Aperture** (0 = everything sharp; slider 0–2 %, typed up to 50 %) and **Focus** (a
+  multiple of the camera's distance to its target: 1 keeps the target sharp; log slider 0.1–10).
+  The **Focus distance** row shows what that is in world units. **Double-click** the picture to
+  focus on the surface there (one undo step; nothing happens over the sky).
+- **Post:** **Exposure** in stops (each +1 doubles the light; default +1.2), **Tone map** (AgX,
+  the default; ACES, Filmic, Reinhard, None (clip)), **Vignette**, **Grain**, **Chromatic
+  aberration**, and the **Grade**: pick All, R, G or B, then Lift (the shadows), Gamma (the
+  midtones) and Gain (mostly the highlights) for that channel. Every effect is off by default.
+- **Glow:** **Show glow**, **Strength**, **Size** (a share of the shape's size) and **Color**.
+- Post changes never restart the picture: the samples already gathered are shown again with the
+  new settings, so you can drag Exposure on a finished picture. The exceptions are Show glow and
+  glow Size, which the samples gather (below). The lens restarts it, like any scene change.
+- The Post section's Reset keeps the glow; the Glow section's Reset keeps whether it shows.
+
+Lens and post are part of the scene: saved, undone, and blended by timeline keys (numbers
+straight, the glow's size on a log scale, the tone map switching at halfway; a glow on one key
+only fades in through its strength). The mixer leaves them
+alone: they stay end A's. HDR highlights is a viewing choice (on by default, greyed out on a screen that can't show HDR; not
+saved); final renders have their
+own HDR file type ([controls.md, Render Final Image](../controls.md#render-final-image)).
+
+## How it works
+
+**Depth of field** uses a thin lens: each camera ray starts at a random point on the lens and aims
+at the point where the pinhole ray meets the plane of focus, so points on that plane come out sharp
+and the rest spread over a disc. Over many samples the blur fills in. The maths:
+[math.md, "Depth of field"](../math.md#depth-of-field).
+
+Both settings are relative: focus is a multiple of the camera's distance, and aperture is the
+lens's radius as a share of the focus distance. A fractal has no natural size and the camera's
+distance runs from 10⁻⁶ to 10⁴, so the same settings give the same blur at any zoom, and Focus 1
+keeps the target sharp while orbiting, panning and zooming. The price: after double-clicking a
+detail in front of the target, zooming moves the plane of focus off it.
+
+At Aperture 0 no random numbers are drawn for the lens, so the picture is exactly the pinhole one.
+Double-click focus reuses the pointer's surface probe ([Camera](camera.md)) and turns its distance
+into a Focus multiple. The debug views ignore the lens.
+
+**Post** runs in the present pass, on the finished average of the samples (blended with the
+denoised picture while that lasts; [Rendering](rendering.md)), in this order: chromatic aberration
+(red read from slightly further out, blue slightly further in) → exposure → the glow added →
+vignette (dims light towards the corners, like a lens) → tone curve → grade → grain → HDR stretch.
+Because it never touches the samples, it can run again on the kept picture at any time. Grain is
+seeded by pixel position only: the same pattern every frame, and renders repeat exactly. Formulas
+for each, and the tone curves compared: [math.md, "Post"](../math.md#post).
+
+**Glow** is gathered while the camera ray marches towards the shape: each step adds an amount that
+grows the closer the ray passes (a Gaussian falloff measured in glow sizes). A ray grazing an edge
+takes many small steps near the surface and gathers a lot; one meeting a face head-on jumps there
+in one long step and gathers almost nothing. So edges, rims and crevice mouths glow, and faces seen
+straight on don't. The sum rides in the accumulation's spare alpha channel; the present pass adds
+Strength × Color × the pixel's average glow, after exposure. Size is a share of the shape's [bounding
+ball](../math.md#the-bounding-ball) radius, so one setting looks alike on every preset. That is
+also why Show glow and Size restart the picture; Strength and Color don't.
+
+**HDR highlights:** the window draws in 16-bit float. With HDR on, light below half of white is left
+as it is, and the brightest part is stretched up to the screen's current headroom (how many times
+white it can show), capped at 4×, keeping its hue.
+
+## Files
+
+- Model: `Foldscape/Model/Lens.swift`, `Post.swift` (exposure, tone map, effects, `forSamples`),
+  `Grade.swift`, `Glow.swift`; blending in `Blend.swift`.
+- Renderer: `PresentUniforms+Post.swift`, `CameraUniforms+OrbitCamera.swift` (the lens's values),
+  `ViewportRenderer.swift` (post kept out of the restart check; showing the kept picture again).
+- Shaders: `Foldscape/Shaders/CameraRay.h` (lens rays), `Present.metal` (the post stack),
+  `glowAlong` in `Marcher.h`.
+- Interface: `Foldscape/UI/Inspector+Lens.swift`, `Inspector+Post.swift`, `Inspector+Glow.swift`;
+  double-click focus in `ViewportView.swift`; the HDR toggle in `ContentView.swift`.
+
+## How it was checked
+
+- `LensTests` (GPU): a pixel's lens rays all meet on the plane of focus; Aperture 0 ignores Focus
+  bit for bit; a wide aperture repeats exactly; the debug views ignore the lens; the first shaded
+  sample already uses it.
+- `SurfaceProbeTests`: the lens doesn't change the point a double-click measures.
+- `PostTests`: showing again leaves the samples alone; exposure brightens and darkens; every tone
+  curve gives a plausible, distinct picture; grain repeats; vignette darkens only the corners;
+  chromatic aberration moves red and blue, not green; the grade moves the right things, and All
+  combines with each channel; HDR stretches only highlights and stays within the headroom; debug
+  views ignore post.
+- `GlowModelTests`: older files have no glow, clamping, save and load, blends, only showing and the
+  size reach the samples, the GPU values. `GlowRenderTests` (a box in the dark): the light gathered
+  is the same with glow on or off; glow is near zero far away, brightest along the outline, under ⅕
+  of that on a face seen head-on; a bigger size reaches further; none through a ground; the debug
+  views gather none; the present pass adds exactly the glow's color.
+- `SceneFileTests`: a file without lens or post opens with a pinhole and the old look (ACES at
+  ×1.1); bad lens values are clamped. `UndoTests`: a lens or post drag is one undo step, and the lens
+  undo leaves the camera alone.
+- Gallery and reference pictures cover the tone curves and exposures the presets use (and the
+  gallery a depth-of-field scene).
+- On screen: step 9, dragging Exposure at 523 samples kept counting to 614, and changing post on a
+  finished 1024-sample picture kept it at 1024. Step 25b (computer use): Show glow made the edges
+  glow orange; Strength 0.15 → 0.6 kept counting (183 → 195 samples), Size 2 → 4 % restarted. Step 8:
+  double-click focus was checked by hand (Claude could not take screenshots that step; the blur was
+  checked with offscreen renders).
+
+## Not checked
+
+- HDR brightness can't be seen in a screenshot; it is checked by eye on an HDR screen.
+- The Tone map menu and the glow's color picker can't be driven by background computer use; the
+  tone curves are covered by `PostTests`.
+
+## Known limits
+
+- With a wide aperture the window's denoiser keeps some grain at first, and the picture is clean
+  only after many samples (about 1024; 256 is the final render default, [Rendering](rendering.md)):
+  the denoiser's guide images are one sharp ray per pixel while the picture is blurred.
+- Opening a preset or older file sets its own lens (a pinhole for files from before it existed).
+- Turning glow Strength from 0 to above restarts once (at 0 nothing is gathered).
+- Fog doesn't veil the glow, and while moving the denoised preview gets a one-sample glow that may
+  shimmer a little.
+- During a blend that dissolves a ground in, the glow is cut by the ground only from halfway.
+
+## History
+
+[Step 8](../steps/08-lens.md) (depth of field, double-click focus),
+[9](../steps/09-post.md) (the post stack, HDR highlights),
+[13a](../steps/13a-colour-defaults.md) (AgX became the default),
+[17b](../steps/17b-default-look.md) (+1.2 EV),
+[25b](../steps/25b-glow.md) (glow).

@@ -361,9 +361,16 @@ Split with the owner 2026-12-01:
   exactly by every ray (one division), not a second shape for the marcher, so the bounding ball
   stays and endless costs the same as a disc. Option sheet: the owner chose **matte, endless, with an
   optional disc** (shadow-only dropped).
-- **24b Ground in the scene:** a Ground section in the Light tab (on/off, height, color, disc
-  radius), saved, undone, blended; debug views and the surface probe see it; Frame Shape and Get
-  Out ignore it.
+- **24b Ground in the scene** (approved by the owner 2026-12-01, as written here): a **Ground**
+  section in the Light tab under Sky: Show Ground (off by default; switching on puts it touching
+  the shape's lowest point), Height with a **Touch Shape** button (back to the lowest point after the
+  fractal moved), Color (mid grey default; clamped 0–1), Endless / Disc with a Radius (the disc stays
+  centred under the fractal's placement). A scene part of its own (`Ground`), saved (older files: no
+  ground), one undo step per edit. Mixer and timeline: a ground on one end only dissolves in (a hidden
+  amount, rays pass with probability 1 − amount), height and colour blend. Scroll towards the pointer,
+  double-click and ⌘-double-click see the ground; Frame Shape and Get Out ignore it. Normals and Depth
+  views show it. Seen from below: invisible (as in 24a). Tests: save, clamp, undo, blend, furnace with a
+  white ground on, gallery unchanged, on-screen check. Fits one session.
 
 **Done when:** a ground can be switched on under the fractal and catches its shadows, with height and
 colour controls; the furnace test still passes.

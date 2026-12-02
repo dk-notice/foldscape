@@ -20,7 +20,8 @@ close up (`docs/steps/22d-iteration-detail.md`). Step 23 split with the owner: *
 **23c fractal placement done** (`docs/steps/23c-fractal-placement.md`). Step 24 (ground) split with
 the owner 2026-12-01: **24a ground in the renderer done** (`docs/steps/24a-ground-renderer.md`): a plane
 met exactly per ray, not marched; from the option sheet the owner chose matte, endless, with an
-optional disc. Next: 24b (the ground in the model and the Light tab).** Start each step with `/next-step`.
+optional disc. Next: 24b (the ground in the model and the Light tab), already approved by the owner as written in
+`docs/plan.md` (step 24, 24b): build it without proposing again.** Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why

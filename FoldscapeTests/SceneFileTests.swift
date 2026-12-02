@@ -21,11 +21,10 @@ struct SceneFileTests {
         #expect(throws: SceneFile.ReadError.newerVersion(2)) { try SceneFile.scene(from: Data(json.utf8)) }
     }
 
-    @Test func otherJSONIsRefused() {
-        for json in [#"{ "hello": 1 }"#, "not json", #"{ "format": "something-else", "version": 1, "scene": {} }"#,
-                     #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "iterations": "many" } } }"#] {
-            #expect(throws: SceneFile.ReadError.notAScene) { try SceneFile.scene(from: Data(json.utf8)) }
-        }
+    @Test(arguments: [#"{ "hello": 1 }"#, "not json", #"{ "format": "something-else", "version": 1, "scene": {} }"#,
+                      #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "iterations": "many" } } }"#])
+    func otherJSONIsRefused(_ json: String) {
+        #expect(throws: SceneFile.ReadError.notAScene) { try SceneFile.scene(from: Data(json.utf8)) }
     }
 
     /// An older file lacks fields added later: they keep the values they had when it was saved

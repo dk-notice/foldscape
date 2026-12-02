@@ -29,16 +29,15 @@ struct SunControlTests {
         #expect(try SceneFile.scene(from: Data(older.utf8)).lighting.sunFollowsCamera == false)
     }
 
-    @Test func switchingNeverMovesTheSun() {
+    @Test(arguments: [true, false])
+    func switchingNeverMovesTheSun(follows: Bool) {
         let camera = SceneModel().camera
-        for follows in [true, false] {
-            var lighting = Lighting()
-            lighting.sunFollowsCamera = !follows
-            let switched = lighting.withSunFollowingCamera(follows, cameraYaw: camera.yaw)
-            #expect(switched.sunFollowsCamera == follows)
-            #expect(isClose(switched.sunDirection(cameraYaw: camera.yaw),
-                            lighting.sunDirection(cameraYaw: camera.yaw), within: 1e-10))
-        }
+        var lighting = Lighting()
+        lighting.sunFollowsCamera = !follows
+        let switched = lighting.withSunFollowingCamera(follows, cameraYaw: camera.yaw)
+        #expect(switched.sunFollowsCamera == follows)
+        #expect(isClose(switched.sunDirection(cameraYaw: camera.yaw),
+                        lighting.sunDirection(cameraYaw: camera.yaw), within: 1e-10))
     }
 
     /// The step's "done when": with the switch on, orbiting side to side keeps the light where it
@@ -115,18 +114,17 @@ struct SunControlTests {
 
     // MARK: Dragging the sun
 
-    @Test func dragMovesTheSunWithTheHand() {
-        for fromBehind in [false, true] {
-            var scene = SceneModel()
-            scene.lighting.sunElevation = 20
-            scene.lighting.sunAzimuth = fromBehind ? remainder(scene.camera.yaw + 160, 360) : remainder(scene.camera.yaw + 20, 360)
-            #expect(scene.lighting.sunIsBehindScene(seenFrom: scene.camera) == fromBehind)
-            let before = Self.sunInView(scene)
-            scene.lighting.swingSun(right: 10, up: 5, fromBehind: fromBehind)
-            let after = Self.sunInView(scene)
-            #expect(after.x > before.x)  // further right in the picture
-            #expect(after.y > before.y)  // higher
-        }
+    @Test(arguments: [false, true])
+    func dragMovesTheSunWithTheHand(fromBehind: Bool) {
+        var scene = SceneModel()
+        scene.lighting.sunElevation = 20
+        scene.lighting.sunAzimuth = fromBehind ? remainder(scene.camera.yaw + 160, 360) : remainder(scene.camera.yaw + 20, 360)
+        #expect(scene.lighting.sunIsBehindScene(seenFrom: scene.camera) == fromBehind)
+        let before = Self.sunInView(scene)
+        scene.lighting.swingSun(right: 10, up: 5, fromBehind: fromBehind)
+        let after = Self.sunInView(scene)
+        #expect(after.x > before.x)  // further right in the picture
+        #expect(after.y > before.y)  // higher
     }
 
     @Test func dragIsOneUndoStepWrittenOnRelease() {

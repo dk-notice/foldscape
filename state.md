@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (step 27c-1: README and pictures)
+Updated: 2026-12-01 (step 27c-2: controls page and how-it-works overview)
 
 ## Now
 
@@ -26,15 +26,14 @@ section, saved, undone, blended (dissolves in). Its controls still want a check 
 water ground moved to step 30b): **25a fog and sun halo done** (`docs/steps/25a-fog-and-halo.md`),
 **25b glow done** (`docs/steps/25b-glow.md`). **Step 26 (cleanup) done** (`docs/steps/26-cleanup.md`): four
 parallel agents, one per area, no change on screen. **Batch 2 is finished and tagged `v1.2` (2026-12-01).** Batches 3–5 re-ordered with the owner 2026-12-01 (`docs/plan.md`): **27a (bug and small tweaks) done**
-(`docs/steps/27a-housekeeping.md`), **27b (autosave) done** (`docs/steps/27b-autosave.md`); **27c (documentation overhaul) under way**: 27c-1 (README and pictures) done; next is **27c-2 (controls page and
-how-it-works overview)**, then 27c-3 (feature pages, a few per session) and 27c-4 (testing page, rules, this file
+(`docs/steps/27a-housekeeping.md`), **27b (autosave) done** (`docs/steps/27b-autosave.md`); **27c (documentation overhaul) under way**: 27c-1 (README and pictures) and 27c-2 (`docs/controls.md`, `docs/how-it-works.md`, which replaced `architecture.md`) done; next is **27c-3 (feature pages in `docs/features/`, a few per session)**, then 27c-4 (testing page, rules, this file
 trimmed). Then 28a (the slider control), 28b (sensible ranges), 29 (headlight beam), then Batch 3 (Materials) from step 30.** Start each step with `/next-step`.
 **Deep zoom** added 2026-12-01 as Batches 7 (double-float) and 8 (perturbation) in `docs/plan.md`, chosen
 at a batch boundary from step 40; suggested after Batch 6's new shapes.
 
-Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
-frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
-in `docs/steps/` (menus, shortcuts, layout details live there); maths in `docs/math.md`; parked and
+Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; terms, layers and one
+frame in `docs/how-it-works.md`; every control in `docs/controls.md`; recipes and checklists in `docs/howto.md`; what each step built and why
+in `docs/steps/`; maths in `docs/math.md`; parked and
 not-wanted ideas in `docs/ideas.md`.
 
 ## Decisions that steer future work
@@ -127,8 +126,8 @@ Only what a new step must respect. The reasons and the history are in the step n
 - Random numbers from pixel + sample index only, so renders repeat exactly. Video frame `n` starts at
   sample `n × 65536` (noise changes per frame, still repeatable).
 - MetalFX denoiser in the window, fading to raw by 128 samples; final renders and video are raw.
-- **Sample numbers** (step 16): window default 256; final render from 32, default 256 (1024 for wide
-  apertures), draft note below 128; video from 8, default 32. No denoised final render.
+- **Sample numbers** (step 16): window default 256; final render from 32, default 256 (1024 looks
+  cleaner with wide apertures), draft note below 128; video from 8, default 32. No denoised final render.
 - **Window speed (18a, 18b):** 120 Hz cap, one frame on the GPU at a time, 8×4 thread groups. The
   moving preview is ½ size, or down to ⅓ when a frame would take over 15 ms (`PreviewSize`); the
   sample pass is committed before the denoiser is encoded. Orbiting a full-size window: 60 fps.

@@ -1,0 +1,158 @@
+import SwiftUI
+
+/// The lights (steps 21b, 23a, 23b): the sun and up to three extra lights, each a directional
+/// light or a headlight. A picker (Sun, 1, 2, 3) chooses the light shown, the light ball shows them
+/// all, + / flashlight add one, − removes the one shown; then the shown light's settings. Every
+/// change is one undo step (through `AppState.set`).
+extension Inspector {
+    var lightsSection: some View {
+        InspectorSection(title: "Lights", isExpanded: $showsLighting, reset: resetLights) {
+            LabeledContent("Light") { lightPicker }
+            LabeledContent("Direction") {
+                // The ball has no text, so without this the label would sit at its bottom edge.
+                LightBall(state: state).alignmentGuide(.firstTextBaseline) { $0.height / 2 + 4 }
+            }
+            LabeledContent("") {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(shownLightName)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 4)
+                        SoloButton(state: state)
+                    }
+                    // The ball's hidden meanings, said once on screen (owner asked, step 21b).
+                    Text("Solid dot: in front. Hollow: behind the shape. Click a dot to pick its light, double-click to flip it.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            lightRows(state.shownLight)
+        }
+    }
+
+    /// Sun, 1, 2, 3, then add and remove.
+    private var lightPicker: some View {
+        HStack(spacing: 6) {
+            Picker("Light", selection: Binding(get: { state.shownLight }, set: { state.selectedLight = $0 })) {
+                ForEach(state.scene.lighting.choices, id: \.self) { choice in
+                    Text(choice.shortName)
+                        .help(name(of: choice))
+                        .tag(choice)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            Button { FileMenu.afterEditing { state.addLight(.directional) } } label: {
+                Image(systemName: "plus")
+            }
+            .help("Add a directional light: a fill light opposite the sun, a third as bright")
+            .accessibilityLabel("Add Light")
+            .disabled(!state.canAddLight)
+            Button { FileMenu.afterEditing { state.addLight(.headlight) } } label: {
+                Image(systemName: "flashlight.on.fill")
+            }
+            .help("Add a headlight: a light at the camera that reaches crevices and insides")
+            .accessibilityLabel("Add Headlight")
+            .disabled(!state.canAddLight)
+            if case .extra(let index) = state.shownLight {
+                Button { FileMenu.afterEditing { state.removeLight(at: index) } } label: {
+                    Image(systemName: "minus")
+                }
+                .help("Remove light \(index + 1)")
+                .accessibilityLabel("Remove Light")
+            }
+        }
+        .controlSize(.small)
+    }
+
+    /// "Light 2: upper left, in front", "Headlight 1: at the camera".
+    private func name(of choice: LightChoice) -> String {
+        let scene = state.scene
+        guard let light = scene.lighting.light(choice) else { return choice.name }
+        let title = light.kind == .headlight ? choice.name.replacingOccurrences(of: "Light", with: "Headlight") : choice.name
+        return "\(title): \(light.placeName(seenFrom: scene.camera).lowercased())"
+    }
+
+    private var shownLightName: String { name(of: state.shownLight) }
+
+    /// The sun back to its default; the extra lights go. The sky stays (its own section).
+    private func resetLights() {
+        var lighting = state.scene.lighting
+        lighting.sun = Lighting().sun
+        lighting.lights = []
+        state.set(\.lighting, to: lighting, actionName: "Reset Lights")
+        state.selectedLight = .sun
+    }
+
+    @ViewBuilder private func lightRows(_ choice: LightChoice) -> some View {
+        if let light = state.scene.lighting.light(choice) {
+            let isSun = choice == .sun
+            let noun = isSun ? "Sun" : "Light"
+            if !isSun {
+                LabeledContent("Kind") {
+                    Text(light.kind == .headlight ? "Headlight, at the camera" : "Directional")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if light.kind == .directional {
+                angleRow("Azimuth", value: lightValue(choice, \.azimuth, actionName: "Change \(noun) Azimuth") {
+                    $0.clamped(to: Lighting.sunAzimuthRange)
+                })
+                angleRow("Elevation", value: lightValue(choice, \.elevation, actionName: "Change \(noun) Elevation") {
+                    $0.clamped(to: Lighting.sunElevationRange)
+                })
+                LabeledContent("") {
+                    Toggle("Follows camera", isOn: Binding(
+                        get: { light.followsCamera },
+                        // After a half-typed azimuth is sent, so the switch keeps the typed light.
+                        set: { follows in FileMenu.afterEditing { state.setFollowsCamera(choice, follows) } }))
+                        .help("Turn this light with the camera as it orbits, so the picture stays lit from the same side. Azimuth is then measured from the camera: 0 is behind it.")
+                }
+                numberRow("Size", value: lightValue(choice, \.size, actionName: "Change \(noun) Size") {
+                    $0.clamped(to: Lighting.sunSizeRange)
+                }, slider: 0...15, unit: "°", actionName: "Change \(noun) Size")
+            }
+            numberRow("Brightness", value: lightValue(choice, \.brightness, actionName: "Change \(noun) Brightness") {
+                $0.clamped(to: Light.brightnessRange)
+            }, slider: 0...8, actionName: "Change \(noun) Brightness")
+            LabeledContent("Color") {
+                ColourSwatch(label: "\(noun) Color", colour: light.colour,
+                             set: { colour in
+                                 updateLight(choice, actionName: "Change \(noun) Color") {
+                                     $0.colour = colour.clampedComponents(to: Lighting.colourRange)
+                                 }
+                             },
+                             onDrag: drag("Change \(noun) Color"))
+            }
+        }
+    }
+
+    /// One number of a light. Reads and writes check the light is there, since an extra light
+    /// can go (undo, another key) while a box still holds its binding.
+    private func lightValue(_ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>, actionName: String,
+                            clamp: @escaping (Double) -> Double) -> Binding<Double> {
+        Binding(get: { state.scene.lighting.light(choice)?[keyPath: keyPath] ?? 0 },
+                set: { value in updateLight(choice, actionName: actionName) { $0[keyPath: keyPath] = clamp(value) } })
+    }
+
+    private func updateLight(_ choice: LightChoice, actionName: String, _ change: (inout Light) -> Void) {
+        var lighting = state.scene.lighting
+        guard lighting.light(choice) != nil else { return }
+        lighting.changeLight(choice, change)
+        state.set(\.lighting, to: lighting, actionName: actionName)
+    }
+
+    /// A number box in degrees over any binding (it clamps and records the undo step).
+    func angleRow(_ label: String, value: Binding<Double>) -> some View {
+        LabeledContent(label) {
+            HStack(spacing: 2) {
+                NumberField(label: label, value: value,
+                            format: .number.precision(.fractionLength(0...2)))
+                    .frame(width: 70)
+                Text("°").foregroundStyle(.secondary)
+            }
+        }
+    }
+}

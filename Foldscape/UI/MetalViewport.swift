@@ -26,7 +26,7 @@ struct MetalViewport: NSViewRepresentable {
             view: view,
             renderer: renderer,
             progress: state.renderProgress,
-            sceneSnapshot: { [state] in state.shownScene },
+            sceneSnapshot: { [state] in state.pictureScene },
             debugViewSnapshot: { [state] in state.debugView },
             sampleTargetSnapshot: { [state] in state.sampleTarget },
             denoiseSnapshot: { [state] in state.denoise },

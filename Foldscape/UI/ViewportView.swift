@@ -5,8 +5,9 @@ import MetalKit
 /// report right-drags or fine-grained scrolling.
 ///
 /// Controls (drag directions follow "grab the scene and move it"):
-/// - drag: orbit, or with the toolbar's Move picker on Sun, swing the sun (step 21a)
-/// - Option-drag: swing the sun, whatever the picker says
+/// - drag: orbit, or with the toolbar's Move picker on Light, swing the light the Light tab shows
+///   (steps 21a, 23b; a headlight sits at the camera, so then the camera orbits)
+/// - Option-drag: swing that light, whatever the picker says
 /// - right-drag or Shift-drag: pan
 /// - scroll, or pinch on a trackpad: move closer / further, towards the surface under the pointer
 ///   (step 22a; over the sky, towards the orbit target)
@@ -58,9 +59,9 @@ final class ViewportView: MTKView {
     /// doesn't move, so it doesn't orbit either.)
     private var isFocusClick = false
 
-    /// Set at the press when the drag swings the sun: whether the sun was behind the scene then,
-    /// kept for the whole drag (`Lighting.swingSun`). Nil when the drag moves the camera.
-    private var sunDragFromBehind: Bool?
+    /// Set at the press when the drag swings a light: which one, and whether it was behind the
+    /// scene then, kept for the whole drag (`Light.swing`). Nil when the drag moves the camera.
+    private var lightDrag: (light: LightChoice, fromBehind: Bool)?
 
     override func mouseDown(with event: NSEvent) {
         if event.clickCount == 2 {
@@ -74,17 +75,21 @@ final class ViewportView: MTKView {
             isFocusClick = false  // in case the last focus click's mouseUp never arrived
             lastDragPoint = point(of: event)
             let flags = event.modifierFlags
-            let swingsSun = flags.contains(.option) || (state.moveTarget == .sun && !flags.contains(.shift))
-            sunDragFromBehind = swingsSun ? state.sunIsBehindScene : nil
+            let swingsLight = flags.contains(.option) || (state.moveTarget == .light && !flags.contains(.shift))
+            if swingsLight, let light = state.draggableLight {
+                lightDrag = (light, state.isBehindScene(light))
+            } else {
+                lightDrag = nil
+            }
         }
     }
     override func rightMouseDown(with event: NSEvent) { lastDragPoint = point(of: event) }
     override func mouseUp(with event: NSEvent) {
         lastDragPoint = nil
         isFocusClick = false
-        sunDragFromBehind = nil
+        lightDrag = nil
         state.commitMovingCamera()
-        state.commitMovingSun()
+        state.commitMovingLight()
     }
     override func rightMouseUp(with event: NSEvent) {
         lastDragPoint = nil
@@ -94,8 +99,9 @@ final class ViewportView: MTKView {
     override func mouseDragged(with event: NSEvent) {
         guard !isFocusClick else { return }
         let (dx, dy) = dragDelta(of: event)
-        if let fromBehind = sunDragFromBehind {
-            state.moveSun(right: dx * orbitSpeed, up: dy * orbitSpeed, fromBehind: fromBehind)
+        if let lightDrag {
+            state.moveLight(lightDrag.light, right: dx * orbitSpeed, up: dy * orbitSpeed,
+                            fromBehind: lightDrag.fromBehind)
         } else if event.modifierFlags.contains(.shift) {
             pan(dx: dx, dy: dy)
         } else {

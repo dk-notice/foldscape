@@ -17,7 +17,7 @@ struct Inspector: View {
     @AppStorage("section.postTransform") var showsPostTransform = false
     @AppStorage("section.material") var showsMaterial = true
     @AppStorage("section.lighting") var showsLighting = true
-    @AppStorage("section.extraLights") var showsExtraLights = true
+    @AppStorage("section.sky") var showsSky = true
     @AppStorage("section.post") var showsPost = true
     @AppStorage("section.camera") var showsCamera = true
     @AppStorage("section.lens") var showsLens = true
@@ -41,8 +41,8 @@ struct Inspector: View {
                     case .surface:
                         materialSection
                     case .light:
-                        lightingSection
-                        extraLightsSection
+                        lightsSection
+                        skySection
                     case .camera:
                         cameraSection
                         lensSection

@@ -54,9 +54,12 @@ final class AppState {
     @ObservationIgnored var movingLighting: Lighting?
     /// What a drag in the picture moves (step 21a). A viewing choice: not saved, not undone.
     var moveTarget = MoveTarget.camera
-    /// Which extra light the Light tab shows (step 23a), an index into `scene.lighting.lights`;
-    /// read it through `shownLightIndex`, which keeps it inside the list. A viewing choice.
-    var selectedLight = 0
+    /// The light the Light tab shows, the light ball rings and a Light drag moves (steps 23a,
+    /// 23b); read it through `shownLight`, which falls back when an extra light goes. A viewing choice.
+    var selectedLight = LightChoice.sun
+    /// While the Solo button is held: the window shows only the shown light (`pictureScene`).
+    /// A viewing choice; the scene, final renders and presets never see it.
+    var solosLight = false
 
     /// The key under the timeline's cursor, if any: the one the inspector edits.
     var keyIndexAtCursor: Int? { timeline.keyIndex(at: currentTime) }
@@ -115,6 +118,12 @@ final class AppState {
     var shownScene: SceneModel {
         if isPlaying, let playing = timeline.scene(at: time(at: .now)) { return playing }
         return mixerApplies ? mixer.applied(to: scene) : scene
+    }
+    /// What the window draws: `shownScene`, with only the shown light on while Solo is held.
+    var pictureScene: SceneModel {
+        var scene = shownScene
+        if solosLight { scene.lighting = scene.lighting.soloed(shownLight) }
+        return scene
     }
     /// Which picture the viewport shows. A viewing choice, not part of the scene: it won't
     /// be saved with a scene or undone.

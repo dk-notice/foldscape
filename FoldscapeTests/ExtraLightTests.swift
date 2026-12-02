@@ -119,7 +119,7 @@ struct ExtraLightTests {
         asOneEvent { state.addLight(.directional) }
         asOneEvent { state.addLight(.headlight) }
         #expect(state.scene.lighting.lights.map(\.kind) == [.directional, .headlight])
-        #expect(state.shownLightIndex == 1)
+        #expect(state.shownLight == .extra(1))
         asOneEvent { state.removeLight(at: 0) }
         #expect(state.scene.lighting.lights.map(\.kind) == [.headlight])
         undoManager.undo()
@@ -128,7 +128,7 @@ struct ExtraLightTests {
         #expect(state.scene.lighting.lights.count == 1)
         undoManager.undo()
         #expect(state.scene.lighting.lights.isEmpty)
-        #expect(state.shownLightIndex == nil)
+        #expect(state.shownLight == .sun)
 
         for _ in 0..<5 { asOneEvent { state.addLight(.directional) } }
         #expect(state.scene.lighting.lights.count == Lighting.maxExtraLights)

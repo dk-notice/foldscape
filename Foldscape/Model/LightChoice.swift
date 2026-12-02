@@ -1,0 +1,62 @@
+/// One of the scene's lights: the sun or an extra light by its place in `Lighting.lights`
+/// (step 23b). What the Light tab shows, the light ball rings and a Light drag moves.
+nonisolated enum LightChoice: Hashable {
+    case sun
+    case extra(Int)
+
+    /// "Sun", "Light 2": how inspector rows and undo names call it.
+    var name: String {
+        switch self {
+        case .sun: "Sun"
+        case .extra(let index): "Light \(index + 1)"
+        }
+    }
+
+    /// "Sun", "2": the Light tab's picker.
+    var shortName: String {
+        switch self {
+        case .sun: "Sun"
+        case .extra(let index): "\(index + 1)"
+        }
+    }
+}
+
+nonisolated extension Lighting {
+    /// Every light there is, the sun first.
+    var choices: [LightChoice] { [.sun] + lights.indices.map { .extra($0) } }
+
+    /// The chosen light, nil for an extra light that isn't there (any more).
+    func light(_ choice: LightChoice) -> Light? {
+        switch choice {
+        case .sun: sun
+        case .extra(let index): lights.indices.contains(index) ? lights[index] : nil
+        }
+    }
+
+    /// Replaces the chosen light; an extra light that isn't there is left alone.
+    mutating func setLight(_ choice: LightChoice, to light: Light) {
+        switch choice {
+        case .sun: sun = light
+        case .extra(let index): if lights.indices.contains(index) { lights[index] = light }
+        }
+    }
+
+    /// Changes the chosen light in place, if it's there.
+    mutating func changeLight(_ choice: LightChoice, _ change: (inout Light) -> Void) {
+        guard var light = light(choice) else { return }
+        change(&light)
+        setLight(choice, to: light)
+    }
+
+    /// The same lighting with only the chosen light on: every other light and the sky at
+    /// brightness 0, so the picture shows what that one light adds (Solo, step 23b).
+    func soloed(_ choice: LightChoice) -> Lighting {
+        var solo = self
+        solo.skyBrightness = 0
+        if choice != .sun { solo.sunBrightness = 0 }
+        for index in solo.lights.indices where choice != .extra(index) {
+            solo.lights[index].brightness = 0
+        }
+        return solo
+    }
+}

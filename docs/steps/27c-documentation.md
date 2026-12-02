@@ -232,3 +232,34 @@ limits, history), listed and linked in `docs/features/README.md` (13 pages).
 - All tests pass (375, plus the 8 opt-in sheets and pictures skipped).
 - Not checked on screen: this step changes no app code.
 
+
+## 27c-4a Testing page and rules (done)
+
+Split from 27c-4 with the owner (2026-12-02): 27c-4a writes the testing page and the rules;
+27c-4b checks every doc against the code.
+
+- **`docs/testing.md`** (new): how tests run, the kinds of test with an example each, a table of
+  each feature's suites, the furnace test, reference and gallery pictures and their tolerance, the
+  opt-in sheets and pictures, and what isn't tested (gathered from the feature pages' "Not checked"
+  sections). Linked from the README.
+- **Rules:** `CLAUDE.md` (Documentation, "done when"), the `/next-step` skill (step 5, batch end) and
+  `docs/howto.md` (new "Docs for a step" checklist) now say every step updates its feature page, the
+  README and `testing.md`, makes pictures with the script, and has a separate agent fact-check the
+  changed docs. `howto.md`'s reference-image section keeps the recipes; what the tests render and
+  their tolerance moved to `testing.md`.
+- **The code-only read** (from the outside code review parked in `docs/ideas.md`): at the end of
+  every batch, before tagging, fresh agents read one group of docs each against the code only and
+  list where they disagree. Written into `docs/plan.md` (Part 2) and `howto.md`; 27c-4b is the first.
+- **Blend rule in "Adding a scene part"** (`howto.md`): the review found the checklist missed it,
+  though every setting needs one; the checklist now also says `clamped()` and `SceneModel.blend`
+  rebuild the scene field by field, so a part left out silently resets.
+- **`docs/plan.md`:** the finished steps (0–27b, about 390 lines) became a table with links to the
+  step notes. The blend rules that lived under step 12 moved to `docs/features/mixer.md`, which now
+  lists all of them. Three items that existed only in the plan were parked in `docs/ideas.md`
+  (timeline ruler zoom, fading between iteration levels, floating tool windows).
+- **`state.md`:** trimmed to a snapshot (about 200 → 150 lines): "Now" is a few lines; the decisions
+  keep every rule a step must respect and drop descriptions of how a feature behaves, which are on
+  the feature pages.
+- **Parked:** a Metal validation run and GPU profiling with Apple's command-line tools
+  (`docs/ideas.md`, Working on Foldscape); `Blend.swift`'s comment still pointing at the plan's
+  step 12 (Small tweaks: no app code changes in this step).

@@ -207,8 +207,8 @@ nonisolated extension Timeline {
         var timeline = self
         timeline.keys = keys
         // Looks like a no-op, but assigning `length` runs its `didSet`, which keeps it inside
-        // `lengthRange` and long enough for the last key. The keys have just changed (and a
-        // decoded length never went through `didSet`), so it has to run again here.
+        // `lengthRange` and long enough for the last key. The keys have just changed, so it has
+        // to run again here.
         timeline.length = length
         return timeline
     }

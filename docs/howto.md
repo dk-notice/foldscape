@@ -200,7 +200,8 @@ same on the new commit and `cmp` the two files: they must be byte-identical. Als
 
 **When the change is to numbers, not pictures** (model code: clamping, blending, loading), the
 gallery proves little: compare the numbers themselves. Write a throwaway test that runs the code
-on scenes that exercise it (`EverySettingTests.changed` and `other` have every setting changed)
+on scenes that exercise it (`EverySettingTests.changed` has every setting changed, and `other` differs from it in nearly
+every one)
 and writes each result as JSON with `JSONEncoder`'s `.sortedKeys` to a file in the temp folder.
 Run it on the old commit (a second checkout, as in "Timing a shader change", or before starting),
 move the file aside, run it on the new code and `cmp` the two: they must be byte-identical.

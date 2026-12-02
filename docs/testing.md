@@ -92,6 +92,10 @@ exact when the ground is far below). The sun is off in all of them.
 - **Tolerance** (both): the mean difference must be at most 0.25 of 255, and at most 0.1 % of pixels
   may differ by more than 8 of 255 (about the smallest step the eye sees in a mid-tone). Rounding and
   compiler changes move a few pixels slightly; a real change moves many or moves them a lot.
+  How the numbers were set: a repeat render on the same Mac is identical, and the smallest real
+  change tried, one iteration fewer (11 → 10), gave a mean difference of 0.6–0.8 and 0.3–1 % of
+  pixels over 8, so it fails clearly on both counts. Don't loosen the tolerance past those figures
+  (step 2).
 - **A failure means "look at it"**, not "it's broken": after a macOS or Xcode update small
   differences are expected. The changed pictures are shown to the owner and approved with
   `scripts/approve-references.sh` (it copies the last run's `-actual.png` files over the stored ones);

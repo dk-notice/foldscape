@@ -111,7 +111,9 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   `AppState.swift` (`load`, undo), `AppState+Autosave.swift`, `FileMenu.swift`, `PresetsMenu.swift`,
   `DocumentWindow.swift` (closing the window quits through the same questions as Quit),
   `NumberField.swift`.
-- Presets: `Foldscape/Presets/`. The file type: `Foldscape-Info.plist`.
+- Presets: `Foldscape/Presets/`. The file type: `Foldscape-Info.plist`. It holds only the file-type
+  declarations; Xcode merges it into the Info.plist it generates (`GENERATE_INFOPLIST_FILE` and
+  `INFOPLIST_FILE` are both set on purpose).
 
 ## How it was checked
 

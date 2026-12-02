@@ -191,5 +191,7 @@ white it can show), capped at 4×, keeping its hue.
   edge showed as a hard circle at large sizes; with the Gaussian none shows up to 5 % (step 25b).
 - **Glow is added after exposure,** so it keeps its strength when exposure changes. Defaults 2 %
   and 0.15: 1 % barely showed against the light default sky (step 25b).
-- **The glow rides in the accumulation's alpha channel,** unused before, so no new texture
-  (step 25b).
+- **The glow rides in the accumulation's alpha channel,** unused before, so no new texture. The
+  same texture is the denoiser's colour input, so its alpha there is the glow sum, not 1; the
+  present pass reads only the denoised red, green and blue and takes the glow from the raw sum.
+  Don't read the denoiser's alpha (step 25b).

@@ -9,6 +9,10 @@ feature page says what was built).
 Tiny changes (a default, a label, a slider range) noticed while using the app; done together in one
 housekeeping session (`docs/plan.md`, Part 2).
 
+- **Two stale texts in the code** (found 2026-12-02): the gradient sets' tooltip in
+  `Inspector+Material.swift` says "Twelve more gradient sets" (there are 13), and a comment in
+  `DistanceEstimate.h` calls the old six-plane shape "the default settings".
+
 - **"More sets" tooltip miscounts** (seen in 27c-2): the Surface tab's More sets menu says "Twelve more
   gradient sets" but holds thirteen (`Inspector+Material.swift`). Say "More gradient sets" instead, so it
   can't drift again.
@@ -42,6 +46,9 @@ housekeeping session (`docs/plan.md`, Part 2).
 - **Timeline row clipped in a narrow window** (seen in 27c's screenshot, window about 1000 points
   wide): the row's left end is cut off and Add Key / Delete Key show as "Ad…" / "Del…". The mixer
   line above fits. → housekeeping, or with step 28's compact rows.
+- **A light dragged to the ball's rim from behind may come back in front** (seen while reading
+  `LightBall.swift`, 2026-12-02; not reproduced): the side is re-read from the last position's z on
+  each move, and at the rim z is ±0. → reproduce first, with a test.
 
 ## Exploring
 
@@ -376,6 +383,13 @@ checked against the code the same day). Claude's view on each is in brackets.
     and it is a one-off action.
   - Renaming `DebugViewFocusProbe` and `ExtraLightUniforms.direction` (which holds a headlight's
     position): churn in a CPU/GPU struct; both are explained in comments.
+  - Moving the file type (`contentType`, a `UTType`) and the GPU bytes per pixel off
+    `FinalRenderSettings.Format` and `VideoRenderSettings.Format`: the Model rule forbids Metal and
+    SwiftUI, and `UniformTypeIdentifiers` is neither; they are facts about the format, used by both
+    other layers.
+  - Replacing three concurrency patterns a review found sound: the GPU completion handler's hop to
+    the main actor each frame (that hop is how "one frame in flight" is cleared), `MovieWriter`'s
+    5 ms polling of `isReadyForMoreMediaData`, and its progress call per encoded frame.
   - Moving `onSurface()` out of `Marcher.h`: it only calls the distance estimate, so it doesn't
     break the formula boundary.
 

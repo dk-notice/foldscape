@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-02 (step 27c done)
+Updated: 2026-12-02 (step 27c done; step notes replaced by Decisions on the feature pages)
 
 ## Now
 

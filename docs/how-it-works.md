@@ -220,8 +220,9 @@ Why they are built this way (step 1c):
 - **`DebugView` is a C enum in `SharedTypes.h`** (`enum_extensibility(closed)`), so there is one
   definition. Swift can't make `CaseIterable` for an imported enum, so `allCases` is written out in
   `UI/DebugView+Names.swift`: a new view must be added there too.
-- **The views only see what `march()` returns and the normal,** so they work for any formula; only
-  the distance view calls `distanceEstimate()` itself.
+- **Normals, Steps and Depth only see what `march()` returns and the normal,** so they work for any
+  formula; the distance view evaluates the distance estimate itself (`placedDistance()`), and
+  Albedo and Motion come from the path tracer's first hit.
 - **Inside is dark red (`MarchEnd::startedInside`).** Before, a camera inside the shape "hit" at
   distance 0 and shaded flat grey, which looked like a bug.
 - **Depth runs from 0.7 × to 1.4 × the target distance** because 0.5 × to 2 × left a sphere one flat

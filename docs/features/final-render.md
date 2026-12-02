@@ -131,8 +131,8 @@ both are seen at the same size.
 - **Never denoised.** Against a 4096-sample render, the denoiser alone stops improving (error
   about 4.3 of 255 from 32 samples up, default scene at 1600 × 1000) while raw keeps falling (3.1
   at 32, 1.6 at 128): denoised is worse than raw from about 32 samples, where the choices start.
-  Raw also makes the file equal the window's picture from 128 samples, which `FinalRenderTests`
-  checks exactly. (steps 10, 15)
+  Raw also makes the file equal the window's picture from 128 samples; `FinalRenderTests` checks
+  a PNG against the offscreen picture, exactly. (steps 10, 15)
 - **Samples start at 32 and default to 256** (they were 128 and 1024). 32 and 64 are drafts; 256
   is where the default scene is clean, and a wide aperture wants about 1024 (the measurements are
   in [Rendering](rendering.md), Decisions). (steps 15, 16)

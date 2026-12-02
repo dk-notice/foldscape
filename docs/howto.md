@@ -203,6 +203,12 @@ where the code repeats itself: `generateRay()` works out the aspect itself inste
 `CameraUniforms.aspect`. Moving per-frame values out of shader loops (the bounding radius per march,
 the sun's basis per bounce) was tried and was below measurement noise (steps 20, 26).
 
+The areas can be tidied at the same time, each on its own branch and checkout, if each owns one set
+of files (`Foldscape/Model/`; `Shaders/` and `Renderer/`; `Foldscape/UI/`; `FoldscapeTests/`) and
+touches no other: a change that needs another area's files is written down and made after the
+merge. Step 26 ran four this way with no merge conflicts; the test runs share one lock (Tests,
+above).
+
 ## Choosing a look from render sheets
 
 Judge whole looks together, not one setting at a time: light, tone map and surface colour interact

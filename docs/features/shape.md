@@ -164,11 +164,11 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - **Planes are stored as unit vectors and edited as angles.** The default planes stay exact (the
   fold through (1, 0, 0) is bit for bit `abs`, where cos 90° would leave 6·10⁻¹⁷). The angle
   setters don't snap such crumbs to zero: at elevation ±90° they are what keeps the azimuth (step 4).
-- **Add Plane adds a plane facing (−1, 1, 1).** After the six default folds every point has
+- **Add Plane adds a plane facing (−1, 1, 1).** After the six octahedral folds every point has
   x ≥ y ≥ z ≥ 0, so a plane facing (1, 1, 1) would never fold anything (step 4).
 - **What the function constants were measured against.** Milliseconds per sample at 1600 × 1000,
   64 samples, best of 5, old and new builds alternated, each measured once when it was added.
-  Fold passes (step 11a): default scene 15.3 before; 18.0 with a pass loop for every shape, 16.3 at
+  Fold passes (step 11a): the then default scene 15.3 before; 18.0 with a pass loop for every shape, 16.3 at
   best with the loop rearranged; 15.4 with the constant. Megastructure options (step 11b): 15.4
   with the constant off; 19.3 with everything as uniforms (16.9 without the second fold, 16.1
   without per-iteration rotations, 18.2 without the shape switch). With either constant off the
@@ -176,7 +176,7 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - **A fold pass that mirrors nothing ends the loop.** It leaves the point bit for bit as it was, so
   the shape can't change, and five icosahedral passes ran about 20% faster (4.3 against 5.5 ms at
   800 × 600) than always running five (step 11a).
-- **Octahedral is the six default planes in one pass, not its three mirrors run three times.** Six
+- **Octahedral is the reference shape's six planes in one pass, not its three mirrors run three times.** Six
   folds are cheaper than nine, and the reference shape is then named Octahedral. Tetrahedral
   likewise: the Sierpinski tetrahedron's three planes, then three that sort. Only Icosahedral
   repeats: no list of 7 or fewer planes sorts every point in one pass. Renders with 1, 2, 3 and 5

@@ -101,6 +101,18 @@ housekeeping session (`docs/plan.md`, Part 2).
     principle far deeper. But where a point and the reference fall on opposite sides of a fold plane the
     offset jumps (3D's version of a Mandelbrot "glitch"; 2D programs fix theirs by rebasing, 2021), and
     deep detail lives at those crossings. Close to research for KIFS: only if zooms far past 10⁻¹² are wanted.
+    Notes from a second look (2026-12-01): a crossing is less of a precision problem than it seems: the
+    offset is then at least the reference's distance from the plane, so folding the actual point along
+    the plane's normal (new offset = |ref + offset| − |ref|) loses almost nothing; the hard part is
+    the branch decisions. The reference orbit must be stored as float pairs, not cut to float, or its
+    own 10⁻⁷ rounding swamps the early offsets and points near a plane take the wrong branch. Needs
+    camera-relative space scaled by the zoom. While no ray in view crosses a plane, the first k
+    iterations collapse into one matrix and shift on the CPU (only pays at extreme depths). Rebasing
+    has no clear KIFS equivalent (Mandelbrot rebases onto its one critical point): unsolved. Much of
+    the double-float work (float pairs, camera-relative positions) carries over.
+  - *Either way:* N iterations only show detail down to about scaleᴺ smaller; below that the base
+    boxes are smooth. A 10⁻⁵⁰ zoom at scale 2.75 needs about 115 iterations (today's maximum is 20, a
+    function constant), so a deep-zoom step must make the iteration count follow the zoom.
   → when needed.
 
 ## Rendering speed

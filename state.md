@@ -206,9 +206,6 @@ Only what a new step must respect. The reasons and the history are in the step n
   frames outside the stretch as this video's (the alert says so).
 - Computer use can't drive the Save panel (movie export) or pop-up menus: the owner checks those.
 - Movies tagged with the sRGB curve may look slightly different in non-Apple players.
-- While mixing towards B with another camera, scrolling, ⌘-double-click, focus, Frame Shape and Get Out
-  measure through the blended camera but edit end A's (steps 22a, 22b); a Fractal drag turns end A's
-  placement through end A's camera (23c).
 - The Turn boxes show one of the equivalent angle sets: after a drag or blend y stays within ±90°
   (23c).
 - Smooth camera: a looping clip whose last key repeats the first turns slightly at the seam.

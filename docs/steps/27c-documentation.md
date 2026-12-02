@@ -155,3 +155,38 @@ the ones still to come.
   light). `controls.md` now says Solo also turns fog off.
 - All tests pass (375, plus the 8 opt-in sheets and pictures skipped).
 - Not checked on screen: this step changes no app code.
+
+### Third session: Camera, Lens and post, Rendering
+
+- **`docs/features/camera.md`**, **`lens-and-post.md`**, **`rendering.md`**, linked from the index in
+  `docs/features/README.md`.
+- **Pictures:** `DocsPictures.featurePictures` now also renders nine more (`feature-camera-*`,
+  `feature-lens-*`, `feature-post-*`, `feature-rendering-*`): fields of view 20° and 80°, each with
+  the distance changed so the shape keeps its size; depth of field (Aperture 2 %, Focus 0.72 ×, on
+  the nearest cubes); glow on; the reference shader's post look; tone map None; and the default
+  scene raw at 1 and 16 samples and one sample through the denoiser (full size, no history, as
+  `DenoiserTests` does). The pages reuse `feature-lights-sun.jpg` for the default.
+- Tried and changed: depth of field at Aperture 1 %, Focus 0.8 barely showed; 2 % and 0.72 do.
+- **`controls.md`** now describes the key at the bottom left of the picture and its progress line.
+- **Removed** 28 duplicate pictures (`default 2.jpg` and so on), byte-for-byte copies committed by
+  mistake in the previous session; nothing linked them.
+- **Fixed while reading:** `math.md` gave the default exposure as +2 EV (it is +1.2 since 17b). A
+  known limit in `state.md` and steps 22a and 22b ("while mixing towards B with another camera …")
+  can't happen: the mixer never carries a camera (`Mixer.swift`), so it was removed. The same +2 EV
+  in a code comment (`Post.swift`) is parked in `docs/ideas.md`, Small tweaks.
+
+### Checked
+
+- Every new picture looked at. Re-running the script left every existing picture byte-for-byte the
+  same.
+- A separate review agent read the three pages and the new `controls.md` paragraph against the code
+  and the step notes. It found four errors, all fixed: scrolling back returns exactly only over the
+  sky (over a surface the target has moved); the Samples target, HDR and post don't restart the
+  picture, and a debug view restarts without a preview; the "done" line also shows the time per
+  sample; the 60 fps came from `OrbitBenchmark` and a drag by hand, not from computer use. Its
+  smaller points were taken too (a move between keys adds an undoable key; the gallery covers the
+  presets' tone curves, not the default post; the denoised picture is a move's first frame; the
+  glow multiplies the average glow; Frame Shape beeps with no shape in sight; moves pause playback;
+  HDR is on by default; a one-key glow fades in; two known limits added).
+- All tests pass (375, plus the 8 opt-in sheets and pictures skipped).
+- Not checked on screen: this step changes no app code.

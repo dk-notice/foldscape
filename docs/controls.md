@@ -47,7 +47,7 @@ Left to right:
 | Item | What it does |
 |---|---|
 | **Move** | Camera / Light / Fractal: what a drag in the picture moves (above). |
-| **View** | Shaded, or one of the debug views (View menu, ⌘1–⌘7). A line under the picture explains the colors. |
+| **View** | Shaded, or one of the debug views (View menu, ⌘1–⌘7). A key at the bottom left of the picture explains the colors (below). |
 | **Samples** | How many samples per pixel the window's picture refines to: 16, 32, 64, 128, 256 (default), 1024, 4096 or 16384. More is cleaner and slower. |
 | **Denoise** | Clean up the picture with Apple's MetalFX denoiser while it refines (⌘D). It fades out by 128 samples. |
 | **HDR highlights** | On a screen that can show light brighter than white, the brightest highlights use it. Never restarts the picture. |
@@ -56,6 +56,11 @@ Left to right:
 | **Inspector** | Shows or hides the inspector (⌃⌘I). |
 
 None of these are part of the scene: they aren't saved and aren't undone.
+
+The key at the bottom left of the picture names the view, explains its colors, and in the Shaded view ends with a
+progress line: `312 / 1024 samples · 18.4 ms per sample` while refining, `1024 samples · done · 18.4 ms per
+sample` once the Samples target is reached (during a final render the window stops at 128), and `preview (40 % size) · 12.5 ms per frame · 60 fps` while
+something moves (the preview's size along each side; [Rendering](features/rendering.md)).
 
 ## Keys
 

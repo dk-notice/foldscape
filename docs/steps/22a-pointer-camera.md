@@ -29,8 +29,9 @@ Two camera moves that use the surface under the cursor: zooming goes where you p
 
 ## Known limits
 
-- While mixing towards B with a different camera, the probe looks through the blended camera but the
-  move edits end A's, so the point drifts (double-click focus had the same mismatch).
+- ~~While mixing towards B with a different camera, the probe looks through the blended camera but the
+  move edits end A's.~~ Not possible (found in 27c-3): the mixer never carries a camera, so both ends
+  share end A's.
 - Zooming at a deep crack heads into it: the picture can go dark as the camera enters the shadow.
 
 ## Tests

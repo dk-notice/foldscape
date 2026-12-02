@@ -289,7 +289,7 @@ average (raw blended with denoised), so it never changes the samples and re-runs
 (1 − c)×: read red at 0.5 + d·(1 + c), blue at 0.5 + d·(1 − c), d = uv − 0.5. Example: c = 0.0015 on
 a 2880-pixel-wide window moves red ~2 pixels at the left and right edges, nothing at the centre.
 
-**Exposure** multiplies light by 2^EV before anything else. Default +2 EV = ×4 with AgX (step 13a);
+**Exposure** multiplies light by 2^EV before anything else. Default +1.2 EV with AgX (step 17b; step 13a had +2 EV);
 before that +0.14 EV = ×1.1 with ACES, the reference's, which older files without post settings keep.
 
 **Glow** (step 25b, `glowAlong` in `Shaders/Marcher.h`) is gathered by the samples, coloured here.

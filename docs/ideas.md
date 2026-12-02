@@ -12,6 +12,8 @@ housekeeping session (`docs/plan.md`, Part 2).
 - **"More sets" tooltip miscounts** (seen in 27c-2): the Surface tab's More sets menu says "Twelve more
   gradient sets" but holds thirteen (`Inspector+Material.swift`). Say "More gradient sets" instead, so it
   can't drift again.
+- **Post comment's old default** (seen in 27c-3): the doc comment on `Post` in `Post.swift` says the
+  default is AgX at +2 EV; it is +1.2 EV since step 17b.
 
 ## Bugs (each a short session with a test)
 

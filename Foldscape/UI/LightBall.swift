@@ -111,14 +111,12 @@ struct LightBall: View {
         let isPicked = dot.light == state.shownLight
         return ZStack {
             if dot.isHeadlight {
-                Rectangle().fill(shown).rotationEffect(.degrees(45)).frame(width: 1.3 * r, height: 1.3 * r)
-                    .overlay { Rectangle().strokeBorder(.black.opacity(0.5)).rotationEffect(.degrees(45)) }
+                Rectangle().fill(shown).strokeBorder(.black.opacity(0.5))
+                    .rotationEffect(.degrees(45)).frame(width: 1.3 * r, height: 1.3 * r)
             } else if dot.inView.z < 0 {
-                Circle().fill(.black.opacity(0.35))
-                Circle().strokeBorder(shown, lineWidth: 2.5)
+                Circle().fill(.black.opacity(0.35)).strokeBorder(shown, lineWidth: 2.5)
             } else {
-                Circle().fill(shown)
-                Circle().strokeBorder(.black.opacity(0.5), lineWidth: 1)
+                Circle().fill(shown).strokeBorder(.black.opacity(0.5), lineWidth: 1)
             }
             if isPicked {
                 // A dark gap, then a white ring: it stays apart from a white dot.

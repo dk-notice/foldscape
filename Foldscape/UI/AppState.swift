@@ -89,7 +89,7 @@ final class AppState {
         set {
             // The new value was read from `scene`, so it carries the moving camera: written now.
             movingCamera = nil
-            // A sun still being dragged is written by its own commit, as an undo step.
+            // A light or placement still being dragged is written by its own commit, as an undo step.
             var newValue = newValue
             if movingLighting != nil { newValue.lighting = editedScene.lighting }
             if movingPlacement != nil { newValue.placement = editedScene.placement }

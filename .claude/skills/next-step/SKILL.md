@@ -15,7 +15,7 @@ next unfinished step of the current batch in `docs/plan.md` (Part 2).
 - `CLAUDE.md` (rules), `docs/how-it-works.md` (terms, layers, one frame), `docs/plan.md` Part 2 (how batches
   work, the current batch), and the `docs/howto.md` sections that apply (testing; "Checking on screen" if
   the step shows on screen; the checklists for a new scene part or function constant).
-- The step notes in `docs/steps/` for the areas the step touches, and the `docs/ideas.md` entries it
+- The feature pages in `docs/features/` for the areas the step touches, then their step notes in `docs/steps/`, and the `docs/ideas.md` entries it
   comes from (they often hold measurements and sources).
 - The code the step touches. Name the files you read in the plan.
 
@@ -65,13 +65,22 @@ Kind of session, from the arguments or the plan:
 
 - Run `/code-review` (bugs) or `/simplify` (messy code) on the branch's changes; fix what's real and
   re-run the tests.
-- Write `docs/steps/NN-name.md` (what was built, key decisions and why, tests, what to try in the
-  app), update `docs/how-it-works.md` and `docs/controls.md` if anything there became wrong, mark the step done in
-  `docs/plan.md`, and update `state.md` (a current snapshot: rewrite, don't append). Tell the owner in
-  one line that `state.md` was updated.
+- Update the docs, following `docs/howto.md`, "Docs for a step": the feature page of everything the
+  step changed (or a new page), the README if a user would see it, `docs/testing.md` if tests were
+  added or removed, `docs/controls.md` and `docs/how-it-works.md` if anything there became wrong,
+  pictures through `scripts/docs-pictures.sh`. Write `docs/steps/NN-name.md` (what was built, key
+  decisions and why, tests, what to try in the app) and add the step to the table of finished steps
+  in `docs/plan.md`. Then a separate agent fact-checks every changed doc against the code; fix what
+  it finds.
+- Update `state.md` (a current snapshot: rewrite, don't append). Tell the owner in one line that it was
+  updated.
+- Check `git status` before each commit: no stray "name 2.jpg"-style copies (`.gitignore` ignores
+  them, but look).
 - Merge into `main` (in the main checkout), rebuild and test `main`, then give the owner the one-line
   command to open the app:
   `open /Users/bobm/Documents/ClaudeCode/projects/foldscape/build/Build/Products/Debug/Foldscape.app`
 - Tell the owner what changed and what to try. Push `main` to GitHub after a merge that passed its tests (owner, 2026-11-30: push when it is the right time); never force-push.
-- If this step ends a batch, suggest tagging `main` (`v1.1`, …) and picking the next batch with them.
+- If this step ends a batch: before tagging, run the code-only read of the docs (`docs/howto.md`, "Docs
+  for a step") and fix what it finds; then suggest tagging `main` (`v1.1`, …) and picking the next
+  batch with the owner.
 - Don't start the next step unasked.

@@ -35,22 +35,15 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
 - Several checkouts testing at once (parallel agents) share the temporary folder: run each through one
   lock, `lockf -t 3000 <lock file> scripts/test.sh` (step 26).
 - Timing tests run in parallel with other tests unless run alone.
-- Pictures for the README and `docs/`: `scripts/docs-pictures.sh` renders the default scene and every
-  built-in preset into `docs/images/` (JPEG). Run it when a preset or the default look changes, look at
-  the pictures, commit them with that change (step 27c).
 
 ## Reference images
 
-- `ReferenceImageTests`: Normals and Shaded (256 samples), 400×300, against
-  `FoldscapeTests/ReferenceImages/kifs-*.png`. Passes if the mean difference is ≤ 0.25 of 255 and
-  ≤ 0.1% of pixels differ by more than 8.
-- On failure `<name>-actual.png` and `<name>-difference.png` (8× amplified) go to
-  `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages`. A failure means "look at it": after a macOS
-  or Xcode update small differences are expected.
-- `GalleryTests` (step 17a): every built-in preset plus the scene files in `FoldscapeTests/Gallery/`,
-  160×100, 64 samples, against `ReferenceImages/gallery-<name>.png`. Each run writes
-  `gallery-contact-sheet.png`; a failure writes `gallery-changes.png` (old / new / difference). A new
-  preset or gallery file fails once for want of a picture; a removed one leaves an orphan it names.
+What the reference and gallery tests render and their tolerance: [testing.md](testing.md#reference-and-gallery-pictures).
+
+- On failure, `<name>-actual.png` and `<name>-difference.png` (8× amplified) go to
+  `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages`; `GalleryTests` also writes
+  `gallery-changes.png` there (old / new / difference). A new preset or gallery file fails once for
+  want of a picture; a removed one leaves an orphan it names.
 - **Re-approve only after showing the owner** (the changes sheet, or `-actual` and `-difference`).
   Then `scripts/approve-references.sh` (copies every `-actual.png` from the last run over its stored
   PNG; older leftovers are skipped), run the tests again, and commit the PNGs.
@@ -153,8 +146,13 @@ computed property over a private stored one (`currentTime`).
    (`beginEditDrag`/`endEditDrag`), so one drag is one undo step.
 4. GPU side, if the shader needs it: a struct in `Shaders/SharedTypes.h`, `Renderer/XUniforms+X.swift`,
    bound in `Renderer.encodeSample`, and a layout test in `SharedTypesTests`.
-5. Tests: the new values in `SceneModelTests.edited`, defaults and clamping in `SceneFileTests`, undo in `UndoTests`.
-6. `ViewportRenderer` restarts on any scene change by itself. Anything that should only re-present
+5. Blending: a rule in `Model/Blend.swift` (the mixer and timeline blend every setting; the rules are
+   listed in `docs/features/mixer.md`), the part in `SceneModel.blend`, and in `Mixer` if B should
+   carry it. `clamped()` and `blend`
+   rebuild the scene field by field, so a part left out there silently resets to its default.
+6. Tests: the new values in `SceneModelTests.edited`, defaults and clamping in `SceneFileTests`, undo in
+   `UndoTests`, the blend in `MixerTests` or the part's own tests.
+7. `ViewportRenderer` restarts on any scene change by itself. Anything that should only re-present
    (like `post`) must be stripped from `Inputs` there.
 
 ## Adding a function constant
@@ -167,3 +165,34 @@ Only with a measured speed reason (`CLAUDE.md`). Today there are four (`docs/how
    (e.g. `Fractal.usesExtendedStack`). Non-default keys build their 21 iteration counts in the background
    on first use (`siblings`).
 4. Each bool doubles the possible pipelines (504 today; 126 built at launch).
+
+## Docs for a step
+
+Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
+
+1. **Feature page** (`docs/features/`) of each feature the step changed: what it does, how to use it,
+   how it works, files, how it was checked, not checked, known limits, history (template in
+   `docs/features/README.md`). A new feature gets a new page, listed in that README.
+2. **README** if a user would see the change (a control, a preset, a picture, the build).
+3. **`docs/testing.md`** if a suite, a kind of test or a gap was added or removed. Name only suites
+   that exist (several share one file).
+4. **`docs/controls.md`** for any control added, renamed or removed; **`docs/how-it-works.md`** for
+   any change to terms, folders, layers or the frame.
+5. **Pictures:** add any to `DocsPictures.featurePictures` (the default scene with one thing
+   changed; when that alone shows nothing, change what it needs and say so in the caption), run
+   `scripts/docs-pictures.sh`, look at every new picture, commit them with the change. The script
+   stops on stray "name 2.jpg" copies (likely iCloud Drive conflict copies: the project sits in a
+   synced Documents folder); delete them.
+6. **Step note** `docs/steps/NN-name.md`, and a row in `docs/plan.md`'s table of finished steps.
+7. **Fact-check:** a separate agent reads every changed doc against the code and lists what's wrong
+   or missing; fix the real ones. (In 27c it found real errors in every session.)
+8. **`state.md`:** a current snapshot; rewrite, don't append. Decisions a later step must respect
+   stay there; how a feature behaves belongs on its page.
+9. `git status` before committing: no "name 2.jpg"-style copies.
+
+**The code-only read, at the end of each batch** (before tagging; `docs/plan.md`, Part 2): fresh
+agents, each given one group of docs (for example the README and `controls.md`; `how-it-works.md`
+and `math.md`; a few feature pages each; `testing.md` and `howto.md`) and told to read only those
+docs and the code: no step notes, no `state.md`, no `plan.md`. Each lists every place where a doc
+and the code disagree, with the file and line on both sides. Check each finding against the code,
+fix the docs (or park a code fix in `docs/ideas.md`), and commit before the tag.

@@ -17,7 +17,9 @@ Read `state.md` at the start of every session.
 - **After a step**, tell the owner what changed and what to try in the app.
 - Keep commits small, so any bad change can be undone cleanly. Split a step into sub-steps if needed.
 - **A step is done when:** it works on screen (checked by Claude with a screenshot), the tests pass,
-  it has had a review (below), and the docs and `state.md` are current enough for a fresh session to carry on.
+  it has had a review (below), and the docs are current: its feature page, the README, `testing.md`,
+  `controls.md` and `how-it-works.md` wherever they became wrong, its step note, and `state.md`
+  (checklist: `docs/howto.md`, "Docs for a step").
 - **Review before merging:** no human reviews the code, so before a step merges into `main`, run
   `/simplify` (messy or duplicated code) or `/code-review` (bugs) on the step's changes and fix what's real.
 - Ideas in `docs/ideas.md` are not part of the plan. Don't build them unasked. If one fits the current
@@ -70,13 +72,22 @@ Three layers that never mix. Code lives in `Foldscape/`:
 
 ## Documentation
 
-These docs are written for future Claude sessions first, and for the owner second.
+The docs are written for a stranger reading on GitHub first, and organised by feature; a fresh
+Claude session is the second reader. Update a doc in the same commit as the change that would make it
+wrong. Which doc for what (the full checklist: `docs/howto.md`, "Docs for a step"):
 
-- `docs/how-it-works.md` — terms, folders, the three layers, one frame. Update it in the
-  same commit as any change that would make it wrong.
+- `README.md` — what the app is and how to use it. Anything a user would see differently.
+- `docs/features/` — one page per feature (template in `docs/features/README.md`). A step updates the
+  page of every feature it changes, or adds a page for a new one.
 - `docs/controls.md` — every menu, key, toolbar item, gesture and inspector row, read from the code.
-  Update it in the same commit as any control that is added, renamed or removed.
-- `docs/steps/NN-name.md` — one per step, short: what was built, key decisions and why, what to try in the app.
+- `docs/how-it-works.md` — terms, folders, the three layers, one frame.
+- `docs/testing.md` — what the tests check and what they don't. Update it when a suite, a kind of test
+  or a gap changes.
+- `docs/steps/NN-name.md` — one per step, short: what was built, key decisions and why, what to try in
+  the app. History: not brought up to date later (only a plain error is fixed).
+- Pictures come from `scripts/docs-pictures.sh`, never by hand.
+- Before merging, a separate agent fact-checks every changed doc against the code; name only tests
+  that exist, and label guesses as guesses.
 - Writing style: short, plain language, an example instead of a paragraph. Delete out-of-date text
   instead of adding caveats. No filler, no marketing tone.
 
@@ -94,7 +105,8 @@ These docs are written for future Claude sessions first, and for the owner secon
 
 ## Reference material
 
-- `docs/plan.md` — the steps and what "done" means for each.
+- `docs/plan.md` — the steps still to build, and a table of the finished ones.
+- `docs/testing.md` — what is tested and what isn't.
 - `docs/math.md` — how KIFS fractals and the renderer work.
 - `docs/references.md` — where to look when stuck.
 - `docs/howto.md` — building, testing, timing, checking on screen; checklists for a new scene part or function constant.

@@ -121,7 +121,7 @@ each: [docs/how-it-works.md](docs/how-it-works.md#debug-views).
 ### Mixer and timeline
 
 Pick a scene for **B** in the strip under the picture and drag the A ━●━ B slider: the picture blends
-from A to B: shape, colors, light, ground and camera together (post settings stay A's). The inspector keeps editing A. Keep Mix makes
+from A to B: shape, colors, light and ground together (camera, placement, lens and post stay A's). The inspector keeps editing A. Keep Mix makes
 the blend the new A.
 
 The timeline holds whole scenes as keys. Add Key stores the current scene at the cursor; between keys

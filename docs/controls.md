@@ -19,9 +19,11 @@ Drags follow "grab the scene and move it".
 | Turn to a spot and orbit around it from now on | ⌘-double-click it |
 | Swing the light the Light tab shows | Option-drag (whatever **Move** says) |
 
-Scrolling and pinching move towards the surface under the pointer, and the camera then orbits that
-spot. Over the sky they move towards the orbit target. Moving out backs straight away from the
-target and keeps it. Double-click and ⌘-double-click do nothing over the sky.
+Scrolling and pinching in move towards the surface under the pointer: the camera and its orbit
+target close in on that spot together, so the spot stays under the pointer. Over the sky they move
+towards the orbit target. Moving out backs straight away from the target and keeps it. Only
+⌘-double-click makes a spot the new orbit target. Double-click and ⌘-double-click do nothing over
+the sky.
 
 ### The Move picker
 
@@ -33,8 +35,10 @@ The toolbar's **Move** picker chooses what a plain drag moves:
 | **Light** | swings the light the Light tab shows (a headlight sits at the camera, so the camera orbits instead) | pans | pans |
 | **Fractal** | turns the whole fractal about its middle | slides it | pans |
 
-Scrolling, Option-scroll and the double-clicks always act on the camera. A Light or Fractal drag is
-one undo step; camera moves are never undone.
+Scrolling, Option-scroll and ⌘-double-click always act on the camera; a plain double-click always
+sets the lens's focus. Option-drag swings the shown light under every setting (a headlight: the camera
+orbits). A Light or Fractal drag and a focus double-click are one undo step each; camera moves are
+never undone.
 
 ## Toolbar
 
@@ -75,20 +79,20 @@ Every other key is a menu command, below.
 | Save As… | ⇧⌘S | Save under a new name. |
 | Render Final Image… | ⌘R | The final render dialog ([below](#render-final-image)). |
 | Render Video… | ⇧⌘R | The video dialog ([below](#render-video)). |
-
-Closing the window quits the app, through the same questions as Quit.
+| Close | ⌘W | Close the window, which quits the app through the same questions as Quit. Not available while a render runs. |
 
 ### Edit
 
 Undo and Redo, with the name of what they undo ("Undo Change Scale"). One drag, one typed value,
-one click, one Reset, one preset or one Open is one undo step. Camera moves are never undone.
+one click, one Reset, one preset or one Open is one undo step. The camera is never undone: not its
+moves in the picture, its rows in the Camera tab, or its Reset.
 While a number box is being typed in, Undo steps back through the typing instead.
 
 ### Presets
 
 | Command | What it does |
 |---|---|
-| (each built-in preset) | Load it: shape, colors, light and camera. It replaces A (or the key at the timeline's cursor) and keeps B, as one undo step. |
+| (each built-in preset) | Load it: the whole scene (shape, placement, colors, light, ground, camera, lens, post). It replaces A (or the key at the timeline's cursor; between keys it adds a key there) and keeps B, as one undo step. |
 | (each saved preset) | The same, for presets you saved, listed below a line. |
 | Save as Preset… | Save the picture as it is on screen as a preset, under a name you type. |
 | Show Presets Folder | Open `~/Library/Application Support/Foldscape/Presets/` in Finder. |
@@ -118,7 +122,7 @@ While a number box is being typed in, Undo steps back through the typing instead
 |---|---|---|
 | Reset Camera | ⌘0 | Put the camera back where it starts. |
 | Frame Shape | ⌘9 | Keep the viewing direction, orbit the shape's middle and fit the whole shape in the picture. |
-| Get Out | ⇧⌘0 | Keep the direction and back out until no orbit can pass through the shape. |
+| Get Out | ⇧⌘0 | Keep the direction, make the shape's middle the orbit target, and back out until no orbit can pass through the shape. |
 | Shaded, Normals, Steps, Depth, Distance Estimate, Albedo, Motion | ⌘1–⌘7 | What the picture shows ([debug views](how-it-works.md#debug-views)). |
 | Denoise | ⌘D | As the toolbar's Denoise. |
 | Shape / Surface / Light / Camera | ⌥⌘1–⌥⌘4 | Show that inspector tab (and the inspector, if hidden). |
@@ -130,7 +134,10 @@ While a number box is being typed in, Undo steps back through the typing instead
 Four tabs, from the object out to the viewer. Click a tab's icon at the top, or press ⌥⌘1–⌥⌘4.
 
 Each section's heading opens and closes it; which sections are open is remembered. An open section
-has a **Reset** link on the right that puts its settings back to their defaults (one undo step).
+has a **Reset** link on the right that puts its settings back to their defaults, as one undo step
+(except Camera, which is never undone). Some Resets keep a part: Fog, Ground and Glow keep whether
+they show (Ground also its height), Post keeps the glow, Sky keeps the lights, and Lights resets the
+sun and removes the extra lights.
 
 The rows work the same everywhere:
 
@@ -148,7 +155,7 @@ The rows work the same everywhere:
 | **Placement** | Where the whole fractal stands in the world, without changing its shape: Position x, y, z (±5), Turn about x, y, z (±180°), Size (¼–4). Move: Fractal does the same with a drag. |
 | **Fractal** | Iterations (0–20: how many times the folds repeat), Scale (1–3: how much each iteration shrinks), Center x, y, z (the point scaled about; off at scale 1). |
 | **Base Shape** | The shape that gets copied: Box, Bevelled box, Cylinder, Ring or Slab. Size; Thickness or Tube; Rounding or Bevel; Cut radius (cuts a cylinder out of it) and Cut along x, y or z. Rows a shape doesn't use are hidden. After Keep Mix part-way between two shapes, a line says "Morphing N % towards …". |
-| **Fold Planes** | **Symmetry** menu: Tetrahedral, Octahedral or Icosahedral, each with the center on a Vertex, Edge, Face or Truncated (the menu names the solid each gives, e.g. "Vertex: Dodecahedron"); "Custom" once a plane is edited. **Fold passes** (1–5; icosahedral needs 5). Each plane's direction as Azimuth and Elevation, with a − to remove it; **Add Plane** (2–7 planes). **Fold twice**: fold through the planes again in each iteration, after **Shift between** x, y, z. |
+| **Fold Planes** | **Symmetry** menu: Tetrahedral, Octahedral or Icosahedral, each with the center on a Vertex, Edge, Face or Truncated (the menu names the solid each gives, e.g. "Vertex: Dodecahedron"); "Custom" once a plane is edited. **Fold passes** (1–5; icosahedral needs 5). Each plane: the direction it faces (read only, x, y, z) with a − to remove it, then Azimuth and Elevation; **Add Plane** (2–7 planes). **Fold twice**: fold through the planes again in each iteration, after **Shift between** x, y, z. |
 | **Pre-transform** | Applied before the folds in each iteration: Rotation about x, y, z, Shift x, y, z, and Rotation step x, y, z (each iteration turns this much further than the one before). |
 | **Post-transform** | Applied after the folds: Rotation about x, y, z, Shift x, y, z. |
 
@@ -170,7 +177,7 @@ Placement, Fold Planes and the transforms start closed.
 | **Lights** | A picker: **Sun**, **1**, **2**, **3** (the lights there are), **+** to add a directional light (a fill opposite the sun, a third as bright), the flashlight to add a headlight (a light at the camera), **−** to remove the light shown. Up to three besides the sun. |
 | | The **light ball** shows where every light shines from, as the camera sees the scene. A solid dot lights the side you see; a hollow ring shines from behind. A headlight is a diamond in the middle. The light shown has a white ring. Click a dot to show its light, drag it to move it, click elsewhere on the ball to move the shown light there, double-click a dot to flip it front to back. |
 | | The light's name (where it shines from) and **Solo**: hold it to see this light alone, with the other lights and the sky dark. Nothing is changed or saved. |
-| | The light's rows. Directional: Azimuth and Elevation (degrees), **Follows camera** (it turns with the camera, so the picture stays lit from the same side; azimuth 0 is then behind the camera), Size (softer shadows). Every light: Brightness and Color. |
+| | The light's rows. Extra lights: Kind (Directional, or Headlight, at the camera; read only). Directional: Azimuth and Elevation (degrees), **Follows camera** (it turns with the camera, so the picture stays lit from the same side; azimuth 0 is then behind the camera), Size (softer shadows). Every light: Brightness and Color. |
 | **Sky** | **Warm / Neutral / Cool**: set the sun and sky colors together. Sky brightness, horizon and zenith colors, Halo (the glow around the sun; 0 is off) and Halo size, Bounces (1–8: how many times light bounces). |
 | **Fog** | **Show fog**: far things fade into the sky's color. Distance (how far away things are half hidden), Hug ground (0: even everywhere; higher: thick at the ground's height, thinning above). |
 | **Ground** | **Show ground**: a matte level ground under the fractal, catching its shadows, seen from above only. Switching it on puts it at the shape's lowest point. Height, **Touch Shape** (put it at the lowest point again), Color, Shape (Endless or Disc) and the disc's Radius. |
@@ -179,10 +186,10 @@ Placement, Fold Planes and the transforms start closed.
 
 | Section | Settings |
 |---|---|
-| **Camera** | Target x, y, z (what the camera orbits), Distance, Yaw, Pitch, Field of view, and the camera's Position (read only). Reset puts the camera back where it starts. |
+| **Camera** | Target x, y, z (what the camera orbits), Distance, Yaw, Pitch, Field of view, and the camera's Position (read only). Reset puts the camera back where it starts. Camera changes are never undone. |
 | **Lens** | Aperture (0 = everything sharp; as a percentage of the focus distance), Focus (as a multiple of the camera's distance) and the Focus distance it gives. Double-click the picture to focus there. |
-| **Post** | Exposure (EV), Tone map (ACES, AgX, Filmic, Reinhard, None), Vignette, Grain, Chromatic aberration, and the Grade: All / R / G / B, then Lift, Gamma and Gain for that channel. Post changes never restart the picture. |
-| **Glow** | **Show glow**: edges, rims and crevices light up where the camera's view passes close to the shape. Strength, Size (a share of the shape's size; changing it restarts the picture) and Color. |
+| **Post** | Exposure (EV), Tone map (ACES, AgX, Filmic, Reinhard, None (clip)), Vignette, Grain, Chromatic aberration, and the Grade: All / R / G / B, then Lift, Gamma and Gain for that channel. Post changes never restart the picture. |
+| **Glow** | **Show glow**: edges, rims and crevices light up where the camera's view passes close to the shape. Strength, Size (a share of the shape's size) and Color. Show glow and Size restart the picture; Strength and Color don't. |
 
 ## Mixer and timeline strip
 
@@ -193,7 +200,7 @@ View → Show Mixer and Timeline (⌥⌘M) shows it under the picture.
 | Control | What it does |
 |---|---|
 | **B** menu | What B holds: Current Scene (a copy of A as it is now), any preset, or Empty. |
-| **A ━●━ B** slider and % box | How far the picture blends from A to B: shape, colors, light, ground and camera; post stays A's. The inspector keeps editing A, and a note on the picture says it is showing a mix. |
+| **A ━●━ B** slider and % box | How far the picture blends from A to B: shape, colors, light (with fog) and ground. Camera, placement, lens and post stay A's, so mixing never moves the view. The inspector keeps editing A, and a note on the picture says it is showing a mix. |
 | **Keep Mix** | As Mixer → Keep Mix (⌘K). |
 | **Swap A and B** | As Mixer → Swap A and B (⇧⌘K). |
 
@@ -206,7 +213,7 @@ The mixer works on a key: between keys and while playing, the picture is the tim
 | ▶ / ❚❚ | Play from the cursor / pause (Space). |
 | Time box | Where the cursor is, in seconds; type to move it. |
 | Loop, Smooth camera | As in the Timeline menu. |
-| Ruler | Click or drag to move the cursor; it snaps to keys. |
+| Ruler | Click or drag to move the cursor; it snaps to keys (hold Option to place it freely). |
 | Key marks | Drag to retime a key (snaps to half seconds and the cursor; hold Option to place freely). Click to put the cursor on it. Right-click for its easing and Delete Key. The mark's shape is its easing: a diamond for Steady, an hourglass for Ease, a circle for Hold. |
 | Key at the cursor | Its time (type to move it), its Easing (Steady: through the key at an even speed; Ease: slows to a stop at the key; Hold: stays as this key until the next, then jumps) and Delete Key. With no key there: **Add Key**. |
 | Length | How long the animation runs, in seconds. |
@@ -223,13 +230,14 @@ needs.
 | Setting | Choices |
 |---|---|
 | Size | Window size, Window × 2, × 3, × 4, HD (1920 × 1080), 4K (3840 × 2160), 8K (7680 × 4320), Custom (width × height) |
-| Samples | 32 to 16384 (default 256, 1024 when the lens is wide open). Below 128 it notes the result will be a little grainy: final renders are never denoised. |
+| Samples | 32 to 16384 (default 256; 1024 looks cleaner with a wide-open lens). Below 128 it notes the result will be a little grainy: final renders are never denoised. |
 | Format | PNG, PNG 16-bit, HDR (HEIC), OpenEXR |
 
 **Render…** asks where to save, suggesting a dated name ("Scene 2026-12-01 at 19.42.07.png"). The
 window stays usable while it runs. A strip at the top of the picture shows progress, with
 **Stop & Save** (finish the sample under way and save what's done) and **Cancel** (stop without
-saving); when done, **Show in Finder**.
+saving); when done, **Show in Finder** and **×** to close the strip. If the file couldn't be
+written, the strip offers **Save as PNG 16-bit…**.
 
 ### Render Video
 
@@ -237,17 +245,19 @@ File → Render Video… (⇧⌘R). Renders the timeline frame by frame.
 
 | Setting | Choices |
 |---|---|
-| Size | As above; **Draft: half size** for a quick look |
-| Frame rate | 24, 25, 30 or 60 fps |
-| Samples | 8 to 4096 (8, 12 and 16 are drafts) |
+| Size | Window size, Window × 2, 720p (1280 × 720), HD (1920 × 1080, the default), 4K, Custom; **Draft: half size** for a quick look |
+| Frame rate | 24, 25, 30 (default) or 60 fps |
+| Samples | 8 to 4096 (default 32; 8, 12 and 16 are drafts) |
 | Seconds | From … to … (typing the timeline's length means "to the end") |
 | Format | PNG sequence, PNG 16-bit sequence, H.264 movie, HEVC 10-bit movie, ProRes 422 HQ movie; for movies, **Keep frames** keeps the PNG frames after the movie is made |
 
 **Render…** asks for a folder (sequences) or a movie file (its frames go in a folder beside it,
 "clip.mp4" → "clip frames"). If that folder already holds frames, it offers **Resume**, **Make
-Movie** (all frames done) or **Render All Again**; frames from another video ask before **Replace**;
+Movie** (all frames done, movie formats) or **Render All Again** (with Cancel); frames from another video ask before **Replace**;
 too little disk space asks before **Render Anyway**. The strip shows progress, with **Stop After
-Frame** and **Stop Now**; finished frames stay, and rendering the same video again resumes.
+Frame** and **Stop Now**; finished frames stay, and rendering the same video again resumes. While the
+movie is being made from the frames, the strip has a single **Stop** (the frames stay; render the same
+movie again to make it).
 
 ## Questions the app asks
 

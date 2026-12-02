@@ -67,8 +67,13 @@ and pictures (done), 27c-2 controls and overview (done), 27c-3 feature pages, 27
 
 - Every new picture looked at: each view shows what its caption says (the Steps view also shows the
   bounding ball as a disc). Re-running the script left the 14 existing pictures byte-for-byte the same.
-- Facts checked against the code while writing; two first-draft errors fixed that way (colors don't
-  blend in Oklab; final renders are tiled for the GPU watchdog, not for memory).
+- Facts checked against the code while writing (two first-draft errors fixed: colors don't blend in
+  Oklab; final renders are tiled for the GPU watchdog, not for memory), then by a separate review
+  agent that read both pages against the code. It found six errors, all fixed: the final render's
+  default samples are always 256; video sizes are their own list (720p, no 8K); the mixer never blends
+  the camera (also wrong in the README since 27c-1); Camera's Reset and rows are never undone, and
+  several Resets keep a part; a double-click's focus is an undo step; zooming in moves the target only
+  part way towards the spot. It also found a few missing rows and strip buttons, now listed.
 - Found while reading: the More sets tooltip says twelve sets, the menu has thirteen. Parked in
   `docs/ideas.md`, Small tweaks (no app code changes in this step).
 - All tests pass (375, plus the 7 opt-in sheets and pictures skipped).

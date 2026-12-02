@@ -126,8 +126,8 @@ Only what a new step must respect. The reasons and the history are in the step n
 - Random numbers from pixel + sample index only, so renders repeat exactly. Video frame `n` starts at
   sample `n × 65536` (noise changes per frame, still repeatable).
 - MetalFX denoiser in the window, fading to raw by 128 samples; final renders and video are raw.
-- **Sample numbers** (step 16): window default 256; final render from 32, default 256 (1024 for wide
-  apertures), draft note below 128; video from 8, default 32. No denoised final render.
+- **Sample numbers** (step 16): window default 256; final render from 32, default 256 (1024 looks
+  cleaner with wide apertures), draft note below 128; video from 8, default 32. No denoised final render.
 - **Window speed (18a, 18b):** 120 Hz cap, one frame on the GPU at a time, 8×4 thread groups. The
   moving preview is ½ size, or down to ⅓ when a frame would take over 15 ms (`PreviewSize`); the
   sample pass is committed before the denoiser is encoded. Orbiting a full-size window: 60 fps.

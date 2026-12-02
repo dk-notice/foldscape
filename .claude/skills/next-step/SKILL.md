@@ -39,7 +39,8 @@ If the plan later splits the step (17 → 17a), rename it again to the sub-step 
 
 ## 2. Propose, then stop
 
-- Work on a new branch from `main` (or this session's worktree branch, cut from `main`).
+- Work on a new branch from `main` in the main checkout. A worktree only when sessions run in
+  parallel (`CLAUDE.md`, "How we work").
 - **Is there a better way?** (the owner used to ask this every session, and it often paid off.) Before
   proposing, challenge the step as written: is it still the right step, given what earlier steps found?
   Is there a simpler approach, or a standard technique the plan misses? Should an idea from
@@ -91,14 +92,17 @@ Kind of session, from the arguments or the plan:
   agent fact-checks every changed doc against the code; fix what it finds.
 - Update `state.md` (a current snapshot: rewrite, don't append). Tell the owner in one line that it was
   updated.
-- Merge into `main` in the main checkout, then rebuild and test `main` there. From a worktree
-  session, don't `cd` out: the first line of `git worktree list` is the main checkout's path, and
-  `git -C` runs git there.
-  `git -C <main checkout> merge --no-ff <branch> -m "Step NN: …"`, then
-  `<main checkout>/scripts/test.sh`, and after it passes `git -C <main checkout> push origin main`
-  (below). If the main checkout isn't on `main` or has uncommitted changes, stop and tell the owner.
+- Merge into `main`, then rebuild and test `main`. The session is in the main checkout, on the
+  step branch. If `git status --short` shows uncommitted changes, stop and tell the owner.
+  Otherwise `git checkout main`, `git merge --no-ff <branch> -m "Step NN: …"`, then
+  `scripts/test.sh`, and after it passes `git push origin main` (below).
   Then give the owner the one-line command to open the app:
   `open <main checkout>/build/Build/Products/Debug/Foldscape.app` (fill in the main checkout's absolute path)
+- Only in a worktree session (parallel work, rare): merge from where you are, don't `cd` out. The
+  first line of `git worktree list` is the main checkout's path, and `git -C` runs git there:
+  `git -C <main checkout> merge --no-ff <branch> -m "Step NN: …"`, then
+  `<main checkout>/scripts/test.sh`, and after it passes `git -C <main checkout> push origin main`.
+  If the main checkout isn't on `main` or has uncommitted changes, stop and tell the owner.
 - Tell the owner what changed and what to try. Push `main` to GitHub after a merge that passed its
   tests (owner, 2026-11-30: push when it is the right time); never force-push. If GitHub refuses
   the push (secret scanning's push protection is on), stop and tell the owner; never bypass it.

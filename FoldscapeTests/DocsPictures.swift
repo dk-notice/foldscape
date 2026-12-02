@@ -3,7 +3,8 @@ import Testing
 @testable import Foldscape
 
 /// The pictures in the README and `docs/` (step 27c): the default scene and every built-in preset,
-/// rendered the way a final render is (raw path tracing, no denoiser). Not a pass/fail test, and off
+/// rendered the way a final render is (raw path tracing, no denoiser), and the default scene in each
+/// debug view (27c-2; not Motion, which is gray while nothing moves). Not a pass/fail test, and off
 /// unless asked for; `scripts/docs-pictures.sh` runs it and copies the result into `docs/images/`.
 ///
 ///     TEST_RUNNER_DOCS_PICTURES=1 scripts/test.sh DocsPictures
@@ -22,7 +23,6 @@ struct DocsPictures {
     }
 
     @Test func presetPictures() throws {
-        try? FileManager.default.removeItem(at: Self.output)
         try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
         var scenes = [(name: "default", scene: SceneModel())]
         scenes += PresetLibrary.standard.builtInPresets().map { ("preset-" + Self.fileName($0.name), $0.scene) }
@@ -33,5 +33,17 @@ struct DocsPictures {
             try picture.writePNG(to: Self.output.appending(path: name + ".png"))
         }
         print("DOCS PICTURES: \(Self.output.path)")
+    }
+
+    /// Half size: they sit three to a row in `docs/how-it-works.md`. A few samples smooth the edges;
+    /// the views themselves have no noise.
+    @Test func debugViewPictures() throws {
+        try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
+        let views: [DebugView] = [.normals, .steps, .depth, .distance, .albedo]
+        for view in views {
+            let picture = PixelImage(texture: Self.renderer.renderOffscreen(
+                width: Self.width / 2, height: Self.height / 2, samples: 16, scene: SceneModel(), debugView: view))
+            try picture.writePNG(to: Self.output.appending(path: "debug-" + Self.fileName(view.name) + ".png"))
+        }
     }
 }

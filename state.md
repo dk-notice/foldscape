@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (step 26: cleanup; deep zoom added to the plan)
+Updated: 2026-12-01 (step 27a: bug and small tweaks)
 
 ## Now
 
@@ -25,8 +25,8 @@ section, saved, undone, blended (dissolves in). Its controls still want a check 
 (computer use was not granted that session). Step 25 split with the owner 2026-12-01 (the mirror or
 water ground moved to step 30b): **25a fog and sun halo done** (`docs/steps/25a-fog-and-halo.md`),
 **25b glow done** (`docs/steps/25b-glow.md`). **Step 26 (cleanup) done** (`docs/steps/26-cleanup.md`): four
-parallel agents, one per area, no change on screen. **Batch 2 is finished and tagged `v1.2` (2026-12-01).** Batches 3–5 re-ordered with the owner 2026-12-01 (`docs/plan.md`): next is **step 27
-(housekeeping: the bug, small tweaks, autosave)**, then 28 (sliders: new control, sensible ranges),
+parallel agents, one per area, no change on screen. **Batch 2 is finished and tagged `v1.2` (2026-12-01).** Batches 3–5 re-ordered with the owner 2026-12-01 (`docs/plan.md`): **27a (bug and small tweaks) done**
+(`docs/steps/27a-housekeeping.md`); next is **27b (autosave)**, then 28 (sliders: new control, sensible ranges),
 29 (headlight beam), then Batch 3 (Materials) from step 30.** Start each step with `/next-step`.
 **Deep zoom** added 2026-12-01 as Batches 7 (double-float) and 8 (perturbation) in `docs/plan.md`, chosen
 at a batch boundary from step 40; suggested after Batch 6's new shapes.
@@ -79,7 +79,10 @@ Only what a new step must respect. The reasons and the history are in the step n
   reach from its middle (measured from 26 directions), so dragging never enters the shape. Scrolling in
   still moves the orbit centre to the surface (22a), so dragging while zoomed in swings about it.
   Measured by `Renderer+CameraProbes`, decided by `OrbitCamera+Framing`.
-- Every inspector button goes through `FileMenu.afterEditing`, so a half-typed number is sent first.
+- Every inspector button and checkbox goes through `FileMenu.afterEditing`, so a half-typed number is
+  sent first (checkboxes via `toggleRow`; a test reads the `Inspector*` files).
+- Final renders suggest a dated name ("Scene 2026-12-01 at 19.42.07.png"); videos keep the scene's name,
+  so choosing the same movie again resumes it (27a).
   A mouse wheel writes the camera once it has been still 0.25 s (`docs/steps/20d-bugs.md`).
 
 ### Model, files, undo
@@ -177,7 +180,10 @@ Only what a new step must respect. The reasons and the history are in the step n
 
 ## Open questions
 
-- None.
+- **Presets: Planes or Gradient?** Step 27a's sheet (`PresetColoringSheets`, `docs/howto.md`) shows each
+  built-in preset in its Planes look beside Gradient. Claude's read: Fractal Dodecahedron and Fractal
+  Football gain most (near-white in Planes); Cathedral, Coral and Lichen lose their stone, coral and moss
+  character. Switching any is a small change that re-approves the gallery images; the owner decides.
 
 ## Known limits
 

@@ -9,23 +9,11 @@ step note says what was built).
 Tiny changes (a default, a label, a slider range) noticed while using the app; done together in one
 housekeeping session (`docs/plan.md`, Part 2).
 
-- "Centre x / y / z" in the Fractal section (and its undo names) should read "Center" (US spelling on
-  screen; found in 20c). Code names stay.
-- Render each built-in preset with Gradient coloring beside its Planes look, so the owner can decide
-  whether any should switch (presets were left untouched in 13b). Better after step 17.
-- Suggested file names with the date and time, macOS screenshot style ("Megastructure 2026-11-30 at
-  19.42.07.png"), so repeated renders never ask "Replace?". Today a final render suggests the scene's name
-  or "Foldscape.png" (`FinalRenderDialog.chooseFileAndRender`, `AppState+FinalRender`); videos likewise.
-  From the owner's gpucaster-mac (`uniqueNameStemForShape` in its `main.mm`).
-- The inspector tab tooltips are out of date (`InspectorTab.contents`): Light says "Sun, sky" (now lights,
-  sky, fog, ground), Camera says "Camera, lens, post" (glow missing). Found in 26.
-- VoiceOver on the light ball says "Light 1" for a headlight; the inspector says "Headlight 1"
-  (`LightBall.accessibilityText` vs `Inspector+Lights.name(of:)`). Found in 26.
+(None open. The last batch was done in step 27a, `docs/steps/27a-housekeeping.md`.)
 
 ## Bugs (each a short session with a test)
 
-- The **Fold twice** checkbox (`Inspector+FoldPlanes`) doesn't send a half-typed number first, unlike every
-  other checkbox (they use `Inspector.toggleRow`, which goes through `FileMenu.afterEditing`). Found in 26.
+(None open.)
 
 ## Exploring
 

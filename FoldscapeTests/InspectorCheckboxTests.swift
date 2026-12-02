@@ -3,7 +3,9 @@ import Testing
 
 /// Every inspector checkbox must go through `Inspector.toggleRow`, which sends a half-typed number
 /// first (`FileMenu.afterEditing`). Fold twice once made its own `Toggle` and lost that (step 27a).
-/// A click can't be driven from a test, so this reads the inspector's source instead.
+/// A click can't be driven from a test, so this reads the inspector's source instead: every
+/// `Foldscape/UI/Inspector*.swift` file. A checkbox in another file escapes it, so keep the inspector's
+/// sections in `Inspector+…` files (toolbar and dialog toggles are viewing choices: no undo, not checked).
 struct InspectorCheckboxTests {
     static let uiFolder = URL(filePath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().appending(path: "Foldscape/UI")

@@ -405,7 +405,7 @@ then the sliders, which bother the owner now and which every later step adds mor
 headlight's beam, so its controls use the new ranges.
 
 ### 27 — Housekeeping
-- **27a Bug and small tweaks** (`docs/ideas.md`): Fold twice sends a half-typed number first (with a
+- **27a Bug and small tweaks** (done, `docs/steps/27a-housekeeping.md`; videos kept the scene's name so resume still works): Fold twice sends a half-typed number first (with a
   test), "Center" on screen, the tab tooltips, the headlight's VoiceOver name, render file names with
   the date and time, and the preset sheet (each preset in Gradient beside Planes, for the owner to decide).
 - **27b Autosave:** the scene is saved quietly to Application Support every so often and offered back

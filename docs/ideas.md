@@ -85,7 +85,23 @@ housekeeping session (`docs/plan.md`, Part 2).
   the formula magnifies a point's rounding by the scale every iteration, and from 10⁻⁵ away the
   close-up turns flat and blocky (measured, `docs/steps/22d-iteration-detail.md`). Camera-relative positions
   alone don't help, since the folds need the absolute point; it would take double-float arithmetic
-  ("df64", two floats per number) in `iterate()`, several times slower, perhaps only when zoomed in → when needed.
+  ("df64", two floats per number) in `iterate()`, several times slower, perhaps only when zoomed in.
+  **Wanted by the owner, when it's time** (2026-12-01). Two ways, compared:
+  - *Double-float (recommended):* each number as two floats, about 14 digits (Apple GPUs have no
+    64-bit floats; even an RTX 4090 runs native 64-bit at 1/64 speed, so PC fractal programs use this
+    too). Reaches about 10⁻¹² (≈ 30 iterations at scale 2.75). Formula 4–10× slower, so only when
+    zoomed in (a function constant). Medium, well documented. Sub-steps: (a) the arithmetic and tests
+    proving 14 digits (Metal's fast maths silently undoes the error-recovery tricks: compile strict);
+    (b) `iterate()`, ray positions, normal offsets and the surface probe (it reads back a float point
+    today) in double-float behind the switch; (c) automatic switching, timing, camera minimum distance
+    10⁻⁶ → about 10⁻¹². Lighting, materials, lens, post, denoiser, timeline and files untouched.
+  - *Perturbation (from 2D Mandelbrot deep zooms):* one reference orbit in high precision on the CPU per
+    frame; each pixel iterates only its small offset from it in float. Rotate, shift and scale are
+    linear, so the offset follows exactly (offset → scale × rotation × offset), near today's speed and in
+    principle far deeper. But where a point and the reference fall on opposite sides of a fold plane the
+    offset jumps (3D's version of a Mandelbrot "glitch"; 2D programs fix theirs by rebasing, 2021), and
+    deep detail lives at those crossings. Close to research for KIFS: only if zooms far past 10⁻¹² are wanted.
+  → when needed.
 
 ## Rendering speed
 

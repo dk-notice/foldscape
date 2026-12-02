@@ -52,7 +52,8 @@ struct CameraUniformsLayoutTests {
     }
 }
 
-/// Four float3 (16 bytes each), then the cone's cosine and the bounce count, 80 in all.
+/// Four float3 (16 bytes each), then the cone's cosine, the bounce count and the light count, then
+/// three extra lights from 80 (two float3, two floats and the kind: 48 each), 224 in all.
 /// The material: three float3, the 7-colour palette from 48 to 160, then five 4-byte values,
 /// rounded up to its 16-byte alignment, 192.
 struct LightingUniformsLayoutTests {
@@ -61,7 +62,13 @@ struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<LightingUniforms>.offset(of: \.skyZenith) == 48)
         #expect(MemoryLayout<LightingUniforms>.offset(of: \.sunCosRadius) == 64)
         #expect(MemoryLayout<LightingUniforms>.offset(of: \.bounces) == 68)
-        #expect(MemoryLayout<LightingUniforms>.stride == 80)
+        #expect(MemoryLayout<LightingUniforms>.offset(of: \.lightCount) == 72)
+        #expect(MemoryLayout<LightingUniforms>.offset(of: \.lights) == 80)
+        #expect(MemoryLayout<LightingUniforms>.stride == 224)
+        #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.light) == 16)
+        #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.cosRadius) == 32)
+        #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.kind) == 40)
+        #expect(MemoryLayout<ExtraLightUniforms>.stride == 48)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.top) == 32)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.palette) == 48)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.foldAmount) == 160)
@@ -88,6 +95,11 @@ struct LightingUniformsLayoutTests {
     /// The model's bounce limit and the shader's fixed loop must agree.
     @Test func bounceLimitMatchesSharedTypes() {
         #expect(Lighting.bounceRange.upperBound == Int(MaxBounces))
+    }
+
+    /// The model's extra-light limit and the shader's fixed array must agree.
+    @Test func extraLightLimitMatchesSharedTypes() {
+        #expect(Lighting.maxExtraLights == Int(MaxExtraLights))
     }
 }
 

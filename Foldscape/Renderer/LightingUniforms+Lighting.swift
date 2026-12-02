@@ -2,15 +2,40 @@ import Foundation
 import simd
 
 extension LightingUniforms {
-    /// The GPU's float copy of the light: angles turned into a direction and a cone,
-    /// brightness folded into the colours. The camera's turn places a sun that follows it.
-    nonisolated init(_ lighting: Lighting, cameraYaw: Double) {
-        self.init(
-            sunDirection: simd_float3(lighting.sunDirection(cameraYaw: cameraYaw)),
-            sunLight: simd_float3(lighting.sunColour * lighting.sunBrightness),
-            skyHorizon: simd_float3(lighting.skyHorizon * lighting.skyBrightness),
-            skyZenith: simd_float3(lighting.skyZenith * lighting.skyBrightness),
-            sunCosRadius: Float(cos((lighting.sunSize / 2).radians)),
-            bounces: UInt32(clamping: lighting.bounces))
+    /// The GPU's float copy of the light: angles turned into directions and cones, brightness
+    /// folded into the colours. The camera's turn places lights that follow it; its position and
+    /// orbit distance place a headlight (step 23a).
+    nonisolated init(_ lighting: Lighting, camera: OrbitCamera) {
+        self.init()
+        sunDirection = simd_float3(lighting.sunDirection(cameraYaw: camera.yaw))
+        sunLight = simd_float3(lighting.sunColour * lighting.sunBrightness)
+        skyHorizon = simd_float3(lighting.skyHorizon * lighting.skyBrightness)
+        skyZenith = simd_float3(lighting.skyZenith * lighting.skyBrightness)
+        sunCosRadius = Float(cos((lighting.sunSize / 2).radians))
+        bounces = UInt32(clamping: lighting.bounces)
+        let used = lighting.lights.prefix(Int(MaxExtraLights))
+        lightCount = UInt32(used.count)
+        withUnsafeMutableBytes(of: &lights) { slots in
+            let slots = slots.bindMemory(to: ExtraLightUniforms.self)
+            for (index, light) in used.enumerated() {
+                slots[index] = ExtraLightUniforms(light, camera: camera)
+            }
+        }
+    }
+}
+
+extension ExtraLightUniforms {
+    nonisolated init(_ light: Light, camera: OrbitCamera) {
+        switch light.kind {
+        case .directional:
+            self.init(direction: simd_float3(light.direction(cameraYaw: camera.yaw)),
+                      light: simd_float3(light.colour * light.brightness),
+                      cosRadius: Float(cos((light.size / 2).radians)),
+                      referenceDistance: 0, kind: .directional)
+        case .headlight:
+            self.init(direction: simd_float3(camera.position),
+                      light: simd_float3(light.colour * light.brightness),
+                      cosRadius: 1, referenceDistance: Float(camera.distance), kind: .headlight)
+        }
     }
 }

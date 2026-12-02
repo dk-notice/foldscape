@@ -79,14 +79,28 @@ nonisolated struct Timeline: Codable, Equatable {
             // Eased time, so Ease and Hold shape the curve's speed as they shape a blend.
             let straightYaw = scene.camera.yaw
             scene.camera = smoothCamera(at: from.time + t * (to.time - from.time), after: i)
-            // Keys that differ in "follows camera" blend the sun in the world and then measure
+            // Keys that differ in "follows camera" blend a light in the world and then measure
             // it from the straight camera's turn (step 21a); measure it from this one instead.
-            if from.scene.lighting.sunFollowsCamera != to.scene.lighting.sunFollowsCamera,
-               scene.lighting.sunFollowsCamera {
-                scene.lighting.sunAzimuth = remainder(scene.lighting.sunAzimuth + straightYaw - scene.camera.yaw, 360)
+            let turn = straightYaw - scene.camera.yaw
+            let lightsA = from.scene.lighting.lights, lightsB = to.scene.lighting.lights
+            scene.lighting.sun = Self.reaimed(scene.lighting.sun, from.scene.lighting.sun,
+                                              to.scene.lighting.sun, turn: turn)
+            for index in scene.lighting.lights.indices where index < lightsA.count && index < lightsB.count
+                && lightsA[index].kind == lightsB[index].kind {
+                scene.lighting.lights[index] = Self.reaimed(scene.lighting.lights[index], lightsA[index],
+                                                            lightsB[index], turn: turn)
             }
         }
         return scene
+    }
+
+    /// A light blended between keys `a` and `b`, measured again after the camera turned by `turn`
+    /// degrees off the straight blend (only when the keys differ in "follows camera").
+    private static func reaimed(_ light: Light, _ a: Light, _ b: Light, turn: Double) -> Light {
+        guard a.followsCamera != b.followsCamera, light.followsCamera else { return light }
+        var light = light
+        light.azimuth = remainder(light.azimuth + turn, 360)
+        return light
     }
 
     /// How far the blend has got, `u` being the share of the time between the two keys. A hold

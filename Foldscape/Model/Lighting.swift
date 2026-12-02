@@ -36,7 +36,12 @@ nonisolated struct Lighting: Codable, Equatable {
     /// from the same side (step 21a). Only the turn: elevation stays the world's, so tilting the
     /// view never drops the sun below the horizon or turns the sky upside down.
     var sunFollowsCamera = false
+    /// Extra lights beside the sun, up to `maxExtraLights` (step 23a). Older files have none.
+    var lights: [Light] = []
 
+    /// A fixed maximum, so the shader loops over a fixed-size array (`MaxExtraLights` in
+    /// SharedTypes.h must agree). The sun stays the main light, always there.
+    static let maxExtraLights = 3
     static let sunAzimuthRange: ClosedRange<Double> = -180...180
     static let sunElevationRange: ClosedRange<Double> = -90...90
     static let sunSizeRange: ClosedRange<Double> = 0...45
@@ -65,28 +70,35 @@ nonisolated struct Lighting: Codable, Equatable {
         static let cool = Colours(sun: [0.94, 0.96, 1], skyHorizon: [0.58, 0.66, 0.78], skyZenith: [0.28, 0.40, 0.66])
     }
 
+    /// The sun as a directional `Light`, so blending treats the sun and the extra lights alike.
+    var sun: Light {
+        get {
+            Light(kind: .directional, azimuth: sunAzimuth, elevation: sunElevation, size: sunSize,
+                  brightness: sunBrightness, colour: sunColour, followsCamera: sunFollowsCamera)
+        }
+        set {
+            sunAzimuth = newValue.azimuth; sunElevation = newValue.elevation; sunSize = newValue.size
+            sunBrightness = newValue.brightness; sunColour = newValue.colour
+            sunFollowsCamera = newValue.followsCamera
+        }
+    }
+
     var colours: Colours {
         get { Colours(sun: sunColour, skyHorizon: skyHorizon, skyZenith: skyZenith) }
         set { sunColour = newValue.sun; skyHorizon = newValue.skyHorizon; skyZenith = newValue.skyZenith }
     }
 
     /// The sun's azimuth in the world, for a camera turned to `cameraYaw` (`OrbitCamera.yaw`).
-    func worldSunAzimuth(cameraYaw: Double) -> Double {
-        sunFollowsCamera ? remainder(sunAzimuth + cameraYaw, 360) : sunAzimuth
-    }
+    func worldSunAzimuth(cameraYaw: Double) -> Double { sun.worldAzimuth(cameraYaw: cameraYaw) }
 
     /// Unit vector towards the sun, in the world.
-    func sunDirection(cameraYaw: Double) -> SIMD3<Double> {
-        SIMD3(azimuth: worldSunAzimuth(cameraYaw: cameraYaw), elevation: sunElevation)
-    }
+    func sunDirection(cameraYaw: Double) -> SIMD3<Double> { sun.direction(cameraYaw: cameraYaw) }
 
     /// The same light with the switch set, the sun left where it is in the world for a camera
     /// turned to `cameraYaw`: switching never moves the shadows.
     func withSunFollowingCamera(_ follows: Bool, cameraYaw: Double) -> Lighting {
         var lighting = self
-        lighting.sunAzimuth = worldSunAzimuth(cameraYaw: cameraYaw)
-        lighting.sunFollowsCamera = follows
-        if follows { lighting.sunAzimuth = remainder(lighting.sunAzimuth - cameraYaw, 360) }
+        lighting.sun = sun.withFollowingCamera(follows, cameraYaw: cameraYaw)
         return lighting
     }
 
@@ -153,6 +165,7 @@ nonisolated extension Lighting {
         skyZenith = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .skyZenith) ?? d.skyZenith
         bounces = try c.decodeIfPresent(Int.self, forKey: .bounces) ?? d.bounces
         sunFollowsCamera = try c.decodeIfPresent(Bool.self, forKey: .sunFollowsCamera) ?? d.sunFollowsCamera
+        lights = try c.decodeIfPresent([Light].self, forKey: .lights) ?? d.lights
     }
 
     /// Every value inside what the renderer handles. Colours above 1 would be brightness in
@@ -169,6 +182,7 @@ nonisolated extension Lighting {
         lighting.skyHorizon = skyHorizon.clampedComponents(to: Self.colourRange)
         lighting.skyZenith = skyZenith.clampedComponents(to: Self.colourRange)
         lighting.bounces = bounces.clamped(to: Self.bounceRange)
+        lighting.lights = lights.prefix(Self.maxExtraLights).map { $0.clamped() }
         return lighting
     }
 }

@@ -64,9 +64,14 @@ extension Inspector {
     /// A number box in degrees, without a slider.
     private func angleRow(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
                           range: ClosedRange<Double>) -> some View {
+        angleRow(label, value: sceneValue(keyPath, actionName: "Change \(label)") { $0.clamped(to: range) })
+    }
+
+    /// A number box in degrees over any binding (it clamps and records the undo step).
+    func angleRow(_ label: String, value: Binding<Double>) -> some View {
         LabeledContent(label) {
             HStack(spacing: 2) {
-                NumberField(label: label, value: sceneValue(keyPath, actionName: "Change \(label)") { $0.clamped(to: range) },
+                NumberField(label: label, value: value,
                             format: .number.precision(.fractionLength(0...2)))
                     .frame(width: 70)
                 Text("°").foregroundStyle(.secondary)

@@ -194,31 +194,67 @@ nonisolated extension Material {
 }
 
 nonisolated extension Lighting {
-    /// The cameras' turns matter only when one end's sun follows the camera and the other's
-    /// doesn't (step 21a): then both suns blend in the world, and the switch flips at the halfway
-    /// point with the sun kept where it is, so the light never jumps. `cameraYaws.mix` is the
-    /// blended camera's. The mixer has one camera for both ends.
+    /// The sun and each extra light blend as `Light.blend`; the sky straight. Extra lights pair up
+    /// by place in the list: a light on one end only fades in from (or out to) nothing, and two
+    /// different kinds in one place dim to nothing at the halfway point and swap there, so no light
+    /// ever pops on or off (step 23a). `cameraYaws.mix` is the blended camera's; the mixer has one
+    /// camera for both ends.
     static func blend(_ a: Lighting, _ b: Lighting, _ t: Double,
                       cameraYaws: (a: Double, b: Double, mix: Double)) -> Lighting {
         var mix = a
-        if a.sunFollowsCamera == b.sunFollowsCamera {
-            mix.sunAzimuth = Blend.angle(a.sunAzimuth, b.sunAzimuth, t)
-        } else {
-            mix.sunFollowsCamera = false
-            mix.sunAzimuth = Blend.angle(a.worldSunAzimuth(cameraYaw: cameraYaws.a),
-                                         b.worldSunAzimuth(cameraYaw: cameraYaws.b), t)
-            mix = mix.withSunFollowingCamera(Blend.choice(a.sunFollowsCamera, b.sunFollowsCamera, t),
-                                             cameraYaw: cameraYaws.mix)
-        }
-        mix.sunElevation = Blend.value(a.sunElevation, b.sunElevation, t)
-        mix.sunSize = Blend.value(a.sunSize, b.sunSize, t)
-        mix.sunBrightness = Blend.value(a.sunBrightness, b.sunBrightness, t)
-        mix.sunColour = Blend.vector(a.sunColour, b.sunColour, t)
+        mix.sun = Light.blend(a.sun, b.sun, t, cameraYaws: cameraYaws)
         mix.skyBrightness = Blend.value(a.skyBrightness, b.skyBrightness, t)
         mix.skyHorizon = Blend.vector(a.skyHorizon, b.skyHorizon, t)
         mix.skyZenith = Blend.vector(a.skyZenith, b.skyZenith, t)
         mix.bounces = Blend.whole(a.bounces, b.bounces, t)
+        mix.lights = (0..<max(a.lights.count, b.lights.count)).map { index in
+            let lightA = a.lights.indices.contains(index) ? a.lights[index] : nil
+            let lightB = b.lights.indices.contains(index) ? b.lights[index] : nil
+            switch (lightA, lightB) {
+            case let (lightA?, lightB?) where lightA.kind == lightB.kind:
+                return Light.blend(lightA, lightB, t, cameraYaws: cameraYaws)
+            case let (lightA?, lightB?):
+                return t < 0.5 ? lightA.dimmed(by: 1 - 2 * t) : lightB.dimmed(by: 2 * t - 1)
+            case let (lightA?, nil):
+                return lightA.dimmed(by: 1 - t)
+            case let (nil, lightB?):
+                return lightB.dimmed(by: t)
+            case (nil, nil):
+                preconditionFailure("index is below one of the counts")
+            }
+        }
         return mix
+    }
+}
+
+nonisolated extension Light {
+    /// Two lights of the same kind. The cameras' turns matter only when one end follows the camera
+    /// and the other doesn't (step 21a): then both blend in the world, and the switch flips at the
+    /// halfway point with the light kept where it is, so it never jumps.
+    static func blend(_ a: Light, _ b: Light, _ t: Double,
+                      cameraYaws: (a: Double, b: Double, mix: Double)) -> Light {
+        var mix = a
+        if a.followsCamera == b.followsCamera {
+            mix.azimuth = Blend.angle(a.azimuth, b.azimuth, t)
+        } else {
+            mix.followsCamera = false
+            mix.azimuth = Blend.angle(a.worldAzimuth(cameraYaw: cameraYaws.a),
+                                      b.worldAzimuth(cameraYaw: cameraYaws.b), t)
+            mix = mix.withFollowingCamera(Blend.choice(a.followsCamera, b.followsCamera, t),
+                                          cameraYaw: cameraYaws.mix)
+        }
+        mix.elevation = Blend.value(a.elevation, b.elevation, t)
+        mix.size = Blend.value(a.size, b.size, t)
+        mix.brightness = Blend.value(a.brightness, b.brightness, t)
+        mix.colour = Blend.vector(a.colour, b.colour, t)
+        return mix
+    }
+
+    /// The same light at `fraction` of its brightness: fading in or out during a blend.
+    func dimmed(by fraction: Double) -> Light {
+        var light = self
+        light.brightness *= fraction
+        return light
     }
 }
 

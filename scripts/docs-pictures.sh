@@ -4,8 +4,8 @@
 #   scripts/docs-pictures.sh
 #
 # Runs the opt-in DocsPictures test (FoldscapeTests/DocsPictures.swift): the default scene and every
-# built-in preset at 960×600, 512 samples, raw like a final render, and the default scene in five
-# debug views at 480×300. The test app can only write to its
+# built-in preset at 960×600, 512 samples, raw like a final render, the default scene in five
+# debug views at 480×300, and the feature pages' pictures (one setting changed each) at 480×300. The test app can only write to its
 # temporary folder, so this script copies the pictures from there, as JPEG (about a tenth of the PNG's
 # size; the repository keeps every version of every picture). Run it again when a preset or the
 # default look changes, look at the pictures, and commit them with that change.

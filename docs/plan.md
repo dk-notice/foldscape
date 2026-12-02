@@ -378,7 +378,7 @@ colour controls; the furnace test still passes.
 ### 25 — Horizon, fog and glow
 Split with the owner 2026-12-01; the mirror or water ground (idea: Reflective floor) moved to step 27,
 which brings the glossy maths it needs anyway.
-- **25a Fog and sun halo:** distance fog on camera rays, coloured like the sky in each direction, so an
+- **25a Fog and sun halo** (done, `docs/steps/25a-fog-and-halo.md`; default distance became 40): distance fog on camera rays, coloured like the sky in each direction, so an
   endless ground melts into the sky at the horizon (no separate horizon setting). Light tab **Fog**
   section between Sky and Ground: Show fog (off by default), Distance (half hidden there), Hug the ground
   (0 even everywhere, more: thick low down, measured from the ground's height). The sun's halo in the sky

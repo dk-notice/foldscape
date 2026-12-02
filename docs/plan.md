@@ -414,6 +414,25 @@ headlight's beam, so its controls use the new ranges.
 **Done when:** the small tweaks and bugs lists in `docs/ideas.md` are empty; after a forced quit the
 app offers the last scene.
 
+### 27c — Documentation overhaul
+Agreed with the owner 2026-12-01: the docs had fallen behind (the README was still step 0's) and were
+organised by date (step notes) rather than by feature. Docs are now written for a stranger reading on
+GitHub first. No code changes beyond the picture-making test. Several sessions, one part each:
+- **27c-1 README and pictures:** a README a stranger can use the app from (what it is, pictures of every
+  preset, build and run, a tour of the window, controls, docs index, credits, licence);
+  `scripts/docs-pictures.sh` renders `docs/images/`.
+- **27c-2 Controls and overview:** `docs/controls.md` (every menu, shortcut and mouse gesture);
+  `docs/how-it-works.md` (a glossary, the folder tree, one frame) replacing most of `architecture.md`.
+- **27c-3 Feature pages:** `docs/features/`, one page per feature, each with the same sections: what it
+  does (a picture), how to use it, how it works, which files, how it was checked, what was not checked,
+  known limits, the step notes that built it. Three or four pages per session, each checked against the code.
+- **27c-4 Testing page and rules:** `docs/testing.md` (what is tested, how, and what isn't); the
+  project `CLAUDE.md`, `/next-step` and `docs/howto.md` changed so every step updates its feature
+  page and the README; `state.md` trimmed to a snapshot; every doc checked against the code.
+
+**Done when:** a stranger can learn what Foldscape does, build it and use every feature from the README
+and `docs/` alone, without reading a step note.
+
 ### 28 — Sliders
 Every inspector slider (51 today) goes through one row (`SliderRow`), so both parts change every tab at once.
 - **28a The slider control** (idea: Our own Photos-style slider; ideas from CompactSlider, written

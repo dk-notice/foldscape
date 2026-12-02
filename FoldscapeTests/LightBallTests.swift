@@ -5,25 +5,11 @@ import Testing
 /// Step 21b: the light ball, which places the sun in the camera's terms (`Lighting.sunInView`).
 @MainActor
 struct LightBallTests {
-    let state = AppState(presetLibrary: PresetLibrary(
-        builtInFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets"),
-        userFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")))
-    let undoManager = UndoManager()
+    let state = AppState(presetLibrary: .noPresets)
+    let undoManager = UndoManager.groupedByHand()
 
     init() {
-        undoManager.groupsByEvent = false
         state.undoManager = undoManager
-    }
-
-    private func asOneEvent(_ edit: () -> Void) {
-        undoManager.beginUndoGrouping()
-        edit()
-        undoManager.endUndoGrouping()
-    }
-
-    private static func isClose(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Bool {
-        let d = a - b
-        return (d * d).sum() < 1e-18
     }
 
     /// The default camera is tilted 24° down, so this covers the tilt; both switch settings.
@@ -36,7 +22,7 @@ struct LightBallTests {
             let unit = normalize(inView)
             lighting.setSunInView(unit, of: camera)
             #expect(lighting.sunFollowsCamera == follows)
-            #expect(Self.isClose(lighting.sunInView(of: camera), unit))
+            #expect(isClose(lighting.sunInView(of: camera), unit))
         }
     }
 
@@ -66,13 +52,13 @@ struct LightBallTests {
 
     @Test func aBallDragIsOneUndoStep() {
         let before = state.scene.lighting
-        asOneEvent {
+        undoManager.asOneEvent {
             state.placeLight(.sun, inView: normalize([0.3, 0.5, 0.8]))
             state.placeLight(.sun, inView: normalize([-0.4, 0.2, 0.9]))
             state.commitMovingLight()
         }
         #expect(state.scene.lighting != before)
-        #expect(Self.isClose(state.scene.lighting.sunInView(of: state.scene.camera), normalize([-0.4, 0.2, 0.9])))
+        #expect(isClose(state.scene.lighting.sunInView(of: state.scene.camera), normalize([-0.4, 0.2, 0.9])))
         undoManager.undo()
         #expect(state.scene.lighting == before)
     }
@@ -80,10 +66,10 @@ struct LightBallTests {
     @Test func flippingMirrorsTheSunFrontToBack() {
         let camera = state.scene.camera
         let before = state.scene.lighting.sunInView(of: camera)
-        asOneEvent { state.flipLight(.sun) }
+        undoManager.asOneEvent { state.flipLight(.sun) }
         let after = state.scene.lighting.sunInView(of: camera)
-        #expect(Self.isClose(after, [before.x, before.y, -before.z]))
+        #expect(isClose(after, [before.x, before.y, -before.z]))
         undoManager.undo()
-        #expect(Self.isClose(state.scene.lighting.sunInView(of: camera), before))
+        #expect(isClose(state.scene.lighting.sunInView(of: camera), before))
     }
 }

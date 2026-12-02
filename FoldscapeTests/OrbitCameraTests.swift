@@ -4,10 +4,6 @@ import simd
 @testable import Foldscape
 
 struct OrbitCameraTests {
-    private func isClose(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Bool {
-        simd_distance(a, b) < 1e-9
-    }
-
     @Test func positionAtZeroAnglesIsOnPlusZ() {
         let camera = OrbitCamera(target: [1, 2, 3], distance: 5, yaw: 0, pitch: 0)
         #expect(isClose(camera.position, [1, 2, 8]))

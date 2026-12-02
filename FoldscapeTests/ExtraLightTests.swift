@@ -106,21 +106,15 @@ struct ExtraLightTests {
     // MARK: Undo
 
     @Test func addingAndRemovingAreOneUndoStepEach() {
-        let state = AppState(presetLibrary: PresetLibrary(
-            builtInFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets"),
-            userFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")))
-        let undoManager = UndoManager()
-        undoManager.groupsByEvent = false
+        let state = AppState(presetLibrary: .noPresets)
+        let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
-        func asOneEvent(_ edit: () -> Void) {
-            undoManager.beginUndoGrouping(); edit(); undoManager.endUndoGrouping()
-        }
 
-        asOneEvent { state.addLight(.directional) }
-        asOneEvent { state.addLight(.headlight) }
+        undoManager.asOneEvent { state.addLight(.directional) }
+        undoManager.asOneEvent { state.addLight(.headlight) }
         #expect(state.scene.lighting.lights.map(\.kind) == [.directional, .headlight])
         #expect(state.shownLight == .extra(1))
-        asOneEvent { state.removeLight(at: 0) }
+        undoManager.asOneEvent { state.removeLight(at: 0) }
         #expect(state.scene.lighting.lights.map(\.kind) == [.headlight])
         undoManager.undo()
         #expect(state.scene.lighting.lights.map(\.kind) == [.directional, .headlight])
@@ -130,7 +124,7 @@ struct ExtraLightTests {
         #expect(state.scene.lighting.lights.isEmpty)
         #expect(state.shownLight == .sun)
 
-        for _ in 0..<5 { asOneEvent { state.addLight(.directional) } }
+        for _ in 0..<5 { undoManager.asOneEvent { state.addLight(.directional) } }
         #expect(state.scene.lighting.lights.count == Lighting.maxExtraLights)
         #expect(!state.canAddLight)
     }

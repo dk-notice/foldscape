@@ -5,25 +5,11 @@ import Testing
 /// Step 21a: the sun that follows the camera, and swinging the sun with a drag in the picture.
 @MainActor
 struct SunControlTests {
-    let state = AppState(presetLibrary: PresetLibrary(
-        builtInFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets"),
-        userFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")))
-    let undoManager = UndoManager()
+    let state = AppState(presetLibrary: .noPresets)
+    let undoManager = UndoManager.groupedByHand()
 
     init() {
-        undoManager.groupsByEvent = false
         state.undoManager = undoManager
-    }
-
-    private func asOneEvent(_ edit: () -> Void) {
-        undoManager.beginUndoGrouping()
-        edit()
-        undoManager.endUndoGrouping()
-    }
-
-    private static func isClose(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Bool {
-        let d = a - b
-        return (d * d).sum() < 1e-20
     }
 
     /// The sun as the camera sees it: how far it is to the right, up and towards the viewer.
@@ -50,8 +36,8 @@ struct SunControlTests {
             lighting.sunFollowsCamera = !follows
             let switched = lighting.withSunFollowingCamera(follows, cameraYaw: camera.yaw)
             #expect(switched.sunFollowsCamera == follows)
-            #expect(Self.isClose(switched.sunDirection(cameraYaw: camera.yaw),
-                                 lighting.sunDirection(cameraYaw: camera.yaw)))
+            #expect(isClose(switched.sunDirection(cameraYaw: camera.yaw),
+                            lighting.sunDirection(cameraYaw: camera.yaw), within: 1e-10))
         }
     }
 
@@ -62,11 +48,11 @@ struct SunControlTests {
         scene.lighting.sunFollowsCamera = true
         var turned = scene
         turned.camera.orbit(yawBy: 70, pitchBy: 0)
-        #expect(Self.isClose(Self.sunInView(scene), Self.sunInView(turned)))
+        #expect(isClose(Self.sunInView(scene), Self.sunInView(turned), within: 1e-10))
 
         scene.lighting.sunFollowsCamera = false
         turned.lighting.sunFollowsCamera = false
-        #expect(!Self.isClose(Self.sunInView(scene), Self.sunInView(turned)))
+        #expect(!isClose(Self.sunInView(scene), Self.sunInView(turned), within: 1e-10))
     }
 
     @Test func azimuthZeroLightsFromBehindTheCamera() {
@@ -75,13 +61,13 @@ struct SunControlTests {
         scene.lighting.sunFollowsCamera = true
         scene.lighting.sunAzimuth = 0
         scene.lighting.sunElevation = 0
-        #expect(Self.isClose(Self.sunInView(scene), [0, 0, 1]))
+        #expect(isClose(Self.sunInView(scene), [0, 0, 1], within: 1e-10))
         scene.lighting.sunAzimuth = 90
-        #expect(Self.isClose(Self.sunInView(scene), [1, 0, 0]))  // from the picture's right
+        #expect(isClose(Self.sunInView(scene), [1, 0, 0], within: 1e-10))  // from the picture's right
     }
 
     @Test func undoableAsOneStep() {
-        asOneEvent { state.setFollowsCamera(.sun, true) }
+        undoManager.asOneEvent { state.setFollowsCamera(.sun, true) }
         #expect(state.scene.lighting.sunFollowsCamera)
         #expect(undoManager.undoActionName == "Sun Follows Camera")
         undoManager.undo()
@@ -149,7 +135,7 @@ struct SunControlTests {
         state.moveLight(.sun, right: 10, up: 4, fromBehind: false)
         #expect(state.shownScene.lighting.sunElevation == start.sunElevation + 4)  // the picture follows
         #expect(state.liveScene.lighting == start)                                  // nothing written yet
-        asOneEvent { state.commitMovingLight() }
+        undoManager.asOneEvent { state.commitMovingLight() }
         #expect(state.liveScene.lighting.sunElevation == start.sunElevation + 4)
         #expect(undoManager.undoActionName == "Move Sun")
         undoManager.undo()

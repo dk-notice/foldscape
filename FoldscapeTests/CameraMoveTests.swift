@@ -7,13 +7,10 @@ import Testing
 /// every mouse event gave before.
 @MainActor
 struct CameraMoveTests {
-    let state = AppState(presetLibrary: PresetLibrary(
-        builtInFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets"),
-        userFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")))
-    let undoManager = UndoManager()
+    let state = AppState(presetLibrary: .noPresets)
+    let undoManager = UndoManager.groupedByHand()
 
     init() {
-        undoManager.groupsByEvent = false
         state.undoManager = undoManager
     }
 
@@ -30,9 +27,7 @@ struct CameraMoveTests {
     }
 
     @Test func aMoveBetweenKeysAddsOneKey() {
-        undoManager.beginUndoGrouping()
-        state.addKey()
-        undoManager.endUndoGrouping()
+        undoManager.asOneEvent { state.addKey() }
         state.currentTime = 4
         state.moveCamera { $0.dolly(by: 2) }
         state.moveCamera { $0.dolly(by: 2) }
@@ -53,9 +48,7 @@ struct CameraMoveTests {
     }
 
     @Test func movingTheCursorWritesTheCameraWhereItWasMoved() {
-        undoManager.beginUndoGrouping()
-        state.addKey()
-        undoManager.endUndoGrouping()
+        undoManager.asOneEvent { state.addKey() }
         state.moveCamera { $0.orbit(yawBy: 30, pitchBy: 0) }  // on the key at 0 s
         state.currentTime = 2
         #expect(state.timeline.keys[0].scene.camera.yaw == OrbitCamera().yaw + 30)
@@ -84,9 +77,7 @@ struct CameraMoveTests {
     /// been still for a moment, not at every click (bug found in step 20c). Between keys this
     /// used to add a key at the first click; now the whole spin lands in one new key.
     @Test func aMouseWheelSpinIsWrittenOnceItStops() async throws {
-        undoManager.beginUndoGrouping()
-        state.addKey()
-        undoManager.endUndoGrouping()
+        undoManager.asOneEvent { state.addKey() }
         state.currentTime = 4
         let still = Duration.milliseconds(500)
         state.moveCamera { $0.dolly(by: 2) }

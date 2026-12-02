@@ -6,22 +6,17 @@ import Testing
 /// `AppState.hasUnsavedChanges`. The questions themselves are alerts, checked on screen.
 @MainActor
 struct UnsavedChangesTests {
-    let state = AppState(presetLibrary: PresetLibrary(
-        builtInFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets"),
-        userFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")))
-    let undoManager = UndoManager()
+    let state = AppState(presetLibrary: .noPresets)
+    let undoManager = UndoManager.groupedByHand()
 
     init() {
-        undoManager.groupsByEvent = false
         state.undoManager = undoManager
     }
 
     private func editScale() {
         var fractal = state.scene.fractal
         fractal.scale = 2.5
-        undoManager.beginUndoGrouping()
-        state.set(\.fractal, to: fractal, actionName: "Change Scale")
-        undoManager.endUndoGrouping()
+        undoManager.asOneEvent { state.set(\.fractal, to: fractal, actionName: "Change Scale") }
     }
 
     @Test func startsSaved() {

@@ -154,3 +154,34 @@ struct FogRenderTests {
         #expect(GroundTests.averages(scene, ground: nil, samples: 1)[pixel] > 5 * normal)
     }
 }
+
+/// Showing fog is one undo step and makes a half-thinned fog whole.
+@MainActor
+struct FogUndoTests {
+    let state = AppState(presetLibrary: PresetLibrary(
+        builtInFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets"),
+        userFolder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")))
+    let undoManager = UndoManager()
+
+    init() {
+        undoManager.groupsByEvent = false
+        state.undoManager = undoManager
+    }
+
+    @Test func showFogIsOneStep() {
+        state.setFogShown(true)
+        #expect(state.scene.lighting.fog.isShown)
+        state.set(\.lighting.fog.distance, to: 40, actionName: "Change Fog Distance")
+        undoManager.undo()
+        #expect(state.scene.lighting.fog == Fog(isShown: true))
+        undoManager.undo()
+        #expect(state.scene.lighting.fog == Fog())
+    }
+
+    @Test func showingAgainMakesAThinnedFogWhole() {
+        state.set(\.lighting.fog, to: Fog(isShown: true, amount: 0.4), actionName: "Keep Mix")
+        state.setFogShown(false)
+        state.setFogShown(true)
+        #expect(state.scene.lighting.fog.amount == 1 && state.scene.lighting.fog.isShown)
+    }
+}

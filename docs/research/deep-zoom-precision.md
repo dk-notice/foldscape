@@ -1,6 +1,6 @@
 # Deep-zoom precision for ray-marched KIFS fractals
 
-Research, 2026-12-01. Written for Foldscape after the float limit in `docs/steps/22d-iteration-detail.md`; not yet checked against code except where the last section says so.
+Research, 2026-12-01. Written for Foldscape after the float limit in `docs/features/shape.md` (Known limits); not yet checked against code except where the last section says so.
 
 ## Bottom line
 

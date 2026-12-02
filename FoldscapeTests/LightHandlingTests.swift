@@ -76,8 +76,10 @@ struct LightHandlingTests {
     @Test func soloKeepsOnlyTheChosenLight() {
         var lighting = Lighting()
         lighting.lights = [Light.fill(for: lighting), Light.headlight]
+        lighting.fog.isShown = true
         let sunAlone = lighting.soloed(.sun)
         #expect(sunAlone.sunBrightness == lighting.sunBrightness && sunAlone.skyBrightness == 0)
+        #expect(!sunAlone.fog.isShown, "fog takes the dark sky's colour: it would black things out")
         #expect(sunAlone.lights.allSatisfy { $0.brightness == 0 })
         let headlightAlone = lighting.soloed(.extra(1))
         #expect(headlightAlone.sunBrightness == 0 && headlightAlone.skyBrightness == 0)

@@ -223,6 +223,9 @@ nonisolated extension Lighting {
         mix.skyHorizon = Blend.vector(a.skyHorizon, b.skyHorizon, t)
         mix.skyZenith = Blend.vector(a.skyZenith, b.skyZenith, t)
         mix.bounces = Blend.whole(a.bounces, b.bounces, t)
+        mix.haloStrength = Blend.value(a.haloStrength, b.haloStrength, t)
+        mix.haloSize = Blend.value(a.haloSize, b.haloSize, t)
+        mix.fog = .blend(a.fog, b.fog, t)
         mix.lights = (0..<max(a.lights.count, b.lights.count)).map { index in
             let lightA = a.lights.indices.contains(index) ? a.lights[index] : nil
             let lightB = b.lights.indices.contains(index) ? b.lights[index] : nil
@@ -240,6 +243,31 @@ nonisolated extension Lighting {
             }
         }
         return mix
+    }
+}
+
+nonisolated extension Fog {
+    /// Both shown: distance on a log scale (15 → 60 passes 30 halfway), hug and amount straight.
+    /// Shown on one end only: that end's fog thinning in (or out) with the blend. Neither: A's, off.
+    static func blend(_ a: Fog, _ b: Fog, _ t: Double) -> Fog {
+        switch (a.isShown, b.isShown) {
+        case (true, true):
+            var mix = a
+            if a.distance != b.distance { mix.distance = exp(Blend.value(log(a.distance), log(b.distance), t)) }
+            mix.hug = Blend.value(a.hug, b.hug, t)
+            mix.amount = Blend.value(a.amount, b.amount, t)
+            return mix
+        case (true, false):
+            var mix = a
+            mix.amount *= 1 - t
+            return mix
+        case (false, true):
+            var mix = b
+            mix.amount *= t
+            return mix
+        case (false, false):
+            return a
+        }
     }
 }
 

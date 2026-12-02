@@ -14,17 +14,19 @@
 #include "Random.h"
 #include "Guides.h"
 #include "Ground.h"
+#include "Fog.h"
 using namespace metal;
 
 // The sky seen in a direction: a fade from the horizon colour (at and below the horizon) to
-// the zenith colour overhead. Camera rays also see a soft glow around the sun, as in the
-// reference. Bounce rays don't: they get the sun's light through next event estimation, and
-// seeing it again in the sky would count it twice.
-static float3 sky(float3 direction, constant LightingUniforms& lighting, bool withSunGlow)
+// the zenith colour overhead. Camera rays also see a halo around the sun, as in the reference
+// (its size and strength are settings since step 25a). Bounce rays don't: they get the sun's
+// light through next event estimation, and seeing it again in the sky would count it twice.
+static float3 sky(float3 direction, constant LightingUniforms& lighting, bool withHalo)
 {
     float3 colour = mix(lighting.skyHorizon, lighting.skyZenith, saturate(direction.y * 0.6 + 0.5));
-    if (withSunGlow) {
-        colour += lighting.sunLight * 0.08 * pow(max(dot(direction, lighting.sunDirection), 0.0), 24.0);
+    if (withHalo && lighting.haloStrength > 0.0) {
+        colour += lighting.sunLight * lighting.haloStrength
+                * pow(max(dot(direction, lighting.sunDirection), 0.0), lighting.haloPower);
     }
     return colour;
 }
@@ -239,6 +241,16 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         float3 normal = onGround ? groundNormal : surfaceNormal(p, fractal, tolerance);
         float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, fractal, material);
         if (bounce == 0) firstHit = FirstHit{true, p, normal, albedo};
+        // Fog (step 25a) on the camera ray only: what it hides of this surface, and of all the light
+        // that comes from it, is the sky in that direction (halo included), so far things melt into
+        // the sky. Bounce and shadow rays pass clear: picture fog, not a lit medium (Fog.h).
+        if (bounce == 0 && lighting.fog.density > 0.0) {
+            float clearance = fogClearance(ray.origin, ray.direction, t, lighting.fog);
+            float3 fogColour = sky(ray.direction, lighting, true);
+            light += (1.0 - clearance) * fogColour;
+            throughput *= clearance;
+            firstHit.albedo = mix(fogColour, albedo, clearance);
+        }
         // Start the next rays a few tolerances off the surface, so they don't hit it at once.
         float3 origin = p + 4.0 * tolerance * normal;
 

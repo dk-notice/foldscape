@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (step 24b: ground in the scene)
+Updated: 2026-12-01 (step 25a: fog and sun halo)
 
 ## Now
 
@@ -22,7 +22,9 @@ the owner 2026-12-01: **24a ground in the renderer done** (`docs/steps/24a-groun
 met exactly per ray, not marched; from the option sheet the owner chose matte, endless, with an
 optional disc. **24b ground in the scene done** (`docs/steps/24b-ground-scene.md`): Light tab Ground
 section, saved, undone, blended (dissolves in). Its controls still want a check by hand in the app
-(computer use was not granted that session). Next: step 25 (horizon, fog and glow).** Start each step with `/next-step`.
+(computer use was not granted that session). Step 25 split with the owner 2026-12-01 (the mirror or
+water ground moved to step 27): **25a fog and sun halo done** (`docs/steps/25a-fog-and-halo.md`).
+Next: 25b (glow, a post layer).** Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -125,6 +127,11 @@ Only what a new step must respect. The reasons and the history are in the step n
   a disc is centred under the placement; mixer B carries it (with the light); a ground on one end of a
   blend dissolves (hidden saved `amount`, rays pass with chance 1 − amount). The pointer probe and
   Normals / Depth views see it; Frame Shape, Get Out and the lowest point switch it off.
+- **Fog and halo** (25a): `Lighting.fog` (Light tab, Fog section) and `Lighting.haloStrength` /
+  `haloSize` (Sky section; defaults = the old cos^24 halo). Picture fog on camera rays only, coloured
+  like the sky in that direction (halo included), so an endless ground melts into the horizon;
+  bounce and shadow rays pass clear (light shafts parked). Thickest at the ground's height when it
+  hugs the ground (even while the ground is hidden). Solo turns it off. Default distance 40.
 - **Placement in the shader** (23c): `Placement.h` takes world points into the fractal's space
   (Rᵀ(p − position)/size, distance × size) for everything that measures the shape, so
   `DistanceEstimate.h` stays the formula's only file. A uniform: unplaced changes no float; it costs

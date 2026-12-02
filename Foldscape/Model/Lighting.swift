@@ -29,6 +29,13 @@ nonisolated struct Lighting: Codable, Equatable {
     /// The sky fades from `skyHorizon` (at and below the horizon) to `skyZenith` overhead.
     var skyHorizon = Colours.cool.skyHorizon
     var skyZenith = Colours.cool.skyZenith
+    /// The glow around the sun in the sky (and in the fog), as a multiple of the reference's
+    /// (0.08 × the sun's light at its middle). 0 is off. Bounce rays never see it: they get the
+    /// sun's light through next event estimation, and seeing it again would count it twice.
+    var haloStrength: Double = 1
+    /// How far from the sun's middle the halo is half as bright, in degrees. The default is the
+    /// reference's halo, cos(angle)^24 (step 25a made it a setting).
+    var haloSize = Lighting.referenceHaloSize
     /// How many surfaces a light path may touch: 1 is direct light only, 2 adds light
     /// reflected once off other surfaces (crevices brighten and pick up colour), and so on.
     var bounces = 3
@@ -38,6 +45,8 @@ nonisolated struct Lighting: Codable, Equatable {
     var sunFollowsCamera = false
     /// Extra lights beside the sun, up to `maxExtraLights` (step 23a). Older files have none.
     var lights: [Light] = []
+    /// Distance fog, coloured like the sky (step 25a). Off by default.
+    var fog = Fog()
 
     /// A fixed maximum, so the shader loops over a fixed-size array (`MaxExtraLights` in
     /// SharedTypes.h must agree). The sun stays the main light, always there.
@@ -51,6 +60,13 @@ nonisolated struct Lighting: Codable, Equatable {
     /// (CLAUDE.md rule; measured in step 5). The 8 must match `MaxBounces` in SharedTypes.h.
     static let bounceRange: ClosedRange<Int> = 1...8
     static let colourRange: ClosedRange<Double> = 0...1
+    static let haloStrengthRange: ClosedRange<Double> = 0...20
+    static let haloSizeRange: ClosedRange<Double> = 1...60
+
+    /// The reference's halo, cos(θ)^24, is half as bright at θ = acos(0.5^(1/24)) ≈ 13.7°.
+    static let referenceHaloSize = acos(pow(0.5, 1.0 / 24)).degrees
+    /// The power of cos θ that makes the halo half as bright at `haloSize`: cos(size)^power = ½.
+    var haloPower: Double { log(0.5) / log(cos(haloSize.radians)) }
 
     private static let referenceSunDirection = SIMD3<Double>(0.75, 0.32, -0.55)
     static let referenceSunAzimuth = atan2(referenceSunDirection.x, referenceSunDirection.z).degrees
@@ -148,6 +164,9 @@ nonisolated extension Lighting {
         bounces = try c.decodeIfPresent(Int.self, forKey: .bounces) ?? d.bounces
         sunFollowsCamera = try c.decodeIfPresent(Bool.self, forKey: .sunFollowsCamera) ?? d.sunFollowsCamera
         lights = try c.decodeIfPresent([Light].self, forKey: .lights) ?? d.lights
+        haloStrength = try c.decodeIfPresent(Double.self, forKey: .haloStrength) ?? d.haloStrength
+        haloSize = try c.decodeIfPresent(Double.self, forKey: .haloSize) ?? d.haloSize
+        fog = try c.decodeIfPresent(Fog.self, forKey: .fog) ?? d.fog
     }
 
     /// Every value inside what the renderer handles. Colours above 1 would be brightness in
@@ -165,6 +184,9 @@ nonisolated extension Lighting {
         lighting.skyZenith = skyZenith.clampedComponents(to: Self.colourRange)
         lighting.bounces = bounces.clamped(to: Self.bounceRange)
         lighting.lights = lights.prefix(Self.maxExtraLights).map { $0.clamped() }
+        lighting.haloStrength = haloStrength.clamped(to: Self.haloStrengthRange)
+        lighting.haloSize = haloSize.clamped(to: Self.haloSizeRange)
+        lighting.fog = fog.clamped()
         return lighting
     }
 }

@@ -49,10 +49,12 @@ nonisolated extension Lighting {
     }
 
     /// The same lighting with only the chosen light on: every other light and the sky at
-    /// brightness 0, so the picture shows what that one light adds (Solo, step 23b).
+    /// brightness 0, so the picture shows what that one light adds (Solo, step 23b). No fog: it
+    /// takes the sky's colour, so with the sky dark it would black out far surfaces (step 25a).
     func soloed(_ choice: LightChoice) -> Lighting {
         var solo = self
         solo.skyBrightness = 0
+        solo.fog.isShown = false
         if choice != .sun { solo.sunBrightness = 0 }
         for index in solo.lights.indices where choice != .extra(index) {
             solo.lights[index].brightness = 0

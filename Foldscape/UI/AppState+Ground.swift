@@ -21,7 +21,7 @@ extension AppState {
 
     /// Applies `change` to the edited scene's ground with its height at the shape's lowest point.
     /// If the shape can't be measured (none in sight, or no renderer) the height stays; if the
-    /// shape or its placement changed while measuring, the out-of-date height is dropped.
+    /// shape or its placement changed while measuring, it is measured again.
     private func placeGround(actionName: String, _ change: @escaping (inout Ground) -> Void) {
         guard !isMeasuringGround else { return }
         pause()
@@ -32,10 +32,15 @@ extension AppState {
         }
         isMeasuringGround = true
         Task {
-            let lowest = await measureLowestPoint(measured)
+            var measured = measured
+            var lowest = await measureLowestPoint(measured)
+            // The shape moved or changed meanwhile (a drag, playback): measure what is there now.
+            for _ in 0..<3 where !Self.sameShape(shownScene, measured) {
+                measured = shownScene
+                lowest = await measureLowestPoint(measured)
+            }
             isMeasuringGround = false
-            let current = shownScene.fractal == measured.fractal && shownScene.placement == measured.placement
-            apply(change, lowest: current ? lowest : nil, actionName: actionName)
+            apply(change, lowest: Self.sameShape(shownScene, measured) ? lowest : nil, actionName: actionName)
         }
     }
 
@@ -44,5 +49,9 @@ extension AppState {
         change(&ground)
         if let lowest { ground.height = lowest.clamped(to: Ground.heightRange) }
         set(\.ground, to: ground, actionName: actionName)
+    }
+
+    private static func sameShape(_ a: SceneModel, _ b: SceneModel) -> Bool {
+        a.fractal == b.fractal && a.placement == b.placement
     }
 }

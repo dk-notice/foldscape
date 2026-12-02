@@ -101,9 +101,12 @@ extension Renderer {
     }
 
     /// The world height of the shape's lowest point, where Show Ground and Touch Shape put the
-    /// ground (step 24b); nil when no shape is seen. A narrow camera far below looks straight up;
-    /// a second, close under the lowest point found, measures it to a fine pixel (from far away the
-    /// march stops up to a coarse pixel short, which would leave a gap under the shape).
+    /// ground (step 24b); nil when no shape is seen. A narrow camera far below looks straight up and
+    /// finds roughly where the bottom is; then two closer pictures under the lowest point found so
+    /// far refine it. Each pass's march stops up to about half its pixel short of the surface (below
+    /// it, seen from under), so the coarse answer alone would leave a gap under the shape, and on a
+    /// broad or tilted bottom it can pick the wrong spot: the middle pass (30°, from 2 × size, about
+    /// the whole bottom) settles where, the last (12°, from 0.25 × size) how high, to ~0.001 × size.
     func lowestPoint(scene: SceneModel) async -> Double? {
         let size = scene.placement.size
         var below = OrbitCamera(target: scene.placement.position, distance: 60 * size, yaw: 0, pitch: -89,
@@ -113,12 +116,16 @@ extension Renderer {
             below.distance *= 3
             picture = await probePicture(scene: scene, camera: below, width: 160, height: 160)
         }
-        guard let coarse = picture.hits.min(by: { $0.y < $1.y }) else { return nil }
-        below.target = coarse
-        below.distance = 0.5 * size
-        // The coarse point lies short of the surface, so below it: the sharp one replaces it.
-        let sharp = await probePicture(scene: scene, camera: below, width: 64, height: 64).hits.map(\.y).min()
-        return sharp ?? coarse.y
+        guard var lowest = picture.hits.min(by: { $0.y < $1.y }) else { return nil }
+        for (distance, fieldOfView, pixels) in [(2.0, 30.0, 256), (0.25, 12.0, 128)] {
+            below.target = lowest
+            below.distance = distance * size
+            below.fieldOfView = fieldOfView
+            let closer = await probePicture(scene: scene, camera: below, width: pixels, height: pixels)
+            // A closer pass replaces the coarser one's answer, which lies short of the surface.
+            if let found = closer.hits.min(by: { $0.y < $1.y }) { lowest = found }
+        }
+        return lowest.y
     }
 
     /// Runs the `.focusProbe` mode once per camera, each into its own `width` × `height` picture,

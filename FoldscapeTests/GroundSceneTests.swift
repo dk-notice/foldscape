@@ -156,6 +156,16 @@ struct GroundRenderTests {
         #expect(await Self.renderer.lowestPoint(scene: scene) == lowest)
     }
 
+    /// Turned 20° about z, the box stands on an edge at −(cos 20° + sin 20°): its bottom faces slope
+    /// away, so the lowest spot must be found, not just any point of the bottom.
+    @Test func lowestPointOfATiltedBox() async throws {
+        var scene = SceneModel(fractal: FurnaceTests.box)
+        scene.placement = Placement(position: .zero, rotation: [0, 0, 20], size: 1)
+        let lowest = try #require(await Self.renderer.lowestPoint(scene: scene))
+        let expected = -(cos(20 * Double.pi / 180) + sin(20 * Double.pi / 180))
+        #expect(abs(lowest - expected) < 0.003, "lowest \(lowest), expected \(expected)")
+    }
+
     /// The box over a ground at y = −2, seen from above.
     static func boxOverGround() -> SceneModel {
         var scene = GroundTests.skyLitScene()

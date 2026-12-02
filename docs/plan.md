@@ -70,35 +70,9 @@ re-read it with the owner after they've used the app, and adjust.
 
 ## Before Batch 3 — Housekeeping, sliders, headlight (part of `v1.3`)
 
-Re-ordered with the owner 2026-12-01 (after `v1.2`): the open bug, small tweaks and autosave first
-(27a, 27b, done), then the docs overhaul; then the sliders, which bother the owner now and which every later step adds more of; then the
-headlight's beam, so its controls use the new ranges.
-
-### 27c — Documentation overhaul
-Agreed with the owner 2026-12-01: the docs had fallen behind (the README was still step 0's) and were
-organised by date (step notes) rather than by feature. Docs are now written for a stranger reading on
-GitHub first. No code changes beyond the picture-making test. Several sessions, one part each:
-- **27c-1 README and pictures** (done)**:** a README a stranger can use the app from (what it is, pictures of every
-  preset, build and run, a tour of the window, controls, docs index, credits, licence);
-  `scripts/docs-pictures.sh` renders `docs/images/`.
-- **27c-2 Controls and overview** (done)**:** `docs/controls.md` (every menu, shortcut and mouse gesture);
-  `docs/how-it-works.md` (a glossary, the folder tree, one frame) replacing most of `architecture.md`.
-- **27c-3 Feature pages** (done, `docs/steps/27c-documentation.md`)**:** `docs/features/`, one page per feature, each with the same sections: what it
-  does (a picture), how to use it, how it works, which files, how it was checked, what was not checked,
-  known limits, the step notes that built it. Three or four pages per session, each checked against the code.
-  13 pages, listed in `docs/features/README.md`. **Done** (all 13): Shape, Placement, Surface,
-  Lights, Sky and fog, Ground, Camera, Lens and post, Rendering, Final render, Mixer, Timeline and
-  video, Files and presets.
-- **27c-4a Testing page and rules** (done)**:** `docs/testing.md` (what is tested, how, and what isn't); the
-  project `CLAUDE.md`, `/next-step` and `docs/howto.md` changed so every step updates its feature
-  page, the README and `testing.md`; `state.md` trimmed to a snapshot; this plan's finished steps
-  cut to a table (the blend rules moved to `docs/features/mixer.md`).
-- **27c-4b Every doc checked against the code** (done)**:** the first code-only read (see "End of a batch"
-  above): fresh agents, each with one group of docs and the code only, list where they disagree;
-  the real ones are fixed. Split from 27c-4 with the owner 2026-12-02.
-
-**Done when:** a stranger can learn what Foldscape does, build it and use every feature from the README
-and `docs/` alone, without reading a step note.
+Re-ordered with the owner 2026-12-01 (after `v1.2`): the open bug, small tweaks, autosave and the
+docs overhaul first (27a–c, done); then 27d; then the sliders, which bother the owner now and which
+every later step adds more of; then the headlight's beam, so its controls use the new ranges.
 
 ### 27d — A missed field can't silently reset
 Agreed with the owner 2026-12-02, from the outside code review (`docs/ideas.md`, "From an outside

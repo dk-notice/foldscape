@@ -196,7 +196,7 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
    that change.
 6. **Step note** `docs/steps/NN-name.md`, and a row in `docs/plan.md`'s table of finished steps.
 7. **Fact-check:** run `scripts/check-docs.py` (every link, every file and every test suite the
-   docs name must exist), then a separate agent reads every changed doc against the code and lists what's wrong
+   docs name must exist; no built idea left in `docs/ideas.md`), then a separate agent reads every changed doc against the code and lists what's wrong
    or missing; fix the real ones. (In 27c it found real errors in every session.)
 8. **`state.md`:** a current snapshot; rewrite, don't append. Decisions a later step must respect
    stay there; how a feature behaves belongs on its page.

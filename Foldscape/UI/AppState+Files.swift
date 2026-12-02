@@ -12,7 +12,7 @@ extension UTType {
 /// opens (`AppDelegate`) and quitting (`AppDelegate`) all come through here.
 ///
 /// Not a document app (`DocumentGroup`): that means one window per file, and the renderer is built
-/// around one window. So no autosave or version history.
+/// around one window. So no version history; a crash backup instead (step 27b, `AppState+Autosave`).
 extension AppState {
     /// Anything that would be lost by quitting now: the scene (camera included: it's saved in the
     /// file), the mixer or the timeline differs from what was last opened or saved. Not the cursor:
@@ -23,6 +23,8 @@ extension AppState {
         savedScene = liveScene
         savedMixer = mixer
         savedTimeline = timeline
+        // A crash backup now holds changes older than (or the same as) what counts as saved.
+        removeBackup()
     }
 
     /// The file's name for the window title and questions: "Untitled" before it's saved.

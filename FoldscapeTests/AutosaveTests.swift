@@ -55,11 +55,20 @@ struct AutosaveTests {
         #expect(autosave.read()?.contents.scene == state.scene)
     }
 
-    /// Saving (or undoing back to the file) leaves nothing to recover, so the backup goes.
+    /// Saving leaves nothing to recover, so the backup goes at once: a crash right after a save
+    /// must not offer changes older than the file.
     @Test func savingRemovesTheBackup() {
         editScale()
         state.backUpIfNeeded()
         state.markSaved()
+        #expect(!autosave.exists)
+    }
+
+    /// Undoing back to the file also leaves nothing unsaved; the next tick removes the backup.
+    @Test func undoingBackToTheFileRemovesTheBackup() {
+        editScale()
+        state.backUpIfNeeded()
+        undoManager.undo()
         state.backUpIfNeeded()
         #expect(!autosave.exists)
     }
@@ -85,6 +94,8 @@ struct AutosaveTests {
         #expect(state.scene.fractal == changed.fractal)
         #expect(state.fileURL == file)
         #expect(state.hasUnsavedChanges)
+        // Still backed up, in case of a second crash before the next tick.
+        #expect(autosave.read() == Autosave.Backup(contents: SceneFile.Contents(scene: state.scene), file: file))
         undoManager.undo()
         #expect(state.hasUnsavedChanges == false)
     }

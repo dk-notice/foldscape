@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (step 27a: bug and small tweaks)
+Updated: 2026-12-01 (step 27b: autosave)
 
 ## Now
 
@@ -26,7 +26,7 @@ section, saved, undone, blended (dissolves in). Its controls still want a check 
 water ground moved to step 30b): **25a fog and sun halo done** (`docs/steps/25a-fog-and-halo.md`),
 **25b glow done** (`docs/steps/25b-glow.md`). **Step 26 (cleanup) done** (`docs/steps/26-cleanup.md`): four
 parallel agents, one per area, no change on screen. **Batch 2 is finished and tagged `v1.2` (2026-12-01).** Batches 3–5 re-ordered with the owner 2026-12-01 (`docs/plan.md`): **27a (bug and small tweaks) done**
-(`docs/steps/27a-housekeeping.md`); next is **27b (autosave)**, then 28 (sliders: new control, sensible ranges),
+(`docs/steps/27a-housekeeping.md`), **27b (autosave) done** (`docs/steps/27b-autosave.md`); next is **28a (the slider control)**, then 28b (sensible ranges),
 29 (headlight beam), then Batch 3 (Materials) from step 30.** Start each step with `/next-step`.
 **Deep zoom** added 2026-12-01 as Batches 7 (double-float) and 8 (perturbation) in `docs/plan.md`, chosen
 at a batch boundary from step 40; suggested after Batch 6's new shapes.
@@ -58,7 +58,9 @@ Only what a new step must respect. The reasons and the history are in the step n
 - Before archiving a session, run wrap-up so its worktree and branch are removed.
 
 ### App
-- One window; closing it quits through the same questions as Quit. Not a document app: no autosave.
+- One window; closing it quits through the same questions as Quit. Not a document app (no version
+  history), but a **crash backup** (27b): unsaved changes go to Application Support every 15 s (owner),
+  saving or a clean quit deletes them, and one found at launch is offered back (`AppState+Autosave`).
 - Inspector tabs Shape / Surface / Light / Camera (22c: Surface = material, Light = sun and sky, Camera
   = camera, lens, post; new lights, ground and fog go on Light, new material settings on Surface); viewing choices in the toolbar; mixer and timeline in a strip
   under the picture (step 12c). On-screen text uses US spelling; code names and file keys keep "colour".

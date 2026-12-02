@@ -15,7 +15,8 @@ extension AppState {
         autosaveTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.autosaveInterval)
-                self?.backUpIfNeeded()
+                guard let self else { return }
+                backUpIfNeeded()
             }
         }
     }
@@ -54,9 +55,12 @@ extension AppState {
             autosave.remove()  // damaged or from a newer Foldscape: nothing to offer
             return
         }
-        let name = backup.file?.deletingPathExtension().lastPathComponent ?? "Untitled"
         let alert = NSAlert()
-        alert.messageText = "Foldscape quit unexpectedly. Restore your unsaved changes to “\(name)”?"
+        alert.messageText = if let file = backup.file {
+            "Foldscape quit unexpectedly. Restore your unsaved changes to “\(file.deletingPathExtension().lastPathComponent)”?"
+        } else {
+            "Foldscape quit unexpectedly. Restore your unsaved scene?"
+        }
         alert.informativeText = "They were saved automatically shortly before Foldscape quit. "
             + "If you don’t restore them, they’re deleted."
         alert.addButton(withTitle: "Restore")          // the default: Return restores
@@ -84,6 +88,8 @@ extension AppState {
         load(contents.scene, mixer: contents.mixer, timeline: contents.timeline, from: file,
              actionName: "Restore Unsaved Changes")
         (savedScene, savedMixer, savedTimeline) = saved
-        backedUp = Autosave.Backup(contents: contents, file: file)
+        // The loads above marked saved, which removed the backup: write it again at once, so a
+        // second crash before the next tick still finds it.
+        backUpIfNeeded()
     }
 }

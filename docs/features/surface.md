@@ -21,8 +21,9 @@ Both can add a **top color** on surfaces that face up, like snow or moss.
 Inspector → Surface tab (⌥⌘2), **Material** section. Every row:
 [controls.md, Surface tab](../controls.md#surface-tab).
 
-- **Coloring:** Planes or Gradient. (A mixer or timeline blend half-way between the two shows a
-  third choice, Mixed.)
+- **Coloring:** Planes or Gradient. A third choice, Mixed, shows when the scene is part-way between
+  the two: after Keep Mix part-way through a mix, or with the timeline's cursor between keys that
+  differ.
 - **Gradient:** the strip shows one loop of the ramp. Click a swatch to change a color; the stepper
   sets how many are used. The set buttons (Geode, Kaleido, Orchid, Earth, **From planes** to copy the
   plane colors, and **More sets** with thirteen more) fill in the colors; you can then change them.
@@ -98,14 +99,15 @@ Maths: [math.md, "Colour"](../math.md#colour).
   `UndoTests` a color drag and a set button; `SceneFileTests` older files and clamping.
 - Speed: Planes, Gradient and a crossfade measured within 0.1 ms of each other before `onSurface()`
   was added; with it, Gradient is about 1 ms per sample slower.
-- Looks were chosen from render sheets: the fold-color rule, the default colors, the gradient sets
-  and the default (Deep Pastels at Repeat 1).
+- Looks were chosen from render sheets: the fold-color rule, the default colors, the four featured
+  gradient sets and the default (Deep Pastels at Repeat 1).
 
 ## Not checked
 
 - No test checks that the Fold detail slider's looks (patches → veins) stay as described; only the
   gallery pictures would catch a change.
-- The More sets were looked at on a sheet, not each on every preset.
+- The twelve sets adapted from FractalSet (under More sets) were made by a recipe (lightness and
+  color limits in Oklab, in the comment on `GradientSet.more`), not chosen from pictures.
 
 ## Known limits
 

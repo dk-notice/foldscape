@@ -139,6 +139,9 @@ the picture is their blend, eased. Play runs it in real time; Render Video rende
 
 ## Documentation
 
+- [docs/features/](docs/features/README.md): one page per feature (shape, placement, surface so far):
+  what it does with a picture, how to use it, how it works, which files, how it was checked, and its
+  known limits.
 - [docs/controls.md](docs/controls.md): every menu, key, toolbar item, mouse gesture and inspector
   setting.
 - [docs/how-it-works.md](docs/how-it-works.md): the terms (KIFS, distance estimate, path tracing,

@@ -9,7 +9,7 @@ through a set of mirrors, each copy smaller than the last. Each repeat is one **
 |---|---|---|---|
 | ![1 iteration](../images/feature-shape-iterations-1.jpg) | ![2 iterations](../images/feature-shape-iterations-2.jpg) | ![3 iterations](../images/feature-shape-iterations-3.jpg) | ![12 iterations](../images/feature-shape-iterations-12.jpg) |
 
-The same settings make very different shapes: compare the
+The same controls make very different shapes: compare the
 [Sierpinski Tetrahedron](../images/preset-sierpinski-tetrahedron.jpg),
 [Fractal Football](../images/preset-fractal-football.jpg) and
 [Megastructure](../images/preset-megastructure.jpg) presets.
@@ -30,11 +30,11 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   (up to 7), the − button to remove one (at least 2). The Symmetry label then says Custom. **Fold
   passes** (1–5) runs the planes again in each iteration; Icosahedral needs 5.
 - **Base Shape:** Box, Bevelled box, Cylinder, Ring or Slab, with Size, Thickness (Tube for the
-  ring), Rounding (Bevel for the bevelled box) and a Cut radius that drills a cylinder through every
+  ring), Rounding (Bevel for the bevelled box; the ring has none) and a Cut radius that drills a cylinder through every
   copy, along x, y or z. At 12 iterations the base shape is far too small to see; set Iterations to 2
   to watch it.
 - **Pre-transform and Post-transform:** a rotation and a shift applied before or after the folds in
-  every iteration. Small rotations twist the whole fractal; a shift of 0.3 changes it completely.
+  every iteration. Small rotations twist the whole fractal; shifts change it completely.
 - **Megastructure options:** Rotation step (Pre-transform) turns each iteration a little further
   than the one before; **Fold twice** (Fold Planes) folds, shifts by **Shift between**, and folds
   again. With Scale 1 these spread whole copies of the base shape into buildings: start from
@@ -66,18 +66,23 @@ of directions; five passes reach all (the group's longest chain of mirrorings is
 mirrors nothing stops the loop early.
 
 **Base shapes** have their own distance functions (rounded box, bevelled box, cylinder, ring, slab;
-the cut is a `max` with a cylinder). When the mixer blends two different base shapes, the two
-distances are averaged, which melts one shape into the other; Keep Mix part-way keeps that in-between
-shape (a **morph**, shown as "Morphing N % towards …").
+the cut is a `max` with a cylinder).
+
+**Mixer and timeline.** Both blend the shape setting by setting. When the two ends have different
+base shapes (another kind, or cuts along different axes), the distance is the weighted average
+(1 − t)·d₁ + t·d₂, which melts one shape into the other. Keep Mix part-way keeps that in-between
+shape (a **morph**, shown as "Morphing N % towards …"); it is saved with the scene, and choosing
+another Shape or the section's Reset ends it.
 
 The marcher only looks inside a **bounding ball**. Its radius comes from the base shape's reach, the
 center, the shifts and the scale (below scale 1.1 by running the bound backwards over the
 iterations), so no setting can clip the shape.
 
 The iteration count, the plane count, whether folds repeat and whether any megastructure option is
-on are **function constants**: each combination is its own compiled shader, because a loop over
-unused options cost 6–25% even when switched off. 126 are built at launch, the rest when first
-needed (at most 504).
+on are **function constants**: each combination is its own compiled shader. A fixed iteration count
+lets the compiler unroll the loop; zeroed spare planes made 2–3-plane shapes almost twice as slow;
+an unused repeat loop cost 6–19%, and the megastructure options as plain settings 25%. 126 are built
+at launch, the rest when first needed (at most 504).
 
 Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distance estimate",
 "Base shapes", "The bounding ball").
@@ -109,12 +114,15 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - `IterationDetailTests`: zoomed in to 10⁻⁴ from the default shape, iterations 13 and 14 still add
   detail.
 - `MixerTests` (morph rules), `SceneFileTests` (loading, clamping, older files), `UndoTests`.
-- Each option was timed before and after, which is how the four function constants were chosen
+- Fold passes, the megastructure options and the morph were timed against the build before them
   (tables in the step notes).
-- On screen: each step was tried in the app. The Symmetry and Shape pop-up menus were checked by hand.
+- On screen: each step was tried in the app; the Symmetry menu with full-screen computer use (it is a
+  pop-up, which background control can't open).
 
 ## Not checked
 
+- No on-screen check of the Shape pop-up (Box, Ring, …) is recorded; the morph and gallery tests
+  cover what it sets.
 - The formula boundary (that only `DistanceEstimate.h` knows the formula) has no test: there is no
   second formula yet.
 - Iteration speed beyond the default scene, the Sierpinski shapes and the Megastructure.

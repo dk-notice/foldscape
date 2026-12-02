@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (step 27c-2: controls page and how-it-works overview)
+Updated: 2026-12-01 (step 27c-3, first session: feature pages for shape, placement, surface)
 
 ## Now
 
@@ -26,7 +26,8 @@ section, saved, undone, blended (dissolves in). Its controls still want a check 
 water ground moved to step 30b): **25a fog and sun halo done** (`docs/steps/25a-fog-and-halo.md`),
 **25b glow done** (`docs/steps/25b-glow.md`). **Step 26 (cleanup) done** (`docs/steps/26-cleanup.md`): four
 parallel agents, one per area, no change on screen. **Batch 2 is finished and tagged `v1.2` (2026-12-01).** Batches 3–5 re-ordered with the owner 2026-12-01 (`docs/plan.md`): **27a (bug and small tweaks) done**
-(`docs/steps/27a-housekeeping.md`), **27b (autosave) done** (`docs/steps/27b-autosave.md`); **27c (documentation overhaul) under way**: 27c-1 (README and pictures) and 27c-2 (`docs/controls.md`, `docs/how-it-works.md`, which replaced `architecture.md`) done; next is **27c-3 (feature pages in `docs/features/`, a few per session)**, then 27c-4 (testing page, rules, this file
+(`docs/steps/27a-housekeeping.md`), **27b (autosave) done** (`docs/steps/27b-autosave.md`); **27c (documentation overhaul) under way**: 27c-1 (README and pictures) and 27c-2 (`docs/controls.md`, `docs/how-it-works.md`, which replaced `architecture.md`) done; **27c-3 (feature pages in `docs/features/`) under way**: Shape, Placement and Surface done; next
+session Lights, Sky and fog, Ground (the 13 pages and their order: `docs/plan.md`, 27c-3), then 27c-4 (testing page, rules, this file
 trimmed). Then 28a (the slider control), 28b (sensible ranges), 29 (headlight beam), then Batch 3 (Materials) from step 30.** Start each step with `/next-step`.
 **Deep zoom** added 2026-12-01 as Batches 7 (double-float) and 8 (perturbation) in `docs/plan.md`, chosen
 at a batch boundary from step 40; suggested after Batch 6's new shapes.
@@ -42,8 +43,10 @@ Only what a new step must respect. The reasons and the history are in the step n
 
 ### Project and working rules
 - **Docs are for a stranger reading on GitHub first** (owner, 2026-12-01, step 27c), organised by feature,
-  not by date: README, then `docs/features/` (from 27c-3). Step notes stay as history. Pictures come from
-  `scripts/docs-pictures.sh`, never by hand.
+  not by date: README, then `docs/features/` (from 27c-3: one page per feature, the same sections each,
+  template in `docs/features/README.md`; pages link `controls.md` and `math.md` instead of repeating
+  them). Step notes stay as history. Pictures come from `scripts/docs-pictures.sh`
+  (`DocsPictures`), never by hand.
 - Native macOS app, SwiftUI + Metal, Apple Silicon, minimum macOS 26, classic Metal API (Metal 4 has no speed gain for a GPU-bound
   renderer; reason in `CLAUDE.md`, owner agreed 2026-11-30). **No third-party
   packages** (owner prefers none, 2026-11-30): borrow ideas or techniques from open-source code, write our own. Swift 6,

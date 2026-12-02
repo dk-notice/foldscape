@@ -17,7 +17,7 @@ This is different from the Shape tab's Center and transforms, which change the s
 
 - **By dragging:** toolbar **Move → Fractal**, then drag in the picture: the fractal turns about its
   middle, the near side following the pointer. **Shift-drag** slides it across the picture at its
-  own depth. Scrolling still moves the camera. Each drag is one undo step ("Move Fractal").
+  own depth. Scrolling still moves the camera, Option-drag the picked light and right-drag pans. Each drag is one undo step ("Move Fractal").
 - **By typing:** Shape tab → **Placement** section (it starts closed): Position x, y, z (±5),
   Turn about x, y, z (±180°), Size (¼–4, a log slider). Its Reset puts the fractal back at the
   origin, unturned, size 1.
@@ -44,8 +44,8 @@ stay painted on the shape as it turns. The bounding ball moves to the position a
 size.
 
 A drag turns the shape about the camera's own up and right directions, so it turns the way it is
-seen whatever its angles already are. A Shift-drag moves it across the picture by the picture's
-height at the depth of the shape's middle, so the shape follows the pointer.
+seen whatever its angles already are. A Shift-drag moves it by the pointer's movement, measured at
+the depth of the shape's middle, so the shape follows the pointer.
 
 When the timeline blends two keys, the position blends in a straight line, the turn as one rotation
 the short way round (quaternion slerp, so it never tumbles through turns neither key has), and the

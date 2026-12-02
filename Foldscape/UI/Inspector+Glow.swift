@@ -6,13 +6,9 @@ import SwiftUI
 extension Inspector {
     var glowSection: some View {
         InspectorSection(title: "Glow", isExpanded: $showsGlow, reset: resetGlow) {
-            LabeledContent("") {
-                Toggle("Show glow", isOn: Binding(
-                    get: { state.scene.post.glow.isShown },
-                    set: { shown in
-                        FileMenu.afterEditing { state.set(\.post.glow.isShown, to: shown, actionName: shown ? "Show Glow" : "Hide Glow") }
-                    }))
-                    .help("Edges, rims and the mouths of crevices light up where the camera's view passes close to the shape")
+            toggleRow("Show glow", isOn: state.scene.post.glow.isShown,
+                      help: "Edges, rims and the mouths of crevices light up where the camera's view passes close to the shape") { shown in
+                state.set(\.post.glow.isShown, to: shown, actionName: shown ? "Show Glow" : "Hide Glow")
             }
             if state.scene.post.glow.isShown {
                 postRow("Strength", \.post.glow.strength, range: Glow.strengthRange, slider: 0...1)

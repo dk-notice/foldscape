@@ -217,6 +217,17 @@ struct Inspector: View {
                             onDrag: drag(actionName))
     }
 
+    /// A checkbox with its title beside it in the right column, as Xcode lays one out. A click
+    /// waits for a half-typed number to be sent first (`FileMenu.afterEditing`), then calls `set`,
+    /// which records the undo step.
+    func toggleRow(_ title: String, isOn: @autoclosure @escaping () -> Bool, help: String,
+                   set: @escaping (Bool) -> Void) -> some View {
+        LabeledContent("") {
+            Toggle(title, isOn: Binding(get: isOn, set: { on in FileMenu.afterEditing { set(on) } }))
+                .help(help)
+        }
+    }
+
     /// Start and end of a slider or colour drag, so the whole drag is one undo step.
     func drag(_ actionName: String) -> (Bool) -> Void {
         { began in began ? state.beginEditDrag() : state.endEditDrag(actionName: actionName) }

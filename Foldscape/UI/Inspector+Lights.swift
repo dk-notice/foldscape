@@ -71,7 +71,7 @@ extension Inspector {
     private func name(of choice: LightChoice) -> String {
         let scene = state.scene
         guard let light = scene.lighting.light(choice) else { return choice.name }
-        let title = light.kind == .headlight ? choice.name.replacingOccurrences(of: "Light", with: "Headlight") : choice.name
+        let title = light.kind == .headlight ? choice.name.replacing("Light", with: "Headlight") : choice.name
         return "\(title): \(light.placeName(seenFrom: scene.camera).lowercased())"
     }
 
@@ -97,26 +97,18 @@ extension Inspector {
                 }
             }
             if light.kind == .directional {
-                angleRow("Azimuth", value: lightValue(choice, \.azimuth, actionName: "Change \(noun) Azimuth") {
-                    $0.clamped(to: Lighting.sunAzimuthRange)
-                })
-                angleRow("Elevation", value: lightValue(choice, \.elevation, actionName: "Change \(noun) Elevation") {
-                    $0.clamped(to: Lighting.sunElevationRange)
-                })
-                LabeledContent("") {
-                    Toggle("Follows camera", isOn: Binding(
-                        get: { light.followsCamera },
-                        // After a half-typed azimuth is sent, so the switch keeps the typed light.
-                        set: { follows in FileMenu.afterEditing { state.setFollowsCamera(choice, follows) } }))
-                        .help("Turn this light with the camera as it orbits, so the picture stays lit from the same side. Azimuth is then measured from the camera: 0 is behind it.")
+                angleRow("Azimuth", value: lightValue(choice, \.azimuth, actionName: "Change \(noun) Azimuth",
+                                                      range: Lighting.sunAzimuthRange))
+                angleRow("Elevation", value: lightValue(choice, \.elevation, actionName: "Change \(noun) Elevation",
+                                                        range: Lighting.sunElevationRange))
+                // After a half-typed azimuth is sent, so the switch keeps the typed light.
+                toggleRow("Follows camera", isOn: light.followsCamera,
+                          help: "Turn this light with the camera as it orbits, so the picture stays lit from the same side. Azimuth is then measured from the camera: 0 is behind it.") {
+                    state.setFollowsCamera(choice, $0)
                 }
-                numberRow("Size", value: lightValue(choice, \.size, actionName: "Change \(noun) Size") {
-                    $0.clamped(to: Lighting.sunSizeRange)
-                }, slider: 0...15, unit: "°", actionName: "Change \(noun) Size")
+                lightNumberRow("Size", choice, \.size, noun: noun, range: Lighting.sunSizeRange, slider: 0...15, unit: "°")
             }
-            numberRow("Brightness", value: lightValue(choice, \.brightness, actionName: "Change \(noun) Brightness") {
-                $0.clamped(to: Light.brightnessRange)
-            }, slider: 0...8, actionName: "Change \(noun) Brightness")
+            lightNumberRow("Brightness", choice, \.brightness, noun: noun, range: Light.brightnessRange, slider: 0...8)
             LabeledContent("Color") {
                 ColourSwatch(label: "\(noun) Color", colour: light.colour,
                              set: { colour in
@@ -129,12 +121,21 @@ extension Inspector {
         }
     }
 
-    /// One number of a light. Reads and writes check the light is there, since an extra light
-    /// can go (undo, another key) while a box still holds its binding.
+    /// A slider row for one number of a light, undone as "Change <noun> <label>".
+    private func lightNumberRow(_ label: String, _ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>,
+                                noun: String, range: ClosedRange<Double>, slider: ClosedRange<Double>,
+                                unit: String = "") -> some View {
+        let actionName = "Change \(noun) \(label)"
+        return numberRow(label, value: lightValue(choice, keyPath, actionName: actionName, range: range),
+                         slider: slider, unit: unit, actionName: actionName)
+    }
+
+    /// One number of a light, clamped to `range`. Reads and writes check the light is there, since
+    /// an extra light can go (undo, another key) while a box still holds its binding.
     private func lightValue(_ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>, actionName: String,
-                            clamp: @escaping (Double) -> Double) -> Binding<Double> {
+                            range: ClosedRange<Double>) -> Binding<Double> {
         Binding(get: { state.scene.lighting.light(choice)?[keyPath: keyPath] ?? 0 },
-                set: { value in updateLight(choice, actionName: actionName) { $0[keyPath: keyPath] = clamp(value) } })
+                set: { value in updateLight(choice, actionName: actionName) { $0[keyPath: keyPath] = value.clamped(to: range) } })
     }
 
     private func updateLight(_ choice: LightChoice, actionName: String, _ change: (inout Light) -> Void) {

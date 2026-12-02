@@ -66,6 +66,9 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
 - Comparing looks (step 13a): a throwaway test renders variants through `renderOffscreen` (480×300,
   384 samples) and pastes them into one labelled PNG with CoreGraphics/CoreText. Environment values reach
   the test host only with a `TEST_RUNNER_` prefix (`TEST_RUNNER_EXP=1.8 scripts/test.sh …` → `EXP`).
+- Glow sizes on several presets (step 25b): `GlowSheets` (opt-in, `TEST_RUNNER_GLOW_SHEETS=1`,
+  optional `TEST_RUNNER_GLOW_PRESETS="Megastructure,Coral"` and `TEST_RUNNER_GLOW_STRENGTH`), written to
+  `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeGlow/glow-sizes.png`.
 - Comparing sample counts (step 15): `SampleSheets` (opt-in, `TEST_RUNNER_SAMPLE_SHEETS=1`, run alone)
   renders raw / window-fade / denoised sheets against a 4096-sample render, and 8–32-sample clips.
 - **Window frame rate** (step 18): the key shows fps while the picture moves, from when frames reached

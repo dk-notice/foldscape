@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (step 25a: fog and sun halo)
+Updated: 2026-12-01 (step 25b: glow)
 
 ## Now
 
@@ -23,8 +23,9 @@ met exactly per ray, not marched; from the option sheet the owner chose matte, e
 optional disc. **24b ground in the scene done** (`docs/steps/24b-ground-scene.md`): Light tab Ground
 section, saved, undone, blended (dissolves in). Its controls still want a check by hand in the app
 (computer use was not granted that session). Step 25 split with the owner 2026-12-01 (the mirror or
-water ground moved to step 27): **25a fog and sun halo done** (`docs/steps/25a-fog-and-halo.md`).
-Next: 25b (glow, a post layer).** Start each step with `/next-step`.
+water ground moved to step 27): **25a fog and sun halo done** (`docs/steps/25a-fog-and-halo.md`),
+**25b glow done** (`docs/steps/25b-glow.md`). Next: step 26 (cleanup, plus `swift-testing-pro` on
+the tests), then tag `v1.2` and re-read Batch 3 with the owner.** Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -132,6 +133,12 @@ Only what a new step must respect. The reasons and the history are in the step n
   like the sky in that direction (halo included), so an endless ground melts into the horizon;
   bounce and shadow rays pass clear (light shafts parked). Thickest at the ground's height when it
   hugs the ground (even while the ground is hidden). Solo turns it off. Default distance 40.
+- **Glow** (25b, owner chose from an option sheet): `Post.glow`, Camera tab under Post. Gathered
+  along the camera ray while marching (`glowAlong`, Gaussian falloff) into the accumulation's
+  alpha, coloured in the present pass after exposure. Size is a share of the shape's bounding
+  radius (owner), so Show glow and Size restart the picture (`Post.forSamples`); Strength and Color
+  don't. Stops at the ground; not fogged. Costs nothing measurable. The mixer doesn't carry it (post
+  stays A's); timeline keys blend it.
 - **Placement in the shader** (23c): `Placement.h` takes world points into the fractal's space
   (Rᵀ(p − position)/size, distance × size) for everything that measures the shape, so
   `DistanceEstimate.h` stays the formula's only file. A uniform: unplaced changes no float; it costs

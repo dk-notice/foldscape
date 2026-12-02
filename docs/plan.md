@@ -375,7 +375,7 @@ Split with the owner 2026-12-01:
 **Done when:** a ground can be switched on under the fractal and catches its shadows, with height and
 colour controls; the furnace test still passes.
 
-### 25 — Horizon, fog and glow
+### 25 — Horizon, fog and glow (done: `docs/steps/25a-fog-and-halo.md`, `docs/steps/25b-glow.md`)
 Split with the owner 2026-12-01; the mirror or water ground (idea: Reflective floor) moved to step 27,
 which brings the glossy maths it needs anyway.
 - **25a Fog and sun halo** (done, `docs/steps/25a-fog-and-halo.md`; default distance became 40): distance fog on camera rays, coloured like the sky in each direction, so an
@@ -385,11 +385,14 @@ which brings the glossy maths it needs anyway.
   (and so in the fog) gets **Halo** and **Halo size** rows in the Sky section, defaults matching today's
   halo so older pictures and presets stay. Saved, undone, blended (a fog on one end only thins in).
   Picture fog only: no light shafts, sunlight not dimmed (light shafts parked in `docs/ideas.md`).
-- **25b Glow:** an artistic post layer (idea: Glow): the camera ray's closest approach to the shape,
-  kept per pixel, brightens the picture in post, so changing it never restarts the picture.
+- **25b Glow** (done, `docs/steps/25b-glow.md`): an artistic post layer (idea: Glow). The owner chose
+  glow along the camera ray (edges and crevices light up) over closest approach (a flat coat over the
+  whole shape) from an option sheet, with its size a share of the shape's size. The samples gather it
+  per pixel, so Show glow and Size restart the picture; Strength and Color only re-present.
 
 **Done when:** a scene with a ground fades into fog at the horizon; fog and halo have their own controls
-(25a); glow has its own controls and post changes still never restart the picture (25b).
+(25a); glow has its own controls, and its strength, its color and the other post settings never
+restart the picture (25b).
 
 ### 26 — Cleanup
 Also run the `swift-testing-pro` skill on `FoldscapeTests/` (tidier tests, same coverage; reference images

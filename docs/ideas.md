@@ -196,7 +196,7 @@ housekeeping session (`docs/plan.md`, Part 2).
 - **Light shafts** (step 25a): fog that the sun lights and the shape shadows (god rays), and sunlight
   dimmed by the fog. Needs volume path tracing (scattering inside the fog): slow and noisy → after Batch 3.
 - **Glow** (Syntopia part II): brighten pixels by marching steps or closest approach, an artistic layer in
-  `Present.metal`, not physical light → post. **Planned: step 25b.**
+  `Present.metal`, not physical light → post. **Done: step 25b** (along the ray, not closest approach).
 - **Translucent materials** (owner asked about materials, 2026-11-30): jade, wax, marble; light enters
   and comes back out (subsurface scattering). Slow and noisy → after the materials batch (27–29).
 - **Glass and crystal**: light passes through and bends; rays would travel inside the fractal, which the

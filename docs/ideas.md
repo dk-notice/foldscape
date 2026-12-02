@@ -81,7 +81,11 @@ housekeeping session (`docs/plan.md`, Part 2).
 - Orbit around a clicked point: a separate control (a modifier + double-click, or a menu item) that moves
   the orbit target to the surface under the cursor. Kept off plain double-click so a focus click never
   moves the camera → any time. **Done: step 22a** (⌘-double-click).
-- Deep-zoom precision: send the GPU positions relative to the camera (or split doubles) once `float` runs out → when needed.
+- Deep-zoom precision: past about 14 iterations at scale 2.75 (more at lower scales) `float` runs out:
+  the formula magnifies a point's rounding by the scale every iteration, and from 10⁻⁵ away the
+  close-up turns flat and blocky (measured, `docs/steps/22d-iteration-detail.md`). Camera-relative positions
+  alone don't help, since the folds need the absolute point; it would take double-float arithmetic
+  ("df64", two floats per number) in `iterate()`, several times slower, perhaps only when zoomed in → when needed.
 
 ## Rendering speed
 

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (step 22c)
+Updated: 2026-12-01 (bug fix after step 22c: iteration detail)
 
 ## Now
 
@@ -14,7 +14,8 @@ Renderer and video, 20c UI) done (`docs/steps/20-cleanup.md`). **Batch 1 is fini
 sun drag (`docs/steps/21a-sun-control.md`); 21b light ball (`docs/steps/21b-light-ball.md`). Step 22
 (camera conveniences) done: 22a moves at the pointer (`docs/steps/22a-pointer-camera.md`), 22b Get Out and
 Frame Shape (`docs/steps/22b-get-out-and-frame.md`). Step 22c (inspector layout) done
-(`docs/steps/22c-inspector-layout.md`). Next: 23, several lights.** Start each step with `/next-step`.
+(`docs/steps/22c-inspector-layout.md`). Bug fix after 22c: iterations past 12 now add detail
+close up (`docs/steps/22d-iteration-detail.md`). Next: 23, several lights.** Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -124,6 +125,10 @@ Only what a new step must respect. The reasons and the history are in the step n
 - None.
 
 ## Known limits
+
+- Float precision: past about 14 iterations at scale 2.75 nothing more appears, and closer than
+  about 10⁻⁵ to the surface the picture turns blocky (`docs/steps/22d-iteration-detail.md`; the fix,
+  double-float maths, is parked in `docs/ideas.md`).
 
 - The quit question during a final render doesn't close with Escape; left as is.
 - Video resume can't tell frames from an older build from new ones; Replace counts another video's

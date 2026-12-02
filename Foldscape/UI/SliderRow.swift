@@ -7,7 +7,7 @@ import SwiftUI
 /// `onDrag(true)` is called when a slider drag starts and `onDrag(false)` when it ends,
 /// so the owner can make the whole drag one undo step.
 struct SliderRow: View {
-    enum Scale { case linear, logarithmic }
+    typealias Scale = SliderTravel.Scale
 
     let label: String
     @Binding var value: Double
@@ -18,40 +18,68 @@ struct SliderRow: View {
     var unit = ""
     var onDrag: (Bool) -> Void = { _ in }
 
+    // TRIAL (step 28a): which look to show; removed once the owner has picked.
+    @AppStorage("trial.sliderLook") private var look = "A"
+
+    private var travel: SliderTravel { SliderTravel(range: sliderRange, scale: scale) }
+    private var numberFormat: FloatingPointFormatStyle<Double> {
+        format ?? .number.precision(.fractionLength(unit == "°" ? 0...2 : 0...3))
+    }
+
     var body: some View {
-        // The label in the form's left column; on the right, the box on the label's line and the
-        // slider on its own line under it, so it gets the whole right column: beside the box it would
-        // be a few dozen points long, and a few pixels would sweep the whole range.
+        switch look {
+        case "B": stripRow
+        case "C": columnRow
+        default: twoLineRow
+        }
+    }
+
+    /// B: one strip. The label on the bar, the number beside it.
+    private var stripRow: some View {
+        HStack(spacing: 4) {
+            SliderBar(label: label, value: $value, travel: travel, onDrag: onDrag) {
+                Text(label).lineLimit(1)
+                    .padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            NumberField(label: label, value: $value, format: numberFormat)
+                .textFieldStyle(.plain)
+                .monospacedDigit()
+                .frame(width: 50)
+            Text(unit).lineLimit(1).fixedSize().frame(width: 16, alignment: .leading)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    /// C: the label in the form's left column; bar and box share the line.
+    private var columnRow: some View {
         LabeledContent(label) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 2) {
-                    NumberField(label: label, value: $value,
-                                format: format ?? .number.precision(.fractionLength(unit == "°" ? 0...2 : 0...3)))
-                        .frame(width: 70)
-                    // Wide enough for "%" and "EV" on one line; "°" and "×" fit easily.
-                    Text(unit).lineLimit(1).fixedSize().frame(width: 16, alignment: .leading)
-                        .foregroundStyle(.secondary)
-                }
-                Slider(value: sliderValue, in: sliderBounds, onEditingChanged: onDrag)
-                    .controlSize(.small)
-                    .labelsHidden()
-                    .accessibilityLabel(label)
+            HStack(spacing: 4) {
+                SliderBar(label: label, value: $value, travel: travel, height: 16, onDrag: onDrag) { EmptyView() }
+                NumberField(label: label, value: $value, format: numberFormat)
+                    .frame(width: 58)
+                Text(unit).lineLimit(1).fixedSize().frame(width: 16, alignment: .leading)
+                    .foregroundStyle(.secondary)
             }
         }
     }
 
-    /// A logarithmic slider moves in powers of ten, so 0.01–0.1 gets as much travel as 1–10.
-    private var sliderBounds: ClosedRange<Double> {
-        switch scale {
-        case .linear: sliderRange
-        case .logarithmic: log10(sliderRange.lowerBound)...log10(sliderRange.upperBound)
-        }
-    }
-
-    private var sliderValue: Binding<Double> {
-        switch scale {
-        case .linear: $value
-        case .logarithmic: Binding(get: { log10(value) }, set: { value = pow(10, $0) })
+    /// A: today's row.
+    private var twoLineRow: some View {
+        LabeledContent(label) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 2) {
+                    NumberField(label: label, value: $value, format: numberFormat)
+                        .frame(width: 70)
+                    Text(unit).lineLimit(1).fixedSize().frame(width: 16, alignment: .leading)
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: Binding(get: { travel.fraction(of: value) }, set: { value = travel.value(at: $0) }),
+                       in: 0...1, onEditingChanged: onDrag)
+                    .controlSize(.small)
+                    .labelsHidden()
+                    .accessibilityLabel(label)
+            }
         }
     }
 }

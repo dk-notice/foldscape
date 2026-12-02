@@ -55,14 +55,16 @@ nonisolated extension Light {
         let vertical = v.y > 0.38 ? "upper" : v.y < -0.38 ? "lower" : ""
         let horizontal = v.x > 0.38 ? "right" : v.x < -0.38 ? "left" : ""
         let place = switch (vertical, horizontal) {
-        case ("", ""): "Side-on"  // can't happen on a unit vector with |z| ≤ 0.92, kept for safety
+        // Off the axis by 23° or more, but by less than 22° each way: mostly in front or behind.
+        case ("", ""): v.z >= 0 ? "Nearly straight on" : "Nearly behind"
         case ("", _): horizontal
         case ("upper", ""): "above"
         case ("lower", ""): "below"
         default: "\(vertical) \(horizontal)"
         }
         // Front or behind follows the ball's solid or hollow dot, unless within ~3° of side-on.
-        let depth = v.z > 0.05 ? ", in front" : v.z < -0.05 ? ", behind" : ""
+        let depth = vertical.isEmpty && horizontal.isEmpty ? ""
+            : v.z > 0.05 ? ", in front" : v.z < -0.05 ? ", behind" : ""
         return place.prefix(1).uppercased() + place.dropFirst() + depth
     }
 }

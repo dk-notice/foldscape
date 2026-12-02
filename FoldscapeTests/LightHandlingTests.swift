@@ -56,6 +56,8 @@ struct LightHandlingTests {
         (SIMD3<Double>(0.9, 0.1, 0.42), "Right, in front"),
         (SIMD3<Double>(0.1, 0.9, -0.42), "Above, behind"),
         (SIMD3<Double>(-0.95, -0.1, 0.02), "Left"),
+        (SIMD3<Double>(0.3, 0.3, 0.9), "Nearly straight on"),
+        (SIMD3<Double>(-0.3, 0.3, -0.9), "Nearly behind"),
         (SIMD3<Double>(-0.95, -0.1, 0.1), "Left, in front"),
     ])
     func namesSayWhereTheLightIs(inView: SIMD3<Double>, name: String) {

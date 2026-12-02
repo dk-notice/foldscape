@@ -122,7 +122,11 @@ final class AppState {
     /// What the window draws: `shownScene`, with only the shown light on while Solo is held.
     var pictureScene: SceneModel {
         var scene = shownScene
-        if solosLight { scene.lighting = scene.lighting.soloed(shownLight) }
+        if solosLight {
+            // While playing, the picture may lack an extra light the cursor's scene has.
+            let light = scene.lighting.light(shownLight) == nil ? LightChoice.sun : shownLight
+            scene.lighting = scene.lighting.soloed(light)
+        }
         return scene
     }
     /// Which picture the viewport shows. A viewing choice, not part of the scene: it won't

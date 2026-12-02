@@ -26,6 +26,8 @@ struct SoloButton: View {
                     .fill(configuration.isPressed ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary)))
                 .foregroundStyle(configuration.isPressed ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
                 .onChange(of: configuration.isPressed) { pressed(configuration.isPressed) }
+                // Released by going away mid-press (a tab switch): the release never arrives.
+                .onDisappear { pressed(false) }
         }
     }
 }

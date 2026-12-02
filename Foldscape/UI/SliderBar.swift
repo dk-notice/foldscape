@@ -2,21 +2,25 @@ import AppKit
 import SwiftUI
 
 /// The inspector's own slider: a flat bar filled up to the value (from zero when the value goes
-/// both ways), with a thin line at the value. `overlay` is drawn on the bar (the row's label and
-/// number). Why not SwiftUI's `Slider`: it has no fine control, shows no sign, and needs a line
+/// both ways), with a thin line at the value and the row's label on it. Why not SwiftUI's `Slider`: it has no fine control, shows no sign, and needs a line
 /// of its own in a narrow panel. The arithmetic is `SliderTravel`.
 ///
 /// A press jumps to the pointer, then the drag moves the value from there: full speed near the
 /// bar, slower the further the pointer is above or below it. With Option held the press doesn't
 /// jump and the drag is ten times finer, so a value can be nudged from where it is.
 /// `onDrag(true)` and `onDrag(false)` bracket each press or drag (one undo step).
-struct SliderBar<Overlay: View>: View {
+///
+/// Known limit: the bar takes no keyboard focus (the number box beside it does); VoiceOver and
+/// scripted clicks get a standard slider through `accessibilityRepresentation`.
+struct SliderBar: View {
     let label: String
     @Binding var value: Double
     let travel: SliderTravel
-    var height: CGFloat = 20
+    /// The value as the row shows it ("-69.09 °"), for VoiceOver.
+    let valueText: String
     var onDrag: (Bool) -> Void = { _ in }
-    @ViewBuilder var overlay: () -> Overlay
+
+    private let height: CGFloat = 20
 
     @Environment(\.isEnabled) private var isEnabled
     /// The drag in progress. Kept out of SwiftUI's sight (a plain object, never replaced): only
@@ -51,8 +55,16 @@ struct SliderBar<Overlay: View>: View {
             .gesture(dragGesture(width: width))
         }
         .frame(height: height)
-        .overlay { overlay().allowsHitTesting(false) }
+        .overlay {
+            Text(label).lineLimit(1)
+                .padding(.horizontal, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .allowsHitTesting(false)
+        }
         .opacity(isEnabled ? 1 : 0.45)
+        // A row that goes away mid-drag (its tab switched by a shortcut, its section closed)
+        // gets no end of the gesture; without this the undo step would stay open.
+        .onDisappear { endDrag() }
         // VoiceOver, the keyboard and scripted clicks get a standard slider.
         .accessibilityRepresentation {
             Slider(value: Binding(get: { travel.fraction(of: value) },
@@ -63,7 +75,7 @@ struct SliderBar<Overlay: View>: View {
                                   }),
                    in: 0...1)
                 .accessibilityLabel(label)
-                .accessibilityValue(value.formatted(.number.precision(.fractionLength(0...3))))
+                .accessibilityValue(valueText)
         }
     }
 
@@ -77,6 +89,9 @@ struct SliderBar<Overlay: View>: View {
                     drag.fraction = fineKey || width <= 0
                         ? travel.fraction(of: value)
                         : (gesture.startLocation.x / width).clamped(to: 0...1)
+                    // A number half-typed in a box is sent first, inside this drag's undo step;
+                    // left in its box it would overwrite the drag when the box lost focus.
+                    FileMenu.endTyping()
                     onDrag(true)
                     if !fineKey { value = travel.value(at: drag.fraction) }
                 }
@@ -88,9 +103,12 @@ struct SliderBar<Overlay: View>: View {
                 drag.fraction = moved
                 value = travel.value(at: moved)
             }
-            .onEnded { _ in
-                drag.isActive = false
-                onDrag(false)
-            }
+            .onEnded { _ in endDrag() }
+    }
+
+    private func endDrag() {
+        guard drag.isActive else { return }
+        drag.isActive = false
+        onDrag(false)
     }
 }

@@ -25,15 +25,13 @@ struct SliderRow: View {
         // No label column here (unlike the menus and checkboxes, `InspectorRow`): the bar gets
         // the row's whole width, about twice what it had beside a label, so a pixel of drag
         // moves the value half as far.
+        let format = format ?? .number.precision(.fractionLength(unit == "°" ? 0...2 : 0...3))
         HStack(spacing: 4) {
             SliderBar(label: label, value: $value,
-                      travel: SliderTravel(range: sliderRange, scale: scale, step: step), onDrag: onDrag) {
-                Text(label).lineLimit(1)
-                    .padding(.horizontal, 6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            NumberField(label: label, value: $value,
-                        format: format ?? .number.precision(.fractionLength(unit == "°" ? 0...2 : 0...3)))
+                      travel: SliderTravel(range: sliderRange, scale: scale, step: step),
+                      valueText: unit.isEmpty ? value.formatted(format) : "\(value.formatted(format)) \(unit)",
+                      onDrag: onDrag)
+            NumberField(label: label, value: $value, format: format)
                 .textFieldStyle(.plain)
                 .monospacedDigit()
                 .frame(width: 50)

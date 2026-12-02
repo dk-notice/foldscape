@@ -7,9 +7,17 @@ nonisolated struct SliderTravel: Equatable {
     enum Scale { case linear, logarithmic }
 
     let range: ClosedRange<Double>
-    var scale = Scale.linear
+    let scale: Scale
     /// Values snap to whole multiples of this (Iterations: 1). Nil: any value.
-    var step: Double? = nil
+    let step: Double?
+
+    init(range: ClosedRange<Double>, scale: Scale = .linear, step: Double? = nil) {
+        // log10 of zero or less has no place on the bar.
+        precondition(scale == .linear || range.lowerBound > 0, "a logarithmic slider's range must be above zero")
+        self.range = range
+        self.scale = scale
+        self.step = step
+    }
 
     /// Where `value` sits along the bar. A value past the range (typed into the box, which may
     /// allow more) pins the bar at that end.

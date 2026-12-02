@@ -6,7 +6,7 @@ import simd
 /// At scale 2.75 each iteration's detail is 2.75 times smaller: iteration 13's is about 2·10⁻⁶ across,
 /// and the marcher counted anything within 10⁻⁶ × (1 + |p|) ≈ 2.4·10⁻⁶ of the surface as a hit,
 /// so it never saw it. The floor is now 10⁻⁷ × (1 + |p|), near what float itself can resolve
-/// (`surfaceTolerance` in Marcher.h, docs/steps/22d-iteration-detail.md).
+/// (`surfaceTolerance` in Marcher.h, docs/features/shape.md).
 ///
 /// The camera zooms in on the default Fractal Dodecahedron the way scrolling does in the app: probe the
 /// surface under the middle of the picture, orbit that point from closer, repeat.

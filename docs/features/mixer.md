@@ -144,7 +144,36 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
   detail popping in.
 - Only two ends: no third scene or per-part weights.
 
-## History
+## Decisions
 
-[Step 12a](../steps/12a-mixer.md) (the mixer), [12b](../steps/12b-shape-morph.md) (the base-shape
-morph), [12c](../steps/12c-window-layout.md) (the strip under the picture).
+- **Blended on the CPU, and skipped at 0 or with no B.** The renderer, shaders and pipelines need to
+  know nothing about the mixer, and a scene that isn't mixing is handed over untouched, so adding or
+  changing a blend rule can't move the reference pictures (step 12a).
+- **In the file: `mixer` beside `scene`, written only when in use.** Files and presets from before
+  the mixer read as before, with no version bump. A B that lacks material or lighting takes the
+  older look (`forOlderFiles`), like a scene does, and a damaged mixer is dropped rather than losing
+  the scene ([Files and presets](files-and-presets.md); steps 12a, 13a).
+- **Shapes morph by blending their distances straight, with no easing curve.** Judged by eye from
+  renders at 0, 25, 50, 75 and 100 % of box → ring, box → slab and Megastructure's slab → ring: the
+  change looked even enough (step 12b).
+- **A kept morph is saved (`fractal.shapeMorph`: `shape`, `amount`), only when there is one.** Keep
+  Mix and Save as Preset take the picture on screen; unsaved, a kept morph would snap to one end on
+  reopening. Older files and the built-in presets have no such key and read as before. On loading,
+  an amount of 0 or less drops the morph, 1 or more makes the second shape the shape, and a damaged
+  morph is dropped (step 12b).
+- **No function constant for the morph.** The morph check costs megastructure-style scenes about 4 %
+  (7.3–7.4 → 7.6–7.9 ms per sample; the default scene, with the extended shader off, was unchanged
+  at 15.4; measured at step 12b, 1600 × 1000, 64 samples, best of 5, three alternating rounds). A
+  constant of its own would double the possible pipelines (504 → 1008) to win that back
+  (step 12b).
+- **Only two shape slots, so a third shape pushes out the lightest.** A kept morph is two weighted
+  shapes; mixing it towards a third kind keeps the two heaviest. So a kept morph carries on
+  unchanged as Mix leaves 0, and the jump comes where B's shape outweighs one of A's: 70/30
+  slab/ring towards a box swaps the ring for the box at about 23 % (step 12b).
+- **The morph's bounding ball is the larger of the two shapes' reaches, and its test uses tight
+  shapes on purpose.** A first version of `morphStaysInsideTheBoundingBall` with random shifts
+  passed even with the second shape's reach removed: the shifts made the ball too big for the reach
+  to matter. It now uses no shifts, a small centre, one small and one big shape (step 12b).
+- **The strip takes its own space under the picture; the note sits on the picture.** The strip never
+  covers the render, and the "Showing mix" note shows even with the strip hidden: the inspector
+  shows A's settings whenever the picture is a mix (step 12c).

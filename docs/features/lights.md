@@ -109,7 +109,8 @@ about 25–28% per light.
 - `LightHandlingTests`: an extra light goes where the ball says; names for each direction; the
   default sun's name matches its hollow dot; Solo keeps only the shown light and changes only the
   window's picture; a picture drag moves the picked extra light only; a picked headlight can't be
-  dragged; the shown light falls back when its light goes.
+  dragged; a headlight is called "Headlight 1: at the camera"; the shown light falls back when its
+  light goes.
 - The gallery and reference pictures cover the sun and sky in warm, neutral and orange colors. No stored
   picture uses the default (Cool) colors.
 - On screen (steps 21a, 21b, 23a, 23b): a sun drag moved the light with the camera still, one Undo put
@@ -135,9 +136,58 @@ about 25–28% per light.
 - Keep Mix halfway between two different kinds keeps a light at (near) brightness 0.
 - VoiceOver reads every light's name from the ball but can't move them; the number boxes can.
 
-## History
+## Decisions
 
-[Step 21a](../steps/21a-sun-control.md) (Follows camera, sun drag),
-[21b](../steps/21b-light-ball.md) (the light ball), [23a](../steps/23a-extra-lights.md) (extra
-lights), [23b](../steps/23b-handling-lights.md) (one Lights section, the ball for every light,
-names, Solo, Move → Light).
+- **Only the turn follows the camera, not the tilt.** With Follows camera on, azimuth is measured
+  from the camera's turn and elevation stays the world's; otherwise tilting the view could drop a
+  light below the horizon. Switching it converts the azimuth so the light stays put
+  (`withFollowingCamera`). (step 21a)
+- **A picture drag decides front or behind once, at the press.** Behind the scene, left and right
+  swap (the far side of a ball). Deciding it again during the drag made the light stall at the
+  ball's edge. Speed 0.3° per point, the same as orbiting. (step 21a)
+- **A dragged light lives in `AppState.movingLighting`, which SwiftUI doesn't observe.** Writing the
+  scene on every mouse event makes SwiftUI lay out the whole window each time
+  ([Rendering](rendering.md), Decisions). It is written once on release, as one undo step. A camera
+  move written mid-drag (a mouse wheel's rest) must leave the dragged light alone:
+  `SunControlTests.cameraCommitDuringASunDragLeavesTheSun`. (steps 21a, 21b)
+- **The ball's dots follow the camera only when a camera move is written into the scene** (end of a
+  drag or gesture, a mouse wheel's rest), never per frame, for the same reason. Measured with a
+  temporary redraw log: one long orbit drag = one ball redraw, at mouse-up. (step 21b)
+- **Azimuth and Elevation are number boxes, without sliders.** The ball does the sliders' job;
+  the boxes stay for exact values. (step 21b)
+- **Straight up or down keeps the old azimuth** (`Light.setInView`): azimuth means nothing there.
+  Past the ball's rim a drag is held at the rim (side-on), on the side it started. (step 21b)
+- **The sun is handled as a `Light`** (`Lighting.sun`), so the sun and the extra lights share one
+  blend rule, one Follows camera conversion and the ball maths. The sun's fields in the file are
+  unchanged. (steps 23a, 23b)
+- **Ends that differ in Follows camera blend as world directions** and the switch flips at halfway
+  with the light kept where it is. On a curved camera path the timeline also corrects each such
+  light for the curve's turn (`Timeline.reaimed`); without it the light jumped
+  (`SunControlTests.mixedSwitchesDontJumpOnASmoothPath`). (steps 21a, 23a)
+- **At most three extra lights, a fixed loop, no function constant** (`Lighting.maxExtraLights`,
+  `MaxExtraLights` in `SharedTypes.h`; `SharedTypesTests` keeps them equal). A scene without extra
+  lights costs the same as before the feature: 8.94 against 8.90 ms per sample on the default scene,
+  5.84 against 5.77 on Megastructure (M4 Max, 1600 × 1000, 32 samples, best of 5, 2026-12-01). A
+  light at brightness 0 is skipped before it draws random numbers, so it changes neither the time
+  nor the picture. (step 23a)
+- **One random light per bounce was not built.** It would hold the cost at one shadow ray for a
+  little more grain early on. Left out because the window already shrinks its preview to keep up
+  and most scenes use one or two lights. (step 23a)
+- **Headlight brightness is defined at the camera's orbit distance,** so zooming in keeps the
+  subject equally lit. The fall-off is measured from the surface point, not from the shadow ray's start a few tolerances off the surface:
+  that made it 7 % too bright, caught by
+  `ExtraLightTests.headlightLightsWhatTheCameraSeesWithInverseSquareFalloff`. (step 23a)
+- **New lights' brightness: headlight 0.5, fill light a third of the sun's.** A headlight at 1.5
+  turned the default shape nearly white on screen; 0.5 opens the crevices and keeps the colours. A
+  fill light gets brightness 1 when the sun is off, because a third of nothing would add an
+  invisible light. (step 23a)
+- **Extra lights have no halo in the sky,** like studio lights: only the sun shows there. (step 23a)
+- **The sun's brightness doesn't change with its Size** (as in the Shadertoy reference): Size only
+  softens shadows. The same holds for extra directional lights. (step 5)
+- **Solo darkens the sky too, and changes only the window's picture** (`AppState.pictureScene`):
+  the scene, undo, final renders, presets and Keep Mix never see it. (step 23b)
+- **A headlight can't be dragged; with one shown, a picture drag orbits the camera,** which is what
+  moves it. (step 23b)
+- **"In front" / "behind" in a name follow the ball's solid or hollow dot,** except within about 3°
+  of side-on, where the name says neither. The shown light's white ring has a dark gap so it stays
+  apart from a white dot. (step 23b)

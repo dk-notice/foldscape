@@ -17,13 +17,13 @@ using namespace metal;
 constant uint iterations [[function_constant(FunctionConstantIterations)]];
 constant uint foldPlaneCount [[function_constant(FunctionConstantFoldPlaneCount)]];
 // Whether the folds may repeat (FractalUniforms.foldPasses above 1). A function constant
-// because even an unused repeat loop made 1-pass shapes 6–19% slower (step 11a note); with
+// because even an unused repeat loop made 1-pass shapes 6–19% slower (step 11a; docs/features/shape.md); with
 // it off the code is exactly the single pass. Unset counts as off (the test kernels).
 constant bool foldsRepeatValue [[function_constant(FunctionConstantFoldsRepeat)]];
 constant bool foldsRepeat = is_function_constant_defined(foldsRepeatValue) && foldsRepeatValue;
 // Whether the megastructure options are in use: a base shape other than the plain box, a
 // rotation step, the second fold, a shape morph (Fractal.usesExtendedStack). A function constant because,
-// left in for every shape, their code made the default scene 25% slower (step 11b note).
+// left in for every shape, their code made the default scene 25% slower (step 11b; docs/features/shape.md).
 // With it off the iteration is exactly step 11a's. Unset counts as off.
 constant bool extendedStackValue [[function_constant(FunctionConstantExtendedStack)]];
 constant bool extendedStack = is_function_constant_defined(extendedStackValue) && extendedStackValue;

@@ -48,7 +48,7 @@ struct DenoiserTests {
         return (sum / Double(count)).squareRoot()
     }
 
-    /// Measured: 6.2 vs 10.2 at this size (step 6 note); 0.75 leaves room for a macOS update.
+    /// Measured: 6.2 vs 10.2 at this size (step 6; docs/features/rendering.md); 0.75 leaves room for a macOS update.
     @Test func denoisingOneSampleBeatsRaw() {
         let clean = PixelImage(texture: Self.renderer.renderOffscreen(
             width: Self.width, height: Self.height, samples: 256, scene: Self.scene, debugView: .shaded))

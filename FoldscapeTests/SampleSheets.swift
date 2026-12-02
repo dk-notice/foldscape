@@ -14,7 +14,7 @@ import UniformTypeIdentifiers
 ///     TEST_RUNNER_SAMPLE_SHEETS=1 xcodebuild test … -only-testing:FoldscapeTests/SampleSheets
 ///
 /// Output goes to `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeSamples` (tests can't write to
-/// ~/Documents). Results and decisions: `docs/steps/15-samples.md`.
+/// ~/Documents). Results and decisions: `docs/features/rendering.md`.
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["SAMPLE_SHEETS"] != nil))
 struct SampleSheets {

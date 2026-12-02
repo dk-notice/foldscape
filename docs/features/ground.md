@@ -124,8 +124,33 @@ Albedo [debug views](../how-it-works.md#debug-views) show it, and the denoiser's
 - Show ground and Touch Shape measure the picture shown: while mixing towards another shape, that is
   the mixed shape's lowest point, set into end A's ground.
 
-## History
+## Decisions
 
-[Step 24a](../steps/24a-ground-renderer.md) (the ground in the renderer, the option sheet),
-[24b](../steps/24b-ground-scene.md) (the ground in the scene: the Ground section, Touch Shape,
-blending, probes).
+- **A plane met exactly, not a second shape for the marcher.** The worry was that an endless ground
+  would break the bounding ball (rays march only inside it). It doesn't: the plane needs no
+  marching, so the ball is untouched (step 24a).
+- **Seen from above only.** A camera under the ground then sees the shape instead of a blank wall
+  (step 24a).
+- **`noGround` is 1e30, not `INFINITY`.** Metal's fast maths may assume there are no
+  infinities: with `INFINITY` the comparisons failed and no ground showed (step 24a).
+- **Matte, endless, with an optional disc,** chosen from the option sheet (`GroundSheets`). A
+  shadow-only ground (the sky behind, darkened by the shadows) was on the sheet and dropped, and
+  its code removed: it looked almost like no ground. "Sunk in" barely differed from touching; the
+  Height setting covers it (step 24a).
+- **The color is clamped to 0–1 in the model.** Above 1 the ground would reflect more light than
+  it receives (step 24b).
+- **The lowest point takes three probe pictures, not one.** Each march stops up to half a pixel
+  short of the surface, so the first alone (12° wide from 60 × the size below) left a gap of about
+  0.09 under a box of size 2. The next two (30° from 2 × the size, 12° from 0.25 × the size) bring
+  it to about 0.001 × the size (step 24b).
+- **Probes are told apart by the scene, not a shader flag.** Frame Shape, Get Out and the lowest
+  point send a copy of the scene with `ground.isShown = false`; the pointer's probe sends the scene
+  as it is and needs no path of its own (step 24b).
+- **The dissolve amount is saved,** like a shape morph, so Keep Mix part-way through a dissolve
+  keeps the picture (step 24b).
+- **The ground goes with the light in the mixer.** It sits in the Light tab, and the mixer's B
+  holds shape, material and light; a B without a ground dissolves A's out as the mix moves
+  (step 24b).
+- **Views that take one look show a dissolving ground once it is half in** (`groundSeen`: the
+  debug views, the surface probe, where the glow stops). They can't average over samples
+  (step 24b).

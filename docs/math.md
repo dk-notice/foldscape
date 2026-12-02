@@ -160,7 +160,7 @@ Estimate view.
 
 **Controls.** Dolly multiplies r by `exp(−scroll × speed)`, so in-then-out returns exactly. Pan moves
 **c** along right/up by (drag ÷ window height) × the visible height at the target, `2r·h`, so the scene
-tracks the cursor. Field of view also multiplies. Details and why: `docs/steps/01a-camera.md`.
+tracks the cursor. Field of view also multiplies. Details and why: `docs/features/camera.md`.
 
 ## Depth of field
 

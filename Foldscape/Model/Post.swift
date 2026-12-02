@@ -5,8 +5,8 @@ import Foundation
 /// (saved with it, undoable), but it only changes the present pass: editing it re-presents the samples already gathered instead of
 /// starting again (`ViewportRenderer`).
 ///
-/// The defaults: AgX at +2 EV (owner chose, step 13a: AgX keeps hue as colours brighten, and the
-/// darker step 13a colours need the light), every effect off. Before 13a: ACES at the reference's ×1.1.
+/// The defaults: AgX at +1.2 EV (AgX since step 13a: it keeps hue as colours brighten, and the
+/// darker step 13a colours need the light; +2 EV until step 17b), every effect off. Before 13a: ACES at the reference's ×1.1.
 ///
 /// `nonisolated` because the model is plain data (see `OrbitCamera`).
 nonisolated struct Post: Codable, Equatable {

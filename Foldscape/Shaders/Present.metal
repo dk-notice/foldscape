@@ -143,7 +143,7 @@ kernel void presentImage(texture2d<float, access::sample> accumulation [[texture
     // The denoiser's picture, alone (while moving) or fading into the raw average as samples
     // build up (Renderer/ViewportRenderer.swift), is at the output's size. It comes out scaled
     // like its input (MetalFX's preExposure only keeps its memory consistent between frames;
-    // measured, step 6 note), so a denoised sum is divided too.
+    // measured, step 6; docs/features/rendering.md), so a denoised sum is divided too.
     // The quick preview accumulates at a lower resolution than the screen and is stretched
     // with bilinear filtering; at the same size each pixel is read exactly.
     bool sameSize = accumulation.get_width() == output.get_width() && accumulation.get_height() == output.get_height();

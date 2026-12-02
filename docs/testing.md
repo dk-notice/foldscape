@@ -81,7 +81,11 @@ exact when the ground is far below). The sun is off in all of them.
   a wide aperture) at 160 × 100, 64 samples, against `ReferenceImages/gallery-<name>.png`. It writes
   `gallery-contact-sheet.png` every run; on a failure, `gallery-changes.png` shows old / new /
   difference for each changed picture. It also fails on a stored picture with no scene (a renamed
-  or removed preset) and on two scenes with the same name.
+  or removed preset) and on two scenes with the same name. The "Mix halfway" file moves the camera
+  in to distance 13: Megastructure is about 10 times the other presets' size, so from its own
+  camera the halfway mix was a tiny blob. When the gallery was built it was tried against a planted
+  change: a +0.05 gradient offset in the shader failed only "Gradient coloring" (mean difference
+  0.74, 0.7 % of pixels), while `ReferenceImageTests` passed (step 17a).
 - **On a failure** each changed picture is saved as `<name>-actual.png`; `ReferenceImageTests` puts
   an 8× amplified `<name>-difference.png` beside it, `GalleryTests` shows the difference in its
   changes sheet. `scripts/test.sh` prints the folder.
@@ -125,7 +129,7 @@ render: the window's own drawing path (the `MTKView` and its drawable) is not ex
 Changes that show on screen are also checked in the running app with screenshots (background
 computer use, [howto.md](howto.md#checking-on-screen-computer-use)). Background control can't open
 pop-up menus, press ⌘-shortcuts, drive a Save panel or see HDR brightness; those are left to the
-owner, and each step note says which were checked.
+owner.
 
 ## Not tested
 

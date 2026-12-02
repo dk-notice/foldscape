@@ -72,8 +72,8 @@ reference picture stayed the same. Cost: about 0.5% on the default scene, 4% on 
   70.5°, not the 62.8° that blending angle by angle gives), size on a log scale, equal ends stay
   exact; turning and sliding follow the pointer; a Fractal drag is one undo step.
 - `PlacementPictureTests`: a placed shape's depth picture matches the unplaced shape seen from the
-  camera taken into the fractal's space (it fails, by a wide margin, with a sign flipped); unplaced
-  uniforms are exactly the identity.
+  camera taken into the fractal's space (with a sign flipped the mean difference is 21.5, against
+  a limit of 0.5); unplaced uniforms are exactly the identity.
 - `CameraProbeTests`: Frame Shape fits a moved, turned, doubled box and orbits its middle; Get Out
   backs out of it.
 - All reference and gallery pictures unchanged.
@@ -93,6 +93,20 @@ reference picture stayed the same. Cost: about 0.5% on the default scene, 4% on 
 - While mixing, a Fractal drag edits end A's placement through end A's camera.
 - Float precision drops a little far from the origin; that is why position stops at ±5.
 
-## History
+## Decisions
 
-[Step 23c](../steps/23c-fractal-placement.md).
+- **Placement is its own part of the scene (`SceneModel.placement`), not inside `Fractal`.** That is
+  why the Fractal section's Reset, a symmetry pick and every shape edit leave it alone (step 23c).
+- **The formula doesn't know about it.** `Placement.h` wraps the distance estimate and the colour
+  sources; `DistanceEstimate.h` was not touched, so the formula boundary holds (step 23c).
+- **A uniform, not a function constant.** Measured once (M4 Max, 1600 × 1000, 64 samples, best of 5,
+  three alternating runs): default scene 8.93 → 8.97 ms per sample, Megastructure 5.82 → 6.07. A
+  constant would double the number of pipelines to win back 4% at most (step 23c).
+- **With Move on Fractal, scrolling still moves the camera.** Moving the shape nearer would look the
+  same as zooming (step 23c).
+- **A drag is kept out of the scene until it ends**, like a camera move: the placement being dragged
+  lives in `AppState.movingPlacement`, which SwiftUI doesn't watch, and is written once, as one undo
+  step. Writing the scene on every mouse event makes the whole window lay out again
+  ([Camera](camera.md), "Smooth while moving") (step 23c).
+- **Frame Shape and Get Out drop their answer if the placement changed while they measured**, as
+  they do for the camera, so a slow measurement can't frame where the shape used to be (step 23c).

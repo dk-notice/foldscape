@@ -16,7 +16,7 @@ import Testing
 ///   change this), shown at `timelineTime`, between two keys. Its keys hold only
 ///   cameras, so its shape is today's default `Fractal()`: a new default shape changes it.
 /// - Mix halfway: Megastructure blended halfway to Fractal Dodecahedron (the shape morph).
-/// - Gradient coloring and Wide aperture: no preset uses either.
+/// - Gradient coloring: pins the gradient whatever the presets do. Wide aperture: no preset uses it.
 ///
 /// Every picture is rendered to `outputFolder` each run, with `gallery-contact-sheet.png` showing
 /// them all. A picture that differs or has no reference fails, and `gallery-changes.png` shows

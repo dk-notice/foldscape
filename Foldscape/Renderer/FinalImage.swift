@@ -37,6 +37,8 @@ enum FinalImage {
     /// A finished present pass: a texture in shared memory the GPU is done with, and its layout.
     /// Unchecked: the compiler can't see that the GPU has finished with the texture (`present`
     /// waits for it) and that nothing writes it again; after that, reading it from any thread is safe.
+    /// `sending` instead was tried and can't work: the textures pass through the renderer on the
+    /// main actor first.
     nonisolated struct Picture: @unchecked Sendable {
         let texture: MTLTexture
         let layout: Layout

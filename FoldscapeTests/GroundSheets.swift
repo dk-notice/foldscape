@@ -9,7 +9,7 @@ import Testing
 ///
 ///     TEST_RUNNER_GROUND_SHEETS=1 scripts/test.sh GroundSheets
 ///
-/// Output: `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeGround/ground-options.png`. Choices: `docs/steps/24a-ground-renderer.md`.
+/// Output: `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeGround/ground-options.png`. Choices: `docs/features/ground.md`.
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["GROUND_SHEETS"] != nil))
 struct GroundSheets {

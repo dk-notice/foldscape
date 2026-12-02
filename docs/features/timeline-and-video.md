@@ -151,6 +151,8 @@ lighter than the PNGs.
   curve (tagging the Rec. 709 curve instead failed this while it was built); a short movie fails the check; a one-frame movie lasts one frame; too big
   is an error, not a crash; cancelling leaves no movie.
 - `GalleryTests`: a frozen copy of the fly-around clip, between two keys, matches its stored picture.
+- `CameraMoveTests.aMouseWheelSpinIsWrittenOnceItStops`: a wheel spin is one camera write, so
+  between keys it adds one key.
 - On screen (computer use): step 12d checked Add Key, a ruler click, a key added by orbiting, easing,
   a key drag with snapping, undo, Play and Pause, the smooth switch and "Save changes?" after a key
   edit. Step 14a: the dialog, a 60-frame draft into a folder, Stop Now (25 of 60 kept), and Resume
@@ -179,8 +181,53 @@ lighter than the PNGs.
 - Movies tagged with the sRGB curve may look slightly different in non-Apple players.
 - Playback can't run during a final render (the render waits whenever the window previews).
 
-## History
+## Decisions
 
-[Step 12d](../steps/12d-timeline.md) (timeline and keys), [14a](../steps/14a-frames.md) (video
-frames), [14b](../steps/14b-movies.md) (movies), [16](../steps/16-sample-settings.md) (video sample
-choices), [20d](../steps/20d-bugs.md) (a mouse-wheel spin between keys adds one key).
+- **In the file: `timeline` beside `scene` and `mixer`, not written when empty.** Each key holds
+  `id`, `time`, `easing` and a whole `scene`; the timeline also `length` and `cameraPath`. No
+  version bump: files from before the timeline read as before. An easing or camera path this
+  version doesn't know reads as Steady or Smooth, and a damaged timeline is dropped rather than
+  losing the scene (step 12d).
+- **Keys are kept at least 0.02 s apart (`Timeline.minimumGap`), also on loading.** Two keys at one
+  time would divide by zero on the smooth camera path (step 12d).
+- **Per-frame noise, offset `n × 65536`.** Chosen by eye from two clips of the fly-around (960 × 600,
+  128 samples), one with the grain fixed to the screen and one changing every frame. Their ProRes
+  files were the same size, so changing grain cost no bit rate there. 65536 is more samples than
+  any frame can have, so no two frames share random numbers. It goes in through the final render's
+  existing random offset: no shader change (step 14a).
+- **Resume compares the timeline as a file gives it back (`VideoFolder.asSaved`).** Loading clamps
+  and fills in defaults, so the timeline in memory would not equal its own saved copy. Key ids are
+  part of the comparison: a timeline rebuilt with new keys is another video even if it looks the
+  same (step 14a).
+- **The renderer never sees the timeline.** `VideoRender` sits in the interface layer, asks a frozen
+  copy of the timeline for the scene at `n ÷ rate`, and hands each scene to an ordinary final
+  render (step 14a).
+- **H.264 gets 8-bit frames; HEVC 10-bit and ProRes get 16-bit ones**
+  (`VideoRenderSettings.Format.frameFormat`), the same frames a PNG 16-bit sequence writes. 8-bit
+  HEVC was left out: H.264 is the "plays anywhere" choice, and HEVC's point here is 10 bits
+  (step 14b).
+- **Constant quality, no choice in the dialog; H.264 0.85, HEVC 0.75.** The two encoders' scales
+  differ: these two leave the same error (about 1.7/255, fly-around at 128 samples). HEVC at 0.85
+  spent twice the bytes for 1.1/255. At equal error HEVC was only about 15 % smaller
+  (step 14b).
+- **Size limits are measured, and checked before `AVAssetWriterInput` is made.** H.264 refused 4112
+  wide (4096 × 4096 works); HEVC took 8704 (8192, its standard's 8K, is the limit used); ProRes
+  took 11520. Past the limit AVFoundation raises an Objective-C exception, which Swift can't catch,
+  so `MovieWriter` asks `canApply(outputSettings:)` first and the dialog refuses earlier still
+  (step 14b).
+- **The movie's session ends at `frames ÷ rate`,** so the last frame lasts a whole frame and a
+  one-frame movie works (step 14b).
+- **Estimates come from measurements on the fly-around clip.** Movies: H.264 and HEVC about 0.18
+  bytes per pixel per frame at 128 samples and twice that below 128 (grain compresses badly), ProRes
+  about 1.1 either way (640 × 360, step 14b). PNG frames measured 1.7 bytes per pixel (960 × 540,
+  256 samples, step 14a), so the dialog's "up to" figure is a safe upper bound.
+- **"Draft" means below 32 samples or half size.** The line was at 128 until the default became 32;
+  it moved so the default isn't called a draft. The movie size estimate still doubles below 128:
+  that is a measurement, not the draft rule (step 16).
+- **A mouse wheel commits the camera after 0.25 s of stillness.** A wheel has no gesture phases, so
+  every click used to commit: the inspector laid out per click and, between keys, the first click
+  added a key. Any camera move or commit cancels the wait, so a whole spin is one write and one
+  key. Trackpad scrolls and pinches still end on their phases (step 20d).
+- **The fly-around clip stores the older box shape.** When the default shape became the
+  dodecahedron, the clip (which had no shape of its own) would have flown through it instead of
+  around something (step 17b).

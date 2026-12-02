@@ -5,7 +5,7 @@ import Testing
 /// Bug fix (after step 17a): the Gradient coloring must not depend on the render size. The same
 /// scene rendered small and rendered four times as large (then shrunk) must show the same colours.
 /// It didn't: the orbit was read a pixel's width off the surface, so a small render came out lilac
-/// where the window showed green (`onSurface()`, docs/steps/13b-gradient.md, "Fix").
+/// where the window showed green (`onSurface()`, docs/features/surface.md).
 ///
 /// Compared in the albedo view (the surface colour alone, no lighting noise), averaged over 16
 /// jittered samples a pixel, so the only differences left are the fine detail a larger render

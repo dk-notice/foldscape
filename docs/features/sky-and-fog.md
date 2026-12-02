@@ -117,8 +117,30 @@ Path tracing, bounces and the sun's shadow rays: [math.md, "Path tracing, briefl
 - Extra lights have no halo and don't show in the sky.
 - The glow (Camera tab, Glow section; [controls.md](../controls.md#camera-tab)) is not fogged.
 
-## History
+## Decisions
 
-[Step 13a](../steps/13a-colour-defaults.md) (the Warm and Neutral colors),
-[17b](../steps/17b-default-look.md) (Cool, the default),
-[25a](../steps/25a-fog-and-halo.md) (fog, the halo settings).
+- **Warm / Neutral / Cool are buttons, not a saved setting.** They write the sun's color and the two
+  sky colors (`Lighting.Colours`), so there is nothing extra to save or blend. Warm is the
+  reference shader's light; Neutral keeps the hue of blues and greens; Cool was chosen with the
+  default gradient from a sheet of six whole looks (steps 13a, 17b).
+- **A light field missing from a file means the Warm colors** (`Lighting.forOlderFiles`), not
+  today's default: those files were saved under the reference's warm light and must open as they
+  looked (step 13a).
+- **Brightness comes from exposure, not a brighter sun.** The default view is mostly in shade, lit
+  by the sky and by bounces, so raising the sun barely lit it; exposure did
+  ([Lens and post](lens-and-post.md)) (step 13a).
+- **No horizon setting.** The fog takes the sky's color in each direction, so the far ground
+  becomes the sky just above the horizon and the line goes by itself (step 25a).
+- **Fog is part of `Lighting`, not a scene part of its own.** Undo, the mixer's B and timeline keys
+  already carry the light, so it needed no new wiring (step 25a).
+- **Default fog distance 40, not 15.** At 15 the default scene (camera about 6 away) was washed
+  out on screen; at 40 the shape is barely veiled and the horizon still melts (step 25a).
+- **The fog's amount is saved,** like the ground's: Keep Mix part-way through a blend keeps a
+  half-thinned fog, and Show fog makes it whole (step 25a).
+- **The halo's defaults reproduce the old fixed halo exactly.** Halo size is stored as the angle of
+  half brightness and turned into the power of the cosine (`haloPower`); the default,
+  acos(0.5^(1/24)), gives power 24, so no gallery or reference picture changed (step 25a).
+- **Exponents in `fogClearance()` are capped at 60.** Metal's fast maths may assume there are no
+  infinities, and past e⁻⁶⁰ nothing shows anyway (step 25a).
+- **The denoiser's albedo guide is fogged the same way** (blended towards the fog's color by the
+  clearance), so the guide matches the picture it cleans (step 25a).

@@ -117,7 +117,7 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   detail.
 - `MixerTests` (morph rules), `SceneFileTests` (loading, clamping, older files), `UndoTests`.
 - Fold passes, the megastructure options and the morph were timed against the build before them
-  (tables in the step notes).
+  (numbers under Decisions).
 - On screen: each step was tried in the app; the Symmetry menu with full-screen computer use (it is a
   pop-up, which background control can't open).
 
@@ -139,10 +139,73 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - The Megastructure is meant to be seen from outside: from inside it is nearly black.
 - Picking a symmetry keeps the scale, so the new shape can come out as sparse dust.
 
-## History
+## Decisions
 
-[Step 2](../steps/02-first-kifs.md) (the first KIFS), [step 4](../steps/04-fold-stack.md) (editable
-fold stack), [11a](../steps/11a-symmetry.md) (symmetry menu, fold passes),
-[11b](../steps/11b-megastructure.md) (base shapes, megastructure options),
-[12b](../steps/12b-shape-morph.md) (morph), [17b](../steps/17b-default-look.md) (the default shape),
-[22d](../steps/22d-iteration-detail.md) (detail past 12 iterations).
+- **One loop, `iterate()`, serves both the distance and the colours.** `distanceEstimate()` throws
+  the fold history away and the compiler drops that arithmetic, so there is one copy of the formula
+  and no cost to the marcher. Don't split it into two loops that can drift apart (step 2).
+- **A bounding ball, not a maximum march distance.** The camera can be 10⁴ units out, so a fixed
+  cut-off would hide the shape. `intersectBounds()` uses the ray's closest approach to the middle,
+  not the textbook quadratic, which cancels to noise in `float` from far away (step 1b).
+- **The box's reach is 1.8 × size, and the radius formula switches at scale 1.1.** Sampling the
+  first shape found it reaches about 1.74 at any iteration count; 1.8 leaves the estimate on the
+  ball at least 0.057, so no ray starts inside. The backward bound used below scale 1.1 is also
+  valid above it and never larger, but using it there would move the default ball and with it the
+  reference pictures (steps 2, 4, 11b).
+- **Hit tolerance floor 10⁻⁷ × (1 + |p|), not 10⁻⁶.** At scale 2.75, iteration 13's detail is about
+  2·10⁻⁶ across, so the larger floor hid it: raising Iterations past 12 changed nothing. 10⁻⁷ is
+  about two float steps of a coordinate near the shape. The normal's offset floor (`normalOffset`
+  in `Marcher.h`) stays 10× higher, 10⁻⁶ × (1 + |p|): a difference of nearly equal distances needs
+  more headroom. In `IterationDetailTests`, 13 → 14 iterations changed 23% of pixels before and
+  96% after (the test asks for 60%) (steps 1b, 22d).
+- **Running out of the 256 steps counts as a hit**, as in the reference shader, so crevices don't
+  show pinholes. The reference's 0.9 step factor was not needed: the Steps view showed no ray
+  running out on the first KIFS or on the Megastructure, inside or out (steps 1b, 2, 11b).
+- **Planes are stored as unit vectors and edited as angles.** The default planes stay exact (the
+  fold through (1, 0, 0) is bit for bit `abs`, where cos 90° would leave 6·10⁻¹⁷). The angle
+  setters don't snap such crumbs to zero: at elevation ±90° they are what keeps the azimuth (step 4).
+- **Add Plane adds a plane facing (−1, 1, 1).** After the six default folds every point has
+  x ≥ y ≥ z ≥ 0, so a plane facing (1, 1, 1) would never fold anything (step 4).
+- **What the function constants were measured against.** Milliseconds per sample at 1600 × 1000,
+  64 samples, best of 5, old and new builds alternated, each measured once when it was added.
+  Fold passes (step 11a): default scene 15.3 before; 18.0 with a pass loop for every shape, 16.3 at
+  best with the loop rearranged; 15.4 with the constant. Megastructure options (step 11b): 15.4
+  with the constant off; 19.3 with everything as uniforms (16.9 without the second fold, 16.1
+  without per-iteration rotations, 18.2 without the shape switch). With either constant off the
+  shader is exactly the one before it. The number of passes stays a uniform.
+- **A fold pass that mirrors nothing ends the loop.** It leaves the point bit for bit as it was, so
+  the shape can't change, and five icosahedral passes ran about 20% faster (4.3 against 5.5 ms at
+  800 × 600) than always running five (step 11a).
+- **Octahedral is the six default planes in one pass, not its three mirrors run three times.** Six
+  folds are cheaper than nine, and the reference shape is then named Octahedral. Tetrahedral
+  likewise: the Sierpinski tetrahedron's three planes, then three that sort. Only Icosahedral
+  repeats: no list of 7 or fewer planes sorts every point in one pass. Renders with 1, 2, 3 and 5
+  passes showed two fragments, then a lopsided half, and the whole shape only at 5 (step 11a).
+- **Picking a symmetry keeps the center's length** (√3 if it was under 0.1 or over 2), so the shape
+  stays about the size it was (step 11a).
+- **Pre-rotations are built on the CPU, one matrix per iteration**, so the shader needs no sines.
+  Without the megastructure constant only matrix 0 is read: reading one per iteration cost 5%
+  (step 11b).
+- **The Megastructure preset is the reference's `fractal_position()` with x and z swapped.** The
+  reference turns about y then z; Foldscape about z, then y, then x, and the directions differ.
+  Its angles (0.37 and 0.71 rad) became rotation step x −40.68°, y 21.20°, checked numerically;
+  its shifts are × 0.35 with x and z swapped. Don't "correct" the preset's numbers (step 11b).
+- **The morph is a straight blend with no easing curve, and has no function constant of its own.**
+  Renders at 0, 25, 50, 75 and 100% (box → ring, box → slab, slab → ring) looked even enough. The
+  morph check costs megastructure-style scenes about 4% (7.3–7.4 → 7.6–7.9 ms per sample); a fifth
+  constant would double the possible pipelines (504 → 1008) to win that back (step 12b).
+- **A kept morph is saved, and written only when there is one.** Keep Mix and Save as Preset take
+  the picture on screen; unsaved, a kept morph would snap to one end. Files without one read as
+  before, with no version change. On load an amount ≤ 0 drops it, ≥ 1 makes the second shape the
+  shape, and a damaged one is dropped (step 12b).
+- **The morph's bounding test is tight on purpose:** no shifts, a small center, one shape small and
+  one big. A first version with random shifts still passed with the second shape's reach left out
+  of the bound: the shifts made the ball too big for the reach to matter (step 12b).
+- **Older files.** A file with `shapeSize` and no `shape` opens as a plain box of that size
+  (step 11b). A file that lists planes but no fold passes reads 1 pass, not today's default of 5;
+  a file with no planes takes today's planes and passes (step 17b).
+- **Tests worked out on the first default shape keep it.** The default became the Fractal
+  Dodecahedron's shape in step 17b; tests whose numbers come from the old one (six planes, scale 2,
+  camera distance 2.3) start from `Fractal.reference`, `OrbitCamera.reference` and
+  `SceneModel.reference` in `FoldscapeTests/ReferenceShape.swift`, so a new default doesn't move
+  them (step 17b).

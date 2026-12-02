@@ -50,7 +50,9 @@ pixel, exactly as a final render would draw them.
 ## Build and run
 
 You need a Mac with Apple silicon, macOS 26 or later, and Xcode 26 or later (with its Metal
-toolchain). There are no other dependencies: the app uses only Apple's own frameworks.
+toolchain). There are no other dependencies: the app uses only Apple's own frameworks. Xcode
+downloads the Metal compiler separately (`xcodebuild -downloadComponent MetalToolchain`), and
+`xcode-select -p` must point at Xcode, not the standalone Command Line Tools.
 
 ```bash
 xcodebuild build -project Foldscape.xcodeproj -scheme Foldscape -destination 'platform=macOS' -derivedDataPath build
@@ -154,8 +156,6 @@ the picture is their blend, at an even speed unless a key's easing says otherwis
 - [docs/howto.md](docs/howto.md): building, testing, timing and extending the app.
 - [docs/references.md](docs/references.md) and [docs/research/](docs/research/): the sources used and
   where to look when stuck.
-- [docs/steps/](docs/steps/): one note per development step, in order: what was built, why, and how it
-  was tested. The history of every feature.
 
 Project working notes, not needed to use the app: [docs/plan.md](docs/plan.md) (the build plan),
 [docs/ideas.md](docs/ideas.md) (parked ideas), [state.md](state.md) and [CLAUDE.md](CLAUDE.md) (status

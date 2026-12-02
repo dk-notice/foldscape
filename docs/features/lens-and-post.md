@@ -108,6 +108,7 @@ white it can show), capped at 4×, keeping its hue.
   chromatic aberration moves red and blue, not green; the grade moves the right things, and All
   combines with each channel; HDR stretches only highlights and stays within the headroom; debug
   views ignore post.
+- The opt-in `GlowSheets` renders the size sheet the glow's defaults were chosen from.
 - `GlowModelTests`: older files have no glow, clamping, save and load, blends, only showing and the
   size reach the samples, the GPU values. `GlowRenderTests` (a box in the dark): the light gathered
   is the same with glow on or off; glow is near zero far away, and on a face seen head-on under ⅕
@@ -121,8 +122,8 @@ white it can show), capped at 4×, keeping its hue.
 - On screen: step 9, dragging Exposure at 523 samples kept counting to 614, and changing post on a
   finished 1024-sample picture kept it at 1024. Step 25b (computer use): Show glow made the edges
   glow orange; Strength 0.15 → 0.6 kept counting (183 → 195 samples), Size 2 → 4 % restarted. Step 8:
-  double-click focus was checked by hand (Claude could not take screenshots that step; the blur was
-  checked with offscreen renders).
+  double-click focus was checked by hand in the app, the blur with offscreen renders through the
+  same renderer and denoiser (no screenshots that step).
 
 ## Not checked
 
@@ -141,10 +142,54 @@ white it can show), capped at 4×, keeping its hue.
   shimmer a little.
 - During a blend that dissolves a ground in, the glow is cut by the ground only from halfway.
 
-## History
+## Decisions
 
-[Step 8](../steps/08-lens.md) (depth of field, double-click focus),
-[9](../steps/09-post.md) (the post stack, HDR highlights),
-[13a](../steps/13a-colour-defaults.md) (AgX became the default),
-[17b](../steps/17b-default-look.md) (+1.2 EV),
-[25b](../steps/25b-glow.md) (glow).
+- **The lens is in the scene; the camera's position is not undoable.** The lens stores no position
+  (both settings are relative), so undoing a lens change leaves the camera where it is (step 8).
+- **The shaded view uses a random lens point from the very first sample,** although the pixel
+  position is centre-first. Centre-first was tried: the denoiser's guide images (written by the
+  first sample) were then sharp where the color was blurred, and the denoiser sharpened the blur
+  away until about 100 samples. With lens-sampled guides the blur holds from the first frame
+  (step 8).
+- **Double-click focus reuses the main kernel:** one pixel of an internal debug view
+  (`DebugViewFocusProbe`, not in the View menu) through a camera turned onto the clicked ray. Same
+  marcher, no extra pipelines. The distance is converted to "ahead along the view direction",
+  because the plane of focus is perpendicular to it (step 8).
+- **Aperture slider 0–2 %:** 2 % already turns most of the default view into soft patches. The box
+  takes up to 50 %. Chromatic aberration slider 0–0.5 % (box to 5 %): 1 % already fringes the
+  corners by about 15 pixels (steps 8, 9).
+- **The lens and post are uniforms, not function constants.** Measured at 2304 × 1800 on the then
+  default scene: a pinhole costs the same as before the lens; Aperture 3 % took 50 ms a sample
+  against 44, from rays scattered through the blur, not the lens maths. The present pass took
+  0.21 ms, 0.24 with every effect and HDR on. Glow: no measurable cost (1600 × 1000, 64 samples,
+  best of 5: 8.79 against 8.71 ms a sample) (steps 8, 9, 25b).
+- **Post never restarts the picture.** `ViewportRenderer` compares scenes with post reduced to
+  `Post.forSamples`; post and the HDR headroom are a separate `Look`, and `presentAgain` runs only
+  the present pass on the kept samples and denoised picture. Anything new in post that the samples
+  depend on must be added to `forSamples` (steps 9, 25b).
+- **A post field missing from a file means ACES at ×1.1** (`Post.forOlderFiles`), the look before
+  the post stack, not today's default: an older file opened at AgX +1.2 would be far too bright.
+  An unknown tone map name falls back to ACES too (steps 9, 13a).
+- **Default AgX at +1.2 EV.** Chosen from sheets of whole looks, because light, tone map and
+  albedo interact. AgX fades bright colors towards white instead of clipping to neon. The exposure
+  makes up for realistic albedos (bounced light falls off as albedo^bounces): +2 with step 13a's
+  earth colors, +1.2 with the lighter default gradient (steps 13a, 17b).
+- **The grade is lift / gamma / gain,** not a point-curve editor (parked in [ideas.md](../ideas.md))
+  (step 9).
+- **The HDR stretch leaves everything below linear 0.5 untouched,** so midtones and the grade look
+  the same with HDR on or off; above it the stretch grows as t⁴ and scales all three channels
+  alike. The cap is 4× (`maxHeadroom`): the MacBook Pro screen it was tuned on offers up to 16×, and
+  past about 4× highlights glare (step 9).
+- **The window is tagged extended linear sRGB.** Screenshots before and after the change from
+  untagged 8-bit matched to 0.0003 per channel (step 9).
+- **Glow is summed along the ray, not taken from the closest approach.** Both were on an option
+  sheet: closest approach coats the whole shape in one flat color (a ray that hits came within 0).
+  The price is that Show glow and Size restart the picture (step 25b).
+- **Glow size is a share of the shape's size.** In world units, 0.03 glowed on the default scene
+  and barely showed on Megastructure, a much bigger shape (step 25b).
+- **Gaussian falloff, e^(−(d/size)²), and a 5 % maximum.** With e^(−d/size) the bounding ball's
+  edge showed as a hard circle at large sizes; with the Gaussian none shows up to 5 % (step 25b).
+- **Glow is added after exposure,** so it keeps its strength when exposure changes. Defaults 2 %
+  and 0.15: 1 % barely showed against the light default sky (step 25b).
+- **The glow rides in the accumulation's alpha channel,** unused before, so no new texture
+  (step 25b).

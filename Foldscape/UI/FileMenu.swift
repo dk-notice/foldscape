@@ -44,7 +44,8 @@ struct FileMenu: Commands {
     /// only when it loses focus, and menu commands don't take focus: without this, ⌘S right
     /// after typing would save the old value, and a load would get the typed value written
     /// onto it afterwards. The box commits during SwiftUI's next update, so `action` waits a
-    /// turn of the run loop.
+    /// turn of the run loop: `DispatchQueue.main.async` on purpose, since a `Task` might run
+    /// before that update.
     static func afterEditing(_ action: @escaping @MainActor () -> Void) {
         endTyping()
         DispatchQueue.main.async { action() }

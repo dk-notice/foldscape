@@ -5,7 +5,7 @@ import MetalFX
 /// one-sample path-traced frame into a clean one, and can enlarge it at the same time (the
 /// quick preview: half size in, full size out).
 ///
-/// What it needs (found by trying, step 6 note): every frame a noisy colour image plus seven
+/// What it needs (found by trying, step 6; docs/features/rendering.md): every frame a noisy colour image plus seven
 /// guide images, all required, which the main kernel writes from each camera ray's first
 /// hit (`GuideImages`, Shaders/Guides.h). It averages over time itself, using the motion
 /// image to follow the picture as the camera moves, so each frame's input must be fresh noise
@@ -104,7 +104,7 @@ final class Denoiser {
         scaler.motionVectorScaleX = 1  // the motion guide is in input pixels
         scaler.motionVectorScaleY = 1
         // MetalFX wants the shift from the pixel centre, in pixels, the opposite way to ours:
-        // measured (step 6 note), the reverse sign came out sharpest, at half and full size.
+        // measured (step 6; docs/features/rendering.md), the reverse sign came out sharpest, at half and full size.
         scaler.jitterOffsetX = 0.5 - jitter.x
         scaler.jitterOffsetY = 0.5 - jitter.y
         scaler.worldToViewMatrix = camera.worldToViewMatrix

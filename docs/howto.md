@@ -1,6 +1,6 @@
 # How to check, measure and extend
 
-Recipes and gotchas for working on Foldscape. The one place for each; step notes link here.
+Recipes and gotchas for working on Foldscape. The one place for each.
 
 ## Build and run
 
@@ -37,6 +37,16 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
 - Several checkouts testing at once (parallel agents) share the temporary folder: run each through one
   lock, `lockf -t 3000 <lock file> scripts/test.sh` (step 26).
 - Timing tests run in parallel with other tests unless run alone.
+- Never wait a fixed time for an async result: await the task itself.
+  `CameraMoveTests/aMouseWheelSpinIsWrittenOnceItStops` slept fixed times and failed on a busy Mac;
+  it now awaits `AppState.stillWheelCommit` (step 26).
+- A helper that contains `#expect` takes `sourceLocation: SourceLocation = #_sourceLocation` and
+  passes it on, so a failure points at the test that called it (`FurnaceTests.expectNoLightCreated`).
+  Use `try #require` instead of a force unwrap (step 26).
+- Tests whose expected values were worked out on the first default shape (six planes, scale 2,
+  camera distance 2.3) start from `Fractal.reference`, `OrbitCamera.reference` or
+  `SceneModel.reference` (`FoldscapeTests/ReferenceShape.swift`), so a new default look doesn't
+  break them (step 17b).
 
 ## Reference images
 
@@ -160,6 +170,52 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
 - Screenshots can't show HDR brightness: the owner checks HDR (window and HEIC) by eye.
 - Without screenshots, offscreen renders through the same renderer and `Denoiser` show the look.
 
+## SwiftUI and Swift gotchas
+
+Each cost a bug once (steps 1 to 14):
+
+- `CommandGroup(replacing: .saveItem)` also removes Close; use `before: .saveItem` (`FileMenu`).
+- Menu commands, buttons and checkboxes don't end typing in a number box: run them through
+  `FileMenu.afterEditing`, or the typed value arrives after the command.
+- Model types and their extensions are marked `nonisolated` (the project defaults to the main
+  actor); without it their `Codable` conformance doesn't compile.
+- In a `.commands` menu, read app state in the commands' body, not only inside a `Binding`'s `get`,
+  or the checkmark goes stale.
+- Two `ForEach(0..<3, id: \.self)` in one `Section` show the first one's rows twice: IDs must be
+  unique across the section.
+- In a shader, sampling a texture needs `access::sample`; `access::read` has no `sample()`.
+- Profiling the app's CPU side: `xcrun xctrace record --template 'Time Profiler' --attach <pid>`,
+  then `xcrun xctrace export` of the time-profile table; look at the main thread (step 18a found
+  SwiftUI layout there, not Metal).
+- What stops the user during a render checks `AppState.isRendering` (a final image or a video),
+  not `finalRender != nil`.
+
+## Checking a cleanup
+
+A cleanup must not change a single pixel, which is stricter than the reference tests' tolerance.
+Before starting, run `scripts/test.sh GalleryTests` on the old commit and copy
+`gallery-contact-sheet.png` out of `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages`; do the
+same on the new commit and `cmp` the two files: they must be byte-identical. Also run
+`OrbitBenchmark` before and after.
+
+For that reason a cleanup leaves alone any tidy-up that could change the last bit of a float, even
+where the code repeats itself: `generateRay()` works out the aspect itself instead of reading
+`CameraUniforms.aspect`. Moving per-frame values out of shader loops (the bounding radius per march,
+the sun's basis per bounce) was tried and was below measurement noise (steps 20, 26).
+
+## Choosing a look from render sheets
+
+Judge whole looks together, not one setting at a time: light, tone map and surface colour interact
+(step 13a). Before choosing from a sheet of small renders, check one candidate in the window: in
+step 17b the sheets did not match the window, because of a bug that depended on the picture's size.
+
+## Shader gotcha: no infinities
+
+Metal compiles shaders with fast maths unless told otherwise, and fast maths may assume there are no
+infinities. Don't use `INFINITY` as a "nothing" value or let an exponent overflow: use a huge finite
+number (`noGround` is 1e30 in `Ground.h`) and cap exponents (`fogClearance()` in `Fog.h` caps at
+60). With `INFINITY`, comparisons failed and the ground did not show (step 24a).
+
 ## Adding a scene part (e.g. step 12's mixer or timeline)
 
 The timeline (step 12d) is the most involved example: `AppState.scene` decides where an edit goes.
@@ -206,7 +262,7 @@ Only with a measured speed reason (`CLAUDE.md`). Today there are four (`docs/how
 Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
 
 1. **Feature page** (`docs/features/`) of each feature the step changed: what it does, how to use it,
-   how it works, files, how it was checked, not checked, known limits, history (template in
+   how it works, files, how it was checked, not checked, known limits, decisions (template in
    `docs/features/README.md`). A new feature gets a new page, listed in that README.
 2. **README** if a user would see the change (a control, a preset, a picture, the build).
 3. **`docs/testing.md`** if a suite, a kind of test or a gap was added or removed. Name only suites
@@ -219,8 +275,15 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
    stops on stray "name 2.jpg" copies (a file-sync service such as iCloud Drive makes them when
    the project sits in a synced folder); delete them. Run the script again whenever a preset, the default look
    or the renderer changes; when it changes existing pictures, look at them and commit them with
-   that change.
-6. **Step note** `docs/steps/NN-name.md`, and a row in `docs/plan.md`'s table of finished steps.
+   that change. The one picture not made by the script is `docs/images/window.jpg`: a screenshot of
+   the app's window, taken with `screencapture -l <window id>` (needs Screen Recording permission)
+   and cropped above the mixer strip. Retake it when the window's layout changes.
+6. **Decisions and the plan's table.** Every choice of the step that a later change could undo by
+   mistake goes in the "Decisions" section of its feature page: the choice, the reason, the number
+   or the rejected alternative, and the step number, in one to four lines. When a later step
+   changes a decision, rewrite the entry; don't add a second one. Add a row to `docs/plan.md`'s
+   table of finished steps. There is no separate note per step: what was built and how it was
+   tested go in the merge commit's message (start it "Step NN: …").
 7. **Fact-check:** run `scripts/check-docs.py` (every link, every file and every test suite the
    docs name must exist; no built idea left in `docs/ideas.md`), then a separate agent reads every changed doc against the code and lists what's wrong
    or missing; fix the real ones. (In 27c it found real errors in every session.)
@@ -230,12 +293,16 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
 **The code-only read, at the end of each batch** (before tagging; `docs/plan.md`, Part 2): fresh
 agents, each given one group of docs (for example the README and `controls.md`; `how-it-works.md`
 and `math.md`; a few feature pages each; `testing.md` and `howto.md`) and told to read only those
-docs and the code: no step notes, no `state.md`, no `plan.md`. Each lists every place where a doc
+docs and the code: no `state.md`, no `plan.md`. Each lists every place where a doc
 and the code disagree, with the file and line on both sides. Check each finding against the code,
 fix the docs (or park a code fix in `docs/ideas.md`), and commit before the tag. Run
 `scripts/check-docs.py` first, so the agents needn't check links and names. The first read (27c-4b)
 found real points in every group; most were a sentence that was right for the common case
-and wrong at an edge.
+and wrong at an edge. After fixing, one more agent checks the corrections themselves: in the first
+read, three of the corrections were wrong and four were loose. Not taken by that read, so not to be
+raised again: slider ranges and rows hidden while a section is off stay off the feature pages
+(`controls.md` is the one full list); small helper files are left out of `how-it-works.md`'s folder
+tree.
 
 ## Fresh-eyes code review (end of a batch)
 
@@ -245,7 +312,7 @@ is how the "missed field silently resets" fault was found after 25 step reviews 
 (an outside review, 2026-12-02; it became step 27d).
 
 1. Start one fresh agent with the repository only: the code, the README and `CLAUDE.md` (so it knows
-   the fixed architecture). No `state.md`, `docs/plan.md`, `docs/ideas.md` or step notes.
+   the fixed architecture). No `state.md`, `docs/plan.md` or `docs/ideas.md`.
 2. Ask for at most ten points, most serious first, each with the file and line, what could go
    wrong (a concrete case) and a suggested fix: places where a future change breaks something
    silently, rules that live in the wrong layer, code that two places must keep in step by hand,
@@ -255,4 +322,4 @@ is how the "missed field silently resets" fault was found after 25 step reviews 
    - real and bigger: propose a step to the owner, or park it in `docs/ideas.md` with the reason;
    - not taken: add it to "Not taken" in `docs/ideas.md` (under "From an outside code review") with
      the reason, so it isn't raised again. Points already on that list are dropped without a note.
-4. Say in the batch's last step note how many points came back and where each went.
+4. Say in `docs/plan.md`, "Batch-end checks", how many points came back and where each went.

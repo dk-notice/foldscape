@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (bug fix after step 22c: iteration detail)
+Updated: 2026-12-01 (step 23a: extra lights)
 
 ## Now
 
@@ -10,12 +10,14 @@ settings), 17a (picture gallery test), 17b (new default look), 18a (speed measur
 owner 2026-12-01 (`docs/ideas.md`, Rendering speed). Step 20 (cleanup: 20a Model and Shaders, 20b
 Renderer and video, 20c UI) done (`docs/steps/20-cleanup.md`). **Batch 1 is finished and tagged `v1.1`
 (2026-12-01).** Batch 2 (Lighting and setting) re-read with the owner 2026-12-01 and adjusted (steps
-21a/b, 22b (now 22c), 23b added). **Step 21 (sun control) done: 21a sun follows camera, Move picker,
+21a/b, 22b (now 22c), 23b added; it became 23c when 23 was split). **Step 21 (sun control) done: 21a sun follows camera, Move picker,
 sun drag (`docs/steps/21a-sun-control.md`); 21b light ball (`docs/steps/21b-light-ball.md`). Step 22
 (camera conveniences) done: 22a moves at the pointer (`docs/steps/22a-pointer-camera.md`), 22b Get Out and
 Frame Shape (`docs/steps/22b-get-out-and-frame.md`). Step 22c (inspector layout) done
 (`docs/steps/22c-inspector-layout.md`). Bug fix after 22c: iterations past 12 now add detail
-close up (`docs/steps/22d-iteration-detail.md`). Next: 23, several lights.** Start each step with `/next-step`.
+close up (`docs/steps/22d-iteration-detail.md`). Step 23 split with the owner: **23a extra lights done**
+(`docs/steps/23a-extra-lights.md`). Next: 23b (lights on the light ball, names, solo, Move picker
+Camera / Light), then 23c fractal placement.** Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -49,7 +51,8 @@ Only what a new step must respect. The reasons and the history are in the step n
   = camera, lens, post; new lights, ground and fog go on Light, new material settings on Surface); viewing choices in the toolbar; mixer and timeline in a strip
   under the picture (step 12c). On-screen text uses US spelling; code names and file keys keep "colour".
 - The toolbar's **Move** picker (Camera / Sun) chooses what a drag in the picture moves; Option-drag
-  always moves the sun. A viewing choice. Later steps add Fractal (23b) and extra lights (23).
+  always moves the sun. A viewing choice. 23b makes it **Camera / Light** (Light = the light selected in
+  the Light tab, Option-drag too; owner agreed 2026-12-01, instead of one entry per light); 23c adds Fractal.
 - **Camera at the pointer** (22a): scroll and pinch zoom in towards the surface under the pointer (over the
   sky, to the target); zooming out backs straight away from the orbit centre and keeps it (owner,
   2026-12-01); ⌘-double-click turns to the clicked surface and orbits it; plain double-click only
@@ -77,13 +80,19 @@ Only what a new step must respect. The reasons and the history are in the step n
   (rules in `docs/plan.md`, step 12). A new setting needs a blend rule there.
 
 ### Renderer
-- Progressive path tracer, matte surfaces, sun (next event estimation) + sky, up to 8 bounces.
+- Progressive path tracer, matte surfaces, sun and up to 3 extra lights (next event estimation) + sky,
+  up to 8 bounces.
 - **Follows camera** (21a): the sun's azimuth is then measured from the camera's turn (0 = behind the
   camera); elevation stays the world's. The renderer gets the world direction (`sunDirection(cameraYaw:)`).
   Keys or mixer ends that differ in the switch blend the sun in the world, switch flips at halfway.
 - **Light ball** (21b, Light tab): the sun as a dot on a ball seen from the camera, tilt included
   (`Lighting.sunInView` / `setSunInView`); solid = lights the front, hollow = from behind, double-click flips (a caption says so). Azimuth and
-  elevation are plain number boxes under it (no sliders). Step 23 adds one dot per extra light.
+  elevation are plain number boxes under it (no sliders). Step 23b adds one dot per extra light.
+- **Extra lights** (23a, Light tab): up to 3 beside the sun (`Lighting.lights`, a uniform loop, no
+  function constant), directional or headlight. A headlight is a point at the camera whose brightness is
+  set at the orbit distance, inverse square (owner chose). Extra lights don't show in the sky. Each costs
+  ~25–28% per sample (one shadow ray per bounce); if that hurts, pick one light at random per bounce.
+  Blends pair lights by place: one-end lights fade, different kinds dim to 0 at halfway and swap.
 - Random numbers from pixel + sample index only, so renders repeat exactly. Video frame `n` starts at
   sample `n × 65536` (noise changes per frame, still repeatable).
 - MetalFX denoiser in the window, fading to raw by 128 samples; final renders and video are raw.
@@ -116,9 +125,10 @@ Only what a new step must respect. The reasons and the history are in the step n
 - **Features first, layout and lanes when they're needed** (owner, 2026-12-01): no UI or timeline rework
   ahead of the features. Claude says when one is due: an inspector layout step (22c) before step 23,
   timeline lanes (Batch 5) after the lighting and materials batches, unless clip-making starts to hurt.
-- **Everything moves independently** (owner, 2026-12-01): camera, fractal (placement, step 23b), sun and
+- **Everything moves independently** (owner, 2026-12-01): camera, fractal (placement, step 23c), sun and
   each extra light. A toolbar **Move** picker chooses what the mouse moves (Blender-like objects, but no
   click-to-select: directional lights have no position). The sun stays the main light; up to 3 extras.
+  Click the surface to light that spot stays parked (`docs/ideas.md`).
 
 ## Open questions
 

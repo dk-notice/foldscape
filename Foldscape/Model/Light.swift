@@ -49,7 +49,8 @@ nonisolated struct Light: Codable, Equatable {
         return light
     }
 
-    /// A fill light for `lighting`: from the side opposite the sun, a third as bright, white,
+    /// A fill light for `lighting`: from the side opposite the sun, a third as bright (1 with the
+    /// sun off), white,
     /// as soft as the sun and following the camera if the sun does. Photographers' classic
     /// second light: it lifts the sun's shadows without making new ones of its own.
     static func fill(for lighting: Lighting) -> Light {
@@ -57,7 +58,8 @@ nonisolated struct Light: Codable, Equatable {
               azimuth: remainder(lighting.sunAzimuth + 180, 360),
               elevation: max(lighting.sunElevation, 15),
               size: lighting.sunSize,
-              brightness: lighting.sunBrightness / 3,
+              // With the sun off, a third of nothing would add an invisible light.
+              brightness: lighting.sunBrightness > 0 ? lighting.sunBrightness / 3 : 1,
               followsCamera: lighting.sunFollowsCamera)
     }
 

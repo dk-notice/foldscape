@@ -45,6 +45,9 @@ struct ExtraLightTests {
         // Opposite sides, seen from above.
         #expect(sun.x * light.x + sun.z * light.z < 0)
         #expect(abs(fill.brightness - lighting.sunBrightness / 3) < 1e-12)
+        var sunOff = lighting
+        sunOff.sunBrightness = 0
+        #expect(Light.fill(for: sunOff).brightness > 0, "a fill light with the sun off still shows")
     }
 
     // MARK: Blending
@@ -210,7 +213,7 @@ struct ExtraLightTests {
     }
 
     /// Two differently coloured lights show at once: one red from the left, one blue from the
-    /// right, on the box's front face: its left edge reddish, right edge bluish.
+    /// right, both reaching the middle of the box's front face (and nothing green anywhere).
     @Test func twoColouredLightsShowAtOnce() {
         var scene = Self.boxScene()
         scene.lighting.lights = [

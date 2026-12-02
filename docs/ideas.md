@@ -171,10 +171,10 @@ housekeeping session (`docs/plan.md`, Part 2).
   as the HEIC stills have (HLG or PQ). Needs 16-bit frames and the HDR stretch per frame → after step 14.
 - **Headlight** (ray, 2026-11-30): a light at the camera for crevices and interiors, which the sun and sky
   can't reach (the megastructure shader's camera light is the same idea). A second light for next event
-  estimation → lighting pass. **Planned: step 23** (a light type in the light list).
+  estimation → lighting pass. **Built in step 23a** (`docs/steps/23a-extra-lights.md`).
 - **Click to light a spot** (product renderers such as KeyShot; Claude suggested, owner parked
   2026-12-01): click the surface and the selected light swings so that spot is lit (or its shadow falls
-  there). The focus probe already finds the clicked point → option in step 23.
+  there). The focus probe already finds the clicked point. Left out of step 23 (owner agreed 2026-12-01): a later option for 23b's selected light.
 - **Slice** (ray, 2026-11-30): a cutting plane (normal, offset, optional slab thickness) through the whole
   fractal, to see inside. A `max()` on the final distance, so a uniform; the marcher and colours don't change
   → any time. **Planned: step 34.**
@@ -296,11 +296,11 @@ space. Build it as it is there.
   move its light (it stays on its side while dragged), double-click to flip front/behind, click the ball
   to move the selected light. Directions are in the camera's terms (right, up, away), converted to world
   directions on the way in, so it pairs naturally with "Light follows camera". Clearer than azimuth and
-  elevation sliders → **Built for the sun in step 21b (`LightBall`); step 23 adds one dot per light.**
+  elevation sliders → **Built for the sun in step 21b (`LightBall`); step 23b adds one dot per light.**
 - **Lights named in plain words** (`DescribeLightDirection`): "Upper left, in front", "Straight on",
   "Directly behind", from the camera's view, instead of "Light 2". Plus a **hold-down button that shows the
   selected light alone** (picture only, the scene unchanged) to see what one light adds → **Planned:
-  step 23.**
+  step 23b.**
 - **Random lighting with a history strip**: one key (L) makes a random lighting; the last twelve stay as
   small pictures (4 × 3) in the sidebar, click one to go back, "Keep current" pins it. Makes randomizing
   safe, since a good result is never lost. Same pattern for Randomize / Mutate of the whole scene; the

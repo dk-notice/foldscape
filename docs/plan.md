@@ -326,7 +326,7 @@ colour, brightness and its own "follows camera"; plus a **headlight** type at th
 reaches interiors (idea: Headlight). The sun stays the main light, always there (brightness 0 turns it
 off); extras are added only when wanted (owner agreed 2026-12-01). Split with the owner 2026-12-01:
 
-- **23a Lights in the picture:** add and remove lights in the Light tab (Directional or Headlight; a new
+- **23a Lights in the picture** (done, `docs/steps/23a-extra-lights.md`): add and remove lights in the Light tab (Directional or Headlight; a new
   directional light starts as a fill light opposite the sun at ⅓ of its brightness). Extra lights don't
   show in the sky. The headlight's brightness is set at the orbit distance: nearer surfaces brighter,
   farther darker, zooming keeps what you look at equally bright (owner chose). Mixer and timeline blend

@@ -206,7 +206,10 @@ nonisolated extension Timeline {
         keys.removeAll { $0.time > Self.lengthRange.upperBound }
         var timeline = self
         timeline.keys = keys
-        timeline.length = length  // set again, so it is checked against the keys as they are now
+        // Looks like a no-op, but assigning `length` runs its `didSet`, which keeps it inside
+        // `lengthRange` and long enough for the last key. The keys have just changed (and a
+        // decoded length never went through `didSet`), so it has to run again here.
+        timeline.length = length
         return timeline
     }
 }

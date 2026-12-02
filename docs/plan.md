@@ -376,7 +376,7 @@ Split with the owner 2026-12-01:
 colour controls; the furnace test still passes.
 
 ### 25 — Horizon, fog and glow (done: `docs/steps/25a-fog-and-halo.md`, `docs/steps/25b-glow.md`)
-Split with the owner 2026-12-01; the mirror or water ground (idea: Reflective floor) moved to step 28b,
+Split with the owner 2026-12-01; the mirror or water ground (idea: Reflective floor) moved to step 30b,
 which brings the glossy maths it needs anyway.
 - **25a Fog and sun halo** (done, `docs/steps/25a-fog-and-halo.md`; default distance became 40): distance fog on camera rays, coloured like the sky in each direction, so an
   endless ground melts into the sky at the horizon (no separate horizon setting). Light tab **Fog**
@@ -398,102 +398,128 @@ restart the picture (25b).
 Also run the `swift-testing-pro` skill on `FoldscapeTests/` (tidier tests, same coverage; reference images
 must stay identical; ignore its feature-folder advice). Then tag `v1.2`.
 
-## Batch 3 — Materials → `v1.3` (outline)
+## Before Batch 3 — Housekeeping, sliders, headlight (part of `v1.3`)
 
-Re-ordered with the owner 2026-12-01 (after `v1.2`): housekeeping first, the shiny ground split from
-roughness and metal, and a noise check added before more materials build on it.
-
-The surface is matte (Lambertian): chalk-like. Other materials come from a standard GGX microfacet model
-(roughness, metal, Fresnel built in), importance-sampled, with the sun through next event estimation. Shiny
-surfaces need more samples (sharp highlights, fireflies): step 29 measures how many.
+Re-ordered with the owner 2026-12-01 (after `v1.2`): the open bug, small tweaks and a safety net first;
+then the sliders, which bother the owner now and which every later step adds more of; then the
+headlight's beam, so its controls use the new ranges.
 
 ### 27 — Housekeeping
-Before the materials: the open bug, the small tweaks and a safety net (`docs/ideas.md`).
-- **27a Bug and small tweaks:** Fold twice sends a half-typed number first (with a test), "Center" on
-  screen, the tab tooltips, the headlight's VoiceOver name, render file names with the date and time,
-  and the preset sheet (each preset in Gradient beside Planes, for the owner to decide).
+- **27a Bug and small tweaks** (`docs/ideas.md`): Fold twice sends a half-typed number first (with a
+  test), "Center" on screen, the tab tooltips, the headlight's VoiceOver name, render file names with
+  the date and time, and the preset sheet (each preset in Gradient beside Planes, for the owner to decide).
 - **27b Autosave:** the scene is saved quietly to Application Support every so often and offered back
   after a crash (idea: Autosave / crash recovery). Not a document app; no change to Save.
 
-**Done when:** the list in `docs/ideas.md` is empty; after a forced quit the app offers the last scene.
+**Done when:** the small tweaks and bugs lists in `docs/ideas.md` are empty; after a forced quit the
+app offers the last scene.
 
-### 28 — Roughness and metal
-- **28a On the fractal:** Roughness and Metal sliders (Surface tab); GGX, importance-sampled, the sun's
+### 28 — Sliders
+Every inspector slider (51 today) goes through one row (`SliderRow`), so both parts change every tab at once.
+- **28a The slider control** (idea: Our own Photos-style slider; ideas from CompactSlider, written
+  ourselves): fine control while dragging (move away from the slider to slow it down), fill from the
+  middle for values that go both ways, compact rows (label, value and bar in one strip; double-click
+  the value to type), scroll to nudge if it doesn't fight the inspector's scrolling. First a screenshot
+  trial beside today's Xcode-style rows (12c chose that look on purpose); the owner picks before it's built.
+- **28b Ranges:** every slider's range checked, tab by tab, from render sheets across the proposed
+  range: the slider covers what's useful, typing can still go wider (saved files are clamped to the
+  wide range, so nothing old breaks). A log scale where small values matter (brightness, sizes,
+  distances). Example: the headlight's brightness slider runs 0–8 like the sun's, but its default is
+  0.5, so all the useful values sit in the bottom 6 %. The Shape tab only gets its obviously too wide
+  ranges here; its full review is steps 36–37.
+
+**Done when:** the owner has chosen the slider look; every slider's useful values fill most of its
+travel (checked on the sheets); one undo step per drag as today.
+
+### 29 — Headlight beam
+Today the headlight is a bare bulb at the camera, shining every way. Add a **beam**: cone width and a
+soft edge, like a torch or a car's headlight (one more factor in the shader, a uniform, no function
+constant), and a **size** for softer shadows, as the sun has. Directional lights are unchanged. A
+patterned beam (a stencil in front of the light) is parked in `docs/ideas.md`.
+
+**Done when:** a headlight can be a narrow spot or a wide flood with a soft or hard edge; old files keep
+today's all-round headlight; blends carry the new settings.
+
+## Batch 3 — Materials → `v1.3` (outline)
+
+The surface is matte (Lambertian): chalk-like. Other materials come from a standard GGX microfacet model
+(roughness, metal, Fresnel built in), importance-sampled, with the sun through next event estimation. Shiny
+surfaces need more samples (sharp highlights, fireflies): step 31 measures how many.
+
+### 30 — Roughness and metal
+- **30a On the fractal:** Roughness and Metal sliders (Surface tab); GGX, importance-sampled, the sun's
   highlight through next event estimation.
-- **28b Shiny ground:** the ground glossy or a mirror, maybe water ripples (idea: Reflective floor, moved
+- **30b Shiny ground:** the ground glossy or a mirror, maybe water ripples (idea: Reflective floor, moved
   here from step 25). Reflections of a second object: its own sub-step.
 
 **Done when:** two sliders turn chalk into satin, polished stone or gold; the sun puts a highlight on
 shiny surfaces; the ground can reflect the fractal; the furnace test passes (no material reflects more
 than it receives); old files stay matte.
 
-### 29 — Noise check
+### 31 — Noise check
 Shiny surfaces settle slower. Re-run step 15's samples test on shiny scenes (satin, gold, a mirror
 ground) and show the owner the sheet. Then decide with them: today's sample numbers, new ones, or one of
 the parked speed ideas (`docs/ideas.md`, Rendering speed: quality modes, adaptive sampling). Building one
-is 29b, only if chosen.
+is 31b, only if chosen.
 
 **Done when:** the owner has seen the sheet and decided; `state.md` holds the sample numbers for shiny scenes.
 
-### 30 — Clear coat
+### 32 — Clear coat
 A glossy layer over the coloured base (idea: Fresnel / wet glossy coat).
 
 **Done when:** a coloured fractal can look glazed or lacquered, with coat strength and roughness controls.
 
-### 31 — Material presets
+### 33 — Material presets
 A menu (Chalk, Satin, Glazed ceramic, Polished stone, Gold, Copper, Brushed steel, …), each chosen from a
 render sheet; check whether a material per fold colour looks good.
 
 **Done when:** one click changes the material; the mixer and timeline blend materials.
 
-### 32 — Cleanup
-Then tag `v1.3`.
+### 34 — Cleanup and inspector check
+`/simplify` as usual, plus an inspector layout check: screenshots of every tab (the Light and Surface
+tabs will be at their longest) for the owner to decide whether anything should be regrouped. Then tag `v1.3`.
 
 ## Batch 4 — Shape review → `v1.4` (outline)
 
 The owner wants every fold, transform and shape option checked for whether it helps make a pleasing image.
 
-### 33 — Thumbnails
+### 35 — Thumbnails
 A thumbnail renderer: small pictures (~112 px, ~12 samples) on a background queue, never stalling the window.
-- **33a Symmetry thumbnails:** a picture per choice in the Symmetry menu (idea).
-- **33b Preset browser:** presets as a grid of pictures instead of the text menu, also for filling
+- **35a Symmetry thumbnails:** a picture per choice in the Symmetry menu (idea).
+- **35b Preset browser:** presets as a grid of pictures instead of the text menu, also for filling
   mixer B (idea).
 
 **Done when:** both show pictures; the window keeps orbiting at 60 fps while they render.
 
-### 34 — Review sheets
+### 36 — Review sheets
 One sheet per shape control (folds, transforms, symmetry, base shape, megastructure options) across its
 range. No app change.
 
 **Done when:** the owner has decided per control: keep, cut, re-range, rename or merge; written in the
-step note, plus which new options step 36b should try.
+step note, plus which new options step 38b should try.
 
-### 35 — Apply the review
-- **35a The Shape tab:** the decisions, a description on every setting (idea) and the morph slider in
-  Base Shape (idea).
-- **35b Slider trial (optional):** the Photos-style slider (idea: fine control while dragging, fill from
-  the middle, compact rows) tried on the Shape tab beside today's, screenshots for the owner; built only
-  if chosen.
+### 37 — Apply the review
+The Shape tab: the decisions, a description on every setting (idea) and the morph slider in Base Shape (idea).
 
 **Done when:** the Shape tab matches the decisions; old files and presets load and look the same (map or
 clamp removed settings); every row has hover text.
 
-### 36 — Slice and new shape options
-- **36a Slice:** a cutting plane to see inside (idea).
-- **36b New options:** those step 34 asked for. Candidates: plane offsets, free centre in the symmetry
+### 38 — Slice and new shape options
+- **38a Slice:** a cutting plane to see inside (idea).
+- **38b New options:** those step 36 asked for. Candidates: plane offsets, free centre in the symmetry
   wedge, fold-and-cut base shapes, smooth folding (ideas: Shapes and formulas). May split further.
 
 **Done when:** a slice opens the fractal to its inside; each new option is on screen and in the mixer.
 
-### 37 — Randomize and Mutate
+### 39 — Randomize and Mutate
 Buttons for a random scene and a variation of the current one, within the ranges the review set (idea);
-"fill B with a variation of A" for the mixer. Recent results stay as a strip of small pictures (33's
+"fill B with a variation of A" for the mixer. Recent results stay as a strip of small pictures (35's
 thumbnails) to click back to, so a good one is never lost (idea: From gpucaster-mac).
 
 **Done when:** most random results are worth looking at (judged on a sheet of ~20), each press is one
 undo step.
 
-### 38 — Cleanup
+### 40 — Cleanup
 Then tag `v1.4`. **Then choose the next batch with the owner:** Batch 5 (timeline lanes) or Batch 6 (new
 kinds of shape). Features first (owner, 2026-12-01): lanes only if making clips has started to hurt.
 
@@ -502,7 +528,7 @@ kinds of shape). Features first (owner, 2026-12-01): lanes only if making clips 
 Today every key holds the whole scene, so it's hard to tell what a key does. Split the timeline into lanes
 (camera, shape, colour, light; maybe material), each with its own keys.
 
-### 39 — Scene rules into the model
+### 41 — Scene rules into the model
 No change on screen. Lanes rewrite where an edit at time t goes, what undo records and how keys are
 kept, and today those rules live in the UI (idea: Model rules living in the UI). Move them into a plain
 `SceneDocument` in Model with tests, plus the smaller ones (reset rules, previous / next key,
@@ -510,36 +536,36 @@ kept, and today those rules live in the UI (idea: Model rules living in the UI).
 
 **Done when:** the rules are model code with tests; every existing test and picture is unchanged.
 
-### 40 — Design
+### 42 — Design
 A mock-up: lanes, how a key shows what it changes, what happens between keys, how today's timelines
 convert. No code.
 
 **Done when:** the owner has agreed the mock-up.
 
-### 41 — Lanes in the model and file
+### 43 — Lanes in the model and file
 Each lane plays back on its own; old timelines convert on load (file version bump).
 
 **Done when:** an old clip plays exactly as before; a new clip can move the camera while colours change
 on a different schedule.
 
-### 42 — Lane editing
+### 44 — Lane editing
 Add, move and delete keys per lane; easing per key as today.
 
 **Done when:** the owner can build a short clip lane by lane, and each key shows what it changes.
 
-### 43 — Mixer weight per group
+### 45 — Mixer weight per group
 Reuse the lanes' groups in the mixer: blend only colours, only shape, … (idea: Mixer).
 
 **Done when:** a mix can take B's colours with A's shape.
 
-### 44 — Polish and cleanup
-Ruler zoom and whatever 40–43 turned up; `/simplify`. Then tag `v1.5`.
+### 46 — Polish and cleanup
+Ruler zoom and whatever 42–45 turned up; `/simplify`. Then tag `v1.5`.
 
 ## Batch 6 — New kinds of shape (candidate)
 
-Not yet agreed; chosen at the end of Batch 4 instead of, or before, Batch 5. Steps numbered when chosen.
-Fits the owner's taste for designed, architectural shapes, and is the first real test of the formula
-boundary (only `distanceEstimate()` knows the formula).
+Not yet agreed; chosen at the end of Batch 4 (step 40) instead of, or before, Batch 5. Steps numbered
+when chosen. Fits the owner's taste for designed, architectural shapes, and is the first real test of
+the formula boundary (only `distanceEstimate()` knows the formula).
 - Sphere fold and box fold as options in the fold stack (Mandelbox-, Kali- and pseudo-Kleinian-like
   shapes the mixer can blend into; needs a running derivative in the distance estimate).
 - Per-iteration fold recipes (which fold set runs on which iterations).

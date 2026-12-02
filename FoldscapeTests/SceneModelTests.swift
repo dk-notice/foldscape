@@ -18,6 +18,7 @@ struct SceneModelTests {
                                           cutRadius: 0.5, cutAxis: .z),
                          shapeMorph: ShapeMorph(shape: BaseShape(kind: .slab, size: 1.1, thickness: 0.2),
                                                 amount: 0.35)),
+        placement: Placement(position: [0.5, -1.25, 2], rotation: [10, -35, 120], size: 1.5),
         lighting: Lighting(sunAzimuth: -40, sunElevation: 55, sunSize: 0.5, sunBrightness: 4,
                            sunColour: [1, 0.9, 0.8], skyBrightness: 1.2, skyHorizon: [0.9, 0.8, 0.7],
                            skyZenith: [0.2, 0.3, 0.6], bounces: 5),
@@ -38,6 +39,7 @@ struct SceneModelTests {
     @Test func editedSceneDiffersFromDefault() {
         #expect(Self.edited.camera != OrbitCamera())
         #expect(Self.edited.fractal != Fractal())
+        #expect(Self.edited.placement != Placement())
         #expect(Self.edited.lighting != Lighting())
         #expect(Self.edited.material != Material())
         #expect(Self.edited.lens != Lens())

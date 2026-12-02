@@ -43,6 +43,23 @@ nonisolated enum Blend {
 
 // MARK: The fractal
 
+nonisolated extension Placement {
+    /// Position straight; the turn as one rotation the shortest way round (blending the three
+    /// angles one by one can tumble through turns neither end has); size on a log scale, so ½ to 2
+    /// passes 1 at halfway. Equal ends stay exactly as they are.
+    static func blend(_ a: Placement, _ b: Placement, _ t: Double) -> Placement {
+        var mix = a
+        mix.position = Blend.vector(a.position, b.position, t)
+        if a.rotation != b.rotation {
+            mix.rotation = Rotation.degrees(of: simd_slerp(Rotation.quaternion(degrees: a.rotation),
+                                                           Rotation.quaternion(degrees: b.rotation), t))
+        }
+        if a.size != b.size { mix.size = exp(Blend.value(log(a.size), log(b.size), t)) }
+        return mix
+    }
+}
+
+
 nonisolated extension Fractal {
     static func blend(_ a: Fractal, _ b: Fractal, _ t: Double) -> Fractal {
         var mix = a
@@ -311,6 +328,7 @@ nonisolated extension SceneModel {
         if t >= 1 { return b }
         let camera = OrbitCamera.blend(a.camera, b.camera, t)
         return SceneModel(camera: camera, fractal: .blend(a.fractal, b.fractal, t),
+                          placement: .blend(a.placement, b.placement, t),
                           lighting: .blend(a.lighting, b.lighting, t,
                                            cameraYaws: (a.camera.yaw, b.camera.yaw, camera.yaw)),
                           material: .blend(a.material, b.material, t),

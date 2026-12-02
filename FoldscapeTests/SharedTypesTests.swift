@@ -153,7 +153,7 @@ struct FractalUniformsLayoutTests {
         #expect(plain.preRotations.0 == single && plain.preRotations.19 == single)
         fractal.rotationStep = [5, 0, 0]
         let stepped = FractalUniforms(fractal)
-        let third = simd_float3x3(FractalTransformUniforms.rotationMatrix(degrees: [20, 0, 0]))
+        let third = simd_float3x3(Rotation.matrix(degrees: [20, 0, 0]))
         #expect(stepped.preRotations.0 == single)
         #expect(stepped.preRotations.2 == third)
     }

@@ -20,7 +20,7 @@ extension FractalUniforms {
             for i in 0..<matrices.count {
                 // i × 0 adds exactly nothing, so without a step every matrix is the
                 // pre-transform's, bit for bit as before step 11b.
-                let m = FractalTransformUniforms.rotationMatrix(degrees: angles + Double(i) * fractal.rotationStep)
+                let m = Rotation.matrix(degrees: angles + Double(i) * fractal.rotationStep)
                 matrices[i] = simd_float3x3(m)
             }
         }
@@ -42,22 +42,8 @@ extension FractalUniforms {
 
 extension FractalTransformUniforms {
     nonisolated init(_ transform: FractalTransform) {
-        self.init(rotation: simd_float3x3(Self.rotationMatrix(degrees: transform.rotation)),
+        self.init(rotation: simd_float3x3(Rotation.matrix(degrees: transform.rotation)),
                   translation: simd_float3(transform.translation))
-    }
-
-    /// Rotation about z, then y, then x (so the matrix is Rx · Ry · Rz), worked out in Double.
-    /// Each axis rotation is anticlockwise looking down that axis towards the origin.
-    nonisolated static func rotationMatrix(degrees angles: SIMD3<Double>) -> simd_double3x3 {
-        let r = angles * .pi / 180
-        let (cx, sx) = (cos(r.x), sin(r.x))
-        let (cy, sy) = (cos(r.y), sin(r.y))
-        let (cz, sz) = (cos(r.z), sin(r.z))
-        // simd matrices are built from columns.
-        let aboutX = simd_double3x3(columns: ([1, 0, 0], [0, cx, sx], [0, -sx, cx]))
-        let aboutY = simd_double3x3(columns: ([cy, 0, -sy], [0, 1, 0], [sy, 0, cy]))
-        let aboutZ = simd_double3x3(columns: ([cz, sz, 0], [-sz, cz, 0], [0, 0, 1]))
-        return aboutX * aboutY * aboutZ
     }
 }
 

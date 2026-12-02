@@ -25,8 +25,8 @@ section, saved, undone, blended (dissolves in). Its controls still want a check 
 (computer use was not granted that session). Step 25 split with the owner 2026-12-01 (the mirror or
 water ground moved to step 27): **25a fog and sun halo done** (`docs/steps/25a-fog-and-halo.md`),
 **25b glow done** (`docs/steps/25b-glow.md`). **Step 26 (cleanup) done** (`docs/steps/26-cleanup.md`): four
-parallel agents, one per area, no change on screen. **Batch 2 is finished.** Next: tag `v1.2` (owner's OK),
-then re-read Batch 3 (Materials) with the owner.** Start each step with `/next-step`.
+parallel agents, one per area, no change on screen. **Batch 2 is finished and tagged `v1.2` (2026-12-01).** Next: once the owner has used the app
+a while, re-read Batch 3 (Materials) with them.** Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why

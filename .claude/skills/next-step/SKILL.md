@@ -42,9 +42,10 @@ If the plan later splits the step (17 → 17a), rename it again to the sub-step 
 
 Kind of session, from the arguments or the plan:
 - **Feature step:** the full process below.
-- **Housekeeping:** the "Small tweaks" list in `docs/ideas.md`: list them with what each will do, do
+- **Housekeeping:** the list in `docs/tweaks.md`: list them with what each will do, do
   them together, one review, remove them from the list when done.
-- **Bug:** reproduce it first (a failing test if at all possible), then fix; the test stays.
+- **Bug:** from `docs/bugs.md` or the owner's report: reproduce it first (a failing test if at all
+  possible), then fix; the test stays. Delete its entry from `docs/bugs.md` in the fixing commit.
 - **Cleanup:** `/simplify` on one area at a time, no behaviour change; tests and reference images must
   stay identical.
 

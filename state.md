@@ -22,7 +22,8 @@ Where things are: rules in `CLAUDE.md`; the plan in `docs/plan.md`; how each fea
 `docs/features/`; terms, layers and one frame in `docs/how-it-works.md`; every control in
 `docs/controls.md`; what is tested in `docs/testing.md`; recipes and checklists in `docs/howto.md`;
 maths in `docs/math.md`; parked and not-wanted ideas in
-`docs/ideas.md`.
+`docs/ideas.md`; known bugs in `docs/bugs.md`; tiny changes waiting for a housekeeping session in
+`docs/tweaks.md`.
 
 **Every step:** the docs checklist in `docs/howto.md`, "Docs for a step" (feature page, README,
 `testing.md`, pictures, Decisions, fact-check agent, this file).
@@ -47,8 +48,9 @@ Only what a new step must respect. How each feature behaves, and why (its "Decis
 - The project is outside iCloud since 2026-12-02 (moved out of the synced Documents folder, where
   "name 2.jpg"-style conflict copies kept appearing). `.gitignore` still ignores such copies and
   `scripts/docs-pictures.sh` still stops on them, in case the folder is ever synced again.
-- Ideas mentioned mid-step are parked in `docs/ideas.md`, never built mid-step. Tiny tweaks go under
-  "Small tweaks" there and are done together in one housekeeping session.
+- Ideas mentioned mid-step are parked in `docs/ideas.md`, never built mid-step. Tiny tweaks go in
+  `docs/tweaks.md` (done together in one housekeeping session) and known bugs in `docs/bugs.md`
+  (owner, 2026-12-02: files in the repository, not GitHub issues).
 - Re-approve a reference or gallery picture only after showing the owner (`docs/testing.md`).
 - At the end of each batch, before tagging: the code-only read of the docs, a fresh-eyes code
   review and a Metal validation run (owner, 2026-12-02; `docs/plan.md`, Part 2; recipes in `docs/howto.md`).
@@ -83,7 +85,7 @@ Only what a new step must respect. How each feature behaves, and why (its "Decis
   (owner, 2026-11-30): no new `forOlderFiles`; the existing three (material, lighting, post) stay.
 - Presets store their whole look, so changing a default never changes a preset. (The built-in files
   lack the settings added since step 21: Follows camera, placement, ground, fog, halo, extra lights, glow. Until
-  they are written out again, `docs/ideas.md`, Small tweaks, a changed default there changes them.) Presets use Planes
+  they are written out again, `docs/tweaks.md`, a changed default there changes them.) Presets use Planes
   coloring except Fractal Dodecahedron and Fractal Football, which use Gradient (owner, 27a).
 - The renderer never sees the mixer or timeline: both blend on the CPU into one `SceneModel`. **A new
   setting needs a blend rule** (`docs/features/mixer.md`; checklist in `docs/howto.md`, "Adding a

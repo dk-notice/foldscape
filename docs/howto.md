@@ -301,7 +301,7 @@ agents, each given one group of docs (for example the README and `controls.md`; 
 and `math.md`; a few feature pages each; `testing.md` and `howto.md`) and told to read only those
 docs and the code: no `state.md`, no `plan.md`. Each lists every place where a doc
 and the code disagree, with the file and line on both sides. Check each finding against the code,
-fix the docs (or park a code fix in `docs/ideas.md`), and commit before the tag. Run
+fix the docs (or note a code fault in `docs/bugs.md`), and commit before the tag. Run
 `scripts/check-docs.py` first, so the agents needn't check links and names. The first read (27c-4b)
 found real points in every group; most were a sentence that was right for the common case
 and wrong at an edge. After fixing, one more agent checks the corrections themselves: in the first

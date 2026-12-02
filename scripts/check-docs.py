@@ -13,6 +13,9 @@
    `docs/steps/NN-name.md`) are skipped.
 3. Every test suite and test named in backticks (`SceneFileTests`,
    `SceneFileTests/roundTripKeepsEveryValue` or `SceneFileTests.roundTripKeepsEveryValue`) exists in FoldscapeTests/. Same docs as 2.
+4. docs/ideas.md holds only ideas not yet built: no "**Planned: step N**" that names a step in
+   docs/plan.md's table of finished steps, and no "**Done: step" or "**Built" marker (a built idea
+   is deleted; its step note says what was built).
 
 Prints each problem as file:line and exits 1 if there were any. It cannot tell whether a sentence
 is true: that is the fact-check agent's job (docs/howto.md, "Docs for a step").
@@ -101,6 +104,22 @@ for file in current:
                     report(file, number, f"names a test suite that doesn't exist: {suite.group(1)}")
                 elif suite.group(2) and not re.search(rf"\b(func|let|var)\s+{suite.group(2)}\b", tests):
                     report(file, number, f"names a test that doesn't exist: {name}")
+
+# 4. Ideas already built.
+finished = set()
+for line in (root / "docs" / "plan.md").read_text().splitlines():
+    row = re.match(r"\| (\d+)(?:([a-z])–([a-z]))? \|", line)   # "| 15 |" or "| 27a–c |"
+    if row and row.group(2):
+        finished |= {row.group(1) + chr(c) for c in range(ord(row.group(2)), ord(row.group(3)) + 1)}
+    elif row:
+        finished.add(row.group(1))
+ideas = root / "docs" / "ideas.md"
+for number, line in lines_outside_code_blocks(ideas):
+    for step in re.findall(r"\*\*Planned: step (\d+[a-z]?)", line):
+        if step in finished:
+            report(ideas, number, f"planned for step {step}, which is finished: delete the idea if it was built")
+    if re.search(r"\*\*(Done: step|Built[ :])", line):
+        report(ideas, number, "a built idea: delete it (its step note says what was built)")
 
 print("\n".join(problems))
 print(f"{len(problems)} problem(s) in {len(markdown)} Markdown files." if problems

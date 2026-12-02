@@ -93,19 +93,10 @@ housekeeping session (`docs/plan.md`, Part 2).
 ## Camera
 
 - Fly camera mode (WASD + mouse-look), speed scaled by the distance estimate so it slows near surfaces
-  → with step 12 camera animation, or any time. ray does this (slows to at most 3× the distance ahead per
+  → any time. ray does this (slows to at most 3× the distance ahead per
   second, stops short) and it's its main way into crevices.
-- **Scroll towards the point under the pointer** (ray, 2026-11-30): each notch takes 15 % off the distance to
-  the surface under the cursor (finer when close, never through it), instead of dollying to the orbit
-  centre. Needs the focus probe's hit point → pairs with "orbit around a clicked point", any time. **Done: step 22a.**
-- **Get out and Frame** (ray, 2026-11-30): one command moves the camera from inside the shape to the nearest
-  open space (12a: from the default view the camera ends up inside Megastructure, dark red); another fits
-  the view to the shape from its bounding radius → any time. **Done: step 22b** (Frame fits the shape seen, not the bounding radius).
 - Fly-through path with a tunnel carved along it so the camera never hits geometry (the megastructure's
-  fly-through) → with the fly camera / steps 12–14.
-- Orbit around a clicked point: a separate control (a modifier + double-click, or a menu item) that moves
-  the orbit target to the surface under the cursor. Kept off plain double-click so a focus click never
-  moves the camera → any time. **Done: step 22a** (⌘-double-click).
+  fly-through) → with the fly camera.
 - Deep-zoom precision: past about 14 iterations at scale 2.75 (more at lower scales) `float` runs out:
   the formula magnifies a point's rounding by the scale every iteration, and from 10⁻⁵ away the
   close-up turns flat and blocky (measured, `docs/steps/22d-iteration-detail.md`). Camera-relative
@@ -171,8 +162,6 @@ housekeeping session (`docs/plan.md`, Part 2).
 - Soft fold-colour edges (blend the top two planes near a tie) if the hard patch edges ever look harsh → materials pass.
 - Textures that follow the folds (triplanar on folded coordinates, a 2D pattern as colour/bump) → materials pass.
 - A football with dark pentagons (colour by which face a point lands on, not by fold plane) → materials pass.
-- Orange horizon sky with a glowing halo, distance fog → sky settings (not post: fog needs depth, the sky
-  is in the path tracer). **Planned: step 25a.**
 - Spectral chromatic aberration (Kaleo-style) instead of the simple RGB version → post.
 - Curve editor with draggable points per channel (Photoshop-style) instead of / beside lift, gamma, gain → post.
 - Bokeh shapes: polygonal aperture (blade count, rotation) instead of a perfect disc, maybe cat's-eye toward the edges → lens.
@@ -183,10 +172,7 @@ housekeeping session (`docs/plan.md`, Part 2).
   raw between ~48 and 128 samples there. Ending the fade sooner for wide apertures was dropped from step
   16 (owner, 2026-11-30): a few seconds while settling. Measure with `SampleSheets` if it comes back.
 - **HDR video** (Claude suggested, owner agreed to park, 2026-11-30): HEVC 10-bit with the HDR highlights,
-  as the HEIC stills have (HLG or PQ). Needs 16-bit frames and the HDR stretch per frame → after step 14.
-- **Headlight** (ray, 2026-11-30): a light at the camera for crevices and interiors, which the sun and sky
-  can't reach (the megastructure shader's camera light is the same idea). A second light for next event
-  estimation → lighting pass. **Built in step 23a** (`docs/steps/23a-extra-lights.md`).
+  as the HEIC stills have (HLG or PQ). Needs 16-bit frames and the HDR stretch per frame → any time (video is built).
 - **Headlight beam** (owner asked, 2026-12-01): cone width, soft edge and a bulb size. **Planned: step 29.**
   Beyond it, parked: a **patterned beam** (a stencil or "gobo" in front of the light, as stage lights
   have) → after step 29, if wanted.
@@ -215,10 +201,8 @@ housekeeping session (`docs/plan.md`, Part 2).
   → its own step (a second object for the marcher, reflections). **Planned: step 30b, after roughness and metal (moved from 25, owner 2026-12-01).**
 - **Light shafts** (step 25a): fog that the sun lights and the shape shadows (god rays), and sunlight
   dimmed by the fog. Needs volume path tracing (scattering inside the fog): slow and noisy → after Batch 3.
-- **Glow** (Syntopia part II): brighten pixels by marching steps or closest approach, an artistic layer in
-  `Present.metal`, not physical light → post. **Done: step 25b** (along the ray, not closest approach).
 - **Translucent materials** (owner asked about materials, 2026-11-30): jade, wax, marble; light enters
-  and comes back out (subsurface scattering). Slow and noisy → after the materials batch (27–29).
+  and comes back out (subsurface scattering). Slow and noisy → after the materials batch (Batch 3).
 - **Glass and crystal**: light passes through and bends; rays would travel inside the fractal, which the
   marcher doesn't do today. Large → after the materials batch.
 
@@ -230,7 +214,7 @@ housekeeping session (`docs/plan.md`, Part 2).
   wall thickness) and rounding on any part; a material per part. Saved in the scene, undoable. Shader side: a
   fixed maximum part count read from uniforms (a loop, not a function constant, unless measured otherwise);
   the bounding radius from the parts' extents. Gives the megastructure's two-part tiles (slab + ring).
-  Reference: Inigo Quilez's 3D distance functions and operators → after step 12.
+  Reference: Inigo Quilez's 3D distance functions and operators → after the planned batches.
 - Endless repetition (`mod` on x/z, the megastructure's endless city): conflicts with the bounding ball,
   needs a different ray limit → any time. The building idea below solves this by clipping to an outline.
 - **KIFS buildings** (owner asked, 2026-11-30; McGraw 2015, `docs/references.md`): wrap a slice of the fold
@@ -252,7 +236,7 @@ housekeeping session (`docs/plan.md`, Part 2).
   optional Julia mode). Own settings panel; only `distanceEstimate()` changes. The first real test of the
   formula boundary → after the planned steps.
 - Hybrid formulas: alternate KIFS and Mandelbulb (or Mandelbox) iterations, as Mandelbulber does → after a second formula family exists.
-- 4D KIFS: fold in 4D (hyperoctahedral symmetry), render a 3D slice, animate the slice → after step 12.
+- 4D KIFS: fold in 4D (hyperoctahedral symmetry), render a 3D slice, animate the slice → after the planned batches.
   Sources: Syntopia "Distance Estimated Polychora" (2012), Knighty's `polychora*.frag` (reading list).
 - **Free centre in the symmetry wedge** (ray's `polyhedral`, 2026-11-30): today the centre goes to one of four
   places (vertex, edge, face, truncated). Instead, weights on the wedge's three corners put it anywhere,
@@ -309,20 +293,9 @@ The owner's earlier port of Ryan Geiss's Gpucaster (https://github.com/dk-notice
 Objective-C++ / AppKit, so ideas to rebuild in SwiftUI, not code to copy). Its sidebar UI was not in the
 Windows original: Claude designed these elements in that port on its own initiative, without discussing
 them with the owner (owner, 2026-11-30). So they are Claude's suggestions, not owner requests; treat them
-as proposals to show the owner. Owner agreed to park these, 2026-11-30. **The owner has used the light
-ball and likes it** (2026-11-30): "a clever design", and they like that it shows where the lights are in
-space. Build it as it is there.
+as proposals to show the owner. Owner agreed to park these, 2026-11-30. The light ball and the lights named in plain words are built
+(steps 21b and 23b).
 
-- **Light direction ball** (`LightControls.mm`, `LightBallView`): a ball standing for the scene as the
-  camera sees it, one dot per light; solid = lights the front, hollow = shines from behind. Drag a dot to
-  move its light (it stays on its side while dragged), double-click to flip front/behind, click the ball
-  to move the selected light. Directions are in the camera's terms (right, up, away), converted to world
-  directions on the way in, so it pairs naturally with "Light follows camera". Clearer than azimuth and
-  elevation sliders → **Built: the sun in step 21b (`LightBall`), every light in step 23b.**
-- **Lights named in plain words** (`DescribeLightDirection`): "Upper left, in front", "Straight on",
-  "Directly behind", from the camera's view, instead of "Light 2". Plus a **hold-down button that shows the
-  selected light alone** (picture only, the scene unchanged) to see what one light adds → **Built in
-  step 23b** (names under the ball, Solo).
 - **Random lighting with a history strip**: one key (L) makes a random lighting; the last twelve stay as
   small pictures (4 × 3) in the sidebar, click one to go back, "Keep current" pins it. Makes randomizing
   safe, since a good result is never lost. Same pattern for Randomize / Mutate of the whole scene; the
@@ -374,9 +347,6 @@ checked against the code the same day). Claude's view on each is in brackets.
   `var copy = self` and change the copy (as `Fractal.blend` does); store `Undoable` as the scene minus
   the camera; one test that changes every part and checks clamping, blending and undo keep it; the
   blend rule in `docs/howto.md`, "Adding a scene part", was added in 27c-4a. No change on screen. **Planned: step 27d** (`docs/plan.md`).
-- **A code-only read once per batch** (Claude agrees): a fresh session with no instructions reads only the
-  code and lists where it disagrees with the docs, since the docs are what every session relies on →
-  27c-4's rules.
 - **Inspector buttons that forget `FileMenu.afterEditing`** (41 calls): a new button without it loses a
   half-typed number. The review's fix (number boxes that send every change) is the bug step 3 found
   (one undo step per keystroke, the shape drawn at 0 while typing "0.6"), so not that. Instead: extend

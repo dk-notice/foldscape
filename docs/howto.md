@@ -21,8 +21,17 @@ Recipes and gotchas for working on Foldscape. The one place for each.
   for a test name without `()`, so it adds them; an old result is easy to mistake for a new one, so it
   deletes the last result first and says so when no tests ran; a failed build still leaves a result
   bundle, so it looks for compiler errors first.
+- Several checkouts testing at once (parallel agents) share the temporary folder: run each through one
+  lock, `lockf -t 3000 <lock file> scripts/test.sh` (step 26).
+- Timing tests run in parallel with other tests unless run alone.
+
+## Writing a test
+
+Read before adding or changing a test.
+
 - Tests never touch the source folder: macOS guards folders such as ~/Documents and may ask for
-  access. Read from the test bundle, write to the temp folder.
+  access. Read from the test bundle, write to the temp folder. (The one exception is the source
+  check, `InspectorCheckboxTests`, which reads `Foldscape/UI` through `#filePath`.)
 - Never put a failing-prone `#expect` inside a per-pixel loop: each failure is symbolicated (~0.1 s)
   and the run looks hung for minutes. Count mismatches, expect once.
 - Furnace and reference tests check the raw image; offscreen renders never denoise. There's no stored
@@ -34,9 +43,6 @@ Recipes and gotchas for working on Foldscape. The one place for each.
 - Testing undo: turn `groupsByEvent` off and open/close groups yourself (`UndoManager.groupedByHand()`
   and `asOneEvent` in `FoldscapeTests/TestAppState.swift`); closing the automatic group by hand crashes
   the test host later. An `AppState` for tests: `AppState(presetLibrary: .noPresets)`.
-- Several checkouts testing at once (parallel agents) share the temporary folder: run each through one
-  lock, `lockf -t 3000 <lock file> scripts/test.sh` (step 26).
-- Timing tests run in parallel with other tests unless run alone.
 - Never wait a fixed time for an async result: await the task itself.
   `CameraMoveTests/aMouseWheelSpinIsWrittenOnceItStops` slept fixed times and failed on a busy Mac;
   it now awaits `AppState.stillWheelCommit` (step 26).
@@ -310,15 +316,17 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
    stops on stray "name 2.jpg" copies (a file-sync service such as iCloud Drive makes them when
    the project sits in a synced folder); delete them. Run the script again whenever a preset, the default look
    or the renderer changes; when it changes existing pictures, look at them and commit them with
-   that change. The one picture not made by the script is `docs/images/window.jpg`: a screenshot of
-   the app's window, taken with `screencapture -l <window id>` (needs Screen Recording permission)
-   and cropped above the mixer strip. Retake it when the window's layout changes.
+   that change. The one picture not made by the script is `docs/images/window.jpg`: a screenshot
+   of the app's window ("The window picture", below). Retake it when the window's layout changes.
 6. **Decisions and the plan's table.** Every choice of the step that a later change could undo by
    mistake goes in the "Decisions" section of its feature page: the choice, the reason, the number
    or the rejected alternative, and the step number, in one to four lines. When a later step
    changes a decision, rewrite the entry; don't add a second one. Add a row to `docs/plan.md`'s
    table of finished steps. There is no separate note per step: what was built and how it was
    tested go in the merge commit's message (start it "Step NN: …").
+   A count of things in the code ("51 sliders", "13 presets") goes stale unseen: write one only
+   where a test or `scripts/check-docs.py` holds it, or say what to count ("every row that has a
+   bar"). In the plan, name the thing, not the number.
 7. **One-off checks** leave nothing in the repository: a fault planted to prove a test catches
    it, a before/after comparison, a throwaway test. Give each one line under "How it was checked"
    on the feature page, saying what was done and what happened, ending "(one-off, step NN)"; the
@@ -346,6 +354,27 @@ read, three of the corrections were wrong and four were loose. Not taken by that
 raised again: slider ranges and rows hidden while a section is off stay off the feature pages
 (`controls.md` is the one full list); small helper files are left out of `how-it-works.md`'s folder
 tree.
+
+## The window picture
+
+`docs/images/window.jpg` (the README's picture of the whole window, also on the
+[Inspector](features/inspector.md) page) is a screenshot, so `scripts/docs-pictures.sh` can't make
+it. Build the app, quit any running Foldscape, then:
+
+```bash
+scripts/window-picture.sh
+```
+
+It shows the app as a first launch does, whatever the preferences say: the default scene, the
+window at its first-launch size, the Shape tab, the mixer strip hidden, the whole window with its
+toolbar, no crop. The app's preferences are put aside for the run and put back after; the app
+comes to the front and is quit at the end. It stops if a crash backup is waiting (the app would
+open with its "Restore?" question). The script
+waits 30 seconds for the picture to reach 256 samples, takes the window with `screencapture -l`
+(needs Screen Recording permission) and scales it to 1440 pixels wide (1440 × 855 when taken for
+step 28a's follow-up, 2026-12-02; the app asks for 1440 × 930 points, and why the window came out
+lower was not looked into, so another Mac may give another height). Look at the result before committing: the key at the bottom
+left must say "done".
 
 ## Fresh-eyes code review (end of a batch)
 

@@ -1,0 +1,112 @@
+# Inspector
+
+## What it does
+
+The inspector is the panel on the right of the window that holds the scene's settings, on four
+tabs: Shape, Surface, Light and Camera. This page is about the panel itself: its rows, its slider
+and why it is laid out as it is. What each setting does is on its feature's page.
+
+![The window: the inspector's Shape tab on the right](../images/window.jpg)
+
+## How to use it
+
+Every tab, section and row is listed in [controls.md, Inspector](../controls.md#inspector), with
+how the number rows, color swatches and checkboxes behave. In short:
+
+- Click a tab's icon, or press ⌥⌘1–⌥⌘4. A section's heading opens and closes it; **Reset** puts its
+  settings back.
+- A number row is one strip: drag the bar, or click the number to type. Move the pointer above or
+  below the bar while dragging, or hold Option, for fine control.
+
+## How it works
+
+Each section is an `InspectorSection` whose rows are built only while it is open. Which sections
+are open and which tab shows are viewing choices: remembered across launches in the app's
+preferences, not saved in scene files and not undone.
+
+A number row is a `SliderRow`: a `SliderBar` (the bar, drawn by Foldscape, with the setting's name
+on it) and beside it a `NumberField` for typing. The bar's arithmetic is in `SliderTravel`, which
+has no views in it, so tests can check it:
+
+- where a value sits along the bar (evenly in the value, or evenly in powers of ten on a
+  logarithmic bar), and which value a place on the bar means (a whole step on a stepped bar);
+- where the fill starts: at zero whenever zero is inside the bar's range, otherwise at the left end;
+- how far a drag moves the value: full speed near the bar, slower the further the pointer is above
+  or below it (half speed about 54 points away, a quarter at 114, never below a twentieth), and
+  ten times finer with Option held.
+
+A press jumps to the pointer and the drag moves the value from there; with Option the press
+doesn't jump. A row reports when a drag starts and ends (`Inspector.drag`), so one drag is one
+undo step (the Camera section's rows don't: the camera is never undone). A press on a bar first sends a number half-typed in any box.
+
+Menus and checkboxes are `LabeledContent` rows in the `InspectorRow` style: the label
+right-aligned in a fixed 92-point column. Checkboxes go through `toggleRow`, and every checkbox and
+every button that changes the scene through `FileMenu.afterEditing`, so a half-typed number arrives before the click
+([Files and presets](files-and-presets.md)).
+
+## Files
+
+All in `Foldscape/UI/`:
+
+- `Inspector.swift`: the tabs, which sections are open, the Fractal and Camera sections,
+  `toggleRow` and `drag`.
+- `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+FoldPlanes.swift`,
+  `Inspector+Transforms.swift`, `Inspector+Material.swift`, `Inspector+Lights.swift`,
+  `Inspector+Sky.swift`, `Inspector+Fog.swift`, `Inspector+Ground.swift`, `Inspector+Lens.swift`,
+  `Inspector+Post.swift`, `Inspector+Glow.swift`: the other sections.
+- `InspectorTab.swift` (the four tabs and the remembered one), `InspectorSection.swift` (a heading
+  with its Reset), `InspectorRow.swift` (the label column).
+- `SliderRow.swift`, `SliderBar.swift`, `SliderTravel.swift`: the number row, its bar, its
+  arithmetic. `NumberField.swift`: the box for typing.
+
+## How it was checked
+
+- `SliderTravelTests`: value and place on linear, logarithmic and stepped bars; the fill's start;
+  the slow-down by distance and by the fine key; the bar's ends.
+- `UndoTests.wholeSliderDragIsOneUndoStep`.
+- `InspectorTabTests`: each tab's stored name opens that tab; a stored "look" opens Surface;
+  nothing or an unknown name opens Shape.
+- `InspectorCheckboxTests`: every checkbox in the `Inspector*` files goes through `toggleRow` (it
+  reads the source, since a click can't be driven from a test).
+- On screen (step 28a): a drag on a bar, one Undo taking the whole drag back, typing a number,
+  whole-number Iterations, all four tabs.
+
+## Not checked
+
+- No test covers the slider's view itself: the gesture, reading the Option key, the drawing,
+  sending a half-typed number at a press, and closing the undo step when a row goes away mid-drag.
+- `InspectorCheckboxTests` reads only the `Inspector*` files: a checkbox in another file escapes
+  it.
+- Writing the shown tab and the open sections to the preferences.
+
+## Known limits
+
+- The bar takes no keyboard focus (Tab goes to the number); VoiceOver gets a standard slider in
+  its place.
+- An Option-drag on a value typed past the bar's range brings it back inside the range at the
+  first inward movement.
+- A logarithmic bar's range must start above zero (`SliderTravel` stops the app otherwise).
+- Number rows don't line up with the label column of the menus and checkboxes.
+
+## Decisions
+
+- **Post is on the Camera tab, not Light.** Exposure, vignette, grain and chromatic aberration are
+  camera and film effects, and Camera was the shortest tab. New light, ground and fog settings go
+  on Light, new material settings on Surface, glow with Post (step 22c).
+- **A remembered tab named "look" opens Surface** (`InspectorTab(remembered:)`): the Look tab was
+  split into Surface and Light, and the old name is still in people's preferences (step 22c).
+- **Number rows are one strip with the name on the bar,** drawn by Foldscape instead of the system
+  slider. Before, each was two lines (label and box, then a slider), which made every tab about
+  twice as long. Three looks were compared on screen: the two-line rows, this strip, and a strip
+  that kept the label column. This one is the shortest and its bar is nearly twice as long as
+  beside a label column, so a pixel of drag moves the value half as far. The price is the last
+  known limit above (step 28a).
+- **The number sits beside the bar, not on it:** a number on the bar that could be clicked to type
+  would make the bar's right end undraggable (step 28a).
+- **The fill starts at zero whenever zero is inside the bar's range, by rule,** so no row has to
+  ask for it (step 28a).
+- **No scroll-to-nudge on a bar:** it would fight scrolling the inspector
+  ([ideas.md](../ideas.md)) (step 28a).
+- **Other rows use a fixed 92-point label column** (`InspectorRow.labelWidth`), not
+  `.formStyle(.columns)`: that style makes the column as wide as the longest label, so one long label
+  pushed the controls past the edge of the panel (step 12c).

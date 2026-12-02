@@ -90,7 +90,7 @@ every later step adds more of; then the headlight's beam, so its controls use th
 
 ### 28 — Sliders
 Every inspector slider goes through one row (`SliderRow`), so both parts change every tab at once.
-28a (the slider control) is done: `docs/controls.md`, Inspector.
+28a (the slider control) is done: `docs/features/inspector.md`.
 - **28b Ranges:** every slider's range checked, tab by tab, from render sheets across the proposed
   range: the slider covers what's useful, typing can still go wider (saved files are clamped to the
   wide range, so nothing old breaks). A log scale where small values matter (brightness, sizes,
@@ -107,7 +107,7 @@ soft edge, like a torch or a car's headlight (one more factor in the shader, a u
 constant), and a **size** for softer shadows, as the sun has. Directional lights are unchanged. A
 patterned beam (a stencil in front of the light) is parked in `docs/ideas.md`.
 
-Owner asked (2026-12-02, to be agreed in the step's proposal): the flashlight button becomes an
+Owner asked (2026-12-02), not yet agreed: the flashlight button becomes an
 **on/off toggle** (grey/blue) for one headlight, instead of adding another light each time. To
 settle then: whether switching it off keeps its settings, and whether it still counts as one of the
 three extra lights.

@@ -40,7 +40,7 @@ feature page says what was built).
   description under each section heading. Today only the toolbar, mixer and a few rows have `.help` →
   housekeeping, any step. **Planned: step 37.**
 - **More for the inspector's slider** (built in step 28a: the one-strip bar with fine control and fill from
-  zero; `docs/controls.md`, Inspector). Left out, parked:
+  zero; `docs/features/inspector.md`). Left out, parked:
   1. **Scroll to nudge** while hovering. Must not fight scrolling the inspector (a modifier key, or only
      after resting on the bar). SwiftUI's scroll events are limited on the Mac: may need a small AppKit
      piece, as the viewport already has. Technique: CompactSlider's `+ScrollWheel.swift`

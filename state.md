@@ -25,7 +25,7 @@ sessions now work in the main checkout, not a worktree)
   new one is checked without being listed (what to do for a new part: `docs/howto.md`, "Adding a scene part").
 - **Step 28a is done:** every inspector number that had a slider is one strip (`SliderRow`: our own bar, `SliderBar`,
   with the name on it and the number beside it), with fine control and fill from zero; Iterations
-  is on it too. How it behaves and why: `docs/controls.md`, Inspector.
+  is on it too. How it behaves: `docs/controls.md`, Inspector; how it works and why: `docs/features/inspector.md`.
 - **Next: 28b** (sensible ranges; a logarithmic bar's range must start above zero, `SliderTravel`).
   Then 29 (headlight beam; the owner also asked for the flashlight button to become an on/off
   toggle, to be agreed in that step's proposal: `docs/plan.md`), then Batch 3 (Materials) from
@@ -80,9 +80,9 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, timeline cursor,
   the Move picker, the shown light, Solo) live in `AppState`: not saved, not undone. Undo covers
   everything in the scene but the camera; one user action is one undo step.
-- **Inspector:** every button and checkbox goes through `FileMenu.afterEditing`; checkboxes use
+- **Inspector:** every checkbox, and every button that changes the scene, goes through `FileMenu.afterEditing`; checkboxes use
   `toggleRow`; every number with a bar goes through `SliderRow`. `InspectorCheckboxTests` reads only the `Inspector*` files, so keep inspector
-  sections in them. Which tab a new control goes on: `docs/controls.md`, Inspector.
+  sections in them. Which tab a new control goes on: `docs/features/inspector.md`, Decisions.
 - **Nothing SwiftUI observes may change at frame or mouse-event rate** (`docs/features/rendering.md`).
   Measure window speed with `OrbitBenchmark`, window in front (`docs/howto.md`).
 - **Random numbers come from pixel and sample index only,** so renders repeat exactly.

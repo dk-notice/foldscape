@@ -36,5 +36,3 @@ that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.
   holding an inline `Picker`, the current choice checked). Whether they belong in the toolbar at all
   (Samples beside the sample readout on the picture; the debug views are already in the View menu
   with ⌘1–⌘7) is a layout question for step 34.
-- **README's window picture caption** (seen in 28a): it says "the toolbar along the top", but
-  `docs/images/window.jpg` is cropped below the toolbar. Fix the caption or the crop.

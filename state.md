@@ -51,7 +51,7 @@ Only what a new step must respect. The reasons and the history are in the step n
   renderer; reason in `CLAUDE.md`, owner agreed 2026-11-30). **No third-party
   packages** (owner prefers none, 2026-11-30): borrow ideas or techniques from open-source code, write our own. Swift 6,
   main-actor by default, model types `nonisolated`. One test target (Swift Testing, hosted in the app).
-- Private. Signed with the owner's Apple Development certificate (team `T2XFMRXG55`, 2026-11-30), so macOS
+- Open source, MIT licence (`LICENSE`), public repository (owner, 2026-12-01). Signed with the owner's Apple Development certificate (team `T2XFMRXG55`, 2026-11-30), so macOS
   keeps its Documents permission across rebuilds (ad hoc signing asked again after every build). Git: `main` plus one branch per step; remote
   https://github.com/dk-notice/foldscape (`origin`), pushed by Claude when `main` is in a good state (owner, 2026-11-30), never force-pushed. A 2D Fractint-style
   app is a separate project for later.

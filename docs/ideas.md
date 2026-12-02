@@ -273,7 +273,7 @@ housekeeping session (`docs/plan.md`, Part 2).
 
 ## From gpucaster-mac
 
-The owner's earlier port of Ryan Geiss's Gpucaster (https://github.com/dk-notice/gpucaster-mac, private;
+The owner's earlier port of Ryan Geiss's Gpucaster (https://github.com/dk-notice/gpucaster-mac;
 Objective-C++ / AppKit, so ideas to rebuild in SwiftUI, not code to copy). Its sidebar UI was not in the
 Windows original: Claude designed these elements in that port on its own initiative, without discussing
 them with the owner (owner, 2026-11-30). So they are Claude's suggestions, not owner requests; treat them

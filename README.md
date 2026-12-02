@@ -9,7 +9,7 @@ or movies.
 ![The default scene: a fractal dodecahedron in pastel gradient colors](docs/images/default.jpg)
 
 Written in Swift with SwiftUI for the window and Metal for the graphics chip. Apple silicon Macs only.
-It is a private project: not for sale, and not offered for download.
+Open source under the MIT licence. There is no ready-made download: build it from source (below).
 
 ## What it can do
 
@@ -178,5 +178,5 @@ The full list, with links: [docs/references.md](docs/references.md).
 
 ## Licence
 
-Copyright the project's owner. All rights reserved: this code is published for reference only and is
-not licensed for reuse or redistribution.
+MIT: free to use, change and share, with the copyright notice kept. The full text is in
+[LICENSE](LICENSE).

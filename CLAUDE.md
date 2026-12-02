@@ -1,7 +1,7 @@
 # Foldscape — instructions for Claude Code
 
 Foldscape is a native macOS app (SwiftUI + Metal) for exploring and path tracing kaleidoscopic IFS
-(KIFS) 3D fractals. It is private: not for sale or sharing.
+(KIFS) 3D fractals. It is open source (MIT licence, `LICENSE`), in a public GitHub repository.
 
 The owner does not read or review the code. They decide *what* gets built and check results in the app.
 Claude owns *how*. So the code's real reader is the next Claude session: keep the project organised

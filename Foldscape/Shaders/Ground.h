@@ -33,11 +33,10 @@ static float groundDistance(float3 origin, float3 direction, constant GroundUnif
     return t;
 }
 
-// Shadow rays: does the ground block the way within `distance` (infinite for a far light)?
-// A shadow-only ground blocks nothing: it is not there, only its shadows are.
+// Shadow rays: does the ground block the way within `distance` (noGround for a far light)?
 static bool groundBlocks(float3 origin, float3 direction, float distance, constant GroundUniforms& ground)
 {
-    return ground.mode == GroundModeMatte && groundDistance(origin, direction, ground) < distance;
+    return groundDistance(origin, direction, ground) < distance;
 }
 
 constant float3 groundNormal = float3(0.0, 1.0, 0.0);

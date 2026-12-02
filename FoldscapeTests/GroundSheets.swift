@@ -66,7 +66,6 @@ struct GroundSheets {
         Option(name: "Matte warm", mode: .matte, colour: warm),
         Option(name: "Matte dark", mode: .matte, colour: dark),
         Option(name: "Grey disc", mode: .matte, disc: true),
-        Option(name: "Shadow only", mode: .shadowOnly),
         Option(name: "Grey, sunk in", mode: .matte, sunk: true),
     ]
 

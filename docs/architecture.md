@@ -41,7 +41,7 @@ passes `FractalUniforms` through unopened.
 | `Render.metal` | main kernel `renderSample`: camera ray → path tracer or debug view → accumulate (+ guide images, surface probe) |
 | `CameraRay.h` | pinhole / thin-lens rays, subpixel and lens offsets |
 | `Placement.h` | the placed fractal: world point → fractal space, distance × size, the moved bounding ball, colours read on the shape (step 23c) |
-| `Ground.h` | the ground (step 24): a level plane met by one division per ray, seen from above only; matte or shadow-only, endless or a disc |
+| `Ground.h` | the ground (step 24): a level plane met by one division per ray, seen from above only; matte, endless or a disc |
 | `Marcher.h` | bounding ball, sphere tracing, normals (camera, bounce and shadow rays) |
 | `PathTracer.h` | the ground or the shape, whichever is nearer; sky, sun cone and each extra light (next event estimation: one shadow ray per light per bounce; a headlight is a point at the camera, inverse square), cosine bounces, surface colour (fold colours or gradient) |
 | `Guides.h`, `DebugViews.h`, `Random.h`, `SRGB.h` | denoiser guides; Normals/Steps/Depth/Distance/Motion views; PCG random numbers (no clock); the sRGB curve both ways |

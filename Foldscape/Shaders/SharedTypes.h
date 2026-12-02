@@ -232,7 +232,6 @@ typedef struct {
 typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     GroundModeOff = 0,
     GroundModeMatte,       // a matte surface: lit, shadowed, bouncing its colour onto the shape
-    GroundModeShadowOnly,  // invisible but for the shadows on it: the sky behind, darkened
 } GroundMode;
 
 // A level ground under the fractal (step 24): the plane y = height, seen from above only.

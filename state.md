@@ -18,9 +18,9 @@ Frame Shape (`docs/steps/22b-get-out-and-frame.md`). Step 22c (inspector layout)
 close up (`docs/steps/22d-iteration-detail.md`). Step 23 split with the owner: **23a extra lights done**
 (`docs/steps/23a-extra-lights.md`), **23b handling the lights done** (`docs/steps/23b-handling-lights.md`).
 **23c fractal placement done** (`docs/steps/23c-fractal-placement.md`). Step 24 (ground) split with
-the owner 2026-12-01: **24a ground in the renderer built** (branch `claude/next-step-fe0ef2`, not merged;
-`docs/steps/24a-ground-renderer.md`): a plane met exactly per ray, not marched; option sheet rendered,
-waiting for the owner's pick (kind, color, height). Then review, merge, and 24b (model, Light tab).** Start each step with `/next-step`.
+the owner 2026-12-01: **24a ground in the renderer done** (`docs/steps/24a-ground-renderer.md`): a plane
+met exactly per ray, not marched; from the option sheet the owner chose matte, endless, with an
+optional disc. Next: 24b (the ground in the model and the Light tab).** Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -116,6 +116,9 @@ Only what a new step must respect. The reasons and the history are in the step n
   observation (`AppState+CameraMove`), playback's cursor and time are layers (`ClockLayerView`).
   Measure with `OrbitBenchmark`, window in front (`docs/howto.md`). Over-relaxed marching, frame
   interpolation and two frames in flight were measured and dropped (`docs/ideas.md`, Not wanted).
+- **Ground** (24a, owner chose from a sheet): matte, endless or a disc, a plane y = height met by one
+  division per ray in `Ground.h` (not marched; the bounding ball is unchanged), seen from above only.
+  Its uniforms ride in `LightingUniforms` (shadow rays test it). Not in the model until 24b.
 - **Placement in the shader** (23c): `Placement.h` takes world points into the fractal's space
   (Rᵀ(p − position)/size, distance × size) for everything that measures the shape, so
   `DistanceEstimate.h` stays the formula's only file. A uniform: unplaced changes no float; it costs

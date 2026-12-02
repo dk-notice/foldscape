@@ -160,22 +160,4 @@ struct GroundTests {
         #expect(Self.averages(scene, ground: Self.ground(.off), samples: 2)
                 == Self.averages(scene, ground: nil, samples: 2))
     }
-
-    // MARK: Shadow only
-
-    /// A shadow-only ground shows the sky behind it (white, 1) where nothing shades it, and
-    /// darker in the box's shadow; the box itself looks as with no ground.
-    @Test func aShadowOnlyGroundShowsTheSkyDarkenedByShadows() {
-        var scene = Self.sunLitScene()
-        scene.lighting.skyBrightness = 1
-        let values = Self.averages(scene, ground: Self.ground(.shadowOnly), samples: 64)
-        let (shadow, lit) = Self.shadowAndLitPoints(scene)
-        // Twice as far out on the sun's side: the box hides almost none of the sky there.
-        #expect(abs(values[Self.pixel(of: [2 * lit.x, lit.y, 2 * lit.z], camera: scene.camera)] - 1) < 0.03)
-        #expect(values[Self.pixel(of: shadow, camera: scene.camera)] < 0.6)
-        let top = Self.pixel(of: [0, 1, 0], camera: scene.camera)
-        let withoutGround = Self.averages(scene, ground: nil, samples: 64)
-        #expect(values[top] == withoutGround[top])
-    }
 }
-

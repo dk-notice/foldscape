@@ -194,26 +194,6 @@ static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 or
     return extra.light * facing * reference2 / max(dot(fromSurface, fromSurface), 0.01 * reference2);
 }
 
-// A shadow-only ground (step 24) at ground point `p`: how much of the light an unshadowed
-// ground would get arrives here, 0…1, which darkens the sky seen behind it. One sun sample and
-// one sky sample, each counted shadowed or not, weighted by how much light it would bring
-// (a "shadow catcher", as compositing renderers have). Extra lights don't take part.
-static float shadowOnlyGround(float3 p, float tolerance, constant FractalUniforms& fractal,
-                              constant LightingUniforms& lighting, thread RandomStream& random)
-{
-    float3 origin = p + 4.0 * tolerance * groundNormal;
-    float3 sunward = towardsLight(lighting.sunDirection, lighting.sunCosRadius, random);
-    float sun = luminance(lighting.sunLight) * max(sunward.y, 0.0);
-    float3 skyward = cosineDirection(groundNormal, random);
-    float skyLight = luminance(sky(skyward, lighting, false));
-    float total = sun + skyLight;
-    if (total <= 0.0) return 1.0;
-    float arrives = 0.0;
-    if (sun > 0.0 && reachesSky(Ray{origin, sunward}, fractal, lighting.ground, tolerance)) arrives += sun;
-    if (reachesSky(Ray{origin, skyward}, fractal, lighting.ground, tolerance)) arrives += skyLight;
-    return arrives / total;
-}
-
 // The light arriving at the camera along `ray`, whose first march (`marched`) the kernel has
 // already done. At each surface the path meets:
 //   1. Next event estimation: aim a shadow ray at a random point on the sun and, if nothing
@@ -241,18 +221,10 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             if (bounce == 0) return insideColour;
             break;  // a bounce ray started in a crack: no light found on this path
         }
-        // The ground, if it is nearer than the shape. A shadow-only ground is there for the
-        // camera's rays alone; bounce rays pass through it.
+        // The ground (step 24), if it is nearer than the shape.
         float tShape = marched.end == MarchEnd::leftBounds ? noGround : marched.t;
-        bool groundSeen = lighting.ground.mode == GroundModeMatte || bounce == 0;
-        float tGround = groundSeen ? groundDistance(ray.origin, ray.direction, lighting.ground) : noGround;
+        float tGround = groundDistance(ray.origin, ray.direction, lighting.ground);
         bool onGround = tGround < tShape;
-        if (onGround && lighting.ground.mode == GroundModeShadowOnly) {
-            float3 p = ray.origin + tGround * ray.direction;
-            float3 background = sky(ray.direction, lighting, true);
-            firstHit = FirstHit{true, p, groundNormal, background};
-            return background * shadowOnlyGround(p, normalOffset(tGround, p, pixelAngle), fractal, lighting, random);
-        }
         if (!onGround && marched.end == MarchEnd::leftBounds) {
             float3 skyLight = sky(ray.direction, lighting, bounce == 0);
             if (bounce == 0) firstHit.albedo = skyLight;

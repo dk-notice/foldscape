@@ -7,14 +7,12 @@ sheet; 24b puts the chosen ground into the model and the Light tab.
 
 - `Shaders/Ground.h`: the plane y = height. Where a ray meets it is one division
   (`groundDistance`), so every ray tests it directly and keeps whichever is nearer, the plane or
-  the fractal's march. Kinds (`GroundMode`): off, matte, shadow-only. A radius above 0 makes it a
-  disc round `centre` (x, z); 0 is endless.
+  the fractal's march. Kinds (`GroundMode`): off or matte. A radius above 0 makes it a disc round
+  `centre` (x, z); 0 is endless.
 - `GroundUniforms` sits in `LightingUniforms` (`SharedTypes.h`), because shadow rays test it too.
 - `PathTracer.h`: in `radiance()`, a ground hit is a matte surface with normal +y and the
   ground's colour (next event estimation, bounces, extra lights as for the shape). Shadow rays
-  (`reachesSky`, `reachesPoint`) are blocked by a matte ground. A shadow-only ground is seen by
-  camera rays only: `shadowOnlyGround()` returns the share of sun and sky light that arrives
-  (one sample of each), and the sky behind is darkened by it. Bounce rays pass through it.
+  (`reachesSky`, `reachesPoint`) are blocked by it.
 - `Renderer.encodeSample`, `renderAccumulation`, `renderOffscreen` take an optional `ground`.
   Nothing in the app passes one yet: until 24b only tests and the sheet do.
 
@@ -37,18 +35,22 @@ sheet; 24b puts the chosen ground into the model and the Light tab.
   a far ground point under a white sky is 0.5; the box shades its foot; the box's shadow is
   black and the lit ground is albedo × sun × sin 45°; a white ground lights the box's sides
   more than a black one; a disc ends at its radius; from below, rays that miss the box are
-  exactly as without a ground; off changes nothing; shadow-only shows the sky, darker in the
-  shadow, and leaves the box exactly as without a ground.
+  exactly as without a ground; off changes nothing.
 - `SharedTypesTests`: the new layout (ground at 224, `LightingUniforms` 272 bytes).
 - `GroundSheets` (opt-in): `TEST_RUNNER_GROUND_SHEETS=1 scripts/test.sh GroundSheets` renders
   the option sheet to `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeGround/ground-options.png`:
   default scene and Megastructure, high and low sun, plus the default from low down (horizon);
-  columns: no ground, matte grey / warm / dark, grey disc, shadow only, grey sunk in. The ground
+  columns: no ground, matte grey / warm / dark, grey disc, grey sunk in. The ground
   height is the shape's lowest point, measured by a focus probe looking straight up from below.
+
+## The owner's pick (2026-12-01, from the sheet)
+
+**Matte, endless, with an optional disc.** Shadow-only (the sky behind, darkened by the shadows:
+a compositing "shadow catcher") was on the sheet and was dropped, and its code removed; it looked
+almost like no ground. "Sunk in" barely differs from touching: a height control covers it.
 
 ## Known limits (for 24b or 25)
 
 - Debug views (normals, depth, steps) and the surface probe don't see the ground yet (24b).
 - An endless ground meets the sky in a hard line at the horizon; fog is step 25.
 - A disc has a hard edge.
-- Shadow-only ignores the extra lights.

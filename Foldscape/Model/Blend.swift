@@ -59,7 +59,6 @@ nonisolated extension Placement {
     }
 }
 
-
 nonisolated extension Fractal {
     static func blend(_ a: Fractal, _ b: Fractal, _ t: Double) -> Fractal {
         var mix = a

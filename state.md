@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (step 23b: handling the lights)
+Updated: 2026-12-01 (step 23c: fractal placement)
 
 ## Now
 
@@ -17,7 +17,8 @@ Frame Shape (`docs/steps/22b-get-out-and-frame.md`). Step 22c (inspector layout)
 (`docs/steps/22c-inspector-layout.md`). Bug fix after 22c: iterations past 12 now add detail
 close up (`docs/steps/22d-iteration-detail.md`). Step 23 split with the owner: **23a extra lights done**
 (`docs/steps/23a-extra-lights.md`), **23b handling the lights done** (`docs/steps/23b-handling-lights.md`).
-Next: 23c fractal placement.** Start each step with `/next-step`.
+**23c fractal placement done** (`docs/steps/23c-fractal-placement.md`). Next: step 24 (ground), which
+starts with a design talk and an option sheet.** Start each step with `/next-step`.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -50,9 +51,10 @@ Only what a new step must respect. The reasons and the history are in the step n
 - Inspector tabs Shape / Surface / Light / Camera (22c: Surface = material, Light = sun and sky, Camera
   = camera, lens, post; new lights, ground and fog go on Light, new material settings on Surface); viewing choices in the toolbar; mixer and timeline in a strip
   under the picture (step 12c). On-screen text uses US spelling; code names and file keys keep "colour".
-- The toolbar's **Move** picker (**Camera / Light**, 23b) chooses what a drag in the picture moves; Light
+- The toolbar's **Move** picker (**Camera / Light / Fractal**) chooses what a drag in the picture moves; Light
   = the light picked in the Light tab (`AppState.selectedLight`, a viewing choice), as Option-drag always
-  does; a picked headlight makes the drag move the camera. 23c adds Fractal.
+  does; a picked headlight makes the drag move the camera. Fractal (23c): drag turns it about its middle,
+  Shift-drag slides it; scrolling still moves the camera.
 - **Lights section** (23b, Light tab): picker Sun · 1 · 2 · 3, the ball, the shown light's rows; the sky,
   colors and bounces in a Sky section. **Solo** (hold) shows the shown light alone with the sky dark,
   window picture only (`AppState.pictureScene`).
@@ -61,7 +63,7 @@ Only what a new step must respect. The reasons and the history are in the step n
   2026-12-01); ⌘-double-click turns to the clicked surface and orbits it; plain double-click only
   focuses. All use the surface probe (`Renderer+SurfaceProbe`, the world point under the cursor).
 - **Frame Shape ⌘9 / Get Out ⇧⌘0** (22b, View menu): both keep the shape turning about its middle
-  (owner, 2026-12-01). Frame keeps the direction, orbits the world's centre and fits the shape seen
+  (owner, 2026-12-01; since 23c the placed fractal's middle). Frame keeps the direction, orbits that middle and fits the shape seen
   (probe pictures, not the bounding ball); Get Out keeps the direction and backs out to 1.1 × the shape's
   reach from its middle (measured from 26 directions), so dragging never enters the shape. Scrolling in
   still moves the orbit centre to the surface (22a), so dragging while zoomed in swings about it.
@@ -70,7 +72,10 @@ Only what a new step must respect. The reasons and the history are in the step n
   A mouse wheel writes the camera once it has been still 0.25 s (`docs/steps/20d-bugs.md`).
 
 ### Model, files, undo
-- `SceneModel` = camera + fractal + lighting + material + lens + post. Undo covers everything but the
+- `SceneModel` = camera + fractal + placement + lighting + material + lens + post. **Placement** (23c,
+  Shape tab's Placement section): where the whole fractal stands (position ±5, turn, size ¼–4), kept
+  out of `Fractal` so shape resets leave it; blended position straight, turn by quaternion slerp,
+  size on a log scale. Undo covers everything but the
   camera. One undo step = one drag, typed value, click, Reset, preset or Open.
 - Viewing choices (debug view, sample target, Denoise, HDR, render and video settings, timeline cursor)
   live in `AppState`: not saved, not undone.
@@ -109,6 +114,10 @@ Only what a new step must respect. The reasons and the history are in the step n
   observation (`AppState+CameraMove`), playback's cursor and time are layers (`ClockLayerView`).
   Measure with `OrbitBenchmark`, window in front (`docs/howto.md`). Over-relaxed marching, frame
   interpolation and two frames in flight were measured and dropped (`docs/ideas.md`, Not wanted).
+- **Placement in the shader** (23c): `Placement.h` takes world points into the fractal's space
+  (Rᵀ(p − position)/size, distance × size) for everything that measures the shape, so
+  `DistanceEstimate.h` stays the formula's only file. A uniform: unplaced changes no float; it costs
+  ~0.5% on the default scene, ~4% on Megastructure.
 - Function constants only with a measured speed reason. Four today (iterations, plane count, folds
   repeat, extended stack): 126 pipelines at launch, ≤ 504 in all.
 - Post and HDR headroom never restart the picture.
@@ -150,7 +159,10 @@ Only what a new step must respect. The reasons and the history are in the step n
 - Computer use can't drive the Save panel (movie export) or pop-up menus: the owner checks those.
 - Movies tagged with the sRGB curve may look slightly different in non-Apple players.
 - While mixing towards B with another camera, scrolling, ⌘-double-click, focus, Frame Shape and Get Out
-  measure through the blended camera but edit end A's (steps 22a, 22b).
+  measure through the blended camera but edit end A's (steps 22a, 22b); a Fractal drag turns end A's
+  placement through end A's camera (23c).
+- The Turn boxes show one of the equivalent angle sets: after a drag or blend y stays within ±90°
+  (23c).
 - Smooth camera: a looping clip whose last key repeats the first turns slightly at the seam.
 
 ## Machine setup

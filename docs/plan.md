@@ -137,7 +137,9 @@ unchanged, except the base-shape morph (12b, `DistanceEstimate.h` only).
 **Blending rules** (12a and 12d, `Model/Blend.swift`, `Model/CameraPath.swift`):
 - Numbers and colours (linear light) blend straight. Rotation angles, sun azimuth and camera yaw the
   short way round (170° and −170° meet at 180°); rotation step is a rate, so straight. Plane normals:
-  weighted average, rescaled to length 1. Camera distance (12d): on a log scale. Smooth camera path
+  weighted average, rescaled to length 1. Camera distance (12d): on a log scale. Fractal placement
+  (23c): position straight, the turn as one rotation the shortest way (quaternions), size on a log
+  scale. Smooth camera path
   (12d): a monotone cubic through all keys instead of straight blends, camera only.
 - Plane count: the shorter list repeats its last plane (folding twice through one plane does nothing),
   then the normals blend. Iterations and bounces: rounded. Fold passes: the larger. Fold twice: on if
@@ -343,7 +345,7 @@ Click the surface to light that spot stays parked (`docs/ideas.md`, Look).
 unchanged, the cost per light is in the step note (23a); every light has a dot on the ball and can be
 dragged in the picture (23b).
 
-### 23c — Fractal placement
+### 23c — Fractal placement (done, `docs/steps/23c-fractal-placement.md`)
 Place the finished fractal in the world as a whole: position, rotation, size (owner asked 2026-12-01).
 Separate from the Shape tab's Center and transforms, which change the shape itself. Applied to the ray point
 before `distanceEstimate()` (and to the bounding ball), so the formula boundary holds. Saved, undoable,

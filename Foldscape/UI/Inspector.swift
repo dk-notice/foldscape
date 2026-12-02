@@ -141,7 +141,7 @@ struct Inspector: View {
                 }
             }
             numberRow("Scale", \.fractal.scale, range: Fractal.scaleRange, slider: Fractal.scaleRange)
-            xyzRows("Centre", \.fractal.centre, range: Fractal.centreRange, slider: Fractal.centreRange)
+            xyzRows("Center", \.fractal.centre, range: Fractal.centreRange, slider: Fractal.centreRange)
                 // Scaling by 1 about any point changes nothing.
                 .disabled(state.scene.fractal.scale == 1)
         }

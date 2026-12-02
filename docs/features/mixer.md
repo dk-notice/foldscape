@@ -1,0 +1,121 @@
+# Mixer
+
+## What it does
+
+Blends the current scene (**A**) towards another shape and look (**B**) with one slider. In between
+you get shapes neither end has. Keep one you like and edit it as an ordinary scene. The camera stays
+put, so the view doesn't move while you mix.
+
+| A: the default scene | Mix 50 % towards Coral | Mix 100 %: Coral's shape and look |
+|---|---|---|
+| ![The default dodecahedron](../images/feature-lights-sun.jpg) | ![An in-between shape, partly dodecahedron, partly coral](../images/feature-mixer-coral-50.jpg) | ![Coral's shape and pink colors under the default camera](../images/feature-mixer-coral-100.jpg) |
+
+B is the Coral preset. All three are seen from the default scene's camera: B brings its shape,
+colors and light, not its camera.
+
+## How to use it
+
+View → Show Mixer and Timeline (⌥⌘M) shows the strip under the picture; the mixer is its first
+line. Every control: [controls.md, Mixer and timeline strip](../controls.md#mixer-and-timeline-strip).
+
+- **B** menu: Current Scene (a copy of A as it is now, named "Copy of A"), any built-in or saved
+  preset, or Empty.
+- **A ━●━ B** slider and the % box: how far the picture has moved towards B.
+- While mixing, a note on the picture says `Showing mix · 40 % towards Coral · the inspector shows
+  A`. The inspector always edits A, so a change there changes A and the mix follows.
+- **Keep Mix** (Mixer menu, ⌘K): the picture as it is becomes A, and the slider goes back to 0. B
+  stays, for mixing on.
+- **Swap A and B** (⇧⌘K): B becomes A, so you can edit it, and the slider becomes 100 % minus what
+  it was, so the picture stays the same. The old A becomes B, named "Previous A".
+- With a timeline, the mixer works on the key at the cursor: between keys and while playing the
+  picture is the timeline's alone, and the mixer line is greyed out ([Timeline and
+  video](timeline-and-video.md)). Keep Mix on a key stores the mix in that key.
+- **A mix reaches a video only through Keep Mix.** Playback and video renders show the timeline's
+  keys without the mixer, and Add Key stores A without the mix, so a mix showing on screen isn't in
+  the key it adds. Keep Mix first.
+
+The mixer is saved in the scene file beside the scene, and every change to it (one slider drag, a B
+choice, Keep Mix, Swap) is one undo step. Choosing a preset or opening a picture changes A and keeps
+B. Save as Preset and Render Final Image take the picture on screen, mix included.
+
+## How it works
+
+**On the CPU.** The renderer never sees the mixer. Each frame the app blends A towards B into one
+ordinary scene and hands that over, so the shaders don't know a blend happened
+([how-it-works.md, Mixer and timeline](../how-it-works.md#mixer-and-timeline)). At 0 the picture is
+exactly A and at 100 % exactly B: the blend is skipped at the ends.
+
+**What B carries:** the fractal (shape, base shape, fold planes, transforms), the material, the
+lighting (sun, extra lights, sky, fog) and the ground. The camera, the fractal's placement, the
+lens and post stay A's.
+
+**Each setting has a blend rule** (the full list: [plan.md, step 12](../plan.md#12--mixer-and-animation),
+code in `Model/Blend.swift`). A few that shape what you see:
+
+- numbers and colors (in linear light) blend straight; angles go the short way round, so 170° to
+  −170° passes 180°;
+- fold planes: the normals are averaged and rescaled; the shorter list repeats its last plane, which
+  changes nothing at that end (folding twice through one plane mirrors nothing);
+- whole numbers (iterations, bounces) are rounded; fold passes take the larger;
+- a ground or fog on one end only fades in with the blend instead of popping;
+- extra lights pair up by place in the list; a light on one end only fades in.
+
+**Two different base shapes morph** (a box towards a ring, or cuts along different axes): the shader
+works out both shapes' distances and blends them, `d = (1 − t)·d₁ + t·d₂`, so one shape melts into the
+other. Keep Mix part-way leaves a morph in the scene; the Base Shape section then shows "Morphing
+30 % towards Ring", and choosing another shape ends it. A morph uses the slower extended shader
+([how-it-works.md, Function constants](../how-it-works.md#function-constants)). The maths:
+[math.md, "Base shapes"](../math.md#base-shapes).
+
+## Files
+
+- Model: `Foldscape/Model/Mixer.swift` (what B holds, `applied(to:)`), `Blend.swift` (every rule),
+  `ShapeMorph.swift`.
+- Shaders: `Foldscape/Shaders/DistanceEstimate.h` (the morph, in `iterate()`).
+- Interface: `Foldscape/UI/MixerStrip.swift`, `MixLabel.swift` (the note on the picture),
+  `AppState.swift` (`shownScene`, `keepMix`, `swapMixerEnds`).
+
+## How it was checked
+
+- `MixerTests`: Empty or Mix 0 leaves the scene alone; at 100 % the shape and look are B's; angles
+  the short way; plane normals stay unit length; fewer planes repeat their last; the switches follow
+  the rules; different kinds morph, a cut on one end grows, different cut axes morph, a kept morph
+  blends on smoothly, three kinds keep the two heaviest; Swap at 50 % keeps the picture; blends stay
+  in range; the mixer is saved, an empty one isn't written, a bad one is clamped and a damaged one
+  keeps the scene. Two of them render on the GPU: repeating the last plane, and folding twice with
+  no shift, draw the same picture as before.
+- `UndoTests`: one Mix drag is one undo step; Keep Mix and Swap keep the picture; a preset keeps B,
+  a file replaces it. `UnsavedChangesTests`: a mixer change counts as unsaved.
+- `BoundingBallTests.morphStaysInsideTheBoundingBall`: every pair of shape kinds at 25, 50 and 75 %
+  stays inside the bounding ball (checked by breaking it: dropping the second shape's reach fails).
+- `GalleryTests`: "Mix halfway" (Megastructure halfway to Fractal Dodecahedron, a morph) matches its
+  stored picture.
+- On screen (step 12b): Swap A and B at exactly 50 % leaves the picture unchanged. Step 12c: the
+  strip, the note on the picture (from a scene file with a 40 % mix), and Keep Mix from the menu.
+
+## Not checked
+
+- The B menu is a pop-up, which background computer use can't open: no recorded on-screen check of
+  choosing B.
+- No test renders a mix between two different symmetries, which can show nothing (below).
+
+## Known limits
+
+- **A mix between unrelated fold-plane sets can show nothing.** Averaging the normals plane by plane
+  doesn't give a symmetry, and part-way the shape can disappear. Rendering the default scene towards
+  Sierpinski Octahedron showed nothing from about 25 % to 75 % (also from far away, so the camera
+  wasn't inside it); towards Cathedral and Carved Cube, nothing at 50 %. Towards Coral and Sierpinski
+  Icosahedron the halfway shape shows.
+- B is always seen from A's camera: a much bigger B (Megastructure from the default view) puts the
+  camera inside it. Choose the bigger scene as A.
+- A blend that turns on megastructure options uses the slower extended shader, and the first such
+  blend in a run builds its pipeline (a short pause).
+- Swap always names the new B "Previous A".
+- Iterations step one level at a time, so a slow mix between different iteration counts shows
+  detail popping in.
+- Only two ends: no third scene or per-part weights.
+
+## History
+
+[Step 12a](../steps/12a-mixer.md) (the mixer), [12b](../steps/12b-shape-morph.md) (the base-shape
+morph), [12c](../steps/12c-window-layout.md) (the strip under the picture).

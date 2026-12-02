@@ -74,12 +74,36 @@ struct DocsPictures {
         scenes.append(("feature-surface-planes", planes))
         scenes += try await lightSkyGroundScenes()
         scenes += cameraLensScenes()
+        scenes += try mixerTimelineScenes()
         for (name, scene) in scenes {
             let picture = PixelImage(texture: Self.renderer.renderOffscreen(
                 width: Self.width / 2, height: Self.height / 2, samples: 256, scene: scene, debugView: .shaded))
             try picture.writePNG(to: Self.output.appending(path: name + ".png"))
         }
         try renderingPictures()
+    }
+
+    /// The Mixer and Timeline and video pages (27c-3, fourth session).
+    private func mixerTimelineScenes() throws -> [(name: String, scene: SceneModel)] {
+        var scenes: [(name: String, scene: SceneModel)] = []
+        // Mixer: the default scene as A, Coral as B, half way and all the way; A's camera stays.
+        // (Sierpinski Octahedron, Cathedral and Carved Cube were tried as B: their halfway mix
+        // shows nothing at all, a limit the Mixer page records.)
+        let coral = try #require(PresetLibrary.standard.builtInPresets().first { $0.name == "Coral" })
+        for amount in [0.5, 1.0] {
+            let mixer = Mixer(b: Mixer.Channel(name: coral.name, from: coral.scene), amount: amount)
+            scenes.append(("feature-mixer-coral-\(Int(amount * 100))", mixer.applied(to: SceneModel())))
+        }
+        // Timeline: two keys 4 s apart, the second orbited 60° with the Warm light; halfway and the
+        // second key (the first key is the default scene, already rendered as feature-lights-sun).
+        var second = SceneModel()
+        second.camera.yaw += 60
+        second.lighting.colours = .warm
+        let timeline = Timeline(keys: [.init(time: 0, scene: SceneModel()), .init(time: 4, scene: second)])
+        for time in [2.0, 4.0] {
+            if let scene = timeline.scene(at: time) { scenes.append(("feature-timeline-\(Int(time))s", scene)) }
+        }
+        return scenes
     }
 
     /// The Camera and Lens and post pages (27c-3, third session).

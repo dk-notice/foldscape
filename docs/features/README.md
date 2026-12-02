@@ -27,10 +27,10 @@ For the terms (KIFS, distance estimate, sample, …) and how the code is laid ou
 | [Camera](camera.md) | orbiting, zooming towards the pointer, double-clicks, Frame Shape, Get Out |
 | [Lens and post](lens-and-post.md) | depth of field, exposure and tone mapping, glow, HDR |
 | [Rendering](rendering.md) | how the window picture builds up: samples, the denoiser, the smaller preview while moving |
-| Final render *(to come)* | saving a still image |
-| Mixer *(to come)* | blending two scenes |
-| Timeline and video *(to come)* | keyframes and making movies |
-| Files and presets *(to come)* | scene files, presets, undo, the crash backup |
+| [Final render](final-render.md) | saving a still image |
+| [Mixer](mixer.md) | blending two scenes |
+| [Timeline and video](timeline-and-video.md) | keyframes and making movies |
+| [Files and presets](files-and-presets.md) | scene files, presets, undo, the crash backup |
 
 The debug views (Normals, Steps, Depth, …) are described with pictures in
 [how-it-works.md](../how-it-works.md#debug-views).

@@ -125,6 +125,9 @@ Recipes and gotchas for working on Foldscape. The one place for each; step notes
   black while it renders fine; take the screenshot again later.
 - A test scene with a mixer in it (B filled, amount set) shows the mixer without the B pop-up menu.
 - Alerts ("Save changes?") are their own window: `app_list_windows`, then screenshot that `window_id`.
+- **Crash backup (27b):** killing a test copy with unsaved edits leaves
+  `~/Library/Application Support/Foldscape/Autosave/`, and the next launch (the owner's too) asks
+  "Restore…?". Quit test copies through the menu (Don't Save), or delete that folder after a kill.
 - Number boxes: `app_type` with `mode: replace` works only while Foldscape is in the background. Once
   it's frontmost (e.g. after full-screen control): `app_click` the box with `count: 2` (selects the
   value), then `app_type` without `element_index`, `overwrite_existing: true`, then Return; or click a

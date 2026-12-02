@@ -53,10 +53,6 @@ housekeeping session (`docs/plan.md`, Part 2).
   sun azimuth, Gradient Offset); two handles for the video dialog's seconds from/to.
   Keep one undo step per drag. Start with a visual trial (the Look tab today vs the new rows, screenshots),
   because 12c chose the Xcode look on purpose → **Planned: step 28a** (a screenshot trial first).
-- Autosave / crash recovery: a document app (`DocumentGroup`) would give it, but means one window per
-  file. A plain timed save of the scene to Application Support, offered back after a crash → any time.
-  **Planned: step 27b** (owner, 2026-12-01): long tweaking sessions have no safety net; video renders
-  already resume, scene edits don't.
 
 ## Camera
 

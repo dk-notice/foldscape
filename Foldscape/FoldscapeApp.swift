@@ -128,10 +128,20 @@ struct FoldscapeApp: App {
 /// at either keeps everything as it was.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The app's state, handed over when the window appears. A file opened from Finder before
-    /// then (the app launched by opening it) waits for it.
+    /// then (the app launched by opening it) waits for it, and for the question about a crash
+    /// backup (step 27b), so a restored backup gets "Save changes?" before the file replaces it.
     var state: AppState? {
-        didSet { openPendingFile() }
+        didSet {
+            guard let state, oldValue == nil else { return }
+            // A turn later: the question is an alert, not to be run inside a view update.
+            DispatchQueue.main.async { [self] in
+                state.startAutosaving(to: .standard)
+                isReady = true
+                openPendingFile()
+            }
+        }
     }
+    private var isReady = false
     private var pendingFile: URL?
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
@@ -165,9 +175,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func openPendingFile() {
-        guard let state, let url = pendingFile else { return }
+        guard isReady, let state, let url = pendingFile else { return }
         pendingFile = nil
         FileMenu.afterEditing { state.openAfterAsking(url) }
+    }
+
+    /// Quitting cleanly: "Save changes?" has been answered, so the crash backup has no more use.
+    func applicationWillTerminate(_ notification: Notification) {
+        state?.autosaveTask?.cancel()
+        state?.removeBackup()
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

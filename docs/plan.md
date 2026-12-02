@@ -408,7 +408,7 @@ headlight's beam, so its controls use the new ranges.
 - **27a Bug and small tweaks** (done, `docs/steps/27a-housekeeping.md`; videos kept the scene's name so resume still works): Fold twice sends a half-typed number first (with a
   test), "Center" on screen, the tab tooltips, the headlight's VoiceOver name, render file names with
   the date and time, and the preset sheet (each preset in Gradient beside Planes, for the owner to decide).
-- **27b Autosave:** the scene is saved quietly to Application Support every so often and offered back
+- **27b Autosave** (done, `docs/steps/27b-autosave.md`; every 15 s, owner): the scene is saved quietly to Application Support every so often and offered back
   after a crash (idea: Autosave / crash recovery). Not a document app; no change to Save.
 
 **Done when:** the small tweaks and bugs lists in `docs/ideas.md` are empty; after a forced quit the

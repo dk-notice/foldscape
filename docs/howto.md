@@ -146,9 +146,10 @@ computed property over a private stored one (`currentTime`).
    (`beginEditDrag`/`endEditDrag`), so one drag is one undo step.
 4. GPU side, if the shader needs it: a struct in `Shaders/SharedTypes.h`, `Renderer/XUniforms+X.swift`,
    bound in `Renderer.encodeSample`, and a layout test in `SharedTypesTests`.
-5. Blending: a rule in `Model/Blend.swift` (the mixer and timeline blend every setting; the rules are
-   listed in `docs/features/mixer.md`), the part in `SceneModel.blend`, and in `Mixer` if B should
-   carry it. `clamped()` and `blend`
+5. Blending: a rule in `Model/Blend.swift` (the timeline blends every setting, the mixer what B
+   carries; the rules are listed in `docs/features/mixer.md`), the part in `SceneModel.blend`, and,
+   if B should carry it, in `Mixer` (the `Channel` field and its `init(from:)`, `applied(to:)` and
+   `clamped()`). `clamped()` and `blend`
    rebuild the scene field by field, so a part left out there silently resets to its default.
 6. Tests: the new values in `SceneModelTests.edited`, defaults and clamping in `SceneFileTests`, undo in
    `UndoTests`, the blend in `MixerTests` or the part's own tests.
@@ -178,11 +179,13 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
    that exist (several share one file).
 4. **`docs/controls.md`** for any control added, renamed or removed; **`docs/how-it-works.md`** for
    any change to terms, folders, layers or the frame.
-5. **Pictures:** add any to `DocsPictures.featurePictures` (the default scene with one thing
-   changed; when that alone shows nothing, change what it needs and say so in the caption), run
+5. **Pictures:** add a scene in `DocsPictures.featurePictures()` or its helper for that page (the
+   default scene with one thing changed; when that alone shows nothing, change what it needs and say so in the caption), run
    `scripts/docs-pictures.sh`, look at every new picture, commit them with the change. The script
    stops on stray "name 2.jpg" copies (likely iCloud Drive conflict copies: the project sits in a
-   synced Documents folder); delete them.
+   synced Documents folder); delete them. Run the script again whenever a preset, the default look
+   or the renderer changes; when it changes existing pictures, look at them and commit them with
+   that change.
 6. **Step note** `docs/steps/NN-name.md`, and a row in `docs/plan.md`'s table of finished steps.
 7. **Fact-check:** a separate agent reads every changed doc against the code and lists what's wrong
    or missing; fix the real ones. (In 27c it found real errors in every session.)

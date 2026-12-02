@@ -32,7 +32,8 @@ housekeeping session (`docs/plan.md`, Part 2).
 - Randomize and Mutate buttons, within sensible parameter ranges → pairs well with the step 12a mixer
   ("fill B with a variation of A"). **Planned: step 39.**
 - Mixer: more than two channels, or a separate weight per group (folds, base shape, colour, light) →
-  if the A↔B crossfader leaves the owner wanting more. **Planned: step 45** (weight per group, reusing the timeline lanes' groups).
+  if the A↔B crossfader leaves the owner wanting more. Two-way was chosen first (owner, 12a): averaging
+  several fractals tends to mush, and the timeline blends two keys at a time anyway. **Planned: step 45** (weight per group, reusing the timeline lanes' groups).
 - Timeline ruler zoom (12d): key marks are small targets on a narrow strip → with timeline lanes
   (Batch 5).
 - Iterations step one level of detail at a time in an animation (12a's blend rules: whole numbers

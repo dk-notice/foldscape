@@ -16,7 +16,7 @@
   towards B, an ordinary `SceneModel`. Renderer, shaders and pipelines are unchanged. The window, final
   renders and double-click focus use it. Mix 0 (or no B) returns A untouched: the reference images can't move.
 - **B holds the shape and look**: fractal (with base shape), material, lighting. Camera, lens, post stay A's.
-- **Rules** (full list in `docs/plan.md`, step 12): angles the short way, normals averaged and rescaled,
+- **Rules** (full list in `docs/features/mixer.md`): angles the short way, normals averaged and rescaled,
   shorter plane list repeats its last plane, iterations rounded, fold passes the larger, Fold twice on if
   either (other side's shift 0), different shape kinds switch at 50 % (since 12b they morph).
 - **Files**: `mixer` beside `scene` in the JSON, only when in use; no version bump. Older files and presets

@@ -109,7 +109,7 @@ wrong. Which doc for what (the full checklist: `docs/howto.md`, "Docs for a step
 - `docs/testing.md` — what is tested and what isn't.
 - `docs/math.md` — how KIFS fractals and the renderer work.
 - `docs/references.md` — where to look when stuck.
-- `docs/howto.md` — building, testing, timing, checking on screen; checklists for a new scene part or function constant.
+- `docs/howto.md` — building, testing, timing, checking on screen; checklists for a new scene part, a function constant and a step's docs.
 - `docs/ideas.md` — parked ideas, grouped by theme.
 - `reference/shadertoy/` — working GLSL versions of the target. Its `map()` is the reference for
   `distanceEstimate()`; its shape is `Fractal.reference` in the tests. It is not the default scene any

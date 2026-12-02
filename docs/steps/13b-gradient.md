@@ -28,7 +28,7 @@
 - **Smooth in the mixer and timeline:** the shader mixes the two finished colours, so Planes ↔ Gradient
   crossfades (Keep Mix part-way shows Mixed). Ramps of different lengths are resampled to the longer
   (review fix: rounding the count made colours pop in twice). Offset blends straight, so keying it 0 → 1
-  runs the colours once round. Rules: `docs/plan.md`, step 12.
+  runs the colours once round. Rules: `docs/features/mixer.md`.
 - **More sets (owner asked, after 13b merged):** twelve of FractalSet's built-in palettes (Aurora, Copper,
   Deep Sea, Fall, Gold, Ice, Jewelry, Pastels, Plasma, Sunset, Tropical, Twilight). They run near-black
   to white for 2D images; on a lit surface black reads as a hole and white floods crevices, so each was

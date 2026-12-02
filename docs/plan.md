@@ -51,10 +51,13 @@ Agreed with the owner 2026-11-30. How it works:
   a range) collect in `docs/ideas.md` under "Small tweaks" and are done together in one housekeeping
   session. Bugs get a short session of their own, with a test that would have caught them.
 - **Cleanup:** every few steps, one session that only tidies (`/simplify` on one area at a time, no
-  features), so the code stays easy for the next session.
+  features), so the code stays easy for the next session. Also the review skills for each area:
+  `swiftui-pro` on `Foldscape/UI/`, `swift-concurrency-pro` on the renderer, final render and video,
+  `swift-testing-pro` on `FoldscapeTests/` (steps 20 and 26). Ignore their feature-folder advice:
+  the layer folders are fixed (owner agreed).
 - **Versions:** tag `main` at the end of each batch (`v1.1`, `v1.2`, …).
 - **End of a batch:** before tagging, a code-only read of the docs: fresh agents, given only the code
-  and one group of docs each (no step notes, no `state.md`), list every place where they disagree;
+  and one group of docs each (no step notes, `state.md` or `plan.md`), list every place where they disagree;
   the fixes are committed before the tag (from an outside code review, 2026-12-02; `docs/howto.md`).
 - Start a step's session with `/next-step` (`.claude/skills/next-step/`).
 
@@ -64,8 +67,8 @@ re-read it with the owner after they've used the app, and adjust.
 
 ## Before Batch 3 — Housekeeping, sliders, headlight (part of `v1.3`)
 
-Re-ordered with the owner 2026-12-01 (after `v1.2`): the open bug, small tweaks and a safety net first;
-then the sliders, which bother the owner now and which every later step adds more of; then the
+Re-ordered with the owner 2026-12-01 (after `v1.2`): the open bug, small tweaks and autosave first
+(27a, 27b, done), then the docs overhaul; then the sliders, which bother the owner now and which every later step adds more of; then the
 headlight's beam, so its controls use the new ranges.
 
 ### 27c — Documentation overhaul
@@ -83,7 +86,7 @@ GitHub first. No code changes beyond the picture-making test. Several sessions, 
   13 pages, listed in `docs/features/README.md`. **Done** (all 13): Shape, Placement, Surface,
   Lights, Sky and fog, Ground, Camera, Lens and post, Rendering, Final render, Mixer, Timeline and
   video, Files and presets.
-- **27c-4a Testing page and rules:** `docs/testing.md` (what is tested, how, and what isn't); the
+- **27c-4a Testing page and rules** (done)**:** `docs/testing.md` (what is tested, how, and what isn't); the
   project `CLAUDE.md`, `/next-step` and `docs/howto.md` changed so every step updates its feature
   page, the README and `testing.md`; `state.md` trimmed to a snapshot; this plan's finished steps
   cut to a table (the blend rules moved to `docs/features/mixer.md`).

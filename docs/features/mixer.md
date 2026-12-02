@@ -49,17 +49,19 @@ exactly A and at 100 % exactly B: the blend is skipped at the ends.
 lighting (sun, extra lights, sky, fog) and the ground. The camera, the fractal's placement, the
 lens and post stay A's.
 
-**Each setting has a blend rule**, the same for the mixer and between timeline keys (code in
-`Model/Blend.swift`). A new setting needs one. Every result lies between its two ends, so it stays
-in range. The rules:
+**Each setting has a blend rule** (code in `Model/Blend.swift`). The timeline blends every setting
+between keys; the mixer uses the same rules for what B carries (the camera, placement, lens and
+post rules below apply between timeline keys only). A new setting needs one. Every result stays
+in the setting's range. The rules:
 
 - **Numbers and colors** (in linear light) blend straight. Whole numbers (iterations, bounces) are
   rounded.
 - **Angles** that are orientations (rotations, the sun's azimuth, the camera's yaw) go the short way
   round, so 170° to −170° passes 180°. The rotation step is a rate (degrees per iteration), so it
   blends straight.
-- **Sizes and distances on a log scale**, so ½ to 2 passes 1 halfway: the camera's distance, the
-  placement's size, the fog's distance, the glow's size.
+- **Four sizes and distances on a log scale**, so ½ to 2 passes 1 halfway: the camera's distance,
+  the placement's size, the fog's distance, the glow's size. Other sizes (base shape, light, ground
+  radius, halo) blend straight.
 - **Placement:** position straight, the turn as one rotation the shortest way (quaternions), size on
   a log scale.
 - **Fold planes:** the normals are averaged and rescaled to length 1. The shorter list repeats its
@@ -69,20 +71,23 @@ in range. The rules:
   planes).
 - **Base shapes:** the same kind and cut axis (or a cut on one end only) blend setting by setting;
   otherwise the shape morphs from A's towards B's (below). An end that is already a morph merges
-  with matching shapes; with three different kinds the two heaviest are kept.
+  with matching shapes; with more than two shapes that don't blend with each other, the two heaviest
+  are kept.
 - **Coloring:** Planes ↔ Gradient crossfades (the shader mixes the two finished colors, so a
   part-way Keep Mix shows "Mixed"). Gradient colors blend one by one; with different counts the
   shorter ramp is resampled at the longer one's steps, so no color pops in. Offset blends straight,
   not the short way round: 0 to 1 runs the colors one whole loop.
 - **Lights:** the sky straight; extra lights pair up by place in the list. A light on one end only
   fades in (or out); two different kinds in one place dim to nothing at halfway and swap there.
-  When one end follows the camera and the other doesn't, the sun blends in the world and the switch
-  flips at halfway.
+  When one end of a light follows the camera and the other doesn't, it blends in the world and the
+  switch flips at halfway.
 - **Fog, ground and glow** on one end only fade in with the blend instead of popping (the fog
   thins, the ground dissolves, the glow's strength fades).
-- **Switches with no in-between** (tone map, a shape kind, endless ↔ disc) change at halfway.
-- **Timeline only:** easing reshapes `t` and nothing else; a smooth camera path is a monotone cubic
-  through all the keys instead of a straight blend.
+- **Switches with no in-between** (tone map, endless ↔ disc, follows camera) change at halfway, as
+  do two exactly opposite plane normals (they have no average).
+- **Timeline only:** easing reshapes `t` and nothing else; with more than two keys, a smooth camera
+  path is a monotone cubic through all of them instead of a straight blend (a light that follows the
+  camera on one key and not the next is placed again after the path's turn).
 
 **Two different base shapes morph** (a box towards a ring, or cuts along different axes): the shader
 works out both shapes' distances and blends them, `d = (1 − t)·d₁ + t·d₂`, so one shape melts into the

@@ -7,21 +7,21 @@ The owner does not read or review the code. They decide *what* gets built and ch
 Claude owns *how*. So the code's real reader is the next Claude session: keep the project organised
 enough that a fresh session can pick it up cleanly.
 
-Read `state.md` at the start of every session.
+Read `state.md` at the start of every session. Start a step with `/next-step`
+(`.claude/skills/next-step/`): it holds the whole process, from reading to merging. The rules below
+hold in every session, with or without it.
 
 ## How we work
 
-- Work on **one step or sub-step** from `docs/plan.md` per session. Never start the next one unasked.
-- **Before writing code**, explain the plan in plain language: what it will do and what will be visible on
-  screen when done. Wait for approval. Code-level details are Claude's call.
-- **After a step**, tell the owner what changed and what to try in the app.
-- Keep commits small, so any bad change can be undone cleanly. Split a step into sub-steps if needed.
-- **A step is done when:** it works on screen (checked by Claude with a screenshot), the tests pass,
-  it has had a review (below), and the docs are current: its feature page, the README, `testing.md`,
-  `controls.md` and `how-it-works.md` wherever they became wrong, its step note, and `state.md`
-  (checklist: `docs/howto.md`, "Docs for a step").
-- **Review before merging:** no human reviews the code, so before a step merges into `main`, run
-  `/simplify` (messy or duplicated code) or `/code-review` (bugs) on the step's changes and fix what's real.
+- **One step or sub-step** from `docs/plan.md` per session. Never start the next one unasked.
+- **Plan first:** before writing code, explain in plain language what will change and what will be
+  visible on screen, then wait for approval. Code-level details are Claude's call.
+- Keep commits small, so any bad change can be undone cleanly.
+- **A step is done when** it works on screen (checked by Claude with a screenshot), the tests pass,
+  it has had a review, and the docs are current (below). Then tell the owner what changed and what
+  to try in the app.
+- **Review before merging:** no human reviews the code, so run `/simplify` (messy or duplicated code)
+  or `/code-review` (bugs) on the step's changes and fix what's real.
 - Ideas in `docs/ideas.md` are not part of the plan. Don't build them unasked. If one fits the current
   step well, suggest promoting it into the plan.
 - If a decision is needed that `state.md` doesn't settle, ask. Don't guess.
@@ -68,51 +68,38 @@ Three layers that never mix. Code lives in `Foldscape/`:
   Each stage is a named function.
 - Comments explain *why* and what the math *means*, not what each line does. Note where a technique
   came from when it was borrowed.
-- Debug views are first-class from step 1: normals, step count, depth, distance estimate.
+- Debug views are first-class (normals, step count, depth, distance estimate): keep them working.
 
 ## Documentation
 
-The docs are written for a stranger reading on GitHub first, and organised by feature; a fresh
-Claude session is the second reader. Update a doc in the same commit as the change that would make it
-wrong. Which doc for what (the full checklist: `docs/howto.md`, "Docs for a step"):
-
-- `README.md` — what the app is and how to use it. Anything a user would see differently.
-- `docs/features/` — one page per feature (template in `docs/features/README.md`). A step updates the
-  page of every feature it changes, or adds a page for a new one.
-- `docs/controls.md` — every menu, key, toolbar item, gesture and inspector row, read from the code.
-- `docs/how-it-works.md` — terms, folders, the three layers, one frame.
-- `docs/testing.md` — what the tests check and what they don't. Update it when a suite, a kind of test
-  or a gap changes.
-- `docs/steps/NN-name.md` — one per step, short: what was built, key decisions and why, what to try in
-  the app. History: not brought up to date later (only a plain error is fixed).
-- Pictures come from `scripts/docs-pictures.sh`, never by hand.
-- Before merging, run `scripts/check-docs.py` (links, named files and test suites exist), and a
-  separate agent fact-checks every changed doc against the code; name only tests
-  that exist, and label guesses as guesses.
+- The docs are for a stranger reading on GitHub first, organised by feature; a fresh Claude session
+  is the second reader. Update a doc in the same commit as the change that would make it wrong.
+- Which doc a step must update, and how: `docs/howto.md`, "Docs for a step". Pictures come from
+  `scripts/docs-pictures.sh`, never by hand.
+- Before merging: `scripts/check-docs.py`, then a separate agent fact-checks every changed doc
+  against the code. Name only tests that exist, and label guesses as guesses.
+- Step notes (`docs/steps/`) are short and are history: not brought up to date later (only a plain
+  error is fixed).
 - Writing style: short, plain language, an example instead of a paragraph. Delete out-of-date text
   instead of adding caveats. No filler, no marketing tone.
 
 ## Testing
 
 - Build and test: **always `scripts/test.sh`** (one suite: `scripts/test.sh SceneFileTests`; one test:
-  `scripts/test.sh SceneFileTests/roundTripKeepsEveryValue`). It prints a short summary and the failure messages, and keeps
-  the full log in `build/test.log`; read that only when the summary isn't enough. Don't run
-  `xcodebuild test` by hand: its output is thousands of lines (the script's header says what it guards).
-- Model: unit tests for `Codable` round-trip and undo.
-- From step 2: reference-image tests (fixed seed and resolution, compared to a stored PNG with a tolerance).
-  On failure, save a difference image. A failure means "look at it", not "it's broken": after a macOS or
-  Xcode update small differences are expected, and the stored image is re-approved after showing the owner, if it looks right (`docs/howto.md`).
-- From step 5: the furnace test (a white object in a uniform white environment must disappear).
+  `scripts/test.sh SceneFileTests/roundTripKeepsEveryValue`). Never `xcodebuild test` by hand: the
+  script's header says what it guards against. The full log is `build/test.log`.
+- A failed reference picture means "look at it", not "it's broken". Re-approve a stored picture only
+  after showing the owner (`docs/howto.md`, "Reference images").
+- What is tested and what isn't: `docs/testing.md`.
 
-## Reference material
+## Where things are
 
-- `docs/plan.md` — the steps still to build, and a table of the finished ones.
-- `docs/testing.md` — what is tested and what isn't.
-- `docs/math.md` — how KIFS fractals and the renderer work.
-- `docs/references.md` — where to look when stuck.
-- `docs/howto.md` — building, testing, timing, checking on screen; checklists for a new scene part, a function constant and a step's docs.
-- `docs/ideas.md` — parked ideas, grouped by theme.
-- `reference/shadertoy/` — working GLSL versions of the target. Its `map()` is the reference for
-  `distanceEstimate()`; its shape is `Fractal.reference` in the tests. It is not the default scene any
-  more: step 17b made the Fractal Dodecahedron with a gradient the default, and step 13a had already
-  moved away from its pale colours (owner).
+`state.md` ("Where things are") lists the main docs and what each holds. Read before the work it
+covers:
+
+- `docs/plan.md` (the steps) and `docs/how-it-works.md` (terms, layers, one frame): before a step.
+- `docs/howto.md`: before testing, timing, checking on screen, or adding a scene part or a function
+  constant.
+- `docs/math.md` and `docs/references.md`: when the maths or a technique is unclear.
+- `reference/shadertoy/`: the GLSL shaders Foldscape started from. Its `map()` is the reference for
+  `distanceEstimate()`; its shape is `Fractal.reference` in the tests (not the default scene).

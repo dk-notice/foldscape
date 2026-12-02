@@ -78,7 +78,9 @@ look from before step 13a (`forOlderFiles`), because today's defaults would make
 
 **Presets are scene files** too. The built-in ones are `Foldscape/Presets/*.preset.json`, copied
 into the app when it is built; yours are `.json` files in the Presets folder. Every built-in preset
-stores its whole look, so changing a default never changes a preset.
+stores its camera, shape, colors, sun and sky, lens and post, so changing one of those defaults
+never changes a preset. They were written before Follows camera, placement, ground, fog, the halo, extra lights
+and glow existed and take today's defaults for those; a preset you save stores everything.
 
 **Undo** keeps the scene's parts (shape, placement, light, ground, material, lens, post), the mixer
 and the timeline in one value, and each step stores a copy of it. The camera sits outside that value:
@@ -116,7 +118,7 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 - `SceneFileTests`: a round trip keeps every value; the file starts with the format and version; a
   newer version is refused; missing fields keep their defaults; files from before base shapes, lens,
   post or the gradient open as they used to; bad values are clamped on load; too few planes are
-  topped up; presets store their whole look.
+  topped up; every built-in preset has its camera, fractal, lighting, material, lens and post parts.
 - `PresetLibraryTests`: a saved preset comes back by name; unreadable files are skipped; a missing
   folder means no presets; every built-in preset loads.
 - `UndoTests`: a whole slider drag, a symmetry pick, a color drag, a light drag, a gradient set, a lens

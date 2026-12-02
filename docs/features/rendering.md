@@ -49,7 +49,8 @@ a second with a margin. It judges every 8 frames, predicting each size's time as
 plus a GPU part that scales with the pixels, and grows back only with 20 % to spare, so it doesn't
 flip back and forth. With Denoise on, each preview frame is one fresh sample that MetalFX cleans and
 enlarges to the window; it averages over time itself, following how each pixel moved since the last
-frame. Its memory of earlier frames is wiped when anything but the camera changes.
+frame. Its memory of earlier frames is wiped when anything but the camera changes, when the preview's
+size changes and after refining.
 
 **The denoiser** needs, besides the color, **guide images** written by the same kernel from each
 camera ray's first hit: depth, motion, normal and albedo (two of them are the Albedo and Motion
@@ -120,14 +121,14 @@ flight were measured and dropped ([ideas.md](../ideas.md), Not wanted).
 
 ## Known limits
 
-- With a wide aperture the denoiser does badly at first (its guides are one sharp ray per pixel
-  while the picture is blurred), and the fade is slightly worse than raw between about 48 and 128
+- With a wide aperture the denoiser does badly at first (its guides are a single ray per pixel
+  while the picture is the blurred average of many), and the fade is slightly worse than raw between about 48 and 128
   samples ([Lens and post](lens-and-post.md)).
 - The denoised picture can look cleaner than its error says: at 12 samples about 11 % of pixels are
   off by more than 8 of 255 from a clean render, which is hard to see. A final render below 128
   samples is raw, so it looks grainier than the window; the dialog says so.
 - In a window behind others, macOS shows frames irregularly, so frame rates measured there are low.
-- During a final render the window stops refining at 128 samples, leaving the GPU to the render.
+- During a final render or a video render the window stops refining at 128 samples, leaving the GPU to the render.
 - Turning Denoise on or off restarts the picture even past 128 samples, where it changes nothing.
 
 ## History

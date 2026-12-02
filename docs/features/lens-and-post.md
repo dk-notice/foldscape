@@ -110,8 +110,8 @@ white it can show), capped at 4×, keeping its hue.
   views ignore post.
 - `GlowModelTests`: older files have no glow, clamping, save and load, blends, only showing and the
   size reach the samples, the GPU values. `GlowRenderTests` (a box in the dark): the light gathered
-  is the same with glow on or off; glow is near zero far away, brightest along the outline, under ⅕
-  of that on a face seen head-on; a bigger size reaches further; none through a ground; the debug
+  is the same with glow on or off; glow is near zero far away, and on a face seen head-on under ⅕
+  of its brightest; a bigger size reaches further; none through a ground; the debug
   views gather none; the present pass adds exactly the glow's color.
 - `SceneFileTests`: a file without lens or post opens with a pinhole and the old look (ACES at
   ×1.1); bad lens values are clamped. `UndoTests`: a lens or post drag is one undo step, and the lens
@@ -134,7 +134,7 @@ white it can show), capped at 4×, keeping its hue.
 
 - With a wide aperture the window's denoiser keeps some grain at first, and the picture is clean
   only after many samples (about 1024; 256 is the final render default, [Rendering](rendering.md)):
-  the denoiser's guide images are one sharp ray per pixel while the picture is blurred.
+  the denoiser's guide images are a single ray per pixel while the picture is the blurred average of many.
 - Opening a preset or older file sets its own lens (a pinhole for files from before it existed).
 - Turning glow Strength from 0 to above restarts once (at 0 nothing is gathered).
 - Fog doesn't veil the glow, and while moving the denoised preview gets a one-sample glow that may

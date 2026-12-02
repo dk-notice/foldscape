@@ -6,7 +6,7 @@ each built, why and how it was tested is in its step note, and how each feature 
 `docs/features/`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`. Now: step 27c, before Batch 3.
+`v1.2`. Now: step 28, before Batch 3.
 
 ## Finished steps
 
@@ -39,7 +39,7 @@ each built, why and how it was tested is in its step note, and how each feature 
 | 24a–b | Ground in the renderer; ground in the scene | [24a](steps/24a-ground-renderer.md), [24b](steps/24b-ground-scene.md) |
 | 25a–b | Fog and sun halo; glow | [25a](steps/25a-fog-and-halo.md), [25b](steps/25b-glow.md) |
 | 26 | Cleanup in four areas | [26](steps/26-cleanup.md) |
-| 27a–b | Bug and small tweaks; autosave | [27a](steps/27a-housekeeping.md), [27b](steps/27b-autosave.md) |
+| 27a–c | Bug and small tweaks; autosave; the documentation overhaul | [27a](steps/27a-housekeeping.md), [27b](steps/27b-autosave.md), [27c](steps/27c-documentation.md) |
 
 # Part 2 — improving a working app
 
@@ -90,7 +90,7 @@ GitHub first. No code changes beyond the picture-making test. Several sessions, 
   project `CLAUDE.md`, `/next-step` and `docs/howto.md` changed so every step updates its feature
   page, the README and `testing.md`; `state.md` trimmed to a snapshot; this plan's finished steps
   cut to a table (the blend rules moved to `docs/features/mixer.md`).
-- **27c-4b Every doc checked against the code:** the first code-only read (see "End of a batch"
+- **27c-4b Every doc checked against the code** (done)**:** the first code-only read (see "End of a batch"
   above): fresh agents, each with one group of docs and the code only, list where they disagree;
   the real ones are fixed. Split from 27c-4 with the owner 2026-12-02.
 

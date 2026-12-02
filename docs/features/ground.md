@@ -46,8 +46,8 @@ its edge is exact. A disc is the same plane, ending at its radius.
 Its settings reach the shader inside the lighting uniforms (`LightingUniforms` in `SharedTypes.h`),
 because shadow rays test it as well as camera rays.
 
-Only rays going down meet it; rays going up pass through. So a camera under the ground sees the
-shape as if there were none, and parts of the shape below the ground are never shadowed by it.
+Only rays going down meet it; rays going up pass through. So a camera under the ground doesn't see it (the shape still gets the light that
+bounces off its top), and parts of the shape below the ground are never shadowed by it.
 
 A ground hit is shaded like the shape: matte, facing straight up, with shadow rays to the sun and
 every light, and bounces. Shadow rays are blocked by it, so it can shadow the shape too. With the
@@ -87,7 +87,7 @@ Albedo [debug views](../how-it-works.md#debug-views) show it, and the denoiser's
 - `GroundTests` (a bare box over a grey 0.5 ground, so expected values are arithmetic): far ground
   under a white sky shows its color (0.5); the box's shadow is black and the lit ground is albedo ×
   sun × sin 45°; a white ground lights the box's sides more than a black one; a disc ends at its
-  radius; from below, rays that miss the box are exactly as without a ground; an off ground changes
+  radius; from below, the picture's corners (rays that miss the box) are exactly as without a ground; an off ground changes
   nothing.
 - `GroundModelTests`: round trip, older files (no ground), clamping, blends (both ends, one end,
   neither), the mixer and timeline carry it, the GPU values (off when hidden or dissolved, the disc

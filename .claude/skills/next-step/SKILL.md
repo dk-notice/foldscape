@@ -70,7 +70,7 @@ Kind of session, from the arguments or the plan:
   added or removed, `docs/controls.md` and `docs/how-it-works.md` if anything there became wrong,
   pictures through `scripts/docs-pictures.sh`. Write `docs/steps/NN-name.md` (what was built, key
   decisions and why, tests, what to try in the app) and add the step to the table of finished steps
-  in `docs/plan.md`. Then a separate agent fact-checks every changed doc against the code; fix what
+  in `docs/plan.md`. Then run `scripts/check-docs.py`, and a separate agent fact-checks every changed doc against the code; fix what
   it finds.
 - Update `state.md` (a current snapshot: rewrite, don't append). Tell the owner in one line that it was
   updated.

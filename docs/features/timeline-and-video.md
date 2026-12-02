@@ -75,9 +75,10 @@ playing the picture is the timeline's alone, so what plays is what a video shows
 includes a mix: Keep Mix stores it in the key first. Add Key stores the scene without the mix too.
 
 **Playback** works out the time from the clock whenever something asks (the renderer each frame,
-the cursor), so nothing updates 60 times a second and a slow frame skips ahead: playback keeps to
-real time. It plays the window's moving preview: smaller, denoised ([Rendering](rendering.md)). Any
-edit pauses it first, and so does starting a final render.
+the cursor), so nothing SwiftUI watches changes 60 times a second (the cursor line and time readout are drawn
+apart) and a slow frame skips ahead: playback keeps to
+real time. It plays the window's moving preview: smaller, denoised ([Rendering](rendering.md)). The
+inspector is off while it plays; a menu or strip edit or a camera move pauses it first, and starting a final render pauses it too.
 
 **A video** renders one [final render](final-render.md) per frame. Frame `n` shows the timeline at
 `n ÷ frame rate` seconds, never the playback clock, so an 8-second video at 30 frames a second is
@@ -142,7 +143,7 @@ lighter than the PNGs.
 - `VideoRenderTests`: frames evenly spaced and stopping before the end; a stretch keeps the
   timeline's frame numbers; even sizes and half-size drafts; the folder recognises its own video and
   sees frames without a record as another; every frame a PNG with its scene; the noise changes every
-  frame; **resume renders only the missing frames and they are byte-identical**; Stop finishes the
+  frame; **resume renders only the missing frames and their pixels are identical**; Stop finishes the
   frame under way; Cancel keeps finished frames; a movie is saved and its frames removed, Keep frames
   keeps them; finished frames go straight to the movie; removing frames touches only Foldscape's files.
 - `MovieTests`: every codec writes every frame at `n ÷ rate`; read back color-managed, as QuickTime

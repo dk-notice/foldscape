@@ -20,7 +20,7 @@ camera.
 Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab](../controls.md#light-tab).
 
 - **Pick a light:** the picker **Sun · 1 · 2 · 3** shows one light's rows. **+** adds a fill
-  light (opposite the sun, a third as bright, or brightness 1 with the sun off), the flashlight adds a headlight (brightness 0.5),
+  light (opposite the sun and at least 15° up, a third as bright, or brightness 1 with the sun off), the flashlight adds a headlight (brightness 0.5),
   **−** removes the extra light shown.
 - **The light ball** is the scene as the camera sees it, with a dot per light in its color. A solid
   dot lights the side you see; a hollow ring shines from behind, towards the camera (rim light). A
@@ -42,7 +42,8 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   since it takes the sky's color). Only the window's picture changes: nothing is saved or undone, and
   final renders never see it.
 
-The Lights section's Reset puts the sun back to its default and removes the extra lights. Each drag,
+The Lights section's Reset puts the sun back to its default, removes the extra lights and shows the
+sun's rows. Each drag,
 click or typed value is one undo step ("Move Sun", "Move Light", "Add Light", …).
 
 **Mixer and timeline:** lights pair up by place in the list. Two of the same kind blend setting by
@@ -109,7 +110,8 @@ about 25–28% per light.
   default sun's name matches its hollow dot; Solo keeps only the shown light and changes only the
   window's picture; a picture drag moves the picked extra light only; a picked headlight can't be
   dragged; the shown light falls back when its light goes.
-- The gallery and reference pictures cover the default sun and sky.
+- The gallery and reference pictures cover the sun and sky in warm, neutral and orange colors. No stored
+  picture uses the default (Cool) colors.
 - On screen (steps 21a, 21b, 23a, 23b): a sun drag moved the light with the camera still, one Undo put
   it back; Follows camera on caused no jump and kept the lit side while orbiting; ball drags, clicks
   and double-clicks; + lifted the default shape's shadow side; a headlight at 1.5 washed the default

@@ -107,7 +107,7 @@ Maths: [math.md, "Colour"](../math.md#colour).
 - No test checks that the Fold detail slider's looks (patches → veins) stay as described; only the
   gallery pictures would catch a change.
 - The twelve sets adapted from FractalSet (under More sets) were made by a recipe (lightness and
-  color limits in Oklab, in the comment on `GradientSet.more`), not chosen from pictures.
+  color limits in Oklab, in the comment on `GradientSet.aurora`), not chosen from pictures.
 
 ## Known limits
 

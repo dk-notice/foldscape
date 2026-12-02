@@ -86,7 +86,8 @@ wrong. Which doc for what (the full checklist: `docs/howto.md`, "Docs for a step
 - `docs/steps/NN-name.md` — one per step, short: what was built, key decisions and why, what to try in
   the app. History: not brought up to date later (only a plain error is fixed).
 - Pictures come from `scripts/docs-pictures.sh`, never by hand.
-- Before merging, a separate agent fact-checks every changed doc against the code; name only tests
+- Before merging, run `scripts/check-docs.py` (links, named files and test suites exist), and a
+  separate agent fact-checks every changed doc against the code; name only tests
   that exist, and label guesses as guesses.
 - Writing style: short, plain language, an example instead of a paragraph. Delete out-of-date text
   instead of adding caveats. No filler, no marketing tone.

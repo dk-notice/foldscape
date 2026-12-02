@@ -111,8 +111,8 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
   the rules; different kinds morph, a cut on one end grows, different cut axes morph, a kept morph
   blends on smoothly, three kinds keep the two heaviest; Swap at 50 % keeps the picture; blends stay
   in range; the mixer is saved, an empty one isn't written, a bad one is clamped and a damaged one
-  keeps the scene. Two of them render on the GPU: repeating the last plane, and folding twice with
-  no shift, draw the same picture as before.
+  keeps the scene. Three of them render on the GPU: repeating the last plane, and folding twice with
+  no shift, draw the same picture as before; swapping at 50 % keeps the picture.
 - `UndoTests`: one Mix drag is one undo step; Keep Mix and Swap keep the picture; a preset keeps B,
   a file replaces it. `UnsavedChangesTests`: a mixer change counts as unsaved.
 - `BoundingBallTests.morphStaysInsideTheBoundingBall`: every pair of shape kinds at 25, 50 and 75 %

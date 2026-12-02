@@ -64,8 +64,8 @@ Or open `Foldscape.xcodeproj` in Xcode and press ⌘R. The project is signed wit
 Development team; to build it on another Mac, choose your own team under the target's Signing &
 Capabilities (any free Apple account works).
 
-Tests: `scripts/test.sh` builds the app and runs every test, printing a short summary (details in
-[docs/howto.md](docs/howto.md)). The app must not be running from the same folder while it does.
+Tests: `scripts/test.sh` builds the app and runs every test, printing a short summary (what they check:
+[docs/testing.md](docs/testing.md)). The app must not be running from the same folder while it does.
 
 ## Using it
 
@@ -148,6 +148,7 @@ the picture is their blend, eased. Play runs it in real time; Render Video rende
   sample, …), how the code is organised (three layers: model, renderer, interface), what happens in one
   frame, and pictures of the debug views.
 - [docs/math.md](docs/math.md): how kaleidoscopic fractals work, and the maths of the renderer.
+- [docs/testing.md](docs/testing.md): what the tests check, how, and what they don't.
 - [docs/howto.md](docs/howto.md): building, testing, timing and extending the app.
 - [docs/references.md](docs/references.md) and [docs/research/](docs/research/): the sources used and
   where to look when stuck.

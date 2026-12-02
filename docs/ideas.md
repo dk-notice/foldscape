@@ -17,6 +17,9 @@ housekeeping session (`docs/plan.md`, Part 2).
 - **Final render estimate comment** (seen in 27c-3): the comment on `estimate` in
   `FinalRenderDialog.swift` gives "5760 × 3600 · … · 1.7 GB of memory" as an example; the code makes
   0.5 GB for a PNG at that size (1.0 GB for HEIC).
+- **Blend rules comment points at a removed section** (seen in 27c-4a): the doc comment at the top of
+  `Blend.swift` says the rules are in `docs/plan.md`, step 12; they moved to
+  `docs/features/mixer.md`.
 
 ## Bugs (each a short session with a test)
 
@@ -29,7 +32,13 @@ housekeeping session (`docs/plan.md`, Part 2).
 - Randomize and Mutate buttons, within sensible parameter ranges → pairs well with the step 12a mixer
   ("fill B with a variation of A"). **Planned: step 39.**
 - Mixer: more than two channels, or a separate weight per group (folds, base shape, colour, light) →
-  if the A↔B crossfader leaves the owner wanting more. **Planned: step 45** (weight per group, reusing the timeline lanes' groups).
+  if the A↔B crossfader leaves the owner wanting more. Two-way was chosen first (owner, 12a): averaging
+  several fractals tends to mush, and the timeline blends two keys at a time anyway. **Planned: step 45** (weight per group, reusing the timeline lanes' groups).
+- Timeline ruler zoom (12d): key marks are small targets on a narrow strip → with timeline lanes
+  (Batch 5).
+- Iterations step one level of detail at a time in an animation (12a's blend rules: whole numbers
+  are rounded); fading between levels needs a shader change → only if it shows in a clip.
+- Floating tool windows (left out of 12c's layout) → only if the one-window layout gets crowded.
 - **Mixes between unrelated symmetries vanish** (seen in 27c-3, rendering the Mixer page's pictures): the
   default scene mixed towards Sierpinski Octahedron shows nothing from about 25 % to 75 % (also from 40
   units away), towards Cathedral or Carved Cube nothing at 50 %; towards Coral and Sierpinski
@@ -331,6 +340,20 @@ space. Build it as it is there.
   drops an edit made while playing (`if isPlaying { pause(); return }`): intended (the edit was worked
   out from the cursor's scene, not the playing picture), but it belongs in that struct, stated and tested.
 
+- **A validation run** (Apple's Metal tools, 2026-12-02): run the whole test suite once with Metal API
+  validation and shader validation on (environment variables for the test host, `TEST_RUNNER_`
+  prefix). They catch misused API calls and shaders reading outside a buffer, which give slightly
+  wrong pixels rather than a crash, so the tests may not notice. Never done: the app is launched
+  with `open` and the tests from the command line, and the shared scheme sets neither. Shader
+  validation is slow, so once, not every run → at a batch boundary, before Batch 3; if it's clean
+  and cheap enough, once per batch.
+- **Profile the GPU, not only time it** (2026-12-02): so far speed work (18a) timed whole frames.
+  Apple's command-line tools, installed with Xcode, show where the time goes: `metalperftrace`
+  (performance traces and summaries), `gpucapture` (capture a running app's frame) and `gpudebug`
+  (inspect a capture: resources, shader cost). Unlike the Xcode window, Claude can run these
+  itself → use them in any speed step (Batch 3's noise and speed checks, Batch 7's double-float
+  cost), then write how in `docs/howto.md`, "Timing a shader change", from real use.
+
 **From an outside code review** (a fresh Claude session reading the GitHub repository, 2026-12-02;
 checked against the code the same day). Claude's view on each is in brackets.
 
@@ -339,9 +362,8 @@ checked against the code the same day). Claude's view on each is in brackets.
   every field has a default, so a new field left out there resets to its default without a build error;
   `AppState.Undoable` copies fields one by one, so a missed one isn't undone. Fix: build both from
   `var copy = self` and change the copy (as `Fractal.blend` does); store `Undoable` as the scene minus
-  the camera; one test that changes every part and checks clamping, blending and undo keep it; add the
-  blend rule to `docs/howto.md`, "Adding a scene part" (it's missing there, though `state.md` requires
-  it). No change on screen → a short step before 28, or before Batch 3 adds material settings.
+  the camera; one test that changes every part and checks clamping, blending and undo keep it; the
+  blend rule in `docs/howto.md`, "Adding a scene part", was added in 27c-4a. No change on screen → a short step before 28, or before Batch 3 adds material settings.
 - **A code-only read once per batch** (Claude agrees): a fresh session with no instructions reads only the
   code and lists where it disagrees with the docs, since the docs are what every session relies on →
   27c-4's rules.

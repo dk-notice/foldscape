@@ -232,3 +232,56 @@ limits, history), listed and linked in `docs/features/README.md` (13 pages).
 - All tests pass (375, plus the 8 opt-in sheets and pictures skipped).
 - Not checked on screen: this step changes no app code.
 
+
+## 27c-4a Testing page and rules (done)
+
+Split from 27c-4 with the owner (2026-12-02): 27c-4a writes the testing page and the rules;
+27c-4b checks every doc against the code.
+
+- **`docs/testing.md`** (new): how tests run, the kinds of test with an example each, a table of
+  each feature's suites, the furnace test, reference and gallery pictures and their tolerance, the
+  opt-in sheets and pictures, and what isn't tested (gathered from the feature pages' "Not checked"
+  sections). Linked from the README.
+- **Rules:** `CLAUDE.md` (Documentation, "done when"), the `/next-step` skill (step 5, batch end) and
+  `docs/howto.md` (new "Docs for a step" checklist) now say every step updates its feature page, the
+  README and `testing.md`, makes pictures with the script, and has a separate agent fact-check the
+  changed docs. `howto.md`'s reference-image section keeps the recipes; what the tests render and
+  their tolerance moved to `testing.md`.
+- **The code-only read** (from the outside code review parked in `docs/ideas.md`): at the end of
+  every batch, before tagging, fresh agents read one group of docs each against the code only and
+  list where they disagree. Written into `docs/plan.md` (Part 2) and `howto.md`; 27c-4b is the first.
+- **Blend rule in "Adding a scene part"** (`howto.md`): the review found the checklist missed it,
+  though every setting needs one; the checklist now also says `clamped()` and `SceneModel.blend`
+  rebuild the scene field by field, so a part left out silently resets.
+- **`docs/plan.md`:** the finished steps (0–27b, about 390 lines) became a table with links to the
+  step notes. The blend rules that lived under step 12 moved to `docs/features/mixer.md`, which now
+  lists all of them. Three items that existed only in the plan were parked in `docs/ideas.md`
+  (timeline ruler zoom, fading between iteration levels, floating tool windows).
+- **`state.md`:** trimmed to a snapshot (220 → 151 lines): "Now" is a few lines; the decisions
+  keep every rule a step must respect and drop descriptions of how a feature behaves, which are on
+  the feature pages.
+- **Parked:** a Metal validation run and GPU profiling with Apple's command-line tools
+  (`docs/ideas.md`, Working on Foldscape); `Blend.swift`'s comment still pointing at the plan's
+  step 12 (Small tweaks: no app code changes in this step).
+
+### Checked
+
+- Three separate review agents: `testing.md` against the tests and scripts; the rules, the plan and
+  the Mixer page's blend rules against the code and each other; the `state.md` trim against the old
+  version, the docs and the code. Fixed what they found:
+  - **`testing.md`:** the script's summary line starts "Passed", not "Succeeded"; the white fractal's
+    furnace shortfall comes from paths trapped past 8 bounces, not the marcher; the reference scene
+    is the reference fractal, not a box; sample sheets start at 4; GlowSheets' default scenes; HDR
+    and older files are tested in part (only how they look isn't); two suites placed in the right
+    rows.
+  - **Blend rules:** shape kinds morph rather than switch; follows-camera applies to every light; the
+    camera, placement, lens and post rules are timeline-only; only four sizes use a log scale; the
+    smooth path needs more than two keys.
+  - **Lost from the plan:** the review skills used in cleanup steps, and "ignore their feature-folder
+    advice", restored in Part 2's Cleanup rule; the reason the mixer is two-way, added to its idea.
+  - **Lost from `state.md`:** that glow stays a uniform (it costs nothing measurable), the ground's
+    uniforms living in `LightingUniforms`, and the fog's default distance, now on their pages or in
+    `state.md`.
+  - Two step notes (12a, 13b) pointed at the removed blend rules in the plan; now `mixer.md`.
+- All tests pass (375, plus the 8 opt-in sheets and pictures skipped).
+- Not checked on screen: this step changes no app code.

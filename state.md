@@ -50,7 +50,7 @@ Only what a new step must respect. The reasons and the history are in the step n
   at them (when one change alone shows nothing, change what it needs, e.g. lower the camera for fog,
   and say so in the caption), write the page, then a separate agent fact-checks it against the code; name only tests that
   exist; label guesses as such. `scripts/docs-pictures.sh` stops on stray "name 2.jpg" copies (likely iCloud
-  Drive conflict copies: the project is in a synced Documents folder); delete them, never commit them.
+  Drive conflict copies: the project is in a synced Documents folder); `.gitignore` keeps them out of commits.
 - Native macOS app, SwiftUI + Metal, Apple Silicon, minimum macOS 26, classic Metal API (Metal 4 has no speed gain for a GPU-bound
   renderer; reason in `CLAUDE.md`, owner agreed 2026-11-30). **No third-party
   packages** (owner prefers none, 2026-11-30): borrow ideas or techniques from open-source code, write our own. Swift 6,

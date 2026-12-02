@@ -206,7 +206,9 @@ limits, history), listed and linked in `docs/features/README.md` (13 pages).
 - **Stray picture copies removed again:** 34 files such as `default 3.jpg`, byte-for-byte copies,
   had come back in the third session's commit, ten minutes after the first 28 were removed. Most
   likely iCloud Drive conflict copies (the project is in a synced Documents folder).
-  `scripts/docs-pictures.sh` now stops when it finds any.
+  `scripts/docs-pictures.sh` now stops when it finds any. They kept appearing after the script ran
+  (47 "name 2.jpg" copies were committed with this session's pages and removed in the next commit),
+  so `.gitignore` now ignores any `name N.ext` file.
 - **`controls.md`:** File → Open also accepts older `.json` scenes; the quit button is written as on
   screen (`Save What’s Done and Quit`).
 - A wrong example in a code comment (`FinalRenderDialog.swift`, 1.7 GB) is parked in

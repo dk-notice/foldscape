@@ -1,6 +1,6 @@
 # Where to look when stuck
 
-The wider KIFS reading list (history, maths, code, variants, colouring, link health): `docs/research/kifs-reading-list.md` (2026-11-30). Fractal Forums only works through archive.org now; Syntopia's blog only over `http://`.
+The wider KIFS reading list (history, maths, code, variants, colouring, link health): `docs/research/kifs-reading-list.md` (2026-11-30). Deep-zoom precision (double-float maths, perturbation, what other programs do): `docs/research/deep-zoom-precision.md` (2026-12-01). Fractal Forums only works through archive.org now; Syntopia's blog only over `http://`.
 
 | Problem | Look at | Notes |
 |---|---|---|

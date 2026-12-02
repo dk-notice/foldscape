@@ -178,7 +178,7 @@ Only what a new step must respect. The reasons and the history are in the step n
 
 - Float precision: past about 14 iterations at scale 2.75 nothing more appears, and closer than
   about 10⁻⁵ to the surface the picture turns blocky (`docs/steps/22d-iteration-detail.md`; the fix,
-  double-float maths, is parked in `docs/ideas.md`).
+  double-float maths, is parked in `docs/ideas.md`; research in `docs/research/deep-zoom-precision.md`).
 - The quit question during a final render doesn't close with Escape; left as is.
 - Video resume can't tell frames from an older build from new ones; Replace counts another video's
   frames outside the stretch as this video's (the alert says so).

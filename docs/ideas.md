@@ -88,36 +88,26 @@ housekeeping session (`docs/plan.md`, Part 2).
   moves the camera → any time. **Done: step 22a** (⌘-double-click).
 - Deep-zoom precision: past about 14 iterations at scale 2.75 (more at lower scales) `float` runs out:
   the formula magnifies a point's rounding by the scale every iteration, and from 10⁻⁵ away the
-  close-up turns flat and blocky (measured, `docs/steps/22d-iteration-detail.md`). Camera-relative positions
-  alone don't help, since the folds need the absolute point; it would take double-float arithmetic
-  ("df64", two floats per number) in `iterate()`, several times slower, perhaps only when zoomed in.
-  **Wanted by the owner, when it's time** (2026-12-01). Two ways, compared:
-  - *Double-float (recommended):* each number as two floats, about 14 digits (Apple GPUs have no
-    64-bit floats; even an RTX 4090 runs native 64-bit at 1/64 speed, so PC fractal programs use this
-    too). Reaches about 10⁻¹² (≈ 30 iterations at scale 2.75). Formula 4–10× slower, so only when
-    zoomed in (a function constant). Medium, well documented. Sub-steps: (a) the arithmetic and tests
-    proving 14 digits (Metal's fast maths silently undoes the error-recovery tricks: compile strict);
-    (b) `iterate()`, ray positions, normal offsets and the surface probe (it reads back a float point
-    today) in double-float behind the switch; (c) automatic switching, timing, camera minimum distance
-    10⁻⁶ → about 10⁻¹². Lighting, materials, lens, post, denoiser, timeline and files untouched.
-  - *Perturbation (from 2D Mandelbrot deep zooms):* one reference orbit in high precision on the CPU per
-    frame; each pixel iterates only its small offset from it in float. Rotate, shift and scale are
-    linear, so the offset follows exactly (offset → scale × rotation × offset), near today's speed and in
-    principle far deeper. But where a point and the reference fall on opposite sides of a fold plane the
-    offset jumps (3D's version of a Mandelbrot "glitch"; 2D programs fix theirs by rebasing, 2021), and
-    deep detail lives at those crossings. Close to research for KIFS: only if zooms far past 10⁻¹² are wanted.
-    Notes from a second look (2026-12-01): a crossing is less of a precision problem than it seems: the
-    offset is then at least the reference's distance from the plane, so folding the actual point along
-    the plane's normal (new offset = |ref + offset| − |ref|) loses almost nothing; the hard part is
-    the branch decisions. The reference orbit must be stored as float pairs, not cut to float, or its
-    own 10⁻⁷ rounding swamps the early offsets and points near a plane take the wrong branch. Needs
-    camera-relative space scaled by the zoom. While no ray in view crosses a plane, the first k
-    iterations collapse into one matrix and shift on the CPU (only pays at extreme depths). Rebasing
-    has no clear KIFS equivalent (Mandelbrot rebases onto its one critical point): unsolved. Much of
-    the double-float work (float pairs, camera-relative positions) carries over.
-  - *Either way:* N iterations only show detail down to about scaleᴺ smaller; below that the base
-    boxes are smooth. A 10⁻⁵⁰ zoom at scale 2.75 needs about 115 iterations (today's maximum is 20, a
-    function constant), so a deep-zoom step must make the iteration count follow the zoom.
+  close-up turns flat and blocky (measured, `docs/steps/22d-iteration-detail.md`). Camera-relative
+  positions alone don't help, since the folds need the absolute point.
+  **Wanted by the owner, when it's time** (2026-12-01). Full research, sources and a check against
+  the code: `docs/research/deep-zoom-precision.md`. In short, in order:
+  - *Ray-march basics first:* iteration count that follows the zoom (today a function constant, max
+    20; joins "Detail that grows as you zoom" below), analytic normals, safe bounce offsets. The hit
+    test is already pixel-sized with a float floor (22d).
+  - *Double-float (df64) hybrid (recommended next):* each number as two floats, about 14 digits; only
+    the first k ≈ log_scale(1/distance) iterations in df64, the rest in float. Reaches about 10⁻¹².
+    Metal's fast maths silently undoes the tricks: compile those functions strict and test on the GPU
+    against Swift `Double`. Cost unmeasured on Apple GPUs: guess 2–5× near 10⁻⁵, up to ~10× near 10⁻¹⁰.
+    Camera, rotations, surface probe become float pairs; lighting, materials, lens, post, denoiser,
+    timeline and files untouched.
+  - *Perturbation (only for zooms past 10⁻¹²):* a reference point in high precision on the CPU, each
+    pixel iterates its small offset in float. Every Foldscape step is a similarity, so the offset follows
+    exactly, and a fold where pixel and reference disagree has an exact four-case rule. The old open
+    question, rebasing, has an answer: once the offset grows to about 1, add it to the reference and
+    carry on in plain float. No 3D version is published anywhere: research-grade, use the df64 hybrid
+    as its ground truth.
+  - *Either way:* a 10⁻⁵⁰ zoom at scale 2.75 needs about 115 iterations.
   → when needed.
 
 ## Rendering speed

@@ -76,21 +76,26 @@ struct CameraMoveTests {
     /// A mouse wheel has no gesture phases: its clicks write the camera once, when the wheel has
     /// been still for a moment, not at every click (bug found in step 20c). Between keys this
     /// used to add a key at the first click; now the whole spin lands in one new key.
+    ///
+    /// No fixed waits (they failed on a loaded machine): the test awaits the commit tasks
+    /// themselves. They run on the main actor, so nothing commits before the test awaits.
     @Test func aMouseWheelSpinIsWrittenOnceItStops() async throws {
         undoManager.asOneEvent { state.addKey() }
         state.currentTime = 4
         let still = Duration.milliseconds(500)
         state.moveCamera { $0.dolly(by: 2) }
         state.commitMovingCamera(afterStillFor: still)
-        try await Task.sleep(for: .milliseconds(300))
+        let firstWait = try #require(state.stillWheelCommit)
         #expect(state.timeline.keys.count == 1)  // not written at the click
+        let clock = ContinuousClock()
+        let secondClick = clock.now
         state.moveCamera { $0.dolly(by: 2) }  // the next click, before the wheel was still
         state.commitMovingCamera(afterStillFor: still)
-        try await Task.sleep(for: .milliseconds(300))
-        #expect(state.timeline.keys.count == 1)  // 600 ms after the first click, but the second restarted the wait
-        try await Task.sleep(for: .milliseconds(500))
-        // #require, not #expect: on a loaded machine the wait can come up short, and indexing a
-        // missing key would crash the whole test run instead of failing this test.
+        await firstWait.value
+        #expect(state.timeline.keys.count == 1)  // the second click cancelled the first wait
+        await state.stillWheelCommit?.value
+        #expect(clock.now - secondClick >= still)  // written only once the wheel was still
+        // #require, not #expect: indexing a missing key would crash the whole test run.
         try #require(state.timeline.keys.count == 2)
         #expect(state.timeline.keys[1].scene.camera.distance == OrbitCamera().distance * 4)
         #expect(state.movingCamera == nil)

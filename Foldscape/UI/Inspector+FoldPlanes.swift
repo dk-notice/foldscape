@@ -69,12 +69,9 @@ extension Inspector {
     /// The second fold: through the same planes again after a shift, as the folded
     /// megastructure does (abs, shift, abs, shift). The shift rows only show when it's on.
     @ViewBuilder private var foldTwiceRows: some View {
-        // Xcode puts a checkbox's label beside it, in the right column.
-        LabeledContent("") {
-            Toggle("Fold twice", isOn: Binding(get: { state.scene.fractal.foldsTwice },
-                                               set: { state.set(\.fractal.foldsTwice, to: $0,
-                                                                actionName: $0 ? "Fold Twice" : "Fold Once") }))
-                .help("Fold through the planes a second time in each iteration, after the shift below")
+        toggleRow("Fold twice", isOn: state.scene.fractal.foldsTwice,
+                  help: "Fold through the planes a second time in each iteration, after the shift below") {
+            state.set(\.fractal.foldsTwice, to: $0, actionName: $0 ? "Fold Twice" : "Fold Once")
         }
         if state.scene.fractal.foldsTwice {
             // The full range: the megastructure's shifts are under 2.

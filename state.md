@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-01 (step 26: cleanup)
+Updated: 2026-12-01 (step 26: cleanup; deep zoom added to the plan)
 
 ## Now
 
@@ -28,6 +28,8 @@ water ground moved to step 30b): **25a fog and sun halo done** (`docs/steps/25a-
 parallel agents, one per area, no change on screen. **Batch 2 is finished and tagged `v1.2` (2026-12-01).** Batches 3–5 re-ordered with the owner 2026-12-01 (`docs/plan.md`): next is **step 27
 (housekeeping: the bug, small tweaks, autosave)**, then 28 (sliders: new control, sensible ranges),
 29 (headlight beam), then Batch 3 (Materials) from step 30.** Start each step with `/next-step`.
+**Deep zoom** added 2026-12-01 as Batches 7 (double-float) and 8 (perturbation) in `docs/plan.md`, chosen
+at a batch boundary from step 40; suggested after Batch 6's new shapes.
 
 Where things are: rules in `CLAUDE.md`; the plan and Part 2 batches in `docs/plan.md`; layers and one
 frame in `docs/architecture.md`; recipes and checklists in `docs/howto.md`; what each step built and why
@@ -169,6 +171,9 @@ Only what a new step must respect. The reasons and the history are in the step n
   each extra light. A toolbar **Move** picker chooses what the mouse moves (Blender-like objects, but no
   click-to-select: directional lights have no position). The sun stays the main light; up to 3 extras.
   Click the surface to light that spot stays parked (`docs/ideas.md`).
+- **Zoom forever** (owner, 2026-12-01): no depth limit is the goal, not a fixed target like 10⁻¹².
+  Double-float first (Batch 7), then perturbation (Batch 8) as the route past it. Claude placed them
+  after the formula settles (owner asked Claude to choose); research in `docs/research/deep-zoom-precision.md`.
 
 ## Open questions
 
@@ -178,7 +183,7 @@ Only what a new step must respect. The reasons and the history are in the step n
 
 - Float precision: past about 14 iterations at scale 2.75 nothing more appears, and closer than
   about 10⁻⁵ to the surface the picture turns blocky (`docs/steps/22d-iteration-detail.md`; the fix,
-  double-float maths, is parked in `docs/ideas.md`; research in `docs/research/deep-zoom-precision.md`).
+  double-float maths then perturbation, is Batches 7 and 8 in `docs/plan.md`; research in `docs/research/deep-zoom-precision.md`).
 - The quit question during a final render doesn't close with Escape; left as is.
 - Video resume can't tell frames from an older build from new ones; Replace counts another video's
   frames outside the stretch as this video's (the alert says so).

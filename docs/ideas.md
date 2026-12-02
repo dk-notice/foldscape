@@ -90,25 +90,24 @@ housekeeping session (`docs/plan.md`, Part 2).
   the formula magnifies a point's rounding by the scale every iteration, and from 10⁻⁵ away the
   close-up turns flat and blocky (measured, `docs/steps/22d-iteration-detail.md`). Camera-relative
   positions alone don't help, since the folds need the absolute point.
-  **Wanted by the owner, when it's time** (2026-12-01). Full research, sources and a check against
+  **Planned: Batches 7 and 8** (owner, 2026-12-01: zoom forever). Full research, sources and a check against
   the code: `docs/research/deep-zoom-precision.md`. In short, in order:
-  - *Ray-march basics first:* iteration count that follows the zoom (today a function constant, max
+  - *Ray-march basics first (Batch 7):* iteration count that follows the zoom (today a function constant, max
     20; joins "Detail that grows as you zoom" below), analytic normals, safe bounce offsets. The hit
     test is already pixel-sized with a float floor (22d).
-  - *Double-float (df64) hybrid (recommended next):* each number as two floats, about 14 digits; only
+  - *Double-float (df64) hybrid (Batch 7):* each number as two floats, about 14 digits; only
     the first k ≈ log_scale(1/distance) iterations in df64, the rest in float. Reaches about 10⁻¹².
     Metal's fast maths silently undoes the tricks: compile those functions strict and test on the GPU
     against Swift `Double`. Cost unmeasured on Apple GPUs: guess 2–5× near 10⁻⁵, up to ~10× near 10⁻¹⁰.
     Camera, rotations, surface probe become float pairs; lighting, materials, lens, post, denoiser,
     timeline and files untouched.
-  - *Perturbation (only for zooms past 10⁻¹²):* a reference point in high precision on the CPU, each
+  - *Perturbation (Batch 8, for zooms past 10⁻¹²):* a reference point in high precision on the CPU, each
     pixel iterates its small offset in float. Every Foldscape step is a similarity, so the offset follows
     exactly, and a fold where pixel and reference disagree has an exact four-case rule. The old open
     question, rebasing, has an answer: once the offset grows to about 1, add it to the reference and
     carry on in plain float. No 3D version is published anywhere: research-grade, use the df64 hybrid
     as its ground truth.
   - *Either way:* a 10⁻⁵⁰ zoom at scale 2.75 needs about 115 iterations.
-  → when needed.
 
 ## Rendering speed
 
@@ -242,7 +241,7 @@ housekeeping session (`docs/plan.md`, Part 2).
   Leys direction → any time (Symmetry is model + UI; roundness touches the base shape). **Candidate for step 38b.**
 - **Detail that grows as you zoom** (ray, 2026-11-30): add iterations where pixels can resolve them (up to
   ~24), larger copies unchanged. Iterations are a function constant here, so this needs a uniform loop or a
-  per-distance choice: measure first → with deep-zoom precision.
+  per-distance choice: measure first. **Planned: Batch 7.**
 - **Twist and bend the whole fractal** (ray's modifier library, 2026-11-30): a domain warp before the fold
   stack (twist about an axis, bend). Not an isometry: needs a step factor in the marcher (measure for holes),
   like the KIFS buildings' polar wrap → any time.

@@ -213,7 +213,7 @@ Agreed with the owner 2026-11-30. How it works:
 
 Planned with the owner 2026-11-30, from their wishes plus eight ideas from `docs/ideas.md` (marked
 "Planned: step N" there; their details are in that file). Order: speed and defaults first (they change
-what every later reference image and decision is based on), then lighting, materials, shapes, timeline.
+what every later reference image and decision is based on), then lighting, materials, shapes, timeline. Deep zoom (Batches 7 and 8) added 2026-12-01.
 Batch 1 is firm. Batches 2–5 are outlines: before starting each, re-read it with the owner after they've
 used the app, and adjust.
 
@@ -520,8 +520,8 @@ thumbnails) to click back to, so a good one is never lost (idea: From gpucaster-
 undo step.
 
 ### 40 — Cleanup
-Then tag `v1.4`. **Then choose the next batch with the owner:** Batch 5 (timeline lanes) or Batch 6 (new
-kinds of shape). Features first (owner, 2026-12-01): lanes only if making clips has started to hurt.
+Then tag `v1.4`. **Then choose the next batch with the owner:** Batch 5 (timeline lanes), Batch 6 (new
+kinds of shape) or Batch 7 (deep zoom I; where it fits is under Batches 7 and 8). Features first (owner, 2026-12-01): lanes only if making clips has started to hurt.
 
 ## Batch 5 — Timeline lanes → `v1.5` (outline)
 
@@ -570,3 +570,63 @@ the formula boundary (only `distanceEstimate()` knows the formula).
   shapes the mixer can blend into; needs a running derivative in the distance estimate).
 - Per-iteration fold recipes (which fold set runs on which iterations).
 - Then, if wanted: a true second formula family (Mandelbulb), hybrids.
+
+## Batches 7 and 8 — Deep zoom (agreed, not yet scheduled)
+
+Owner, 2026-12-01: "it's a fractal — we want to zoom forever." Today float stops new detail at about
+10⁻⁵ from the surface (`docs/steps/22d-iteration-detail.md`). Research, sources and a check against
+the code: `docs/research/deep-zoom-precision.md`; read it before starting either batch. Steps numbered
+when each batch is chosen at a batch boundary (from step 40 on).
+
+**Where it fits.** After the formula has settled, so the precision work ports a finished formula once:
+- After Batch 4 (step 38 may add shape options; each one needs its double-float version).
+- Ideally after Batch 6 if that batch is chosen: double-float must cover sphere and box folds too, and
+  perturbation only works exactly where every step is a fold, turn, shift or uniform scale. A sphere fold
+  (an inversion) or a Mandelbulb is not one, so Batch 8 must know which steps the formula has.
+  If Batch 6 comes later, each of its new steps needs a double-float version and either a perturbation
+  rule or a stated depth limit.
+- Independent of Batch 5 (lanes): the deeper camera in Batch 8 can be a new optional field (no file
+  version bump), and zoom keys blend by the zoom's logarithm in whichever timeline exists then.
+Claude's suggested order from step 40: Batch 6 → Batch 7 → Batch 8, with Batch 5 whenever making clips
+starts to hurt. Batch 7 is the safe stage (established method); Batch 8 is research-grade and goes last.
+
+At scale 2.75 every decade of zoom adds about 2.3 layers of detail, so iterations grow with depth:
+about 27 at 10⁻¹², 68 at 10⁻³⁰, 115 at 10⁻⁵⁰. "Forever" in practice means as deep as render time allows.
+
+### Batch 7 — Deep zoom I: double-float → about 10⁻¹²
+
+- **Detail that follows the zoom.** The ray-march basics the rest needs: the iteration count chosen
+  from the camera's distance per ray (today a function constant, max 20; measure a uniform loop's cost
+  first), the same count for a hit's normal, shadow and bounce rays, analytic normals (the folds' and
+  turns' matrix times the base shape's gradient: every base shape and the morph), bounce offsets with a
+  float floor. Idea "Detail that grows as you zoom". **Done when:** zooming in on the default scene adds
+  iterations by itself up to the float limit; the default view is no slower (measured); close-up
+  normals no longer show float steps.
+- **Double-float arithmetic.** Two-float add, multiply, divide in Metal under strict maths (fast maths
+  silently removes the error terms), with a GPU test against Swift `Double`, rounding and denormal
+  probes. **Done when:** the test shows about 14 digits on this Mac's GPU.
+- **The formula in double-float.** Camera, ray positions, fractal placement, rotations and fold planes
+  as float pairs (made from `Double`); the first k ≈ log_scale(1/distance) iterations in double-float,
+  the rest in float; the surface probe reads back pairs; double-float only when zoomed in; camera's
+  closest distance 10⁻⁶ → about 10⁻¹². **Done when:** a zoom to 10⁻¹² shows a new layer of detail at
+  every 2.75× with no blocky tiles (a test like `IterationDetailTests` at 10⁻¹¹); the default view runs
+  at today's speed; speed measured at 10⁻⁵, 10⁻⁸, 10⁻¹².
+- **Cleanup.** `/simplify`; the research note updated with what was measured. Then tag a version.
+
+### Batch 8 — Deep zoom II: perturbation → zoom forever
+
+Unpublished for 3D: research-grade. Batch 7's pictures are its ground truth.
+- **Perturbation prototype.** A reference point on the surface computed on the CPU in `Double`; each
+  pixel iterates only its offset from it in float, with the four-case fold rule, fold passes until both
+  pixel and reference stop, and a hand-over to plain float once the offset is about 1. Shadows and
+  bounces that leave the reference's area fall back to Batch 7. **Done when:** between 10⁻⁸ and 10⁻¹²
+  its pictures match Batch 7's (reference-image tolerance), and it reaches about 10⁻¹⁴ without tears
+  at fold crossings.
+- **Zoom forever.** The reference in higher precision: double-double first (about 10⁻³⁰), then our own
+  arbitrary-precision numbers (no packages). The camera's position beyond `Double` (today
+  `SIMD3<Double>`, which stops at about 10⁻¹⁵) in the model and file; zoom keys blend by logarithm.
+  Offsets rescaled past float's smallest numbers (about 10⁻³⁸, "floatexp" in 2D programs). The exact
+  skip: while no offset nears a fold plane, many iterations collapse into one scale and turn.
+  **Done when:** a zoom movie from the default view to 10⁻⁵⁰ renders without tears or blocky tiles,
+  and its file reopens at the same spot.
+- **Cleanup.** `/simplify`; docs and the research note brought up to date. Then tag a version.

@@ -123,12 +123,16 @@ Do these in order; each step is useful on its own and validates the next.
 
 ## Fit with Foldscape's code (checked 2026-12-01)
 
-What the code says about the advice above, as of step 23b.
+What the code says about the advice above, as of step 26 (`v1.2`).
 
 - **Every step of `iterate()` is a similarity** (`Shaders/DistanceEstimate.h`): pre-rotation and shift,
   folds, shift between folds, post-transform, scale about the centre. So the fold delta rules and the
   exact-similarity skip apply as written. A future warp (twist or bend, `docs/ideas.md`) or sphere fold
-  would break that exactness.
+  would break that exactness, and so would the sphere fold or Mandelbulb planned as candidates
+  (`docs/plan.md`, Batch 6).
+- **Fractal placement** (step 23c, `Shaders/Placement.h`) turns, shifts and sizes the whole fractal
+  before `distanceEstimate()`: `toFractal` (a float matrix) and `position` (float). A similarity, so
+  perturbation is unaffected, but both need float pairs for double-float, like the camera.
 - **Fold passes stop early** (`foldThroughPlanes`: stop when a pass mirrors nothing). Under
   perturbation the reference and a pixel can need different numbers of passes, so the GPU must keep
   folding until both have stopped, and the CPU must store `a` for the passes the reference skipped.

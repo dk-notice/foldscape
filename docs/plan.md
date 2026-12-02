@@ -61,7 +61,8 @@ Agreed with the owner 2026-11-30. How it works:
   the fixes are committed before the tag (from an outside code review, 2026-12-02; `docs/howto.md`).
   Also a fresh-eyes code review: one fresh agent, given only the repository, lists where the code
   could break silently; each point is fixed, planned, parked or noted as not taken (owner,
-  2026-12-02; `docs/howto.md`, "Fresh-eyes code review").
+  2026-12-02; `docs/howto.md`, "Fresh-eyes code review"). And a Metal validation run of the whole
+  test suite (`docs/howto.md`, "Metal validation run").
 - Start a step's session with `/next-step` (`.claude/skills/next-step/`).
 
 Batches are chosen from the owner's wishes and `docs/ideas.md` (marked "Planned: step N" there; the

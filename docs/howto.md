@@ -53,6 +53,32 @@ What the reference and gallery tests render and their tolerance: [testing.md](te
 - If a formula ever looks wrong, temporarily swapping in the textbook Menger sponge (`docs/math.md`)
   separates formula bugs from marcher bugs.
 
+## Metal validation run
+
+Apple's two runtime checks, run on the whole test suite at the end of each batch (`docs/plan.md`,
+Part 2) or after a risky renderer change. Not every run: the second is about four times slower.
+`man MetalValidation` lists every setting; the test host needs the `TEST_RUNNER_` prefix.
+
+```bash
+# API validation: how the app calls Metal (wrong pipeline state, a resource freed too early)
+TEST_RUNNER_MTL_DEBUG_LAYER=1 TEST_RUNNER_MTL_DEBUG_LAYER_ERROR_MODE=nslog TEST_RUNNER_MTL_DEBUG_LAYER_WARNING_MODE=nslog scripts/test.sh
+# Shader validation: what the shaders read and write on the GPU (outside a buffer, a missing texture)
+TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_STDERR=1 scripts/test.sh
+```
+
+- Check that it was on: `build/test.log` says "Metal API Validation Enabled" or "Metal GPU
+  Validation Enabled".
+- A shader fault doesn't fail a test by itself: the command buffer still completes and an invalid
+  read returns 0. The report ("Invalid Metal usage: Invalid load in … executing compute function
+  …", with the shader file and line) is only in the log, so `scripts/test.sh` looks for it and
+  exits 1. Checked with a throwaway kernel that read 800 MB past a 64-byte buffer.
+- `nslog` makes an API error a log line instead of a crash, so one run lists them all. What an API
+  error line looks like in that mode was not seen (there were none); the script's "failed
+  assertion" pattern for it is a guess.
+- API validation also logs warnings, which are not faults: "unused binding in compute encoder"
+  (a buffer or texture bound for a pipeline whose function constants leave it unused), "redundant
+  setting of …" and "endEncoding without encoding GPU work".
+
 ## Timing a shader change
 
 - In the app, the key bottom-left shows GPU time per sample (or per preview frame), from the command

@@ -31,6 +31,12 @@ housekeeping session (`docs/plan.md`, Part 2).
   `Blend.swift` says the rules are in `docs/plan.md`, step 12; they moved to
   `docs/features/mixer.md`.
 
+- **Warnings from the Metal validation run** (2026-12-02, `docs/howto.md`): harmless, but cheap to
+  look at once. "endEncoding without encoding GPU work" 12 times in a test run (an encoder opened
+  and closed empty, on a background thread just after launch); "redundant setComputePipelineState"
+  116 times and redundant buffer and texture settings; "unused binding" for buffers 0, 1 and 27
+  on most dispatches. Find where each comes from and drop the calls that do nothing.
+
 ## Bugs (each a short session with a test)
 
 - **Timeline row clipped in a narrow window** (seen in 27c's screenshot, window about 1000 points
@@ -323,13 +329,6 @@ as proposals to show the owner. Owner agreed to park these, 2026-11-30. The ligh
   drops an edit made while playing (`if isPlaying { pause(); return }`): intended (the edit was worked
   out from the cursor's scene, not the playing picture), but it belongs in that struct, stated and tested.
 
-- **A validation run** (Apple's Metal tools, 2026-12-02): run the whole test suite once with Metal API
-  validation and shader validation on (environment variables for the test host, `TEST_RUNNER_`
-  prefix). They catch misused API calls and shaders reading outside a buffer, which give slightly
-  wrong pixels rather than a crash, so the tests may not notice. Never done: the app is launched
-  with `open` and the tests from the command line, and the shared scheme sets neither. Shader
-  validation is slow, so once, not every run → at a batch boundary, before Batch 3; if it's clean
-  and cheap enough, once per batch.
 - **Profile the GPU, not only time it** (2026-12-02): so far speed work (18a) timed whole frames.
   Apple's command-line tools, installed with Xcode, show where the time goes: `metalperftrace`
   (performance traces and summaries), `gpucapture` (capture a running app's frame) and `gpudebug`

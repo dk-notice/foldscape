@@ -112,6 +112,14 @@ folder.
 Speed is measured outside the tests: `OrbitBenchmark` is built into the app and run with an
 environment variable ([howto.md](howto.md#timing-a-shader-change)).
 
+## Metal validation
+
+Apple's API validation and shader validation are not part of a normal run. They are run on the
+whole suite at the end of each batch ([howto.md](howto.md#metal-validation-run)). First run,
+2026-12-02 (macOS 27, Xcode 27.2, at commit `d43c076`): all 383 tests ran under each; API validation
+reported no errors (15 s), shader validation no faults (55 s). They cover only what the tests
+render: the window's own drawing path (the `MTKView` and its drawable) is not exercised.
+
 ## On screen
 
 Changes that show on screen are also checked in the running app with screenshots (background

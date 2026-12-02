@@ -213,6 +213,12 @@ final class AppState {
     var savedScene = SceneModel()
     var savedMixer = Mixer()
     var savedTimeline = Timeline()
+    /// Where unsaved changes are backed up (step 27b); nil (tests, until launch hands it over)
+    /// backs up nothing. `AppState+Autosave`.
+    @ObservationIgnored var autosave: Autosave?
+    /// What was last written there, so an unchanged scene isn't written again.
+    @ObservationIgnored var backedUp: Autosave.Backup?
+    @ObservationIgnored var autosaveTask: Task<Void, Never>?
     /// File → Open Recent, newest first (kept by macOS, see `AppState+Files`).
     var recentFiles: [URL] = []
     var builtInPresets: [Preset] = []

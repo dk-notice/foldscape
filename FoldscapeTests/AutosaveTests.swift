@@ -1,0 +1,116 @@
+import Foundation
+import Testing
+@testable import Foldscape
+
+/// The crash backup (step 27b): what is written, when, and what restoring it does. Each test
+/// uses its own temporary folder. The launch question is an alert, checked on screen.
+@MainActor
+struct AutosaveTests {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "AutosaveTests-\(UUID().uuidString)")
+    let state = AppState(presetLibrary: .noPresets)
+    let undoManager = UndoManager.groupedByHand()
+
+    init() {
+        state.undoManager = undoManager
+        state.autosave = Autosave(folder: folder)
+    }
+
+    private var autosave: Autosave { Autosave(folder: folder) }
+
+    private func editScale(to scale: Double = 2.5) {
+        var fractal = state.scene.fractal
+        fractal.scale = scale
+        undoManager.asOneEvent { state.set(\.fractal, to: fractal, actionName: "Change Scale") }
+    }
+
+    /// A scene file in the temp folder, saved as the app saves it.
+    private func savedFile(_ scene: SceneModel) throws -> URL {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: "Saved.foldscape")
+        try SceneFile.data(for: scene).write(to: url)
+        return url
+    }
+
+    @Test func roundTripKeepsContentsAndFile() throws {
+        var timeline = Timeline()
+        timeline.length = 7
+        let backup = Autosave.Backup(
+            contents: SceneFile.Contents(scene: SceneModelTests.edited, timeline: timeline),
+            file: URL(filePath: "/Users/someone/Scenes/Spiky.foldscape"))
+        try autosave.write(backup)
+        #expect(autosave.read() == backup)
+        autosave.remove()
+        #expect(autosave.read() == nil)
+        #expect(!autosave.exists)
+    }
+
+    @Test func nothingUnsavedWritesNothing() {
+        state.backUpIfNeeded()
+        #expect(!autosave.exists)
+    }
+
+    @Test func unsavedChangesAreWritten() {
+        editScale()
+        state.backUpIfNeeded()
+        #expect(autosave.read()?.contents.scene == state.scene)
+    }
+
+    /// Saving (or undoing back to the file) leaves nothing to recover, so the backup goes.
+    @Test func savingRemovesTheBackup() {
+        editScale()
+        state.backUpIfNeeded()
+        state.markSaved()
+        state.backUpIfNeeded()
+        #expect(!autosave.exists)
+    }
+
+    @Test func unchangedSceneIsNotWrittenAgain() throws {
+        editScale()
+        state.backUpIfNeeded()
+        autosave.remove()  // a second write would bring it back
+        state.backUpIfNeeded()
+        #expect(!autosave.exists)
+        editScale(to: 2.6)
+        state.backUpIfNeeded()
+        #expect(autosave.exists)
+    }
+
+    /// Restored changes are unsaved changes to their file: the dot shows, Save writes there,
+    /// and Undo goes back to the file as saved.
+    @Test func restoreBringsChangesBackUnsaved() throws {
+        let file = try savedFile(SceneModel())
+        var changed = SceneModel()
+        changed.fractal.scale = 2.5
+        state.restore(Autosave.Backup(contents: SceneFile.Contents(scene: changed), file: file))
+        #expect(state.scene.fractal == changed.fractal)
+        #expect(state.fileURL == file)
+        #expect(state.hasUnsavedChanges)
+        undoManager.undo()
+        #expect(state.hasUnsavedChanges == false)
+    }
+
+    @Test func restoreWithoutAFileIsUntitledAndUnsaved() {
+        var changed = SceneModel()
+        changed.fractal.scale = 2.5
+        state.restore(Autosave.Backup(contents: SceneFile.Contents(scene: changed), file: nil))
+        #expect(state.fileURL == nil)
+        #expect(state.hasUnsavedChanges)
+    }
+
+    /// A file deleted since: Save must ask where rather than quietly recreate it.
+    @Test func restoreForAMissingFileForgetsIt() {
+        var changed = SceneModel()
+        changed.fractal.scale = 2.5
+        let gone = folder.appending(path: "Gone.foldscape")
+        state.restore(Autosave.Backup(contents: SceneFile.Contents(scene: changed), file: gone))
+        #expect(state.fileURL == nil)
+        #expect(state.hasUnsavedChanges)
+    }
+
+    @Test func damagedBackupReadsAsNone() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("not json".utf8).write(to: folder.appending(path: Autosave.sceneFileName))
+        #expect(autosave.exists)
+        #expect(autosave.read() == nil)
+    }
+}

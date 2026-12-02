@@ -17,7 +17,7 @@ extension Inspector {
                     .help("How far away things are half hidden")
                 numberRow("Hug ground", \.lighting.fog.hug, range: Fog.hugRange, slider: 0...4,
                           actionName: "Change Fog Hug")
-                    .help("0: even everywhere. Higher: thick at the ground's height, thinning above it")
+                    .help("0: even everywhere. Higher: thick at the ground's height (also while the ground is hidden), thinning above it")
             }
         }
     }

@@ -61,8 +61,9 @@ nonisolated struct Light: Codable, Equatable {
               followsCamera: lighting.sunFollowsCamera)
     }
 
-    /// A headlight bright enough to see what it adds under the default sun.
-    static let headlight = Light(kind: .headlight, brightness: 1.5)
+    /// A headlight that opens up crevices without washing out the colours under the default
+    /// sun (1.5 turned the default shape nearly white on screen; 0.5 chosen by eye, step 23a).
+    static let headlight = Light(kind: .headlight, brightness: 0.5)
 }
 
 // MARK: Loading

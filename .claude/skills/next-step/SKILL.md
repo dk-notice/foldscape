@@ -15,8 +15,9 @@ next unfinished step of the current batch in `docs/plan.md` (Part 2).
 - `CLAUDE.md` (rules), `docs/how-it-works.md` (terms, layers, one frame), `docs/plan.md` Part 2 (how batches
   work, the current batch), and the `docs/howto.md` sections that apply (testing; "Checking on screen" if
   the step shows on screen; the checklists for a new scene part or function constant).
-- The feature pages in `docs/features/` for the areas the step touches (their "Decisions" say why things are as they are), and the `docs/ideas.md` entries it
-  comes from (they often hold measurements and sources).
+- The feature pages in `docs/features/` for the areas the step touches (their "Decisions" say why
+  things are as they are), the `docs/ideas.md` entries the step comes from (they often hold
+  measurements and sources), and `docs/bugs.md` for an open bug in the same area.
 - The code the step touches. Name the files you read in the plan.
 
 Once you know which step it is, rename the session to the step number and its short name from
@@ -52,6 +53,8 @@ Kind of session, from the arguments or the plan:
 ## 3. Build
 
 - Small commits, each working. Keep the three layers apart (`CLAUDE.md`).
+- A bug or tiny change noticed on the way that isn't part of the step goes in `docs/bugs.md` or
+  `docs/tweaks.md`, not into the step.
 - Run the tests with `scripts/test.sh` (`CLAUDE.md`) after each meaningful change; all must pass.
 - Measure before adding a function constant (`CLAUDE.md`).
 
@@ -70,17 +73,20 @@ Kind of session, from the arguments or the plan:
   step changed (or a new page), the README if a user would see it, `docs/testing.md` if tests were
   added or removed, `docs/controls.md` and `docs/how-it-works.md` if anything there became wrong,
   pictures through `scripts/docs-pictures.sh`. Put each key decision and its reason in the feature page's
-  "Decisions" section, and add the step to the table of finished steps in `docs/plan.md` (there is
-  no separate step note; the merge commit's message says what was built and how it was tested). Then run `scripts/check-docs.py`, and a separate agent fact-checks every changed doc against the code; fix what
-  it finds.
+  "Decisions" section, and add the step to the table of finished steps in `docs/plan.md`. There is
+  no separate step note: the merge commit's message is the step's record, so start it "Step NN: …"
+  and say what was built and how it was tested. Then run `scripts/check-docs.py`, and a separate
+  agent fact-checks every changed doc against the code; fix what it finds.
 - Update `state.md` (a current snapshot: rewrite, don't append). Tell the owner in one line that it was
   updated.
 - Merge into `main` (in the main checkout), rebuild and test `main`, then give the owner the one-line
   command to open the app:
   `open <main checkout>/build/Build/Products/Debug/Foldscape.app` (fill in the main checkout's absolute path)
-- Tell the owner what changed and what to try. Push `main` to GitHub after a merge that passed its tests (owner, 2026-11-30: push when it is the right time); never force-push.
-- If this step ends a batch: before tagging, run the code-only read of the docs (`docs/howto.md`, "Docs
-  for a step") the fresh-eyes code review and the Metal validation run (both in `docs/howto.md`), and deal
-  with what they find; then suggest tagging `main` (`v1.1`, …) and picking the next
-  batch with the owner.
+- Tell the owner what changed and what to try. Push `main` to GitHub after a merge that passed its
+  tests (owner, 2026-11-30: push when it is the right time); never force-push. If GitHub refuses
+  the push (secret scanning's push protection is on), stop and tell the owner; never bypass it.
+- If this step ends a batch: before tagging, run the code-only read of the docs (`docs/howto.md`,
+  "Docs for a step"), the fresh-eyes code review and the Metal validation run (both in
+  `docs/howto.md`), deal with what they find, and note each under "Batch-end checks" in
+  `docs/plan.md`; then suggest tagging `main` (`v1.1`, …) and picking the next batch with the owner.
 - Don't start the next step unasked.

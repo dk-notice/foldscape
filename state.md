@@ -50,7 +50,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 ### Project
 - Swift 6, main-actor by default, model types `nonisolated`. Signed with the owner's Apple
   Development certificate (team `T2XFMRXG55`), so macOS keeps its permissions across rebuilds.
-- Git: `main` plus one branch per step; remote https://github.com/dk-notice/foldscape, pushed by
+- Git: `main` plus one branch per step, deleted after its merge; remote https://github.com/dk-notice/foldscape, pushed by
   Claude when `main` is in a good state (owner, 2026-11-30), never force-pushed. Secret scanning
   and push protection are on (2026-12-02): a refused push is never bypassed.
 - The project is outside iCloud since 2026-12-02 (moved out of the synced Documents folder, where

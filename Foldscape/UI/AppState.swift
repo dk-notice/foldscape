@@ -54,6 +54,9 @@ final class AppState {
     @ObservationIgnored var movingLighting: Lighting?
     /// What a drag in the picture moves (step 21a). A viewing choice: not saved, not undone.
     var moveTarget = MoveTarget.camera
+    /// Which extra light the Light tab shows (step 23a), an index into `scene.lighting.lights`;
+    /// read it through `shownLightIndex`, which keeps it inside the list. A viewing choice.
+    var selectedLight = 0
 
     /// The key under the timeline's cursor, if any: the one the inspector edits.
     var keyIndexAtCursor: Int? { timeline.keyIndex(at: currentTime) }

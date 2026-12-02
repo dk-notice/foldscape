@@ -164,11 +164,12 @@ static bool reachesPoint(Ray ray, float distance, constant FractalUniforms& frac
     }
 }
 
-// What one extra light (step 23a) adds at a surface point `origin` with `normal`, before the
-// surface's colour: next event estimation as for the sun. A headlight sits at the camera; its
-// light falls off with the square of the distance, set to `light` at the camera's orbit distance
-// (capped at 100× that, for surfaces brushing the lens).
-static float3 extraLight(constant ExtraLightUniforms& extra, float3 origin, float3 normal,
+// What one extra light (step 23a) adds at surface point `p` with `normal`, before the surface's
+// colour: next event estimation as for the sun, the shadow ray leaving from `origin` (just off the
+// surface). A headlight sits at the camera; its light falls off with the square of the distance
+// from `p` (not `origin`, which is several pixel widths nearer), set to `light` at the camera's
+// orbit distance and capped at 100× that, for surfaces brushing the lens.
+static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 origin, float3 normal,
                          constant FractalUniforms& fractal, float tolerance, thread RandomStream& random)
 {
     if (extra.kind == LightKindDirectional) {
@@ -182,8 +183,9 @@ static float3 extraLight(constant ExtraLightUniforms& extra, float3 origin, floa
     float3 towards = offset / max(distance, 1e-20);
     float facing = dot(normal, towards);
     if (facing <= 0.0 || !reachesPoint(Ray{origin, towards}, distance, fractal, tolerance)) return 0.0;
+    float3 fromSurface = extra.direction - p;
     float reference2 = extra.referenceDistance * extra.referenceDistance;
-    return extra.light * facing * reference2 / max(distance * distance, 0.01 * reference2);
+    return extra.light * facing * reference2 / max(dot(fromSurface, fromSurface), 0.01 * reference2);
 }
 
 // The light arriving at the camera along `ray`, whose first march (`marched`) the kernel has
@@ -240,7 +242,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         uint lightCount = min(lighting.lightCount, uint(MaxExtraLights));
         for (uint i = 0; i < lightCount; i++) {
             if (all(lighting.lights[i].light <= 0.0)) continue;
-            light += throughput * albedo * extraLight(lighting.lights[i], origin, normal, fractal, tolerance, random);
+            light += throughput * albedo * extraLight(lighting.lights[i], p, origin, normal, fractal, tolerance, random);
         }
 
         throughput *= albedo;

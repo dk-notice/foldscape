@@ -74,11 +74,9 @@ Kind of session, from the arguments or the plan:
   it finds.
 - Update `state.md` (a current snapshot: rewrite, don't append). Tell the owner in one line that it was
   updated.
-- Check `git status` before each commit: no stray "name 2.jpg"-style copies (`.gitignore` ignores
-  them, but look).
 - Merge into `main` (in the main checkout), rebuild and test `main`, then give the owner the one-line
   command to open the app:
-  `open /Users/bobm/Documents/ClaudeCode/projects/foldscape/build/Build/Products/Debug/Foldscape.app`
+  `open <main checkout>/build/Build/Products/Debug/Foldscape.app` (fill in the main checkout's absolute path)
 - Tell the owner what changed and what to try. Push `main` to GitHub after a merge that passed its tests (owner, 2026-11-30: push when it is the right time); never force-push.
 - If this step ends a batch: before tagging, run the code-only read of the docs (`docs/howto.md`, "Docs
   for a step") and fix what it finds; then suggest tagging `main` (`v1.1`, …) and picking the next

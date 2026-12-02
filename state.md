@@ -42,8 +42,9 @@ reasons and history are in the step notes named there.
   Development certificate (team `T2XFMRXG55`), so macOS keeps its Documents permission across
   rebuilds. Git: `main` plus one branch per step; remote https://github.com/dk-notice/foldscape,
   pushed by Claude when `main` is in a good state (owner, 2026-11-30), never force-pushed.
-- The project sits in an iCloud-synced Documents folder: "name 2.jpg"-style conflict copies appear;
-  `.gitignore` ignores them and `scripts/docs-pictures.sh` stops on them. Check `git status` anyway.
+- The project is outside iCloud since 2026-12-02 (moved out of the synced Documents folder, where
+  "name 2.jpg"-style conflict copies kept appearing). `.gitignore` still ignores such copies and
+  `scripts/docs-pictures.sh` still stops on them, in case the folder is ever synced again.
 - Ideas mentioned mid-step are parked in `docs/ideas.md`, never built mid-step. Tiny tweaks go under
   "Small tweaks" there and are done together in one housekeeping session.
 - Re-approve a reference or gallery picture only after showing the owner (`docs/testing.md`).

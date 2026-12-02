@@ -5,12 +5,7 @@ import SwiftUI
 /// the samples already gathered are shown again with the new settings.
 extension Inspector {
     var postSection: some View {
-        // Reset keeps the glow: it has its own section and Reset.
-        InspectorSection(title: "Post", isExpanded: $showsPost, reset: {
-            var post = Post()
-            post.glow = state.scene.post.glow
-            state.set(\.post, to: post, actionName: "Reset Post")
-        }) {
+        InspectorSection(title: "Post", isExpanded: $showsPost, reset: resetPost) {
             postRow("Exposure", \.post.exposure, range: Post.exposureRange, slider: -4...4, unit: "EV")
             LabeledContent("Tone map") {
                 Picker("Tone map", selection: sceneValue(\.post.toneMap, actionName: "Change Tone Map")) {
@@ -28,6 +23,13 @@ extension Inspector {
                     slider: 0...0.5, percent: true, unit: "%")
             gradeRows
         }
+    }
+
+    /// Every post setting back to its default but the glow: it has its own section and Reset.
+    private func resetPost() {
+        var post = Post()
+        post.glow = state.scene.post.glow
+        state.set(\.post, to: post, actionName: "Reset Post")
     }
 
     /// One post number: like `numberRow`, with up to 2 decimals.

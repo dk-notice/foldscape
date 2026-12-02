@@ -200,7 +200,7 @@ struct TimelineTests {
     /// Single scenes write no timeline, so presets and older files read as before.
     @Test func emptyTimelineIsNotWritten() throws {
         let json = String(decoding: try SceneFile.data(for: Self.b), as: UTF8.self)
-        #expect(!json.contains("timeline"))
+        #expect(json.contains("timeline") == false)
     }
 
     @Test func badTimelineIsClampedOrDropped() throws {

@@ -52,7 +52,7 @@ struct SunControlTests {
 
         scene.lighting.sunFollowsCamera = false
         turned.lighting.sunFollowsCamera = false
-        #expect(!isClose(Self.sunInView(scene), Self.sunInView(turned), within: 1e-10))
+        #expect(isClose(Self.sunInView(scene), Self.sunInView(turned), within: 1e-10) == false)
     }
 
     @Test func azimuthZeroLightsFromBehindTheCamera() {

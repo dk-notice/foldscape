@@ -34,11 +34,11 @@ struct UndoTests {
         #expect(undoManager.undoActionName == "Change Scale")
         undoManager.undo()
         #expect(state.scene.fractal == Fractal())
-        #expect(!undoManager.canUndo)
+        #expect(undoManager.canUndo == false)
 
         undoManager.redo()
         #expect(state.scene.fractal.scale == 2.3)
-        #expect(!undoManager.canRedo)
+        #expect(undoManager.canRedo == false)
     }
 
     /// Picking a symmetry changes planes, fold passes and centre in one step; editing a plane
@@ -60,7 +60,7 @@ struct UndoTests {
         #expect(undoManager.undoActionName == "Set Icosahedral Symmetry")
         undoManager.undo()
         #expect(state.scene.fractal == Fractal())
-        #expect(!undoManager.canUndo)
+        #expect(undoManager.canUndo == false)
     }
 
     /// A colour-slider drag (hue, saturation or brightness) is one step, like any slider.
@@ -76,7 +76,7 @@ struct UndoTests {
         #expect(undoManager.undoActionName == "Change Plane 3 Color")
         undoManager.undo()
         #expect(state.scene.material == Material())
-        #expect(!undoManager.canUndo)
+        #expect(undoManager.canUndo == false)
         undoManager.redo()
         #expect(state.scene.material.planeColours[2] == [0.6, 0.1, 0.1])
     }
@@ -159,7 +159,7 @@ struct UndoTests {
         #expect(undoManager.undoActionName == "Change Sun elevation")
         undoManager.undo()
         #expect(state.scene.lighting == Lighting())
-        #expect(!undoManager.canUndo)
+        #expect(undoManager.canUndo == false)
         undoManager.redo()
         #expect(state.scene.lighting.sunElevation == 50)
     }
@@ -183,7 +183,7 @@ struct UndoTests {
         #expect(state.scene.material.gradientAmount == 1)
         undoManager.undo()
         #expect(state.scene.material == Material())
-        #expect(!undoManager.canUndo)
+        #expect(undoManager.canUndo == false)
     }
 
     @Test func lensDragIsOneUndoStepAndKeepsTheCamera() {

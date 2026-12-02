@@ -88,10 +88,7 @@ struct LensTests {
         let width = 160, height = 120
         let texture = renderer.renderAccumulation(width: width, height: height, samples: samples,
                                                   scene: scene, debugView: view)
-        var sums = [Float](repeating: 0, count: width * height * 4)
-        texture.getBytes(&sums, bytesPerRow: width * 4 * MemoryLayout<Float>.stride,
-                         from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
-        return sums
+        return texture.rgbaFloats()
     }
 }
 

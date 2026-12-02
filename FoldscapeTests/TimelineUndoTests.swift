@@ -160,7 +160,7 @@ struct TimelineUndoTests {
         #expect(state.hasUnsavedChanges)
         state.markSaved()
         state.currentTime = 3
-        #expect(!state.hasUnsavedChanges)
+        #expect(state.hasUnsavedChanges == false)
         undoManager.undo()
         #expect(state.hasUnsavedChanges)
     }
@@ -182,7 +182,7 @@ struct TimelineUndoTests {
             state.load(contents.scene, mixer: contents.mixer, timeline: contents.timeline, from: nil,
                        actionName: "Open Scene", countsAsSaved: true)
         }
-        #expect(state.timeline == timeline && state.currentTime == 0 && !state.hasUnsavedChanges)
+        #expect(state.timeline == timeline && state.currentTime == 0 && state.hasUnsavedChanges == false)
         #expect(state.scene == SceneModelTests.edited)  // before the first key: the first key
         undoManager.undo()
         #expect(state.timeline.isEmpty)
@@ -202,7 +202,7 @@ struct TimelineUndoTests {
         state.setLoops(false)
         #expect(state.time(at: .now.addingTimeInterval(60)) == state.timeline.length)
         state.pause()
-        #expect(!state.isPlaying && state.currentTime >= 1)
+        #expect(state.isPlaying == false && state.currentTime >= 1)
     }
 
     /// While playing, the picture is the timeline's and the mixer rests; an edit pauses first.
@@ -210,13 +210,13 @@ struct TimelineUndoTests {
         twoKeys()
         state.currentTime = 0
         state.play()
-        #expect(state.isPlaying && !state.mixerApplies)
+        #expect(state.isPlaying && state.mixerApplies == false)
         setScale(2.2)
-        #expect(!state.isPlaying)
+        #expect(state.isPlaying == false)
     }
 
     @Test func nothingToPlayWithoutKeys() {
         state.play()
-        #expect(!state.isPlaying && !state.canPlay)
+        #expect(state.isPlaying == false && state.canPlay == false)
     }
 }

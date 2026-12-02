@@ -121,7 +121,7 @@ struct PlacementTests {
         #expect(moved.rotation != .zero && moved.position != .zero)
         undoManager.undo()
         #expect(state.scene.placement == Placement())
-        #expect(!undoManager.canUndo)
+        #expect(undoManager.canUndo == false)
         undoManager.redo()
         #expect(state.scene.placement == moved)
     }

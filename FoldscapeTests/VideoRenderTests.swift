@@ -118,7 +118,7 @@ struct VideoRenderTests {
             #expect(try SceneFile.scene(fromImageAt: file) == Self.timeline.scene(at: Double(frame) / 4))
         }
         let names = try FileManager.default.contentsOfDirectory(atPath: url.path)
-        #expect(!names.contains { $0.contains("partial") })
+        #expect(names.contains { $0.contains("partial") } == false)
     }
 
     /// The same scene in two frames gets different noise, and the same frame always the same.
@@ -183,7 +183,7 @@ struct VideoRenderTests {
         await #expect(throws: CancellationError.self) { try await task.value }
         #expect(folder.finishedFrames(in: 0..<4) == [0])
         let names = try FileManager.default.contentsOfDirectory(atPath: url.path)
-        #expect(!names.contains { $0.contains("partial") })
+        #expect(names.contains { $0.contains("partial") } == false)
     }
 
     // MARK: Movies (14b)
@@ -239,7 +239,7 @@ struct VideoRenderTests {
             #expect(abs(Double(bias) / Double(48 * 32)) < 1.5, "channel \(c)")
         }
         let names = try FileManager.default.contentsOfDirectory(atPath: video.folder.url.path)
-        #expect(!names.contains { $0.contains("partial") })
+        #expect(names.contains { $0.contains("partial") } == false)
     }
 
     /// Frames already rendered (here as a PNG 16-bit sequence, the same frames ProRes uses)
@@ -256,9 +256,10 @@ struct VideoRenderTests {
         let task = Task { try await stopped.run(makeFrame: Self.makeFrame) }
         task.cancel()
         await #expect(throws: CancellationError.self) { try await task.value }
-        #expect(!FileManager.default.fileExists(atPath: movie.path))
+        #expect(FileManager.default.fileExists(atPath: movie.path) == false)
         #expect(VideoFolder(url: frames).finishedFrames(in: 0..<4).count == 4)
-        #expect(!(try FileManager.default.contentsOfDirectory(atPath: frames.path)).contains { $0.contains("partial") })
+        let names = try FileManager.default.contentsOfDirectory(atPath: frames.path)
+        #expect(names.contains { $0.contains("partial") } == false)
 
         let (video, _) = Self.movieVideo(.prores, in: url)
         try await video.run(makeFrame: { _, _ in Issue.record("rendered a frame again"); return Self.makeFrame(Self.scene, 0) })
@@ -286,6 +287,6 @@ struct VideoRenderTests {
         try FileManager.default.removeItem(at: url.appending(path: "notes.txt"))
         try Data().write(to: url.appending(path: ".DS_Store"))
         try folder.removeFrames(0..<6)
-        #expect(!FileManager.default.fileExists(atPath: url.path))
+        #expect(FileManager.default.fileExists(atPath: url.path) == false)
     }
 }

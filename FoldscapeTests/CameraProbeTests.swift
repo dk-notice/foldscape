@@ -82,7 +82,7 @@ struct CameraProbeTests {
                 var orbited = out
                 orbited.orbit(yawBy: yaw, pitchBy: pitch - out.pitch)
                 let picture = await Self.renderer.probePicture(scene: scene, camera: orbited, width: 16, height: 16)
-                #expect(!picture.startedInside, "inside at yaw +\(yaw), pitch \(pitch)")
+                #expect(picture.startedInside == false, "inside at yaw +\(yaw), pitch \(pitch)")
             }
         }
     }

@@ -10,7 +10,7 @@ struct GlowModelTests {
     @Test func olderFilesHaveNoGlow() throws {
         let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "post": { "exposure": 1 } } }"#
         #expect(try SceneFile.scene(from: Data(json.utf8)).post.glow == Glow())
-        #expect(!Glow().isShown)
+        #expect(Glow().isShown == false)
     }
 
     @Test func badValuesAreClampedOnLoad() throws {
@@ -95,14 +95,13 @@ struct GlowRenderTests {
     static func sums(_ scene: SceneModel, debugView: DebugView = .shaded) -> [SIMD4<Float>] {
         let texture = renderer.renderAccumulation(width: width, height: height, samples: samples,
                                                   scene: scene, debugView: debugView)
-        var values = [Float](repeating: 0, count: width * height * 4)
-        texture.getBytes(&values, bytesPerRow: width * 16, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        let values = texture.rgbaFloats()
         return (0..<width * height).map { SIMD4(values[4 * $0], values[4 * $0 + 1], values[4 * $0 + 2], values[4 * $0 + 3]) }
     }
 
     /// The light gathered is the same with and without glow; the glow goes into alpha only: none
     /// in the far corner, most along the box's outline, little on faces seen head-on.
-    @Test func glowIsGatheredBesideTheLight() {
+    @Test func glowIsGatheredBesideTheLight() throws {
         var lit = Self.scene()
         lit.lighting.skyBrightness = 1
         var unlit = lit
@@ -114,7 +113,7 @@ struct GlowRenderTests {
         let glow = with.map { $0.w / Float(Self.samples) }
         #expect(glow[0] < 1e-3, "far corner glows: \(glow[0])")
         let centre = glow[Self.height / 2 * Self.width + Self.width / 2]  // the top face, head-on
-        let brightest = glow.max()!
+        let brightest = try #require(glow.max())
         // A plain box has no crevices to run along, so it glows far less than a fractal.
         #expect(brightest > 0.02, "brightest glow \(brightest)")
         #expect(centre < brightest / 5, "face \(centre), brightest \(brightest)")

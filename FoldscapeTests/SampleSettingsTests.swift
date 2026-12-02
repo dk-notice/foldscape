@@ -22,12 +22,12 @@ struct SampleSettingsTests {
         settings.samples = 64
         #expect(settings.isDraft)
         settings.samples = 128
-        #expect(!settings.isDraft)
+        #expect(settings.isDraft == false)
     }
 
     @Test func videoDraftIsBelow32OrHalfSize() {
         var settings = VideoRenderSettings()
-        #expect(!settings.isDraft)  // the default, 32
+        #expect(settings.isDraft == false)  // the default, 32
         settings.samples = 16
         #expect(settings.isDraft)
         settings.samples = 256

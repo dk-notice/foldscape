@@ -78,7 +78,7 @@ Every other key is a menu command, below.
 
 | Command | Key | What it does |
 |---|---|---|
-| Open… | ⌘O | Open a `.foldscape` scene, or a PNG or HEIC final render made by Foldscape (its scene is inside). Asks to save unsaved changes first. |
+| Open… | ⌘O | Open a `.foldscape` scene (or an older `.json` one), or a PNG or HEIC final render made by Foldscape (its scene is inside). Asks to save unsaved changes first. |
 | Open Recent | | Recent scenes; Clear Menu empties the list. |
 | Save | ⌘S | Save the scene, mixer and timeline to its file (asks for a name the first time). |
 | Save As… | ⇧⌘S | Save under a new name. |
@@ -269,7 +269,7 @@ movie again to make it).
 | When | Choices |
 |---|---|
 | Open, Quit or closing the window with unsaved changes | **Save** (Return), Cancel (Escape), Don't Save |
-| Quit while a final render runs | **Keep Rendering**, Save What's Done and Quit, Quit Without Saving |
+| Quit while a final render runs | **Keep Rendering**, Save What’s Done and Quit, Quit Without Saving |
 | Quit while a video renders | **Keep Rendering**, Finish This Frame and Quit, Quit Now |
 | Quit while a movie is being made | **Keep Making Movie**, Quit Now |
 | Quit when the last final render's file couldn't be written | **Cancel** (then save it from the strip), Quit Without Saving |

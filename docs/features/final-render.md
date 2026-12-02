@@ -1,0 +1,132 @@
+# Final render
+
+## What it does
+
+Saves the picture as an image file, at any size up to 16384 pixels a side, with as many samples as
+you choose. The render runs in the background while the window stays usable. It is the window's
+picture rendered again, larger and cleaner, with the same look. Formats: PNG, 16-bit PNG, HDR
+(HEIC) and OpenEXR.
+
+![The default scene, rendered like a final render](../images/default.jpg)
+
+The default scene at 960 × 600 with 512 samples. Every picture in these docs is made like a final
+render (`scripts/docs-pictures.sh`).
+
+## How to use it
+
+- **File → Render Final Image… (⌘R)**, or the toolbar's Render Final Image button, opens the
+  dialog. Its rows are in [controls.md, Render Final Image](../controls.md#render-final-image):
+  **Size** (Window size and × 2 to × 4, HD, 4K, 8K, Custom), **Samples** (32 to 16384, default 256)
+  and **Format**.
+- Below the choices, an estimate: `5760 × 3600 · about 4 min · 0.5 GB of memory`
+  (for a PNG; 16-bit formats need more). The time comes
+  from the window's own time per sample, scaled by pixels and samples. If the size isn't the
+  window's shape, it adds that the height shows the same and the sides show more (or less).
+- Below 128 samples the dialog adds: "Draft: a little grainy. The window looks cleaner below 128
+  samples because it's denoised; the file isn't."
+- **Render…** asks where to save. It suggests a dated name such as "Megastructure 2026-12-01 at
+  19.42.07.png" (the scene file's name, or "Foldscape" before the scene is saved), so a second
+  render never asks to replace the first.
+- While it runs, a strip at the top of the picture shows `Final render 3840 × 2160 · 312 / 1024
+  samples · 4 min left`, with **Stop & Save** (finish the sample under way, then save what's done)
+  and **Cancel** (stop without saving). The Dock icon shows a progress bar too.
+- When it's saved, the strip says `Saved “name.png”` with **Show in Finder**. macOS shows a
+  notification when Foldscape isn't the front app.
+- **File → Open** a PNG or HEIC made by Foldscape and its scene comes back. The picture isn't a
+  scene file, so Save then asks where to save.
+
+What gets rendered is the picture on screen when you click Render: the scene as the inspector shows
+it, blended towards the mixer's B if you are mixing ([Mixer](mixer.md)). Edits made after that
+don't change the render.
+
+## How it works
+
+**The same kernel, in tiles.** A final render gives a frozen copy of the scene to the window's
+renderer, in 512 × 512 tiles. One GPU job holds about 60 ms of work: short enough that macOS never
+cancels it as stuck, and that the window's frames fit in between. After each job the next one's
+size is adjusted towards 60 ms. Every tile gets sample 1, then every tile sample 2, and so on, so
+the picture is even whenever it stops.
+
+**Tiles never show.** Each pixel's random numbers come from its place in the whole picture and the
+sample number, never from the tile. A tiled render is exactly what one untiled pass would give, bit
+for bit. The whole picture's sum of samples is kept in GPU memory (16 bytes a pixel), because
+chromatic aberration reads across tile edges. 8K is about 530 MB for that alone.
+
+**Raw, never denoised.** From 128 samples the window shows the raw average too
+([Rendering](rendering.md)), so a final render at the window's size and sample count is exactly the
+window's picture with HDR highlights off. Below 128 the window still mixes in the denoiser's
+picture, which is why it looks cleaner than the file.
+
+**Sharing the GPU.** The render waits whenever the window shows its moving preview (the strip then
+says "paused while the window moves"), so orbiting stays smooth, and the window stops refining at
+128 samples while a render runs. Classic Metal has no job priorities; pausing is the workaround.
+While rendering, the app tells macOS it is doing work you asked for, so the Mac doesn't sleep when
+idle.
+
+**The formats** all go through Apple's ImageIO, from the same present pass as the window (post
+included; [Lens and post](lens-and-post.md)):
+
+| Format | What it holds |
+|---|---|
+| PNG | 8-bit sRGB: the window's picture with HDR highlights off. Scene inside. |
+| PNG 16-bit | The same in 16 bits per color: no banding if it is edited heavily elsewhere. Scene inside. |
+| HDR (HEIC) | The 16-bit picture as the base, plus a gain map made from the same picture with highlights up to 4 × white (the window's limit). Preview and Photos show the highlights on an HDR screen and the ordinary picture elsewhere. Quality 0.95. Scene inside. |
+| OpenEXR | Half float, linear sRGB: the light before the tone curve (exposure, vignette and chromatic aberration only), nothing clipped, for finishing in another app. The scene goes beside it as `name.exr.json`. |
+
+For the HDR file the base image is Foldscape's own: left to itself, ImageIO tone maps the HDR
+picture its own way, which came out noticeably darker.
+
+**The scene inside** is the same JSON as a scene file ([Files and presets](files-and-presets.md)),
+stored as standard XMP metadata (`foldscape:scene`; in a PNG an iTXt chunk). Other apps keep it and
+ignore it.
+
+**Grain follows the picture's size.** Grain is one pixel across up to 1800 pixels tall, then
+`height ÷ 1800` pixels across, equally strong. So a 4K render's grain looks like the window's when
+both are seen at the same size.
+
+## Files
+
+- Model: `Foldscape/Model/FinalRenderSettings.swift` (sizes, samples, formats, the draft rule),
+  `RenderFileName.swift` (the dated name), `SceneFile+Image.swift` (the scene inside a picture).
+- Renderer: `Foldscape/Renderer/FinalRender.swift` (tiles, jobs, stop), `FinalImage.swift` (the
+  formats); the kernel itself is the window's ([Rendering](rendering.md)). Grain:
+  `Foldscape/Shaders/Present.metal`.
+- Interface: `Foldscape/UI/FinalRenderDialog.swift`, `AppState+FinalRender.swift` (start, stop,
+  save, notifications), `FinalRenderStrip.swift`, `DockProgress.swift`.
+
+## How it was checked
+
+- `FinalRenderTests`: a tiled render with ragged edge tiles equals one untiled pass; a PNG equals
+  the offscreen picture (with grain and vignette) and carries its scene; Stop keeps whole samples;
+  Cancel while paused throws and keeps nothing; every format writes its file (PNG 16-bit within
+  1/255 of the PNG, HEIC within 2/255 on average with a gain map present, EXR values past white and
+  its scene beside it).
+- `GrainSizeTests`: grain is one pixel up to 1800 pixels tall (a short picture matches the top of a
+  tall one); in a picture 4 × taller neighbouring pixels share their grain, with the same spread.
+- `FinalRenderSettingsTests`: a size too big for 16384 shrinks both sides alike.
+- `SampleSettingsTests`: the draft note starts where the window stops denoising (128).
+- `RenderFileNameTests`: the name's format, and a second later is another name.
+- On screen (step 12c, computer use): quitting during a final render with unsaved edits, **Save
+  What’s Done and Quit**, then Cancel at the next question: the app stayed and the render carried on.
+
+## Not checked
+
+- No recorded on-screen check of the strip, the pause while orbiting, or HDR (HEIC) files in
+  Preview on an HDR screen; step 10 lists them as things to try.
+- The time estimate is not tested.
+- The Save panel's suggested name can't be driven from a test or background computer use.
+
+## Known limits
+
+- One render at a time, and not while a video renders.
+- During a final render the window stops refining at 128 samples.
+- The quit question during a final render doesn't close with Escape.
+- If the file can't be written, the render is kept and the strip offers **Save as PNG 16-bit…**;
+  closing the strip gives it up. That dated name uses the time of the retry, not of the render.
+- Above about 8K the memory adds up quickly: the dialog's estimate says how much.
+
+## History
+
+[Step 10](../steps/10-final-render.md) (final render),
+[16](../steps/16-sample-settings.md) (sample choices and the draft note),
+[27a](../steps/27a-housekeeping.md) (dated names).

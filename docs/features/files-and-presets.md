@@ -1,0 +1,163 @@
+# Files and presets
+
+## What it does
+
+Keeps your work. A scene saves as a `.foldscape` file (plain JSON) with its mixer and timeline.
+**Presets** are ready-made scenes in the Presets menu, 13 built in, plus any you save. **Undo** steps
+back through every change except camera moves. A **crash backup** offers unsaved changes back if
+Foldscape quits unexpectedly.
+
+| Coral | Megastructure | Sierpinski Octahedron | Cathedral |
+|---|---|---|---|
+| ![Coral](../images/preset-coral.jpg) | ![Megastructure](../images/preset-megastructure.jpg) | ![Sierpinski Octahedron](../images/preset-sierpinski-octahedron.jpg) | ![Cathedral](../images/preset-cathedral.jpg) |
+
+Four of the built-in presets, each as it opens (its own camera). All 13 are in the
+[README](../../README.md#the-built-in-presets).
+
+## How to use it
+
+Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#edit) and
+[Presets](../controls.md#presets).
+
+- **File → Save (⌘S) / Save As… (⇧⌘S)** writes the scene, camera included, with the mixer and the
+  timeline. **Open… (⌘O)** opens a `.foldscape` file, an older `.json` scene, or a PNG or HEIC
+  [final render](final-render.md) made by Foldscape (its scene is inside). **Open Recent** lists
+  recent scenes, also in the Dock icon's menu. Double-clicking a `.foldscape` file in Finder opens it
+  in Foldscape's one window.
+- **Unsaved changes** put a dot in the window's close button. Open, Open Recent, a Finder open,
+  closing the window and Quit then ask `Do you want to save the changes to “Name”?` with **Save**,
+  Cancel and Don't Save. (While a final render or video runs, the window can't be closed; Quit asks
+  about the render first.) Undoing back to the saved scene clears the dot. Moving the timeline's
+  cursor doesn't count as a change; moving the camera does, and undo never moves it back, so after
+  orbiting the dot stays until you save.
+- **Presets → a preset** loads its whole scene: shape, placement, colors, light, ground, camera, lens
+  and post. It replaces A, or the key at the timeline's cursor (between keys it adds a key there),
+  and keeps the mixer's B. One undo step.
+- **Presets → Save as Preset…** saves the picture as it is on screen (a mix included) under a name you
+  type; a saved preset of the same name is replaced without asking. Saved presets are listed below
+  the built-in ones. **Show Presets Folder** opens
+  `~/Library/Application Support/Foldscape/Presets/`; presets added or deleted there in Finder show up
+  when Foldscape comes to the front.
+- **Edit → Undo (⌘Z) / Redo (⇧⌘Z)** name what they undo ("Undo Change Scale"). One slider drag, one
+  typed value, one click, one Reset, one preset or one Open is one step. The camera is never undone:
+  not its moves in the picture, its rows in the Camera tab, or its Reset. So undoing a shape change
+  after orbiting keeps the view you have. Undoing an Open also puts back which file Save writes to.
+- **After a crash, Force Quit or power cut**, the next launch asks `Foldscape quit unexpectedly.
+  Restore your unsaved changes to “Name”?` (or `…your unsaved scene?` if it had no file), with
+  **Restore** and Don't Restore. Restore opens the file as saved, then puts your changes on top as one
+  undo step ("Restore Unsaved Changes"): the dot shows, Save writes to the file, Undo goes back to it as
+  saved.
+
+Viewing choices are not in the file and not undone: the debug view, the Samples target, Denoise, HDR
+highlights, the render and video settings, the timeline's cursor, Loop, which inspector tab and
+sections are open.
+
+## How it works
+
+**A scene file** is JSON with a format name and a version number:
+
+```json
+{ "format": "foldscape-scene", "version": 1,
+  "scene": { "camera": { … }, "fractal": { … }, … },
+  "mixer": { "amount": 0.4, "b": { … } },
+  "timeline": { "length": 10, "keys": [ { "time": 0, "easing": "ease", "scene": { … } }, … ] } }
+```
+
+The mixer and timeline are written only when in use, so a preset or a final render's scene is one
+plain scene. With keys, `scene` is the picture at the cursor, so an older Foldscape that knows no
+timeline still opens something sensible. The JSON is indented with its fields sorted, so files compare
+cleanly and can be edited by hand.
+
+**Older files always open.** The version goes up only for a change old code can't read safely; a new
+setting doesn't need one, because a field missing from a file takes its default. Everything read is
+clamped to its allowed range, so a damaged or hand-edited file can't crash the renderer, and a
+damaged mixer or timeline is dropped rather than losing the scene. A file from a newer Foldscape is
+refused with a message naming its version. Older files open but needn't keep their look: a missing
+setting takes today's default. The exception is material, light and post: missing, they take the
+look from before step 13a (`forOlderFiles`), because today's defaults would make those files glare.
+
+**Presets are scene files** too. The built-in ones are `Foldscape/Presets/*.preset.json`, copied
+into the app when it is built; yours are `.json` files in the Presets folder. Every built-in preset
+stores its whole look, so changing a default never changes a preset.
+
+**Undo** keeps the scene's parts (shape, placement, light, ground, material, lens, post), the mixer
+and the timeline in one value, and each step stores a copy of it. The camera sits outside that value:
+orbiting would bury a shape change under dozens of steps, and undoing one camera field after moving
+on lands on a view you never had. With a timeline, keys that stay keep the camera they have now
+([Timeline and video](timeline-and-video.md)). A number box sends its value only on Return or when
+it loses focus; buttons, checkboxes and menus first send a half-typed number, then act, so nothing
+typed is lost or lands on the wrong row.
+
+**Unsaved = compared, not counted.** The dot shows when the scene (camera included), the mixer or the
+timeline differs from what was last opened or saved, so undoing back clears it. A preset counts as
+saved only over a scene that was already saved, so earlier edits still make Quit ask.
+
+**The crash backup.** Every 15 seconds, while there are unsaved changes that differ from the last
+backup, the app writes them to `~/Library/Application Support/Foldscape/Autosave/`: `Scene.foldscape`
+(an ordinary scene file) and `Source.json` (which file they belong to). Writing takes well under a
+millisecond. Saving, opening a file, undoing back to the saved scene, or any clean quit (Don't Save
+included) removes it. So a backup found at launch means the app didn't quit cleanly. Not a document
+app's autosave: one window renders one scene, and macOS's document apps mean a window per file.
+
+## Files
+
+- Model: `Foldscape/Model/SceneFile.swift` (reading, writing, versions), `SceneFile+Image.swift`
+  (the scene inside a picture), `PresetLibrary.swift`, `Autosave.swift`, the `forOlderFiles` values
+  in `Material.swift`, `Lighting.swift` and `Post.swift`, each model struct's `init(from:)` and
+  `clamped()`.
+- Interface: `Foldscape/UI/AppState+Files.swift` (open, save, "Save changes?", Open Recent),
+  `AppState.swift` (`load`, undo), `AppState+Autosave.swift`, `FileMenu.swift`, `PresetsMenu.swift`,
+  `DocumentWindow.swift` (closing the window quits through the same questions as Quit),
+  `NumberField.swift`.
+- Presets: `Foldscape/Presets/`. The file type: `Foldscape-Info.plist`.
+
+## How it was checked
+
+- `SceneFileTests`: a round trip keeps every value; the file starts with the format and version; a
+  newer version is refused; missing fields keep their defaults; files from before base shapes, lens,
+  post or the gradient open as they used to; bad values are clamped on load; too few planes are
+  topped up; presets store their whole look.
+- `PresetLibraryTests`: a saved preset comes back by name; unreadable files are skipped; a missing
+  folder means no presets; every built-in preset loads.
+- `UndoTests`: a whole slider drag, a symmetry pick, a color drag, a light drag, a gradient set, a lens
+  or post drag is one step; each typed value is its own; undo leaves the camera alone; a drag that
+  ends where it started adds no step; loading a scene undoes shape and file, also outside an event.
+- `UnsavedChangesTests`: starts saved; edit then undo is saved again; a camera move and the mixer
+  count; saving and opening a file mark it saved; a preset counts as saved only over a saved scene.
+- `AutosaveTests`: nothing written with nothing unsaved; unsaved changes written, an unchanged scene
+  not again; saving removes the backup at once, undoing back to the file at the next tick; restore
+  brings changes back unsaved and undoable to the file; without a file it is Untitled; for a deleted
+  file it forgets the file; a damaged backup reads as none.
+- `GalleryTests`: an old step 4 file and the v1.0 default file, stored in the tests, still render
+  as approved, and so does every preset.
+- `InspectorCheckboxTests`: every inspector checkbox goes through the row that sends half-typed
+  numbers first (it reads the source, since a click can't be driven from a test).
+- On screen (computer use): step 12c checked the dot, Save to a new file, Open Recent, "Save changes?"
+  on Close, Quit and a Finder open (each button), and a Finder open with the app closed and running
+  (one window). Step 27b: an edit, the backup within 15 s, `pkill -9`, relaunch, Restore brought the
+  edit back, and Don't Save at Quit removed the backup. Step 20d: a half-typed number followed by
+  Remove Plane and by a Reset.
+
+## Not checked
+
+- Older files' looks are checked only for the two old files in the gallery, not for every version
+  in between.
+- No step note records an on-screen check of the Presets menu or Save as Preset.
+
+## Known limits
+
+- One window, one scene: no tabs or second window, and no version history (macOS's document apps
+  need one window per file).
+- Undo history isn't kept across launches, nor restored with a crash backup.
+- Undoing an Open leaves the unsaved dot on.
+- A file saved by a later Foldscape with a higher version number won't open (none exists yet:
+  the version is still 1).
+
+## History
+
+[Step 3](../steps/03-scene-model.md) (the scene model and undo),
+[12a](../steps/12a-mixer.md) and [12d](../steps/12d-timeline.md) (mixer and timeline in files),
+[12c](../steps/12c-window-layout.md) (`.foldscape` files, Open Recent, "Save changes?"),
+[13a](../steps/13a-colour-defaults.md) (presets store their whole look, `forOlderFiles`),
+[17b](../steps/17b-default-look.md) (older files take the new default shape),
+[20d](../steps/20d-bugs.md) (half-typed numbers), [27b](../steps/27b-autosave.md) (the crash backup).

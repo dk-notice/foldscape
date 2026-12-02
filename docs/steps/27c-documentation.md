@@ -3,7 +3,7 @@
 The docs had fallen behind: the README still described step 0, and everything else was organised by
 date (one note per step), so learning how one feature works meant reading several notes. 27c rewrites
 the docs for a stranger reading on GitHub, organised by feature. Parts (`docs/plan.md`): 27c-1 README
-and pictures (done), 27c-2 controls and overview (done), 27c-3 feature pages (under way), 27c-4 testing page and rules.
+and pictures (done), 27c-2 controls and overview (done), 27c-3 feature pages (done), 27c-4 testing page and rules.
 
 ## 27c-1 README and pictures (done)
 
@@ -79,12 +79,11 @@ and pictures (done), 27c-2 controls and overview (done), 27c-3 feature pages (un
 - All tests pass (375, plus the 7 opt-in sheets and pictures skipped).
 - Not checked on screen: this step changes no app code.
 
-## 27c-3 Feature pages (under way)
+## 27c-3 Feature pages (done)
 
 One page per feature in `docs/features/`, three or four per session. Each has the same sections (what
 it does with a picture, how to use it, how it works, files, how it was checked, not checked, known
-limits, history), listed in `docs/features/README.md`, which also lists the 13 pages planned and marks
-the ones still to come.
+limits, history), listed and linked in `docs/features/README.md` (13 pages).
 
 ### First session: Shape, Placement, Surface
 
@@ -190,3 +189,44 @@ the ones still to come.
   HDR is on by default; a one-key glow fades in; two known limits added).
 - All tests pass (375, plus the 8 opt-in sheets and pictures skipped).
 - Not checked on screen: this step changes no app code.
+
+### Fourth session: Final render, Mixer, Timeline and video, Files and presets
+
+- **`docs/features/final-render.md`**, **`mixer.md`**, **`timeline-and-video.md`**,
+  **`files-and-presets.md`**, linked from the index in `docs/features/README.md`. All 13 pages are
+  done, so 27c-3 is done.
+- **Pictures:** `DocsPictures.featurePictures` now also renders four more: the default scene mixed
+  50 % and 100 % towards Coral (`feature-mixer-coral-*`), and a two-key timeline (the second key
+  orbited 60° with the Warm light) at 2 s and 4 s (`feature-timeline-*`). The pages reuse
+  `default.jpg` (made like a final render), `feature-lights-sun.jpg` (the default scene, also the
+  timeline's first key) and four `preset-*.jpg`.
+- **Tried and dropped:** Sierpinski Octahedron, Cathedral and Carved Cube as the mixer's B: their
+  halfway mix shows nothing at all (Sierpinski Octahedron from about 25 % to 75 %, also from 40 units
+  away). Recorded as a known limit on the Mixer page and parked in `docs/ideas.md` (Exploring).
+- **Stray picture copies removed again:** 34 files such as `default 3.jpg`, byte-for-byte copies,
+  had come back in the third session's commit, ten minutes after the first 28 were removed. Most
+  likely iCloud Drive conflict copies (the project is in a synced Documents folder).
+  `scripts/docs-pictures.sh` now stops when it finds any.
+- **`controls.md`:** File → Open also accepts older `.json` scenes; the quit button is written as on
+  screen (`Save What’s Done and Quit`).
+- A wrong example in a code comment (`FinalRenderDialog.swift`, 1.7 GB) is parked in
+  `docs/ideas.md`, Small tweaks.
+
+### Checked
+
+- Every new picture looked at. Re-running the script left all 48 existing pictures byte-for-byte the
+  same (md5 before and after).
+- A separate review agent read the four pages and the linked `controls.md` sections against the code
+  and step notes. It found two errors, both fixed: the dialog's example memory figure (taken from the
+  wrong code comment; 0.5 GB, not 1.7 GB, for a PNG at 5760 × 3600); and a claim that the Presets
+  menu and Save panel can't be driven in the background (menus can, and 12c did save to a new file;
+  what's missing is any recorded check of the Presets menu). Its smaller points were taken too:
+  timeline keys also blend placement; JSON fields, not timeline keys, are sorted; `MovieTests` checks
+  the sRGB tag, the Rec. 709 failure was a trial while building; `GrainSizeTests` checks neighbours
+  alike, not a measured grain size; more by-hand items from 14a and 14b; and four things users would
+  trip over (a mix never reaches a video or a key without Keep Mix; Save as Preset replaces a preset
+  of the same name; the dot stays after orbiting, since undo never moves the camera; the window can't
+  be closed during a render).
+- All tests pass (375, plus the 8 opt-in sheets and pictures skipped).
+- Not checked on screen: this step changes no app code.
+

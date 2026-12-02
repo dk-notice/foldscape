@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-02 (step 27c-3, third session: feature pages for camera, lens and post, rendering)
+Updated: 2026-12-02 (step 27c-3 done: the last four feature pages)
 
 ## Now
 
@@ -26,9 +26,8 @@ section, saved, undone, blended (dissolves in). Its controls were checked by han
 water ground moved to step 30b): **25a fog and sun halo done** (`docs/steps/25a-fog-and-halo.md`),
 **25b glow done** (`docs/steps/25b-glow.md`). **Step 26 (cleanup) done** (`docs/steps/26-cleanup.md`): four
 parallel agents, one per area, no change on screen. **Batch 2 is finished and tagged `v1.2` (2026-12-01).** Batches 3–5 re-ordered with the owner 2026-12-01 (`docs/plan.md`): **27a (bug and small tweaks) done**
-(`docs/steps/27a-housekeeping.md`), **27b (autosave) done** (`docs/steps/27b-autosave.md`); **27c (documentation overhaul) under way**: 27c-1 (README and pictures) and 27c-2 (`docs/controls.md`, `docs/how-it-works.md`, which replaced `architecture.md`) done; **27c-3 (feature pages in `docs/features/`) under way**: Shape, Placement, Surface, Lights, Sky and fog,
-Ground, Camera, Lens and post and Rendering done; next session Final render, Mixer, Timeline and video, Files and presets (the 13 pages and their order: `docs/plan.md`, 27c-3), then 27c-4 (testing page, rules, this file
-trimmed). Then 28a (the slider control), 28b (sensible ranges), 29 (headlight beam), then Batch 3 (Materials) from step 30.** Start each step with `/next-step`.
+(`docs/steps/27a-housekeeping.md`), **27b (autosave) done** (`docs/steps/27b-autosave.md`); **27c (documentation overhaul) under way**: 27c-1 (README and pictures) and 27c-2 (`docs/controls.md`, `docs/how-it-works.md`, which replaced `architecture.md`) done; **27c-3 (feature pages) done**: all 13 pages in `docs/features/` (`docs/steps/27c-documentation.md`).
+**Next: 27c-4** (testing page, rules, this file trimmed). Then 28a (the slider control), 28b (sensible ranges), 29 (headlight beam), then Batch 3 (Materials) from step 30.** Start each step with `/next-step`.
 **Deep zoom** added 2026-12-01 as Batches 7 (double-float) and 8 (perturbation) in `docs/plan.md`, chosen
 at a batch boundary from step 40; suggested after Batch 6's new shapes.
 
@@ -50,7 +49,8 @@ Only what a new step must respect. The reasons and the history are in the step n
   half-size pictures to `DocsPictures.featurePictures` (the default scene with one thing changed), look
   at them (when one change alone shows nothing, change what it needs, e.g. lower the camera for fog,
   and say so in the caption), write the page, then a separate agent fact-checks it against the code; name only tests that
-  exist; label guesses as such.
+  exist; label guesses as such. `scripts/docs-pictures.sh` stops on stray "name 2.jpg" copies (likely iCloud
+  Drive conflict copies: the project is in a synced Documents folder); delete them, never commit them.
 - Native macOS app, SwiftUI + Metal, Apple Silicon, minimum macOS 26, classic Metal API (Metal 4 has no speed gain for a GPU-bound
   renderer; reason in `CLAUDE.md`, owner agreed 2026-11-30). **No third-party
   packages** (owner prefers none, 2026-11-30): borrow ideas or techniques from open-source code, write our own. Swift 6,
@@ -209,6 +209,8 @@ Only what a new step must respect. The reasons and the history are in the step n
 - The Turn boxes show one of the equivalent angle sets: after a drag or blend y stays within ±90°
   (23c).
 - Smooth camera: a looping clip whose last key repeats the first turns slightly at the seam.
+- A mix between unrelated fold-plane sets can show nothing part-way (default scene towards Sierpinski
+  Octahedron: nothing from about 25 % to 75 %; `docs/features/mixer.md`, parked in `docs/ideas.md`).
 
 ## Machine setup
 

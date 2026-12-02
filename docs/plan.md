@@ -423,12 +423,12 @@ GitHub first. No code changes beyond the picture-making test. Several sessions, 
   `scripts/docs-pictures.sh` renders `docs/images/`.
 - **27c-2 Controls and overview:** `docs/controls.md` (every menu, shortcut and mouse gesture);
   `docs/how-it-works.md` (a glossary, the folder tree, one frame) replacing most of `architecture.md`.
-- **27c-3 Feature pages:** `docs/features/`, one page per feature, each with the same sections: what it
+- **27c-3 Feature pages** (done, `docs/steps/27c-documentation.md`)**:** `docs/features/`, one page per feature, each with the same sections: what it
   does (a picture), how to use it, how it works, which files, how it was checked, what was not checked,
   known limits, the step notes that built it. Three or four pages per session, each checked against the code.
-  13 pages, listed in `docs/features/README.md`. Done: Shape, Placement, Surface, Lights, Sky
-  and fog, Ground, Camera, Lens and post, Rendering. Next: Final render, Mixer, Timeline and video, Files
-  and presets.
+  13 pages, listed in `docs/features/README.md`. **Done** (all 13): Shape, Placement, Surface,
+  Lights, Sky and fog, Ground, Camera, Lens and post, Rendering, Final render, Mixer, Timeline and
+  video, Files and presets.
 - **27c-4 Testing page and rules:** `docs/testing.md` (what is tested, how, and what isn't); the
   project `CLAUDE.md`, `/next-step` and `docs/howto.md` changed so every step updates its feature
   page and the README; `state.md` trimmed to a snapshot; every doc checked against the code.

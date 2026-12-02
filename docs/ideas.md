@@ -14,6 +14,9 @@ housekeeping session (`docs/plan.md`, Part 2).
   can't drift again.
 - **Post comment's old default** (seen in 27c-3): the doc comment on `Post` in `Post.swift` says the
   default is AgX at +2 EV; it is +1.2 EV since step 17b.
+- **Final render estimate comment** (seen in 27c-3): the comment on `estimate` in
+  `FinalRenderDialog.swift` gives "5760 × 3600 · … · 1.7 GB of memory" as an example; the code makes
+  0.5 GB for a PNG at that size (1.0 GB for HEIC).
 
 ## Bugs (each a short session with a test)
 
@@ -27,6 +30,14 @@ housekeeping session (`docs/plan.md`, Part 2).
   ("fill B with a variation of A"). **Planned: step 39.**
 - Mixer: more than two channels, or a separate weight per group (folds, base shape, colour, light) →
   if the A↔B crossfader leaves the owner wanting more. **Planned: step 45** (weight per group, reusing the timeline lanes' groups).
+- **Mixes between unrelated symmetries vanish** (seen in 27c-3, rendering the Mixer page's pictures): the
+  default scene mixed towards Sierpinski Octahedron shows nothing from about 25 % to 75 % (also from 40
+  units away), towards Cathedral or Carved Cube nothing at 50 %; towards Coral and Sierpinski
+  Icosahedron the halfway shape shows. Averaging fold-plane normals in list order doesn't give a
+  symmetry, and the fold set loses its shape. Things to try: pair each plane with its nearest one on the
+  other end instead of by list position; or blend the two fractals' distances, as the base-shape morph
+  does (two fold stacks per sample, slower). Recorded as a known limit in `docs/features/mixer.md` →
+  with step 45 (mixer weights per group), or sooner if mixing gets used.
 - **Quick look lighting mode** (owner asked, 2026-11-29): a non-path-traced shaded view for fast exploring,
   like the reference shader's preview lighting (soft shadows + ambient occlusion, or the cheaper step-count
   "fake AO"; one sample, no denoiser). Today's nearest: Bounces 1, Samples 16, or the Normals view. Only if

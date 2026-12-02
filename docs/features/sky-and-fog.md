@@ -36,8 +36,8 @@ Inspector → Light tab. Every row: [controls.md, Light tab](../controls.md#ligh
   light bounces; more fills crevices, and costs time). Its Reset puts back sky brightness,
   the sky colors, the halo and Bounces; the sun's color (set by Warm / Neutral / Cool too) is the
   Lights section's Reset.
-- **Fog** section: **Show fog**, **Distance** (how far away a surface is half hidden; a log slider
-  1–200, typed up to 1000), **Hug ground** (0: even everywhere; higher: thick at the ground's height
+- **Fog** section: **Show fog**, **Distance** (how far away a surface is half hidden; default 40, a
+  log slider 1–200, typed up to 1000), **Hug ground** (0: even everywhere; higher: thick at the ground's height
   and thinning above it, a low mist). Hug ground measures from the ground's height even while the
   ground is hidden. Its Reset keeps whether fog shows.
 

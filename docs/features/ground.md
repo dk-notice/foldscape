@@ -43,6 +43,9 @@ and keeps whichever is nearer: the plane, or the fractal found by marching
 its [bounding ball](../math.md#the-bounding-ball), so an endless ground costs no more than a disc, and
 its edge is exact. A disc is the same plane, ending at its radius.
 
+Its settings reach the shader inside the lighting uniforms (`LightingUniforms` in `SharedTypes.h`),
+because shadow rays test it as well as camera rays.
+
 Only rays going down meet it; rays going up pass through. So a camera under the ground sees the
 shape as if there were none, and parts of the shape below the ground are never shadowed by it.
 

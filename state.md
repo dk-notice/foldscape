@@ -11,9 +11,10 @@ Updated: 2026-12-02 (step 27c-4a done)
   read of every doc against the code (`docs/howto.md`, "Docs for a step").
 - Then 28a (the slider control), 28b (sensible ranges), 29 (headlight beam), then Batch 3 (Materials)
   from step 30. Start each step with `/next-step`.
-- Parked, not planned: an outside code review's points (`docs/ideas.md`, "From an outside code
-  review"; owner: park them all), a Metal validation run and GPU profiling (`docs/ideas.md`,
-  Working on Foldscape; suggested before Batch 3).
+- Parked, not planned: the rest of an outside code review's points (`docs/ideas.md`, "From an
+  outside code review"; owner: park them; its code-only read became 27c-4b and a batch-end rule);
+  a Metal validation run (suggested before Batch 3) and GPU profiling in speed steps (`docs/ideas.md`,
+  Working on Foldscape).
 
 Where things are: rules in `CLAUDE.md`; the plan in `docs/plan.md`; how each feature works now in
 `docs/features/`; terms, layers and one frame in `docs/how-it-works.md`; every control in
@@ -56,11 +57,12 @@ reasons and history are in the step notes named there.
   mixer and timeline in a strip under the picture. On-screen text uses US spelling; code names and
   file keys keep "colour".
 - The toolbar's **Move** picker (Camera / Light / Fractal) chooses what a drag in the picture moves
-  (owner: Blender-like, but no click-to-select).
+  (owner: Blender-like, but no click-to-select: directional lights have no position).
 - Camera moves happen at the pointer (22a); zooming out keeps the orbit centre (owner). Frame Shape
   and Get Out keep the shape turning about its (placed) middle (owner, 22b).
 - Every inspector button and checkbox goes through `FileMenu.afterEditing`, so a half-typed number
-  is sent first (`InspectorCheckboxTests` reads the `Inspector*` files).
+  is sent first. Checkboxes use `toggleRow`, checked by `InspectorCheckboxTests`, which reads only the
+  `Inspector*` files: keep inspector sections in them. Buttons aren't checked (parked in `docs/ideas.md`).
 - Final renders suggest a dated name; videos keep the scene's name, so choosing the same movie again
   resumes it (27a).
 
@@ -69,7 +71,8 @@ reasons and history are in the step notes named there.
   Placement is kept out of `Fractal`, so shape resets leave it (23c). Undo covers everything but the
   camera. One undo step = one drag, typed value, click, Reset, preset or Open.
 - Viewing choices (debug view, sample target, Denoise, HDR, render and video settings, timeline
-  cursor, the picked light, Solo) live in `AppState`: not saved, not undone.
+  cursor and Loop, the Move picker, the picked light, Solo) live in `AppState`: not saved in scenes,
+  not undone. The inspector tab and the mixer strip are remembered across launches (UserDefaults).
 - Files: `.foldscape` JSON, version 1. New settings need no version bump: a missing field takes its
   default. Everything loaded is clamped. **Older files must still open, but needn't keep their look**
   (owner, 2026-11-30): no new `forOlderFiles`; the existing three (material, lighting, post) stay.
@@ -96,7 +99,8 @@ reasons and history are in the step notes named there.
   (`docs/ideas.md`, Not wanted).
 - The ground is met exactly per ray, not marched; the bounding ball is unchanged (24a). Fog is on
   camera rays only (25a; light shafts parked). Glow is gathered while marching; its size restarts
-  the picture, its strength and color don't (25b).
+  the picture, its strength and color don't (25b); it costs nothing measurable, so it stays a
+  uniform, not a function constant.
 - Placement goes through `Placement.h`, so `DistanceEstimate.h` stays the formula's only file (23c).
 - Function constants only with a measured speed reason. Four today (iterations, plane count, folds
   repeat, extended stack): 126 pipelines at launch, ≤ 504 in all.

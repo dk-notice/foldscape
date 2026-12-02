@@ -362,9 +362,8 @@ checked against the code the same day). Claude's view on each is in brackets.
   every field has a default, so a new field left out there resets to its default without a build error;
   `AppState.Undoable` copies fields one by one, so a missed one isn't undone. Fix: build both from
   `var copy = self` and change the copy (as `Fractal.blend` does); store `Undoable` as the scene minus
-  the camera; one test that changes every part and checks clamping, blending and undo keep it; add the
-  blend rule to `docs/howto.md`, "Adding a scene part" (it's missing there, though `state.md` requires
-  it). No change on screen → a short step before 28, or before Batch 3 adds material settings.
+  the camera; one test that changes every part and checks clamping, blending and undo keep it; the
+  blend rule in `docs/howto.md`, "Adding a scene part", was added in 27c-4a. No change on screen → a short step before 28, or before Batch 3 adds material settings.
 - **A code-only read once per batch** (Claude agrees): a fresh session with no instructions reads only the
   code and lists where it disagrees with the docs, since the docs are what every session relies on →
   27c-4's rules.

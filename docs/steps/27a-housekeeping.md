@@ -33,7 +33,8 @@ its own session.
 
 - 370 tests (365 passed, 5 opt-in sheets skipped). New: `InspectorCheckboxTests`,
   `RenderFileNameTests` (the format in UTC, and a second later is another name),
-  `LightHandlingTests.aHeadlightIsCalledAHeadlight`. Reference images unchanged.
+  `LightHandlingTests.aHeadlightIsCalledAHeadlight`. Reference images: only the two switched
+  presets' gallery pictures changed.
 - On screen (background computer use): typed 10 into Plane 3's azimuth without Return, then clicked
   Fold twice: the azimuth took 10, Symmetry showed Custom, Fold twice came on with its Shift rows.
   Undo turned Fold twice off, a second Undo put the azimuth back: two steps, in order.

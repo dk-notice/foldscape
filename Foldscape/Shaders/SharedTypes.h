@@ -289,7 +289,7 @@ typedef struct {
 #define MaxGradientColours 5
 
 // The surface (Model/Material): colours are reflectance, 0…1 per channel.
-// surfaceColour() in PathTracer.h layers trap banding, palette, slope.
+// surfaceColour() in PathTracer.h layers trap banding, palette, slope; Gloss.h reflects.
 typedef struct {
     simd_float3 dark;   // low orbit trap
     simd_float3 light;  // high orbit trap
@@ -305,6 +305,8 @@ typedef struct {
     float gradientRepeat;   // ramp loops per unit of the orbit value
     float gradientOffset;   // slides the ramp along, 0…1
     float gradientAmount;   // 0: fold colours, 1: gradient; in between they crossfade
+    float roughness;        // 1: matte … 0: polished (the slider's value; GGX's α is its square)
+    float metal;            // 0: a colourless shine over the colour … 1: the reflection takes the colour
 } MaterialUniforms;
 
 #endif

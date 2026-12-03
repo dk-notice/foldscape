@@ -16,8 +16,7 @@ struct DenoiserTests {
 
     /// One sample, denoised at full size, presented as the window would show it.
     static func denoisedOneSample() -> MTLTexture {
-        guard let denoiser = Denoiser(device: renderer.device, commandQueue: renderer.commandQueue,
-                                      inputWidth: width, inputHeight: height, outputWidth: width, outputHeight: height),
+        guard let denoiser = Denoiser(device: renderer.device, inputWidth: width, inputHeight: height, outputWidth: width, outputHeight: height),
               let commandBuffer = renderer.commandQueue.makeCommandBuffer()
         else { fatalError("No denoiser on this GPU") }
         let accumulation = renderer.makeAccumulation(width: width, height: height)

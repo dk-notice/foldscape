@@ -28,7 +28,7 @@ final class Denoiser {
     static let outputPixelFormat = MTLPixelFormat.rgba16Float
 
     /// Nil if this GPU or size isn't supported; the window then shows the raw picture.
-    init?(device: MTLDevice, commandQueue: MTLCommandQueue,
+    init?(device: MTLDevice,
           inputWidth: Int, inputHeight: Int, outputWidth: Int, outputHeight: Int) {
         guard MTLFXTemporalDenoisedScalerDescriptor.supportsDevice(device) else { return nil }
         let descriptor = MTLFXTemporalDenoisedScalerDescriptor()
@@ -45,7 +45,7 @@ final class Denoiser {
         descriptor.outputWidth = outputWidth
         descriptor.outputHeight = outputHeight
         guard let scaler = descriptor.makeTemporalDenoisedScaler(device: device),
-              let guides = GuideImages(device: device, commandQueue: commandQueue, scaler: scaler,
+              let guides = GuideImages(device: device, scaler: scaler,
                                        width: inputWidth, height: inputHeight)
         else { return nil }
 

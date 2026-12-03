@@ -36,5 +36,7 @@ extension MaterialUniforms {
         gradientRepeat = Float(material.gradientRepeat)
         gradientOffset = Float(material.gradientOffset)
         gradientAmount = Float(material.gradientAmount)
+        roughness = Float(material.roughness)
+        metal = Float(material.metal)
     }
 }

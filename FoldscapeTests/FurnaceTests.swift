@@ -101,4 +101,31 @@ struct FurnaceTests {
         try Self.expectNoLightCreated(values)
         #expect(mean >= 0.98, "light lost: mean \(mean), darkest pixel \(values.min() ?? .nan)")
     }
+
+    /// A white box with a shine still disappears (step 30a): Roughness and Metal change where a
+    /// white surface sends the light, never how much, and the box is convex. Matte with Metal,
+    /// satin, a polished non-metal and a mirror.
+    @Test(arguments: [(1.0, 1.0), (0.5, 0.0), (0.5, 0.5), (0.1, 0.0), (0.0, 1.0)])
+    func aWhiteBoxWithAShineDisappears(roughness: Double, metal: Double) throws {
+        var scene = Self.furnace(Self.box)
+        scene.material.roughness = roughness
+        scene.material.metal = metal
+        let values = Self.averages(scene)
+        try Self.expectNoLightCreated(values)
+        // An edge pixel's blended normal can mirror a ray into the next face, where the 8-bounce
+        // limit may end it. A small share of pixels may come out darker; none brighter.
+        let darker = values.filter { $0 < 0.999 }
+        #expect(darker.count <= values.count / 200, "\(darker.count) pixels darker: \(darker.sorted().prefix(5))")
+    }
+
+    /// The fractal with a shine creates no light either, and keeps nearly all of it.
+    @Test func aPolishedWhiteFractalCreatesNoLight() throws {
+        var scene = Self.furnace(.reference)
+        scene.material.roughness = 0.3
+        scene.material.metal = 1
+        let values = Self.averages(scene)
+        let mean = values.reduce(0, +) / Float(values.count)
+        try Self.expectNoLightCreated(values)
+        #expect(mean >= 0.97, "light lost: mean \(mean)")
+    }
 }

@@ -31,16 +31,21 @@ static void accumulate(texture2d<float, access::read_write> accumulation, uint2 
 
 // The denoiser's guide images for this pixel (Guides.h). The sky gets the camera-facing
 // "normal" −direction, so every pixel has a unit normal. Motion is written in pixels (what
-// MetalFX reads with a motion scale of 1).
+// MetalFX reads with a motion scale of 1). A surface with a shine splits its colour as Gloss.h
+// does: a metal's goes to the mirror reflection, a non-metal's stays matte under a 4 % shine.
 static void writeGuides(uint2 pixel, uint2 resolution, FirstHit hit, Ray ray, constant CameraUniforms& camera,
                         constant CameraUniforms& previousCamera,
                         texture2d<float, access::write> depth, texture2d<float, access::write> motionImage,
-                        texture2d<float, access::write> normal, texture2d<float, access::write> albedo)
+                        texture2d<float, access::write> normal, texture2d<float, access::write> albedo,
+                        texture2d<float, access::write> specular, texture2d<float, access::write> roughness)
 {
     depth.write(float4(reversedDepth(hit, camera)), pixel);
     motionImage.write(float4(motion(hit, ray.direction, camera, previousCamera) * float2(resolution), 0.0, 0.0), pixel);
     normal.write(float4(hit.normal, 0.0), pixel);
-    albedo.write(float4(hit.albedo, 1.0), pixel);
+    albedo.write(float4(hit.albedo * (1.0 - hit.metal), 1.0), pixel);
+    float nonMetal = nonMetalReflectance * (1.0 - smoothstep(shineFadeStart, 1.0, hit.roughness));  // fades as in Gloss.h
+    specular.write(float4(hit.gloss * mix(float3(nonMetal), hit.albedo, hit.metal), 1.0), pixel);
+    roughness.write(float4(hit.roughness), pixel);
 }
 
 // What the surface probe reads back (DebugViewFocusProbe): the distance along the ray to the
@@ -68,6 +73,8 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
                          texture2d<float, access::write> motionGuide [[texture(2)]],
                          texture2d<float, access::write> normalGuide [[texture(3)]],
                          texture2d<float, access::write> albedoGuide [[texture(4)]],
+                         texture2d<float, access::write> specularGuide [[texture(5)]],
+                         texture2d<float, access::write> roughnessGuide [[texture(6)]],
                          uint2 inTile [[thread_position_in_grid]])
 {
     // dispatchThreads never runs threads past the tile's edge, and tiles lie inside the
@@ -100,7 +107,8 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
                 if (frame.debugView == DebugViewAlbedo) colour = hit.albedo;
                 if (frame.debugView == DebugViewMotion) colour = motionView(motion(hit, ray.direction, camera, previousCamera), frame.resolution);
                 if (frame.writesGuides) {
-                    writeGuides(pixel, frame.resolution, hit, ray, camera, previousCamera, depthGuide, motionGuide, normalGuide, albedoGuide);
+                    writeGuides(pixel, frame.resolution, hit, ray, camera, previousCamera, depthGuide, motionGuide, normalGuide, albedoGuide,
+                                specularGuide, roughnessGuide);
                 }
                 break;
             }

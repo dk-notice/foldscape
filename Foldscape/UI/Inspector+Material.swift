@@ -32,6 +32,10 @@ extension Inspector {
             numberRow("Slope amount", \.material.slopeAmount, range: Material.amountRange, bar: .slopeAmount)
             numberRow("Slope angle", \.material.slopeAngle, range: Material.slopeAngleRange,
                       bar: .slopeAngle, unit: "°")
+            numberRow("Roughness", \.material.roughness, range: Material.amountRange, bar: .roughness)
+                .help("1 is matte, like chalk. Lower gives a shine, sharper towards 0 (polished).")
+            numberRow("Metal", \.material.metal, range: Material.amountRange, bar: .metal)
+                .help("0 is stone, plastic or paint: a colorless shine over the color. 1 is metal: the reflection takes the surface color.")
         }
     }
 

@@ -1,5 +1,5 @@
-/// What the surface is made of: a matte (Lambertian) surface coloured from three sources,
-/// layered in this order (`surfaceColour()` in Shaders/PathTracer.h):
+/// What the surface is made of: its colour, from three sources layered in this order
+/// (`surfaceColour()` in Shaders/PathTracer.h), and how it reflects (`roughness`, `metal`):
 /// 1. **Orbit trap:** `dark` to `light`, the reference's sandstone banding.
 /// 2. **Fold history:** one colour per fold plane, picked by which planes mirrored the point
 ///    while the formula ran. `foldAmount` of it is laid over the banding, keeping the
@@ -46,6 +46,14 @@ nonisolated struct Material: Codable, Equatable {
     var gradientRepeat = 1.0
     /// Slides the colours along the bands; 1 is a whole loop, so 0 and 1 look the same.
     var gradientOffset = 0.0
+    /// 1: matte, like chalk (light scatters evenly). Lower: a shine over the colour, sharper
+    /// towards 0 (polished). The shader squares it (GGX's α), which makes equal steps look equal.
+    /// At 1 with `metal` 0 the shader keeps the matte code it had before step 30a (`hasGloss()`
+    /// in Shaders/Gloss.h), so every older picture stays as it was.
+    var roughness = 1.0
+    /// 0: stone, plastic, paint: a colourless shine over the surface colour. 1: metal: no
+    /// colour underneath, and the reflection itself takes the surface colour (gold, copper).
+    var metal = 0.0
 
     /// Above 1 a surface would reflect more light than reaches it.
     static let colourRange: ClosedRange<Double> = 0...1
@@ -109,6 +117,8 @@ nonisolated extension Material {
         gradientCount = try c.decodeIfPresent(Int.self, forKey: .gradientCount) ?? d.gradientCount
         gradientRepeat = try c.decodeIfPresent(Double.self, forKey: .gradientRepeat) ?? d.gradientRepeat
         gradientOffset = try c.decodeIfPresent(Double.self, forKey: .gradientOffset) ?? d.gradientOffset
+        roughness = try c.decodeIfPresent(Double.self, forKey: .roughness) ?? d.roughness
+        metal = try c.decodeIfPresent(Double.self, forKey: .metal) ?? d.metal
     }
 
     /// Every value inside what the renderer handles. A plane or gradient colour list of the
@@ -128,6 +138,8 @@ nonisolated extension Material {
         material.foldDetail = foldDetail.clamped(to: Self.amountRange)
         material.slopeAmount = slopeAmount.clamped(to: Self.amountRange)
         material.slopeAngle = slopeAngle.clamped(to: Self.slopeAngleRange)
+        material.roughness = roughness.clamped(to: Self.amountRange)
+        material.metal = metal.clamped(to: Self.amountRange)
         return material
     }
 

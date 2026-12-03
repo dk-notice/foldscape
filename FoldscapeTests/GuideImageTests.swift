@@ -31,8 +31,7 @@ struct GuideImageTests {
 
     /// One sample through the pixel centres, writing the guide images, read back.
     static func renderGuides() -> Guides {
-        guard let denoiser = Denoiser(device: renderer.device, commandQueue: renderer.commandQueue,
-                                      inputWidth: width, inputHeight: height, outputWidth: width, outputHeight: height),
+        guard let denoiser = Denoiser(device: renderer.device, inputWidth: width, inputHeight: height, outputWidth: width, outputHeight: height),
               let commandBuffer = renderer.commandQueue.makeCommandBuffer()
         else { fatalError("No denoiser on this GPU") }
         let accumulation = renderer.makeAccumulation(width: width, height: height)
@@ -136,5 +135,73 @@ struct GuideImageTests {
             }
         }
         #expect(checked > 100)
+    }
+
+    /// The surface guides at every pixel of `scene`: matte colour, mirror colour (red, green,
+    /// blue each) and roughness.
+    static func surfaceGuides(_ scene: SceneModel) throws
+        -> (depth: [Float], albedo: [SIMD3<Float>], specular: [SIMD3<Float>], roughness: [Float]) {
+        let denoiser = try #require(Denoiser(device: renderer.device, inputWidth: width,
+                                             inputHeight: height, outputWidth: width, outputHeight: height))
+        let commandBuffer = try #require(renderer.commandQueue.makeCommandBuffer())
+        let accumulation = renderer.makeAccumulation(width: width, height: height)
+        renderer.encodeSample(into: accumulation, sampleIndex: 0, on: commandBuffer, scene: scene, debugView: .shaded,
+                              jitter: SIMD2(0.5, 0.5), guides: denoiser.guides)
+        let copies = [denoiser.guides.depth, denoiser.guides.albedo, denoiser.guides.specularAlbedo,
+                      denoiser.guides.roughness].map { readable($0, commandBuffer) }
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        let region = MTLRegionMake2D(0, 0, width, height)
+        var depth = [Float](repeating: 0, count: width * height)
+        copies[0].getBytes(&depth, bytesPerRow: width * 4, from: region, mipmapLevel: 0)
+        func colours(_ texture: MTLTexture) -> [SIMD3<Float>] {
+            var values = [Float16](repeating: 0, count: width * height * 4)
+            texture.getBytes(&values, bytesPerRow: width * 8, from: region, mipmapLevel: 0)
+            return (0..<width * height).map { SIMD3(Float(values[4 * $0]), Float(values[4 * $0 + 1]), Float(values[4 * $0 + 2])) }
+        }
+        var roughness = [Float16](repeating: 0, count: width * height)
+        copies[3].getBytes(&roughness, bytesPerRow: width * 2, from: region, mipmapLevel: 0)
+        return (depth, colours(copies[1]), colours(copies[2]), roughness.map { Float($0) })
+    }
+
+    /// The denoiser is told about the shine (step 30a). A matte surface and the sky: no mirror
+    /// colour, fully rough. A polished metal: its colour is the mirror's, nothing is matte, and
+    /// the roughness is the slider's.
+    @Test func theShineIsWrittenForTheDenoiser() throws {
+        let matte = try Self.surfaceGuides(Self.scene)
+        #expect(matte.specular.allSatisfy { $0 == .zero } && matte.roughness.allSatisfy { $0 == 1 })
+
+        var scene = Self.scene
+        scene.material.roughness = 0.25
+        scene.material.metal = 1
+        let metal = try Self.surfaceGuides(scene)
+        var surface = 0, wrong = 0
+        for index in metal.depth.indices {
+            if metal.depth[index] > 0 {
+                surface += 1
+                // The metal's mirror colour is the matte surface's colour, to a half-float's digits.
+                if metal.albedo[index] != .zero || metal.roughness[index] != 0.25
+                    || simd_length(metal.specular[index] - matte.albedo[index]) > 0.002 { wrong += 1 }
+            } else if metal.specular[index] != .zero || metal.roughness[index] != 1 {
+                wrong += 1
+            }
+        }
+        #expect(surface > 1000 && wrong == 0, "\(wrong) pixels wrong of \(surface) on the surface")
+    }
+
+    /// Fog hides the shine with the surface: a polished metal far inside thick fog is written as
+    /// the fog is on a matte surface (its colour as matte, no mirror colour, fully rough), since
+    /// flat fog is what the pixel shows.
+    @Test func fogHidesTheShineFromTheDenoiser() throws {
+        var scene = Self.scene
+        scene.material.roughness = 0.25
+        scene.material.metal = 1
+        scene.lighting.fog = Fog(isShown: true, distance: Fog.distanceRange.lowerBound, hug: 0, amount: 1)
+        scene.camera.distance *= 20
+        let fogged = try Self.surfaceGuides(scene)
+        let surface = fogged.depth.indices.filter { fogged.depth[$0] > 0 }
+        let shiny = surface.filter { fogged.roughness[$0] < 0.99 || simd_length(fogged.specular[$0]) > 0.01
+            || fogged.albedo[$0] == .zero }
+        #expect(!surface.isEmpty && shiny.isEmpty, "\(shiny.count) of \(surface.count) surface pixels still shiny")
     }
 }

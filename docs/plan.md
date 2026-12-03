@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`. Now: Batch 3 (Materials), from step 30.
+`v1.2`. Now: Batch 3 (Materials); 30a is done, 30b (shiny ground) is next.
 
 ## Finished steps
 
@@ -43,6 +43,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 27a–d | Bug and small tweaks; autosave; the documentation overhaul; no scene setting can be silently lost (`EverySettingTests`) |
 | 28a–b | The inspector's own slider: one strip per number, fine control, fill from zero; bars chosen from render sheets, with a curved bar for brightness |
 | 29, 29b | The headlight as a fill light: beam width, soft edge and fall-off, an on/off switch, the new headlight chosen on sheets of views from inside hollows; each sheet bar defined once. Then Distance, to carry it ahead of the camera, and Size for its shadows there |
+| 30a | Roughness and Metal on the fractal: a shine with highlights from every light and reflections of the sky and the shape; matte scenes unchanged to the bit; the denoiser told about the shine |
 
 ## Batch-end checks
 
@@ -101,13 +102,14 @@ it ahead of the camera along the view, and Size softens the shadows that show th
 
 ## Batch 3 — Materials → `v1.3` (outline)
 
-The surface is matte (Lambertian): chalk-like. Other materials come from a standard GGX microfacet model
-(roughness, metal, Fresnel built in), importance-sampled, with the sun through next event estimation. Shiny
+The surface was matte (Lambertian): chalk-like. Other materials come from a standard GGX microfacet model
+(roughness, metal, Fresnel built in), importance-sampled, with the lights through next event estimation
+(on the fractal since 30a). Shiny
 surfaces need more samples (sharp highlights, fireflies): step 31 measures how many.
 
 ### 30 — Roughness and metal
-- **30a On the fractal:** Roughness and Metal sliders (Surface tab); GGX, importance-sampled, the sun's
-  highlight through next event estimation.
+- **30a On the fractal:** done: [Surface](features/surface.md). Roughness and Metal sliders
+  (Surface tab); GGX, importance-sampled, every light's highlight through next event estimation.
 - **30b Shiny ground:** the ground glossy or a mirror, maybe water ripples (idea: Reflective floor, moved
   here from step 25). Reflections of a second object: its own sub-step.
 

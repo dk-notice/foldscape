@@ -1,0 +1,210 @@
+// A surface with a shine (step 30a): how it reflects when Roughness is below 1 or Metal above 0.
+// The matte surface (Roughness 1, Metal 0) never comes here: PathTracer.h keeps its older code.
+//
+// The model is the usual "metal / roughness" one (Disney's principled BRDF, 2012; glTF; Blender):
+//   - The surface is made of mirror facets too small to see, tilted at random. Roughness says
+//     how much they tilt: their spread is the GGX distribution (Walter et al., "Microfacet
+//     Models for Refraction through Rough Surfaces", 2007) with α = roughness².
+//   - A facet reflects the share of light Fresnel's law gives (Schlick's approximation, 1994):
+//     4 % head on for a non-metal, the surface colour for a metal, and everything at a grazing
+//     angle for both.
+//   - What a non-metal's facet doesn't reflect goes into the material and comes back out as the
+//     matte colour. A metal absorbs it.
+//
+//   - On a rough surface some mirrored light can't get out: another facet is in the way. The
+//     plain model drops it, which darkens rough surfaces (a white metal at Roughness 1 would
+//     reflect a third of the light, seen head on). Here it meets that second facet: mirrored
+//     again or taken into the matte layer, and sent out evenly in all directions, as light
+//     that has bounced about between facets roughly is. (Our own shortcut. The published fixes,
+//     Kulla and Conty 2017 and Turquin 2019, need a table of the lost share and scale the
+//     highlight up by it, so single samples carry more light than they received.)
+//
+// Each sample picks one facet the camera side can see (`glossAt`), and that one facet decides
+// the bounce, how much is left for the matte layer and how much is caught between facets. So
+// a path never carries more light on than it received, and a white surface carries on exactly
+// what it received, whatever the sliders say (GlossTests and FurnaceTests hold this).
+//
+// Like the marcher, this knows nothing about the formula: it gets a normal and a colour.
+
+#ifndef Gloss_h
+#define Gloss_h
+
+#include <metal_stdlib>
+#include "SharedTypes.h"
+#include "Random.h"
+using namespace metal;
+
+// A non-metal's mirror reflection seen head on: 4 %, as for glass, water and most plastics and
+// stone (an index of refraction of 1.5).
+constant float nonMetalReflectance = 0.04;
+
+// A non-metal's shine fades out between this Roughness and 1, where the surface is chalk: no
+// shine at all, exactly the matte surface. Without the fade the picture jumped as the slider
+// left 1: a full shine there reflects about a tenth more light off a mid-coloured surface than
+// chalk does (measured: the reference scene 8 % brighter at Roughness 0.99).
+constant float shineFadeStart = 0.7;
+
+// The smallest α a bounce uses: a mirror to the eye, and the maths stays finite.
+constant float smallestAlpha = 0.001;
+
+// The smallest α a light's highlight uses. A light is found by aiming at it (next event
+// estimation), which works only while the highlight is wider than the light looks: a sharper one
+// would be a few blinding pixels that never settle. So a polished surface mirrors the sky and
+// the shape sharply, and shows the sun as a small soft highlight. (The usual way for point
+// lights in real-time renderers; a bounce ray can't find the sun instead, because the sky it
+// sees has no sun in it: PathTracer.h, sky().)
+constant float smallestLightAlpha = 0.03;
+
+static bool hasGloss(constant MaterialUniforms& material)
+{
+    return material.roughness < 1.0 || material.metal > 0.0;
+}
+
+// The shine at one surface point, for one sample.
+struct Gloss {
+    float3 normal;
+    float3 view;      // towards where the ray came from; kept just above the surface
+    float alpha;      // the facets' spread, for bounces
+    float lightAlpha; // the same for lights' highlights, never below smallestLightAlpha
+    float metal;
+    float shine;      // how much of a non-metal's mirror reflection is left, 0…1 (shineFadeStart)
+    float3 colour;    // the surface colour
+    float3 mirrorDirection;  // where this sample's facet mirrors the view to
+    float3 mirrored;  // the share of light that leaves that way, per channel
+    float3 matte;     // the share that leaves evenly in all directions: out of the matte layer,
+                      // or after being caught between facets
+};
+
+// Schlick's Fresnel: `headOn` at cos 1, rising to 1 at a grazing angle.
+static float3 fresnel(float3 headOn, float cosine)
+{
+    float f = 1.0 - saturate(cosine);
+    float f2 = f * f;
+    return headOn + (1.0 - headOn) * (f2 * f2 * f);
+}
+
+// The mirror share for a facet seen at `cosine`, and (out) what a non-metal sends on to its
+// matte layer. Metal blends the two materials, not their numbers: a half-metal reflects as the
+// average of a metal and a non-metal, so white stays white at every Metal value.
+static float3 mirrorShare(float3 colour, float metal, float shine, float cosine, thread float3& matte)
+{
+    float nonMetal = shine * fresnel(nonMetalReflectance, cosine).x;
+    matte = (1.0 - metal) * (1.0 - nonMetal) * colour;
+    return mix(float3(nonMetal), fresnel(colour, cosine), metal);
+}
+
+// Two unit vectors perpendicular to w and each other (Duff et al., as in towardsLight()).
+static void perpendiculars(float3 w, thread float3& u, thread float3& v)
+{
+    float sign = w.z >= 0.0 ? 1.0 : -1.0;
+    float a = -1.0 / (sign + w.z);
+    float b = w.x * w.y * a;
+    u = float3(1.0 + sign * w.x * w.x * a, sign * b, -sign * w.x);
+    v = float3(b, sign + w.y * w.y * a, -w.y);
+}
+
+// Smith's shadowing term Λ for GGX: how much of the facets a direction at `cosine` to the normal
+// has hidden from it by other facets (Heitz, "Understanding the Masking-Shadowing Function", 2014).
+static float hidden(float cosine, float alpha)
+{
+    float c2 = cosine * cosine;
+    return 0.5 * (sqrt(1.0 + alpha * alpha * (1.0 - c2) / max(c2, 1e-8)) - 1.0);
+}
+
+// Prepares the shine at a hit: picks this sample's facet among those the viewer can see, each
+// as likely as it is visible (Dupuy and Benyoub, "Sampling Visible GGX Normals with Spherical
+// Caps", 2023), and splits the light between mirror and matte for it.
+static Gloss glossAt(float3 normal, float3 view, float3 colour, float roughness, float metal,
+                     thread RandomStream& random)
+{
+    Gloss gloss;
+    gloss.normal = normal;
+    // The normal is measured, so at a silhouette the ray can seem to come from just behind the
+    // surface. Lift it to just in front: the facet maths needs a viewer above the surface.
+    float above = dot(normal, view);
+    if (above < 0.001) view = normalize(view + (0.001 - above) * normal);
+    gloss.view = view;
+    float alpha = roughness * roughness;
+    gloss.alpha = max(alpha, smallestAlpha);
+    gloss.lightAlpha = max(alpha, smallestLightAlpha);
+    gloss.metal = metal;
+    gloss.shine = 1.0 - smoothstep(shineFadeStart, 1.0, roughness);
+    gloss.colour = colour;
+
+    float3 u, v;
+    perpendiculars(normal, u, v);
+    float3 local = float3(dot(view, u), dot(view, v), dot(view, normal));
+    // Stretch so the facets become a hemisphere, pick a point on the cap the viewer sees, and
+    // squash back.
+    float3 stretched = normalize(float3(local.xy * gloss.alpha, local.z));
+    float2 r = random.next2();
+    float angle = 2.0 * M_PI_F * r.x;
+    float z = (1.0 - r.y) * (1.0 + stretched.z) - stretched.z;
+    float s = sqrt(saturate(1.0 - z * z));
+    float3 onCap = float3(s * cos(angle), s * sin(angle), z) + stretched;
+    float3 facet = normalize(float3(onCap.xy * gloss.alpha, max(onCap.z, 1e-6)));
+    float3 facetNormal = facet.x * u + facet.y * v + facet.z * normal;
+
+    // The facet was picked among those the viewer sees. The mirrored ray leaves by only some of
+    // those (Smith's G2 / G1); none, if it points into the surface.
+    gloss.mirrorDirection = reflect(-view, facetNormal);
+    float out = dot(normal, gloss.mirrorDirection);
+    float hiddenFromView = hidden(dot(normal, view), gloss.alpha);
+    float leaves = out > 0.0 ? (1.0 + hiddenFromView) / (1.0 + hiddenFromView + hidden(out, gloss.alpha)) : 0.0;
+
+    float3 intoMatte;
+    float3 share = mirrorShare(colour, gloss.metal, gloss.shine, dot(view, facetNormal), intoMatte);
+    gloss.mirrored = leaves * share;
+    // The rest meets a second facet: mirrored again (`share`) or taken in (`intoMatte`).
+    gloss.matte = intoMatte + (1.0 - leaves) * share * (share + intoMatte);
+    return gloss;
+}
+
+// What the surface sends towards the viewer of a light arriving from `towards`, as a matte
+// surface's colour would be: the highlight (the facets that mirror that light to the viewer) plus
+// this sample's matte share. Multiply by the light and the cosine, as for a matte colour.
+static float3 reflected(Gloss gloss, float3 towards)
+{
+    float a2 = gloss.lightAlpha * gloss.lightAlpha;
+    float nl = max(dot(gloss.normal, towards), 1e-4);
+    float nv = dot(gloss.normal, gloss.view);
+    float3 halfway = normalize(gloss.view + towards);
+    // How many facets face `halfway`: GGX, times π. 1 − (n·h)² is taken from the cross product,
+    // which keeps its digits where the subtraction loses them (a tip from Filament's notes).
+    float3 across = cross(gloss.normal, halfway);
+    float nh = dot(gloss.normal, halfway);
+    float spread = dot(across, across) + a2 * nh * nh;
+    float facets = a2 / max(spread * spread, 1e-12);
+    // How many of those neither direction has hidden: Smith's height-correlated term, with the
+    // 1 / (4 · n·l · n·v) of a mirror facet folded in.
+    float seen = 0.5 / max(nl * sqrt(nv * nv * (1.0 - a2) + a2) + nv * sqrt(nl * nl * (1.0 - a2) + a2), 1e-8);
+    float3 unused;
+    float3 share = mirrorShare(gloss.colour, gloss.metal, gloss.shine, dot(gloss.view, halfway), unused);
+    return facets * seen * share + gloss.matte;
+}
+
+// The next ray's direction: this sample's mirror direction or `evenDirection` (one picked as a
+// matte surface scatters), chosen by how much light each carries. `weight` is what the path's
+// light is multiplied by; zero ends the path (a black surface: nothing is reflected at all).
+static float3 glossBounce(Gloss gloss, float3 evenDirection, thread RandomStream& random, thread float3& weight)
+{
+    // Each share is measured by its strongest channel, not its brightness to the eye: brightness
+    // counts blue at 7 %, so a blue matte layer under a bright reflection was chosen rarely and
+    // then weighted up to 14 times, which shows as blue speckles. This way no weight passes 2.
+    float mirror = max3(gloss.mirrored.x, gloss.mirrored.y, gloss.mirrored.z);
+    float matte = max3(gloss.matte.x, gloss.matte.y, gloss.matte.z);
+    weight = 0.0;
+    float both = mirror + matte;
+    if (both < 1e-6) return gloss.normal;
+    // Each weight is its share over its chance (mirror / both, matte / both). Not 1 − chance
+    // for the second: next to 1 that loses digits, and a white surface came out 1.0005.
+    // (`matte > 0` so that no rounding can ever divide by a share of nothing.)
+    if (matte > 0.0 && random.next() * both >= mirror) {
+        weight = gloss.matte * (both / matte);
+        return evenDirection;
+    }
+    weight = gloss.mirrored * (both / mirror);
+    return gloss.mirrorDirection;
+}
+
+#endif

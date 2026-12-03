@@ -195,7 +195,10 @@ Each cost a bug once (steps 1 to 14):
 A cleanup must not change a single pixel, which is stricter than the reference tests' tolerance.
 Before starting, run `scripts/test.sh GalleryTests` on the old commit and copy
 `gallery-contact-sheet.png` out of `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages`; do the
-same on the new commit and `cmp` the two files: they must be byte-identical. Also run
+same on the new commit and `cmp` the two files: they must be byte-identical. Then run
+`scripts/docs-pictures.sh`: `git status` must show no changed picture in `docs/images/`. (Its
+pictures are bigger and have more samples than the gallery's: in step 30a a change to the path
+tracer left the gallery sheet identical and still changed a few pixels in 4 of these 55.) Also run
 `OrbitBenchmark` before and after.
 
 **When the change is to numbers, not pictures** (model code: clamping, blending, loading), the
@@ -245,6 +248,10 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
   Writes `FoldscapeGround/ground-options.png`.
 - `PresetColoringSheets` (each preset in Planes beside Gradient, step 27a):
   `TEST_RUNNER_PRESET_SHEETS=1`. Writes `FoldscapePresets/preset-coloring.png`.
+- `MaterialSheets` (Roughness against Metal, step 30a): `TEST_RUNNER_MATERIAL_SHEETS=1 scripts/test.sh MaterialSheets`.
+  Writes `FoldscapeMaterials/<scene>.png` (`default.png`, `gold.png`, `megastructure.png`,
+  `megastructure-steel.png`, `hollow.png`): seven Roughness values across, three Metal values
+  down. The sheets to choose material values from.
 - `SampleSheets` (sample counts, step 15; run alone): `TEST_RUNNER_SAMPLE_SHEETS=1`. Renders raw /
   window-fade / denoised sheets against a 4096-sample render, and 8–32-sample clips, into
   `FoldscapeSamples/`.

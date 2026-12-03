@@ -103,8 +103,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             isNew = wanted != sizes
             if !isNew { return denoiser }
             sizes = wanted
-            denoiser = Denoiser(device: renderer.device, commandQueue: renderer.commandQueue,
-                                inputWidth: input.width, inputHeight: input.height,
+            denoiser = Denoiser(device: renderer.device, inputWidth: input.width, inputHeight: input.height,
                                 outputWidth: width, outputHeight: height)
             return denoiser
         }

@@ -70,7 +70,8 @@ All in `Foldscape/UI/`:
 - The opt-in `RangeSheets` renders, for each number listed in it, seven tiles at places evenly spaced
   along its bar, on the default scene and on Megastructure
   (`TEST_RUNNER_RANGE_SHEETS=1 scripts/test.sh RangeSheets`). Its bars are the inspector's own:
-  each is defined once, in `InspectorBars.swift`, and read by the row and by the sheet.
+  each is defined once, in `InspectorBars.swift`, and read by the row and by the sheet
+  (Position's three rows read its range only).
 - Step 28b's ranges were chosen on those sheets, each bar beside the one it replaced; on screen,
   a headlight's 0.5 sat about a third of the way along its bar, a drag to the middle gave
   0.991, one Undo took it back, and a typed 6 pinned the bar at its end (one-off, step 28b).
@@ -139,7 +140,8 @@ All in `Foldscape/UI/`:
 - **A bar the sheets render is defined once** (`InspectorBars.swift`), and the row and
   `RangeSheets` both read it. Typed in both places, the two could disagree unseen, and the bar
   judged on a sheet was then not the bar in the window (step 29).
-- **A headlight's Beam width is logarithmic, 10° to 360°.** On its sheet every step from 10° to
+- **A headlight's Beam width is logarithmic, 10° to 360°** (the box takes 5° to 360°; no reason
+  was recorded for the bar starting at 10). On its sheet every step from 10° to
   about 70° changed the picture and nothing did above 110°, so the spots get most of the bar;
   its right end is the all-round light a new headlight starts as. Soft edge and Fall-off are
   even from 0 to 1: their seven tiles looked evenly different (step 29).

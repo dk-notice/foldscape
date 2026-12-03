@@ -27,10 +27,11 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
 - **Pick a light:** the picker **Sun · 1 · 2 · 3** shows one light's rows. **+** adds a fill
   light (opposite the sun and at least 15° up, a third as bright, or brightness 1 with the sun off),
   **−** removes the extra light shown.
-- **The headlight's switch** is the flashlight button: blue with a lit torch while the headlight
-  is on. On adds the headlight (it is one of the three extra lights, so with three others there is
-  no room); off removes it. Switched on again it comes back as it was, until another scene or
-  preset is loaded or the section is Reset. A new headlight is a fill light: all round, fall-off
+- **The headlight's switch** is the flashlight button: filled with the accent color (blue by
+  default), with a lit torch, while the headlight is on. On adds the headlight (it is one of the three extra lights, so with three others there is
+  no room); off removes it. Switched on again it comes back with the settings it had, as the
+  last light in the list (also after **−** removed it), until another scene or preset is loaded
+  or the section is Reset. A new headlight is a fill light: all round, fall-off
   0, brightness 0.25.
 - **The light ball** is the scene as the camera sees it, with a dot per light in its color. A solid
   dot lights the side you see; a hollow ring shines from behind, towards the camera (rim light). A
@@ -48,7 +49,8 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   - **Beam width:** the cone's whole angle, about the way the camera looks. 20° is a torch's spot,
     100° a flood that covers most lenses, 360 shines every way.
   - **Soft edge:** 0 ends the beam in a hard-edged circle; 1 fades it all the way from the middle.
-    An all-round beam has no edge, so the row is dimmed then.
+    Wider than 180° the edge counts for less and less, down to nothing at 360, where the row is
+    dimmed.
   - **Fall-off:** how fast the light fades with distance. 0 lights near and far alike, which is
     what a fill light wants; 1 is a real lamp, four times as bright at half the distance.
 - **Follows camera:** the light turns with the camera, so orbiting keeps the picture lit from the
@@ -132,9 +134,11 @@ about 25–28% per light.
   once.
 - `ExtraLightTests`, the headlight's beam, fall-off and switch: a headlight from an older file
   stays an all-round real lamp; the three settings are clamped and blend; on the GPU, a beam
-  against the same lamp all round matches the cone formula pixel by pixel across a box face
-  (hard, half-soft and fully soft edges, within 0.04); fall-off 0, 0.5 and 1 give brightness ×
-  1, 5 / d and (5 / d)²; a beam just under all round dims nothing in view. The switch: on, off
+  against the same lamp all round matches the cone formula
+  at every pixel of the face's middle row and column (16° hard, 30° half-soft, 40° fully soft;
+  within 0.04, bar the pixels a hard edge crosses); fall-off 0, 0.5 and 1 give 0.5 × brightness ×
+  1, 5 / d and (5 / d)² (within 1 %). The cones sent to the GPU: all round has no beam, and a
+  359° beam at Soft edge 1 starts to fade 170° off the view, behind any lens. The switch: on, off
   and on again brings the same settings back, one undo step each way; another scene starts from
   a new headlight; with three other lights it can't be switched on; off takes the shown
   headlight first and leaves the shown light shown.
@@ -165,7 +169,7 @@ about 25–28% per light.
 - On screen (step 29): the switch added a headlight with its rows and lifted the default shape's
   hollows; Beam width dragged to 18° with a hard edge drew a sharp circle of light in the middle
   of the picture; off and on brought back 18.11°, the edge and the brightness; with three extra
-  lights + was dimmed and the switch still worked; one Undo brought a switched-off headlight
+  lights, the headlight among them, + was dimmed and the switch still switched it off; one Undo brought a switched-off headlight
   back; the rows stayed in place between the Sun and lights 1 to 3.
 
 ## Not checked
@@ -190,7 +194,8 @@ about 25–28% per light.
 - The beam is round, whatever the picture's shape.
 - A scene saved with the headlight off doesn't hold its settings: they are remembered only while
   the app runs and the scene stays.
-- A file from before step 29 may hold several headlights. They all stay; the switch shows on
+- A scene may hold several headlights (a file from before step 29, or a Keep Mix between ends
+  whose headlights sit in different places in the list). They all stay; the switch shows on
   until the last is switched off, and never adds a second.
 - VoiceOver reads every light's name from the ball but can't move them; the number boxes can.
 
@@ -259,11 +264,11 @@ about 25–28% per light.
   camera, it added grain and, inside a hollow, sank into the walls and went dark. (step 29)
 - **The flashlight button is a switch for one headlight,** not "add another". Off removes the
   light, and its settings are remembered in `AppState.lastHeadlight` (not saved, not undone)
-  until another scene is loaded. The headlight stays one of the three extra lights: a fourth
+  until another scene is loaded or the Lights section is Reset. The headlight stays one of the three extra lights: a fourth
   light in the shader would cost every scene, and the file would need a second place for it.
   (step 29)
 - **Past 180° the soft edge shrinks to nothing at 360.** Otherwise a wide beam with a soft edge
-  still dimmed what the camera sees (the fade started at 45° for a 180° beam at edge 0.5), the
+  still dimmed what the camera sees (at Soft edge 1 a 359° beam faded all the way from the middle), the
   bar's right end was not the all-round light, and a blend through 360 jumped by about 6 %.
   Exactly 360 switches the beam off, so an older file's headlight draws as before.
   (`ExtraLightTests.aBeamJustUnderAllRoundStillLightsEverythingInView`, step 29)

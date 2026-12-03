@@ -82,7 +82,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Built-in presets** lack the settings added since step 21, so a changed default for one of those
   changes every preset until the files are written out again (`docs/tweaks.md`).
 - **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, timeline cursor,
-  the Move picker, the shown light, Solo) live in `AppState`: not saved, not undone. Undo covers
+  the Move picker, the shown light, the remembered headlight, Solo) live in `AppState`: not saved, not undone. Undo covers
   everything in the scene but the camera; one user action is one undo step.
 - **Inspector:** every checkbox, and every button that changes the scene, goes through `FileMenu.afterEditing`; checkboxes use
   `toggleRow`; every number with a bar goes through `SliderRow`, and a new row's range and curve are chosen on a sheet, its bar defined once in `InspectorBars.swift` (`RangeSheets`; `docs/features/inspector.md`, Decisions). `InspectorCheckboxTests` reads only the `Inspector*` files, so keep inspector

@@ -8,7 +8,9 @@ import SwiftUI
 extension Inspector {
     var lightsSection: some View {
         InspectorSection(title: "Lights", isExpanded: $showsLighting, reset: resetLights) {
-            LabeledContent("Light") { lightPicker }
+            // The row's whole width, without a label: beside one, Sun · 1 · 2 and three
+            // buttons wanted more than the panel has, and every row shifted sideways.
+            lightPicker
             LabeledContent("Direction") {
                 // The ball has no text, so without this the label would sit at its bottom edge.
                 LightBall(state: state).alignmentGuide(.firstTextBaseline) { $0.height / 2 + 4 }
@@ -45,13 +47,9 @@ extension Inspector {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
-            Button { FileMenu.afterEditing { state.addLight(.directional) } } label: {
-                Image(systemName: "plus")
-            }
-            .help("Add a directional light: a fill light opposite the sun, a third as bright")
-            .accessibilityLabel("Add Light")
-            .disabled(!state.canAddLight)
-            headlightSwitch
+            // Add and the headlight's switch keep their places at the row's end while the picker
+            // grows and Remove comes and goes, so pressing the switch twice is on, then off.
+            Spacer(minLength: 0)
             if case .extra(let index) = state.shownLight {
                 Button { FileMenu.afterEditing { state.removeLight(at: index) } } label: {
                     Image(systemName: "minus")
@@ -59,6 +57,13 @@ extension Inspector {
                 .help("Remove light \(index + 1)")
                 .accessibilityLabel("Remove Light")
             }
+            Button { FileMenu.afterEditing { state.addLight(.directional) } } label: {
+                Image(systemName: "plus")
+            }
+            .help("Add a directional light: a fill light opposite the sun, a third as bright")
+            .accessibilityLabel("Add Light")
+            .disabled(!state.canAddLight)
+            headlightSwitch
         }
         .controlSize(.small)
     }

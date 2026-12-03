@@ -58,6 +58,11 @@ extension AppState {
         if lights[index].kind == .headlight { lastHeadlight = lights[index] }
         lights.remove(at: index)
         set(\.lighting.lights, to: lights, actionName: actionName)
-        selectedLight = index > 0 ? .extra(index - 1) : lights.isEmpty ? .sun : .extra(0)
+        if case .extra(let shown) = selectedLight, shown != index {
+            // Another light went (the headlight's switch): the shown one stays shown.
+            selectedLight = .extra(shown > index ? shown - 1 : shown)
+        } else {
+            selectedLight = index > 0 ? .extra(index - 1) : lights.isEmpty ? .sun : .extra(0)
+        }
     }
 }

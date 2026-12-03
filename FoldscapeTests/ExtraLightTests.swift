@@ -349,6 +349,11 @@ struct ExtraLightTests {
         state.selectedLight = .extra(0)
         undoManager.asOneEvent { state.switchHeadlight(on: false) }
         #expect(state.scene.lighting.lights.map(\.kind) == [.directional, .directional])
+        #expect(state.shownLight == .extra(0), "the shown light stays shown when the headlight goes")
+        undoManager.undo()
+        state.selectedLight = .extra(1)
+        undoManager.asOneEvent { state.switchHeadlight(on: false) }
+        #expect(state.shownLight == .extra(1))
 
         // An older file may hold two headlights: off takes the shown one.
         var first = Light.headlight, second = Light.headlight

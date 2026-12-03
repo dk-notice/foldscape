@@ -4,7 +4,16 @@ import Foundation
 /// left end and 1 at the right), which value a place on the bar means, where the filled part
 /// starts, and how far a drag moves it. No views here, so `SliderTravelTests` can check it.
 nonisolated struct SliderTravel: Equatable {
-    enum Scale { case linear, logarithmic }
+    /// How values are spread along the bar. `linear`: evenly. `logarithmic`: evenly in powers of
+    /// ten, for a range that never reaches zero (a distance, a size). `curved`: from zero, with
+    /// the small values spread out and zero still at the left end, for a brightness or a
+    /// strength where 0 means off (the taper of an audio fader).
+    enum Scale { case linear, logarithmic, curved }
+
+    /// On a curved bar the value is the range's top × place³: the bottom eighth of the range
+    /// gets half the bar. (Chosen on step 28b's sheets: tiles evenly spaced along the bar then
+    /// look about evenly different, since the eye and the tone map both compress brightness.)
+    static let curvePower = 3.0
 
     let range: ClosedRange<Double>
     let scale: Scale
@@ -13,7 +22,8 @@ nonisolated struct SliderTravel: Equatable {
 
     init(range: ClosedRange<Double>, scale: Scale = .linear, step: Double? = nil) {
         // log10 of zero or less has no place on the bar.
-        precondition(scale == .linear || range.lowerBound > 0, "a logarithmic slider's range must be above zero")
+        precondition(scale != .logarithmic || range.lowerBound > 0, "a logarithmic slider's range must be above zero")
+        precondition(scale != .curved || range.lowerBound == 0, "a curved slider's range must start at zero")
         self.range = range
         self.scale = scale
         self.step = step
@@ -24,7 +34,11 @@ nonisolated struct SliderTravel: Equatable {
     func fraction(of value: Double) -> Double {
         let (low, high) = ends
         guard high > low else { return 0 }
-        let along = scale == .logarithmic ? log10(max(value, range.lowerBound)) : value
+        let along = switch scale {
+        case .linear: value
+        case .logarithmic: log10(max(value, range.lowerBound))
+        case .curved: pow(max(value, 0), 1 / Self.curvePower)
+        }
         return ((along - low) / (high - low)).clamped(to: 0...1)
     }
 
@@ -32,7 +46,11 @@ nonisolated struct SliderTravel: Equatable {
     func value(at fraction: Double) -> Double {
         let (low, high) = ends
         let along = low + (high - low) * fraction.clamped(to: 0...1)
-        let value = scale == .logarithmic ? pow(10, along) : along
+        let value = switch scale {
+        case .linear: along
+        case .logarithmic: pow(10, along)
+        case .curved: pow(along, Self.curvePower)
+        }
         guard let step else { return value.clamped(to: range) }
         return ((value / step).rounded() * step).clamped(to: range)
     }
@@ -47,11 +65,12 @@ nonisolated struct SliderTravel: Equatable {
     }
 
     /// The bar's two ends in the units the bar is even in: powers of ten on a logarithmic scale,
-    /// so 0.01–0.1 gets as much travel as 1–10.
+    /// so 0.01–0.1 gets as much travel as 1–10; cube roots on a curved one.
     private var ends: (low: Double, high: Double) {
         switch scale {
         case .linear: (range.lowerBound, range.upperBound)
         case .logarithmic: (log10(range.lowerBound), log10(range.upperBound))
+        case .curved: (0, pow(range.upperBound, 1 / Self.curvePower))
         }
     }
 

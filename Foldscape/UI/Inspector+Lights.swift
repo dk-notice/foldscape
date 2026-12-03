@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The lights (steps 21b, 23a, 23b): the sun and up to three extra lights, each a directional
 /// light or a headlight. A picker (Sun, 1, 2, 3) chooses the light shown, the light ball shows them
-/// all, + / flashlight add one, − removes the one shown; then the shown light's settings. Every
+/// all, + adds a fill light, the flashlight switches the headlight on and off, − removes the one
+/// shown; then the shown light's settings. Every
 /// change is one undo step (through `AppState.set`).
 extension Inspector {
     var lightsSection: some View {
@@ -50,12 +51,7 @@ extension Inspector {
             .help("Add a directional light: a fill light opposite the sun, a third as bright")
             .accessibilityLabel("Add Light")
             .disabled(!state.canAddLight)
-            Button { FileMenu.afterEditing { state.addLight(.headlight) } } label: {
-                Image(systemName: "flashlight.on.fill")
-            }
-            .help("Add a headlight: a light at the camera that reaches crevices and insides")
-            .accessibilityLabel("Add Headlight")
-            .disabled(!state.canAddLight)
+            headlightSwitch
             if case .extra(let index) = state.shownLight {
                 Button { FileMenu.afterEditing { state.removeLight(at: index) } } label: {
                     Image(systemName: "minus")
@@ -65,6 +61,21 @@ extension Inspector {
             }
         }
         .controlSize(.small)
+    }
+
+    /// On / off for the headlight: blue with a lit torch while there is one. A button, not a
+    /// `Toggle`, because the inspector's toggles are its checkboxes (`InspectorCheckboxTests`).
+    @ViewBuilder private var headlightSwitch: some View {
+        let isOn = state.hasHeadlight
+        let button = Button { FileMenu.afterEditing { state.switchHeadlight(on: !isOn) } } label: {
+            Image(systemName: isOn ? "flashlight.on.fill" : "flashlight.off.fill")
+        }
+        .help(isOn ? "Switch the headlight off. Its settings come back when it is switched on again"
+                   : "Switch the headlight on: a gentle light at the camera that reaches crevices and insides")
+        .accessibilityLabel("Headlight")
+        .accessibilityValue(isOn ? "On" : "Off")
+        .disabled(!state.canSwitchHeadlight)
+        if isOn { button.buttonStyle(.borderedProminent) } else { button }
     }
 
     private var shownLightName: String {
@@ -78,6 +89,7 @@ extension Inspector {
         lighting.lights = []
         state.set(\.lighting, to: lighting, actionName: "Reset Lights")
         state.selectedLight = .sun
+        state.lastHeadlight = nil
     }
 
     @ViewBuilder private func lightRows(_ choice: LightChoice) -> some View {
@@ -101,6 +113,16 @@ extension Inspector {
                     state.setFollowsCamera(choice, $0)
                 }
                 lightNumberRow("Size", choice, \.size, noun: noun, range: Lighting.sunSizeRange, bar: .lightSize, unit: "°")
+            }
+            if light.kind == .headlight {
+                lightNumberRow("Beam width", choice, \.beamWidth, noun: noun, range: Light.beamWidthRange,
+                               bar: .beamWidth, unit: "°")
+                    .help("How wide the headlight's cone is, about the way the camera looks. Narrow is a spot, wide a flood; 360 shines every way")
+                lightNumberRow("Soft edge", choice, \.beamEdge, noun: noun, range: Light.beamEdgeRange, bar: .beamEdge)
+                    .help("0: the beam ends in a hard-edged circle. 1: it fades all the way from the middle")
+                lightNumberRow("Fall-off", choice, \.falloff, noun: noun, range: Light.falloffRange,
+                               bar: .headlightFalloff)
+                    .help("0: near and far are lit alike, for a gentle fill light. 1: a real lamp, brighter up close and fading with distance")
             }
             lightNumberRow("Brightness", choice, \.brightness, noun: noun, range: Light.brightnessRange,
                            bar: light.kind == .headlight ? .headlightBrightness : .lightBrightness)

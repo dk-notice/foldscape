@@ -229,10 +229,14 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
 typedef struct {
     simd_float3 direction;   // directional: unit vector towards its centre; headlight: its position
     simd_float3 light;       // colour × brightness: what a surface facing it receives (a headlight:
-                             // at referenceDistance)
+                             // at referenceDistance, in the beam)
+    simd_float3 axis;        // headlight: the way its beam points (the camera's forward), unit
     float cosRadius;         // directional: cos of its angular radius; 1 is a point
     float referenceDistance; // headlight: the camera's orbit distance
     LightKind kind;
+    float beamCosOuter;      // headlight: cos of the angle from `axis` where the beam ends…
+    float beamCosInner;      // …and where its fade starts. Both below −1: no beam, all round
+    float falloff;           // headlight: 1 is inverse square, 0 no fading with distance
 } ExtraLightUniforms;
 
 // What the ground is (step 24, Ground.h).

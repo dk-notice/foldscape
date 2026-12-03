@@ -327,6 +327,9 @@ nonisolated extension Light {
         mix.size = Blend.value(a.size, b.size, t)
         mix.brightness = Blend.value(a.brightness, b.brightness, t)
         mix.colour = Blend.vector(a.colour, b.colour, t)
+        mix.beamWidth = Blend.value(a.beamWidth, b.beamWidth, t)
+        mix.beamEdge = Blend.value(a.beamEdge, b.beamEdge, t)
+        mix.falloff = Blend.value(a.falloff, b.falloff, t)
         return mix
     }
 

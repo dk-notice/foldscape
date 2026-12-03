@@ -176,7 +176,9 @@ static bool reachesPoint(Ray ray, float distance, constant FractalUniforms& frac
 // colour: next event estimation as for the sun, the shadow ray leaving from `origin` (just off the
 // surface). A headlight sits at the camera; its light falls off with the square of the distance
 // from `p` (not `origin`, which is several pixel widths nearer), set to `light` at the camera's
-// orbit distance and capped at 100× that, for surfaces brushing the lens.
+// orbit distance and capped at 100× that, for surfaces brushing the lens. `falloff` weakens that
+// fading (0: none), and a beam (step 29) keeps the light to a cone about the camera's view, as
+// a spotlight's "spot size" and "blend" do in Blender.
 static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 origin, float3 normal,
                          constant FractalUniforms& fractal, constant GroundUniforms& ground, float tolerance,
                          thread RandomStream& random)
@@ -191,10 +193,21 @@ static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 or
     float distance = length(offset);
     float3 towards = offset / max(distance, 1e-20);
     float facing = dot(normal, towards);
-    if (facing <= 0.0 || !reachesPoint(Ray{origin, towards}, distance, fractal, ground, tolerance, random)) return 0.0;
+    if (facing <= 0.0) return 0.0;
+    // The beam: full inside the inner cone, nothing outside the outer one, eased between. Its
+    // angle is measured to `p`, as the distance is: `origin` sits a few pixel widths off the
+    // surface, which moved the beam's edge by up to half a degree on a face seen square on
+    // (`ExtraLightTests.theBeamLightsItsConeAndFadesAtTheEdge`).
     float3 fromSurface = extra.direction - p;
+    float beam = saturate((dot(-normalize(fromSurface), extra.axis) - extra.beamCosOuter)
+                          / max(extra.beamCosInner - extra.beamCosOuter, 1e-5));
+    beam = beam * beam * (3.0 - 2.0 * beam);
+    if (beam <= 0.0 || !reachesPoint(Ray{origin, towards}, distance, fractal, ground, tolerance, random)) return 0.0;
     float reference2 = extra.referenceDistance * extra.referenceDistance;
-    return extra.light * facing * reference2 / max(dot(fromSurface, fromSurface), 0.01 * reference2);
+    float nearness = reference2 / max(dot(fromSurface, fromSurface), 0.01 * reference2);
+    // A real lamp is `nearness` itself; untouched then, so such a picture keeps every bit.
+    if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
+    return extra.light * facing * beam * nearness;
 }
 
 // The light arriving at the camera along `ray`, whose first march (`marched`) the kernel has

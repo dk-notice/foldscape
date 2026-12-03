@@ -64,6 +64,10 @@ final class AppState {
     /// The light the Light tab shows, the light ball rings and a Light drag moves (steps 23a,
     /// 23b); read it through `shownLight`, which falls back when an extra light goes. A viewing choice.
     var selectedLight = LightChoice.sun
+    /// The headlight as it was when last switched off or removed, so switching it on again
+    /// brings back its beam, brightness and colour. For this run of the app only: not saved,
+    /// not undone (undoing the switch brings the light back by itself).
+    var lastHeadlight: Light?
     /// While the Solo button is held: the window shows only the shown light (`pictureScene`).
     /// A viewing choice; the scene, final renders and presets never see it.
     var solosLight = false

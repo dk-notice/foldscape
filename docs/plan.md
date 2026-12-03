@@ -42,7 +42,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 26 | Cleanup in four areas |
 | 27a–d | Bug and small tweaks; autosave; the documentation overhaul; no scene setting can be silently lost (`EverySettingTests`) |
 | 28a–b | The inspector's own slider: one strip per number, fine control, fill from zero; bars chosen from render sheets, with a curved bar for brightness |
-| 29 | The headlight as a fill light: beam width, soft edge and fall-off, an on/off switch, the new headlight chosen on sheets of views from inside hollows; each sheet bar defined once |
+| 29a–b | The headlight as a fill light: beam width, soft edge and fall-off, an on/off switch, the new headlight chosen on sheets of views from inside hollows; each sheet bar defined once. Then Distance, to carry it ahead of the camera, and Size for its shadows there |
 
 ## Batch-end checks
 
@@ -96,7 +96,8 @@ couldn't judge (Aperture, a light's Size, Chromatic aberration, Slope angle, Fol
 
 ### 29 — Headlight beam
 Done: [Lights](features/lights.md). The headlight has a beam (width, soft edge), a fall-off and an
-on/off switch; a new one is an even fill light. The planned bulb size was tried and dropped.
+on/off switch; a new one is an even fill light. 29b (owner asked, 2026-12-02): Distance carries
+it ahead of the camera along the view, and Size softens the shadows that show there.
 
 ## Batch 3 — Materials → `v1.3` (outline)
 

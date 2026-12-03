@@ -236,7 +236,7 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
 - `HeadlightSheets` (a headlight's settings seen from inside hollows, step 29):
   `TEST_RUNNER_HEADLIGHT_SHEETS=1 scripts/test.sh HeadlightSheets`. Writes
   `FoldscapeHeadlight/<setting>.png` (`new-and-old.png`, `fall-off.png`, `brightness.png`,
-  `beam-width.png`, `soft-edge.png`). Its five views (`HeadlightSheets.caves`) are the ones to
+  `beam-width.png`, `distance.png`, `size.png`, `soft-edge.png`). Its five views (`HeadlightSheets.caves`) are the ones to
   borrow for anything else that must look right in the dark inside a shape.
 - `GlowSheets` (glow sizes on several presets, step 25b): `TEST_RUNNER_GLOW_SHEETS=1`, optional
   `TEST_RUNNER_GLOW_PRESETS="Megastructure,Coral"` and `TEST_RUNNER_GLOW_STRENGTH`. Writes

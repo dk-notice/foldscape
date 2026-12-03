@@ -174,7 +174,7 @@ static bool reachesPoint(Ray ray, float distance, constant FractalUniforms& frac
 
 // What one extra light (step 23a) adds at surface point `p` with `normal`, before the surface's
 // colour: next event estimation as for the sun, the shadow ray leaving from `origin` (just off the
-// surface). A headlight sits at the camera; its light falls off with the square of the distance
+// surface). A headlight sits at the camera or ahead of it; its light falls off with the square of the distance
 // from `p` (not `origin`, which is several pixel widths nearer), set to `light` at the camera's
 // orbit distance and capped at 100× that, for surfaces brushing the lens. `falloff` weakens that
 // fading (0: none), and a beam (step 29) keeps the light to a cone about the camera's view, as

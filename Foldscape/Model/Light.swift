@@ -7,13 +7,15 @@ import simd
 /// Two kinds:
 /// - **Directional**: like the sun, infinitely far, with a direction, an angular size (soft
 ///   shadows) and its own "follows camera". Angles use the sun's convention (`Lighting`).
-/// - **Headlight**: a point light at the camera, for crevices and insides the sun can't reach.
-///   Its shadows fall straight away from the viewer, so they hardly show. `brightness` is what a
-///   surface facing it receives at the camera's orbit distance; with `falloff` above 0 nearer
-///   is brighter and farther darker, so zooming in keeps what you look at equally lit (owner
-///   chose, 2026-12-01). It can be narrowed to a beam along the camera's view (step 29).
-///   Direction, size and the switch mean nothing for it and are kept as they are; the beam
-///   and fall-off mean nothing for a directional light.
+/// - **Headlight**: a light that travels with the camera, for crevices and insides the sun
+///   can't reach: at the camera (where its shadows fall straight away from the viewer and
+///   hardly show), or carried ahead of it along the view (`distanceAhead`, step 29b), where
+///   they show and `size` softens them. `brightness` is what a surface facing it receives one
+///   orbit distance of the camera's away from it; with `falloff` above 0 nearer is brighter and
+///   farther darker, so zooming in keeps what you look at equally lit (owner chose,
+///   2026-12-01). It can be narrowed to a beam along the camera's view (step 29).
+///   Direction and the switch mean nothing for it and are kept as they are; the beam,
+///   fall-off and distance mean nothing for a directional light.
 ///
 /// `nonisolated` because the model is plain data (see `OrbitCamera`).
 nonisolated struct Light: Codable, Equatable {

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-02 (step 29 done: the headlight is a fill light with a beam, a fall-off and a switch)
+Updated: 2026-12-02 (steps 29 and 29b done: the headlight is a fill light with a beam, a fall-off, a switch, and a distance ahead of the camera)
 
 ## Now
 
@@ -24,8 +24,9 @@ Updated: 2026-12-02 (step 29 done: the headlight is a fill light with a beam, a 
   button switches one headlight on and off (it comes back as it was). A new headlight is an even
   fill light (all round, fall-off 0, brightness 0.25), chosen on `HeadlightSheets`: five views
   from inside hollows of sunlit presets, the owner's main use for it. A headlight in an older
-  file stays an all-round real lamp. The planned bulb size was tried and dropped. How and why:
-  `docs/features/lights.md`.
+  file stays an all-round real lamp. **29b:** Distance carries it ahead of the camera along the
+  view (a share of the orbit distance; owner asked, 2026-12-02), where its shadows show and Size
+  softens them. How and why: `docs/features/lights.md`.
 - **Next: Batch 3 (Materials), from step 30.** Its outline in `docs/plan.md` is re-read with the
   owner before it starts. Start each step with `/next-step`.
 - **Sheets have a recipe:** `docs/howto.md`, "Choosing a look from render sheets", lists the kept

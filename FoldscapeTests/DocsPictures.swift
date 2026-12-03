@@ -198,6 +198,11 @@ struct DocsPictures {
         scenes.append(("feature-lights-hollow", hollow))
         scenes.append(("feature-lights-hollow-headlight", filled))
         scenes.append(("feature-lights-hollow-spot", spot))
+        // Carried ahead of the camera, as a lantern: its shadows show, softened by its size.
+        var lantern = filled
+        lantern.lighting.lights[0].distanceAhead = 0.3
+        lantern.lighting.lights[0].falloff = 0.5
+        scenes.append(("feature-lights-hollow-ahead", lantern))
         // Sky: the Warm colors (Cool is the default, the picture above).
         var warm = SceneModel()
         warm.lighting.colours = .warm

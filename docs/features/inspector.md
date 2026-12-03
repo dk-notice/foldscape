@@ -144,7 +144,9 @@ All in `Foldscape/UI/`:
   was recorded for the bar starting at 10). On its sheet every step from 10° to
   about 70° changed the picture and nothing did above 110°, so the spots get most of the bar;
   its right end is the all-round light a new headlight starts as. Soft edge and Fall-off are
-  even from 0 to 1: their seven tiles looked evenly different (step 29).
+  even from 0 to 1: their seven tiles looked evenly different (step 29). Its Distance is curved,
+  0 to 1 (the box takes up to 2): inside a hollow the useful values are small. Its Size runs
+  to the 45° limit, where a far light's bar stops at 15° (step 29b).
 - **Why a bar is shorter than its typing limit, where a reason was recorded.** Found in the
   code comments and the commit history (looked up 2026-12-02):
   - Chosen on step 28b's sheets (the entries above): a headlight's Brightness (4) and Grain

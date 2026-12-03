@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Foldscape
 
-/// Headlight sheets (step 29): one sheet per headlight setting, its values across, and down the
+/// Headlight sheets (steps 29, 29b): one sheet per headlight setting, its values across, and down the
 /// sheet five views from inside hollows of sunlit presets, where a headlight is used as a fill
 /// light. The new headlight (`Light.headlight`) and its rows were chosen on these: use them
 /// again before changing either. Not a pass/fail test, and off unless asked for:

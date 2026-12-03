@@ -5,8 +5,9 @@ import Testing
 /// Material sheets (step 30a): for each of a few scenes, a grid of small renders with Roughness
 /// across and Metal down, to judge how the two sliders look together and to choose material
 /// values from. The scenes: the default, the default in Planes coloring with a gold colour
-/// (a metal takes the surface colour), Megastructure, and one view from inside a hollow
-/// (`HeadlightSheets.caves`), where reflections of the shape itself matter most.
+/// (a metal takes the surface colour), Megastructure as it is and in a plain steel colour, and
+/// one view from inside a hollow by headlight (`HeadlightSheets.caves`), where a shiny surface
+/// mostly reflects the shape itself.
 /// Not a pass/fail test, and off unless asked for:
 ///
 ///     TEST_RUNNER_MATERIAL_SHEETS=1 scripts/test.sh MaterialSheets
@@ -40,6 +41,7 @@ struct MaterialSheets {
         var hollow = try #require(presets.first { $0.name == cave.preset }).scene
         hollow.camera.distance *= cave.distance
         hollow.camera.fieldOfView = 60
+        hollow.lighting.lights = [.headlight]
         return [("default", SceneModel()), ("gold", plain([1.0, 0.77, 0.34], in: SceneModel())),
                 ("megastructure", megastructure), ("megastructure-steel", plain([0.77, 0.78, 0.78], in: megastructure)),
                 ("hollow", hollow)]

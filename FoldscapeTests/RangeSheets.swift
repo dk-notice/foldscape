@@ -36,6 +36,16 @@ struct RangeSheets {
         scene.camera.pitch = -10
     }
 
+    /// A headlight's beam and fall-off hardly show beside the sun: dim the sun and the sky,
+    /// brighten the headlight, and move in so the shape fills the picture, near and far.
+    nonisolated static func byHeadlight(_ scene: inout SceneModel) {
+        scene.lighting.sunBrightness = 0.2
+        scene.lighting.skyBrightness = 0.2
+        scene.lighting.lights = [.headlight]
+        scene.lighting.lights[0].brightness = 1
+        scene.camera.distance *= 0.5
+    }
+
     static let rows: [Row] = [
         Row(name: "Sun brightness", bar: .lightBrightness,
             set: { $0.lighting.sunBrightness = $1 }),
@@ -43,14 +53,12 @@ struct RangeSheets {
             prepare: { $0.lighting.lights = [.headlight] },
             set: { $0.lighting.lights[0].brightness = $1 }),
         Row(name: "Headlight beam width", bar: .beamWidth,
-            prepare: { $0.lighting.lights = [.headlight] },
-            set: { $0.lighting.lights[0].beamWidth = $1 }),
+            prepare: byHeadlight, set: { $0.lighting.lights[0].beamWidth = $1 }),
         Row(name: "Headlight soft edge", bar: .beamEdge,
-            prepare: { $0.lighting.lights = [.headlight]; $0.lighting.lights[0].beamWidth = 40 },
+            prepare: { byHeadlight(&$0); $0.lighting.lights[0].beamWidth = 30 },
             set: { $0.lighting.lights[0].beamEdge = $1 }),
         Row(name: "Headlight fall-off", bar: .headlightFalloff,
-            prepare: { $0.lighting.lights = [.headlight]; $0.camera.distance *= 0.6 },
-            set: { $0.lighting.lights[0].falloff = $1 }),
+            prepare: byHeadlight, set: { $0.lighting.lights[0].falloff = $1 }),
         Row(name: "Fill light brightness", bar: .lightBrightness,
             prepare: { $0.lighting.lights = [.fill(for: $0.lighting)] },
             set: { $0.lighting.lights[0].brightness = $1 }),

@@ -13,7 +13,8 @@ nonisolated extension SliderTravel {
     static let headlightBrightness = SliderTravel(range: 0...4, scale: .curved)
     /// Up to half a turn: wider than that changes nothing in the picture but the light that
     /// bounces in from behind the camera. An all-round headlight (360) pins the bar at its end.
-    static let beamWidth = SliderTravel(range: 10...180)
+    /// Logarithmic, so the spots have room: from 100° up most lenses see no edge at all.
+    static let beamWidth = SliderTravel(range: 10...180, scale: .logarithmic)
     static let beamEdge = SliderTravel(range: Light.beamEdgeRange)
     static let headlightFalloff = SliderTravel(range: Light.falloffRange)
     static let lightSize = SliderTravel(range: 0...15)

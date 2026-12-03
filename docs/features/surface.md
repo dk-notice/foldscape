@@ -177,6 +177,8 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   3.0 % (one-off, step 31b).
 - Before and after the widening, all 55 matte pictures of these docs came out byte for byte the
   same; the nine with a shine changed (one-off, step 31b).
+- On screen: the default shape on a ground dragged to Roughness 0.2 and Metal 1 showed no
+  speckles round its foot or in its reflection at 53 and at 120 samples (step 31b).
 - How many samples a shine needs was measured with the opt-in `SampleSheets`
   ([Rendering](rendering.md), Decisions, "Sample numbers").
 - `GuideImageTests`: the denoiser's guides carry a metal's mirror color and roughness, none for a

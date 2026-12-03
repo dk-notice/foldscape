@@ -2,12 +2,15 @@ import SwiftUI
 
 /// The lights (steps 21b, 23a, 23b): the sun and up to three extra lights, each a directional
 /// light or a headlight. A picker (Sun, 1, 2, 3) chooses the light shown, the light ball shows them
-/// all, + / flashlight add one, − removes the one shown; then the shown light's settings. Every
+/// all, + adds a fill light, the flashlight switches the headlight on and off, − removes the one
+/// shown; then the shown light's settings. Every
 /// change is one undo step (through `AppState.set`).
 extension Inspector {
     var lightsSection: some View {
         InspectorSection(title: "Lights", isExpanded: $showsLighting, reset: resetLights) {
-            LabeledContent("Light") { lightPicker }
+            // The row's whole width, without a label: beside one, Sun · 1 · 2 and three
+            // buttons wanted more than the panel has, and every row shifted sideways.
+            lightPicker
             LabeledContent("Direction") {
                 // The ball has no text, so without this the label would sit at its bottom edge.
                 LightBall(state: state).alignmentGuide(.firstTextBaseline) { $0.height / 2 + 4 }
@@ -44,18 +47,9 @@ extension Inspector {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
-            Button { FileMenu.afterEditing { state.addLight(.directional) } } label: {
-                Image(systemName: "plus")
-            }
-            .help("Add a directional light: a fill light opposite the sun, a third as bright")
-            .accessibilityLabel("Add Light")
-            .disabled(!state.canAddLight)
-            Button { FileMenu.afterEditing { state.addLight(.headlight) } } label: {
-                Image(systemName: "flashlight.on.fill")
-            }
-            .help("Add a headlight: a light at the camera that reaches crevices and insides")
-            .accessibilityLabel("Add Headlight")
-            .disabled(!state.canAddLight)
+            // Add and the headlight's switch keep their places at the row's end while the picker
+            // grows and Remove comes and goes, so pressing the switch twice is on, then off.
+            Spacer(minLength: 0)
             if case .extra(let index) = state.shownLight {
                 Button { FileMenu.afterEditing { state.removeLight(at: index) } } label: {
                     Image(systemName: "minus")
@@ -63,8 +57,30 @@ extension Inspector {
                 .help("Remove light \(index + 1)")
                 .accessibilityLabel("Remove Light")
             }
+            Button { FileMenu.afterEditing { state.addLight() } } label: {
+                Image(systemName: "plus")
+            }
+            .help("Add a directional light: a fill light opposite the sun, a third as bright")
+            .accessibilityLabel("Add Light")
+            .disabled(!state.canAddLight)
+            headlightSwitch
         }
         .controlSize(.small)
+    }
+
+    /// On / off for the headlight: blue with a lit torch while there is one. A button, not a
+    /// `Toggle`, because the inspector's toggles are its checkboxes (`InspectorCheckboxTests`).
+    @ViewBuilder private var headlightSwitch: some View {
+        let isOn = state.hasHeadlight
+        let button = Button { FileMenu.afterEditing { state.switchHeadlight(on: !isOn) } } label: {
+            Image(systemName: isOn ? "flashlight.on.fill" : "flashlight.off.fill")
+        }
+        .help(isOn ? "Switch the headlight off. Its settings come back when it is switched on again"
+                   : "Switch the headlight on: a gentle light at the camera that reaches crevices and insides")
+        .accessibilityLabel("Headlight")
+        .accessibilityValue(isOn ? "On" : "Off")
+        .disabled(!state.canSwitchHeadlight)
+        if isOn { button.buttonStyle(.borderedProminent) } else { button }
     }
 
     private var shownLightName: String {
@@ -78,6 +94,7 @@ extension Inspector {
         lighting.lights = []
         state.set(\.lighting, to: lighting, actionName: "Reset Lights")
         state.selectedLight = .sun
+        state.lastHeadlight = nil
     }
 
     @ViewBuilder private func lightRows(_ choice: LightChoice) -> some View {
@@ -100,13 +117,22 @@ extension Inspector {
                           help: "Turn this light with the camera as it orbits, so the picture stays lit from the same side. Azimuth is then measured from the camera: 0 is behind it.") {
                     state.setFollowsCamera(choice, $0)
                 }
-                lightNumberRow("Size", choice, \.size, noun: noun, range: Lighting.sunSizeRange, slider: 0...15, unit: "°")
+                lightNumberRow("Size", choice, \.size, noun: noun, range: Lighting.sunSizeRange, bar: .lightSize, unit: "°")
             }
-            // Curved, so 0 is still off and the low values have room. A headlight's bar is
-            // half as long: at 4 it has turned the default shape white, a sun or a fill light
-            // only at 8 (step 28b's sheets).
+            if light.kind == .headlight {
+                lightNumberRow("Beam width", choice, \.beamWidth, noun: noun, range: Light.beamWidthRange,
+                               bar: .beamWidth, unit: "°")
+                    .help("How wide the headlight's cone is, about the way the camera looks. Narrow is a spot, wide a flood; 360 shines every way")
+                lightNumberRow("Soft edge", choice, \.beamEdge, noun: noun, range: Light.beamEdgeRange, bar: .beamEdge)
+                    .help("0: the beam ends in a hard-edged circle. 1: it fades all the way from the middle. An all-round beam (360) has no edge")
+                    .disabled(light.beamWidth >= Light.allRoundBeam)
+                    .opacity(light.beamWidth >= Light.allRoundBeam ? 0.5 : 1)
+                lightNumberRow("Fall-off", choice, \.falloff, noun: noun, range: Light.falloffRange,
+                               bar: .headlightFalloff)
+                    .help("0: near and far are lit alike, for a gentle fill light. 1: a real lamp, brighter up close and fading with distance")
+            }
             lightNumberRow("Brightness", choice, \.brightness, noun: noun, range: Light.brightnessRange,
-                           slider: light.kind == .headlight ? 0...4 : 0...8, scale: .curved)
+                           bar: light.kind == .headlight ? .headlightBrightness : .lightBrightness)
             LabeledContent("Color") {
                 ColourSwatch(label: "\(noun) Color", colour: light.colour,
                              set: { colour in
@@ -121,11 +147,11 @@ extension Inspector {
 
     /// A slider row for one number of a light, undone as "Change <noun> <label>".
     private func lightNumberRow(_ label: String, _ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>,
-                                noun: String, range: ClosedRange<Double>, slider: ClosedRange<Double>,
-                                scale: SliderRow.Scale = .linear, unit: String = "") -> some View {
+                                noun: String, range: ClosedRange<Double>, bar: SliderTravel,
+                                unit: String = "") -> some View {
         let actionName = "Change \(noun) \(label)"
         return numberRow(label, value: lightValue(choice, keyPath, actionName: actionName, range: range),
-                         slider: slider, scale: scale, unit: unit, actionName: actionName)
+                         slider: bar.range, scale: bar.scale, unit: unit, actionName: actionName)
     }
 
     /// One number of a light, clamped to `range`. Reads and writes check the light is there, since

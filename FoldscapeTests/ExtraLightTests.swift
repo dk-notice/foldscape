@@ -110,8 +110,8 @@ struct ExtraLightTests {
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
 
-        undoManager.asOneEvent { state.addLight(.directional) }
-        undoManager.asOneEvent { state.addLight(.headlight) }
+        undoManager.asOneEvent { state.addLight() }
+        undoManager.asOneEvent { state.switchHeadlight(on: true) }
         #expect(state.scene.lighting.lights.map(\.kind) == [.directional, .headlight])
         #expect(state.shownLight == .extra(1))
         undoManager.asOneEvent { state.removeLight(at: 0) }
@@ -124,7 +124,7 @@ struct ExtraLightTests {
         #expect(state.scene.lighting.lights.isEmpty)
         #expect(state.shownLight == .sun)
 
-        for _ in 0..<5 { undoManager.asOneEvent { state.addLight(.directional) } }
+        for _ in 0..<5 { undoManager.asOneEvent { state.addLight() } }
         #expect(state.scene.lighting.lights.count == Lighting.maxExtraLights)
         #expect(state.canAddLight == false)
     }
@@ -176,21 +176,28 @@ struct ExtraLightTests {
         #expect(worst < 1e-4, "differ by up to \(worst)")
     }
 
-    /// The step's "done when": a headlight alone (no sun, no sky) lights the face it looks at,
-    /// as bright as its setting at the orbit distance times the inverse square: 0.5 grey × 1.5 ×
-    /// (5 / d)² in the middle of the picture, d being how far away the face is (the surface probe
-    /// measures it).
+    /// A headlight as a real lamp (fall-off 1), all round: the only kind before step 29.
+    static let realLamp = Light(kind: .headlight, brightness: 0.5, falloff: 1)
+    static let centre = (height / 2) * width + width / 2
+
+    /// How far away the box's face is in the middle of the picture (the surface probe measures it).
+    static func distanceToTheFace(_ scene: SceneModel) -> Double {
+        let probe = renderer.renderAccumulation(width: width, height: height, samples: 1,
+                                                scene: scene, debugView: .focusProbe)
+        return Double(probe.rgbaFloats()[4 * centre])
+    }
+
+    /// Step 23a's "done when": a headlight alone (no sun, no sky) lights the face it looks at,
+    /// as bright as its setting at the orbit distance times the inverse square: 0.5 grey ×
+    /// brightness × (5 / d)² in the middle of the picture, d being how far away the face is.
     @Test func headlightLightsWhatTheCameraSeesWithInverseSquareFalloff() {
         var scene = Self.boxScene()
-        scene.lighting.lights = [.headlight]
+        scene.lighting.lights = [Self.realLamp]
         let values = Self.averages(scene, samples: 4)
-        let centre = (Self.height / 2) * Self.width + Self.width / 2
-        let middle = values[centre]
-        let probe = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 1,
-                                                     scene: scene, debugView: .focusProbe)
-        let d = Double(probe.rgbaFloats()[4 * centre])
+        let middle = values[Self.centre]
+        let d = Self.distanceToTheFace(scene)
         #expect(d > 1 && d < 5, "the face is \(d) away")
-        let expected = Float(0.5 * Light.headlight.brightness * 25 / (d * d))
+        let expected = Float(0.5 * Self.realLamp.brightness * 25 / (d * d))
         #expect(abs(middle - expected) / expected < 0.01, "middle \(middle), expected \(expected)")
         #expect(values[0] == 0, "the sky is black without a sky")
 
@@ -213,5 +220,174 @@ struct ExtraLightTests {
         // The front face faces the camera: both lights reach it at 30° from its normal.
         #expect(sums[middle] > 0.1 && sums[middle + 2] > 0.1, "red \(sums[middle]), blue \(sums[middle + 2])")
         #expect(sums[middle + 1] == 0, "no green light anywhere")
+    }
+
+    // MARK: The headlight's beam, fall-off and switch (step 29)
+
+    /// A headlight saved before step 29 has no beam or fall-off: it stays an all-round real lamp.
+    @Test func olderHeadlightsStayAllRoundRealLamps() throws {
+        let file = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lighting": { "lights": [{ "kind": "headlight", "brightness": 0.5 }] } } }"#
+        let light = try #require(try SceneFile.scene(from: Data(file.utf8)).lighting.lights.first)
+        #expect(light.beamWidth == Light.allRoundBeam && light.falloff == 1)
+        #expect(light == Light(kind: .headlight, brightness: 0.5))
+    }
+
+    @Test func beamAndFalloffAreClamped() {
+        let wild = Light(kind: .headlight, beamWidth: 900, beamEdge: -2, falloff: 7).clamped()
+        #expect(wild.beamWidth == 360 && wild.beamEdge == 0 && wild.falloff == 1)
+        let narrow = Light(kind: .headlight, beamWidth: 0, beamEdge: 3, falloff: -1).clamped()
+        #expect(narrow.beamWidth == Light.beamWidthRange.lowerBound && narrow.beamEdge == 1 && narrow.falloff == 0)
+    }
+
+    @Test func beamAndFalloffBlend() {
+        var a = Lighting(), b = Lighting()
+        a.lights = [Light(kind: .headlight, beamWidth: 40, beamEdge: 0, falloff: 0)]
+        b.lights = [Light(kind: .headlight, beamWidth: 120, beamEdge: 1, falloff: 1)]
+        let quarter = Lighting.blend(a, b, 0.25, cameraYaws: Self.yaws).lights[0]
+        #expect(abs(quarter.beamWidth - 60) < 1e-12 && abs(quarter.beamEdge - 0.25) < 1e-12)
+        #expect(abs(quarter.falloff - 0.25) < 1e-12)
+    }
+
+    /// Nothing the camera can see dims as a soft-edged beam closes from all round: just under
+    /// 360 the fade is still behind the camera (a blend through 360 once jumped by 6 %).
+    @Test func aBeamJustUnderAllRoundStillLightsEverythingInView() {
+        let camera = SceneModel().camera
+        let allRound = ExtraLightUniforms(Light(kind: .headlight, beamEdge: 1), camera: camera)
+        #expect(allRound.beamCosOuter < -1 && allRound.beamCosInner < -1, "no beam at all")
+        let nearly = ExtraLightUniforms(Light(kind: .headlight, beamWidth: 359, beamEdge: 1), camera: camera)
+        // The widest lens sees 60° off its middle, and its corners a little more.
+        #expect(nearly.beamCosInner < Float(cos(170 * Double.pi / 180)), "the fade starts behind the camera")
+        let half = ExtraLightUniforms(Light(kind: .headlight, beamWidth: 180, beamEdge: 1), camera: camera)
+        #expect(abs(half.beamCosInner - 1) < 1e-6 && abs(half.beamCosOuter) < 1e-6, "up to 180 the edge is the setting's")
+    }
+
+    /// The angle between the camera's view and the ray through the middle of a pixel, in degrees.
+    static func angleOffAxis(column: Int, row: Int) -> Double {
+        let perPixel = tan(15 * Double.pi / 180) / Double(height / 2)   // the box scene's lens is 30° tall
+        let x = (Double(column) + 0.5 - Double(width) / 2) * perPixel
+        let y = (Double(row) + 0.5 - Double(height) / 2) * perPixel
+        return atan((x * x + y * y).squareRoot()) * 180 / .pi
+    }
+
+    /// The beam against the same lamp all round, pixel by pixel on the box's face: full inside
+    /// the inner cone, nothing outside the outer one, and the eased share between
+    /// (t²(3 − 2t), t running from the outer cone's cosine to the inner one's).
+    @Test(arguments: [(16.0, 0.0), (40.0, 1.0), (30.0, 0.5)])
+    func theBeamLightsItsConeAndFadesAtTheEdge(width: Double, edge: Double) {
+        var scene = Self.boxScene()
+        scene.lighting.lights = [Self.realLamp]
+        let allRound = Self.averages(scene, samples: 16)
+        scene.lighting.lights[0].beamWidth = width
+        scene.lighting.lights[0].beamEdge = edge
+        let beam = Self.averages(scene, samples: 16)
+
+        let cosOuter = cos(width / 2 * .pi / 180), cosInner = cos(width / 2 * (1 - edge) * .pi / 180)
+        var inside = 0, outside = 0, between = 0
+        // Up the middle column and along the middle row: every pixel there is on the face.
+        let pixels = (4..<Self.height - 4).map { (Self.width / 2, $0) } + (14..<Self.width - 14).map { ($0, Self.height / 2) }
+        for (column, row) in pixels {
+            let index = row * Self.width + column
+            #expect(allRound[index] > 0.05, "pixel \(column), \(row) is on the lit face")
+            let angle = Self.angleOffAxis(column: column, row: row)
+            let t = max(0, min(1, (cos(angle * .pi / 180) - cosOuter) / max(cosInner - cosOuter, 1e-9)))
+            let expected = t * t * (3 - 2 * t)
+            let share = Double(beam[index] / allRound[index])
+            // A pixel is half a degree wide, so one that straddles a hard edge is part lit.
+            if abs(angle - width / 2) < 0.6 && edge == 0 { continue }
+            #expect(abs(share - expected) < 0.04, "\(angle)° off the beam's middle: \(share), expected \(expected)")
+            if expected == 1 { inside += 1 } else if expected == 0 { outside += 1 } else { between += 1 }
+        }
+        // With soft edge 1 the fade starts in the very middle: no pixel is in full light.
+        #expect(edge == 1 || inside > 0, "some of the face is in full light")
+        #expect(edge == 0 ? outside > 0 : between > 3, "the edge of the beam is on the face")
+    }
+
+    /// Fall-off 0 lights near and far alike: the face gets the brightness itself, however far
+    /// away it is; halfway, the inverse square's square root.
+    @Test func falloffSetsHowFastTheLightFades() {
+        var scene = Self.boxScene()
+        let d = Self.distanceToTheFace(scene)
+        for (falloff, nearness) in [(0.0, 1.0), (0.5, 5 / d), (1.0, 25 / (d * d))] {
+            scene.lighting.lights = [Light(kind: .headlight, brightness: 0.4, falloff: falloff)]
+            let middle = Self.averages(scene, samples: 4)[Self.centre]
+            let expected = Float(0.5 * 0.4 * nearness)
+            #expect(abs(middle - expected) / expected < 0.01, "fall-off \(falloff): \(middle), expected \(expected)")
+        }
+    }
+
+    @Test func theSwitchKeepsTheHeadlightsSettingsAndIsOneUndoStepEachWay() {
+        let state = AppState(presetLibrary: .noPresets)
+        let undoManager = UndoManager.groupedByHand()
+        state.undoManager = undoManager
+
+        undoManager.asOneEvent { state.switchHeadlight(on: true) }
+        #expect(state.scene.lighting.lights == [.headlight] && state.hasHeadlight)
+        #expect(state.shownLight == .extra(0))
+        undoManager.asOneEvent { state.switchHeadlight(on: true) }
+        #expect(state.scene.lighting.lights.count == 1, "on twice is still one headlight")
+
+        var narrowed = Light.headlight
+        narrowed.beamWidth = 50
+        narrowed.brightness = 0.1
+        undoManager.asOneEvent { state.set(\.lighting.lights, to: [narrowed], actionName: "Change Light Beam width") }
+        undoManager.asOneEvent { state.switchHeadlight(on: false) }
+        #expect(state.scene.lighting.lights.isEmpty && !state.hasHeadlight)
+        #expect(state.shownLight == .sun)
+        undoManager.asOneEvent { state.switchHeadlight(on: true) }
+        #expect(state.scene.lighting.lights == [narrowed], "it comes back as it was")
+
+        undoManager.undo()
+        #expect(state.scene.lighting.lights.isEmpty)
+        undoManager.undo()
+        #expect(state.scene.lighting.lights == [narrowed])
+
+        // Another scene starts from a new headlight, not the last scene's.
+        undoManager.asOneEvent { state.switchHeadlight(on: false) }
+        undoManager.asOneEvent { state.load(SceneModel(), from: nil, actionName: "Choose Preset") }
+        undoManager.asOneEvent { state.switchHeadlight(on: true) }
+        #expect(state.scene.lighting.lights == [.headlight])
+    }
+
+    /// The headlight is one of the three extra lights: with three others there is no room to
+    /// switch it on, but one that is on can always be switched off, and off takes the headlight
+    /// (the shown one first), never another light.
+    @Test func theSwitchSharesTheThreePlaces() {
+        let state = AppState(presetLibrary: .noPresets)
+        let undoManager = UndoManager.groupedByHand()
+        state.undoManager = undoManager
+
+        for _ in 0..<3 { undoManager.asOneEvent { state.addLight() } }
+        #expect(!state.canSwitchHeadlight)
+        undoManager.asOneEvent { state.switchHeadlight(on: true) }
+        #expect(!state.hasHeadlight && state.scene.lighting.lights.count == 3)
+
+        undoManager.asOneEvent { state.removeLight(at: 1) }
+        undoManager.asOneEvent { state.switchHeadlight(on: true) }
+        #expect(state.scene.lighting.lights.map(\.kind) == [.directional, .directional, .headlight])
+        #expect(state.canSwitchHeadlight && !state.canAddLight)
+        state.selectedLight = .extra(0)
+        undoManager.asOneEvent { state.switchHeadlight(on: false) }
+        #expect(state.scene.lighting.lights.map(\.kind) == [.directional, .directional])
+        #expect(state.shownLight == .extra(0), "the shown light stays shown when the headlight goes")
+        undoManager.undo()
+        state.selectedLight = .sun
+        undoManager.asOneEvent { state.switchHeadlight(on: false) }
+        #expect(state.shownLight == .sun, "so does the sun")
+
+        // A headlight before the shown light: the shown light moves up a place with it.
+        undoManager.asOneEvent { state.set(\.lighting.lights, to: [.headlight, Light(azimuth: 10), Light(azimuth: 20)],
+                                           actionName: "Open") }
+        state.selectedLight = .extra(2)
+        undoManager.asOneEvent { state.switchHeadlight(on: false) }
+        #expect(state.shownLight == .extra(1) && state.scene.lighting.light(state.shownLight)?.azimuth == 20)
+
+        // An older file may hold two headlights: off takes the shown one.
+        var first = Light.headlight, second = Light.headlight
+        first.brightness = 1
+        second.brightness = 2
+        undoManager.asOneEvent { state.set(\.lighting.lights, to: [first, second], actionName: "Open") }
+        state.selectedLight = .extra(0)
+        undoManager.asOneEvent { state.switchHeadlight(on: false) }
+        #expect(state.scene.lighting.lights == [second])
     }
 }

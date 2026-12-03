@@ -9,9 +9,11 @@ import simd
 ///   shadows) and its own "follows camera". Angles use the sun's convention (`Lighting`).
 /// - **Headlight**: a point light at the camera, for crevices and insides the sun can't reach.
 ///   Its shadows fall straight away from the viewer, so they hardly show. `brightness` is what a
-///   surface facing it receives at the camera's orbit distance; nearer is brighter, farther darker
-///   (inverse square), so zooming in keeps what you look at equally lit (owner chose, 2026-12-01).
-///   Direction, size and the switch mean nothing for it and are kept as they are.
+///   surface facing it receives at the camera's orbit distance; with `falloff` above 0 nearer
+///   is brighter and farther darker, so zooming in keeps what you look at equally lit (owner
+///   chose, 2026-12-01). It can be narrowed to a beam along the camera's view (step 29).
+///   Direction, size and the switch mean nothing for it and are kept as they are; the beam
+///   and fall-off mean nothing for a directional light.
 ///
 /// `nonisolated` because the model is plain data (see `OrbitCamera`).
 nonisolated struct Light: Codable, Equatable {
@@ -27,8 +29,22 @@ nonisolated struct Light: Codable, Equatable {
     var colour = SIMD3<Double>(1, 1, 1)
     /// As `Lighting.sunFollowsCamera`: the azimuth is then measured from the camera's turn.
     var followsCamera = false
+    /// Headlight only: the beam's whole cone angle in degrees, about the way the camera looks.
+    /// `allRoundBeam` is a bare bulb shining every way (the only headlight before step 29).
+    var beamWidth = Light.allRoundBeam
+    /// Headlight only: how much of the beam, from its rim inwards, fades out. 0 is a hard-edged
+    /// circle, 1 fades all the way from the middle (Blender's "spot blend").
+    var beamEdge = 0.5
+    /// Headlight only: how fast its light fades with distance. 1 is a real lamp (inverse square:
+    /// twice as far, a quarter of the light), 0 lights near and far alike, as a big lamp far
+    /// behind the camera would; between, the inverse square raised to this power.
+    var falloff = 1.0
 
     static let brightnessRange = Lighting.sunBrightnessRange
+    static let allRoundBeam = 360.0
+    static let beamWidthRange: ClosedRange<Double> = 5...allRoundBeam
+    static let beamEdgeRange: ClosedRange<Double> = 0...1
+    static let falloffRange: ClosedRange<Double> = 0...1
 
     /// The way to the light in the world, for a camera turned to `cameraYaw`. Directional only.
     func direction(cameraYaw: Double) -> SIMD3<Double> {
@@ -62,9 +78,11 @@ nonisolated struct Light: Codable, Equatable {
               followsCamera: lighting.sunFollowsCamera)
     }
 
-    /// A headlight that opens up crevices without washing out the colours under the default
-    /// sun (1.5 turned the default shape nearly white on screen; 0.5 chosen by eye, step 23a).
-    static let headlight = Light(kind: .headlight, brightness: 0.5)
+    /// A new headlight is a gentle fill light: all round, lighting near and far alike, a
+    /// quarter as bright as a surface in full light. Chosen on sheets of views from inside
+    /// hollows of sunlit shapes (step 29): with a real lamp's fall-off the near walls burnt out
+    /// white before the back of the hollow was lit, at any brightness.
+    static let headlight = Light(kind: .headlight, brightness: 0.25, falloff: 0)
 }
 
 // MARK: Loading
@@ -80,6 +98,9 @@ nonisolated extension Light {
         brightness = try c.decodeIfPresent(Double.self, forKey: .brightness) ?? d.brightness
         colour = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .colour) ?? d.colour
         followsCamera = try c.decodeIfPresent(Bool.self, forKey: .followsCamera) ?? d.followsCamera
+        beamWidth = try c.decodeIfPresent(Double.self, forKey: .beamWidth) ?? d.beamWidth
+        beamEdge = try c.decodeIfPresent(Double.self, forKey: .beamEdge) ?? d.beamEdge
+        falloff = try c.decodeIfPresent(Double.self, forKey: .falloff) ?? d.falloff
     }
 
     /// The sun's ranges (`Lighting`), so a light can do anything the sun can. The sun is clamped
@@ -92,6 +113,9 @@ nonisolated extension Light {
         light.size = size.clamped(to: Lighting.sunSizeRange)
         light.brightness = brightness.clamped(to: Self.brightnessRange)
         light.colour = colour.clampedComponents(to: Lighting.colourRange)
+        light.beamWidth = beamWidth.clamped(to: Self.beamWidthRange)
+        light.beamEdge = beamEdge.clamped(to: Self.beamEdgeRange)
+        light.falloff = falloff.clamped(to: Self.falloffRange)
         return light
     }
 }

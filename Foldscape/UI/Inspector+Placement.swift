@@ -8,7 +8,7 @@ extension Inspector {
         InspectorSection(title: "Placement", isExpanded: $showsPlacement,
                          reset: { state.set(\.placement, to: Placement(), actionName: "Reset Placement") }) {
             xyzRows("Position", \.placement.position, range: Placement.positionRange,
-                    slider: Placement.positionRange, actionName: "Change Position")
+                    slider: SliderTravel.position.range, actionName: "Change Position")
             xyzRows("Turn about", \.placement.rotation, range: Placement.rotationRange,
                     slider: Placement.rotationRange, unit: "°", actionName: "Change Turn")
             numberRow("Size", \.placement.size, range: Placement.sizeRange, slider: Placement.sizeRange,

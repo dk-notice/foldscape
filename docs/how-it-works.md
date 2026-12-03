@@ -89,7 +89,7 @@ timeline all work on plain data and can be tested without a GPU.
 | `OrbitCamera` | Target, distance, yaw, pitch, field of view; the position is worked out from them (as `Double`). `OrbitCamera+Framing` decides where Frame Shape and Get Out put it. |
 | `Fractal` | The fold stack: iterations, scale, center, fold planes (`FoldPlane`), fold passes, fold twice, pre- and post-transforms (`FractalTransform`), the `BaseShape`, and a `ShapeMorph` when a blend left one between two shapes. `Symmetry` fills in planes for a Platonic symmetry (not stored). |
 | `Placement` | Where the whole fractal stands: position, turn, size. Angles, matrices and quaternions in `Rotation`. |
-| `Lighting` | The sun and up to 3 extra `Light`s (directional or headlight), the sky and the sun's halo, `Fog`, bounces. `LightChoice` names one light; `Light+View` places a light in the camera's terms and names it. |
+| `Lighting` | The sun and up to 3 extra `Light`s (directional, or a headlight with its beam and fall-off), the sky and the sun's halo, `Fog`, bounces. `LightChoice` names one light; `Light+View` places a light in the camera's terms and names it. |
 | `Ground` | A matte level ground, endless or a disc, off by default. |
 | `Material` | Plane colors, banding, the gradient (`GradientSet`, `GradientRamp`, blended in `Oklab`), top color. |
 | `Lens`, `Post` | Aperture and focus; exposure, tone map, `Grade`, vignette, grain, chromatic aberration, `Glow`. |
@@ -124,7 +124,7 @@ post as the look older files had, `forOlderFiles`), so any file opens.
 |---|---|
 | `AppState` and `AppState+*` | The app's state: the timeline and its cursor, the mixer, the scene the inspector edits (`scene`) and the one the picture shows (`shownScene`), viewing choices, the current file, undo, renders under way. Each `+` file is one job: files, autosave, timeline, lights, ground, fog, framing, final render, video, and the camera, light or fractal while a drag moves it. |
 | `ContentView`, `ViewportView`, `MetalViewport` | The window: picture, strip, inspector, toolbar; the mouse in the picture; the bridge to the renderer. |
-| `Inspector`, `Inspector+*`, `InspectorSection`, `InspectorTab`, `SliderRow`, `SliderBar`, `SliderTravel`, `NumberField`, `ColourSwatch`, `LightBall`, `SoloButton` | The inspector, one file per section, and its controls. |
+| `Inspector`, `Inspector+*`, `InspectorSection`, `InspectorTab`, `SliderRow`, `SliderBar`, `SliderTravel`, `InspectorBars`, `NumberField`, `ColourSwatch`, `LightBall`, `SoloButton` | The inspector, one file per section, and its controls. |
 | `MixerStrip`, `TimelineRow`, `TimelineRuler`, `KeyMark`, `ClockLayerView`, `MixLabel` | The strip under the picture, and the note over the picture while it shows a mix. |
 | `FileMenu`, `PresetsMenu` (Mixer, Timeline and View are in `FoldscapeApp`) | Menus. |
 | `FinalRender*`, `VideoRender*`, `RenderStrip`, `RenderText`, `MovieWriter` | Render dialogs and progress strips; joining frames into a movie with AVFoundation. |

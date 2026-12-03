@@ -6,7 +6,7 @@ import SwiftUI
 extension Inspector {
     var postSection: some View {
         InspectorSection(title: "Post", isExpanded: $showsPost, reset: resetPost) {
-            postRow("Exposure", \.post.exposure, range: Post.exposureRange, slider: -4...4, unit: "EV")
+            postRow("Exposure", \.post.exposure, range: Post.exposureRange, bar: .exposure, unit: "EV")
             LabeledContent("Tone map") {
                 Picker("Tone map", selection: sceneValue(\.post.toneMap, actionName: "Change Tone Map")) {
                     ForEach(Post.ToneMap.allCases, id: \.self) { Text($0.name).tag($0) }
@@ -14,13 +14,13 @@ extension Inspector {
                 .labelsHidden()
                 .fixedSize()
             }
-            postRow("Vignette", \.post.vignette, range: Post.vignetteRange, slider: 0...2)
+            postRow("Vignette", \.post.vignette, range: Post.vignetteRange, bar: .vignette)
             // Percentages: grain is peak-to-peak in screen brightness (the reference shader's is
             // 2 %); chromatic aberration is how much bigger red's image is than green's (0.15 %;
             // 1 % already fringes the corners by ~15 pixels on a Retina window).
-            postRow("Grain", \.post.grain, range: Post.grainRange, slider: 0...5, percent: true, unit: "%")
+            postRow("Grain", \.post.grain, range: Post.grainRange, bar: .grain, percent: true, unit: "%")
             postRow("Chromatic aberration", \.post.chromaticAberration, range: Post.chromaticAberrationRange,
-                    slider: 0...0.5, percent: true, unit: "%")
+                    bar: .chromaticAberration, percent: true, unit: "%")
             gradeRows
         }
     }
@@ -38,6 +38,11 @@ extension Inspector {
                  scale: SliderRow.Scale = .linear, percent: Bool = false, unit: String = "") -> some View {
         numberRow(label, keyPath, range: range, slider: slider, scale: scale, percent: percent, unit: unit,
                   format: .number.precision(.fractionLength(0...2)))
+    }
+
+    func postRow(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
+                 range: ClosedRange<Double>, bar: SliderTravel, percent: Bool = false, unit: String = "") -> some View {
+        postRow(label, keyPath, range: range, slider: bar.range, scale: bar.scale, percent: percent, unit: unit)
     }
 }
 
@@ -73,9 +78,9 @@ extension Inspector {
         let grade: WritableKeyPath<SceneModel, Grade> = \.post.grade
         let channel = grade.appending(path: gradeChannel.keyPath)
         let name = gradeChannel == .all ? "" : " \(gradeChannel.rawValue)"
-        postRow("Lift\(name)", channel.appending(path: \.lift), range: Grade.Channel.liftRange, slider: -0.2...0.2)
+        postRow("Lift\(name)", channel.appending(path: \.lift), range: Grade.Channel.liftRange, bar: .gradeLift)
         postRow("Gamma\(name)", channel.appending(path: \.gamma), range: Grade.Channel.gammaRange,
-                slider: 0.5...2, scale: .logarithmic)
-        postRow("Gain\(name)", channel.appending(path: \.gain), range: Grade.Channel.gainRange, slider: 0.5...1.5)
+                bar: .gradeGamma)
+        postRow("Gain\(name)", channel.appending(path: \.gain), range: Grade.Channel.gainRange, bar: .gradeGain)
     }
 }

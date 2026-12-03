@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 /// materials). Not a pass/fail test: it renders comparison sheets and clips for the owner to
 /// look at. Off unless asked for, because it takes several minutes:
 ///
-///     TEST_RUNNER_SAMPLE_SHEETS=1 xcodebuild test … -only-testing:FoldscapeTests/SampleSheets
+///     TEST_RUNNER_SAMPLE_SHEETS=1 scripts/test.sh SampleSheets
 ///
 /// Output goes to `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeSamples` (tests can't write to
 /// ~/Documents). Results and decisions: `docs/features/rendering.md`.

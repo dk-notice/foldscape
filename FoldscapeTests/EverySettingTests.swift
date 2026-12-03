@@ -23,8 +23,9 @@ struct EverySettingTests {
         scene.lighting.sunFollowsCamera = true
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: 20, elevation: 10, size: 3, brightness: 0.7, colour: [1, 0.8, 0.6],
-                  followsCamera: true),
-            Light(kind: .directional, azimuth: -100, elevation: 50, size: 8, brightness: 2, colour: [0.5, 0.7, 1]),
+                  followsCamera: true, beamWidth: 80, beamEdge: 0.2, falloff: 0.3),
+            Light(kind: .directional, azimuth: -100, elevation: 50, size: 8, brightness: 2, colour: [0.5, 0.7, 1],
+                  beamWidth: 120, beamEdge: 0.9, falloff: 0.6),
         ]
         scene.material.planeColours = (1...Material.planeColourCount).map { SIMD3(repeating: Double($0) / 10) }
         scene.material.foldAmount = 0.6
@@ -47,9 +48,10 @@ struct EverySettingTests {
     static let other: SceneModel = {
         var scene = SceneModel()
         scene.lighting.lights = [
-            Light(kind: .headlight, azimuth: -60, elevation: 40, size: 1, brightness: 1.5, colour: [0.9, 1, 0.7]),
+            Light(kind: .headlight, azimuth: -60, elevation: 40, size: 1, brightness: 1.5, colour: [0.9, 1, 0.7],
+                  beamWidth: 40, beamEdge: 0.7, falloff: 0.8),
             Light(kind: .directional, azimuth: 150, elevation: -20, size: 2, brightness: 0.5, colour: [1, 0.6, 0.9],
-                  followsCamera: true),
+                  followsCamera: true, beamWidth: 30, beamEdge: 0.4, falloff: 0.1),
         ]
         scene.lighting.fog = Fog(isShown: true, distance: 25, hug: 0.5, amount: 0.9)
         scene.ground = Ground(isShown: true, height: -0.5, colour: [0.6, 0.5, 0.2], shape: .endless, radius: 2,

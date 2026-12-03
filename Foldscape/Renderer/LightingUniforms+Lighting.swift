@@ -40,16 +40,31 @@ extension FogUniforms {
 
 extension ExtraLightUniforms {
     nonisolated init(_ light: Light, camera: OrbitCamera) {
+        self.init()
+        self.light = simd_float3(light.colour * light.brightness)
+        kind = light.kind == .headlight ? .headlight : .directional
         switch light.kind {
         case .directional:
-            self.init(direction: simd_float3(light.direction(cameraYaw: camera.yaw)),
-                      light: simd_float3(light.colour * light.brightness),
-                      cosRadius: Float(cos((light.size / 2).radians)),
-                      referenceDistance: 0, kind: .directional)
+            direction = simd_float3(light.direction(cameraYaw: camera.yaw))
+            cosRadius = Float(cos((light.size / 2).radians))
         case .headlight:
-            self.init(direction: simd_float3(camera.position),
-                      light: simd_float3(light.colour * light.brightness),
-                      cosRadius: 1, referenceDistance: Float(camera.distance), kind: .headlight)
+            direction = simd_float3(camera.position)
+            axis = simd_float3(camera.forward)
+            cosRadius = 1
+            referenceDistance = Float(camera.distance)
+            falloff = Float(light.falloff)
+            if light.beamWidth >= Light.allRoundBeam {
+                // Below any cosine, so every direction is inside the beam at full strength.
+                (beamCosOuter, beamCosInner) = (-3, -2)
+            } else {
+                // Past half a turn the soft edge shrinks to nothing at all round, where there is
+                // no edge left to soften: without this a wide beam with a soft edge still dimmed
+                // what the camera sees, and a blend through 360 jumped.
+                let outer = (light.beamWidth / 2).radians
+                let edge = light.beamEdge * min(1, (Light.allRoundBeam - light.beamWidth) / 180)
+                beamCosOuter = Float(cos(outer))
+                beamCosInner = Float(cos(outer * (1 - edge)))
+            }
         }
     }
 }

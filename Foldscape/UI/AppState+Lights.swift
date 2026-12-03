@@ -1,7 +1,7 @@
 import Foundation
 
-/// Picking, adding and removing lights (steps 23a, 23b). Adding or removing is one undo step;
-/// the new light is picked.
+/// Picking, adding and removing lights (steps 23a, 23b), and switching the headlight on and off
+/// (step 29). Each is one undo step; the new light is picked.
 extension AppState {
     /// The light the Light tab shows: the picked one, or the last extra light if that one went
     /// away (undo, another key, a file), or the sun when there are none.
@@ -19,21 +19,51 @@ extension AppState {
 
     var canAddLight: Bool { scene.lighting.lights.count < Lighting.maxExtraLights }
 
-    /// A directional light starts as a fill light opposite the sun (`Light.fill`).
-    func addLight(_ kind: Light.Kind) {
+    /// Adds a directional light, which starts as a fill light opposite the sun (`Light.fill`).
+    /// The headlight has its switch (below).
+    func addLight() {
         guard canAddLight else { return }
         let lighting = scene.lighting
-        let light = kind == .headlight ? Light.headlight : Light.fill(for: lighting)
-        set(\.lighting.lights, to: lighting.lights + [light],
-            actionName: kind == .headlight ? "Add Headlight" : "Add Light")
+        set(\.lighting.lights, to: lighting.lights + [Light.fill(for: lighting)], actionName: "Add Light")
         selectedLight = .extra(lighting.lights.count)
     }
 
-    func removeLight(at index: Int) {
+    // MARK: The headlight's switch (step 29)
+
+    var hasHeadlight: Bool { scene.lighting.lights.contains { $0.kind == .headlight } }
+
+    /// Off can always be pressed; on needs a free place among the extra lights.
+    var canSwitchHeadlight: Bool { hasHeadlight || canAddLight }
+
+    /// On: the headlight last switched off or removed comes back as it was (a new one the
+    /// first time). Off: the shown light if that is a headlight, otherwise the last one in the
+    /// list (an older file may hold several). One undo step either way.
+    func switchHeadlight(on: Bool) {
+        let lights = scene.lighting.lights
+        if on {
+            guard !hasHeadlight, canAddLight else { return }
+            set(\.lighting.lights, to: lights + [lastHeadlight ?? .headlight], actionName: "Switch Headlight On")
+            selectedLight = .extra(lights.count)
+        } else if case .extra(let index) = shownLight, lights[index].kind == .headlight {
+            removeLight(at: index, actionName: "Switch Headlight Off")
+        } else if let index = lights.lastIndex(where: { $0.kind == .headlight }) {
+            removeLight(at: index, actionName: "Switch Headlight Off")
+        }
+    }
+
+    func removeLight(at index: Int, actionName: String = "Remove Light") {
         var lights = scene.lighting.lights
         guard lights.indices.contains(index) else { return }
+        if lights[index].kind == .headlight { lastHeadlight = lights[index] }
         lights.remove(at: index)
-        set(\.lighting.lights, to: lights, actionName: "Remove Light")
-        selectedLight = index > 0 ? .extra(index - 1) : lights.isEmpty ? .sun : .extra(0)
+        set(\.lighting.lights, to: lights, actionName: actionName)
+        // Only the headlight's switch removes a light that isn't shown: the shown one (the sun,
+        // or another extra light, whose place may have moved up) then stays shown.
+        guard case .extra(let shown) = selectedLight else { return }
+        if shown == index {
+            selectedLight = index > 0 ? .extra(index - 1) : lights.isEmpty ? .sun : .extra(0)
+        } else if shown > index {
+            selectedLight = .extra(shown - 1)
+        }
     }
 }

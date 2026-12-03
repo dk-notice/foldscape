@@ -5,8 +5,8 @@ import Testing
 /// Range sheets (step 28b): for one inspector number, a row of small renders at places evenly
 /// spaced along its bar, on the default scene and on the Megastructure preset. A bar whose
 /// useful values are bunched at one end shows as a row of tiles that look alike (or all blown
-/// out). The bars here are typed by hand from the inspector's rows (`Inspector+*.swift`): to
-/// judge a new range or curve, change it here first, look, then change the row.
+/// out). The bars are the inspector's own (`Foldscape/UI/InspectorBars.swift`): to judge a new
+/// range or curve, change it there, run the sheet, look.
 /// Not a pass/fail test, and off unless asked for:
 ///
 ///     TEST_RUNNER_RANGE_SHEETS=1 scripts/test.sh RangeSheets
@@ -36,61 +36,78 @@ struct RangeSheets {
         scene.camera.pitch = -10
     }
 
+    /// A headlight's beam and fall-off hardly show beside the sun: dim the sun and the sky,
+    /// brighten the headlight, and move in so the shape fills the picture, near and far.
+    nonisolated static func byHeadlight(_ scene: inout SceneModel) {
+        scene.lighting.sunBrightness = 0.2
+        scene.lighting.skyBrightness = 0.2
+        scene.lighting.lights = [.headlight]
+        scene.lighting.lights[0].brightness = 1
+        scene.camera.distance *= 0.5
+    }
+
     static let rows: [Row] = [
-        Row(name: "Sun brightness", bar: .init(range: 0...8, scale: .curved),
+        Row(name: "Sun brightness", bar: .lightBrightness,
             set: { $0.lighting.sunBrightness = $1 }),
-        Row(name: "Headlight brightness", bar: .init(range: 0...4, scale: .curved),
+        Row(name: "Headlight brightness", bar: .headlightBrightness,
             prepare: { $0.lighting.lights = [.headlight] },
             set: { $0.lighting.lights[0].brightness = $1 }),
-        Row(name: "Fill light brightness", bar: .init(range: 0...8, scale: .curved),
+        Row(name: "Headlight beam width", bar: .beamWidth,
+            prepare: byHeadlight, set: { $0.lighting.lights[0].beamWidth = $1 }),
+        Row(name: "Headlight soft edge", bar: .beamEdge,
+            prepare: { byHeadlight(&$0); $0.lighting.lights[0].beamWidth = 30 },
+            set: { $0.lighting.lights[0].beamEdge = $1 }),
+        Row(name: "Headlight fall-off", bar: .headlightFalloff,
+            prepare: byHeadlight, set: { $0.lighting.lights[0].falloff = $1 }),
+        Row(name: "Fill light brightness", bar: .lightBrightness,
             prepare: { $0.lighting.lights = [.fill(for: $0.lighting)] },
             set: { $0.lighting.lights[0].brightness = $1 }),
-        Row(name: "Sun size", bar: .init(range: 0...15),
+        Row(name: "Sun size", bar: .lightSize,
             set: { $0.lighting.sunSize = $1 }),
-        Row(name: "Sky brightness", bar: .init(range: 0...2, scale: .curved),
+        Row(name: "Sky brightness", bar: .skyBrightness,
             set: { $0.lighting.skyBrightness = $1 }),
-        Row(name: "Halo", bar: .init(range: 0...5),
+        Row(name: "Halo", bar: .halo,
             prepare: facingTheSun, set: { $0.lighting.haloStrength = $1 }),
-        Row(name: "Halo size", bar: .init(range: 2...45),
+        Row(name: "Halo size", bar: .haloSize,
             prepare: facingTheSun, set: { $0.lighting.haloSize = $1 }),
-        Row(name: "Fog distance", bar: .init(range: 1...1000, scale: .logarithmic),
+        Row(name: "Fog distance", bar: .fogDistance,
             prepare: { $0.lighting.fog.isShown = true }, set: { $0.lighting.fog.distance = $1 }),
-        Row(name: "Fog hug ground", bar: .init(range: 0...4),
+        Row(name: "Fog hug ground", bar: .fogHug,
             prepare: { $0.lighting.fog.isShown = true; $0.lighting.fog.distance = 5; $0.ground.isShown = true },
             set: { $0.lighting.fog.hug = $1 }),
-        Row(name: "Ground height", bar: .init(range: -5...5),
+        Row(name: "Ground height", bar: .groundHeight,
             prepare: { $0.ground.isShown = true }, set: { $0.ground.height = $1 }),
-        Row(name: "Ground radius", bar: .init(range: 0.5...50, scale: .logarithmic),
+        Row(name: "Ground radius", bar: .groundRadius,
             prepare: { $0.ground.isShown = true; $0.ground.shape = .disc }, set: { $0.ground.radius = $1 }),
-        Row(name: "Glow strength", bar: .init(range: 0...1, scale: .curved),
+        Row(name: "Glow strength", bar: .glowStrength,
             prepare: { $0.post.glow.isShown = true }, set: { $0.post.glow.strength = $1 }),
-        Row(name: "Glow size (%)", bar: .init(range: 0.1...5, scale: .logarithmic),
+        Row(name: "Glow size (%)", bar: .glowSize,
             prepare: { $0.post.glow.isShown = true }, set: { $0.post.glow.size = $1 / 100 }),
-        Row(name: "Aperture (%)", bar: .init(range: 0...2),
+        Row(name: "Aperture (%)", bar: .aperture,
             set: { $0.lens.aperture = $1 / 100 }),
-        Row(name: "Exposure", bar: .init(range: -4...4),
+        Row(name: "Exposure", bar: .exposure,
             set: { $0.post.exposure = $1 }),
-        Row(name: "Vignette", bar: .init(range: 0...2),
+        Row(name: "Vignette", bar: .vignette,
             set: { $0.post.vignette = $1 }),
-        Row(name: "Chromatic aberration (%)", bar: .init(range: 0...0.5),
+        Row(name: "Chromatic aberration (%)", bar: .chromaticAberration,
             set: { $0.post.chromaticAberration = $1 / 100 }),
-        Row(name: "Grain (%)", bar: .init(range: 0...5),
+        Row(name: "Grain (%)", bar: .grain,
             set: { $0.post.grain = $1 / 100 }),
-        Row(name: "Lift", bar: .init(range: -0.2...0.2),
+        Row(name: "Lift", bar: .gradeLift,
             set: { $0.post.grade.all.lift = $1 }),
-        Row(name: "Gamma", bar: .init(range: 0.5...2, scale: .logarithmic),
+        Row(name: "Gamma", bar: .gradeGamma,
             set: { $0.post.grade.all.gamma = $1 }),
-        Row(name: "Gain", bar: .init(range: 0.5...1.5),
+        Row(name: "Gain", bar: .gradeGain,
             set: { $0.post.grade.all.gain = $1 }),
-        Row(name: "Fold detail", bar: .init(range: 0...1),
+        Row(name: "Fold detail", bar: .foldDetail,
             set: { $0.material.foldDetail = $1 }),
-        Row(name: "Slope amount", bar: .init(range: 0...1),
+        Row(name: "Slope amount", bar: .slopeAmount,
             set: { $0.material.slopeAmount = $1 }),
-        Row(name: "Slope angle", bar: .init(range: 1...90),
+        Row(name: "Slope angle", bar: .slopeAngle,
             set: { $0.material.slopeAngle = $1 }),
-        Row(name: "Gradient repeat", bar: .init(range: 0.1...10, scale: .logarithmic),
+        Row(name: "Gradient repeat", bar: .gradientRepeat,
             set: { $0.material.gradientRepeat = $1 }),
-        Row(name: "Position x", bar: .init(range: -5...5),
+        Row(name: "Position x", bar: .position,
             set: { $0.placement.position.x = $1 }),
     ]
 

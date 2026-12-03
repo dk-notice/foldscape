@@ -233,6 +233,11 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
   optional `TEST_RUNNER_RANGE_ROWS=Halo,Fog` (only the numbers whose name contains one of those).
   Writes `FoldscapeRanges/<number>.png`, the number's name in lower case with hyphens and without
   its "(%)" (`fog-hug-ground.png`, `glow-size.png`).
+- `HeadlightSheets` (a headlight's settings seen from inside hollows, step 29):
+  `TEST_RUNNER_HEADLIGHT_SHEETS=1 scripts/test.sh HeadlightSheets`. Writes
+  `FoldscapeHeadlight/<setting>.png` (`new-and-old.png`, `fall-off.png`, `brightness.png`,
+  `beam-width.png`, `soft-edge.png`). Its five views (`HeadlightSheets.caves`) are the ones to
+  borrow for anything else that must look right in the dark inside a shape.
 - `GlowSheets` (glow sizes on several presets, step 25b): `TEST_RUNNER_GLOW_SHEETS=1`, optional
   `TEST_RUNNER_GLOW_PRESETS="Megastructure,Coral"` and `TEST_RUNNER_GLOW_STRENGTH`. Writes
   `FoldscapeGlow/glow-sizes.png`.
@@ -291,9 +296,10 @@ computed property over a private stored one (`currentTime`).
    undone nor written), and a `setX(_:actionName:)`. Its rows
    go in a `UI/Inspector+X.swift` file (`InspectorCheckboxTests` reads only `Inspector*` files). Sliders pass `Inspector.drag(actionName)` as `SliderRow`'s `onDrag`
    (`beginEditDrag`/`endEditDrag`), so one drag is one undo step. A new slider row's range and
-   curve are chosen on a sheet, not by feel: add the row to `RangeSheets.rows` with a candidate
-   bar, run it ("Choosing a look from render sheets"), look, then give the inspector's row the
-   same `slider:` and `scale:`. The sheet's bars are typed by hand, so change both together.
+   curve are chosen on a sheet, not by feel: define a candidate bar in
+   `Foldscape/UI/InspectorBars.swift`, give it to the inspector's row (`bar:`) and to a new row
+   in `RangeSheets.rows`, run the sheet ("Choosing a look from render sheets"), look, and
+   change the bar there until it is right. Both read the one definition.
    Why: `docs/features/inspector.md`, Decisions.
 4. GPU side, if the shader needs it: a struct in `Shaders/SharedTypes.h`, `Renderer/XUniforms+X.swift`,
    bound in `Renderer.encodeSample`, and a layout test in `FoldscapeTests/SharedTypesTests.swift`. A

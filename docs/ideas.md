@@ -115,6 +115,13 @@ feature page says what was built).
   aiming at 120 fps; Normal = today; High Quality = full size while moving; fps shown beside the choice
   (`OrbitBenchmark` to measure). → weighed in step 31 (noise check with shiny materials), or if a
   bigger screen or battery makes the window slow.
+- **Keep compiled shaders between launches** (2026-12-02): Metal can save compiled pipelines to a
+  file (`MTLBinaryArchive`) and load them at the next launch instead of compiling again. Today
+  the 126 plain pipelines are compiled in the background at every launch, and any other
+  combination of function constants compiles its 21 iteration counts on first use
+  (`docs/how-it-works.md`, Function constants). Not measured: how long a first-use compile makes
+  the picture wait, so the gain is a guess. The archive must be thrown away when the shaders
+  change (a new build) → measure the wait first; build it only if it is noticeable.
 
 ## Look
 

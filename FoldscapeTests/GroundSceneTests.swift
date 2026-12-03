@@ -99,6 +99,9 @@ struct GroundModelTests {
         let satinUniforms = GroundUniforms(satin, placement: placement)
         #expect(satinUniforms.mode == .shiny && satinUniforms.roughness == 0.5 && satinUniforms.metal == 0)
         #expect(GroundUniforms(metal, placement: placement).mode == .shiny)
+        var nearlyMatte = Self.shown
+        nearlyMatte.roughness = 1 - 1e-12  // 1 as a Float
+        #expect(GroundUniforms(nearlyMatte, placement: placement).mode == .matte)
     }
 }
 

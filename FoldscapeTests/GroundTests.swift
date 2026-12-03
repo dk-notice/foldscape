@@ -245,16 +245,16 @@ struct GroundTests {
         #expect(offset.0 <= 3 && offset.1 <= 3, "brightest pixel is \(offset) from the mirror spot")
     }
 
-    /// Roughness 1 with Metal 0 is the matte ground, value for value.
-    @Test func aGroundWithoutShineIsTheMatteGround() {
+    /// A shine changes the picture; a roughness too near 1 for the shader to tell from 1 doesn't
+    /// (the matte mode is chosen from the numbers the shader gets: `GroundModelTests.uniforms`).
+    @Test func onlyAShineTheShaderCanSeeChangesThePicture() {
         let scene = Self.sunLitScene()
-        var plain = Self.ground()
-        plain.roughness = 1
-        plain.metal = 0
-        #expect(Self.averages(scene, ground: plain, samples: 4) == Self.averages(scene, ground: Self.ground(), samples: 4))
-        var satin = plain
+        let matte = Self.averages(scene, ground: Self.ground(), samples: 4)
+        var satin = Self.ground(), nearlyMatte = Self.ground()
         satin.roughness = 0.5
-        #expect(Self.averages(scene, ground: satin, samples: 4) != Self.averages(scene, ground: plain, samples: 4))
+        nearlyMatte.roughness = 1 - 1e-12
+        #expect(Self.averages(scene, ground: satin, samples: 4) != matte)
+        #expect(Self.averages(scene, ground: nearlyMatte, samples: 4) == matte)
     }
 
     // MARK: Disc, below, off

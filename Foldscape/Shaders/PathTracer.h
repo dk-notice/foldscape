@@ -322,7 +322,8 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
 
         if (glossy) {
             float3 carried;
-            float3 direction = glossBounce(gloss, cosineDirection(normal, random), random, carried);
+            bool offMirror;
+            float3 direction = glossBounce(gloss, cosineDirection(normal, random), random, carried, offMirror);
             if (all(carried <= 0.0)) break;
             throughput *= carried;
             // A mirror bounce off the ground doesn't use up one of the path's bounces (step 30b):
@@ -330,7 +331,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             // directly. Counted, the default three left the reflected shape lit by the sun alone,
             // its shaded side black. The ray leaves upwards, so the next hit is the shape or the
             // sky, never the ground again: a path grows by at most as many rays as it had.
-            if (onGround && bounces < 2 * MaxBounces && all(direction == gloss.mirrorDirection)) bounces += 1;
+            if (onGround && offMirror && bounces < 2 * MaxBounces) bounces += 1;
             ray = Ray{origin, direction};
         } else {
             throughput *= albedo;

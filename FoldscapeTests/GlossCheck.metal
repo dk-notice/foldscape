@@ -33,7 +33,8 @@ kernel void glossCheck(constant float4* cases [[buffer(0)]],
         Gloss gloss = glossAt(normal, view, colour, roughness, metal, random);
         byLights += reflected(gloss, scattered).x;
         float3 weight;
-        glossBounce(gloss, scattered, random, weight);
+        bool offMirror;
+        glossBounce(gloss, scattered, random, weight, offMirror);
         byBouncing += weight.x;
         largest = max(largest, max(weight.x, max(weight.y, weight.z)));
     }

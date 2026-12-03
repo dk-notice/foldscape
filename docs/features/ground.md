@@ -222,6 +222,10 @@ denoiser's guides have it.
 - On screen: both ripple bars were dragged and each pattern clicked on a mirror ground, the
   Normals view showed the tilts, and Undo put Ripple size back in one step (step 30c). The ripples
   were then checked by hand in the app (2026-12-03); they work.
+- How many samples a shiny ground needs was measured with the opt-in `SampleSheets` (a mirror, a
+  brushed metal ground and rippled water beside a matte ground): [Rendering](rendering.md),
+  Decisions, "Sample numbers". The speckles a shiny ground showed, and their cure:
+  [Surface](surface.md), Decisions.
 - On screen: the Ground section's controls (Show ground, Height, Touch Shape, Color, Endless / Disc,
   Radius) were checked by hand in the app after step 24b (2026-12-02); they work.
 
@@ -229,13 +233,10 @@ denoiser's guides have it.
 
 - A highlight from the headlight or an extra light on the ground has no test of its own: they go
   through the same code as the sun's.
-- How many samples a scene with a shiny ground needs, and how the denoiser handles one, were not
-  measured (planned as step 31).
 - The bars of the ground's Roughness and Metal are rows of `RangeSheets`; those sheets were not
   looked at (the shine sheets were). The same goes for the two ripple bars (the ripple sheets
   were).
 - How ripples blend in the mixer and on the timeline was checked on numbers only, not looked at.
-- How many samples rippled water needs was not measured (step 31).
 
 ## Known limits
 
@@ -252,9 +253,9 @@ denoiser's guides have it.
 - The mirror doesn't show the sun as a disc, only a small soft highlight, and the sky in it has
   no halo (as on a polished fractal: [Surface](surface.md), Known limits). Fog and the glow don't
   show in a reflection either: both belong to the camera's own ray.
-- A shiny ground settles slower than a matte one. At Roughness about 0.1 to 0.3 bright speckles
-  show around the foot of the shape and take long to average out: sunlight that reaches the shape
-  by way of the ground's highlight is found only by chance.
+- Sunlight that reaches the shape by way of a shiny ground is spread wider than the ground's
+  Roughness says, and is 2 to 3 % dimmer: the cure for the bright speckles a shiny ground used
+  to show round the shape's foot ([Surface](surface.md), Decisions).
 - While the picture moves, the denoiser may smear a reflection: its guide images describe the
   ground, not what shows in it.
 - A rough ground seen from low down, looking towards the sun, shows a wide bright glare, as a wet

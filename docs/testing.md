@@ -12,16 +12,16 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 450 tests, 437 passed,
-0 failed, 13 skipped (20 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
+The script builds the app, runs the tests and prints one line (`Passed: 453 tests, 438 passed,
+0 failed, 15 skipped (20 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
 Testing name without `()` runs nothing (it adds them), and an old result is easy to mistake for a
 new one (it deletes the last one first).
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 450 tests;
-the 13 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 453 tests;
+the 15 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
 argument, so Xcode counts more test cases than the script's total. (`scripts/check-docs.py` fails
 when the total here is not the number of `@Test` in `FoldscapeTests/`.)
 
@@ -51,7 +51,7 @@ Suites are named as in the code; a file can hold several (`FogTests.swift` holds
 |---|---|---|
 | [Shape](features/shape.md) | `SymmetryTests`, `FoldPassesRenderTests`, `FoldPlaneAngleTests`, `IterationDetailTests`, `BoundingBallTests`, `ColourSourcesTests`, `FractalUniformsLayoutTests` | symmetry planes sort every point; named polyhedra; fold passes; plane angles; each iteration adds detail close up; the shape (and every morph) stays inside its bounding ball; the plane that mirrored a point gives its color |
 | [Placement](features/placement.md) | `PlacementTests`, `PlacementPictureTests` | angles survive the matrix; loading, clamping and blending; dragging follows the pointer and is one undo step; the shader's world-to-fractal maths |
-| [Surface](features/surface.md) | `GradientTests`, `GradientSizeTests`, `HSBColourTests`, `GlossTests`, `GlossRenderTests` | Oklab ramps; gradient sets; the gradient doesn't change with render size; the color wheel's maths; a surface with a shine keeps a white surface's light exactly, by bounces and by lights alike; the sun's highlight falls where a mirror would show it; no jump just below Roughness 1; a rough grey metal is as dark as reference values say |
+| [Surface](features/surface.md) | `GradientTests`, `GradientSizeTests`, `HSBColourTests`, `GlossTests`, `GlossRenderTests` | Oklab ramps; gradient sets; the gradient doesn't change with render size; the color wheel's maths; a surface with a shine keeps a white surface's light exactly, by bounces and by lights alike; the sun's highlight falls where a mirror would show it; a short render of a shiny ground has few speckles; no jump just below Roughness 1; a rough grey metal is as dark as reference values say |
 | [Lights](features/lights.md) | `SunControlTests`, `LightBallTests`, `ExtraLightTests`, `LightHandlingTests`, `LightingTests`, `LightColoursTests`, `LightingUniformsLayoutTests` | the light and material uniforms' layout and limits; Follows camera; the light ball places and reads lights; extra lights saved, blended, rendered (two colored lights, a headlight's fall-off and beam against their formulas, and one carried ahead of the camera); the headlight's switch; Solo; dragging; undo |
 | [Sky and fog](features/sky-and-fog.md) | `FogModelTests`, `FogRenderTests`, `FogUndoTests` | fog density, blending, clamping; fog hides the horizon; the furnace with fog; halo settings |
 | [Ground](features/ground.md) | `GroundTests`, `GroundModelTests`, `GroundUndoTests`, `GroundRenderTests` | the ground's color, shadows and light from below; disc edge; invisible from below; lowest point; the furnace with a white ground, matte and shiny; dissolving; a mirror ground shows the sky and the shape where a mirror would, lit as the shape is; a rough one blurs them; the sun's highlight on it; ripples: flat at 0, moving the reflection without adding light, blurring it when too small to see, shading a matte ground, in the Normals view, in the furnace |
@@ -116,7 +116,7 @@ folder.
 | Suite | Variable | Makes |
 |---|---|---|
 | `DocsPictures` (3 tests) | `TEST_RUNNER_DOCS_PICTURES=1` | the README's and `docs/`'s pictures; run through `scripts/docs-pictures.sh`, which copies them into `docs/images/` as JPEG |
-| `SampleSheets` (2) | `TEST_RUNNER_SAMPLE_SHEETS=1` | raw / window / denoised sheets at 4–1024 samples against a 4096-sample render, and short clips at 8–32 samples (step 15) |
+| `SampleSheets` (4) | `TEST_RUNNER_SAMPLE_SHEETS=1` | raw / window / denoised sheets at 4–1024 samples against a 4096-sample render, and short clips at 8–32 samples (step 15); the same sheets for shiny surfaces and grounds beside their matte twins, and the speckles on a half-shiny ground at 64–4096 samples against 16384 (step 31a) |
 | `GlowSheets` | `TEST_RUNNER_GLOW_SHEETS=1` | glow sizes on the default scene (also with a dark sky) and Megastructure; other presets with `TEST_RUNNER_GLOW_PRESETS` (step 25b) |
 | `GroundSheets` (3) | `TEST_RUNNER_GROUND_SHEETS=1` | kinds of ground, colors and heights (step 24a); the ground's shine: Roughness across, Metal and color down, on the default scene and Megastructure (step 30b); ripples: the three patterns down, steepness or size across, on a mirror and on dark water (step 30c) |
 | `RangeSheets` | `TEST_RUNNER_RANGE_SHEETS=1` | for each inspector number listed in it, seven renders at places evenly spaced along its bar, on the default scene and Megastructure; some numbers only with `TEST_RUNNER_RANGE_ROWS=Halo,Fog` (step 28b) |

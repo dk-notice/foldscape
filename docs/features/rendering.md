@@ -108,7 +108,8 @@ flight were measured and dropped: the numbers are under Decisions, below.
   where the window stops denoising (128).
 - `CameraMoveTests`: the moving camera reaches the picture at once and the scene on release.
 - Measurements: the sample numbers were chosen from sheets comparing raw, window and denoised
-  pictures with a 4096-sample render (step 15, opt-in `SampleSheets`); the speed-ups from step
+  pictures with a 4096-sample render (step 15, opt-in `SampleSheets`; shiny surfaces and
+  grounds beside their matte twins in step 31); the speed-ups from step
   18a's timings and `OrbitBenchmark` ([howto.md](../howto.md#timing-a-shader-change), "Window frame rate").
 - On screen: the progress line showed `preview (40 % size)` while orbiting (step 18b, computer
   use). The 60 fps comes from `OrbitBenchmark` and a drag by hand in a large window, which ran at
@@ -203,6 +204,35 @@ flight were measured and dropped: the numbers are under Decisions, below.
 - **Denoised alone is never the final answer:** on the default scene its error stays near 4.3
   from 32 to 1024 samples (15 % of pixels over 8). It was worse than raw from about 32 samples on
   in all four scenes measured. This is why final renders and videos are raw. (step 15)
+
+- **A shine doesn't change the window's 256.** Raw error against a 4096-sample render, the
+  default shape (and Megastructure in steel) at 1600 × 1000, as mean steps of 255 and the share of pixels off by more than 8, at 128
+  and 1024 samples (`SampleSheets/shinySheets`, M4 Max, 2026-12-03, after step 31b):
+
+  | Scene | 128 samples | 1024 samples |
+  |---|---|---|
+  | Matte | 0.77 (1.1 %) | 0.27 (0.0 %) |
+  | Satin (Roughness 0.5) | 0.86 (1.4 %) | 0.30 (0.0 %) |
+  | Polished (Roughness 0.15) | 0.92 (1.7 %) | 0.33 (0.1 %) |
+  | Gold (Metal 1, Roughness 0.3) | 1.39 (4.3 %) | 0.54 (1.2 %) |
+  | Megastructure in steel (Metal 1, Roughness 0.3) | 1.78 (6.0 %) | 0.74 (1.4 %) |
+  | Matte ground | 0.72 (0.6 %) | 0.26 (0.0 %) |
+  | Mirror ground | 0.73 (1.4 %) | 0.25 (0.0 %) |
+  | Brushed metal ground (Roughness 0.2) | 1.37 (1.9 %) | 0.53 (0.0 %) |
+  | Rippled water | 1.34 (0.7 %) | 0.52 (0.0 %) |
+
+  A non-metal's shine and a mirror ground settle like matte. A metal surface is the slow
+  case: at 128 samples gold is where its matte twin (0.79) is at about 40, so about three to
+  four times the samples for the same grain; at 1024 about 1 % of its pixels are still off by
+  more than 8. Its grain is even,
+  not speckles. Before step 31b the grounds were far worse (mirror 1.54 and 4.6 % at 128, 0.80
+  and 2.8 % at 1024; brushed metal 2.30 and 1.11), because of bright speckles; their cure is
+  on the [Surface](surface.md) page. The parked speed ideas (adaptive sampling, quality modes)
+  were weighed here and not chosen. (step 31)
+- **A reflection is another reason final renders are raw:** denoised alone, the mirror ground
+  stays at 1.8 (5.7 % of pixels over 8) and rippled water at 2.9 (7.2 %) even at 1024 samples.
+  The denoiser's guide images describe the ground, not what shows in it. The window fades to
+  raw by 128 samples, so it isn't affected. (step 31)
 
 ### Window speed
 

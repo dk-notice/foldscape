@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`. Now: Batch 3 (Materials); step 30 is done (30a, 30b, 30c), 31 (noise check) is next.
+`v1.2`. Now: Batch 3 (Materials); steps 30 and 31 are done, 32 (clear coat) is next.
 
 ## Finished steps
 
@@ -46,6 +46,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 30a | Roughness and Metal on the fractal: a shine with highlights from every light and reflections of the sky and the shape; matte scenes unchanged to the bit; the denoiser told about the shine |
 | 30b | Roughness and Metal on the ground: a mirror, brushed metal, still water; the reflection lit as the shape is; a matte ground unchanged to the bit |
 | 30c | Ripples on the ground: steepness, size and three patterns (Waves, Rings, Choppy) chosen from sheets; waves too small to see roughen the ground instead; a flat ground unchanged to the bit |
+| 31a–b | Noise check: sample sheets for shiny surfaces and grounds beside their matte twins; the bright speckles of shiny grounds cured by widening a highlight met after a matte bounce; matte pictures unchanged to the bit |
 
 ## Batch-end checks
 
@@ -106,8 +107,8 @@ it ahead of the camera along the view, and Size softens the shadows that show th
 
 The surface was matte (Lambertian): chalk-like. Other materials come from a standard GGX microfacet model
 (roughness, metal, Fresnel built in), importance-sampled, with the lights through next event estimation
-(on the fractal since 30a). Shiny
-surfaces need more samples (sharp highlights, fireflies): step 31 measures how many.
+(on the fractal since 30a). Step 31
+measured how many more samples a shine needs: a metal three to four times, a non-metal's shine almost none.
 
 ### 30 — Roughness and metal
 - **30a On the fractal:** done: [Surface](features/surface.md). Roughness and Metal sliders
@@ -122,14 +123,11 @@ shiny surfaces; the ground can reflect the fractal; the furnace test passes (no 
 than it receives); old files stay matte.
 
 ### 31 — Noise check
-Shiny surfaces settle slower. Re-run step 15's samples test on shiny scenes (satin, gold, a mirror
-ground, rippled water) and show the owner the sheet. Then decide with them: today's sample numbers, new ones, or one of
-the parked speed ideas (`docs/ideas.md`, Rendering speed: quality modes, adaptive sampling). Building one
-is 31b, only if chosen. Seen in 30b, to look at here: bright speckles round the foot of a shape on
-a ground at Roughness 0.1 to 0.3 (`docs/features/ground.md`, Known limits); the usual cure is to
-widen a highlight met after a matte bounce (Blender's "Filter Glossy").
-
-**Done when:** the owner has seen the sheet and decided; `state.md` holds the sample numbers for shiny scenes.
+Done: [Rendering](features/rendering.md) (Decisions, "Sample numbers") and
+[Surface](features/surface.md) (Decisions). 31a measured shiny scenes on `SampleSheets`: a
+non-metal's shine costs almost nothing, metals three to four times the samples, and shiny
+grounds were held back by bright speckles. 31b cured the speckles (a highlight met after a matte
+bounce is widened). The parked speed ideas were weighed and not chosen.
 
 ### 32 — Clear coat
 A glossy layer over the coloured base (idea: Fresnel / wet glossy coat).

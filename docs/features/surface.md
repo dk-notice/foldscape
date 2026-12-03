@@ -51,7 +51,7 @@ Inspector → Surface tab (⌥⌘2), **Material** section. Every row:
 - **Both:** **Top color**, **Slope amount** (how much of it covers surfaces facing straight up) and
   **Slope angle** (the tilt from straight up where it starts).
 - **Roughness** (0–1; 1 is matte) and **Metal** (0–1). Gold, copper or steel is Metal 1 with that
-  metal's color as the surface color. A shiny surface takes more samples to settle than a matte one.
+  metal's color as the surface color. A metal takes about three to four times the samples of a matte surface to settle; a non-metal's shine costs almost nothing.
   The [ground](ground.md) has its own Roughness and Metal (Light tab).
 
 A color swatch opens a color wheel with hue, saturation and brightness. One drag, one typed value or
@@ -116,6 +116,14 @@ Three things are particular to Foldscape:
   aiming at them, which only works while the highlight is wider than the light looks. So a
   polished surface mirrors the sky and the shape sharply, and shows the sun as a small soft
   highlight, not as a hard-edged disc.
+- **A highlight met after a matte bounce is made wider:** at least α = 0.4 (Roughness 0.63).
+  A matte bounce lands anywhere, so it finds the narrow spot from which a shiny surface mirrors
+  the sun to it only by chance, and then with all that spot's brightness in one sample: bright
+  speckles that take thousands of samples to average out. Spreading that highlight spreads the
+  same light over many samples. A path that has only made mirror bounces gets a floor of 0.4 ×
+  the largest α among them, which is below the usual 0.03 for a mirror under about Roughness
+  0.27: what shows in a polished mirror stays as sharp as it was. What the camera sees directly
+  is not changed at all. The ground's shine goes through the same code ([Ground](ground.md)).
 
 The denoiser is told about the shine: its guide images carry each pixel's mirror color and
 roughness ([Rendering](rendering.md)).
@@ -159,6 +167,20 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - `GlossRenderTests`: a polished metal face shows a small sun within 2 pixels of where a mirror
   would, over 20 times brighter than the matte face there; a rougher face gives a dimmer, wider
   highlight; at Roughness 0.99 the reference scene is within 2 % of the matte picture's brightness.
+- `GlossRenderTests.aShortRenderOfAShinyGroundHasFewSpeckles`: the default shape on a brushed
+  metal ground (Roughness 0.2, Metal 1) at 32 samples has under 0.2 % of its pixels far above
+  what they settle to at 1024 (measured: 1 pixel of 19 200; 135 with the widening switched off).
+- The widening was chosen on a sheet of four scenes (brushed metal ground, mirror ground,
+  rippled water, gold) at strengths 0, 0.1, 0.2 and 0.4, at 64, 256 and 4096 samples. At 256
+  samples the share of pixels off by more than 8 of 255 from the 4096-sample picture fell from
+  4.9 to 0.6 % (brushed metal), 3.9 to 0.5 % (mirror) and 1.1 to 0.2 % (water); gold stayed at
+  3.0 % (one-off, step 31b).
+- Before and after the widening, all 55 matte pictures of these docs came out byte for byte the
+  same; the nine with a shine changed (one-off, step 31b).
+- On screen: the default shape on a ground dragged to Roughness 0.2 and Metal 1 showed no
+  speckles round its foot or in its reflection at 53 and at 120 samples (step 31b).
+- How many samples a shine needs was measured with the opt-in `SampleSheets`
+  ([Rendering](rendering.md), Decisions, "Sample numbers").
 - `GuideImageTests`: the denoiser's guides carry a metal's mirror color and roughness, none for a
   matte surface or the sky, and none where fog hides the surface.
 - Matte scenes were compared before and after the shine was added: the gallery's contact sheet
@@ -182,9 +204,10 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - The shine is not compared with another renderer's pictures. The tests hold its energy, where a
   highlight falls and that lights and bounces agree; that a given Roughness looks like the same
   number elsewhere (Blender, say) is not checked.
-- How many samples a shiny scene needs, and how well the denoiser handles one, were not measured
-  (planned as step 31). What MetalFX expects in its roughness image (the slider's value, as
-  written, or its square) is not documented in its header; the slider's value is a guess.
+- What MetalFX expects in its roughness image (the slider's value, as written, or its square)
+  is not documented in its header; the slider's value is a guess.
+- The widened highlight was not looked at on a scene where a shiny surface throws a sharp patch
+  of sunlight onto a matte one (a caustic); there it must be blurred.
 - A highlight from the headlight or an extra light has no test of its own: they go through the
   same `reflected()` as the sun's.
 
@@ -205,7 +228,12 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - Reflections end with the bounce limit (Light tab, Bounces): deep hollows of a polished shape
   show black where a mirror would go on reflecting. (Only a mirror bounce off the
   [ground](ground.md) isn't counted.)
-- Shiny surfaces settle slower than matte ones, and bright speckles can take long to average out.
+- A metal settles slower than a matte surface: about three to four times the samples for the
+  same grain ([Rendering](rendering.md), Decisions). A non-metal's shine costs almost nothing.
+- Sunlight that a shiny surface throws onto a matte one is blurred (a highlight met after a
+  matte bounce is widened, above), and a little is lost: measured in linear light, the lower
+  part of a picture of the shape on a mirror or brushed metal ground came out 3 % darker
+  (2 % on rippled water).
 
 ## Decisions
 
@@ -286,6 +314,17 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   colored surface that chalk would absorb), a visible jump as the slider left its end. With the
   fade it is within 2 % (`GlossRenderTests.justBelowMatteLooksNearlyMatte`). 0.7 is a first
   choice, not picked from a sheet (step 30a).
+- **A highlight met after a matte bounce is at least α = 0.4 wide, times the path's blur**
+  (`highlightAlphaAfterMatte` in `Gloss.h`; `blur` in `PathTracer.h` is 0 from the camera, 1 once the path has
+  made a matte bounce, otherwise the largest α of its mirror bounces). Without it a shiny ground showed
+  bright speckles round the shape's foot and in its reflection: on a brushed metal ground
+  1.4 % of pixels were still off by more than 8 of 255 at 4096 samples, against 16384. 0.4 was
+  chosen from a sheet of 0, 0.1, 0.2 and 0.4: at 0.2 some speckles were left at 256 samples,
+  and at 4096 samples the four looked alike. It is the usual cure (Blender's "Filter Glossy";
+  Jendersie and Grosch 2019, [references.md](../references.md)). Clamping bright samples
+  instead would lose light everywhere; this loses 2 to 3 % of the light reflected onto the
+  shape (Known limits). Only `lightAlpha` is widened: the bounce keeps the true α, so mirror
+  images stay sharp and no sample carries on more light than before (step 31b).
 - **Highlights of lights use α of at least 0.03; bounces go down to 0.001.** A bounce ray can't
   find the sun (the sky it sees has no sun in it, so that sunlight isn't counted twice), so the
   sun reaches a shiny surface only by aiming at it, and a highlight narrower than the sun's disc

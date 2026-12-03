@@ -56,6 +56,17 @@ constant float smallestAlpha = 0.001;
 // sees has no sun in it: PathTracer.h, sky().)
 constant float smallestLightAlpha = 0.03;
 
+// How wide a light's highlight is at least, once the path has left a matte surface: α of this
+// much (Roughness √ of it), scaled by how blurred the path already is (PathTracer.h, `blur`).
+// A matte bounce lands anywhere, so only by chance in the narrow spot from which a shiny
+// surface mirrors the sun to it, and then with all that spot's brightness in one sample: bright
+// speckles that take thousands of samples to average out (step 31a measured it). Widening the
+// highlight there spreads the same light over many samples. What it costs: the patch of
+// sunlight a shiny surface throws onto a matte one is blurred. What the camera sees directly,
+// and in a mirror, keeps its own sharpness. (Blender's "Filter Glossy"; Jendersie and Grosch,
+// "Microfacet Model Regularization for Robust Light Transport", 2019.)
+constant float highlightAlphaAfterMatte = 0.4;
+
 static bool hasGloss(constant MaterialUniforms& material)
 {
     return material.roughness < 1.0 || material.metal > 0.0;

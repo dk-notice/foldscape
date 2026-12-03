@@ -245,6 +245,10 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
     float3 light = 0.0;
     float3 throughput = 1.0;  // the share of light leaving the current surface that reaches the camera
     float tolerance = 0.0;    // the camera ray's hit width, reused by every later ray
+    // How blurred the path is so far, as a facet spread α: 0 from the camera, 1 once it has
+    // made a matte bounce, otherwise the largest α of its mirror bounces. Lights' highlights met later are at least
+    // that wide (Gloss.h, highlightAlphaAfterMatte).
+    float blur = 0.0;
     uint bounces = min(lighting.bounces, uint(MaxBounces));
     for (uint bounce = 0; bounce < bounces; bounce++) {
         if (bounce > 0) marched = march(ray, fractal, 0.0, tolerance, maxBounceSteps);
@@ -306,7 +310,10 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         // Start the next rays a few tolerances off the surface, so they don't hit it at once.
         float3 origin = p + 4.0 * tolerance * normal;
         Gloss gloss;
-        if (glossy) gloss = glossAt(normal, -ray.direction, albedo, roughness, metal, random);
+        if (glossy) {
+            gloss = glossAt(normal, -ray.direction, albedo, roughness, metal, random);
+            gloss.lightAlpha = max(gloss.lightAlpha, highlightAlphaAfterMatte * blur);
+        }
 
         // (No shadow ray when the sun is off: it would march only to be multiplied by zero.)
         if (any(lighting.sunLight > 0.0)) {
@@ -344,9 +351,11 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             // beside it and looked too dark. The ray leaves upwards, so the next hit is the shape or the
             // sky, never the ground again: a path grows by at most as many rays as it had.
             if (onGround && offMirror && bounces < 2 * MaxBounces) bounces += 1;
+            blur = offMirror ? max(blur, gloss.alpha) : 1.0;
             ray = Ray{origin, direction};
         } else {
             throughput *= albedo;
+            blur = 1.0;
             ray = Ray{origin, cosineDirection(normal, random)};
         }
         // Off a tilted ripple a ray can leave downwards, into the flat plane. On real water it

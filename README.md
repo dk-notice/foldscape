@@ -6,7 +6,7 @@ light as it bounces, like a film renderer does) draws the result with soft shado
 depth of field. Scenes can be blended into each other, animated on a timeline and exported as stills
 or movies.
 
-![The default scene: a fractal dodecahedron in pastel gradient colors](docs/images/default.jpg)
+![A six-second clip made in Foldscape: the camera flies in close to a pink fractal standing on rippled water, then back out](docs/images/hero.webp)
 
 Written in Swift with SwiftUI for the window and Metal for the graphics chip. Apple silicon Macs only.
 Open source under the MIT licence. There is no ready-made download: build it from source (below).

@@ -371,8 +371,10 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
    stops on stray "name 2.jpg" copies (a file-sync service such as iCloud Drive makes them when
    the project sits in a synced folder); delete them. Run the script again whenever a preset, the default look
    or the renderer changes; when it changes existing pictures, look at them and commit them with
-   that change. The one picture not made by the script is `docs/images/window.jpg`: a screenshot
-   of the app's window ("The window picture", below). Retake it when the window's layout changes.
+   that change. Two pictures are not made by the script: `docs/images/window.jpg`, a screenshot
+   of the app's window ("The window picture", below; retake it when the window's layout changes),
+   and `docs/images/hero.webp`, the moving picture at the top of the README ("The hero picture",
+   below).
 6. **Decisions and the plan's table.** Every choice of the step that a later change could undo by
    mistake goes in the "Decisions" section of its feature page: the choice, the reason, the number
    or the rejected alternative, and the step number, in one to four lines. When a later step
@@ -438,6 +440,28 @@ waits 30 seconds for the picture to reach 256 samples, takes the window with `sc
 step 28a's follow-up, 2026-12-02; the app asks for 1440 × 930 points, and why the window came out
 lower was not looked into, so another Mac may give another height). Look at the result before committing: the key at the bottom
 left must say "done".
+
+## The hero picture
+
+`docs/images/hero.webp`, at the top of the README, is an animated WebP made by hand from a video
+exported from the app (2026-12-03: 6 seconds, 1920 × 1080, 30 frames a second, ProRes 422 HQ). The
+video's scene is not in the repository. To replace it, export a video and convert it with `ffmpeg`
+and `img2webp` (from Homebrew's `webp` package; this `ffmpeg` could not write WebP itself):
+
+```bash
+mkdir frames
+ffmpeg -i hero.mov -vf "fps=15,scale=720:406:flags=lanczos" -pix_fmt rgb24 frames/%04d.png
+img2webp -loop 0 -lossy -q 50 -m 6 -d 67 frames/*.png -o docs/images/hero.webp
+```
+
+That gives 90 frames, 720 × 406, 4.2 MB. An animated WebP stores a moving, finely detailed picture
+almost as separate stills, so the size is close to frames × size of one still: the same clip
+measured 18.1 MB at 960 wide and 30 frames a second, 9.1 MB at 960 wide and 15. Keep it small by
+keeping the clip short. Every version committed stays in the repository's history, so replace it
+rarely.
+
+Known limit: the clip's last frame does not match its first, so the loop restarts with a visible
+cut. A clip whose last timeline key equals its first would loop cleanly.
 
 ## Fresh-eyes code review (end of a batch)
 

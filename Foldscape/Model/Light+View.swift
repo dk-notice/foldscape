@@ -40,7 +40,7 @@ nonisolated extension Light {
     /// Where the light shines from, in plain words, as the camera sees it: "Upper left, in
     /// front", "Straight on", "Directly behind" (after gpucaster-mac's `DescribeLightDirection`).
     func placeName(seenFrom camera: OrbitCamera) -> String {
-        guard kind == .directional else { return "At the camera" }
+        guard kind == .directional else { return distanceAhead > 0 ? "Ahead of the camera" : "At the camera" }
         return Self.placeName(inView: inView(of: camera))
     }
 

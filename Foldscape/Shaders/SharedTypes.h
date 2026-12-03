@@ -237,6 +237,7 @@ typedef struct {
     float beamCosOuter;      // headlight: cos of the angle from `axis` where the beam ends…
     float beamCosInner;      // …and where its fade starts. Both below −1: no beam, all round
     float falloff;           // headlight: 1 is inverse square, 0 no fading with distance
+    float bulbRadius;        // headlight: its bulb's radius in world units; 0 is a point
 } ExtraLightUniforms;
 
 // What the ground is (step 24, Ground.h).

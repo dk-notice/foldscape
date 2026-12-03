@@ -16,6 +16,12 @@ nonisolated extension SliderTravel {
     static let beamWidth = SliderTravel(range: 10...Light.allRoundBeam, scale: .logarithmic)
     static let beamEdge = SliderTravel(range: Light.beamEdgeRange)
     static let headlightFalloff = SliderTravel(range: Light.falloffRange)
+    /// Curved: the light is usually carried a little way, and inside a hollow a small share of
+    /// the orbit distance is already at the far wall.
+    static let headlightDistance = SliderTravel(range: 0...1, scale: .curved)
+    /// Wider than a far light's: a bulb carried ahead softens its shadows visibly up to the
+    /// limit of 45°.
+    static let headlightSize = SliderTravel(range: Lighting.sunSizeRange)
     static let lightSize = SliderTravel(range: 0...15)
     static let skyBrightness = SliderTravel(range: 0...2, scale: .curved)
     static let halo = SliderTravel(range: 0...5)

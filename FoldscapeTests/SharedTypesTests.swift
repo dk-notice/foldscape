@@ -84,6 +84,7 @@ struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.kind) == 56)
         #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.beamCosOuter) == 60)
         #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.falloff) == 68)
+        #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.bulbRadius) == 72)
         #expect(MemoryLayout<ExtraLightUniforms>.stride == 80)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.top) == 32)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.palette) == 48)

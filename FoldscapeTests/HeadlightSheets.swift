@@ -42,6 +42,10 @@ struct HeadlightSheets {
             ("brightness \(brightness)", headlight { $0.brightness = brightness }) }),
         ("beam-width", [180.0, 140, 100, 70, 45, 20].map { width in
             ("width \(Int(width))°, soft edge 0.5", headlight { $0.beamWidth = width }) }),
+        ("distance", [0.0, 0.05, 0.15, 0.3, 0.5, 0.75].map { distance in
+            ("distance \(distance), fall-off 0.5", headlight { $0.distanceAhead = distance; $0.falloff = 0.5 }) }),
+        ("size", [0.0, 5, 15, 30, 45].map { size in
+            ("distance 0.3, fall-off 0.5, size \(Int(size))°", headlight { $0.distanceAhead = 0.3; $0.size = size; $0.falloff = 0.5 }) }),
         ("soft-edge", [(100.0, 0.0), (100, 0.3), (100, 1), (70, 0), (70, 0.3), (70, 1)].map { width, edge in
             ("width \(Int(width))°, soft edge \(edge)", headlight { $0.beamWidth = width; $0.beamEdge = edge }) }),
     ]

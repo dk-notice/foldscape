@@ -189,7 +189,16 @@ static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 or
         if (facing > 0.0 && reachesSky(Ray{origin, towards}, fractal, ground, tolerance, random)) return extra.light * facing;
         return 0.0;
     }
-    float3 offset = extra.direction - origin;
+    // A bulb with a width (a headlight carried ahead of the camera, step 29b): each sample aims
+    // at a random point of its ball, so the shadows' edges soften, as towardsLight() does for a
+    // far light. A point draws no random numbers, so its pictures keep every bit.
+    float3 position = extra.direction;
+    if (extra.bulbRadius > 0.0) {
+        float2 r = random.next2();
+        float z = 1.0 - 2.0 * r.x, s = sqrt(max(1.0 - z * z, 0.0)), angle = 2.0 * M_PI_F * r.y;
+        position += extra.bulbRadius * float3(s * cos(angle), s * sin(angle), z);
+    }
+    float3 offset = position - origin;
     float distance = length(offset);
     float3 towards = offset / max(distance, 1e-20);
     float facing = dot(normal, towards);
@@ -198,7 +207,7 @@ static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 or
     // angle is measured to `p`, as the distance is: `origin` sits a few pixel widths off the
     // surface, which moved the beam's edge by up to half a degree on a face seen square on
     // (`ExtraLightTests.theBeamLightsItsConeAndFadesAtTheEdge`).
-    float3 fromSurface = extra.direction - p;
+    float3 fromSurface = position - p;
     float beam = saturate((dot(-fromSurface, extra.axis) / max(length(fromSurface), 1e-20) - extra.beamCosOuter)
                           / max(extra.beamCosInner - extra.beamCosOuter, 1e-5));
     beam = beam * beam * (3.0 - 2.0 * beam);

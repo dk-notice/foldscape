@@ -62,4 +62,169 @@ static float groundSeen(float3 origin, float3 direction, constant GroundUniforms
 
 constant float3 groundNormal = float3(0.0, 1.0, 0.0);
 
+// MARK: Ripples (step 30c)
+//
+// The ground stays the flat plane: only the way it faces is tilted, by the slope of a wave
+// pattern (a bump map, the usual way to draw water: the waves are far smaller than the scene,
+// and a raised surface would have to be marched). So ripples change what the ground reflects and
+// how the light falls on it, not where rays meet it: they cast no shadows on one another.
+//
+// Each pattern is a sum of waves, and returns the slope of the water's height (∂h/∂x, ∂h/∂z)
+// directly. `ripples` is the slope's root mean square, whatever the pattern and the size
+// (for the rings: at their middle; they flatten outwards).
+//
+// Far away a wave gets smaller than a pixel. Its tilts then change from sample to sample at
+// random, which never settles into anything but glitter noise. So each wave fades out as the
+// pixel's footprint on the ground nears its length, and what it would have done on average is
+// done instead: the ground gets rougher there by the tilt that was taken away (the idea of
+// Toksvig, "Mipmapping Normal Maps", 2005, and Olano and Baker's LEAN mapping, 2010: slopes too
+// small to see belong to the roughness). Far water is a soft sheen, as it is to the eye.
+
+// How big the spot is that one pixel sees on the ground: `width` across the view, and
+// stretched along it (`along`, level and of length 1) when seen at a low angle.
+struct GroundFootprint {
+    float width;
+    float2 along;
+    float stretchSquared;  // (length along the view / width)², at least 1
+};
+
+static GroundFootprint groundFootprint(float3 direction, float width)
+{
+    float2 level = direction.xz;
+    float levelLength = length(level);
+    // Looking straight down there is no "along", and no stretch either.
+    float2 along = levelLength > 1e-6 ? level / levelLength : float2(1.0, 0.0);
+    float sine = max(abs(direction.y), 0.02);
+    return GroundFootprint{width, along, 1.0 / (sine * sine)};
+}
+
+// How much of a wave of `wavelength` travelling along `heading` (length 1) the pixel still
+// shows: all of it while four pixels span one wave, none once one pixel holds a whole wave.
+static float rippleShown(GroundFootprint footprint, float2 heading, float wavelength)
+{
+    float alongView = dot(heading, footprint.along);
+    float across = footprint.width * sqrt(1.0 + (footprint.stretchSquared - 1.0) * alongView * alongView);
+    return 1.0 - smoothstep(0.25, 1.0, across / wavelength);
+}
+
+// The same for a pattern with no heading: between the footprint's width and its length.
+static float rippleShown(GroundFootprint footprint, float wavelength)
+{
+    return 1.0 - smoothstep(0.25, 1.0, footprint.width * sqrt(sqrt(footprint.stretchSquared)) / wavelength);
+}
+
+// One wave train: adds its slope at `xz`, and to `lost` the share of its slope's variance that
+// the footprint hides. `steepness` is its slope's amplitude.
+static float2 rippleTrain(float2 xz, float2 heading, float wavelength, float steepness, float phase,
+                          GroundFootprint footprint, thread float& lost)
+{
+    float shown = rippleShown(footprint, heading, wavelength);
+    lost += 0.5 * steepness * steepness * (1.0 - shown * shown);
+    return heading * (shown * steepness * cos(2.0 * M_PI_F * dot(heading, xz) / wavelength + phase));
+}
+
+// Wave trains running roughly one way (along x, within 35° of it), each shorter one a little
+// less steep: wind on a lake, with long crests. The headings and lengths share no common
+// measure, so the pattern doesn't visibly repeat. (Six trains spread over 130° were tried
+// first: they wove a regular net.) Steepnesses are scaled so the whole has a slope of 1
+// (root mean square).
+static float2 rippleWaves(float2 xz, GroundFootprint footprint, thread float& lost)
+{
+    const float scale = 0.6217;  // √(2 / Σ steepness²)
+    float2 slope = 0.0;
+    slope += rippleTrain(xz, float2(1.0000,  0.0000), 1.00, 1.00 * scale, 0.0, footprint, lost);
+    slope += rippleTrain(xz, float2(0.9703,  0.2419), 0.78, 0.95 * scale, 1.7, footprint, lost);
+    slope += rippleTrain(xz, float2(0.9816, -0.1908), 0.61, 0.90 * scale, 4.1, footprint, lost);
+    slope += rippleTrain(xz, float2(0.9063,  0.4226), 0.47, 0.85 * scale, 2.9, footprint, lost);
+    slope += rippleTrain(xz, float2(0.9336, -0.3584), 0.37, 0.80 * scale, 5.3, footprint, lost);
+    slope += rippleTrain(xz, float2(0.9945,  0.1045), 0.29, 0.70 * scale, 0.6, footprint, lost);
+    slope += rippleTrain(xz, float2(0.8480, -0.5299), 0.22, 0.60 * scale, 3.4, footprint, lost);
+    slope += rippleTrain(xz, float2(0.8192,  0.5736), 0.17, 0.50 * scale, 2.2, footprint, lost);
+    return slope;
+}
+
+// Circles spreading from `centre`, lower the further out, as a circular wave thins while
+// it spreads (its height falls with the square root of the distance): half as steep 12
+// wave lengths out as at the middle.
+static float2 rippleRings(float2 xz, float2 centre, GroundFootprint footprint, thread float& lost)
+{
+    float2 offset = xz - centre;
+    float distance = length(offset);
+    if (distance < 1e-6) return 0.0;
+    float steepness = M_SQRT2_F / sqrt(1.0 + 0.25 * distance);
+    return rippleTrain(offset, offset / distance, 1.0, steepness, 0.0, footprint, lost);
+}
+
+// A random height at every whole-number point, blended smoothly between them ("value noise"),
+// with its slope worked out alongside (Inigo Quilez, "Value noise derivatives").
+static float2 noiseSlope(float2 at)
+{
+    float2 cell = floor(at);
+    float2 f = at - cell;
+    uint2 corner = uint2(int2(cell));
+    float a = float(pcgHash(corner.x + pcgHash(corner.y)) >> 8) * (1.0 / 16777216.0);
+    float b = float(pcgHash(corner.x + 1u + pcgHash(corner.y)) >> 8) * (1.0 / 16777216.0);
+    float c = float(pcgHash(corner.x + pcgHash(corner.y + 1u)) >> 8) * (1.0 / 16777216.0);
+    float d = float(pcgHash(corner.x + 1u + pcgHash(corner.y + 1u)) >> 8) * (1.0 / 16777216.0);
+    float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    float2 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    float twist = a - b - c + d;
+    return du * float2(b - a + twist * u.y, c - a + twist * u.x);
+}
+
+// Four layers of that noise, each finer and turned: an irregular, hammered surface.
+static float2 rippleChoppy(float2 xz, GroundFootprint footprint, thread float& lost)
+{
+    // 1 / the noise's own slope (about 0.61, root mean square), times 1 / √(Σ steepness²).
+    const float scale = 1.64 * 0.6576;
+    const float steepnesses[4] = {1.0, 0.8, 0.65, 0.5};
+    float2 slope = 0.0;
+    float wavelength = 1.0;
+    for (uint i = 0; i < 4; i++) {
+        float steepness = steepnesses[i] * scale;
+        float shown = rippleShown(footprint, wavelength);
+        lost += 0.61 * 0.61 * steepness * steepness * (1.0 - shown * shown);
+        // The noise's cells are half a wave long. Each layer is turned by 37° and moved, so
+        // their grids don't line up.
+        float2 at = xz * (2.0 / wavelength) + float(i) * float2(17.3, 5.9);
+        float2 turned = noiseSlope(float2(0.7986 * at.x - 0.6018 * at.y, 0.6018 * at.x + 0.7986 * at.y));
+        slope += shown * steepness * float2(0.7986 * turned.x + 0.6018 * turned.y, -0.6018 * turned.x + 0.7986 * turned.y);
+        wavelength *= 0.55;
+    }
+    return slope;
+}
+
+static bool hasRipples(constant GroundUniforms& ground)
+{
+    return ground.ripples > 0.0;
+}
+
+// The way the rippled ground faces at `p`, for a ray arriving along `direction` whose pixel is
+// `width` wide there. `roughening` (out) is what to add to the squared spread of the ground's
+// facets (GGX's α²) for the waves too small for the pixel to show: for GGX α² is about twice
+// the variance of the slope along one axis, which is the variance of the whole slope.
+static float3 rippledNormal(float3 p, float3 direction, float width, constant GroundUniforms& ground,
+                            thread float& roughening)
+{
+    GroundFootprint footprint = groundFootprint(direction, width / ground.rippleSize);
+    float2 xz = p.xz / ground.rippleSize;
+    float lost = 0.0;
+    float2 slope;
+    switch (ground.ripplePattern) {
+        case GroundRippleRings:  slope = rippleRings(xz, ground.centre / ground.rippleSize, footprint, lost); break;
+        case GroundRippleChoppy: slope = rippleChoppy(xz, footprint, lost); break;
+        default:                 slope = rippleWaves(xz, footprint, lost); break;
+    }
+    roughening = ground.ripples * ground.ripples * lost;
+    slope *= ground.ripples;
+    return normalize(float3(-slope.x, 1.0, -slope.y));
+}
+
+// The ground's Roughness with `roughening` added to its α² (α = roughness²).
+static float roughened(float roughness, float roughening)
+{
+    float alpha = roughness * roughness;
+    return sqrt(sqrt(min(alpha * alpha + roughening, 1.0)));
+}
+
 #endif

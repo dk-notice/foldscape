@@ -162,9 +162,9 @@ feature page says what was built).
   normal tint creases a colour. Darkening alone did little; untried as a colour → materials pass.
 - **Finer gradient bands**: weighting later iterations more in the orbit average turned the colour
   noisy, then flat (13b); understand why before offering a "band size" slider → materials pass.
-- **Ripples on the ground** (video 3, 2026-11-30): waves on a water ground (the flat mirror and
-  water ground were built in step 30b). Wave size, height and pattern to be chosen from sheets.
-  **Planned: step 30c.**
+- **Moving ripples** (step 30c): the ground's ripples stand still. A Drift setting (a phase the
+  timeline blends) would move them in a video; a Wind direction would turn the Waves pattern,
+  which always runs along x. Both are small → if wanted.
 - **Light shafts** (step 25a): fog that the sun lights and the shape shadows (god rays), and sunlight
   dimmed by the fog. Needs volume path tracing (scattering inside the fog): slow and noisy → after Batch 3.
 - **Translucent materials** (owner asked about materials, 2026-11-30): jade, wax, marble; light enters

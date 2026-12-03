@@ -56,7 +56,7 @@ struct CameraUniformsLayoutTests {
 
 /// Four float3 (16 bytes each), then the cone's cosine, the bounce count and the light count, then
 /// three extra lights from 80 (two float3, two floats and the kind: 48 each), then the ground from 224
-/// (a float3, a float2, two floats and the mode, rounded up to 48), 272 in all.
+/// (a float3, a float2, two floats, the mode, three more floats, the ripples' two and their pattern, rounded up to 64).
 /// The material: three float3, the 7-colour palette from 48 to 160, then five 4-byte values,
 /// rounded up to its 16-byte alignment, 192.
 struct LightingUniformsLayoutTests {
@@ -68,10 +68,10 @@ struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<LightingUniforms>.offset(of: \.lightCount) == 72)
         #expect(MemoryLayout<LightingUniforms>.offset(of: \.lights) == 80)
         #expect(MemoryLayout<LightingUniforms>.offset(of: \.ground) == 320)
-        #expect(MemoryLayout<LightingUniforms>.offset(of: \.haloStrength) == 368)
-        #expect(MemoryLayout<LightingUniforms>.offset(of: \.haloPower) == 372)
-        #expect(MemoryLayout<LightingUniforms>.offset(of: \.fog) == 376)
-        #expect(MemoryLayout<LightingUniforms>.stride == 400)
+        #expect(MemoryLayout<LightingUniforms>.offset(of: \.haloStrength) == 384)
+        #expect(MemoryLayout<LightingUniforms>.offset(of: \.haloPower) == 388)
+        #expect(MemoryLayout<LightingUniforms>.offset(of: \.fog) == 392)
+        #expect(MemoryLayout<LightingUniforms>.stride == 416)
         #expect(MemoryLayout<FogUniforms>.stride == 12)
         #expect(MemoryLayout<GroundUniforms>.offset(of: \.centre) == 16)
         #expect(MemoryLayout<GroundUniforms>.offset(of: \.height) == 24)
@@ -79,7 +79,10 @@ struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<GroundUniforms>.offset(of: \.amount) == 36)
         #expect(MemoryLayout<GroundUniforms>.offset(of: \.roughness) == 40)
         #expect(MemoryLayout<GroundUniforms>.offset(of: \.metal) == 44)
-        #expect(MemoryLayout<GroundUniforms>.stride == 48)
+        #expect(MemoryLayout<GroundUniforms>.offset(of: \.ripples) == 48)
+        #expect(MemoryLayout<GroundUniforms>.offset(of: \.rippleSize) == 52)
+        #expect(MemoryLayout<GroundUniforms>.offset(of: \.ripplePattern) == 56)
+        #expect(MemoryLayout<GroundUniforms>.stride == 64)
         #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.light) == 16)
         #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.axis) == 32)
         #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.cosRadius) == 48)

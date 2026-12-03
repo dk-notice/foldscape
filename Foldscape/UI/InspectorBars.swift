@@ -32,6 +32,9 @@ nonisolated extension SliderTravel {
     static let groundRoughness = SliderTravel(range: Ground.shineRange)
     static let groundMetal = SliderTravel(range: Ground.shineRange)
     static let groundRadius = SliderTravel(range: 0.5...50, scale: .logarithmic)
+    /// By 0.25 a reflection is broken up beyond telling (the ripple sheets, step 30c).
+    static let groundRipples = SliderTravel(range: 0...0.3)
+    static let groundRippleSize = SliderTravel(range: 0.02...5, scale: .logarithmic)
 
     // Lens and post.
     static let aperture = SliderTravel(range: 0...2)

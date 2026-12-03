@@ -161,7 +161,7 @@ The rows work the same everywhere:
   - **Click the number** to type an exact value (sent on Return or when you click elsewhere). The
     box may take more than the bar's range: a bar pinned at its end means the value is past it.
   - Not every bar is even. A **logarithmic** bar gives each power of ten the same travel
-    (distances, sizes and ratios: the camera's Distance, Focus, Fog Distance, the ground's Radius, Placement's
+    (distances, sizes and ratios: the camera's Distance, Focus, Fog Distance, the ground's Radius and Ripple size, Placement's
     Size, Glow Size, a grade's Gamma, the gradient's Repeat, a headlight's Beam width). A **curved** bar starts
     at zero and spreads the small values out: its middle is a quarter of its top (every light's
     Brightness, Sky brightness, Glow Strength, a headlight's Distance). A headlight's Brightness bar ends at 4, the sun's
@@ -211,7 +211,7 @@ Placement, Fold Planes and the transforms start closed.
 | | The light's rows. Extra lights: Kind (Directional, or Headlight, at the camera or ahead of it; read only). Directional: Azimuth and Elevation (degrees), **Follows camera** (it turns with the camera, so the picture stays lit from the same side; azimuth 0 is then behind the camera), Size (softer shadows). Headlight: **Distance** (how far ahead of the camera it is carried, as a share of the way to the point the camera orbits; 0 is at the camera), **Size** (the bulb's width seen from the camera, for softer shadows; dimmed at Distance 0), **Beam width** (the cone's angle about the camera's view: a spot when narrow, 360 shines every way), **Soft edge** (0 a hard-edged circle, 1 fading from the middle), **Fall-off** (0 lights near and far alike, 1 is a real lamp that fades with distance). Every light: Brightness and Color. |
 | **Sky** | **Warm / Neutral / Cool**: set the sun and sky colors together. Sky brightness, horizon and zenith colors, Halo (the glow around the sun; 0 is off) and Halo size, Bounces (1–8: how many times light bounces). |
 | **Fog** | **Show fog**: far things fade into the sky's color. Distance (how far away things are half hidden), Hug ground (0: even everywhere; higher: thick at the ground's height, thinning above). |
-| **Ground** | **Show ground**: a level ground under the fractal, catching its shadows, seen from above only. Switching it on puts it at the shape's lowest point. Height, **Touch Shape** (put it at the lowest point again), Color, **Roughness** (0–1: 1 is matte; lower gives a shine, a mirror at 0) and **Metal** (0–1: 0 reflects without color, most at a low angle, like stone or water; 1 is a metal, its reflection tinted by the color), Shape (Endless or Disc) and the disc's Radius. |
+| **Ground** | **Show ground**: a level ground under the fractal, catching its shadows, seen from above only. Switching it on puts it at the shape's lowest point. Height, **Touch Shape** (put it at the lowest point again), Color, **Roughness** (0–1: 1 is matte; lower gives a shine, a mirror at 0) and **Metal** (0–1: 0 reflects without color, most at a low angle, like stone or water; 1 is a metal, its reflection tinted by the color), **Ripples** (how steep the waves are; 0 is flat), **Ripple size** (the longest waves' length) and **Pattern** (Waves run one way, Rings spread from under the fractal, Choppy has no direction), Shape (Endless or Disc) and the disc's Radius. |
 
 ### Camera tab
 

@@ -9,6 +9,11 @@ extension GroundUniforms {
         // Shiny or matte is decided from the numbers the shader gets, as `hasGloss()` does for
         // the fractal: a roughness a hair under 1 is 1 as a Float, and so matte.
         let roughness = Float(ground.roughness), metal = Float(ground.metal)
+        let pattern: GroundRipple = switch ground.ripplePattern {
+        case .waves: .waves
+        case .rings: .rings
+        case .choppy: .choppy
+        }
         self.init(colour: simd_float3(ground.colour),
                   centre: simd_float2(Float(placement.position.x), Float(placement.position.z)),
                   height: Float(ground.height),
@@ -16,6 +21,10 @@ extension GroundUniforms {
                   mode: !ground.isVisible ? .off : roughness < 1 || metal > 0 ? .shiny : .matte,
                   amount: Float(ground.amount),
                   roughness: roughness,
-                  metal: metal)
+                  metal: metal,
+                  ripples: Float(ground.ripples),
+                  // The shader divides by it: never 0, even from a scene that wasn't clamped.
+                  rippleSize: Float(ground.rippleSize.clamped(to: Ground.rippleSizeRange)),
+                  ripplePattern: pattern)
     }
 }

@@ -10,6 +10,11 @@ nonisolated struct Ground: Codable, Equatable {
     enum Shape: String, Codable, CaseIterable {
         case endless, disc
     }
+    /// The pattern of the ripples (Shaders/Ground.h): wave trains running one way, as wind
+    /// raises; circles spreading from under the fractal; or an irregular surface with no direction.
+    enum RipplePattern: String, Codable, CaseIterable {
+        case waves, rings, choppy
+    }
 
     var isShown = false
     /// World y of the plane. Show Ground and Touch Shape set it to the shape's lowest point.
@@ -29,12 +34,21 @@ nonisolated struct Ground: Codable, Equatable {
     /// ground on one end only, where it dissolves in: each ray passes through with probability
     /// 1 − amount. Saved, so Keep Mix keeps a half-dissolved ground; Show Ground sets it back to 1.
     var amount: Double = 1
+    /// Ripples (step 30c): how steep the waves are, as their slope (root mean square). 0 is the
+    /// flat ground. They tilt what the ground reflects and how light falls on it; the plane
+    /// itself stays flat.
+    var ripples = 0.0
+    /// The longest wave's length in world units.
+    var rippleSize = 0.3
+    var ripplePattern = RipplePattern.choppy
 
     static let heightRange: ClosedRange<Double> = -20...20
     static let colourRange: ClosedRange<Double> = 0...1
     static let shineRange: ClosedRange<Double> = 0...1
     static let radiusRange: ClosedRange<Double> = 0.1...50
     static let amountRange: ClosedRange<Double> = 0...1
+    static let ripplesRange: ClosedRange<Double> = 0...1
+    static let rippleSizeRange: ClosedRange<Double> = 0.01...10
 
     /// Whether the renderer draws it at all.
     var isVisible: Bool { isShown && amount > 0 }
@@ -55,6 +69,9 @@ nonisolated extension Ground {
         shape = try c.decodeIfPresent(Shape.self, forKey: .shape) ?? d.shape
         radius = try c.decodeIfPresent(Double.self, forKey: .radius) ?? d.radius
         amount = try c.decodeIfPresent(Double.self, forKey: .amount) ?? d.amount
+        ripples = try c.decodeIfPresent(Double.self, forKey: .ripples) ?? d.ripples
+        rippleSize = try c.decodeIfPresent(Double.self, forKey: .rippleSize) ?? d.rippleSize
+        ripplePattern = try c.decodeIfPresent(RipplePattern.self, forKey: .ripplePattern) ?? d.ripplePattern
     }
 
     func clamped() -> Ground {
@@ -65,6 +82,8 @@ nonisolated extension Ground {
         ground.metal = metal.clamped(to: Self.shineRange)
         ground.radius = radius.clamped(to: Self.radiusRange)
         ground.amount = amount.clamped(to: Self.amountRange)
+        ground.ripples = ripples.clamped(to: Self.ripplesRange)
+        ground.rippleSize = rippleSize.clamped(to: Self.rippleSizeRange)
         return ground
     }
 }

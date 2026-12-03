@@ -57,7 +57,15 @@ static float3 inferno(float x)
 static float3 normalsView(Ray ray, March marched, constant FractalUniforms& fractal, constant GroundUniforms& ground,
                           float pixelAngle)
 {
-    if (groundBeforeShape(ray, marched, ground) < noGround) return decodeSRGB(groundNormal * 0.5 + 0.5);
+    float tGround = groundBeforeShape(ray, marched, ground);
+    if (tGround < noGround) {
+        float3 normal = groundNormal;
+        if (hasRipples(ground)) {
+            float unused;
+            normal = rippledNormal(ray.origin + tGround * ray.direction, ray.direction, pixelAngle * tGround, ground, unused);
+        }
+        return decodeSRGB(normal * 0.5 + 0.5);
+    }
     if (marched.end == MarchEnd::leftBounds) return debugBackground;
     if (marched.end == MarchEnd::startedInside) return insideColour;
     return decodeSRGB(normalAtEnd(ray, marched, fractal, pixelAngle) * 0.5 + 0.5);

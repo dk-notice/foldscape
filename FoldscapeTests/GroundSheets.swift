@@ -6,13 +6,15 @@ import Testing
 /// Step 24a's option sheet: kinds of ground, colours and heights under two scenes, with a high
 /// and a low sun, for the owner to choose from (step 24a). Kept to compare grounds again.
 /// And the ground's shine (step 30b): one sheet per scene, the ground's Roughness across, its
-/// Metal and colour down.
+/// Metal and colour down. And its ripples (step 30c): the three patterns down, steepness or
+/// size across, on a mirror and on dark water.
 /// Not a pass/fail test, and off unless asked for:
 ///
 ///     TEST_RUNNER_GROUND_SHEETS=1 scripts/test.sh GroundSheets
 ///
 /// Output: `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeGround/ground-options.png` and
-/// `ground-shine-default.png`, `ground-shine-megastructure.png`. Choices: `docs/features/ground.md`.
+/// `ground-shine-default.png`, `ground-shine-megastructure.png`, `ripple-steepness-….png`,
+/// `ripple-size-….png`. Choices: `docs/features/ground.md`.
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["GROUND_SHEETS"] != nil))
 struct GroundSheets {
@@ -154,6 +156,50 @@ struct GroundSheets {
                 }
             }
             try canvas.pixelImage().writePNG(to: Self.output.appending(path: "ground-shine-\(name.lowercased()).png"))
+        }
+        print("GROUND SHEET: \(Self.output.path)")
+    }
+
+    /// Ripples (step 30c): the patterns down, how steep across (`ripple-steepness-…`) and how
+    /// long across (`ripple-size-…`), on a mirror and on dark water, from a low camera.
+    @Test func rippleSheets() throws {
+        try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
+        let grounds: [(name: String, ground: Ground)] = [
+            ("mirror", Ground(isShown: true, colour: [0.8, 0.8, 0.8], roughness: 0.05, metal: 1)),
+            ("water", Ground(isShown: true, colour: [0.01, 0.03, 0.04], roughness: 0.05, metal: 0)),
+        ]
+        let steepnesses = [0.0, 0.03, 0.06, 0.12, 0.25], sizes = [0.05, 0.15, 0.4, 1.0, 2.5]
+        let labelHeight = 24, margin = 10
+        for (sceneName, base) in Self.scenes() {
+            var scene = base
+            scene.camera.pitch = 10
+            let (lowest, _) = Self.footprint(of: scene)
+            for (groundName, ground) in grounds {
+                for (sheet, values) in [("steepness", steepnesses), ("size", sizes)] {
+                    let canvas = Canvas(width: margin + values.count * (Self.tileWidth + margin),
+                                        height: margin + Ground.RipplePattern.allCases.count * (Self.tileHeight + labelHeight + margin))
+                    for (rowIndex, pattern) in Ground.RipplePattern.allCases.enumerated() {
+                        for (column, value) in values.enumerated() {
+                            var tile = scene
+                            tile.ground = ground
+                            tile.ground.height = lowest
+                            tile.ground.ripplePattern = pattern
+                            tile.ground.ripples = sheet == "steepness" ? value : 0.1
+                            tile.ground.rippleSize = sheet == "size" ? value : 0.3
+                            let picture = PixelImage(texture: Self.renderer.renderOffscreen(
+                                width: Self.tileWidth, height: Self.tileHeight, samples: Self.samples,
+                                scene: tile, debugView: .shaded))
+                            let x = margin + column * (Self.tileWidth + margin)
+                            let y = margin + rowIndex * (Self.tileHeight + labelHeight + margin)
+                            canvas.text("\(pattern.rawValue), ripples \(tile.ground.ripples), size \(tile.ground.rippleSize)",
+                                        x: x, y: y + 2, size: 15)
+                            canvas.image(picture, x: x, y: y + labelHeight)
+                        }
+                    }
+                    try canvas.pixelImage().writePNG(to: Self.output.appending(
+                        path: "ripple-\(sheet)-\(sceneName.lowercased())-\(groundName).png"))
+                }
+            }
         }
         print("GROUND SHEET: \(Self.output.path)")
     }

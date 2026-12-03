@@ -61,8 +61,8 @@ in the setting's range. The rules:
 - **Angles** that are orientations (rotations, the sun's azimuth, the camera's yaw) go the short way
   round, so 170° to −170° passes 180°. The rotation step is a rate (degrees per iteration), so it
   blends straight.
-- **Four sizes and distances on a log scale**, so ½ to 2 passes 1 halfway: the camera's distance,
-  the placement's size, the fog's distance, the glow's size. Other sizes (base shape, light, ground
+- **Five sizes and distances on a log scale**, so ½ to 2 passes 1 halfway: the camera's distance,
+  the placement's size, the fog's distance, the glow's size, the ground's ripple size. Other sizes (base shape, light, ground
   radius, halo) blend straight.
 - **Placement:** position straight, the turn as one rotation the shortest way (quaternions), size on
   a log scale.
@@ -85,7 +85,8 @@ in the setting's range. The rules:
   switch flips at halfway.
 - **Fog, ground and glow** on one end only fade in with the blend instead of popping (the fog
   thins, the ground dissolves, the glow's strength fades).
-- **Switches with no in-between** (tone map, endless ↔ disc, follows camera) change at halfway, as
+- **Ripples** on one end only grow in that end's size and pattern (a flat end's own are not used).
+- **Switches with no in-between** (tone map, endless ↔ disc, the ripples' pattern, follows camera) change at halfway, as
   do two exactly opposite plane normals (they have no average).
 - **Timeline only:** easing reshapes `t` and nothing else; with more than two keys, a smooth camera
   path is a monotone cubic through all of them instead of a straight blend (a light that follows the

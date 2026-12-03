@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-02 (step 30b done: Roughness and Metal on the ground)
+Updated: 2026-12-03 (step 30c done: ripples on the ground)
 
 ## Now
 
@@ -39,16 +39,21 @@ Updated: 2026-12-02 (step 30b done: Roughness and Metal on the ground)
   the same `Gloss.h`: a mirror, brushed metal, still water. New and older grounds stay matte, and
   matte ground pictures are unchanged to the bit. A mirror bounce off the ground isn't counted
   against Bounces, so a reflection is lit as the shape is. How and why: `docs/features/ground.md`.
-- **Next: step 30c (ripples on the ground;** split from 30b with the owner, look to be chosen
-  from sheets), then 31 (noise check: how many samples shiny scenes need, not measured yet; it
-  also looks at the bright speckles a shiny ground shows round the shape's foot at Roughness
-  0.1 to 0.3). Start each step with `/next-step`.
+- **Step 30c is done:** the ground has Ripples (how steep), Ripple size and a Pattern (Waves,
+  Rings, Choppy; Light tab, Ground), chosen by the owner from `GroundSheets.rippleSheets`. The
+  ground stays a flat plane and only the way it faces is tilted; waves too small for a pixel
+  fade out and roughen it instead. New and older grounds stay flat, and flat pictures are
+  unchanged to the bit. Ripples stand still and Waves run along x: moving them is parked
+  (`docs/ideas.md`, "Moving ripples"). How and why: `docs/features/ground.md`.
+- **Next: step 31 (noise check:** how many samples shiny scenes need, rippled water included,
+  not measured yet; it also looks at the bright speckles a shiny ground shows round the shape's
+  foot at Roughness 0.1 to 0.3). Start each step with `/next-step`.
 - **Sheets have a recipe:** `docs/howto.md`, "Choosing a look from render sheets", lists the kept
   sheet suites and how to make one. A bar the range sheets render is defined once, in
   `Foldscape/UI/InspectorBars.swift`, for the row and the sheet. `HeadlightSheets.caves` are the
   views to borrow for anything that must look right in the dark inside a shape. `MaterialSheets`
   (Roughness across, Metal down, five scenes) are the sheets to choose material values from;
-  `GroundSheets.shineSheets` is the same for the ground.
+  `GroundSheets.shineSheets` is the same for the ground, and `rippleSheets` for its ripples.
 - Owner's questions from 2026-12-02, recorded: toolbar pop-ups that scroll, and whether View and Samples belong in
   the toolbar (`docs/tweaks.md`; the layout question is for step 34).
 - Parked, not planned: the rest of an outside code review's points (`docs/ideas.md`, "From an
@@ -108,7 +113,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   Measure window speed with `OrbitBenchmark`, window in front (`docs/howto.md`).
 - **Random numbers come from pixel and sample index only,** so renders repeat exactly.
 - **Matte keeps its own statements in `radiance()`** (`if (glossy) … else …`), so matte pictures
-  keep every bit; a matte ground likewise (`GroundModeMatte`). A change to the path tracer is checked with the gallery sheet *and*
+  keep every bit; a matte ground likewise (`GroundModeMatte`), and a flat one (`hasRipples`). A change to the path tracer is checked with the gallery sheet *and*
   `scripts/docs-pictures.sh` (no picture may change): the gallery alone missed a few changed pixels
   in step 30a (`docs/howto.md`, "Checking a cleanup").
 - **No sample may carry on more light than a white surface would** (`GlossTests`, `FurnaceTests`):

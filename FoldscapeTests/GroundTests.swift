@@ -262,6 +262,90 @@ struct GroundTests {
         #expect(Self.averages(scene, ground: nearlyMatte, samples: 4) == matte)
     }
 
+    // MARK: Ripples (step 30c)
+
+    /// Ripples of no steepness are the flat ground, value for value, whatever their size and
+    /// pattern say: matte and mirror.
+    @Test func ripplesOfNoSteepnessChangeNothing() {
+        let scene = Self.sunLitScene()
+        for flat in [Self.ground(), Self.mirror()] {
+            var sized = flat
+            sized.rippleSize = 2
+            sized.ripplePattern = .rings
+            #expect(Self.averages(scene, ground: sized, samples: 8) == Self.averages(scene, ground: flat, samples: 8))
+        }
+    }
+
+    /// On a mirror, ripples move what shows in the ground but add and take no light. Under the
+    /// sky that brightens with height (as in `aMirrorGroundShowsTheSky`) the rippled picture
+    /// differs from the flat one. Under an even white sky with a black box, a rippled white
+    /// mirror shows white wherever the flat one does not show the box's reflection, less the
+    /// few rays a ripple tilts onto the box: no ground pixel is brighter than the sky.
+    @Test(arguments: Ground.RipplePattern.allCases)
+    func ripplesMoveTheReflection(pattern: Ground.RipplePattern) {
+        var rippled = Self.mirror()
+        rippled.ripples = 0.15
+        rippled.rippleSize = 0.8
+        rippled.ripplePattern = pattern
+
+        var graded = Self.skyLitScene()
+        graded.lighting.skyHorizon = [0, 0, 0]
+        graded.camera.pitch = 30
+        let flat = Self.averages(graded, ground: Self.mirror(), samples: 32)
+        let waved = Self.averages(graded, ground: rippled, samples: 32)
+        let moved = zip(flat, waved).filter { abs($0 - $1) > 0.02 }.count
+        #expect(moved > flat.count / 20, "only \(moved) pixels changed")
+
+        var even = Self.skyLitScene()
+        even.lighting.bounces = 1  // the box is black; a mirror bounce off the ground isn't counted
+        let onGround = Self.showsGround(even)
+        let values = Self.averages(even, ground: rippled, samples: 32)
+        var tooBright = 0, sum: Float = 0, count: Float = 0
+        for (value, isGround) in zip(values, onGround) where isGround {
+            if value > 1.0001 { tooBright += 1 }
+            sum += value
+            count += 1
+        }
+        #expect(tooBright == 0)
+        #expect(sum / count > 0.9, "the rippled mirror lost light: mean \(sum / count)")
+    }
+
+    /// Ripples too small for a pixel to show make the ground rougher instead: a mirror with
+    /// the smallest ripples blurs the box's reflection, as a rough ground does, where the same
+    /// ripples simply faded away would leave the flat mirror's sharp picture.
+    @Test func ripplesTooSmallToSeeBlurTheReflection() {
+        var scene = Self.skyLitScene()
+        scene.lighting.bounces = 1  // the reflected box black, the reflected sky white
+        var rippled = Self.mirror()
+        rippled.ripples = 0.3
+        rippled.rippleSize = Ground.rippleSizeRange.lowerBound
+        let sharp = Self.averages(scene, ground: Self.mirror(), samples: 64)
+        let blurred = Self.averages(scene, ground: rippled, samples: 64)
+        var skyDarkened = 0, boxLightened = 0
+        for index in sharp.indices {
+            if sharp[index] > 0.99 && blurred[index] < 0.9 { skyDarkened += 1 }
+            if sharp[index] < 0.01 && blurred[index] > 0.1 { boxLightened += 1 }
+        }
+        #expect(skyDarkened > 50 && boxLightened > 50, "\(skyDarkened) darkened, \(boxLightened) lightened")
+    }
+
+    /// A matte ground shows ripples as light and shade: lit by a low sun alone, some of its
+    /// points are brighter than the flat ground and some darker.
+    @Test func aMatteGroundShowsRipplesAsShading() {
+        var scene = Self.sunLitScene()
+        scene.lighting.sunElevation = 20
+        var rippled = Self.ground()
+        rippled.ripples = 0.2
+        rippled.rippleSize = 1
+        let flat = Self.averages(scene, ground: Self.ground(), samples: 8)
+        let waved = Self.averages(scene, ground: rippled, samples: 8)
+        // The flat ground's brightness in the sun, read at a point clear of the box and its shadow.
+        let lit = flat[Self.pixel(of: Self.onGround(-6, 3), camera: scene.camera)]
+        let brighter = zip(flat, waved).filter { abs($0 - lit) < 0.01 * lit && $1 > $0 * 1.1 }.count
+        let darker = zip(flat, waved).filter { abs($0 - lit) < 0.01 * lit && $1 < $0 * 0.9 }.count
+        #expect(brighter > 50 && darker > 50, "brighter \(brighter), darker \(darker)")
+    }
+
     // MARK: Disc, below, off
 
     /// A disc of radius 3: ground inside, sky (white, 1) beyond its edge.

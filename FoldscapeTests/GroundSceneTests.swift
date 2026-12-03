@@ -13,7 +13,7 @@ struct GroundModelTests {
     @Test func roundTripKeepsEveryValue() throws {
         var scene = SceneModel()
         scene.ground = Ground(isShown: true, height: -1.5, colour: [0.6, 0.4, 0.2], roughness: 0.2, metal: 0.7,
-                              shape: .disc, radius: 4, amount: 0.3)
+                              shape: .disc, radius: 4, amount: 0.3, ripples: 0.15, rippleSize: 1.5, ripplePattern: .rings)
         let data = try SceneFile.data(for: scene)
         #expect(try SceneFile.scene(from: data).ground == scene.ground)
     }
@@ -29,7 +29,7 @@ struct GroundModelTests {
         let json = #"""
         { "format": "foldscape-scene", "version": 1, "scene": {
             "ground": { "isShown": true, "height": 99, "colour": [2, -1, 0.5], "radius": 0, "amount": 3,
-                        "roughness": -1, "metal": 4 } } }
+                        "roughness": -1, "metal": 4, "ripples": 7, "rippleSize": 0 } } }
         """#
         let ground = try SceneFile.scene(from: Data(json.utf8)).ground
         #expect(ground.height == Ground.heightRange.upperBound)
@@ -37,6 +37,7 @@ struct GroundModelTests {
         #expect(ground.radius == Ground.radiusRange.lowerBound)
         #expect(ground.amount == 1)
         #expect(ground.roughness == 0 && ground.metal == 1)
+        #expect(ground.ripples == Ground.ripplesRange.upperBound && ground.rippleSize == Ground.rippleSizeRange.lowerBound)
     }
 
     /// A file from before step 30b has a ground with no shine: it stays matte.
@@ -44,6 +45,8 @@ struct GroundModelTests {
         let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "ground": { "isShown": true } } }"#
         let ground = try SceneFile.scene(from: Data(json.utf8)).ground
         #expect(ground.isShown && ground.roughness == 1 && ground.metal == 0)
+        // …and, from before step 30c, no ripples: flat.
+        #expect(ground.ripples == 0)
     }
 
     @Test func twoGroundsBlendStraight() {
@@ -58,6 +61,30 @@ struct GroundModelTests {
         polished.metal = 1
         let shine = Ground.blend(a, polished, 0.25)
         #expect(shine.roughness == 0.75 && shine.metal == 0.25)
+    }
+
+    /// Ripples (step 30c): how steep blends straight, so a flat end's ripples die away; the size
+    /// on a log scale (0.1 to 1.6 passes 0.4 halfway); the pattern switches at halfway.
+    /// A flat end's size and pattern show nowhere: the blend keeps the rippled end's from the
+    /// start, so its ripples grow in place and no other pattern shows on the way.
+    @Test func ripplesBlend() {
+        var a = Self.shown, b = Self.shown
+        a.ripples = 0.1
+        a.rippleSize = 0.1
+        a.ripplePattern = .waves
+        b.ripples = 0.3
+        b.rippleSize = 1.6
+        b.ripplePattern = .rings
+        let quarter = Ground.blend(a, b, 0.25), half = Ground.blend(a, b, 0.5)
+        #expect(abs(quarter.ripples - 0.15) < 1e-12 && quarter.ripplePattern == .waves)
+        #expect(abs(half.rippleSize - 0.4) < 1e-12)
+        #expect(Ground.blend(a, b, 0.75).ripplePattern == .rings)
+
+        a.ripples = 0
+        for (from, to, t) in [(a, b, 0.25), (b, a, 0.75)] {
+            let mix = Ground.blend(from, to, t)
+            #expect(abs(mix.ripples - 0.075) < 1e-12 && mix.rippleSize == 1.6 && mix.ripplePattern == .rings)
+        }
     }
 
     /// A ground on one end only dissolves in: its own settings, `amount` the share of the way.
@@ -98,6 +125,17 @@ struct GroundModelTests {
         metal.metal = 0.25
         let satinUniforms = GroundUniforms(satin, placement: placement)
         #expect(satinUniforms.mode == .shiny && satinUniforms.roughness == 0.5 && satinUniforms.metal == 0)
+        // Ripples (step 30c) leave the mode alone: a matte ground can have them.
+        var rippled = Self.shown
+        rippled.ripples = 0.1
+        rippled.rippleSize = 0.7
+        rippled.ripplePattern = .rings
+        let rippledUniforms = GroundUniforms(rippled, placement: placement)
+        #expect(rippledUniforms.mode == .matte && rippledUniforms.ripples == 0.1 && rippledUniforms.rippleSize == 0.7)
+        #expect(rippledUniforms.ripplePattern == .rings && uniforms.ripples == 0)
+        // The shader divides by the size: a scene that was never clamped can't hand it 0.
+        rippled.rippleSize = 0
+        #expect(GroundUniforms(rippled, placement: placement).rippleSize == Float(Ground.rippleSizeRange.lowerBound))
         #expect(GroundUniforms(metal, placement: placement).mode == .shiny)
         var nearlyMatte = Self.shown
         nearlyMatte.roughness = 1 - 1e-12  // 1 as a Float
@@ -276,5 +314,57 @@ struct GroundRenderTests {
         let far = values[GroundTests.pixel(of: GroundTests.onGround(-6, 3), camera: scene.camera)]
         #expect(abs(far - 0.75) < 0.08, "far ground \(far)")
         #expect(values == GroundTests.averages(scene, ground: scene.ground, samples: 128))
+    }
+
+    // MARK: Ripples (step 30c)
+
+    /// The Normals view shows the ripples: near the camera the ground no longer faces straight
+    /// up everywhere, and its tilts average out (waves lean both ways). Ripples far too small
+    /// for a pixel are faded away: the ground faces straight up again.
+    @Test(arguments: Ground.RipplePattern.allCases)
+    func theNormalsViewShowsRipples(pattern: Ground.RipplePattern) {
+        var scene = Self.boxOverGround()
+        scene.ground.ripples = 0.2
+        scene.ground.rippleSize = 1
+        scene.ground.ripplePattern = pattern
+        // The Normals view stores each axis as a screen value: up is 1 in green, and level is
+        // sRGB 0.5 (0.214 linear) in red and blue.
+        let level: Float = 0.214
+        func tilts(_ scene: SceneModel) -> (most: Float, mean: Float) {
+            let values = Self.renderer.renderAccumulation(width: GroundTests.width, height: GroundTests.height,
+                                                           samples: 1, scene: scene, debugView: .normals).rgbaFloats()
+            var most: Float = 0, sum: Float = 0, count: Float = 0
+            // The bottom rows of the picture: ground, clear of the box.
+            for pixel in (GroundTests.width * (GroundTests.height - 10))..<(GroundTests.width * GroundTests.height) {
+                let tilt = values[4 * pixel] - level
+                most = max(most, abs(tilt))
+                sum += tilt
+                count += 1
+            }
+            return (most, sum / count)
+        }
+        let rippled = tilts(scene)
+        #expect(rippled.most > 0.05, "no tilt: \(rippled)")
+        #expect(abs(rippled.mean) < 0.03, "the tilts lean one way: \(rippled)")
+        scene.ground.rippleSize = Ground.rippleSizeRange.lowerBound
+        let tiny = tilts(scene)
+        #expect(tiny.most < 0.002, "ripples smaller than a pixel still show: \(tiny)")
+    }
+
+    /// A white ground with ripples, far below the box under a white sky, still disappears
+    /// exactly, matte, satin or a mirror: tilting the way it faces, and turning a ray that
+    /// leaves downwards back up, creates and loses no light. Close under the box no pixel
+    /// comes out brighter than the sky.
+    @Test(arguments: Ground.RipplePattern.allCases, [(1.0, 0.0), (0.4, 0.5), (0.0, 1.0)])
+    func furnaceWithARippledWhiteGround(pattern: Ground.RipplePattern, shine: (roughness: Double, metal: Double)) throws {
+        var scene = FurnaceTests.furnace(FurnaceTests.box)
+        scene.ground = Ground(isShown: true, height: -19, colour: [1, 1, 1], roughness: shine.roughness, metal: shine.metal,
+                              ripples: 0.3, rippleSize: 0.5, ripplePattern: pattern)
+        try FurnaceTests.expectDisappears(FurnaceTests.averages(scene))
+        scene.ground.height = -1
+        let values = FurnaceTests.averages(scene)
+        try FurnaceTests.expectNoLightCreated(values)
+        let mean = values.reduce(0, +) / Float(values.count)
+        #expect(mean >= 0.995, "light lost: mean \(mean)")
     }
 }

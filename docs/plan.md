@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`. Now: Batch 3 (Materials); 30a and 30b are done, 30c (ripples on the ground) is next.
+`v1.2`. Now: Batch 3 (Materials); step 30 is done (30a, 30b, 30c), 31 (noise check) is next.
 
 ## Finished steps
 
@@ -45,6 +45,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 29, 29b | The headlight as a fill light: beam width, soft edge and fall-off, an on/off switch, the new headlight chosen on sheets of views from inside hollows; each sheet bar defined once. Then Distance, to carry it ahead of the camera, and Size for its shadows there |
 | 30a | Roughness and Metal on the fractal: a shine with highlights from every light and reflections of the sky and the shape; matte scenes unchanged to the bit; the denoiser told about the shine |
 | 30b | Roughness and Metal on the ground: a mirror, brushed metal, still water; the reflection lit as the shape is; a matte ground unchanged to the bit |
+| 30c | Ripples on the ground: steepness, size and three patterns (Waves, Rings, Choppy) chosen from sheets; waves too small to see roughen the ground instead; a flat ground unchanged to the bit |
 
 ## Batch-end checks
 
@@ -113,8 +114,8 @@ surfaces need more samples (sharp highlights, fireflies): step 31 measures how m
   (Surface tab); GGX, importance-sampled, every light's highlight through next event estimation.
 - **30b Shiny ground:** done: [Ground](features/ground.md). The ground has its own Roughness and
   Metal (Light tab), through the same shine as the fractal.
-- **30c Ripples:** waves on a shiny ground, for water (idea: Ripples on the ground). Wave size,
-  height and pattern chosen from sheets. Split from 30b with the owner (2026-12-02).
+- **30c Ripples:** done: [Ground](features/ground.md). Ripples, Ripple size and a Pattern
+  (Waves, Rings, Choppy) tilt what the ground reflects; the ground itself stays flat.
 
 **Done when:** two sliders turn chalk into satin, polished stone or gold; the sun puts a highlight on
 shiny surfaces; the ground can reflect the fractal; the furnace test passes (no material reflects more
@@ -122,7 +123,7 @@ than it receives); old files stay matte.
 
 ### 31 — Noise check
 Shiny surfaces settle slower. Re-run step 15's samples test on shiny scenes (satin, gold, a mirror
-ground) and show the owner the sheet. Then decide with them: today's sample numbers, new ones, or one of
+ground, rippled water) and show the owner the sheet. Then decide with them: today's sample numbers, new ones, or one of
 the parked speed ideas (`docs/ideas.md`, Rendering speed: quality modes, adaptive sampling). Building one
 is 31b, only if chosen. Seen in 30b, to look at here: bright speckles round the foot of a shape on
 a ground at Roughness 0.1 to 0.3 (`docs/features/ground.md`, Known limits); the usual cure is to

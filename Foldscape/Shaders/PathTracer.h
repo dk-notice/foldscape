@@ -273,6 +273,18 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         bool glossy = onGround ? lighting.ground.mode == GroundModeShiny : hasGloss(material);
         float roughness = onGround ? lighting.ground.roughness : material.roughness;
         float metal = onGround ? lighting.ground.metal : material.metal;
+        // Ripples (step 30c) tilt the way the ground faces; the plane itself stays flat. A flat
+        // ground skips this, so its pictures keep every bit.
+        bool rippled = onGround && hasRipples(lighting.ground);
+        if (rippled) {
+            // The pixel's width here: the camera ray's own, or wider after a bounce.
+            float width = bounce == 0 ? tolerance : tolerance + pixelAngle * t;
+            float roughening;
+            normal = rippledNormal(p, ray.direction, width, lighting.ground, roughening);
+            // Not past where a non-metal's shine starts to fade out (Gloss.h): that fade is
+            // for the Roughness slider's last stretch, and rough water still reflects.
+            if (glossy) roughness = max(roughness, min(roughened(roughness, roughening), shineFadeStart));
+        }
         if (bounce == 0) {
             firstHit = FirstHit{true, p, normal, albedo, glossy ? 1.0 : 0.0, glossy ? roughness : 1.0,
                                 glossy ? metal : 0.0};
@@ -337,6 +349,10 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             throughput *= albedo;
             ray = Ray{origin, cosineDirection(normal, random)};
         }
+        // Off a tilted ripple a ray can leave downwards, into the flat plane. On real water it
+        // would meet the next wave and be sent up again: turn it up here, with no light lost
+        // or gained. (Left alone it would meet the ground again at once.)
+        if (rippled && ray.direction.y < 0.0) ray.direction.y = -ray.direction.y;
     }
     return light;
 }

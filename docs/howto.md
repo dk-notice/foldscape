@@ -233,7 +233,7 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
   optional `TEST_RUNNER_RANGE_ROWS=Halo,Fog` (only the numbers whose name contains one of those).
   Writes `FoldscapeRanges/<number>.png`, the number's name in lower case with hyphens and without
   its "(%)" (`fog-hug-ground.png`, `glow-size.png`).
-- `HeadlightSheets` (a headlight's settings seen from inside hollows, step 29):
+- `HeadlightSheets` (a headlight's settings seen from inside hollows, steps 29 and 29b):
   `TEST_RUNNER_HEADLIGHT_SHEETS=1 scripts/test.sh HeadlightSheets`. Writes
   `FoldscapeHeadlight/<setting>.png` (`new-and-old.png`, `fall-off.png`, `brightness.png`,
   `beam-width.png`, `distance.png`, `size.png`, `soft-edge.png`). Its five views (`HeadlightSheets.caves`) are the ones to

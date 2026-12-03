@@ -3,7 +3,7 @@ import simd
 
 /// A directional light seen from the camera (steps 21b, 23b): its place on the light ball, a drag
 /// that swings it, and its name in plain words. The sun uses these through `Lighting.sun`.
-/// A headlight has no direction: it sits at the camera and shines straight in.
+/// A headlight has no direction: it travels with the camera and shines where it looks.
 nonisolated extension Light {
     /// The way to the light in the camera's own terms, a unit vector: x towards the picture's
     /// right, y up the picture, z towards the viewer (positive: it lights the side we see;

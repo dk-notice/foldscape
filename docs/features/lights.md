@@ -72,7 +72,7 @@ sun's rows. Each drag,
 click or typed value is one undo step ("Move Sun", "Move Light", "Add Light", …).
 
 **Mixer and timeline:** lights pair up by place in the list. Two of the same kind blend setting by
-setting (azimuth the short way round; a headlight's beam, edge and fall-off by value, so a spot
+setting (azimuth the short way round; a headlight's distance, beam, edge and fall-off by value, so a spot
 widens smoothly into a flood). A light on one end only fades in from brightness 0. Two
 different kinds in one place: the first dims to 0 at halfway, then the second rises, so no light
 pops. Ends that differ in Follows camera blend in the world and switch at halfway without a jump.
@@ -89,16 +89,16 @@ light's Size.
 A **headlight** is a point at the camera, or, with Distance above 0, that share of the camera's
 orbit distance ahead of it along the view. Its Brightness is what a surface facing it receives one
 orbit distance away from it. With Fall-off 1, nearer surfaces get more and farther ones less, with the
-square of the distance (capped at 100× close to the lens); zooming in keeps what you look at
+square of the distance (capped at 100× close to the light); zooming in keeps what you look at
 equally lit. Fall-off raises that factor to its own power: 0.5 fades with the distance itself, 0
 not at all, so Brightness is then what every facing surface gets. At the camera its shadows fall
 straight away from the viewer, so it shows none of its own. Carried ahead they show, and the bulb
-gets a width: a ball whose radius looks Size degrees wide from the camera (so it grows with
-Distance and is a point at the camera). Each shadow ray aims at a random point of the ball, which
-softens the shadows' edges as the sun's disc does.
+gets a width: a ball that looks Size degrees wide from the camera (so it grows with
+Distance and is a point at the camera). Each sample takes a random point on the ball's surface as the light's place (for the shadow
+ray, the distance and the beam), which softens the shadows' edges as the sun's disc does.
 
 The **beam** is one more factor: 1 inside the inner cone, 0 outside the outer one, eased between
-(t²(3 − 2t), on the cosine of the angle from the camera's view). The outer cone is half the Beam
+(t²(3 − 2t), on the cosine of the angle, at the light, from the way the camera looks). The outer cone is half the Beam
 width; the inner one is narrower by the Soft edge's share. Past 180° the soft edge shrinks, to
 nothing at 360, where the beam is switched off altogether. This is the spotlight of most 3D
 programs (Blender's "spot size" and "blend"). A surface outside the beam sends no shadow ray.
@@ -125,7 +125,7 @@ about 25–28% per light.
 - Model: `Foldscape/Model/Lighting.swift` (the sun, the list of lights, `sun` as a `Light`),
   `Light.swift` (kinds, the fill light, the headlight, clamping), `Light+View.swift` (the ball
   maths, swinging, names), `LightChoice.swift`; blending in `Blend.swift`.
-- Renderer: `LightingUniforms+Lighting.swift` (world directions and the beam's two cones for the GPU).
+- Renderer: `LightingUniforms+Lighting.swift` (world directions, a headlight's place, bulb radius and the beam's two cones for the GPU).
 - Shaders: in `Foldscape/Shaders/PathTracer.h`, `radiance()` (the loop over the lights),
   `extraLight()` (one extra light's shadow ray), `towardsLight()` (a random point of a light's disc).
 - Interface: `Foldscape/UI/Inspector+Lights.swift`, `LightBall.swift`, `SoloButton.swift`,
@@ -152,10 +152,11 @@ about 25–28% per light.
   and on again brings the same settings back, one undo step each way; another scene starts from
   a new headlight; with three other lights it can't be switched on; off takes the shown
   headlight first and leaves the shown light shown.
-- `ExtraLightTests`, the carried headlight: Distance is saved, clamped, blended and named
-  ("ahead of the camera"); the light sent to the GPU sits on the view, at the orbit point for
-  Distance 1, with a bulb of no width at the camera; on the GPU, a real lamp carried half-way to a
-  box lights its face as 0.5 × brightness × (5 / (d − 2.5))² (within 1 %), a Size changes no
+- `ExtraLightTests`, the carried headlight: an older file loads with Distance 0; Distance is clamped,
+  blended and named ("ahead of the camera"; saving it is covered by `EverySettingTests`); the light sent to the GPU sits on the view, at the orbit point for
+  Distance 1, with a bulb of no width at the camera and a radius of orbit distance ×
+  Distance × tan(Size / 2) ahead of it; on the GPU, a real lamp carried half-way to the
+  box's middle (2.5 of 5 units) lights its face as 0.5 × brightness × (5 / (d − 2.5))² (within 1 %), a Size changes no
   pixel while the light is at the camera, and a light inside the box lights nothing.
 - The opt-in `HeadlightSheets` renders each headlight setting across five views from inside
   hollows of sunlit presets. The new headlight was chosen on them (Decisions).
@@ -293,7 +294,7 @@ about 25–28% per light.
 - **Distance carries the light along the view, as a share of the orbit distance.** A share
   keeps working while zooming, where a length in the world would not. On the view only: a
   light held to one side would need two more settings and a place on the light ball. Its bar
-  is curved, 0 to 1 (`RangeSheets`: even steps from 0.03 to 0.7 on the default scene). (step 29b)
+  is curved, 0 to 1 (`RangeSheets`: even steps from 0.03 to 0.7). (step 29b)
 - **Brightness is measured one orbit distance from the light,** wherever the light is, so
   carrying it ahead changes where it shines from, not how strong it is. (step 29b)
 - **The flashlight button is a switch for one headlight,** not "add another". Off removes the

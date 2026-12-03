@@ -118,7 +118,7 @@ folder.
 | `GlowSheets` | `TEST_RUNNER_GLOW_SHEETS=1` | glow sizes on the default scene (also with a dark sky) and Megastructure; other presets with `TEST_RUNNER_GLOW_PRESETS` (step 25b) |
 | `GroundSheets` | `TEST_RUNNER_GROUND_SHEETS=1` | kinds of ground, colors and heights (step 24a) |
 | `RangeSheets` | `TEST_RUNNER_RANGE_SHEETS=1` | for each inspector number listed in it, seven renders at places evenly spaced along its bar, on the default scene and Megastructure; some numbers only with `TEST_RUNNER_RANGE_ROWS=Halo,Fog` (step 28b) |
-| `HeadlightSheets` | `TEST_RUNNER_HEADLIGHT_SHEETS=1` | one sheet per headlight setting (new against old, fall-off, brightness, beam width, distance, size, soft edge), each across five views from inside hollows of sunlit presets (step 29) |
+| `HeadlightSheets` | `TEST_RUNNER_HEADLIGHT_SHEETS=1` | one sheet per headlight setting (new against old, fall-off, brightness, beam width, distance, size, soft edge), each across five views from inside hollows of sunlit presets (steps 29, 29b) |
 | `PresetColoringSheets` | `TEST_RUNNER_PRESET_SHEETS=1` | each preset in Planes beside Gradient (step 27a) |
 
 Speed is measured outside the tests: `OrbitBenchmark` is built into the app and run with an

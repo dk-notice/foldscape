@@ -3,7 +3,7 @@ import Foundation
 /// Moving a light with a drag in the picture (steps 21a, 23b) or on the light ball (step 21b), the
 /// way `AppState+CameraMove` moves the camera: the light goes into `movingLighting`, which the
 /// renderer reads each frame but SwiftUI doesn't observe, and is written into the scene once, as
-/// one undo step, when the drag ends. Only directional lights move; a headlight sits at the camera.
+/// one undo step, when the drag ends. Only directional lights move; a headlight travels with the camera.
 extension AppState {
     /// Whether the light is lighting the scene from behind, as the picture shows it now. Read
     /// once at the start of a drag (`Light.swing`).

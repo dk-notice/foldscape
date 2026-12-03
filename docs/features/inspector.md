@@ -134,7 +134,7 @@ All in `Foldscape/UI/`:
 - **The curve is a square, not a cube or a logarithm.** A logarithmic bar can't reach zero, and
   zero is "off" for a brightness. With a cube the first three of seven tiles looked alike; with
   a square none did (`SliderTravel.curvePower`, step 28b).
-- **A headlight's Brightness bar ends at 4, other lights' at 8.** A headlight is at the camera,
+- **A headlight's Brightness bar ends at 4, other lights' at 8.** A headlight is at or near the camera,
   and with fall-off 1 the default shape is nearly white at 1.5 and blank white at 4; a sun or a fill light gets there at about 8
   (step 28b).
 - **A bar the sheets render is defined once** (`InspectorBars.swift`), and the row and

@@ -222,7 +222,7 @@ typedef struct {
 // Model/Light.Kind.
 typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     LightKindDirectional = 0,  // infinitely far, like the sun
-    LightKindHeadlight = 1,    // a point at the camera
+    LightKindHeadlight = 1,    // a point at the camera or carried ahead of it
 } LightKind;
 
 // One extra light (Model/Light), brightness folded into the colour.

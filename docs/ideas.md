@@ -95,6 +95,9 @@ feature page says what was built).
   still being written. At low samples writing takes about as long as rendering, so drafts could take
   nearly half the time; at 1024 samples it makes no difference. Needs care: Stop and Stop Now must wait
   for, or drop, the pending save, and a 4K 16-bit frame's pixels (66 MB) stay in memory meanwhile.
+  Owner noticed the pause while each frame saves during a video render (2026-12-03) and asked for this
+  to be looked at. Measure first: how long one frame's save takes next to its render, at the sizes
+  and sample counts actually used.
 - **Frames on a network share** (20b): `VideoFolder.finishedFrames` checks each frame's file one by one,
   2–3 times per start, on the main thread. Microseconds on the Mac's own disk; on a NAS share about a
   millisecond each, so a few seconds' freeze with thousands of frames. Fix: one folder listing, as

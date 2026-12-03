@@ -12,7 +12,7 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 450 tests, 437 passed,
+The script builds the app, runs the tests and prints one line (`Passed: 452 tests, 437 passed,
 0 failed, 13 skipped (20 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
@@ -20,8 +20,8 @@ Testing name without `()` runs nothing (it adds them), and an old result is easy
 new one (it deletes the last one first).
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 450 tests;
-the 13 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 452 tests;
+the 15 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
 argument, so Xcode counts more test cases than the script's total. (`scripts/check-docs.py` fails
 when the total here is not the number of `@Test` in `FoldscapeTests/`.)
 

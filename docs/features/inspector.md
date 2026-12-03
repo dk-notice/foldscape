@@ -28,8 +28,11 @@ A number row is a `SliderRow`: a `SliderBar` (the bar, drawn by Foldscape, with 
 on it) and beside it a `NumberField` for typing. The bar's arithmetic is in `SliderTravel`, which
 has no views in it, so tests can check it:
 
-- where a value sits along the bar (evenly in the value, or evenly in powers of ten on a
-  logarithmic bar), and which value a place on the bar means (a whole step on a stepped bar);
+- where a value sits along the bar, and which value a place on the bar means (a whole step on a
+  stepped bar). A bar is one of three kinds: **linear** (even in the value), **logarithmic**
+  (even in powers of ten, for a range that never reaches zero) or **curved** (the value is the
+  range's top × place², so zero is still the left end and the bottom quarter of the range gets
+  half the bar; for a brightness or a strength, where 0 means off);
 - where the fill starts: at zero whenever zero is inside the bar's range, otherwise at the left end;
 - how far a drag moves the value: full speed near the bar, slower the further the pointer is above
   or below it (half speed about 54 points away, a quarter at 114, never below a twentieth), and
@@ -61,8 +64,15 @@ All in `Foldscape/UI/`:
 
 ## How it was checked
 
-- `SliderTravelTests`: value and place on linear, logarithmic and stepped bars; the fill's start;
-  the slow-down by distance and by the fine key; the bar's ends.
+- `SliderTravelTests`: value and place on linear, logarithmic, curved and stepped bars; the
+  fill's start; the slow-down by distance and by the fine key; the bar's ends.
+- The opt-in `RangeSheets` renders, for each number listed in it, seven tiles at places evenly spaced
+  along its bar, on the default scene and on Megastructure
+  (`TEST_RUNNER_RANGE_SHEETS=1 scripts/test.sh RangeSheets`). The bars in it are typed by hand,
+  not read from the inspector's rows.
+- Step 28b's ranges were chosen on those sheets, each bar beside the one it replaced; on screen,
+  a headlight's 0.5 sat about a third of the way along its bar, a drag to the middle gave
+  0.991, one Undo took it back, and a typed 6 pinned the bar at its end (one-off, step 28b).
 - `UndoTests.wholeSliderDragIsOneUndoStep`.
 - `InspectorTabTests`: each tab's stored name opens that tab; a stored "look" opens Surface;
   nothing or an unknown name opens Shape.
@@ -83,9 +93,16 @@ All in `Foldscape/UI/`:
 
 - The bar takes no keyboard focus (Tab goes to the number); VoiceOver gets a standard slider in
   its place.
-- An Option-drag on a value typed past the bar's range brings it back inside the range at the
-  first inward movement.
-- A logarithmic bar's range must start above zero (`SliderTravel` stops the app otherwise).
+- An Option-drag on a value past the bar's range brings it back inside the range at the first
+  inward movement. Such a value can be typed, or come from a scene saved when the bar was longer:
+  a headlight brighter than 4, Grain above 5 %.
+- A logarithmic bar's range must start above zero and a curved bar's at zero (`SliderTravel`
+  stops the app otherwise).
+- A bar's range suits the default scene and Megastructure. Position, the ground's Height and
+  fog's Distance depend on how big the scene is, so on a much bigger or smaller one part of
+  their bars does nothing.
+- Aperture, a light's Size, Chromatic aberration, Slope angle and Fold detail showed no
+  difference at the sheets' tile size, so their bars are as they were, unjudged.
 - Number rows don't line up with the label column of the menus and checkboxes.
 
 ## Decisions
@@ -105,6 +122,21 @@ All in `Foldscape/UI/`:
   would make the bar's right end undraggable (step 28a).
 - **The fill starts at zero whenever zero is inside the bar's range, by rule,** so no row has to
   ask for it (step 28a).
+- **Bars are chosen from render sheets, not by feel:** seven renders at places evenly spaced
+  along a bar should look about evenly different (`RangeSheets`). Where the top half of an even
+  bar looked alike, the bar became curved (the lights' Brightness, Sky brightness, Glow
+  Strength) or logarithmic (the gradient's Repeat); Grain's bar was cut from 10 % to 5 %; Fog
+  Distance and the ground's Radius were widened to their typing limits (1000 and 50), because
+  Megastructure needed them. Typing limits and defaults didn't change, so no saved scene does
+  (step 28b).
+- **The curve is a square, not a cube or a logarithm.** A logarithmic bar can't reach zero, and
+  zero is "off" for a brightness. With a cube the first three of seven tiles looked alike; with
+  a square none did (`SliderTravel.curvePower`, step 28b).
+- **A headlight's Brightness bar ends at 4, other lights' at 8.** A headlight is at the camera,
+  and the default shape is nearly white at 1.5 and blank white at 4; a sun or a fill light gets there at about 8
+  (step 28b).
+- **The Shape tab's bars were left alone in step 28b:** a range that is right for one shape is
+  wrong for another, so they need sheets across the presets (the shape review, steps 36–37).
 - **No scroll-to-nudge on a bar:** it would fight scrolling the inspector
   ([ideas.md](../ideas.md)) (step 28a).
 - **Other rows use a fixed 92-point label column** (`InspectorRow.labelWidth`), not

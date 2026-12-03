@@ -160,8 +160,12 @@ The rows work the same everywhere:
     value can be nudged from where it is. The two combine.
   - **Click the number** to type an exact value (sent on Return or when you click elsewhere). The
     box may take more than the bar's range: a bar pinned at its end means the value is past it.
-  - Some bars are logarithmic (each power of ten gets the same travel). Iterations moves in whole
-    numbers.
+  - Not every bar is even. A **logarithmic** bar gives each power of ten the same travel
+    (distances, sizes and ratios: the camera's Distance, Focus, Fog Distance, the ground's Radius, Placement's
+    Size, Glow Size, a grade's Gamma, the gradient's Repeat). A **curved** bar starts
+    at zero and spreads the small values out: its middle is a quarter of its top (every light's
+    Brightness, Sky brightness, Glow Strength). A headlight's Brightness bar ends at 4, the sun's
+    and a directional light's at 8. Iterations moves in whole numbers.
   - One drag is one undo step (camera rows are never undone). The Tab key goes to the number, not
     the bar. A press on a bar first sends a number half-typed in any box.
   - The unit (°, %, EV) sits after the number. A row that is off is dimmed.

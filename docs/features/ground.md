@@ -21,7 +21,7 @@ Inspector → Light tab, **Ground** section. Every row: [controls.md, Light tab]
   shown).
 - **Height** (±5 on the slider, ±20 typed) and **Touch Shape**, which measures the lowest point
   again: use it after moving or changing the fractal.
-- **Color** (mid grey by default), **Shape** (Endless or Disc) and the disc's **Radius** (0.5–20 on
+- **Color** (mid grey by default), **Shape** (Endless or Disc) and the disc's **Radius** (0.5–50 on
   the slider, 0.1–50 typed). A disc is centered under the fractal's [placement](placement.md), so it
   moves with it.
 - Reset puts color, shape and radius back and keeps whether it shows and its height (it also makes

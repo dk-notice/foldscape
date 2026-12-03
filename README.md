@@ -20,7 +20,7 @@ Open source under the MIT licence. There is no ready-made download: build it fro
 - **Surface:** colors by fold plane, or a gradient read from the fractal's own structure; matte
   like chalk, or with a shine, from satin to polished stone and metal.
 - **Light:** a sun with soft shadows, up to three extra lights (directional, or a headlight at the
-  camera: a gentle fill light, a narrowed beam, or a lantern carried ahead), a sky with a halo around the sun, up to 8 bounces of light, an optional ground, height fog
+  camera: a gentle fill light, a narrowed beam, or a lantern carried ahead), a sky with a halo around the sun, up to 8 bounces of light, an optional ground (matte, or shiny up to a mirror), height fog
   and a glow around the shape.
 - **Camera:** orbit, zoom towards whatever is under the pointer, frame the shape in one keystroke; a
   thin lens for depth of field; a post stack (exposure, tone curve, color grade, vignette, grain) and

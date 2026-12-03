@@ -12,16 +12,16 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 433 tests, 422 passed,
-0 failed, 11 skipped (20 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
+The script builds the app, runs the tests and prints one line (`Passed: 442 tests, 430 passed,
+0 failed, 12 skipped (20 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
 Testing name without `()` runs nothing (it adds them), and an old result is easy to mistake for a
 new one (it deletes the last one first).
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 433 tests;
-the 11 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 442 tests;
+the 12 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
 argument, so Xcode counts more test cases than the script's total. (`scripts/check-docs.py` fails
 when the total here is not the number of `@Test` in `FoldscapeTests/`.)
 
@@ -54,7 +54,7 @@ Suites are named as in the code; a file can hold several (`FogTests.swift` holds
 | [Surface](features/surface.md) | `GradientTests`, `GradientSizeTests`, `HSBColourTests`, `GlossTests`, `GlossRenderTests` | Oklab ramps; gradient sets; the gradient doesn't change with render size; the color wheel's maths; a surface with a shine keeps a white surface's light exactly, by bounces and by lights alike; the sun's highlight falls where a mirror would show it; no jump just below Roughness 1; a rough grey metal is as dark as reference values say |
 | [Lights](features/lights.md) | `SunControlTests`, `LightBallTests`, `ExtraLightTests`, `LightHandlingTests`, `LightingTests`, `LightColoursTests`, `LightingUniformsLayoutTests` | the light and material uniforms' layout and limits; Follows camera; the light ball places and reads lights; extra lights saved, blended, rendered (two colored lights, a headlight's fall-off and beam against their formulas, and one carried ahead of the camera); the headlight's switch; Solo; dragging; undo |
 | [Sky and fog](features/sky-and-fog.md) | `FogModelTests`, `FogRenderTests`, `FogUndoTests` | fog density, blending, clamping; fog hides the horizon; the furnace with fog; halo settings |
-| [Ground](features/ground.md) | `GroundTests`, `GroundModelTests`, `GroundUndoTests`, `GroundRenderTests` | the ground's color, shadows and light from below; disc edge; invisible from below; lowest point; the furnace with a white ground; dissolving |
+| [Ground](features/ground.md) | `GroundTests`, `GroundModelTests`, `GroundUndoTests`, `GroundRenderTests` | the ground's color, shadows and light from below; disc edge; invisible from below; lowest point; the furnace with a white ground, matte and shiny; dissolving; a mirror ground shows the sky and the shape where a mirror would, lit as the shape is; a rough one blurs them; the sun's highlight on it |
 | [Camera](features/camera.md) | `OrbitCameraTests`, `CameraMoveTests`, `CameraFramingTests`, `CameraProbeTests`, `SurfaceProbeTests`, `CameraUniformsLayoutTests` | the orbit maths; zooming towards a point; moves written once they end; Frame Shape and Get Out; the surface probe |
 | [Lens and post](features/lens-and-post.md) | `LensTests`, `PostTests`, `GlowModelTests`, `GlowRenderTests` | lens rays meet on the focus plane; exposure, tone curves, grade, grain, vignette, HDR; post never restarts the samples; glow gathering |
 | [Rendering](features/rendering.md) | `FurnaceTests`, `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`, `SharedTypesTests` | energy is kept (furnace); the denoiser beats raw; guide images; the adaptive preview size; sample choices; the frame and present uniforms' layout |
@@ -73,7 +73,7 @@ a grey gradient and a white fractal (nearly gone: some paths stay trapped in its
 8-bounce limit, so it may come out slightly darker, never brighter), and a white box and a white
 fractal with a shine (the box may have a few darker edge pixels, never a brighter one; Roughness below 1 or Metal above 0 changes where a white surface sends light,
 never how much); `GlossTests` checks the same on single samples, without a picture; `FogRenderTests.furnaceWithFog`
-repeats it with fog, and `GroundRenderTests` with a white ground (nearly gone close under the shape,
+repeats it with fog, and `GroundRenderTests` with a white ground, matte and with a shine (nearly gone close under the shape,
 exact when the ground is far below). The sun is off in all of them.
 
 ## Reference and gallery pictures
@@ -118,7 +118,7 @@ folder.
 | `DocsPictures` (3 tests) | `TEST_RUNNER_DOCS_PICTURES=1` | the README's and `docs/`'s pictures; run through `scripts/docs-pictures.sh`, which copies them into `docs/images/` as JPEG |
 | `SampleSheets` (2) | `TEST_RUNNER_SAMPLE_SHEETS=1` | raw / window / denoised sheets at 4–1024 samples against a 4096-sample render, and short clips at 8–32 samples (step 15) |
 | `GlowSheets` | `TEST_RUNNER_GLOW_SHEETS=1` | glow sizes on the default scene (also with a dark sky) and Megastructure; other presets with `TEST_RUNNER_GLOW_PRESETS` (step 25b) |
-| `GroundSheets` | `TEST_RUNNER_GROUND_SHEETS=1` | kinds of ground, colors and heights (step 24a) |
+| `GroundSheets` (2) | `TEST_RUNNER_GROUND_SHEETS=1` | kinds of ground, colors and heights (step 24a); the ground's shine: Roughness across, Metal and color down, on the default scene and Megastructure (step 30b) |
 | `RangeSheets` | `TEST_RUNNER_RANGE_SHEETS=1` | for each inspector number listed in it, seven renders at places evenly spaced along its bar, on the default scene and Megastructure; some numbers only with `TEST_RUNNER_RANGE_ROWS=Halo,Fog` (step 28b) |
 | `HeadlightSheets` | `TEST_RUNNER_HEADLIGHT_SHEETS=1` | one sheet per headlight setting (new against old, fall-off, brightness, beam width, distance, size, soft edge), each across five views from inside hollows of sunlit presets (steps 29, 29b) |
 | `PresetColoringSheets` | `TEST_RUNNER_PRESET_SHEETS=1` | each preset in Planes beside Gradient (step 27a) |
@@ -154,7 +154,7 @@ Gathered from the feature pages; each page has the details.
 - **How HDR looks** on screen and in HEIC files: a screenshot can't show it; checked by eye on an HDR
   screen. (The maths and the HEIC's gain map are tested.)
 - **Speed:** no test fails when the app gets slower; frame rate is measured by hand with
-  `OrbitBenchmark`. The cost of a ground was never measured.
+  `OrbitBenchmark`.
 - **Time and size estimates** in the render dialogs.
 - **How older files look:** only the two old files in the gallery, not every version in between
   (that each part of an older file loads with its defaults is tested).

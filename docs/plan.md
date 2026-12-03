@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`. Now: Batch 3 (Materials); 30a is done, 30b (shiny ground) is next.
+`v1.2`. Now: Batch 3 (Materials); 30a and 30b are done, 30c (ripples on the ground) is next.
 
 ## Finished steps
 
@@ -44,6 +44,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 28a–b | The inspector's own slider: one strip per number, fine control, fill from zero; bars chosen from render sheets, with a curved bar for brightness |
 | 29, 29b | The headlight as a fill light: beam width, soft edge and fall-off, an on/off switch, the new headlight chosen on sheets of views from inside hollows; each sheet bar defined once. Then Distance, to carry it ahead of the camera, and Size for its shadows there |
 | 30a | Roughness and Metal on the fractal: a shine with highlights from every light and reflections of the sky and the shape; matte scenes unchanged to the bit; the denoiser told about the shine |
+| 30b | Roughness and Metal on the ground: a mirror, brushed metal, still water; the reflection lit as the shape is; a matte ground unchanged to the bit |
 
 ## Batch-end checks
 
@@ -110,8 +111,11 @@ surfaces need more samples (sharp highlights, fireflies): step 31 measures how m
 ### 30 — Roughness and metal
 - **30a On the fractal:** done: [Surface](features/surface.md). Roughness and Metal sliders
   (Surface tab); GGX, importance-sampled, every light's highlight through next event estimation.
-- **30b Shiny ground:** the ground glossy or a mirror, maybe water ripples (idea: Reflective floor, moved
-  here from step 25). Reflections of a second object: its own sub-step.
+- **30b Shiny ground:** done: [Ground](features/ground.md). The ground has its own Roughness and
+  Metal (Light tab), through the same shine as the fractal.
+- **30c Ripples:** waves on a shiny ground, for water (idea: Ripples on the ground). Wave size,
+  height and pattern chosen from sheets. Split from 30b with the owner (2026-12-02).
+  Reflections of a second object: its own sub-step.
 
 **Done when:** two sliders turn chalk into satin, polished stone or gold; the sun puts a highlight on
 shiny surfaces; the ground can reflect the fractal; the furnace test passes (no material reflects more
@@ -121,7 +125,9 @@ than it receives); old files stay matte.
 Shiny surfaces settle slower. Re-run step 15's samples test on shiny scenes (satin, gold, a mirror
 ground) and show the owner the sheet. Then decide with them: today's sample numbers, new ones, or one of
 the parked speed ideas (`docs/ideas.md`, Rendering speed: quality modes, adaptive sampling). Building one
-is 31b, only if chosen.
+is 31b, only if chosen. Seen in 30b, to look at here: bright speckles round the foot of a shape on
+a ground at Roughness 0.1 to 0.3 (`docs/features/ground.md`, Known limits); the usual cure is to
+widen a highlight met after a matte bounce (Blender's "Filter Glossy").
 
 **Done when:** the owner has seen the sheet and decided; `state.md` holds the sample numbers for shiny scenes.
 

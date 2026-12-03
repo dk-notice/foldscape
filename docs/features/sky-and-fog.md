@@ -33,7 +33,8 @@ Inspector → Light tab. Every row: [controls.md, Light tab](../controls.md#ligh
 - **Sky** section: **Warm / Neutral / Cool** set the sun's color and both sky colors together (one
   undo step). Sky brightness, the horizon and zenith colors, **Halo** (strength; 0 is off) and **Halo
   size** (degrees from the sun where it is half as bright), and **Bounces** (1–8: how many times
-  light bounces; more fills crevices, and costs time). Its Reset puts back sky brightness,
+  light bounces; more fills crevices, and costs time; a mirror bounce off a shiny
+  [ground](ground.md) isn't counted). Its Reset puts back sky brightness,
   the sky colors, the halo and Bounces; the sun's color (set by Warm / Neutral / Cool too) is the
   Lights section's Reset.
 - **Fog** section: **Show fog**, **Distance** (how far away a surface is half hidden; default 40, a

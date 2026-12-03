@@ -244,8 +244,10 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
 - `GlowSheets` (glow sizes on several presets, step 25b): `TEST_RUNNER_GLOW_SHEETS=1`, optional
   `TEST_RUNNER_GLOW_PRESETS="Megastructure,Coral"` and `TEST_RUNNER_GLOW_STRENGTH`. Writes
   `FoldscapeGlow/glow-sizes.png`.
-- `GroundSheets` (kinds of ground, colors and heights, step 24a): `TEST_RUNNER_GROUND_SHEETS=1`.
-  Writes `FoldscapeGround/ground-options.png`.
+- `GroundSheets` (kinds of ground, colors and heights, step 24a; the ground's shine, step 30b):
+  `TEST_RUNNER_GROUND_SHEETS=1`. Writes `FoldscapeGround/ground-options.png` and
+  `ground-shine-default.png`, `ground-shine-megastructure.png` (the ground's Roughness across,
+  its Metal and color down).
 - `PresetColoringSheets` (each preset in Planes beside Gradient, step 27a):
   `TEST_RUNNER_PRESET_SHEETS=1`. Writes `FoldscapePresets/preset-coloring.png`.
 - `MaterialSheets` (Roughness against Metal, step 30a): `TEST_RUNNER_MATERIAL_SHEETS=1 scripts/test.sh MaterialSheets`.

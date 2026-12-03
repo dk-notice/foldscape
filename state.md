@@ -1,20 +1,9 @@
 # State
 
-Updated: 2026-12-02 (step 28b done; workflow reorganised, see the first bullet under Now;
-sessions now work in the main checkout, not a worktree)
+Updated: 2026-12-02 (step 28b done; sessions work in the main checkout, not a worktree)
 
 ## Now
 
-- **Temporary, for three steps (27d, 28a, 28b): a workflow report.** The workflow changed
-  on 2026-12-02 (step notes replaced by "Decisions" on the feature pages; `docs/bugs.md` and
-  `docs/tweaks.md`; the merge commit is the step's record; this file trimmed). Keep brief notes as
-  you work and change no workflow file during the step. After the merge, give the owner at most 15
-  lines, concrete examples only: (1) what you looked for and didn't find, or found in an unexpected
-  place; (2) what you read and didn't need; (3) where you had to guess why the code is as it is;
-  (4) any decision, bug or tweak you weren't sure where to record; (5) docs that disagreed with
-  each other or the code; (6) one change you'd make, or "none". Problems matter more than
-  reassurance. Reports given so far: 2 of 3. Raise the count after each; delete this bullet after
-  the third.
 - Part 1 done (`v1.0`); Batch 1 (`v1.1`) and Batch 2 (`v1.2`) done. Every finished step is in the
   table at the top of `docs/plan.md`.
 - **Step 27c (documentation overhaul) is done**; its last part,

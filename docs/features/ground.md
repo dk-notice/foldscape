@@ -154,7 +154,8 @@ Albedo [debug views](../how-it-works.md#debug-views) show it, and the denoiser's
   sample before and 12.9 to 13.4 after; a mirror ground 11.2, a metal ground at Roughness 0.5
   13.4 (one-off, step 30b).
 - On screen: the two bars were dragged in the app (Metal to 1, Roughness to 0: the shape stood on
-  a mirror) and Undo put Roughness back in one step (step 30b).
+  a mirror) and Undo put Roughness back in one step (step 30b). The ground's shine was then
+  checked by hand in the app (2026-12-02); it works.
 - On screen: the Ground section's controls (Show ground, Height, Touch Shape, Color, Endless / Disc,
   Radius) were checked by hand in the app after step 24b (2026-12-02); they work.
 

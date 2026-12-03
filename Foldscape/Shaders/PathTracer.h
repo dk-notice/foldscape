@@ -233,7 +233,8 @@ static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 or
 // the highlight, and the bounce is off a mirror facet or out of the matte layer; the ground can
 // have one too (step 30b). A matte surface and a matte ground keep the lines they had, so their
 // pictures keep every bit.
-// A path ends when it escapes to the sky or after `lighting.bounces` surfaces. Every path is
+// A path ends when it escapes to the sky or after `lighting.bounces` surfaces (mirror bounces
+// off the ground not counted). Every path is
 // an unbiased estimate of the light (for that many bounces); averaging many gives the picture.
 // `firstHit` reports the first surface (or the sky) for the denoiser's guide images.
 static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal,
@@ -324,6 +325,12 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             float3 direction = glossBounce(gloss, cosineDirection(normal, random), random, carried);
             if (all(carried <= 0.0)) break;
             throughput *= carried;
+            // A mirror bounce off the ground doesn't use up one of the path's bounces (step 30b):
+            // what shows in the ground then gets as many bounces of light as the same thing seen
+            // directly. Counted, the default three left the reflected shape lit by the sun alone,
+            // its shaded side black. The ray leaves upwards, so the next hit is the shape or the
+            // sky, never the ground again: a path grows by at most as many rays as it had.
+            if (onGround && bounces < 2 * MaxBounces && all(direction == gloss.mirrorDirection)) bounces += 1;
             ray = Ray{origin, direction};
         } else {
             throughput *= albedo;

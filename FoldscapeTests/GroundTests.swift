@@ -136,6 +136,14 @@ struct GroundTests {
         return ground
     }
 
+    /// Which pixels show the ground and not the box: those black with a black matte ground
+    /// (the box is lit by the sky).
+    static func showsGround(_ scene: SceneModel) -> [Bool] {
+        var black = Self.ground()
+        black.colour = SIMD3(repeating: 0)
+        return Self.averages(scene, ground: black, samples: 16).map { $0 == 0 }
+    }
+
     /// A mirror ground shows the sky from the mirrored direction. The sky runs from black at
     /// the horizon to white overhead (`sky()` in PathTracer.h: 0.5 + 0.6 × the direction's y),
     /// so a ground point shows what a ray leaving it upwards, as steeply as the camera's ray
@@ -153,20 +161,18 @@ struct GroundTests {
     }
 
     /// The box's reflection lies where a mirror puts it: the picture in the ground is the
-    /// picture a camera mirrored below the ground takes with no ground, upside down. With two
-    /// bounces and no sun the reflected box is black (the path ends on it) and the reflected sky
-    /// white, and so is the mirrored camera's picture with one bounce. Pixels on the reflection's
-    /// outline differ (each sample goes through a different point of its pixel); few may.
+    /// picture a camera mirrored below the ground takes with no ground, upside down. With one
+    /// bounce and no sun the box is black in both (the path ends on it) and the sky white: the
+    /// mirror itself uses up no bounce. Pixels on the reflection's outline differ (each sample
+    /// goes through a different point of its pixel); few may.
     @Test func aMirrorGroundShowsTheShapeUpsideDown() {
         let scene = Self.skyLitScene()
-        let reflected = Self.averages(scene, ground: Self.mirror(), samples: 16)
-        // Which pixels show the ground: black with a black matte ground.
-        var black = Self.ground()
-        black.colour = SIMD3(repeating: 0)
-        let isGround = Self.averages(scene, ground: black, samples: 16).map { $0 == 0 }
+        var oneBounce = scene
+        oneBounce.lighting.bounces = 1
+        let reflected = Self.averages(oneBounce, ground: Self.mirror(), samples: 16)
+        let isGround = Self.showsGround(scene)
 
-        var below = scene
-        below.lighting.bounces = 1
+        var below = oneBounce
         below.camera.target.y = 2 * Double(Self.groundHeight) - scene.camera.target.y
         below.camera.pitch = -scene.camera.pitch
         let direct = Self.averages(below, ground: nil, samples: 16)
@@ -188,7 +194,8 @@ struct GroundTests {
     /// A rough shiny ground blurs the reflection: just outside the mirror image's outline the
     /// ground is darker than a mirror's there, and the picture differs from the matte one.
     @Test func aRoughGroundBlursTheReflection() {
-        let scene = Self.skyLitScene()
+        var scene = Self.skyLitScene()
+        scene.lighting.bounces = 1  // the reflected box black, the reflected sky white
         var satin = Self.mirror()
         satin.roughness = 0.5
         let sharp = Self.averages(scene, ground: Self.mirror(), samples: 64)
@@ -200,6 +207,21 @@ struct GroundTests {
             if sharp[index] < 0.01 && blurred[index] > 0.1 { boxLightened += 1 }
         }
         #expect(skyDarkened > 50 && boxLightened > 50, "\(skyDarkened) darkened, \(boxLightened) lightened")
+    }
+
+    /// What shows in the mirror gets as many bounces of light as the thing itself: under a white
+    /// sky with two bounces, the grey box's reflection is lit (about 0.5 × the sky it sees), not
+    /// black, as it was when the mirror counted as a bounce.
+    @Test func theReflectionIsLitLikeTheShape() {
+        let scene = Self.skyLitScene()
+        var oneBounce = scene
+        oneBounce.lighting.bounces = 1
+        let dark = Self.averages(oneBounce, ground: Self.mirror(), samples: 64)
+        let lit = Self.averages(scene, ground: Self.mirror(), samples: 64)
+        let isGround = Self.showsGround(scene)
+        let inReflection = dark.indices.filter { isGround[$0] && dark[$0] < 0.01 }
+        let mean = inReflection.map { lit[$0] }.reduce(0, +) / Float(max(inReflection.count, 1))
+        #expect(inReflection.count > 30 && mean > 0.15 && mean < 0.5, "\(inReflection.count) pixels, mean \(mean)")
     }
 
     /// The sun's highlight on a polished ground lies about the spot where a mirror would show

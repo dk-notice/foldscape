@@ -229,6 +229,21 @@ struct DocsPictures {
         disc.ground.shape = .disc
         scenes.append(("feature-ground-endless", ground))
         scenes.append(("feature-ground-disc", disc))
+        // The ground's shine (step 30b), from lower down so the reflection shows: a mirror
+        // (a light metal, polished), the same brushed, and dark and polished like still water.
+        var mirror = ground
+        mirror.camera.pitch = 12
+        mirror.ground.colour = SIMD3(repeating: 0.8)
+        mirror.ground.roughness = 0
+        mirror.ground.metal = 1
+        var brushed = mirror
+        brushed.ground.roughness = 0.3
+        var water = mirror
+        water.ground.colour = [0.02, 0.04, 0.05]
+        water.ground.metal = 0
+        scenes.append(("feature-ground-mirror", mirror))
+        scenes.append(("feature-ground-brushed", brushed))
+        scenes.append(("feature-ground-water", water))
         // Fog: the ground seen from a level camera further out (step 25a's try), without and with fog.
         var horizon = ground
         horizon.camera.pitch = 8

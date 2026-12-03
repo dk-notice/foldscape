@@ -102,8 +102,9 @@ it ahead of the camera along the view, and Size softens the shadows that show th
 
 ## Batch 3 — Materials → `v1.3` (outline)
 
-The surface is matte (Lambertian): chalk-like. Other materials come from a standard GGX microfacet model
-(roughness, metal, Fresnel built in), importance-sampled, with the sun through next event estimation. Shiny
+The surface was matte (Lambertian): chalk-like. Other materials come from a standard GGX microfacet model
+(roughness, metal, Fresnel built in), importance-sampled, with the lights through next event estimation
+(on the fractal since 30a). Shiny
 surfaces need more samples (sharp highlights, fireflies): step 31 measures how many.
 
 ### 30 — Roughness and metal

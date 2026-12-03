@@ -28,8 +28,8 @@ Metal 0):
   at first, small and sharp towards 0, where the surface also mirrors the sky and the shape itself.
 - **Metal** at 0 is stone, plastic or paint: the shine is colorless and the color lies under it.
   At 1 the surface is a metal: it has no color underneath, and its reflections take the surface
-  color. (The third picture changes the coloring too: Planes, with one gold color for both
-  Banding colors, Fold color 0 and Slope amount 0.)
+  color. (The third picture changes the coloring too: Planes, with Banding light a gold and
+  Banding dark the same gold at 0.7 of its brightness, Fold color 0 and Slope amount 0.)
 
 ## How to use it
 
@@ -96,10 +96,11 @@ the bar look equal). Each facet mirrors a share of the light: 4 % seen head on f
 the surface color for a metal, and everything at a grazing angle for both. What a non-metal's
 facet doesn't mirror goes in and comes back out as the matte color; a metal absorbs it.
 
-Each sample picks one facet among those the viewer can see. That facet decides the three things
-the path tracer needs: where a bounce goes (mirrored off the facet, or scattered evenly as by a
-matte surface, chosen by how much light each carries), how much of the matte color is left, and
-how bright each light's highlight is. On a rough surface some mirrored light can't get out past
+Each sample picks one facet among those the viewer can see. That facet decides where a bounce
+goes (mirrored off the facet, or scattered evenly as by a matte surface, chosen by how much light
+each carries), how much of the matte color is left, and how much light is caught between facets.
+Each light's highlight is worked out separately, from the facets that mirror that light to the
+viewer. On a rough surface some mirrored light can't get out past
 the other facets; it is treated as meeting a second facet and leaving evenly in all directions,
 not dropped. So a white surface sends on exactly the light it receives at every Roughness and
 Metal: the sliders change where light goes, never how much there is.
@@ -144,7 +145,11 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - `HSBColourTests`: screen ↔ linear round trips; the defaults show as written.
 - `FurnaceTests`: an all-white surface (and a grey gradient) in a white sky reflects what it should;
   a white box with a shine (five pairs of Roughness and Metal, from a matte metal to a mirror)
-  still disappears, and a polished white metal fractal creates no light.
+  still disappears (no pixel brighter; at most 1 in 200, at edges, darker), and a polished white
+  metal fractal creates no light.
+- `EverySettingTests` and `SceneFileTests`: Roughness and Metal survive a save and load, clamping,
+  undo and Swap, blend in the mixer and timeline (straight, like the other amounts), clamp to
+  0–1, and read as matte from an older file.
 - `GlossTests` (on the GPU, no picture): a white surface never multiplies a path's light by more
   than 1 and on average by exactly 1; a white sky reaches the viewer in the same amount by
   bouncing as when summed as a light from every direction (within 0.01, at Roughness 0.5 to 1).
@@ -273,8 +278,9 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   counts blue at 7 %, so a blue matte layer under a bright reflection was chosen rarely and then
   weighted up to about 14 times: blue speckles. By strongest channel no weight passes 2, and
   white's is exactly 1 (step 30a's review).
-- **The Roughness and Metal bars are plain 0–1.** On `MaterialSheets` the seven Roughness steps
-  looked about evenly different with α = Roughness² (step 30a).
+- **The Roughness and Metal bars are plain 0–1.** On `MaterialSheets` the steps from Roughness
+  0.8 down to 0 looked about evenly different with α = Roughness². The bars are also rows of
+  `RangeSheets` (Roughness, Roughness of a metal, Metal); those sheets were not looked at (step 30a).
 - **Coloring is a uniform, not a function constant.** Measured on the then default scene at
   1600 × 1000, 2026-11-30: 15.3 ms per sample with Planes, Gradient or a crossfade, 15.4 before the
   gradient existed. Fold colors cost 2 % or less over plain banding at 2304 × 1800 on an M4 Max

@@ -290,8 +290,8 @@ Code: `Shaders/Gloss.h` (step 30a). n is the normal, v the direction to the view
 h a facet's normal (for a highlight, halfway between v and l). r is Roughness, m is Metal, c the
 surface colour.
 
-- **Facets:** GGX with α = max(r², 0.001): D(h) = α² / (π · ((n·h)²(α² − 1) + 1)²). A light's
-  highlight uses α of at least 0.03.
+- **Facets:** GGX: D(h) = α² / (π · ((n·h)²(α² − 1) + 1)²). Picking a facet, Λ and G use
+  α = max(r², 0.001); a light's highlight (D and V below) uses α = max(r², 0.03).
 - **Fresnel** (Schlick): F(F₀, cos) = F₀ + (1 − F₀)(1 − cos)⁵. A non-metal mirrors
   F_n = s · F(0.04, v·h), where s fades the shine out near chalk: s = 1 − smoothstep(0.7, 1, r).
   A metal mirrors F(c, v·h). Metal blends the two materials: mirrored share

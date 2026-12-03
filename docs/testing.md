@@ -71,7 +71,7 @@ gets, so the object comes out exactly the sky's color. A path tracer that loses 
 shows the object darker or brighter. `FurnaceTests` checks a white box, a grey box (half the light),
 a grey gradient and a white fractal (nearly gone: some paths stay trapped in its crevices past the
 8-bounce limit, so it may come out slightly darker, never brighter), and a white box and a white
-fractal with a shine (Roughness below 1 or Metal above 0 changes where a white surface sends light,
+fractal with a shine (the box may have a few darker edge pixels, never a brighter one; Roughness below 1 or Metal above 0 changes where a white surface sends light,
 never how much); `GlossTests` checks the same on single samples, without a picture; `FogRenderTests.furnaceWithFog`
 repeats it with fog, and `GroundRenderTests` with a white ground (nearly gone close under the shape,
 exact when the ground is far below). The sun is off in all of them.

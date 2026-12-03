@@ -254,6 +254,7 @@ final class AppState {
         movingCamera = nil  // the loaded scene brings its own camera
         movingLighting = nil
         movingPlacement = nil
+        lastHeadlight = nil  // the loaded scene's switch starts from a new headlight, not the old scene's
         let wasSaved = !hasUnsavedChanges
         defer { if countsAsSaved || wasSaved { markSaved() } }
         // One group, so the scene and the file are undone together even when no event's

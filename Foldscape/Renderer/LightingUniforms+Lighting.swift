@@ -57,9 +57,13 @@ extension ExtraLightUniforms {
                 // Below any cosine, so every direction is inside the beam at full strength.
                 (beamCosOuter, beamCosInner) = (-3, -2)
             } else {
+                // Past half a turn the soft edge shrinks to nothing at all round, where there is
+                // no edge left to soften: without this a wide beam with a soft edge still dimmed
+                // what the camera sees, and a blend through 360 jumped.
                 let outer = (light.beamWidth / 2).radians
+                let edge = light.beamEdge * min(1, (Light.allRoundBeam - light.beamWidth) / 180)
                 beamCosOuter = Float(cos(outer))
-                beamCosInner = Float(cos(outer * (1 - light.beamEdge)))
+                beamCosInner = Float(cos(outer * (1 - edge)))
             }
         }
     }

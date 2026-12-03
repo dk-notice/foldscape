@@ -199,7 +199,7 @@ static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 or
     // surface, which moved the beam's edge by up to half a degree on a face seen square on
     // (`ExtraLightTests.theBeamLightsItsConeAndFadesAtTheEdge`).
     float3 fromSurface = extra.direction - p;
-    float beam = saturate((dot(-normalize(fromSurface), extra.axis) - extra.beamCosOuter)
+    float beam = saturate((dot(-fromSurface, extra.axis) / max(length(fromSurface), 1e-20) - extra.beamCosOuter)
                           / max(extra.beamCosInner - extra.beamCosOuter, 1e-5));
     beam = beam * beam * (3.0 - 2.0 * beam);
     if (beam <= 0.0 || !reachesPoint(Ray{origin, towards}, distance, fractal, ground, tolerance, random)) return 0.0;

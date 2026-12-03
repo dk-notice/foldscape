@@ -57,7 +57,7 @@ extension Inspector {
                 .help("Remove light \(index + 1)")
                 .accessibilityLabel("Remove Light")
             }
-            Button { FileMenu.afterEditing { state.addLight(.directional) } } label: {
+            Button { FileMenu.afterEditing { state.addLight() } } label: {
                 Image(systemName: "plus")
             }
             .help("Add a directional light: a fill light opposite the sun, a third as bright")
@@ -124,7 +124,9 @@ extension Inspector {
                                bar: .beamWidth, unit: "°")
                     .help("How wide the headlight's cone is, about the way the camera looks. Narrow is a spot, wide a flood; 360 shines every way")
                 lightNumberRow("Soft edge", choice, \.beamEdge, noun: noun, range: Light.beamEdgeRange, bar: .beamEdge)
-                    .help("0: the beam ends in a hard-edged circle. 1: it fades all the way from the middle")
+                    .help("0: the beam ends in a hard-edged circle. 1: it fades all the way from the middle. An all-round beam (360) has no edge")
+                    .disabled(light.beamWidth >= Light.allRoundBeam)
+                    .opacity(light.beamWidth >= Light.allRoundBeam ? 0.5 : 1)
                 lightNumberRow("Fall-off", choice, \.falloff, noun: noun, range: Light.falloffRange,
                                bar: .headlightFalloff)
                     .help("0: near and far are lit alike, for a gentle fill light. 1: a real lamp, brighter up close and fading with distance")

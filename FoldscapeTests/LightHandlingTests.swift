@@ -86,7 +86,7 @@ struct LightHandlingTests {
     /// Solo is a viewing choice: only the window's picture changes, never the scene, its undo,
     /// what a final render or a preset gets (`shownScene`).
     @Test func soloOnlyChangesThePicture() {
-        undoManager.asOneEvent { state.addLight(.directional) }
+        undoManager.asOneEvent { state.addLight() }
         let scene = state.scene
         state.solosLight = true
         #expect(state.scene == scene && state.shownScene == scene)
@@ -99,7 +99,7 @@ struct LightHandlingTests {
     /// A drag in the picture with Move: Light moves the picked extra light, as one undo step, and
     /// leaves the sun alone.
     @Test func draggingMovesThePickedLight() {
-        undoManager.asOneEvent { state.addLight(.directional) }
+        undoManager.asOneEvent { state.addLight() }
         let before = state.scene.lighting
         #expect(state.draggableLight == .extra(0))
         let fromBehind = state.isBehindScene(.extra(0))
@@ -116,7 +116,7 @@ struct LightHandlingTests {
 
     /// A headlight sits at the camera: picked, a Light drag moves the camera instead.
     @Test func aPickedHeadlightCantBeDragged() {
-        undoManager.asOneEvent { state.addLight(.headlight) }
+        undoManager.asOneEvent { state.switchHeadlight(on: true) }
         #expect(state.shownLight == .extra(0))
         #expect(state.draggableLight == nil)
         state.selectedLight = .sun
@@ -124,7 +124,7 @@ struct LightHandlingTests {
     }
 
     @Test func aBallDragOfAnExtraLightIsOneUndoStep() {
-        undoManager.asOneEvent { state.addLight(.directional) }
+        undoManager.asOneEvent { state.addLight() }
         let before = state.scene.lighting
         let target = normalize(SIMD3<Double>(-0.4, 0.2, 0.9))
         undoManager.asOneEvent {
@@ -139,7 +139,7 @@ struct LightHandlingTests {
     }
 
     @Test func flippingAnExtraLightMirrorsIt() {
-        undoManager.asOneEvent { state.addLight(.directional) }
+        undoManager.asOneEvent { state.addLight() }
         let camera = state.scene.camera
         let before = state.scene.lighting.lights[0].inView(of: camera)
         undoManager.asOneEvent { state.flipLight(.extra(0)) }
@@ -149,8 +149,8 @@ struct LightHandlingTests {
 
     /// The shown light falls back when the picked one goes: to the last extra light, then the sun.
     @Test func theShownLightFallsBack() {
-        undoManager.asOneEvent { state.addLight(.directional) }
-        undoManager.asOneEvent { state.addLight(.directional) }
+        undoManager.asOneEvent { state.addLight() }
+        undoManager.asOneEvent { state.addLight() }
         #expect(state.shownLight == .extra(1))
         undoManager.undo()
         #expect(state.shownLight == .extra(0))

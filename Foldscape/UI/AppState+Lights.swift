@@ -19,13 +19,12 @@ extension AppState {
 
     var canAddLight: Bool { scene.lighting.lights.count < Lighting.maxExtraLights }
 
-    /// A directional light starts as a fill light opposite the sun (`Light.fill`).
-    func addLight(_ kind: Light.Kind) {
+    /// Adds a directional light, which starts as a fill light opposite the sun (`Light.fill`).
+    /// The headlight has its switch (below).
+    func addLight() {
         guard canAddLight else { return }
         let lighting = scene.lighting
-        let light = kind == .headlight ? Light.headlight : Light.fill(for: lighting)
-        set(\.lighting.lights, to: lighting.lights + [light],
-            actionName: kind == .headlight ? "Add Headlight" : "Add Light")
+        set(\.lighting.lights, to: lighting.lights + [Light.fill(for: lighting)], actionName: "Add Light")
         selectedLight = .extra(lighting.lights.count)
     }
 
@@ -58,11 +57,13 @@ extension AppState {
         if lights[index].kind == .headlight { lastHeadlight = lights[index] }
         lights.remove(at: index)
         set(\.lighting.lights, to: lights, actionName: actionName)
-        if case .extra(let shown) = selectedLight, shown != index {
-            // Another light went (the headlight's switch): the shown one stays shown.
-            selectedLight = .extra(shown > index ? shown - 1 : shown)
-        } else {
+        // Only the headlight's switch removes a light that isn't shown: the shown one (the sun,
+        // or another extra light, whose place may have moved up) then stays shown.
+        guard case .extra(let shown) = selectedLight else { return }
+        if shown == index {
             selectedLight = index > 0 ? .extra(index - 1) : lights.isEmpty ? .sun : .extra(0)
+        } else if shown > index {
+            selectedLight = .extra(shown - 1)
         }
     }
 }

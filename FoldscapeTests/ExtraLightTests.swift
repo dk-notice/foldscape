@@ -110,8 +110,8 @@ struct ExtraLightTests {
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
 
-        undoManager.asOneEvent { state.addLight(.directional) }
-        undoManager.asOneEvent { state.addLight(.headlight) }
+        undoManager.asOneEvent { state.addLight() }
+        undoManager.asOneEvent { state.switchHeadlight(on: true) }
         #expect(state.scene.lighting.lights.map(\.kind) == [.directional, .headlight])
         #expect(state.shownLight == .extra(1))
         undoManager.asOneEvent { state.removeLight(at: 0) }
@@ -124,7 +124,7 @@ struct ExtraLightTests {
         #expect(state.scene.lighting.lights.isEmpty)
         #expect(state.shownLight == .sun)
 
-        for _ in 0..<5 { undoManager.asOneEvent { state.addLight(.directional) } }
+        for _ in 0..<5 { undoManager.asOneEvent { state.addLight() } }
         #expect(state.scene.lighting.lights.count == Lighting.maxExtraLights)
         #expect(state.canAddLight == false)
     }
@@ -248,6 +248,19 @@ struct ExtraLightTests {
         #expect(abs(quarter.falloff - 0.25) < 1e-12)
     }
 
+    /// Nothing the camera can see dims as a soft-edged beam closes from all round: just under
+    /// 360 the fade is still behind the camera (a blend through 360 once jumped by 6 %).
+    @Test func aBeamJustUnderAllRoundStillLightsEverythingInView() {
+        let camera = SceneModel().camera
+        let allRound = ExtraLightUniforms(Light(kind: .headlight, beamEdge: 1), camera: camera)
+        #expect(allRound.beamCosOuter < -1 && allRound.beamCosInner < -1, "no beam at all")
+        let nearly = ExtraLightUniforms(Light(kind: .headlight, beamWidth: 359, beamEdge: 1), camera: camera)
+        // The widest lens sees 60° off its middle, and its corners a little more.
+        #expect(nearly.beamCosInner < Float(cos(170 * Double.pi / 180)), "the fade starts behind the camera")
+        let half = ExtraLightUniforms(Light(kind: .headlight, beamWidth: 180, beamEdge: 1), camera: camera)
+        #expect(abs(half.beamCosInner - 1) < 1e-6 && abs(half.beamCosOuter) < 1e-6, "up to 180 the edge is the setting's")
+    }
+
     /// The angle between the camera's view and the ray through the middle of a pixel, in degrees.
     static func angleOffAxis(column: Int, row: Int) -> Double {
         let perPixel = tan(15 * Double.pi / 180) / Double(height / 2)   // the box scene's lens is 30° tall
@@ -327,6 +340,12 @@ struct ExtraLightTests {
         #expect(state.scene.lighting.lights.isEmpty)
         undoManager.undo()
         #expect(state.scene.lighting.lights == [narrowed])
+
+        // Another scene starts from a new headlight, not the last scene's.
+        undoManager.asOneEvent { state.switchHeadlight(on: false) }
+        undoManager.asOneEvent { state.load(SceneModel(), from: nil, actionName: "Choose Preset") }
+        undoManager.asOneEvent { state.switchHeadlight(on: true) }
+        #expect(state.scene.lighting.lights == [.headlight])
     }
 
     /// The headlight is one of the three extra lights: with three others there is no room to
@@ -337,7 +356,7 @@ struct ExtraLightTests {
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
 
-        for _ in 0..<3 { undoManager.asOneEvent { state.addLight(.directional) } }
+        for _ in 0..<3 { undoManager.asOneEvent { state.addLight() } }
         #expect(!state.canSwitchHeadlight)
         undoManager.asOneEvent { state.switchHeadlight(on: true) }
         #expect(!state.hasHeadlight && state.scene.lighting.lights.count == 3)
@@ -351,9 +370,16 @@ struct ExtraLightTests {
         #expect(state.scene.lighting.lights.map(\.kind) == [.directional, .directional])
         #expect(state.shownLight == .extra(0), "the shown light stays shown when the headlight goes")
         undoManager.undo()
-        state.selectedLight = .extra(1)
+        state.selectedLight = .sun
         undoManager.asOneEvent { state.switchHeadlight(on: false) }
-        #expect(state.shownLight == .extra(1))
+        #expect(state.shownLight == .sun, "so does the sun")
+
+        // A headlight before the shown light: the shown light moves up a place with it.
+        undoManager.asOneEvent { state.set(\.lighting.lights, to: [.headlight, Light(azimuth: 10), Light(azimuth: 20)],
+                                           actionName: "Open") }
+        state.selectedLight = .extra(2)
+        undoManager.asOneEvent { state.switchHeadlight(on: false) }
+        #expect(state.shownLight == .extra(1) && state.scene.lighting.light(state.shownLight)?.azimuth == 20)
 
         // An older file may hold two headlights: off takes the shown one.
         var first = Light.headlight, second = Light.headlight

@@ -64,6 +64,9 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   `scripts/docs-pictures.sh` still stops on them, in case the folder is ever synced again.
 - Worktrees are off by default: one session at a time works in the main checkout on a step
   branch; worktrees only for parallel work (owner, 2026-12-02; `CLAUDE.md`, "How we work").
+- MCP servers not used by Foldscape are denied in `.claude/settings.json` (owner, 2026-12-02);
+  computer-use and the app's `ccd_*` servers stay. Connectors that belong to one person's account
+  are denied in `.claude/settings.local.json`, which is not committed.
 
 ### Rules a step in any area can break
 - **A new setting needs a blend rule** (`docs/features/mixer.md`; checklist in `docs/howto.md`,

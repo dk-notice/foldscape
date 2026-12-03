@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`. Now: step 29 (headlight beam), before Batch 3.
+`v1.2`. Now: Batch 3 (Materials), from step 30.
 
 ## Finished steps
 
@@ -42,6 +42,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 26 | Cleanup in four areas |
 | 27a–d | Bug and small tweaks; autosave; the documentation overhaul; no scene setting can be silently lost (`EverySettingTests`) |
 | 28a–b | The inspector's own slider: one strip per number, fine control, fill from zero; bars chosen from render sheets, with a curved bar for brightness |
+| 29 | The headlight as a fill light: beam width, soft edge and fall-off, an on/off switch, the new headlight chosen on sheets of views from inside hollows; each sheet bar defined once |
 
 ## Batch-end checks
 
@@ -94,20 +95,8 @@ Shape tab's bars (steps 36–37, with sheets across the presets), and the bars t
 couldn't judge (Aperture, a light's Size, Chromatic aberration, Slope angle, Fold detail).
 
 ### 29 — Headlight beam
-Today the headlight is a bare bulb at the camera, shining every way. Add a **beam**: cone width and a
-soft edge, like a torch or a car's headlight (one more factor in the shader, a uniform, no function
-constant), and a **size** for softer shadows, as the sun has. Directional lights are unchanged. A
-patterned beam (a stencil in front of the light) is parked in `docs/ideas.md`.
-
-Owner asked (2026-12-02), not yet agreed: the flashlight button becomes an
-**on/off toggle** (grey/blue) for one headlight, instead of adding another light each time. To
-settle then: whether switching it off keeps its settings, and whether it still counts as one of the
-three extra lights.
-
-The new rows' bars are chosen on a sheet (`RangeSheets`), as in 28b.
-
-**Done when:** a headlight can be a narrow spot or a wide flood with a soft or hard edge; old files keep
-today's all-round headlight; blends carry the new settings.
+Done: [Lights](features/lights.md). The headlight has a beam (width, soft edge), a fall-off and an
+on/off switch; a new one is an even fill light. The planned bulb size was tried and dropped.
 
 ## Batch 3 — Materials → `v1.3` (outline)
 

@@ -3,10 +3,11 @@
 ## What it does
 
 The fractal is lit by the sun and the sky (see [Sky and fog](sky-and-fog.md)), plus up to three
-extra lights. An extra light is either **directional** (far away, like a second sun) or a
-**headlight** (a point at the camera that reaches into crevices and insides). Every directional light
-can be placed by eye on a light ball, dragged in the picture, or typed in as angles; a headlight
-always sits at the camera.
+extra lights. An extra light is either **directional** (far away, like a second sun) or the
+**headlight** (a light at the camera that reaches into crevices and insides: a gentle fill light
+when new, or narrowed to a beam like a torch's). Every directional light can be placed by eye on a
+light ball, dragged in the picture, or typed in as angles; the headlight always sits at the camera
+and shines where it looks.
 
 | The sun alone (the default) | Plus a fill light (+) | Plus a headlight |
 |---|---|---|
@@ -15,13 +16,22 @@ always sits at the camera.
 The fill light lifts the side the sun leaves in shadow; the headlight lights the hollows facing the
 camera.
 
+| Inside a hollow (Sierpinski Octahedron, moved in) | The headlight switched on | Narrowed to a 45° beam, brightness 1 |
+|---|---|---|
+| ![A sunlit shape seen from inside a dark hollow](../images/feature-lights-hollow.jpg) | ![The headlight fills the hollow evenly](../images/feature-lights-hollow-headlight.jpg) | ![A narrow beam lights a spot in the middle](../images/feature-lights-hollow-spot.jpg) |
+
 ## How to use it
 
 Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab](../controls.md#light-tab).
 
 - **Pick a light:** the picker **Sun · 1 · 2 · 3** shows one light's rows. **+** adds a fill
-  light (opposite the sun and at least 15° up, a third as bright, or brightness 1 with the sun off), the flashlight adds a headlight (brightness 0.5),
+  light (opposite the sun and at least 15° up, a third as bright, or brightness 1 with the sun off),
   **−** removes the extra light shown.
+- **The headlight's switch** is the flashlight button: blue with a lit torch while the headlight
+  is on. On adds the headlight (it is one of the three extra lights, so with three others there is
+  no room); off removes it. Switched on again it comes back as it was, until another scene or
+  preset is loaded or the section is Reset. A new headlight is a fill light: all round, fall-off
+  0, brightness 0.25.
 - **The light ball** is the scene as the camera sees it, with a dot per light in its color. A solid
   dot lights the side you see; a hollow ring shines from behind, towards the camera (rim light). A
   headlight is a diamond in the middle. The shown light has a white ring. Click a dot to show its
@@ -34,6 +44,13 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   [The Move picker](../controls.md#the-move-picker).
 - **The rows:** Azimuth and Elevation (degrees, number boxes), **Follows camera**, Size (softer
   shadows) for directional lights; Brightness and Color for every light.
+- **The headlight's rows:**
+  - **Beam width:** the cone's whole angle, about the way the camera looks. 20° is a torch's spot,
+    100° a flood that covers most lenses, 360 shines every way.
+  - **Soft edge:** 0 ends the beam in a hard-edged circle; 1 fades it all the way from the middle.
+    An all-round beam has no edge, so the row is dimmed then.
+  - **Fall-off:** how fast the light fades with distance. 0 lights near and far alike, which is
+    what a fill light wants; 1 is a real lamp, four times as bright at half the distance.
 - **Follows camera:** the light turns with the camera, so orbiting keeps the picture lit from the
   same side. Azimuth 0 then lights from behind the camera, 90 from the picture's right. Only the turn
   follows: elevation stays the world's, so tilting the view never drops a light below the horizon.
@@ -47,7 +64,8 @@ sun's rows. Each drag,
 click or typed value is one undo step ("Move Sun", "Move Light", "Add Light", …).
 
 **Mixer and timeline:** lights pair up by place in the list. Two of the same kind blend setting by
-setting (azimuth the short way round). A light on one end only fades in from brightness 0. Two
+setting (azimuth the short way round; a headlight's beam, edge and fall-off by value, so a spot
+widens smoothly into a flood). A light on one end only fades in from brightness 0. Two
 different kinds in one place: the first dims to 0 at halfway, then the second rises, so no light
 pops. Ends that differ in Follows camera blend in the world and switch at halfway without a jump.
 
@@ -61,9 +79,17 @@ point of its disc, so one sample has a hard shadow and the average has soft edge
 light's Size.
 
 A **headlight** is a point at the camera. Its Brightness is what a surface facing it receives at the
-camera's orbit distance; nearer surfaces get more and farther ones less, with the square of the
-distance. So zooming in keeps what you look at equally lit. Close to the lens it is capped at 100×.
-Its shadows fall straight away from the viewer, so it shows none of its own.
+camera's orbit distance. With Fall-off 1, nearer surfaces get more and farther ones less, with the
+square of the distance (capped at 100× close to the lens); zooming in keeps what you look at
+equally lit. Fall-off raises that factor to its own power: 0.5 fades with the distance itself, 0
+not at all, so Brightness is then what every facing surface gets. Its shadows fall straight away
+from the viewer, so it shows none of its own.
+
+The **beam** is one more factor: 1 inside the inner cone, 0 outside the outer one, eased between
+(t²(3 − 2t), on the cosine of the angle from the camera's view). The outer cone is half the Beam
+width; the inner one is narrower by the Soft edge's share. Past 180° the soft edge shrinks, to
+nothing at 360, where the beam is switched off altogether. This is the spotlight of most 3D
+programs (Blender's "spot size" and "blend"). A surface outside the beam sends no shadow ray.
 
 The extra lights are a plain loop over up to three lights in the shader, not a
 [function constant](../how-it-works.md#function-constants). A light at brightness 0 is skipped. Extra
@@ -87,11 +113,14 @@ about 25–28% per light.
 - Model: `Foldscape/Model/Lighting.swift` (the sun, the list of lights, `sun` as a `Light`),
   `Light.swift` (kinds, the fill light, the headlight, clamping), `Light+View.swift` (the ball
   maths, swinging, names), `LightChoice.swift`; blending in `Blend.swift`.
-- Renderer: `LightingUniforms+Lighting.swift` (world directions for the GPU).
+- Renderer: `LightingUniforms+Lighting.swift` (world directions and the beam's two cones for the GPU).
 - Shaders: in `Foldscape/Shaders/PathTracer.h`, `radiance()` (the loop over the lights),
   `extraLight()` (one extra light's shadow ray), `towardsLight()` (a random point of a light's disc).
 - Interface: `Foldscape/UI/Inspector+Lights.swift`, `LightBall.swift`, `SoloButton.swift`,
-  `AppState+Lights.swift`, `AppState+LightMove.swift` (the drags), `MoveTarget.swift`.
+  `AppState+Lights.swift` (adding, removing, the headlight's switch), `AppState+LightMove.swift`
+  (the drags), `MoveTarget.swift`.
+- Sheets: `FoldscapeTests/HeadlightSheets.swift` (the headlight's settings in five views from
+  inside hollows).
 
 ## How it was checked
 
@@ -99,8 +128,22 @@ about 25–28% per light.
   keep their defaults; the fill light faces away from the sun; blends (fade in, kinds swapping in the
   dark, same kinds setting by setting, mixer ends exact); adding and removing are one undo step each.
   On the GPU: an extra directional light draws the same picture as the sun (within 1e-4); a headlight
-  alone gives 0.5 × brightness × (5 / d)² in the middle of a box face; a red and a blue light show at
+  with fall-off 1 alone gives 0.5 × brightness × (5 / d)² in the middle of a box face; a red and a blue light show at
   once.
+- `ExtraLightTests`, the headlight's beam, fall-off and switch: a headlight from an older file
+  stays an all-round real lamp; the three settings are clamped and blend; on the GPU, a beam
+  against the same lamp all round matches the cone formula pixel by pixel across a box face
+  (hard, half-soft and fully soft edges, within 0.04); fall-off 0, 0.5 and 1 give brightness ×
+  1, 5 / d and (5 / d)²; a beam just under all round dims nothing in view. The switch: on, off
+  and on again brings the same settings back, one undo step each way; another scene starts from
+  a new headlight; with three other lights it can't be switched on; off takes the shown
+  headlight first and leaves the shown light shown.
+- The opt-in `HeadlightSheets` renders each headlight setting across five views from inside
+  hollows of sunlit presets. The new headlight was chosen on them (Decisions).
+- The beam costs nothing measurable: with an all-round real-lamp headlight, 11.30 ms per sample
+  before the step and 11.34–11.39 after on the default scene, 8.27 and 8.23–8.30 on
+  Megastructure (M4 Max, 1600 × 1000, 64 samples, best of 5, old and new builds run in turn;
+  one-off, step 29).
 - `SunControlTests`: Follows camera is saved; switching it never moves the sun; a following sun stays
   put in the picture while orbiting; azimuth 0 lights from behind the camera; mixed switches blend
   without a jump (straight and smooth camera paths); drag directions; a drag is one undo step.
@@ -119,11 +162,19 @@ about 25–28% per light.
   shape nearly white, at 0.5 it opened the crevices; inside Megastructure a headlight lit the dark
   slabs; Move → Light dragged light 1 only; a picked headlight's drag
   orbited. Checked by hand: Option-drag, holding Solo, and the picker's hover names.
+- On screen (step 29): the switch added a headlight with its rows and lifted the default shape's
+  hollows; Beam width dragged to 18° with a hard edge drew a sharp circle of light in the middle
+  of the picture; off and on brought back 18.11°, the edge and the brightness; with three extra
+  lights + was dimmed and the switch still worked; one Undo brought a switched-off headlight
+  back; the rows stayed in place between the Sun and lights 1 to 3.
 
 ## Not checked
 
 - No on-screen check of a colored light is recorded (the color popover was not driven); the GPU
   test with a red and a blue light covers the maths.
+- The switch's blue could not be seen in the check: a window in the background draws such a
+  button grey. The torch's icon (lit or not) was.
+- No test presses the inspector's Reset, which also forgets the remembered headlight.
 
 ## Known limits
 
@@ -134,6 +185,13 @@ about 25–28% per light.
   the shown light first.
 - The angle boxes update when a drag ends, not during it.
 - Keep Mix halfway between two different kinds keeps a light at (near) brightness 0.
+- The headlight has no size: its shadows are hidden behind what casts them, and a bigger bulb
+  only added grain (Decisions). It can't be moved off the camera or aimed away from the view.
+- The beam is round, whatever the picture's shape.
+- A scene saved with the headlight off doesn't hold its settings: they are remembered only while
+  the app runs and the scene stays.
+- A file from before step 29 may hold several headlights. They all stay; the switch shows on
+  until the last is switched off, and never adds a second.
 - VoiceOver reads every light's name from the ball but can't move them; the number boxes can.
 
 ## Decisions
@@ -180,10 +238,42 @@ about 25–28% per light.
   subject equally lit. The fall-off is measured from the surface point, not from the shadow ray's start a few tolerances off the surface:
   that made it 7 % too bright, caught by
   `ExtraLightTests.headlightLightsWhatTheCameraSeesWithInverseSquareFalloff`. (step 23a)
-- **New lights' brightness: headlight 0.5, fill light a third of the sun's.** A headlight at 1.5
-  turned the default shape nearly white on screen; 0.5 opens the crevices and keeps the colours. A
-  fill light gets brightness 1 when the sun is off, because a third of nothing would add an
-  invisible light. (step 23a)
+- **A new fill light is a third as bright as the sun,** and has brightness 1 when the sun is
+  off, because a third of nothing would add an invisible light. (step 23a)
+- **A new headlight is a fill light: all round, fall-off 0, brightness 0.25.** It is mostly used
+  from inside a hollow of a sunlit shape, to lift the dark a little. On `HeadlightSheets` (five
+  such views) the lamp of step 23a (inverse square, brightness 0.5) burnt the near walls white
+  before the back of the hollow was lit, in one view the whole picture, and no brightness fixed
+  it: the walls are at every distance, and the light's strength hangs on the camera's orbit
+  distance, which means little inside a hollow. With fall-off 0 the same five views were evenly
+  lifted, and brightness 0.1 to 0.5 read as "a little light". A photographer gets the same by
+  putting a big lamp far behind the camera. A headlight in an older file keeps fall-off 1 and
+  its brightness. (step 29)
+- **Fall-off is a setting, between 0 and 1,** not a switch: 0.25 to 0.5 keeps some depth (near
+  things a little brighter) without the glare. (step 29)
+- **The beam starts all round.** A beam narrower than the lens looks like a torch: good as an
+  effect, wrong for a fill light, which must reach everything in view. A soft-edged 100° beam
+  was the other candidate; it only darkened the corners. (step 29)
+- **No bulb size.** The plan had one, for softer shadows. A headlight's shadows fall behind what
+  casts them, so there is nothing to soften; tried on the sheets as a ball of light around the
+  camera, it added grain and, inside a hollow, sank into the walls and went dark. (step 29)
+- **The flashlight button is a switch for one headlight,** not "add another". Off removes the
+  light, and its settings are remembered in `AppState.lastHeadlight` (not saved, not undone)
+  until another scene is loaded. The headlight stays one of the three extra lights: a fourth
+  light in the shader would cost every scene, and the file would need a second place for it.
+  (step 29)
+- **Past 180° the soft edge shrinks to nothing at 360.** Otherwise a wide beam with a soft edge
+  still dimmed what the camera sees (the fade started at 45° for a 180° beam at edge 0.5), the
+  bar's right end was not the all-round light, and a blend through 360 jumped by about 6 %.
+  Exactly 360 switches the beam off, so an older file's headlight draws as before.
+  (`ExtraLightTests.aBeamJustUnderAllRoundStillLightsEverythingInView`, step 29)
+- **The beam's angle and the fall-off's distance are measured to the surface point,** not to the
+  shadow ray's start a few pixel widths off it: that moved the beam's edge by up to half a
+  degree on a face seen square on
+  (`ExtraLightTests.theBeamLightsItsConeAndFadesAtTheEdge`). (step 29)
+- **The Light row has no label and keeps + and the switch at its end.** Beside a label, Sun · 1 ·
+  2 and three buttons wanted more than the panel's width and every row shifted sideways; and a
+  switch that moves when pressed can't be pressed twice in one place. (step 29)
 - **Extra lights have no halo in the sky,** like studio lights: only the sun shows there. (step 23a)
 - **The sun's brightness doesn't change with its Size** (as in the Shadertoy reference): Size only
   softens shadows. The same holds for extra directional lights. (step 5)

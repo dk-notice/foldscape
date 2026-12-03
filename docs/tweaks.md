@@ -16,7 +16,7 @@ that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.
   say the OpenEXR light is "exposure, vignette and chromatic aberration only" (the glow is in it too);
   `Lighting.swift` and `PathTracer.h` say the horizon color holds "at and below the horizon" (it is
   halfway there, full from about 56° down); `GradientSet.swift`'s header says the recipe is on `more`
-  (it is on `aurora`); `ExtraLightTests.swift` says "0.5 grey × 1.5 ×" for a headlight of 0.5;
+  (it is on `aurora`);
   `DocsPictures.swift` says the sun is behind the shape in the default view (it is off to the side);
   a comment in `DistanceEstimate.h` calls the old six-plane shape "the default settings".
 - **Final render estimate comment** (seen in 27c-3): the comment on `estimate` in

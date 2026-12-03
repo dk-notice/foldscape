@@ -185,6 +185,19 @@ struct DocsPictures {
         scenes.append(("feature-lights-sun", SceneModel()))
         scenes.append(("feature-lights-fill", fill))
         scenes.append(("feature-lights-headlight", headlight))
+        // The headlight where it is for: inside a hollow of a sunlit shape (the first of
+        // `HeadlightSheets`' views), without one, with a new one, and narrowed to a bright spot.
+        var hollow = try #require(PresetLibrary.standard.builtInPresets().first { $0.name == "Sierpinski Octahedron" }).scene
+        hollow.camera.distance *= 0.25
+        hollow.camera.fieldOfView = 60
+        var filled = hollow
+        filled.lighting.lights = [Light.headlight]
+        var spot = filled
+        spot.lighting.lights[0].beamWidth = 45
+        spot.lighting.lights[0].brightness = 1
+        scenes.append(("feature-lights-hollow", hollow))
+        scenes.append(("feature-lights-hollow-headlight", filled))
+        scenes.append(("feature-lights-hollow-spot", spot))
         // Sky: the Warm colors (Cool is the default, the picture above).
         var warm = SceneModel()
         warm.lighting.colours = .warm

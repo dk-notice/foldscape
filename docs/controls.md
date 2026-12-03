@@ -162,7 +162,7 @@ The rows work the same everywhere:
     box may take more than the bar's range: a bar pinned at its end means the value is past it.
   - Not every bar is even. A **logarithmic** bar gives each power of ten the same travel
     (distances, sizes and ratios: the camera's Distance, Focus, Fog Distance, the ground's Radius, Placement's
-    Size, Glow Size, a grade's Gamma, the gradient's Repeat). A **curved** bar starts
+    Size, Glow Size, a grade's Gamma, the gradient's Repeat, a headlight's Beam width). A **curved** bar starts
     at zero and spreads the small values out: its middle is a quarter of its top (every light's
     Brightness, Sky brightness, Glow Strength). A headlight's Brightness bar ends at 4, the sun's
     and a directional light's at 8. Iterations moves in whole numbers.
@@ -204,10 +204,10 @@ Placement, Fold Planes and the transforms start closed.
 
 | Section | Settings |
 |---|---|
-| **Lights** | A picker: **Sun**, **1**, **2**, **3** (the lights there are), **+** to add a directional light (a fill opposite the sun, a third as bright), the flashlight to add a headlight (a light at the camera), **−** to remove the light shown. Up to three besides the sun. |
+| **Lights** | A picker: **Sun**, **1**, **2**, **3** (the lights there are), **−** to remove the light shown, **+** to add a directional light (a fill opposite the sun, a third as bright), and the flashlight: the headlight's on/off switch (a gentle light at the camera; switched on again it comes back as it was). Up to three lights besides the sun, the headlight among them. |
 | | The **light ball** shows where every light shines from, as the camera sees the scene. A solid dot lights the side you see; a hollow ring shines from behind. A headlight is a diamond in the middle. The light shown has a white ring. Click a dot to show its light, drag it to move it, click elsewhere on the ball to move the shown light there, double-click a dot to flip it front to back. |
 | | The light's name (where it shines from) and **Solo**: hold it to see this light alone, with the other lights and the sky dark (and so no fog). Nothing is changed or saved. |
-| | The light's rows. Extra lights: Kind (Directional, or Headlight, at the camera; read only). Directional: Azimuth and Elevation (degrees), **Follows camera** (it turns with the camera, so the picture stays lit from the same side; azimuth 0 is then behind the camera), Size (softer shadows). Every light: Brightness and Color. |
+| | The light's rows. Extra lights: Kind (Directional, or Headlight, at the camera; read only). Directional: Azimuth and Elevation (degrees), **Follows camera** (it turns with the camera, so the picture stays lit from the same side; azimuth 0 is then behind the camera), Size (softer shadows). Headlight: **Beam width** (the cone's angle about the camera's view: a spot when narrow, 360 shines every way), **Soft edge** (0 a hard-edged circle, 1 fading from the middle), **Fall-off** (0 lights near and far alike, 1 is a real lamp that fades with distance). Every light: Brightness and Color. |
 | **Sky** | **Warm / Neutral / Cool**: set the sun and sky colors together. Sky brightness, horizon and zenith colors, Halo (the glow around the sun; 0 is off) and Halo size, Bounces (1–8: how many times light bounces). |
 | **Fog** | **Show fog**: far things fade into the sky's color. Distance (how far away things are half hidden), Hug ground (0: even everywhere; higher: thick at the ground's height, thinning above). |
 | **Ground** | **Show ground**: a matte level ground under the fractal, catching its shadows, seen from above only. Switching it on puts it at the shape's lowest point. Height, **Touch Shape** (put it at the lowest point again), Color, Shape (Endless or Disc) and the disc's Radius. |

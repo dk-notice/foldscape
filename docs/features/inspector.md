@@ -60,7 +60,8 @@ All in `Foldscape/UI/`:
 - `InspectorTab.swift` (the four tabs and the remembered one), `InspectorSection.swift` (a heading
   with its Reset), `InspectorRow.swift` (the label column).
 - `SliderRow.swift`, `SliderBar.swift`, `SliderTravel.swift`: the number row, its bar, its
-  arithmetic. `NumberField.swift`: the box for typing.
+  arithmetic. `NumberField.swift`: the box for typing. `InspectorBars.swift`: the range and
+  curve of each bar the range sheets render.
 
 ## How it was checked
 
@@ -68,8 +69,8 @@ All in `Foldscape/UI/`:
   fill's start; the slow-down by distance and by the fine key; the bar's ends.
 - The opt-in `RangeSheets` renders, for each number listed in it, seven tiles at places evenly spaced
   along its bar, on the default scene and on Megastructure
-  (`TEST_RUNNER_RANGE_SHEETS=1 scripts/test.sh RangeSheets`). The bars in it are typed by hand,
-  not read from the inspector's rows.
+  (`TEST_RUNNER_RANGE_SHEETS=1 scripts/test.sh RangeSheets`). Its bars are the inspector's own:
+  each is defined once, in `InspectorBars.swift`, and read by the row and by the sheet.
 - Step 28b's ranges were chosen on those sheets, each bar beside the one it replaced; on screen,
   a headlight's 0.5 sat about a third of the way along its bar, a drag to the middle gave
   0.991, one Undo took it back, and a typed 6 pinned the bar at its end (one-off, step 28b).
@@ -133,8 +134,15 @@ All in `Foldscape/UI/`:
   zero is "off" for a brightness. With a cube the first three of seven tiles looked alike; with
   a square none did (`SliderTravel.curvePower`, step 28b).
 - **A headlight's Brightness bar ends at 4, other lights' at 8.** A headlight is at the camera,
-  and the default shape is nearly white at 1.5 and blank white at 4; a sun or a fill light gets there at about 8
+  and with fall-off 1 the default shape is nearly white at 1.5 and blank white at 4; a sun or a fill light gets there at about 8
   (step 28b).
+- **A bar the sheets render is defined once** (`InspectorBars.swift`), and the row and
+  `RangeSheets` both read it. Typed in both places, the two could disagree unseen, and the bar
+  judged on a sheet was then not the bar in the window (step 29).
+- **A headlight's Beam width is logarithmic, 10° to 360°.** On its sheet every step from 10° to
+  about 70° changed the picture and nothing did above 110°, so the spots get most of the bar;
+  its right end is the all-round light a new headlight starts as. Soft edge and Fall-off are
+  even from 0 to 1: their seven tiles looked evenly different (step 29).
 - **Why a bar is shorter than its typing limit, where a reason was recorded.** Found in the
   code comments and the commit history (looked up 2026-12-02):
   - Chosen on step 28b's sheets (the entries above): a headlight's Brightness (4) and Grain

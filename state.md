@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-02 (step 28b done; its workflow follow-ups done; sessions work in the main checkout, not a worktree)
+Updated: 2026-12-02 (step 29 done: the headlight is a fill light with a beam, a fall-off and a switch)
 
 ## Now
 
@@ -20,16 +20,19 @@ Updated: 2026-12-02 (step 28b done; its workflow follow-ups done; sessions work 
   headlight's bar ends at 4; Repeat is logarithmic; Grain's bar is shorter, Fog Distance's and the
   ground's Radius longer. Typing limits and defaults unchanged. The Shape tab's bars wait for
   steps 36–37; five bars the sheets couldn't judge are in `docs/tweaks.md`.
-- **Next: 29** (headlight beam; its new rows get their bars from a sheet, as in 28b; the owner also asked for the flashlight button to become an on/off
-  toggle, to be agreed in that step's proposal: `docs/plan.md`). Then Batch 3 (Materials) from
-  step 30. Start each step with `/next-step`.
-- **Sheets have a recipe** (2026-12-02, docs only): `docs/howto.md`, "Choosing a look from render
-  sheets", lists the kept sheet suites and how to make one ("Docs for a step" says when one is
-  kept); "Adding a scene part" says a new row's bar is chosen on `RangeSheets`. Which narrow bars have a recorded reason:
-  `docs/features/inspector.md`, Decisions. Still open: a bar on the range sheets is typed twice, in its row and
-  in `RangeSheets` (`docs/tweaks.md`; best fixed before or with step 29).
-- Owner's questions from 2026-12-02, recorded: the Light tab's width shift between Sun and an
-  extra light (`docs/bugs.md`); toolbar pop-ups that scroll, and whether View and Samples belong in
+- **Step 29 is done:** the headlight has Beam width, Soft edge and Fall-off, and the flashlight
+  button switches one headlight on and off (it comes back as it was). A new headlight is an even
+  fill light (all round, fall-off 0, brightness 0.25), chosen on `HeadlightSheets`: five views
+  from inside hollows of sunlit presets, the owner's main use for it. A headlight in an older
+  file stays an all-round real lamp. The planned bulb size was tried and dropped. How and why:
+  `docs/features/lights.md`.
+- **Next: Batch 3 (Materials), from step 30.** Its outline in `docs/plan.md` is re-read with the
+  owner before it starts. Start each step with `/next-step`.
+- **Sheets have a recipe:** `docs/howto.md`, "Choosing a look from render sheets", lists the kept
+  sheet suites and how to make one. A bar the range sheets render is defined once, in
+  `Foldscape/UI/InspectorBars.swift`, for the row and the sheet. `HeadlightSheets.caves` are the
+  views to borrow for anything that must look right in the dark inside a shape (materials may).
+- Owner's questions from 2026-12-02, recorded: toolbar pop-ups that scroll, and whether View and Samples belong in
   the toolbar (`docs/tweaks.md`; the layout question is for step 34).
 - Parked, not planned: the rest of an outside code review's points (`docs/ideas.md`, "From an
   outside code review"; owner: park them; its code-only read became 27c-4b and a batch-end rule; its top point was step 27d);
@@ -82,7 +85,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   the Move picker, the shown light, Solo) live in `AppState`: not saved, not undone. Undo covers
   everything in the scene but the camera; one user action is one undo step.
 - **Inspector:** every checkbox, and every button that changes the scene, goes through `FileMenu.afterEditing`; checkboxes use
-  `toggleRow`; every number with a bar goes through `SliderRow`, and a new row's range and curve are chosen on a sheet (`RangeSheets`; `docs/features/inspector.md`, Decisions). `InspectorCheckboxTests` reads only the `Inspector*` files, so keep inspector
+  `toggleRow`; every number with a bar goes through `SliderRow`, and a new row's range and curve are chosen on a sheet, its bar defined once in `InspectorBars.swift` (`RangeSheets`; `docs/features/inspector.md`, Decisions). `InspectorCheckboxTests` reads only the `Inspector*` files, so keep inspector
   sections in them. Which tab a new control goes on: `docs/features/inspector.md`, Decisions.
 - **Nothing SwiftUI observes may change at frame or mouse-event rate** (`docs/features/rendering.md`).
   Measure window speed with `OrbitBenchmark`, window in front (`docs/howto.md`).
@@ -105,7 +108,10 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 - The Move picker, with no click-to-select (`lights.md`).
 - Zooming out keeps the orbit centre; Frame Shape and Get Out turn the shape about its placed
   middle (22a, 22b; `camera.md`).
-- The sun stays the main light; at most three extra lights (`lights.md`).
+- The sun stays the main light; at most three extra lights (`lights.md`). The flashlight button
+  is an on/off switch for one headlight, which is one of the three (owner asked, 2026-12-02).
+- The headlight is first a low fill light for views from inside a shape (owner, 2026-12-02); its
+  starting values were Claude's choice from sheets, on the owner's say (`lights.md`, Decisions).
 - The default look (17b, chosen from sheets): the Fractal Dodecahedron's shape and camera, Gradient
   coloring, Cool light, AgX. Fractal Dodecahedron and Fractal Football use Gradient; the other
   presets Planes (27a).

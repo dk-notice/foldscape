@@ -19,7 +19,7 @@ Open source under the MIT licence. There is no ready-made download: build it fro
   the same formula into architecture-like structures. The whole fractal can be moved, turned and sized.
 - **Surface:** colors by fold plane, or a gradient read from the fractal's own structure.
 - **Light:** a sun with soft shadows, up to three extra lights (directional, or a headlight at the
-  camera), a sky with a halo around the sun, up to 8 bounces of light, an optional ground, height fog
+  camera: a gentle fill light, or narrowed to a beam), a sky with a halo around the sun, up to 8 bounces of light, an optional ground, height fog
   and a glow around the shape.
 - **Camera:** orbit, zoom towards whatever is under the pointer, frame the shape in one keystroke; a
   thin lens for depth of field; a post stack (exposure, tone curve, color grade, vignette, grain) and

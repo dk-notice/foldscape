@@ -34,7 +34,7 @@ happens each time the picture is drawn. The maths of the fractals and the render
 - **Next event estimation:** at each bounce, also aim one **shadow ray** straight at each light to see
   if it is in shadow. It finds small lights far sooner than random bounces would.
 - **Denoiser:** Apple's MetalFX turns a grainy picture with few samples into a clean one, guided by
-  **guide images** (each pixel's depth, movement, surface direction and color). Used only in the window.
+  **guide images** (each pixel's depth, movement, surface direction, color and shine). Used only in the window.
 - **Preview and refine:** while anything moves, the window draws a quick, smaller, denoised
   **preview**; once still, it **refines** at full size, sample after sample.
 - **Post (post-processing):** what happens to the finished light on its way to the screen: exposure,
@@ -151,6 +151,7 @@ unopened, so a new formula would change one file.
 | `Placement.h` | The placed fractal: world point → fractal space, distances scaled back, the moved bounding ball. |
 | `Marcher.h` | The bounding ball, sphere tracing, surface directions; camera rays also gather the glow. |
 | `PathTracer.h` | The ground or the shape, whichever is nearer; sky, halo, fog; the sun and extra lights (next event estimation); bounces; surface color. |
+| `Gloss.h` | A surface with a shine (Roughness below 1 or Metal above 0): mirror facets, highlights, where a bounce goes. Matte surfaces don't use it. |
 | `Ground.h` | The ground: a level plane met exactly by one division per ray, not marched. |
 | `Fog.h` | Height fog: how much of a surface shows through along a camera ray. |
 | `Guides.h`, `DebugViews.h`, `Random.h`, `SRGB.h` | Denoiser guides; the debug views; random numbers from pixel and sample number only; the sRGB curve. |

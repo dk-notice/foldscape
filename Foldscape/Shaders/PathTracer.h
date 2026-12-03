@@ -296,7 +296,12 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             float3 sunward = towardsLight(lighting.sunDirection, lighting.sunCosRadius, random);
             float facing = dot(normal, sunward);
             if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, lighting.ground, tolerance, random)) {
-                light += throughput * (glossy ? reflected(gloss, sunward) : albedo) * lighting.sunLight * facing;
+                // Two statements on purpose, here and below, with the matte one as it always was.
+                // Written as one (`glossy ? … : albedo`) the matte pictures changed in a few
+                // pixels' last bits (4 of the 55 docs pictures, by up to 7 of 255): most likely
+                // the compiler's fast maths grouped the products differently.
+                if (glossy) light += throughput * reflected(gloss, sunward) * lighting.sunLight * facing;
+                else light += throughput * albedo * lighting.sunLight * facing;
             }
         }
         // Each extra light the same way: one more shadow ray each (step 23a measured the cost).
@@ -306,17 +311,20 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             float3 towards;
             float3 arriving = extraLight(lighting.lights[i], p, origin, normal, fractal, lighting.ground,
                                          tolerance, random, towards);
-            light += throughput * (glossy && any(arriving > 0.0) ? reflected(gloss, towards) : albedo) * arriving;
+            if (glossy && any(arriving > 0.0)) light += throughput * reflected(gloss, towards) * arriving;
+            else light += throughput * albedo * arriving;
         }
 
-        float3 direction = cosineDirection(normal, random);
-        float3 carried = albedo;
         if (glossy) {
-            direction = glossBounce(gloss, direction, random, carried);
+            float3 carried;
+            float3 direction = glossBounce(gloss, cosineDirection(normal, random), random, carried);
             if (all(carried <= 0.0)) break;
+            throughput *= carried;
+            ray = Ray{origin, direction};
+        } else {
+            throughput *= albedo;
+            ray = Ray{origin, cosineDirection(normal, random)};
         }
-        throughput *= carried;
-        ray = Ray{origin, direction};
     }
     return light;
 }

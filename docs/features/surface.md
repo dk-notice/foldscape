@@ -2,8 +2,9 @@
 
 ## What it does
 
-The Surface tab sets what the fractal is made of: a matte surface (light scatters evenly, with no
-shine) whose color comes from how the formula built each point. There are two ways to color it:
+The Surface tab sets what the fractal is made of: its color, which comes from how the formula
+built each point, and how it reflects, from matte like chalk to polished, and from stone to metal.
+There are two ways to color it:
 
 | Gradient (the default) | Gradient, Repeat 4 | Planes |
 |---|---|---|
@@ -15,6 +16,20 @@ shine) whose color comes from how the formula built each point. There are two wa
   blocks along the mirror planes, over a banding that follows the fractal's structure.
 
 Both can add a **top color** on surfaces that face up, like snow or moss.
+
+**Roughness** and **Metal** set how the surface reflects. A new scene is matte (Roughness 1,
+Metal 0):
+
+| Roughness 0.3 | Roughness 0.3, Metal 1 | The same in one gold color |
+|---|---|---|
+| ![The default scene with a polished surface](../images/feature-surface-roughness-03.jpg) | ![The default scene as a polished metal](../images/feature-surface-metal.jpg) | ![The default shape in gold](../images/feature-surface-gold.jpg) |
+
+- **Roughness** below 1 puts a shine over the color: the lights show as highlights, soft and wide
+  at first, small and sharp towards 0, where the surface also mirrors the sky and the shape itself.
+- **Metal** at 0 is stone, plastic or paint: the shine is colorless and the color lies under it.
+  At 1 the surface is a metal: it has no color underneath, and its reflections take the surface
+  color. (The third picture changes the coloring too: Planes, with one gold color for both
+  Banding colors, Fold color 0 and Slope amount 0.)
 
 ## How to use it
 
@@ -35,6 +50,9 @@ Inspector → Surface tab (⌥⌘2), **Material** section. Every row:
   last (one main color with fine veins). **Banding** dark and light are the two ends of the banding.
 - **Both:** **Top color**, **Slope amount** (how much of it covers surfaces facing straight up) and
   **Slope angle** (the tilt from straight up where it starts).
+- **Roughness** (0–1; 1 is matte) and **Metal** (0–1). Gold, copper or steel is Metal 1 with that
+  metal's color as the surface color. A shiny surface takes more samples to settle than a matte one.
+  The ground stays matte.
 
 A color swatch opens a color wheel with hue, saturation and brightness. One drag, one typed value or
 one set button is one undo step.
@@ -71,7 +89,36 @@ filled with light.
 The path tracer only sees "a trap value, an orbit value and one weight per color": it never learns
 what a fold plane is, so another formula could fill the same slots.
 
-Maths: [math.md, "Colour"](../math.md#colour).
+**The shine** is the usual "metal and roughness" model of film and game renderers (GGX
+microfacets). The surface is treated as made of mirror facets too small to see, tilted at random;
+Roughness says how much they tilt (the spread α is Roughness squared, which makes equal steps on
+the bar look equal). Each facet mirrors a share of the light: 4 % seen head on for a non-metal,
+the surface color for a metal, and everything at a grazing angle for both. What a non-metal's
+facet doesn't mirror goes in and comes back out as the matte color; a metal absorbs it.
+
+Each sample picks one facet among those the viewer can see. That facet decides the three things
+the path tracer needs: where a bounce goes (mirrored off the facet, or scattered evenly as by a
+matte surface, chosen by how much light each carries), how much of the matte color is left, and
+how bright each light's highlight is. On a rough surface some mirrored light can't get out past
+the other facets; it is treated as meeting a second facet and leaving evenly in all directions,
+not dropped. So a white surface sends on exactly the light it receives at every Roughness and
+Metal: the sliders change where light goes, never how much there is.
+
+Three things are particular to Foldscape:
+
+- **Matte has its own code.** At Roughness 1 and Metal 0 the path tracer runs the lines it had
+  before the shine existed, so matte scenes kept every bit of their pictures.
+- **A non-metal's shine fades out between Roughness 0.7 and 1,** so the picture doesn't jump when
+  the slider leaves 1.
+- **A light's highlight is never sharper than α = 0.03** (Roughness 0.17). Lights are found by
+  aiming at them, which only works while the highlight is wider than the light looks. So a
+  polished surface mirrors the sky and the shape sharply, and shows the sun as a small soft
+  highlight, not as a hard-edged disc.
+
+The denoiser is told about the shine: its guide images carry each pixel's mirror color and
+roughness ([Rendering](rendering.md)).
+
+Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../math.md#a-surface-with-a-shine).
 
 ## Files
 
@@ -81,7 +128,8 @@ Maths: [math.md, "Colour"](../math.md#colour).
 - Renderer: `MaterialUniforms+Material.swift` (sends the gradient colors in Oklab).
 - Shaders: `colourSources()` in `Foldscape/Shaders/DistanceEstimate.h` (the record);
   `surfaceColour()`, `foldColour()`, `gradientColour()` in `PathTracer.h`; `onSurface()` in
-  `Marcher.h`.
+  `Marcher.h`; the shine in `Gloss.h` (`glossAt()`, `reflected()`, `glossBounce()`), used by
+  `radiance()` in `PathTracer.h`.
 - Interface: `Foldscape/UI/Inspector+Material.swift`, `GradientStrip.swift`, `ColourSwatch.swift`,
   `ColourWheel.swift`, `HSBColour.swift`.
 
@@ -94,13 +142,28 @@ Maths: [math.md, "Colour"](../math.md#colour).
   different lengths blend without colors popping; a blend crossfades the two colorings.
 - `GradientSizeTests`: the same scene at 240 × 150 and 960 × 600 gives the same average colors.
 - `HSBColourTests`: screen ↔ linear round trips; the defaults show as written.
-- `FurnaceTests`: an all-white surface (and a grey gradient) in a white sky reflects what it should.
+- `FurnaceTests`: an all-white surface (and a grey gradient) in a white sky reflects what it should;
+  a white box with a shine (five pairs of Roughness and Metal, from a matte metal to a mirror)
+  still disappears, and a polished white metal fractal creates no light.
+- `GlossTests` (on the GPU, no picture): a white surface never multiplies a path's light by more
+  than 1 and on average by exactly 1; a white sky reaches the viewer in the same amount by
+  bouncing as when summed as a light from every direction (within 0.01, at Roughness 0.5 to 1).
+- `GlossRenderTests`: a polished metal face shows a small sun within 2 pixels of where a mirror
+  would, over 20 times brighter than the matte face there; a rougher face gives a dimmer, wider
+  highlight; at Roughness 0.99 the reference scene is within 2 % of the matte picture's brightness.
+- `GuideImageTests`: the denoiser's guides carry a metal's mirror color and roughness, none for a
+  matte surface or the sky, and none where fog hides the surface.
+- Matte scenes were compared before and after the shine was added: the gallery's contact sheet
+  and all 55 pictures of these docs came out byte for byte the same, and the default and reference
+  scenes rendered within 2 % of their earlier speed (one-off, step 30a).
+- On screen: dragging Roughness and Metal changed the picture, and Undo put each back.
 - `GalleryTests` and `ReferenceImageTests` cover every preset's colors and one gradient scene;
   `UndoTests` a color drag and a set button; `SceneFileTests` older files and clamping.
 - Speed: Planes, Gradient and a crossfade measured within 0.1 ms of each other before `onSurface()`
   was added; with it, Gradient is about 1 ms per sample slower.
 - Looks were chosen from render sheets: the fold-color rule, the default colors, the four featured
-  gradient sets and the default (Deep Pastels at Repeat 1).
+  gradient sets and the default (Deep Pastels at Repeat 1). Roughness against Metal was looked at
+  on `MaterialSheets` (opt-in): five scenes, seven Roughness values across, three Metal values down.
 
 ## Not checked
 
@@ -108,14 +171,30 @@ Maths: [math.md, "Colour"](../math.md#colour).
   gallery pictures would catch a change.
 - The twelve sets adapted from FractalSet (under More sets) were made by a recipe (lightness and
   color limits in Oklab, in the comment on `GradientSet.aurora`), not chosen from pictures.
+- The shine is not compared with another renderer's pictures. The tests hold its energy, where a
+  highlight falls and that lights and bounces agree; that a given Roughness looks like the same
+  number elsewhere (Blender, say) is not checked.
+- How many samples a shiny scene needs, and how well the denoiser handles one, were not measured
+  (planned as step 31). What MetalFX expects in its roughness image (the slider's value, as
+  written, or its square) is not documented in its header; the slider's value is a guess.
+- A highlight from the headlight or an extra light has no test of its own: they go through the
+  same `reflected()` as the sun's.
 
 ## Known limits
 
 - With Planes, only two or three plane colors show in a typical view: some planes rarely win.
 - At low iteration counts the gradient can come out speckled (3 iterations in the pictures on
   [Shape](shape.md)); not investigated.
-- The surface is matte only. Roughness and metal are planned in Batch 3
-  ([plan.md](../plan.md)).
+- One Roughness and one Metal for the whole fractal: no material per fold color. The ground is
+  always matte.
+- A polished surface doesn't show the sun as a sharp disc: its highlight is no sharper than
+  α = 0.03 (above), and reflections of the sky show no halo.
+- Light caught between the facets of a rough surface leaves evenly in all directions. A real rough
+  metal sends it more towards the mirror direction, so ours looks a little flatter at high
+  Roughness than a renderer with a measured correction (Blender's "multiscatter GGX").
+- Reflections end with the bounce limit (Light tab, Bounces): deep hollows of a polished shape
+  show black where a mirror would go on reflecting.
+- Shiny surfaces settle slower than matte ones, and bright speckles can take long to average out.
 
 ## Decisions
 
@@ -160,6 +239,42 @@ Maths: [math.md, "Colour"](../math.md#colour).
   at the bounding radius was tried and was not enough; one or two steps were not enough, five no
   better. The bug showed at scale 2.75 (Fractal Dodecahedron: lilac at 480 × 300, green in the
   window), much less at scale 2. Guarded by `GradientSizeTests` (step 13b).
+- **Matte keeps its own code path.** Roughness 1 with Metal 0 runs the path tracer's lines from
+  before the shine, behind one test of two uniforms (`hasGloss()`). Reason: every stored reference
+  and gallery picture, every preset and every older file stays bit for bit as it was, with nothing
+  to re-approve. Measured: default scene 8.7–8.8 → 8.9 ms per sample, reference scene 15.1–15.2 →
+  15.2–15.3 (1600 × 1000, M4 Max), so no function constant. The matte and the shiny statements
+  are written apart (`if (glossy) … else …`) and must stay so: as one expression choosing between
+  the two, 4 of the 55 docs pictures changed in a few pixels (step 30a).
+- **Older files and new scenes are matte.** A missing `roughness` or `metal` reads as 1 and 0; the
+  default look was chosen as matte and stays so (step 30a).
+- **One sampled facet decides bounce, matte share and what is caught between facets.** Reason:
+  every sample then multiplies a path's light by at most what a white surface would, so the furnace
+  test stays exact (no pixel above the sky's 1) instead of right only on average. The textbook
+  layering (highlight plus a matte layer weighted by 1 − Fresnel at the light's angle) came out
+  above 1 at grazing angles when worked through; it was not built (step 30a).
+- **Light caught between facets is sent on evenly, not dropped and not scaled back in.** Dropping
+  it (the plain model) made a white metal at Roughness 1 reflect 31 % seen head on, and a
+  non-metal 7 % darker than matte there. The published corrections (Kulla and Conty 2017, Turquin
+  2019) scale the highlight up from a table, so single samples carry more light than they
+  received and the furnace test turns statistical. Ours needs no table and keeps white exactly
+  white; its cost is the flatter look under Known limits (step 30a).
+- **A non-metal's shine fades out from Roughness 0.7 to 1.** With a full 4 % shine at Roughness
+  0.99 the reference scene came out 8 % brighter than at 1 (a shine reflects white light off a
+  colored surface that chalk would absorb), a visible jump as the slider left its end. With the
+  fade it is within 2 % (`GlossRenderTests.justBelowMatteLooksNearlyMatte`). 0.7 is a first
+  choice, not picked from a sheet (step 30a).
+- **Highlights of lights use α of at least 0.03; bounces go down to 0.001.** A bounce ray can't
+  find the sun (the sky it sees has no sun in it, so that sunlight isn't counted twice), so the
+  sun reaches a shiny surface only by aiming at it, and a highlight narrower than the sun's disc
+  would be a few blinding pixels. Letting bounce rays see the sun, weighted against the aimed
+  rays (multiple importance sampling), would give a true mirror image of it; not built (step 30a).
+- **The bounce is chosen by each share's strongest channel, not its brightness.** Brightness
+  counts blue at 7 %, so a blue matte layer under a bright reflection was chosen rarely and then
+  weighted up to about 14 times: blue speckles. By strongest channel no weight passes 2, and
+  white's is exactly 1 (step 30a's review).
+- **The Roughness and Metal bars are plain 0–1.** On `MaterialSheets` the seven Roughness steps
+  looked about evenly different with α = Roughness² (step 30a).
 - **Coloring is a uniform, not a function constant.** Measured on the then default scene at
   1600 × 1000, 2026-11-30: 15.3 ms per sample with Planes, Gradient or a crossfade, 15.4 before the
   gradient existed. Fold colors cost 2 % or less over plain banding at 2304 × 1800 on an M4 Max

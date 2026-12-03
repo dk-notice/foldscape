@@ -265,7 +265,8 @@ light reflected n times scales as albedo^n, so at 0.86 crevices filled with ligh
 ## Path tracing, briefly
 
 - Start rays at the camera. At each hit, bounce in a random direction (cosine-weighted for matte
-  surfaces) and multiply the path's throughput by the surface colour.
+  surfaces) and multiply the path's throughput by the surface colour. (A surface with a shine:
+  "A surface with a shine", below.)
 - **Next event estimation:** at every hit, also send a shadow ray straight at the sun and at each extra
   light that is on. Without it, a
   small bright light is almost never hit by chance, and the image stays noisy.
@@ -282,6 +283,35 @@ light reflected n times scales as albedo^n, so at 0.86 crevices filled with ligh
   the tone-mapped average.
 - **Furnace test:** albedo 1 in a sky of 1 must give exactly 1 everywhere; more means light is
   created, less that it leaks.
+
+## A surface with a shine
+
+Code: `Shaders/Gloss.h` (step 30a). n is the normal, v the direction to the viewer, l to the light,
+h a facet's normal (for a highlight, halfway between v and l). r is Roughness, m is Metal, c the
+surface colour.
+
+- **Facets:** GGX with α = max(r², 0.001): D(h) = α² / (π · ((n·h)²(α² − 1) + 1)²). A light's
+  highlight uses α of at least 0.03.
+- **Fresnel** (Schlick): F(F₀, cos) = F₀ + (1 − F₀)(1 − cos)⁵. A non-metal mirrors
+  F_n = s · F(0.04, v·h), where s fades the shine out near chalk: s = 1 − smoothstep(0.7, 1, r).
+  A metal mirrors F(c, v·h). Metal blends the two materials: mirrored share
+  S = (1 − m) · F_n + m · F(c, v·h); into the matte layer goes T = (1 − m)(1 − F_n) · c.
+- **Shadowing** (Smith, height-correlated): Λ(cos) = (√(1 + α²(1 − cos²)/cos²) − 1) / 2. Of the
+  facets the viewer sees, the mirrored ray leaves by the share
+  G = (1 + Λ(n·v)) / (1 + Λ(n·v) + Λ(n·l)), or 0 if it points into the surface.
+- **One sample:** pick h among the facets visible from v (Dupuy and Benyoub's spherical-cap
+  method), mirror v about it to get l. Then
+  mirrored = G · S, and evenly scattered = T + (1 − G) · S · (S + T): the part of the mirrored
+  light that can't leave meets a second facet, which mirrors it (S) or takes it in (T), and is sent
+  out evenly. For white (c = 1), S + T = 1, so mirrored + evenly scattered = 1 exactly.
+- **The bounce** goes to l with chance max(mirrored) / (max(mirrored) + max(even)), else in a
+  cosine-weighted direction; the path's light is multiplied by that share over its chance.
+- **A light from l** adds light × (n·l) × (π · D · S · V + even), where
+  V = ½ / ((n·l)√((n·v)²(1 − α²) + α²) + (n·v)√((n·l)²(1 − α²) + α²)) is the shadowing with the
+  mirror facet's 1 / (4 (n·l)(n·v)) folded in, and S is taken at this light's h. The π is there
+  because the lights' values are "what a matte white surface facing the light shows".
+
+`GlossTests` checks that the bounce and the light rule give the same total for a white sky.
 
 ## Post
 

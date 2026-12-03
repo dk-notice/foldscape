@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-02 (steps 29 and 29b done: the headlight is a fill light with a beam, a fall-off, a switch, and a distance ahead of the camera)
+Updated: 2026-12-02 (step 30a done: Roughness and Metal on the fractal)
 
 ## Now
 
@@ -27,12 +27,18 @@ Updated: 2026-12-02 (steps 29 and 29b done: the headlight is a fill light with a
   file stays an all-round real lamp. **29b:** Distance carries it ahead of the camera along the
   view (a share of the orbit distance; owner asked, 2026-12-02), where its shadows show and Size
   softens them. How and why: `docs/features/lights.md`.
-- **Next: Batch 3 (Materials), from step 30.** Its outline in `docs/plan.md` is re-read with the
-  owner before it starts. Start each step with `/next-step`.
+- **Batch 3 (Materials) has begun; the owner kept its outline as written. Step 30a is done:**
+  the Surface tab has Roughness (1 matte … 0 polished) and Metal (0 … 1); a shiny fractal shows
+  highlights from every light and reflects the sky and itself. New scenes, presets and older
+  files stay matte, and matte pictures are unchanged to the bit. The shine's code is
+  `Foldscape/Shaders/Gloss.h`; how and why: `docs/features/surface.md`.
+- **Next: step 30b (shiny ground),** then 31 (noise check: how many samples shiny scenes need,
+  not measured yet). Start each step with `/next-step`.
 - **Sheets have a recipe:** `docs/howto.md`, "Choosing a look from render sheets", lists the kept
   sheet suites and how to make one. A bar the range sheets render is defined once, in
   `Foldscape/UI/InspectorBars.swift`, for the row and the sheet. `HeadlightSheets.caves` are the
-  views to borrow for anything that must look right in the dark inside a shape (materials may).
+  views to borrow for anything that must look right in the dark inside a shape. `MaterialSheets`
+  (Roughness across, Metal down, five scenes) are the sheets to choose material values from.
 - Owner's questions from 2026-12-02, recorded: toolbar pop-ups that scroll, and whether View and Samples belong in
   the toolbar (`docs/tweaks.md`; the layout question is for step 34).
 - Parked, not planned: the rest of an outside code review's points (`docs/ideas.md`, "From an
@@ -91,6 +97,13 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Nothing SwiftUI observes may change at frame or mouse-event rate** (`docs/features/rendering.md`).
   Measure window speed with `OrbitBenchmark`, window in front (`docs/howto.md`).
 - **Random numbers come from pixel and sample index only,** so renders repeat exactly.
+- **Matte keeps its own statements in `radiance()`** (`if (glossy) … else …`), so matte pictures
+  keep every bit. A change to the path tracer is checked with the gallery sheet *and*
+  `scripts/docs-pictures.sh` (no picture may change): the gallery alone missed a few changed pixels
+  in step 30a (`docs/howto.md`, "Checking a cleanup").
+- **No sample may carry on more light than a white surface would** (`GlossTests`, `FurnaceTests`):
+  a new material layer (clear coat, step 32) splits the light of one sampled facet, it doesn't add
+  a lobe on top (`docs/features/surface.md`, Decisions).
 - **Function constants** only with a measured speed reason; four today (`docs/how-it-works.md`).
 - **Formula boundary:** `DistanceEstimate.h` is the formula's only file; placement wraps it in
   `Placement.h`. There is one formula today (the megastructure is options on it, so the mixer can

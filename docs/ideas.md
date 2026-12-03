@@ -118,7 +118,7 @@ feature page says what was built).
 
 ## Look
 
-- Fresnel / "wet" glossy coat over the matte base → materials pass. **Planned: step 32** (GGX roughness and metal in 30a).
+- Fresnel / "wet" glossy coat over the matte base → materials pass. **Planned: step 32** (roughness and metal were built in 30a).
 - Soft fold-colour edges (blend the top two planes near a tie) if the hard patch edges ever look harsh → materials pass.
 - Textures that follow the folds (triplanar on folded coordinates, a 2D pattern as colour/bump) → materials pass.
 - A football with dark pentagons (colour by which face a point lands on, not by fold plane) → materials pass.

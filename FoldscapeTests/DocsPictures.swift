@@ -72,6 +72,21 @@ struct DocsPictures {
         scenes.append(("feature-surface-gradient", SceneModel()))
         scenes.append(("feature-surface-gradient-repeat-4", narrow))
         scenes.append(("feature-surface-planes", planes))
+        // The shine (step 30a): the default scene polished, then as a metal, then a metal in one
+        // plain gold colour (a metal takes the surface colour, so gold needs a gold surface).
+        var polished = SceneModel()
+        polished.material.roughness = 0.3
+        var metal = polished
+        metal.material.metal = 1
+        var gold = metal
+        gold.material.gradientAmount = 0
+        gold.material.light = ScreenColour.linear([1.0, 0.77, 0.34])
+        gold.material.dark = gold.material.light * 0.7
+        gold.material.foldAmount = 0
+        gold.material.slopeAmount = 0
+        scenes.append(("feature-surface-roughness-03", polished))
+        scenes.append(("feature-surface-metal", metal))
+        scenes.append(("feature-surface-gold", gold))
         scenes += try await lightSkyGroundScenes()
         scenes += cameraLensScenes()
         scenes += try mixerTimelineScenes()

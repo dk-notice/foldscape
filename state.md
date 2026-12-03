@@ -1,11 +1,11 @@
 # State
 
-Updated: 2026-12-02 (step 28a done; workflow reorganised, see the first bullet under Now;
+Updated: 2026-12-02 (step 28b done; workflow reorganised, see the first bullet under Now;
 sessions now work in the main checkout, not a worktree)
 
 ## Now
 
-- **Temporary, for the next three steps (27d, 28a, 28b): a workflow report.** The workflow changed
+- **Temporary, for three steps (27d, 28a, 28b): a workflow report.** The workflow changed
   on 2026-12-02 (step notes replaced by "Decisions" on the feature pages; `docs/bugs.md` and
   `docs/tweaks.md`; the merge commit is the step's record; this file trimmed). Keep brief notes as
   you work and change no workflow file during the step. After the merge, give the owner at most 15
@@ -26,9 +26,13 @@ sessions now work in the main checkout, not a worktree)
 - **Step 28a is done:** every inspector number that had a slider is one strip (`SliderRow`: our own bar, `SliderBar`,
   with the name on it and the number beside it), with fine control and fill from zero; Iterations
   is on it too. How it behaves: `docs/controls.md`, Inspector; how it works and why: `docs/features/inspector.md`.
-- **Next: 28b** (sensible ranges; a logarithmic bar's range must start above zero, `SliderTravel`).
-  Then 29 (headlight beam; the owner also asked for the flashlight button to become an on/off
-  toggle, to be agreed in that step's proposal: `docs/plan.md`), then Batch 3 (Materials) from
+- **Step 28b is done:** bars chosen from render sheets (`RangeSheets`, opt-in): a curved bar
+  that still reaches zero for the lights' Brightness, Sky brightness and Glow Strength; a
+  headlight's bar ends at 4; Repeat is logarithmic; Grain's bar is shorter, Fog Distance's and the
+  ground's Radius longer. Typing limits and defaults unchanged. The Shape tab's bars wait for
+  steps 36–37; five bars the sheets couldn't judge are in `docs/tweaks.md`.
+- **Next: 29** (headlight beam; its new rows get their bars from a sheet, as in 28b; the owner also asked for the flashlight button to become an on/off
+  toggle, to be agreed in that step's proposal: `docs/plan.md`). Then Batch 3 (Materials) from
   step 30. Start each step with `/next-step`.
 - Owner's questions from 2026-12-02, recorded: the Light tab's width shift between Sun and an
   extra light (`docs/bugs.md`); toolbar pop-ups that scroll, and whether View and Samples belong in
@@ -81,7 +85,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   the Move picker, the shown light, Solo) live in `AppState`: not saved, not undone. Undo covers
   everything in the scene but the camera; one user action is one undo step.
 - **Inspector:** every checkbox, and every button that changes the scene, goes through `FileMenu.afterEditing`; checkboxes use
-  `toggleRow`; every number with a bar goes through `SliderRow`. `InspectorCheckboxTests` reads only the `Inspector*` files, so keep inspector
+  `toggleRow`; every number with a bar goes through `SliderRow`, and a new row's range and curve are chosen on a sheet (`RangeSheets`; `docs/features/inspector.md`, Decisions). `InspectorCheckboxTests` reads only the `Inspector*` files, so keep inspector
   sections in them. Which tab a new control goes on: `docs/features/inspector.md`, Decisions.
 - **Nothing SwiftUI observes may change at frame or mouse-event rate** (`docs/features/rendering.md`).
   Measure window speed with `OrbitBenchmark`, window in front (`docs/howto.md`).

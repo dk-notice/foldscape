@@ -21,8 +21,21 @@ struct SliderTravelTests {
         #expect(abs(travel.value(at: 1.0 / 3) - 0.1) < 1e-12)
     }
 
+    /// Zero stays at the left end, and the small values get most of the bar: a quarter of the
+    /// range is at the middle.
+    @Test func aCurvedBarSpreadsTheSmallValuesAndKeepsZero() {
+        let travel = SliderTravel(range: 0...8, scale: .curved)
+        #expect(travel.value(at: 0) == 0)
+        #expect(travel.value(at: 1) == 8)
+        #expect(abs(travel.value(at: 0.5) - 2) < 1e-12)
+        #expect(abs(travel.fraction(of: 2) - 0.5) < 1e-12)
+        #expect(abs(travel.fraction(of: 0.5) - 0.25) < 1e-12)
+        #expect(travel.fraction(of: 0) == 0)
+    }
+
     @Test(arguments: [SliderTravel(range: 1...3), SliderTravel(range: -5...5),
-                      SliderTravel(range: 0.001...100, scale: .logarithmic)])
+                      SliderTravel(range: 0.001...100, scale: .logarithmic),
+                      SliderTravel(range: 0...8, scale: .curved)])
     func placeAndValueRoundTrip(_ travel: SliderTravel) {
         for fraction in stride(from: 0.0, through: 1.0, by: 0.125) {
             #expect(abs(travel.fraction(of: travel.value(at: fraction)) - fraction) < 1e-12)
@@ -36,6 +49,8 @@ struct SliderTravelTests {
         #expect(SliderTravel(range: 0...8).fraction(of: -1) == 0)
         #expect(SliderTravel(range: 0.01...10, scale: .logarithmic).fraction(of: 0) == 0)
         #expect(SliderTravel(range: 0.01...10, scale: .logarithmic).fraction(of: -3) == 0)
+        #expect(SliderTravel(range: 0...8, scale: .curved).fraction(of: 20) == 1)
+        #expect(SliderTravel(range: 0...8, scale: .curved).fraction(of: -1) == 0)
     }
 
     @Test func aPlaceOffTheBarGivesItsEnd() {
@@ -60,6 +75,7 @@ struct SliderTravelTests {
         #expect(SliderTravel(range: 1...3).fillStart == 0)
         #expect(SliderTravel(range: -4 ... -1).fillStart == 0)
         #expect(SliderTravel(range: 0.01...10, scale: .logarithmic).fillStart == 0)
+        #expect(SliderTravel(range: 0...8, scale: .curved).fillStart == 0)
     }
 
     // MARK: Dragging

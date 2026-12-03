@@ -102,7 +102,11 @@ extension Inspector {
                 }
                 lightNumberRow("Size", choice, \.size, noun: noun, range: Lighting.sunSizeRange, slider: 0...15, unit: "°")
             }
-            lightNumberRow("Brightness", choice, \.brightness, noun: noun, range: Light.brightnessRange, slider: 0...8)
+            // Curved, so 0 is still off and the low values have room. A headlight's bar is
+            // half as long: at 4 it has turned the default shape white, a sun or a fill light
+            // only at 8 (step 28b's sheets).
+            lightNumberRow("Brightness", choice, \.brightness, noun: noun, range: Light.brightnessRange,
+                           slider: light.kind == .headlight ? 0...4 : 0...8, scale: .curved)
             LabeledContent("Color") {
                 ColourSwatch(label: "\(noun) Color", colour: light.colour,
                              set: { colour in
@@ -118,10 +122,10 @@ extension Inspector {
     /// A slider row for one number of a light, undone as "Change <noun> <label>".
     private func lightNumberRow(_ label: String, _ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>,
                                 noun: String, range: ClosedRange<Double>, slider: ClosedRange<Double>,
-                                unit: String = "") -> some View {
+                                scale: SliderRow.Scale = .linear, unit: String = "") -> some View {
         let actionName = "Change \(noun) \(label)"
         return numberRow(label, value: lightValue(choice, keyPath, actionName: actionName, range: range),
-                         slider: slider, unit: unit, actionName: actionName)
+                         slider: slider, scale: scale, unit: unit, actionName: actionName)
     }
 
     /// One number of a light, clamped to `range`. Reads and writes check the light is there, since

@@ -18,7 +18,7 @@ extension Inspector {
             // Percentages: grain is peak-to-peak in screen brightness (the reference shader's is
             // 2 %); chromatic aberration is how much bigger red's image is than green's (0.15 %;
             // 1 % already fringes the corners by ~15 pixels on a Retina window).
-            postRow("Grain", \.post.grain, range: Post.grainRange, slider: 0...10, percent: true, unit: "%")
+            postRow("Grain", \.post.grain, range: Post.grainRange, slider: 0...5, percent: true, unit: "%")
             postRow("Chromatic aberration", \.post.chromaticAberration, range: Post.chromaticAberrationRange,
                     slider: 0...0.5, percent: true, unit: "%")
             gradeRows

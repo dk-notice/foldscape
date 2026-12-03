@@ -11,7 +11,7 @@ extension Inspector {
                 state.set(\.post.glow.isShown, to: shown, actionName: shown ? "Show Glow" : "Hide Glow")
             }
             if state.scene.post.glow.isShown {
-                postRow("Strength", \.post.glow.strength, range: Glow.strengthRange, slider: 0...1)
+                postRow("Strength", \.post.glow.strength, range: Glow.strengthRange, slider: 0...1, scale: .curved)
                     .help("How bright the glow is")
                 // A percentage of the shape's size (its bounding ball's radius).
                 postRow("Size", \.post.glow.size, range: Glow.sizeRange, slider: 0.1...5,

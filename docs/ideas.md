@@ -136,8 +136,6 @@ feature page says what was built).
 - **Headlight beam** (owner asked, 2026-12-01): cone width, soft edge and a bulb size. **Planned: step 29.**
   Beyond it, parked: a **patterned beam** (a stencil or "gobo" in front of the light, as stage lights
   have) → after step 29, if wanted.
-- **Slider ranges** (owner, 2026-12-01): many sliders run far wider than anyone wants (the headlight's
-  brightness is useful only in the bottom 6 %). **Planned: step 28b.**
 - **Click to light a spot** (product renderers such as KeyShot; Claude suggested, owner parked
   2026-12-01): click the surface and the selected light swings so that spot is lit (or its shadow falls
   there). The focus probe already finds the clicked point. Left out of step 23 (owner agreed 2026-12-01): a later option for 23b's selected light.

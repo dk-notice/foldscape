@@ -36,3 +36,7 @@ that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.
   holding an inline `Picker`, the current choice checked). Whether they belong in the toolbar at all
   (Samples beside the sample readout on the picture; the debug views are already in the View menu
   with ⌘1–⌘7) is a layout question for step 34.
+- **Bars the range sheets couldn't judge** (step 28b): Aperture, a light's Size, Chromatic
+  aberration, Slope angle and Fold detail showed no difference in 240 × 160-pixel tiles, so their bars
+  were left as they were. Judge each in the window at full size (or with bigger tiles in
+  `RangeSheets`) and change the bar if its useful values are bunched.

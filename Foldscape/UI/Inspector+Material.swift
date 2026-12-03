@@ -96,7 +96,8 @@ extension Inspector {
             }
             .controlSize(.small)
         }
-        numberRow("Repeat", \.material.gradientRepeat, range: Material.gradientRepeatRange, slider: Material.gradientRepeatRange)
+        numberRow("Repeat", \.material.gradientRepeat, range: Material.gradientRepeatRange, slider: Material.gradientRepeatRange,
+                  scale: .logarithmic)
         numberRow("Offset", \.material.gradientOffset, range: Material.gradientOffsetRange, slider: Material.gradientOffsetRange)
     }
 

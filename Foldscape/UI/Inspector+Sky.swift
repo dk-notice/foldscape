@@ -12,18 +12,17 @@ extension Inspector {
                     lightColoursButton("Cool", .cool)
                 }
             }
-            numberRow("Sky brightness", \.lighting.skyBrightness, range: Lighting.skyBrightnessRange, slider: 0...2,
-                      scale: .curved)
+            numberRow("Sky brightness", \.lighting.skyBrightness, range: Lighting.skyBrightnessRange, bar: .skyBrightness)
             LabeledContent("Sky") {
                 HStack(spacing: 6) {
                     colourSwatch("Sky Horizon", \.lighting.skyHorizon, range: Lighting.colourRange)
                     colourSwatch("Sky Zenith", \.lighting.skyZenith, range: Lighting.colourRange)
                 }
             }
-            numberRow("Halo", \.lighting.haloStrength, range: Lighting.haloStrengthRange, slider: 0...5,
+            numberRow("Halo", \.lighting.haloStrength, range: Lighting.haloStrengthRange, bar: .halo,
                       actionName: "Change Halo")
                 .help("The glow around the sun, in the sky and in fog. 0 is off")
-            numberRow("Halo size", \.lighting.haloSize, range: Lighting.haloSizeRange, slider: 2...45, unit: "°",
+            numberRow("Halo size", \.lighting.haloSize, range: Lighting.haloSizeRange, bar: .haloSize, unit: "°",
                       actionName: "Change Halo Size")
                 .help("How far from the sun the halo is half as bright")
             LabeledContent("Bounces") {

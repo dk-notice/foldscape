@@ -100,13 +100,10 @@ extension Inspector {
                           help: "Turn this light with the camera as it orbits, so the picture stays lit from the same side. Azimuth is then measured from the camera: 0 is behind it.") {
                     state.setFollowsCamera(choice, $0)
                 }
-                lightNumberRow("Size", choice, \.size, noun: noun, range: Lighting.sunSizeRange, slider: 0...15, unit: "°")
+                lightNumberRow("Size", choice, \.size, noun: noun, range: Lighting.sunSizeRange, bar: .lightSize, unit: "°")
             }
-            // Curved, so 0 is still off and the low values have room. A headlight's bar is
-            // half as long: at 4 it has turned the default shape white, a sun or a fill light
-            // only at 8 (step 28b's sheets).
             lightNumberRow("Brightness", choice, \.brightness, noun: noun, range: Light.brightnessRange,
-                           slider: light.kind == .headlight ? 0...4 : 0...8, scale: .curved)
+                           bar: light.kind == .headlight ? .headlightBrightness : .lightBrightness)
             LabeledContent("Color") {
                 ColourSwatch(label: "\(noun) Color", colour: light.colour,
                              set: { colour in
@@ -121,11 +118,11 @@ extension Inspector {
 
     /// A slider row for one number of a light, undone as "Change <noun> <label>".
     private func lightNumberRow(_ label: String, _ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>,
-                                noun: String, range: ClosedRange<Double>, slider: ClosedRange<Double>,
-                                scale: SliderRow.Scale = .linear, unit: String = "") -> some View {
+                                noun: String, range: ClosedRange<Double>, bar: SliderTravel,
+                                unit: String = "") -> some View {
         let actionName = "Change \(noun) \(label)"
         return numberRow(label, value: lightValue(choice, keyPath, actionName: actionName, range: range),
-                         slider: slider, scale: scale, unit: unit, actionName: actionName)
+                         slider: bar.range, scale: bar.scale, unit: unit, actionName: actionName)
     }
 
     /// One number of a light, clamped to `range`. Reads and writes check the light is there, since

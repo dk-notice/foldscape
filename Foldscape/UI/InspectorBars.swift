@@ -1,0 +1,41 @@
+import Foundation
+
+/// The bars of the inspector's rows that the range sheets render (`RangeSheets`, step 28b): each
+/// is defined once here, and both the row and the sheet read it, so the bar judged on a sheet is
+/// the bar in the window. In the units the row shows (percent for the rows that show percent).
+/// To judge a new range or curve: change it here, run the sheet, look.
+/// Why each has its range: `docs/features/inspector.md`, Decisions.
+nonisolated extension SliderTravel {
+    // Light tab. Curved, so 0 is still off and the low values have room.
+    static let lightBrightness = SliderTravel(range: 0...8, scale: .curved)
+    /// Half as long: at 4 a headlight has turned the default shape white, a sun or a fill
+    /// light only at 8.
+    static let headlightBrightness = SliderTravel(range: 0...4, scale: .curved)
+    static let lightSize = SliderTravel(range: 0...15)
+    static let skyBrightness = SliderTravel(range: 0...2, scale: .curved)
+    static let halo = SliderTravel(range: 0...5)
+    static let haloSize = SliderTravel(range: 2...45)
+    static let fogDistance = SliderTravel(range: 1...1000, scale: .logarithmic)
+    static let fogHug = SliderTravel(range: 0...4)
+    static let groundHeight = SliderTravel(range: -5...5)
+    static let groundRadius = SliderTravel(range: 0.5...50, scale: .logarithmic)
+
+    // Lens and post.
+    static let aperture = SliderTravel(range: 0...2)
+    static let exposure = SliderTravel(range: -4...4)
+    static let vignette = SliderTravel(range: 0...2)
+    static let grain = SliderTravel(range: 0...5)
+    static let chromaticAberration = SliderTravel(range: 0...0.5)
+    static let glowStrength = SliderTravel(range: 0...1, scale: .curved)
+    static let glowSize = SliderTravel(range: 0.1...5, scale: .logarithmic)
+    static let gradeLift = SliderTravel(range: -0.2...0.2)
+    static let gradeGamma = SliderTravel(range: 0.5...2, scale: .logarithmic)
+    static let gradeGain = SliderTravel(range: 0.5...1.5)
+
+    // Surface and placement.
+    static let foldDetail = SliderTravel(range: Material.amountRange)
+    static let slopeAmount = SliderTravel(range: Material.amountRange)
+    static let slopeAngle = SliderTravel(range: Material.slopeAngleRange)
+    static let gradientRepeat = SliderTravel(range: Material.gradientRepeatRange, scale: .logarithmic)
+    static let position = SliderTravel(range: Placement.positionRange)
+}

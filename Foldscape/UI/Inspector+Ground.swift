@@ -10,7 +10,7 @@ extension Inspector {
                       help: "A matte ground under the fractal, catching its shadows. Seen from above only.",
                       set: state.setGroundShown)
             if state.scene.ground.isShown {
-                numberRow("Height", \.ground.height, range: Ground.heightRange, slider: -5...5,
+                numberRow("Height", \.ground.height, range: Ground.heightRange, bar: .groundHeight,
                           actionName: "Change Ground Height")
                 LabeledContent("") {
                     Button("Touch Shape") { FileMenu.afterEditing { state.touchShape() } }
@@ -32,8 +32,8 @@ extension Inspector {
                     .help("An endless ground to the horizon, or a disc centered under the fractal")
                 }
                 if state.scene.ground.shape == .disc {
-                    numberRow("Radius", \.ground.radius, range: Ground.radiusRange, slider: 0.5...50,
-                              scale: .logarithmic, actionName: "Change Ground Radius")
+                    numberRow("Radius", \.ground.radius, range: Ground.radiusRange, bar: .groundRadius,
+                              actionName: "Change Ground Radius")
                 }
             }
         }

@@ -291,9 +291,10 @@ computed property over a private stored one (`currentTime`).
    undone nor written), and a `setX(_:actionName:)`. Its rows
    go in a `UI/Inspector+X.swift` file (`InspectorCheckboxTests` reads only `Inspector*` files). Sliders pass `Inspector.drag(actionName)` as `SliderRow`'s `onDrag`
    (`beginEditDrag`/`endEditDrag`), so one drag is one undo step. A new slider row's range and
-   curve are chosen on a sheet, not by feel: add the row to `RangeSheets.rows` with a candidate
-   bar, run it ("Choosing a look from render sheets"), look, then give the inspector's row the
-   same `slider:` and `scale:`. The sheet's bars are typed by hand, so change both together.
+   curve are chosen on a sheet, not by feel: define a candidate bar in
+   `Foldscape/UI/InspectorBars.swift`, give it to the inspector's row (`bar:`) and to a new row
+   in `RangeSheets.rows`, run the sheet ("Choosing a look from render sheets"), look, and
+   change the bar there until it is right. Both read the one definition.
    Why: `docs/features/inspector.md`, Decisions.
 4. GPU side, if the shader needs it: a struct in `Shaders/SharedTypes.h`, `Renderer/XUniforms+X.swift`,
    bound in `Renderer.encodeSample`, and a layout test in `FoldscapeTests/SharedTypesTests.swift`. A

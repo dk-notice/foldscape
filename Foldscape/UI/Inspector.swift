@@ -175,6 +175,14 @@ struct Inspector: View {
                          slider: slider, scale: scale, unit: unit, format: format, actionName: actionName)
     }
 
+    /// The same for a row whose bar the range sheets render (`InspectorBars.swift`).
+    func numberRow(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
+                   range: ClosedRange<Double>, bar: SliderTravel, percent: Bool = false, unit: String = "",
+                   format: FloatingPointFormatStyle<Double>? = nil, actionName: String? = nil) -> some View {
+        numberRow(label, keyPath, range: range, slider: bar.range, scale: bar.scale, percent: percent,
+                  unit: unit, format: format, actionName: actionName)
+    }
+
     /// A slider row over any binding (the binding clamps and records the undo step); a drag is
     /// one undo step named `actionName`.
     func numberRow(_ label: String, value: Binding<Double>, slider: ClosedRange<Double>,

@@ -9,7 +9,7 @@ extension Inspector {
             // Shown as a percentage: 1 % is a lens whose radius is a hundredth of the focus
             // distance, which already blurs the far background by tens of pixels; 2 % turns
             // most of the default view to soft patches, so the slider stops there.
-            numberRow("Aperture", \.lens.aperture, range: Lens.apertureRange, slider: 0...2,
+            numberRow("Aperture", \.lens.aperture, range: Lens.apertureRange, bar: .aperture,
                       percent: true, unit: "%", format: lensFormat)
             numberRow("Focus", \.lens.focus, range: Lens.focusRange, slider: 0.1...10, scale: .logarithmic,
                       unit: "×", format: lensFormat)

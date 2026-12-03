@@ -19,7 +19,7 @@ extension Inspector {
                     }
                 }
                 numberRow("Fold color", \.material.foldAmount, range: Material.amountRange, slider: Material.amountRange)
-                numberRow("Fold detail", \.material.foldDetail, range: Material.amountRange, slider: Material.amountRange)
+                numberRow("Fold detail", \.material.foldDetail, range: Material.amountRange, bar: .foldDetail)
                 LabeledContent("Banding") {
                     HStack(spacing: 4) {
                         colourSwatch("Banding Dark", \.material.dark, range: Material.colourRange)
@@ -29,9 +29,9 @@ extension Inspector {
             }
             if material.gradientAmount > 0 { gradientRows }
             LabeledContent("Top color") { colourSwatch("Top Color", \.material.top, range: Material.colourRange) }
-            numberRow("Slope amount", \.material.slopeAmount, range: Material.amountRange, slider: Material.amountRange)
+            numberRow("Slope amount", \.material.slopeAmount, range: Material.amountRange, bar: .slopeAmount)
             numberRow("Slope angle", \.material.slopeAngle, range: Material.slopeAngleRange,
-                      slider: Material.slopeAngleRange, unit: "°")
+                      bar: .slopeAngle, unit: "°")
         }
     }
 
@@ -96,8 +96,7 @@ extension Inspector {
             }
             .controlSize(.small)
         }
-        numberRow("Repeat", \.material.gradientRepeat, range: Material.gradientRepeatRange, slider: Material.gradientRepeatRange,
-                  scale: .logarithmic)
+        numberRow("Repeat", \.material.gradientRepeat, range: Material.gradientRepeatRange, bar: .gradientRepeat)
         numberRow("Offset", \.material.gradientOffset, range: Material.gradientOffsetRange, slider: Material.gradientOffsetRange)
     }
 

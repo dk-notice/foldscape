@@ -11,11 +11,11 @@ extension Inspector {
                 state.set(\.post.glow.isShown, to: shown, actionName: shown ? "Show Glow" : "Hide Glow")
             }
             if state.scene.post.glow.isShown {
-                postRow("Strength", \.post.glow.strength, range: Glow.strengthRange, slider: 0...1, scale: .curved)
+                postRow("Strength", \.post.glow.strength, range: Glow.strengthRange, bar: .glowStrength)
                     .help("How bright the glow is")
                 // A percentage of the shape's size (its bounding ball's radius).
-                postRow("Size", \.post.glow.size, range: Glow.sizeRange, slider: 0.1...5,
-                        scale: .logarithmic, percent: true, unit: "%")
+                postRow("Size", \.post.glow.size, range: Glow.sizeRange, bar: .glowSize,
+                        percent: true, unit: "%")
                     .help("How far from the shape it reaches, as a share of the shape's size. Changing it starts the picture again")
                 LabeledContent("Color") {
                     colourSwatch("Glow Color", \.post.glow.colour, range: Glow.colourRange)

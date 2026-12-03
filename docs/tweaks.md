@@ -40,10 +40,3 @@ that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.
   aberration, Slope angle and Fold detail showed no difference in 240 × 160-pixel tiles, so their bars
   were left as they were. Judge each in the window at full size (or with bigger tiles in
   `RangeSheets`) and change the bar if its useful values are bunched.
-- **A bar on the range sheets is typed twice** (2026-12-02): `RangeSheets.rows` holds a hand-typed
-  copy of the range and curve of each bar it renders, beside the inspector's rows
-  (`Inspector*.swift`), so a new row is typed in both and the two can disagree unseen. Define
-  each such bar once, in `Foldscape/UI/` (where `SliderTravel` lives), and have the row and the
-  sheet both read it. A code change; best done before or with step 29, whose new rows get their
-  bars from a sheet. While there: `SampleSheets.swift`'s header still gives an `xcodebuild test`
-  command instead of `scripts/test.sh`.

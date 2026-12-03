@@ -5,11 +5,14 @@ import Testing
 
 /// Step 24a's option sheet: kinds of ground, colours and heights under two scenes, with a high
 /// and a low sun, for the owner to choose from (step 24a). Kept to compare grounds again.
+/// And the ground's shine (step 30b): one sheet per scene, the ground's Roughness across, its
+/// Metal and colour down.
 /// Not a pass/fail test, and off unless asked for:
 ///
 ///     TEST_RUNNER_GROUND_SHEETS=1 scripts/test.sh GroundSheets
 ///
-/// Output: `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeGround/ground-options.png`. Choices: `docs/features/ground.md`.
+/// Output: `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeGround/ground-options.png` and
+/// `ground-shine-default.png`, `ground-shine-megastructure.png`. Choices: `docs/features/ground.md`.
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["GROUND_SHEETS"] != nil))
 struct GroundSheets {
@@ -117,6 +120,41 @@ struct GroundSheets {
             }
         }
         try canvas.pixelImage().writePNG(to: Self.output.appending(path: "ground-options.png"))
+        print("GROUND SHEET: \(Self.output.path)")
+    }
+
+    /// The ground's shine (step 30b): Roughness across, Metal and the ground's colour down, the
+    /// camera a little lower than on the option sheet so the reflection shows.
+    @Test func shineSheets() throws {
+        try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
+        let roughnesses = [1.0, 0.6, 0.4, 0.2, 0.1, 0.0]
+        let rows: [(name: String, metal: Double, colour: simd_float3)] = [
+            ("Metal 0, grey", 0, Self.grey), ("Metal 0, dark", 0, Self.dark),
+            ("Metal 1, grey", 1, Self.grey), ("Metal 1, near white", 1, simd_float3(repeating: 0.9)),
+        ]
+        let labelHeight = 24, margin = 10
+        for (name, base) in Self.scenes() {
+            var scene = base
+            scene.camera.pitch = 14
+            let (lowest, _) = Self.footprint(of: scene)
+            let canvas = Canvas(width: margin + roughnesses.count * (Self.tileWidth + margin),
+                                height: margin + rows.count * (Self.tileHeight + labelHeight + margin))
+            for (rowIndex, row) in rows.enumerated() {
+                for (column, roughness) in roughnesses.enumerated() {
+                    var tile = scene
+                    tile.ground = Ground(isShown: true, height: lowest, colour: SIMD3(row.colour),
+                                         roughness: roughness, metal: row.metal)
+                    let picture = PixelImage(texture: Self.renderer.renderOffscreen(
+                        width: Self.tileWidth, height: Self.tileHeight, samples: Self.samples,
+                        scene: tile, debugView: .shaded))
+                    let x = margin + column * (Self.tileWidth + margin)
+                    let y = margin + rowIndex * (Self.tileHeight + labelHeight + margin)
+                    canvas.text("\(row.name), Roughness \(roughness)", x: x, y: y + 2, size: 15)
+                    canvas.image(picture, x: x, y: y + labelHeight)
+                }
+            }
+            try canvas.pixelImage().writePNG(to: Self.output.appending(path: "ground-shine-\(name.lowercased()).png"))
+        }
         print("GROUND SHEET: \(Self.output.path)")
     }
 }

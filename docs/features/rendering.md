@@ -156,7 +156,7 @@ flight were measured and dropped: the numbers are under Decisions, below.
 - **MetalFX needs all seven inputs** (`MTLFXTemporalDenoisedScaler`, classic Metal, macOS 26 SDK):
   colour, depth, motion, normal, diffuse albedo, specular albedo, roughness. The debug layer stops
   on a missing one. All are written by the sample pass from the camera ray's first hit
-  (`GuideImages`, `writeGuides()` in `Render.metal`). A matte surface, the ground and the sky
+  (`GuideImages`, `writeGuides()` in `Render.metal`). A matte surface, a matte ground and the sky
   write specular albedo 0 and roughness 1; a surface with a shine writes its mirror color seen
   head on (4 % for a non-metal, less where its shine fades out above Roughness 0.7; the surface color for a metal), no diffuse albedo for a metal,
   and the Roughness slider's value (whether MetalFX wants that or its square is not in its

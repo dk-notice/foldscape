@@ -77,6 +77,8 @@ struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<GroundUniforms>.offset(of: \.height) == 24)
         #expect(MemoryLayout<GroundUniforms>.offset(of: \.mode) == 32)
         #expect(MemoryLayout<GroundUniforms>.offset(of: \.amount) == 36)
+        #expect(MemoryLayout<GroundUniforms>.offset(of: \.roughness) == 40)
+        #expect(MemoryLayout<GroundUniforms>.offset(of: \.metal) == 44)
         #expect(MemoryLayout<GroundUniforms>.stride == 48)
         #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.light) == 16)
         #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.axis) == 32)

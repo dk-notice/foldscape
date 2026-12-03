@@ -210,7 +210,9 @@ static float3 reflected(Gloss gloss, float3 towards)
 // The next ray's direction: this sample's mirror direction or `evenDirection` (one picked as a
 // matte surface scatters), chosen by how much light each carries. `weight` is what the path's
 // light is multiplied by; zero ends the path (a black surface: nothing is reflected at all).
-static float3 glossBounce(Gloss gloss, float3 evenDirection, thread RandomStream& random, thread float3& weight)
+// `offMirror` reports which was chosen (the ground's mirror bounces are not counted: PathTracer.h).
+static float3 glossBounce(Gloss gloss, float3 evenDirection, thread RandomStream& random, thread float3& weight,
+                          thread bool& offMirror)
 {
     // Each share is measured by its strongest channel, not its brightness to the eye: brightness
     // counts blue at 7 %, so a blue matte layer under a bright reflection was chosen rarely and
@@ -218,6 +220,7 @@ static float3 glossBounce(Gloss gloss, float3 evenDirection, thread RandomStream
     float mirror = max3(gloss.mirrored.x, gloss.mirrored.y, gloss.mirrored.z);
     float matte = max3(gloss.matte.x, gloss.matte.y, gloss.matte.z);
     weight = 0.0;
+    offMirror = false;
     float both = mirror + matte;
     if (both < 1e-6) return gloss.normal;
     // Each weight is its share over its chance (mirror / both, matte / both). Not 1 − chance
@@ -228,6 +231,7 @@ static float3 glossBounce(Gloss gloss, float3 evenDirection, thread RandomStream
         return evenDirection;
     }
     weight = gloss.mirrored * (both / mirror);
+    offMirror = true;
     return gloss.mirrorDirection;
 }
 

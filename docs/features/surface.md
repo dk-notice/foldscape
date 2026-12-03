@@ -52,7 +52,7 @@ Inspector → Surface tab (⌥⌘2), **Material** section. Every row:
   **Slope angle** (the tilt from straight up where it starts).
 - **Roughness** (0–1; 1 is matte) and **Metal** (0–1). Gold, copper or steel is Metal 1 with that
   metal's color as the surface color. A shiny surface takes more samples to settle than a matte one.
-  The ground stays matte.
+  The [ground](ground.md) has its own Roughness and Metal (Light tab).
 
 A color swatch opens a color wheel with hue, saturation and brightness. One drag, one typed value or
 one set button is one undo step.
@@ -131,7 +131,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - Shaders: `colourSources()` in `Foldscape/Shaders/DistanceEstimate.h` (the record);
   `surfaceColour()`, `foldColour()`, `gradientColour()` in `PathTracer.h`; `onSurface()` in
   `Marcher.h`; the shine in `Gloss.h` (`glossAt()`, `reflected()`, `glossBounce()`), used by
-  `radiance()` in `PathTracer.h`.
+  `radiance()` in `PathTracer.h` for the fractal and for a shiny ground.
 - Interface: `Foldscape/UI/Inspector+Material.swift`, `GradientStrip.swift`, `ColourSwatch.swift`,
   `ColourWheel.swift`, `HSBColour.swift`.
 
@@ -193,8 +193,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - With Planes, only two or three plane colors show in a typical view: some planes rarely win.
 - At low iteration counts the gradient can come out speckled (3 iterations in the pictures on
   [Shape](shape.md)); not investigated.
-- One Roughness and one Metal for the whole fractal: no material per fold color. The ground is
-  always matte.
+- One Roughness and one Metal for the whole fractal: no material per fold color.
 - A polished surface doesn't show the sun as a sharp disc: its highlight is no sharper than
   α = 0.03 (above), and reflections of the sky show no halo.
 - Light caught between the facets of a rough surface leaves evenly in all directions. A real rough
@@ -204,7 +203,8 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   about half of what it does polished. That is what light bouncing between facets does; ours is
   1 to 8 % darker still than the reference values it was tested against.
 - Reflections end with the bounce limit (Light tab, Bounces): deep hollows of a polished shape
-  show black where a mirror would go on reflecting.
+  show black where a mirror would go on reflecting. (Only a mirror bounce off the
+  [ground](ground.md) isn't counted.)
 - Shiny surfaces settle slower than matte ones, and bright speckles can take long to average out.
 
 ## Decisions

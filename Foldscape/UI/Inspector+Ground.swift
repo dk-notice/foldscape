@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// The ground (step 24b), in the Light tab under the sky: a matte level ground under the fractal,
-/// off by default. Switching it on, or Touch Shape, puts it at the shape's lowest point
+/// The ground (step 24b), in the Light tab under the sky: a level ground under the fractal, matte
+/// or with a shine (step 30b), off by default. Switching it on, or Touch Shape, puts it at the shape's lowest point
 /// (`AppState+Ground`). Every change is one undo step.
 extension Inspector {
     var groundSection: some View {
         InspectorSection(title: "Ground", isExpanded: $showsGround, reset: resetGround) {
             toggleRow("Show ground", isOn: state.scene.ground.isShown,
-                      help: "A matte ground under the fractal, catching its shadows. Seen from above only.",
+                      help: "A level ground under the fractal, catching its shadows. Seen from above only.",
                       set: state.setGroundShown)
             if state.scene.ground.isShown {
                 numberRow("Height", \.ground.height, range: Ground.heightRange, bar: .groundHeight,
@@ -20,6 +20,12 @@ extension Inspector {
                 LabeledContent("Color") {
                     colourSwatch("Ground Color", \.ground.colour, range: Ground.colourRange)
                 }
+                numberRow("Roughness", \.ground.roughness, range: Ground.shineRange, bar: .groundRoughness,
+                          actionName: "Change Ground Roughness")
+                    .help("1 is matte. Lower gives the ground a shine; at 0 it mirrors the sky and the shape.")
+                numberRow("Metal", \.ground.metal, range: Ground.shineRange, bar: .groundMetal,
+                          actionName: "Change Ground Metal")
+                    .help("0 is stone or water: a colorless reflection, strongest at a low angle. 1 is metal: a mirror tinted by the ground's color.")
                 LabeledContent("Shape") {
                     Picker("Shape", selection: sceneValue(\.ground.shape, actionName: "Change Ground Shape")) {
                         Text("Endless").tag(Ground.Shape.endless)
@@ -39,7 +45,7 @@ extension Inspector {
         }
     }
 
-    /// Color, shape and radius back to their defaults; whether it shows and its height stay.
+    /// Color, roughness, metal, shape and radius back to their defaults; whether it shows and its height stay.
     private func resetGround() {
         var ground = Ground()
         ground.isShown = state.scene.ground.isShown

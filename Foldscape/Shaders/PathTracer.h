@@ -230,9 +230,11 @@ static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 or
 //      and that direction's probability (cos θ/π) cancel the cos θ and π, so the light the
 //      path carries is simply multiplied by the albedo (`throughput`).
 // A surface with a shine (step 30a, Gloss.h) does both its own way: the light it adds includes
-// the highlight, and the bounce is off a mirror facet or out of the matte layer. The matte
-// surface and the ground keep the lines they had, so their pictures keep every bit.
-// A path ends when it escapes to the sky or after `lighting.bounces` surfaces. Every path is
+// the highlight, and the bounce is off a mirror facet or out of the matte layer; the ground can
+// have one too (step 30b). A matte surface and a matte ground keep the lines they had, so their
+// pictures keep every bit.
+// A path ends when it escapes to the sky or after `lighting.bounces` surfaces (mirror bounces
+// off the ground not counted). Every path is
 // an unbiased estimate of the light (for that many bounces); averaging many gives the picture.
 // `firstHit` reports the first surface (or the sky) for the denoiser's guide images.
 static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal,
@@ -267,10 +269,13 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         if (bounce == 0) tolerance = normalOffset(t, p, pixelAngle);
         float3 normal = onGround ? groundNormal : surfaceNormal(p, fractal, tolerance);
         float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, fractal, material);
-        bool glossy = !onGround && hasGloss(material);
+        // The shine (Gloss.h): the fractal's own, or the ground's (step 30b).
+        bool glossy = onGround ? lighting.ground.mode == GroundModeShiny : hasGloss(material);
+        float roughness = onGround ? lighting.ground.roughness : material.roughness;
+        float metal = onGround ? lighting.ground.metal : material.metal;
         if (bounce == 0) {
-            firstHit = FirstHit{true, p, normal, albedo, glossy ? 1.0 : 0.0, glossy ? material.roughness : 1.0,
-                                glossy ? material.metal : 0.0};
+            firstHit = FirstHit{true, p, normal, albedo, glossy ? 1.0 : 0.0, glossy ? roughness : 1.0,
+                                glossy ? metal : 0.0};
         }
         // Fog (step 25a) on the camera ray only: what it hides of this surface, and of all the light
         // that comes from it, is the sky in that direction (halo included), so far things melt into
@@ -289,7 +294,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         // Start the next rays a few tolerances off the surface, so they don't hit it at once.
         float3 origin = p + 4.0 * tolerance * normal;
         Gloss gloss;
-        if (glossy) gloss = glossAt(normal, -ray.direction, albedo, material.roughness, material.metal, random);
+        if (glossy) gloss = glossAt(normal, -ray.direction, albedo, roughness, metal, random);
 
         // (No shadow ray when the sun is off: it would march only to be multiplied by zero.)
         if (any(lighting.sunLight > 0.0)) {
@@ -317,9 +322,16 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
 
         if (glossy) {
             float3 carried;
-            float3 direction = glossBounce(gloss, cosineDirection(normal, random), random, carried);
+            bool offMirror;
+            float3 direction = glossBounce(gloss, cosineDirection(normal, random), random, carried, offMirror);
             if (all(carried <= 0.0)) break;
             throughput *= carried;
+            // A mirror bounce off the ground doesn't use up one of the path's bounces (step 30b):
+            // what shows in the ground then gets as many bounces of light as the same thing seen
+            // directly. Counted, the reflection got one bounce of light fewer than the shape
+            // beside it and looked too dark. The ray leaves upwards, so the next hit is the shape or the
+            // sky, never the ground again: a path grows by at most as many rays as it had.
+            if (onGround && offMirror && bounces < 2 * MaxBounces) bounces += 1;
             ray = Ray{origin, direction};
         } else {
             throughput *= albedo;

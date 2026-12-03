@@ -29,6 +29,8 @@ nonisolated extension SliderTravel {
     static let fogDistance = SliderTravel(range: 1...1000, scale: .logarithmic)
     static let fogHug = SliderTravel(range: 0...4)
     static let groundHeight = SliderTravel(range: -5...5)
+    static let groundRoughness = SliderTravel(range: Ground.shineRange)
+    static let groundMetal = SliderTravel(range: Ground.shineRange)
     static let groundRadius = SliderTravel(range: 0.5...50, scale: .logarithmic)
 
     // Lens and post.

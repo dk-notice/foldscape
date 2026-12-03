@@ -247,6 +247,13 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     GroundModeShiny,       // the same with a shine (step 30b): `roughness` and `metal`, through Gloss.h
 } GroundMode;
 
+// The pattern of the ground's ripples (step 30c, Ground.h).
+typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
+    GroundRippleWaves = 0,  // wave trains crossing, as wind raises on a lake
+    GroundRippleRings,      // circles spreading from under the fractal
+    GroundRippleChoppy,     // an irregular, hammered surface
+} GroundRipple;
+
 // A level ground under the fractal (Model/Ground, step 24): the plane y = height, seen from
 // above only. Off (the default) changes no float: every ground test is skipped.
 typedef struct {
@@ -258,6 +265,9 @@ typedef struct {
     float amount;         // 0…1: below 1 (dissolving during a blend) a ray passes with chance 1 − amount
     float roughness;      // GroundModeShiny only: 1 matte … 0 polished, as MaterialUniforms.roughness
     float metal;          // GroundModeShiny only: 0 … 1, as MaterialUniforms.metal
+    float ripples;        // how steep the ripples are (their slope, root mean square); 0 is flat
+    float rippleSize;     // the longest wave's length in world units
+    GroundRipple ripplePattern;
 } GroundUniforms;
 
 // Distance fog (Model/Fog, step 25a, Fog.h): thickest at `height`, thinning above it.

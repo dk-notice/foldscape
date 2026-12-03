@@ -70,7 +70,8 @@ constant float3 groundNormal = float3(0.0, 1.0, 0.0);
 // how the light falls on it, not where rays meet it: they cast no shadows on one another.
 //
 // Each pattern is a sum of waves, and returns the slope of the water's height (∂h/∂x, ∂h/∂z)
-// directly. `ripples` is the slope's root mean square, whatever the pattern and the size.
+// directly. `ripples` is the slope's root mean square, whatever the pattern and the size
+// (for the rings: at their middle; they flatten outwards).
 //
 // Far away a wave gets smaller than a pixel. Its tilts then change from sample to sample at
 // random, which never settles into anything but glitter noise. So each wave fades out as the
@@ -143,7 +144,8 @@ static float2 rippleWaves(float2 xz, GroundFootprint footprint, thread float& lo
 }
 
 // Circles spreading from `centre`, lower the further out, as a circular wave thins while
-// it spreads (its height falls with the square root of the distance).
+// it spreads (its height falls with the square root of the distance): half as steep 12
+// wave lengths out as at the middle.
 static float2 rippleRings(float2 xz, float2 centre, GroundFootprint footprint, thread float& lost)
 {
     float2 offset = xz - centre;

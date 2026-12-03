@@ -23,7 +23,8 @@ extension GroundUniforms {
                   roughness: roughness,
                   metal: metal,
                   ripples: Float(ground.ripples),
-                  rippleSize: Float(ground.rippleSize),
+                  // The shader divides by it: never 0, even from a scene that wasn't clamped.
+                  rippleSize: Float(ground.rippleSize.clamped(to: Ground.rippleSizeRange)),
                   ripplePattern: pattern)
     }
 }

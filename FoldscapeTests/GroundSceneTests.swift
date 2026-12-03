@@ -65,17 +65,26 @@ struct GroundModelTests {
 
     /// Ripples (step 30c): how steep blends straight, so a flat end's ripples die away; the size
     /// on a log scale (0.1 to 1.6 passes 0.4 halfway); the pattern switches at halfway.
+    /// A flat end's size and pattern show nowhere: the blend keeps the rippled end's from the
+    /// start, so its ripples grow in place and no other pattern shows on the way.
     @Test func ripplesBlend() {
         var a = Self.shown, b = Self.shown
+        a.ripples = 0.1
         a.rippleSize = 0.1
         a.ripplePattern = .waves
-        b.ripples = 0.2
+        b.ripples = 0.3
         b.rippleSize = 1.6
         b.ripplePattern = .rings
         let quarter = Ground.blend(a, b, 0.25), half = Ground.blend(a, b, 0.5)
-        #expect(abs(quarter.ripples - 0.05) < 1e-12 && quarter.ripplePattern == .waves)
+        #expect(abs(quarter.ripples - 0.15) < 1e-12 && quarter.ripplePattern == .waves)
         #expect(abs(half.rippleSize - 0.4) < 1e-12)
         #expect(Ground.blend(a, b, 0.75).ripplePattern == .rings)
+
+        a.ripples = 0
+        for (from, to, t) in [(a, b, 0.25), (b, a, 0.75)] {
+            let mix = Ground.blend(from, to, t)
+            #expect(abs(mix.ripples - 0.075) < 1e-12 && mix.rippleSize == 1.6 && mix.ripplePattern == .rings)
+        }
     }
 
     /// A ground on one end only dissolves in: its own settings, `amount` the share of the way.
@@ -124,6 +133,9 @@ struct GroundModelTests {
         let rippledUniforms = GroundUniforms(rippled, placement: placement)
         #expect(rippledUniforms.mode == .matte && rippledUniforms.ripples == 0.1 && rippledUniforms.rippleSize == 0.7)
         #expect(rippledUniforms.ripplePattern == .rings && uniforms.ripples == 0)
+        // The shader divides by the size: a scene that was never clamped can't hand it 0.
+        rippled.rippleSize = 0
+        #expect(GroundUniforms(rippled, placement: placement).rippleSize == Float(Ground.rippleSizeRange.lowerBound))
         #expect(GroundUniforms(metal, placement: placement).mode == .shiny)
         var nearlyMatte = Self.shown
         nearlyMatte.roughness = 1 - 1e-12  // 1 as a Float

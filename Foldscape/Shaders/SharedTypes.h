@@ -249,7 +249,7 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
 
 // The pattern of the ground's ripples (step 30c, Ground.h).
 typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
-    GroundRippleWaves = 0,  // wave trains crossing, as wind raises on a lake
+    GroundRippleWaves = 0,  // wave trains running one way, as wind raises on a lake
     GroundRippleRings,      // circles spreading from under the fractal
     GroundRippleChoppy,     // an irregular, hammered surface
 } GroundRipple;

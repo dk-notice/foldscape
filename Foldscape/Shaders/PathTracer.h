@@ -281,7 +281,9 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             float width = bounce == 0 ? tolerance : tolerance + pixelAngle * t;
             float roughening;
             normal = rippledNormal(p, ray.direction, width, lighting.ground, roughening);
-            if (glossy) roughness = roughened(roughness, roughening);
+            // Not past where a non-metal's shine starts to fade out (Gloss.h): that fade is
+            // for the Roughness slider's last stretch, and rough water still reflects.
+            if (glossy) roughness = max(roughness, min(roughened(roughness, roughening), shineFadeStart));
         }
         if (bounce == 0) {
             firstHit = FirstHit{true, p, normal, albedo, glossy ? 1.0 : 0.0, glossy ? roughness : 1.0,

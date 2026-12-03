@@ -295,7 +295,8 @@ nonisolated extension Fog {
 
 nonisolated extension Ground {
     /// Both shown: height, colour, roughness, metal, radius, amount and ripples straight, the ripples'
-    /// size on a log scale, endless ↔ disc and the ripples' pattern at the halfway point.
+    /// size on a log scale, endless ↔ disc and the ripples' pattern at the halfway point. A flat
+    /// end's size and pattern show nowhere, so the other end's are kept and its ripples just grow.
     /// Shown on one end only: that end's ground dissolving in (or out) with the blend.
     static func blend(_ a: Ground, _ b: Ground, _ t: Double) -> Ground {
         Blend.fading(a, b, t, isShown: \.isShown, fade: \.amount) {
@@ -308,8 +309,14 @@ nonisolated extension Ground {
             mix.radius = Blend.value(a.radius, b.radius, t)
             mix.amount = Blend.value(a.amount, b.amount, t)
             mix.ripples = Blend.value(a.ripples, b.ripples, t)
-            mix.rippleSize = Blend.logScale(a.rippleSize, b.rippleSize, t)
-            mix.ripplePattern = Blend.choice(a.ripplePattern, b.ripplePattern, t)
+            if a.ripples == 0 || b.ripples == 0 {
+                let rippled = a.ripples == 0 ? b : a
+                mix.rippleSize = rippled.rippleSize
+                mix.ripplePattern = rippled.ripplePattern
+            } else {
+                mix.rippleSize = Blend.logScale(a.rippleSize, b.rippleSize, t)
+                mix.ripplePattern = Blend.choice(a.ripplePattern, b.ripplePattern, t)
+            }
             return mix
         }
     }

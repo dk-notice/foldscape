@@ -313,6 +313,25 @@ struct GroundTests {
         #expect(sum / count > 0.9, "the rippled mirror lost light: mean \(sum / count)")
     }
 
+    /// Ripples too small for a pixel to show make the ground rougher instead: a mirror with
+    /// the smallest ripples blurs the box's reflection, as a rough ground does, where the same
+    /// ripples simply faded away would leave the flat mirror's sharp picture.
+    @Test func ripplesTooSmallToSeeBlurTheReflection() {
+        var scene = Self.skyLitScene()
+        scene.lighting.bounces = 1  // the reflected box black, the reflected sky white
+        var rippled = Self.mirror()
+        rippled.ripples = 0.3
+        rippled.rippleSize = Ground.rippleSizeRange.lowerBound
+        let sharp = Self.averages(scene, ground: Self.mirror(), samples: 64)
+        let blurred = Self.averages(scene, ground: rippled, samples: 64)
+        var skyDarkened = 0, boxLightened = 0
+        for index in sharp.indices {
+            if sharp[index] > 0.99 && blurred[index] < 0.9 { skyDarkened += 1 }
+            if sharp[index] < 0.01 && blurred[index] > 0.1 { boxLightened += 1 }
+        }
+        #expect(skyDarkened > 50 && boxLightened > 50, "\(skyDarkened) darkened, \(boxLightened) lightened")
+    }
+
     /// A matte ground shows ripples as light and shade: lit by a low sun alone, some of its
     /// points are brighter than the flat ground and some darker.
     @Test func aMatteGroundShowsRipplesAsShading() {

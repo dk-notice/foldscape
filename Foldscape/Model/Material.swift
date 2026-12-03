@@ -52,6 +52,7 @@ nonisolated struct Material: Codable, Equatable {
     static let amountRange: ClosedRange<Double> = 0...1
     static let slopeAngleRange: ClosedRange<Double> = 1...90
     static let gradientCountRange: ClosedRange<Int> = 2...5
+    /// Above zero: the inspector's Repeat bar is logarithmic (`SliderTravel`).
     static let gradientRepeatRange: ClosedRange<Double> = 0.1...10
     static let gradientOffsetRange: ClosedRange<Double> = 0...1
     /// Room for the most colours a gradient can use (`MaxGradientColours`; a test checks).

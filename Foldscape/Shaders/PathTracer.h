@@ -328,8 +328,8 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             throughput *= carried;
             // A mirror bounce off the ground doesn't use up one of the path's bounces (step 30b):
             // what shows in the ground then gets as many bounces of light as the same thing seen
-            // directly. Counted, the default three left the reflected shape lit by the sun alone,
-            // its shaded side black. The ray leaves upwards, so the next hit is the shape or the
+            // directly. Counted, the reflection got one bounce of light fewer than the shape
+            // beside it and looked too dark. The ray leaves upwards, so the next hit is the shape or the
             // sky, never the ground again: a path grows by at most as many rays as it had.
             if (onGround && offMirror && bounces < 2 * MaxBounces) bounces += 1;
             ray = Ray{origin, direction};

@@ -252,7 +252,7 @@ struct GroundRenderTests {
         try FurnaceTests.expectDisappears(values)
     }
 
-    /// The same with a shine on the ground and the box, from a rough metal to a mirror: a white
+    /// The same with a shine on the ground, from a rough metal to a mirror: a white
     /// ground far below still disappears exactly (the ground's shine creates and loses no light),
     /// and close under the box no pixel comes out brighter than the sky.
     @Test(arguments: [(1.0, 1.0), (0.6, 0.0), (0.5, 0.5), (0.2, 1.0), (0.0, 1.0), (0.0, 0.0)])

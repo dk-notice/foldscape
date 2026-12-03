@@ -48,7 +48,7 @@ shape ([controls.md, In the picture](../controls.md#in-the-picture)). Frame Shap
 The ground is saved and undone (Show ground and Touch Shape are one undo step each). It goes with the
 light: the mixer's B carries it, and the timeline blends it. With a ground on both ends, height, color
 and radius blend straight and Endless ↔ Disc switches at halfway. With a ground on one end only, it
-**dissolves** in or out. Roughness and Metal blend straight, like the color.
+**dissolves** in or out.
 
 ## How it works
 
@@ -117,16 +117,17 @@ Albedo [debug views](../how-it-works.md#debug-views) show it, and the denoiser's
   radius; from below, the picture's corners (rays that miss the box) are exactly as without a ground; an off ground changes
   nothing.
 - `GroundTests`, with a shine (a white polished metal ground, so a mirror):
-  - far ground shows the sky's brightness from the mirrored direction, within 0.02 (a sky that
-    runs from black at the horizon to white overhead);
+  - the ground shows the sky's brightness from the mirrored direction, within 0.02 (a sky that
+    brightens with height, seen from a camera 30° up, at four pixels near the picture's sides);
   - the picture in the ground is the picture a camera mirrored below the ground takes with no
     ground, upside down: at most 1 ground pixel in 50 differs (pixels on the outline);
   - with two bounces the reflected grey box is lit, not black: the mirror used up no bounce;
   - at Roughness 0.5 the reflection is blurred: pixels a mirror shows as pure sky darken, pixels
     it shows as pure box lighten;
-  - a polished ground's brightest pixel is within 3 pixels of where a mirror would show the sun,
-    and over 10 times brighter than a matte ground there;
-  - a roughness too near 1 for the shader to tell from 1 gives the matte picture, value for value.
+  - a metal ground at Roughness 0.2: its brightest pixel is within 3 pixels of where a mirror
+    would show the sun, and over 10 times brighter than a matte ground there;
+  - on the grey ground, Roughness 0.5 changes the picture, but a roughness too near 1 for the
+    shader to tell from 1 gives the matte picture, value for value.
 - `GroundModelTests`: round trip, older files (no ground; a ground with no shine stays matte),
   clamping, blends (both ends, one end, neither), the mixer and timeline carry it, the GPU values
   (off when hidden or dissolved, the disc under the placement, shiny only with a shine the shader
@@ -138,8 +139,8 @@ Albedo [debug views](../how-it-works.md#debug-views) show it, and the denoiser's
   both within 0.003; the surface probe finds the ground but Frame Shape gives the same camera with or
   without it; Normals and Depth show it; the furnace with a white box on a white ground and with a
   white ground far below (exact); the same with a shine on the ground, six pairs of Roughness and
-  Metal from a rough metal to a mirror (far below: exact; close under the box: no pixel brighter
-  than the sky); a half-dissolved ground averages halfway and repeats exactly.
+  Metal from a rough metal to a mirror (far below: exact; touching the box: no pixel brighter
+  than the sky and a mean of at least 0.995); a half-dissolved ground averages halfway and repeats exactly.
 - `EverySettingTests`: the ground's Roughness and Metal survive a save and load, clamping, undo
   and Swap, and move with a blend.
 - The opt-in `GroundSheets` renders the option sheet the look was chosen from (matte, endless, with
@@ -147,7 +148,7 @@ Albedo [debug views](../how-it-works.md#debug-views) show it, and the denoiser's
   down, on the default scene and Megastructure.
 - Gallery and reference pictures unchanged with the ground off.
 - A matte ground was compared before and after the shine was added: the gallery's contact sheet
-  and every earlier picture of these docs (two of them with a ground) came out byte for byte the
+  and every earlier picture of these docs (six of them with a ground) came out byte for byte the
   same (one-off, step 30b).
 - Speed, default scene with a ground at 1600 × 1000 (M4 Max): a matte ground took 13.2 ms per
   sample before and 12.9 to 13.4 after; a mirror ground 11.2, a metal ground at Roughness 0.5
@@ -207,13 +208,13 @@ Albedo [debug views](../how-it-works.md#debug-views) show it, and the denoiser's
 - **The ground has the fractal's two settings, Roughness and Metal, not a Matte / Mirror / Water
   choice.** The two cover all three, are already known from the Surface tab, and blend in the
   mixer and on the timeline. Ripples were left for a step of their own: a flat shine reuses
-  `Gloss.h` unchanged, and waves are a look to choose from sheets (step 30b).
+  `Gloss.h`'s shine as it is (`glossBounce()` now also says whether it chose the mirror), and waves are a look to choose from sheets (step 30b).
 - **A matte ground keeps its own shader lines** (`GroundModeMatte`), as the matte fractal does:
   every earlier picture with a ground stays bit for bit. Which mode runs is decided from the
   Float values the shader gets, so a roughness that rounds to 1 is matte (step 30b).
-- **A mirror bounce off the ground isn't counted against Bounces.** Counted, the default three
-  bounces left the shape's reflection lit by the sun alone, its shaded side black, and the
-  reflection looked wrong beside the shape. It costs nothing measurable: a mirror ground rendered
+- **A mirror bounce off the ground isn't counted against Bounces.** Counted, the reflection got
+  one bounce of light fewer than the shape beside it (at Bounces 2: the sun alone, its shaded
+  side black), and looked too dark beside the shape. It costs nothing measurable: a mirror ground rendered
   faster than a matte one (11.2 against 13.2 ms per sample), because its bounces leave for the
   sky. The fractal's own mirror bounces are still counted: there a chain of them has no end
   (step 30b).

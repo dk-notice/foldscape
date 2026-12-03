@@ -115,7 +115,6 @@ surfaces need more samples (sharp highlights, fireflies): step 31 measures how m
   Metal (Light tab), through the same shine as the fractal.
 - **30c Ripples:** waves on a shiny ground, for water (idea: Ripples on the ground). Wave size,
   height and pattern chosen from sheets. Split from 30b with the owner (2026-12-02).
-  Reflections of a second object: its own sub-step.
 
 **Done when:** two sliders turn chalk into satin, polished stone or gold; the sun puts a highlight on
 shiny surfaces; the ground can reflect the fractal; the furnace test passes (no material reflects more

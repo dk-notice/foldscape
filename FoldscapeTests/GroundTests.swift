@@ -144,19 +144,24 @@ struct GroundTests {
         return Self.averages(scene, ground: black, samples: 16).map { $0 == 0 }
     }
 
-    /// A mirror ground shows the sky from the mirrored direction. The sky runs from black at
-    /// the horizon to white overhead (`sky()` in PathTracer.h: 0.5 + 0.6 × the direction's y),
+    /// A mirror ground shows the sky from the mirrored direction. With a black horizon colour
+    /// and a white zenith the sky brightens with height (`sky()` in PathTracer.h: 0.5 + 0.6 ×
+    /// the direction's y), and the camera is lowered to 30° so the answer is well below white,
     /// so a ground point shows what a ray leaving it upwards, as steeply as the camera's ray
     /// came down, would see.
     @Test func aMirrorGroundShowsTheSky() {
         var scene = Self.skyLitScene()
         scene.lighting.skyHorizon = [0, 0, 0]
+        scene.camera.pitch = 30
         let values = Self.averages(scene, ground: Self.mirror(), samples: 64)
-        for point in [Self.onGround(-6, 3), Self.onGround(5, -4)] {
-            let down = simd_normalize(point - scene.camera.position)
+        // Pixels at the picture's sides, whose reflected rays pass clear of the box.
+        for (column, row) in [(8, 80), (111, 80), (8, 35), (111, 35)] {
+            let down = scene.camera.rayDirection(throughImageX: (Double(column) + 0.5) / Double(Self.width),
+                                                 y: (Double(row) + 0.5) / Double(Self.height),
+                                                 aspect: Double(Self.width) / Double(Self.height))
             let expected = Float(min(max(0.5 - 0.6 * down.y, 0), 1))
-            let seen = values[Self.pixel(of: point, camera: scene.camera)]
-            #expect(abs(seen - expected) < 0.02, "at \(point): \(seen), expected \(expected)")
+            let seen = values[row * Self.width + column]
+            #expect(abs(seen - expected) < 0.02, "at \(column), \(row): \(seen), expected \(expected)")
         }
     }
 
@@ -192,7 +197,7 @@ struct GroundTests {
     }
 
     /// A rough shiny ground blurs the reflection: just outside the mirror image's outline the
-    /// ground is darker than a mirror's there, and the picture differs from the matte one.
+    /// ground is darker than a mirror's there, and just inside it lighter.
     @Test func aRoughGroundBlursTheReflection() {
         var scene = Self.skyLitScene()
         scene.lighting.bounces = 1  // the reflected box black, the reflected sky white

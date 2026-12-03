@@ -9,7 +9,7 @@ extension Inspector {
                       help: "Far things fade into the sky, and an endless ground melts into it at the horizon",
                       set: state.setFogShown)
             if state.scene.lighting.fog.isShown {
-                numberRow("Distance", \.lighting.fog.distance, range: Fog.distanceRange, slider: 1...200,
+                numberRow("Distance", \.lighting.fog.distance, range: Fog.distanceRange, slider: 1...1000,
                           scale: .logarithmic, actionName: "Change Fog Distance")
                     .help("How far away things are half hidden")
                 numberRow("Hug ground", \.lighting.fog.hug, range: Fog.hugRange, slider: 0...4,

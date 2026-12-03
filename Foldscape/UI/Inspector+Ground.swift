@@ -32,7 +32,7 @@ extension Inspector {
                     .help("An endless ground to the horizon, or a disc centered under the fractal")
                 }
                 if state.scene.ground.shape == .disc {
-                    numberRow("Radius", \.ground.radius, range: Ground.radiusRange, slider: 0.5...20,
+                    numberRow("Radius", \.ground.radius, range: Ground.radiusRange, slider: 0.5...50,
                               scale: .logarithmic, actionName: "Change Ground Radius")
                 }
             }

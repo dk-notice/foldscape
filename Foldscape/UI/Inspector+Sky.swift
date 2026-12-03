@@ -12,7 +12,8 @@ extension Inspector {
                     lightColoursButton("Cool", .cool)
                 }
             }
-            numberRow("Sky brightness", \.lighting.skyBrightness, range: Lighting.skyBrightnessRange, slider: 0...2)
+            numberRow("Sky brightness", \.lighting.skyBrightness, range: Lighting.skyBrightnessRange, slider: 0...2,
+                      scale: .curved)
             LabeledContent("Sky") {
                 HStack(spacing: 6) {
                     colourSwatch("Sky Horizon", \.lighting.skyHorizon, range: Lighting.colourRange)

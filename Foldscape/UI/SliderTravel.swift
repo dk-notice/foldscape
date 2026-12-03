@@ -10,10 +10,11 @@ nonisolated struct SliderTravel: Equatable {
     /// strength where 0 means off (the taper of an audio fader).
     enum Scale { case linear, logarithmic, curved }
 
-    /// On a curved bar the value is the range's top × place³: the bottom eighth of the range
-    /// gets half the bar. (Chosen on step 28b's sheets: tiles evenly spaced along the bar then
-    /// look about evenly different, since the eye and the tone map both compress brightness.)
-    static let curvePower = 3.0
+    /// On a curved bar the value is the range's top × place²: the bottom quarter of the range
+    /// gets half the bar. (Chosen on step 28b's sheets, where renders at places evenly spaced
+    /// along the bar should look about evenly different: with a cube the first three of seven
+    /// looked alike, with a straight bar the last three or four.)
+    static let curvePower = 2.0
 
     let range: ClosedRange<Double>
     let scale: Scale
@@ -65,7 +66,7 @@ nonisolated struct SliderTravel: Equatable {
     }
 
     /// The bar's two ends in the units the bar is even in: powers of ten on a logarithmic scale,
-    /// so 0.01–0.1 gets as much travel as 1–10; cube roots on a curved one.
+    /// so 0.01–0.1 gets as much travel as 1–10; square roots on a curved one.
     private var ends: (low: Double, high: Double) {
         switch scale {
         case .linear: (range.lowerBound, range.upperBound)

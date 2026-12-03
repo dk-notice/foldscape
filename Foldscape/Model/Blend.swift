@@ -294,13 +294,15 @@ nonisolated extension Fog {
 }
 
 nonisolated extension Ground {
-    /// Both shown: height, colour, radius and amount straight, endless ↔ disc at the halfway point.
+    /// Both shown: height, colour, roughness, metal, radius and amount straight, endless ↔ disc at the halfway point.
     /// Shown on one end only: that end's ground dissolving in (or out) with the blend.
     static func blend(_ a: Ground, _ b: Ground, _ t: Double) -> Ground {
         Blend.fading(a, b, t, isShown: \.isShown, fade: \.amount) {
             var mix = a
             mix.height = Blend.value(a.height, b.height, t)
             mix.colour = Blend.vector(a.colour, b.colour, t)
+            mix.roughness = Blend.value(a.roughness, b.roughness, t)
+            mix.metal = Blend.value(a.metal, b.metal, t)
             mix.shape = Blend.choice(a.shape, b.shape, t)
             mix.radius = Blend.value(a.radius, b.radius, t)
             mix.amount = Blend.value(a.amount, b.amount, t)

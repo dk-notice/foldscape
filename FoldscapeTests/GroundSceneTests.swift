@@ -12,8 +12,8 @@ struct GroundModelTests {
 
     @Test func roundTripKeepsEveryValue() throws {
         var scene = SceneModel()
-        scene.ground = Ground(isShown: true, height: -1.5, colour: [0.6, 0.4, 0.2], shape: .disc, radius: 4,
-                              amount: 0.3)
+        scene.ground = Ground(isShown: true, height: -1.5, colour: [0.6, 0.4, 0.2], roughness: 0.2, metal: 0.7,
+                              shape: .disc, radius: 4, amount: 0.3)
         let data = try SceneFile.data(for: scene)
         #expect(try SceneFile.scene(from: data).ground == scene.ground)
     }
@@ -28,13 +28,22 @@ struct GroundModelTests {
     @Test func badValuesAreClampedOnLoad() throws {
         let json = #"""
         { "format": "foldscape-scene", "version": 1, "scene": {
-            "ground": { "isShown": true, "height": 99, "colour": [2, -1, 0.5], "radius": 0, "amount": 3 } } }
+            "ground": { "isShown": true, "height": 99, "colour": [2, -1, 0.5], "radius": 0, "amount": 3,
+                        "roughness": -1, "metal": 4 } } }
         """#
         let ground = try SceneFile.scene(from: Data(json.utf8)).ground
         #expect(ground.height == Ground.heightRange.upperBound)
         #expect(ground.colour == [1, 0, 0.5])
         #expect(ground.radius == Ground.radiusRange.lowerBound)
         #expect(ground.amount == 1)
+        #expect(ground.roughness == 0 && ground.metal == 1)
+    }
+
+    /// A file from before step 30b has a ground with no shine: it stays matte.
+    @Test func anOlderGroundIsMatte() throws {
+        let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "ground": { "isShown": true } } }"#
+        let ground = try SceneFile.scene(from: Data(json.utf8)).ground
+        #expect(ground.isShown && ground.roughness == 1 && ground.metal == 0)
     }
 
     @Test func twoGroundsBlendStraight() {
@@ -44,6 +53,11 @@ struct GroundModelTests {
         #expect(quarter.height == -1.5 && quarter.colour == [0.25, 0.25, 0.25] && quarter.radius == 3)
         #expect(quarter.shape == .endless && Ground.blend(a, b, 0.75).shape == .disc)
         #expect(quarter.amount == 1)
+        var polished = b
+        polished.roughness = 0
+        polished.metal = 1
+        let shine = Ground.blend(a, polished, 0.25)
+        #expect(shine.roughness == 0.75 && shine.metal == 0.25)
     }
 
     /// A ground on one end only dissolves in: its own settings, `amount` the share of the way.
@@ -78,6 +92,13 @@ struct GroundModelTests {
         gone.amount = 0
         #expect(GroundUniforms(gone, placement: placement).mode == .off)
         #expect(GroundUniforms(Ground(), placement: placement).mode == .off)
+        // Any shine at all is the shiny mode; without one the matte lines run (step 30b).
+        var satin = Self.shown, metal = Self.shown
+        satin.roughness = 0.5
+        metal.metal = 0.25
+        let satinUniforms = GroundUniforms(satin, placement: placement)
+        #expect(satinUniforms.mode == .shiny && satinUniforms.roughness == 0.5 && satinUniforms.metal == 0)
+        #expect(GroundUniforms(metal, placement: placement).mode == .shiny)
     }
 }
 
@@ -226,6 +247,21 @@ struct GroundRenderTests {
         scene.ground = Ground(isShown: true, height: -19, colour: [1, 1, 1])
         let values = FurnaceTests.averages(scene)
         try FurnaceTests.expectDisappears(values)
+    }
+
+    /// The same with a shine on the ground and the box, from a rough metal to a mirror: a white
+    /// ground far below still disappears exactly (the ground's shine creates and loses no light),
+    /// and close under the box no pixel comes out brighter than the sky.
+    @Test(arguments: [(1.0, 1.0), (0.6, 0.0), (0.5, 0.5), (0.2, 1.0), (0.0, 1.0), (0.0, 0.0)])
+    func furnaceWithAShinyWhiteGround(roughness: Double, metal: Double) throws {
+        var scene = FurnaceTests.furnace(FurnaceTests.box)
+        scene.ground = Ground(isShown: true, height: -19, colour: [1, 1, 1], roughness: roughness, metal: metal)
+        try FurnaceTests.expectDisappears(FurnaceTests.averages(scene))
+        scene.ground.height = -1
+        let values = FurnaceTests.averages(scene)
+        try FurnaceTests.expectNoLightCreated(values)
+        let mean = values.reduce(0, +) / Float(values.count)
+        #expect(mean >= 0.995, "light lost: mean \(mean)")
     }
 
     /// Half dissolved, a far ground point under a white sky (0.5 when whole, 1 when gone) averages

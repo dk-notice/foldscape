@@ -125,6 +125,116 @@ struct GroundTests {
         #expect(overWhite > overBlack + 0.05, "\(overWhite) vs \(overBlack)")
     }
 
+    // MARK: With a shine (step 30b)
+
+    /// A white polished metal ground: a mirror.
+    static func mirror() -> Ground {
+        var ground = Self.ground()
+        ground.colour = SIMD3(repeating: 1)
+        ground.roughness = 0
+        ground.metal = 1
+        return ground
+    }
+
+    /// A mirror ground shows the sky from the mirrored direction. The sky runs from black at
+    /// the horizon to white overhead (`sky()` in PathTracer.h: 0.5 + 0.6 × the direction's y),
+    /// so a ground point shows what a ray leaving it upwards, as steeply as the camera's ray
+    /// came down, would see.
+    @Test func aMirrorGroundShowsTheSky() {
+        var scene = Self.skyLitScene()
+        scene.lighting.skyHorizon = [0, 0, 0]
+        let values = Self.averages(scene, ground: Self.mirror(), samples: 64)
+        for point in [Self.onGround(-6, 3), Self.onGround(5, -4)] {
+            let down = simd_normalize(point - scene.camera.position)
+            let expected = Float(min(max(0.5 - 0.6 * down.y, 0), 1))
+            let seen = values[Self.pixel(of: point, camera: scene.camera)]
+            #expect(abs(seen - expected) < 0.02, "at \(point): \(seen), expected \(expected)")
+        }
+    }
+
+    /// The box's reflection lies where a mirror puts it: the picture in the ground is the
+    /// picture a camera mirrored below the ground takes with no ground, upside down. With two
+    /// bounces and no sun the reflected box is black (the path ends on it) and the reflected sky
+    /// white, and so is the mirrored camera's picture with one bounce. Pixels on the reflection's
+    /// outline differ (each sample goes through a different point of its pixel); few may.
+    @Test func aMirrorGroundShowsTheShapeUpsideDown() {
+        let scene = Self.skyLitScene()
+        let reflected = Self.averages(scene, ground: Self.mirror(), samples: 16)
+        // Which pixels show the ground: black with a black matte ground.
+        var black = Self.ground()
+        black.colour = SIMD3(repeating: 0)
+        let isGround = Self.averages(scene, ground: black, samples: 16).map { $0 == 0 }
+
+        var below = scene
+        below.lighting.bounces = 1
+        below.camera.target.y = 2 * Double(Self.groundHeight) - scene.camera.target.y
+        below.camera.pitch = -scene.camera.pitch
+        let direct = Self.averages(below, ground: nil, samples: 16)
+
+        var groundPixels = 0, boxInMirror = 0, different = 0
+        for row in 0..<Self.height {
+            for column in 0..<Self.width where isGround[row * Self.width + column] {
+                let inMirror = reflected[row * Self.width + column]
+                let seenDirectly = direct[(Self.height - 1 - row) * Self.width + column]
+                groundPixels += 1
+                if inMirror < 0.01 { boxInMirror += 1 }
+                if abs(inMirror - seenDirectly) > 0.1 { different += 1 }
+            }
+        }
+        #expect(boxInMirror > 30, "the box's reflection covers only \(boxInMirror) pixels")
+        #expect(different <= groundPixels / 50, "\(different) of \(groundPixels) ground pixels differ")
+    }
+
+    /// A rough shiny ground blurs the reflection: just outside the mirror image's outline the
+    /// ground is darker than a mirror's there, and the picture differs from the matte one.
+    @Test func aRoughGroundBlursTheReflection() {
+        let scene = Self.skyLitScene()
+        var satin = Self.mirror()
+        satin.roughness = 0.5
+        let sharp = Self.averages(scene, ground: Self.mirror(), samples: 64)
+        let blurred = Self.averages(scene, ground: satin, samples: 64)
+        // Pixels a mirror shows as pure sky or pure box: the blur brings both towards the middle.
+        var skyDarkened = 0, boxLightened = 0
+        for index in sharp.indices {
+            if sharp[index] > 0.99 && blurred[index] < 0.9 { skyDarkened += 1 }
+            if sharp[index] < 0.01 && blurred[index] > 0.1 { boxLightened += 1 }
+        }
+        #expect(skyDarkened > 50 && boxLightened > 50, "\(skyDarkened) darkened, \(boxLightened) lightened")
+    }
+
+    /// The sun's highlight on a polished ground lies about the spot where a mirror would show
+    /// the sun, and is far brighter than a matte ground there.
+    @Test func thePolishedGroundShowsTheSunsHighlight() {
+        var scene = Self.sunLitScene()
+        scene.lighting.sunElevation = 70
+        // The spot: where the camera's ray, mirrored in the ground, points at the sun.
+        let sun = scene.lighting.sunDirection(cameraYaw: scene.camera.yaw)
+        let eye = scene.camera.position
+        let reach = (eye.y - Double(Self.groundHeight)) / sun.y
+        let spot = Self.onGround(eye.x + reach * sun.x, eye.z + reach * sun.z)
+        let index = Self.pixel(of: spot, camera: scene.camera)
+        var polished = Self.mirror()
+        polished.roughness = 0.2
+        let shiny = Self.averages(scene, ground: polished, samples: 16)
+        let matte = Self.averages(scene, ground: Self.ground(), samples: 16)
+        #expect(shiny[index] > 10 * matte[index], "highlight \(shiny[index]) vs matte \(matte[index])")
+        let brightest = shiny.indices.max { shiny[$0] < shiny[$1] } ?? 0
+        let offset = (abs(brightest % Self.width - index % Self.width), abs(brightest / Self.width - index / Self.width))
+        #expect(offset.0 <= 3 && offset.1 <= 3, "brightest pixel is \(offset) from the mirror spot")
+    }
+
+    /// Roughness 1 with Metal 0 is the matte ground, value for value.
+    @Test func aGroundWithoutShineIsTheMatteGround() {
+        let scene = Self.sunLitScene()
+        var plain = Self.ground()
+        plain.roughness = 1
+        plain.metal = 0
+        #expect(Self.averages(scene, ground: plain, samples: 4) == Self.averages(scene, ground: Self.ground(), samples: 4))
+        var satin = plain
+        satin.roughness = 0.5
+        #expect(Self.averages(scene, ground: satin, samples: 4) != Self.averages(scene, ground: plain, samples: 4))
+    }
+
     // MARK: Disc, below, off
 
     /// A disc of radius 3: ground inside, sky (white, 1) beyond its edge.

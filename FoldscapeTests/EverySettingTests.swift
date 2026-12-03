@@ -56,7 +56,7 @@ struct EverySettingTests {
                   followsCamera: true, beamWidth: 30, beamEdge: 0.4, falloff: 0.1, distanceAhead: 0.9),
         ]
         scene.lighting.fog = Fog(isShown: true, distance: 25, hug: 0.5, amount: 0.9)
-        scene.ground = Ground(isShown: true, height: -0.5, colour: [0.6, 0.5, 0.2], shape: .endless, radius: 2,
+        scene.ground = Ground(isShown: true, height: -0.5, colour: [0.6, 0.5, 0.2], roughness: 0.9, metal: 0.1, shape: .endless, radius: 2,
                               amount: 0.5)
         scene.post.glow = Glow(isShown: true, strength: 1.2, size: 0.03, colour: [1, 0.3, 0.3])
         return scene

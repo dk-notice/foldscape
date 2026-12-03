@@ -220,7 +220,8 @@ denoiser's guides have it.
 - The test for ripples too small to see was run with the added roughness switched off: it
   failed, as it should (one-off, step 30c).
 - On screen: both ripple bars were dragged and each pattern clicked on a mirror ground, the
-  Normals view showed the tilts, and Undo put Ripple size back in one step (step 30c).
+  Normals view showed the tilts, and Undo put Ripple size back in one step (step 30c). The ripples
+  were then checked by hand in the app (2026-12-03); they work.
 - On screen: the Ground section's controls (Show ground, Height, Touch Shape, Color, Endless / Disc,
   Radius) were checked by hand in the app after step 24b (2026-12-02); they work.
 

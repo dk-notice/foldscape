@@ -1,0 +1,41 @@
+// Test-only kernel: measures Gloss.h's two halves on a white surface, so GlossTests can check
+// that they describe the same surface and that neither reflects more than arrives.
+// Compiled into the test bundle's library.
+
+#include "../Foldscape/Shaders/Gloss.h"
+
+// One thread per case (x: roughness, y: metal, z: cos of the view's angle to the normal).
+// Writes two numbers per case, each the share of a uniform white sky's light the surface sends
+// to the viewer:
+//   [0] by bouncing: the average of what glossBounce() multiplies the path's light by;
+//   [1] by lights: the average of reflected() over directions picked as a matte surface
+//       scatters (cos θ / π), which is that integral for a sky of 1.
+kernel void glossCheck(constant float4* cases [[buffer(0)]],
+                       constant uint& samples [[buffer(1)]],
+                       device float* output [[buffer(2)]],
+                       uint index [[thread_position_in_grid]])
+{
+    const float roughness = cases[index].x, metal = cases[index].y;
+    const float cosine = cases[index].z;
+    const float3 normal = float3(0.0, 0.0, 1.0);
+    const float3 view = float3(sqrt(1.0 - cosine * cosine), 0.0, cosine);
+    RandomStream random(uint2(index, 7u), 0u);
+
+    float byBouncing = 0.0, byLights = 0.0, largest = 0.0;
+    for (uint i = 0; i < samples; i++) {
+        // A direction as a matte surface scatters: uniform on the disc, lifted to the hemisphere.
+        float2 r = random.next2();
+        float radius = sqrt(r.x), angle = 2.0 * M_PI_F * r.y;
+        float3 scattered = float3(radius * cos(angle), radius * sin(angle), sqrt(max(1.0 - r.x, 0.0)));
+
+        Gloss gloss = glossAt(normal, view, float3(1.0), roughness, metal, random);
+        byLights += reflected(gloss, scattered).x;
+        float3 weight;
+        glossBounce(gloss, scattered, random, weight);
+        byBouncing += weight.x;
+        largest = max(largest, max(weight.x, max(weight.y, weight.z)));
+    }
+    output[3 * index] = byBouncing / float(samples);
+    output[3 * index + 1] = byLights / float(samples);
+    output[3 * index + 2] = largest;
+}

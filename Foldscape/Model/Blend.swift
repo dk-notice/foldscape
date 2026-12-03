@@ -236,6 +236,8 @@ nonisolated extension Material {
         // Straight, not the short way round: an offset keyed from 0 to 1 on the timeline should
         // run the colours one whole loop, not stand still. (So 0.9 → 0.1 sweeps back most of a loop.)
         mix.gradientOffset = Blend.value(a.gradientOffset, b.gradientOffset, t)
+        mix.roughness = Blend.value(a.roughness, b.roughness, t)
+        mix.metal = Blend.value(a.metal, b.metal, t)
         return mix
     }
 }

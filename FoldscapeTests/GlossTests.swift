@@ -1,0 +1,134 @@
+import Foundation
+import Metal
+import Testing
+@testable import Foldscape
+
+/// A surface with a shine (step 30a, Shaders/Gloss.h), checked on the GPU without a picture.
+/// Gloss.h has two halves that must describe the same surface: what a bounce carries on
+/// (`glossBounce`) and what a light adds (`reflected`). A slip in either (a missing π, a wrong
+/// shadowing term) would make highlights too bright or too dim with nothing on screen saying so.
+struct GlossTests {
+    struct Case { var roughness: Float, metal: Float, cosine: Float }
+    struct Measured { var byBouncing: Float, byLights: Float, largestWeight: Float }
+
+    static let cases: [Case] = [0.5, 0.75, 1].flatMap { roughness in
+        [0, 0.5, 1].flatMap { metal in
+            [0.2, 0.6, 1].map { Case(roughness: Float(roughness), metal: Float(metal), cosine: Float($0)) }
+        }
+    }
+
+    /// A white surface never multiplies a path's light by more than 1, whatever the sliders say:
+    /// no light is created, sample by sample.
+    @Test func aWhiteSurfaceNeverCarriesOnMoreThanItReceived() throws {
+        let measured = try Self.measure(Self.cases + [Case(roughness: 0, metal: 1, cosine: 0.5),
+                                                      Case(roughness: 0, metal: 0, cosine: 0.05)])
+        let over = measured.filter { $0.largestWeight > 1.0001 }
+        #expect(over.isEmpty, "weights above 1: \(over)")
+    }
+
+    /// Lights and bounces agree: a white sky reaches the viewer in the same amount whether it is
+    /// found by bouncing or summed as a light from every direction.
+    @Test func lightsAndBouncesDescribeTheSameSurface() throws {
+        let measured = try Self.measure(Self.cases)
+        let apart = zip(Self.cases, measured).filter { abs($0.1.byBouncing - $0.1.byLights) > 0.01 }
+        #expect(apart.isEmpty, "bounce and light disagree: \(apart)")
+    }
+
+    /// White stays white: what the shine doesn't mirror comes out of the matte layer, and what
+    /// is caught between the facets of a rough surface is sent on, not dropped. So Roughness
+    /// and Metal change how a white surface reflects, never how much.
+    @Test func aWhiteSurfaceCarriesOnAllItReceived() throws {
+        let cases = Self.cases + [Case(roughness: 0, metal: 1, cosine: 0.5), Case(roughness: 0.2, metal: 0, cosine: 0.1)]
+        let measured = try Self.measure(cases)
+        let dim = zip(cases, measured).filter { abs($0.1.byBouncing - 1) > 0.001 }
+        #expect(dim.isEmpty, "not all the light: \(dim)")
+    }
+
+    static func measure(_ cases: [Case], samples: UInt32 = 1 << 18) throws -> [Measured] {
+        let device = try #require(MTLCreateSystemDefaultDevice())
+        let library = try device.makeDefaultLibrary(bundle: Bundle(for: GlossToken.self))
+        let queue = try #require(device.makeCommandQueue())
+        let pipeline = try device.makeComputePipelineState(function: try #require(library.makeFunction(name: "glossCheck")))
+        var input = cases.map { SIMD4<Float>($0.roughness, $0.metal, $0.cosine, 0) }
+        var samples = samples
+        let output = try #require(device.makeBuffer(length: cases.count * 3 * MemoryLayout<Float>.stride,
+                                                     options: .storageModeShared))
+        let commandBuffer = try #require(queue.makeCommandBuffer())
+        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
+        encoder.setComputePipelineState(pipeline)
+        encoder.setBytes(&input, length: input.count * MemoryLayout<SIMD4<Float>>.stride, index: 0)
+        encoder.setBytes(&samples, length: MemoryLayout<UInt32>.stride, index: 1)
+        encoder.setBuffer(output, offset: 0, index: 2)
+        encoder.dispatchThreads(MTLSize(width: cases.count, height: 1, depth: 1),
+                                threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
+        encoder.endEncoding()
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        let values = output.contents().bindMemory(to: Float.self, capacity: cases.count * 3)
+        return cases.indices.map { Measured(byBouncing: values[3 * $0], byLights: values[3 * $0 + 1],
+                                            largestWeight: values[3 * $0 + 2]) }
+    }
+}
+
+private final class GlossToken {}
+
+/// The shine in rendered pictures: where the highlight falls, and that no light is created.
+@MainActor
+struct GlossRenderTests {
+    static let width = 160, height = 120
+
+    /// The bare box seen from above, looking at the middle of its top face, with a small sun
+    /// placed where that face mirrors it straight to the camera: the same angle up, on the far side.
+    static func mirroringTheSun(roughness: Double, metal: Double) -> SceneModel {
+        var scene = FurnaceTests.furnace(FurnaceTests.box, albedo: 0.5)
+        scene.camera = OrbitCamera(target: [0, 1, 0], distance: 6, yaw: 30, pitch: 35, fieldOfView: 30)
+        scene.lighting.skyBrightness = 0
+        scene.lighting.sunBrightness = 1
+        scene.lighting.sunColour = [1, 1, 1]
+        scene.lighting.sunSize = 1
+        scene.lighting.sunAzimuth = 30 - 180
+        scene.lighting.sunElevation = 35
+        scene.lighting.bounces = 1
+        scene.material.roughness = roughness
+        scene.material.metal = metal
+        return scene
+    }
+
+    static func brightness(_ scene: SceneModel, samples: Int = 16) -> [Float] {
+        FurnaceTests.renderer.renderAccumulation(width: width, height: height, samples: samples, scene: scene,
+                                                 debugView: .shaded).averageBrightness(samples: samples)
+    }
+
+    /// A polished metal face shows the sun as a highlight where a mirror would show it, the
+    /// middle of the picture here, far brighter than a matte face is there.
+    @Test func thePolishedFaceMirrorsTheSunWhereAMirrorWould() throws {
+        let matte = Self.brightness(Self.mirroringTheSun(roughness: 1, metal: 0))
+        let polished = Self.brightness(Self.mirroringTheSun(roughness: 0.2, metal: 1))
+        let centre = Self.height / 2 * Self.width + Self.width / 2
+        let brightest = try #require(polished.indices.max { polished[$0] < polished[$1] })
+        let offCentre = hypot(Double(brightest % Self.width - Self.width / 2), Double(brightest / Self.width - Self.height / 2))
+        #expect(offCentre <= 2, "the highlight is \(offCentre) pixels from the middle")
+        #expect(polished[centre] > 20 * matte[centre], "highlight \(polished[centre]), matte \(matte[centre])")
+    }
+
+    /// A rougher face spreads the same light wider: a dimmer peak, over more pixels.
+    @Test func roughnessSpreadsTheHighlight() throws {
+        let sharp = Self.brightness(Self.mirroringTheSun(roughness: 0.2, metal: 1))
+        let soft = Self.brightness(Self.mirroringTheSun(roughness: 0.4, metal: 1))
+        let sharpPeak = try #require(sharp.max()), softPeak = try #require(soft.max())
+        let sharpSize = sharp.filter { $0 > sharpPeak / 2 }.count, softSize = soft.filter { $0 > softPeak / 2 }.count
+        #expect(softPeak < sharpPeak / 4, "peaks: soft \(softPeak), sharp \(sharpPeak)")
+        #expect(softSize > 4 * sharpSize, "pixels above half the peak: soft \(softSize), sharp \(sharpSize)")
+    }
+
+    /// Just below Roughness 1 the picture is nearly the matte one: no jump when the slider
+    /// leaves its matte end (the matte surface has its own code).
+    @Test func justBelowMatteLooksNearlyMatte() {
+        var scene = SceneModel.reference
+        let matte = Self.brightness(scene, samples: 64)
+        scene.material.roughness = 0.99
+        let nearly = Self.brightness(scene, samples: 64)
+        let mean = { (values: [Float]) in values.reduce(0, +) / Float(values.count) }
+        #expect(abs(mean(nearly) / mean(matte) - 1) < 0.02, "matte \(mean(matte)), at 0.99 \(mean(nearly))")
+    }
+}

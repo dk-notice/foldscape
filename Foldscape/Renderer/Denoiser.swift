@@ -45,7 +45,7 @@ final class Denoiser {
         descriptor.outputWidth = outputWidth
         descriptor.outputHeight = outputHeight
         guard let scaler = descriptor.makeTemporalDenoisedScaler(device: device),
-              let guides = GuideImages(device: device, commandQueue: commandQueue, scaler: scaler,
+              let guides = GuideImages(device: device, scaler: scaler,
                                        width: inputWidth, height: inputHeight)
         else { return nil }
 

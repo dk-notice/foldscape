@@ -4,7 +4,9 @@
 //   depth    how far away, as reversed depth: 1 at the near plane, 0 at infinity (the sky)
 //   motion   where this point was on screen last frame, as a shift in 0…1 image units
 //   normal   which way the surface faces, in world space, −1…1
-//   albedo   the surface's own colour, without light
+//   albedo   the surface's own colour, without light (for a metal: none, it has only a shine)
+//   specular the colour of the surface's mirror reflection seen head on; none for a matte surface
+//   roughness 1 for matte down to 0 for polished
 //
 // Like the marcher, this knows nothing about the formula: it takes the first hit's point,
 // normal and colour as the path tracer found them. The projection here must match the
@@ -24,6 +26,9 @@ struct FirstHit {
     float3 position;
     float3 normal;
     float3 albedo;    // for the sky: the sky's own colour, which is what a pixel there shows
+    bool glossy;      // a surface with a shine (Gloss.h); the sky, the ground and matte have none
+    float roughness;  // the surface's, 0…1 (1 where there is no shine)
+    float metal;
 };
 
 // Where a point (w = 1) or a direction (w = 0, a point infinitely far away) lands in the

@@ -214,6 +214,8 @@ final class Renderer {
         encoder.setTexture(guides?.motion ?? placeholderGuide, index: 2)
         encoder.setTexture(guides?.normal ?? placeholderGuide, index: 3)
         encoder.setTexture(guides?.albedo ?? placeholderGuide, index: 4)
+        encoder.setTexture(guides?.specularAlbedo ?? placeholderGuide, index: 5)
+        encoder.setTexture(guides?.roughness ?? placeholderGuide, index: 6)
         encoder.setBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)
         encoder.setBytes(&cameraUniforms, length: MemoryLayout<CameraUniforms>.stride, index: 1)
         encoder.setBytes(&fractalUniforms, length: MemoryLayout<FractalUniforms>.stride, index: 2)

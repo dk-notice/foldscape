@@ -15,6 +15,7 @@
 #include "Guides.h"
 #include "Ground.h"
 #include "Fog.h"
+#include "Gloss.h"
 using namespace metal;
 
 // The sky seen in a direction: a fade from the horizon colour (at and below the horizon) to
@@ -178,13 +179,14 @@ static bool reachesPoint(Ray ray, float distance, constant FractalUniforms& frac
 // from `p` (not `origin`, which is several pixel widths nearer), set to `light` at the camera's
 // orbit distance and capped at 100× that, for surfaces brushing the light. `falloff` weakens that
 // fading (0: none), and a beam (step 29) keeps the light to a cone about the camera's view, as
-// a spotlight's "spot size" and "blend" do in Blender.
+// a spotlight's "spot size" and "blend" do in Blender. `towards` reports where this sample's
+// light came from, for a surface with a shine (Gloss.h).
 static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 origin, float3 normal,
                          constant FractalUniforms& fractal, constant GroundUniforms& ground, float tolerance,
-                         thread RandomStream& random)
+                         thread RandomStream& random, thread float3& towards)
 {
     if (extra.kind == LightKindDirectional) {
-        float3 towards = towardsLight(extra.direction, extra.cosRadius, random);
+        towards = towardsLight(extra.direction, extra.cosRadius, random);
         float facing = dot(normal, towards);
         if (facing > 0.0 && reachesSky(Ray{origin, towards}, fractal, ground, tolerance, random)) return extra.light * facing;
         return 0.0;
@@ -200,7 +202,7 @@ static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 or
     }
     float3 offset = position - origin;
     float distance = length(offset);
-    float3 towards = offset / max(distance, 1e-20);
+    towards = offset / max(distance, 1e-20);
     float facing = dot(normal, towards);
     if (facing <= 0.0) return 0.0;
     // The beam: full inside the inner cone, nothing outside the outer one, eased between. Its
@@ -227,6 +229,9 @@ static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 or
 //   2. Bounce in a random cosine-weighted direction. The matte surface's reflection (albedo/π)
 //      and that direction's probability (cos θ/π) cancel the cos θ and π, so the light the
 //      path carries is simply multiplied by the albedo (`throughput`).
+// A surface with a shine (step 30a, Gloss.h) does both its own way: the light it adds includes
+// the highlight, and the bounce is off a mirror facet or out of the matte layer. The matte
+// surface and the ground keep the lines they had, so their pictures keep every bit.
 // A path ends when it escapes to the sky or after `lighting.bounces` surfaces. Every path is
 // an unbiased estimate of the light (for that many bounces); averaging many gives the picture.
 // `firstHit` reports the first surface (or the sky) for the denoiser's guide images.
@@ -234,7 +239,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
                        constant LightingUniforms& lighting, constant MaterialUniforms& material,
                        float pixelAngle, thread RandomStream& random, thread FirstHit& firstHit)
 {
-    firstHit = FirstHit{false, ray.origin, -ray.direction, insideColour};
+    firstHit = FirstHit{false, ray.origin, -ray.direction, insideColour, false, 1.0, 0.0};
     float3 light = 0.0;
     float3 throughput = 1.0;  // the share of light leaving the current surface that reaches the camera
     float tolerance = 0.0;    // the camera ray's hit width, reused by every later ray
@@ -262,7 +267,11 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         if (bounce == 0) tolerance = normalOffset(t, p, pixelAngle);
         float3 normal = onGround ? groundNormal : surfaceNormal(p, fractal, tolerance);
         float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, fractal, material);
-        if (bounce == 0) firstHit = FirstHit{true, p, normal, albedo};
+        bool glossy = !onGround && hasGloss(material);
+        if (bounce == 0) {
+            firstHit = FirstHit{true, p, normal, albedo, glossy, glossy ? material.roughness : 1.0,
+                                glossy ? material.metal : 0.0};
+        }
         // Fog (step 25a) on the camera ray only: what it hides of this surface, and of all the light
         // that comes from it, is the sky in that direction (halo included), so far things melt into
         // the sky. Bounce and shadow rays pass clear: picture fog, not a lit medium (Fog.h).
@@ -275,25 +284,35 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         }
         // Start the next rays a few tolerances off the surface, so they don't hit it at once.
         float3 origin = p + 4.0 * tolerance * normal;
+        Gloss gloss;
+        if (glossy) gloss = glossAt(normal, -ray.direction, albedo, material.roughness, material.metal, random);
 
         // (No shadow ray when the sun is off: it would march only to be multiplied by zero.)
         if (any(lighting.sunLight > 0.0)) {
             float3 sunward = towardsLight(lighting.sunDirection, lighting.sunCosRadius, random);
             float facing = dot(normal, sunward);
             if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, lighting.ground, tolerance, random)) {
-                light += throughput * albedo * lighting.sunLight * facing;
+                light += throughput * (glossy ? reflected(gloss, sunward) : albedo) * lighting.sunLight * facing;
             }
         }
         // Each extra light the same way: one more shadow ray each (step 23a measured the cost).
         uint lightCount = min(lighting.lightCount, uint(MaxExtraLights));
         for (uint i = 0; i < lightCount; i++) {
             if (all(lighting.lights[i].light <= 0.0)) continue;
-            light += throughput * albedo * extraLight(lighting.lights[i], p, origin, normal, fractal, lighting.ground,
-                                                      tolerance, random);
+            float3 towards;
+            float3 arriving = extraLight(lighting.lights[i], p, origin, normal, fractal, lighting.ground,
+                                         tolerance, random, towards);
+            light += throughput * (glossy && any(arriving > 0.0) ? reflected(gloss, towards) : albedo) * arriving;
         }
 
-        throughput *= albedo;
-        ray = Ray{origin, cosineDirection(normal, random)};
+        float3 direction = cosineDirection(normal, random);
+        float3 carried = albedo;
+        if (glossy) {
+            direction = glossBounce(gloss, direction, random, carried);
+            if (all(carried <= 0.0)) break;
+        }
+        throughput *= carried;
+        ray = Ray{origin, direction};
     }
     return light;
 }

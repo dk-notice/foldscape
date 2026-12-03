@@ -6,7 +6,7 @@ import MetalKit
 ///
 /// Controls (drag directions follow "grab the scene and move it"):
 /// - drag: orbit, or with the toolbar's Move picker on Light, swing the light the Light tab shows
-///   (steps 21a, 23b; a headlight sits at the camera, so then the camera orbits), or on Fractal,
+///   (steps 21a, 23b; a headlight travels with the camera, so then the camera orbits), or on Fractal,
 ///   turn the fractal about its middle (step 23c)
 /// - Option-drag: swing that light, whatever the picker says
 /// - right-drag or Shift-drag: pan; on Fractal, Shift-drag slides the fractal instead

@@ -3,7 +3,7 @@ import SwiftUI
 /// The light ball (step 21b, after the one in gpucaster-mac's `LightControls.mm`; every light from
 /// step 23b): a ball standing for the scene as the camera sees it, one dot per light in its colour.
 /// A solid dot lights the side we see; a hollow ring shines from behind the scene, towards the
-/// camera. A headlight is a small diamond in the middle: it sits at the camera and can't be dragged.
+/// camera. A headlight is a small diamond in the middle: it travels with the camera and can't be dragged.
 /// The light the Light tab shows has a white ring around its dot.
 ///
 /// - Press a dot: its light is picked (`AppState.selectedLight`); drag it and the light follows,

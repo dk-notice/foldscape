@@ -12,7 +12,7 @@ extension AppState {
     }
 
     /// The light a drag in the picture moves (Move: Light, or Option-drag): the shown light, or
-    /// nil for a headlight, which sits at the camera: dragging moves the camera instead.
+    /// nil for a headlight, which travels with the camera: dragging moves the camera instead.
     var draggableLight: LightChoice? {
         scene.lighting.light(shownLight)?.kind == .directional ? shownLight : nil
     }

@@ -222,21 +222,22 @@ typedef struct {
 // Model/Light.Kind.
 typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     LightKindDirectional = 0,  // infinitely far, like the sun
-    LightKindHeadlight = 1,    // a point at the camera
+    LightKindHeadlight = 1,    // a point at the camera or carried ahead of it
 } LightKind;
 
 // One extra light (Model/Light), brightness folded into the colour.
 typedef struct {
-    simd_float3 direction;   // directional: unit vector towards its centre; headlight: its position
+    simd_float3 direction;   // directional: unit vector towards its centre; headlight: its position (at or ahead of the camera)
     simd_float3 light;       // colour × brightness: what a surface facing it receives (a headlight:
                              // at referenceDistance, in the beam)
     simd_float3 axis;        // headlight: the way its beam points (the camera's forward), unit
     float cosRadius;         // directional: cos of its angular radius; 1 is a point
-    float referenceDistance; // headlight: the camera's orbit distance
+    float referenceDistance; // headlight: the camera's orbit distance (`light` is what arrives that far from it)
     LightKind kind;
     float beamCosOuter;      // headlight: cos of the angle from `axis` where the beam ends…
     float beamCosInner;      // …and where its fade starts. Both below −1: no beam, all round
     float falloff;           // headlight: 1 is inverse square, 0 no fading with distance
+    float bulbRadius;        // headlight: its bulb's radius in world units; 0 is a point
 } ExtraLightUniforms;
 
 // What the ground is (step 24, Ground.h).

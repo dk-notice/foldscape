@@ -390,4 +390,68 @@ struct ExtraLightTests {
         undoManager.asOneEvent { state.switchHeadlight(on: false) }
         #expect(state.scene.lighting.lights == [second])
     }
+
+    // MARK: A headlight carried ahead of the camera (step 29b)
+
+    @Test func distanceAheadIsSavedClampedBlendedAndNamed() throws {
+        let older = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lighting": { "lights": [{ "kind": "headlight" }] } } }"#
+        #expect(try SceneFile.scene(from: Data(older.utf8)).lighting.lights[0].distanceAhead == 0)
+        #expect(Light(kind: .headlight, distanceAhead: 9).clamped().distanceAhead == Light.distanceAheadRange.upperBound)
+        #expect(Light(kind: .headlight, distanceAhead: -1).clamped().distanceAhead == 0)
+
+        var a = Lighting(), b = Lighting()
+        a.lights = [Light(kind: .headlight, distanceAhead: 0)]
+        b.lights = [Light(kind: .headlight, distanceAhead: 0.8)]
+        #expect(abs(Lighting.blend(a, b, 0.25, cameraYaws: Self.yaws).lights[0].distanceAhead - 0.2) < 1e-12)
+
+        let camera = SceneModel().camera
+        #expect(a.describe(.extra(0), seenFrom: camera) == "Headlight 1: at the camera")
+        #expect(b.describe(.extra(0), seenFrom: camera) == "Headlight 1: ahead of the camera")
+    }
+
+    /// The light sits on the camera's view, the given share of the orbit distance ahead, and its
+    /// bulb is as wide as `size` looks from the camera: no width at the camera.
+    @Test func theCarriedHeadlightIsPlacedAlongTheView() {
+        let camera = OrbitCamera(target: [1, 2, 3], distance: 4, yaw: 30, pitch: 10)
+        let atCamera = ExtraLightUniforms(Light(kind: .headlight, size: 30), camera: camera)
+        #expect(simd_distance(atCamera.direction, simd_float3(camera.position)) < 1e-6)
+        #expect(atCamera.bulbRadius == 0, "old headlights have a size, and must stay points")
+        let atTarget = ExtraLightUniforms(Light(kind: .headlight, size: 30, distanceAhead: 1), camera: camera)
+        #expect(simd_distance(atTarget.direction, simd_float3(camera.target)) < 1e-5)
+        #expect(abs(atTarget.bulbRadius - Float(4 * tan(15 * Double.pi / 180))) < 1e-5)
+    }
+
+    /// Carried half-way to the box's middle, a real lamp is that much nearer the face: the face
+    /// gets 0.5 × brightness × (5 / (d − 2.5))². And a size changes nothing while at the camera.
+    @Test func aCarriedHeadlightLightsFromWhereItIs() {
+        var scene = Self.boxScene()
+        let d = Self.distanceToTheFace(scene)
+        scene.lighting.lights = [Light(kind: .headlight, size: 0, brightness: 0.1, falloff: 1, distanceAhead: 0.5)]
+        let middle = Self.averages(scene, samples: 4)[Self.centre]
+        let expected = Float(0.5 * 0.1 * 25 / ((d - 2.5) * (d - 2.5)))
+        #expect(abs(middle - expected) / expected < 0.01, "middle \(middle), expected \(expected)")
+
+        scene.lighting.lights = [Self.realLamp]
+        let point = Self.averages(scene, samples: 4)
+        scene.lighting.lights[0].size = 40
+        #expect(Self.averages(scene, samples: 4) == point, "a bulb at the camera is a point whatever its size")
+    }
+
+    /// Carried into the shape, the light is shut in: nothing is lit. (Seen in the app as the
+    /// picture going dark when Distance pushes the light past a wall.)
+    @Test func aHeadlightInsideTheShapeLightsNothing() {
+        var scene = Self.boxScene()
+        scene.lighting.lights = [Light(kind: .headlight, brightness: 1, falloff: 0, distanceAhead: 1)]
+        #expect(Self.averages(scene, samples: 2).allSatisfy { $0 == 0 }, "the light is at the box's middle, inside it")
+    }
+
+    /// The bulb sent to the GPU keeps its width as seen from the camera: twice as far, twice the
+    /// radius. (That it softens the shadows was seen on `HeadlightSheets`, not tested.)
+    @Test func theBulbGrowsWithDistanceAndSize() {
+        let camera = SceneModel().camera
+        let near = ExtraLightUniforms(Light(kind: .headlight, size: 20, distanceAhead: 0.2), camera: camera)
+        let far = ExtraLightUniforms(Light(kind: .headlight, size: 20, distanceAhead: 0.4), camera: camera)
+        let wide = ExtraLightUniforms(Light(kind: .headlight, size: 40, distanceAhead: 0.2), camera: camera)
+        #expect(abs(far.bulbRadius - 2 * near.bulbRadius) < 1e-6 && wide.bulbRadius > 2 * near.bulbRadius)
+    }
 }

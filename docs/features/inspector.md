@@ -134,7 +134,7 @@ All in `Foldscape/UI/`:
 - **The curve is a square, not a cube or a logarithm.** A logarithmic bar can't reach zero, and
   zero is "off" for a brightness. With a cube the first three of seven tiles looked alike; with
   a square none did (`SliderTravel.curvePower`, step 28b).
-- **A headlight's Brightness bar ends at 4, other lights' at 8.** A headlight is at the camera,
+- **A headlight's Brightness bar ends at 4, other lights' at 8.** A headlight is at or near the camera,
   and with fall-off 1 the default shape is nearly white at 1.5 and blank white at 4; a sun or a fill light gets there at about 8
   (step 28b).
 - **A bar the sheets render is defined once** (`InspectorBars.swift`), and the row and
@@ -144,7 +144,9 @@ All in `Foldscape/UI/`:
   was recorded for the bar starting at 10). On its sheet every step from 10° to
   about 70° changed the picture and nothing did above 110°, so the spots get most of the bar;
   its right end is the all-round light a new headlight starts as. Soft edge and Fall-off are
-  even from 0 to 1: their seven tiles looked evenly different (step 29).
+  even from 0 to 1: their seven tiles looked evenly different (step 29). Its Distance is curved,
+  0 to 1 (the box takes up to 2): inside a hollow the useful values are small. Its Size runs
+  to the 45° limit, where a far light's bar stops at 15° (step 29b).
 - **Why a bar is shorter than its typing limit, where a reason was recorded.** Found in the
   code comments and the commit history (looked up 2026-12-02):
   - Chosen on step 28b's sheets (the entries above): a headlight's Brightness (4) and Grain

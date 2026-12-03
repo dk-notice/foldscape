@@ -134,8 +134,8 @@ feature page says what was built).
 - **HDR video** (Claude suggested, owner agreed to park, 2026-11-30): HEVC 10-bit with the HDR highlights,
   as the HEIC stills have (HLG or PQ). Needs 16-bit frames and the HDR stretch per frame → any time (video is built).
 - **Patterned headlight beam** (parked with step 29's beam): a stencil or "gobo" in front of the
-  light, as stage lights have → if wanted. Also parked there: a headlight held off the camera or
-  aimed away from the view (its shadows would then show, and a bulb size would mean something).
+  light, as stage lights have → if wanted. Also parked there: a headlight held to one side of the view or
+  aimed away from it (step 29b carries it straight ahead only).
 - **Click to light a spot** (product renderers such as KeyShot; Claude suggested, owner parked
   2026-12-01): click the surface and the selected light swings so that spot is lit (or its shadow falls
   there). The focus probe already finds the clicked point. Left out of step 23 (owner agreed 2026-12-01): a later option for 23b's selected light.

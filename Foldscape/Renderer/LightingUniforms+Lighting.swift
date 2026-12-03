@@ -48,11 +48,15 @@ extension ExtraLightUniforms {
             direction = simd_float3(light.direction(cameraYaw: camera.yaw))
             cosRadius = Float(cos((light.size / 2).radians))
         case .headlight:
-            direction = simd_float3(camera.position)
+            // Carried ahead of the camera along its view (0: at the camera). The bulb is as
+            // wide as `size` degrees look from the camera, so at the camera it is a point.
+            let ahead = light.distanceAhead * camera.distance
+            direction = simd_float3(camera.position + ahead * camera.forward)
             axis = simd_float3(camera.forward)
             cosRadius = 1
             referenceDistance = Float(camera.distance)
             falloff = Float(light.falloff)
+            bulbRadius = Float(ahead * tan((light.size / 2).radians))
             if light.beamWidth >= Light.allRoundBeam {
                 // Below any cosine, so every direction is inside the beam at full strength.
                 (beamCosOuter, beamCosInner) = (-3, -2)

@@ -5,9 +5,9 @@
 The fractal is lit by the sun and the sky (see [Sky and fog](sky-and-fog.md)), plus up to three
 extra lights. An extra light is either **directional** (far away, like a second sun) or the
 **headlight** (a light at the camera that reaches into crevices and insides: a gentle fill light
-when new, or narrowed to a beam like a torch's). Every directional light can be placed by eye on a
-light ball, dragged in the picture, or typed in as angles; the headlight always sits at the camera
-and shines where it looks.
+when new, narrowed to a beam like a torch's, or carried a little ahead of the camera like a
+lantern). Every directional light can be placed by eye on a light ball, dragged in the picture, or
+typed in as angles; the headlight travels with the camera and shines where it looks.
 
 | The sun alone (the default) | Plus a fill light (+) | Plus a headlight |
 |---|---|---|
@@ -16,9 +16,9 @@ and shines where it looks.
 The fill light lifts the side the sun leaves in shadow; the headlight lights the hollows facing the
 camera.
 
-| Inside a hollow (Sierpinski Octahedron, moved in) | The headlight switched on | Narrowed to a 45° beam, brightness 1 |
-|---|---|---|
-| ![A sunlit shape seen from inside a dark hollow](../images/feature-lights-hollow.jpg) | ![The headlight fills the hollow evenly](../images/feature-lights-hollow-headlight.jpg) | ![A narrow beam lights a spot in the middle](../images/feature-lights-hollow-spot.jpg) |
+| Inside a hollow (Sierpinski Octahedron, moved in) | The headlight switched on | Narrowed to a 45° beam, brightness 1 | Carried ahead: Distance 0.3, Fall-off 0.5 |
+|---|---|---|---|
+| ![A sunlit shape seen from inside a dark hollow](../images/feature-lights-hollow.jpg) | ![The headlight fills the hollow evenly](../images/feature-lights-hollow-headlight.jpg) | ![A narrow beam lights a spot in the middle](../images/feature-lights-hollow-spot.jpg) | ![A lantern ahead of the camera casts soft shadows](../images/feature-lights-hollow-ahead.jpg) |
 
 ## How to use it
 
@@ -31,8 +31,8 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   default), with a lit torch, while the headlight is on. On adds the headlight (it is one of the three extra lights, so with three others there is
   no room); off removes it. Switched on again it comes back with the settings it had, as the
   last light in the list (also after **−** removed it), until another scene or preset is loaded
-  or the section is Reset. A new headlight is a fill light: all round, fall-off
-  0, brightness 0.25.
+  or the section is Reset. A new headlight is a fill light: at the camera, all
+  round, fall-off 0, brightness 0.25, size 30°.
 - **The light ball** is the scene as the camera sees it, with a dot per light in its color. A solid
   dot lights the side you see; a hollow ring shines from behind, towards the camera (rim light). A
   headlight is a diamond in the middle. The shown light has a white ring. Click a dot to show its
@@ -46,6 +46,12 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
 - **The rows:** Azimuth and Elevation (degrees, number boxes), **Follows camera**, Size (softer
   shadows) for directional lights; Brightness and Color for every light.
 - **The headlight's rows:**
+  - **Distance:** how far ahead of the camera the light is carried, along the view, as a share
+    of the way to the point the camera orbits (0 at the camera, 1 at that point; the box takes
+    up to 2). Carried ahead it is a lantern in the scene: things near the camera get less of
+    it, and its shadows show. Pushed into a wall it goes dark: pull it back.
+  - **Size:** the bulb's width as it looks from the camera, for softer shadows. Dimmed at
+    Distance 0, where there are no shadows to soften.
   - **Beam width:** the cone's whole angle, about the way the camera looks. 20° is a torch's spot,
     100° a flood that covers most lenses, 360 shines every way.
   - **Soft edge:** 0 ends the beam in a hard-edged circle; 1 fades it all the way from the middle.
@@ -66,7 +72,7 @@ sun's rows. Each drag,
 click or typed value is one undo step ("Move Sun", "Move Light", "Add Light", …).
 
 **Mixer and timeline:** lights pair up by place in the list. Two of the same kind blend setting by
-setting (azimuth the short way round; a headlight's beam, edge and fall-off by value, so a spot
+setting (azimuth the short way round; a headlight's distance, beam, edge and fall-off by value, so a spot
 widens smoothly into a flood). A light on one end only fades in from brightness 0. Two
 different kinds in one place: the first dims to 0 at halfway, then the second rises, so no light
 pops. Ends that differ in Follows camera blend in the world and switch at halfway without a jump.
@@ -80,15 +86,19 @@ light's contribution is added. Each directional light, like the sun, aims its sh
 point of its disc, so one sample has a hard shadow and the average has soft edges as wide as the
 light's Size.
 
-A **headlight** is a point at the camera. Its Brightness is what a surface facing it receives at the
-camera's orbit distance. With Fall-off 1, nearer surfaces get more and farther ones less, with the
-square of the distance (capped at 100× close to the lens); zooming in keeps what you look at
+A **headlight** is a point at the camera, or, with Distance above 0, that share of the camera's
+orbit distance ahead of it along the view. Its Brightness is what a surface facing it receives one
+orbit distance away from it. With Fall-off 1, nearer surfaces get more and farther ones less, with the
+square of the distance (capped at 100× close to the light); zooming in keeps what you look at
 equally lit. Fall-off raises that factor to its own power: 0.5 fades with the distance itself, 0
-not at all, so Brightness is then what every facing surface gets. Its shadows fall straight away
-from the viewer, so it shows none of its own.
+not at all, so Brightness is then what every facing surface gets. At the camera its shadows fall
+straight away from the viewer, so it shows none of its own. Carried ahead they show, and the bulb
+gets a width: a ball that looks Size degrees wide from the camera (so it grows with
+Distance and is a point at the camera). Each sample takes a random point on the ball's surface as the light's place (for the shadow
+ray, the distance and the beam), which softens the shadows' edges as the sun's disc does.
 
 The **beam** is one more factor: 1 inside the inner cone, 0 outside the outer one, eased between
-(t²(3 − 2t), on the cosine of the angle from the camera's view). The outer cone is half the Beam
+(t²(3 − 2t), on the cosine of the angle, at the light, from the way the camera looks). The outer cone is half the Beam
 width; the inner one is narrower by the Soft edge's share. Past 180° the soft edge shrinks, to
 nothing at 360, where the beam is switched off altogether. This is the spotlight of most 3D
 programs (Blender's "spot size" and "blend"). A surface outside the beam sends no shadow ray.
@@ -115,7 +125,7 @@ about 25–28% per light.
 - Model: `Foldscape/Model/Lighting.swift` (the sun, the list of lights, `sun` as a `Light`),
   `Light.swift` (kinds, the fill light, the headlight, clamping), `Light+View.swift` (the ball
   maths, swinging, names), `LightChoice.swift`; blending in `Blend.swift`.
-- Renderer: `LightingUniforms+Lighting.swift` (world directions and the beam's two cones for the GPU).
+- Renderer: `LightingUniforms+Lighting.swift` (world directions, a headlight's place, bulb radius and the beam's two cones for the GPU).
 - Shaders: in `Foldscape/Shaders/PathTracer.h`, `radiance()` (the loop over the lights),
   `extraLight()` (one extra light's shadow ray), `towardsLight()` (a random point of a light's disc).
 - Interface: `Foldscape/UI/Inspector+Lights.swift`, `LightBall.swift`, `SoloButton.swift`,
@@ -142,6 +152,12 @@ about 25–28% per light.
   and on again brings the same settings back, one undo step each way; another scene starts from
   a new headlight; with three other lights it can't be switched on; off takes the shown
   headlight first and leaves the shown light shown.
+- `ExtraLightTests`, the carried headlight: an older file loads with Distance 0; Distance is clamped,
+  blended and named ("ahead of the camera"; saving it is covered by `EverySettingTests`); the light sent to the GPU sits on the view, at the orbit point for
+  Distance 1, with a bulb of no width at the camera and a radius of orbit distance ×
+  Distance × tan(Size / 2) ahead of it; on the GPU, a real lamp carried half-way to the
+  box's middle (2.5 of 5 units) lights its face as 0.5 × brightness × (5 / (d − 2.5))² (within 1 %), a Size changes no
+  pixel while the light is at the camera, and a light inside the box lights nothing.
 - The opt-in `HeadlightSheets` renders each headlight setting across five views from inside
   hollows of sunlit presets. The new headlight was chosen on them (Decisions).
 - The beam costs nothing measurable: with an all-round real-lamp headlight, 11.30 ms per sample
@@ -171,6 +187,9 @@ about 25–28% per light.
   of the picture; off and on brought back 18.11°, the edge and the brightness; with three extra
   lights, the headlight among them, + was dimmed and the switch still switched it off; one Undo brought a switched-off headlight
   back; the rows stayed in place between the Sun and lights 1 to 3.
+- On screen (step 29b), in a scene from inside a dark hollow with a 57° soft beam: Distance
+  dragged to 0.21 darkened the lumps nearest the camera and gathered the light round the
+  middle; the name changed to "ahead of the camera" and the Size row was no longer dimmed.
 
 ## Not checked
 
@@ -179,6 +198,8 @@ about 25–28% per light.
 - The switch's blue could not be seen in the check: a window in the background draws such a
   button grey. The torch's icon (lit or not) was.
 - No test presses the inspector's Reset, which also forgets the remembered headlight.
+- No test checks that a wider bulb softens a shadow: that was judged on `HeadlightSheets`
+  (Size 0 to 45° at Distance 0.3).
 
 ## Known limits
 
@@ -189,8 +210,12 @@ about 25–28% per light.
   the shown light first.
 - The angle boxes update when a drag ends, not during it.
 - Keep Mix halfway between two different kinds keeps a light at (near) brightness 0.
-- The headlight has no size: its shadows are hidden behind what casts them, and a bigger bulb
-  only added grain (Decisions). It can't be moved off the camera or aimed away from the view.
+- The headlight stays on the camera's view: it can be carried ahead, not to the side, and not
+  aimed away from the view.
+- Distance is a share of the orbit distance, which inside a hollow may be much more than the
+  hollow's depth: a small Distance can already put the light in the far wall, and the picture
+  goes dark. The bar is curved to give the small values room.
+- A wide bulb adds grain, and where it reaches into a wall that part of it is shut off.
 - The beam is round, whatever the picture's shape.
 - A scene saved with the headlight off doesn't hold its settings: they are remembered only while
   the app runs and the scene stays.
@@ -259,9 +284,19 @@ about 25–28% per light.
 - **The beam starts all round.** A beam narrower than the lens looks like a torch: good as an
   effect, wrong for a fill light, which must reach everything in view. A soft-edged 100° beam
   was the other candidate; it only darkened the corners. (step 29)
-- **No bulb size.** The plan had one, for softer shadows. A headlight's shadows fall behind what
-  casts them, so there is nothing to soften; tried on the sheets as a ball of light around the
-  camera, it added grain and, inside a hollow, sank into the walls and went dark. (step 29)
+- **The bulb has a width only when carried ahead.** A headlight at the camera has its shadows
+  behind what casts them, so there is nothing to soften; tried on the sheets as a ball of light
+  around the camera, it added grain and, inside a hollow, sank into the walls and went dark
+  (step 29). Size is therefore the width the bulb shows from the camera: at Distance 0 it is a
+  point whatever Size says, which also keeps older files' headlights (Size about 4.6°) drawing
+  as before. A new headlight's 30° gave soft shadows without much grain at Distance 0.3
+  (`HeadlightSheets`, step 29b).
+- **Distance carries the light along the view, as a share of the orbit distance.** A share
+  keeps working while zooming, where a length in the world would not. On the view only: a
+  light held to one side would need two more settings and a place on the light ball. Its bar
+  is curved, 0 to 1 (`RangeSheets`: even steps from 0.03 to 0.7). (step 29b)
+- **Brightness is measured one orbit distance from the light,** wherever the light is, so
+  carrying it ahead changes where it shines from, not how strong it is. (step 29b)
 - **The flashlight button is a switch for one headlight,** not "add another". Off removes the
   light, and its settings are remembered in `AppState.lastHeadlight` (not saved, not undone)
   until another scene is loaded or the Lights section is Reset. The headlight stays one of the three extra lights: a fourth

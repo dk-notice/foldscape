@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Foldscape
 
-/// Headlight sheets (step 29): one sheet per headlight setting, its values across, and down the
+/// Headlight sheets (steps 29, 29b): one sheet per headlight setting, its values across, and down the
 /// sheet five views from inside hollows of sunlit presets, where a headlight is used as a fill
 /// light. The new headlight (`Light.headlight`) and its rows were chosen on these: use them
 /// again before changing either. Not a pass/fail test, and off unless asked for:
@@ -42,6 +42,10 @@ struct HeadlightSheets {
             ("brightness \(brightness)", headlight { $0.brightness = brightness }) }),
         ("beam-width", [180.0, 140, 100, 70, 45, 20].map { width in
             ("width \(Int(width))°, soft edge 0.5", headlight { $0.beamWidth = width }) }),
+        ("distance", [0.0, 0.05, 0.15, 0.3, 0.5, 0.75].map { distance in
+            ("distance \(distance), fall-off 0.5", headlight { $0.distanceAhead = distance; $0.falloff = 0.5 }) }),
+        ("size", [0.0, 5, 15, 30, 45].map { size in
+            ("distance 0.3, fall-off 0.5, size \(Int(size))°", headlight { $0.distanceAhead = 0.3; $0.size = size; $0.falloff = 0.5 }) }),
         ("soft-edge", [(100.0, 0.0), (100, 0.3), (100, 1), (70, 0), (70, 0.3), (70, 1)].map { width, edge in
             ("width \(Int(width))°, soft edge \(edge)", headlight { $0.beamWidth = width; $0.beamEdge = edge }) }),
     ]

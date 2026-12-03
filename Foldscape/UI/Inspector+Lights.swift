@@ -103,7 +103,8 @@ extension Inspector {
             let noun = isSun ? "Sun" : "Light"
             if !isSun {
                 LabeledContent("Kind") {
-                    Text(light.kind == .headlight ? "Headlight, at the camera" : "Directional")
+                    Text(light.kind == .directional ? "Directional"
+                         : light.distanceAhead > 0 ? "Headlight, ahead of the camera" : "Headlight, at the camera")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -120,6 +121,14 @@ extension Inspector {
                 lightNumberRow("Size", choice, \.size, noun: noun, range: Lighting.sunSizeRange, bar: .lightSize, unit: "°")
             }
             if light.kind == .headlight {
+                lightNumberRow("Distance", choice, \.distanceAhead, noun: noun, range: Light.distanceAheadRange,
+                               bar: .headlightDistance)
+                    .help("How far ahead of the camera the headlight is carried, as a share of the way to the point the camera orbits. 0: at the camera, where its shadows are hidden. Further: a lantern in the scene, with shadows; inside a wall it goes dark")
+                lightNumberRow("Size", choice, \.size, noun: noun, range: Lighting.sunSizeRange, bar: .headlightSize,
+                               unit: "°")
+                    .help("The bulb's width as it looks from the camera: wider gives softer shadows. A headlight at the camera (Distance 0) casts none to soften")
+                    .disabled(light.distanceAhead <= 0)
+                    .opacity(light.distanceAhead <= 0 ? 0.5 : 1)
                 lightNumberRow("Beam width", choice, \.beamWidth, noun: noun, range: Light.beamWidthRange,
                                bar: .beamWidth, unit: "°")
                     .help("How wide the headlight's cone is, about the way the camera looks. Narrow is a spot, wide a flood; 360 shines every way")

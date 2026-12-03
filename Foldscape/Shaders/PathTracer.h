@@ -239,7 +239,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
                        constant LightingUniforms& lighting, constant MaterialUniforms& material,
                        float pixelAngle, thread RandomStream& random, thread FirstHit& firstHit)
 {
-    firstHit = FirstHit{false, ray.origin, -ray.direction, insideColour, false, 1.0, 0.0};
+    firstHit = FirstHit{false, ray.origin, -ray.direction, insideColour, 0.0, 1.0, 0.0};
     float3 light = 0.0;
     float3 throughput = 1.0;  // the share of light leaving the current surface that reaches the camera
     float tolerance = 0.0;    // the camera ray's hit width, reused by every later ray
@@ -269,7 +269,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, fractal, material);
         bool glossy = !onGround && hasGloss(material);
         if (bounce == 0) {
-            firstHit = FirstHit{true, p, normal, albedo, glossy, glossy ? material.roughness : 1.0,
+            firstHit = FirstHit{true, p, normal, albedo, glossy ? 1.0 : 0.0, glossy ? material.roughness : 1.0,
                                 glossy ? material.metal : 0.0};
         }
         // Fog (step 25a) on the camera ray only: what it hides of this surface, and of all the light
@@ -281,6 +281,10 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             light += (1.0 - clearance) * fogColour;
             throughput *= clearance;
             firstHit.albedo = mix(fogColour, albedo, clearance);
+            // What the fog hides shows as flat fog, whatever the surface behind is made of.
+            firstHit.gloss *= clearance;
+            firstHit.metal *= clearance;
+            firstHit.roughness = mix(1.0, firstHit.roughness, clearance);
         }
         // Start the next rays a few tolerances off the surface, so they don't hit it at once.
         float3 origin = p + 4.0 * tolerance * normal;

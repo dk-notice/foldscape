@@ -152,8 +152,7 @@ struct DocsPictures {
         }
         let renderer = Self.renderer
         let scene = SceneModel()
-        let denoiser = try #require(Denoiser(device: renderer.device, commandQueue: renderer.commandQueue,
-                                             inputWidth: width, inputHeight: height, outputWidth: width, outputHeight: height))
+        let denoiser = try #require(Denoiser(device: renderer.device, inputWidth: width, inputHeight: height, outputWidth: width, outputHeight: height))
         let commandBuffer = try #require(renderer.commandQueue.makeCommandBuffer())
         let accumulation = renderer.makeAccumulation(width: width, height: height)
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(

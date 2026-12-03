@@ -43,7 +43,7 @@ static void writeGuides(uint2 pixel, uint2 resolution, FirstHit hit, Ray ray, co
     motionImage.write(float4(motion(hit, ray.direction, camera, previousCamera) * float2(resolution), 0.0, 0.0), pixel);
     normal.write(float4(hit.normal, 0.0), pixel);
     albedo.write(float4(hit.albedo * (1.0 - hit.metal), 1.0), pixel);
-    specular.write(float4(hit.glossy ? mix(float3(nonMetalReflectance), hit.albedo, hit.metal) : float3(0.0), 1.0), pixel);
+    specular.write(float4(hit.gloss * mix(float3(nonMetalReflectance), hit.albedo, hit.metal), 1.0), pixel);
     roughness.write(float4(hit.roughness), pixel);
 }
 

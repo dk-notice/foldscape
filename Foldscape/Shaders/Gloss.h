@@ -188,14 +188,18 @@ static float3 reflected(Gloss gloss, float3 towards)
 // light is multiplied by; zero ends the path (a black surface: nothing is reflected at all).
 static float3 glossBounce(Gloss gloss, float3 evenDirection, thread RandomStream& random, thread float3& weight)
 {
-    const float3 brightness = float3(0.2126, 0.7152, 0.0722);
-    float mirror = dot(gloss.mirrored, brightness), matte = dot(gloss.matte, brightness);
+    // Each share is measured by its strongest channel, not its brightness to the eye: brightness
+    // counts blue at 7 %, so a blue matte layer under a bright reflection was chosen rarely and
+    // then weighted up to 14 times, which shows as blue speckles. This way no weight passes 2.
+    float mirror = max3(gloss.mirrored.x, gloss.mirrored.y, gloss.mirrored.z);
+    float matte = max3(gloss.matte.x, gloss.matte.y, gloss.matte.z);
     weight = 0.0;
     float both = mirror + matte;
     if (both < 1e-6) return gloss.normal;
     // Each weight is its share over its chance (mirror / both, matte / both). Not 1 − chance
     // for the second: next to 1 that loses digits, and a white surface came out 1.0005.
-    if (random.next() * both >= mirror) {
+    // (`matte > 0` so that no rounding can ever divide by a share of nothing.)
+    if (matte > 0.0 && random.next() * both >= mirror) {
         weight = gloss.matte * (both / matte);
         return evenDirection;
     }

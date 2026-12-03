@@ -31,8 +31,7 @@ struct GuideImageTests {
 
     /// One sample through the pixel centres, writing the guide images, read back.
     static func renderGuides() -> Guides {
-        guard let denoiser = Denoiser(device: renderer.device, commandQueue: renderer.commandQueue,
-                                      inputWidth: width, inputHeight: height, outputWidth: width, outputHeight: height),
+        guard let denoiser = Denoiser(device: renderer.device, inputWidth: width, inputHeight: height, outputWidth: width, outputHeight: height),
               let commandBuffer = renderer.commandQueue.makeCommandBuffer()
         else { fatalError("No denoiser on this GPU") }
         let accumulation = renderer.makeAccumulation(width: width, height: height)
@@ -142,7 +141,7 @@ struct GuideImageTests {
     /// blue each) and roughness.
     static func surfaceGuides(_ scene: SceneModel) throws
         -> (depth: [Float], albedo: [SIMD3<Float>], specular: [SIMD3<Float>], roughness: [Float]) {
-        let denoiser = try #require(Denoiser(device: renderer.device, commandQueue: renderer.commandQueue, inputWidth: width,
+        let denoiser = try #require(Denoiser(device: renderer.device, inputWidth: width,
                                              inputHeight: height, outputWidth: width, outputHeight: height))
         let commandBuffer = try #require(renderer.commandQueue.makeCommandBuffer())
         let accumulation = renderer.makeAccumulation(width: width, height: height)
@@ -188,5 +187,21 @@ struct GuideImageTests {
             }
         }
         #expect(surface > 1000 && wrong == 0, "\(wrong) pixels wrong of \(surface) on the surface")
+    }
+
+    /// Fog hides the shine with the surface: a polished metal far inside thick fog is written as
+    /// the fog is on a matte surface (its colour as matte, no mirror colour, fully rough), since
+    /// flat fog is what the pixel shows.
+    @Test func fogHidesTheShineFromTheDenoiser() throws {
+        var scene = Self.scene
+        scene.material.roughness = 0.25
+        scene.material.metal = 1
+        scene.lighting.fog = Fog(isShown: true, distance: Fog.distanceRange.lowerBound, hug: 0, amount: 1)
+        scene.camera.distance *= 20
+        let fogged = try Self.surfaceGuides(scene)
+        let surface = fogged.depth.indices.filter { fogged.depth[$0] > 0 }
+        let shiny = surface.filter { fogged.roughness[$0] < 0.99 || simd_length(fogged.specular[$0]) > 0.01
+            || fogged.albedo[$0] == .zero }
+        #expect(!surface.isEmpty && shiny.isEmpty, "\(shiny.count) of \(surface.count) surface pixels still shiny")
     }
 }

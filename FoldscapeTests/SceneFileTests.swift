@@ -176,7 +176,7 @@ struct SceneFileTests {
         let material = try SceneFile.scene(from: Data(json.utf8)).material
         #expect(material.gradientAmount == 0)
         // And matte, as every surface was before step 30a.
-        #expect(material.roughness == 1 && material.metal == 0 && material.isMatte)
+        #expect(material.roughness == 1 && material.metal == 0)
         #expect(material.gradientColours == Material.forOlderFiles.gradientColours)
     }
 

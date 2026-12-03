@@ -48,14 +48,12 @@ nonisolated struct Material: Codable, Equatable {
     var gradientOffset = 0.0
     /// 1: matte, like chalk (light scatters evenly). Lower: a shine over the colour, sharper
     /// towards 0 (polished). The shader squares it (GGX's α), which makes equal steps look equal.
+    /// At 1 with `metal` 0 the shader keeps the matte code it had before step 30a (`hasGloss()`
+    /// in Shaders/Gloss.h), so every older picture stays as it was.
     var roughness = 1.0
     /// 0: stone, plastic, paint: a colourless shine over the surface colour. 1: metal: no
     /// colour underneath, and the reflection itself takes the surface colour (gold, copper).
     var metal = 0.0
-
-    /// Exactly today's matte surface, which the shader keeps on its own, older path: every
-    /// picture from before step 30a stays as it was.
-    var isMatte: Bool { roughness >= 1 && metal <= 0 }
 
     /// Above 1 a surface would reflect more light than reaches it.
     static let colourRange: ClosedRange<Double> = 0...1

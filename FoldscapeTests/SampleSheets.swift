@@ -101,8 +101,7 @@ struct SampleSheets {
     /// denoiser fed the running sum after each (its memory builds up as in the window). At each
     /// count, the three versions are presented and compared with the reference.
     static func progressive(scene: SceneModel, reference: PixelImage) -> [(Int, [Version: Tile])] {
-        guard let denoiser = Denoiser(device: renderer.device, commandQueue: renderer.commandQueue,
-                                      inputWidth: width, inputHeight: height, outputWidth: width, outputHeight: height)
+        guard let denoiser = Denoiser(device: renderer.device, inputWidth: width, inputHeight: height, outputWidth: width, outputHeight: height)
         else { fatalError("No denoiser on this GPU") }
         let accumulation = renderer.makeAccumulation(width: width, height: height)
         var rows: [(Int, [Version: Tile])] = []

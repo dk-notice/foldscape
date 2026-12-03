@@ -26,9 +26,9 @@ struct FirstHit {
     float3 position;
     float3 normal;
     float3 albedo;    // for the sky: the sky's own colour, which is what a pixel there shows
-    bool glossy;      // a surface with a shine (Gloss.h); the sky, the ground and matte have none
+    float gloss;      // 1: a surface with a shine (Gloss.h); 0: the sky, the ground, matte
     float roughness;  // the surface's, 0…1 (1 where there is no shine)
-    float metal;
+    float metal;      // Fog fades all three towards "no shine", as it fades the colour to its own.
 };
 
 // Where a point (w = 1) or a direction (w = 0, a point infinitely far away) lands in the

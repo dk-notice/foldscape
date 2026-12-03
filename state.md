@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-03 (step 30c done: ripples on the ground)
+Updated: 2026-12-03 (step 31 done: noise check and the speckle cure)
 
 ## Now
 
@@ -45,9 +45,16 @@ Updated: 2026-12-03 (step 30c done: ripples on the ground)
   fade out and roughen it instead. New and older grounds stay flat, and flat pictures are
   unchanged to the bit. Ripples stand still and Waves run along x: moving them is parked
   (`docs/ideas.md`, "Moving ripples"). How and why: `docs/features/ground.md`.
-- **Next: step 31 (noise check:** how many samples shiny scenes need, rippled water included,
-  not measured yet; it also looks at the bright speckles a shiny ground shows round the shape's
-  foot at Roughness 0.1 to 0.3). Start each step with `/next-step`.
+- **Step 31 is done (31a, 31b):** shiny scenes were measured on `SampleSheets` (`shinySheets`,
+  `speckles`). **Sample numbers for shiny scenes:** the window's 256 stays; a non-metal's shine
+  and every shiny ground settle about like matte; a metal surface (gold, steel) needs three to
+  four times the samples, so 1024 for a clean still (table: `docs/features/rendering.md`,
+  Decisions). The bright speckles of shiny grounds are cured: a light's highlight met after a
+  matte bounce is widened to α = 0.4 (owner chose 0.4 from a sheet; `docs/features/surface.md`,
+  Decisions). Cost: sunlight a shiny surface throws onto a matte one is blurred and 2 to 3 %
+  dimmer; narrowing the widening as samples build up is parked (`docs/ideas.md`). Adaptive
+  sampling and quality modes were weighed and stay parked.
+- **Next: step 32 (clear coat).** Start each step with `/next-step`.
 - **Sheets have a recipe:** `docs/howto.md`, "Choosing a look from render sheets", lists the kept
   sheet suites and how to make one. A bar the range sheets render is defined once, in
   `Foldscape/UI/InspectorBars.swift`, for the row and the sheet. `HeadlightSheets.caves` are the
@@ -116,6 +123,10 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   keep every bit; a matte ground likewise (`GroundModeMatte`), and a flat one (`hasRipples`). A change to the path tracer is checked with the gallery sheet *and*
   `scripts/docs-pictures.sh` (no picture may change): the gallery alone missed a few changed pixels
   in step 30a (`docs/howto.md`, "Checking a cleanup").
+- **A light's highlight goes through `Gloss.lightAlpha`,** which `radiance()` widens by the
+  path's `blur` (step 31b): a new shiny layer (clear coat, step 32) must use it for its own
+  highlight and set `blur` after its bounce, or the speckles come back
+  (`GlossRenderTests.aShortRenderOfAShinyGroundHasFewSpeckles` covers the ground only).
 - **No sample may carry on more light than a white surface would** (`GlossTests`, `FurnaceTests`):
   a new material layer (clear coat, step 32) splits the light of one sampled facet, it doesn't add
   a lobe on top (`docs/features/surface.md`, Decisions).

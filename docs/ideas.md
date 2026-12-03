@@ -108,7 +108,17 @@ feature page says what was built).
   tile's slowest rays leave cores idle; one concurrent pass for all of a job's tiles might gain a few
   percent, same picture. Measure first.
 - Adaptive sampling: more samples where pixels are still noisy → any time. Speeds settling, not orbiting (18a).
-  Weighed in step 31 (noise check).
+  Weighed in step 31 (noise check) and not chosen: what slowed shiny scenes was speckles, which
+  step 31b cured at their source; what is left is even grain on metals, which more samples
+  everywhere handle as well.
+- **A widened highlight that narrows as samples build up** (2026-12-03, after step 31b): a
+  highlight met after a matte bounce is widened to α = 0.4 to stop speckles
+  (`docs/features/surface.md`, Decisions), which blurs sunlight a shiny surface throws onto a
+  matte one and loses 2 to 3 % of it. Shrinking the widening with the sample count would keep
+  the window clean at 256 samples and let a long final render come out nearly exact. The idea is
+  from the abstract of Jendersie and Grosch 2019 (`docs/references.md`); the paper was not read,
+  so how fast to shrink it is not known. Needs care: the picture would depend on the sample
+  target, and renders must still repeat exactly. → only if the blur or the lost light ever shows.
 - **Quality modes Fast / Normal / High Quality** (was step 19; parked by the owner 2026-12-01): a toolbar
   choice for the moving preview, a viewing choice in `AppState`; final renders and movies never affected.
   Parked because 18b already orbits a full-size window at 60 fps and the owner finds the moving picture
@@ -116,8 +126,8 @@ feature page says what was built).
   + 2 bounces reached 94 fps, not a steady 120 (needs ≤ 8.3 ms frames); full size while moving ≈ 30 ms a
   frame, so High Quality would orbit at ~30 fps. A slim version: Fast = 2 bounces and down to ⅓ size,
   aiming at 120 fps; Normal = today; High Quality = full size while moving; fps shown beside the choice
-  (`OrbitBenchmark` to measure). → weighed in step 31 (noise check with shiny materials), or if a
-  bigger screen or battery makes the window slow.
+  (`OrbitBenchmark` to measure). → if a bigger screen or battery makes the window slow. (Weighed
+  in step 31 and not chosen: it is about the moving preview, not about how a still settles.)
 - **Keep compiled shaders between launches** (2026-12-02): Metal can save compiled pipelines to a
   file (`MTLBinaryArchive`) and load them at the next launch instead of compiling again. Today
   the 126 plain pipelines are compiled in the background at every launch, and any other

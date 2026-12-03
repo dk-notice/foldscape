@@ -107,16 +107,6 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   3.2, icosahedron with 5 fold passes 10.6. Full window 2304×1800: default ~44 ms per sample.
 - Measuring the denoiser: warm it up first (it compiles in the background for its first frames), and
   remember its output comes back scaled by `preExposure`.
-- Comparing looks (step 13a): a throwaway test renders variants through `renderOffscreen` (480×300,
-  384 samples) and pastes them into one labelled PNG with CoreGraphics/CoreText. Environment values reach
-  the test host only with a `TEST_RUNNER_` prefix (`TEST_RUNNER_EXP=1.8 scripts/test.sh …` → `EXP`).
-- Glow sizes on several presets (step 25b): `GlowSheets` (opt-in, `TEST_RUNNER_GLOW_SHEETS=1`,
-  optional `TEST_RUNNER_GLOW_PRESETS="Megastructure,Coral"` and `TEST_RUNNER_GLOW_STRENGTH`), written to
-  `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeGlow/glow-sizes.png`.
-- Presets in Planes beside Gradient (step 27a): `PresetColoringSheets` (opt-in,
-  `TEST_RUNNER_PRESET_SHEETS=1`), written to `$(getconf DARWIN_USER_TEMP_DIR)FoldscapePresets/preset-coloring.png`.
-- Comparing sample counts (step 15): `SampleSheets` (opt-in, `TEST_RUNNER_SAMPLE_SHEETS=1`, run alone)
-  renders raw / window-fade / denoised sheets against a 4096-sample render, and 8–32-sample clips.
 - **Window frame rate** (step 18): the key shows fps while the picture moves, from when frames reached
   the screen. For a repeatable number, `OrbitBenchmark` orbits at 30° a second and appends one line
   (fps, 95th-percentile frame gap, GPU median) to `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeOrbitBenchmark.txt`:
@@ -235,6 +225,47 @@ Judge whole looks together, not one setting at a time: light, tone map and surfa
 (step 13a). Before choosing from a sheet of small renders, check one candidate in the window: in
 step 17b the sheets did not match the window, because of a bug that depended on the picture's size.
 
+**The sheet suites that are kept.** None is a pass/fail test, and each is off unless its variable
+is set. What each renders: [testing.md](testing.md#opt-in-sheets-and-pictures). Each writes into
+its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
+
+- `RangeSheets` (a bar's range and curve, step 28b): `TEST_RUNNER_RANGE_SHEETS=1 scripts/test.sh RangeSheets`,
+  optional `TEST_RUNNER_RANGE_ROWS=Halo,Fog` (only the numbers whose name contains one of those).
+  Writes `FoldscapeRanges/<number>.png`, the number's name in lower case with hyphens and without
+  its "(%)" (`fog-hug-ground.png`, `glow-size.png`).
+- `GlowSheets` (glow sizes on several presets, step 25b): `TEST_RUNNER_GLOW_SHEETS=1`, optional
+  `TEST_RUNNER_GLOW_PRESETS="Megastructure,Coral"` and `TEST_RUNNER_GLOW_STRENGTH`. Writes
+  `FoldscapeGlow/glow-sizes.png`.
+- `GroundSheets` (kinds of ground, colors and heights, step 24a): `TEST_RUNNER_GROUND_SHEETS=1`.
+  Writes `FoldscapeGround/ground-options.png`.
+- `PresetColoringSheets` (each preset in Planes beside Gradient, step 27a):
+  `TEST_RUNNER_PRESET_SHEETS=1`. Writes `FoldscapePresets/preset-coloring.png`.
+- `SampleSheets` (sample counts, step 15; run alone): `TEST_RUNNER_SAMPLE_SHEETS=1`. Renders raw /
+  window-fade / denoised sheets against a 4096-sample render, and 8–32-sample clips, into
+  `FoldscapeSamples/`.
+
+**Making a new sheet.** Two patterns to copy: `FoldscapeTests/RangeSheets.swift` (one sheet per
+setting, a row of tiles along its values) and `FoldscapeTests/GlowSheets.swift` (one sheet, scenes
+down and values across).
+
+1. A new file `FoldscapeTests/XSheets.swift` holding
+   `@MainActor @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["X_SHEETS"] != nil)) struct XSheets`.
+   Environment values reach the test host only with a `TEST_RUNNER_` prefix, which is taken off
+   on the way: `TEST_RUNNER_X_SHEETS=1 scripts/test.sh XSheets` arrives as `X_SHEETS`. Put the
+   command and the output file in the file's header comment.
+2. One tile: copy the base scene, change the one thing the tile is about, and render it with
+   `ReferenceImageTests.renderer.renderOffscreen(width:height:samples:scene:debugView:)` (`.shaded`),
+   wrapped in `PixelImage(texture:)`. Offscreen renders are never denoised, so a tile needs enough
+   samples to be judged: the kept suites use 240 × 160 at 48 samples up to 360 × 240 at 256
+   (all but `SampleSheets`, which crops bigger renders and runs the denoiser itself). Use
+   the default scene and at least one preset (Megastructure is the usual second).
+3. Paste the tiles on a `Canvas` (`FoldscapeTests/Canvas.swift`): `text(_:x:y:size:)` for the
+   labels, `image(_:x:y:)` for a tile, then `pixelImage().writePNG(to:)` into a folder under
+   `NSTemporaryDirectory()` (never the source folder: "Writing a test"). Print the folder.
+4. Look at the PNG, and check one candidate in the window (above) before choosing from it.
+5. Keep the suite or delete it: "Docs for a step", 7. A kept one is added to the list above and
+   to the table in `docs/testing.md`.
+
 ## Shader gotcha: no infinities
 
 Metal compiles shaders with fast maths unless told otherwise, and fast maths may assume there are no
@@ -259,7 +290,11 @@ computed property over a private stored one (`currentTime`).
    `Undoable`, its lines in `Undoable.init` and the `undoable` setter (left out, it is neither
    undone nor written), and a `setX(_:actionName:)`. Its rows
    go in a `UI/Inspector+X.swift` file (`InspectorCheckboxTests` reads only `Inspector*` files). Sliders pass `Inspector.drag(actionName)` as `SliderRow`'s `onDrag`
-   (`beginEditDrag`/`endEditDrag`), so one drag is one undo step.
+   (`beginEditDrag`/`endEditDrag`), so one drag is one undo step. A new slider row's range and
+   curve are chosen on a sheet, not by feel: add the row to `RangeSheets.rows` with a candidate
+   bar, run it ("Choosing a look from render sheets"), look, then give the inspector's row the
+   same `slider:` and `scale:`. The sheet's bars are typed by hand, so change both together.
+   Why: `docs/features/inspector.md`, Decisions.
 4. GPU side, if the shader needs it: a struct in `Shaders/SharedTypes.h`, `Renderer/XUniforms+X.swift`,
    bound in `Renderer.encodeSample`, and a layout test in `FoldscapeTests/SharedTypesTests.swift`. A
    small part can ride in an existing struct instead (the ground and fog are in `LightingUniforms`,
@@ -328,7 +363,13 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
    where a test or `scripts/check-docs.py` holds it, or say what to count ("every row that has a
    bar"). In the plan, name the thing, not the number.
 7. **One-off checks** leave nothing in the repository: a fault planted to prove a test catches
-   it, a before/after comparison, a throwaway test. Give each one line under "How it was checked"
+   it, a before/after comparison, a timing, a throwaway test. Each answers one question once.
+   **A sheet suite is the exception when it will be used again** to choose values of the same
+   kind (the next new row's bar on `RangeSheets`, the next preset's coloring on
+   `PresetColoringSheets`): it stays, off unless its environment variable is set, listed in
+   `docs/testing.md` ("Opt-in sheets and pictures") and above ("Choosing a look from render
+   sheets"). A sheet made to settle one choice that won't come up again is deleted like any
+   other one-off. Give each one-off one line under "How it was checked"
    on the feature page, saying what was done and what happened, ending "(one-off, step NN)"; the
    details (the scenes, the command, the numbers) go in the merge commit's message. Nobody can
    re-check such a line, so keep it to what was seen, and tell the fact-check agent to check
@@ -351,9 +392,11 @@ fix the docs (or note a code fault in `docs/bugs.md`), and commit before the tag
 found real points in every group; most were a sentence that was right for the common case
 and wrong at an edge. After fixing, one more agent checks the corrections themselves: in the first
 read, three of the corrections were wrong and four were loose. Not taken by that read, so not to be
-raised again: slider ranges and rows hidden while a section is off stay off the feature pages
-(`controls.md` is the one full list); small helper files are left out of `how-it-works.md`'s folder
-tree.
+raised again: the feature pages don't list every bar's range or every row hidden while a section
+is off (`controls.md` lists every row but only some ranges; a bar's range and curve are in its row
+in `Foldscape/UI/Inspector*.swift`, its typing limit in the `…Range` constants in
+`Foldscape/Model/` (the camera's Yaw has its ±180 in the row); the reason for a range may still go in a page's Decisions); small helper files
+are left out of `how-it-works.md`'s folder tree.
 
 ## The window picture
 

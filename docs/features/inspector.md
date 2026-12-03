@@ -135,6 +135,28 @@ All in `Foldscape/UI/`:
 - **A headlight's Brightness bar ends at 4, other lights' at 8.** A headlight is at the camera,
   and the default shape is nearly white at 1.5 and blank white at 4; a sun or a fill light gets there at about 8
   (step 28b).
+- **Why a bar is shorter than its typing limit, where a reason was recorded.** Found in the
+  code comments and the commit history (looked up 2026-12-02):
+  - Chosen on step 28b's sheets (the entries above): a headlight's Brightness (4) and Grain
+    (5 %). For the other lights' Brightness (8), Sky brightness (2) and Glow Strength (1) the
+    sheets chose the curve and kept the end the bar already had.
+  - Aperture, 0–2 % of 50 %: 2 % already turns most of the default view into soft patches
+    (step 8a). Chromatic aberration, 0–0.5 % of 5 %: 1 % already fringes the corners by about
+    15 pixels on a Retina window (step 9; it was 0–1 %). Both are also on
+    [Lens and post](lens-and-post.md).
+  - The transforms' Rotation about and Rotation step, ±45° of ±180°: "the small twists that
+    give useful shapes" (a comment in `Inspector+Transforms.swift`; no comparison recorded).
+    Rotation step was widened from ±30° because Megastructure's −40.7° sat pinned at the end
+    (step 11b).
+  - Looked at on step 28b's sheets and kept, with no reason written down beyond that: Halo
+    (0–5 of 20), Halo size (2–45° of 1–60°), Hug ground (0–4 of 10), the ground's Height (±5 of
+    ±20), Exposure (±4 of ±10 EV), Vignette (0–2 of 4), Lift (±0.2 of ±0.5), Gamma (0.5–2 of
+    0.2–5), Gain (0.5–1.5 of 0–4). A light's Size (0–15° of 45°) was on the sheets too, but
+    their tiles showed no difference, so it is unjudged ([tweaks.md](../tweaks.md)).
+  - No reason found; each was set when its row was first added and may be chosen again on a
+    sheet: the camera's Distance (0.01–20), Focus (0.1–10), the low ends of Fog Distance (1)
+    and the ground's Radius (0.5), and on the Shape tab Thickness
+    (0.01–1 of 2), Rounding (0–0.5 of 1) and Cut radius (0–1 of 2), which wait for steps 36–37.
 - **The Shape tab's bars were left alone in step 28b:** a range that is right for one shape is
   wrong for another, so they need sheets across the presets (the shape review, steps 36–37).
 - **No scroll-to-nudge on a bar:** it would fight scrolling the inspector

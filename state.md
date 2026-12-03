@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-02 (step 28b done; sessions work in the main checkout, not a worktree)
+Updated: 2026-12-02 (step 28b done; its workflow follow-ups done; sessions work in the main checkout, not a worktree)
 
 ## Now
 
@@ -23,12 +23,11 @@ Updated: 2026-12-02 (step 28b done; sessions work in the main checkout, not a wo
 - **Next: 29** (headlight beam; its new rows get their bars from a sheet, as in 28b; the owner also asked for the flashlight button to become an on/off
   toggle, to be agreed in that step's proposal: `docs/plan.md`). Then Batch 3 (Materials) from
   step 30. Start each step with `/next-step`.
-- **Workflow follow-ups from step 28b's report, not yet done** (a housekeeping session, docs
-  only): `docs/howto.md` lacks `RangeSheets` in its list of sheet suites, a recipe for making a
-  sheet, and "choose a new row's bar on a sheet" in "Adding a scene part"; it says throwaway tests
-  leave nothing in the repository while five sheet suites are kept; no doc lists every bar's range
-  (the `Inspector+*.swift` rows are the only list); bars narrower than their typing limit have no
-  recorded reason.
+- **Sheets have a recipe** (2026-12-02, docs only): `docs/howto.md`, "Choosing a look from render
+  sheets", lists the kept sheet suites and how to make one ("Docs for a step" says when one is
+  kept); "Adding a scene part" says a new row's bar is chosen on `RangeSheets`. Which narrow bars have a recorded reason:
+  `docs/features/inspector.md`, Decisions. Still open: a bar on the range sheets is typed twice, in its row and
+  in `RangeSheets` (`docs/tweaks.md`; best fixed before or with step 29).
 - Owner's questions from 2026-12-02, recorded: the Light tab's width shift between Sun and an
   extra light (`docs/bugs.md`); toolbar pop-ups that scroll, and whether View and Samples belong in
   the toolbar (`docs/tweaks.md`; the layout question is for step 34).

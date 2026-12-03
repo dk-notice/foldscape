@@ -12,7 +12,7 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 432 tests, 421 passed,
+The script builds the app, runs the tests and prints one line (`Passed: 433 tests, 422 passed,
 0 failed, 11 skipped (20 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
@@ -20,7 +20,7 @@ Testing name without `()` runs nothing (it adds them), and an old result is easy
 new one (it deletes the last one first).
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 432 tests;
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 433 tests;
 the 11 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
 argument, so Xcode counts more test cases than the script's total. (`scripts/check-docs.py` fails
 when the total here is not the number of `@Test` in `FoldscapeTests/`.)
@@ -51,7 +51,7 @@ Suites are named as in the code; a file can hold several (`FogTests.swift` holds
 |---|---|---|
 | [Shape](features/shape.md) | `SymmetryTests`, `FoldPassesRenderTests`, `FoldPlaneAngleTests`, `IterationDetailTests`, `BoundingBallTests`, `ColourSourcesTests`, `FractalUniformsLayoutTests` | symmetry planes sort every point; named polyhedra; fold passes; plane angles; each iteration adds detail close up; the shape (and every morph) stays inside its bounding ball; the plane that mirrored a point gives its color |
 | [Placement](features/placement.md) | `PlacementTests`, `PlacementPictureTests` | angles survive the matrix; loading, clamping and blending; dragging follows the pointer and is one undo step; the shader's world-to-fractal maths |
-| [Surface](features/surface.md) | `GradientTests`, `GradientSizeTests`, `HSBColourTests`, `GlossTests`, `GlossRenderTests` | Oklab ramps; gradient sets; the gradient doesn't change with render size; the color wheel's maths; a surface with a shine keeps a white surface's light exactly, by bounces and by lights alike; the sun's highlight falls where a mirror would show it; no jump just below Roughness 1 |
+| [Surface](features/surface.md) | `GradientTests`, `GradientSizeTests`, `HSBColourTests`, `GlossTests`, `GlossRenderTests` | Oklab ramps; gradient sets; the gradient doesn't change with render size; the color wheel's maths; a surface with a shine keeps a white surface's light exactly, by bounces and by lights alike; the sun's highlight falls where a mirror would show it; no jump just below Roughness 1; a rough grey metal is as dark as reference values say |
 | [Lights](features/lights.md) | `SunControlTests`, `LightBallTests`, `ExtraLightTests`, `LightHandlingTests`, `LightingTests`, `LightColoursTests`, `LightingUniformsLayoutTests` | the light and material uniforms' layout and limits; Follows camera; the light ball places and reads lights; extra lights saved, blended, rendered (two colored lights, a headlight's fall-off and beam against their formulas, and one carried ahead of the camera); the headlight's switch; Solo; dragging; undo |
 | [Sky and fog](features/sky-and-fog.md) | `FogModelTests`, `FogRenderTests`, `FogUndoTests` | fog density, blending, clamping; fog hides the horizon; the furnace with fog; halo settings |
 | [Ground](features/ground.md) | `GroundTests`, `GroundModelTests`, `GroundUndoTests`, `GroundRenderTests` | the ground's color, shadows and light from below; disc edge; invisible from below; lowest point; the furnace with a white ground; dissolving |

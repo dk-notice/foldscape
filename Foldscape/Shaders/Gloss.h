@@ -13,11 +13,12 @@
 //
 //   - On a rough surface some mirrored light can't get out: another facet is in the way. The
 //     plain model drops it, which darkens rough surfaces (a white metal at Roughness 1 would
-//     reflect a third of the light, seen head on). Here it meets that second facet: mirrored
-//     again or taken into the matte layer, and sent out evenly in all directions, as light
-//     that has bounced about between facets roughly is. (Our own shortcut. The published fixes,
-//     Kulla and Conty 2017 and Turquin 2019, need a table of the lost share and scale the
-//     highlight up by it, so single samples carry more light than they received.)
+//     reflect a third of the light, seen head on). Here it goes on bouncing between facets,
+//     each one mirroring it or taking it into the matte layer, until it gets out (`caught()`),
+//     and is sent out evenly in all directions, as such light roughly is. (The per-sample
+//     split is our own. The published fixes, Kulla and Conty 2017 and Turquin 2019, need a
+//     table of the lost share and scale the highlight up by it, so single samples carry more
+//     light than they received. Compared in docs/research/rough-metal-energy.md.)
 //
 // Each sample picks one facet the camera side can see (`glossAt`), and that one facet decides
 // the bounce, how much is left for the matte layer and how much is caught between facets. So
@@ -93,6 +94,29 @@ static float3 mirrorShare(float3 colour, float metal, float shine, float cosine,
     return mix(float3(nonMetal), fresnel(colour, cosine), metal);
 }
 
+// The share of the light caught between facets that gets out in the end, per channel, after
+// its first reflection. At each further facet it is mirrored (`mirrorAverage` of it, the mirror
+// share averaged over all angles) or taken into the matte layer (`matteAverage`, which then
+// leaves as the matte colour); mirrored light gets out with chance `escape` or meets another
+// facet. Summing that series:
+//     (matte + mirror · escape) / (1 − mirror · (1 − escape))
+// For a metal (no matte) this is the colour term in the appendix of Kulla and Conty's 2017
+// course notes (credited to Stephen Hill), less the first reflection, which glossAt() applies
+// with the sampled facet's own share. For white (mirror + matte = 1) it is exactly 1.
+// `escape` is their fit of GGX's average single-bounce albedo E_avg, with r = √α = Roughness
+// (within 0.0011 of computed values: docs/research/rough-metal-energy.md). An error in it can
+// only shift the tint of coloured rough surfaces.
+static float3 caught(float3 colour, float metal, float shine, float alpha)
+{
+    // Schlick's Fresnel averaged over all directions: F₀ + (1 − F₀) / 21.
+    float nonMetal = shine * (nonMetalReflectance + (1.0 - nonMetalReflectance) / 21.0);
+    float3 mirrorAverage = mix(float3(nonMetal), colour + (1.0 - colour) / 21.0, metal);
+    float3 matteAverage = (1.0 - metal) * (1.0 - nonMetal) * colour;
+    float r = sqrt(alpha);
+    float escape = 1.0 - 0.592665 * r * r * r / (1.0 - 1.47034 * r + 1.47196 * r * r);
+    return (matteAverage + mirrorAverage * escape) / max(1.0 - mirrorAverage * (1.0 - escape), 1e-4);
+}
+
 // Two unit vectors perpendicular to w and each other (Duff et al., as in towardsLight()).
 static void perpendiculars(float3 w, thread float3& u, thread float3& v)
 {
@@ -155,8 +179,8 @@ static Gloss glossAt(float3 normal, float3 view, float3 colour, float roughness,
     float3 intoMatte;
     float3 share = mirrorShare(colour, gloss.metal, gloss.shine, dot(view, facetNormal), intoMatte);
     gloss.mirrored = leaves * share;
-    // The rest meets a second facet: mirrored again (`share`) or taken in (`intoMatte`).
-    gloss.matte = intoMatte + (1.0 - leaves) * share * (share + intoMatte);
+    // The rest is caught between facets and leaves evenly, tinted by its further bounces.
+    gloss.matte = intoMatte + (1.0 - leaves) * share * caught(colour, gloss.metal, gloss.shine, gloss.alpha);
     return gloss;
 }
 

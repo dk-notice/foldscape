@@ -101,7 +101,8 @@ goes (mirrored off the facet, or scattered evenly as by a matte surface, chosen 
 each carries), how much of the matte color is left, and how much light is caught between facets.
 Each light's highlight is worked out separately, from the facets that mirror that light to the
 viewer. On a rough surface some mirrored light can't get out past
-the other facets; it is treated as meeting a second facet and leaving evenly in all directions,
+the other facets; it is treated as bouncing on between facets until it gets out, losing
+color at each bounce as a real metal's does, and then leaving evenly in all directions. It is
 not dropped. So a white surface sends on exactly the light it receives at every Roughness and
 Metal: the sliders change where light goes, never how much there is.
 
@@ -153,6 +154,8 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - `GlossTests` (on the GPU, no picture): a white surface never multiplies a path's light by more
   than 1 and on average by exactly 1; a white sky reaches the viewer in the same amount by
   bouncing as when summed as a light from every direction (within 0.01, at Roughness 0.5 to 1).
+  A metal reflecting 0.4 head on reflects within 0.02 of reference values at Roughness 1
+  (three angles) and 0.71.
 - `GlossRenderTests`: a polished metal face shows a small sun within 2 pixels of where a mirror
   would, over 20 times brighter than the matte face there; a rougher face gives a dimmer, wider
   highlight; at Roughness 0.99 the reference scene is within 2 % of the matte picture's brightness.
@@ -196,7 +199,10 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   α = 0.03 (above), and reflections of the sky show no halo.
 - Light caught between the facets of a rough surface leaves evenly in all directions. A real rough
   metal sends it more towards the mirror direction, so ours looks a little flatter at high
-  Roughness than a renderer with a measured correction (Blender's "multiscatter GGX").
+  Roughness than a renderer that scales the highlight up (Blender's "multiscatter GGX").
+- A colored metal gets darker and more saturated as Roughness rises: at Roughness 1 it reflects
+  about half of what it does polished. That is what light bouncing between facets does; ours is
+  1 to 8 % darker still than the reference values it was tested against.
 - Reflections end with the bounce limit (Light tab, Bounces): deep hollows of a polished shape
   show black where a mirror would go on reflecting.
 - Shiny surfaces settle slower than matte ones, and bright speckles can take long to average out.
@@ -261,13 +267,20 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - **Light caught between facets is sent on evenly, not dropped and not scaled back in.** Dropping
   it (the plain model) made a white metal at Roughness 1 reflect 31 % seen head on, and a
   non-metal 7 % darker than matte there. The published corrections (Kulla and Conty 2017, Turquin
-  2019) scale the highlight up from a table, so single samples carry more light than they
-  received and the furnace test turns statistical. Ours needs no table and keeps white exactly
-  white; its cost is the flatter look under Known limits (step 30a). Research done afterwards
-  ([rough-metal-energy.md](../research/rough-metal-energy.md), not checked in Foldscape) finds the
-  rule equal in total brightness to Turquin's simplest form, and too bright for colored metals at
-  high Roughness (0.23 against about 0.19 for a mid-grey metal at Roughness 1, head on), because
-  it tints the caught light only once more. It recommends keeping the rule and changing that tint.
+  2019) scale the highlight up from a table, so single samples carry up to 3.3 times the light
+  they received and the furnace test turns statistical. Ours needs no table and keeps white
+  exactly white; its cost is the flatter look under Known limits. Blender, Filament and MaterialX
+  use the table method; the comparison is in
+  [rough-metal-energy.md](../research/rough-metal-energy.md) (step 30a).
+- **The caught light is tinted by all its further bounces** (`caught()` in `Gloss.h`): the
+  series from the appendix of Kulla and Conty's notes, with their fit for the average share that
+  escapes per bounce, and the matte layer as a second way out for a non-metal. Step 30a first
+  tinted it by the surface color just once more, which was too bright for colored rough metals:
+  a metal reflecting 0.4 head on gave 0.234 at Roughness 1, where a full simulation of the
+  bounces gives about 0.20 (the research above, its own computation). Now 0.194, and 0.238 /
+  0.344 / 0.321 against 0.257 / 0.361 / 0.325 at three more angles and roughnesses
+  (`GlossTests.aRoughGreyMetalIsAsDarkAsItShouldBe`, margin 0.02). White is unchanged, exactly 1
+  (after step 30a; owner chose this over leaving it or the table method, 2026-12-02).
 - **A non-metal's shine fades out from Roughness 0.7 to 1.** With a full 4 % shine at Roughness
   0.99 the reference scene came out 8 % brighter than at 1 (a shine reflects white light off a
   colored surface that chalk would absorb), a visible jump as the slider left its end. With the

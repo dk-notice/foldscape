@@ -261,7 +261,9 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
   `FoldscapeSamples/`. One test each: `SampleSheets/sheets` (the step 15 scenes), `SampleSheets/clips`,
   `SampleSheets/shinySheets` (shiny surfaces and grounds, each beside its matte twin; about 12
   minutes) and `SampleSheets/speckles` (one half-shiny ground up to 4096 samples against 16384). Optional
-  `TEST_RUNNER_SAMPLE_SCENES="Gold,Mirror"`: only the scenes whose name contains one of those.
+  `TEST_RUNNER_SAMPLE_SCENES="Gold,Mirror"`: only the scenes whose name contains one of those
+  (for `SampleSheets/sheets` and `SampleSheets/shinySheets`; the table is then written as
+  `chosen-numbers….md`, beside the full one).
 
 **Making a new sheet.** Two patterns to copy: `FoldscapeTests/RangeSheets.swift` (one sheet per
 setting, a row of tiles along its values) and `FoldscapeTests/GlowSheets.swift` (one sheet, scenes

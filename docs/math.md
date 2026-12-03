@@ -292,7 +292,8 @@ surface colour.
 
 - **Facets:** GGX: D(h) = α² / (π · ((n·h)²(α² − 1) + 1)²). Picking a facet, Λ and G use
   α = max(r², 0.001); a light's highlight (D and V below) uses α = max(r², 0.03, 0.4 · b), where b is how
-  blurred the path already is: 0 from the camera, α after a mirror bounce, 1 after a matte one.
+  blurred the path already is: 0 from the camera, 1 once it has made a matte bounce, otherwise
+  the largest α of its mirror bounces.
 - **Fresnel** (Schlick): F(F₀, cos) = F₀ + (1 − F₀)(1 − cos)⁵. A non-metal mirrors
   F_n = s · F(0.04, v·h), where s fades the shine out near chalk: s = 1 − smoothstep(0.7, 1, r).
   A metal mirrors F(c, v·h). Metal blends the two materials: mirrored share

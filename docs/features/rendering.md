@@ -205,8 +205,8 @@ flight were measured and dropped: the numbers are under Decisions, below.
   from 32 to 1024 samples (15 % of pixels over 8). It was worse than raw from about 32 samples on
   in all four scenes measured. This is why final renders and videos are raw. (step 15)
 
-- **A shine doesn't change the window's 256.** Raw error against a 4096-sample render, default
-  shape at 1600 × 1000, as mean steps of 255 and the share of pixels off by more than 8, at 128
+- **A shine doesn't change the window's 256.** Raw error against a 4096-sample render, the
+  default shape (and Megastructure in steel) at 1600 × 1000, as mean steps of 255 and the share of pixels off by more than 8, at 128
   and 1024 samples (`SampleSheets/shinySheets`, M4 Max, 2026-12-03, after step 31b):
 
   | Scene | 128 samples | 1024 samples |
@@ -223,7 +223,8 @@ flight were measured and dropped: the numbers are under Decisions, below.
 
   A non-metal's shine and a mirror ground settle like matte. A metal surface is the slow
   case: at 128 samples gold is where its matte twin (0.79) is at about 40, so about three to
-  four times the samples for the same grain, and 1024 for a clean still. Its grain is even,
+  four times the samples for the same grain; at 1024 about 1 % of its pixels are still off by
+  more than 8. Its grain is even,
   not speckles. Before step 31b the grounds were far worse (mirror 1.54 and 4.6 % at 128, 0.80
   and 2.8 % at 1024; brushed metal 2.30 and 1.11), because of bright speckles; their cure is
   on the [Surface](surface.md) page. The parked speed ideas (adaptive sampling, quality modes)

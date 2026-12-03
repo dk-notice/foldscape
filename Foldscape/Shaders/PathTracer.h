@@ -245,8 +245,8 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
     float3 light = 0.0;
     float3 throughput = 1.0;  // the share of light leaving the current surface that reaches the camera
     float tolerance = 0.0;    // the camera ray's hit width, reused by every later ray
-    // How blurred the path is so far, as a facet spread α: 0 from the camera, the surface's own
-    // α after a mirror bounce, 1 after a matte one. Lights' highlights met later are at least
+    // How blurred the path is so far, as a facet spread α: 0 from the camera, 1 once it has
+    // made a matte bounce, otherwise the largest α of its mirror bounces. Lights' highlights met later are at least
     // that wide (Gloss.h, highlightAlphaAfterMatte).
     float blur = 0.0;
     uint bounces = min(lighting.bounces, uint(MaxBounces));

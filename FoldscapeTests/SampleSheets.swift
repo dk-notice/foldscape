@@ -100,7 +100,7 @@ struct SampleSheets {
     /// Where the shape stands on the ground in `shinyScenes()`' ground views.
     static let footCrop: SIMD2<Double> = [0.48, 0.76]
     /// The ground that showed bright speckles round the shape's foot before step 31b
-    /// (`docs/features/ground.md`, Decisions); `speckles` measures that they stay away.
+    /// (`docs/features/surface.md`, Decisions); `speckles` measures that they stay away.
     static let speckleScene = "Brushed metal ground"
 
     /// Only the scenes named in `SAMPLE_SCENES`, if it is set.

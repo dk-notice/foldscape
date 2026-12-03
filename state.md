@@ -47,8 +47,9 @@ Updated: 2026-12-03 (step 31 done: noise check and the speckle cure)
   (`docs/ideas.md`, "Moving ripples"). How and why: `docs/features/ground.md`.
 - **Step 31 is done (31a, 31b):** shiny scenes were measured on `SampleSheets` (`shinySheets`,
   `speckles`). **Sample numbers for shiny scenes:** the window's 256 stays; a non-metal's shine
-  and every shiny ground settle about like matte; a metal surface (gold, steel) needs three to
-  four times the samples, so 1024 for a clean still (table: `docs/features/rendering.md`,
+  and a mirror ground settle like matte; a brushed metal ground and rippled water have about
+  twice the grain at the same count; a metal surface (gold, steel) needs three to four times
+  the samples, so 1024 or more for a still (table: `docs/features/rendering.md`,
   Decisions). The bright speckles of shiny grounds are cured: a light's highlight met after a
   matte bounce is widened to α = 0.4 (owner chose 0.4 from a sheet; `docs/features/surface.md`,
   Decisions). Cost: sunlight a shiny surface throws onto a matte one is blurred and 2 to 3 %

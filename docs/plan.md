@@ -107,8 +107,8 @@ it ahead of the camera along the view, and Size softens the shadows that show th
 
 The surface was matte (Lambertian): chalk-like. Other materials come from a standard GGX microfacet model
 (roughness, metal, Fresnel built in), importance-sampled, with the lights through next event estimation
-(on the fractal since 30a). Shiny
-surfaces need more samples (sharp highlights, fireflies): step 31 measures how many.
+(on the fractal since 30a). Step 31
+measured how many more samples a shine needs: a metal three to four times, a non-metal's shine almost none.
 
 ### 30 — Roughness and metal
 - **30a On the fractal:** done: [Surface](features/surface.md). Roughness and Metal sliders

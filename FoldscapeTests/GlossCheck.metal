@@ -4,9 +4,10 @@
 
 #include "../Foldscape/Shaders/Gloss.h"
 
-// One thread per case (x: roughness, y: metal, z: cos of the view's angle to the normal).
-// Writes two numbers per case, each the share of a uniform white sky's light the surface sends
-// to the viewer:
+// One thread per case (x: roughness, y: metal, z: cos of the view's angle to the normal,
+// w: the surface's colour, a grey level; 0 means white).
+// Writes three numbers per case. The first two are each the share of a uniform white sky's
+// light the surface sends to the viewer; the third is the largest weight any sample got:
 //   [0] by bouncing: the average of what glossBounce() multiplies the path's light by;
 //   [1] by lights: the average of reflected() over directions picked as a matte surface
 //       scatters (cos θ / π), which is that integral for a sky of 1.
@@ -17,6 +18,7 @@ kernel void glossCheck(constant float4* cases [[buffer(0)]],
 {
     const float roughness = cases[index].x, metal = cases[index].y;
     const float cosine = cases[index].z;
+    const float3 colour = cases[index].w > 0.0 ? float3(cases[index].w) : float3(1.0);
     const float3 normal = float3(0.0, 0.0, 1.0);
     const float3 view = float3(sqrt(1.0 - cosine * cosine), 0.0, cosine);
     RandomStream random(uint2(index, 7u), 0u);
@@ -28,7 +30,7 @@ kernel void glossCheck(constant float4* cases [[buffer(0)]],
         float radius = sqrt(r.x), angle = 2.0 * M_PI_F * r.y;
         float3 scattered = float3(radius * cos(angle), radius * sin(angle), sqrt(max(1.0 - r.x, 0.0)));
 
-        Gloss gloss = glossAt(normal, view, float3(1.0), roughness, metal, random);
+        Gloss gloss = glossAt(normal, view, colour, roughness, metal, random);
         byLights += reflected(gloss, scattered).x;
         float3 weight;
         glossBounce(gloss, scattered, random, weight);

@@ -31,7 +31,10 @@ Updated: 2026-12-02 (step 30a done: Roughness and Metal on the fractal)
   the Surface tab has Roughness (1 matte … 0 polished) and Metal (0 … 1); a shiny fractal shows
   highlights from every light and reflects the sky and itself. New scenes, presets and older
   files stay matte, and matte pictures are unchanged to the bit. The shine's code is
-  `Foldscape/Shaders/Gloss.h`; how and why: `docs/features/surface.md`.
+  `Foldscape/Shaders/Gloss.h`; how and why: `docs/features/surface.md`. A follow-up the same
+  day changed the tint of light caught between the facets of a rough surface (owner chose it
+  from three options after the research in `docs/research/rough-metal-energy.md`): colored
+  rough metals are a little darker, as they should be.
 - **Next: step 30b (shiny ground),** then 31 (noise check: how many samples shiny scenes need,
   not measured yet). Start each step with `/next-step`.
 - **Sheets have a recipe:** `docs/howto.md`, "Choosing a look from render sheets", lists the kept
@@ -152,11 +155,7 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 
 ## Open questions
 
-- **The tint of light caught between facets (rough colored metals).** Research after 30a
-  (`docs/research/rough-metal-energy.md`) says today's rule is up to 22 % too bright there and
-  recommends a published tint formula that keeps white exact and needs no table (its section 8).
-  Put to the owner 2026-12-02 as: leave it, change the tint (recommended), or switch to the
-  table method other renderers use. Not answered yet; nothing built.
+- None.
 
 ## Known limits
 

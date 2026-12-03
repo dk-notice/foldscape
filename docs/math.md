@@ -301,9 +301,14 @@ surface colour.
   G = (1 + Λ(n·v)) / (1 + Λ(n·v) + Λ(n·l)), or 0 if it points into the surface.
 - **One sample:** pick h among the facets visible from v (Dupuy and Benyoub's spherical-cap
   method), mirror v about it to get l. Then
-  mirrored = G · S, and evenly scattered = T + (1 − G) · S · (S + T): the part of the mirrored
-  light that can't leave meets a second facet, which mirrors it (S) or takes it in (T), and is sent
-  out evenly. For white (c = 1), S + T = 1, so mirrored + evenly scattered = 1 exactly.
+  mirrored = G · S, and evenly scattered = T + (1 − G) · S · C: the part of the mirrored light
+  that can't leave goes on bouncing between facets and is then sent out evenly. C is what is
+  left of it: C = (T̄ + S̄ · e) / (1 − S̄ · (1 − e)), where S̄ and T̄ are S and T with Fresnel
+  averaged over all angles (F̄(F₀) = F₀ + (1 − F₀)/21) and e is the average chance of getting
+  out per bounce, e = 1 − 0.592665 r³ / (1 − 1.47034 r + 1.47196 r²) (Kulla and Conty's fit of
+  GGX's average albedo, r = √α). Each bounce is mirrored (S̄), then out (e) or on to the next;
+  or taken into the matte layer (T̄), which is a way out. For white (c = 1), S + T = 1 and
+  S̄ + T̄ = 1, so C = 1 and mirrored + evenly scattered = 1 exactly.
 - **The bounce** goes to l with chance max(mirrored) / (max(mirrored) + max(even)), else in a
   cosine-weighted direction; the path's light is multiplied by that share over its chance.
 - **A light from l** adds light × (n·l) × (π · D · S · V + even), where

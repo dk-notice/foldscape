@@ -8,7 +8,7 @@ import Testing
 /// (`glossBounce`) and what a light adds (`reflected`). A slip in either (a missing π, a wrong
 /// shadowing term) would make highlights too bright or too dim with nothing on screen saying so.
 struct GlossTests {
-    struct Case { var roughness: Float, metal: Float, cosine: Float }
+    struct Case { var roughness: Float, metal: Float, cosine: Float; var grey: Float = 1 }
     struct Measured { var byBouncing: Float, byLights: Float, largestWeight: Float }
 
     static let cases: [Case] = [0.5, 0.75, 1].flatMap { roughness in
@@ -44,12 +44,26 @@ struct GlossTests {
         #expect(dim.isEmpty, "not all the light: \(dim)")
     }
 
+    /// A rough grey metal reflects what light bouncing between its facets really leaves, not
+    /// more. Reference values: a full simulation of those bounces for a metal reflecting 0.4
+    /// head on (docs/research/rough-metal-energy.md, section 4; computed there, not taken from a
+    /// paper, so the margins are wide: 0.02). Tinting the caught light just once more, as step
+    /// 30a first did, gave 0.234 in the first case; dropping it, 0.123.
+    @Test func aRoughGreyMetalIsAsDarkAsItShouldBe() throws {
+        let cases = [Case(roughness: 1, metal: 1, cosine: 1, grey: 0.4), Case(roughness: 1, metal: 1, cosine: 0.5, grey: 0.4),
+                     Case(roughness: 1, metal: 1, cosine: 0.1, grey: 0.4), Case(roughness: 0.7071, metal: 1, cosine: 1, grey: 0.4)]
+        let reference: [Float] = [0.2028, 0.2573, 0.3606, 0.3245]
+        let measured = try Self.measure(cases)
+        let off = zip(zip(cases, measured), reference).filter { abs($0.0.1.byBouncing - $0.1) > 0.02 || abs($0.0.1.byLights - $0.1) > 0.02 }
+        #expect(off.isEmpty, "off the reference: \(off)")
+    }
+
     static func measure(_ cases: [Case], samples: UInt32 = 1 << 18) throws -> [Measured] {
         let device = try #require(MTLCreateSystemDefaultDevice())
         let library = try device.makeDefaultLibrary(bundle: Bundle(for: GlossToken.self))
         let queue = try #require(device.makeCommandQueue())
         let pipeline = try device.makeComputePipelineState(function: try #require(library.makeFunction(name: "glossCheck")))
-        var input = cases.map { SIMD4<Float>($0.roughness, $0.metal, $0.cosine, 0) }
+        var input = cases.map { SIMD4<Float>($0.roughness, $0.metal, $0.cosine, $0.grey == 1 ? 0 : $0.grey) }
         var samples = samples
         let output = try #require(device.makeBuffer(length: cases.count * 3 * MemoryLayout<Float>.stride,
                                                      options: .storageModeShared))

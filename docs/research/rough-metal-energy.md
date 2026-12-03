@@ -6,7 +6,9 @@ the facets of a rough surface on evenly instead of using a published correction
 what the published corrections are, and what other renderers do. "The shortcut" and "the
 developer" below mean step 30a's rule in `Foldscape/Shaders/Gloss.h` and its author. Nothing here
 has been checked against Foldscape's code or rendered in it; the numbers marked [COMPUTED] are the
-researchers' own, from throwaway scripts that were not kept. Section 8's recommendation is not built.
+researchers' own, from throwaway scripts that were not kept. Section 8's recommendation was
+built afterwards, in the variant that keeps the sampled facet's own Fresnel on the first
+reflection; the values it gives are on the Surface page (Decisions).
 
 ## Bottom line
 

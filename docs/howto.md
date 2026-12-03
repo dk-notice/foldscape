@@ -256,9 +256,12 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
   Writes `FoldscapeMaterials/<scene>.png` (`default.png`, `gold.png`, `megastructure.png`,
   `megastructure-steel.png`, `hollow.png`): seven Roughness values across, three Metal values
   down. The sheets to choose material values from.
-- `SampleSheets` (sample counts, step 15; run alone): `TEST_RUNNER_SAMPLE_SHEETS=1`. Renders raw /
+- `SampleSheets` (sample counts, steps 15 and 31a; run alone): `TEST_RUNNER_SAMPLE_SHEETS=1`. Renders raw /
   window-fade / denoised sheets against a 4096-sample render, and 8–32-sample clips, into
-  `FoldscapeSamples/`.
+  `FoldscapeSamples/`. One test each: `sheets` (the step 15 scenes), `clips`, `shinySheets`
+  (shiny surfaces and grounds, each beside its matte twin; about 12 minutes) and `speckles`
+  (one half-shiny ground up to 4096 samples against 16384). Optional
+  `TEST_RUNNER_SAMPLE_SCENES="Gold,Mirror"`: only the scenes whose name contains one of those.
 
 **Making a new sheet.** Two patterns to copy: `FoldscapeTests/RangeSheets.swift` (one sheet per
 setting, a row of tiles along its values) and `FoldscapeTests/GlowSheets.swift` (one sheet, scenes

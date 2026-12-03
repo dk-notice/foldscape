@@ -7,11 +7,15 @@ import Testing
 import UniformTypeIdentifiers
 @testable import Foldscape
 
-/// Step 15's samples test, kept for re-checking the sample numbers later (step 27, shiny
-/// materials). Not a pass/fail test: it renders comparison sheets and clips for the owner to
-/// look at. Off unless asked for, because it takes several minutes:
+/// Step 15's samples test, kept for re-checking the sample numbers later. Step 31a added the
+/// shiny scenes (`shinySheets`) and the speckles round a shape's foot on a half-shiny ground
+/// (`speckles`). Not a pass/fail test: it renders comparison sheets and clips for the owner to
+/// look at. Off unless asked for, because it takes many minutes:
 ///
 ///     TEST_RUNNER_SAMPLE_SHEETS=1 scripts/test.sh SampleSheets
+///     TEST_RUNNER_SAMPLE_SHEETS=1 scripts/test.sh SampleSheets/shinySheets SampleSheets/speckles
+///
+/// `TEST_RUNNER_SAMPLE_SCENES="Gold,Mirror"` keeps only the scenes whose name contains one of those.
 ///
 /// Output goes to `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeSamples` (tests can't write to
 /// ~/Documents). Results and decisions: `docs/features/rendering.md`.
@@ -48,6 +52,63 @@ struct SampleSheets {
         ]
     }
 
+    /// Step 31a's scenes: each shine beside its matte twin, so a run says how many times the
+    /// samples a shine costs. Top half: the fractal's own shine, in the default view. Bottom
+    /// half: the default shape on a ground, seen as `GroundSheets.shineSheets` sees it, the crop
+    /// at the shape's foot where the ground reflects it.
+    static func shinyScenes() -> [(name: String, scene: SceneModel, crop: SIMD2<Double>)] {
+        let presets = PresetLibrary.standard.builtInPresets()
+        guard let megastructure = presets.first(where: { $0.name == "Megastructure" })?.scene
+        else { fatalError("No preset Megastructure") }
+        func shiny(_ scene: SceneModel, roughness: Double, metal: Double) -> SceneModel {
+            var scene = scene
+            scene.material.roughness = roughness
+            scene.material.metal = metal
+            return scene
+        }
+        let goldColour = MaterialSheets.plain([1.0, 0.77, 0.34], in: SceneModel())
+        let steelColour = MaterialSheets.plain([0.77, 0.78, 0.78], in: megastructure)
+
+        var onGround = GroundSheets.scenes()[0].scene
+        onGround.camera.pitch = 14
+        let lowest = GroundSheets.footprint(of: onGround).lowest
+        func ground(_ ground: Ground) -> SceneModel {
+            var scene = onGround
+            scene.ground = ground
+            scene.ground.height = lowest
+            return scene
+        }
+        var water = Ground(isShown: true, colour: [0.01, 0.03, 0.04], roughness: 0.05, metal: 0)
+        water.ripples = 0.1
+        let centre: SIMD2<Double> = [0.5, 0.5], foot = Self.footCrop
+        return [
+            ("Matte", SceneModel(), centre),
+            ("Satin", shiny(SceneModel(), roughness: 0.5, metal: 0), centre),
+            ("Polished", shiny(SceneModel(), roughness: 0.15, metal: 0), centre),
+            ("Gold colour, matte", goldColour, centre),
+            ("Gold", shiny(goldColour, roughness: 0.3, metal: 1), centre),
+            ("Megastructure steel colour, matte", steelColour, centre),
+            ("Megastructure steel", shiny(steelColour, roughness: 0.3, metal: 1), centre),
+            ("Matte ground", ground(Ground(isShown: true)), foot),
+            ("Mirror ground", ground(Ground(isShown: true, colour: [0.8, 0.8, 0.8], roughness: 0, metal: 1)), foot),
+            ("Rippled water", ground(water), foot),
+            (Self.speckleScene, ground(Ground(isShown: true, colour: [0.8, 0.8, 0.8], roughness: 0.2, metal: 1)), foot),
+        ]
+    }
+
+    /// Where the shape stands on the ground in `shinyScenes()`' ground views.
+    static let footCrop: SIMD2<Double> = [0.48, 0.76]
+    /// The ground that shows bright speckles round the shape's foot (`docs/features/ground.md`).
+    static let speckleScene = "Brushed metal ground"
+
+    /// Only the scenes named in `SAMPLE_SCENES`, if it is set.
+    static func chosen(_ scenes: [(name: String, scene: SceneModel, crop: SIMD2<Double>)])
+        -> [(name: String, scene: SceneModel, crop: SIMD2<Double>)] {
+        guard let wanted = ProcessInfo.processInfo.environment["SAMPLE_SCENES"] else { return scenes }
+        let parts = wanted.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+        return scenes.filter { scene in parts.contains { scene.name.lowercased().contains($0) } }
+    }
+
     /// The three versions of a picture at each sample count.
     enum Version: String, CaseIterable {
         /// The plain average: what final renders and movie frames are.
@@ -72,13 +133,32 @@ struct SampleSheets {
     }
 
     @Test func sheets() throws {
+        try Self.run(Self.scenes(), numbers: "numbers.md")
+    }
+
+    /// Step 31a: the same sheets for surfaces and grounds with a shine.
+    @Test func shinySheets() throws {
+        try Self.run(Self.shinyScenes(), numbers: "numbers-shiny.md")
+    }
+
+    /// Step 31a: how long the speckles round the shape's foot last. Far more samples than the
+    /// other sheets, and a longer reference: a speckle is one very bright sample in a pixel, so
+    /// a 4096-sample render may still hold some.
+    @Test func speckles() throws {
+        guard var scene = Self.shinyScenes().first(where: { $0.name == Self.speckleScene }) else { return }
+        scene.name = "Speckles"
+        try Self.run([scene], counts: [64, 256, 1024, 4096], referenceSamples: 16384, numbers: "numbers-speckles.md")
+    }
+
+    static func run(_ scenes: [(name: String, scene: SceneModel, crop: SIMD2<Double>)], counts: [Int] = counts,
+                    referenceSamples: Int = referenceSamples, numbers: String) throws {
         var table = "| Scene | Samples | Raw | Window | Denoised |\n|---|---|---|---|---|\n"
-        for (name, scene, crop) in Self.scenes() {
+        for (name, scene, crop) in Self.chosen(scenes) {
             let started = Date()
             let reference = PixelImage(texture: Self.renderer.renderOffscreen(
-                width: Self.width, height: Self.height, samples: Self.referenceSamples, scene: scene, debugView: .shaded))
+                width: Self.width, height: Self.height, samples: referenceSamples, scene: scene, debugView: .shaded))
             let referenceSeconds = Date().timeIntervalSince(started)
-            let rows = Self.progressive(scene: scene, reference: reference)
+            let rows = Self.progressive(scene: scene, reference: reference, counts: counts)
             for (samples, tiles) in rows {
                 let cells = Version.allCases.map { version in
                     let c = tiles[version]!.comparison
@@ -86,21 +166,21 @@ struct SampleSheets {
                 }
                 table += "| \(name) | \(samples) | " + cells.joined(separator: " | ") + " |\n"
             }
-            try Self.sheet(name: name, reference: reference, rows: rows, crop: crop)
+            try Self.sheet(name: name, reference: reference, referenceSamples: referenceSamples, rows: rows, crop: crop)
                 .writePNG(to: Self.output.appending(path: "sheet-\(name).png"))
             try reference.writePNG(to: Self.output.appending(path: "reference-\(name).png"))
-            table += "| \(name) | (\(Self.referenceSamples)-sample reference took \(Int(referenceSeconds)) s) | | | |\n"
+            table += "| \(name) | (\(referenceSamples)-sample reference took \(Int(referenceSeconds)) s) | | | |\n"
         }
-        table = "Mean difference from the \(Self.referenceSamples)-sample reference, 8-bit steps "
+        table = "Mean difference from the \(referenceSamples)-sample reference, 8-bit steps "
             + "(share of pixels off by more than 8). \(Self.width)×\(Self.height).\n\n" + table
-        try table.write(to: Self.output.appending(path: "numbers.md"), atomically: true, encoding: .utf8)
+        try table.write(to: Self.output.appending(path: numbers), atomically: true, encoding: .utf8)
         print(table)
     }
 
     /// One run to the largest count, as the window refines: one sample at a time, the still
     /// denoiser fed the running sum after each (its memory builds up as in the window). At each
     /// count, the three versions are presented and compared with the reference.
-    static func progressive(scene: SceneModel, reference: PixelImage) -> [(Int, [Version: Tile])] {
+    static func progressive(scene: SceneModel, reference: PixelImage, counts: [Int] = counts) -> [(Int, [Version: Tile])] {
         guard let denoiser = Denoiser(device: renderer.device, inputWidth: width, inputHeight: height, outputWidth: width, outputHeight: height)
         else { fatalError("No denoiser on this GPU") }
         let accumulation = renderer.makeAccumulation(width: width, height: height)
@@ -151,8 +231,8 @@ struct SampleSheets {
 
     /// Rows of sample counts; columns of each version and its difference from the reference
     /// (8× amplified: black is no difference). Top: the reference's crop and the whole picture.
-    static func sheet(name: String, reference: PixelImage, rows: [(Int, [Version: Tile])],
-                      crop: SIMD2<Double>) -> PixelImage {
+    static func sheet(name: String, reference: PixelImage, referenceSamples: Int = referenceSamples,
+                      rows: [(Int, [Version: Tile])], crop: SIMD2<Double>) -> PixelImage {
         let origin = SIMD2(Int(crop.x * Double(width)) - cropWidth / 2, Int(crop.y * Double(height)) - cropHeight / 2)
         let cell = SIMD2(cropWidth + gap, cropHeight + captionHeight + gap)
         let sheetWidth = labelWidth + 6 * cell.x

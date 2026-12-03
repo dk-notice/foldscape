@@ -152,7 +152,11 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 
 ## Open questions
 
-- None.
+- **The tint of light caught between facets (rough colored metals).** Research after 30a
+  (`docs/research/rough-metal-energy.md`) says today's rule is up to 22 % too bright there and
+  recommends a published tint formula that keeps white exact and needs no table (its section 8).
+  Put to the owner 2026-12-02 as: leave it, change the tint (recommended), or switch to the
+  table method other renderers use. Not answered yet; nothing built.
 
 ## Known limits
 

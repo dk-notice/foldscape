@@ -263,7 +263,11 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   non-metal 7 % darker than matte there. The published corrections (Kulla and Conty 2017, Turquin
   2019) scale the highlight up from a table, so single samples carry more light than they
   received and the furnace test turns statistical. Ours needs no table and keeps white exactly
-  white; its cost is the flatter look under Known limits (step 30a).
+  white; its cost is the flatter look under Known limits (step 30a). Research done afterwards
+  ([rough-metal-energy.md](../research/rough-metal-energy.md), not checked in Foldscape) finds the
+  rule equal in total brightness to Turquin's simplest form, and too bright for colored metals at
+  high Roughness (0.23 against about 0.19 for a mid-grey metal at Roughness 1, head on), because
+  it tints the caught light only once more. It recommends keeping the rule and changing that tint.
 - **A non-metal's shine fades out from Roughness 0.7 to 1.** With a full 4 % shine at Roughness
   0.99 the reference scene came out 8 % brighter than at 1 (a shine reflects white light off a
   colored surface that chalk would absorb), a visible jump as the slider left its end. With the

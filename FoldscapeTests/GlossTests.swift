@@ -140,7 +140,13 @@ struct GlossRenderTests {
     /// few pixels of a short render stand far above what they settle to. A speckle is one
     /// sample many times too bright, so it shows as a pixel well above the long render's.
     @Test func aShortRenderOfAShinyGroundHasFewSpeckles() throws {
-        let scene = try #require(SampleSheets.shinyScenes().first { $0.name == SampleSheets.speckleScene }).scene
+        // The default shape standing on a brushed metal ground, seen from a little above.
+        var scene = SceneModel()
+        scene.camera.distance *= 1.5
+        scene.camera.pitch = 14
+        scene.camera.target = scene.placement.position
+        scene.ground = Ground(isShown: true, height: GroundSheets.footprint(of: scene).lowest,
+                              colour: [0.8, 0.8, 0.8], roughness: 0.2, metal: 1)
         let short = Self.brightness(scene, samples: 32), long = Self.brightness(scene, samples: 1024)
         let speckled = zip(short, long).filter { $0 > 1.5 * $1 + 0.05 }.count
         let share = Double(speckled) / Double(short.count)

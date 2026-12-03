@@ -15,7 +15,8 @@ import UniformTypeIdentifiers
 ///     TEST_RUNNER_SAMPLE_SHEETS=1 scripts/test.sh SampleSheets
 ///     TEST_RUNNER_SAMPLE_SHEETS=1 scripts/test.sh SampleSheets/shinySheets SampleSheets/speckles
 ///
-/// `TEST_RUNNER_SAMPLE_SCENES="Gold,Mirror"` keeps only the scenes whose name contains one of those.
+/// `TEST_RUNNER_SAMPLE_SCENES="Gold,Mirror"` keeps only the scenes whose name contains one of
+/// those (not for `speckles`), and writes its table as `chosen-numbers….md`, beside the full one.
 ///
 /// Output goes to `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeSamples` (tests can't write to
 /// ~/Documents). Results and decisions: `docs/features/rendering.md`.
@@ -98,7 +99,8 @@ struct SampleSheets {
 
     /// Where the shape stands on the ground in `shinyScenes()`' ground views.
     static let footCrop: SIMD2<Double> = [0.48, 0.76]
-    /// The ground that shows bright speckles round the shape's foot (`docs/features/ground.md`).
+    /// The ground that showed bright speckles round the shape's foot before step 31b
+    /// (`docs/features/ground.md`, Decisions); `speckles` measures that they stay away.
     static let speckleScene = "Brushed metal ground"
 
     /// Only the scenes named in `SAMPLE_SCENES`, if it is set.
@@ -141,19 +143,21 @@ struct SampleSheets {
         try Self.run(Self.shinyScenes(), numbers: "numbers-shiny.md")
     }
 
-    /// Step 31a: how long the speckles round the shape's foot last. Far more samples than the
-    /// other sheets, and a longer reference: a speckle is one very bright sample in a pixel, so
-    /// a 4096-sample render may still hold some.
+    /// Step 31a: how long speckles round the shape's foot last, if there are any. Far more
+    /// samples than the other sheets, and a longer reference: a speckle is one very bright
+    /// sample in a pixel, so a 4096-sample render may still hold some.
     @Test func speckles() throws {
         guard var scene = Self.shinyScenes().first(where: { $0.name == Self.speckleScene }) else { return }
         scene.name = "Speckles"
-        try Self.run([scene], counts: [64, 256, 1024, 4096], referenceSamples: 16384, numbers: "numbers-speckles.md")
+        try Self.run([scene], counts: [64, 256, 1024, 4096], referenceSamples: 16384, numbers: "numbers-speckles.md",
+                     allScenes: true)
     }
 
     static func run(_ scenes: [(name: String, scene: SceneModel, crop: SIMD2<Double>)], counts: [Int] = counts,
-                    referenceSamples: Int = referenceSamples, numbers: String) throws {
+                    referenceSamples: Int = referenceSamples, numbers: String, allScenes: Bool = false) throws {
+        let isChosen = !allScenes && ProcessInfo.processInfo.environment["SAMPLE_SCENES"] != nil
         var table = "| Scene | Samples | Raw | Window | Denoised |\n|---|---|---|---|---|\n"
-        for (name, scene, crop) in Self.chosen(scenes) {
+        for (name, scene, crop) in isChosen ? Self.chosen(scenes) : scenes {
             let started = Date()
             let reference = PixelImage(texture: Self.renderer.renderOffscreen(
                 width: Self.width, height: Self.height, samples: referenceSamples, scene: scene, debugView: .shaded))
@@ -173,7 +177,7 @@ struct SampleSheets {
         }
         table = "Mean difference from the \(referenceSamples)-sample reference, 8-bit steps "
             + "(share of pixels off by more than 8). \(Self.width)×\(Self.height).\n\n" + table
-        try table.write(to: Self.output.appending(path: numbers), atomically: true, encoding: .utf8)
+        try table.write(to: Self.output.appending(path: isChosen ? "chosen-" + numbers : numbers), atomically: true, encoding: .utf8)
         print(table)
     }
 

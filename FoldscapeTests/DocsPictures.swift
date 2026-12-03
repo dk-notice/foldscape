@@ -244,6 +244,13 @@ struct DocsPictures {
         scenes.append(("feature-ground-mirror", mirror))
         scenes.append(("feature-ground-brushed", brushed))
         scenes.append(("feature-ground-water", water))
+        // Ripples (step 30c) on that dark polished ground: the three patterns at Ripples 0.1.
+        for pattern in Ground.RipplePattern.allCases {
+            var rippled = water
+            rippled.ground.ripples = 0.1
+            rippled.ground.ripplePattern = pattern
+            scenes.append(("feature-ground-ripples-\(pattern.rawValue)", rippled))
+        }
         // Fog: the ground seen from a level camera further out (step 25a's try), without and with fog.
         var horizon = ground
         horizon.camera.pitch = 8

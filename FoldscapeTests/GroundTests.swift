@@ -262,9 +262,6 @@ struct GroundTests {
         #expect(Self.averages(scene, ground: nearlyMatte, samples: 4) == matte)
     }
 
-    // MARK: Disc, below, off
-
-    /// A disc of radius 3: ground inside, sky (white, 1) beyond its edge.
     // MARK: Ripples (step 30c)
 
     /// Ripples of no steepness are the flat ground, value for value, whatever their size and
@@ -349,6 +346,9 @@ struct GroundTests {
         #expect(brighter > 50 && darker > 50, "brighter \(brighter), darker \(darker)")
     }
 
+    // MARK: Disc, below, off
+
+    /// A disc of radius 3: ground inside, sky (white, 1) beyond its edge.
     @Test func aDiscEndsAtItsRadius() {
         let scene = Self.skyLitScene()
         let values = Self.averages(scene, ground: Self.ground(radius: 3), samples: 64)

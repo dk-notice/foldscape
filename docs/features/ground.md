@@ -4,7 +4,8 @@
 
 A level ground under the fractal that catches its shadows and lights it a little from below.
 It is endless (out to the horizon) or a disc, and is seen from above only. It is matte, or has a
-shine: a mirror, brushed metal, still water, a polished floor.
+shine: a mirror, brushed metal, still water, a polished floor. It is flat, or has ripples: water
+in a breeze, rings spreading from the shape, rippled sand.
 
 | Endless, touching the shape | Disc (radius 3) |
 |---|---|
@@ -22,6 +23,12 @@ These three are seen from lower down (pitch 12°), where a reflection shows best
 light grey ground (0.8) at Metal 1, Roughness 0; brushed is the same at Roughness 0.3; the third
 is a near-black blue-green at Metal 0, Roughness 0.
 
+| Ripples: Waves | Rings | Choppy |
+|---|---|---|
+| ![The dark polished ground with wave trains running one way](../images/feature-ground-ripples-waves.jpg) | ![The same with rings spreading from under the shape](../images/feature-ground-ripples-rings.jpg) | ![The same with an irregular, choppy surface](../images/feature-ground-ripples-choppy.jpg) |
+
+The dark polished ground again with Ripples 0.1 at the starting size (0.3), in each pattern.
+
 ## How to use it
 
 Inspector → Light tab, **Ground** section. Every row: [controls.md, Light tab](../controls.md#light-tab).
@@ -36,18 +43,26 @@ Inspector → Light tab, **Ground** section. Every row: [controls.md, Light tab]
   light color (the color tints the reflection, and a dark one dims it); raise Roughness for
   brushed metal; still water or polished stone is Metal 0, Roughness 0 with a dark color, whose
   reflection is faint seen from above and strong from a low camera.
+- **Ripples** (0–0.3 on the slider, up to 1 typed): how steep the waves are; 0 is flat. **Ripple
+  size** (0.02–5 on the slider, 0.01–10 typed): the length of the longest waves, in the scene's
+  units. **Pattern:** Waves run one way, as wind raises them (along the world's x axis); Rings
+  spread from under the fractal and flatten outwards; Choppy has no direction. Ripples show best
+  on a ground with a shine, where the sun glitters on them at any Roughness. On a matte ground they show as light and
+  shade, like rippled sand.
 - **Shape** (Endless or Disc) and the disc's **Radius** (0.5–50 on
   the slider, 0.1–50 typed). A disc is centered under the fractal's [placement](placement.md), so it
   moves with it.
-- Reset puts color, roughness, metal, shape and radius back and keeps whether it shows and its height (it also makes
+- Reset puts color, roughness, metal, ripples, shape and radius back and keeps whether it shows and its height (it also makes
   a half-dissolved ground whole).
 
 Double-clicking the ground focuses the lens on it, and ⌘-double-click orbits a spot on it, like the
 shape ([controls.md, In the picture](../controls.md#in-the-picture)). Frame Shape and Get Out ignore it.
 
 The ground is saved and undone (Show ground and Touch Shape are one undo step each). It goes with the
-light: the mixer's B carries it, and the timeline blends it. With a ground on both ends, height, color
-and radius blend straight and Endless ↔ Disc switches at halfway. With a ground on one end only, it
+light: the mixer's B carries it, and the timeline blends it. With a ground on both ends, height, color,
+roughness, metal, radius and ripples blend straight, the ripples' size on a log scale, and Endless ↔ Disc
+and the ripples' pattern switch at halfway. When one end is flat, the other end's ripple size and
+pattern are used all the way, so its ripples just grow. With a ground on one end only, it
 **dissolves** in or out.
 
 ## How it works
@@ -79,6 +94,30 @@ light as the same thing seen directly, and the reflection of the shape is lit as
 Such a bounce leaves upwards, so the next thing the ray meets is the shape or the sky, never the
 ground again, and a path grows by at most as many rays as it had.
 
+**Ripples** don't raise the ground: it stays the flat plane, and only the way it faces is tilted
+at each point by the slope of a wave pattern (a bump map, the usual way to draw water). So
+ripples change what the ground reflects and how light falls on it, not where rays meet it. Each
+pattern is a sum of waves whose slope is worked out directly (`Ground.h`):
+
+- **Waves:** a handful of wave trains within 35° of the x axis, each shorter one a little less steep.
+- **Rings:** one circular wave about the point under the fractal's placement, half as steep 12
+  wave lengths out as at the middle.
+- **Choppy:** a few layers of smooth random bumps ("value noise"), each finer and turned.
+
+Ripples is the slope's root mean square (for Rings, at the middle); Ripple size scales the whole
+pattern.
+
+Far away a wave is smaller than a pixel, and its tilts would differ from sample to sample
+without ever settling. So each wave **fades out as the pixel's footprint on the ground nears
+its length** (from a quarter of a wave per pixel to a whole one; the footprint is longer along
+the view at a low angle), and the ground is made rougher there by the tilt taken away, which is
+what the hidden waves do on average. Far water is a soft sheen. That added roughness stops
+where a non-metal's shine would start to fade out (Roughness 0.7), so rough water still reflects.
+
+A ray leaving a tilted ripple can point down into the plane. It is turned back up (its
+direction mirrored in the plane), as the next wave would send it, with no light lost or gained.
+With Ripples 0 none of this runs.
+
 **The lowest point** (Show ground, Touch Shape) is measured by the renderer with small probe pictures
 looking straight up from below the shape: a narrow view from far below (backing off if the shape
 fills it), then a wider and a narrow one close under the lowest point found so far. Each pass stops up to half a pixel short of the surface,
@@ -95,15 +134,17 @@ ground (off, then on) makes a dissolved ground whole again.
 ⌘-double-click, scrolling towards the pointer). Frame Shape, Get Out and the lowest point measure the
 shape alone, with the ground switched off in their copy of the scene. The Normals, Depth and
 Albedo [debug views](../how-it-works.md#debug-views) show it, and the denoiser's guides see it
-(a shiny ground's mirror color and roughness too).
+(a shiny ground's mirror color and roughness too). Normals shows the ripples' tilt, and the
+denoiser's guides have it.
 
 ## Files
 
-- Model: `Foldscape/Model/Ground.swift` (settings, ranges, the hidden amount); blending in
-  `Blend.swift`.
+- Model: `Foldscape/Model/Ground.swift` (settings, ranges, the hidden amount, the ripples);
+  blending in `Blend.swift`.
 - Renderer: `GroundUniforms+Ground.swift` (the disc's center under the placement; matte or shiny),
   `Renderer+CameraProbes.swift` (`lowestPoint`, and the probes that switch the ground off).
-- Shaders: `Foldscape/Shaders/Ground.h` (`groundDistance`); the ground hit in `radiance()` and the
+- Shaders: `Foldscape/Shaders/Ground.h` (`groundDistance`; the ripples: `rippledNormal` and the
+  three patterns); the ground hit in `radiance()` and the
   shadow rays in `PathTracer.h`; the shine in `Gloss.h`; `DebugViews.h` (`groundBeforeShape`); the focus probe in
   `Render.metal`.
 - Interface: `Foldscape/UI/Inspector+Ground.swift`, `AppState+Ground.swift` (Show ground, Touch
@@ -128,10 +169,21 @@ Albedo [debug views](../how-it-works.md#debug-views) show it, and the denoiser's
     would show the sun, and over 10 times brighter than a matte ground there;
   - on the grey ground, Roughness 0.5 changes the picture, but a roughness too near 1 for the
     shader to tell from 1 gives the matte picture, value for value.
-- `GroundModelTests`: round trip, older files (no ground; a ground with no shine stays matte),
-  clamping, blends (both ends, one end, neither), the mixer and timeline carry it, the GPU values
+- `GroundTests`, with ripples:
+  - Ripples 0 gives the flat picture value for value, whatever size and pattern say (matte and
+    mirror);
+  - each pattern on a white mirror changes more than 1 pixel in 20 under a sky that brightens
+    with height, and under an even white sky no ground pixel is brighter than the sky and the
+    ground's mean stays above 0.9;
+  - ripples of the smallest size (too small for a pixel) blur the box's reflection, as a rough
+    ground does;
+  - on a matte ground in a low sun, ripples make some points over 10 % brighter than the flat
+    ground and some over 10 % darker.
+- `GroundModelTests`: round trip, older files (no ground; a ground with no shine stays matte and
+  flat), clamping, blends (both ends, one end, neither; the ripples' rules, and a flat end
+  taking the other's size and pattern), the mixer and timeline carry it, the GPU values
   (off when hidden or dissolved, the disc under the placement, shiny only with a shine the shader
-  can see).
+  can see, the ripples passed on with a size that is never 0).
 - `GroundUndoTests`: Show ground measures and sets the height in one undo step; Touch Shape moves
   only the height (and keeps it when nothing is measured); showing again makes a half-dissolved
   ground whole.
@@ -140,12 +192,16 @@ Albedo [debug views](../how-it-works.md#debug-views) show it, and the denoiser's
   without it; Normals and Depth show it; the furnace with a white box on a white ground and with a
   white ground far below (exact); the same with a shine on the ground, six pairs of Roughness and
   Metal from a rough metal to a mirror (far below: exact; touching the box: no pixel brighter
-  than the sky and a mean of at least 0.995); a half-dissolved ground averages halfway and repeats exactly.
-- `EverySettingTests`: the ground's Roughness and Metal survive a save and load, clamping, undo
-  and Swap, and move with a blend.
+  than the sky and a mean of at least 0.995); the same with ripples of 0.3 in each pattern, matte,
+  satin and a mirror; the Normals view shows each pattern's tilts (leaning both ways alike) and
+  none once the ripples are too small for a pixel; a half-dissolved ground averages halfway and repeats exactly.
+- `EverySettingTests`: the ground's Roughness, Metal and ripples survive a save and load,
+  clamping, undo and Swap, and move with a blend.
 - The opt-in `GroundSheets` renders the option sheet the look was chosen from (matte, endless, with
-  an optional disc), and the shine sheets: the ground's Roughness across, its Metal and color
-  down, on the default scene and Megastructure.
+  an optional disc), the shine sheets (the ground's Roughness across, its Metal and color
+  down, on the default scene and Megastructure), and the ripple sheets the patterns and bars
+  were chosen from (the three patterns down; steepness or size across; on a mirror and on dark
+  water).
 - Gallery and reference pictures unchanged with the ground off.
 - A matte ground was compared before and after the shine was added: the gallery's contact sheet
   and every earlier picture of these docs (six of them with a ground) came out byte for byte the
@@ -156,6 +212,15 @@ Albedo [debug views](../how-it-works.md#debug-views) show it, and the denoiser's
 - On screen: the two bars were dragged in the app (Metal to 1, Roughness to 0: the shape stood on
   a mirror) and Undo put Roughness back in one step (step 30b). The ground's shine was then
   checked by hand in the app (2026-12-02); it works.
+- Flat grounds were compared before and after the ripples were added: the gallery's contact
+  sheet and all 61 pictures of these docs came out byte for byte the same (one-off, step 30c).
+- Speed, default scene with a ground at 1600 × 1000 (M4 Max), before and after the ripples: a
+  flat matte ground 13.3 and 13.4 ms per sample, a flat mirror 12.2 and 12.4; a rippled mirror
+  12.4 (Rings) to 12.8 (Choppy), rippled matte 13.6 to 14.1 (one-off, step 30c).
+- The test for ripples too small to see was run with the added roughness switched off: it
+  failed, as it should (one-off, step 30c).
+- On screen: both ripple bars were dragged and each pattern clicked on a mirror ground, the
+  Normals view showed the tilts, and Undo put Ripple size back in one step (step 30c).
 - On screen: the Ground section's controls (Show ground, Height, Touch Shape, Color, Endless / Disc,
   Radius) were checked by hand in the app after step 24b (2026-12-02); they work.
 
@@ -166,11 +231,23 @@ Albedo [debug views](../how-it-works.md#debug-views) show it, and the denoiser's
 - How many samples a scene with a shiny ground needs, and how the denoiser handles one, were not
   measured (planned as step 31).
 - The bars of the ground's Roughness and Metal are rows of `RangeSheets`; those sheets were not
-  looked at (the shine sheets were).
+  looked at (the shine sheets were). The same goes for the two ripple bars (the ripple sheets
+  were).
+- How ripples blend in the mixer and on the timeline was checked on numbers only, not looked at.
+- How many samples rippled water needs was not measured (step 31).
 
 ## Known limits
 
-- Flat: no ripples or waves (planned as step 30c, [plan.md](../plan.md)).
+- Ripples only tilt the way the ground faces: waves cast no shadows on one another, the shape's
+  shadow keeps a straight edge, and where the ground meets the shape the line is level.
+- Ripples stand still: nothing moves them in a video. Waves always run along the world's x
+  axis ([ideas.md](../ideas.md)).
+- Where waves fade out with distance depends on the pixel's size, so a picture rendered larger
+  shows ripples a little further out than the window does.
+- Steep or very small ripples on a metal ground turn it pale towards the sun: sunlight
+  scattered by the waves, as on real water. It also settles slower than a flat ground.
+- Far from the world's origin (thousands of units) with a small Ripple size, ripples turn
+  blocky: the positions run out of float digits.
 - The mirror doesn't show the sun as a disc, only a small soft highlight, and the sky in it has
   no halo (as on a polished fractal: [Surface](surface.md), Known limits). Fog and the glow don't
   show in a reflection either: both belong to the camera's own ray.
@@ -219,6 +296,24 @@ Albedo [debug views](../how-it-works.md#debug-views) show it, and the denoiser's
   faster than a matte one (11.2 against 13.2 ms per sample), because its bounces leave for the
   sky. The fractal's own mirror bounces are still counted: there a chain of them has no end
   (step 30b).
+- **Ripples tilt the flat plane; they are not a raised surface.** A raised surface would have to
+  be marched like the fractal, giving up the exact, cheap plane, to show waves far smaller than
+  the scene. The price is no shadows between waves (step 30c).
+- **Waves too small for a pixel fade out and roughen the ground instead** (the idea of Toksvig's
+  "Mipmapping Normal Maps", 2005, and LEAN mapping, 2010). Left in, they are glitter noise that
+  never settles; simply faded, far water would be a perfect mirror (step 30c).
+- **A ray leaving a ripple downwards is turned back up, not dropped.** Dropped, it leaves dark
+  specks and loses light; turned up, a white rippled ground still disappears exactly in the
+  furnace (step 30c).
+- **Three patterns, chosen from the ripple sheets** (`GroundSheets`): Waves, Rings and Choppy
+  looked different enough to keep all three, and a new ground starts on Choppy, the most natural
+  water. Waves was first six trains spread over 130°, which wove a regular net; trains within 35°
+  of one heading give long crests (step 30c).
+- **Ripples is a slope, not a height,** so changing Ripple size keeps how broken the reflection
+  is. Its bar ends at 0.3: on the sheets a reflection was broken up beyond telling by 0.25.
+  Ripple size's bar is logarithmic, 0.02–5 (step 30c).
+- **In a blend, a flat end takes the other end's ripple size and pattern.** Blending them with
+  the flat end's unused values showed another pattern for half the blend, then jumped (step 30c).
 - **The Roughness and Metal bars are plain 0–1,** as on the Surface tab; on the shine sheets the
   steps from 0.6 down to 0 each looked different (step 30b).
 - **The color is clamped to 0–1 in the model.** Above 1 the ground would reflect more light than

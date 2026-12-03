@@ -6,13 +6,15 @@ import Testing
 /// Step 24a's option sheet: kinds of ground, colours and heights under two scenes, with a high
 /// and a low sun, for the owner to choose from (step 24a). Kept to compare grounds again.
 /// And the ground's shine (step 30b): one sheet per scene, the ground's Roughness across, its
-/// Metal and colour down.
+/// Metal and colour down. And its ripples (step 30c): the three patterns down, steepness or
+/// size across, on a mirror and on dark water.
 /// Not a pass/fail test, and off unless asked for:
 ///
 ///     TEST_RUNNER_GROUND_SHEETS=1 scripts/test.sh GroundSheets
 ///
 /// Output: `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeGround/ground-options.png` and
-/// `ground-shine-default.png`, `ground-shine-megastructure.png`. Choices: `docs/features/ground.md`.
+/// `ground-shine-default.png`, `ground-shine-megastructure.png`, `ripple-steepness-….png`,
+/// `ripple-size-….png`. Choices: `docs/features/ground.md`.
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["GROUND_SHEETS"] != nil))
 struct GroundSheets {

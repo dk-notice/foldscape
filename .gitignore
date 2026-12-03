@@ -4,6 +4,7 @@ DerivedData/
 *.xcuserstate
 build/
 .claude/worktrees/
+.claude/settings.local.json
 
 # File-sync conflict copies ("default 2.jpg"), in case the project sits in a synced folder
 *\ [0-9].*

@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "mcp__claude-artifacts",
+      "mcp__visualize",
+      "mcp__easel",
+      "mcp__Claude_Code_iOS_Simulator",
+      "mcp__Claude_Browser",
+      "mcp__mcp-registry",
+      "mcp__scheduled-tasks",
+      "mcp__terminal"
+    ]
+  }
+}

@@ -135,6 +135,19 @@ struct GlossRenderTests {
         #expect(softSize > 4 * sharpSize, "pixels above half the peak: soft \(softSize), sharp \(sharpSize)")
     }
 
+    /// No bright speckles round the foot of a shape on a half-shiny ground (step 31b): a
+    /// highlight met after a matte bounce is widened (`highlightAlphaAfterMatte` in Gloss.h), so
+    /// few pixels of a short render stand far above what they settle to. A speckle is one
+    /// sample many times too bright, so it shows as a pixel well above the long render's.
+    @Test func aShortRenderOfAShinyGroundHasFewSpeckles() throws {
+        let scene = try #require(SampleSheets.shinyScenes().first { $0.name == SampleSheets.speckleScene }).scene
+        let short = Self.brightness(scene, samples: 32), long = Self.brightness(scene, samples: 1024)
+        let speckled = zip(short, long).filter { $0 > 1.5 * $1 + 0.05 }.count
+        let share = Double(speckled) / Double(short.count)
+        // Measured: 1 pixel of 19 200 with the widening, 135 without it.
+        #expect(share < 0.002, "\(speckled) of \(short.count) pixels are speckles")
+    }
+
     /// Just below Roughness 1 the picture is nearly the matte one: no jump when the slider
     /// leaves its matte end (the matte surface has its own code).
     @Test func justBelowMatteLooksNearlyMatte() {

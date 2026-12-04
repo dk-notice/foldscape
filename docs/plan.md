@@ -151,14 +151,20 @@ layer over the surface, matte or shiny, with the color under it darkened as a we
   and top colors; tried on `FinishSheets.trial` first (owner chose to build it, 2026-12-04).
 
 ### 34 — Inspector layout, cleanup, batch-end checks
-Split in three (owner agreed, 2026-12-04), layout first so the cleanup also tidies any regrouped code:
+Split in four (owner agreed, 2026-12-04; 34c added the same day), layout first so the cleanup also tidies any regrouped code:
 - **34a Inspector layout:** done: [Inspector](features/inspector.md) (Decisions). The Surface
   tab became two sections, Color and Finish, each with its own Reset; the Light tab stays
   whole; the Shape tab waits for steps 36–37. View and Samples stay in the toolbar as menus that
   drop down. No second settings panel on the left (owner agreed, 2026-12-04).
 - **34b Cleanup:** `/simplify` and the review skills on the code changed since step 26 (steps
   27–33), by area; no picture may change.
-- **34c Batch-end checks:** the code-only read of the docs, the fresh-eyes code review, the Metal
+- **34c Tooltips** (owner asked, 2026-12-04): a hover tooltip on every inspector row of every
+  tab but Shape (Surface, Light, Lens, Post, and any other), saying in a sentence what the option
+  does and, where it helps, which way to move it ("higher: sharper reflections"). No "?" buttons
+  (they would add a column of icons; tooltips are the macOS way). The Shape tab's wait for step 37,
+  after the review may cut or rename its rows. **Done when:** every row outside Shape has one
+  (a test lists any that don't), checked on screen.
+- **34d Batch-end checks:** the code-only read of the docs, the fresh-eyes code review, the Metal
   validation run; then tag `v1.3`.
 
 ## Batch 4 — Shape review → `v1.4` (outline)
@@ -181,7 +187,7 @@ range. No app change.
 Shape page's Decisions, plus which new options step 38b should try.
 
 ### 37 — Apply the review
-The Shape tab: the decisions, a description on every setting (idea) and the morph slider in Base Shape (idea).
+The Shape tab: the decisions, a tooltip on every Shape row (the other tabs got theirs in 34c) and the morph slider in Base Shape (idea).
 
 **Done when:** the Shape tab matches the decisions; old files and presets load and look the same (map or
 clamp removed settings); every row has hover text.

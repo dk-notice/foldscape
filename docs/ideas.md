@@ -38,7 +38,8 @@ feature page says what was built).
   the one being edited first, kept by key. **Planned: step 35b.**
 - **A description on every setting** (ray, 2026-11-30): hover text on each inspector row, and a one-line
   description under each section heading. Today only the toolbar, mixer and a few rows have `.help` →
-  housekeeping, any step. **Planned: step 37.**
+  **Planned: step 34c** (tooltips outside the Shape tab), **step 37** (the Shape tab's). The
+  one-line description under each section heading is not planned.
 - **More for the inspector's slider** (built in step 28a: the one-strip bar with fine control and fill from
   zero; `docs/features/inspector.md`). Left out, parked:
   1. **Scroll to nudge** while hovering. Must not fight scrolling the inspector (a modifier key, or only

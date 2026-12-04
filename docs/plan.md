@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`. Now: Batch 3 (Materials); steps 30 to 33 are done, 34 (cleanup and inspector check) is next.
+`v1.2`. Now: Batch 3 (Materials); steps 30 to 33 are done, 34a (inspector layout) is next.
 
 ## Finished steps
 
@@ -149,9 +149,17 @@ layer over the surface, matte or shiny, with the color under it darkened as a we
   color (a checkbox under the Material menu, then in each color's swatch), for plane, gradient
   and top colors; tried on `FinishSheets.trial` first (owner chose to build it, 2026-12-04).
 
-### 34 — Cleanup and inspector check
-`/simplify` as usual, plus an inspector layout check: screenshots of every tab (the Light and Surface
-tabs will be at their longest) for the owner to decide whether anything should be regrouped. Then tag `v1.3`.
+### 34 — Inspector layout, cleanup, batch-end checks
+Split in three (owner agreed, 2026-12-04), layout first so the cleanup also tidies any regrouped code:
+- **34a Inspector layout:** screenshots of every tab with every section open, and the toolbar; the
+  owner decides what to regroup. Proposed: more tabs in the one inspector (Surface split into Color
+  and Finish; perhaps Light into Lights and World), not a second settings panel on the left, which
+  would take about 300 points from the picture (owner agreed). Also the toolbar's View and Samples
+  pop-ups (`docs/tweaks.md`): menus that open downwards, and whether they stay in the toolbar.
+- **34b Cleanup:** `/simplify` and the review skills on the code changed since step 26 (steps
+  27–33), by area; no picture may change.
+- **34c Batch-end checks:** the code-only read of the docs, the fresh-eyes code review, the Metal
+  validation run; then tag `v1.3`.
 
 ## Batch 4 — Shape review → `v1.4` (outline)
 
@@ -189,6 +197,8 @@ clamp removed settings); every row has hover text.
 Buttons for a random scene and a variation of the current one, within the ranges the review set (idea);
 "fill B with a variation of A" for the mixer. Recent results stay as a strip of small pictures (35's
 thumbnails) to click back to, so a good one is never lost (idea: From gpucaster-mac).
+Raise with the owner then (2026-12-04): a left sidebar for things to browse and pick from (this
+strip, a preset browser with thumbnails), while settings stay in the one inspector on the right.
 
 **Done when:** most random results are worth looking at (judged on a sheet of ~20), each press is one
 undo step.

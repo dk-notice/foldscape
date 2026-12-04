@@ -155,6 +155,10 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   `print` output is lost when the app is killed). A freshly launched, active window sometimes captures
   black while it renders fine; take the screenshot again later.
 - A test scene with a mixer in it (B filled, amount set) shows the mixer without the B pop-up menu.
+- Don't end an on-screen check with `pkill` while the scene has unsaved edits: the app leaves
+  a recovery copy (`~/Library/Application Support/Foldscape/Autosave/`), and the next test run
+  starts the app, which asks "Restore your unsaved changes?" and waits until the test runner
+  times out (step 31c). Undo the edits first, or answer the question with Don't Restore.
 - Alerts ("Save changes?") are their own window: `app_list_windows`, then screenshot that `window_id`.
 - **Crash backup (27b):** killing a test copy with unsaved edits leaves
   `~/Library/Application Support/Foldscape/Autosave/`, and the next launch (the owner's too) asks

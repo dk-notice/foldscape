@@ -8,6 +8,8 @@ import Testing
 /// (a metal takes the surface colour), Megastructure as it is and in a plain steel colour, and
 /// one view from inside a hollow by headlight (`HeadlightSheets.caves`), where a shiny surface
 /// mostly reflects the shape itself.
+/// Two more sheets judge a clear coat (step 32) over matte, satin and rough metal surfaces
+/// (`coatBases()`): `coat.png` (Coat across) and `coat-roughness.png` (Coat roughness across).
 /// Not a pass/fail test, and off unless asked for:
 ///
 ///     TEST_RUNNER_MATERIAL_SHEETS=1 scripts/test.sh MaterialSheets

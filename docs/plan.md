@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`. Now: Batch 3 (Materials); steps 30 and 31 are done, 32 (clear coat) is next.
+`v1.2`. Now: Batch 3 (Materials); steps 30 to 32 are done, 33 (material presets) is next.
 
 ## Finished steps
 
@@ -48,6 +48,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 30c | Ripples on the ground: steepness, size and three patterns (Waves, Rings, Choppy) chosen from sheets; waves too small to see roughen the ground instead; a flat ground unchanged to the bit |
 | 31a–b | Noise check: sample sheets for shiny surfaces and grounds beside their matte twins; the bright speckles of shiny grounds cured by widening a highlight met after a matte bounce; matte pictures unchanged to the bit |
 | 31c | Glitter smoothing: a slider (default 0) that widens highlights where the surface bends within a pixel, so a polished shape with fine detail settles in far fewer samples; at 0 every picture unchanged to the bit |
+| 32 | Clear coat on the fractal: Coat and Coat roughness, a second colorless shine that splits the light with the surface below; the color under it darkened as a wet stone's is (chosen from a sheet); at Coat 0 every picture unchanged to the bit |
 
 ## Batch-end checks
 
@@ -135,9 +136,8 @@ that still glittered at 1024 samples): done, [Surface](features/surface.md). Gli
 a slider on the Surface tab, default 0.
 
 ### 32 — Clear coat
-A glossy layer over the coloured base (idea: Fresnel / wet glossy coat).
-
-**Done when:** a coloured fractal can look glazed or lacquered, with coat strength and roughness controls.
+Done: [Surface](features/surface.md). Coat and Coat roughness (Surface tab): a clear glossy
+layer over the surface, matte or shiny, with the color under it darkened as a wet stone's is.
 
 ### 33 — Material presets
 A menu (Chalk, Satin, Glazed ceramic, Polished stone, Gold, Copper, Brushed steel, …), each chosen from a

@@ -151,7 +151,7 @@ unopened, so a new formula would change one file.
 | `Placement.h` | The placed fractal: world point → fractal space, distances scaled back, the moved bounding ball. |
 | `Marcher.h` | The bounding ball, sphere tracing, surface directions; camera rays also gather the glow. |
 | `PathTracer.h` | The ground or the shape, whichever is nearer; sky, halo, fog; the sun and extra lights (next event estimation); bounces; surface color. |
-| `Gloss.h` | A surface with a shine (Roughness below 1 or Metal above 0), the fractal's or the ground's: mirror facets, highlights, where a bounce goes. Matte surfaces don't use it. |
+| `Gloss.h` | A surface with a shine (Roughness below 1 or Metal above 0), the fractal's or the ground's: mirror facets, highlights, where a bounce goes; and the fractal's clear coat. Matte surfaces without a coat don't use it. |
 | `Ground.h` | The ground: a level plane met exactly by one division per ray, not marched. Its ripples: wave patterns that tilt the way it faces. |
 | `Fog.h` | Height fog: how much of a surface shows through along a camera ray. |
 | `Guides.h`, `DebugViews.h`, `Random.h`, `SRGB.h` | Denoiser guides; the debug views; random numbers from pixel and sample number only; the sRGB curve. |

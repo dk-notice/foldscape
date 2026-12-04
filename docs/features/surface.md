@@ -31,6 +31,23 @@ Metal 0):
   color. (The third picture changes the coloring too: Planes, with Banding light a gold and
   Banding dark the same gold at 0.7 of its brightness, Fold color 0 and Slope amount 0.)
 
+**Coat** lays a clear glossy layer over the surface, like lacquer, glaze or a film of water. A
+new scene has none (Coat 0):
+
+| No coat | Coat 1 | Gold at Roughness 0.5 under Coat 1 |
+|---|---|---|
+| ![The default scene seen close, matte](../images/feature-surface-coat-0.jpg) | ![The same view under a full coat](../images/feature-surface-coat-1.jpg) | ![A rough gold shape under a full coat](../images/feature-surface-coat-gold.jpg) |
+
+- The coat has its own sharp reflections, whatever is below: a crisp highlight over a matte
+  color (glazed ceramic), or over the wide soft one of a satin or rough metal surface (lacquer,
+  car paint).
+- The color under a coat comes out darker and richer, as a wet stone does.
+- **Coat roughness** sets how sharp the coat's reflections are, apart from the Roughness of the
+  surface below.
+
+(The pictures are the default scene with the camera at 0.45 of its distance; the third has the
+gold coloring above.)
+
 ## How to use it
 
 Inspector → Surface tab (⌥⌘2), **Material** section. Every row:
@@ -53,7 +70,10 @@ Inspector → Surface tab (⌥⌘2), **Material** section. Every row:
 - **Roughness** (0–1; 1 is matte) and **Metal** (0–1). Gold, copper or steel is Metal 1 with that
   metal's color as the surface color. A metal takes about three to four times the samples of a matte surface to settle; a non-metal's shine costs almost nothing.
   The [ground](ground.md) has its own Roughness and Metal (Light tab).
-- **Glitter smoothing** (0–1, default 0; greyed out on a matte surface). A polished shape whose
+- **Coat** (0–1, default 0): how much of a clear coat lies over the surface. **Coat roughness**
+  (0–1, default 0.1; greyed out while Coat is 0): 0 is a polished coat. A coat costs 1 to 3 %
+  more time per sample and settles about as fast as the surface below it.
+- **Glitter smoothing** (0–1, default 0; greyed out on a matte surface without a coat). A polished shape whose
   detail is finer than a pixel glitters: each pixel holds many tiny facets, a few of which flash
   the sun at the camera, and the picture takes thousands of samples to settle. Raising the
   slider calms that, and the picture comes out a little darker and softer. Flat polished faces
@@ -149,8 +169,24 @@ Three things are particular to Foldscape:
   own sharpness, so reflections of the sky and the shape don't change. At 0 the bend is not
   read at all, and every picture keeps every bit.
 
+- **A clear coat is a second, colorless shine on top.** Each sample picks one facet of the
+  coat. It mirrors Coat × (4 % head on, everything at a grazing angle) of the light, and the
+  rest goes through to the surface below, which then reflects as it would bare (matte, or with
+  its own shine). So the coat splits the light and adds none: a white surface under any coat
+  still sends on exactly what it receives. The bounce goes off the coat's facet as often as
+  its share, and otherwise off the surface below. Each light adds the coat's highlight plus
+  what the surface below shows of it through the coat. The coat's highlight is widened by the
+  rules above (after a matte bounce, and by Glitter smoothing), as the surface's own is.
+- **The color under a coat is darkened.** Light leaving the surface inside the coat meets the
+  coat's top from within, where much of it is mirrored back down to be tinted again. With k
+  the share sent back, a color c shows as c (1 − k) / (1 − c k): white stays white, a mid grey
+  of 0.5 shows as 0.29. k is 0.6 over a matte or rough surface and falls to 0.09 over a
+  polished metal, whose light leaves in one direction and mostly gets out. Coat below 1
+  applies that much of the darkening.
+
 The denoiser is told about the shine: its guide images carry each pixel's mirror color and
-roughness ([Rendering](rendering.md)).
+roughness ([Rendering](rendering.md)). Under a coat they carry the coat's 4 % and the sharper
+of the two roughnesses.
 
 Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../math.md#a-surface-with-a-shine).
 
@@ -162,7 +198,8 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - Renderer: `MaterialUniforms+Material.swift` (sends the gradient colors in Oklab).
 - Shaders: `colourSources()` in `Foldscape/Shaders/DistanceEstimate.h` (the record);
   `surfaceColour()`, `foldColour()`, `gradientColour()` in `PathTracer.h`; `onSurface()` in
-  `Marcher.h`; the shine in `Gloss.h` (`glossAt()`, `reflected()`, `glossBounce()`), used by
+  `Marcher.h`; the shine in `Gloss.h` (`glossAt()`, `reflected()`, `glossBounce()`; the coat's
+  `coatAt()` and `underCoat()`), used by
   `radiance()` in `PathTracer.h` for the fractal and for a shiny ground.
 - Interface: `Foldscape/UI/Inspector+Material.swift`, `GradientStrip.swift`, `ColourSwatch.swift`,
   `ColourWheel.swift`, `HSBColour.swift`.
@@ -229,6 +266,34 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - On screen: in the glittering view, dragging Glitter smoothing to 0.53 restarted the picture
   and it settled visibly calmer; Undo put the slider back to 0; with Roughness 1 and Metal 0
   the row was greyed out (step 31c).
+- `GlossTests.aCoatSplitsTheLightAndAddsNone` (on the GPU, no picture): a white surface under
+  a coat (over matte, satin and a rough metal) never multiplies a path's light by more than 1
+  and on average by exactly 1, and lights and bounces agree within 0.01 for coats of
+  Roughness 0.5 and 0.8. `aGreyUnderACoatIsDarker`: a grey of 0.5 under a full coat shows as
+  0.314 head on (the coat's 4 % plus 0.96 × 0.286).
+- Lights and bounces were compared once for a polished coat (Coat roughness 0.2, nine cases,
+  8 million samples each): within 0.008 (one-off, step 32).
+- `FurnaceTests.aWhiteBoxUnderACoatDisappears`: a white box under a full coat (over matte,
+  satin and a rough metal) in a white sky still disappears.
+- `GlossRenderTests.aCoatAddsASharpHighlightOverAWideOne`: on a rough metal face (Roughness
+  0.6) a coat of Roughness 0.2 more than doubles the brightness where a mirror would show the
+  sun, and adds under a fifth 20 pixels aside. `coatRoughnessDoesNothingWithoutACoat`: at
+  Coat 0, changing Coat roughness changes no bit of the picture.
+- `GuideImageTests.aCoatIsWrittenForTheDenoiser`: a coated matte surface is written with the
+  coat's 4 % as its mirror color and the coat's roughness (0.7 for a duller coat).
+- `EverySettingTests` and `SceneFileTests`: Coat and Coat roughness survive a save and load,
+  clamping, undo and Swap, blend straight, clamp to 0–1, and read as no coat from an older file.
+- With Coat at 0, every picture of these docs came out byte for byte the same before and
+  after the coat was added (one-off, step 32).
+- Speed at 1600 × 1000, best of 5, old and new shader run in turn: at Coat 0 the default
+  scene and a gold one took the same time per sample as before (within 1 %); a full coat cost
+  2 to 3 % on the matte default scene (9.0 to 9.2–9.3 ms) and 1 to 2 % on gold (one-off, step 32).
+- The darkening under a coat and the starting Coat roughness were chosen on `MaterialSheets`
+  (`coat`, `coatRoughness`): six surfaces down, and a full coat with none, half and all of
+  the darkening across.
+- On screen: dragging Coat to 0.9 restarted the picture, which came out darker and glossier,
+  and un-greyed Coat roughness and Glitter smoothing; dragging Coat roughness changed it
+  again; Undo twice put both back (step 32).
 - How many samples a shine needs was measured with the opt-in `SampleSheets`
   ([Rendering](rendering.md), Decisions, "Sample numbers").
 - `GuideImageTests`: the denoiser's guides carry a metal's mirror color and roughness, none for a
@@ -269,6 +334,11 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   same glitter seen directly.
 - A highlight from the headlight or an extra light has no test of its own: they go through the
   same `reflected()` as the sun's.
+- The coat is not compared with another renderer's pictures, and how many samples a coated
+  surface needs was not measured on `SampleSheets` (a non-metal's shine, which a coat is, cost
+  almost nothing there). The darkening's two numbers (0.6 and 0.09) are worked out for a coat
+  like glass or lacquer, not measured. Coat below 1 was looked at only at 0.5, on a sheet.
+- The Coat roughness bar's steps could not be told apart on its 240 × 160-pixel range sheet.
 
 ## Known limits
 
@@ -291,6 +361,16 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   same grain ([Rendering](rendering.md), Decisions). A non-metal's shine costs almost nothing.
 - Glitter smoothing above 0 costs 11 to 15 % more time per sample on a shiny shape: four more
   distance readings at every hit on the shape.
+- The coat is on the fractal only (the [ground](ground.md) has its own Roughness and Metal),
+  is colorless, and is always like glass or lacquer: 4 % head on at Coat 1.
+- A coat over a polished non-metal (Roughness under 0.7, Metal 0) shows two colorless
+  reflections, the coat's and the surface's own under it: about 8 % head on. Under real
+  lacquer the lower one would nearly vanish.
+- The light a coat lets in is worked out from the viewer's side only: light arriving at a
+  grazing angle should be turned away by the coat more than it is, so coated surfaces lit
+  from the side are a little brighter than they should be.
+- A coat's reflection of the sky and the shape is found by 4 % of the samples seen head on
+  (more towards grazing angles), so it settles slower than the highlights do.
 - A polished shape with detail finer than a pixel glitters and settles slowly, and is
   brighter the smaller the picture is rendered, unless Glitter smoothing is raised (default
   0). Raised, the picture is darker than at 0: by 26 % for the glittering view above at 0.5,
@@ -404,6 +484,33 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   the path's blur as well (31b's `blur`) brought that to 3.2 %, because half that view is a
   reflection. Only highlights are widened: widening the bounce too would blur the mirror
   images (step 31c).
+- **A coat's sampled facet splits the light; the surface below gets all the rest.** The same
+  rule as for the shine itself (above): every sample then carries on at most what a white
+  surface would, and the furnace test stays exact. The bounce is chosen by the coat's share
+  itself, so neither choice needs a weight. Mirrored light that can't get out past the coat's
+  other facets goes to the surface below too, not into a "caught" term of its own. Adding the
+  coat's highlight on top of the bare surface (the plain layering) would create light at
+  grazing angles (step 32).
+- **The color under a coat is darkened, by the full worked-out amount** (owner chose it from
+  a sheet of none, half and all, 2026-12-03). Without it a coated matte surface came out
+  paler than the bare one (the coat adds the sky's reflection and takes nothing away), and a
+  coat over matte looked like Roughness 0 with Metal 0. The formula and its 0.6 are OpenPBR
+  Surface's "coat darkening" ([references.md](../references.md)); it leaves white white, so
+  the furnace tests hold. No slider for it: it follows Coat (step 32).
+- **Coat roughness starts at 0.1, and a new scene and older files have Coat 0** (owner, from
+  `MaterialSheets.coatRoughness`, 2026-12-03). At Coat 0 none of the coat's code runs
+  (`coated` in `radiance()`), so every earlier picture keeps every bit (step 32).
+- **A coat doesn't fade out towards Coat roughness 1,** as a non-metal's shine does towards
+  Roughness 1: that fade is there so the Roughness slider's end meets chalk without a jump,
+  and Coat has its own 0. In the denoiser's guides a dull coat is written no rougher than
+  0.7, or the fade there would write it as no shine (step 32).
+- **The coat is on the fractal only, and a surface's own shine stays under it.** The ground
+  already has a mirror, brushed metal and water. Keeping the lower shine is what gives a
+  crisp highlight inside a soft one on a satin surface; its cost is under Known limits
+  (step 32).
+- **The Coat and Coat roughness bars are plain 0–1.** On their `RangeSheets` rows Coat
+  darkens and gains its sheen in even steps; Coat roughness could not be judged at that size
+  and takes the Roughness bar's travel, with the same α = roughness² behind it (step 32).
 - **Highlights of lights use α of at least 0.03; bounces go down to 0.001.** A bounce ray can't
   find the sun (the sky it sees has no sun in it, so that sunlight isn't counted twice), so the
   sun reaches a shiny surface only by aiming at it, and a highlight narrower than the sun's disc

@@ -259,7 +259,9 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
 - `MaterialSheets` (Roughness against Metal, step 30a): `TEST_RUNNER_MATERIAL_SHEETS=1 scripts/test.sh MaterialSheets`.
   Writes `FoldscapeMaterials/<scene>.png` (`default.png`, `gold.png`, `megastructure.png`,
   `megastructure-steel.png`, `hollow.png`): seven Roughness values across, three Metal values
-  down. The sheets to choose material values from.
+  down. The sheets to choose material values from. Also `coat.png` and `coat-roughness.png`
+  (step 32): six surfaces down (`coatBases()`: matte, satin, rough metal), Coat or Coat
+  roughness across.
 - `SampleSheets` (sample counts, steps 15 and 31a; run alone): `TEST_RUNNER_SAMPLE_SHEETS=1`. Renders raw /
   window-fade / denoised sheets against a 4096-sample render, and 8–32-sample clips, into
   `FoldscapeSamples/`. One test each: `SampleSheets/sheets` (the step 15 scenes), `SampleSheets/clips`,

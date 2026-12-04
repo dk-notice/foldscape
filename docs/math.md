@@ -326,7 +326,20 @@ surface colour.
   mirror facet's 1 / (4 (n·l)(n·v)) folded in, and S is taken at this light's h. The π is there
   because the lights' values are "what a matte white surface facing the light shows".
 
-`GlossTests` checks that the bounce and the light rule give the same total for a white sky.
+- **A clear coat** (step 32), on the fractal only. k is Coat, r_c Coat roughness, α_c its α
+  (with the same floors and widening as above). First the colour below is darkened:
+  c′ = c · (1 − k + k (1 − i) / (1 − c i)), with i the share of light sent back down by the
+  coat's top: i = mix(0.6, mix(0.09, 0.6, r), m). 0.6 = 1 − (1 − 0.09) / 1.5² for light
+  leaving every way under a layer of index 1.5 (0.09: its Fresnel reflection averaged over
+  all angles); 0.09 for a polished metal. Then one sample picks a coat facet h_c as above
+  and the coat takes P = G_c · k · F(0.04, v·h_c). The bounce goes off that facet with
+  chance P and the path's light unchanged, else off the surface below with the weights
+  above. A light from l adds light × (n·l) × (π · D_c · k · F(0.04, v·h) · V_c + (1 − P) · B),
+  where B is what the surface below shows of that light (c′ if matte, else the bracket of
+  the rule above). For white, c′ = 1 and P + (1 − P) = 1.
+
+`GlossTests` checks that the bounce and the light rule give the same total for a white sky,
+bare and under a coat.
 
 ## Post
 

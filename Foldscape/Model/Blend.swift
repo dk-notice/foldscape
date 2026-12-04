@@ -262,6 +262,15 @@ nonisolated extension Material {
     }
 }
 
+nonisolated extension Finish {
+    static func blend(_ a: Finish, _ b: Finish, _ t: Double) -> Finish {
+        var mix = a
+        mix.roughness = Blend.value(a.roughness, b.roughness, t)
+        mix.metal = Blend.value(a.metal, b.metal, t)
+        return mix
+    }
+}
+
 nonisolated extension Lighting {
     /// The sun and each extra light blend as `Light.blend`; the sky straight. Extra lights pair up
     /// by place in the list: a light on one end only fades in from (or out to) nothing, and two

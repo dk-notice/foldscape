@@ -191,34 +191,6 @@ nonisolated extension Material {
         return list.map { $0.clamped() }
     }
 
-    /// The finishes each color reflects with: its own with `finishPerColour` on, otherwise the
-    /// whole surface's. A blend between a scene with per-color finishes and one without uses
-    /// these, so the colors of the second keep the look they had.
-    var effectivePlaneFinishes: [Finish] {
-        finishPerColour ? planeFinishes : Array(repeating: surfaceFinish, count: planeFinishes.count)
-    }
-    var effectiveGradientFinishes: [Finish] {
-        finishPerColour ? gradientFinishes : Array(repeating: surfaceFinish, count: gradientFinishes.count)
-    }
-    var effectiveTopFinish: Finish { finishPerColour ? topFinish : surfaceFinish }
-    /// The gradient's finishes as `count` stops, as `gradientStops` does for its colors: its own
-    /// when the count matches, otherwise its ramp sampled at `count` even steps (eased between
-    /// stops, as the shader blends them).
-    func gradientFinishStops(_ count: Int) -> [Finish] {
-        let finishes = effectiveGradientFinishes
-        let used = gradientCount.clamped(to: Self.gradientCountRange)
-        if count == used { return Array(finishes.prefix(count)) }
-        return (0..<count).map { step in
-            let x = Double(step) / Double(count) * Double(used)
-            let i = Int(x.rounded(.down)) % used, j = (i + 1) % used
-            let f = x - x.rounded(.down)
-            return Finish.blend(finishes[i], finishes[j], f * f * (3 - 2 * f))
-        }
-    }
-
-    /// `roughness` and `metal` as one `Finish`.
-    var surfaceFinish: Finish { Finish(roughness: roughness, metal: metal) }
-
     /// A colour list cut or topped up from `defaults` to their length, each colour clamped.
     private static func padded(_ colours: [SIMD3<Double>], from defaults: [SIMD3<Double>]) -> [SIMD3<Double>] {
         var list = Array(colours.prefix(defaults.count))

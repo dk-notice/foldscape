@@ -226,6 +226,9 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   default scene, gold and the glittering view took the same time per sample as before
   (within 0.5 %); at 0.5 gold took 15 % longer (7.8 to 9.0 ms) and the glittering view 11 %
   (28.4 to 31.5 ms) (one-off, step 31c).
+- On screen: in the glittering view, dragging Glitter smoothing to 0.53 restarted the picture
+  and it settled visibly calmer; Undo put the slider back to 0; with Roughness 1 and Metal 0
+  the row was greyed out (step 31c).
 - How many samples a shine needs was measured with the opt-in `SampleSheets`
   ([Rendering](rendering.md), Decisions, "Sample numbers").
 - `GuideImageTests`: the denoiser's guides carry a metal's mirror color and roughness, none for a

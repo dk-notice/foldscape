@@ -54,6 +54,12 @@ nonisolated struct Material: Codable, Equatable {
     /// 0: stone, plastic, paint: a colourless shine over the surface colour. 1: metal: no
     /// colour underneath, and the reflection itself takes the surface colour (gold, copper).
     var metal = 0.0
+    /// How much the sun's and the lights' highlights are widened where the surface bends within
+    /// one pixel (step 31c). 0: not at all, the picture before 31c: a polished shape with detail
+    /// finer than a pixel glitters and settles slowly. Higher: calmer, a little darker and
+    /// softer. Does nothing on a matte surface. The shader's strength is 4 × its square
+    /// (`MaterialUniforms`), so the middle of the slider is the strength 1 of 31c's sheet.
+    var glitterSmoothing = 0.0
 
     /// Above 1 a surface would reflect more light than reaches it.
     static let colourRange: ClosedRange<Double> = 0...1
@@ -119,6 +125,7 @@ nonisolated extension Material {
         gradientOffset = try c.decodeIfPresent(Double.self, forKey: .gradientOffset) ?? d.gradientOffset
         roughness = try c.decodeIfPresent(Double.self, forKey: .roughness) ?? d.roughness
         metal = try c.decodeIfPresent(Double.self, forKey: .metal) ?? d.metal
+        glitterSmoothing = try c.decodeIfPresent(Double.self, forKey: .glitterSmoothing) ?? d.glitterSmoothing
     }
 
     /// Every value inside what the renderer handles. A plane or gradient colour list of the
@@ -140,6 +147,7 @@ nonisolated extension Material {
         material.slopeAngle = slopeAngle.clamped(to: Self.slopeAngleRange)
         material.roughness = roughness.clamped(to: Self.amountRange)
         material.metal = metal.clamped(to: Self.amountRange)
+        material.glitterSmoothing = glitterSmoothing.clamped(to: Self.amountRange)
         return material
     }
 

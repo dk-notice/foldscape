@@ -238,6 +238,7 @@ nonisolated extension Material {
         mix.gradientOffset = Blend.value(a.gradientOffset, b.gradientOffset, t)
         mix.roughness = Blend.value(a.roughness, b.roughness, t)
         mix.metal = Blend.value(a.metal, b.metal, t)
+        mix.glitterSmoothing = Blend.value(a.glitterSmoothing, b.glitterSmoothing, t)
         return mix
     }
 }

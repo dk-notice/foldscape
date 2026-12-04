@@ -320,6 +320,7 @@ typedef struct {
     float gradientAmount;   // 0: fold colours, 1: gradient; in between they crossfade
     float roughness;        // 1: matte … 0: polished (the slider's value; GGX's α is its square)
     float metal;            // 0: a colourless shine over the colour … 1: the reflection takes the colour
+    float glitterSpread;    // how much a highlight widens per unit of the surface's bend within a pixel; 0: not at all
 } MaterialUniforms;
 
 #endif

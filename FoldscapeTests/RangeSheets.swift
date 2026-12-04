@@ -123,6 +123,8 @@ struct RangeSheets {
             prepare: { $0.material.metal = 1 }, set: { $0.material.roughness = $1 }),
         Row(name: "Metal", bar: .metal,
             prepare: { $0.material.roughness = 0.3 }, set: { $0.material.metal = $1 }),
+        Row(name: "Glitter smoothing", bar: .glitterSmoothing,
+            prepare: { $0.material.roughness = 0; $0.material.metal = 1 }, set: { $0.material.glitterSmoothing = $1 }),
         Row(name: "Slope amount", bar: .slopeAmount,
             set: { $0.material.slopeAmount = $1 }),
         Row(name: "Slope angle", bar: .slopeAngle,

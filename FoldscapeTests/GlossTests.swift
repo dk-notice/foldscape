@@ -154,6 +154,54 @@ struct GlossRenderTests {
         #expect(share < 0.002, "\(speckled) of \(short.count) pixels are speckles")
     }
 
+    /// A polished metal shape standing on a mirror ground, seen close and low with a low sun, so
+    /// much of its detail is finer than a pixel: the view that glittered and settled slowly
+    /// before step 31c (a scene the owner saved).
+    static func glitteringShape(smoothing: Double) -> SceneModel {
+        var scene = SceneModel()
+        scene.material.roughness = 0
+        scene.material.metal = 1
+        scene.material.glitterSmoothing = smoothing
+        scene.ground = Ground(isShown: true, height: -1.618, colour: [0.25, 0.25, 0.25], roughness: 0, metal: 1)
+        scene.camera = OrbitCamera(target: [-0.598, -1.555, -1.148], distance: 1.889, yaw: -119.9, pitch: 23,
+                                   fieldOfView: 42)
+        scene.lighting.sunAzimuth = 126.25
+        scene.lighting.sunElevation = 19
+        scene.lighting.sunSize = 4.58
+        return scene
+    }
+
+    /// Glitter smoothing (step 31c) calms that view: far fewer pixels of a short render stand
+    /// well above what they settle to.
+    @Test func glitterSmoothingCalmsAPolishedShape() throws {
+        func speckles(smoothing: Double) -> Int {
+            let scene = Self.glitteringShape(smoothing: smoothing)
+            let short = Self.brightness(scene, samples: 32), long = Self.brightness(scene, samples: 1024)
+            return zip(short, long).filter { $0 > 1.5 * $1 + 0.05 }.count
+        }
+        let without = speckles(smoothing: 0), with = speckles(smoothing: 0.5)
+        // Measured: 374 pixels of 19 200 without, 11 with.
+        #expect(with * 3 < without, "speckled pixels: \(with) with smoothing, \(without) without")
+    }
+
+    /// A flat polished face has no bend within a pixel, so Glitter smoothing leaves its
+    /// highlight exactly as sharp and as bright as it was, even at the slider's top.
+    @Test func glitterSmoothingLeavesAFlatFaceAlone() throws {
+        var scene = Self.mirroringTheSun(roughness: 0.2, metal: 1)
+        let plain = Self.brightness(scene)
+        scene.material.glitterSmoothing = 1
+        let smoothed = Self.brightness(scene)
+        let peak = try #require(plain.max())
+        // The middle of the picture: the top face round the highlight, away from the box's edges.
+        var largest: Float = 0
+        for y in Self.height / 2 - 15..<Self.height / 2 + 15 {
+            for x in Self.width / 2 - 20..<Self.width / 2 + 20 {
+                largest = max(largest, abs(plain[y * Self.width + x] - smoothed[y * Self.width + x]))
+            }
+        }
+        #expect(largest < 0.001 * peak, "largest change \(largest), highlight peak \(peak)")
+    }
+
     /// Just below Roughness 1 the picture is nearly the matte one: no jump when the slider
     /// leaves its matte end (the matte surface has its own code).
     @Test func justBelowMatteLooksNearlyMatte() {

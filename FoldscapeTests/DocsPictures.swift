@@ -87,6 +87,10 @@ struct DocsPictures {
         scenes.append(("feature-surface-roughness-03", polished))
         scenes.append(("feature-surface-metal", metal))
         scenes.append(("feature-surface-gold", gold))
+        // Glitter smoothing (step 31c): a polished metal shape on a mirror ground, seen close
+        // with a low sun (the default scene shows too little glitter at this size).
+        scenes.append(("feature-surface-glitter-smoothing-0", GlossRenderTests.glitteringShape(smoothing: 0)))
+        scenes.append(("feature-surface-glitter-smoothing-05", GlossRenderTests.glitteringShape(smoothing: 0.5)))
         scenes += try await lightSkyGroundScenes()
         scenes += cameraLensScenes()
         scenes += try mixerTimelineScenes()

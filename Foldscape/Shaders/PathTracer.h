@@ -246,8 +246,9 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
     float3 throughput = 1.0;  // the share of light leaving the current surface that reaches the camera
     float tolerance = 0.0;    // the camera ray's hit width, reused by every later ray
     // How blurred the path is so far, as a facet spread α: 0 from the camera, 1 once it has
-    // made a matte bounce, otherwise the largest α of its mirror bounces. Lights' highlights met later are at least
-    // that wide (Gloss.h, highlightAlphaAfterMatte).
+    // made a matte bounce, otherwise the largest spread of its mirror bounces (their α, widened
+    // by Glitter smoothing where the surface bends within the pixel). Lights' highlights met
+    // later are at least that wide (Gloss.h, highlightAlphaAfterMatte).
     float blur = 0.0;
     uint bounces = min(lighting.bounces, uint(MaxBounces));
     for (uint bounce = 0; bounce < bounces; bounce++) {
@@ -310,9 +311,19 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         // Start the next rays a few tolerances off the surface, so they don't hit it at once.
         float3 origin = p + 4.0 * tolerance * normal;
         Gloss gloss;
+        float spread = 0.0;
         if (glossy) {
             gloss = glossAt(normal, -ray.direction, albedo, roughness, metal, random);
-            gloss.lightAlpha = max(gloss.lightAlpha, highlightAlphaAfterMatte * blur);
+            // Glitter smoothing (step 31c): where the surface bends within the pixel, the pixel
+            // sees facets tilted every way, as a rougher surface's are. Counted as that much more
+            // spread (added to α², as the ripples too small to see are: Ground.h). Only for
+            // lights' highlights and for `blur`; the bounce keeps the surface's own sharpness.
+            spread = gloss.alpha;
+            if (!onGround && material.glitterSpread > 0.0) {
+                float widening = material.glitterSpread * surfaceBend(p, fractal, tolerance);
+                if (widening > 0.0) spread = sqrt(min(gloss.alpha * gloss.alpha + widening, 1.0));
+            }
+            gloss.lightAlpha = max(max(gloss.lightAlpha, spread), highlightAlphaAfterMatte * blur);
         }
 
         // (No shadow ray when the sun is off: it would march only to be multiplied by zero.)
@@ -351,7 +362,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             // beside it and looked too dark. The ray leaves upwards, so the next hit is the shape or the
             // sky, never the ground again: a path grows by at most as many rays as it had.
             if (onGround && offMirror && bounces < 2 * MaxBounces) bounces += 1;
-            blur = offMirror ? max(blur, gloss.alpha) : 1.0;
+            blur = offMirror ? max(blur, spread) : 1.0;
             ray = Ray{origin, direction};
         } else {
             throughput *= albedo;

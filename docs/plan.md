@@ -47,6 +47,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 30b | Roughness and Metal on the ground: a mirror, brushed metal, still water; the reflection lit as the shape is; a matte ground unchanged to the bit |
 | 30c | Ripples on the ground: steepness, size and three patterns (Waves, Rings, Choppy) chosen from sheets; waves too small to see roughen the ground instead; a flat ground unchanged to the bit |
 | 31a–b | Noise check: sample sheets for shiny surfaces and grounds beside their matte twins; the bright speckles of shiny grounds cured by widening a highlight met after a matte bounce; matte pictures unchanged to the bit |
+| 31c | Glitter smoothing: a slider (default 0) that widens highlights where the surface bends within a pixel, so a polished shape with fine detail settles in far fewer samples; at 0 every picture unchanged to the bit |
 
 ## Batch-end checks
 
@@ -128,6 +129,10 @@ Done: [Rendering](features/rendering.md) (Decisions, "Sample numbers") and
 non-metal's shine costs almost nothing, metals three to four times the samples, and shiny
 grounds were held back by bright speckles. 31b cured the speckles (a highlight met after a matte
 bounce is widened). The parked speed ideas were weighed and not chosen.
+
+31c (owner asked, 2026-12-03, from a saved scene of a polished metal shape on a mirror ground
+that still glittered at 1024 samples): done, [Surface](features/surface.md). Glitter smoothing,
+a slider on the Surface tab, default 0.
 
 ### 32 — Clear coat
 A glossy layer over the coloured base (idea: Fresnel / wet glossy coat).

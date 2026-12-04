@@ -55,5 +55,6 @@ nonisolated extension SliderTravel {
     static let gradientRepeat = SliderTravel(range: Material.gradientRepeatRange, scale: .logarithmic)
     static let roughness = SliderTravel(range: Material.amountRange)
     static let metal = SliderTravel(range: Material.amountRange)
+    static let glitterSmoothing = SliderTravel(range: Material.amountRange)
     static let position = SliderTravel(range: Placement.positionRange)
 }

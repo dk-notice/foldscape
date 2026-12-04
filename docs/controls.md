@@ -199,7 +199,7 @@ Placement, Fold Planes and the transforms start closed.
 | | *Planes:* one swatch per fold plane in use; Fold color (0: plain banding, 1: the plane colors replace its hue, keeping its light and dark); Fold detail (0: big patches, picked by the first folds; 1: fine detail, picked by the last); Banding dark and light colors (bands that follow the fractal's structure). |
 | | *Gradient:* a preview strip, its colors (the stepper sets how many), named sets (Geode, Kaleido, Orchid, Earth, **From planes** to use the plane colors, and **More sets** with thirteen more), Repeat and Offset. |
 | | *Both:* Top color, Slope amount (how much of it covers surfaces facing straight up, like snow) and Slope angle (the tilt from straight up where it starts to appear). |
-| | **Roughness** (0–1): 1 is matte, like chalk; lower gives a shine with highlights, sharper towards 0 (polished, mirroring the sky and the shape). **Metal** (0–1): 0 is stone, plastic or paint, a colorless shine over the color; 1 is metal, whose reflections take the surface color. |
+| | **Roughness** (0–1): 1 is matte, like chalk; lower gives a shine with highlights, sharper towards 0 (polished, mirroring the sky and the shape). **Metal** (0–1): 0 is stone, plastic or paint, a colorless shine over the color; 1 is metal, whose reflections take the surface color. **Glitter smoothing** (0–1, default 0): calms the sparkle of a shiny surface whose detail is finer than a pixel, so it settles in fewer samples; higher is calmer, and a little darker and softer. Greyed out on a matte surface. |
 
 ### Light tab
 

@@ -146,6 +146,36 @@ static float3 surfaceNormal(float3 p, constant FractalUniforms& fractal, float o
                      k.xxx * placedDistance(p + k.xxx * offset, fractal));
 }
 
+// How much the surface bends within the normal's tetrahedron (one pixel wide at a camera
+// ray's hit): 0 on a flat face, growing where the four readings disagree. On a flat face they
+// agree on one direction and their sum is 4 · offset long (the distance grows by 1 per unit:
+// the folds only mirror and scale). Across a crease, or over detail smaller than the
+// tetrahedron, they pull different ways and the sum comes out shorter. With L that length as
+// a share of the flat one, bend = (1 − L) / L. That is Toksvig's measure of how widely normals
+// are spread, which he takes from the length of an averaged normal ("Mipmapping Normal Maps",
+// 2005), here from a gradient the finite difference has already averaged. Glitter smoothing
+// uses it (PathTracer.h).
+// It takes its own four readings, the same as surfaceNormal()'s. Having surfaceNormal() report
+// it, or choosing between two versions of surfaceNormal(), changed a few pixels' last bits in
+// one matte picture (a placed shape; most likely the compiler's fast maths grouped the sums
+// differently), and matte pictures keep every bit. So it is read only when the slider is up.
+static float surfaceBend(float3 p, constant FractalUniforms& fractal, float offset)
+{
+    const float2 k = float2(1.0, -1.0);
+    float3 gradient = k.xyy * placedDistance(p + k.xyy * offset, fractal) +
+                      k.yyx * placedDistance(p + k.yyx * offset, fractal) +
+                      k.yxy * placedDistance(p + k.yxy * offset, fractal) +
+                      k.xxx * placedDistance(p + k.xxx * offset, fractal);
+    float agreement = min(length(gradient) / (4.0 * offset), 1.0);
+    // Less what rounding alone can make of a flat face, so that reads exactly 0. A reading is
+    // good to about 1e-7 of the point's size (surfaceTolerance(), above), which is a tenth of
+    // the tetrahedron in the deepest zoom, where the offset sits on its floor, and nothing to
+    // speak of in an ordinary view (measured on a flat box face there: about 1e-6).
+    // The floor on the divisor: no division by nothing.
+    float rounding = 0.001 + 2e-7 * (1.0 + length(p)) / offset;
+    return max((1.0 - agreement) / max(agreement, 0.05) - rounding, 0.0);
+}
+
 // The hit point moved onto the surface itself. A march stops up to a pixel's width short of
 // the surface, and the formula magnifies that gap by the scale every iteration (12 iterations
 // at scale 2.75: about 190 000 times), so in the last iterations the point is far outside the

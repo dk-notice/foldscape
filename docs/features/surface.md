@@ -53,6 +53,18 @@ Inspector → Surface tab (⌥⌘2), **Material** section. Every row:
 - **Roughness** (0–1; 1 is matte) and **Metal** (0–1). Gold, copper or steel is Metal 1 with that
   metal's color as the surface color. A metal takes about three to four times the samples of a matte surface to settle; a non-metal's shine costs almost nothing.
   The [ground](ground.md) has its own Roughness and Metal (Light tab).
+- **Glitter smoothing** (0–1, default 0; greyed out on a matte surface). A polished shape whose
+  detail is finer than a pixel glitters: each pixel holds many tiny facets, a few of which flash
+  the sun at the camera, and the picture takes thousands of samples to settle. Raising the
+  slider calms that, and the picture comes out a little darker and softer. Flat polished faces
+  keep their sharp highlights at any setting.
+
+| Glitter smoothing 0 | 0.5 |
+|---|---|
+| ![A polished metal shape on a mirror ground, glittering](../images/feature-surface-glitter-smoothing-0.jpg) | ![The same view with Glitter smoothing 0.5](../images/feature-surface-glitter-smoothing-05.jpg) |
+
+Both at 256 samples: a polished metal shape (Roughness 0, Metal 1) on a mirror ground, seen
+close with a low sun.
 
 A color swatch opens a color wheel with hue, saturation and brightness. One drag, one typed value or
 one set button is one undo step.
@@ -122,8 +134,20 @@ Three things are particular to Foldscape:
   speckles that take thousands of samples to average out. Spreading that highlight spreads the
   same light over many samples. A path that has only made mirror bounces gets a floor of 0.4 ×
   the largest α among them, which is below the usual 0.03 for a mirror under about Roughness
-  0.27: what shows in a polished mirror stays as sharp as it was. What the camera sees directly
+  0.27: what shows in a polished mirror stays as sharp as it was (unless Glitter smoothing
+  is up and the mirror bounce was off a spot that bends: next point). What the camera sees directly
   is not changed at all. The ground's shine goes through the same code ([Ground](ground.md)).
+- **Glitter smoothing widens a highlight where the surface bends within the pixel.** Four
+  distance readings round the hit, one pixel apart (the same four the normal is made from),
+  agree on a flat face, and their sum has a known length; across a crease, or over detail
+  smaller than the pixel, they pull different ways and the sum is shorter. That shortfall is
+  the "bend" (`surfaceBend()`). The slider turns bend into extra highlight
+  width, as if the surface were that much rougher there, for every light's highlight on the
+  fractal (the ground is flat, or has its ripples' own roughening). A mirror
+  bounce off such a spot also counts as blurred by that much, so the glitter seen in a
+  reflection (in a mirror ground, say) is calmed too. The bounce itself keeps the surface's
+  own sharpness, so reflections of the sky and the shape don't change. At 0 the bend is not
+  read at all, and every picture keeps every bit.
 
 The denoiser is told about the shine: its guide images carry each pixel's mirror color and
 roughness ([Rendering](rendering.md)).
@@ -156,7 +180,8 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   a white box with a shine (five pairs of Roughness and Metal, from a matte metal to a mirror)
   still disappears (no pixel brighter; at most 1 in 200, at edges, darker), and a polished white
   metal fractal creates no light.
-- `EverySettingTests` and `SceneFileTests`: Roughness and Metal survive a save and load, clamping,
+- `EverySettingTests`: Glitter smoothing survives a save and load, clamping, undo and Swap,
+  and blends straight. `EverySettingTests` and `SceneFileTests`: Roughness and Metal survive a save and load, clamping,
   undo and Swap, blend in the mixer and timeline (straight, like the other amounts), clamp to
   0–1, and read as matte from an older file.
 - `GlossTests` (on the GPU, no picture): a white surface never multiplies a path's light by more
@@ -179,6 +204,31 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   same; the nine with a shine changed (one-off, step 31b).
 - On screen: the default shape on a ground dragged to Roughness 0.2 and Metal 1 showed no
   speckles round its foot or in its reflection at 53 and at 120 samples (step 31b).
+- `GlossRenderTests.glitterSmoothingCalmsAPolishedShape`: a polished metal shape on a mirror
+  ground, seen close with a low sun, at 32 samples against 1024: with the slider at 0.5 fewer
+  than a third as many pixels stand far above what they settle to (measured: 11 of 19 200,
+  against 374 at 0). `glitterSmoothingLeavesAFlatFaceAlone`: the sun's highlight on a flat
+  metal face (Roughness 0.2) differs by under 0.1 % of its peak between 0 and 1 (measured: not at all).
+- Glitter smoothing was tried at four strengths (slider 0, 0.27, 0.5 and 0.87) on three scenes at
+  1000 × 700: the share of pixels off by more than 8 of 255 at 256 samples, against 4096,
+  fell from 16.6 to 6.6, 3.2 and 1.5 % (the glittering view above), from 2.9 to 1.0, 0.8 and
+  0.7 % (gold at Roughness 0.3) and from 1.9 to 0.4, 0.3 and 0.2 % (the default shape at
+  Roughness 0, Metal 1) (one-off, step 31c).
+- The same three scenes were rendered at 2, 4 and 8 times the size and shrunk back, to see
+  what a pixel should hold once its detail is resolved. Without smoothing the glittering view
+  is 9, 18 and 25 % darker than at window size, so part of the glitter's brightness comes
+  from the pixel size. The slider at 0.27 gives the brightness of the 4× render within 6 %,
+  at 0.5 that of the 8× render within 2 % (the glittering view; within 4 % for the other
+  two). A matte scene at 4× differs by 3 % (one-off, step 31c).
+- With the slider at 0, renders of those three scenes at 256 and 4096 samples came out byte
+  for byte the same before and after, and so did every picture of these docs (one-off, step 31c).
+- Speed at 1600 × 1000, best of 5, old and new shader run in turn: with the slider at 0 the
+  default scene, gold and the glittering view took the same time per sample as before
+  (within 0.5 %); at 0.5 gold took 15 % longer (7.8 to 9.0 ms) and the glittering view 11 %
+  (28.4 to 31.5 ms) (one-off, step 31c).
+- On screen: in the glittering view, dragging Glitter smoothing to 0.53 restarted the picture
+  and it settled visibly calmer; Undo put the slider back to 0; with Roughness 1 and Metal 0
+  the row was greyed out (step 31c).
 - How many samples a shine needs was measured with the opt-in `SampleSheets`
   ([Rendering](rendering.md), Decisions, "Sample numbers").
 - `GuideImageTests`: the denoiser's guides carry a metal's mirror color and roughness, none for a
@@ -208,6 +258,15 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   is not documented in its header; the slider's value is a guess.
 - The widened highlight was not looked at on a scene where a shiny surface throws a sharp patch
   of sunlight onto a matte one (a caustic); there it must be blurred.
+- Glitter smoothing has no physical calibration: the bend is a measure of disagreement, not
+  a measured spread of facet angles, and the strength per unit of bend was set by eye and by
+  the brightness of larger renders (above). The numbers are from the default shape; Megastructure was only
+  looked at on the slider's range sheet (it hardly changes: its faces are flat). Not tried
+  with fog or the extra lights, or in the deepest zooms, where rounding in the readings
+  is allowed for but was not looked at.
+- A bounce ray's normal is measured at the camera ray's pixel width, not at the width the
+  path has spread to by then, so glitter seen in a reflection is smoothed by less than the
+  same glitter seen directly.
 - A highlight from the headlight or an extra light has no test of its own: they go through the
   same `reflected()` as the sun's.
 
@@ -230,6 +289,13 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   [ground](ground.md) isn't counted.)
 - A metal settles slower than a matte surface: about three to four times the samples for the
   same grain ([Rendering](rendering.md), Decisions). A non-metal's shine costs almost nothing.
+- Glitter smoothing above 0 costs 11 to 15 % more time per sample on a shiny shape: four more
+  distance readings at every hit on the shape.
+- A polished shape with detail finer than a pixel glitters and settles slowly, and is
+  brighter the smaller the picture is rendered, unless Glitter smoothing is raised (default
+  0). Raised, the picture is darker than at 0: by 26 % for the glittering view above at 0.5,
+  by 19 % for gold at Roughness 0.3. Even then a picture rendered larger comes out a little
+  darker.
 - Sunlight that a shiny surface throws onto a matte one is blurred (a highlight met after a
   matte bounce is widened, above), and a little is lost: measured in linear light, the lower
   part of a picture of the shape on a mirror or brushed metal ground came out 3 % darker
@@ -316,7 +382,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   choice, not picked from a sheet (step 30a).
 - **A highlight met after a matte bounce is at least α = 0.4 wide, times the path's blur**
   (`highlightAlphaAfterMatte` in `Gloss.h`; `blur` in `PathTracer.h` is 0 from the camera, 1 once the path has
-  made a matte bounce, otherwise the largest α of its mirror bounces). Without it a shiny ground showed
+  made a matte bounce, otherwise the largest spread of its mirror bounces: their α, widened by Glitter smoothing). Without it a shiny ground showed
   bright speckles round the shape's foot and in its reflection: on a brushed metal ground
   1.4 % of pixels were still off by more than 8 of 255 at 4096 samples, against 16384. 0.4 was
   chosen from a sheet of 0, 0.1, 0.2 and 0.4: at 0.2 some speckles were left at 256 samples,
@@ -325,6 +391,19 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   instead would lose light everywhere; this loses 2 to 3 % of the light reflected onto the
   shape (Known limits). Only `lightAlpha` is widened: the bounce keeps the true α, so mirror
   images stay sharp and no sample carries on more light than before (step 31b).
+- **Glitter smoothing is a slider, default 0, and files without it open at 0** (owner,
+  2026-12-03). How much sparkle looks right is a matter of taste, and at 0 every earlier
+  scene looks as it did. The slider's value s gives the strength 4 s² per unit of bend
+  (`MaterialUniforms.glitterSpread`), so the low end is fine: strengths 0.3, 1 and 3 (the three tried, under "How it was
+  checked") are the slider at 0.27, 0.5 and 0.87. The bend is read from four distance readings like the normal's
+  (the idea of Toksvig 2005, [references.md](../references.md)). Taking it from the normal's
+  own readings, at no cost, was built first, but it changed the last bits of one matte
+  picture (a placed shape) even with the slider at 0, so `surfaceBend()` takes its own, only
+  when the slider is up. Widening only what the camera sees directly
+  left 10.7 % of pixels off at 256 samples in the glittering view; counting the bend into
+  the path's blur as well (31b's `blur`) brought that to 3.2 %, because half that view is a
+  reflection. Only highlights are widened: widening the bounce too would blur the mirror
+  images (step 31c).
 - **Highlights of lights use α of at least 0.03; bounces go down to 0.001.** A bounce ray can't
   find the sun (the sky it sees has no sun in it, so that sunlight isn't counted twice), so the
   sun reaches a shiny surface only by aiming at it, and a highlight narrower than the sun's disc
@@ -337,6 +416,10 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - **The Roughness and Metal bars are plain 0–1.** On `MaterialSheets` the steps from Roughness
   0.8 down to 0 looked about evenly different with α = Roughness². The bars are also rows of
   `RangeSheets` (Roughness, Roughness of a metal, Metal); those sheets were not looked at (step 30a).
+- **The Glitter smoothing bar is plain 0–1,** with the square in the strength (above). On its
+  `RangeSheets` row (the default shape and Megastructure as polished metal, seven steps) the
+  default shape calms in even steps and Megastructure, with its flat faces, hardly changes
+  (step 31c).
 - **Coloring is a uniform, not a function constant.** Measured on the then default scene at
   1600 × 1000, 2026-11-30: 15.3 ms per sample with Planes, Gradient or a crossfade, 15.4 before the
   gradient existed. Fold colors cost 2 % or less over plain banding at 2304 × 1800 on an M4 Max

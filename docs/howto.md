@@ -254,6 +254,10 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
   its Metal and color down), and `ripple-steepness-<scene>-<ground>.png` and
   `ripple-size-<scene>-<ground>.png` (the three patterns down; the scene is `default` or
   `megastructure`, the ground `mirror` or `water`).
+- `FinishSheets` (Roughness and Metal per color, step 33b): `TEST_RUNNER_FINISH_SHEETS=1 scripts/test.sh FinishSheets`.
+  Writes `FoldscapeFinishes/trial.png` (per-color looks on four scenes) and `plane-coverage.png`
+  (which plane colors each preset shows at three Fold details: look here before giving a plane
+  its own material, or for anything else that depends on which planes show).
 - `PresetColoringSheets` (each preset in Planes beside Gradient, step 27a):
   `TEST_RUNNER_PRESET_SHEETS=1`. Writes `FoldscapePresets/preset-coloring.png`.
 - `MaterialSheets` (Roughness against Metal, step 30a): `TEST_RUNNER_MATERIAL_SHEETS=1 scripts/test.sh MaterialSheets`.

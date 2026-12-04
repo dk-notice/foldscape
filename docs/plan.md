@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`. Now: Batch 3 (Materials); steps 30 to 32 and 33a are done, 33b (a material per fold color) is next.
+`v1.2`. Now: Batch 3 (Materials); steps 30 to 33 are done, 34 (cleanup and inspector check) is next.
 
 ## Finished steps
 
@@ -50,6 +50,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 31c | Glitter smoothing: a slider (default 0) that widens highlights where the surface bends within a pixel, so a polished shape with fine detail settles in far fewer samples; at 0 every picture unchanged to the bit |
 | 32 | Clear coat on the fractal: Coat and Coat roughness, a second colorless shine that splits the light with the surface below; the color under it darkened as a wet stone's is (chosen from a sheet); at Coat 0 every picture unchanged to the bit |
 | 33a | Material presets: a menu on the Surface tab of eight finishes (keep the colors) and three metals (set their own color), chosen on a sheet of a sphere, a rounded cube and the fractal; metal colors made deeper than measured |
+| 33b | Roughness and Metal per color: a checkbox, then each plane, gradient and top color's swatch has its own; tried on a sheet before the controls were built; shows best with Gradient and on presets whose planes mix |
 
 ## Batch-end checks
 
@@ -144,8 +145,9 @@ layer over the surface, matte or shiny, with the color under it darkened as a we
 - **33a The menu:** done: [Surface](features/surface.md). Material → Choose on the Surface tab:
   finishes keep the colors, metals set their own; one click, one undo step; the mixer and
   timeline blend the numbers.
-- **33b A material per fold color:** check whether a material per fold color looks good. Needs
-  new settings and shader work even to try, so it was split off (owner agreed, 2026-12-04).
+- **33b A material per color:** done: [Surface](features/surface.md). Roughness and Metal per
+  color (a checkbox under the Material menu, then in each color's swatch), for plane, gradient
+  and top colors; tried on `FinishSheets.trial` first (owner chose to build it, 2026-12-04).
 
 ### 34 — Cleanup and inspector check
 `/simplify` as usual, plus an inspector layout check: screenshots of every tab (the Light and Surface

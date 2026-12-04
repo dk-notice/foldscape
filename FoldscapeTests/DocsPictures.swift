@@ -104,6 +104,13 @@ struct DocsPictures {
         scenes.append(("feature-surface-coat-0", close))
         scenes.append(("feature-surface-coat-1", coated))
         scenes.append(("feature-surface-coat-gold", coatedGold))
+        // Roughness and Metal per color (step 33b): the default seen close, its green rims (the
+        // third gradient color) turned gold metal, everything else matte as before.
+        var inlaid = close
+        inlaid.material = inlaid.material.withFinishPerColour(true)
+        inlaid.material.gradientColours[2] = MaterialPreset.gold.colour!
+        inlaid.material.gradientFinishes[2] = Finish(roughness: 0.2, metal: 1)
+        scenes.append(("feature-surface-per-colour", inlaid))
         scenes += try await lightSkyGroundScenes()
         scenes += cameraLensScenes()
         scenes += try mixerTimelineScenes()

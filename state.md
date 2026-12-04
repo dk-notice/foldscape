@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (step 33a done: material presets)
+Updated: 2026-12-04 (step 33 done: material presets, and Roughness and Metal per color)
 
 ## Now
 
@@ -71,7 +71,14 @@ Updated: 2026-12-04 (step 33a done: material presets)
   `MaterialSheets.presets`, whose sphere and rounded cube (`MaterialSheets.ball()`) showed the
   materials far better than the fractal did; the metals' measured colors came out pale and
   were made deeper (owner chose, 2026-12-04). How and why: `docs/features/surface.md`.
-- **Next: step 33b (a material per fold color, the plan's split of step 33).** Start each step with `/next-step`.
+- **Step 33b is done:** Roughness and Metal per color (a checkbox under the Material menu,
+  off by default; then each plane, gradient and top color's swatch has its own). Tried first on
+  `FinishSheets.trial`; the owner chose to build it. Shows best with Gradient coloring: in
+  Planes one plane covers nearly all of several presets, the default shape among them
+  (`FinishSheets.planeCoverage`). Off, every picture is unchanged to the bit. How and why:
+  `docs/features/surface.md`.
+- **Next: step 34 (cleanup and inspector check), the last of Batch 3, then the batch-end
+  checks and the `v1.3` tag.** Start each step with `/next-step`.
 - **Sheets have a recipe:** `docs/howto.md`, "Choosing a look from render sheets", lists the kept
   sheet suites and how to make one. A bar the range sheets render is defined once, in
   `Foldscape/UI/InspectorBars.swift`, for the row and the sheet. `HeadlightSheets.caves` are the
@@ -146,6 +153,9 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   (`GlossRenderTests.aShortRenderOfAShinyGroundHasFewSpeckles` covers the ground only). The
   same lines add Glitter smoothing's widening (`surfaceBend()`, step 31c; never fold it into `surfaceNormal()`: that changed a matte picture's bits): a new
   shiny layer on the fractal should take it too.
+- **The fractal's Roughness and Metal at a hit come from `surfaceColour()`'s `finish`**, not
+  straight from `material.roughness`/`metal`, which are only the banding's while per-color
+  finishes are on (step 33b). A new shiny layer or guide reads the per-hit values.
 - **No sample may carry on more light than a white surface would** (`GlossTests`, `FurnaceTests`):
   a new material layer splits the light of one sampled facet, as the clear coat does (`coatAt()`,
   step 32); it doesn't add a lobe on top (`docs/features/surface.md`, Decisions).

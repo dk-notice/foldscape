@@ -79,6 +79,9 @@ in the setting's range. The rules:
   part-way Keep Mix shows "Mixed"). Gradient colors blend one by one; with different counts the
   shorter ramp is resampled at the longer one's steps, so no color pops in. Offset blends straight,
   not the short way round: 0 to 1 runs the colors one whole loop.
+- **Roughness and Metal per color** (step 33b) is on part-way if either end has it; an end
+  without it counts each of its colors as its surface's Roughness and Metal, so it keeps its
+  look. Each color's two numbers blend straight; the gradient's are resampled like its colors.
 - **Lights:** the sky straight; extra lights pair up by place in the list. A light on one end only
   fades in (or out); two different kinds in one place dim to nothing at halfway and swap there.
   When one end of a light follows the camera and the other doesn't, it blends in the world and the

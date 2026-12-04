@@ -2,8 +2,10 @@ import Foundation
 import Testing
 @testable import Foldscape
 
-/// A material per color (step 33b): sheets of the looks it gives, to judge whether it is worth
-/// having. Not a pass/fail test, and off unless asked for:
+/// A material per color (step 33b): `trial.png`, the looks it gives on the default shape (Gradient),
+/// Cathedral, Fractal Football and Megastructure (Planes); `plane-coverage.png`, which plane colors
+/// show on each preset at Fold detail 0, 0.5 and 1 (a per-plane material only shows where its
+/// plane does). Not a pass/fail test, and off unless asked for:
 ///
 ///     TEST_RUNNER_FINISH_SHEETS=1 scripts/test.sh FinishSheets
 ///

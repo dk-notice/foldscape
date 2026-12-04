@@ -37,8 +37,13 @@ extension Inspector {
             numberRow("Metal", \.material.metal, range: Material.amountRange, bar: .metal)
                 .help("0 is stone, plastic or paint: a colorless shine over the color. 1 is metal: the reflection takes the surface color.")
             numberRow("Glitter smoothing", \.material.glitterSmoothing, range: Material.amountRange, bar: .glitterSmoothing)
-                .help("Calms the sparkle of a shiny surface whose detail is finer than a pixel, so the picture settles in fewer samples. Higher is calmer, and a little darker and softer. Does nothing on a matte surface.")
-                .disabled(material.roughness >= 1 && material.metal <= 0)
+                .help("Calms the sparkle of a shiny surface whose detail is finer than a pixel, so the picture settles in fewer samples. Higher is calmer, and a little darker and softer. Does nothing on a matte surface without a coat.")
+                .disabled(material.roughness >= 1 && material.metal <= 0 && material.coat <= 0)
+            numberRow("Coat", \.material.coat, range: Material.amountRange, bar: .coat)
+                .help("A clear glossy layer over the surface, like lacquer or glaze. 0 is none.")
+            numberRow("Coat roughness", \.material.coatRoughness, range: Material.amountRange, bar: .coatRoughness)
+                .help("How sharp the coat's reflections are: 0 is polished. The surface under it keeps its own Roughness.")
+                .disabled(material.coat <= 0)
         }
     }
 

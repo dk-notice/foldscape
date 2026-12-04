@@ -40,5 +40,7 @@ extension MaterialUniforms {
         metal = Float(material.metal)
         // Squared so the slider's low end is fine: its middle is strength 1, its top 4.
         glitterSpread = Float(4 * material.glitterSmoothing * material.glitterSmoothing)
+        coat = Float(material.coat)
+        coatRoughness = Float(material.coatRoughness)
     }
 }

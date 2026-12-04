@@ -321,6 +321,8 @@ typedef struct {
     float roughness;        // 1: matte … 0: polished (the slider's value; GGX's α is its square)
     float metal;            // 0: a colourless shine over the colour … 1: the reflection takes the colour
     float glitterSpread;    // how much a highlight widens per unit of the surface's bend within a pixel; 0: not at all
+    float coat;             // 0: no clear coat … 1: a full one (Gloss.h, coatAt())
+    float coatRoughness;    // the coat's own, 0 polished … 1 dull
 } MaterialUniforms;
 
 #endif

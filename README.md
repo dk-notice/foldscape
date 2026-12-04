@@ -18,7 +18,7 @@ Open source under the MIT licence. There is no ready-made download: build it fro
   set up the mirrors in one click; a base shape (box, bevelled box, cylinder, ring, slab) is what gets copied. Options from a "folded megastructure" shader turn
   the same formula into architecture-like structures. The whole fractal can be moved, turned and sized.
 - **Surface:** colors by fold plane, or a gradient read from the fractal's own structure; matte
-  like chalk, or with a shine, from satin to polished stone and metal.
+  like chalk, or with a shine, from satin to polished stone and metal, and a clear coat like lacquer or glaze.
 - **Light:** a sun with soft shadows, up to three extra lights (directional, or a headlight at the
   camera: a gentle fill light, a narrowed beam, or a lantern carried ahead), a sky with a halo around the sun, up to 8 bounces of light, an optional ground (matte, or shiny up to a mirror, flat or rippled like water), height fog
   and a glow around the shape.
@@ -103,7 +103,7 @@ Four tabs (View menu, ⌥⌘1–4):
 
 - **Shape:** Placement (where the fractal stands), Fractal (iterations, scale), Base Shape,
   Fold Planes (symmetry), Pre- and Post-transform.
-- **Surface:** Material (coloring by planes or gradient, colors, Roughness, Metal and Glitter smoothing).
+- **Surface:** Material (coloring by planes or gradient, colors, Roughness, Metal, Glitter smoothing and a clear coat).
 - **Light:** Lights (the sun and up to 3 more, a ball showing where each shines from, Solo to see one
   alone), Sky, Fog, Ground.
 - **Camera:** Camera, Lens (aperture and focus), Post (exposure, tone, grade), Glow.

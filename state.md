@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-03 (step 31 done: noise check, the speckle cure, Glitter smoothing)
+Updated: 2026-12-03 (step 32 done: clear coat)
 
 ## Now
 
@@ -60,12 +60,18 @@ Updated: 2026-12-03 (step 31 done: noise check, the speckle cure, Glitter smooth
   off at 256 samples); the slider widens highlights where the surface bends within the pixel
   (3.2 % at 0.5) and makes the picture a little darker and softer, for 11 to 15 % more time
   per sample. At 0 nothing changes.
-- **Next: step 32 (clear coat).** Start each step with `/next-step`.
+- **Step 32 is done:** the Surface tab has Coat and Coat roughness: a clear glossy layer over
+  the fractal's surface, matte or shiny, with its own sharp reflections; the color under it is
+  darkened as a wet stone's is (owner chose the full darkening from a one-off sheet and Coat roughness 0.1
+  from `MaterialSheets.coatRoughness`). New scenes and older files have Coat 0, where every picture
+  is unchanged to the bit. A coat costs 1 to 3 % per sample. Not on the ground. How and why:
+  `docs/features/surface.md`.
+- **Next: step 33 (material presets).** Start each step with `/next-step`.
 - **Sheets have a recipe:** `docs/howto.md`, "Choosing a look from render sheets", lists the kept
   sheet suites and how to make one. A bar the range sheets render is defined once, in
   `Foldscape/UI/InspectorBars.swift`, for the row and the sheet. `HeadlightSheets.caves` are the
   views to borrow for anything that must look right in the dark inside a shape. `MaterialSheets`
-  (Roughness across, Metal down, five scenes) are the sheets to choose material values from;
+  (Roughness across, Metal down, five scenes; Coat and Coat roughness across six surfaces) are the sheets to choose material values from;
   `GroundSheets.shineSheets` is the same for the ground, and `rippleSheets` for its ripples.
 - Owner's questions from 2026-12-02, recorded: toolbar pop-ups that scroll, and whether View and Samples belong in
   the toolbar (`docs/tweaks.md`; the layout question is for step 34).
@@ -126,18 +132,18 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   Measure window speed with `OrbitBenchmark`, window in front (`docs/howto.md`).
 - **Random numbers come from pixel and sample index only,** so renders repeat exactly.
 - **Matte keeps its own statements in `radiance()`** (`if (glossy) … else …`), so matte pictures
-  keep every bit; a matte ground likewise (`GroundModeMatte`), and a flat one (`hasRipples`). A change to the path tracer is checked with the gallery sheet *and*
+  keep every bit; a matte ground likewise (`GroundModeMatte`), a flat one (`hasRipples`), and a surface without a coat (`coated`). A change to the path tracer is checked with the gallery sheet *and*
   `scripts/docs-pictures.sh` (no picture may change): the gallery alone missed a few changed pixels
   in step 30a (`docs/howto.md`, "Checking a cleanup").
 - **A light's highlight goes through `Gloss.lightAlpha`,** which `radiance()` widens by the
-  path's `blur` (step 31b): a new shiny layer (clear coat, step 32) must use it for its own
-  highlight and set `blur` after its bounce, or the speckles come back
+  path's `blur` (step 31b): a new shiny layer must use it for its own
+  highlight and set `blur` after its bounce, as the clear coat does (step 32), or the speckles come back
   (`GlossRenderTests.aShortRenderOfAShinyGroundHasFewSpeckles` covers the ground only). The
   same lines add Glitter smoothing's widening (`surfaceBend()`, step 31c; never fold it into `surfaceNormal()`: that changed a matte picture's bits): a new
   shiny layer on the fractal should take it too.
 - **No sample may carry on more light than a white surface would** (`GlossTests`, `FurnaceTests`):
-  a new material layer (clear coat, step 32) splits the light of one sampled facet, it doesn't add
-  a lobe on top (`docs/features/surface.md`, Decisions).
+  a new material layer splits the light of one sampled facet, as the clear coat does (`coatAt()`,
+  step 32); it doesn't add a lobe on top (`docs/features/surface.md`, Decisions).
 - **Function constants** only with a measured speed reason; four today (`docs/how-it-works.md`).
 - **Formula boundary:** `DistanceEstimate.h` is the formula's only file; placement wraps it in
   `Placement.h`. There is one formula today (the megastructure is options on it, so the mixer can

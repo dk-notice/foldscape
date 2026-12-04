@@ -91,6 +91,19 @@ struct DocsPictures {
         // with a low sun (the default scene shows too little glitter at this size).
         scenes.append(("feature-surface-glitter-smoothing-0", GlossRenderTests.glitteringShape(smoothing: 0)))
         scenes.append(("feature-surface-glitter-smoothing-05", GlossRenderTests.glitteringShape(smoothing: 0.5)))
+        // A clear coat (step 32): the default scene seen close, bare and under a full coat, and
+        // the gold at Roughness 0.5 under one (a sharp coat over a rough metal).
+        var close = SceneModel()
+        close.camera.distance *= 0.45
+        var coated = close
+        coated.material.coat = 1
+        var coatedGold = gold
+        coatedGold.camera.distance *= 0.45
+        coatedGold.material.roughness = 0.5
+        coatedGold.material.coat = 1
+        scenes.append(("feature-surface-coat-0", close))
+        scenes.append(("feature-surface-coat-1", coated))
+        scenes.append(("feature-surface-coat-gold", coatedGold))
         scenes += try await lightSkyGroundScenes()
         scenes += cameraLensScenes()
         scenes += try mixerTimelineScenes()

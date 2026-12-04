@@ -8,6 +8,8 @@ import Testing
 /// (a metal takes the surface colour), Megastructure as it is and in a plain steel colour, and
 /// one view from inside a hollow by headlight (`HeadlightSheets.caves`), where a shiny surface
 /// mostly reflects the shape itself.
+/// Two more sheets judge a clear coat (step 32) over matte, satin and rough metal surfaces
+/// (`coatBases()`): `coat.png` (Coat across) and `coat-roughness.png` (Coat roughness across).
 /// Not a pass/fail test, and off unless asked for:
 ///
 ///     TEST_RUNNER_MATERIAL_SHEETS=1 scripts/test.sh MaterialSheets
@@ -70,5 +72,60 @@ struct MaterialSheets {
             try canvas.pixelImage().writePNG(to: Self.output.appending(path: "\(name).png"))
         }
         print("MATERIAL SHEETS: \(Self.output.path)")
+    }
+
+    /// The surfaces a clear coat is judged over (step 32): matte (once close up), satin, a rough metal.
+    static func coatBases() throws -> [(name: String, scene: SceneModel)] {
+        let scenes = try Self.scenes()
+        func base(_ index: Int, _ label: String, roughness: Double, metal: Double) -> (name: String, scene: SceneModel) {
+            var scene = scenes[index].scene
+            scene.material.roughness = roughness
+            scene.material.metal = metal
+            return (label, scene)
+        }
+        var close = base(0, "Close, matte", roughness: 1, metal: 0)
+        close.scene.camera.distance *= 0.45
+        return [close, base(0, "Default, matte", roughness: 1, metal: 0), base(0, "Default, Roughness 0.5", roughness: 0.5, metal: 0),
+                base(1, "Gold, Roughness 0.5, Metal 1", roughness: 0.5, metal: 1),
+                base(2, "Megastructure, matte", roughness: 1, metal: 0),
+                base(3, "Steel, Roughness 0.5, Metal 1", roughness: 0.5, metal: 1)]
+    }
+
+    /// One sheet: the bases down, `columns` across, each a label and a change to the scene.
+    static func sheet(_ name: String, columns: [(label: String, change: (inout SceneModel) -> Void)]) throws {
+        try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
+        let labelHeight = 20, margin = 8
+        let bases = try Self.coatBases()
+        let canvas = Canvas(width: margin + columns.count * (Self.tileWidth + margin),
+                            height: margin + bases.count * (Self.tileHeight + labelHeight + margin))
+        for (row, base) in bases.enumerated() {
+            for (column, choice) in columns.enumerated() {
+                var scene = base.scene
+                choice.change(&scene)
+                let picture = PixelImage(texture: Self.renderer.renderOffscreen(
+                    width: Self.tileWidth, height: Self.tileHeight, samples: 256,
+                    scene: scene.clamped(), debugView: .shaded))
+                let x = margin + column * (Self.tileWidth + margin)
+                let top = margin + row * (Self.tileHeight + labelHeight + margin)
+                canvas.text("\(base.name): \(choice.label)", x: x, y: top + 2, size: 12)
+                canvas.image(picture, x: x, y: top + labelHeight)
+            }
+        }
+        try canvas.pixelImage().writePNG(to: Self.output.appending(path: "\(name).png"))
+        print("MATERIAL SHEETS: \(Self.output.path)")
+    }
+
+    /// Coat across, the bases down (step 32).
+    @Test func coat() throws {
+        try Self.sheet("coat", columns: [0, 0.5, 1].map { coat in
+            ("Coat \(coat)", { $0.material.coat = coat })
+        })
+    }
+
+    /// Coat roughness across under a full coat, the bases down (step 32).
+    @Test func coatRoughness() throws {
+        try Self.sheet("coat-roughness", columns: [0, 0.1, 0.2, 0.4, 0.7].map { roughness in
+            ("Coat roughness \(roughness)", { $0.material.coat = 1; $0.material.coatRoughness = roughness })
+        })
     }
 }

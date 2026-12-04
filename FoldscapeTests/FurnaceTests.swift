@@ -118,6 +118,22 @@ struct FurnaceTests {
         #expect(darker.count <= values.count / 200, "\(darker.count) pixels darker: \(darker.sorted().prefix(5))")
     }
 
+    /// A white box under a clear coat still disappears (step 32): the coat splits the light
+    /// between itself and the surface below, and the darkening under it leaves white white.
+    /// A coat over matte, over satin and over a rough metal.
+    @Test(arguments: [(1.0, 0.0, 0.0), (0.5, 0.0, 0.3), (0.6, 1.0, 0.1)])
+    func aWhiteBoxUnderACoatDisappears(roughness: Double, metal: Double, coatRoughness: Double) throws {
+        var scene = Self.furnace(Self.box)
+        scene.material.roughness = roughness
+        scene.material.metal = metal
+        scene.material.coat = 1
+        scene.material.coatRoughness = coatRoughness
+        let values = Self.averages(scene)
+        try Self.expectNoLightCreated(values)
+        let darker = values.filter { $0 < 0.999 }  // edge pixels, as above
+        #expect(darker.count <= values.count / 200, "\(darker.count) pixels darker: \(darker.sorted().prefix(5))")
+    }
+
     /// The fractal with a shine creates no light either, and keeps nearly all of it.
     @Test func aPolishedWhiteFractalCreatesNoLight() throws {
         var scene = Self.furnace(.reference)

@@ -91,7 +91,7 @@ timeline all work on plain data and can be tested without a GPU.
 | `Placement` | Where the whole fractal stands: position, turn, size. Angles, matrices and quaternions in `Rotation`. |
 | `Lighting` | The sun and up to 3 extra `Light`s (directional, or a headlight with its beam and fall-off), the sky and the sun's halo, `Fog`, bounces. `LightChoice` names one light; `Light+View` places a light in the camera's terms and names it. |
 | `Ground` | A level ground, endless or a disc, matte or with a shine (its own Roughness and Metal), flat or with ripples, off by default. |
-| `Material` | Plane colors, banding, the gradient (`GradientSet`, `GradientRamp`, blended in `Oklab`), top color. |
+| `Material` | Plane colors, banding, the gradient (`GradientSet`, `GradientRamp`, blended in `Oklab`), top color; Roughness, Metal, Glitter smoothing, Coat and Coat roughness. |
 | `Lens`, `Post` | Aperture and focus; exposure, tone map, `Grade`, vignette, grain, chromatic aberration, `Glow`. |
 
 Around the scene: `Mixer` (A, B and the amount), `Timeline` (keys with easing; `CameraPath` is its
@@ -151,7 +151,7 @@ unopened, so a new formula would change one file.
 | `Placement.h` | The placed fractal: world point → fractal space, distances scaled back, the moved bounding ball. |
 | `Marcher.h` | The bounding ball, sphere tracing, surface directions; camera rays also gather the glow. |
 | `PathTracer.h` | The ground or the shape, whichever is nearer; sky, halo, fog; the sun and extra lights (next event estimation); bounces; surface color. |
-| `Gloss.h` | A surface with a shine (Roughness below 1 or Metal above 0), the fractal's or the ground's: mirror facets, highlights, where a bounce goes. Matte surfaces don't use it. |
+| `Gloss.h` | A surface with a shine (Roughness below 1 or Metal above 0), the fractal's or the ground's: mirror facets, highlights, where a bounce goes; and the fractal's clear coat. Matte surfaces without a coat don't use it. |
 | `Ground.h` | The ground: a level plane met exactly by one division per ray, not marched. Its ripples: wave patterns that tilt the way it faces. |
 | `Fog.h` | Height fog: how much of a surface shows through along a camera ray. |
 | `Guides.h`, `DebugViews.h`, `Random.h`, `SRGB.h` | Denoiser guides; the debug views; random numbers from pixel and sample number only; the sRGB curve. |

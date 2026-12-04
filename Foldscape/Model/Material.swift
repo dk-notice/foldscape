@@ -57,9 +57,17 @@ nonisolated struct Material: Codable, Equatable {
     /// How much the sun's and the lights' highlights are widened where the surface bends within
     /// one pixel (step 31c). 0: not at all, the picture before 31c: a polished shape with detail
     /// finer than a pixel glitters and settles slowly. Higher: calmer, a little darker and
-    /// softer. Does nothing on a matte surface. The shader's strength is 4 × its square
+    /// softer. Does nothing on a matte surface without a coat. The shader's strength is 4 × its square
     /// (`MaterialUniforms.glitterSpread`), so the slider's low end is fine.
     var glitterSmoothing = 0.0
+    /// A clear glossy layer over the surface (step 32), like lacquer, glaze or a film of water.
+    /// 0: none, the picture before step 32. 1: a full coat: it mirrors 4 % of the light seen
+    /// head on and everything at a grazing angle, with no colour of its own, and lets the rest
+    /// through to the surface below, which reflects as `roughness` and `metal` say.
+    var coat = 0.0
+    /// How sharp the coat's reflections are: 0 polished … 1 dull. Its own number, so a sharp
+    /// coat can lie over a satin or rough surface. Does nothing while `coat` is 0.
+    var coatRoughness = Material.defaultCoatRoughness
 
     /// Above 1 a surface would reflect more light than reaches it.
     static let colourRange: ClosedRange<Double> = 0...1
@@ -82,6 +90,9 @@ nonisolated struct Material: Codable, Equatable {
         [0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25], [0.25, 0.38, 0.58],
         [0.90, 0.82, 0.62], [0.55, 0.18, 0.10], [0.55, 0.52, 0.30],
     ]
+
+    /// Nearly polished, like fresh lacquer (chosen from `MaterialSheets.coatRoughness`, step 32).
+    static let defaultCoatRoughness = 0.1
 
     static let defaultPlaneColours = earthTones.map(ScreenColour.linear)
 
@@ -126,6 +137,8 @@ nonisolated extension Material {
         roughness = try c.decodeIfPresent(Double.self, forKey: .roughness) ?? d.roughness
         metal = try c.decodeIfPresent(Double.self, forKey: .metal) ?? d.metal
         glitterSmoothing = try c.decodeIfPresent(Double.self, forKey: .glitterSmoothing) ?? d.glitterSmoothing
+        coat = try c.decodeIfPresent(Double.self, forKey: .coat) ?? d.coat
+        coatRoughness = try c.decodeIfPresent(Double.self, forKey: .coatRoughness) ?? d.coatRoughness
     }
 
     /// Every value inside what the renderer handles. A plane or gradient colour list of the
@@ -148,6 +161,8 @@ nonisolated extension Material {
         material.roughness = roughness.clamped(to: Self.amountRange)
         material.metal = metal.clamped(to: Self.amountRange)
         material.glitterSmoothing = glitterSmoothing.clamped(to: Self.amountRange)
+        material.coat = coat.clamped(to: Self.amountRange)
+        material.coatRoughness = coatRoughness.clamped(to: Self.amountRange)
         return material
     }
 

@@ -161,7 +161,7 @@ flight were measured and dropped: the numbers are under Decisions, below.
   write specular albedo 0 and roughness 1; a surface with a shine writes its mirror color seen
   head on (4 % for a non-metal, less where its shine fades out above Roughness 0.7; the surface color for a metal), no diffuse albedo for a metal,
   and the Roughness slider's value (whether MetalFX wants that or its square is not in its
-  header: a guess). Fog fades all of it towards "no shine", as it fades the color (steps 6, 30a). It also wants a 1 × 1 exposure texture holding the post exposure.
+  header: a guess). A clear coat over a matte surface writes the coat's 4 % (times Coat); under any coat the roughness is the sharper of the coat's (at most 0.7) and the surface's ([Surface](surface.md)). Fog fades all of it towards "no shine", as it fades the color (steps 6, 30a). It also wants a 1 × 1 exposure texture holding the post exposure.
   (step 6)
 - **The present pass divides the denoiser's output by the sample count.** `preExposure` (the number
   of samples in the colour sum) only keeps MetalFX's memory consistent between frames; the output

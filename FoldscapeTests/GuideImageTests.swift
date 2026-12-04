@@ -189,6 +189,21 @@ struct GuideImageTests {
         #expect(surface > 1000 && wrong == 0, "\(wrong) pixels wrong of \(surface) on the surface")
     }
 
+    /// A clear coat over a matte surface is written as a shine (step 32): the coat's 4 % as the
+    /// mirror colour and the coat's own roughness, the colour under it still matte. A dull coat
+    /// keeps its 4 %: it is written no rougher than 0.7, where a bare shine would start to fade.
+    @Test(arguments: [(0.25, 0.25), (0.9, 0.7)])
+    func aCoatIsWrittenForTheDenoiser(coatRoughness: Double, written: Float) throws {
+        var scene = Self.scene
+        scene.material.coat = 1
+        scene.material.coatRoughness = coatRoughness
+        let coated = try Self.surfaceGuides(scene)
+        let surface = coated.depth.indices.filter { coated.depth[$0] > 0 }
+        let wrong = surface.filter { abs(coated.roughness[$0] - written) > 0.001 || coated.albedo[$0] == .zero
+            || simd_length(coated.specular[$0] - SIMD3(repeating: 0.04)) > 0.001 }
+        #expect(surface.count > 1000 && wrong.isEmpty, "\(wrong.count) pixels wrong of \(surface.count) on the surface")
+    }
+
     /// Fog hides the shine with the surface: a polished metal far inside thick fog is written as
     /// the fog is on a matte surface (its colour as matte, no mirror colour, fully rough), since
     /// flat fog is what the pixel shows.

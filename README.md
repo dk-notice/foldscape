@@ -9,7 +9,15 @@ or movies.
 ![A six-second clip made in Foldscape: the camera flies in close to a pink fractal standing on rippled water, then back out](docs/images/hero.webp)
 
 Written in Swift with SwiftUI for the window and Metal for the graphics chip. Apple silicon Macs only.
-Open source under the MIT licence. There is no ready-made download: build it from source (below).
+Open source under the MIT licence.
+
+## Download
+
+The [Releases page](https://github.com/dk-notice/foldscape/releases) has each version as a zip:
+unzip it and drag Foldscape to Applications. It needs a Mac with Apple silicon and macOS 26 or
+later. The app is signed and notarized by Apple, so it opens without a warning. There are no
+automatic updates: a new version is a new download from the same page. Scenes, presets and
+renders from older versions keep opening.
 
 ## What it can do
 

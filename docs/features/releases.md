@@ -1,0 +1,99 @@
+# Releases
+
+## What it does
+
+Each version of Foldscape is published as a zip on the
+[Releases page](https://github.com/dk-notice/foldscape/releases). The app inside is signed with a
+Developer ID and notarized by Apple, so a downloaded copy opens with macOS's usual one-time "downloaded
+from the Internet" question instead of a warning that it can't be verified.
+
+## How to use it
+
+To download: unzip, drag Foldscape to Applications, open it. Apple silicon and macOS 26 or later.
+
+To make a release (needs the setup below), from a clean checkout of `main` at the version's tag:
+
+```bash
+scripts/release.sh
+```
+
+It prints the zip's path and SHA-256 when everything passed. Then publish it as a GitHub Release
+attached to the tag, for example:
+
+```bash
+gh release create v1.3 build/Release/Foldscape-1.3.zip --title "Foldscape 1.3" --notes-file notes.md
+```
+
+Setup, once per Mac:
+
+- A **Developer ID Application** certificate in the login keychain (from a paid Apple Developer
+  Program membership; `security find-identity -v -p codesigning` lists it).
+- A **notarytool profile** named `foldscape-notary`, holding an Apple ID and an app-specific
+  password (made at account.apple.com) in the keychain:
+  `xcrun notarytool store-credentials foldscape-notary`. Nothing secret is in the repository.
+
+The version comes from `MARKETING_VERSION` in the project (Foldscape → About shows it): raise it
+when a batch is tagged.
+
+## How it works
+
+`scripts/release.sh`:
+
+1. Refuses to run with uncommitted changes, so a zip always matches a commit.
+2. Builds the Release configuration into `build/release-build/`, arm64 only, signed with
+   "Developer ID Application" (manual signing, team `T2XFMRXG55`), with the **hardened runtime**
+   (macOS's stricter mode for signed apps, which notarization requires), a secure timestamp, and
+   no `get-task-allow` (the debugging entitlement notarization refuses). These are build-time
+   settings passed to `xcodebuild`; the project's own Debug and Release settings are unchanged.
+3. Checks the signature (`codesign --verify --strict --deep`) and the entitlements.
+4. Zips the app (`ditto`) and sends it to Apple with `xcrun notarytool submit --wait`. On a
+   refusal it saves Apple's report as `build/Release/notary-log.json`.
+5. Staples the ticket to the app (`xcrun stapler staple`), so it opens offline too, and zips the
+   stapled app again: `build/Release/Foldscape-<version>.zip`, with its SHA-256 beside it.
+6. Asks Gatekeeper (`spctl --assess`) and fails unless it says "Notarized Developer ID".
+
+The full build and notarization log is `build/Release/release.log`.
+
+## Files
+
+`scripts/release.sh`; the version and bundle ID in `Foldscape.xcodeproj` (build settings); the
+scene file type in `Foldscape-Info.plist`.
+
+## How it was checked
+
+- 1.3: notarized on the first submission (a few minutes); the zip is about 1.3 MB. The built app is
+  arm64 only, version 1.3 (build 1), signed by the Developer ID with the hardened runtime and a
+  timestamp. A copy unzipped with a quarantine flag (as a browser download gets) passed
+  `spctl --assess` as "Notarized Developer ID" and `stapler validate`; opened, it showed macOS's
+  "downloaded from the Internet" question, then the default scene rendering, About saying
+  "Version 1.3 (1)", and the Megastructure preset rendering (one-off, release 1.3).
+- The whole test suite passed with the new bundle ID (`scripts/test.sh`). The tests run the Debug
+  build; the Release build is checked only on screen, as above.
+
+## Not checked
+
+- No test runs the Release build: a difference that only the optimiser brings out would show only
+  on screen.
+- Downloading from GitHub itself and opening from Applications (the check above simulated the
+  download with a quarantine flag on a local copy).
+
+## Known limits
+
+- Apple silicon and macOS 26 or later only.
+- No automatic updates: a new version is a new download. The usual update framework (Sparkle) is a
+  third-party package, which the project doesn't take.
+- The app has no icon yet: About and the Dock show the blank placeholder (`docs/tweaks.md`).
+
+## Decisions
+
+- **A zip, not a disk image** (release 1.3): GitHub shows it as a plain download, `ditto` makes it
+  in one line, and the stapled app inside opens offline. A DMG adds a window to design and a second
+  thing to sign.
+- **Bundle ID `io.github.dk-notice.Foldscape`, scene type `io.github.dk-notice.foldscape.scene`**
+  (release 1.3): the `local.foldscape` placeholders were replaced before the first public build,
+  since a bundle ID change later resets every user's remembered settings. The XMP namespace inside
+  renders (`http://local.foldscape/1.0/`) stays, so renders made before still open their scene.
+- **arm64 only**, though the project's Release setting builds Intel too: the app is made and tested
+  on Apple silicon only (`CLAUDE.md`, Platform), and Intel code no one has run shouldn't ship.
+- **Signing settings live in the script**, not the project: day-to-day builds keep the Apple
+  Development certificate, and only a release needs the Developer ID and the hardened runtime.

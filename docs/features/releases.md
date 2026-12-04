@@ -49,8 +49,9 @@ when a batch is tagged.
 4. Zips the app (`ditto`) and sends it to Apple with `xcrun notarytool submit --wait`. On a
    refusal it saves Apple's report as `build/Release/notary-log.json`.
 5. Staples the ticket to the app (`xcrun stapler staple`), so it opens offline too, and zips the
-   stapled app again: `build/Release/Foldscape-<version>.zip`, with its SHA-256 beside it.
-6. Asks Gatekeeper (`spctl --assess`) and fails unless it says "Notarized Developer ID".
+   stapled app again: `build/Release/Foldscape-<version>.zip`.
+6. Asks Gatekeeper (`spctl --assess`) and fails unless it says "Notarized Developer ID"; only then
+   writes the zip's SHA-256 beside it.
 
 The full build and notarization log is `build/Release/release.log`.
 

@@ -129,6 +129,12 @@ non-metal's shine costs almost nothing, metals three to four times the samples, 
 grounds were held back by bright speckles. 31b cured the speckles (a highlight met after a matte
 bounce is widened). The parked speed ideas were weighed and not chosen.
 
+**31c Glitter on polished shapes** (owner asked, 2026-12-03, from a saved scene: a polished
+metal shape on a mirror ground, 17 % of pixels still off at 256 samples and 12 % at 1024). The
+sun's highlight seen directly on a polished shape whose detail is finer than a pixel never
+settles. Widen that highlight where the surface bends within the pixel; faces with no fine
+detail keep their sharpness.
+
 ### 32 — Clear coat
 A glossy layer over the coloured base (idea: Fresnel / wet glossy coat).
 

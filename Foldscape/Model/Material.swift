@@ -1,5 +1,6 @@
-/// What the surface is made of: its colour, from three sources layered in this order
-/// (`surfaceColour()` in Shaders/PathTracer.h), and how it reflects (`roughness`, `metal`):
+/// What the surface is made of: how it reflects (`roughness`, `metal`, the clear coat, and
+/// optionally a `Finish` per colour, in Finish.swift), and its colour, from three sources layered
+/// in this order (`surfaceColour()` in Shaders/PathTracer.h):
 /// 1. **Orbit trap:** `dark` to `light`, the reference's sandstone banding.
 /// 2. **Fold history:** one colour per fold plane, picked by which planes mirrored the point
 ///    while the formula ran. `foldAmount` of it is laid over the banding, keeping the

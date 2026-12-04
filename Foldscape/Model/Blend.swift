@@ -241,6 +241,23 @@ nonisolated extension Material {
         mix.glitterSmoothing = Blend.value(a.glitterSmoothing, b.glitterSmoothing, t)
         mix.coat = Blend.value(a.coat, b.coat, t)
         mix.coatRoughness = Blend.value(a.coatRoughness, b.coatRoughness, t)
+        // Per-color finishes (step 33b) are on part-way if either end has them, and an end
+        // without them counts every color as its whole-surface finish, so it looks as it did.
+        // The ends themselves are exactly A and B.
+        mix.finishPerColour = (a.finishPerColour && t < 1) || (b.finishPerColour && t > 0)
+        if mix.finishPerColour {
+            mix.planeFinishes = zip(a.effectivePlaneFinishes, b.effectivePlaneFinishes).map { Finish.blend($0, $1, t) }
+            let finishesA = a.gradientFinishStops(count), finishesB = b.gradientFinishStops(count)
+            mix.gradientFinishes = a.gradientFinishes.indices.map { index in
+                index < count ? Finish.blend(finishesA[index], finishesB[index], t)
+                              : Finish.blend(a.gradientFinishes[index], b.gradientFinishes[index], t)
+            }
+            mix.topFinish = Finish.blend(a.effectiveTopFinish, b.effectiveTopFinish, t)
+        } else {
+            mix.planeFinishes = zip(a.planeFinishes, b.planeFinishes).map { Finish.blend($0, $1, t) }
+            mix.gradientFinishes = zip(a.gradientFinishes, b.gradientFinishes).map { Finish.blend($0, $1, t) }
+            mix.topFinish = Finish.blend(a.topFinish, b.topFinish, t)
+        }
         return mix
     }
 }

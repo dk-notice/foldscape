@@ -26,7 +26,8 @@ nonisolated struct Lighting: Codable, Equatable {
     var sunBrightness = 2.6
     var sunColour = Colours.cool.sun
     var skyBrightness = 0.55
-    /// The sky fades from `skyHorizon` (at and below the horizon) to `skyZenith` overhead.
+    /// The sky fades from `skyHorizon` below to `skyZenith` above: half of each at the horizon,
+    /// all `skyHorizon` from about 56° down, all `skyZenith` from about 56° up.
     var skyHorizon = Colours.cool.skyHorizon
     var skyZenith = Colours.cool.skyZenith
     /// The glow around the sun in the sky (and in the fog), as a multiple of the reference's

@@ -93,7 +93,10 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   assertion" pattern for it is a guess.
 - API validation also logs warnings, which are not faults: "unused binding in compute encoder"
   (a buffer or texture bound for a pipeline whose function constants leave it unused), "redundant
-  setting of …" and "endEncoding without encoding GPU work".
+  setting of …" and "endEncoding without encoding GPU work". Step 34b traced the last two: none
+  come from Foldscape's own calls. The redundant settings are MetalFX re-binding its own
+  resources inside the denoiser's `encode` (on the main thread, about 120 a run); the empty
+  encoders are SwiftUI's renderer at launch, before any test starts.
 
 ## Timing a shader change
 
@@ -292,9 +295,13 @@ down and values across).
    samples to be judged: the kept suites use 240 × 160 at 48 samples up to 360 × 240 at 256
    (all but `SampleSheets`, which crops bigger renders and runs the denoiser itself). Use
    the default scene and at least one preset (Megastructure is the usual second).
-3. Paste the tiles on a `Canvas` (`FoldscapeTests/Canvas.swift`): `text(_:x:y:size:)` for the
-   labels, `image(_:x:y:)` for a tile, then `pixelImage().writePNG(to:)` into a folder under
-   `NSTemporaryDirectory()` (never the source folder: "Writing a test"). Print the folder.
+   A preset's scene: `try SceneModel.builtInPreset("Megastructure")` (`FoldscapeTests/BuiltInPreset.swift`).
+3. For equal tiles in rows and columns, each under a caption, use `TileGrid`
+   (`FoldscapeTests/TileGrid.swift`): `render(_:samples:caption:column:row:)` renders a tile as
+   step 2 does and places it, `write(_:into:)` writes the PNG. For another layout, paste the
+   tiles on a `Canvas` (`FoldscapeTests/Canvas.swift`) yourself: `text(_:x:y:size:)` for the
+   labels, `image(_:x:y:)` for a tile, then `pixelImage().writePNG(to:)`. Either way, write into a
+   folder under `NSTemporaryDirectory()` (never the source folder: "Writing a test") and print the folder.
 4. Look at the PNG, and check one candidate in the window (above) before choosing from it.
 5. Keep the suite or delete it: "Docs for a step", 7. A kept one is added to the list above and
    to the table in `docs/testing.md`.

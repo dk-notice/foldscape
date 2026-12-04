@@ -8,14 +8,10 @@ import SwiftUI
 /// `onDrag(true)` is called when a drag on the bar starts and `onDrag(false)` when it ends,
 /// so the owner can make the whole drag one undo step.
 struct SliderRow: View {
-    typealias Scale = SliderTravel.Scale
-
     let label: String
     @Binding var value: Double
-    let sliderRange: ClosedRange<Double>
-    var scale = Scale.linear
-    /// The bar gives whole multiples of this (Iterations: 1). Nil: any value.
-    var step: Double? = nil
+    /// The bar's range, curve and steps (`InspectorBars.swift` for the bars the sheets render).
+    let bar: SliderTravel
     /// Nil: up to 2 decimals for degrees ("°"), up to 3 for anything else.
     var format: FloatingPointFormatStyle<Double>? = nil
     var unit = ""
@@ -27,8 +23,7 @@ struct SliderRow: View {
         // moves the value half as far.
         let format = format ?? .number.precision(.fractionLength(unit == "°" ? 0...2 : 0...3))
         HStack(spacing: 4) {
-            SliderBar(label: label, value: $value,
-                      travel: SliderTravel(range: sliderRange, scale: scale, step: step),
+            SliderBar(label: label, value: $value, travel: bar,
                       valueText: unit.isEmpty ? value.formatted(format) : "\(value.formatted(format)) \(unit)",
                       onDrag: onDrag)
             NumberField(label: label, value: $value, format: format)

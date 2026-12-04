@@ -18,7 +18,7 @@ struct PresetColoringSheets {
 
     @Test func coloringSheet() throws {
         let presets = PresetLibrary.standard.builtInPresets()
-        #expect(!presets.isEmpty)
+        #expect(presets.isEmpty == false)
         let labelHeight = 26, margin = 10, gap = 30
         let pairWidth = 2 * Self.tileWidth + margin
         let rows = (presets.count + Self.pairsPerRow - 1) / Self.pairsPerRow

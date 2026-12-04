@@ -160,7 +160,7 @@ extension Inspector {
                                 unit: String = "") -> some View {
         let actionName = "Change \(noun) \(label)"
         return numberRow(label, value: lightValue(choice, keyPath, actionName: actionName, range: range),
-                         slider: bar.range, scale: bar.scale, unit: unit, actionName: actionName)
+                         bar: bar, unit: unit, actionName: actionName)
     }
 
     /// One number of a light, clamped to `range`. Reads and writes check the light is there, since

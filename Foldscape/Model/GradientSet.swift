@@ -1,14 +1,14 @@
 import simd
 
 /// A named set of gradient colours (step 13b). Applying one writes its colours and count into the
-/// material (`Material.apply`), so files store the colours themselves, never the name: a set can
+/// material (`Material.applyGradient`), so files store the colours themselves, never the name: a set can
 /// be tweaked after applying it, and two scenes blend colour by colour.
 ///
 /// Geode, Kaleido and Orchid were matched by eye to three fractal videos the owner liked
 /// (2026-11-30): a geode's pink → navy → ochre, a five-colour kaleidoscope, and orchid cream,
 /// magenta, purple and gold. Earth is the first four default plane colours. These four are kept
 /// in the 0.2–0.6 reflectance range of real materials. The rest (`more`) are adapted from
-/// FractalSet with a wider range (the rule is on `more`). All are written as screen colours and
+/// FractalSet with a wider range (the rule is on `aurora`). All are written as screen colours and
 /// converted, like every default (step 13a).
 nonisolated struct GradientSet: Equatable {
     var name: String

@@ -13,37 +13,24 @@ import Testing
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["FINISH_SHEETS"] != nil))
 struct FinishSheets {
-    static let renderer = ReferenceImageTests.renderer
     static let output = URL(filePath: NSTemporaryDirectory()).appending(path: "FoldscapeFinishes")
     static let tileWidth = 360, tileHeight = 240
 
     typealias Look = (label: String, change: (inout SceneModel) -> Void)
 
-    /// One sheet: `bases` down, `looks` across.
-    static func sheet(_ name: String, bases: [(String, SceneModel)], looks: [Look], samples: Int) throws {
-        try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
-        let labelHeight = 20, margin = 8
-        let canvas = Canvas(width: margin + looks.count * (Self.tileWidth + margin),
-                            height: margin + bases.count * (Self.tileHeight + labelHeight + margin))
-        for (row, base) in bases.enumerated() {
-            for (column, look) in looks.enumerated() {
-                var scene = base.1
+    /// One sheet: a row per base scene, each with its own `looks` across.
+    static func sheet(_ name: String, rows: [(name: String, base: SceneModel, looks: [Look])], samples: Int) throws {
+        let grid = TileGrid(columns: rows.map(\.looks.count).max() ?? 0, rows: rows.count,
+                            tileWidth: Self.tileWidth, tileHeight: Self.tileHeight)
+        for (row, entry) in rows.enumerated() {
+            for (column, look) in entry.looks.enumerated() {
+                var scene = entry.base
                 look.change(&scene)
-                let picture = PixelImage(texture: Self.renderer.renderOffscreen(
-                    width: Self.tileWidth, height: Self.tileHeight, samples: samples,
-                    scene: scene.clamped(), debugView: .shaded))
-                let x = margin + column * (Self.tileWidth + margin)
-                let top = margin + row * (Self.tileHeight + labelHeight + margin)
-                canvas.text("\(base.0): \(look.label)", x: x, y: top + 2, size: 12)
-                canvas.image(picture, x: x, y: top + labelHeight)
+                grid.render(scene.clamped(), samples: samples, caption: "\(entry.name): \(look.label)", column: column, row: row)
             }
         }
-        try canvas.pixelImage().writePNG(to: Self.output.appending(path: "\(name).png"))
+        try grid.write(name, into: Self.output)
         print("FINISH SHEETS: \(Self.output.path)")
-    }
-
-    static func megastructure() throws -> SceneModel {
-        try #require(PresetLibrary.standard.builtInPresets().first { $0.name == "Megastructure" }).scene
     }
 
     static func planes(_ scene: SceneModel) -> SceneModel {
@@ -71,10 +58,7 @@ struct FinishSheets {
     @Test func trial() throws {
         var close = SceneModel()
         close.camera.distance *= 0.45
-        let presets = PresetLibrary.standard.builtInPresets()
-        func preset(_ name: String) throws -> SceneModel {
-            Self.planes(try #require(presets.first { $0.name == name }).scene)
-        }
+        func preset(_ name: String) throws -> SceneModel { Self.planes(try SceneModel.builtInPreset(name)) }
         // Planes shows several plane colors only on some shapes (`planeCoverage`): on the
         // default shape plane 0 covers nearly everything at any Fold detail.
         var cathedral = try preset("Cathedral")
@@ -133,25 +117,7 @@ struct FinishSheets {
                 ("red parts gold", Self.perColour { m in m.planeColours[2] = Self.gold; m.planeFinishes[2] = Self.goldFinish }),
             ]),
         ]
-        try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
-        let labelHeight = 20, margin = 8, columns = rows.map(\.looks.count).max() ?? 0
-        let canvas = Canvas(width: margin + columns * (Self.tileWidth + margin),
-                            height: margin + rows.count * (Self.tileHeight + labelHeight + margin))
-        for (row, entry) in rows.enumerated() {
-            for (column, look) in entry.looks.enumerated() {
-                var scene = entry.base
-                look.change(&scene)
-                let picture = PixelImage(texture: Self.renderer.renderOffscreen(
-                    width: Self.tileWidth, height: Self.tileHeight, samples: 512,
-                    scene: scene.clamped(), debugView: .shaded))
-                let x = margin + column * (Self.tileWidth + margin)
-                let top = margin + row * (Self.tileHeight + labelHeight + margin)
-                canvas.text("\(entry.name): \(look.label)", x: x, y: top + 2, size: 12)
-                canvas.image(picture, x: x, y: top + labelHeight)
-            }
-        }
-        try canvas.pixelImage().writePNG(to: Self.output.appending(path: "trial.png"))
-        print("FINISH SHEETS: \(Self.output.path)")
+        try Self.sheet("trial", rows: rows, samples: 512)
     }
 
     /// Which plane colors show, preset by preset: every plane a vivid color of its own (red,
@@ -159,8 +125,6 @@ struct FinishSheets {
     @Test func planeCoverage() throws {
         let vivid: [SIMD3<Double>] = [[0.8, 0.05, 0.05], [0.05, 0.6, 0.05], [0.05, 0.1, 0.8], [0.8, 0.7, 0.05],
                                       [0.7, 0.05, 0.7], [0.05, 0.7, 0.7], [0.8, 0.8, 0.8]]
-        var bases: [(String, SceneModel)] = [("Default", SceneModel())]
-        for preset in PresetLibrary.standard.builtInPresets() { bases.append((preset.name, preset.scene)) }
         let looks: [Look] = [0.0, 0.5, 1.0].map { detail in
             ("Fold detail \(detail)", { scene in
                 scene = Self.planes(scene)
@@ -169,6 +133,8 @@ struct FinishSheets {
                 scene.material.slopeAmount = 0
             })
         }
-        try Self.sheet("plane-coverage", bases: bases, looks: looks, samples: 32)
+        let rows = [("Default", SceneModel(), looks)]
+            + PresetLibrary.standard.builtInPresets().map { ($0.name, $0.scene, looks) }
+        try Self.sheet("plane-coverage", rows: rows, samples: 32)
     }
 }

@@ -83,7 +83,7 @@ nonisolated struct FinalRenderSettings: Equatable {
         /// brighter each part is on an HDR screen, so Preview and Photos show the window's
         /// HDR highlights.
         case hdr
-        /// OpenEXR, 16-bit float: the light before the tone curve (exposure, vignette and
+        /// OpenEXR, 16-bit float: the light before the tone curve (exposure, glow, vignette and
         /// chromatic aberration only), nothing clipped, for finishing in another app.
         case exr
 

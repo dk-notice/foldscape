@@ -12,24 +12,6 @@ that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.
   hold no Follows camera, placement, ground, fog, halo, extra lights or glow, so those follow today's defaults, and a
   changed default would change every preset. `SceneFileTests.presetsStoreTheirWholeLook` checks only
   six part names. Write the files out again with every field and make the test compare field by field.
-- **Comments the code has outgrown** (seen in 27c-4b): `SharedTypes.h` and `FinalRenderSettings.swift`
-  say the OpenEXR light is "exposure, vignette and chromatic aberration only" (the glow is in it too);
-  `Lighting.swift` and `PathTracer.h` say the horizon color holds "at and below the horizon" (it is
-  halfway there, full from about 56° down); `GradientSet.swift`'s header says the recipe is on `more`
-  (it is on `aurora`);
-  `DocsPictures.swift` says the sun is behind the shape in the default view (it is off to the side);
-  a comment in `DistanceEstimate.h` calls the old six-plane shape "the default settings".
-- **Final render estimate comment** (seen in 27c-3): the comment on `estimate` in
-  `FinalRenderDialog.swift` gives "5760 × 3600 · … · 1.7 GB of memory" as an example; the code makes
-  0.5 GB for a PNG at that size (1.0 GB for HEIC).
-- **Blend rules comment points at a removed section** (seen in 27c-4a): the doc comment at the top of
-  `Blend.swift` says the rules are in `docs/plan.md`, step 12; they moved to
-  `docs/features/mixer.md`.
-- **Warnings from the Metal validation run** (2026-12-02, `docs/howto.md`): harmless, but cheap to
-  look at once. "endEncoding without encoding GPU work" 12 times in a test run (an encoder opened
-  and closed empty, on a background thread just after launch); "redundant setComputePipelineState"
-  116 times and redundant buffer and texture settings; "unused binding" for buffers 0, 1 and 27
-  on most dispatches. Find where each comes from and drop the calls that do nothing.
 - **Bars the range sheets couldn't judge** (step 28b): Aperture, a light's Size, Chromatic
   aberration, Slope angle and Fold detail showed no difference in 240 × 160-pixel tiles, so their bars
   were left as they were. Judge each in the window at full size (or with bigger tiles in

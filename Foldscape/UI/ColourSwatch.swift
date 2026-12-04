@@ -95,13 +95,13 @@ struct ColourSwatch: View {
             SliderRow(label: "Roughness", value: Binding(
                 get: { editing.finish.roughness },
                 set: { editing.set(Finish(roughness: $0.clamped(to: Material.amountRange), metal: editing.finish.metal), "Roughness") }),
-                      sliderRange: SliderTravel.roughness.range, scale: SliderTravel.roughness.scale,
+                      bar: .roughness,
                       onDrag: editing.onDrag("Roughness"))
                 .help("1 is matte, like chalk. Lower gives a shine, sharper towards 0 (polished).")
             SliderRow(label: "Metal", value: Binding(
                 get: { editing.finish.metal },
                 set: { editing.set(Finish(roughness: editing.finish.roughness, metal: $0.clamped(to: Material.amountRange)), "Metal") }),
-                      sliderRange: SliderTravel.metal.range, scale: SliderTravel.metal.scale,
+                      bar: .metal,
                       onDrag: editing.onDrag("Metal"))
                 .help("0 is stone, plastic or paint. 1 is metal: the reflection takes this color.")
         }

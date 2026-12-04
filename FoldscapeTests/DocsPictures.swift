@@ -78,12 +78,7 @@ struct DocsPictures {
         polished.material.roughness = 0.3
         var metal = polished
         metal.material.metal = 1
-        var gold = metal
-        gold.material.gradientAmount = 0
-        gold.material.light = ScreenColour.linear([1.0, 0.77, 0.34])
-        gold.material.dark = gold.material.light * 0.7
-        gold.material.foldAmount = 0
-        gold.material.slopeAmount = 0
+        let gold = MaterialSheets.plain([1.0, 0.77, 0.34], in: metal)
         scenes.append(("feature-surface-roughness-03", polished))
         scenes.append(("feature-surface-metal", metal))
         scenes.append(("feature-surface-gold", gold))
@@ -108,7 +103,7 @@ struct DocsPictures {
         // third gradient color) turned gold metal, everything else matte as before.
         var inlaid = close
         inlaid.material = inlaid.material.withFinishPerColour(true)
-        inlaid.material.gradientColours[2] = MaterialPreset.gold.colour!
+        inlaid.material.gradientColours[2] = try #require(MaterialPreset.gold.colour)
         inlaid.material.gradientFinishes[2] = Finish(roughness: 0.2, metal: 1)
         scenes.append(("feature-surface-per-colour", inlaid))
         scenes += try await lightSkyGroundScenes()
@@ -128,9 +123,9 @@ struct DocsPictures {
         // Mixer: the default scene as A, Coral as B, half way and all the way; A's camera stays.
         // (Sierpinski Octahedron, Cathedral and Carved Cube were tried as B: their halfway mix
         // shows nothing at all, a limit the Mixer page records.)
-        let coral = try #require(PresetLibrary.standard.builtInPresets().first { $0.name == "Coral" })
+        let coral = try SceneModel.builtInPreset("Coral")
         for amount in [0.5, 1.0] {
-            let mixer = Mixer(b: Mixer.Channel(name: coral.name, from: coral.scene), amount: amount)
+            let mixer = Mixer(b: Mixer.Channel(name: "Coral", from: coral), amount: amount)
             scenes.append(("feature-mixer-coral-\(Int(amount * 100))", mixer.applied(to: SceneModel())))
         }
         // Timeline: two keys 4 s apart, the second orbited 60° with the Warm light; halfway and the
@@ -225,7 +220,7 @@ struct DocsPictures {
         scenes.append(("feature-lights-headlight", headlight))
         // The headlight where it is for: inside a hollow of a sunlit shape (the first of
         // `HeadlightSheets`' views), without one, with a new one, and narrowed to a bright spot.
-        var hollow = try #require(PresetLibrary.standard.builtInPresets().first { $0.name == "Sierpinski Octahedron" }).scene
+        var hollow = try SceneModel.builtInPreset("Sierpinski Octahedron")
         hollow.camera.distance *= 0.25
         hollow.camera.fieldOfView = 60
         var filled = hollow
@@ -285,7 +280,8 @@ struct DocsPictures {
         scenes.append(("feature-fog-on", fog))
         // Halo: the foggy view above with a low sun ahead and to one side, following the camera
         // (like step 25a's on-screen try), with the default halo and a strong, wide one. In the
-        // default view the sun is behind the shape and the haze hides the halo.
+        // default view the sun is off to the side (about 70° from where the camera looks), out of
+        // the picture, so its halo doesn't show.
         var sunAhead = fog
         sunAhead.lighting.sunFollowsCamera = true
         sunAhead.lighting.sunAzimuth = 160

@@ -6,10 +6,6 @@ import Testing
 /// The crossfader (step 12a): blending rules (`Blend`), the exact ends, saving beside the scene,
 /// and the two tricks that keep a blend from jumping, checked on the GPU.
 struct MixerTests {
-    static func preset(_ name: String) throws -> SceneModel {
-        try #require(PresetLibrary.standard.builtInPresets().first { $0.name == name }).scene
-    }
-
     static func mixer(towards scene: SceneModel, _ amount: Double) -> Mixer {
         Mixer(b: Mixer.Channel(name: "B", from: scene), amount: amount)
     }
@@ -19,13 +15,13 @@ struct MixerTests {
     @Test func emptyOrAtALeavesTheSceneAlone() throws {
         let scene = SceneModelTests.edited
         #expect(Mixer().applied(to: scene) == scene)
-        #expect(Self.mixer(towards: try Self.preset("Megastructure"), 0).applied(to: scene) == scene)
+        #expect(Self.mixer(towards: try SceneModel.builtInPreset("Megastructure"), 0).applied(to: scene) == scene)
         #expect(Self.mixer(towards: scene, 0).isMixing == false)
     }
 
     /// At 1 the shape and look are exactly B's; the view and its post stay A's.
     @Test func atBTheShapeAndLookAreB() throws {
-        let a = SceneModelTests.edited, b = try Self.preset("Megastructure")
+        let a = SceneModelTests.edited, b = try SceneModel.builtInPreset("Megastructure")
         let mixed = Self.mixer(towards: b, 1).applied(to: a)
         #expect(mixed.fractal == b.fractal && mixed.material == b.material && mixed.lighting == b.lighting)
         #expect(mixed.camera == a.camera && mixed.lens == a.lens && mixed.post == a.post)
@@ -141,7 +137,7 @@ struct MixerTests {
     /// Swap at exactly 50 % (a 12a known limit): ½ A + ½ B either way round, the same picture.
     @MainActor
     @Test func swapAtHalfKeepsThePicture() throws {
-        var a = try Self.preset("Megastructure")
+        var a = try SceneModel.builtInPreset("Megastructure")
         a.fractal.iterations = 2
         var b = a
         b.fractal.shape = BaseShape(kind: .ring, size: 0.875, thickness: 0.07)
@@ -175,7 +171,7 @@ struct MixerTests {
     // MARK: Files
 
     @Test func fileKeepsTheMixer() throws {
-        let mixer = Self.mixer(towards: try Self.preset("Coral"), 0.4)
+        let mixer = Self.mixer(towards: try SceneModel.builtInPreset("Coral"), 0.4)
         let data = try SceneFile.data(for: SceneModelTests.edited, mixer: mixer)
         #expect(try SceneFile.contents(from: data) == SceneFile.Contents(scene: SceneModelTests.edited, mixer: mixer))
     }
@@ -217,7 +213,7 @@ struct MixerTests {
     /// The plane-count trick: repeating the last plane draws the same shape (`Fractal.blend`).
     @MainActor
     @Test func repeatedLastPlaneDrawsTheSamePicture() throws {
-        var scene = try Self.preset("Sierpinski Tetrahedron")
+        var scene = try SceneModel.builtInPreset("Sierpinski Tetrahedron")
         let before = Self.render(scene)
         let planes = scene.fractal.planes
         scene.fractal.planes = planes + Array(repeating: planes.last!, count: 6 - planes.count)
@@ -229,7 +225,7 @@ struct MixerTests {
     /// planes (here the octahedral group's, sorted in one pass), though through the extended pipeline.
     @MainActor
     @Test func foldingTwiceWithoutShiftDrawsTheSamePicture() throws {
-        var scene = try Self.preset("Sierpinski Octahedron")
+        var scene = try SceneModel.builtInPreset("Sierpinski Octahedron")
         let before = Self.render(scene)
         scene.fractal.foldsTwice = true
         scene.fractal.shiftBetweenFolds = .zero

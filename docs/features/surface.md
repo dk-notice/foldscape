@@ -239,7 +239,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 ## Files
 
 - Model: `Foldscape/Model/Material.swift` (settings, ranges, defaults), `Finish.swift` (one
-  color's Roughness and Metal, switching per color on, what counts as shiny), `GradientSet.swift` (the
+  color's Roughness and Metal, switching per color on, the finishes each color uses, what counts as shiny), `GradientSet.swift` (the
   named sets), `MaterialPreset.swift` (the Material menu's presets and `Material.applying(_:)`), `GradientRamp.swift` (the ramp on the CPU, for the strip and tests), `Oklab.swift`,
   `ScreenColour.swift`; blending in `Blend.swift`.
 - Renderer: `MaterialUniforms+Material.swift` (sends the gradient colors in Oklab, and the

@@ -2,7 +2,7 @@
 // ray from surface to surface. A port of radiance() in reference/shadertoy/kifs_pt_bufferA.glsl.
 //
 // Like the marcher, it knows nothing about the formula: it only calls distanceEstimate()
-// (through march() and surfaceNormal()) and colourSources() (for colour), both through Placement.h.
+// (through march(), surfaceNormal() and surfaceBend()) and colourSources() (for colour), both through Placement.h.
 
 #ifndef PathTracer_h
 #define PathTracer_h
@@ -18,9 +18,10 @@
 #include "Gloss.h"
 using namespace metal;
 
-// The sky seen in a direction: a fade from the horizon colour (at and below the horizon) to
-// the zenith colour overhead. Camera rays also see a halo around the sun, as in the reference
-// (its size and strength are settings since step 25a). Bounce rays don't: they get the sun's
+// The sky seen in a direction: a fade from the horizon colour to the zenith colour, halfway
+// at the horizon, all horizon colour from about 56° below it, all zenith from about 56° above.
+// Camera rays also see a halo around the sun, as in the reference (its size and strength are
+// settings since step 25a). Bounce rays don't: they get the sun's
 // light through next event estimation, and seeing it again in the sky would count it twice.
 static float3 sky(float3 direction, constant LightingUniforms& lighting, bool withHalo)
 {
@@ -251,8 +252,8 @@ static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 or
 // have one too (step 30b). A matte surface and a matte ground keep the lines they had, so their
 // pictures keep every bit.
 // A path ends when it escapes to the sky or after `lighting.bounces` surfaces (mirror bounces
-// off the ground not counted). Every path is
-// an unbiased estimate of the light (for that many bounces); averaging many gives the picture.
+// off the ground not counted). Every path is an unbiased estimate of the light (for that many
+// bounces); averaging many gives the picture.
 // `firstHit` reports the first surface (or the sky) for the denoiser's guide images.
 static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal,
                        constant LightingUniforms& lighting, constant MaterialUniforms& material,

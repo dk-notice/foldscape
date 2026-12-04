@@ -2,9 +2,9 @@ import Foundation
 import simd
 
 extension MaterialUniforms {
-    /// The GPU's float copy of the material (gradient colours in Oklab), with the two friendly settings turned into
+    /// The GPU's float copy of the material (gradient colours in Oklab), with the friendly settings turned into
     /// what the shader uses: fold detail into a weight ratio between iterations, the slope
-    /// angle into the two normal heights of its fade.
+    /// angle into the two normal heights of its fade, Glitter smoothing into a spread.
     nonisolated init(_ material: Material) {
         self.init()
         dark = simd_float3(material.dark)

@@ -42,7 +42,8 @@ extension AppState {
         }
     }
 
-    /// A clean quit: the user has answered "Save changes?", so nothing is left to recover.
+    /// Nothing left to recover: after a save or open (`markSaved`), or a clean quit, where the
+    /// user has answered "Save changes?".
     func removeBackup() {
         autosave?.remove()
         backedUp = nil

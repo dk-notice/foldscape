@@ -142,9 +142,9 @@ struct RangeSheets {
     @Test func sheets() throws {
         try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
         let wanted = ProcessInfo.processInfo.environment["RANGE_ROWS"]?.components(separatedBy: ",")
-        let second = try #require(PresetLibrary.standard.builtInPresets().first { $0.name == "Megastructure" })
+        let megastructure = try SceneModel.builtInPreset("Megastructure")
         for row in Self.rows where wanted?.contains(where: { row.name.localizedCaseInsensitiveContains($0) }) ?? true {
-            let strips = [("default scene", SceneModel()), (second.name, second.scene)]
+            let strips = [("default scene", SceneModel()), ("Megastructure", megastructure)]
             let labelHeight = 22, margin = 8
             let canvas = Canvas(width: margin + Self.places * (Self.tileWidth + margin),
                                 height: margin + strips.count * (2 * labelHeight + Self.tileHeight + margin))

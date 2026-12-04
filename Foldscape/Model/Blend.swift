@@ -4,7 +4,7 @@ import simd
 /// (step 12a) blends the current scene with B this way; the timeline (12d) blends neighbouring
 /// keys. The result is an ordinary model value, so the renderer never knows a blend happened.
 ///
-/// The rules (docs/plan.md, step 12): numbers and linear-light colours straight; orientation angles
+/// The rules (docs/features/mixer.md): numbers and linear-light colours straight; orientation angles
 /// the short way round; plane normals averaged and rescaled; whole numbers rounded; switches that
 /// can't blend change at the halfway point; different base shapes morph (step 12b). Every result
 /// lies between its two ends, so it stays inside the ranges `clamped()` allows.
@@ -258,6 +258,15 @@ nonisolated extension Material {
             mix.gradientFinishes = zip(a.gradientFinishes, b.gradientFinishes).map { Finish.blend($0, $1, t) }
             mix.topFinish = Finish.blend(a.topFinish, b.topFinish, t)
         }
+        return mix
+    }
+}
+
+nonisolated extension Finish {
+    static func blend(_ a: Finish, _ b: Finish, _ t: Double) -> Finish {
+        var mix = a
+        mix.roughness = Blend.value(a.roughness, b.roughness, t)
+        mix.metal = Blend.value(a.metal, b.metal, t)
         return mix
     }
 }

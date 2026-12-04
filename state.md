@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (step 34a done: inspector layout)
+Updated: 2026-12-04 (step 34b done: cleanup)
 
 ## Now
 
@@ -83,8 +83,14 @@ Updated: 2026-12-04 (step 34a done: inspector layout)
   stay in the toolbar as menus that drop down. The Light tab stays whole; the Shape tab waits
   for the shape review (36–37). No second settings panel on the left; a left sidebar for things
   to browse (presets, step 39's strip) is to be raised at step 39 (`docs/plan.md`).
-- **Next: 34b (cleanup of steps 27–33's code), then 34c (a tooltip on every inspector row outside the Shape tab; owner asked, 2026-12-04), then 34d (the batch-end checks) and the `v1.3`
-  tag.** Start each step with `/next-step`.
+- **Step 34b is done:** steps 27–33's code tidied in four areas at once (Model, Shaders and
+  Renderer, UI, Tests), each agent in its own worktree; nothing on screen changed. Checked: the
+  gallery sheet, model results (clamp, blend, mixer, presets, resets) and uniform bytes identical
+  to the byte before and after; the 70 docs pictures unchanged; orbit 60 fps before and after. A
+  slider row now takes one `SliderTravel` (`bar:`); sheet suites share `TileGrid` and
+  `SceneModel.builtInPreset`.
+- **Next: 34c (a tooltip on every inspector row outside the Shape tab; owner asked, 2026-12-04),
+  then 34d (the batch-end checks) and the `v1.3` tag.** Start each step with `/next-step`.
 - **Sheets have a recipe:** `docs/howto.md`, "Choosing a look from render sheets", lists the kept
   sheet suites and how to make one. A bar the range sheets render is defined once, in
   `Foldscape/UI/InspectorBars.swift`, for the row and the sheet. `HeadlightSheets.caves` are the

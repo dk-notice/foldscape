@@ -28,7 +28,7 @@ struct MaterialPresetTests {
         let after = before.applying(preset)
         #expect(after.roughness == preset.roughness && after.metal == preset.metal)
         #expect(after.coat == preset.coat && after.coatRoughness == preset.coatRoughness)
-        #expect(!after.finishPerColour)
+        #expect(after.finishPerColour == false)
         var reflectionPutBack = after
         reflectionPutBack.roughness = before.roughness
         reflectionPutBack.metal = before.metal

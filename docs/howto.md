@@ -426,8 +426,8 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
    docs name must exist; the number of tests in `docs/testing.md` is the number in the code; no
    built idea left in `docs/ideas.md`), then a separate agent reads every changed doc against the code and lists what's wrong
    or missing; fix the real ones. (In 27c it found real errors in every session.)
-9. **`state.md`:** a current snapshot; rewrite, don't append. Decisions a later step must respect
-   stay there; how a feature behaves belongs on its page.
+9. **`state.md`:** a current snapshot; rewrite, don't append, and follow the rules at its top.
+   Decisions a later step must respect stay there; how a feature behaves belongs on its page.
 
 **The code-only read, at the end of each batch** (before tagging; `docs/plan.md`, Part 2): fresh
 agents, each given one group of docs (for example the README and `controls.md`; `how-it-works.md`
@@ -507,3 +507,21 @@ is how the "missed field silently resets" fault was found after 25 step reviews 
    - not taken: add it to "Not taken" in `docs/ideas.md` (under "From an outside code review") with
      the reason, so it isn't raised again. Points already on that list are dropped without a note.
 4. Say in `docs/plan.md`, "Batch-end checks", how many points came back and where each went.
+
+## Trimming state.md (end of a batch)
+
+Before tagging, beside the fresh-eyes code review. `state.md` is read in full by every session, so
+it should hold only the current batch, pointers, and the rules a step must respect (the rules at its
+top).
+
+1. Start one fresh agent. It reads `state.md` against `docs/plan.md`, the feature pages in
+   `docs/features/` and the code, and only lists (doesn't edit) three kinds of line: lines about
+   finished batches, lines that repeat another doc (name the doc), and lines that are no longer
+   true (say what is true now).
+2. Check each listed line against the rules at the top of `state.md`. A line that holds something
+   written nowhere else gets a home first (a feature page, `docs/plan.md`, `docs/ideas.md`,
+   `docs/tweaks.md`), then is deleted; a pointer-style line moves to "Where things are". Rule
+   sections ("Decisions that steer future work", "Owner decided") are never cut to save space: a
+   rule there changes only when it is no longer true, and the owner is told.
+3. Note in `docs/plan.md`, "Batch-end checks", `state.md`'s line count before and after and where
+   the moved lines went.

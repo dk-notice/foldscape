@@ -78,6 +78,11 @@ One line per check: when, what it covered, how many points came back and where e
   checks between the model and the GPU (`docs/ideas.md`, "Checks between the model and the GPU").
 - 2026-12-04, Metal validation run (step 34d): API and shader validation clean, 463 tests;
   warnings only of the known kinds (`docs/howto.md`).
+- 2026-12-04, trimming `state.md` (first run, after `v1.3`): 257 lines before, 164 after (with
+  the new rules at its top). "Now" went from 120 lines on steps 27c–34d to 11; every line removed
+  was already on a feature page, in `docs/plan.md`, `docs/ideas.md`, `docs/howto.md` or its merge
+  commit. The sheets pointer moved to "Where things are". Two lines no longer true were fixed
+  (timeline lanes' timing, pop-up menus in Known limits); the rule sections were left as they were.
 
 # Part 2 — improving a working app
 
@@ -101,7 +106,8 @@ Agreed with the owner 2026-11-30. How it works:
   Also a fresh-eyes code review: one fresh agent, given only the repository, lists where the code
   could break silently; each point is fixed, planned, parked or noted as not taken (owner,
   2026-12-02; `docs/howto.md`, "Fresh-eyes code review"). And a Metal validation run of the whole
-  test suite (`docs/howto.md`, "Metal validation run"). What each found is noted under
+  test suite (`docs/howto.md`, "Metal validation run"), and trimming `state.md` to the current
+  batch (`docs/howto.md`, "Trimming state.md"). What each found is noted under
   "Batch-end checks" below.
 - Start a step's session with `/next-step` (`.claude/skills/next-step/`).
 

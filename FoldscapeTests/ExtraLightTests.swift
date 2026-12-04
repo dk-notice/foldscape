@@ -357,9 +357,10 @@ struct ExtraLightTests {
         state.undoManager = undoManager
 
         for _ in 0..<3 { undoManager.asOneEvent { state.addLight() } }
-        #expect(!state.canSwitchHeadlight)
+        #expect(state.canSwitchHeadlight == false)
         undoManager.asOneEvent { state.switchHeadlight(on: true) }
-        #expect(!state.hasHeadlight && state.scene.lighting.lights.count == 3)
+        #expect(state.hasHeadlight == false)
+        #expect(state.scene.lighting.lights.count == 3)
 
         undoManager.asOneEvent { state.removeLight(at: 1) }
         undoManager.asOneEvent { state.switchHeadlight(on: true) }

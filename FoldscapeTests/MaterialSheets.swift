@@ -18,7 +18,6 @@ import Testing
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["MATERIAL_SHEETS"] != nil))
 struct MaterialSheets {
-    static let renderer = ReferenceImageTests.renderer
     static let output = URL(filePath: NSTemporaryDirectory()).appending(path: "FoldscapeMaterials")
     static let tileWidth = 300, tileHeight = 200, samples = 128
     static let roughnesses = [1.0, 0.99, 0.8, 0.6, 0.4, 0.2, 0.0]
@@ -37,10 +36,9 @@ struct MaterialSheets {
     }
 
     static func scenes() throws -> [(name: String, scene: SceneModel)] {
-        let presets = PresetLibrary.standard.builtInPresets()
-        let megastructure = try #require(presets.first { $0.name == "Megastructure" }).scene
+        let megastructure = try SceneModel.builtInPreset("Megastructure")
         let cave = HeadlightSheets.caves[2]
-        var hollow = try #require(presets.first { $0.name == cave.preset }).scene
+        var hollow = try SceneModel.builtInPreset(cave.preset)
         hollow.camera.distance *= cave.distance
         hollow.camera.fieldOfView = 60
         hollow.lighting.lights = [.headlight]
@@ -50,26 +48,19 @@ struct MaterialSheets {
     }
 
     @Test func roughnessAndMetal() throws {
-        try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
-        let labelHeight = 20, margin = 8
         for (name, base) in try Self.scenes() {
-            let canvas = Canvas(width: margin + Self.roughnesses.count * (Self.tileWidth + margin),
-                                height: margin + Self.metals.count * (Self.tileHeight + labelHeight + margin))
+            let grid = TileGrid(columns: Self.roughnesses.count, rows: Self.metals.count,
+                                tileWidth: Self.tileWidth, tileHeight: Self.tileHeight, captionSize: 13)
             for (row, metal) in Self.metals.enumerated() {
                 for (column, roughness) in Self.roughnesses.enumerated() {
                     var scene = base
                     scene.material.roughness = roughness
                     scene.material.metal = metal
-                    let picture = PixelImage(texture: Self.renderer.renderOffscreen(
-                        width: Self.tileWidth, height: Self.tileHeight, samples: Self.samples,
-                        scene: scene.clamped(), debugView: .shaded))
-                    let x = margin + column * (Self.tileWidth + margin)
-                    let top = margin + row * (Self.tileHeight + labelHeight + margin)
-                    canvas.text("Roughness \(roughness), Metal \(metal)", x: x, y: top + 2, size: 13)
-                    canvas.image(picture, x: x, y: top + labelHeight)
+                    grid.render(scene.clamped(), samples: Self.samples, caption: "Roughness \(roughness), Metal \(metal)",
+                                column: column, row: row)
                 }
             }
-            try canvas.pixelImage().writePNG(to: Self.output.appending(path: "\(name).png"))
+            try grid.write(name, into: Self.output)
         }
         print("MATERIAL SHEETS: \(Self.output.path)")
     }
@@ -91,27 +82,20 @@ struct MaterialSheets {
                 base(3, "Steel, Roughness 0.5, Metal 1", roughness: 0.5, metal: 1)]
     }
 
-    /// One sheet: the bases down, `columns` across, each a label and a change to the scene.
-    static func sheet(_ name: String, columns: [(label: String, change: (inout SceneModel) -> Void)]) throws {
-        try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
-        let labelHeight = 20, margin = 8
-        let bases = try Self.coatBases()
-        let canvas = Canvas(width: margin + columns.count * (Self.tileWidth + margin),
-                            height: margin + bases.count * (Self.tileHeight + labelHeight + margin))
+    /// One sheet: `bases` down (the clear coat's, `coatBases()`, unless given), `columns` across,
+    /// each a label and a change to the scene.
+    static func sheet(_ name: String, bases: [(name: String, scene: SceneModel)]? = nil,
+                      columns: [(label: String, change: (inout SceneModel) -> Void)]) throws {
+        let bases = try bases ?? Self.coatBases()
+        let grid = TileGrid(columns: columns.count, rows: bases.count, tileWidth: Self.tileWidth, tileHeight: Self.tileHeight)
         for (row, base) in bases.enumerated() {
             for (column, choice) in columns.enumerated() {
                 var scene = base.scene
                 choice.change(&scene)
-                let picture = PixelImage(texture: Self.renderer.renderOffscreen(
-                    width: Self.tileWidth, height: Self.tileHeight, samples: 256,
-                    scene: scene.clamped(), debugView: .shaded))
-                let x = margin + column * (Self.tileWidth + margin)
-                let top = margin + row * (Self.tileHeight + labelHeight + margin)
-                canvas.text("\(base.name): \(choice.label)", x: x, y: top + 2, size: 12)
-                canvas.image(picture, x: x, y: top + labelHeight)
+                grid.render(scene.clamped(), samples: 256, caption: "\(base.name): \(choice.label)", column: column, row: row)
             }
         }
-        try canvas.pixelImage().writePNG(to: Self.output.appending(path: "\(name).png"))
+        try grid.write(name, into: Self.output)
         print("MATERIAL SHEETS: \(Self.output.path)")
     }
 
@@ -139,30 +123,14 @@ struct MaterialSheets {
     /// Every entry of the Material menu across (step 33a), Chalk (matte) first to compare; a
     /// sphere, a rounded cube (`ball`) and the default fractal seen close down.
     @Test func presets() throws {
-        try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
-        let labelHeight = 20, margin = 8
         var close = SceneModel()
         close.camera.distance *= 0.45
         let bases = [("Sphere", Self.ball(size: 1, rounding: 1)), ("Rounded cube", Self.ball(size: 0.8, rounding: 0.2)),
                      ("Close", close)]
-        let columns = MaterialPreset.all  // Chalk, the matte look, first
-        let canvas = Canvas(width: margin + columns.count * (Self.tileWidth + margin),
-                            height: margin + bases.count * (Self.tileHeight + labelHeight + margin))
-        for (row, base) in bases.enumerated() {
-            for (column, preset) in columns.enumerated() {
-                var scene = base.1
-                scene.material = scene.material.applying(preset)
-                let picture = PixelImage(texture: Self.renderer.renderOffscreen(
-                    width: Self.tileWidth, height: Self.tileHeight, samples: 256,
-                    scene: scene.clamped(), debugView: .shaded))
-                let x = margin + column * (Self.tileWidth + margin)
-                let top = margin + row * (Self.tileHeight + labelHeight + margin)
-                canvas.text("\(base.0): \(preset.name)", x: x, y: top + 2, size: 12)
-                canvas.image(picture, x: x, y: top + labelHeight)
-            }
-        }
-        try canvas.pixelImage().writePNG(to: Self.output.appending(path: "presets.png"))
-        print("MATERIAL SHEETS: \(Self.output.path)")
+        // Chalk, the matte look, first.
+        try Self.sheet("presets", bases: bases, columns: MaterialPreset.all.map { preset in
+            (preset.name, { $0.material = $0.material.applying(preset) })
+        })
     }
 
     /// Coat roughness across under a full coat, the bases down (step 32).

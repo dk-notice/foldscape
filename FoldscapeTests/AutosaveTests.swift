@@ -41,12 +41,12 @@ struct AutosaveTests {
         #expect(autosave.read() == backup)
         autosave.remove()
         #expect(autosave.read() == nil)
-        #expect(!autosave.exists)
+        #expect(autosave.exists == false)
     }
 
     @Test func nothingUnsavedWritesNothing() {
         state.backUpIfNeeded()
-        #expect(!autosave.exists)
+        #expect(autosave.exists == false)
     }
 
     @Test func unsavedChangesAreWritten() {
@@ -61,7 +61,7 @@ struct AutosaveTests {
         editScale()
         state.backUpIfNeeded()
         state.markSaved()
-        #expect(!autosave.exists)
+        #expect(autosave.exists == false)
     }
 
     /// Undoing back to the file also leaves nothing unsaved; the next tick removes the backup.
@@ -70,7 +70,7 @@ struct AutosaveTests {
         state.backUpIfNeeded()
         undoManager.undo()
         state.backUpIfNeeded()
-        #expect(!autosave.exists)
+        #expect(autosave.exists == false)
     }
 
     @Test func unchangedSceneIsNotWrittenAgain() throws {
@@ -78,7 +78,7 @@ struct AutosaveTests {
         state.backUpIfNeeded()
         autosave.remove()  // a second write would bring it back
         state.backUpIfNeeded()
-        #expect(!autosave.exists)
+        #expect(autosave.exists == false)
         editScale(to: 2.6)
         state.backUpIfNeeded()
         #expect(autosave.exists)

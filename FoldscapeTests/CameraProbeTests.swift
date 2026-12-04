@@ -72,7 +72,7 @@ struct CameraProbeTests {
     /// directions where it is thin.
     @Test(arguments: ["Fractal Dodecahedron", "Sierpinski Octahedron"])
     func getOutThenOrbitStaysOutside(preset: String) async throws {
-        var scene = try #require(PresetLibrary.standard.builtInPresets().first { $0.name == preset }).scene
+        var scene = try SceneModel.builtInPreset(preset)
         scene.camera.target = [-0.523, 0.807, -1.02]
         scene.camera.distance = 0.011
         let out = try #require(await Self.renderer.getOut(scene: scene))

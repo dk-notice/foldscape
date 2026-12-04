@@ -37,6 +37,6 @@ struct SliderRow: View {
             Text(unit).lineLimit(1).fixedSize().frame(width: 16, alignment: .leading)
                 .foregroundStyle(.secondary)
         }
-        .help(help ?? "")
+        .help(ifAny: help)
     }
 }

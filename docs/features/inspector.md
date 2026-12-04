@@ -17,6 +17,9 @@ how the number rows, color swatches and checkboxes behave. In short:
   settings back.
 - A number row is one strip: drag the bar, or click the number to type. Move the pointer above or
   below the bar while dragging, or hold Option, for fine control.
+- Rest the pointer on a row of the Surface, Light or Camera tab for a tooltip: what the setting
+  does and, where it helps, which way to move it ("0: all sharp. A little makes the fractal look
+  small, like a macro photo").
 
 ## How it works
 
@@ -42,6 +45,16 @@ A press jumps to the pointer and the drag moves the value from there; with Optio
 doesn't jump. A row reports when a drag starts and ends (`Inspector.drag`), so one drag is one
 undo step (the Camera section's rows don't: the camera is never undone). A press on a bar first sends a number half-typed in any box.
 
+**Tooltips.** Every row function takes its tooltip as a required `help:` argument: `SliderRow`,
+`numberRow`, `xyzRows`, `postRow`, `angleRow`, `toggleRow` and `row(_:help:)`, which wraps
+`LabeledContent` for menus, swatches, steppers and read-only values. The tooltip covers the whole
+row, label and control; a control in it with its own `.help` (a plane's swatch, the light picker's
+segments) shows that one instead. The Shape tab passes `help: nil` until step 37, and `help(ifAny:)`
+then applies nothing, so the Placement section's tooltip around its rows still shows. A line of
+explanation that sets nothing is a `note`, with no tooltip. The same setting has the same words
+everywhere: `Inspector.roughnessHelp` and `metalHelp` serve the surface, each color's swatch and
+the ground's Roughness.
+
 Menus and checkboxes are `LabeledContent` rows in the `InspectorRow` style: the label
 right-aligned in a fixed 92-point column. Checkboxes go through `toggleRow`, and every checkbox and
 every button that changes the scene through `FileMenu.afterEditing`, so a half-typed number arrives before the click
@@ -51,9 +64,9 @@ every button that changes the scene through `FileMenu.afterEditing`, so a half-t
 
 All in `Foldscape/UI/`:
 
-- `Inspector.swift`: the tabs, which sections are open, the Fractal and Camera sections,
+- `Inspector.swift`: the tabs, which sections are open, the row functions (`row`, `numberRow`, `note`),
   `toggleRow` and `drag`.
-- `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+FoldPlanes.swift`,
+- `Inspector+Camera.swift`, `Inspector+Fractal.swift`, `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+FoldPlanes.swift`,
   `Inspector+Transforms.swift`, `Inspector+Colour.swift`, `Inspector+Finish.swift`, `Inspector+Lights.swift`,
   `Inspector+Sky.swift`, `Inspector+Fog.swift`, `Inspector+Ground.swift`, `Inspector+Lens.swift`,
   `Inspector+Post.swift`, `Inspector+Glow.swift`: the other sections.
@@ -80,6 +93,12 @@ All in `Foldscape/UI/`:
   nothing or an unknown name opens Shape.
 - `InspectorCheckboxTests`: every checkbox in the `Inspector*` files goes through `toggleRow` (it
   reads the source, since a click can't be driven from a test).
+- `InspectorHelpTests`: no `Inspector+…` file outside the Shape tab passes `help: nil` or builds a
+  bare `LabeledContent`; the rest is held by the compiler, since `help:` has no default. Breaking
+  one row (`help: nil` on Sky's Colors) made it fail, naming the file and line (one-off, step 34c).
+- Every tooltip was read against the model, renderer and shaders by a separate agent, for truth
+  (directions, what greys a row out, "+1 lets in twice the light") and for the style below;
+  its corrections were made (one-off, step 34c).
 - On screen (step 28a): a drag on a bar, one Undo taking the whole drag back, typing a number,
   whole-number Iterations, all four tabs.
 - On screen (step 34a): Roughness and Slope amount dragged, then Finish's Reset put back
@@ -93,6 +112,11 @@ All in `Foldscape/UI/`:
 - `InspectorCheckboxTests` reads only the `Inspector*` files: a checkbox in another file escapes
   it.
 - Writing the shown tab and the open sections to the preferences.
+- That the tooltips pop up. Computer use couldn't show one, not even an older one: its pointer
+  moves bring up none, and SwiftUI builds no accessibility tree for a test that reads it from inside
+  the app. Checked by hand (step 34c).
+- `InspectorHelpTests` misses a control placed in a section with no row around it (the Lights
+  picker is one, with a tooltip per segment).
 - The toolbar's View and Samples menus opening downwards, and VoiceOver reading their current
   choice: checked by eye only, not by VoiceOver (step 34a).
 
@@ -123,6 +147,13 @@ All in `Foldscape/UI/`:
   (about one and a half screens with the ground on) stays whole: the sky lights the scene and
   Warm / Neutral / Cool set the sun and sky together. The Shape tab, the longest, waits for the
   shape review (steps 36–37).
+- **Tooltips, not "?" buttons,** which would add a column of icons; tooltips are the Mac's way.
+  They are written for someone making pictures, not someone who knows fractals or rendering: what
+  you'll see, not how it is worked out; at most one technical word, explained; never the label
+  again; one or two sentences, about 25 words. The Shape tab's wait for step 37, since the shape
+  review may cut or rename its rows (step 34c).
+- **The tooltip is a required argument, not a modifier,** so a new row can't be built without one;
+  a source test covers the two ways around it (step 34c).
 - **Post is on the Camera tab, not Light.** Exposure, vignette, grain and chromatic aberration are
   camera and film effects, and Camera was the shortest tab. New light, ground and fog settings go
   on Light, new material settings on Surface, glow with Post (step 22c).

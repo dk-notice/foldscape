@@ -175,6 +175,9 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   The mixer's A–B slider and the color popover's brightness are still system sliders, where drags
   don't register in the background. Holding Option for a fine drag can't be sent: the owner checks it.
 - Screenshots can't show HDR brightness: the owner checks HDR (window and HEIC) by eye.
+- Tooltips can't be checked: neither background control nor full-screen pointer moves brought one
+  up (not even an older one), the shell may not read accessibility, and SwiftUI builds no
+  accessibility tree for a test that walks it from inside the app (step 34c). The owner hovers.
 - Without screenshots, offscreen renders through the same renderer and `Denoiser` show the look.
 
 ## SwiftUI and Swift gotchas

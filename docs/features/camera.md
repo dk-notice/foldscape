@@ -97,7 +97,7 @@ numbers change when you let go.
   `CameraUniforms+OrbitCamera.swift` (Double to float).
 - Shaders: `Foldscape/Shaders/CameraRay.h` (each pixel's ray).
 - Interface: `Foldscape/UI/ViewportView.swift` (gestures), `AppState+CameraMove.swift` (the moving
-  camera), `AppState+Framing.swift` (Frame Shape, Get Out), the Camera section in `Inspector.swift`.
+  camera), `AppState+Framing.swift` (Frame Shape, Get Out), the Camera section in `Inspector+Camera.swift`.
 
 ## How it was checked
 

@@ -152,7 +152,7 @@ struct Inspector: View {
     /// control in the row with a `.help` of its own shows that one instead.
     func row<Content: View>(_ label: String, help: String?, @ViewBuilder content: () -> Content) -> some View {
         LabeledContent(label, content: content)
-            .help(help ?? "")
+            .help(ifAny: help)
     }
 
     /// A line of explanation in the right column, which sets nothing and so needs no tooltip.

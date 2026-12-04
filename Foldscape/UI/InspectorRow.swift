@@ -19,3 +19,11 @@ struct InspectorRow: LabeledContentStyle {
         }
     }
 }
+
+extension View {
+    /// A tooltip when there is one. Without one, nothing is applied: an empty `.help("")` would
+    /// hide a tooltip set around the row (the Placement section's covers its rows).
+    @ViewBuilder func help(ifAny text: String?) -> some View {
+        if let text { help(text) } else { self }
+    }
+}

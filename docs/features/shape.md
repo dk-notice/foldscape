@@ -99,7 +99,7 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - Shader: `Foldscape/Shaders/DistanceEstimate.h`: `iterate()`, `foldThroughPlanes()`,
   `baseShapeDistance()`, `boundingRadius()`, `distanceEstimate()`. This is the only file that knows
   the formula.
-- Interface: `Foldscape/UI/Inspector.swift` (Fractal section), `Inspector+BaseShape.swift`,
+- Interface: `Foldscape/UI/Inspector+Fractal.swift`, `Inspector+BaseShape.swift`,
   `Inspector+FoldPlanes.swift`, `Inspector+Transforms.swift`.
 
 ## How it was checked

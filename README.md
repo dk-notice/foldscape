@@ -113,7 +113,7 @@ Four tabs (View menu, ⌥⌘1–4):
 - **Camera:** Camera, Lens (aperture and focus), Post (exposure, tone, grade), Glow.
 
 Every section has a Reset button. Every change can be undone (⌘Z) except camera moves; one drag,
-typed value or click is one undo step. Rest the pointer on a row of the Surface, Light or Camera tab
+typed value or click is one undo step. Rest the pointer on any row
 for a sentence on what it does. What each row does: [docs/controls.md](docs/controls.md#inspector).
 
 ### Menus and keys

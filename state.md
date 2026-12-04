@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (step 34c done: tooltips)
+Updated: 2026-12-04 (step 34c-2 done: Shape tab tooltips)
 
 ## Now
 
@@ -91,10 +91,12 @@ Updated: 2026-12-04 (step 34c done: tooltips)
   `SceneModel.builtInPreset`.
 - **Step 34c is done:** every row of the Surface, Light and Camera tabs has a tooltip, written for
   someone making pictures rather than a fractal expert (owner asked for that tone, 2026-12-04: what
-  you'll see, one explained term at most, never the label again, about 25 words). The Shape
-  tab's come in 34c-2. Computer use can't show tooltips: the owner hovers.
-- **Next: 34c-2 (Shape tab tooltips, moved forward from step 37; owner agreed, 2026-12-04), then 34d
-  (the batch-end checks) and the `v1.3` tag.** Start each step with `/next-step`.
+  you'll see, one explained term at most, never the label again, about 25 words). Computer use
+  can't show tooltips: the owner hovers.
+- **Step 34c-2 is done:** the Shape tab's rows have tooltips too, so every inspector row has one;
+  a row's `help:` can no longer be nil, and `InspectorHelpTests` checks every tab. Step 37 rewrites the
+  tips of the Shape rows the review changes.
+- **Next: 34d (the batch-end checks), then the `v1.3` tag.** Start each step with `/next-step`.
 - **Sheets have a recipe:** `docs/howto.md`, "Choosing a look from render sheets", lists the kept
   sheet suites and how to make one. A bar the range sheets render is defined once, in
   `Foldscape/UI/InspectorBars.swift`, for the row and the sheet. `HeadlightSheets.caves` are the
@@ -152,7 +154,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   the Move picker, the shown light, the remembered headlight, Solo) live in `AppState`: not saved, not undone. Undo covers
   everything in the scene but the camera; one user action is one undo step.
 - **Inspector:** every checkbox, and every button that changes the scene, goes through `FileMenu.afterEditing`; checkboxes use
-  `toggleRow`; every row takes its tooltip as a required `help:` (`row` for anything that isn't a slider;
+  `toggleRow`; every row takes its tooltip as a required, non-optional `help:` (`row` for anything that isn't a slider;
   `InspectorHelpTests`), in the tone set in `docs/features/inspector.md`, Decisions; every number with a bar goes through `SliderRow`, and a new row's range and curve are chosen on a sheet, its bar defined once in `InspectorBars.swift` (`RangeSheets`; `docs/features/inspector.md`, Decisions). `InspectorCheckboxTests` reads only the `Inspector*` files, so keep inspector
   sections in them. Which tab a new control goes on: `docs/features/inspector.md`, Decisions.
 - **Nothing SwiftUI observes may change at frame or mouse-event rate** (`docs/features/rendering.md`).

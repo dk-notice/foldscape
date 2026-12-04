@@ -17,7 +17,7 @@ how the number rows, color swatches and checkboxes behave. In short:
   settings back.
 - A number row is one strip: drag the bar, or click the number to type. Move the pointer above or
   below the bar while dragging, or hold Option, for fine control.
-- Rest the pointer on a row of the Surface, Light or Camera tab for a tooltip: what the setting
+- Rest the pointer on any row for a tooltip: what the setting
   does and, where it helps, which way to move it ("0: all sharp. A little makes the fractal look
   small, like a macro photo").
 
@@ -45,12 +45,12 @@ A press jumps to the pointer and the drag moves the value from there; with Optio
 doesn't jump. A row reports when a drag starts and ends (`Inspector.drag`), so one drag is one
 undo step (the Camera section's rows don't: the camera is never undone). A press on a bar first sends a number half-typed in any box.
 
-**Tooltips.** Every row function takes its tooltip as a required `help:` argument: `SliderRow`,
+**Tooltips.** Every row function takes its tooltip as a required, non-optional `help:` argument: `SliderRow`,
 `numberRow`, `xyzRows`, `postRow`, `angleRow`, `toggleRow` and `row`, which wraps
 `LabeledContent` for menus, swatches, steppers and read-only values. The tooltip covers the whole
-row, label and control; a control in it with its own `.help` (a plane's swatch) shows that one
-instead. Most Shape tab rows pass `help: nil` until step 37, and `help(ifAny:)`
-then applies nothing, so the Placement section's tooltip around its rows still shows. A line of
+row, label and control; a control in it with its own `.help` (a plane's swatch, a fold plane's −
+button) shows that one instead. A row whose label changes with the base shape changes
+its tooltip too (Thickness, Tube; Rounding, Bevel). A line of
 explanation that sets nothing is a `note`, with no tooltip. The same setting has the same words
 everywhere: `Inspector.roughnessHelp` and `metalHelp` serve the surface, each color's swatch and
 the ground's Roughness.
@@ -93,12 +93,14 @@ All in `Foldscape/UI/`:
   nothing or an unknown name opens Shape.
 - `InspectorCheckboxTests`: every checkbox in the `Inspector*` files goes through `toggleRow` (it
   reads the source, since a click can't be driven from a test).
-- `InspectorHelpTests`: no `Inspector+…` file outside the Shape tab passes `help: nil` or builds a
-  bare `LabeledContent`; the rest is held by the compiler, since `help:` has no default. Breaking
-  one row (`help: nil` on Sky's Colors) made it fail, naming the file and line (one-off, step 34c).
+- `InspectorHelpTests`: no `Inspector+…` file builds a bare `LabeledContent`; the rest is held by
+  the compiler, since `help:` has no default and can't be nil. A bare `LabeledContent` put back on
+  Base Shape's Cut along made it fail, naming the file and line, and `help: nil` there no longer
+  compiled (one-off, step 34c-2).
 - Every tooltip was read against the model, renderer and shaders by a separate agent, for truth
   (directions, what greys a row out, "+1 lets in twice the light") and for the style below;
-  its corrections were made (one-off, step 34c).
+  its corrections were made (one-off, step 34c). The same for the Shape tab's: one was wrong (a
+  drag with Move: Fractal turns the shape; Shift-drag slides it) and was fixed (one-off, step 34c-2).
 - On screen (step 28a): a drag on a bar, one Undo taking the whole drag back, typing a number,
   whole-number Iterations, all four tabs.
 - On screen (step 34a): Roughness and Slope amount dragged, then Finish's Reset put back
@@ -150,10 +152,12 @@ All in `Foldscape/UI/`:
 - **Tooltips, not "?" buttons,** which would add a column of icons; tooltips are the Mac's way.
   They are written for someone making pictures, not someone who knows fractals or rendering: what
   you'll see, not how it is worked out; at most one technical word, explained; never the label
-  again; one or two sentences, about 25 words. The Shape tab's tooltips wait for step 37, since the shape
-  review may cut or rename its rows (step 34c).
+  again; one or two sentences, about 25 words (step 34c). The Shape tab's came in step 34c-2,
+  ahead of the shape review, so the tab is explained while it's in use; the review (step 37)
+  rewrites the tips of the rows it cuts, renames or changes.
 - **The tooltip is a required argument, not a modifier,** so a new row can't be built without one;
-  a source test covers the two ways around it (step 34c).
+  a source test covers the way around it, a bare `LabeledContent` (step 34c). Since step 34c-2
+  it can't be nil either: with no row left waiting, an optional was only a way to forget one.
 - **Post is on the Camera tab, not Light.** Exposure, vignette, grain and chromatic aberration are
   camera and film effects, and Camera was the shortest tab. New light, ground and fog settings go
   on Light, new material settings on Surface, glow with Post (step 22c).

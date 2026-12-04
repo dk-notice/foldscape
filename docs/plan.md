@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`. Now: Batch 3 (Materials); steps 30 to 33 and 34a–c are done, 34c-2 (Shape tab tooltips) is next, then 34d (the batch-end checks).
+`v1.2`. Now: Batch 3 (Materials); steps 30 to 33, 34a–c and 34c-2 are done; 34d (the batch-end checks) is next.
 
 ## Finished steps
 
@@ -54,6 +54,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 34a | Inspector layout: the Surface tab in two sections, Color and Finish, each with its own Reset; the toolbar's View and Samples as menus that drop down; no second panel on the left |
 | 34b | Cleanup of steps 27–33's code in four areas at once: a slider row takes one bar definition, `Finish` laid out like the other model types, the sheet suites share one tile layout (`TileGrid`) and preset lookup, stale comments fixed; every picture and model result unchanged to the byte |
 | 34c | Tooltips on every row of the Surface, Light and Camera tabs, written for someone making pictures; the tooltip a required argument of every row, a source test for the rest; each tip fact-checked against the code |
+| 34c-2 | Tooltips on every row of the Shape tab, in the same voice; a row's tooltip can no longer be nil, and the source test covers every tab; each tip fact-checked against the shaders |
 
 ## Batch-end checks
 
@@ -164,12 +165,13 @@ Split in four (owner agreed, 2026-12-04; 34c added the same day), layout first s
 - **34c Tooltips:** done: [Inspector](features/inspector.md) (Decisions). Every row of the
   Surface, Light and Camera tabs has a tooltip, written for someone making pictures rather than
   someone who knows fractals; the tooltip is a required argument of every row, and
-  `InspectorHelpTests` holds the rest. The Shape tab's tooltips wait for step 37.
+  `InspectorHelpTests` holds the rest.
 - **34c-2 Shape tab tooltips** (owner agreed, 2026-12-04): the same for the Shape tab's rows
   (Placement, Fractal, Base Shape, Fold Planes, the transforms), in the same tone, so the tab is
   explained while the owner uses the app between batches. Moved forward from step 37, which now
   only updates the tooltips of rows the shape review changes. **Done when:** no Shape row passes
   `help: nil` and `InspectorHelpTests` checks every tab (its Shape list goes), checked by hand.
+  Done: [Inspector](features/inspector.md) (Decisions).
 - **34d Batch-end checks:** the code-only read of the docs, the fresh-eyes code review, the Metal
   validation run; then tag `v1.3`.
 

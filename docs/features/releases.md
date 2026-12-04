@@ -55,10 +55,18 @@ when a batch is tagged.
 
 The full build and notarization log is `build/Release/release.log`.
 
+**The app icon** is `Foldscape/Assets.xcassets/AppIcon.appiconset`: one picture in seven sizes
+(16 to 1024 pixels) filling the ten Mac icon slots, named by the `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` build
+setting. It is a 1024-pixel square cut, unscaled, from a 3840 × 2160 Foldscape render of the
+default shape in a purple gradient (left 1082, top 0): one pentagonal flower with a dark star at
+its middle, which still reads at Dock size. The smaller sizes were made with `sips -z`. The square
+is full-bleed; macOS rounds its corners. To make a new one, replace the seven PNGs and keep the names
+in its `Contents.json`.
+
 ## Files
 
 `scripts/release.sh`; the version and bundle ID in `Foldscape.xcodeproj` (build settings); the
-scene file type in `Foldscape-Info.plist`.
+scene file type in `Foldscape-Info.plist`; the icon in `Foldscape/Assets.xcassets/`.
 
 ## How it was checked
 
@@ -68,6 +76,9 @@ scene file type in `Foldscape-Info.plist`.
   `spctl --assess` as "Notarized Developer ID" and `stapler validate`; opened, it showed macOS's
   "downloaded from the Internet" question, then the default scene rendering, About saying
   "Version 1.3 (1)", and the Megastructure preset rendering (one-off, release 1.3).
+- The icon showed in the Dock with rounded corners after relaunching the Debug build (one-off,
+  housekeeping 2026-12-04). The Dock had kept the blank icon of the build before until the app was
+  registered again (`docs/howto.md`, "Checking on screen").
 - The whole test suite passed with the new bundle ID (`scripts/test.sh`). The tests run the Debug
   build; the Release build is checked only on screen, as above.
 
@@ -83,7 +94,6 @@ scene file type in `Foldscape-Info.plist`.
 - Apple silicon and macOS 26 or later only.
 - No automatic updates: a new version is a new download. The usual update framework (Sparkle) is a
   third-party package, which the project doesn't take.
-- The app has no icon yet: About and the Dock show the blank placeholder (`docs/tweaks.md`).
 
 ## Decisions
 

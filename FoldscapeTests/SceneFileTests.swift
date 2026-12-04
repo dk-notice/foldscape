@@ -75,20 +75,6 @@ struct SceneFileTests {
         #expect(fine.shapeMorph == ShapeMorph(shape: BaseShape(kind: .ring), amount: 0.4))
     }
 
-    /// Every built-in preset spells out its whole look (step 13a), so changing a default never
-    /// quietly changes a preset.
-    @Test func presetsStoreTheirWholeLook() throws {
-        for url in try FileManager.default.contentsOfDirectory(at: PresetLibrary.standard.builtInFolder,
-                                                               includingPropertiesForKeys: nil)
-        where url.lastPathComponent.hasSuffix(PresetLibrary.builtInSuffix) {
-            let file = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
-            let scene = try #require(file["scene"] as? [String: Any])
-            for part in ["camera", "fractal", "lighting", "material", "lens", "post"] {
-                #expect(scene[part] != nil, "\(url.lastPathComponent) has no \(part)")
-            }
-        }
-    }
-
     /// The 12 presets from before step 11b keep the plain stack.
     @Test func olderPresetsKeepThePlainStack() throws {
         let names: Set = ["Box Dust", "Carved Cube", "Cathedral", "Coral", "Fractal Dodecahedron", "Fractal Football",

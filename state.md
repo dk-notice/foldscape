@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (Batch 3 done and tagged `v1.3`)
+Updated: 2026-12-04 (housekeeping after `v1.3` done)
 
 The project's current snapshot: where things stand, what's next, and the decisions every step must
 respect. Rules for this file:
@@ -23,9 +23,12 @@ respect. Rules for this file:
 - **Releases (owner, 2026-12-04):** each batch's tag becomes a notarized download on GitHub
   Releases, made by `scripts/release.sh` (`docs/features/releases.md`). The `foldscape-notary`
   keychain profile is already set up on this Mac.
-- **Next:** re-read Batch 4's outline (Shape review, steps 35–40) with the owner after they've used
-  the app. Open bugs and tweaks (`docs/bugs.md`, `docs/tweaks.md`) suit a housekeeping session
-  first. Start each step with `/next-step`.
+- **Housekeeping after 1.3 is done** (2026-12-04): number boxes select on click, "Focus at",
+  presets stored in full, the app icon, two build warnings. One tweak is left (bars to judge at
+  full size).
+- **Next:** the open bugs in `docs/bugs.md` (one session each), or re-read Batch 4's outline
+  (Shape review, steps 35–40) with the owner after they've used the app. Start each with
+  `/next-step`.
 
 ## Where things are
 
@@ -68,8 +71,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Files:** a new setting is a new optional key, with no version bump: a missing field takes its
   default, and everything loaded is clamped. No new `forOlderFiles`; the existing three stay
   (`docs/features/files-and-presets.md`).
-- **Built-in presets** lack the settings added since step 21, so a changed default for one of those
-  changes every preset until the files are written out again (`docs/tweaks.md`).
+- **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
+  they are written out again (`docs/howto.md`, "Adding a scene part").
 - **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, timeline cursor,
   the Move picker, the shown light, the remembered headlight, Solo) live in `AppState`: not saved, not undone. Undo covers
   everything in the scene but the camera; one user action is one undo step.

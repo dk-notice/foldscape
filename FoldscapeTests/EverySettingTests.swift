@@ -36,6 +36,8 @@ struct EverySettingTests {
         scene.material.roughness = 0.3
         scene.material.metal = 0.8
         scene.material.glitterSmoothing = 0.6
+        scene.material.coat = 0.7
+        scene.material.coatRoughness = 0.35
         scene.post.toneMap = .filmic
         scene.post.grade.red = .init(lift: 0.03, gamma: 1.2, gain: 1.03)
         scene.post.grade.green = .init(lift: -0.02, gamma: 0.95, gain: 1.1)

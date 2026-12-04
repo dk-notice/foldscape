@@ -146,11 +146,8 @@ static float hidden(float cosine, float alpha)
     return 0.5 * (sqrt(1.0 + alpha * alpha * (1.0 - c2) / max(c2, 1e-8)) - 1.0);
 }
 
-// Prepares the shine at a hit: picks this sample's facet among those the viewer can see, each
-// as likely as it is visible (Dupuy and Benyoub, "Sampling Visible GGX Normals with Spherical
-// Caps", 2023), and splits the light between mirror and matte for it.
-static Gloss glossAt(float3 normal, float3 view, float3 colour, float roughness, float metal,
-                     thread RandomStream& random)
+// The start of a Gloss: the normal, the viewer and the facets' spread for this Roughness.
+static Gloss facetsAt(float3 normal, float3 view, float roughness)
 {
     Gloss gloss;
     gloss.normal = normal;
@@ -162,10 +159,16 @@ static Gloss glossAt(float3 normal, float3 view, float3 colour, float roughness,
     float alpha = roughness * roughness;
     gloss.alpha = max(alpha, smallestAlpha);
     gloss.lightAlpha = max(alpha, smallestLightAlpha);
-    gloss.metal = metal;
-    gloss.shine = 1.0 - smoothstep(shineFadeStart, 1.0, roughness);
-    gloss.colour = colour;
+    return gloss;
+}
 
+// Picks this sample's facet among those the viewer can see, each as likely as it is visible
+// (Dupuy and Benyoub, "Sampling Visible GGX Normals with Spherical Caps", 2023). Sets where it
+// mirrors the view to, and returns the cosine between the view and the facet; `leaves` is the
+// share of the mirrored light that gets out past the other facets.
+static float pickFacet(thread Gloss& gloss, thread RandomStream& random, thread float& leaves)
+{
+    float3 normal = gloss.normal, view = gloss.view;
     float3 u, v;
     perpendiculars(normal, u, v);
     float3 local = float3(dot(view, u), dot(view, v), dot(view, normal));
@@ -185,14 +188,67 @@ static Gloss glossAt(float3 normal, float3 view, float3 colour, float roughness,
     gloss.mirrorDirection = reflect(-view, facetNormal);
     float out = dot(normal, gloss.mirrorDirection);
     float hiddenFromView = hidden(dot(normal, view), gloss.alpha);
-    float leaves = out > 0.0 ? (1.0 + hiddenFromView) / (1.0 + hiddenFromView + hidden(out, gloss.alpha)) : 0.0;
+    leaves = out > 0.0 ? (1.0 + hiddenFromView) / (1.0 + hiddenFromView + hidden(out, gloss.alpha)) : 0.0;
+    return dot(view, facetNormal);
+}
+
+// Prepares the shine at a hit: picks this sample's facet and splits the light between mirror
+// and matte for it.
+static Gloss glossAt(float3 normal, float3 view, float3 colour, float roughness, float metal,
+                     thread RandomStream& random)
+{
+    Gloss gloss = facetsAt(normal, view, roughness);
+    gloss.metal = metal;
+    gloss.shine = 1.0 - smoothstep(shineFadeStart, 1.0, roughness);
+    gloss.colour = colour;
+    float leaves;
+    float cosine = pickFacet(gloss, random, leaves);
 
     float3 intoMatte;
-    float3 share = mirrorShare(colour, gloss.metal, gloss.shine, dot(view, facetNormal), intoMatte);
+    float3 share = mirrorShare(colour, gloss.metal, gloss.shine, cosine, intoMatte);
     gloss.mirrored = leaves * share;
     // The rest is caught between facets and leaves evenly, tinted by its further bounces.
     gloss.matte = intoMatte + (1.0 - leaves) * share * caught(colour, gloss.metal, gloss.shine, gloss.alpha);
     return gloss;
+}
+
+// A clear coat (step 32): a colourless glossy layer over the surface, like lacquer, glaze or a
+// film of water. It is the same kind of shine as a non-metal's, with its own Roughness, lying
+// over whatever is below (matte, satin, metal). Each sample picks one facet of the coat. That
+// facet mirrors `strength` × Fresnel of the light (4 % head on, everything at a grazing angle);
+// all the rest goes through to the surface below, which then reflects as it would bare. So the
+// light is split, not added to: a white surface under any coat still carries on exactly what
+// it received. (Mirrored light that can't get out past the coat's other facets goes to the
+// surface below as well.)
+// The result is a Gloss with no colour and no matte share, so reflected() gives the coat's
+// highlight alone. `mirrored.x` is the share this sample's facet mirrors; PathTracer.h gives
+// the surface below the rest.
+static Gloss coatAt(float3 normal, float3 view, float strength, float roughness, thread RandomStream& random)
+{
+    Gloss coat = facetsAt(normal, view, roughness);
+    coat.metal = 0.0;
+    coat.shine = strength;  // no fade towards Roughness 1: a dull coat is still a coat
+    coat.colour = 0.0;
+    float leaves;
+    float cosine = pickFacet(coat, random, leaves);
+    coat.mirrored = leaves * strength * fresnel(nonMetalReflectance, cosine).x;
+    coat.matte = 0.0;
+    return coat;
+}
+
+// The colour of a surface seen through a coat: darker and richer, as a wet stone is. Light
+// leaving the surface inside the coat meets the coat's top from within, and much of it is
+// mirrored back down (all of it beyond 42° for glass or lacquer); it meets the surface again
+// and is tinted again, and so on. With `inside` the share sent back each time, a colour c
+// comes out as c (1 − inside) / (1 − c · inside): white stays white, mid colours darken most.
+// `inside` is 0.6 for light leaving a matte or rough surface every way (1 − (1 − 0.09) / 1.5²:
+// 0.09 is the coat's reflection averaged over all angles, 1.5 its index of refraction), and
+// about that 0.09 for a polished metal, whose light leaves in one direction and mostly gets out.
+// (The "coat darkening" of OpenPBR Surface, 2024, with its formula.)
+static float3 underCoat(float3 colour, float roughness, float metal, float amount)
+{
+    float inside = mix(0.6, mix(0.09, 0.6, roughness), metal);
+    return colour * mix(float3(1.0), (1.0 - inside) / (1.0 - colour * inside), amount);
 }
 
 // What the surface sends towards the viewer of a light arriving from `towards`, as a matte

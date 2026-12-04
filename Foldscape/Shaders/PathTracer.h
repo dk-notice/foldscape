@@ -290,9 +290,19 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             // for the Roughness slider's last stretch, and rough water still reflects.
             if (glossy) roughness = max(roughness, min(roughened(roughness, roughening), shineFadeStart));
         }
+        // A clear coat (step 32, Gloss.h), on the fractal only. Without one nothing here runs,
+        // so those pictures keep every bit.
+        bool coated = !onGround && material.coat > 0.0;
+        if (coated) albedo = underCoat(albedo, roughness, metal, material.coat * material.coatDarkening);
         if (bounce == 0) {
             firstHit = FirstHit{true, p, normal, albedo, glossy ? 1.0 : 0.0, glossy ? roughness : 1.0,
                                 glossy ? metal : 0.0};
+            if (coated) {
+                // The denoiser is told of the coat's shine where it is the sharper one.
+                firstHit.gloss = max(firstHit.gloss, material.coat);
+                firstHit.roughness = mix(firstHit.roughness, min(firstHit.roughness, material.coatRoughness),
+                                         material.coat);
+            }
         }
         // Fog (step 25a) on the camera ray only: what it hides of this surface, and of all the light
         // that comes from it, is the sky in that direction (halo included), so far things melt into
@@ -310,21 +320,31 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         }
         // Start the next rays a few tolerances off the surface, so they don't hit it at once.
         float3 origin = p + 4.0 * tolerance * normal;
-        Gloss gloss;
-        float spread = 0.0;
+        Gloss gloss, coat;
+        float spread = 0.0, coatSpread = 0.0;
+        // Glitter smoothing (step 31c): where the surface bends within the pixel, the pixel
+        // sees facets tilted every way, as a rougher surface's are. Counted as that much more
+        // spread (added to α², as the ripples too small to see are: Ground.h). Only for
+        // lights' highlights and for `blur`; the bounce keeps the surface's own sharpness.
+        float widening = 0.0;
+        if ((glossy || coated) && !onGround && material.glitterSpread > 0.0) {
+            widening = material.glitterSpread * surfaceBend(p, fractal, tolerance);
+        }
+        if (coated) {
+            // The coat first: its facet takes its share, the surface below gets the rest.
+            coat = coatAt(normal, -ray.direction, material.coat, material.coatRoughness, random);
+            coatSpread = coat.alpha;
+            if (widening > 0.0) coatSpread = sqrt(min(coat.alpha * coat.alpha + widening, 1.0));
+            coat.lightAlpha = max(max(coat.lightAlpha, coatSpread), highlightAlphaAfterMatte * blur);
+        }
         if (glossy) {
             gloss = glossAt(normal, -ray.direction, albedo, roughness, metal, random);
-            // Glitter smoothing (step 31c): where the surface bends within the pixel, the pixel
-            // sees facets tilted every way, as a rougher surface's are. Counted as that much more
-            // spread (added to α², as the ripples too small to see are: Ground.h). Only for
-            // lights' highlights and for `blur`; the bounce keeps the surface's own sharpness.
             spread = gloss.alpha;
-            if (!onGround && material.glitterSpread > 0.0) {
-                float widening = material.glitterSpread * surfaceBend(p, fractal, tolerance);
-                if (widening > 0.0) spread = sqrt(min(gloss.alpha * gloss.alpha + widening, 1.0));
-            }
+            if (widening > 0.0) spread = sqrt(min(gloss.alpha * gloss.alpha + widening, 1.0));
             gloss.lightAlpha = max(max(gloss.lightAlpha, spread), highlightAlphaAfterMatte * blur);
         }
+        // What the coat's facet let through to the surface below (1 without a coat).
+        float through = coated ? 1.0 - coat.mirrored.x : 1.0;
 
         // (No shadow ray when the sun is off: it would march only to be multiplied by zero.)
         if (any(lighting.sunLight > 0.0)) {
@@ -335,7 +355,11 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
                 // Written as one (`glossy ? … : albedo`) the matte pictures changed in a few
                 // pixels' last bits (4 of the 55 docs pictures, by up to 7 of 255): most likely
                 // the compiler's fast maths grouped the products differently.
-                if (glossy) light += throughput * reflected(gloss, sunward) * lighting.sunLight * facing;
+                if (coated) {
+                    float3 below = glossy ? reflected(gloss, sunward) : albedo;
+                    light += throughput * (reflected(coat, sunward) + through * below) * lighting.sunLight * facing;
+                }
+                else if (glossy) light += throughput * reflected(gloss, sunward) * lighting.sunLight * facing;
                 else light += throughput * albedo * lighting.sunLight * facing;
             }
         }
@@ -346,11 +370,23 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             float3 towards;
             float3 arriving = extraLight(lighting.lights[i], p, origin, normal, fractal, lighting.ground,
                                          tolerance, random, towards);
-            if (glossy && any(arriving > 0.0)) light += throughput * reflected(gloss, towards) * arriving;
+            if (coated) {
+                if (any(arriving > 0.0)) {
+                    float3 below = glossy ? reflected(gloss, towards) : albedo;
+                    light += throughput * (reflected(coat, towards) + through * below) * arriving;
+                }
+            }
+            else if (glossy && any(arriving > 0.0)) light += throughput * reflected(gloss, towards) * arriving;
             else light += throughput * albedo * arriving;
         }
 
-        if (glossy) {
+        // Off the coat's facet, as often as its share of the light: the path's light is then
+        // carried on whole, and whole to the surface below otherwise (the two chances are the
+        // two shares, so neither needs a weight).
+        if (coated && random.next() < coat.mirrored.x) {
+            blur = max(blur, coatSpread);
+            ray = Ray{origin, coat.mirrorDirection};
+        } else if (glossy) {
             float3 carried;
             bool offMirror;
             float3 direction = glossBounce(gloss, cosineDirection(normal, random), random, carried, offMirror);

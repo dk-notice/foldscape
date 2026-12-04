@@ -239,6 +239,8 @@ nonisolated extension Material {
         mix.roughness = Blend.value(a.roughness, b.roughness, t)
         mix.metal = Blend.value(a.metal, b.metal, t)
         mix.glitterSmoothing = Blend.value(a.glitterSmoothing, b.glitterSmoothing, t)
+        mix.coat = Blend.value(a.coat, b.coat, t)
+        mix.coatRoughness = Blend.value(a.coatRoughness, b.coatRoughness, t)
         return mix
     }
 }

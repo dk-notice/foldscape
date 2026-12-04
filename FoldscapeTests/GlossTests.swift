@@ -8,7 +8,11 @@ import Testing
 /// (`glossBounce`) and what a light adds (`reflected`). A slip in either (a missing π, a wrong
 /// shadowing term) would make highlights too bright or too dim with nothing on screen saying so.
 struct GlossTests {
-    struct Case { var roughness: Float, metal: Float, cosine: Float; var grey: Float = 1 }
+    struct Case {
+        var roughness: Float, metal: Float, cosine: Float; var grey: Float = 1
+        /// A clear coat over it (step 32); 0 is none.
+        var coat: Float = 0, coatRoughness: Float = 0
+    }
     struct Measured { var byBouncing: Float, byLights: Float, largestWeight: Float }
 
     static let cases: [Case] = [0.5, 0.75, 1].flatMap { roughness in
@@ -58,12 +62,49 @@ struct GlossTests {
         #expect(off.isEmpty, "off the reference: \(off)")
     }
 
-    static func measure(_ cases: [Case], samples: UInt32 = 1 << 18) throws -> [Measured] {
+    static let coatedCases: [Case] = [(1, 0), (0.5, 0), (0.6, 1)].flatMap { (roughness: Float, metal: Float) in
+        [0.5, 0.8].flatMap { (coatRoughness: Float) in
+            [0.2, 0.6, 1].map { Case(roughness: roughness, metal: metal, cosine: $0, coat: 1, coatRoughness: coatRoughness) }
+        }
+    }
+
+    /// A white surface under a clear coat (step 32) still carries on exactly what it received,
+    /// no sample more: the coat's facet takes a share and the surface below gets the rest. And
+    /// lights and bounces still agree (compared for coats of Roughness 0.5 and up, as for the
+    /// bare shine: a narrower highlight is too noisy to sum this way).
+    @Test func aCoatSplitsTheLightAndAddsNone() throws {
+        let cases = Self.coatedCases + [Case(roughness: 1, metal: 0, cosine: 0.05, coat: 1, coatRoughness: 0),
+                                        Case(roughness: 0.5, metal: 0, cosine: 0.2, coat: 1, coatRoughness: 0.2),
+                                        Case(roughness: 0.3, metal: 1, cosine: 0.5, coat: 0.5, coatRoughness: 0.8)]
+        let measured = try Self.measure(cases, kernel: "coatCheck")
+        let over = measured.filter { $0.largestWeight > 1.0001 }
+        #expect(over.isEmpty, "weights above 1: \(over)")
+        let dim = zip(cases, measured).filter { abs($0.1.byBouncing - 1) > 0.001 }
+        #expect(dim.isEmpty, "not all the light: \(dim)")
+        let apart = zip(cases, measured).prefix(Self.coatedCases.count).filter { abs($0.1.byBouncing - $0.1.byLights) > 0.01 }
+        #expect(apart.isEmpty, "bounce and light disagree: \(apart)")
+    }
+
+    /// A mid grey under a full coat comes out darker, as a wet stone does: seen head on, the
+    /// coat mirrors 4 % and the grey below, 0.5, shows as 0.5 × 0.4 / (1 − 0.5 × 0.6) = 0.286
+    /// (`underCoat()` in Gloss.h). 0.04 + 0.96 × 0.286 = 0.314.
+    @Test func aGreyUnderACoatIsDarker() throws {
+        let measured = try Self.measure([Case(roughness: 1, metal: 0, cosine: 1, grey: 0.5, coat: 1, coatRoughness: 0.3)],
+                                        kernel: "coatCheck")
+        #expect(abs(measured[0].byBouncing - 0.314) < 0.005, "\(measured[0])")
+        #expect(abs(measured[0].byLights - 0.314) < 0.01, "\(measured[0])")
+    }
+
+    static func measure(_ cases: [Case], samples: UInt32 = 1 << 18, kernel: String = "glossCheck") throws -> [Measured] {
         let device = try #require(MTLCreateSystemDefaultDevice())
         let library = try device.makeDefaultLibrary(bundle: Bundle(for: GlossToken.self))
         let queue = try #require(device.makeCommandQueue())
-        let pipeline = try device.makeComputePipelineState(function: try #require(library.makeFunction(name: "glossCheck")))
-        var input = cases.map { SIMD4<Float>($0.roughness, $0.metal, $0.cosine, $0.grey == 1 ? 0 : $0.grey) }
+        let pipeline = try device.makeComputePipelineState(function: try #require(library.makeFunction(name: kernel)))
+        // glossCheck reads one float4 per case; coatCheck a second one, with the coat.
+        var input = cases.flatMap { c in
+            [SIMD4<Float>(c.roughness, c.metal, c.cosine, c.grey == 1 ? 0 : c.grey)]
+                + (kernel == "coatCheck" ? [SIMD4<Float>(c.coat, c.coatRoughness, 0, 0)] : [])
+        }
         var samples = samples
         let output = try #require(device.makeBuffer(length: cases.count * 3 * MemoryLayout<Float>.stride,
                                                      options: .storageModeShared))
@@ -123,6 +164,28 @@ struct GlossRenderTests {
         let offCentre = hypot(Double(brightest % Self.width - Self.width / 2), Double(brightest / Self.width - Self.height / 2))
         #expect(offCentre <= 2, "the highlight is \(offCentre) pixels from the middle")
         #expect(polished[centre] > 20 * matte[centre], "highlight \(polished[centre]), matte \(matte[centre])")
+    }
+
+    /// A clear coat puts its own sharp highlight over a rough metal's wide one (step 32): the
+    /// middle of the picture, where a mirror would show the sun, is far brighter with the coat,
+    /// and a little way off, where only the wide highlight reaches, it is not.
+    @Test func aCoatAddsASharpHighlightOverAWideOne() throws {
+        var coated = Self.mirroringTheSun(roughness: 0.6, metal: 1)
+        coated.material.coat = 1
+        coated.material.coatRoughness = 0.2
+        let bare = Self.brightness(Self.mirroringTheSun(roughness: 0.6, metal: 1)), with = Self.brightness(coated)
+        let centre = Self.height / 2 * Self.width + Self.width / 2
+        #expect(with[centre] > 2 * bare[centre], "coated \(with[centre]), bare \(bare[centre])")
+        let aside = centre + 20
+        #expect(with[aside] < 1.2 * bare[aside], "20 pixels aside: coated \(with[aside]), bare \(bare[aside])")
+    }
+
+    /// Without a coat, Coat roughness changes nothing: not one bit of the picture.
+    @Test func coatRoughnessDoesNothingWithoutACoat() throws {
+        var scene = Self.mirroringTheSun(roughness: 0.6, metal: 1)
+        let before = Self.brightness(scene)
+        scene.material.coatRoughness = 0.9
+        #expect(Self.brightness(scene) == before)
     }
 
     /// A rougher face spreads the same light wider: a dimmer peak, over more pixels.

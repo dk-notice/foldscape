@@ -141,7 +141,8 @@ struct SceneFileTests {
                           "skyBrightness": 99, "bounces": 50 },
             "material": { "dark": [1.5, -0.2, 0.5], "planeColours": [[2, 0.5, 0.5]], "foldAmount": 3,
                           "foldDetail": -1, "slopeAngle": 0, "gradientAmount": 2, "gradientColours": [[0.5, 2, 0.5]],
-                          "gradientCount": 9, "gradientRepeat": 0, "gradientOffset": -1, "roughness": -0.5, "metal": 7 } } }
+                          "gradientCount": 9, "gradientRepeat": 0, "gradientOffset": -1, "roughness": -0.5, "metal": 7,
+                          "coat": 4, "coatRoughness": -2 } } }
         """#
         let scene = try SceneFile.scene(from: Data(json.utf8))
         #expect(scene.lighting.sunAzimuth == -90)
@@ -168,6 +169,8 @@ struct SceneFileTests {
         #expect(scene.material.gradientOffset == 0)
         #expect(scene.material.roughness == 0)
         #expect(scene.material.metal == 1)
+        #expect(scene.material.coat == 1)
+        #expect(scene.material.coatRoughness == 0)
     }
 
     /// A file from before step 13b has no gradient settings: it opens with today's plane colouring.
@@ -177,6 +180,8 @@ struct SceneFileTests {
         #expect(material.gradientAmount == 0)
         // And matte, as every surface was before step 30a.
         #expect(material.roughness == 1 && material.metal == 0)
+        // And bare, as every surface was before step 32.
+        #expect(material.coat == 0 && material.coatRoughness == Material.defaultCoatRoughness)
         #expect(material.gradientColours == Material.forOlderFiles.gradientColours)
     }
 

@@ -38,7 +38,7 @@ feature page says what was built).
   the one being edited first, kept by key. **Planned: step 35b.**
 - **A description on every setting** (ray, 2026-11-30): hover text on each inspector row, and a one-line
   description under each section heading. Today the Shape tab has only a few →
-  **Planned: step 37** (the Shape tab's; the other tabs got theirs in step 34c). The
+  **Planned: step 34c-2** (the Shape tab's; the other tabs got theirs in step 34c). The
   one-line description under each section heading is not planned.
 - **More for the inspector's slider** (built in step 28a: the one-strip bar with fine control and fill from
   zero; `docs/features/inspector.md`). Left out, parked:

@@ -246,6 +246,9 @@ on a different schedule.
 
 ### 44 — Lane editing
 Add, move and delete keys per lane; easing per key as today.
+Owner asked (2026-12-04), not yet agreed: an easy full spin of the shape or camera in a clip
+(`docs/ideas.md`, "Full turns between keys"): a full-turns count on a key, or a Spin button; and
+whether it waits for lanes or comes sooner.
 
 **Done when:** the owner can build a short clip lane by lane, and each key shows what it changes.
 

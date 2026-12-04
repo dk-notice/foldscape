@@ -12,6 +12,14 @@ feature page says what was built).
 - Mixer: more than two channels, or a separate weight per group (folds, base shape, colour, light) →
   if the A↔B crossfader leaves the owner wanting more. Two-way was chosen first (owner, 12a): averaging
   several fractals tends to mush, and the timeline blends two keys at a time anyway. **Planned: step 45** (weight per group, reusing the timeline lanes' groups).
+- **Full turns between keys** (owner asked, 2026-12-04): a perfect spin of the shape (or the camera's
+  orbit) in a video. Today two keys always turn the short way round, so a key at 0° and one at 360°
+  don't move at all (0° and 360° face the same way), and a range of 0–360 or ±360 wouldn't change
+  that. What works now, and the owner checked plays perfectly: four keys, evenly spaced, Steady
+  easing, Turn about y = 0, 120, −120, 0. It is cumbersome to set up. Options: a "full turns"
+  number on a key (extra whole turns about one axis on the way to the next key), or a Spin button
+  that writes the keys for one turn over a chosen length → **Planned (not yet agreed):** with
+  timeline lanes (Batch 5), or sooner as a small step if the owner wants it.
 - Timeline ruler zoom (12d): key marks are small targets on a narrow strip → with timeline lanes
   (Batch 5).
 - Iterations step one level of detail at a time in an animation (12a's blend rules: whole numbers

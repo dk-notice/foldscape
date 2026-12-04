@@ -29,7 +29,7 @@ extension Inspector {
             if shape.kind.usesThickness {
                 numberRow(shape.kind == .ring ? "Tube" : "Thickness", \.fractal.shape.thickness,
                           range: BaseShape.thicknessRange, slider: 0.01...1, actionName: "Change Thickness",
-                          help: shape.kind == .ring ? "How thick the ring's tube is." : shape.kind == .cylinder ? "How tall the cylinder is." : "How thick the slab is, top to bottom.")
+                          help: shape.kind == .ring ? "How fat the ring is: a thin wire at the low end, a chunky doughnut at the high end." : shape.kind == .cylinder ? "How tall the cylinder is." : "How thick the slab is, top to bottom.")
             }
             if shape.kind.usesRounding {
                 numberRow(shape.kind == .bevelledBox ? "Bevel" : "Rounding", \.fractal.shape.rounding,

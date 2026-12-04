@@ -33,7 +33,7 @@ extension Inspector {
     /// is edited by hand). Picking a symmetry and a centre place is one undo step.
     private var symmetryRow: some View {
         let current = Symmetry.matching(state.scene.fractal)?.name ?? "Custom"
-        return row("Symmetry", help: "The quickest way to a new shape: sets the mirrors to the symmetry of a regular solid and puts the center on its corner, edge or face.") {
+        return row("Symmetry", help: "The quickest way to a new shape: sets the mirrors to the symmetry of a regular solid and puts the center on its corner, edge, face or in between.") {
             Menu(current) {
                 ForEach(Symmetry.allCases, id: \.self) { symmetry in
                     Menu(symmetry.name) {

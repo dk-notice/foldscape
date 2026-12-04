@@ -28,18 +28,26 @@ extension Inspector {
                 }
             }
             if material.gradientAmount > 0 { gradientRows }
-            LabeledContent("Top color") { colourSwatch("Top Color", \.material.top, range: Material.colourRange) }
+            LabeledContent("Top color") { topSwatch }
             numberRow("Slope amount", \.material.slopeAmount, range: Material.amountRange, bar: .slopeAmount)
             numberRow("Slope angle", \.material.slopeAngle, range: Material.slopeAngleRange,
                       bar: .slopeAngle, unit: "°")
             LabeledContent("Material") { materialPresetMenu }
+            toggleRow("Roughness and Metal per color", isOn: material.finishPerColour,
+                      help: "Each color gets its own Roughness and Metal, set in its swatch: gold veins in matte stone. The coat stays one for the whole surface.") { on in
+                state.set(\.material, to: state.scene.material.withFinishPerColour(on),
+                          actionName: on ? "Roughness and Metal per Color" : "One Roughness and Metal")
+            }
+            let perColourHelp = material.finishPerColour ? " With Roughness and Metal per color on, this is only the banding's (Planes, Fold color below 1)." : ""
             numberRow("Roughness", \.material.roughness, range: Material.amountRange, bar: .roughness)
-                .help("1 is matte, like chalk. Lower gives a shine, sharper towards 0 (polished).")
+                .help("1 is matte, like chalk. Lower gives a shine, sharper towards 0 (polished).\(perColourHelp)")
+                .disabled(!material.surfaceFinishShows)
             numberRow("Metal", \.material.metal, range: Material.amountRange, bar: .metal)
-                .help("0 is stone, plastic or paint: a colorless shine over the color. 1 is metal: the reflection takes the surface color.")
+                .help("0 is stone, plastic or paint: a colorless shine over the color. 1 is metal: the reflection takes the surface color.\(perColourHelp)")
+                .disabled(!material.surfaceFinishShows)
             numberRow("Glitter smoothing", \.material.glitterSmoothing, range: Material.amountRange, bar: .glitterSmoothing)
                 .help("Calms the sparkle of a shiny surface whose detail is finer than a pixel, so the picture settles in fewer samples. Higher is calmer, and a little darker and softer. Does nothing on a matte surface without a coat.")
-                .disabled(material.roughness >= 1 && material.metal <= 0 && material.coat <= 0)
+                .disabled(!material.hasShine)
             numberRow("Coat", \.material.coat, range: Material.amountRange, bar: .coat)
                 .help("A clear glossy layer over the surface, like lacquer or glaze. 0 is none.")
             numberRow("Coat roughness", \.material.coatRoughness, range: Material.amountRange, bar: .coatRoughness)
@@ -168,7 +176,35 @@ extension Inspector {
                 material.gradientColours[index] = newValue.clampedComponents(to: Material.colourRange)
                 state.set(\.material, to: material, actionName: actionName)
             },
-            onDrag: drag(actionName))
+            onDrag: drag(actionName),
+            finish: finishEditing(\.gradientFinishes[index], title: title))
+    }
+
+    /// The top color's swatch.
+    private var topSwatch: some View {
+        let title = "Top Color"
+        let actionName = "Change \(title)"
+        return ColourSwatch(
+            label: title,
+            colour: state.scene.material.top,
+            set: { state.set(\.material.top, to: $0.clampedComponents(to: Material.colourRange), actionName: actionName) },
+            onDrag: drag(actionName),
+            finish: finishEditing(\.topFinish, title: title))
+    }
+
+    /// A color's own Roughness and Metal for its swatch (step 33b), or nil while the surface
+    /// has one for every color. Each change is one undo step: "Change Plane 2 Color Metal".
+    private func finishEditing(_ keyPath: WritableKeyPath<Material, Finish>, title: String) -> ColourSwatch.FinishEditing? {
+        let material = state.scene.material.clamped()  // every list full length
+        guard material.finishPerColour else { return nil }
+        return ColourSwatch.FinishEditing(
+            finish: material[keyPath: keyPath],
+            set: { finish, name in
+                var material = state.scene.material.clamped()
+                material[keyPath: keyPath] = finish.clamped()
+                state.set(\.material, to: material, actionName: "Change \(title) \(name)")
+            },
+            onDrag: { name in drag("Change \(title) \(name)") })
     }
 
     /// Plane `index`'s swatch. Guarded like the fold plane rows: a material that somehow has
@@ -185,6 +221,7 @@ extension Inspector {
                 material.planeColours[index] = newValue.clampedComponents(to: Material.colourRange)
                 state.set(\.material, to: material, actionName: actionName)
             },
-            onDrag: drag(actionName))
+            onDrag: drag(actionName),
+            finish: finishEditing(\.planeFinishes[index], title: title))
     }
 }

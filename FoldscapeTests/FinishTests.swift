@@ -84,4 +84,64 @@ struct FinishTests {
         let share = Double(Self.differing(snowy, metal, by: 0.2)) / Double(metal.count)
         #expect(share > 0.02, "only \(share) of the picture changed")
     }
+
+    // MARK: The switch and the inspector's edits (no rendering)
+
+    /// Switching per-color finishes on starts every color at the whole surface's Roughness and
+    /// Metal, so nothing changes on screen until a color is edited; switching on again while
+    /// on keeps what was set.
+    @Test func turningOnStartsEveryColourAtTheSurfacesFinish() {
+        var material = Material()
+        material.roughness = 0.4
+        material.metal = 0.7
+        var on = material.withFinishPerColour(true)
+        let surface = Finish(roughness: 0.4, metal: 0.7)
+        #expect(on.finishPerColour)
+        #expect(on.planeFinishes.allSatisfy { $0 == surface } && on.gradientFinishes.allSatisfy { $0 == surface })
+        #expect(on.topFinish == surface)
+        on.gradientFinishes[2] = .matte
+        #expect(on.withFinishPerColour(true).gradientFinishes[2] == .matte)
+        #expect(!on.withFinishPerColour(false).finishPerColour)
+    }
+
+    /// Glitter smoothing is greyed out unless something shines: a coat, the whole surface's
+    /// finish where it shows, or a color's own.
+    @Test func whatCountsAsShiny() {
+        var material = Material()
+        #expect(!material.hasShine)
+        material = material.withFinishPerColour(true)
+        #expect(!material.hasShine)
+        material.topFinish = Finish(roughness: 0.5, metal: 0)
+        #expect(material.hasShine)
+        // The default is Gradient: the whole surface's finish then shows nowhere.
+        var gradient = Material().withFinishPerColour(true)
+        gradient.roughness = 0.2
+        #expect(!gradient.surfaceFinishShows && !gradient.hasShine)
+        gradient.gradientAmount = 0
+        gradient.foldAmount = 0.5
+        #expect(gradient.surfaceFinishShows && gradient.hasShine)
+    }
+
+    /// The switch and a color's finish are each one undo step, as the inspector makes them.
+    @Test func eachEditIsOneUndoStep() {
+        let state = AppState(presetLibrary: .noPresets)
+        let undoManager = UndoManager.groupedByHand()
+        state.undoManager = undoManager
+        let before = state.scene.material
+        undoManager.asOneEvent {
+            state.set(\.material, to: state.scene.material.withFinishPerColour(true), actionName: "Roughness and Metal per Color")
+        }
+        let switchedOn = state.scene.material
+        undoManager.asOneEvent {
+            var material = state.scene.material
+            material.gradientFinishes[2] = Finish(roughness: 0.2, metal: 1)
+            state.set(\.material, to: material, actionName: "Change Gradient Color 3 Metal")
+        }
+        #expect(state.scene.material.gradientFinishes[2].metal == 1)
+        #expect(undoManager.undoActionName == "Change Gradient Color 3 Metal")
+        undoManager.undo()
+        #expect(state.scene.material == switchedOn)
+        undoManager.undo()
+        #expect(state.scene.material == before)
+    }
 }

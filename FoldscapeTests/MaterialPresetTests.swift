@@ -18,18 +18,23 @@ struct MaterialPresetTests {
     }
 
     /// A finish changes only how the surface reflects; every color and coloring setting stays.
+    /// It switches per-color finishes off (step 33b) and leaves their values.
     @Test(arguments: MaterialPreset.finishes)
     func aFinishKeepsTheColors(_ preset: MaterialPreset) {
         var before = SceneModelTests.edited.material
         before.glitterSmoothing = 0.3
+        before = before.withFinishPerColour(true)
+        before.planeFinishes[1] = Finish(roughness: 0.2, metal: 1)
         let after = before.applying(preset)
         #expect(after.roughness == preset.roughness && after.metal == preset.metal)
         #expect(after.coat == preset.coat && after.coatRoughness == preset.coatRoughness)
+        #expect(!after.finishPerColour)
         var reflectionPutBack = after
         reflectionPutBack.roughness = before.roughness
         reflectionPutBack.metal = before.metal
         reflectionPutBack.coat = before.coat
         reflectionPutBack.coatRoughness = before.coatRoughness
+        reflectionPutBack.finishPerColour = before.finishPerColour
         #expect(reflectionPutBack == before)
     }
 

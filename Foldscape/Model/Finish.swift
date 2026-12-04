@@ -31,3 +31,32 @@ nonisolated struct Finish: Codable, Equatable {
         metal = try c.decodeIfPresent(Double.self, forKey: .metal) ?? 0.0
     }
 }
+
+nonisolated extension Material {
+    /// This material with per-color finishes switched on or off. Turning them on starts every
+    /// color at the whole surface's Roughness and Metal, so the picture doesn't change until a
+    /// color is edited.
+    func withFinishPerColour(_ on: Bool) -> Material {
+        var material = clamped()
+        if on, !finishPerColour {
+            material.planeFinishes = material.planeFinishes.map { _ in surfaceFinish }
+            material.gradientFinishes = material.gradientFinishes.map { _ in surfaceFinish }
+            material.topFinish = surfaceFinish
+        }
+        material.finishPerColour = on
+        return material
+    }
+
+    /// Whether any part of the surface shines or has a coat (Glitter smoothing does something).
+    var hasShine: Bool {
+        let shines = { (finish: Finish) in finish.roughness < 1 || finish.metal > 0 }
+        return coat > 0 || surfaceFinishShows && shines(surfaceFinish)
+            || finishPerColour && (planeFinishes.contains(where: shines) || gradientFinishes.contains(where: shines) || shines(topFinish))
+    }
+
+    /// Whether the whole surface's Roughness and Metal show anywhere: always with per-color
+    /// finishes off; with them on, only on the banding (Planes, with Fold color below 1).
+    var surfaceFinishShows: Bool {
+        !finishPerColour || (gradientAmount < 1 && foldAmount < 1)
+    }
+}

@@ -18,6 +18,16 @@ struct ColourSwatch: View {
     let set: (SIMD3<Double>) -> Void
     /// `true` when a slider drag starts and `false` when it ends, for one undo step per drag.
     var onDrag: (Bool) -> Void = { _ in }
+    /// This color's own Roughness and Metal (step 33b), shown under the color when given.
+    var finish: FinishEditing? = nil
+
+    /// A color's finish and how to change it: `set(finish, name)` records the undo step for
+    /// the slider called `name` ("Roughness", "Metal"), `onDrag(name)` brackets its drag.
+    struct FinishEditing {
+        let finish: Finish
+        let set: (Finish, String) -> Void
+        let onDrag: (String) -> (Bool) -> Void
+    }
 
     @State private var isEditing = false
     @State private var hsb = HSBColour(hue: 0, saturation: 0, brightness: 0)
@@ -28,6 +38,13 @@ struct ColourSwatch: View {
                 .fill(Color(.sRGBLinear, red: colour.x, green: colour.y, blue: colour.z))
                 .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(.secondary.opacity(0.5)) }
                 .frame(width: 26, height: 16)
+                .overlay(alignment: .topTrailing) {
+                    // A color with a shine of its own carries a small sparkle.
+                    if let finish, finish.finish != .matte {
+                        Image(systemName: "sparkle").font(.system(size: 7, weight: .bold))
+                            .foregroundStyle(.white).shadow(radius: 1).padding(1)
+                    }
+                }
         }
         .buttonStyle(.plain)
         .help(label)
@@ -53,6 +70,7 @@ struct ColourSwatch: View {
                 numberBox("S", "Saturation", \.saturation, scale: 100, unit: "%")
                 numberBox("B", "Brightness", \.brightness, scale: 100, unit: "%")
             }
+            if let finish { finishRows(finish) }
         }
         .padding()
         .frame(width: 230)
@@ -63,6 +81,25 @@ struct ColourSwatch: View {
         .onDisappear { onDrag(false) }
         .onChange(of: colour) {
             if !Self.matches(hsb.linear, colour) { hsb = HSBColour(linear: colour) }
+        }
+    }
+
+    /// This color's Roughness and Metal, as the Surface tab's own rows (same bars).
+    @ViewBuilder private func finishRows(_ editing: FinishEditing) -> some View {
+        Divider()
+        VStack(alignment: .leading, spacing: 4) {
+            SliderRow(label: "Roughness", value: Binding(
+                get: { editing.finish.roughness },
+                set: { editing.set(Finish(roughness: $0.clamped(to: Material.amountRange), metal: editing.finish.metal), "Roughness") }),
+                      sliderRange: SliderTravel.roughness.range, scale: SliderTravel.roughness.scale,
+                      onDrag: editing.onDrag("Roughness"))
+                .help("1 is matte, like chalk. Lower gives a shine, sharper towards 0 (polished).")
+            SliderRow(label: "Metal", value: Binding(
+                get: { editing.finish.metal },
+                set: { editing.set(Finish(roughness: editing.finish.roughness, metal: $0.clamped(to: Material.amountRange)), "Metal") }),
+                      sliderRange: SliderTravel.metal.range, scale: SliderTravel.metal.scale,
+                      onDrag: editing.onDrag("Metal"))
+                .help("0 is stone, plastic or paint. 1 is metal: the reflection takes this color.")
         }
     }
 

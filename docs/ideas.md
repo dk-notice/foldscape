@@ -18,8 +18,8 @@ feature page says what was built).
   that. What works now, and the owner checked plays perfectly: four keys, evenly spaced, Steady
   easing, Turn about y = 0, 120, −120, 0. It is cumbersome to set up. Options: a "full turns"
   number on a key (extra whole turns about one axis on the way to the next key), or a Spin button
-  that writes the keys for one turn over a chosen length → **Planned (not yet agreed):** with
-  timeline lanes (Batch 5), or sooner as a small step if the owner wants it.
+  that writes the keys for one turn over a chosen length → **Planned: step 44** (with
+  timeline lanes, when keys and the file format are reworked anyway; owner agreed, 2026-12-04).
 - Timeline ruler zoom (12d): key marks are small targets on a narrow strip → with timeline lanes
   (Batch 5).
 - Iterations step one level of detail at a time in an animation (12a's blend rules: whole numbers

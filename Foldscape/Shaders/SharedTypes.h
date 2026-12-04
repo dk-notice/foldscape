@@ -282,7 +282,7 @@ typedef struct {
 typedef struct {
     simd_float3 sunDirection;  // unit vector towards the sun's centre
     simd_float3 sunLight;      // colour × brightness: what a surface facing the sun receives
-    simd_float3 skyHorizon;    // colour × brightness, at and below the horizon
+    simd_float3 skyHorizon;    // colour × brightness, below the horizon (half at it)
     simd_float3 skyZenith;     // colour × brightness, straight up
     float sunCosRadius;        // cos of the sun's angular radius; 1 is a point sun
     uint32_t bounces;          // 1…MaxBounces surfaces per path

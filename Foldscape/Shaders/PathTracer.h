@@ -19,8 +19,9 @@
 using namespace metal;
 
 // The sky seen in a direction: a fade from the horizon colour to the zenith colour, halfway
-// at the horizon, all horizon colour from about 56° below it, all zenith from about 56° above. Camera rays also see a halo around the sun, as in the reference
-// (its size and strength are settings since step 25a). Bounce rays don't: they get the sun's
+// at the horizon, all horizon colour from about 56° below it, all zenith from about 56° above.
+// Camera rays also see a halo around the sun, as in the reference (its size and strength are
+// settings since step 25a). Bounce rays don't: they get the sun's
 // light through next event estimation, and seeing it again in the sky would count it twice.
 static float3 sky(float3 direction, constant LightingUniforms& lighting, bool withHalo)
 {

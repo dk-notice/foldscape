@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (batch order after `v1.3` chosen)
+Updated: 2026-12-04 (title-bar double-click: a macOS fault, recorded)
 
 The project's current snapshot: where things stand, what's next, and the decisions every step must
 respect. Rules for this file:
@@ -30,7 +30,10 @@ respect. Rules for this file:
   timing; Batch 4, timeline lanes (steps 35–40, owner: lanes kept being pushed off); Batch 5,
   shape review (41–46); Batch 6, new kinds of shape; Batches 7 and 8, deep zoom; Batch 9,
   architecture (candidate).
-- **Next:** the open bugs in `docs/bugs.md`, one session each. Start each with `/next-step`.
+- **Title-bar double-click bug closed without code** (2026-12-04, owner): it is a macOS 27.0
+  fault in any window whose title shares a row with its toolbar; recorded under Known limits in
+  `docs/features/files-and-presets.md`, to re-check after a macOS update.
+- **Next:** the remaining open bugs in `docs/bugs.md`, one session each. Start each with `/next-step`.
 
 ## Where things are
 

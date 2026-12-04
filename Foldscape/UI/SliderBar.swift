@@ -2,8 +2,9 @@ import AppKit
 import SwiftUI
 
 /// The inspector's own slider: a flat bar filled up to the value (from zero when the value goes
-/// both ways), with a thin line at the value and the row's label on it. Why not SwiftUI's `Slider`: it has no fine control, shows no sign, and needs a line
-/// of its own in a narrow panel. The arithmetic is `SliderTravel`.
+/// both ways), with a thin line at the value and the row's label on it. Why not SwiftUI's
+/// `Slider`: it has no fine control, shows no sign, and needs a line of its own in a narrow
+/// panel. The arithmetic is `SliderTravel`.
 ///
 /// A press jumps to the pointer, then the drag moves the value from there: full speed near the
 /// bar, slower the further the pointer is above or below it. With Option held the press doesn't

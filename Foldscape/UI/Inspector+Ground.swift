@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// The ground (step 24b), in the Light tab under the sky: a level ground under the fractal, matte
-/// or with a shine (step 30b), flat or rippled (step 30c), off by default. Switching it on, or Touch Shape, puts it at the shape's lowest point
-/// (`AppState+Ground`). Every change is one undo step.
+/// or with a shine (step 30b), flat or rippled (step 30c), off by default. Switching it on, or
+/// Touch Shape, puts it at the shape's lowest point (`AppState+Ground`). Every change is one
+/// undo step.
 extension Inspector {
     var groundSection: some View {
         InspectorSection(title: "Ground", isExpanded: $showsGround, reset: resetGround) {
@@ -63,7 +64,8 @@ extension Inspector {
         }
     }
 
-    /// Color, roughness, metal, ripples, shape and radius back to their defaults; whether it shows and its height stay.
+    /// Color, roughness, metal, ripples, shape and radius back to their defaults; whether it
+    /// shows and its height stay.
     private func resetGround() {
         var ground = Ground()
         ground.isShown = state.scene.ground.isShown

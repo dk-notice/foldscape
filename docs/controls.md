@@ -220,7 +220,7 @@ Placement, Fold Planes and the transforms start closed.
 | Section | Settings |
 |---|---|
 | **Camera** | Target x, y, z (what the camera orbits), Distance, Yaw, Pitch, Field of view, and the camera's Position (read only). Reset puts the camera back where it starts. Camera changes are never undone. |
-| **Lens** | Aperture (0 = everything sharp; as a percentage of the focus distance), Focus (as a multiple of the camera's distance) and the Focus distance it gives. Double-click the picture to focus there. |
+| **Lens** | Aperture (0 = everything sharp; as a percentage of the focus distance), Focus (as a multiple of the camera's distance) and the distance it gives (Focus at). Double-click the picture to focus there. |
 | **Post** | Exposure (EV), Tone map (ACES, AgX, Filmic, Reinhard, None (clip)), Vignette, Grain, Chromatic aberration, and the Grade: All / R / G / B, then Lift, Gamma and Gain for that channel. Post changes never restart the picture. |
 | **Glow** | **Show glow**: edges, rims and crevices light up where the camera's view passes close to the shape. Strength, Size (a share of the shape's size) and Color. Show glow and Size restart the picture; Strength and Color don't. |
 

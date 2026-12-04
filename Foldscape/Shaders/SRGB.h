@@ -10,12 +10,12 @@
 
 using namespace metal;
 
-static float3 encodeSRGB(float3 linear)
+static inline float3 encodeSRGB(float3 linear)
 {
     return select(1.055 * pow(linear, 1.0 / 2.4) - 0.055, 12.92 * linear, linear <= 0.0031308);
 }
 
-static float3 decodeSRGB(float3 encoded)
+static inline float3 decodeSRGB(float3 encoded)
 {
     return select(pow((encoded + 0.055) / 1.055, 2.4), encoded / 12.92, encoded <= 0.04045);
 }

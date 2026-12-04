@@ -26,9 +26,19 @@ struct NumberField: View {
             // Return also ends editing. While a box is being edited, Edit → Undo steps back
             // through its typing rather than the scene's changes.
             .onSubmit { isFocused = false }
-            .onChange(of: isFocused) { if !isFocused { commit() } }
+            .onChange(of: isFocused) { if isFocused { selectAllAfterClick() } else { commit() } }
             .onAppear { show(value) }
             .onChange(of: value) { if text == untouchedText { show(value) } }
+    }
+
+    /// A click into the box selects the whole value, as Tab does, so typing replaces it.
+    /// The click's own mouse-up would put the cursor back, and AppKit tracks the mouse in the
+    /// event-tracking run-loop mode; a block queued for the default mode runs only after that,
+    /// so the selection stays. A second click in a box that has focus places the cursor as usual.
+    private func selectAllAfterClick() {
+        RunLoop.main.perform(inModes: [.default]) {
+            MainActor.assumeIsolated { (NSApp.keyWindow?.firstResponder as? NSText)?.selectAll(nil) }
+        }
     }
 
     private func show(_ number: Double) {

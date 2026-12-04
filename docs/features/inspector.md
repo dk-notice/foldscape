@@ -28,7 +28,8 @@ are open and which tab shows are viewing choices: remembered across launches in 
 preferences, not saved in scene files and not undone.
 
 A number row is a `SliderRow`: a `SliderBar` (the bar, drawn by Foldscape, with the setting's name
-on it) and beside it a `NumberField` for typing. A row is given one `SliderTravel` (its range,
+on it) and beside it a `NumberField` for typing (clicking into the box selects its value, as Tab
+does, so typing replaces it; a second click places the cursor). A row is given one `SliderTravel` (its range,
 kind and step), which holds the bar's arithmetic and no views, so tests can check it:
 
 - where a value sits along the bar, and which value a place on the bar means (a whole step on a

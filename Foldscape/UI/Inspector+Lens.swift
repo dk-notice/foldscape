@@ -15,7 +15,7 @@ extension Inspector {
             numberRow("Focus", \.lens.focus, range: Lens.focusRange, slider: 0.1...10, scale: .logarithmic,
                       unit: "×", format: lensFormat,
                       help: "Where the picture is sharpest, as a multiple of the camera's distance: 1 is the target. Only shows with some Aperture.")
-            row("Focus distance", help: "How far from the camera the sharpest place is, in the scene's units.") {
+            row("Focus at", help: "How far from the camera the sharpest place is, in the scene's units.") {
                 Text(state.scene.lens.focusDistance(cameraDistance: state.scene.camera.distance)
                     .formatted(.number.precision(.significantDigits(1...4))))
             }

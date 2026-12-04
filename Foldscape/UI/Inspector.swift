@@ -178,10 +178,10 @@ struct Inspector: View {
     /// A checkbox with its title beside it in the right column, as Xcode lays one out. A click
     /// waits for a half-typed number to be sent first (`FileMenu.afterEditing`), then calls `set`,
     /// which records the undo step.
-    func toggleRow(_ title: String, isOn: @autoclosure @escaping () -> Bool, help: String,
+    func toggleRow(_ title: String, isOn: Bool, help: String,
                    set: @escaping (Bool) -> Void) -> some View {
         LabeledContent("") {
-            Toggle(title, isOn: Binding(get: isOn, set: { on in FileMenu.afterEditing { set(on) } }))
+            Toggle(title, isOn: Binding(get: { isOn }, set: { on in FileMenu.afterEditing { set(on) } }))
                 .help(help)
         }
     }

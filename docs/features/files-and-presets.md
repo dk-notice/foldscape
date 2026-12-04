@@ -179,8 +179,8 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 - Undoing an Open leaves the unsaved dot on.
 - A file saved by a later Foldscape with a higher version number won't open (none exists yet:
   the version is still 1).
-- On macOS 27.0, double-clicking the title bar doesn't fill the window (checked with the Mac's
-  double-click action set to Fill; Zoom not tried). It is a macOS fault: other windows whose title
+- On macOS 27.0, double-clicking the title bar often doesn't fill the window, though sometimes
+  it does (checked with the Mac's double-click action set to Fill; Zoom not tried). It is a macOS fault: other windows whose title
   shares a row with the toolbar do the same (see "How it was checked"). Window → Fill still
   works. Check again after a macOS update.
 

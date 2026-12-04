@@ -291,15 +291,17 @@ h a facet's normal (for a highlight, halfway between v and l). r is Roughness, m
 surface colour.
 
 - **Facets:** GGX: D(h) = α² / (π · ((n·h)²(α² − 1) + 1)²). Picking a facet, Λ and G use
-  α = max(r², 0.001); a light's highlight (D and V below) uses α = max(r², 0.03, 0.4 · b), where b is how
+  α = max(r², 0.001); a light's highlight (D and V below) uses α = max(r², 0.03, α_g, 0.4 · b) (α_g: next bullet; without Glitter smoothing it is α), where b is how
   blurred the path already is: 0 from the camera, 1 once it has made a matte bounce, otherwise
   the largest α_g of its mirror bounces.
-- **Glitter smoothing** (step 31c): α_g = √(min(α² + 4 s² · bend, 1)), where s is the slider and
-  bend measures how much the surface bends within the pixel. Take the sum g of four
-  distance readings at the corners of a tetrahedron of size ε (one pixel), as for the normal; on a flat face
-  |g| = 4 ε. With L = min(|g| / (4 ε), 1), bend = max((1 − L) / L − 0.001, 0): Toksvig's
-  measure of how widely normals are spread, from the length of an averaged normal. A light's
-  highlight then uses α = max(r², 0.03, α_g, 0.4 · b). At s = 0, α_g = α.
+- **Glitter smoothing** (step 31c), on the fractal only, not the ground:
+  α_g = √(min(α² + 4 s² · bend, 1)), where s is the slider and bend measures how much the
+  surface bends within the pixel. Take the sum g of four distance readings at the corners of
+  a tetrahedron of size ε (one pixel), as for the normal; on a flat face |g| = 4 ε. With
+  L = min(|g| / (4 ε), 1), bend = max((1 − L) / max(L, 0.05) − 0.001 − 2·10⁻⁷ (1 + |p|) / ε, 0):
+  Toksvig's measure of how widely normals are spread, from the length of an averaged normal,
+  less what rounding alone can make of a flat face (the last term matters only in the
+  deepest zooms). At s = 0, and on the ground, α_g = α.
 - **Fresnel** (Schlick): F(F₀, cos) = F₀ + (1 − F₀)(1 − cos)⁵. A non-metal mirrors
   F_n = s · F(0.04, v·h), where s fades the shine out near chalk: s = 1 − smoothstep(0.7, 1, r).
   A metal mirrors F(c, v·h). Metal blends the two materials: mirrored share

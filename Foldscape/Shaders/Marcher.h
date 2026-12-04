@@ -167,9 +167,13 @@ static float surfaceBend(float3 p, constant FractalUniforms& fractal, float offs
                       k.yxy * placedDistance(p + k.yxy * offset, fractal) +
                       k.xxx * placedDistance(p + k.xxx * offset, fractal);
     float agreement = min(length(gradient) / (4.0 * offset), 1.0);
-    // Less a little, so a flat face reads exactly 0 whatever the readings' rounding (measured
-    // on a flat box face: about 1e-6). The floor on the divisor: no division by nothing.
-    return max((1.0 - agreement) / max(agreement, 0.05) - 0.001, 0.0);
+    // Less what rounding alone can make of a flat face, so that reads exactly 0. A reading is
+    // good to about 1e-7 of the point's size (surfaceTolerance(), above), which is a tenth of
+    // the tetrahedron in the deepest zoom, where the offset sits on its floor, and nothing to
+    // speak of in an ordinary view (measured on a flat box face there: about 1e-6).
+    // The floor on the divisor: no division by nothing.
+    float rounding = 0.001 + 2e-7 * (1.0 + length(p)) / offset;
+    return max((1.0 - agreement) / max(agreement, 0.05) - rounding, 0.0);
 }
 
 // The hit point moved onto the surface itself. A march stops up to a pixel's width short of

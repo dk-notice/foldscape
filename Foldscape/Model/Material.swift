@@ -58,7 +58,7 @@ nonisolated struct Material: Codable, Equatable {
     /// one pixel (step 31c). 0: not at all, the picture before 31c: a polished shape with detail
     /// finer than a pixel glitters and settles slowly. Higher: calmer, a little darker and
     /// softer. Does nothing on a matte surface. The shader's strength is 4 × its square
-    /// (`MaterialUniforms`), so the middle of the slider is the strength 1 of 31c's sheet.
+    /// (`MaterialUniforms.glitterSpread`), so the slider's low end is fine.
     var glitterSmoothing = 0.0
 
     /// Above 1 a surface would reflect more light than reaches it.

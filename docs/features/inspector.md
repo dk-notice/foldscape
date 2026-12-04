@@ -155,10 +155,10 @@ All in `Foldscape/UI/`:
   sections (Color, Finish), each with its own Reset, not two tabs. A second settings panel on the
   left was weighed and not taken: it would take about 300 points from the picture, and the Mac's
   habit is choosing things on the left, editing them on the right. A left sidebar is still open
-  for things to browse and pick from (presets, step 39's strip of random results). The Light tab
+  for things to browse and pick from (presets, step 45's strip of random results). The Light tab
   (about one and a half screens with the ground on) stays whole: the sky lights the scene and
   Warm / Neutral / Cool set the sun and sky together. The Shape tab, the longest, waits for the
-  shape review (steps 36–37).
+  shape review (steps 41–42).
 - **A section's Reset is listed in the model, one list per section** (`Fractal.Section`,
   `Lighting.Section`, and Material's two halves), with a test that every setting is in exactly one
   list (step 34d). Written by hand in each section, two had drifted: Fractal's Reset put back the
@@ -169,7 +169,7 @@ All in `Foldscape/UI/`:
   They are written for someone making pictures, not someone who knows fractals or rendering: what
   you'll see, not how it is worked out; at most one technical word, explained; never the label
   again; one or two sentences, about 25 words (step 34c). The Shape tab's came in step 34c-2,
-  ahead of the shape review, so the tab is explained while it's in use; the review (step 37)
+  ahead of the shape review, so the tab is explained while it's in use; the review (step 42)
   rewrites the tips of the rows it cuts, renames or changes.
 - **The tooltip is a required argument, not a modifier,** so a new row can't be built without one;
   a source test covers the way around it, a bare `LabeledContent` (step 34c). Since step 34c-2
@@ -235,9 +235,9 @@ All in `Foldscape/UI/`:
   - No reason found; each was set when its row was first added and may be chosen again on a
     sheet: the camera's Distance (0.01–20), Focus (0.1–10), the low ends of Fog Distance (1)
     and the ground's Radius (0.5), and on the Shape tab Thickness
-    (0.01–1 of 2), Rounding (0–0.5 of 1) and Cut radius (0–1 of 2), which wait for steps 36–37.
+    (0.01–1 of 2), Rounding (0–0.5 of 1) and Cut radius (0–1 of 2), which wait for steps 41–42.
 - **The Shape tab's bars were left alone in step 28b:** a range that is right for one shape is
-  wrong for another, so they need sheets across the presets (the shape review, steps 36–37).
+  wrong for another, so they need sheets across the presets (the shape review, steps 41–42).
 - **No scroll-to-nudge on a bar:** it would fight scrolling the inspector
   ([ideas.md](../ideas.md)) (step 28a).
 - **Other rows use a fixed 92-point label column** (`InspectorRow.labelWidth`), not

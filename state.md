@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (housekeeping after `v1.3` done)
+Updated: 2026-12-04 (batch order after `v1.3` chosen)
 
 The project's current snapshot: where things stand, what's next, and the decisions every step must
 respect. Rules for this file:
@@ -26,9 +26,11 @@ respect. Rules for this file:
 - **Housekeeping after 1.3 is done** (2026-12-04): number boxes select on click, "Focus at",
   presets stored in full, the app icon, two build warnings. One tweak is left (bars to judge at
   full size).
-- **Next:** the open bugs in `docs/bugs.md` (one session each), or re-read Batch 4's outline
-  (Shape review, steps 35–40) with the owner after they've used the app. Start each with
-  `/next-step`.
+- **Order chosen** (2026-12-04; `docs/plan.md`): the open bugs (one session each) and export
+  timing; Batch 4, timeline lanes (steps 35–40, owner: lanes kept being pushed off); Batch 5,
+  shape review (41–46); Batch 6, new kinds of shape; Batches 7 and 8, deep zoom; Batch 9,
+  architecture (candidate).
+- **Next:** the open bugs in `docs/bugs.md`, one session each. Start each with `/next-step`.
 
 ## Where things are
 
@@ -137,9 +139,9 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 - Drawn to **designed, symmetric, architectural** shapes as much as organic ones (folded
   megastructure, Jos Leys's polyhedral KIFS). Weigh this when choosing what comes after the planned
   steps.
-- **Features first, layout and lanes when they're needed** (owner, 2026-12-01): no UI or timeline
-  rework ahead of the features. Claude says when one is due: timeline lanes (Batch 5) whenever
-  clip-making starts to hurt (`docs/plan.md`).
+- **Features first, layout when it's needed** (owner, 2026-12-01): no UI rework ahead of the
+  features. Timeline lanes were the exception: the owner moved them to Batch 4, right after the
+  bugs (2026-12-04).
 - **Everything moves independently** (owner, 2026-12-01): camera, fractal, sun and each extra light.
   Click the surface to light that spot stays parked (`docs/ideas.md`).
 - **Zoom forever** (owner, 2026-12-01): no depth limit is the goal. Double-float first (Batch 7),

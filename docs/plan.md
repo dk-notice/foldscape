@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; next, re-read Batch 4's outline with the owner.
+`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; next, the open bugs and export timing, then Batch 4 (timeline lanes).
 
 ## Finished steps
 
@@ -124,7 +124,7 @@ every later step adds more of; then the headlight's beam, so its controls use th
 
 ### 28 — Sliders
 Done (28a the slider control, 28b its ranges): `docs/features/inspector.md`. Left for later: the
-Shape tab's bars (steps 36–37, with sheets across the presets), and the bars that small sheets
+Shape tab's bars (steps 41–42, with sheets across the presets), and the bars that small sheets
 couldn't judge (Aperture, a light's Size, Chromatic aberration, Slope angle, Fold detail).
 
 ### 29 — Headlight beam
@@ -178,7 +178,7 @@ layer over the surface, matte or shiny, with the color under it darkened as a we
 Split in four (owner agreed, 2026-12-04; 34c added the same day), layout first so the cleanup also tidies any regrouped code:
 - **34a Inspector layout:** done: [Inspector](features/inspector.md) (Decisions). The Surface
   tab became two sections, Color and Finish, each with its own Reset; the Light tab stays
-  whole; the Shape tab waits for steps 36–37. View and Samples stay in the toolbar as menus that
+  whole; the Shape tab waits for steps 41–42. View and Samples stay in the toolbar as menus that
   drop down. No second settings panel on the left (owner agreed, 2026-12-04).
 - **34b Cleanup:** done. Four areas tidied in parallel, as in step 26; the stale-comment tweaks
   were folded in. The Metal validation warnings on the tweaks list turned out to come from MetalFX
@@ -189,64 +189,30 @@ Split in four (owner agreed, 2026-12-04; 34c added the same day), layout first s
   `InspectorHelpTests` holds the rest.
 - **34c-2 Shape tab tooltips** (owner agreed, 2026-12-04): the same for the Shape tab's rows
   (Placement, Fractal, Base Shape, Fold Planes, the transforms), in the same tone, so the tab is
-  explained while the owner uses the app between batches. Moved forward from step 37, which now
+  explained while the owner uses the app between batches. Moved forward from the shape review (now step 42), which now
   only updates the tooltips of rows the shape review changes. **Done when:** no Shape row passes
   `help: nil` and `InspectorHelpTests` checks every tab (its Shape list goes), checked by hand.
   Done: [Inspector](features/inspector.md) (Decisions).
 - **34d Batch-end checks:** done: "Batch-end checks" above. Then tag `v1.3`.
 
-## Batch 4 — Shape review → `v1.4` (outline)
+## Before Batch 4 — Bugs and export timing (part of `v1.4`)
 
-The owner wants every fold, transform and shape option checked for whether it helps make a pleasing image.
+Re-ordered with the owner 2026-12-04 (after `v1.3`): the open bugs first, then timeline lanes
+(owner: "we keep pushing the timeline improvements off"), then the shape review.
+- **Bugs:** each open entry in `docs/bugs.md` gets a short session of its own. The clipped
+  timeline row goes in a housekeeping session with `docs/tweaks.md`, unless step 38's lane rows
+  replace it first.
+- **Export timing** (Claude suggested 2026-12-04): the export-time bug together with
+  faster draft videos (`docs/ideas.md`, Rendering speed; owner asked 2026-12-03). Both are about how
+  long an export takes and touch the same code. Measure first: the guess against the actual time on
+  a still and on a clip that flies in, and one frame's save next to its render.
 
-### 35 — Thumbnails
-A thumbnail renderer: small pictures (~112 px, ~12 samples) on a background queue, never stalling the window.
-- **35a Symmetry thumbnails:** a picture per choice in the Symmetry menu (idea).
-- **35b Preset browser:** presets as a grid of pictures instead of the text menu, also for filling
-  mixer B (idea).
-
-**Done when:** both show pictures; the window keeps orbiting at 60 fps while they render.
-
-### 36 — Review sheets
-One sheet per shape control (folds, transforms, symmetry, base shape, megastructure options) across its
-range. No app change.
-
-**Done when:** the owner has decided per control: keep, cut, re-range, rename or merge; written in the
-Shape page's Decisions, plus which new options step 38b should try.
-
-### 37 — Apply the review
-The Shape tab: the decisions, updating the tooltips of the Shape rows it changes (written in 34c-2) and the morph slider in Base Shape (idea).
-
-**Done when:** the Shape tab matches the decisions; old files and presets load and look the same (map or
-clamp removed settings); every row has hover text.
-
-### 38 — Slice and new shape options
-- **38a Slice:** a cutting plane to see inside (idea).
-- **38b New options:** those step 36 asked for. Candidates: plane offsets, free centre in the symmetry
-  wedge, fold-and-cut base shapes, smooth folding (ideas: Shapes and formulas). May split further.
-
-**Done when:** a slice opens the fractal to its inside; each new option is on screen and in the mixer.
-
-### 39 — Randomize and Mutate
-Buttons for a random scene and a variation of the current one, within the ranges the review set (idea);
-"fill B with a variation of A" for the mixer. Recent results stay as a strip of small pictures (35's
-thumbnails) to click back to, so a good one is never lost (idea: From gpucaster-mac).
-Raise with the owner then (2026-12-04): a left sidebar for things to browse and pick from (this
-strip, a preset browser with thumbnails), while settings stay in the one inspector on the right.
-
-**Done when:** most random results are worth looking at (judged on a sheet of ~20), each press is one
-undo step.
-
-### 40 — Cleanup
-Then tag `v1.4`. **Then choose the next batch with the owner:** Batch 5 (timeline lanes), Batch 6 (new
-kinds of shape) or Batch 7 (deep zoom I; where it fits is under Batches 7 and 8). Features first (owner, 2026-12-01): lanes only if making clips has started to hurt.
-
-## Batch 5 — Timeline lanes → `v1.5` (outline)
+## Batch 4 — Timeline lanes → `v1.4` (outline)
 
 Today every key holds the whole scene, so it's hard to tell what a key does. Split the timeline into lanes
 (camera, shape, colour, light; maybe material), each with its own keys.
 
-### 41 — Scene rules into the model
+### 35 — Scene rules into the model
 No change on screen. Lanes rewrite where an edit at time t goes, what undo records and how keys are
 kept, and today those rules live in the UI (idea: Model rules living in the UI). Move them into a plain
 `SceneDocument` in Model with tests, plus the smaller ones (reset rules, previous / next key,
@@ -254,63 +220,111 @@ kept, and today those rules live in the UI (idea: Model rules living in the UI).
 
 **Done when:** the rules are model code with tests; every existing test and picture is unchanged.
 
-### 42 — Design
+### 36 — Design
 A mock-up: lanes, how a key shows what it changes, what happens between keys, how today's timelines
 convert. No code.
 
 **Done when:** the owner has agreed the mock-up.
 
-### 43 — Lanes in the model and file
+### 37 — Lanes in the model and file
 Each lane plays back on its own; old timelines convert on load (file version bump).
 
 **Done when:** an old clip plays exactly as before; a new clip can move the camera while colours change
 on a different schedule.
 
-### 44 — Lane editing
+### 38 — Lane editing
 Add, move and delete keys per lane; easing per key as today.
 Also **full turns** (owner agreed, 2026-12-04, "when it is easiest"): a key in a turning lane
 (placement, camera orbit) can add whole turns on the way to the next, so two keys make a perfect
-spin (`docs/ideas.md`, "Full turns between keys"). Its key field is stored with step 43's new file
+spin (`docs/ideas.md`, "Full turns between keys"). Its key field is stored with step 37's new file
 format, so no second file change is needed.
 
 **Done when:** the owner can build a short clip lane by lane, and each key shows what it changes.
 
-### 45 — Mixer weight per group
+### 39 — Mixer weight per group
 Reuse the lanes' groups in the mixer: blend only colours, only shape, … (idea: Mixer).
 
 **Done when:** a mix can take B's colours with A's shape.
 
-### 46 — Polish and cleanup
-Ruler zoom and whatever 42–45 turned up; `/simplify`. Then tag `v1.5`.
+### 40 — Polish and cleanup
+Ruler zoom and whatever 36–39 turned up; `/simplify`; the checks between the model and the GPU
+(`docs/ideas.md`, the first two first). Then the batch-end checks and tag `v1.4`.
 
-## Batch 6 — New kinds of shape (candidate)
+## Batch 5 — Shape review → `v1.5` (outline)
 
-Not yet agreed; chosen at the end of Batch 4 (step 40) instead of, or before, Batch 5. Steps numbered
-when chosen. Fits the owner's taste for designed, architectural shapes, and is the first real test of
-the formula boundary (only `distanceEstimate()` knows the formula).
+The owner wants every fold, transform and shape option checked for whether it helps make a pleasing
+image. Re-ordered 2026-12-04 (owner agreed): the review comes before the thumbnails, so no
+thumbnail is drawn for an option the review cuts.
+
+### 41 — Review sheets
+One sheet per shape control (folds, transforms, symmetry, base shape, megastructure options) across its
+range, including the Shape tab's bars that step 28b left (`docs/features/inspector.md`). No app change.
+
+**Done when:** the owner has decided per control: keep, cut, re-range, rename or merge; written in the
+Shape page's Decisions, plus which new options step 44b should try.
+
+### 42 — Apply the review
+The Shape tab: the decisions, updating the tooltips of the Shape rows it changes (written in 34c-2) and the morph slider in Base Shape (idea).
+
+**Done when:** the Shape tab matches the decisions; old files and presets load and look the same (map or
+clamp removed settings); every row has hover text.
+
+### 43 — Thumbnails
+A thumbnail renderer: small pictures (~112 px, ~12 samples) on a background queue, never stalling the window.
+- **43a Symmetry thumbnails:** a picture per choice in the Symmetry menu (idea).
+- **43b Preset browser:** presets as a grid of pictures instead of the text menu, also for filling
+  mixer B (idea). Decide here, with the owner, whether it goes in a left sidebar for things to
+  browse and pick from (this browser, then step 45's strip), while settings stay in the one
+  inspector on the right (raised 2026-12-04).
+
+**Done when:** both show pictures; the window keeps orbiting at 60 fps while they render.
+
+### 44 — Slice and new shape options
+- **44a Slice:** a cutting plane to see inside (idea).
+- **44b New options:** those step 41 asked for. Candidates: plane offsets, free centre in the symmetry
+  wedge, fold-and-cut base shapes, smooth folding (ideas: Shapes and formulas). May split further.
+
+**Done when:** a slice opens the fractal to its inside; each new option is on screen and in the mixer.
+
+### 45 — Randomize and Mutate
+Buttons for a random scene and a variation of the current one, within the ranges the review set (idea);
+"fill B with a variation of A" for the mixer. Recent results stay as a strip of small pictures (43's
+thumbnails) to click back to, so a good one is never lost (idea: From gpucaster-mac), in the place
+step 43b chose.
+
+**Done when:** most random results are worth looking at (judged on a sheet of ~20), each press is one
+undo step.
+
+### 46 — Cleanup
+Then the batch-end checks and tag `v1.5`.
+
+## Batch 6 — New kinds of shape (outline)
+
+Next after the shape review (chosen 2026-12-04); steps numbered when it starts.
+Fits the owner's taste for designed, architectural shapes, and is the first real test of the formula
+boundary (only `distanceEstimate()` knows the formula).
 - Sphere fold and box fold as options in the fold stack (Mandelbox-, Kali- and pseudo-Kleinian-like
   shapes the mixer can blend into; needs a running derivative in the distance estimate).
 - Per-iteration fold recipes (which fold set runs on which iterations).
 - Then, if wanted: a true second formula family (Mandelbulb), hybrids.
 
-## Batches 7 and 8 — Deep zoom (agreed, not yet scheduled)
+## Batches 7 and 8 — Deep zoom (agreed; after Batch 6)
 
 Owner, 2026-12-01: "it's a fractal — we want to zoom forever." Today float stops new detail at about
 10⁻⁵ from the surface (`docs/features/shape.md`, Known limits). Research, sources and a check against
 the code: `docs/research/deep-zoom-precision.md`; read it before starting either batch. Steps numbered
-when each batch is chosen at a batch boundary (from step 40 on).
+when each batch starts.
 
-**Where it fits.** After the formula has settled, so the precision work ports a finished formula once:
-- After Batch 4 (step 38 may add shape options; each one needs its double-float version).
-- Ideally after Batch 6 if that batch is chosen: double-float must cover sphere and box folds too, and
-  perturbation only works exactly where every step is a fold, turn, shift or uniform scale. A sphere fold
-  (an inversion) or a Mandelbulb is not one, so Batch 8 must know which steps the formula has.
-  If Batch 6 comes later, each of its new steps needs a double-float version and either a perturbation
-  rule or a stated depth limit.
-- Independent of Batch 5 (lanes): the deeper camera in Batch 8 can be a new optional field (no file
-  version bump), and zoom keys blend by the zoom's logarithm in whichever timeline exists then.
-Claude's suggested order from step 40: Batch 6 → Batch 7 → Batch 8, with Batch 5 whenever making clips
-starts to hurt. Batch 7 is the safe stage (established method); Batch 8 is research-grade and goes last.
+**Where it fits** (order chosen 2026-12-04: Batch 6 → 7 → 8). After the formula has settled, so the
+precision work ports a finished formula once:
+- After Batch 5 (step 44 may add shape options) and Batch 6: double-float must cover sphere and box
+  folds too, and perturbation only works exactly where every step is a fold, turn, shift or uniform
+  scale. A sphere fold (an inversion) or a Mandelbulb is not one, so Batch 8 must know which steps the
+  formula has. A shape option added after Batch 7 needs a double-float version and either a
+  perturbation rule or a stated depth limit.
+- Independent of the lanes (Batch 4): the deeper camera in Batch 8 can be a new optional field (no
+  file version bump), and zoom keys blend by the zoom's logarithm in the lanes.
+Batch 7 is the safe stage (established method); Batch 8 is research-grade and goes last.
 
 At scale 2.75 every decade of zoom adds about 2.3 layers of detail, so iterations grow with depth:
 about 27 at 10⁻¹², 68 at 10⁻³⁰, 115 at 10⁻⁵⁰. "Forever" in practice means as deep as render time allows.
@@ -352,3 +366,13 @@ Unpublished for 3D: research-grade. Batch 7's pictures are its ground truth.
   **Done when:** a zoom movie from the default view to 10⁻⁵⁰ renders without tears or blocky tiles,
   and its file reopens at the same spot.
 - **Cleanup.** `/simplify`; docs and the research note brought up to date. Then tag a version.
+
+## Batch 9 — Architecture (candidate)
+
+Not yet agreed; three of the owner's own requests point here (2026-11-29 and 2026-11-30). Chosen
+after Batch 8, or between Batches 7 and 8 if the owner wants it sooner; each part then needs a
+double-float version (Batches 7 and 8, "Where it fits").
+- **Shape editor:** the base shape built from parts (`docs/ideas.md`, Shapes and formulas).
+- **KIFS buildings:** a slice of the fold stack wrapped onto a building outline (same section).
+- **Fly camera:** WASD and mouse-look, slowing near surfaces, for flying through a fractal city
+  (`docs/ideas.md`, Camera).

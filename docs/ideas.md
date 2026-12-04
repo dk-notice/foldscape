@@ -8,20 +8,20 @@ feature page says what was built).
 ## Exploring
 
 - Randomize and Mutate buttons, within sensible parameter ranges → pairs well with the step 12a mixer
-  ("fill B with a variation of A"). **Planned: step 39.**
+  ("fill B with a variation of A"). **Planned: step 45.**
 - Mixer: more than two channels, or a separate weight per group (folds, base shape, colour, light) →
   if the A↔B crossfader leaves the owner wanting more. Two-way was chosen first (owner, 12a): averaging
-  several fractals tends to mush, and the timeline blends two keys at a time anyway. **Planned: step 45** (weight per group, reusing the timeline lanes' groups).
+  several fractals tends to mush, and the timeline blends two keys at a time anyway. **Planned: step 39** (weight per group, reusing the timeline lanes' groups).
 - **Full turns between keys** (owner asked, 2026-12-04): a perfect spin of the shape (or the camera's
   orbit) in a video. Today two keys always turn the short way round, so a key at 0° and one at 360°
   don't move at all (0° and 360° face the same way), and a range of 0–360 or ±360 wouldn't change
   that. What works now, and the owner checked plays perfectly: four keys, evenly spaced, Steady
   easing, Turn about y = 0, 120, −120, 0. It is cumbersome to set up. Options: a "full turns"
   number on a key (extra whole turns about one axis on the way to the next key), or a Spin button
-  that writes the keys for one turn over a chosen length → **Planned: step 44** (with
+  that writes the keys for one turn over a chosen length → **Planned: step 38** (with
   timeline lanes, when keys and the file format are reworked anyway; owner agreed, 2026-12-04).
 - Timeline ruler zoom (12d): key marks are small targets on a narrow strip → with timeline lanes
-  (Batch 5).
+  (Batch 4).
 - Iterations step one level of detail at a time in an animation (12a's blend rules: whole numbers
   are rounded); fading between levels needs a shader change → only if it shows in a clip.
 - Floating tool windows (left out of 12c's layout) → only if the one-window layout gets crowded.
@@ -32,18 +32,18 @@ feature page says what was built).
   symmetry, and the fold set loses its shape. Things to try: pair each plane with its nearest one on the
   other end instead of by list position; or blend the two fractals' distances, as the base-shape morph
   does (two fold stacks per sample, slower). Recorded as a known limit in `docs/features/mixer.md` →
-  with step 45 (mixer weights per group), or sooner if mixing gets used.
+  with step 39 (mixer weights per group), or sooner if mixing gets used.
 - **Quick look lighting mode** (owner asked, 2026-11-29): a non-path-traced shaded view for fast exploring,
   like the reference shader's preview lighting (soft shadows + ambient occlusion, or the cheaper step-count
   "fake AO"; one sample, no denoiser). Today's nearest: Bounces 1, Samples 16, or the Normals view. Only if
   exploring feels slow; measure against Bounces 1 first. A plain uniform beside the debug views, not a
   function constant → any step, if needed. Not built in 18; would go with the parked quality modes (Rendering speed).
 - Morph slider in Base Shape: fine-tune or remove a morph that Keep Mix left (today only a note) → with
-  the shape editor. **Planned: step 37.**
-- Small rendered thumbnails in the Symmetry menu (the renderer can draw offscreen) → any time. **Planned: step 35a.**
+  the shape editor. **Planned: step 42.**
+- Small rendered thumbnails in the Symmetry menu (the renderer can draw offscreen) → any time. **Planned: step 43a.**
 - Preset browser with small rendered thumbnails instead of the text menu, also for filling mixer B → any time (12c settled the layout).
   Pattern from ray (`docs/references.md`): render them on a background queue, small (~112 px, ~12 samples),
-  the one being edited first, kept by key. **Planned: step 35b.**
+  the one being edited first, kept by key. **Planned: step 43b.**
 - **A description on every setting** (ray, 2026-11-30): hover text on each inspector row, and a one-line
   description under each section heading. Today the Shape tab has only a few →
   **Planned: step 34c-2** (the Shape tab's; the other tabs got theirs in step 34c). The
@@ -63,7 +63,7 @@ feature page says what was built).
 
 - Fly camera mode (WASD + mouse-look), speed scaled by the distance estimate so it slows near surfaces
   → any time. ray does this (slows to at most 3× the distance ahead per
-  second, stops short) and it's its main way into crevices.
+  second, stops short) and it's its main way into crevices. **Batch 9 candidate** (Architecture).
 - Fly-through path with a tunnel carved along it so the camera never hits geometry (the megastructure's
   fly-through) → with the fly camera.
 - Deep-zoom precision: past about 14 iterations at scale 2.75 (more at lower scales) `float` runs out:
@@ -106,7 +106,8 @@ feature page says what was built).
   for, or drop, the pending save, and a 4K 16-bit frame's pixels (66 MB) stay in memory meanwhile.
   Owner noticed the pause while each frame saves during a video render (2026-12-03) and asked for this
   to be looked at. Measure first: how long one frame's save takes next to its render, at the sizes
-  and sample counts actually used.
+  and sample counts actually used. **Planned: export timing** (`docs/plan.md`, before Batch 4),
+  with the export-time bug.
 - **Frames on a network share** (20b): `VideoFolder.finishedFrames` checks each frame's file one by one,
   2–3 times per start, on the main thread. Microseconds on the Mac's own disk; on a NAS share about a
   millisecond each, so a few seconds' freeze with thousands of frames. Fix: one folder listing, as
@@ -169,7 +170,7 @@ feature page says what was built).
   there). The focus probe already finds the clicked point. Left out of step 23 (owner agreed 2026-12-01): a later option for 23b's selected light.
 - **Slice** (ray, 2026-11-30): a cutting plane (normal, offset, optional slab thickness) through the whole
   fractal, to see inside. A `max()` on the final distance, so a uniform; the marcher and colours don't change
-  → any time. **Planned: step 38a.**
+  → any time. **Planned: step 44a.**
 - **More orbit-trap shapes** (tried in 13b as plane/axis traps: soft, gentle blends of the plane colours; not built) (iq "3D orbit traps", Syntopia part VIII; reading list): today one point trap
   drives the banding. Add plane, cylinder and sine traps (closest approach to each along the orbit), chosen per
   scene → materials pass.
@@ -201,7 +202,7 @@ feature page says what was built).
   wall thickness) and rounding on any part; a material per part. Saved in the scene, undoable. Shader side: a
   fixed maximum part count read from uniforms (a loop, not a function constant, unless measured otherwise);
   the bounding radius from the parts' extents. Gives the megastructure's two-part tiles (slab + ring).
-  Reference: Inigo Quilez's 3D distance functions and operators → after the planned batches.
+  Reference: Inigo Quilez's 3D distance functions and operators. **Batch 9 candidate** (Architecture).
 - Endless repetition (`mod` on x/z, the megastructure's endless city): conflicts with the bounding ball,
   needs a different ray limit → any time. The building idea below solves this by clipping to an outline.
 - **KIFS buildings** (owner asked, 2026-11-30; McGraw 2015, `docs/references.md`): wrap a slice of the fold
@@ -214,8 +215,8 @@ feature page says what was built).
   Bay numbers can drive colour. Repeats and mirrors keep the distance estimate safe; the polar wrap
   stretches space, so it needs a step factor (measure for holes). Paper's own limits: no roofs, no distinct
   ground floor or entrances, floating blocks possible. ~13 settings (+4 curved), its own inspector section.
-  Pairs with the shape editor (outlines are joined/cut boxes); a fractal-city fly-through suits step 14 →
-  after the planned steps.
+  Pairs with the shape editor (outlines are joined/cut boxes); a fractal-city fly-through suits step 14.
+  **Batch 9 candidate** (Architecture).
 - Leys's conditional-z Menger (scale about the centre only where z > 1: a formula change, not a preset)
   and a rotated "strange object" preset → any time. It's Knighty's original "Menger3" (first post of the KIFS
   thread, reading list).
@@ -229,7 +230,7 @@ feature page says what was built).
   places (vertex, edge, face, truncated). Instead, weights on the wedge's three corners put it anywhere,
   giving every in-between truncation; UI: a small triangle with a draggable dot. ray adds a roundness
   (each copy's polyhedron blended towards a ball) and a twist about the centre's axis. Best fit for the
-  Leys direction → any time (Symmetry is model + UI; roundness touches the base shape). **Candidate for step 38b.**
+  Leys direction → any time (Symmetry is model + UI; roundness touches the base shape). **Candidate for step 44b.**
 - **Detail that grows as you zoom** (ray, 2026-11-30): add iterations where pixels can resolve them (up to
   ~24), larger copies unchanged. Iterations are a function constant here, so this needs a uniform loop or a
   per-distance choice: measure first. **Planned: Batch 7.**
@@ -245,17 +246,16 @@ feature page says what was built).
   aren't mirrors, so the DE needs Buddhi's running derivative (`dr = dr·|scale| + 1`). Reaches Mandelbox,
   Kali-like and pseudo-Kleinian shapes as **options on the one formula** (as 11b did for the megastructure), so
   the mixer blends into them: a cheaper first step than separate formula families. Likely a function-constant
-  question: measure → after the planned steps. **Batch 6 candidate** (outlined in `docs/plan.md`; Claude suggested, 2026-11-30):
-  no Part 2 batch adds new kinds of shape, and the rule that only `distanceEstimate()` knows the formula
-  has never been tested. This is the cheapest real test of it. Chosen at the end of Batch 4 (step 40):
-  Batch 6 before Batch 5 unless making clips has started to hurt.
+  question: measure. **Planned: Batch 6** (outlined in `docs/plan.md`; Claude suggested, 2026-11-30;
+  placed after the shape review, 2026-12-04): the rule that only `distanceEstimate()` knows the
+  formula has never been tested, and this is the cheapest real test of it.
 - **Per-iteration fold recipes** (dom767's hybrid KIFS 2015, Syntopia part VIII; reading list): choose which fold
   set (our planes, Menger, tetrahedral, later box/sphere) runs on which iterations, e.g. "CTT". Model: a short
   list of iteration ranges. KIFS-only hybrids need nothing new in the DE → any time; more with the box/sphere fold.
 - **Smooth folding** (2026-12-01): replace each fold's sharp mirror with a smooth one (fold by
   `sqrt(x² + ε)` instead of `abs(x)`, or Quilez's smooth min/max), so every crease rounds off: a melted,
   organic look, ε as a slider (0 = today's sharp folds). Cheap; the DE stays nearly safe (check for holes).
-  Organic rather than architectural, so an option, not a new default → any time. **Candidate for step 38b.**
+  Organic rather than architectural, so an option, not a new default → any time. **Candidate for step 44b.**
 - **Surface patterns** (2026-12-01): after the loop, carve a small 3D pattern into the surface (gyroid,
   cells, layered noise): `d − amplitude × pattern(p × frequency)`. Keeps the shape, adds texture or greebles.
   Small amplitudes only, or the DE overshoots (needs a step factor, measure for holes) → with materials.
@@ -265,11 +265,11 @@ feature page says what was built).
 - **Plane offsets** (Mandelbulber's `kaleidoscopic_ifs`; reading list): each fold plane gets a distance from
   the centre (Mandelbulber also has a rotation and strength per plane). Off-centre mirrors are still mirrors,
   so the DE stays safe (Hart, Appendix E); exact symmetry breaks, giving lopsided, more architectural forms.
-  Model + uniforms → any time. **Candidate for step 38b.**
+  Model + uniforms → any time. **Candidate for step 44b.**
 - **Fold-and-cut base shapes** (Knighty, Fragmentarium "Knighty Collection"; reading list): cut the base shape
   with the same mirror planes the stack folds by, giving a polyhedron that matches the chosen symmetry (and,
   with the free centre, its truncations). Pairs with "free centre" and ray's roundness → with the symmetry
-  picker or the shape editor. **Candidate for step 38b.**
+  picker or the shape editor. **Candidate for step 44b.**
 - Shape inversions (Gregg Helt, Bridges 2018; reading list): replace the sphere fold's inversion with a cube or
   blended shape → after the sphere fold.
 
@@ -286,7 +286,7 @@ as proposals to show the owner. Owner agreed to park these, 2026-11-30. The ligh
 - **Random lighting with a history strip**: one key (L) makes a random lighting; the last twelve stay as
   small pictures (4 × 3) in the sidebar, click one to go back, "Keep current" pins it. Makes randomizing
   safe, since a good result is never lost. Same pattern for Randomize / Mutate of the whole scene; the
-  pictures need step 35's thumbnail renderer → **Planned: step 39.**
+  pictures need step 43's thumbnail renderer → **Planned: step 45.**
 - **Speed number beside the speed switches**: its Experimental section shows passes per second right next
   to the toggles, so each one's gain is visible. Foldscape's corner key already shows ms per sample →
   with the parked quality modes (Rendering speed), shown beside the choice.
@@ -305,7 +305,7 @@ as proposals to show the owner. Owner agreed to park these, 2026-11-30. The ligh
   instead of padding in the view; `Lens` setting the focus from a distance (`ViewportView`); previous /
   next key and `Playback.time(at:)` in Model. Also: clamping once in `AppState.edit` instead of per row
   would make typed yaw and sun azimuth wrap (270 → −90) instead of stopping at 180, which needs the
-  owner's OK. **Planned: step 41** (before timeline lanes). An outside code review (2026-12-02)
+  owner's OK. **Planned: step 35** (before timeline lanes). An outside code review (2026-12-02)
   suggested the same `SceneDocument` with an `apply(edit:)`, and noted that the `AppState.scene` setter
   drops an edit made while playing (`if isPlaying { pause(); return }`): intended (the edit was worked
   out from the cursor's scene, not the playing picture), but it belongs in that struct, stated and tested.
@@ -339,15 +339,16 @@ makes a slider that silently does nothing. Six points, all real, none a fault to
 - **The gradient is computed twice:** `GradientRamp` (the inspector's strip, blends) mirrors
   `gradientColour()` in `PathTracer.h`, and nothing checks that the two agree (the GPU one is only
   pinned by pictures).
-→ a cleanup step (step 40 is the next), the first two first.
+→ **Planned: step 40** (the lanes batch's cleanup), the first two first.
 
 **From an outside code review** (a fresh Claude session reading the GitHub repository, 2026-12-02;
 checked against the code the same day). Claude's view on each is in brackets.
 
 - **Inspector buttons that forget `FileMenu.afterEditing`** (41 calls): a new button without it loses a
   half-typed number. The review's fix (number boxes that send every change) is the bug step 3 found
-  (one undo step per keystroke, the shape drawn at 0 while typing "0.6"), so not that. Instead: extend
-  `InspectorCheckboxTests`' source check to buttons → `docs/tweaks.md`.
+  (one undo step per keystroke, the shape drawn at 0 while typing "0.6"), so not that. The buttons
+  that forgot it were fixed (commit `8af14a2`); a source check in `InspectorCheckboxTests` for
+  buttons is still to do → `docs/tweaks.md`.
 - **Step numbers in code comments** (~200 mention "step N" or "owner asked"): the why and the maths are
   worth keeping; the history goes stale and belongs in git → a later cleanup step,
   one area at a time.

@@ -54,8 +54,8 @@ static inline float baseShapeReach(constant BaseShapeUniforms& shape)
 // Scale 1.1 and up (all scales before step 11b): that is more than r whenever
 // r > R = |c| + T·s/(s − 1). A point outside both R and the base shape's reach ρ therefore
 // moves outward every iteration and ends outside the shape. The 3% on R keeps the estimate on
-// the ball clearly positive. At the default settings (no shifts, |c| ≈ 1.746, box of size 1)
-// this is exactly 1.8, the radius measured in step 2.
+// the ball clearly positive. For the reference shape (the six planes the project started
+// from: no shifts, |c| ≈ 1.746, box of size 1) this is exactly 1.8, the radius measured in step 2.
 // Below 1.1 R grows without limit (it divides by s − 1), so run the bound backwards over the
 // actual iterations instead: a point that ends within ρ started within r₀, where
 //     rₙ = ρ,  r_{k−1} = (r_k + (s − 1)|c|)/s + T.

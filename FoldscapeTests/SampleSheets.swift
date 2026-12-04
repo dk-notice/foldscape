@@ -36,19 +36,14 @@ struct SampleSheets {
     /// The scenes: today's default, the hard ones (deep crevices, Megastructure), and a wide aperture.
     /// Step 15's numbers were measured on the old default (the reference box, Planes); since step 17b
     /// "Default" is the Fractal Dodecahedron with a gradient, so compare new runs with each other.
-    static func scenes() -> [(name: String, scene: SceneModel, crop: SIMD2<Double>)] {
-        let presets = PresetLibrary.standard.builtInPresets()
-        func preset(_ name: String) -> SceneModel {
-            guard let found = presets.first(where: { $0.name == name }) else { fatalError("No preset \(name)") }
-            return found.scene
-        }
+    static func scenes() throws -> [(name: String, scene: SceneModel, crop: SIMD2<Double>)] {
         var wide = SceneModel()
         wide.lens.aperture = 0.04
         // Crop centres as fractions of the picture: somewhere with fine detail and crevices.
         return [
             ("Default", SceneModel(), [0.5, 0.5]),
-            ("Megastructure", preset("Megastructure"), [0.5, 0.5]),
-            ("Coral", preset("Coral"), [0.5, 0.5]),
+            ("Megastructure", try SceneModel.builtInPreset("Megastructure"), [0.5, 0.5]),
+            ("Coral", try SceneModel.builtInPreset("Coral"), [0.5, 0.5]),
             ("Wide aperture", wide, [0.62, 0.42]),
         ]
     }
@@ -57,10 +52,8 @@ struct SampleSheets {
     /// samples a shine costs. Top half: the fractal's own shine, in the default view. Bottom
     /// half: the default shape on a ground, seen as `GroundSheets.shineSheets` sees it, the crop
     /// at the shape's foot where the ground reflects it.
-    static func shinyScenes() -> [(name: String, scene: SceneModel, crop: SIMD2<Double>)] {
-        let presets = PresetLibrary.standard.builtInPresets()
-        guard let megastructure = presets.first(where: { $0.name == "Megastructure" })?.scene
-        else { fatalError("No preset Megastructure") }
+    static func shinyScenes() throws -> [(name: String, scene: SceneModel, crop: SIMD2<Double>)] {
+        let megastructure = try SceneModel.builtInPreset("Megastructure")
         func shiny(_ scene: SceneModel, roughness: Double, metal: Double) -> SceneModel {
             var scene = scene
             scene.material.roughness = roughness
@@ -70,7 +63,7 @@ struct SampleSheets {
         let goldColour = MaterialSheets.plain([1.0, 0.77, 0.34], in: SceneModel())
         let steelColour = MaterialSheets.plain([0.77, 0.78, 0.78], in: megastructure)
 
-        var onGround = GroundSheets.scenes()[0].scene
+        var onGround = try GroundSheets.scenes()[0].scene
         onGround.camera.pitch = 14
         let lowest = GroundSheets.footprint(of: onGround).lowest
         func ground(_ ground: Ground) -> SceneModel {
@@ -147,7 +140,7 @@ struct SampleSheets {
     /// samples than the other sheets, and a longer reference: a speckle is one very bright
     /// sample in a pixel, so a 4096-sample render may still hold some.
     @Test func speckles() throws {
-        guard var scene = Self.shinyScenes().first(where: { $0.name == Self.speckleScene }) else { return }
+        var scene = try #require(Self.shinyScenes().first { $0.name == Self.speckleScene })
         scene.name = "Speckles"
         try Self.run([scene], counts: [64, 256, 1024, 4096], referenceSamples: 16384, numbers: "numbers-speckles.md",
                      allScenes: true)
@@ -284,7 +277,7 @@ struct SampleSheets {
         let quarterWidth = 960, quarterHeight = 540
         let counts = [8, 12, 16, 32]
         let frameRate = 60, frames = 180
-        for (name, scene, _) in Self.scenes().prefix(2) {
+        for (name, scene, _) in try Self.scenes().prefix(2) {
             let folder = Self.output.appending(path: "clip-\(name) frames")
             try? FileManager.default.removeItem(at: folder)
             var urls: [URL] = []

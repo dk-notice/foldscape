@@ -55,6 +55,12 @@ struct GroundSheets {
         return (lowest, reach)
     }
 
+    /// The shine and ripple sheets' layout: bigger captions and margins than the other sheets.
+    static func grid(columns: Int, rows: Int) -> TileGrid {
+        TileGrid(columns: columns, rows: rows, tileWidth: tileWidth, tileHeight: tileHeight,
+                 captionHeight: 24, margin: 10, captionSize: 15)
+    }
+
     struct Option {
         var name: String
         var mode: GroundMode
@@ -72,12 +78,7 @@ struct GroundSheets {
         Option(name: "Grey, sunk in", mode: .matte, sunk: true),
     ]
 
-    static func scenes() -> [(name: String, scene: SceneModel)] {
-        let presets = PresetLibrary.standard.builtInPresets()
-        func preset(_ name: String) -> SceneModel {
-            guard let found = presets.first(where: { $0.name == name }) else { fatalError("No preset \(name)") }
-            return found.scene
-        }
+    static func scenes() throws -> [(name: String, scene: SceneModel)] {
         // Pulled back and tilted down a little so the ground shows round the shape.
         func viewed(_ scene: SceneModel) -> SceneModel {
             var scene = scene
@@ -86,7 +87,7 @@ struct GroundSheets {
             scene.camera.target = scene.placement.position
             return scene
         }
-        return [("Default", viewed(SceneModel())), ("Megastructure", viewed(preset("Megastructure")))]
+        return [("Default", viewed(SceneModel())), ("Megastructure", viewed(try SceneModel.builtInPreset("Megastructure")))]
     }
 
     @Test func optionSheet() throws {
@@ -94,10 +95,10 @@ struct GroundSheets {
         let labelHeight = 28, margin = 12
         // Each scene with a high and a low sun, then the default seen from low down (pitch 5°),
         // where an endless ground meets the sky at the horizon.
-        var low = Self.scenes()[0]
+        var low = try Self.scenes()[0]
         low.name = "Default seen from low down"
         low.scene.camera.pitch = 5
-        let rows = Self.scenes().flatMap { scene in [(scene, 50.0, "high sun"), (scene, 15.0, "low sun")] }
+        let rows = try Self.scenes().flatMap { scene in [(scene, 50.0, "high sun"), (scene, 15.0, "low sun")] }
             + [(low, 30.0, "sun")]
         let canvas = Canvas(width: margin + Self.options.count * (Self.tileWidth + margin),
                             height: labelHeight + rows.count * (Self.tileHeight + labelHeight + margin))
@@ -128,34 +129,26 @@ struct GroundSheets {
     /// The ground's shine (step 30b): Roughness across, Metal and the ground's colour down, the
     /// camera a little lower than on the option sheet so the reflection shows.
     @Test func shineSheets() throws {
-        try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
         let roughnesses = [1.0, 0.6, 0.4, 0.2, 0.1, 0.0]
         let rows: [(name: String, metal: Double, colour: simd_float3)] = [
             ("Metal 0, grey", 0, Self.grey), ("Metal 0, dark", 0, Self.dark),
             ("Metal 1, grey", 1, Self.grey), ("Metal 1, near white", 1, simd_float3(repeating: 0.9)),
         ]
-        let labelHeight = 24, margin = 10
-        for (name, base) in Self.scenes() {
+        for (name, base) in try Self.scenes() {
             var scene = base
             scene.camera.pitch = 14
             let (lowest, _) = Self.footprint(of: scene)
-            let canvas = Canvas(width: margin + roughnesses.count * (Self.tileWidth + margin),
-                                height: margin + rows.count * (Self.tileHeight + labelHeight + margin))
+            let grid = Self.grid(columns: roughnesses.count, rows: rows.count)
             for (rowIndex, row) in rows.enumerated() {
                 for (column, roughness) in roughnesses.enumerated() {
                     var tile = scene
                     tile.ground = Ground(isShown: true, height: lowest, colour: SIMD3(row.colour),
                                          roughness: roughness, metal: row.metal)
-                    let picture = PixelImage(texture: Self.renderer.renderOffscreen(
-                        width: Self.tileWidth, height: Self.tileHeight, samples: Self.samples,
-                        scene: tile, debugView: .shaded))
-                    let x = margin + column * (Self.tileWidth + margin)
-                    let y = margin + rowIndex * (Self.tileHeight + labelHeight + margin)
-                    canvas.text("\(row.name), Roughness \(roughness)", x: x, y: y + 2, size: 15)
-                    canvas.image(picture, x: x, y: y + labelHeight)
+                    grid.render(tile, samples: Self.samples, caption: "\(row.name), Roughness \(roughness)",
+                                column: column, row: rowIndex)
                 }
             }
-            try canvas.pixelImage().writePNG(to: Self.output.appending(path: "ground-shine-\(name.lowercased()).png"))
+            try grid.write("ground-shine-\(name.lowercased())", into: Self.output)
         }
         print("GROUND SHEET: \(Self.output.path)")
     }
@@ -163,21 +156,18 @@ struct GroundSheets {
     /// Ripples (step 30c): the patterns down, how steep across (`ripple-steepness-…`) and how
     /// long across (`ripple-size-…`), on a mirror and on dark water, from a low camera.
     @Test func rippleSheets() throws {
-        try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
         let grounds: [(name: String, ground: Ground)] = [
             ("mirror", Ground(isShown: true, colour: [0.8, 0.8, 0.8], roughness: 0.05, metal: 1)),
             ("water", Ground(isShown: true, colour: [0.01, 0.03, 0.04], roughness: 0.05, metal: 0)),
         ]
         let steepnesses = [0.0, 0.03, 0.06, 0.12, 0.25], sizes = [0.05, 0.15, 0.4, 1.0, 2.5]
-        let labelHeight = 24, margin = 10
-        for (sceneName, base) in Self.scenes() {
+        for (sceneName, base) in try Self.scenes() {
             var scene = base
             scene.camera.pitch = 10
             let (lowest, _) = Self.footprint(of: scene)
             for (groundName, ground) in grounds {
                 for (sheet, values) in [("steepness", steepnesses), ("size", sizes)] {
-                    let canvas = Canvas(width: margin + values.count * (Self.tileWidth + margin),
-                                        height: margin + Ground.RipplePattern.allCases.count * (Self.tileHeight + labelHeight + margin))
+                    let grid = Self.grid(columns: values.count, rows: Ground.RipplePattern.allCases.count)
                     for (rowIndex, pattern) in Ground.RipplePattern.allCases.enumerated() {
                         for (column, value) in values.enumerated() {
                             var tile = scene
@@ -186,18 +176,12 @@ struct GroundSheets {
                             tile.ground.ripplePattern = pattern
                             tile.ground.ripples = sheet == "steepness" ? value : 0.1
                             tile.ground.rippleSize = sheet == "size" ? value : 0.3
-                            let picture = PixelImage(texture: Self.renderer.renderOffscreen(
-                                width: Self.tileWidth, height: Self.tileHeight, samples: Self.samples,
-                                scene: tile, debugView: .shaded))
-                            let x = margin + column * (Self.tileWidth + margin)
-                            let y = margin + rowIndex * (Self.tileHeight + labelHeight + margin)
-                            canvas.text("\(pattern.rawValue), ripples \(tile.ground.ripples), size \(tile.ground.rippleSize)",
-                                        x: x, y: y + 2, size: 15)
-                            canvas.image(picture, x: x, y: y + labelHeight)
+                            grid.render(tile, samples: Self.samples,
+                                        caption: "\(pattern.rawValue), ripples \(tile.ground.ripples), size \(tile.ground.rippleSize)",
+                                        column: column, row: rowIndex)
                         }
                     }
-                    try canvas.pixelImage().writePNG(to: Self.output.appending(
-                        path: "ripple-\(sheet)-\(sceneName.lowercased())-\(groundName).png"))
+                    try grid.write("ripple-\(sheet)-\(sceneName.lowercased())-\(groundName)", into: Self.output)
                 }
             }
         }

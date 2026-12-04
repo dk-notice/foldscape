@@ -13,9 +13,8 @@ import Testing
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["HEADLIGHT_SHEETS"] != nil))
 struct HeadlightSheets {
-    static let renderer = ReferenceImageTests.renderer
     static let output = URL(filePath: NSTemporaryDirectory()).appending(path: "FoldscapeHeadlight")
-    static let tileWidth = 300, tileHeight = 200, samples = 64, margin = 8, labelHeight = 20
+    static let tileWidth = 300, tileHeight = 200, samples = 64
 
     /// A view from inside a hollow: a preset, the share of its camera distance to move in to, and
     /// a wide lens. Found by rendering every preset at six distances: some views are part sunlit
@@ -51,29 +50,20 @@ struct HeadlightSheets {
     ]
 
     @Test func sheets() throws {
-        try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
-        let presets = try PresetLibrary.standard.builtInPresets()
         for (name, columns) in Self.sheets {
-            let rowHeight = Self.labelHeight + Self.tileHeight + Self.margin
-            let canvas = Canvas(width: Self.margin + columns.count * (Self.tileWidth + Self.margin),
-                                height: Self.margin + Self.caves.count * rowHeight)
+            let grid = TileGrid(columns: columns.count, rows: Self.caves.count,
+                                tileWidth: Self.tileWidth, tileHeight: Self.tileHeight, captionSize: 13)
             for (row, cave) in Self.caves.enumerated() {
-                var base = try #require(presets.first { $0.name == cave.preset }).scene
+                var base = try SceneModel.builtInPreset(cave.preset)
                 base.camera.distance *= cave.distance
                 base.camera.fieldOfView = 60
                 for (column, (label, light)) in columns.enumerated() {
                     var scene = base
                     scene.lighting.lights = light.map { [$0] } ?? []
-                    let picture = PixelImage(texture: Self.renderer.renderOffscreen(
-                        width: Self.tileWidth, height: Self.tileHeight, samples: Self.samples,
-                        scene: scene.clamped(), debugView: .shaded))
-                    let x = Self.margin + column * (Self.tileWidth + Self.margin)
-                    let top = Self.margin + row * rowHeight
-                    canvas.text(label, x: x, y: top + 2, size: 13)
-                    canvas.image(picture, x: x, y: top + Self.labelHeight)
+                    grid.render(scene.clamped(), samples: Self.samples, caption: label, column: column, row: row)
                 }
             }
-            try canvas.pixelImage().writePNG(to: Self.output.appending(path: "\(name).png"))
+            try grid.write(name, into: Self.output)
         }
         print("HEADLIGHT SHEETS: \(Self.output.path)")
     }

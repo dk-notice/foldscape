@@ -47,11 +47,17 @@ nonisolated extension Material {
         return material
     }
 
-    /// Whether any part of the surface shines or has a coat (Glitter smoothing does something).
-    var hasShine: Bool {
+    /// Whether any part of the surface shines or has a coat (Glitter smoothing does something),
+    /// counting only the colors in use: the first `planeCount` plane colors in Planes, the
+    /// first `gradientCount` gradient colors in Gradient.
+    func hasShine(planeCount: Int) -> Bool {
         let shines = { (finish: Finish) in finish.roughness < 1 || finish.metal > 0 }
-        return coat > 0 || surfaceFinishShows && shines(surfaceFinish)
-            || finishPerColour && (planeFinishes.contains(where: shines) || gradientFinishes.contains(where: shines) || shines(topFinish))
+        if coat > 0 || surfaceFinishShows && shines(surfaceFinish) { return true }
+        guard finishPerColour else { return false }
+        let material = clamped()
+        let planes = gradientAmount < 1 ? material.planeFinishes.prefix(planeCount) : []
+        let gradient = gradientAmount > 0 ? material.gradientFinishes.prefix(material.gradientCount) : []
+        return planes.contains(where: shines) || gradient.contains(where: shines) || slopeAmount > 0 && shines(topFinish)
     }
 
     /// Whether the whole surface's Roughness and Metal show anywhere: always with per-color

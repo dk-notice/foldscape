@@ -47,7 +47,7 @@ extension Inspector {
                 .disabled(!material.surfaceFinishShows)
             numberRow("Glitter smoothing", \.material.glitterSmoothing, range: Material.amountRange, bar: .glitterSmoothing)
                 .help("Calms the sparkle of a shiny surface whose detail is finer than a pixel, so the picture settles in fewer samples. Higher is calmer, and a little darker and softer. Does nothing on a matte surface without a coat.")
-                .disabled(!material.hasShine)
+                .disabled(!material.hasShine(planeCount: state.scene.fractal.planes.count))
             numberRow("Coat", \.material.coat, range: Material.amountRange, bar: .coat)
                 .help("A clear glossy layer over the surface, like lacquer or glaze. 0 is none.")
             numberRow("Coat roughness", \.material.coatRoughness, range: Material.amountRange, bar: .coatRoughness)

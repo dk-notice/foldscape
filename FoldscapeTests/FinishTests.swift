@@ -104,22 +104,29 @@ struct FinishTests {
         #expect(!on.withFinishPerColour(false).finishPerColour)
     }
 
-    /// Glitter smoothing is greyed out unless something shines: a coat, the whole surface's
-    /// finish where it shows, or a color's own.
+    /// Glitter smoothing is greyed out unless something in use shines: a coat, the whole
+    /// surface's finish where it shows, or the own finish of a color that shows.
     @Test func whatCountsAsShiny() {
         var material = Material()
-        #expect(!material.hasShine)
+        #expect(!material.hasShine(planeCount: 6))
         material = material.withFinishPerColour(true)
-        #expect(!material.hasShine)
+        #expect(!material.hasShine(planeCount: 6))
         material.topFinish = Finish(roughness: 0.5, metal: 0)
-        #expect(material.hasShine)
-        // The default is Gradient: the whole surface's finish then shows nowhere.
+        #expect(material.hasShine(planeCount: 6))
+        material.slopeAmount = 0
+        #expect(!material.hasShine(planeCount: 6))
+        // The default is Gradient: the whole surface's finish then shows nowhere, nor do the planes'.
         var gradient = Material().withFinishPerColour(true)
         gradient.roughness = 0.2
-        #expect(!gradient.surfaceFinishShows && !gradient.hasShine)
+        gradient.planeFinishes[0] = Finish(roughness: 0.2, metal: 1)
+        gradient.gradientCount = 3
+        gradient.gradientFinishes[4] = Finish(roughness: 0.2, metal: 1)  // past the colors in use
+        #expect(!gradient.surfaceFinishShows && !gradient.hasShine(planeCount: 6))
         gradient.gradientAmount = 0
+        #expect(gradient.hasShine(planeCount: 6))
+        #expect(!gradient.hasShine(planeCount: 0))
         gradient.foldAmount = 0.5
-        #expect(gradient.surfaceFinishShows && gradient.hasShine)
+        #expect(gradient.surfaceFinishShows && gradient.hasShine(planeCount: 0))
     }
 
     /// The switch and a color's finish are each one undo step, as the inspector makes them.

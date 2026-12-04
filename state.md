@@ -102,8 +102,9 @@ Updated: 2026-12-04 (Batch 3 done and tagged `v1.3`)
   size 1. The Shape and Light tabs' Resets are now listed in the model (`Fractal.Section`,
   `Lighting.Section`) with a test. Three fresh-eyes points were fixed; six model-to-GPU check
   gaps are parked (`docs/ideas.md`, "Checks between the model and the GPU"; suggested for step 40).
-- **Releases (owner, 2026-12-04):** each batch's tag becomes a notarized download on GitHub
-  Releases, made by `scripts/release.sh` (`docs/features/releases.md`; needs the
+- **Releases (owner, 2026-12-04):** Foldscape 1.3 is published
+  (https://github.com/dk-notice/foldscape/releases/tag/v1.3). Each batch's tag becomes a notarized
+  download on GitHub Releases, made by `scripts/release.sh` (`docs/features/releases.md`; needs the
   `foldscape-notary` keychain profile, already set up on this Mac). Raise `MARKETING_VERSION`
   with each tag. The bundle ID is `io.github.dk-notice.Foldscape` since 1.3: computer use is
   granted to that ID now.

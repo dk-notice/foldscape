@@ -55,6 +55,16 @@ The **Material** menu sets all four in one click, from a list of named materials
 - **Metals** (below the line: Gold, Copper, Brushed Steel) also give the whole surface their own
   color, since a metal's reflection is its color.
 
+**Roughness and Metal per color** gives each color its own: the plane colors, the gradient's
+colors and the top color. Gold rims in matte stone, a polished tracery, metal wedges:
+
+| One Roughness and Metal (matte) | The green rims gold, per color |
+|---|---|
+| ![The default scene seen close, matte](../images/feature-surface-coat-0.jpg) | ![The same view with its green gradient color turned into polished gold](../images/feature-surface-per-colour.jpg) |
+
+(The default scene with the camera at 0.45 of its distance; on the right its third gradient
+color is gold with Roughness 0.2 and Metal 1, every other color matte.)
+
 ## How to use it
 
 Inspector → Surface tab (⌥⌘2), **Material** section. Every row:
@@ -100,6 +110,20 @@ close with a low sun.
 
 A color swatch opens a color wheel with hue, saturation and brightness. One drag, one typed value or
 one set button is one undo step.
+
+**Roughness and Metal per color** (checkbox under the Material menu, default off):
+
+- Switched on, every color starts at the surface's Roughness and Metal, so the picture doesn't
+  change. Each plane, gradient and top color swatch's pop-up then has its own **Roughness** and
+  **Metal** bars under the color, and a color with a shine of its own shows a small sparkle on
+  its swatch. One drag or typed value is one undo step.
+- The surface's own Roughness and Metal rows then set only the banding's (Planes with Fold
+  color below 1) and are greyed out otherwise. Coat, Coat roughness and Glitter smoothing stay
+  one for the whole surface.
+- Choosing a Material preset switches it off: a preset is for the whole surface. Switching it
+  on again starts every color from the preset's values.
+- Gradient coloring works on every shape. With Planes, a material shows only where its plane's
+  color does, and on many shapes one plane covers nearly everything (Known limits).
 
 ## How it works
 
@@ -196,6 +220,13 @@ These are particular to Foldscape:
   over a polished metal, whose light leaves in one direction and mostly gets out. Coat below 1
   applies that much of the darkening.
 
+**Roughness and Metal per color** (step 33b) are read from the same record as the color, with
+the same weights: the strongest plane's own finish laid over the banding's by Fold color, two
+gradient colors' eased into each other along the bands, the top color's blended in by slope,
+and Planes and Gradient crossfaded in a blend. Each point then reflects with its own Roughness
+and Metal, and a point that comes out matte takes the matte code. Switched off, the shader
+reads the surface's two numbers as before and every picture keeps every bit.
+
 The denoiser is told about the shine: its guide images carry each pixel's mirror color and
 roughness ([Rendering](rendering.md)). Under a coat a matte surface is written with the
 coat's 4 % (times Coat) as its mirror color; a surface with its own shine keeps its mirror
@@ -206,10 +237,12 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 
 ## Files
 
-- Model: `Foldscape/Model/Material.swift` (settings, ranges, defaults), `GradientSet.swift` (the
+- Model: `Foldscape/Model/Material.swift` (settings, ranges, defaults), `Finish.swift` (one
+  color's Roughness and Metal, switching per color on, what counts as shiny), `GradientSet.swift` (the
   named sets), `MaterialPreset.swift` (the Material menu's presets and `Material.applying(_:)`), `GradientRamp.swift` (the ramp on the CPU, for the strip and tests), `Oklab.swift`,
   `ScreenColour.swift`; blending in `Blend.swift`.
-- Renderer: `MaterialUniforms+Material.swift` (sends the gradient colors in Oklab).
+- Renderer: `MaterialUniforms+Material.swift` (sends the gradient colors in Oklab, and the
+  per-color switch and finishes).
 - Shaders: `colourSources()` in `Foldscape/Shaders/DistanceEstimate.h` (the record);
   `surfaceColour()`, `foldColour()`, `gradientColour()` in `PathTracer.h`; `onSurface()` in
   `Marcher.h`; the shine in `Gloss.h` (`glossAt()`, `reflected()`, `glossBounce()`; the coat's
@@ -310,6 +343,21 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - On screen: dragging Coat to 0.9 restarted the picture, which came out darker and glossier,
   and un-greyed Coat roughness and Glitter smoothing; dragging Coat roughness changed it
   again; Undo twice put both back (step 32).
+- `FinishTests`: one finish on every color renders the same as that finish on the whole
+  surface (Planes and Gradient); one metal color changes the picture from both all-matte and
+  all-metal; the top color has its own; switching on starts every color at the surface's
+  values; what counts as shiny for Glitter smoothing; the switch and a color's finish are one
+  undo step each. `EverySettingTests` covers loading, clamping and blending of the new settings.
+- With per-color finishes off, all 69 pictures of these docs came out byte for byte the same,
+  and the default scene took the same time per sample as before (8.76 against 8.74 ms at
+  1600 × 1000, best of 5, three runs alternating); switched on, about 1 % more (one-off, step 33b).
+- Chosen to build from `FinishSheets.trial` (gold rims and bands on the default shape; a gold
+  tracery on Cathedral, gold wedges on Fractal Football, metal parts on Megastructure);
+  `FinishSheets.planeCoverage` showed which plane colors each preset shows (step 33b).
+- On screen: switching it on left the picture as it was and greyed out Roughness and Metal (a
+  Gradient scene); in the green gradient swatch, a gold color with Roughness 0.2 and Metal 1
+  turned the rims into gold metal and put a sparkle on the swatch; Undo took back each edit
+  in turn, then the switch (step 33b).
 - `MaterialPresetTests`: every preset's values are inside their ranges and the names are
   unique; a finish changes only Roughness, Metal, Coat and Coat roughness; a metal gives one
   plain color (Planes, Fold color 0, Slope amount 0); applying one is one undo step; the mixer
@@ -361,6 +409,9 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   same `reflected()` as the sun's.
 - The presets were judged by eye at 256 samples under the default light and sky only; no
   other preset scene or lighting was looked at.
+- Per-color finishes were looked at on one sheet at 512 samples: the default scene under its
+  own light, three presets under theirs, without fog or extra lights, and a coat on one tile; how many samples a mix of metal and
+  matte needs was not measured (a guess: as many as its metal parts alone).
 - The coat is not compared with another renderer's pictures, and how many samples a coated
   surface needs was not measured on `SampleSheets` (a non-metal's shine, which a coat is, cost
   almost nothing there). The darkening's two numbers (0.6 and 0.09) are worked out for a coat
@@ -375,7 +426,16 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - With Planes, only two or three plane colors show in a typical view: some planes rarely win.
 - At low iteration counts the gradient can come out speckled (3 iterations in the pictures on
   [Shape](shape.md)); not investigated.
-- One Roughness and one Metal for the whole fractal: no material per fold color.
+- **Roughness and Metal per color with Planes:** one plane color covers nearly all of the
+  default shape, Box Dust and the Sierpinski Icosahedron at any Fold detail, so a material per
+  plane shows little there; Cathedral, Fractal Football, Coral, Sandstone and Megastructure
+  mix their planes (`FinishSheets.planeCoverage`). Gradient coloring has no such limit.
+- With per-color finishes on, a point that no fold plane mirrored keeps the surface's own
+  Roughness and Metal, even at Fold color 1, where those rows are greyed out.
+- Flat faces under a plain sky look much the same matte or polished, having little to
+  mirror: a metal color shows most where it reflects the shape itself (Megastructure on the
+  trial sheet).
+- One coat for the whole surface, and one Glitter smoothing.
 - A polished surface doesn't show the sun as a sharp disc: its highlight is no sharper than
   α = 0.03 (above), and reflections of the sky show no halo.
 - Light caught between the facets of a rough surface leaves evenly in all directions. A real rough
@@ -562,6 +622,19 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   preset replaces the coloring (one undo brings it back); a finish keeps it. Like the gradient
   sets, files store the numbers, so older files and blends need nothing new. Glitter smoothing
   is left alone: it is about the picture's size, not the material.
+- **A material per color is two numbers per color, and the coat stays one** (step 33b). Each
+  plane, gradient and top color has its own Roughness and Metal, picked by the weights that
+  pick the color, so it costs about 1 % and needs no new shader structure (a uniform, not a
+  function constant). A coat is one layer over everything, as lacquer over an inlay is.
+  Tried first on a sheet (`FinishSheets.trial`) before any controls were built.
+- **Per color is a switch, off by default; switching on copies the surface's values** (step
+  33b). Off, the shader reads the surface's two numbers as before, so older files and every
+  picture keep every bit. Copying means switching on changes nothing until a color is edited.
+  A blend with a scene without per-color finishes counts each of its colors as its surface's
+  finish, so it keeps its look part-way. A Material preset switches it off: it is a material
+  for the whole surface.
+- **The controls are in each color's swatch** (step 33b): the color and how it reflects are
+  edited together, and no new rows are added while the switch is off.
 - **The presets are judged on a sphere first** (step 33a). On the fractal, its fine detail,
   colors and hollows hid the differences (Chalk and Satin looked alike); a sphere and a
   rounded cube on a grey ground show the highlight's size, the rim and the reflections plainly.

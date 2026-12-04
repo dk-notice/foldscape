@@ -42,5 +42,16 @@ extension MaterialUniforms {
         glitterSpread = Float(4 * material.glitterSmoothing * material.glitterSmoothing)
         coat = Float(material.coat)
         coatRoughness = Float(material.coatRoughness)
+        finishPerColour = material.finishPerColour ? 1 : 0
+        let finish = { (f: Finish) in simd_float2(Float(f.roughness), Float(f.metal)) }
+        withUnsafeMutableBytes(of: &paletteFinish) { slots in
+            let finishes = slots.bindMemory(to: simd_float2.self)
+            for (index, f) in material.planeFinishes.prefix(finishes.count).enumerated() { finishes[index] = finish(f) }
+        }
+        withUnsafeMutableBytes(of: &gradientFinish) { slots in
+            let finishes = slots.bindMemory(to: simd_float2.self)
+            for (index, f) in material.gradientFinishes.prefix(finishes.count).enumerated() { finishes[index] = finish(f) }
+        }
+        topFinish = finish(material.topFinish)
     }
 }

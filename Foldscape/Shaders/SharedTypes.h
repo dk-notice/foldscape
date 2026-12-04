@@ -323,6 +323,12 @@ typedef struct {
     float glitterSpread;    // how much a highlight widens per unit of the surface's bend within a pixel; 0: not at all
     float coat;             // 0: no clear coat … 1: a full one (Gloss.h, coatAt())
     float coatRoughness;    // the coat's own, 0 polished … 1 dull
+    // Per-colour finishes (step 33b): (roughness, metal) for each colour, blended as the colours
+    // are (surfaceColour()). Off (0): roughness and metal above are the whole surface's.
+    int finishPerColour;
+    simd_float2 paletteFinish[MaxPaletteColours];
+    simd_float2 gradientFinish[MaxGradientColours];
+    simd_float2 topFinish;
 } MaterialUniforms;
 
 #endif

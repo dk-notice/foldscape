@@ -68,6 +68,17 @@ nonisolated struct Material: Codable, Equatable {
     /// How sharp the coat's reflections are: 0 polished … 1 dull. Its own number, so a sharp
     /// coat can lie over a satin or rough surface. Does nothing while `coat` is 0.
     var coatRoughness = Material.defaultCoatRoughness
+    /// A Roughness and Metal for each color (step 33b). Off: `roughness` and `metal` are the
+    /// whole surface's, the picture before 33b. On: each plane color, gradient color and the
+    /// top color reflects as its own `Finish` says, blended as the colors are; `roughness` and
+    /// `metal` are then the banding's, where no plane color covers it (Fold color below 1).
+    /// The coat stays one for the whole surface.
+    var finishPerColour = false
+    /// Finish `i` belongs to plane color `i`; always `planeColourCount` long, as the colors.
+    var planeFinishes = Array(repeating: Finish.matte, count: Material.planeColourCount)
+    /// Finish `i` belongs to gradient color `i`; always `gradientColourCount` long.
+    var gradientFinishes = Array(repeating: Finish.matte, count: Material.gradientColourCount)
+    var topFinish = Finish.matte
 
     /// Above 1 a surface would reflect more light than reaches it.
     static let colourRange: ClosedRange<Double> = 0...1
@@ -139,6 +150,10 @@ nonisolated extension Material {
         glitterSmoothing = try c.decodeIfPresent(Double.self, forKey: .glitterSmoothing) ?? d.glitterSmoothing
         coat = try c.decodeIfPresent(Double.self, forKey: .coat) ?? d.coat
         coatRoughness = try c.decodeIfPresent(Double.self, forKey: .coatRoughness) ?? d.coatRoughness
+        finishPerColour = try c.decodeIfPresent(Bool.self, forKey: .finishPerColour) ?? d.finishPerColour
+        planeFinishes = try c.decodeIfPresent([Finish].self, forKey: .planeFinishes) ?? d.planeFinishes
+        gradientFinishes = try c.decodeIfPresent([Finish].self, forKey: .gradientFinishes) ?? d.gradientFinishes
+        topFinish = try c.decodeIfPresent(Finish.self, forKey: .topFinish) ?? d.topFinish
     }
 
     /// Every value inside what the renderer handles. A plane or gradient colour list of the
@@ -163,8 +178,46 @@ nonisolated extension Material {
         material.glitterSmoothing = glitterSmoothing.clamped(to: Self.amountRange)
         material.coat = coat.clamped(to: Self.amountRange)
         material.coatRoughness = coatRoughness.clamped(to: Self.amountRange)
+        material.planeFinishes = Self.padded(planeFinishes, count: Self.planeColourCount)
+        material.gradientFinishes = Self.padded(gradientFinishes, count: Self.gradientColourCount)
+        material.topFinish = topFinish.clamped()
         return material
     }
+
+    /// A finish list cut or topped up with matte to `count`, each finish clamped.
+    private static func padded(_ finishes: [Finish], count: Int) -> [Finish] {
+        var list = Array(finishes.prefix(count))
+        while list.count < count { list.append(.matte) }
+        return list.map { $0.clamped() }
+    }
+
+    /// The finishes each color reflects with: its own with `finishPerColour` on, otherwise the
+    /// whole surface's. A blend between a scene with per-color finishes and one without uses
+    /// these, so the colors of the second keep the look they had.
+    var effectivePlaneFinishes: [Finish] {
+        finishPerColour ? planeFinishes : Array(repeating: surfaceFinish, count: planeFinishes.count)
+    }
+    var effectiveGradientFinishes: [Finish] {
+        finishPerColour ? gradientFinishes : Array(repeating: surfaceFinish, count: gradientFinishes.count)
+    }
+    var effectiveTopFinish: Finish { finishPerColour ? topFinish : surfaceFinish }
+    /// The gradient's finishes as `count` stops, as `gradientStops` does for its colors: its own
+    /// when the count matches, otherwise its ramp sampled at `count` even steps (eased between
+    /// stops, as the shader blends them).
+    func gradientFinishStops(_ count: Int) -> [Finish] {
+        let finishes = effectiveGradientFinishes
+        let used = gradientCount.clamped(to: Self.gradientCountRange)
+        if count == used { return Array(finishes.prefix(count)) }
+        return (0..<count).map { step in
+            let x = Double(step) / Double(count) * Double(used)
+            let i = Int(x.rounded(.down)) % used, j = (i + 1) % used
+            let f = x - x.rounded(.down)
+            return Finish.blend(finishes[i], finishes[j], f * f * (3 - 2 * f))
+        }
+    }
+
+    /// `roughness` and `metal` as one `Finish`.
+    var surfaceFinish: Finish { Finish(roughness: roughness, metal: metal) }
 
     /// A colour list cut or topped up from `defaults` to their length, each colour clamped.
     private static func padded(_ colours: [SIMD3<Double>], from defaults: [SIMD3<Double>]) -> [SIMD3<Double>] {

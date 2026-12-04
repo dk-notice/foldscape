@@ -19,7 +19,8 @@ Open source under the MIT licence. There is no ready-made download: build it fro
   the same formula into architecture-like structures. The whole fractal can be moved, turned and sized.
 - **Surface:** colors by fold plane, or a gradient read from the fractal's own structure; matte
   like chalk, or with a shine, from satin to polished stone and metal, and a clear coat like lacquer or glaze; a menu of
-  named materials (chalk, satin, glazed ceramic, car paint, gold, copper, …) sets them in one click.
+  named materials (chalk, satin, glazed ceramic, car paint, gold, copper, …) sets them in one click;
+  each color can have its own roughness and metal, for gold veins in matte stone.
 - **Light:** a sun with soft shadows, up to three extra lights (directional, or a headlight at the
   camera: a gentle fill light, a narrowed beam, or a lantern carried ahead), a sky with a halo around the sun, up to 8 bounces of light, an optional ground (matte, or shiny up to a mirror, flat or rippled like water), height fog
   and a glow around the shape.
@@ -104,7 +105,7 @@ Four tabs (View menu, ⌥⌘1–4):
 
 - **Shape:** Placement (where the fractal stands), Fractal (iterations, scale), Base Shape,
   Fold Planes (symmetry), Pre- and Post-transform.
-- **Surface:** Material (coloring by planes or gradient, colors, a menu of material presets, Roughness, Metal, Glitter smoothing and a clear coat).
+- **Surface:** Material (coloring by planes or gradient, colors, a menu of material presets, Roughness, Metal (for the whole surface or per color), Glitter smoothing and a clear coat).
 - **Light:** Lights (the sun and up to 3 more, a ball showing where each shines from, Solo to see one
   alone), Sky, Fog, Ground.
 - **Camera:** Camera, Lens (aperture and focus), Post (exposure, tone, grade), Glow.

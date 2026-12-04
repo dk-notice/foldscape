@@ -12,16 +12,16 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 470 tests, 452 passed,
-0 failed, 18 skipped (20 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
+The script builds the app, runs the tests and prints one line (`Passed: 478 tests, 458 passed,
+0 failed, 20 skipped (20 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
 Testing name without `()` runs nothing (it adds them), and an old result is easy to mistake for a
 new one (it deletes the last one first).
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 470 tests;
-the 18 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 478 tests;
+the 20 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
 argument, so Xcode counts more test cases than the script's total. (`scripts/check-docs.py` fails
 when the total here is not the number of `@Test` in `FoldscapeTests/`.)
 
@@ -51,7 +51,7 @@ Suites are named as in the code; a file can hold several (`FogTests.swift` holds
 |---|---|---|
 | [Shape](features/shape.md) | `SymmetryTests`, `FoldPassesRenderTests`, `FoldPlaneAngleTests`, `IterationDetailTests`, `BoundingBallTests`, `ColourSourcesTests`, `FractalUniformsLayoutTests` | symmetry planes sort every point; named polyhedra; fold passes; plane angles; each iteration adds detail close up; the shape (and every morph) stays inside its bounding ball; the plane that mirrored a point gives its color |
 | [Placement](features/placement.md) | `PlacementTests`, `PlacementPictureTests` | angles survive the matrix; loading, clamping and blending; dragging follows the pointer and is one undo step; the shader's world-to-fractal maths |
-| [Surface](features/surface.md) | `GradientTests`, `GradientSizeTests`, `HSBColourTests`, `GlossTests`, `GlossRenderTests`, `MaterialPresetTests` | Oklab ramps; gradient sets; material presets (in range, a finish keeps the colors, a metal is one plain color, one undo step, blended by the mixer); the gradient doesn't change with render size; the color wheel's maths; a surface with a shine keeps a white surface's light exactly, by bounces and by lights alike; the sun's highlight falls where a mirror would show it; a short render of a shiny ground has few speckles; Glitter smoothing calms a polished shape with fine detail and leaves a flat face alone; no jump just below Roughness 1; a rough grey metal is as dark as reference values say; a clear coat splits a white surface's light and adds none, darkens a grey as worked out, and puts a sharp highlight over a rough metal's wide one |
+| [Surface](features/surface.md) | `GradientTests`, `GradientSizeTests`, `HSBColourTests`, `GlossTests`, `GlossRenderTests`, `MaterialPresetTests`, `FinishTests` | Oklab ramps; gradient sets; material presets (in range, a finish keeps the colors and switches per-color finishes off, a metal is one plain color, one undo step, blended by the mixer); Roughness and Metal per color (the same finish on every color renders as on the whole surface, one metal color makes a picture apart from both all matte and all metal, the top color has its own, switching on copies the surface's values, what counts as shiny for Glitter smoothing, one undo step per edit); the gradient doesn't change with render size; the color wheel's maths; a surface with a shine keeps a white surface's light exactly, by bounces and by lights alike; the sun's highlight falls where a mirror would show it; a short render of a shiny ground has few speckles; Glitter smoothing calms a polished shape with fine detail and leaves a flat face alone; no jump just below Roughness 1; a rough grey metal is as dark as reference values say; a clear coat splits a white surface's light and adds none, darkens a grey as worked out, and puts a sharp highlight over a rough metal's wide one |
 | [Lights](features/lights.md) | `SunControlTests`, `LightBallTests`, `ExtraLightTests`, `LightHandlingTests`, `LightingTests`, `LightColoursTests`, `LightingUniformsLayoutTests` | the light and material uniforms' layout and limits; Follows camera; the light ball places and reads lights; extra lights saved, blended, rendered (two colored lights, a headlight's fall-off and beam against their formulas, and one carried ahead of the camera); the headlight's switch; Solo; dragging; undo |
 | [Sky and fog](features/sky-and-fog.md) | `FogModelTests`, `FogRenderTests`, `FogUndoTests` | fog density, blending, clamping; fog hides the horizon; the furnace with fog; halo settings |
 | [Ground](features/ground.md) | `GroundTests`, `GroundModelTests`, `GroundUndoTests`, `GroundRenderTests` | the ground's color, shadows and light from below; disc edge; invisible from below; lowest point; the furnace with a white ground, matte and shiny; dissolving; a mirror ground shows the sky and the shape where a mirror would, lit as the shape is; a rough one blurs them; the sun's highlight on it; ripples: flat at 0, moving the reflection without adding light, blurring it when too small to see, shading a matte ground, in the Normals view, in the furnace |
@@ -123,6 +123,7 @@ folder.
 | `HeadlightSheets` | `TEST_RUNNER_HEADLIGHT_SHEETS=1` | one sheet per headlight setting (new against old, fall-off, brightness, beam width, distance, size, soft edge), each across five views from inside hollows of sunlit presets (steps 29, 29b) |
 | `PresetColoringSheets` | `TEST_RUNNER_PRESET_SHEETS=1` | each preset in Planes beside Gradient (step 27a) |
 | `MaterialSheets` (4) | `TEST_RUNNER_MATERIAL_SHEETS=1` | one sheet per scene (the default, the default in gold, Megastructure, Megastructure in steel, a hollow by headlight): Roughness across, Metal down (step 30a); `coat.png` and `coat-roughness.png`: six surfaces (matte, satin, rough metal) down, Coat or Coat roughness across (step 32); `presets.png`: every Material preset across, a sphere, a rounded cube and the default seen close down (step 33a) |
+| `FinishSheets` (2) | `TEST_RUNNER_FINISH_SHEETS=1` | `trial.png`: Roughness and Metal per color on the default shape (Gradient), Cathedral, Fractal Football and Megastructure (Planes), today's look first in each row; `plane-coverage.png`: every preset with each plane a vivid color of its own, at Fold detail 0, 0.5 and 1, to see which plane colors show (step 33b) |
 
 Speed is measured outside the tests: `OrbitBenchmark` is built into the app and run with an
 environment variable ([howto.md](howto.md#timing-a-shader-change)).

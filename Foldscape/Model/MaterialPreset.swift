@@ -13,6 +13,7 @@ import simd
 ///   to the color, so the terraces still show (the recipe of `MaterialSheets.plain`).
 ///
 /// Glitter smoothing is left as it is: it is about the picture's size, not the material.
+/// Per-color finishes (step 33b) are switched off: a preset is for the whole surface.
 nonisolated struct MaterialPreset: Equatable {
     var name: String
     var roughness: Double
@@ -57,6 +58,9 @@ nonisolated extension Material {
         material.metal = preset.metal
         material.coat = preset.coat
         material.coatRoughness = preset.coatRoughness
+        // A preset is a material for the whole surface: per-color finishes go off. Turned on
+        // again, every color starts from the preset's (`withFinishPerColour`).
+        material.finishPerColour = false
         if let colour = preset.colour {
             material.gradientAmount = 0
             material.foldAmount = 0

@@ -46,10 +46,10 @@ doesn't jump. A row reports when a drag starts and ends (`Inspector.drag`), so o
 undo step (the Camera section's rows don't: the camera is never undone). A press on a bar first sends a number half-typed in any box.
 
 **Tooltips.** Every row function takes its tooltip as a required `help:` argument: `SliderRow`,
-`numberRow`, `xyzRows`, `postRow`, `angleRow`, `toggleRow` and `row(_:help:)`, which wraps
+`numberRow`, `xyzRows`, `postRow`, `angleRow`, `toggleRow` and `row`, which wraps
 `LabeledContent` for menus, swatches, steppers and read-only values. The tooltip covers the whole
-row, label and control; a control in it with its own `.help` (a plane's swatch, the light picker's
-segments) shows that one instead. The Shape tab passes `help: nil` until step 37, and `help(ifAny:)`
+row, label and control; a control in it with its own `.help` (a plane's swatch) shows that one
+instead. Most Shape tab rows pass `help: nil` until step 37, and `help(ifAny:)`
 then applies nothing, so the Placement section's tooltip around its rows still shows. A line of
 explanation that sets nothing is a `note`, with no tooltip. The same setting has the same words
 everywhere: `Inspector.roughnessHelp` and `metalHelp` serve the surface, each color's swatch and
@@ -64,7 +64,7 @@ every button that changes the scene through `FileMenu.afterEditing`, so a half-t
 
 All in `Foldscape/UI/`:
 
-- `Inspector.swift`: the tabs, which sections are open, the row functions (`row`, `numberRow`, `note`),
+- `Inspector.swift`: the tabs, which sections are open, the row functions (`row`, `numberRow`, `xyzRows`), `note`, `colourSwatch`,
   `toggleRow` and `drag`.
 - `Inspector+Camera.swift`, `Inspector+Fractal.swift`, `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+FoldPlanes.swift`,
   `Inspector+Transforms.swift`, `Inspector+Colour.swift`, `Inspector+Finish.swift`, `Inspector+Lights.swift`,
@@ -112,8 +112,8 @@ All in `Foldscape/UI/`:
 - `InspectorCheckboxTests` reads only the `Inspector*` files: a checkbox in another file escapes
   it.
 - Writing the shown tab and the open sections to the preferences.
-- That the tooltips pop up. Computer use couldn't show one, not even an older one: its pointer
-  moves bring up none, and SwiftUI builds no accessibility tree for a test that reads it from inside
+- That the tooltips pop up. Automated screen control couldn't show one, not even an older one:
+  its simulated pointer moves bring up none, and SwiftUI builds no accessibility tree for a test that reads it from inside
   the app. Checked by hand (step 34c).
 - `InspectorHelpTests` misses a control placed in a section with no row around it (the Lights
   picker is one, with a tooltip per segment).
@@ -150,7 +150,7 @@ All in `Foldscape/UI/`:
 - **Tooltips, not "?" buttons,** which would add a column of icons; tooltips are the Mac's way.
   They are written for someone making pictures, not someone who knows fractals or rendering: what
   you'll see, not how it is worked out; at most one technical word, explained; never the label
-  again; one or two sentences, about 25 words. The Shape tab's wait for step 37, since the shape
+  again; one or two sentences, about 25 words. The Shape tab's tooltips wait for step 37, since the shape
   review may cut or rename its rows (step 34c).
 - **The tooltip is a required argument, not a modifier,** so a new row can't be built without one;
   a source test covers the two ways around it (step 34c).

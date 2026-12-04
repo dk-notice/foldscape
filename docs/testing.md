@@ -36,7 +36,7 @@ when the total here is not the number of `@Test` in `FoldscapeTests/`.)
 | Rendered and measured | Renders a small picture offscreen and measures something in it: brightness, where an edge is, whether two pictures match | `FurnaceTests.whiteBoxDisappears`; `FogRenderTests.fogHidesTheHorizonLine` |
 | Reference pictures | Renders a fixed scene and compares it with an approved PNG within a tolerance | `ReferenceImageTests`, `GalleryTests` (below) |
 | Files written | Final renders and videos write real files to the temporary folder, which are read back | `FinalRenderTests.everyFormatWritesItsFile`, `MovieTests` |
-| Source check | Reads the app's source files and looks for a pattern that a test can't catch by clicking | `InspectorCheckboxTests`: every checkbox in the `Foldscape/UI/Inspector*.swift` files goes through `toggleRow` (one in another file escapes it); `InspectorHelpTests`: no section file outside the Shape tab passes `help: nil` or builds a bare `LabeledContent` (a control placed in a section with no row around it escapes it) |
+| Source check | Reads the app's source files and looks for a pattern that a test can't catch by clicking | `InspectorCheckboxTests`: every checkbox in the `Foldscape/UI/Inspector*.swift` files goes through `toggleRow` (one in another file escapes it); `InspectorHelpTests`: no `Inspector+…` file outside the Shape tab passes `help: nil` or builds a bare `LabeledContent` (a control placed in a section with no row around it escapes it) |
 
 Renders in tests are offscreen, with random numbers taken from the pixel and sample number only, so
 the same scene gives the same picture every run. The reference, gallery and furnace renders are raw

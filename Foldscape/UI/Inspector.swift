@@ -3,8 +3,8 @@ import SwiftUI
 /// The panel on the right of the window, in four tabs (`InspectorTab`): every fractal, look and
 /// camera value, editable. Scene edits go through `AppState.set` (via `sceneValue` / `numberRow`
 /// below), so they can be undone; camera edits write the camera directly (the camera isn't
-/// undoable, see `AppState`). Each section but the camera's and the fractal's is in its own
-/// `Inspector+Name.swift`; the mixer is in the strip under the picture (`MixerStrip`).
+/// undoable, see `AppState`). Each section is in its own `Inspector+Name.swift`; this file
+/// holds the tabs and the row functions every section uses. The mixer is in the strip under the picture (`MixerStrip`).
 struct Inspector: View {
     let state: AppState
 

@@ -164,7 +164,7 @@ Split in four (owner agreed, 2026-12-04; 34c added the same day), layout first s
 - **34c Tooltips:** done: [Inspector](features/inspector.md) (Decisions). Every row of the
   Surface, Light and Camera tabs has a tooltip, written for someone making pictures rather than
   someone who knows fractals; the tooltip is a required argument of every row, and
-  `InspectorHelpTests` holds the rest. The Shape tab's wait for step 37.
+  `InspectorHelpTests` holds the rest. The Shape tab's tooltips wait for step 37.
 - **34d Batch-end checks:** the code-only read of the docs, the fresh-eyes code review, the Metal
   validation run; then tag `v1.3`.
 

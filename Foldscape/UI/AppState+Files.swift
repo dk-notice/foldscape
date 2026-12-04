@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 extension UTType {
     /// A Foldscape scene: `.foldscape`, JSON inside (`SceneFile`). Declared in Foldscape-Info.plist,
     /// so Finder opens these files in Foldscape. Scenes saved before step 12c are `.json`; they still open.
-    nonisolated static let foldscapeScene = UTType(exportedAs: "local.foldscape.scene")
+    nonisolated static let foldscapeScene = UTType(exportedAs: "io.github.dk-notice.foldscape.scene")
 }
 
 /// Opening and saving scene files, the Mac way (step 12c): File → Open Recent, the unsaved-changes

@@ -6,6 +6,7 @@ import ImageIO
 /// (in a PNG that's an iTXt chunk) under Foldscape's own name, so other apps keep it and
 /// ignore it.
 nonisolated extension SceneFile {
+    /// Kept when the bundle ID changed (release 1.3): every render made before carries it.
     static let xmpNamespace = "http://local.foldscape/1.0/"
     static let xmpPrefix = "foldscape"
     private static let xmpPath = "\(xmpPrefix):scene"

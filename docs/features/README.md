@@ -32,6 +32,7 @@ For the terms (KIFS, distance estimate, sample, …) and how the code is laid ou
 | [Mixer](mixer.md) | blending two scenes |
 | [Timeline and video](timeline-and-video.md) | keyframes and making movies |
 | [Files and presets](files-and-presets.md) | scene files, presets, undo, the crash backup |
+| [Releases](releases.md) | the notarized download: how a release is built, signed and published |
 | [Inspector](inspector.md) | the settings panel itself: its tabs, rows and slider, and why it is laid out as it is |
 
 The debug views (Normals, Steps, Depth, …) are described with pictures in

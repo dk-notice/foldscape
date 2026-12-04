@@ -12,7 +12,7 @@
 	<array>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>local.foldscape.scene</string>
+			<string>io.github.dk-notice.foldscape.scene</string>
 			<key>UTTypeDescription</key>
 			<string>Foldscape Scene</string>
 			<key>UTTypeConformsTo</key>
@@ -39,7 +39,7 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>local.foldscape.scene</string>
+				<string>io.github.dk-notice.foldscape.scene</string>
 			</array>
 		</dict>
 		<dict>

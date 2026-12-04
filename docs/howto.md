@@ -8,7 +8,7 @@ Recipes and gotchas for working on Foldscape. The one place for each.
   The app lands in `build/Build/Products/Debug/Foldscape.app`.
 - For the owner to try a change: build, then give a one-line `open <full path>/Foldscape.app` command
   (not "open Xcode and press ⌘R").
-- macOS restores the window's last size. To see a new default size: `defaults delete local.foldscape.Foldscape`.
+- macOS restores the window's last size. To see a new default size: `defaults delete io.github.dk-notice.Foldscape`.
 - Opening the project in the Xcode app doesn't change the hand-made project file.
 
 ## Tests
@@ -130,7 +130,7 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
 ## Checking on screen (computer use)
 
 - Ask the owner for computer-use access (background control of Foldscape, bundle
-  `local.foldscape.Foldscape`) at the start of each session that needs screenshots.
+  `io.github.dk-notice.Foldscape`) at the start of each session that needs screenshots.
 - Launch the built app with `open -g`. If no window appears, call `open_application` again.
 - Works in the background: drags, scrolling, menus (`app_menu`), focusing an inspector box with
   `app_focus` and typing into it, saving (type a plain name, expand the panel first).

@@ -2,6 +2,19 @@
 
 Updated: 2026-12-04 (Batch 3 done and tagged `v1.3`)
 
+The project's current snapshot: where things stand, what's next, and the decisions every step must
+respect. Rules for this file:
+
+- "Now" covers the current batch only. Finished batches are in `docs/plan.md`'s table; a finished
+  step's detail is on its feature page and in its merge commit.
+- Nothing in `state.md` repeats another doc. A line that would is a pointer instead.
+- Rules are never cut to save space. A rule leaves `state.md` only to a place every session reads,
+  or when a test enforces it (then name the test).
+- Before deleting a line, give it a home if it holds anything not written elsewhere (a feature page,
+  `docs/plan.md`, `docs/ideas.md`, `docs/tweaks.md`).
+- At each batch end, a fresh agent lists stale or repeated lines (`docs/howto.md`, "Trimming
+  state.md").
+
 ## Now
 
 - Part 1 done (`v1.0`); Batches 1, 2 and 3 done (`v1.1`, `v1.2`, `v1.3`). Every finished step is in the

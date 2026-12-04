@@ -101,7 +101,8 @@ Agreed with the owner 2026-11-30. How it works:
   Also a fresh-eyes code review: one fresh agent, given only the repository, lists where the code
   could break silently; each point is fixed, planned, parked or noted as not taken (owner,
   2026-12-02; `docs/howto.md`, "Fresh-eyes code review"). And a Metal validation run of the whole
-  test suite (`docs/howto.md`, "Metal validation run"). What each found is noted under
+  test suite (`docs/howto.md`, "Metal validation run"), and trimming `state.md` to the current
+  batch (`docs/howto.md`, "Trimming state.md"). What each found is noted under
   "Batch-end checks" below.
 - Start a step's session with `/next-step` (`.claude/skills/next-step/`).
 

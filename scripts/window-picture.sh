@@ -18,7 +18,7 @@ set -euo pipefail
 
 root="${0:A:h:h}"
 app="$root/build/Build/Products/Debug/Foldscape.app"
-domain=local.foldscape.Foldscape
+domain=io.github.dk-notice.Foldscape
 picture="$root/docs/images/window.jpg"
 seconds_to_finish=30   # the default scene reaches 256 samples well inside this on an M4 Max
 

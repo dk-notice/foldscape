@@ -104,14 +104,14 @@ struct Inspector: View {
             }
             SliderRow(label: "Distance",
                       value: camera(\.distance, OrbitCamera.distanceRange),
-                      sliderRange: 0.01...20, scale: .logarithmic,
+                      bar: SliderTravel(range: 0.01...20, scale: .logarithmic),
                       format: .number.precision(.significantDigits(1...4)))
             SliderRow(label: "Yaw", value: camera(\.yaw, -180...180),
-                      sliderRange: -180...180, unit: "°")
+                      bar: SliderTravel(range: -180...180), unit: "°")
             SliderRow(label: "Pitch", value: camera(\.pitch, OrbitCamera.pitchRange),
-                      sliderRange: OrbitCamera.pitchRange, unit: "°")
+                      bar: SliderTravel(range: OrbitCamera.pitchRange), unit: "°")
             SliderRow(label: "Field of view", value: camera(\.fieldOfView, OrbitCamera.fieldOfViewRange),
-                      sliderRange: OrbitCamera.fieldOfViewRange, unit: "°")
+                      bar: SliderTravel(range: OrbitCamera.fieldOfViewRange), unit: "°")
             LabeledContent("Position", value: vector(state.scene.camera.position))
         }
     }
@@ -134,8 +134,9 @@ struct Inspector: View {
         InspectorSection(title: "Fractal", isExpanded: $showsFractal,
                          reset: { state.set(\.fractal, to: Fractal(), actionName: "Reset Fractal") }) {
             SliderRow(label: "Iterations", value: iterationsNumber,
-                      sliderRange: Double(Fractal.iterationRange.lowerBound)...Double(Fractal.iterationRange.upperBound),
-                      step: 1, onDrag: drag("Change Iterations"))
+                      bar: SliderTravel(range: Double(Fractal.iterationRange.lowerBound)...Double(Fractal.iterationRange.upperBound),
+                                        step: 1),
+                      onDrag: drag("Change Iterations"))
             numberRow("Scale", \.fractal.scale, range: Fractal.scaleRange, slider: Fractal.scaleRange)
             xyzRows("Center", \.fractal.centre, range: Fractal.centreRange, slider: Fractal.centreRange)
                 // Scaling by 1 about any point changes nothing.
@@ -163,35 +164,34 @@ struct Inspector: View {
                 set: { state.set(keyPath, to: clamp($0), actionName: actionName) })
     }
 
-    /// One scene number as a slider row, clamped to `range`. `percent` shows a fraction ×100.
+    /// One scene number as a slider row, clamped to `range`, with the bar `bar` (one of
+    /// `InspectorBars.swift` where the range sheets render it). `percent` shows a fraction ×100.
     /// The undo name is "Change <label>" unless one is given (rows sharing one name, like the
     /// three axes of a rotation).
     func numberRow(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
-                   range: ClosedRange<Double>, slider: ClosedRange<Double>,
-                   scale: SliderRow.Scale = .linear, percent: Bool = false, unit: String = "",
+                   range: ClosedRange<Double>, bar: SliderTravel, percent: Bool = false, unit: String = "",
                    format: FloatingPointFormatStyle<Double>? = nil, actionName: String? = nil) -> some View {
         let actionName = actionName ?? "Change \(label)"
         let value = sceneValue(keyPath, actionName: actionName) { $0.clamped(to: range) }
         return numberRow(label, value: percent ? Binding(get: { value.wrappedValue * 100 },
                                                          set: { value.wrappedValue = $0 / 100 }) : value,
-                         slider: slider, scale: scale, unit: unit, format: format, actionName: actionName)
+                         bar: bar, unit: unit, format: format, actionName: actionName)
     }
 
-    /// The same for a row whose bar the range sheets render (`InspectorBars.swift`).
+    /// The same with a bar of its own, over `slider`.
     func numberRow(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
-                   range: ClosedRange<Double>, bar: SliderTravel, percent: Bool = false, unit: String = "",
+                   range: ClosedRange<Double>, slider: ClosedRange<Double>,
+                   scale: SliderTravel.Scale = .linear, percent: Bool = false, unit: String = "",
                    format: FloatingPointFormatStyle<Double>? = nil, actionName: String? = nil) -> some View {
-        numberRow(label, keyPath, range: range, slider: bar.range, scale: bar.scale, percent: percent,
+        numberRow(label, keyPath, range: range, bar: SliderTravel(range: slider, scale: scale), percent: percent,
                   unit: unit, format: format, actionName: actionName)
     }
 
     /// A slider row over any binding (the binding clamps and records the undo step); a drag is
     /// one undo step named `actionName`.
-    func numberRow(_ label: String, value: Binding<Double>, slider: ClosedRange<Double>,
-                   scale: SliderRow.Scale = .linear, unit: String = "",
+    func numberRow(_ label: String, value: Binding<Double>, bar: SliderTravel, unit: String = "",
                    format: FloatingPointFormatStyle<Double>? = nil, actionName: String) -> some View {
-        SliderRow(label: label, value: value, sliderRange: slider, scale: scale, format: format,
-                  unit: unit, onDrag: drag(actionName))
+        SliderRow(label: label, value: value, bar: bar, format: format, unit: unit, onDrag: drag(actionName))
     }
 
     /// Three rows, "<label> x", "<label> y", "<label> z", for one vector's components.

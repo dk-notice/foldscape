@@ -1,6 +1,7 @@
 /// A level ground under the fractal (step 24): the plane y = `height`, seen from above only,
-/// matte or with a shine (step 30b). Endless, or a disc of `radius` centred under the fractal's placement, so it moves with
-/// the shape. Off by default; older files have none.
+/// matte or with a shine (step 30b), flat or rippled (step 30c). Endless, or a disc of `radius`
+/// centred under the fractal's placement, so it moves with the shape. Off by default; older files
+/// have none.
 ///
 /// The renderer meets it exactly per ray (Shaders/Ground.h), not by marching, so an endless
 /// ground costs no more than a disc.

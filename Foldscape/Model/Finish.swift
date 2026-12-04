@@ -11,28 +11,59 @@ nonisolated struct Finish: Codable, Equatable {
     var metal = 0.0
 
     static let matte = Finish()
+}
 
-    func clamped() -> Finish {
-        Finish(roughness: roughness.clamped(to: Material.amountRange), metal: metal.clamped(to: Material.amountRange))
-    }
+// MARK: Loading
 
-    static func blend(_ a: Finish, _ b: Finish, _ t: Double) -> Finish {
-        Finish(roughness: Blend.value(a.roughness, b.roughness, t), metal: Blend.value(a.metal, b.metal, t))
-    }
-
-    init(roughness: Double = 1.0, metal: Double = 0.0) {
-        self.roughness = roughness
-        self.metal = metal
-    }
-
+nonisolated extension Finish {
+    /// A field missing from a saved file keeps its default.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        roughness = try c.decodeIfPresent(Double.self, forKey: .roughness) ?? 1.0
-        metal = try c.decodeIfPresent(Double.self, forKey: .metal) ?? 0.0
+        let d = Finish()
+        roughness = try c.decodeIfPresent(Double.self, forKey: .roughness) ?? d.roughness
+        metal = try c.decodeIfPresent(Double.self, forKey: .metal) ?? d.metal
+    }
+
+    func clamped() -> Finish {
+        var finish = self
+        finish.roughness = roughness.clamped(to: Material.amountRange)
+        finish.metal = metal.clamped(to: Material.amountRange)
+        return finish
     }
 }
 
+// MARK: Per-color finishes on the material
+
 nonisolated extension Material {
+    /// `roughness` and `metal` as one `Finish`.
+    var surfaceFinish: Finish { Finish(roughness: roughness, metal: metal) }
+
+    /// The finishes each color reflects with: its own with `finishPerColour` on, otherwise the
+    /// whole surface's. A blend between a scene with per-color finishes and one without uses
+    /// these, so the colors of the second keep the look they had.
+    var effectivePlaneFinishes: [Finish] {
+        finishPerColour ? planeFinishes : Array(repeating: surfaceFinish, count: planeFinishes.count)
+    }
+    private var effectiveGradientFinishes: [Finish] {
+        finishPerColour ? gradientFinishes : Array(repeating: surfaceFinish, count: gradientFinishes.count)
+    }
+    var effectiveTopFinish: Finish { finishPerColour ? topFinish : surfaceFinish }
+
+    /// The gradient's finishes as `count` stops, as `gradientStops` does for its colors: its own
+    /// when the count matches, otherwise its ramp sampled at `count` even steps (eased between
+    /// stops, as the shader blends them).
+    func gradientFinishStops(_ count: Int) -> [Finish] {
+        let finishes = effectiveGradientFinishes
+        let used = gradientCount.clamped(to: Self.gradientCountRange)
+        if count == used { return Array(finishes.prefix(count)) }
+        return (0..<count).map { step in
+            let x = Double(step) / Double(count) * Double(used)
+            let i = Int(x.rounded(.down)) % used, j = (i + 1) % used
+            let f = x - x.rounded(.down)
+            return Finish.blend(finishes[i], finishes[j], f * f * (3 - 2 * f))
+        }
+    }
+
     /// This material with per-color finishes switched on or off. Turning them on starts every
     /// color at the whole surface's Roughness and Metal, so the picture doesn't change until a
     /// color is edited.

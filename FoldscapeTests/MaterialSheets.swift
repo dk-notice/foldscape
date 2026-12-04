@@ -122,6 +122,35 @@ struct MaterialSheets {
         })
     }
 
+    /// Every entry of the Material menu across (step 33a), with matte first to compare; the
+    /// default scene, the default seen close and Megastructure down.
+    @Test func presets() throws {
+        try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
+        let labelHeight = 20, margin = 8
+        let scenes = try Self.scenes()
+        var close = scenes[0].scene
+        close.camera.distance *= 0.45
+        let bases = [("Default", scenes[0].scene), ("Close", close), ("Megastructure", scenes[2].scene)]
+        let columns = MaterialPreset.all  // Chalk, the matte look, first
+        let canvas = Canvas(width: margin + columns.count * (Self.tileWidth + margin),
+                            height: margin + bases.count * (Self.tileHeight + labelHeight + margin))
+        for (row, base) in bases.enumerated() {
+            for (column, preset) in columns.enumerated() {
+                var scene = base.1
+                scene.material = scene.material.applying(preset)
+                let picture = PixelImage(texture: Self.renderer.renderOffscreen(
+                    width: Self.tileWidth, height: Self.tileHeight, samples: 256,
+                    scene: scene.clamped(), debugView: .shaded))
+                let x = margin + column * (Self.tileWidth + margin)
+                let top = margin + row * (Self.tileHeight + labelHeight + margin)
+                canvas.text("\(base.0): \(preset.name)", x: x, y: top + 2, size: 12)
+                canvas.image(picture, x: x, y: top + labelHeight)
+            }
+        }
+        try canvas.pixelImage().writePNG(to: Self.output.appending(path: "presets.png"))
+        print("MATERIAL SHEETS: \(Self.output.path)")
+    }
+
     /// Coat roughness across under a full coat, the bases down (step 32).
     @Test func coatRoughness() throws {
         try Self.sheet("coat-roughness", columns: [0, 0.1, 0.2, 0.4, 0.7].map { roughness in

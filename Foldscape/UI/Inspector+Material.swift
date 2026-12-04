@@ -32,6 +32,7 @@ extension Inspector {
             numberRow("Slope amount", \.material.slopeAmount, range: Material.amountRange, bar: .slopeAmount)
             numberRow("Slope angle", \.material.slopeAngle, range: Material.slopeAngleRange,
                       bar: .slopeAngle, unit: "°")
+            LabeledContent("Material") { materialPresetMenu }
             numberRow("Roughness", \.material.roughness, range: Material.amountRange, bar: .roughness)
                 .help("1 is matte, like chalk. Lower gives a shine, sharper towards 0 (polished).")
             numberRow("Metal", \.material.metal, range: Material.amountRange, bar: .metal)
@@ -64,6 +65,27 @@ extension Inspector {
         .pickerStyle(.segmented)
         .labelsHidden()
         .help("Planes: each patch takes the color of the fold plane that mirrored it most. Gradient: colors run in smooth bands that follow the form.")
+    }
+
+    /// The named materials (`MaterialPreset`): finishes, which keep the colors, then metals,
+    /// which also set one plain color. Each is one undo step.
+    private var materialPresetMenu: some View {
+        Menu("Choose") {
+            ForEach(MaterialPreset.finishes, id: \.name) { materialPresetButton($0) }
+            Divider()
+            ForEach(MaterialPreset.metals, id: \.name) { materialPresetButton($0) }
+        }
+        .fixedSize()
+        .controlSize(.small)
+        .help("Sets Roughness, Metal and Coat for a material. The metals below the line also make the whole surface their color.")
+    }
+
+    private func materialPresetButton(_ preset: MaterialPreset) -> some View {
+        Button(preset.name) {
+            FileMenu.afterEditing {
+                state.set(\.material, to: state.scene.material.applying(preset), actionName: "\(preset.name) Material")
+            }
+        }
     }
 
     /// The gradient: a preview of the ramp, its colours and how many, the named sets, repeat and offset.

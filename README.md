@@ -84,7 +84,7 @@ view), the sample target, Denoise, HDR highlights, Render Final Image, the mixer
 
 The picture starts rough and sharpens over a second or two: it is path traced, so each pass adds one
 more light sample per pixel (256 by default; the toolbar's samples menu sets the target). While the
-picture moves it is drawn at reduced size and cleaned up by Apple's MetalFX denoiser.
+picture moves it is drawn at reduced size and, with Denoise on, cleaned up by Apple's MetalFX denoiser.
 
 ### Moving around
 
@@ -138,14 +138,14 @@ the picture is their blend, at an even speed unless a key's easing says otherwis
 ### Files
 
 - **Scenes** are `.foldscape` files (JSON inside). A file from an older version always opens: a
-  setting it lacks takes its default, or for light, colors and post the look that version had. A file from a newer version is refused.
+  setting it lacks takes its default, or for light, colors and post the look that version had. A file whose format is newer than this version can read (a higher file version) is refused; a newer file of the same format opens, and settings this version doesn't know are ignored.
 - **Presets** you save go to `~/Library/Application Support/Foldscape/Presets/`.
 - **Final renders** suggest a dated name (the scene file's name, or "Foldscape 2026-12-01 at 19.42.07.png"
   before the scene is saved). PNG and HEIC renders
   carry the scene inside: File → Open on the picture brings the scene back. An OpenEXR render gets
   the scene beside it (`name.exr.json`).
 - **Videos** render into a folder of frames first, so a stopped render resumes where it left off; a
-  movie format then joins the frames and removes them.
+  movie format then joins the frames and removes them (unless Keep frames is on).
 
 ## Documentation
 

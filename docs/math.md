@@ -18,8 +18,8 @@ For a plane through the origin with unit normal **n**:
 If the point is behind the plane, reflect it to the front. Otherwise leave it alone.
 `abs(p.x)` is the same fold across the x = 0 plane.
 
-Folding through the planes once lands the point in the wedge between them when they meet at 90° or
-45° (cube symmetry), but not at 36° (icosahedral). `foldPasses` repeats the run through the planes,
+Folding through the planes once lands the point in the wedge for the octahedral and tetrahedral lists,
+but not for the icosahedral mirrors, two of which meet at 36°. `foldPasses` repeats the run through the planes,
 stopping early once a pass mirrors nothing (see "Symmetry").
 
 ## Symmetry
@@ -37,7 +37,9 @@ corner's polyhedron (at scale 1.5 a solid, at 2 a Sierpinski version):
 | Octahedral | x, y, z, then x−y, x−z, y−z (≥ 0): abs, then sort | x ≥ y ≥ z ≥ 0 | (1,1,1) cube · (1,1,0) cuboctahedron · (1,0,0) octahedron · (2,1,0) truncated octahedron |
 | Icosahedral | (1,0,0), (0,1,0), (−φ/2, −½, 1/(2φ)), 5 passes | front of all three | (1, 0, φ²) dodecahedron · (0,0,1) icosidodecahedron · (0,1,φ) icosahedron · (0,1,3φ) truncated icosahedron (football) |
 
-"Truncated" is a third of the way from the face corner to the edge corner: the truncated solid's vertices.
+"Truncated" points a third of the way along an edge of a corner's solid (the face corner's for
+octahedral and icosahedral, the vertex corner's for tetrahedral): the truncated solid's vertices.
+Example: a third of the way from the octahedron's vertex (1,0,0) to (0,1,0) is (⅔,⅓,0) ∝ (2,1,0).
 
 **The icosahedral numbers.** φ = (1+√5)/2, the golden ratio; the icosahedron's vertices are (0, ±1, ±φ)
 and their cyclic shifts, so the planes x = 0 and y = 0 are mirrors. Take n₁ = (1,0,0) and n₃ = (0,1,0)
@@ -105,7 +107,7 @@ than the point moves (it is "1-Lipschitz"), so neither does their weighted avera
 of its own solid, which melts from one shape into the other as t goes 0 → 1. Where both are positive so
 is the blend, so the solid lies inside the two shapes together: the reach is the larger ρ.
 
-The bevelled box is the cube cut by 12 edge planes, each taking k off both faces. The distance to an
+The bevelled box is the cube cut by 12 edge planes, each taking k (the Rounding setting, at most a) off both faces. The distance to an
 intersection of solids is at most the largest of their distances (exact inside), so `max` is safe.
 The **cut** removes a cylinder of radius c along an axis: `max(d, c − |p across the axis|)`, safe for
 the same reason. Example: a cylinder of radius 1.4, thickness 0.14 with a cut of 1.3 is a ring band.
@@ -152,13 +154,17 @@ So yaw 0, pitch 0 sits on +z; yaw 90° on +x; pitch is clamped to ±89°.
     y = −((j + 0.5)/H · 2 − 1) · h        (rows count down, up is up)
     direction = normalize(forward + x·right + y·up)
 
-Example: the centre pixel gives x = y = 0, so its ray is `forward`.
+Example: the centre pixel gives x = y = 0, so its ray is `forward`. (i + 0.5) is sample 0's
+point, the pixel centre; later samples use a random point inside the pixel (anti-aliasing), and
+the denoised preview one shared jitter per frame.
 
 **One pixel's angle.** `pixelAngle = 2h / H` radians. At distance t a pixel is `pixelAngle · t` wide;
 it sets the hit tolerance, the normal's offset and the line widths in the Distance
 Estimate view.
 
-**Controls.** Dolly multiplies r by `exp(−scroll × speed)`, so in-then-out returns exactly. Pan moves
+**Controls.** Dolly multiplies r by `exp(−scroll × speed)`, so in-then-out returns to the same distance.
+Zooming in heads for the surface under the pointer while zooming out backs straight away from the
+target, so the target can end up elsewhere. Pan moves
 **c** along right/up by (drag ÷ window height) × the visible height at the target, `2r·h`, so the scene
 tracks the cursor. Field of view also multiplies. Details and why: `docs/features/camera.md`.
 
@@ -277,9 +283,9 @@ light reflected n times scales as albedo^n, so at 0.86 crevices filled with ligh
   light per direction, weighted by cos θ. Picking bounce directions with probability cos θ/π cancels
   both, so the path's carried light (`throughput`) is multiplied by the albedo and nothing else.
 - **No double counting:** the sun arrives only through the shadow rays. Bounce rays that escape see
-  the sky without the sun's glow (camera rays do see the glow).
+  the sky without the sun's halo (camera rays do see the halo).
 - Average many samples per pixel (a running sum in 32-bit float, divided on display). Reset whenever
-  anything but the post settings changes (turning the glow on, or its size, does reset). Tone mapping comes after averaging: the average of tone-mapped samples isn't
+  anything but the post settings changes (turning the glow on or off, its strength to or from 0, or its size, does reset). Tone mapping comes after averaging: the average of tone-mapped samples isn't
   the tone-mapped average.
 - **Furnace test:** albedo 1 in a sky of 1 must give exactly 1 everywhere; more means light is
   created, less that it leaks.
@@ -423,7 +429,11 @@ match the matrices it gets (`CameraUniforms+OrbitCamera.swift`); `GuideImageTest
 - **Jitter** (preview only): every pixel's ray goes through the same Halton (2, 3) point j in the
   pixel; MetalFX gets jitterOffset = ½ − j (opposite sign to ours, measured).
 - **Normal**: world space, unit length, signed format. The sky gets −direction.
-- **Albedo**: the surface colour at the hit; the sky gets its own colour.
+- **Albedo**: the surface colour × (1 − Metal) (a metal's colour goes to the specular guide); the
+  sky gets its own colour.
+- **Specular**: the shine's head-on colour (4 % fading out above Roughness 0.7 for a non-metal,
+  the colour for a metal), 0 for matte. **Roughness**: the surface's, 1 for matte. Fog fades all
+  three towards fog with no shine.
 
 ## The key design rule
 

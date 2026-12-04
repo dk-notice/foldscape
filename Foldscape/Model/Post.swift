@@ -94,6 +94,9 @@ nonisolated extension Post {
         var post = Post()
         if glow.sampledSize > 0 {
             post.glow.isShown = true
+            // Any strength above 0 gathers the same samples; set, not left to the default, so a
+            // default of 0 couldn't make the window gather none (step 34d).
+            post.glow.strength = 1
             post.glow.size = glow.size
         }
         return post

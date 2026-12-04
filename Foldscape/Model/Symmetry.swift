@@ -15,8 +15,9 @@ nonisolated enum Symmetry: CaseIterable {
 
     /// Where in the wedge the centre goes. Named after the first solid of each symmetry
     /// (tetrahedron, cube, dodecahedron): its vertex, the middle of an edge, the middle of a
-    /// face, and a point a third of the way from a face-middle to an edge-middle corner,
-    /// which gives the truncated solid (for icosahedral, the football).
+    /// face, and a point a third of the way along an edge of a corner's solid (the face corner's
+    /// for octahedral and icosahedral, the vertex corner's for tetrahedral), which gives the
+    /// truncated solid (for icosahedral, the football).
     enum CentrePlace: CaseIterable {
         case vertex, edge, face, truncated
 

@@ -5,7 +5,7 @@ import SwiftUI
 extension Inspector {
     var fractalSection: some View {
         InspectorSection(title: "Fractal", isExpanded: $showsFractal,
-                         reset: { state.set(\.fractal, to: Fractal(), actionName: "Reset Fractal") }) {
+                         reset: { resetFractal(.fractal, actionName: "Reset Fractal") }) {
             SliderRow(label: "Iterations", value: iterationsNumber,
                       bar: SliderTravel(range: Double(Fractal.iterationRange.lowerBound)...Double(Fractal.iterationRange.upperBound),
                                         step: 1),

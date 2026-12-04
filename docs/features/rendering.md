@@ -39,7 +39,8 @@ tracing itself in [math.md, "Path tracing, briefly"](../math.md#path-tracing-bri
 
 **Preview, then refine.** Each frame the window compares the scene, the view, Denoise and the
 window's size with the last frame's. Any change restarts the picture, as a preview in the Shaded
-view. Post settings and HDR don't ([Lens and post](lens-and-post.md)), and nor does the Samples
+view. Post settings (except the glow's Show and Size, and its Strength to or from 0) and HDR
+don't ([Lens and post](lens-and-post.md)), and nor does the Samples
 target: raising it carries on from the current count. Once nothing has changed for 0.15 s, it
 starts again at full size and adds one sample per frame up to the target, then stops drawing.
 
@@ -62,8 +63,8 @@ detail, so its error levels off while the raw average's keeps falling. Measured 
 4096-sample render (800 × 600), the fade was the best blend at every count: error 10.7 / 7.3 / 3.3
 / 1.2 at 1 / 4 / 32 / 256 samples, against raw's 20.8 / 9.6 / 3.3 / 1.2.
 
-**Pictures repeat exactly.** Random numbers come from the pixel and the sample number only, never
-the clock, so the same scene at the same size and sample count gives the same picture every time.
+**Pictures repeat exactly.** Random numbers come from the pixel and the sample number (plus the window's
+frame count for the denoised preview, and the frame number for a video's frames), never the clock, so the same scene at the same size and sample count gives the same picture every time.
 The reference-image tests depend on this.
 
 **Fast enough to orbit.** Orbiting a nearly full-screen window on an M4 Max runs at 60 frames a
@@ -146,10 +147,10 @@ flight were measured and dropped: the numbers are under Decisions, below.
   90 ms a sample; with the usual three frames queued, the first preview after a change waited
   behind them. Two in flight was measured again later and dropped again (table below). (steps 5, 18b)
 - **Sample 0 goes through pixel centres; later samples through random points in the pixel.** The
-  guide images are written by that first sample, so they have no noise or jitter. (steps 5, 6)
+  guide images are written by that first sample, so they have no noise or jitter (with a lens they do carry its blur: [Lens and post](lens-and-post.md)). (steps 5, 6)
 - **The preview is stretched with linear filtering of an `rgba32Float` image** when Denoise is off.
   That relies on the GPU filtering 32-bit float textures, which Apple Silicon does. (step 5)
-- **Offscreen renders put 8 samples in each command buffer,** not all of them: macOS cancels a
+- **Test and docs-picture renders put 8 samples in each command buffer** (`Renderer.renderOffscreen`), not all of them (final renders use jobs of about 60 ms: [Final render](final-render.md)): macOS cancels a
   GPU job that runs for seconds. The window's one sample per frame is far below that. (step 5)
 
 ### The denoiser
@@ -160,8 +161,8 @@ flight were measured and dropped: the numbers are under Decisions, below.
   (`GuideImages`, `writeGuides()` in `Render.metal`). A matte surface, a matte ground and the sky
   write specular albedo 0 and roughness 1; a surface with a shine writes its mirror color seen
   head on (4 % for a non-metal, less where its shine fades out above Roughness 0.7; the surface color for a metal), no diffuse albedo for a metal,
-  and the Roughness slider's value (whether MetalFX wants that or its square is not in its
-  header: a guess). A clear coat over a matte surface writes the coat's 4 % (times Coat); under any coat the roughness is the sharper of the coat's (at most 0.7) and the surface's ([Surface](surface.md)). Fog fades all of it towards "no shine", as it fades the color (steps 6, 30a). It also wants a 1 × 1 exposure texture holding the post exposure.
+  and the surface's roughness (the Roughness slider's, or a per-color finish's; roughened on rippled water) (whether MetalFX wants that or its square is not in its
+  header: a guess). Under a coat the roughness written moves from the surface's towards the sharper of the coat's (at most 0.7) and the surface's, by the Coat amount, and a non-metal's mirror color fades with that roughness: a coat over a matte surface writes the coat's 4 % × Coat, or less once that roughness passes 0.7 (Coat below about ⅓ at the default Coat roughness) ([Surface](surface.md)). Fog fades all of it towards "no shine", as it fades the color (steps 6, 30a). It also wants a 1 × 1 exposure texture holding the post exposure.
   (step 6)
 - **The present pass divides the denoiser's output by the sample count.** `preExposure` (the number
   of samples in the colour sum) only keeps MetalFX's memory consistent between frames; the output

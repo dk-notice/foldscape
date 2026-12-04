@@ -62,6 +62,20 @@ struct GlowModelTests {
         #expect(post.forSamples == Post(), "strength 0 shows nothing, so nothing is gathered")
     }
 
+    /// The window renders with `forSamples` in place of the post, final renders with the post
+    /// itself: both must gather the glow at the same size, whatever the defaults.
+    @Test func theWindowGathersTheGlowAsAFinalRenderDoes() {
+        for strength in [0, 0.001, 1, 10.0] {
+            for isShown in [false, true] {
+                var post = Post()
+                post.glow = Self.shown
+                post.glow.strength = strength
+                post.glow.isShown = isShown
+                #expect(post.forSamples.glow.sampledSize == post.glow.sampledSize)
+            }
+        }
+    }
+
     @Test func presentUniforms() {
         var post = Post()
         post.glow = Self.shown

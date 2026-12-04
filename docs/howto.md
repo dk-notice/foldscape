@@ -30,8 +30,8 @@ Recipes and gotchas for working on Foldscape. The one place for each.
 Read before adding or changing a test.
 
 - Tests never touch the source folder: macOS guards folders such as ~/Documents and may ask for
-  access. Read from the test bundle, write to the temp folder. (The one exception is the source
-  check, `InspectorCheckboxTests`, which reads `Foldscape/UI` through `#filePath`.)
+  access. Read from the test bundle, write to the temp folder. (The exceptions are the two source
+  checks, `InspectorCheckboxTests` and `InspectorHelpTests`, which read `Foldscape/UI` through `#filePath`.)
 - Never put a failing-prone `#expect` inside a per-pixel loop: each failure is symbolicated (~0.1 s)
   and the run looks hung for minutes. Count mismatches, expect once.
 - Furnace and reference tests check the raw image; offscreen renders never denoise. There's no stored
@@ -61,7 +61,8 @@ What the reference and gallery tests render and their tolerance: [testing.md](te
 - On failure, `ReferenceImageTests` writes `<name>-actual.png` and `<name>-difference.png` (8×
   amplified) to `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages`; `GalleryTests` writes
   `gallery-<name>-actual.png` and `gallery-changes.png` there (old / new / difference). A missing
-  or wrong-size reference gets only its `-actual.png`. A new preset or gallery file fails once for
+  or wrong-size reference gets no difference picture: only its `-actual.png` (and, for the
+  gallery, a row in `gallery-changes.png` without a difference). A new preset or gallery file fails once for
   want of a picture; a removed one leaves an orphan it names.
 - **Re-approve only after showing the owner** (the changes sheet, or `-actual` and `-difference`).
   Then `scripts/approve-references.sh` (copies every `-actual.png` from the last run over its stored
@@ -94,8 +95,8 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
 - API validation also logs warnings, which are not faults: "unused binding in compute encoder"
   (a buffer or texture bound for a pipeline whose function constants leave it unused), "redundant
   setting of …" and "endEncoding without encoding GPU work". Step 34b traced the last two: none
-  come from Foldscape's own calls. The redundant settings are MetalFX re-binding its own
-  resources inside the denoiser's `encode` (on the main thread, about 120 a run); the empty
+  come from Foldscape's own calls. The redundant settings (several hundred a run) are MetalFX re-binding its own
+  resources inside the denoiser's `encode` (on the main thread), and some SwiftUI's own; the empty
   encoders are SwiftUI's renderer at launch, before any test starts.
 
 ## Timing a shader change
@@ -295,8 +296,8 @@ down and values across).
 2. One tile: copy the base scene, change the one thing the tile is about, and render it with
    `ReferenceImageTests.renderer.renderOffscreen(width:height:samples:scene:debugView:)` (`.shaded`),
    wrapped in `PixelImage(texture:)`. Offscreen renders are never denoised, so a tile needs enough
-   samples to be judged: the kept suites use 240 × 160 at 48 samples up to 360 × 240 at 256
-   (all but `SampleSheets`, which crops bigger renders and runs the denoiser itself). Use
+   samples to be judged: the kept suites use 240 × 160 at 48 samples up to 360 × 240 at 512
+   (32 for `FinishSheets`' plane-coverage sheet, which only shows which colors appear; all but `SampleSheets`, which crops bigger renders and runs the denoiser itself). Use
    the default scene and at least one preset (Megastructure is the usual second).
    A preset's scene: `try SceneModel.builtInPreset("Megastructure")` (`FoldscapeTests/BuiltInPreset.swift`).
 3. For equal tiles in rows and columns, each under a caption, use `TileGrid`
@@ -332,7 +333,7 @@ computed property over a private stored one (`currentTime`).
    `AppState.set(_:to:actionName:)`. One outside it (like the mixer) needs its own field in
    `Undoable`, its lines in `Undoable.init` and the `undoable` setter (left out, it is neither
    undone nor written), and a `setX(_:actionName:)`. Its rows
-   go in a `UI/Inspector+X.swift` file (`InspectorCheckboxTests` reads only `Inspector*` files). Sliders pass `Inspector.drag(actionName)` as `SliderRow`'s `onDrag`
+   go in a `UI/Inspector+X.swift` file (`InspectorCheckboxTests` reads only `Inspector*` files, `InspectorHelpTests` only `Inspector+…` ones). Sliders pass `Inspector.drag(actionName)` as `SliderRow`'s `onDrag`
    (`beginEditDrag`/`endEditDrag`), so one drag is one undo step. A new slider row's range and
    curve are chosen on a sheet, not by feel: define a candidate bar in
    `Foldscape/UI/InspectorBars.swift`, give it to the inspector's row (`bar:`) and to a new row

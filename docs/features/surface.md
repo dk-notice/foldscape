@@ -217,8 +217,8 @@ These are particular to Foldscape:
 - **The color under a coat is darkened.** Light leaving the surface inside the coat meets the
   coat's top from within, where much of it is mirrored back down to be tinted again. With i
   the share sent back, a color c shows as c (1 − i) / (1 − c i): white stays white, a mid grey
-  of 0.5 shows as 0.29. i is 0.6 over any non-metal and over a rough metal, and falls to 0.09
-  over a polished metal, whose light leaves in one direction and mostly gets out. Coat below 1
+  of 0.5 shows as 0.29. i is 0.6 over a non-metal; over a metal it runs from 0.09 at Roughness 0
+  to 0.6 at Roughness 1, since a polished metal's light leaves in one direction and mostly gets out. Coat below 1
   applies that much of the darkening.
 
 **Roughness and Metal per color** (step 33b) are read from the same record as the color, with
@@ -229,10 +229,11 @@ and Metal, and a point that comes out matte takes the matte code. Switched off, 
 reads the surface's two numbers as before and every picture keeps every bit.
 
 The denoiser is told about the shine: its guide images carry each pixel's mirror color and
-roughness ([Rendering](rendering.md)). Under a coat a matte surface is written with the
-coat's 4 % (times Coat) as its mirror color; a surface with its own shine keeps its mirror
-color. The roughness written is the sharper of the two, the coat's counted as at most 0.7,
-blended in by Coat.
+roughness ([Rendering](rendering.md)). Under a full coat a matte surface is written with the
+coat's 4 % as its mirror color. The roughness written is the sharper of the two, the coat's
+counted as at most 0.7, blended in by Coat, and a non-metal's mirror color fades with that
+roughness as a bare shine's does: a coat over matte is written with 4 % × Coat, or less once
+that roughness passes 0.7 (Coat below about ⅓ at the default Coat roughness).
 
 Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../math.md#a-surface-with-a-shine).
 
@@ -365,7 +366,8 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   turned the rims into gold metal and put a sparkle on the swatch; Undo took back each edit
   in turn, then the switch (step 33b).
 - `MaterialPresetTests`: every preset's values are inside their ranges and the names are
-  unique; a finish changes only Roughness, Metal, Coat and Coat roughness; a metal gives one
+  unique; a finish changes only Roughness, Metal, Coat and Coat roughness, and switches per-color
+  finishes off; a metal gives one
   plain color (Planes, Fold color 0, Slope amount 0); applying one is one undo step; the mixer
   half-way between the matte default and a gold lacquer gives half-way numbers and colors.
 - The presets were chosen on `MaterialSheets.presets` (every preset across; a sphere, a rounded

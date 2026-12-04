@@ -7,13 +7,7 @@ import SwiftUI
 extension Inspector {
     var foldPlanesSection: some View {
         InspectorSection(title: "Fold Planes", isExpanded: $showsFoldPlanes, reset: {
-            var fractal = state.scene.fractal
-            let defaults = Fractal()
-            fractal.planes = defaults.planes
-            fractal.foldPasses = defaults.foldPasses
-            fractal.foldsTwice = defaults.foldsTwice
-            fractal.shiftBetweenFolds = defaults.shiftBetweenFolds
-            state.set(\.fractal, to: fractal, actionName: "Reset Fold Planes")
+            resetFractal(.foldPlanes, actionName: "Reset Fold Planes")
         }) {
             symmetryRow
             foldPassesRow

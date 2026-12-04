@@ -89,10 +89,7 @@ extension Inspector {
 
     /// The sun back to its default; the extra lights go. The sky stays (its own section).
     private func resetLights() {
-        var lighting = state.scene.lighting
-        lighting.sun = Lighting().sun
-        lighting.lights = []
-        state.set(\.lighting, to: lighting, actionName: "Reset Lights")
+        state.set(\.lighting, to: state.scene.lighting.withDefaults(.lights), actionName: "Reset Lights")
         state.selectedLight = .sun
         state.lastHeadlight = nil
     }

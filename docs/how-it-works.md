@@ -30,7 +30,7 @@ happens each time the picture is drawn. The maths of the fractals and the render
   photograph.
 - **Sample:** one path per pixel. The picture **accumulates** samples: each pass adds one more to
   every pixel and the average gets less grainy. "256 samples" means 256 paths averaged per pixel.
-- **Bounce:** one change of direction of a path at the surface (up to 8).
+- **Bounce:** one change of direction of a path at the surface (up to 8; a mirror bounce off a shiny ground isn't counted).
 - **Next event estimation:** at each bounce, also aim one **shadow ray** straight at each light to see
   if it is in shadow. It finds small lights far sooner than random bounces would.
 - **Denoiser:** Apple's MetalFX turns a grainy picture with few samples into a clean one, guided by
@@ -173,14 +173,15 @@ Up to 120 times a second, with one frame on the GPU at a time:
 
 1. **Snapshot.** `ViewportRenderer` takes the scene the picture shows and the viewing choices, and
    compares them with last frame's.
-   - Only the look changed (post, HDR, the glow's strength or color): no restart. The samples already
+   - Only the look changed (post, HDR, the glow's strength or color, but not its strength to or
+     from 0): no restart. The samples already
      gathered are shown again with the new settings.
    - Anything else changed: restart in **preview**: half size (down to a third if frames take over
      15 ms), denoised when Denoise is on. A debug view restarts at full size instead.
    - Nothing has changed for 0.15 s: restart in **refine**: full size, adding samples up to the
      target.
 2. **Sample.** `Renderer.encodeSample` picks the pipeline for the scene's function constants, fills
-   the uniforms, and runs `renderSample` with one GPU thread per pixel (in blocks of 8 × 4). Each
+   the uniforms, and runs `renderSample` with one GPU thread per pixel (in groups 8 pixels wide, so each 32-thread SIMD group is an 8 × 4 block). Each
    thread makes a camera ray (through the lens, if any), marches it inside the bounding ball, follows
    its bounces and adds the light it found to the pixel's running sum; the glow rides in the sum's
    alpha. This is committed to the GPU at once, so the GPU starts while the CPU prepares the rest.
@@ -206,7 +207,7 @@ picture explains the colors. Here is the default scene in each (made by `scripts
 | | | |
 |---|---|---|
 | ![](images/default.jpg) **Shaded** (⌘1): the path-traced picture | ![](images/debug-normals.jpg) **Normals** (⌘2): which way the surface faces, red = +x, green = +y, blue = +z | ![](images/debug-steps.jpg) **Steps** (⌘3): march effort, purple 1 step → yellow 256, bright green where it ran out; the disc is the bounding ball |
-| ![](images/debug-depth.jpg) **Depth** (⌘4): white near (0.7 × the target distance) → black far (1.4 ×) | ![](images/debug-distance-estimate.jpg) **Distance Estimate** (⌘5): a slice through the target, orange outside, blue inside, white at the surface; the rings are equal distances | ![](images/debug-albedo.jpg) **Albedo** (⌘6): the surface color without light (a denoiser guide) |
+| ![](images/debug-depth.jpg) **Depth** (⌘4): white near (0.7 × the target distance) → black far (1.4 ×) | ![](images/debug-distance-estimate.jpg) **Distance Estimate** (⌘5): a slice through the target, orange outside, blue inside, white at the surface; the rings are equal distances | ![](images/debug-albedo.jpg) **Albedo** (⌘6): the surface color without light (the albedo guide, before a metal's color is moved to the specular guide) |
 
 **Motion** (⌘7) shows how far each pixel moved since the last frame (red right, green down); it is
 gray while nothing moves, so it has no picture here. Dark red means the camera is inside
@@ -221,8 +222,8 @@ Why they are built this way (step 1c):
 - **`DebugView` is a C enum in `SharedTypes.h`** (`enum_extensibility(closed)`), so there is one
   definition. Swift can't make `CaseIterable` for an imported enum, so `allCases` is written out in
   `UI/DebugView+Names.swift`: a new view must be added there too.
-- **Normals, Steps and Depth only see what `march()` returns and the normal,** so they work for any
-  formula; the distance view evaluates the distance estimate itself (`placedDistance()`), and
+- **Normals, Steps and Depth only see what `march()` returns, the normal and (Normals and Depth)
+  the ground,** so they work for any formula; the distance view evaluates the distance estimate itself (`placedDistance()`), and
   Albedo and Motion come from the path tracer's first hit.
 - **Inside is dark red (`MarchEnd::startedInside`).** Before, a camera inside the shape "hit" at
   distance 0 and shaded flat grey, which looked like a bug.

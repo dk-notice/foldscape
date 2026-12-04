@@ -3,7 +3,7 @@
 ## What it does
 
 An orbit camera: it circles a **target** point, like a turntable you can also tilt. Drag to orbit,
-scroll or pinch to move in and out towards the spot under the pointer, and use two View menu commands
+scroll or pinch in towards the spot under the pointer or back out, and use two View menu commands
 to find your way back: **Frame Shape** fits the whole shape in the picture, **Get Out** backs out of it.
 
 | Field of view 20° (distance 12.2) | 42° (the default, distance 5.6) | 80° (distance 2.6) |
@@ -22,7 +22,7 @@ Every gesture and row: [controls.md, In the picture](../controls.md#in-the-pictu
 - **Drag** orbits the target. **Right-drag** or **Shift-drag** pans: camera and target slide
   together, and the point under the pointer stays under it. Pitch stops at ±89°, so the view never
   flips over the top. (With the toolbar's **Move** set to Light or Fractal, a plain drag moves that
-  instead; see [Lights](lights.md) and [Placement](placement.md).)
+  instead, and on Fractal Shift-drag slides the fractal; right-drag still pans; see [Lights](lights.md) and [Placement](placement.md).)
 - **Scroll** or **pinch** in: camera and target close in on the surface under the pointer together,
   so that spot stays where it is on screen and grows. Over the sky they close in on the target.
   Scrolling **out** backs straight away from the target and keeps it.
@@ -79,7 +79,8 @@ orbit position is outside the shape. This takes 0.1–0.3 s (about 1 s on Megast
 
 Both measure the shape alone (a ground is switched off in their copy of the scene) and orbit the
 shape's middle: the [placement](placement.md)'s position, the world's centre for an unplaced shape.
-The renderer only measures; the model's maths decides the new camera.
+The renderer only measures; the model's maths decides the new camera. If the camera, the fractal
+or its placement changed while the GPU measured (an undo, the mixer), the answer is dropped.
 
 **Smooth while moving.** While a drag, scroll or pinch moves the camera, the moving camera is kept
 where the interface doesn't watch it, and written into the scene once the gesture ends (a mouse

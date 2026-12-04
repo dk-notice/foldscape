@@ -144,7 +144,9 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
 
 - The B menu is a pop-up, which background computer use can't open: no recorded on-screen check of
   choosing B.
-- No test renders a mix between two different symmetries, which can show nothing (below).
+- No test renders a mix between two of the named symmetries, which can show nothing (below);
+  the gallery's "Mix halfway" blends Megastructure's three axis planes with icosahedral ones,
+  and does show a shape.
 
 ## Known limits
 

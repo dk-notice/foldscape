@@ -37,9 +37,9 @@ Inspector → Light tab. Every row: [controls.md, Light tab](../controls.md#ligh
   [ground](ground.md) isn't counted). Its Reset puts back sky brightness,
   the sky colors, the halo and Bounces; the sun's color (set by Warm / Neutral / Cool too) is the
   Lights section's Reset.
-- **Fog** section: **Show fog**, **Distance** (how far away a surface is half hidden; default 40, a
-  log slider 1–1000, typed down to 0.1), **Hug ground** (0: even everywhere; higher: thick at the ground's height
-  and thinning above it, a low mist). Hug ground measures from the ground's height even while the
+- **Fog** section: **Show fog**, **Distance** (how far away a surface is half hidden, at the ground's height when Hug ground is above 0; default 40, a
+  log slider 1–1000, typed down to 0.1), **Hug ground** (0: even everywhere; higher: thick at the ground's height,
+  thinning above it and thicker still below, a low mist). Hug ground measures from the ground's height even while the
   ground is hidden. Its Reset keeps whether fog shows, and makes a fog left half-thinned by a blend whole.
 
 Sky, halo and fog are part of the light, so they are saved, undone, carried by the mixer's B and
@@ -73,7 +73,7 @@ rays pass clear, so sunlight is not dimmed and there are no light shafts.
   the sun, the haze glows. And a white world stays white (the furnace test below).
 - The sky itself is never fogged: mixing it with its own color would change nothing.
 
-Solo ([Lights](lights.md)) darkens the sky and so turns the fog off.
+Solo ([Lights](lights.md)) darkens the sky and switches the fog off, which would otherwise turn black.
 
 Path tracing, bounces and the sun's shadow rays: [math.md, "Path tracing, briefly"](../math.md#path-tracing-briefly).
 

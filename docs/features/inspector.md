@@ -14,7 +14,7 @@ Every tab, section and row is listed in [controls.md, Inspector](../controls.md#
 how the number rows, color swatches and checkboxes behave. In short:
 
 - Click a tab's icon, or press ⌥⌘1–⌥⌘4. A section's heading opens and closes it; **Reset** puts its
-  settings back.
+  own settings back and leaves the other sections'.
 - A number row is one strip: drag the bar, or click the number to type. Move the pointer above or
   below the bar while dragging, or hold Option, for fine control.
 - Rest the pointer on any row for a tooltip: what the setting
@@ -70,6 +70,9 @@ All in `Foldscape/UI/`:
   `Inspector+Transforms.swift`, `Inspector+Colour.swift`, `Inspector+Finish.swift`, `Inspector+Lights.swift`,
   `Inspector+Sky.swift`, `Inspector+Fog.swift`, `Inspector+Ground.swift`, `Inspector+Lens.swift`,
   `Inspector+Post.swift`, `Inspector+Glow.swift`: the other sections.
+- In the model, which settings each section's Reset puts back: `Material.withDefaultColours()` /
+  `withDefaultFinish()` (`Finish.swift`), `Fractal.withDefaults(_:)` (`Fractal+Sections.swift`),
+  `Lighting.withDefaults(_:)` (`Lighting+Sections.swift`).
 - `InspectorTab.swift` (the four tabs and the remembered one), `InspectorSection.swift` (a heading
   with its Reset), `InspectorRow.swift` (the label column).
 - `SliderRow.swift`, `SliderBar.swift`, `SliderTravel.swift`: the number row, its bar, its
@@ -101,6 +104,12 @@ All in `Foldscape/UI/`:
   (directions, what greys a row out, "+1 lets in twice the light") and for the style below;
   its corrections were made (one-off, step 34c). The same for the Shape tab's: one was wrong (a
   drag with Move: Fractal turns the shape; Shift-drag slides it) and was fixed (one-off, step 34c-2).
+- `EverySettingTests.theShapeResetsSplitEveryFractalSetting` and
+  `theLightResetsSplitEveryLightingSetting`: every fractal setting is put back by exactly one
+  Shape tab section, every lighting setting by exactly one Light tab section (whether the fog
+  shows by none). Fractal's Reset also taking the base shape made the first fail (one-off, step 34d).
+- On screen (step 34d): Scale and Base Shape's Size typed, Fractal's Reset put back Scale only,
+  Base Shape's Reset Size only (to 0.45), and one Undo brought the Size back (one-off, step 34d).
 - On screen (step 28a): a drag on a bar, one Undo taking the whole drag back, typing a number,
   whole-number Iterations, all four tabs.
 - On screen (step 34a): Roughness and Slope amount dragged, then Finish's Reset put back
@@ -149,6 +158,12 @@ All in `Foldscape/UI/`:
   (about one and a half screens with the ground on) stays whole: the sky lights the scene and
   Warm / Neutral / Cool set the sun and sky together. The Shape tab, the longest, waits for the
   shape review (steps 36–37).
+- **A section's Reset is listed in the model, one list per section** (`Fractal.Section`,
+  `Lighting.Section`, and Material's two halves), with a test that every setting is in exactly one
+  list (step 34d). Written by hand in each section, two had drifted: Fractal's Reset put back the
+  whole fractal, and Base Shape's a box of size 1 where the default shape is 0.45. Ground, Glow,
+  Post, Lens, Placement and Camera each reset a whole part, keeping at most a field or two they
+  name (Show, the ground's height, Post's glow), so they need no list.
 - **Tooltips, not "?" buttons,** which would add a column of icons; tooltips are the Mac's way.
   They are written for someone making pictures, not someone who knows fractals or rendering: what
   you'll see, not how it is worked out; at most one technical word, explained; never the label

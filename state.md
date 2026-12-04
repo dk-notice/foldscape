@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (step 34c-2 done: Shape tab tooltips)
+Updated: 2026-12-04 (step 34d done: Batch 3's end checks; `v1.3` to tag)
 
 ## Now
 
@@ -96,7 +96,15 @@ Updated: 2026-12-04 (step 34c-2 done: Shape tab tooltips)
 - **Step 34c-2 is done:** the Shape tab's rows have tooltips too, so every inspector row has one;
   a row's `help:` can no longer be nil, and `InspectorHelpTests` checks every tab. Step 37 rewrites the
   tips of the Shape rows the review changes.
-- **Next: 34d (the batch-end checks), then the `v1.3` tag.** Start each step with `/next-step`.
+- **Step 34d is done: Batch 3's end checks** (results: `docs/plan.md`, "Batch-end checks"). The
+  code-only read of every doc found about 45 edge-case errors, all fixed; Metal validation was
+  clean. Two Reset bugs were fixed: Fractal's put back the whole fractal, Base Shape's a box of
+  size 1. The Shape and Light tabs' Resets are now listed in the model (`Fractal.Section`,
+  `Lighting.Section`) with a test. Three fresh-eyes points were fixed; six model-to-GPU check
+  gaps are parked (`docs/ideas.md`, "Checks between the model and the GPU"; suggested for step 40).
+- **Next: tag `v1.3`, then re-read Batch 4's outline (Shape review, steps 35–40) with the owner**
+  after they've used the app. Open bugs and tweaks (`docs/bugs.md`, `docs/tweaks.md`) suit a
+  housekeeping session first. Start each step with `/next-step`.
 - **Sheets have a recipe:** `docs/howto.md`, "Choosing a look from render sheets", lists the kept
   sheet suites and how to make one. A bar the range sheets render is defined once, in
   `Foldscape/UI/InspectorBars.swift`, for the row and the sheet. `HeadlightSheets.caves` are the
@@ -153,7 +161,9 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, timeline cursor,
   the Move picker, the shown light, the remembered headlight, Solo) live in `AppState`: not saved, not undone. Undo covers
   everything in the scene but the camera; one user action is one undo step.
-- **Inspector:** every checkbox, and every button that changes the scene, goes through `FileMenu.afterEditing`; checkboxes use
+- **Inspector:** a section's Reset is listed in the model (`Material` halves, `Fractal.Section`,
+  `Lighting.Section`), and `EverySettingTests` checks each setting is in exactly one list: a new
+  Shape, Surface or Light setting goes in one. Every checkbox, and every button that changes the scene, goes through `FileMenu.afterEditing`; checkboxes use
   `toggleRow`; every row takes its tooltip as a required, non-optional `help:` (`row` for anything that isn't a slider;
   `InspectorHelpTests`), in the tone set in `docs/features/inspector.md`, Decisions; every number with a bar goes through `SliderRow`, and a new row's range and curve are chosen on a sheet, its bar defined once in `InspectorBars.swift` (`RangeSheets`; `docs/features/inspector.md`, Decisions). `InspectorCheckboxTests` reads only the `Inspector*` files, so keep inspector
   sections in them. Which tab a new control goes on: `docs/features/inspector.md`, Decisions.

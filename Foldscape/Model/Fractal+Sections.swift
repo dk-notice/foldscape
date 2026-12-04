@@ -4,7 +4,7 @@ import Foundation
 // lists its settings here, so a new setting left out of all of them is reset by none:
 // `EverySettingTests` catches that, and a setting listed twice. Placement is a part of its own.
 
-extension Fractal {
+nonisolated extension Fractal {
     /// The Shape tab's sections that reset a part of the fractal.
     enum Section: CaseIterable {
         case fractal, baseShape, foldPlanes, preTransform, postTransform

@@ -4,7 +4,7 @@ import Foundation
 // (step 34d). Each section lists its settings here, so a new setting left out of all of them is
 // reset by none: `EverySettingTests` catches that, and a setting listed twice.
 
-extension Lighting {
+nonisolated extension Lighting {
     /// The Light tab's sections that reset a part of the lighting.
     enum Section: CaseIterable {
         /// The sun (its color too); the extra lights go.

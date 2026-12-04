@@ -37,15 +37,7 @@ extension Inspector {
 
     /// The sky, halo and bounces back to their defaults; the lights stay (their own section).
     private func resetSky() {
-        var lighting = state.scene.lighting
-        let defaults = Lighting()
-        lighting.skyBrightness = defaults.skyBrightness
-        lighting.skyHorizon = defaults.skyHorizon
-        lighting.skyZenith = defaults.skyZenith
-        lighting.haloStrength = defaults.haloStrength
-        lighting.haloSize = defaults.haloSize
-        lighting.bounces = defaults.bounces
-        state.set(\.lighting, to: lighting, actionName: "Reset Sky")
+        state.set(\.lighting, to: state.scene.lighting.withDefaults(.sky), actionName: "Reset Sky")
     }
 
     /// Sets the sun and sky colours in one undo step.

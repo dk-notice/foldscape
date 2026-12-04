@@ -173,6 +173,46 @@ struct EverySettingTests {
         #expect(finishReset.contains("roughness") && coloursReset.contains("foldAmount"))
     }
 
+    /// The Shape tab's Fractal, Base Shape, Fold Planes and transform sections (step 34d) each
+    /// put back their own part of the fractal: every setting is reset by exactly one. Before
+    /// this, Fractal's Reset put back the whole fractal and Base Shape's a box of the wrong size.
+    @Test func theShapeResetsSplitEveryFractalSetting() throws {
+        let fractal = Self.changed.fractal
+        let all = try Self.settings(of: fractal)
+        let reset = try Fractal.Section.allCases.map {
+            Set(Self.differences(all, try Self.settings(of: fractal.withDefaults($0))))
+        }
+        Self.expectEachResetByExactlyOne(all: Set(all.keys), reset: reset, where: "Fractal.take(_:from:)")
+        #expect(Fractal.Section.allCases.reduce(fractal) { $0.withDefaults($1) } == Fractal())
+        #expect(reset[0] == ["iterations", "scale", "centre"])
+    }
+
+    /// The Light tab's Lights, Sky and Fog sections (step 34d) each put back their own part of
+    /// the lighting; whether the fog shows is kept by all three, as the other parts' Show is.
+    @Test func theLightResetsSplitEveryLightingSetting() throws {
+        let lighting = Self.changed.lighting
+        let all = try Self.settings(of: lighting)
+        let reset = try Lighting.Section.allCases.map {
+            Set(Self.differences(all, try Self.settings(of: lighting.withDefaults($0))))
+        }
+        Self.expectEachResetByExactlyOne(all: Set(all.keys).subtracting(["fog.isShown"]), reset: reset,
+                                         where: "Lighting.take(_:from:)")
+        #expect(reset.allSatisfy { !$0.contains("fog.isShown") })
+        var expected = Lighting()
+        expected.fog.isShown = lighting.fog.isShown
+        #expect(Lighting.Section.allCases.reduce(lighting) { $0.withDefaults($1) } == expected)
+    }
+
+    private static func expectEachResetByExactlyOne(all: Set<String>, reset: [Set<String>], where place: String) {
+        for (i, a) in reset.enumerated() {
+            for b in reset[(i + 1)...] {
+                #expect(a.intersection(b).isEmpty, "Reset by two sections: \(a.intersection(b).sorted())")
+            }
+        }
+        let none = all.subtracting(reset.reduce(Set()) { $0.union($1) })
+        #expect(none.isEmpty, "Reset by no section (list it in \(place)): \(none.sorted())")
+    }
+
     // MARK: Loading and clamping
 
     @Test func saveAndLoadKeepEverySetting() throws {

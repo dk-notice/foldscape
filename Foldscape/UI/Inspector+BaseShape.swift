@@ -7,10 +7,7 @@ extension Inspector {
     var baseShapeSection: some View {
         let shape = state.scene.fractal.shape
         return InspectorSection(title: "Base Shape", isExpanded: $showsBaseShape, reset: {
-            var fractal = state.scene.fractal
-            fractal.shape = BaseShape()
-            fractal.shapeMorph = nil
-            state.set(\.fractal, to: fractal, actionName: "Reset Base Shape")
+            resetFractal(.baseShape, actionName: "Reset Base Shape")
         }) {
             if let morph = state.scene.fractal.shapeMorph {
                 // Left by Keep Mix part-way through a morph (step 12b). The rows below edit the

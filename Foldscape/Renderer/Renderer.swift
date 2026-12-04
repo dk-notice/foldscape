@@ -203,8 +203,9 @@ final class Renderer {
         var lightingUniforms = LightingUniforms(scene)
         var materialUniforms = MaterialUniforms(scene.material)
 
-        let renderPipeline = pipeline(PipelineKey(iterations: scene.fractal.iterations,
-                                                  // Never more than the uniforms hold, whatever the model says.
+        // Never more than the uniforms hold, whatever the model says: past MaxIterations the
+        // shader would read the bytes after `preRotations` as rotations.
+        let renderPipeline = pipeline(PipelineKey(iterations: scene.fractal.iterations.clamped(to: 0...Int(MaxIterations)),
                                                   planeCount: min(scene.fractal.planes.count, Int(MaxFoldPlanes)),
                                                   foldsRepeat: scene.fractal.foldPasses > 1,
                                                   extendedStack: scene.fractal.usesExtendedStack))

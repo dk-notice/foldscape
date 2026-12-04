@@ -21,8 +21,6 @@ extension Inspector {
 
     /// Distance and hug back to their defaults; whether it shows stays.
     private func resetFog() {
-        var fog = Fog()
-        fog.isShown = state.scene.lighting.fog.isShown
-        state.set(\.lighting.fog, to: fog, actionName: "Reset Fog")
+        state.set(\.lighting, to: state.scene.lighting.withDefaults(.fog), actionName: "Reset Fog")
     }
 }

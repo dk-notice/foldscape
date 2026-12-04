@@ -28,7 +28,8 @@ extension AppState {
         Task {
             let camera = await measure(scene)
             isMeasuringCamera = false
-            guard shownScene.camera == scene.camera, shownScene.placement == scene.placement else { return }
+            guard shownScene.camera == scene.camera, shownScene.fractal == scene.fractal,
+                  shownScene.placement == scene.placement else { return }
             guard let camera else {
                 NSSound.beep()
                 return

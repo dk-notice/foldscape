@@ -191,6 +191,11 @@ struct Inspector: View {
         { began in began ? state.beginEditDrag() : state.endEditDrag(actionName: actionName) }
     }
 
+    /// A Shape tab section's Reset: its own part of the fractal back to the defaults (`Fractal.Section`).
+    func resetFractal(_ section: Fractal.Section, actionName: String) {
+        state.set(\.fractal, to: state.scene.fractal.withDefaults(section), actionName: actionName)
+    }
+
     // MARK: Shared pieces
 
     static let axisNames = ["x", "y", "z"]

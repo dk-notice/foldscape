@@ -1,13 +1,16 @@
 import SwiftUI
 
-/// The material: the colour sources of `Material` (fold planes and trap banding, or the
-/// gradient; then slope), each with its colours (`ColourSwatch`) and amounts. Every change goes through
-/// `AppState.set`, so it can be undone. Only the planes in use show a swatch; the
+/// The Surface tab's Color section: the colour sources of `Material` (fold planes and trap
+/// banding, or the gradient; then slope), each with its colours (`ColourSwatch`) and amounts.
+/// How the surface reflects is the Finish section's (`Inspector+Finish.swift`). Every change
+/// goes through `AppState.set`, so it can be undone. Only the planes in use show a swatch; the
 /// others keep their colours for when planes are added.
 extension Inspector {
-    var materialSection: some View {
+    var colourSection: some View {
         let material = state.scene.material
-        return InspectorSection(title: "Material", isExpanded: $showsMaterial, reset: { state.set(\.material, to: Material(), actionName: "Reset Material") }) {
+        return InspectorSection(title: "Color", isExpanded: $showsColour, reset: {
+            state.set(\.material, to: state.scene.material.withDefaultColours(), actionName: "Reset Color")
+        }) {
             LabeledContent("Coloring") { colouringPicker }
             // A blend between the two (mixer, timeline, Keep Mix) shows both sets of rows.
             if material.gradientAmount < 1 {
@@ -32,27 +35,6 @@ extension Inspector {
             numberRow("Slope amount", \.material.slopeAmount, range: Material.amountRange, bar: .slopeAmount)
             numberRow("Slope angle", \.material.slopeAngle, range: Material.slopeAngleRange,
                       bar: .slopeAngle, unit: "°")
-            LabeledContent("Material") { materialPresetMenu }
-            toggleRow("Roughness and Metal per color", isOn: material.finishPerColour,
-                      help: "Each color gets its own Roughness and Metal, set in its swatch: gold veins in matte stone. The coat stays one for the whole surface.") { on in
-                state.set(\.material, to: state.scene.material.withFinishPerColour(on),
-                          actionName: on ? "Roughness and Metal per Color" : "One Roughness and Metal")
-            }
-            let perColourHelp = material.finishPerColour ? " With Roughness and Metal per color on, this is only the banding's (Planes, Fold color below 1)." : ""
-            numberRow("Roughness", \.material.roughness, range: Material.amountRange, bar: .roughness)
-                .help("1 is matte, like chalk. Lower gives a shine, sharper towards 0 (polished).\(perColourHelp)")
-                .disabled(!material.surfaceFinishShows)
-            numberRow("Metal", \.material.metal, range: Material.amountRange, bar: .metal)
-                .help("0 is stone, plastic or paint: a colorless shine over the color. 1 is metal: the reflection takes the surface color.\(perColourHelp)")
-                .disabled(!material.surfaceFinishShows)
-            numberRow("Glitter smoothing", \.material.glitterSmoothing, range: Material.amountRange, bar: .glitterSmoothing)
-                .help("Calms the sparkle of a shiny surface whose detail is finer than a pixel, so the picture settles in fewer samples. Higher is calmer, and a little darker and softer. Does nothing when no color in use shines and there is no coat.")
-                .disabled(!material.hasShine(planeCount: state.scene.fractal.planes.count))
-            numberRow("Coat", \.material.coat, range: Material.amountRange, bar: .coat)
-                .help("A clear glossy layer over the surface, like lacquer or glaze. 0 is none.")
-            numberRow("Coat roughness", \.material.coatRoughness, range: Material.amountRange, bar: .coatRoughness)
-                .help("How sharp the coat's reflections are: 0 is polished. The surface under it keeps its own Roughness.")
-                .disabled(material.coat <= 0)
         }
     }
 
@@ -73,27 +55,6 @@ extension Inspector {
         .pickerStyle(.segmented)
         .labelsHidden()
         .help("Planes: each patch takes the color of the fold plane that mirrored it most. Gradient: colors run in smooth bands that follow the form.")
-    }
-
-    /// The named materials (`MaterialPreset`): finishes, which keep the colors, then metals,
-    /// which also set one plain color. Each is one undo step.
-    private var materialPresetMenu: some View {
-        Menu("Choose") {
-            ForEach(MaterialPreset.finishes, id: \.name) { materialPresetButton($0) }
-            Divider()
-            ForEach(MaterialPreset.metals, id: \.name) { materialPresetButton($0) }
-        }
-        .fixedSize()
-        .controlSize(.small)
-        .help("Sets how the surface reflects (Roughness, Metal, Coat, Coat roughness). The metals below the line also replace the coloring with their own color.")
-    }
-
-    private func materialPresetButton(_ preset: MaterialPreset) -> some View {
-        Button(preset.name) {
-            FileMenu.afterEditing {
-                state.set(\.material, to: state.scene.material.applying(preset), actionName: "\(preset.name) Material")
-            }
-        }
     }
 
     /// The gradient: a preview of the ramp, its colours and how many, the named sets, repeat and offset.

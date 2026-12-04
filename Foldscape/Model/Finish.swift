@@ -65,4 +65,53 @@ nonisolated extension Material {
     var surfaceFinishShows: Bool {
         !finishPerColour || (gradientAmount < 1 && foldAmount < 1)
     }
+
+    // The Surface tab's two sections (step 34a) each reset their own half of the material.
+    // Each half lists its settings, so a new setting left out of both is reset by neither:
+    // `EverySettingTests` catches that, and a setting listed in both.
+
+    /// This material with the Finish section's settings at their defaults and the colors kept.
+    func withDefaultFinish() -> Material {
+        var material = self
+        material.takeFinish(from: Material())
+        return material
+    }
+
+    /// This material with the Color section's settings at their defaults and the finish kept.
+    func withDefaultColours() -> Material {
+        var material = self
+        material.takeColours(from: Material())
+        return material
+    }
+
+    /// The Finish section's settings: how the surface reflects, for the whole surface and
+    /// per color.
+    private mutating func takeFinish(from other: Material) {
+        roughness = other.roughness
+        metal = other.metal
+        glitterSmoothing = other.glitterSmoothing
+        coat = other.coat
+        coatRoughness = other.coatRoughness
+        finishPerColour = other.finishPerColour
+        planeFinishes = other.planeFinishes
+        gradientFinishes = other.gradientFinishes
+        topFinish = other.topFinish
+    }
+
+    /// The Color section's settings: the coloring, its colors and amounts, and the top color.
+    private mutating func takeColours(from other: Material) {
+        dark = other.dark
+        light = other.light
+        top = other.top
+        planeColours = other.planeColours
+        foldAmount = other.foldAmount
+        foldDetail = other.foldDetail
+        slopeAmount = other.slopeAmount
+        slopeAngle = other.slopeAngle
+        gradientAmount = other.gradientAmount
+        gradientColours = other.gradientColours
+        gradientCount = other.gradientCount
+        gradientRepeat = other.gradientRepeat
+        gradientOffset = other.gradientOffset
+    }
 }

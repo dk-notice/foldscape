@@ -74,13 +74,30 @@ struct ContentView: View {
         }
         ToolbarSpacer(.fixed)
         ToolbarItemGroup {
-            Picker("View", selection: $state.debugView) {
-                ForEach(DebugView.allCases, id: \.self) { Text($0.name).tag($0) }
+            // Menus holding an inline picker rather than pop-up pickers: a pop-up opens with the
+            // current choice over the button, so at the top of the screen it is cut off and
+            // scrolls; a menu drops down, with the current choice ticked (step 34a).
+            Menu {
+                Picker("View", selection: $state.debugView) {
+                    ForEach(DebugView.allCases, id: \.self) { Text($0.name).tag($0) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: {
+                Text(state.debugView.name)
             }
+            .accessibilityLabel("View")
             .help("What the picture shows: the shaded render or a debug view (⌘1–⌘7)")
-            Picker("Samples", selection: $state.sampleTarget) {
-                ForEach(AppState.sampleTargetChoices, id: \.self) { Text("\($0) samples").tag($0) }
+            Menu {
+                Picker("Samples", selection: $state.sampleTarget) {
+                    ForEach(AppState.sampleTargetChoices, id: \.self) { Text("\($0) samples").tag($0) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: {
+                Text("\(state.sampleTarget) samples")
             }
+            .accessibilityLabel("Samples")
             .help("How many samples per pixel the picture refines to")
         }
         ToolbarSpacer(.fixed)

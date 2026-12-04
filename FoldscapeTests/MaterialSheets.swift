@@ -122,6 +122,49 @@ struct MaterialSheets {
         })
     }
 
+    /// A material ball: the fractal at 0 iterations is its bare base shape, here a box rounded
+    /// by `rounding` of its half-side `size` (fully rounded is a sphere), standing on a matte
+    /// grey ground, in one plain red so a colorless shine and a metal's colored one tell apart.
+    static func ball(size: Double, rounding: Double) -> SceneModel {
+        var scene = plain([0.65, 0.30, 0.25], in: SceneModel())
+        scene.fractal.iterations = 0
+        scene.fractal.shape = BaseShape(size: size, rounding: rounding)
+        scene.ground.isShown = true
+        scene.ground.height = -size
+        scene.camera.target = [0, -0.2, 0]
+        scene.camera.distance = 4.2
+        return scene
+    }
+
+    /// Every entry of the Material menu across (step 33a), Chalk (matte) first to compare; a
+    /// sphere, a rounded cube (`ball`) and the default fractal seen close down.
+    @Test func presets() throws {
+        try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
+        let labelHeight = 20, margin = 8
+        var close = SceneModel()
+        close.camera.distance *= 0.45
+        let bases = [("Sphere", Self.ball(size: 1, rounding: 1)), ("Rounded cube", Self.ball(size: 0.8, rounding: 0.2)),
+                     ("Close", close)]
+        let columns = MaterialPreset.all  // Chalk, the matte look, first
+        let canvas = Canvas(width: margin + columns.count * (Self.tileWidth + margin),
+                            height: margin + bases.count * (Self.tileHeight + labelHeight + margin))
+        for (row, base) in bases.enumerated() {
+            for (column, preset) in columns.enumerated() {
+                var scene = base.1
+                scene.material = scene.material.applying(preset)
+                let picture = PixelImage(texture: Self.renderer.renderOffscreen(
+                    width: Self.tileWidth, height: Self.tileHeight, samples: 256,
+                    scene: scene.clamped(), debugView: .shaded))
+                let x = margin + column * (Self.tileWidth + margin)
+                let top = margin + row * (Self.tileHeight + labelHeight + margin)
+                canvas.text("\(base.0): \(preset.name)", x: x, y: top + 2, size: 12)
+                canvas.image(picture, x: x, y: top + labelHeight)
+            }
+        }
+        try canvas.pixelImage().writePNG(to: Self.output.appending(path: "presets.png"))
+        print("MATERIAL SHEETS: \(Self.output.path)")
+    }
+
     /// Coat roughness across under a full coat, the bases down (step 32).
     @Test func coatRoughness() throws {
         try Self.sheet("coat-roughness", columns: [0, 0.1, 0.2, 0.4, 0.7].map { roughness in

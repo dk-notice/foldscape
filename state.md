@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-03 (step 32 done: clear coat)
+Updated: 2026-12-04 (step 33a done: material presets)
 
 ## Now
 
@@ -66,12 +66,17 @@ Updated: 2026-12-03 (step 32 done: clear coat)
   from `MaterialSheets.coatRoughness`). New scenes and older files have Coat 0, where every picture
   is unchanged to the bit. A coat costs 1 to 3 % per sample. Not on the ground. How and why:
   `docs/features/surface.md`.
-- **Next: step 33 (material presets).** Start each step with `/next-step`.
+- **Step 33a is done:** Material → Choose on the Surface tab: eight finishes (keep the colors)
+  and three metals (Gold, Copper, Brushed Steel: also set one plain color). Values chosen on
+  `MaterialSheets.presets`, whose sphere and rounded cube (`MaterialSheets.ball()`) showed the
+  materials far better than the fractal did; the metals' measured colors came out pale and
+  were made deeper (owner chose, 2026-12-04). How and why: `docs/features/surface.md`.
+- **Next: step 33b (a material per fold color, the plan's split of step 33).** Start each step with `/next-step`.
 - **Sheets have a recipe:** `docs/howto.md`, "Choosing a look from render sheets", lists the kept
   sheet suites and how to make one. A bar the range sheets render is defined once, in
   `Foldscape/UI/InspectorBars.swift`, for the row and the sheet. `HeadlightSheets.caves` are the
   views to borrow for anything that must look right in the dark inside a shape. `MaterialSheets`
-  (Roughness across, Metal down, five scenes; Coat and Coat roughness across six surfaces) are the sheets to choose material values from;
+  (Roughness across, Metal down, five scenes; Coat and Coat roughness across six surfaces; every preset on a sphere, a rounded cube and the fractal) are the sheets to choose material values from (judge on the sphere first);
   `GroundSheets.shineSheets` is the same for the ground, and `rippleSheets` for its ripples.
 - Owner's questions from 2026-12-02, recorded: toolbar pop-ups that scroll, and whether View and Samples belong in
   the toolbar (`docs/tweaks.md`; the layout question is for step 34).

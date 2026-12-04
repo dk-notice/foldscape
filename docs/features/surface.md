@@ -48,6 +48,13 @@ new scene has none (Coat 0):
 (The pictures are the default scene with the camera at 0.45 of its distance; the third has the
 gold coloring above.)
 
+The **Material** menu sets all four in one click, from a list of named materials:
+
+- **Finishes** keep the scene's colors and set only how it reflects: Chalk, Satin, Polished
+  Stone, Glazed Ceramic, Lacquer, Brushed Metal, Polished Metal, Car Paint.
+- **Metals** (below the line: Gold, Copper, Brushed Steel) also give the whole surface their own
+  color, since a metal's reflection is its color.
+
 ## How to use it
 
 Inspector → Surface tab (⌥⌘2), **Material** section. Every row:
@@ -67,6 +74,10 @@ Inspector → Surface tab (⌥⌘2), **Material** section. Every row:
   last (one main color with fine veins). **Banding** dark and light are the two ends of the banding.
 - **Both:** **Top color**, **Slope amount** (how much of it covers surfaces facing straight up) and
   **Slope angle** (the tilt from straight up where it starts).
+- **Material → Choose:** a preset, as one undo step. A preset fills in the numbers and the file
+  stores the numbers, so they can be changed afterwards. Finishes set Roughness, Metal, Coat and
+  Coat roughness. A metal also sets Coloring to Planes with Fold color 0 and Slope amount 0, and
+  Banding from 0.7 of its color to its color. Glitter smoothing is never changed.
 - **Roughness** (0–1; 1 is matte) and **Metal** (0–1). Gold, copper or steel is Metal 1 with that
   metal's color as the surface color. A metal takes about three to four times the samples of a matte surface to settle; a non-metal's shine costs almost nothing.
   The [ground](ground.md) has its own Roughness and Metal (Light tab).
@@ -196,7 +207,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 ## Files
 
 - Model: `Foldscape/Model/Material.swift` (settings, ranges, defaults), `GradientSet.swift` (the
-  named sets), `GradientRamp.swift` (the ramp on the CPU, for the strip and tests), `Oklab.swift`,
+  named sets), `MaterialPreset.swift` (the Material menu's presets and `Material.applying(_:)`), `GradientRamp.swift` (the ramp on the CPU, for the strip and tests), `Oklab.swift`,
   `ScreenColour.swift`; blending in `Blend.swift`.
 - Renderer: `MaterialUniforms+Material.swift` (sends the gradient colors in Oklab).
 - Shaders: `colourSources()` in `Foldscape/Shaders/DistanceEstimate.h` (the record);
@@ -299,6 +310,15 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - On screen: dragging Coat to 0.9 restarted the picture, which came out darker and glossier,
   and un-greyed Coat roughness and Glitter smoothing; dragging Coat roughness changed it
   again; Undo twice put both back (step 32).
+- `MaterialPresetTests`: every preset's values are inside their ranges and the names are
+  unique; a finish changes only Roughness, Metal, Coat and Coat roughness; a metal gives one
+  plain color (Planes, Fold color 0, Slope amount 0); applying one is one undo step; the mixer
+  half-way between the matte default and a gold lacquer gives half-way numbers and colors.
+- The presets were chosen on `MaterialSheets.presets` (every preset across; a sphere, a rounded
+  cube and the default seen close down). The metal colors were chosen on a one-off sheet of
+  three depths per metal (one-off, step 33a).
+- On screen: Material → Choose → Gold turned the default shape gold (Planes, Roughness 0.2,
+  Metal 1) and restarted the picture; one Undo put every row back (step 33a).
 - How many samples a shine needs was measured with the opt-in `SampleSheets`
   ([Rendering](rendering.md), Decisions, "Sample numbers").
 - `GuideImageTests`: the denoiser's guides carry a metal's mirror color and roughness, none for a
@@ -339,6 +359,8 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   same glitter seen directly.
 - A highlight from the headlight or an extra light has no test of its own: they go through the
   same `reflected()` as the sun's.
+- The presets were judged by eye at 256 samples under the default light and sky only; no
+  other preset scene or lighting was looked at.
 - The coat is not compared with another renderer's pictures, and how many samples a coated
   surface needs was not measured on `SampleSheets` (a non-metal's shine, which a coat is, cost
   almost nothing there). The darkening's two numbers (0.6 and 0.09) are worked out for a coat
@@ -347,6 +369,9 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 
 ## Known limits
 
+- The metals mirror their surroundings, so under a pale sky they look paler; a preset is not
+  adjusted to the scene's light. The coated presets (Glazed Ceramic, Lacquer, Car Paint) are
+  grainier than the others at the same sample count (the coat's reflection settles slowly, below).
 - With Planes, only two or three plane colors show in a typical view: some planes rarely win.
 - At low iteration counts the gradient can come out speckled (3 iterations in the pictures on
   [Shape](shape.md)); not investigated.
@@ -532,6 +557,19 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   `RangeSheets` row (the default shape and Megastructure as polished metal, seven steps) the
   default shape calms in even steps and Megastructure, with its flat faces, hardly changes
   (step 31c).
+- **Material presets are finishes or metals, and fill in values, not a name** (step 33a). A
+  metal's reflection is its color, so gold over a gradient wouldn't read as gold: a metal
+  preset replaces the coloring (one undo brings it back); a finish keeps it. Like the gradient
+  sets, files store the numbers, so older files and blends need nothing new. Glitter smoothing
+  is left alone: it is about the picture's size, not the material.
+- **The presets are judged on a sphere first** (step 33a). On the fractal, its fine detail,
+  colors and hollows hid the differences (Chalk and Satin looked alike); a sphere and a
+  rounded cube on a grey ground show the highlight's size, the rim and the reflections plainly.
+- **The metal colors are the commonly quoted ones made deeper** (owner chose from a sheet,
+  2026-12-04). As quoted for real-time renderers (gold 1.00, 0.71, 0.29 in linear light; steel
+  starts from iron's; not checked against a primary source) a polished metal under the default sky
+  read as cream once the tone map had squeezed it. Gold and copper are the measured values to
+  the power 2.2, steel to 1.6 (`MaterialPreset.swift`).
 - **Coloring is a uniform, not a function constant.** Measured on the then default scene at
   1600 × 1000, 2026-11-30: 15.3 ms per sample with Planes, Gradient or a crossfade, 15.4 before the
   gradient existed. Fold colors cost 2 % or less over plain banding at 2304 × 1800 on an M4 Max

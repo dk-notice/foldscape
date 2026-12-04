@@ -91,6 +91,7 @@ nonisolated struct Material: Codable, Equatable {
         [0.90, 0.82, 0.62], [0.55, 0.18, 0.10], [0.55, 0.52, 0.30],
     ]
 
+    /// Nearly polished, like fresh lacquer (chosen from `MaterialSheets.coatRoughness`, step 32).
     static let defaultCoatRoughness = 0.1
 
     static let defaultPlaneColours = earthTones.map(ScreenColour.linear)

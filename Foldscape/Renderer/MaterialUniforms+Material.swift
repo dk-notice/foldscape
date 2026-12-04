@@ -2,9 +2,6 @@ import Foundation
 import simd
 
 extension MaterialUniforms {
-    /// Temporary (step 32): the coat sheet renders with and without the darkening under a coat.
-    nonisolated(unsafe) static var coatDarkeningForSheets = 1.0
-
     /// The GPU's float copy of the material (gradient colours in Oklab), with the two friendly settings turned into
     /// what the shader uses: fold detail into a weight ratio between iterations, the slope
     /// angle into the two normal heights of its fade.
@@ -45,6 +42,5 @@ extension MaterialUniforms {
         glitterSpread = Float(4 * material.glitterSmoothing * material.glitterSmoothing)
         coat = Float(material.coat)
         coatRoughness = Float(material.coatRoughness)
-        coatDarkening = Float(MaterialUniforms.coatDarkeningForSheets)
     }
 }

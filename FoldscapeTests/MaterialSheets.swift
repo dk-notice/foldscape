@@ -126,13 +126,4 @@ struct MaterialSheets {
             ("Coat roughness \(roughness)", { $0.material.coat = 1; $0.material.coatRoughness = roughness })
         })
     }
-
-    /// Temporary (step 32): a full coat with and without the darkening under it.
-    @Test func coatDarkening() throws {
-        defer { MaterialUniforms.coatDarkeningForSheets = 1 }
-        try Self.sheet("coat-darkening", columns:
-            [("no coat", { _ in MaterialUniforms.coatDarkeningForSheets = 1 })] + [0.0, 0.5, 1.0].map { amount in
-                ("Coat 1, wet look \(amount)", { $0.material.coat = 1; MaterialUniforms.coatDarkeningForSheets = amount })
-            })
-    }
 }

@@ -102,7 +102,7 @@ struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.metal) == 292)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.glitterSpread) == 296)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.coat) == 300)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.coatDarkening) == 308)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.coatRoughness) == 304)
         #expect(MemoryLayout<MaterialUniforms>.stride == 320)
     }
 

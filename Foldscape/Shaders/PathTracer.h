@@ -293,7 +293,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         // A clear coat (step 32, Gloss.h), on the fractal only. Without one nothing here runs,
         // so those pictures keep every bit.
         bool coated = !onGround && material.coat > 0.0;
-        if (coated) albedo = underCoat(albedo, roughness, metal, material.coat * material.coatDarkening);
+        if (coated) albedo = underCoat(albedo, roughness, metal, material.coat);
         if (bounce == 0) {
             firstHit = FirstHit{true, p, normal, albedo, glossy ? 1.0 : 0.0, glossy ? roughness : 1.0,
                                 glossy ? metal : 0.0};

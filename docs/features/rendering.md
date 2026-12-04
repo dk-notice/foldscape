@@ -228,7 +228,9 @@ flight were measured and dropped: the numbers are under Decisions, below.
   not speckles. Before step 31b the grounds were far worse (mirror 1.54 and 4.6 % at 128, 0.80
   and 2.8 % at 1024; brushed metal 2.30 and 1.11), because of bright speckles; their cure is
   on the [Surface](surface.md) page. The parked speed ideas (adaptive sampling, quality modes)
-  were weighed here and not chosen. (step 31)
+  were weighed here and not chosen. A polished shape seen so that its detail is finer than
+  a pixel is slower still (16.6 % of pixels off by more than 8 at 256 samples in one view);
+  Glitter smoothing on the [Surface](surface.md) page is for that. (step 31)
 - **A reflection is another reason final renders are raw:** denoised alone, the mirror ground
   stays at 1.8 (5.7 % of pixels over 8) and rippled water at 2.9 (7.2 %) even at 1024 samples.
   The denoiser's guide images describe the ground, not what shows in it. The window fades to

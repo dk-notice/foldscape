@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-03 (step 31 done: noise check and the speckle cure)
+Updated: 2026-12-03 (step 31 done: noise check, the speckle cure, Glitter smoothing)
 
 ## Now
 
@@ -45,7 +45,7 @@ Updated: 2026-12-03 (step 31 done: noise check and the speckle cure)
   fade out and roughen it instead. New and older grounds stay flat, and flat pictures are
   unchanged to the bit. Ripples stand still and Waves run along x: moving them is parked
   (`docs/ideas.md`, "Moving ripples"). How and why: `docs/features/ground.md`.
-- **Step 31 is done (31a, 31b):** shiny scenes were measured on `SampleSheets` (`shinySheets`,
+- **Step 31 is done (31a, 31b, 31c):** shiny scenes were measured on `SampleSheets` (`shinySheets`,
   `speckles`). **Sample numbers for shiny scenes:** the window's 256 stays; a non-metal's shine
   and a mirror ground settle like matte; a brushed metal ground and rippled water have about
   twice the grain at the same count; a metal surface (gold, steel) needs three to four times
@@ -54,7 +54,12 @@ Updated: 2026-12-03 (step 31 done: noise check and the speckle cure)
   matte bounce is widened to α = 0.4 (owner chose 0.4 from a sheet; `docs/features/surface.md`,
   Decisions). Cost: sunlight a shiny surface throws onto a matte one is blurred and 2 to 3 %
   dimmer; narrowing the widening as samples build up is parked (`docs/ideas.md`). Adaptive
-  sampling and quality modes were weighed and stay parked.
+  sampling and quality modes were weighed and stay parked. **31c, Glitter smoothing** (Surface
+  tab, default 0, older files open at 0: owner, 2026-12-03): a polished shape with detail
+  finer than a pixel glitters and settles slowly (the owner's scene: 16.6 % of pixels still
+  off at 256 samples); the slider widens highlights where the surface bends within the pixel
+  (3.2 % at 0.5) and makes the picture a little darker and softer, for 11 to 15 % more time
+  per sample. At 0 nothing changes.
 - **Next: step 32 (clear coat).** Start each step with `/next-step`.
 - **Sheets have a recipe:** `docs/howto.md`, "Choosing a look from render sheets", lists the kept
   sheet suites and how to make one. A bar the range sheets render is defined once, in
@@ -127,7 +132,9 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **A light's highlight goes through `Gloss.lightAlpha`,** which `radiance()` widens by the
   path's `blur` (step 31b): a new shiny layer (clear coat, step 32) must use it for its own
   highlight and set `blur` after its bounce, or the speckles come back
-  (`GlossRenderTests.aShortRenderOfAShinyGroundHasFewSpeckles` covers the ground only).
+  (`GlossRenderTests.aShortRenderOfAShinyGroundHasFewSpeckles` covers the ground only). The
+  same lines add Glitter smoothing's widening (`surfaceBend()`, step 31c; never fold it into `surfaceNormal()`: that changed a matte picture's bits): a new
+  shiny layer on the fractal should take it too.
 - **No sample may carry on more light than a white surface would** (`GlossTests`, `FurnaceTests`):
   a new material layer (clear coat, step 32) splits the light of one sampled facet, it doesn't add
   a lobe on top (`docs/features/surface.md`, Decisions).

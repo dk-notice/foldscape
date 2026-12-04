@@ -137,17 +137,29 @@ static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, 
 // The "tetrahedron" finite difference samples the distance at four corners of a tiny
 // tetrahedron instead of six axis points: same accuracy, two fewer evaluations.
 // Source: Inigo Quilez, "Normals for an SDF" (iquilezles.org/articles/normalsSDF).
-//
-// `bend` reports how much the surface bends within the tetrahedron (one pixel wide at a camera
-// ray's hit), at no cost. On a flat face the four readings agree on one direction and their sum
-// is 4 · offset long (the distance grows by 1 per unit: the folds only mirror and scale). Across
-// a crease or over detail smaller than the tetrahedron they pull different ways and the sum
-// comes out shorter. With L that length as a share of the flat one, bend = (1 − L) / L: 0 on a
-// flat face, growing as the readings disagree. That is Toksvig's measure of how widely normals
+static float3 surfaceNormal(float3 p, constant FractalUniforms& fractal, float offset)
+{
+    const float2 k = float2(1.0, -1.0);
+    return normalize(k.xyy * placedDistance(p + k.xyy * offset, fractal) +
+                     k.yyx * placedDistance(p + k.yyx * offset, fractal) +
+                     k.yxy * placedDistance(p + k.yxy * offset, fractal) +
+                     k.xxx * placedDistance(p + k.xxx * offset, fractal));
+}
+
+// How much the surface bends within the normal's tetrahedron (one pixel wide at a camera
+// ray's hit): 0 on a flat face, growing where the four readings disagree. On a flat face they
+// agree on one direction and their sum is 4 · offset long (the distance grows by 1 per unit:
+// the folds only mirror and scale). Across a crease, or over detail smaller than the
+// tetrahedron, they pull different ways and the sum comes out shorter. With L that length as
+// a share of the flat one, bend = (1 − L) / L. That is Toksvig's measure of how widely normals
 // are spread, which he takes from the length of an averaged normal ("Mipmapping Normal Maps",
 // 2005), here from a gradient the finite difference has already averaged. Glitter smoothing
 // uses it (PathTracer.h).
-static float3 surfaceNormal(float3 p, constant FractalUniforms& fractal, float offset, thread float& bend)
+// It takes its own four readings, the same as surfaceNormal()'s. Having surfaceNormal() report
+// it, or choosing between two versions of surfaceNormal(), changed a few pixels' last bits in
+// one matte picture (a placed shape; most likely the compiler's fast maths grouped the sums
+// differently), and matte pictures keep every bit. So it is read only when the slider is up.
+static float surfaceBend(float3 p, constant FractalUniforms& fractal, float offset)
 {
     const float2 k = float2(1.0, -1.0);
     float3 gradient = k.xyy * placedDistance(p + k.xyy * offset, fractal) +
@@ -157,14 +169,7 @@ static float3 surfaceNormal(float3 p, constant FractalUniforms& fractal, float o
     float agreement = min(length(gradient) / (4.0 * offset), 1.0);
     // Less a little, so a flat face reads exactly 0 whatever the readings' rounding (measured
     // on a flat box face: about 1e-6). The floor on the divisor: no division by nothing.
-    bend = max((1.0 - agreement) / max(agreement, 0.05) - 0.001, 0.0);
-    return normalize(gradient);
-}
-
-static float3 surfaceNormal(float3 p, constant FractalUniforms& fractal, float offset)
-{
-    float bend;
-    return surfaceNormal(p, fractal, offset, bend);
+    return max((1.0 - agreement) / max(agreement, 0.05) - 0.001, 0.0);
 }
 
 // The hit point moved onto the surface itself. A march stops up to a pixel's width short of

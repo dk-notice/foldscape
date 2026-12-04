@@ -272,8 +272,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         float t = onGround ? tGround : marched.t;
         float3 p = ray.origin + t * ray.direction;
         if (bounce == 0) tolerance = normalOffset(t, p, pixelAngle);
-        float bend = 0.0;
-        float3 normal = onGround ? groundNormal : surfaceNormal(p, fractal, tolerance, bend);
+        float3 normal = onGround ? groundNormal : surfaceNormal(p, fractal, tolerance);
         float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, fractal, material);
         // The shine (Gloss.h): the fractal's own, or the ground's (step 30b).
         bool glossy = onGround ? lighting.ground.mode == GroundModeShiny : hasGloss(material);
@@ -319,9 +318,11 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             // sees facets tilted every way, as a rougher surface's are. Counted as that much more
             // spread (added to α², as the ripples too small to see are: Ground.h). Only for
             // lights' highlights and for `blur`; the bounce keeps the surface's own sharpness.
-            float widening = material.glitterSpread * bend;
-            if (widening > 0.0) spread = sqrt(min(gloss.alpha * gloss.alpha + widening, 1.0));
-            else spread = gloss.alpha;
+            spread = gloss.alpha;
+            if (!onGround && material.glitterSpread > 0.0) {
+                float widening = material.glitterSpread * surfaceBend(p, fractal, tolerance);
+                if (widening > 0.0) spread = sqrt(min(gloss.alpha * gloss.alpha + widening, 1.0));
+            }
             gloss.lightAlpha = max(max(gloss.lightAlpha, spread), highlightAlphaAfterMatte * blur);
         }
 

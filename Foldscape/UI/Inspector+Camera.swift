@@ -22,7 +22,7 @@ extension Inspector {
                       format: .number.precision(.significantDigits(1...4)))
             SliderRow(label: "Yaw", value: camera(\.yaw, -180...180),
                       bar: SliderTravel(range: -180...180),
-                      help: "Circles the camera around its target, left and right. Dragging in the picture does the same.",
+                      help: "Circles the camera left or right around its target. Dragging the picture, with Move set to Camera, turns it too.",
                       unit: "°")
             SliderRow(label: "Pitch", value: camera(\.pitch, OrbitCamera.pitchRange),
                       bar: SliderTravel(range: OrbitCamera.pitchRange),

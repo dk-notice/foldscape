@@ -11,7 +11,7 @@ extension Inspector {
             // most of the default view to soft patches, so the slider stops there.
             numberRow("Aperture", \.lens.aperture, range: Lens.apertureRange, bar: .aperture,
                       percent: true, unit: "%", format: lensFormat,
-                      help: "How blurry things in front of and behind the focus get. 0: all sharp. A little makes the fractal look small and close, like a macro photo.")
+                      help: "How blurry things in front of and behind the focus get. 0: all sharp. A little makes the fractal look small, like a macro photo.")
             numberRow("Focus", \.lens.focus, range: Lens.focusRange, slider: 0.1...10, scale: .logarithmic,
                       unit: "×", format: lensFormat,
                       help: "Where the picture is sharpest, as a multiple of the camera's distance: 1 is the target. Only shows with some Aperture.")

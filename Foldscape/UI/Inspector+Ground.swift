@@ -24,10 +24,10 @@ extension Inspector {
                 }
                 numberRow("Roughness", \.ground.roughness, range: Ground.shineRange, bar: .groundRoughness,
                           actionName: "Change Ground Roughness",
-                          help: "1: matte. Lower: shinier; 0 is a mirror of the sky and the shape.")
+                          help: Self.roughnessHelp)
                 numberRow("Metal", \.ground.metal, range: Ground.shineRange, bar: .groundMetal,
                           actionName: "Change Ground Metal",
-                          help: "0: stone or water, a colorless reflection, strongest at a low angle. 1: metal, a reflection tinted by the ground's color.")
+                          help: "0: stone or water, with a colorless reflection, strongest at a low angle. 1: metal, whose reflections take the ground's color.")
                 numberRow("Ripples", \.ground.ripples, range: Ground.ripplesRange, bar: .groundRipples,
                           actionName: "Change Ground Ripples",
                           help: "How steep the ripples are. 0: flat. They show best on a shiny ground, as water.")

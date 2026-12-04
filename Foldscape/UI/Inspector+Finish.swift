@@ -10,17 +10,17 @@ extension Inspector {
         return InspectorSection(title: "Finish", isExpanded: $showsFinish, reset: {
             state.set(\.material, to: state.scene.material.withDefaultFinish(), actionName: "Reset Finish")
         }) {
-            row("Material", help: "Ready-made finishes, from chalk to car paint: they set Roughness, Metal and the coat below. The metals under the line also paint the shape one color.") {
+            row("Material", help: "Ready-made finishes, from chalk to car paint: each sets Roughness, Metal and the coat for the whole surface. Metals under the line also paint the shape one color.") {
                 materialPresetMenu
             }
             toggleRow("Roughness and Metal per color", isOn: material.finishPerColour,
-                      help: "Gives each color its own Roughness and Metal, set in its swatch: gold veins in matte stone, say. The coat stays one for the whole surface.") { on in
+                      help: "Gives each color its own Roughness and Metal, set in its swatch: gold veins in matte stone. The coat stays one for the whole surface.") { on in
                 state.set(\.material, to: state.scene.material.withFinishPerColour(on),
                           actionName: on ? "Roughness and Metal per Color" : "One Roughness and Metal")
             }
             // With a finish per color, these two set only the banding's, and are greyed out
             // when no banding shows.
-            let perColourHelp = material.finishPerColour ? " With Roughness and Metal per color on, this sets only the banding's (Planes, Fold color below 1)." : ""
+            let perColourHelp = material.finishPerColour ? " Per color on: only the banding's." : ""
             numberRow("Roughness", \.material.roughness, range: Material.amountRange, bar: .roughness,
                       help: Self.roughnessHelp + perColourHelp)
                 .disabled(!material.surfaceFinishShows)
@@ -28,12 +28,12 @@ extension Inspector {
                       help: Self.metalHelp + perColourHelp)
                 .disabled(!material.surfaceFinishShows)
             numberRow("Glitter smoothing", \.material.glitterSmoothing, range: Material.amountRange, bar: .glitterSmoothing,
-                      help: "Calms the sparkle of a shiny shape with detail finer than a pixel, so the picture settles sooner. Higher: calmer, a little darker and softer. Greyed out while nothing shines.")
+                      help: "Calms the sparkle of fine shiny detail, so the picture settles sooner. Higher: calmer, slightly darker and softer. Grayed out while nothing shines.")
                 .disabled(!material.hasShine(planeCount: state.scene.fractal.planes.count))
             numberRow("Coat", \.material.coat, range: Material.amountRange, bar: .coat,
                       help: "A clear glossy layer over the surface, like lacquer or glaze; the color under it looks deeper. 0: none.")
             numberRow("Coat roughness", \.material.coatRoughness, range: Material.amountRange, bar: .coatRoughness,
-                      help: "How sharp the coat's reflections are: 0 is polished. The surface under it keeps its own Roughness. Greyed out while Coat is 0.")
+                      help: "How sharp the coat's reflections are: 0 is polished. The surface under it keeps its own Roughness. Grayed out while Coat is 0.")
                 .disabled(material.coat <= 0)
         }
     }

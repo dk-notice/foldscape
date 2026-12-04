@@ -7,7 +7,7 @@ extension Inspector {
     var postSection: some View {
         InspectorSection(title: "Post", isExpanded: $showsPost, reset: resetPost) {
             postRow("Exposure", \.post.exposure, range: Post.exposureRange, bar: .exposure, unit: "EV",
-                    help: "Brightens or darkens the whole picture, like a camera's exposure. +1 is twice as bright.")
+                    help: "Brightens or darkens the whole picture, like a camera's exposure. +1 lets in twice the light.")
             row("Tone map", help: "How very bright light is brought into the screen's range, as a film stock would. Each gives highlights and colors its own character.") {
                 Picker("Tone map", selection: sceneValue(\.post.toneMap, actionName: "Change Tone Map")) {
                     ForEach(Post.ToneMap.allCases, id: \.self) { Text($0.name).tag($0) }
@@ -24,7 +24,7 @@ extension Inspector {
                     help: "Film grain: fine noise over the picture. A little makes it look photographic. 0: off.")
             postRow("Chromatic aberration", \.post.chromaticAberration, range: Post.chromaticAberrationRange,
                     bar: .chromaticAberration, percent: true, unit: "%",
-                    help: "Colored fringes towards the edges of the picture, as a simple lens makes. 0: off.")
+                    help: "Colored fringes toward the edges of the picture, as a simple lens makes. 0: off.")
             gradeRows
         }
     }

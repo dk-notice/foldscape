@@ -14,7 +14,7 @@ extension Inspector {
                           help: "How far away things are half hidden. Smaller: thicker fog.")
                 numberRow("Hug ground", \.lighting.fog.hug, range: Fog.hugRange, bar: .fogHug,
                           actionName: "Change Fog Hug",
-                          help: "0: even haze everywhere. Higher: mist that lies low at the ground's height and thins upwards, even with the ground hidden.")
+                          help: "0: even haze everywhere. Higher: mist that lies low at the ground's height and thins upward, even with the ground hidden.")
             }
         }
     }

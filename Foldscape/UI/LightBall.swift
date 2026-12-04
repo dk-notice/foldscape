@@ -16,7 +16,7 @@ import SwiftUI
 /// it lasts, and it's one undo step ("Move Sun", "Move Light") when it ends.
 struct LightBall: View {
     /// The tooltip of the ball's row (Lights section), which covers the ball too.
-    static let help = "Where each light shines from, as the camera sees the scene. Click a dot to pick its light, drag it to move it; a hollow ring shines from behind. Double-click a dot to flip it front to back."
+    static let help = "Where each light shines from, as the camera sees the scene. Drag a dot to move its light; double-click it to flip it front to back."
     let state: AppState
     var diameter: CGFloat = 132
 

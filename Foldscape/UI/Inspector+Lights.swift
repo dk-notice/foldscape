@@ -54,13 +54,13 @@ extension Inspector {
                 Button { FileMenu.afterEditing { state.removeLight(at: index) } } label: {
                     Image(systemName: "minus")
                 }
-                .help("Remove light \(index + 1)")
+                .help("Remove light \(index + 1).")
                 .accessibilityLabel("Remove Light")
             }
             Button { FileMenu.afterEditing { state.addLight() } } label: {
                 Image(systemName: "plus")
             }
-            .help("Add a directional light: a fill light opposite the sun, a third as bright")
+            .help("Add a light from far away, like a second sun: a fill light opposite the sun, a third as bright.")
             .accessibilityLabel("Add Light")
             .disabled(!state.canAddLight)
             headlightSwitch
@@ -75,8 +75,8 @@ extension Inspector {
         let button = Button { FileMenu.afterEditing { state.switchHeadlight(on: !isOn) } } label: {
             Image(systemName: isOn ? "flashlight.on.fill" : "flashlight.off.fill")
         }
-        .help(isOn ? "Switch the headlight off. Its settings come back when it is switched on again"
-                   : "Switch the headlight on: a gentle light at the camera that reaches crevices and insides")
+        .help(isOn ? "Switch the headlight off. Its settings come back when it is switched on again."
+                   : "Switch the headlight on: a gentle light at the camera that reaches crevices and insides.")
         .accessibilityLabel("Headlight")
         .accessibilityValue(isOn ? "On" : "Off")
         .disabled(!state.canSwitchHeadlight)
@@ -117,7 +117,7 @@ extension Inspector {
                          help: "How high the light is: 90 is straight overhead, 0 level with the horizon, below 0 from underneath. Low light gives long shadows.")
                 // After a half-typed azimuth is sent, so the switch keeps the typed light.
                 toggleRow("Follows camera", isOn: light.followsCamera,
-                          help: "Turns this light with the camera as you orbit, so the picture stays lit from the same side. Azimuth then counts from the camera: 0 is behind it.") {
+                          help: "Turns this light with the camera as you orbit, so the same side stays lit. Azimuth 0 is then behind the camera.") {
                     state.setFollowsCamera(choice, $0)
                 }
                 lightNumberRow("Size", choice, \.size, noun: noun, range: Lighting.sunSizeRange, bar: .lightSize, unit: "°",
@@ -126,17 +126,17 @@ extension Inspector {
             if light.kind == .headlight {
                 lightNumberRow("Distance", choice, \.distanceAhead, noun: noun, range: Light.distanceAheadRange,
                                bar: .headlightDistance,
-                               help: "Moves the headlight out from the camera towards its target. 0: flat light from the camera, no shadows. Further: a lantern among the shapes, casting shadows; inside a wall it goes dark.")
+                               help: "How far ahead of the camera the headlight sits; 1 is at the target. 0: flat light, no shadows. Further: a lantern among the shapes, casting shadows.")
                 lightNumberRow("Size", choice, \.size, noun: noun, range: Lighting.sunSizeRange, bar: .headlightSize,
                                unit: "°",
-                               help: "The bulb's size: bigger gives softer shadows. Greyed out at Distance 0, where the headlight casts no shadows to soften.")
+                               help: "The bulb's size: bigger gives softer shadows. Grayed out at Distance 0, where the headlight casts no shadows to soften.")
                     .disabled(light.distanceAhead <= 0)
                     .opacity(light.distanceAhead <= 0 ? 0.5 : 1)
                 lightNumberRow("Beam width", choice, \.beamWidth, noun: noun, range: Light.beamWidthRange,
                                bar: .beamWidth, unit: "°",
                                help: "How wide the beam spreads around the way the camera looks. Narrow: a spotlight. Wide: a floodlight. 360 lights every way.")
                 lightNumberRow("Soft edge", choice, \.beamEdge, noun: noun, range: Light.beamEdgeRange, bar: .beamEdge,
-                               help: "0: the beam ends in a sharp circle. 1: it fades gently all the way from the middle. Greyed out for a 360 beam, which has no edge.")
+                               help: "0: the beam ends in a sharp circle. 1: it fades gently from the middle. Grayed out for a 360 beam, which has no edge.")
                     .disabled(light.beamWidth >= Light.allRoundBeam)
                     .opacity(light.beamWidth >= Light.allRoundBeam ? 0.5 : 1)
                 lightNumberRow("Fall-off", choice, \.falloff, noun: noun, range: Light.falloffRange,

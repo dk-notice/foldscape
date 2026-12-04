@@ -26,7 +26,7 @@ extension Inspector {
             numberRow("Halo size", \.lighting.haloSize, range: Lighting.haloSizeRange, bar: .haloSize, unit: "°",
                       actionName: "Change Halo Size",
                       help: "How far the sun's glow spreads: the angle from the sun where it is half as bright.")
-            row("Bounces", help: "How many times light bounces between surfaces. More: deep crevices and insides fill with light, but each sample takes longer.") {
+            row("Bounces", help: "How many times light bounces between surfaces. More: deep crevices and insides fill with light, but the picture takes longer to clear.") {
                 Stepper(value: bounces, in: Lighting.bounceRange) {
                     Text("\(state.scene.lighting.bounces)").monospacedDigit()
                 }

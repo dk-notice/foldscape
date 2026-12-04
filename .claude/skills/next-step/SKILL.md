@@ -99,7 +99,7 @@ Kind of session, from the arguments or the plan:
   and say what was built and how it was tested, with the details of any one-off check (a planted
   fault, a before/after comparison). Then run `scripts/check-docs.py`, and a separate
   agent fact-checks every changed doc against the code; fix what it finds.
-- Update `state.md` (a current snapshot: rewrite, don't append). Tell the owner in one line that it was
+- Update `state.md` (a current snapshot: rewrite, don't append; follow the rules at its top). Tell the owner in one line that it was
   updated.
 - Merge into `main`, then rebuild and test `main`. The session is in the main checkout, on the
   step branch. If `git status --short` shows uncommitted changes, stop and tell the owner.
@@ -122,7 +122,7 @@ Kind of session, from the arguments or the plan:
   tests (owner, 2026-11-30: push when it is the right time); never force-push. If GitHub refuses
   the push (secret scanning's push protection is on), stop and tell the owner; never bypass it.
 - If this step ends a batch: before tagging, run the code-only read of the docs (`docs/howto.md`,
-  "Docs for a step"), the fresh-eyes code review and the Metal validation run (both in
-  `docs/howto.md`), deal with what they find, and note each under "Batch-end checks" in
+  "Docs for a step"), the fresh-eyes code review, the Metal validation run and
+  trimming `state.md` (all three in `docs/howto.md`), deal with what they find, and note each under "Batch-end checks" in
   `docs/plan.md`; then suggest tagging `main` (`v1.1`, …) and picking the next batch with the owner.
 - Don't start the next step unasked.

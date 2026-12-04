@@ -6,6 +6,11 @@ says what was seen, where and when, whether it has been reproduced, and a first 
 A fixed bug is deleted from here in the commit that fixes it. Limits accepted on purpose are not
 bugs: they are under "Known limits" on the feature's page in [features/](features/).
 
+- **Double-clicking the title bar doesn't zoom the window** (owner, 2026-12-04): macOS should
+  zoom (or minimize, per System Settings → Desktop & Dock) on a double-click in the title bar or
+  the toolbar's empty space; Foldscape does nothing. Not reproduced yet. First guess: the toolbar
+  fills the title bar with controls and no empty space passes the double-click to the window, or
+  the window (`DocumentWindow.swift`) handles it some other way.
 - **Timeline row clipped in a narrow window** (seen in 27c's screenshot, window about 1000 points
   wide): the row's left end is cut off and Add Key / Delete Key show as "Ad…" / "Del…". The mixer
   line above fits. → housekeeping, or with step 28's compact rows.

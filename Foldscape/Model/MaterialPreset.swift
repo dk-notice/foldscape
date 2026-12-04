@@ -32,9 +32,10 @@ nonisolated struct MaterialPreset: Equatable {
     static let polishedMetal = MaterialPreset(name: "Polished Metal", roughness: 0.15, metal: 1)
     static let carPaint = MaterialPreset(name: "Car Paint", roughness: 0.5, metal: 1, coat: 1)
 
-    // Metals, colors in linear reflectance. They start from the measured head-on reflectance of
-    // each pure metal (gold 1.00, 0.71, 0.29; copper 0.95, 0.64, 0.54; iron 0.56, 0.57, 0.58:
-    // Real-Time Rendering, 4th edition, Table 9.2), raised to a power to make them deeper:
+    // Metals, colors in linear reflectance. They start from the head-on reflectance of each pure
+    // metal as commonly quoted for real-time renderers (gold 1.00, 0.71, 0.29; copper 0.95, 0.64,
+    // 0.54; iron 0.56, 0.57, 0.58; tables differ in the second decimal, and these were not checked
+    // against a primary source), raised to a power to make them deeper:
     // as measured, a bright metal mirroring a bright sky came out pale (gold read as cream)
     // once the tone map had squeezed it. Gold and copper are to the power 2.2, steel to 1.6
     // (chosen from a sheet of 1, 1.6 and 2.2 on a sphere, a rounded cube and the fractal, step 33a).

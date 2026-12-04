@@ -77,7 +77,7 @@ extension Inspector {
         }
         .fixedSize()
         .controlSize(.small)
-        .help("Sets Roughness, Metal and Coat for a material. The metals below the line also make the whole surface their color.")
+        .help("Sets how the surface reflects (Roughness, Metal, Coat, Coat roughness). The metals below the line also replace the coloring with their own color.")
     }
 
     private func materialPresetButton(_ preset: MaterialPreset) -> some View {

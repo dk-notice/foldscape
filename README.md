@@ -105,7 +105,9 @@ Four tabs (View menu, ⌥⌘1–4):
 
 - **Shape:** Placement (where the fractal stands), Fractal (iterations, scale), Base Shape,
   Fold Planes (symmetry), Pre- and Post-transform.
-- **Surface:** Material (coloring by planes or gradient, colors, a menu of material presets, Roughness, Metal (for the whole surface or per color), Glitter smoothing and a clear coat).
+- **Surface:** Color (coloring by planes or gradient, colors, top color and slope) and Finish (a menu
+  of material presets, Roughness, Metal (for the whole surface or per color), Glitter smoothing and
+  a clear coat).
 - **Light:** Lights (the sun and up to 3 more, a ball showing where each shines from, Solo to see one
   alone), Sky, Fog, Ground.
 - **Camera:** Camera, Lens (aperture and focus), Post (exposure, tone, grade), Glow.

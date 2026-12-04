@@ -74,13 +74,32 @@ struct ContentView: View {
         }
         ToolbarSpacer(.fixed)
         ToolbarItemGroup {
-            Picker("View", selection: $state.debugView) {
-                ForEach(DebugView.allCases, id: \.self) { Text($0.name).tag($0) }
+            // Menus holding an inline picker rather than pop-up pickers: a pop-up opens with the
+            // current choice over the button, so at the top of the screen it is cut off and
+            // scrolls; a menu drops down, with the current choice ticked (step 34a).
+            Menu {
+                Picker("View", selection: $state.debugView) {
+                    ForEach(DebugView.allCases, id: \.self) { Text($0.name).tag($0) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: {
+                widestOf(DebugView.allCases.map(\.name), showing: state.debugView.name)
             }
+            .accessibilityLabel("View")
+            .accessibilityValue(state.debugView.name)
             .help("What the picture shows: the shaded render or a debug view (⌘1–⌘7)")
-            Picker("Samples", selection: $state.sampleTarget) {
-                ForEach(AppState.sampleTargetChoices, id: \.self) { Text("\($0) samples").tag($0) }
+            Menu {
+                Picker("Samples", selection: $state.sampleTarget) {
+                    ForEach(AppState.sampleTargetChoices, id: \.self) { Text("\($0) samples").tag($0) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: {
+                widestOf(AppState.sampleTargetChoices.map { "\($0) samples" }, showing: "\(state.sampleTarget) samples")
             }
+            .accessibilityLabel("Samples")
+            .accessibilityValue("\(state.sampleTarget) samples")
             .help("How many samples per pixel the picture refines to")
         }
         ToolbarSpacer(.fixed)
@@ -113,6 +132,15 @@ struct ContentView: View {
                 Label("Inspector", systemImage: "sidebar.trailing")
             }
             .help("Show or hide the inspector (⌃⌘I)")
+        }
+    }
+
+    /// A menu's label as wide as its widest choice, so the toolbar doesn't shift when the
+    /// choice changes (a pop-up sized itself that way; a menu sizes to its label).
+    private func widestOf(_ choices: [String], showing shown: String) -> some View {
+        ZStack {
+            ForEach(choices, id: \.self) { Text($0).hidden() }
+            Text(shown)
         }
     }
 

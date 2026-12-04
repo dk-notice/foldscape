@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (step 33 done: material presets, and Roughness and Metal per color)
+Updated: 2026-12-04 (step 34a done: inspector layout)
 
 ## Now
 
@@ -77,16 +77,20 @@ Updated: 2026-12-04 (step 33 done: material presets, and Roughness and Metal per
   Planes one plane covers nearly all of several presets, the default shape among them
   (`FinishSheets.planeCoverage`). Off, every picture is unchanged to the bit. How and why:
   `docs/features/surface.md`.
-- **Next: step 34 (cleanup and inspector check), the last of Batch 3, then the batch-end
-  checks and the `v1.3` tag.** Start each step with `/next-step`.
+- **Step 34 is split in three (owner agreed, 2026-12-04). 34a is done:** the Surface tab has two
+  sections, Color and Finish, each with its own Reset (every material setting is in exactly one
+  half: `Material.takeColours` / `takeFinish`, held by `EverySettingTests`). View and Samples
+  stay in the toolbar as menus that drop down. The Light tab stays whole; the Shape tab waits
+  for the shape review (36–37). No second settings panel on the left; a left sidebar for things
+  to browse (presets, step 39's strip) is to be raised at step 39 (`docs/plan.md`).
+- **Next: 34b (cleanup of steps 27–33's code), then 34c (the batch-end checks) and the `v1.3`
+  tag.** Start each step with `/next-step`.
 - **Sheets have a recipe:** `docs/howto.md`, "Choosing a look from render sheets", lists the kept
   sheet suites and how to make one. A bar the range sheets render is defined once, in
   `Foldscape/UI/InspectorBars.swift`, for the row and the sheet. `HeadlightSheets.caves` are the
   views to borrow for anything that must look right in the dark inside a shape. `MaterialSheets`
   (Roughness across, Metal down, five scenes; Coat and Coat roughness across six surfaces; every preset on a sphere, a rounded cube and the fractal) are the sheets to choose material values from (judge on the sphere first);
   `GroundSheets.shineSheets` is the same for the ground, and `rippleSheets` for its ripples.
-- Owner's questions from 2026-12-02, recorded: toolbar pop-ups that scroll, and whether View and Samples belong in
-  the toolbar (`docs/tweaks.md`; the layout question is for step 34).
 - Parked, not planned: the rest of an outside code review's points (`docs/ideas.md`, "From an
   outside code review"; owner: park them; its code-only read became 27c-4b and a batch-end rule; its top point was step 27d);
   GPU profiling in speed steps (`docs/ideas.md`, Working on Foldscape).

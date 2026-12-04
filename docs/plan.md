@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`. Now: Batch 3 (Materials); steps 30 to 33 are done, 34 (cleanup and inspector check) is next.
+`v1.2`. Now: Batch 3 (Materials); steps 30 to 33 and 34a are done, 34b (cleanup) is next.
 
 ## Finished steps
 
@@ -51,6 +51,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 32 | Clear coat on the fractal: Coat and Coat roughness, a second colorless shine that splits the light with the surface below; the color under it darkened as a wet stone's is (chosen from a sheet); at Coat 0 every picture unchanged to the bit |
 | 33a | Material presets: a menu on the Surface tab of eight finishes (keep the colors) and three metals (set their own color), chosen on a sheet of a sphere, a rounded cube and the fractal; metal colors made deeper than measured |
 | 33b | Roughness and Metal per color: a checkbox, then each plane, gradient and top color's swatch has its own; tried on a sheet before the controls were built; shows best with Gradient and on presets whose planes mix |
+| 34a | Inspector layout: the Surface tab in two sections, Color and Finish, each with its own Reset; the toolbar's View and Samples as menus that drop down; no second panel on the left |
 
 ## Batch-end checks
 
@@ -149,9 +150,16 @@ layer over the surface, matte or shiny, with the color under it darkened as a we
   color (a checkbox under the Material menu, then in each color's swatch), for plane, gradient
   and top colors; tried on `FinishSheets.trial` first (owner chose to build it, 2026-12-04).
 
-### 34 — Cleanup and inspector check
-`/simplify` as usual, plus an inspector layout check: screenshots of every tab (the Light and Surface
-tabs will be at their longest) for the owner to decide whether anything should be regrouped. Then tag `v1.3`.
+### 34 — Inspector layout, cleanup, batch-end checks
+Split in three (owner agreed, 2026-12-04), layout first so the cleanup also tidies any regrouped code:
+- **34a Inspector layout:** done: [Inspector](features/inspector.md) (Decisions). The Surface
+  tab became two sections, Color and Finish, each with its own Reset; the Light tab stays
+  whole; the Shape tab waits for steps 36–37. View and Samples stay in the toolbar as menus that
+  drop down. No second settings panel on the left (owner agreed, 2026-12-04).
+- **34b Cleanup:** `/simplify` and the review skills on the code changed since step 26 (steps
+  27–33), by area; no picture may change.
+- **34c Batch-end checks:** the code-only read of the docs, the fresh-eyes code review, the Metal
+  validation run; then tag `v1.3`.
 
 ## Batch 4 — Shape review → `v1.4` (outline)
 
@@ -189,6 +197,8 @@ clamp removed settings); every row has hover text.
 Buttons for a random scene and a variation of the current one, within the ranges the review set (idea);
 "fill B with a variation of A" for the mixer. Recent results stay as a strip of small pictures (35's
 thumbnails) to click back to, so a good one is never lost (idea: From gpucaster-mac).
+Raise with the owner then (2026-12-04): a left sidebar for things to browse and pick from (this
+strip, a preset browser with thumbnails), while settings stay in the one inspector on the right.
 
 **Done when:** most random results are worth looking at (judged on a sheet of ~20), each press is one
 undo step.

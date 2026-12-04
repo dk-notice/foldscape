@@ -155,6 +155,24 @@ struct EverySettingTests {
                 "Give these different values in EverySettingTests.other and .changed: \(alike.symmetricDifference(Self.sameAtBothEnds).sorted())")
     }
 
+    // MARK: The Surface tab's two Resets
+
+    /// The Color and Finish sections' Resets (step 34a) each put back one half of the
+    /// material: every setting is in exactly one half, so a new one can't be missed by both
+    /// Resets or put back by both.
+    @Test func theColorAndFinishResetsSplitEveryMaterialSetting() throws {
+        let material = Self.changed.material
+        let all = try Self.settings(of: material)
+        let coloursReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultColours())))
+        let finishReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultFinish())))
+        #expect(coloursReset.intersection(finishReset).isEmpty,
+                "Reset by both Color and Finish: \(coloursReset.intersection(finishReset).sorted())")
+        let neither = Set(all.keys).subtracting(coloursReset).subtracting(finishReset)
+        #expect(neither.isEmpty, "Reset by neither Color nor Finish (list it in Material.takeColours or takeFinish): \(neither.sorted())")
+        #expect(material.withDefaultColours().withDefaultFinish() == Material())
+        #expect(finishReset.contains("roughness") && coloursReset.contains("foldAmount"))
+    }
+
     // MARK: Loading and clamping
 
     @Test func saveAndLoadKeepEverySetting() throws {

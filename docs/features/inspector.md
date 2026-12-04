@@ -54,7 +54,7 @@ All in `Foldscape/UI/`:
 - `Inspector.swift`: the tabs, which sections are open, the Fractal and Camera sections,
   `toggleRow` and `drag`.
 - `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+FoldPlanes.swift`,
-  `Inspector+Transforms.swift`, `Inspector+Material.swift`, `Inspector+Lights.swift`,
+  `Inspector+Transforms.swift`, `Inspector+Colour.swift`, `Inspector+Finish.swift`, `Inspector+Lights.swift`,
   `Inspector+Sky.swift`, `Inspector+Fog.swift`, `Inspector+Ground.swift`, `Inspector+Lens.swift`,
   `Inspector+Post.swift`, `Inspector+Glow.swift`: the other sections.
 - `InspectorTab.swift` (the four tabs and the remembered one), `InspectorSection.swift` (a heading
@@ -82,6 +82,9 @@ All in `Foldscape/UI/`:
   reads the source, since a click can't be driven from a test).
 - On screen (step 28a): a drag on a bar, one Undo taking the whole drag back, typing a number,
   whole-number Iterations, all four tabs.
+- On screen (step 34a): Roughness and Slope amount dragged, then Finish's Reset put back
+  Roughness only and Color's Reset Slope amount only, each one Undo; switching View from Shaded
+  to Distance Estimate left every toolbar item where it was (one-off, step 34a).
 
 ## Not checked
 
@@ -90,6 +93,8 @@ All in `Foldscape/UI/`:
 - `InspectorCheckboxTests` reads only the `Inspector*` files: a checkbox in another file escapes
   it.
 - Writing the shown tab and the open sections to the preferences.
+- The toolbar's View and Samples menus opening downwards, and VoiceOver reading their current
+  choice: checked by eye only, not by VoiceOver (step 34a).
 
 ## Known limits
 
@@ -109,6 +114,15 @@ All in `Foldscape/UI/`:
 
 ## Decisions
 
+- **One inspector, on the right; sections before tabs.** By step 34a the Surface tab held one
+  section of about twenty rows, colors and shine mixed. It fitted on one screen, so it became two
+  sections (Color, Finish), each with its own Reset, not two tabs. A second settings panel on the
+  left was weighed and not taken: it would take about 300 points from the picture, and the Mac's
+  habit is choosing things on the left, editing them on the right. A left sidebar is still open
+  for things to browse and pick from (presets, step 39's strip of random results). The Light tab
+  (about one and a half screens with the ground on) stays whole: the sky lights the scene and
+  Warm / Neutral / Cool set the sun and sky together. The Shape tab, the longest, waits for the
+  shape review (steps 36–37).
 - **Post is on the Camera tab, not Light.** Exposure, vignette, grain and chromatic aberration are
   camera and film effects, and Camera was the shortest tab. New light, ground and fog settings go
   on Light, new material settings on Surface, glow with Post (step 22c).

@@ -16,7 +16,8 @@ struct Inspector: View {
     @AppStorage("section.foldPlanes") var showsFoldPlanes = false
     @AppStorage("section.preTransform") var showsPreTransform = false
     @AppStorage("section.postTransform") var showsPostTransform = false
-    @AppStorage("section.material") var showsMaterial = true
+    @AppStorage("section.material") var showsColour = true  // the key from before step 34a split it
+    @AppStorage("section.finish") var showsFinish = true
     @AppStorage("section.lighting") var showsLighting = true
     @AppStorage("section.sky") var showsSky = true
     @AppStorage("section.fog") var showsFog = true
@@ -44,7 +45,8 @@ struct Inspector: View {
                         transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)
                         transformSection("Post-transform", \.postTransform, isExpanded: $showsPostTransform)
                     case .surface:
-                        materialSection
+                        colourSection
+                        finishSection
                     case .light:
                         lightsSection
                         skySection

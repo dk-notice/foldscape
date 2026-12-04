@@ -34,15 +34,9 @@ extension Inspector {
 
     /// One post number: like `numberRow`, with up to 2 decimals.
     func postRow(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
-                 range: ClosedRange<Double>, slider: ClosedRange<Double>,
-                 scale: SliderRow.Scale = .linear, percent: Bool = false, unit: String = "") -> some View {
-        numberRow(label, keyPath, range: range, slider: slider, scale: scale, percent: percent, unit: unit,
-                  format: .number.precision(.fractionLength(0...2)))
-    }
-
-    func postRow(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
                  range: ClosedRange<Double>, bar: SliderTravel, percent: Bool = false, unit: String = "") -> some View {
-        postRow(label, keyPath, range: range, slider: bar.range, scale: bar.scale, percent: percent, unit: unit)
+        numberRow(label, keyPath, range: range, bar: bar, percent: percent, unit: unit,
+                  format: .number.precision(.fractionLength(0...2)))
     }
 }
 

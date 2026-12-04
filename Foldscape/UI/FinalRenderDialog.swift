@@ -77,7 +77,8 @@ struct FinalRenderDialog: View {
         }
     }
 
-    /// "5760 × 3600 · about 4 min · 1.7 GB of memory", plus a note if the shape differs from the window's.
+    /// "5760 × 3600 · about 4 min · 0.5 GB of memory" (a PNG; 1.0 GB as HEIC), plus a note if the
+    /// shape differs from the window's.
     private var estimate: String {
         let settings = state.finalRenderSettings
         let size = state.finalRenderPixelSize

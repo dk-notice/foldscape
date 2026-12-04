@@ -116,7 +116,7 @@ extension Inspector {
                                      fractal.planes[index][keyPath: angle] = newValue.clamped(to: range)
                                      state.set(\.fractal, to: fractal, actionName: actionName)
                                  }),
-                  slider: range, unit: "°", actionName: actionName)
+                  bar: SliderTravel(range: range), unit: "°", actionName: actionName)
     }
 
     /// The plane at `index`, or a stand-in while SwiftUI still shows a row for a plane

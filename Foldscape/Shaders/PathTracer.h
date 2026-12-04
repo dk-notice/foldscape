@@ -298,10 +298,12 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             firstHit = FirstHit{true, p, normal, albedo, glossy ? 1.0 : 0.0, glossy ? roughness : 1.0,
                                 glossy ? metal : 0.0};
             if (coated) {
-                // The denoiser is told of the coat's shine where it is the sharper one.
+                // The denoiser is told of the coat's shine where it is the sharper one. A dull
+                // coat is written no rougher than where a bare non-metal's shine starts to fade
+                // (Render.metal, writeGuides()): a coat doesn't fade, and would be written as none.
                 firstHit.gloss = max(firstHit.gloss, material.coat);
-                firstHit.roughness = mix(firstHit.roughness, min(firstHit.roughness, material.coatRoughness),
-                                         material.coat);
+                float coatRoughness = min(material.coatRoughness, shineFadeStart);
+                firstHit.roughness = mix(firstHit.roughness, min(firstHit.roughness, coatRoughness), material.coat);
             }
         }
         // Fog (step 25a) on the camera ray only: what it hides of this surface, and of all the light

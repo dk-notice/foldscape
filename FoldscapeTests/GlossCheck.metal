@@ -61,8 +61,10 @@ kernel void coatCheck(constant float4* cases [[buffer(0)]],
     const float3 view = float3(sqrt(1.0 - cosine * cosine), 0.0, cosine);
     RandomStream random(uint2(index, 11u), 0u);
 
-    float byBouncing = 0.0, byLights = 0.0, largest = 0.0;
+    // Summed in batches of 1024: one float sum of millions of samples loses the small ones.
+    float byBouncing = 0.0, byLights = 0.0, largest = 0.0, bouncing = 0.0, lights = 0.0;
     for (uint i = 0; i < samples; i++) {
+        if (i % 1024u == 0u) { byBouncing += bouncing; byLights += lights; bouncing = 0.0; lights = 0.0; }
         float2 r = random.next2();
         float radius = sqrt(r.x), angle = 2.0 * M_PI_F * r.y;
         float3 scattered = float3(radius * cos(angle), radius * sin(angle), sqrt(max(1.0 - r.x, 0.0)));
@@ -70,16 +72,16 @@ kernel void coatCheck(constant float4* cases [[buffer(0)]],
         Gloss coat = coatAt(normal, view, strength, coatRoughness, random);
         Gloss gloss = glossAt(normal, view, colour, roughness, metal, random);
         float through = 1.0 - coat.mirrored.x;
-        byLights += reflected(coat, scattered).x + through * reflected(gloss, scattered).x;
+        lights += reflected(coat, scattered).x + through * reflected(gloss, scattered).x;
         float3 weight = 1.0;
         if (random.next() >= coat.mirrored.x) {
             bool offMirror;
             glossBounce(gloss, scattered, random, weight, offMirror);
         }
-        byBouncing += weight.x;
+        bouncing += weight.x;
         largest = max(largest, max(weight.x, max(weight.y, weight.z)));
     }
-    output[3 * index] = byBouncing / float(samples);
-    output[3 * index + 1] = byLights / float(samples);
+    output[3 * index] = (byBouncing + bouncing) / float(samples);
+    output[3 * index + 1] = (byLights + lights) / float(samples);
     output[3 * index + 2] = largest;
 }

@@ -57,7 +57,7 @@ nonisolated struct Material: Codable, Equatable {
     /// How much the sun's and the lights' highlights are widened where the surface bends within
     /// one pixel (step 31c). 0: not at all, the picture before 31c: a polished shape with detail
     /// finer than a pixel glitters and settles slowly. Higher: calmer, a little darker and
-    /// softer. Does nothing on a matte surface. The shader's strength is 4 × its square
+    /// softer. Does nothing on a matte surface without a coat. The shader's strength is 4 × its square
     /// (`MaterialUniforms.glitterSpread`), so the slider's low end is fine.
     var glitterSmoothing = 0.0
     /// A clear glossy layer over the surface (step 32), like lacquer, glaze or a film of water.

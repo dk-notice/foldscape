@@ -16,15 +16,15 @@ extension Inspector {
         }) {
             xyzRows("Rotation about", transformPath.appending(path: \.rotation),
                     range: FractalTransform.rotationRange, slider: -45...45, unit: "°",
-                    actionName: "Change \(title) Rotation")
+                    actionName: "Change \(title) Rotation", help: nil)
             xyzRows("Shift", transformPath.appending(path: \.translation),
                     range: FractalTransform.translationRange, slider: FractalTransform.translationRange,
-                    actionName: "Change \(title) Shift")
+                    actionName: "Change \(title) Shift", help: nil)
             if transform == \Fractal.preTransform {
                 xyzRows("Rotation step", \.fractal.rotationStep,
                         range: Fractal.rotationStepRange, slider: -45...45, unit: "°",
-                        actionName: "Change Rotation Step")
-                    .help("Each iteration turns this much further than the one before")
+                        actionName: "Change Rotation Step",
+                        help: "Each iteration turns this much further than the one before")
             }
         }
     }

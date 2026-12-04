@@ -77,7 +77,7 @@ extension Inspector {
             // The full range: the megastructure's shifts are under 2.
             xyzRows("Shift between", \.fractal.shiftBetweenFolds,
                     range: FractalTransform.translationRange, slider: FractalTransform.translationRange,
-                    actionName: "Change Shift Between Folds")
+                    actionName: "Change Shift Between Folds", help: nil)
         }
     }
 
@@ -116,7 +116,7 @@ extension Inspector {
                                      fractal.planes[index][keyPath: angle] = newValue.clamped(to: range)
                                      state.set(\.fractal, to: fractal, actionName: actionName)
                                  }),
-                  bar: SliderTravel(range: range), unit: "°", actionName: actionName)
+                  bar: SliderTravel(range: range), unit: "°", actionName: actionName, help: nil)
     }
 
     /// The plane at `index`, or a stand-in while SwiftUI still shows a row for a plane

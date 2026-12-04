@@ -20,6 +20,9 @@ struct ColourSwatch: View {
     var onDrag: (Bool) -> Void = { _ in }
     /// This color's own Roughness and Metal (step 33b), shown under the color when given.
     var finish: FinishEditing? = nil
+    /// The swatch's tooltip; nil shows its label ("Plane 2 Color"), to tell apart the swatches
+    /// of a row that has several.
+    var help: String? = nil
 
     /// A color's finish and how to change it: `set(finish, name)` records the undo step for
     /// the slider called `name` ("Roughness", "Metal"), `onDrag(name)` brackets its drag.
@@ -47,7 +50,7 @@ struct ColourSwatch: View {
                 }
         }
         .buttonStyle(.plain)
-        .help(label)
+        .help(help ?? label)
         .accessibilityLabel(label)
         .popover(isPresented: $isEditing, arrowEdge: .leading) { editor }
     }
@@ -96,14 +99,14 @@ struct ColourSwatch: View {
                 get: { editing.finish.roughness },
                 set: { editing.set(Finish(roughness: $0.clamped(to: Material.amountRange), metal: editing.finish.metal), "Roughness") }),
                       bar: .roughness,
+                      help: Inspector.roughnessHelp,
                       onDrag: editing.onDrag("Roughness"))
-                .help("1 is matte, like chalk. Lower gives a shine, sharper towards 0 (polished).")
             SliderRow(label: "Metal", value: Binding(
                 get: { editing.finish.metal },
                 set: { editing.set(Finish(roughness: editing.finish.roughness, metal: $0.clamped(to: Material.amountRange)), "Metal") }),
                       bar: .metal,
+                      help: Inspector.metalHelp,
                       onDrag: editing.onDrag("Metal"))
-                .help("0 is stone, plastic or paint. 1 is metal: the reflection takes this color.")
         }
     }
 

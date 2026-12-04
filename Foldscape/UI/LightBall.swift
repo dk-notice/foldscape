@@ -15,6 +15,8 @@ import SwiftUI
 /// `movingLighting` like a light drag in the picture, so only the ball and the picture redraw while
 /// it lasts, and it's one undo step ("Move Sun", "Move Light") when it ends.
 struct LightBall: View {
+    /// The tooltip of the ball's row (Lights section), which covers the ball too.
+    static let help = "Where each light shines from, as the camera sees the scene. Click a dot to pick its light, drag it to move it; a hollow ring shines from behind. Double-click a dot to flip it front to back."
     let state: AppState
     var diameter: CGFloat = 132
 
@@ -89,7 +91,6 @@ struct LightBall: View {
             .onChanged(dragChanged)
             .onEnded { _ in endDrag() })
         .onChange(of: gestureIsLive) { if !gestureIsLive { endDrag() } }
-        .help("Where each light shines from, as the camera sees the scene. Click a dot to pick its light, drag it to move it; a hollow ring shines from behind. Double-click a dot to flip it front to back.")
         .accessibilityElement()
         .accessibilityLabel("Light directions")
         .accessibilityValue(accessibilityText)

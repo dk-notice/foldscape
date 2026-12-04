@@ -10,18 +10,16 @@ extension Inspector {
             // distance, which already blurs the far background by tens of pixels; 2 % turns
             // most of the default view to soft patches, so the slider stops there.
             numberRow("Aperture", \.lens.aperture, range: Lens.apertureRange, bar: .aperture,
-                      percent: true, unit: "%", format: lensFormat)
+                      percent: true, unit: "%", format: lensFormat,
+                      help: "How blurry things in front of and behind the focus get. 0: all sharp. A little makes the fractal look small and close, like a macro photo.")
             numberRow("Focus", \.lens.focus, range: Lens.focusRange, slider: 0.1...10, scale: .logarithmic,
-                      unit: "×", format: lensFormat)
-            LabeledContent("Focus distance",
-                           value: state.scene.lens.focusDistance(cameraDistance: state.scene.camera.distance)
-                               .formatted(.number.precision(.significantDigits(1...4))))
-            LabeledContent("") {
-                Text("Double-click the picture to focus there.")
-                    .font(.callout)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .foregroundStyle(.secondary)
+                      unit: "×", format: lensFormat,
+                      help: "Where the picture is sharpest, as a multiple of the camera's distance: 1 is the target. Only shows with some Aperture.")
+            row("Focus distance", help: "How far from the camera the sharpest place is, in the scene's units.") {
+                Text(state.scene.lens.focusDistance(cameraDistance: state.scene.camera.distance)
+                    .formatted(.number.precision(.significantDigits(1...4))))
             }
+            note("Double-click the picture to focus there.")
         }
     }
 

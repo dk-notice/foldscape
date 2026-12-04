@@ -1,10 +1,10 @@
 # State
 
-Updated: 2026-12-04 (step 34d done: Batch 3's end checks; `v1.3` to tag)
+Updated: 2026-12-04 (Batch 3 done and tagged `v1.3`)
 
 ## Now
 
-- Part 1 done (`v1.0`); Batch 1 (`v1.1`) and Batch 2 (`v1.2`) done. Every finished step is in the
+- Part 1 done (`v1.0`); Batches 1, 2 and 3 done (`v1.1`, `v1.2`, `v1.3`). Every finished step is in the
   table at the top of `docs/plan.md`.
 - **Step 27c (documentation overhaul) is done**; its last part,
   27c-4b, was the first code-only read of every doc against the code. `scripts/check-docs.py` checks
@@ -102,7 +102,7 @@ Updated: 2026-12-04 (step 34d done: Batch 3's end checks; `v1.3` to tag)
   size 1. The Shape and Light tabs' Resets are now listed in the model (`Fractal.Section`,
   `Lighting.Section`) with a test. Three fresh-eyes points were fixed; six model-to-GPU check
   gaps are parked (`docs/ideas.md`, "Checks between the model and the GPU"; suggested for step 40).
-- **Next: tag `v1.3`, then re-read Batch 4's outline (Shape review, steps 35–40) with the owner**
+- **`v1.3` is tagged. Next: re-read Batch 4's outline (Shape review, steps 35–40) with the owner**
   after they've used the app. Open bugs and tweaks (`docs/bugs.md`, `docs/tweaks.md`) suit a
   housekeeping session first. Start each step with `/next-step`.
 - **Sheets have a recipe:** `docs/howto.md`, "Choosing a look from render sheets", lists the kept

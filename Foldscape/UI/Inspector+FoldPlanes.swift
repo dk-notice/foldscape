@@ -21,7 +21,7 @@ extension Inspector {
             ForEach(planes.indices, id: \.self) { index in
                 planeRows(index)
             }
-            LabeledContent("") {
+            row("", help: "Adds another mirror, up to 7. Each one changes the whole shape; the Symmetry menu then says Custom.") {
                 Button("Add Plane", systemImage: "plus") { FileMenu.afterEditing { addPlane() } }
                     .disabled(planes.count >= Fractal.planeCountRange.upperBound)
             }
@@ -33,7 +33,7 @@ extension Inspector {
     /// is edited by hand). Picking a symmetry and a centre place is one undo step.
     private var symmetryRow: some View {
         let current = Symmetry.matching(state.scene.fractal)?.name ?? "Custom"
-        return LabeledContent("Symmetry") {
+        return row("Symmetry", help: "The quickest way to a new shape: sets the mirrors to the symmetry of a regular solid and puts the center on its corner, edge, face or in between.") {
             Menu(current) {
                 ForEach(Symmetry.allCases, id: \.self) { symmetry in
                     Menu(symmetry.name) {
@@ -49,12 +49,11 @@ extension Inspector {
                 }
             }
             .fixedSize()
-            .help("Fill in the fold planes for a Platonic solid's symmetry and put the center on one of its corners")
         }
     }
 
     private var foldPassesRow: some View {
-        LabeledContent("Fold passes") {
+        row("Fold passes", help: "How many times each copy goes through the mirrors. Most symmetries need 1; Icosahedral needs 5 to come out whole.") {
             Stepper(value: sceneValue(\.fractal.foldPasses, actionName: "Change Fold Passes") {
                         $0.clamped(to: Fractal.foldPassRange)
                     },
@@ -63,28 +62,28 @@ extension Inspector {
             }
             .accessibilityLabel("Fold passes")
         }
-        .help("How many times each iteration goes through the planes. Icosahedral symmetry needs 5.")
     }
 
     /// The second fold: through the same planes again after a shift, as the folded
     /// megastructure does (abs, shift, abs, shift). The shift rows only show when it's on.
     @ViewBuilder private var foldTwiceRows: some View {
         toggleRow("Fold twice", isOn: state.scene.fractal.foldsTwice,
-                  help: "Fold through the planes a second time in each iteration, after the shift below") {
+                  help: "Mirrors each copy a second time, after moving it by Shift between. With Scale 1 this builds the Megastructure preset's buildings.") {
             state.set(\.fractal.foldsTwice, to: $0, actionName: $0 ? "Fold Twice" : "Fold Once")
         }
         if state.scene.fractal.foldsTwice {
             // The full range: the megastructure's shifts are under 2.
             xyzRows("Shift between", \.fractal.shiftBetweenFolds,
                     range: FractalTransform.translationRange, slider: FractalTransform.translationRange,
-                    actionName: "Change Shift Between Folds", help: nil)
+                    actionName: "Change Shift Between Folds",
+                    help: "How far each copy moves between its two trips through the mirrors. Small changes rearrange the whole structure.")
         }
     }
 
     private func planeRows(_ index: Int) -> some View {
         let name = "Plane \(index + 1)"
         return Group {
-            LabeledContent(name) {
+            row(name, help: "The direction this mirror faces, as x, y and z. Set it with the two angles below.") {
                 HStack(spacing: 6) {
                     // Read-only: the direction the angles below give, for reference.
                     Text(vector(plane(index, in: state.scene.fractal).normal))
@@ -94,20 +93,22 @@ extension Inspector {
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
                         .disabled(state.scene.fractal.planes.count <= Fractal.planeCountRange.lowerBound)
-                        .help("Remove this plane")
+                        .help("Removes this mirror. At least 2 stay.")
                 }
             }
             planeAngleRow("Azimuth", \.azimuth, of: index, range: FoldPlane.azimuthRange,
-                          actionName: "Change \(name) Azimuth")
+                          actionName: "Change \(name) Azimuth",
+                          help: "Swings this mirror around the up-down axis, like a door on its hinges. Moving any mirror changes the whole shape.")
             planeAngleRow("Elevation", \.elevation, of: index, range: FoldPlane.elevationRange,
-                          actionName: "Change \(name) Elevation")
+                          actionName: "Change \(name) Elevation",
+                          help: "Tilts which way this mirror faces: 0 stands it upright, 90 or −90 lays it flat.")
         }
     }
 
     /// One angle of plane `index`. Not a key path into the list: a row can outlive its plane
     /// (below), so reading and writing check the index.
     private func planeAngleRow(_ label: String, _ angle: WritableKeyPath<FoldPlane, Double>, of index: Int,
-                               range: ClosedRange<Double>, actionName: String) -> some View {
+                               range: ClosedRange<Double>, actionName: String, help: String) -> some View {
         numberRow(label,
                   value: Binding(get: { plane(index, in: state.scene.fractal)[keyPath: angle] },
                                  set: { newValue in
@@ -116,7 +117,7 @@ extension Inspector {
                                      fractal.planes[index][keyPath: angle] = newValue.clamped(to: range)
                                      state.set(\.fractal, to: fractal, actionName: actionName)
                                  }),
-                  bar: SliderTravel(range: range), unit: "°", actionName: actionName, help: nil)
+                  bar: SliderTravel(range: range), unit: "°", actionName: actionName, help: help)
     }
 
     /// The plane at `index`, or a stand-in while SwiftUI still shows a row for a plane

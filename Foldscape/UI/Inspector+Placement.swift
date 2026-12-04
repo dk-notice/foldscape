@@ -8,12 +8,14 @@ extension Inspector {
         InspectorSection(title: "Placement", isExpanded: $showsPlacement,
                          reset: { state.set(\.placement, to: Placement(), actionName: "Reset Placement") }) {
             xyzRows("Position", \.placement.position, range: Placement.positionRange,
-                    slider: SliderTravel.position.range, actionName: "Change Position", help: nil)
+                    slider: SliderTravel.position.range, actionName: "Change Position",
+                    help: "Moves the whole fractal through the scene without changing its shape; y is up and down. With Move set to Fractal, Shift-drag in the picture does the same.")
             xyzRows("Turn about", \.placement.rotation, range: Placement.rotationRange,
-                    slider: Placement.rotationRange, unit: "°", actionName: "Change Turn", help: nil)
+                    slider: Placement.rotationRange, unit: "°", actionName: "Change Turn",
+                    help: "Turns the whole fractal about its middle without changing its shape. y spins it like a turntable; x and z tip it over. A drag with Move set to Fractal turns it too.")
             numberRow("Size", \.placement.size, range: Placement.sizeRange, slider: Placement.sizeRange,
-                      scale: .logarithmic, actionName: "Change Fractal Size", help: nil)
+                      scale: .logarithmic, actionName: "Change Fractal Size",
+                      help: "Makes the whole fractal bigger or smaller in the scene without changing its shape. Unlike moving the camera closer, it changes its size next to the ground.")
         }
-        .help("Moves, turns and sizes the whole fractal in the world, without changing its shape")
     }
 }

@@ -8,6 +8,8 @@ extension Inspector {
                           isExpanded: Binding<Bool>) -> some View {
         let fractalPath: WritableKeyPath<SceneModel, Fractal> = \.fractal
         let transformPath = fractalPath.appending(path: transform)
+        let before = transform == \Fractal.preTransform
+        let when = before ? "before it's mirrored" : "after it's mirrored, before it shrinks"
         return InspectorSection(title: title, isExpanded: isExpanded, reset: {
             var fractal = state.scene.fractal
             fractal[keyPath: transform] = Fractal()[keyPath: transform]
@@ -16,15 +18,17 @@ extension Inspector {
         }) {
             xyzRows("Rotation about", transformPath.appending(path: \.rotation),
                     range: FractalTransform.rotationRange, slider: -45...45, unit: "°",
-                    actionName: "Change \(title) Rotation", help: nil)
+                    actionName: "Change \(title) Rotation",
+                    help: "Turns every copy \(when). A few degrees bends the whole fractal; more scrambles it.")
             xyzRows("Shift", transformPath.appending(path: \.translation),
                     range: FractalTransform.translationRange, slider: FractalTransform.translationRange,
-                    actionName: "Change \(title) Shift", help: nil)
-            if transform == \Fractal.preTransform {
+                    actionName: "Change \(title) Shift",
+                    help: "Moves every copy \(when). Even a small shift can change the shape completely.")
+            if before {
                 xyzRows("Rotation step", \.fractal.rotationStep,
                         range: Fractal.rotationStepRange, slider: -45...45, unit: "°",
                         actionName: "Change Rotation Step",
-                        help: "Each iteration turns this much further than the one before")
+                        help: "Turns each smaller copy this much further than the one before, so the finer detail twists more and more.")
             }
         }
     }

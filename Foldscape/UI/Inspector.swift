@@ -106,7 +106,7 @@ struct Inspector: View {
     func numberRow(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
                    range: ClosedRange<Double>, bar: SliderTravel, percent: Bool = false, unit: String = "",
                    format: FloatingPointFormatStyle<Double>? = nil, actionName: String? = nil,
-                   help: String?) -> some View {
+                   help: String) -> some View {
         let actionName = actionName ?? "Change \(label)"
         let value = sceneValue(keyPath, actionName: actionName) { $0.clamped(to: range) }
         return numberRow(label, value: percent ? Binding(get: { value.wrappedValue * 100 },
@@ -119,7 +119,7 @@ struct Inspector: View {
                    range: ClosedRange<Double>, slider: ClosedRange<Double>,
                    scale: SliderTravel.Scale = .linear, percent: Bool = false, unit: String = "",
                    format: FloatingPointFormatStyle<Double>? = nil, actionName: String? = nil,
-                   help: String?) -> some View {
+                   help: String) -> some View {
         numberRow(label, keyPath, range: range, bar: SliderTravel(range: slider, scale: scale), percent: percent,
                   unit: unit, format: format, actionName: actionName, help: help)
     }
@@ -128,7 +128,7 @@ struct Inspector: View {
     /// one undo step named `actionName`.
     func numberRow(_ label: String, value: Binding<Double>, bar: SliderTravel, unit: String = "",
                    format: FloatingPointFormatStyle<Double>? = nil, actionName: String,
-                   help: String?) -> some View {
+                   help: String) -> some View {
         SliderRow(label: label, value: value, bar: bar, help: help, format: format, unit: unit,
                   onDrag: drag(actionName))
     }
@@ -137,7 +137,7 @@ struct Inspector: View {
     /// one tooltip.
     @ViewBuilder func xyzRows(_ label: String, _ vector: WritableKeyPath<SceneModel, SIMD3<Double>>,
                               range: ClosedRange<Double>, slider: ClosedRange<Double>, unit: String = "",
-                              actionName: String? = nil, help: String?) -> some View {
+                              actionName: String? = nil, help: String) -> some View {
         numberRow("\(label) x", vector.appending(path: \.x), range: range, slider: slider, unit: unit,
                   actionName: actionName, help: help)
         numberRow("\(label) y", vector.appending(path: \.y), range: range, slider: slider, unit: unit,
@@ -147,12 +147,12 @@ struct Inspector: View {
     }
 
     /// A row with its label in the left column (`InspectorRow`) and `help` as the tooltip of the
-    /// whole row, label and control. Every row outside the Shape tab is built through this (or
-    /// one of the row functions above), so none lacks a tooltip (`InspectorHelpTests`). A
-    /// control in the row with a `.help` of its own shows that one instead.
-    func row<Content: View>(_ label: String, help: String?, @ViewBuilder content: () -> Content) -> some View {
+    /// whole row, label and control. Every inspector row is built through this (or one of the
+    /// row functions above), so none lacks a tooltip (`InspectorHelpTests`). A control in the
+    /// row with a `.help` of its own shows that one instead.
+    func row<Content: View>(_ label: String, help: String, @ViewBuilder content: () -> Content) -> some View {
         LabeledContent(label, content: content)
-            .help(ifAny: help)
+            .help(help)
     }
 
     /// A line of explanation in the right column, which sets nothing and so needs no tooltip.

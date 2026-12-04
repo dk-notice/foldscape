@@ -217,6 +217,7 @@ struct GuideImageTests {
         let surface = fogged.depth.indices.filter { fogged.depth[$0] > 0 }
         let shiny = surface.filter { fogged.roughness[$0] < 0.99 || simd_length(fogged.specular[$0]) > 0.01
             || fogged.albedo[$0] == .zero }
-        #expect(!surface.isEmpty && shiny.isEmpty, "\(shiny.count) of \(surface.count) surface pixels still shiny")
+        try #require(surface.isEmpty == false)
+        #expect(shiny.isEmpty, "\(shiny.count) of \(surface.count) surface pixels still shiny")
     }
 }

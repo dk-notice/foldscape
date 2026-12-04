@@ -101,30 +101,31 @@ struct FinishTests {
         #expect(on.topFinish == surface)
         on.gradientFinishes[2] = .matte
         #expect(on.withFinishPerColour(true).gradientFinishes[2] == .matte)
-        #expect(!on.withFinishPerColour(false).finishPerColour)
+        #expect(on.withFinishPerColour(false).finishPerColour == false)
     }
 
     /// Glitter smoothing is greyed out unless something in use shines: a coat, the whole
     /// surface's finish where it shows, or the own finish of a color that shows.
     @Test func whatCountsAsShiny() {
         var material = Material()
-        #expect(!material.hasShine(planeCount: 6))
+        #expect(material.hasShine(planeCount: 6) == false)
         material = material.withFinishPerColour(true)
-        #expect(!material.hasShine(planeCount: 6))
+        #expect(material.hasShine(planeCount: 6) == false)
         material.topFinish = Finish(roughness: 0.5, metal: 0)
         #expect(material.hasShine(planeCount: 6))
         material.slopeAmount = 0
-        #expect(!material.hasShine(planeCount: 6))
+        #expect(material.hasShine(planeCount: 6) == false)
         // The default is Gradient: the whole surface's finish then shows nowhere, nor do the planes'.
         var gradient = Material().withFinishPerColour(true)
         gradient.roughness = 0.2
         gradient.planeFinishes[0] = Finish(roughness: 0.2, metal: 1)
         gradient.gradientCount = 3
         gradient.gradientFinishes[4] = Finish(roughness: 0.2, metal: 1)  // past the colors in use
-        #expect(!gradient.surfaceFinishShows && !gradient.hasShine(planeCount: 6))
+        #expect(gradient.surfaceFinishShows == false)
+        #expect(gradient.hasShine(planeCount: 6) == false)
         gradient.gradientAmount = 0
         #expect(gradient.hasShine(planeCount: 6))
-        #expect(!gradient.hasShine(planeCount: 0))
+        #expect(gradient.hasShine(planeCount: 0) == false)
         gradient.foldAmount = 0.5
         #expect(gradient.surfaceFinishShows && gradient.hasShine(planeCount: 0))
     }

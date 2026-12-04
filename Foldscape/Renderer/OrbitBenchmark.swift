@@ -27,7 +27,9 @@ final class OrbitBenchmark {
     /// A benchmark if the app was opened with `FOLDSCAPE_ORBIT_BENCHMARK` (seconds of orbiting),
     /// optionally `FOLDSCAPE_BENCHMARK_LABEL` (names the line in `results`); nil otherwise.
     ///
-    ///     open -g --env FOLDSCAPE_ORBIT_BENCHMARK=8 build/Build/Products/Debug/Foldscape.app
+    /// Not `open -g`: a window behind others gives low numbers.
+    ///
+    ///     open --env FOLDSCAPE_ORBIT_BENCHMARK=8 build/Build/Products/Debug/Foldscape.app
     static func fromEnvironment(_ environment: [String: String] = ProcessInfo.processInfo.environment) -> OrbitBenchmark? {
         guard let seconds = environment["FOLDSCAPE_ORBIT_BENCHMARK"].flatMap(Double.init), seconds > 0 else { return nil }
         return OrbitBenchmark(seconds: seconds, label: environment["FOLDSCAPE_BENCHMARK_LABEL"] ?? "")

@@ -59,7 +59,7 @@ None of these are part of the scene: they aren't saved and aren't undone.
 
 The key at the bottom left of the picture names the view, explains its colors, and in the Shaded view ends with a
 progress line: `312 / 1024 samples · 18.4 ms per sample` while refining, `1024 samples · done · 18.4 ms per
-sample` once the Samples target is reached (during a final render the window stops at 128), and `preview (40 % size) · 12.5 ms per frame · 60 fps` while
+sample` once the Samples target is reached (while a final render or a video renders, the window stops at 128), and `preview (40 % size) · 12.5 ms per frame · 60 fps` while
 something moves (the preview's size along each side; [Rendering](features/rendering.md)).
 
 ## Keys
@@ -168,7 +168,7 @@ The rows work the same everywhere:
     and a directional light's at 8. Iterations moves in whole numbers.
   - One drag is one undo step (camera rows are never undone). The Tab key goes to the number, not
     the bar. A press on a bar first sends a number half-typed in any box.
-  - The unit (°, %, EV) sits after the number. A row that is off is dimmed.
+  - The unit (°, %, ×, EV) sits after the number. A row that is off is dimmed.
   - The camera's Target and a light's Azimuth and Elevation are boxes only; Fold passes, Bounces and the gradient's color
     count are steppers.
 - **Color swatches:** click one for a color wheel (hue around, saturation from the middle out), a
@@ -207,10 +207,10 @@ Placement, Fold Planes and the transforms start closed.
 
 | Section | Settings |
 |---|---|
-| **Lights** | A picker: **Sun**, **1**, **2**, **3** (the lights there are), **−** to remove the light shown, **+** to add a directional light (a fill opposite the sun, a third as bright), and the flashlight: the headlight's on/off switch (a gentle light at the camera; switched on again it comes back with the settings it had). Up to three lights besides the sun, the headlight among them. |
+| **Lights** | A picker: **Sun**, **1**, **2**, **3** (the lights there are), **−** to remove the light shown, **+** to add a directional light (a fill opposite the sun, a third as bright), and the flashlight: the headlight's on/off switch (a gentle light at the camera; switched on again it comes back with the settings it had, until the app quits or another scene or preset is opened). Up to three lights besides the sun, the headlight among them. |
 | | The **light ball** shows where every light shines from, as the camera sees the scene. A solid dot lights the side you see; a hollow ring shines from behind. A headlight is a diamond in the middle. The light shown has a white ring. Click a dot to show its light, drag it to move it, click elsewhere on the ball to move the shown light there, double-click a dot to flip it front to back. |
-| | The light's name (where it shines from) and **Solo**: hold it to see this light alone, with the other lights and the sky dark (and so no fog). Nothing is changed or saved. |
-| | The light's rows. Extra lights: Kind (Directional, or Headlight, at the camera or ahead of it; read only). Directional: Azimuth and Elevation (degrees), **Follows camera** (it turns with the camera, so the picture stays lit from the same side; azimuth 0 is then behind the camera), Size (softer shadows). Headlight: **Distance** (how far ahead of the camera it is carried, as a share of the way to the point the camera orbits; 0 is at the camera), **Size** (the bulb's width seen from the camera, for softer shadows; dimmed at Distance 0), **Beam width** (the cone's angle about the camera's view: a spot when narrow, 360 shines every way), **Soft edge** (0 a hard-edged circle, 1 fading from the middle), **Fall-off** (0 lights near and far alike, 1 is a real lamp that fades with distance). Every light: Brightness and Color. |
+| | The light's name (where it shines from) and **Solo**: hold it to see this light alone, with the other lights and the sky dark and the fog off. Nothing is changed or saved. |
+| | The light's rows. Extra lights: Kind (Directional, or Headlight, at the camera or ahead of it; read only). Directional: Azimuth and Elevation (degrees), **Follows camera** (it turns with the camera, so the picture stays lit from the same side; azimuth 0 is then behind the camera), Size (softer shadows). Headlight: **Distance** (how far ahead of the camera it is carried, as a share of the way to the point the camera orbits; 0 is at the camera), **Size** (the bulb's width seen from the camera, for softer shadows; dimmed at Distance 0), **Beam width** (the cone's angle about the camera's view: a spot when narrow, 360 shines every way), **Soft edge** (0 a hard-edged circle, 1 fading from the middle; dimmed at 360), **Fall-off** (0 lights near and far alike, 1 is a real lamp that fades with distance). Every light: Brightness and Color. |
 | **Sky** | **Warm / Neutral / Cool**: set the sun and sky colors together. Sky brightness, horizon and zenith colors, Halo (the glow around the sun; 0 is off) and Halo size, Bounces (1–8: how many times light bounces). |
 | **Fog** | **Show fog**: far things fade into the sky's color. Distance (how far away things are half hidden), Hug ground (0: even everywhere; higher: thick at the ground's height, thinning above). |
 | **Ground** | **Show ground**: a level ground under the fractal, catching its shadows, seen from above only. Switching it on puts it at the shape's lowest point. Height, **Touch Shape** (put it at the lowest point again), Color, **Roughness** (0–1: 1 is matte; lower gives a shine, a mirror at 0) and **Metal** (0–1: 0 reflects without color, most at a low angle, like stone or water; 1 is a metal, its reflection tinted by the color), **Ripples** (how steep the waves are; 0 is flat), **Ripple size** (the longest waves' length) and **Pattern** (Waves run one way, Rings spread from under the fractal, Choppy has no direction), Shape (Endless or Disc) and the disc's Radius. |
@@ -237,7 +237,7 @@ View → Show Mixer and Timeline (⌥⌘M) shows it under the picture.
 | **Keep Mix** | As Mixer → Keep Mix (⌘K). |
 | **Swap A and B** | As Mixer → Swap A and B (⇧⌘K). |
 
-The mixer works on a key: between keys and while playing, the picture is the timeline's alone.
+The mixer works with no keys or on a key: between keys and while playing, the picture is the timeline's alone.
 
 **Timeline line:**
 

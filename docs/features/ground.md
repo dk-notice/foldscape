@@ -110,7 +110,7 @@ pattern.
 Far away a wave is smaller than a pixel, and its tilts would differ from sample to sample
 without ever settling. So each wave **fades out as the pixel's footprint on the ground nears
 its length** (from a quarter of a wave per pixel to a whole one; the footprint is longer along
-the view at a low angle), and the ground is made rougher there by the tilt taken away, which is
+the view at a low angle), and a shiny ground is made rougher there by the tilt taken away, which is
 what the hidden waves do on average. Far water is a soft sheen. That added roughness stops
 where a non-metal's shine would start to fade out (Roughness 0.7), so rough water still reflects.
 
@@ -267,7 +267,7 @@ denoiser's guides have it.
   possible speed-up, not measured).
 - ⌘-double-clicking the endless ground near the horizon makes a point far away the orbit center; ⌘0
   resets the camera.
-- A hidden, half-dissolved ground (Keep Mix part-way through a dissolve) shows as ticked with no
+- A half-dissolved ground (Keep Mix part-way through a dissolve) shows as ticked with no
   amount control; untick and tick Show ground to make it whole.
 - Show ground and Touch Shape measure the picture shown: while mixing towards another shape, that is
   the mixed shape's lowest point, set into end A's ground.
@@ -333,5 +333,5 @@ denoiser's guides have it.
   holds shape, material and light; a B without a ground dissolves A's out as the mix moves
   (step 24b).
 - **Views that take one look show a dissolving ground once it is half in** (`groundSeen`: the
-  debug views, the surface probe, where the glow stops). They can't average over samples
+  Normals and Depth views, the surface probe, where the glow stops; the Albedo view averages like the picture). They can't average over samples
   (step 24b).

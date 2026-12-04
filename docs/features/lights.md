@@ -63,8 +63,8 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   same side. Azimuth 0 then lights from behind the camera, 90 from the picture's right. Only the turn
   follows: elevation stays the world's, so tilting the view never drops a light below the horizon.
   Switching it on or off doesn't move the light.
-- **Solo:** hold it to see the shown light alone, with every other light and the sky dark (fog too,
-  since it takes the sky's color). Only the window's picture changes: nothing is saved or undone, and
+- **Solo:** hold it to see the shown light alone, with every other light and the sky dark, and the fog
+  off (it takes the sky's color, so it would black out far things). Only the window's picture changes: nothing is saved or undone, and
   final renders never see it.
 
 The Lights section's Reset puts the sun back to its default, removes the extra lights and shows the
@@ -148,7 +148,7 @@ about 25–28% per light.
   at every pixel of the face's middle row and column (16° hard, 30° half-soft, 40° fully soft;
   within 0.04, bar the pixels a hard edge crosses); fall-off 0, 0.5 and 1 give 0.5 × brightness ×
   1, 5 / d and (5 / d)² (within 1 %). The cones sent to the GPU: all round has no beam, and a
-  359° beam at Soft edge 1 starts to fade 170° off the view, behind any lens. The switch: on, off
+  359° beam at Soft edge 1 starts to fade more than 170° off the view, behind any lens. The switch: on, off
   and on again brings the same settings back, one undo step each way; another scene starts from
   a new headlight; with three other lights it can't be switched on; off takes the shown
   headlight first and leaves the shown light shown.

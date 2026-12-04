@@ -28,8 +28,8 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   closing the window and Quit then ask `Do you want to save the changes to “Name”?` with **Save**,
   Cancel and Don't Save. (While a final render or video runs, the window can't be closed; Quit asks
   about the render first.) Undoing back to the saved scene clears the dot. Moving the timeline's
-  cursor doesn't count as a change; moving the camera does, and undo never moves it back, so after
-  orbiting the dot stays until you save.
+  cursor doesn't count as a change; moving the camera does, and undo doesn't move it back (bar a key's
+  camera, below), so after orbiting the dot stays until you save.
 - **Presets → a preset** loads its whole scene: shape, placement, colors, light, ground, camera, lens
   and post. It replaces A, or the key at the timeline's cursor (between keys it adds a key there),
   and keeps the mixer's B. One undo step.
@@ -40,7 +40,9 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   when Foldscape comes to the front.
 - **Edit → Undo (⌘Z) / Redo (⇧⌘Z)** name what they undo ("Undo Change Scale"). One slider drag, one
   typed value, one click, one Reset, one preset or one Open is one step. The camera is never undone:
-  not its moves in the picture, its rows in the Camera tab, or its Reset. So undoing a shape change
+  not its moves in the picture, its rows in the Camera tab, or its Reset. The one exception is
+  a timeline's: a camera move between keys adds a key, and undoing that removes the key with its
+  camera ([Timeline and video](timeline-and-video.md)). So undoing a shape change
   after orbiting keeps the view you have. Undoing an Open also puts back which file Save writes to.
 - **After a crash, Force Quit or power cut**, the next launch asks `Foldscape quit unexpectedly.
   Restore your unsaved changes to “Name”?` (or `…your unsaved scene?` if it had no file), with

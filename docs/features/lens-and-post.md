@@ -110,7 +110,7 @@ white it can show), capped at 4×, keeping its hue.
   views ignore post.
 - The opt-in `GlowSheets` renders the size sheet the glow's defaults were chosen from.
 - `GlowModelTests`: older files have no glow, clamping, save and load, blends, only showing and the
-  size reach the samples, the GPU values. `GlowRenderTests` (a box in the dark): the light gathered
+  size reach the samples (and the window gathers the glow as a final render does, at any strength), the GPU values. `GlowRenderTests` (a box in the dark): the light gathered
   is the same with glow on or off; glow is near zero far away, and on a face seen head-on under ⅕
   of its brightest; a bigger size reaches further; none through a ground; the debug
   views gather none; the present pass adds exactly the glow's color.

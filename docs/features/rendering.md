@@ -63,8 +63,8 @@ detail, so its error levels off while the raw average's keeps falling. Measured 
 4096-sample render (800 × 600), the fade was the best blend at every count: error 10.7 / 7.3 / 3.3
 / 1.2 at 1 / 4 / 32 / 256 samples, against raw's 20.8 / 9.6 / 3.3 / 1.2.
 
-**Pictures repeat exactly.** Random numbers come from the pixel and the sample number (plus a fixed
-per-frame offset for preview and video frames), never the clock, so the same scene at the same size and sample count gives the same picture every time.
+**Pictures repeat exactly.** Random numbers come from the pixel and the sample number (plus the window's
+frame count for the denoised preview, and the frame number for a video's frames), never the clock, so the same scene at the same size and sample count gives the same picture every time.
 The reference-image tests depend on this.
 
 **Fast enough to orbit.** Orbiting a nearly full-screen window on an M4 Max runs at 60 frames a
@@ -162,7 +162,7 @@ flight were measured and dropped: the numbers are under Decisions, below.
   write specular albedo 0 and roughness 1; a surface with a shine writes its mirror color seen
   head on (4 % for a non-metal, less where its shine fades out above Roughness 0.7; the surface color for a metal), no diffuse albedo for a metal,
   and the surface's roughness (the Roughness slider's, or a per-color finish's; roughened on rippled water) (whether MetalFX wants that or its square is not in its
-  header: a guess). Under a coat the roughness written moves from the surface's towards the sharper of the coat's (at most 0.7) and the surface's, by the Coat amount, and the mirror color fades with that roughness: a full coat over a matte surface writes the coat's 4 %, a thin one less than 4 % × Coat ([Surface](surface.md)). Fog fades all of it towards "no shine", as it fades the color (steps 6, 30a). It also wants a 1 × 1 exposure texture holding the post exposure.
+  header: a guess). Under a coat the roughness written moves from the surface's towards the sharper of the coat's (at most 0.7) and the surface's, by the Coat amount, and a non-metal's mirror color fades with that roughness: a coat over a matte surface writes the coat's 4 % × Coat, or less once that roughness passes 0.7 (Coat below about ⅓ at the default Coat roughness) ([Surface](surface.md)). Fog fades all of it towards "no shine", as it fades the color (steps 6, 30a). It also wants a 1 × 1 exposure texture holding the post exposure.
   (step 6)
 - **The present pass divides the denoiser's output by the sample count.** `preExposure` (the number
   of samples in the colour sum) only keeps MetalFX's memory consistent between frames; the output

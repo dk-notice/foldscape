@@ -79,7 +79,8 @@ orbit position is outside the shape. This takes 0.1–0.3 s (about 1 s on Megast
 
 Both measure the shape alone (a ground is switched off in their copy of the scene) and orbit the
 shape's middle: the [placement](placement.md)'s position, the world's centre for an unplaced shape.
-The renderer only measures; the model's maths decides the new camera.
+The renderer only measures; the model's maths decides the new camera. If the camera, the fractal
+or its placement changed while the GPU measured (an undo, the mixer), the answer is dropped.
 
 **Smooth while moving.** While a drag, scroll or pinch moves the camera, the moving camera is kept
 where the interface doesn't watch it, and written into the scene once the gesture ends (a mouse

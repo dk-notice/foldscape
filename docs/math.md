@@ -19,7 +19,7 @@ If the point is behind the plane, reflect it to the front. Otherwise leave it al
 `abs(p.x)` is the same fold across the x = 0 plane.
 
 Folding through the planes once lands the point in the wedge for the octahedral and tetrahedral lists,
-but not for the icosahedral mirrors, which meet at 36°. `foldPasses` repeats the run through the planes,
+but not for the icosahedral mirrors, two of which meet at 36°. `foldPasses` repeats the run through the planes,
 stopping early once a pass mirrors nothing (see "Symmetry").
 
 ## Symmetry

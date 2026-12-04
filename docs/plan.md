@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`. Now: Batch 3 (Materials); steps 30 to 33, 34a–c and 34c-2 are done; 34d (the batch-end checks) is next.
+`v1.2`. Batch 3 (Materials) is done, steps 30 to 34d; tag `v1.3`, then re-read Batch 4's outline with the owner.
 
 ## Finished steps
 
@@ -55,6 +55,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 34b | Cleanup of steps 27–33's code in four areas at once: a slider row takes one bar definition, `Finish` laid out like the other model types, the sheet suites share one tile layout (`TileGrid`) and preset lookup, stale comments fixed; every picture and model result unchanged to the byte |
 | 34c | Tooltips on every row of the Surface, Light and Camera tabs, written for someone making pictures; the tooltip a required argument of every row, a source test for the rest; each tip fact-checked against the code |
 | 34c-2 | Tooltips on every row of the Shape tab, in the same voice; a row's tooltip can no longer be nil, and the source test covers every tab; each tip fact-checked against the shaders |
+| 34d | Batch 3's end checks (below): every doc read against the code and corrected; the Shape and Light tabs' Resets listed in the model with a test (Fractal's Reset had put back the whole fractal, Base Shape's the wrong size); three small fixes from the fresh-eyes review, six points parked; Metal validation clean |
 
 ## Batch-end checks
 
@@ -64,6 +65,18 @@ One line per check: when, what it covered, how many points came back and where e
   real points in every group, all fixed in the docs before the merge.
 - 2026-12-02, Metal validation run (whole suite): API validation and shader validation both clean
   (`docs/testing.md`, "Metal validation").
+- 2026-12-04, code-only read of the docs (step 34d, end of Batch 3): seven agents, every doc;
+  about 45 points, all real, almost all a sentence right for the common case and wrong at an
+  edge; fixed in the docs, two in code comments. Two were code bugs, fixed: Fractal's and Base
+  Shape's Resets (now listed in the model, with a test). A further agent checked the corrections:
+  one was wrong and five loose (a coat's guide value, the random offset, test descriptions), all fixed.
+- 2026-12-04, fresh-eyes code review (step 34d): ten points. Fixed: the Shape and Light tabs'
+  Resets moved into the model with a test (also a doc-read finding); the window's glow no longer
+  depends on the glow's default strength (test added); Frame Shape and Get Out drop an answer when
+  the fractal changed meanwhile; iterations clamped where the pipeline is chosen. Parked, six:
+  checks between the model and the GPU (`docs/ideas.md`, "Checks between the model and the GPU").
+- 2026-12-04, Metal validation run (step 34d): API and shader validation clean, 463 tests;
+  warnings only of the known kinds (`docs/howto.md`).
 
 # Part 2 — improving a working app
 
@@ -172,8 +185,7 @@ Split in four (owner agreed, 2026-12-04; 34c added the same day), layout first s
   only updates the tooltips of rows the shape review changes. **Done when:** no Shape row passes
   `help: nil` and `InspectorHelpTests` checks every tab (its Shape list goes), checked by hand.
   Done: [Inspector](features/inspector.md) (Decisions).
-- **34d Batch-end checks:** the code-only read of the docs, the fresh-eyes code review, the Metal
-  validation run; then tag `v1.3`.
+- **34d Batch-end checks:** done: "Batch-end checks" above. Then tag `v1.3`.
 
 ## Batch 4 — Shape review → `v1.4` (outline)
 

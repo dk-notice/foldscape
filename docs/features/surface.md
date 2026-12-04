@@ -232,7 +232,8 @@ The denoiser is told about the shine: its guide images carry each pixel's mirror
 roughness ([Rendering](rendering.md)). Under a full coat a matte surface is written with the
 coat's 4 % as its mirror color. The roughness written is the sharper of the two, the coat's
 counted as at most 0.7, blended in by Coat, and a non-metal's mirror color fades with that
-roughness as a bare shine's does: a thin coat over matte is written with less than 4 % × Coat.
+roughness as a bare shine's does: a coat over matte is written with 4 % × Coat, or less once
+that roughness passes 0.7 (Coat below about ⅓ at the default Coat roughness).
 
 Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../math.md#a-surface-with-a-shine).
 

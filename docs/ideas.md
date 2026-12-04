@@ -317,6 +317,30 @@ as proposals to show the owner. Owner agreed to park these, 2026-11-30. The ligh
   itself → use them in any speed step (Batch 3's noise and speed checks, Batch 7's double-float
   cost), then write how in `docs/howto.md`, "Timing a shader change", from real use.
 
+**Checks between the model and the GPU** (the fresh-eyes review at the end of Batch 3, step 34d;
+each point checked against the code). `EverySettingTests` guards the model (save, blend, clamp,
+undo, resets), but nothing checks that a setting reaches the shader, so a forgotten line there
+makes a slider that silently does nothing. Six points, all real, none a fault today:
+- **Every setting reaches the uniforms:** for each path `EverySettingTests.settings(of:)` lists,
+  change it alone and expect the uniforms' bytes or the `PipelineKey` to change, with an
+  allow-list for settings that legitimately don't (the `*Uniforms+*.swift` initializers).
+- **`Fractal.usesExtendedStack` is a hand-kept list** of the settings `DistanceEstimate.h` reads
+  only under the `extendedStack` constant: a new megastructure option left off it does nothing on
+  a plain shape. A GPU test: change each fractal setting alone and compare the distance estimate
+  with the extended pipeline and the one the renderer picks.
+- **The function-constant setup is copied** into `BoundingBallTests` and `ColourSourcesTests`
+  (which never sets `foldsRepeat` or `extendedStack`): one `PipelineKey(for: Fractal)` and its
+  constant values, used by the renderer and the test kernels.
+- **The aspect ratio has two sources:** `generateRay` uses the resolution, the motion guide
+  (`Guides.h`) `camera.aspect`. Every caller keeps them equal today; derive one from the other.
+- **`SharedTypesTests` compares Swift's layout with numbers written by hand:** a test kernel could
+  write Metal's `sizeof`/`offsetof` to compare instead (both sides compile `SharedTypes.h`, so a
+  mismatch is unlikely).
+- **The gradient is computed twice:** `GradientRamp` (the inspector's strip, blends) mirrors
+  `gradientColour()` in `PathTracer.h`, and nothing checks that the two agree (the GPU one is only
+  pinned by pictures).
+→ a cleanup step (step 40 is the next), the first two first.
+
 **From an outside code review** (a fresh Claude session reading the GitHub repository, 2026-12-02;
 checked against the code the same day). Claude's view on each is in brackets.
 

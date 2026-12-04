@@ -23,7 +23,8 @@ that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.
 - **No app icon** (seen in release 1.3's on-screen check): About Foldscape and the Dock show the
   blank placeholder. Make one (an `AppIcon` in an asset catalog, or an Icon Composer file), ideally
   from a render of the default shape.
-- **Two build warnings** (seen in release 1.3's Release build log): `encodeSRGB` in
-  `Foldscape/Shaders/SRGB.h` is unused; `Inspector.swift:184` passes the non-Sendable `isOn` to a
-  `@Sendable` closure. Remove the first if nothing needs it; make the second's closure capture a
-  copy.
+- **Two build warnings** (seen in release 1.3's Release build log): `encodeSRGB` (`static` in
+  `Foldscape/Shaders/SRGB.h`, used by `Present.metal`) warns as unused where SRGB.h is included
+  without calling it (through `DebugViews.h`): mark it `inline` instead of `static`, or include
+  SRGB.h only where it's used. `Inspector.swift:184` passes the non-Sendable `isOn` to a
+  `@Sendable` closure: make the closure capture a copy.

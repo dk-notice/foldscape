@@ -60,6 +60,7 @@ Foldscape/              the app
   Shaders/              the GPU code (Metal Shading Language)
   UI/                   the window: picture, inspector, toolbar, strip, dialogs
   Presets/              the built-in presets, one JSON file each
+  Assets.xcassets/      the app icon
 FoldscapeTests/         the tests (Swift Testing); ReferenceImages/ holds approved pictures
 scripts/                test.sh (build and test), approve-references.sh, docs-pictures.sh, check-docs.py
 reference/shadertoy/    the GLSL shaders Foldscape started from, kept for comparison

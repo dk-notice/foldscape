@@ -175,6 +175,12 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   accessibility and lands near, not on, the clicked value (the middle of Scale's 1–3 bar gave 2.008).
   The mixer's A–B slider and the color popover's brightness are still system sliders, where drags
   don't register in the background. Holding Option for a fine drag can't be sent: the owner checks it.
+- A background `app_click` in a number box places the cursor through accessibility, not a mouse
+  click, so what a real click does there (select the value) needs full-screen control.
+- The Dock keeps an app's old icon across rebuilds. After changing the icon, quit the app, then
+  `lsregister -f build/Build/Products/Debug/Foldscape.app` (in
+  `/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/`)
+  and launch it again.
 - Screenshots can't show HDR brightness: the owner checks HDR (window and HEIC) by eye.
 - Tooltips can't be checked: neither background control nor full-screen pointer moves brought one
   up (not even an older one), Terminal has no Accessibility permission to read the window's controls, and SwiftUI builds no

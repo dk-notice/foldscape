@@ -91,8 +91,8 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     // The finished picture, sRGB-encoded by the shader, for a texture that doesn't encode
     // (16-bit integer PNGs).
     PresentOutputEncoded,
-    // The light before the tone curve: exposure, vignette and chromatic aberration only, with
-    // nothing clipped (OpenEXR, for finishing in another app).
+    // The light before the tone curve: exposure, chromatic aberration, glow and vignette only,
+    // with nothing clipped (OpenEXR, for finishing in another app).
     PresentOutputSceneLight,
 } PresentOutput;
 

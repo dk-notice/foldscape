@@ -21,7 +21,7 @@ For the terms (KIFS, distance estimate, sample, …) and how the code is laid ou
 |---|---|
 | [Shape](shape.md) | the fractal itself: iterations, scale, center, symmetry and fold planes, base shapes, transforms, the megastructure options |
 | [Placement](placement.md) | where the whole fractal stands in the world: position, turn, size, dragging it |
-| [Surface](surface.md) | what the surface is made of: coloring by fold planes or by a gradient, banding, the top color; Roughness and Metal, from chalk to polished gold |
+| [Surface](surface.md) | what the surface is made of: coloring by fold planes or by a gradient, banding, the top color; Roughness, Metal and a clear coat, from chalk to polished gold or lacquer |
 | [Lights](lights.md) | the sun and up to three extra lights (directional or a headlight at the camera), the light ball, Follows camera, Solo |
 | [Sky and fog](sky-and-fog.md) | the sky, the sun's halo, fog |
 | [Ground](ground.md) | the ground plane: endless or a disc, Touch Shape; matte or shiny, up to a mirror; ripples |

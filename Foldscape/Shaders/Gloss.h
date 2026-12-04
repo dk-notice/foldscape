@@ -1,5 +1,6 @@
 // A surface with a shine (step 30a): how it reflects when Roughness is below 1 or Metal above 0.
-// The matte surface (Roughness 1, Metal 0) never comes here: PathTracer.h keeps its older code.
+// The matte surface (Roughness 1, Metal 0) without a coat never comes here: PathTracer.h keeps
+// its older code.
 //
 // The model is the usual "metal / roughness" one (Disney's principled BRDF, 2012; glTF; Blender):
 //   - The surface is made of mirror facets too small to see, tilted at random. Roughness says

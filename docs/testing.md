@@ -21,7 +21,7 @@ new one (it deletes the last one first).
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
 tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 463 tests;
-the 15 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
+the 17 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
 argument, so Xcode counts more test cases than the script's total. (`scripts/check-docs.py` fails
 when the total here is not the number of `@Test` in `FoldscapeTests/`.)
 
@@ -122,7 +122,7 @@ folder.
 | `RangeSheets` | `TEST_RUNNER_RANGE_SHEETS=1` | for each inspector number listed in it, seven renders at places evenly spaced along its bar, on the default scene and Megastructure; some numbers only with `TEST_RUNNER_RANGE_ROWS=Halo,Fog` (step 28b) |
 | `HeadlightSheets` | `TEST_RUNNER_HEADLIGHT_SHEETS=1` | one sheet per headlight setting (new against old, fall-off, brightness, beam width, distance, size, soft edge), each across five views from inside hollows of sunlit presets (steps 29, 29b) |
 | `PresetColoringSheets` | `TEST_RUNNER_PRESET_SHEETS=1` | each preset in Planes beside Gradient (step 27a) |
-| `MaterialSheets` | `TEST_RUNNER_MATERIAL_SHEETS=1` | one sheet per scene (the default, the default in gold, Megastructure, Megastructure in steel, a hollow by headlight): Roughness across, Metal down (step 30a); `coat.png` and `coat-roughness.png`: six surfaces (matte, satin, rough metal) down, Coat or Coat roughness across (step 32) |
+| `MaterialSheets` (3) | `TEST_RUNNER_MATERIAL_SHEETS=1` | one sheet per scene (the default, the default in gold, Megastructure, Megastructure in steel, a hollow by headlight): Roughness across, Metal down (step 30a); `coat.png` and `coat-roughness.png`: six surfaces (matte, satin, rough metal) down, Coat or Coat roughness across (step 32) |
 
 Speed is measured outside the tests: `OrbitBenchmark` is built into the app and run with an
 environment variable ([howto.md](howto.md#timing-a-shader-change)).

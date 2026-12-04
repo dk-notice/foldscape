@@ -91,7 +91,7 @@ timeline all work on plain data and can be tested without a GPU.
 | `Placement` | Where the whole fractal stands: position, turn, size. Angles, matrices and quaternions in `Rotation`. |
 | `Lighting` | The sun and up to 3 extra `Light`s (directional, or a headlight with its beam and fall-off), the sky and the sun's halo, `Fog`, bounces. `LightChoice` names one light; `Light+View` places a light in the camera's terms and names it. |
 | `Ground` | A level ground, endless or a disc, matte or with a shine (its own Roughness and Metal), flat or with ripples, off by default. |
-| `Material` | Plane colors, banding, the gradient (`GradientSet`, `GradientRamp`, blended in `Oklab`), top color. |
+| `Material` | Plane colors, banding, the gradient (`GradientSet`, `GradientRamp`, blended in `Oklab`), top color; Roughness, Metal, Glitter smoothing, Coat and Coat roughness. |
 | `Lens`, `Post` | Aperture and focus; exposure, tone map, `Grade`, vignette, grain, chromatic aberration, `Glow`. |
 
 Around the scene: `Mixer` (A, B and the amount), `Timeline` (keys with easing; `CameraPath` is its

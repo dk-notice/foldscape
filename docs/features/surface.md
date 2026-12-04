@@ -70,14 +70,15 @@ Inspector → Surface tab (⌥⌘2), **Material** section. Every row:
 - **Roughness** (0–1; 1 is matte) and **Metal** (0–1). Gold, copper or steel is Metal 1 with that
   metal's color as the surface color. A metal takes about three to four times the samples of a matte surface to settle; a non-metal's shine costs almost nothing.
   The [ground](ground.md) has its own Roughness and Metal (Light tab).
-- **Coat** (0–1, default 0): how much of a clear coat lies over the surface. **Coat roughness**
-  (0–1, default 0.1; greyed out while Coat is 0): 0 is a polished coat. A coat costs 1 to 3 %
-  more time per sample and settles about as fast as the surface below it.
 - **Glitter smoothing** (0–1, default 0; greyed out on a matte surface without a coat). A polished shape whose
   detail is finer than a pixel glitters: each pixel holds many tiny facets, a few of which flash
   the sun at the camera, and the picture takes thousands of samples to settle. Raising the
   slider calms that, and the picture comes out a little darker and softer. Flat polished faces
   keep their sharp highlights at any setting.
+- **Coat** (0–1, default 0): how much of a clear coat lies over the surface. **Coat roughness**
+  (0–1, default 0.1; greyed out while Coat is 0): 0 is a polished coat. A coat costs 1 to 3 %
+  more time per sample. How many samples it needs was not measured (a guess: about as many
+  as the surface below, since a non-metal's shine cost almost nothing).
 
 | Glitter smoothing 0 | 0.5 |
 |---|---|
@@ -138,9 +139,9 @@ color at each bounce as a real metal's does, and then leaving evenly in all dire
 not dropped. So a white surface sends on exactly the light it receives at every Roughness and
 Metal: the sliders change where light goes, never how much there is.
 
-Three things are particular to Foldscape:
+These are particular to Foldscape:
 
-- **Matte has its own code.** At Roughness 1 and Metal 0 the path tracer runs the lines it had
+- **Matte has its own code.** At Roughness 1, Metal 0 and Coat 0 the path tracer runs the lines it had
   before the shine existed, so matte scenes kept every bit of their pictures.
 - **A non-metal's shine fades out between Roughness 0.7 and 1,** so the picture doesn't jump when
   the slider leaves 1.
@@ -178,15 +179,17 @@ Three things are particular to Foldscape:
   what the surface below shows of it through the coat. The coat's highlight is widened by the
   rules above (after a matte bounce, and by Glitter smoothing), as the surface's own is.
 - **The color under a coat is darkened.** Light leaving the surface inside the coat meets the
-  coat's top from within, where much of it is mirrored back down to be tinted again. With k
-  the share sent back, a color c shows as c (1 − k) / (1 − c k): white stays white, a mid grey
-  of 0.5 shows as 0.29. k is 0.6 over a matte or rough surface and falls to 0.09 over a
-  polished metal, whose light leaves in one direction and mostly gets out. Coat below 1
+  coat's top from within, where much of it is mirrored back down to be tinted again. With i
+  the share sent back, a color c shows as c (1 − i) / (1 − c i): white stays white, a mid grey
+  of 0.5 shows as 0.29. i is 0.6 over any non-metal and over a rough metal, and falls to 0.09
+  over a polished metal, whose light leaves in one direction and mostly gets out. Coat below 1
   applies that much of the darkening.
 
 The denoiser is told about the shine: its guide images carry each pixel's mirror color and
-roughness ([Rendering](rendering.md)). Under a coat they carry the coat's 4 % and the sharper
-of the two roughnesses.
+roughness ([Rendering](rendering.md)). Under a coat a matte surface is written with the
+coat's 4 % (times Coat) as its mirror color; a surface with its own shine keeps its mirror
+color. The roughness written is the sharper of the two, the coat's counted as at most 0.7,
+blended in by Coat.
 
 Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../math.md#a-surface-with-a-shine).
 
@@ -282,15 +285,17 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - `GuideImageTests.aCoatIsWrittenForTheDenoiser`: a coated matte surface is written with the
   coat's 4 % as its mirror color and the coat's roughness (0.7 for a duller coat).
 - `EverySettingTests` and `SceneFileTests`: Coat and Coat roughness survive a save and load,
-  clamping, undo and Swap, blend straight, clamp to 0–1, and read as no coat from an older file.
+  clamping, undo and Swap, move with a blend (straight: `Blend.swift`), clamp to 0–1, and read as no coat from an older file.
 - With Coat at 0, every picture of these docs came out byte for byte the same before and
   after the coat was added (one-off, step 32).
 - Speed at 1600 × 1000, best of 5, old and new shader run in turn: at Coat 0 the default
   scene and a gold one took the same time per sample as before (within 1 %); a full coat cost
   2 to 3 % on the matte default scene (9.0 to 9.2–9.3 ms) and 1 to 2 % on gold (one-off, step 32).
-- The darkening under a coat and the starting Coat roughness were chosen on `MaterialSheets`
-  (`coat`, `coatRoughness`): six surfaces down, and a full coat with none, half and all of
-  the darkening across.
+- The starting Coat roughness was chosen on `MaterialSheets.coatRoughness` (six surfaces
+  down; Coat roughness 0, 0.1, 0.2, 0.4 and 0.7 across under a full coat);
+  `MaterialSheets.coat` shows Coat 0, 0.5 and 1. The darkening was chosen on a third sheet
+  of the same six surfaces, a full coat with none, half and all of the darkening across
+  (one-off, step 32).
 - On screen: dragging Coat to 0.9 restarted the picture, which came out darker and glossier,
   and un-greyed Coat roughness and Glitter smoothing; dragging Coat roughness changed it
   again; Undo twice put both back (step 32).
@@ -338,7 +343,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   surface needs was not measured on `SampleSheets` (a non-metal's shine, which a coat is, cost
   almost nothing there). The darkening's two numbers (0.6 and 0.09) are worked out for a coat
   like glass or lacquer, not measured. Coat below 1 was looked at only at 0.5, on a sheet.
-- The Coat roughness bar's steps could not be told apart on its 240 × 160-pixel range sheet.
+- The Coat roughness bar's steps could not be told apart on its range sheet's 240 × 160-pixel tiles.
 
 ## Known limits
 
@@ -424,7 +429,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   at the bounding radius was tried and was not enough; one or two steps were not enough, five no
   better. The bug showed at scale 2.75 (Fractal Dodecahedron: lilac at 480 × 300, green in the
   window), much less at scale 2. Guarded by `GradientSizeTests` (step 13b).
-- **Matte keeps its own code path.** Roughness 1 with Metal 0 runs the path tracer's lines from
+- **Matte keeps its own code path.** Roughness 1 with Metal 0 (and Coat 0, since step 32) runs the path tracer's lines from
   before the shine, behind one test of two uniforms (`hasGloss()`). Reason: every stored reference
   and gallery picture, every preset and every older file stays bit for bit as it was, with nothing
   to re-approve. Measured: default scene 8.7–8.8 → 8.9 ms per sample, reference scene 15.1–15.2 →

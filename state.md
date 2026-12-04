@@ -62,8 +62,8 @@ Updated: 2026-12-03 (step 32 done: clear coat)
   per sample. At 0 nothing changes.
 - **Step 32 is done:** the Surface tab has Coat and Coat roughness: a clear glossy layer over
   the fractal's surface, matte or shiny, with its own sharp reflections; the color under it is
-  darkened as a wet stone's is (owner chose the full darkening and Coat roughness 0.1 from
-  `MaterialSheets`' coat sheets). New scenes and older files have Coat 0, where every picture
+  darkened as a wet stone's is (owner chose the full darkening from a one-off sheet and Coat roughness 0.1
+  from `MaterialSheets.coatRoughness`). New scenes and older files have Coat 0, where every picture
   is unchanged to the bit. A coat costs 1 to 3 % per sample. Not on the ground. How and why:
   `docs/features/surface.md`.
 - **Next: step 33 (material presets).** Start each step with `/next-step`.

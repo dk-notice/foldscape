@@ -13,8 +13,8 @@ struct SliderRow: View {
     /// The bar's range, curve and steps (`InspectorBars.swift` for the bars the sheets render).
     let bar: SliderTravel
     /// The tooltip: what the setting does, in a sentence. Required, so a new row can't be added
-    /// without one; nil only on the Shape tab until step 37 (`InspectorHelpTests`).
-    let help: String?
+    /// without one (`InspectorHelpTests`).
+    let help: String
     /// Nil: up to 2 decimals for degrees ("°"), up to 3 for anything else.
     var format: FloatingPointFormatStyle<Double>? = nil
     var unit = ""
@@ -37,6 +37,6 @@ struct SliderRow: View {
             Text(unit).lineLimit(1).fixedSize().frame(width: 16, alignment: .leading)
                 .foregroundStyle(.secondary)
         }
-        .help(ifAny: help)
+        .help(help)
     }
 }

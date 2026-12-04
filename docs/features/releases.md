@@ -55,12 +55,12 @@ when a batch is tagged.
 
 The full build and notarization log is `build/Release/release.log`.
 
-**The app icon** is `Foldscape/Assets.xcassets/AppIcon.appiconset`: one picture at the ten Mac
-sizes (16 to 1024 pixels), named by the `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` build
+**The app icon** is `Foldscape/Assets.xcassets/AppIcon.appiconset`: one picture in seven sizes
+(16 to 1024 pixels) filling the ten Mac icon slots, named by the `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` build
 setting. It is a 1024-pixel square cut, unscaled, from a 3840 × 2160 Foldscape render of the
 default shape in a purple gradient (left 1082, top 0): one pentagonal flower with a dark star at
 its middle, which still reads at Dock size. The smaller sizes were made with `sips -z`. The square
-is full-bleed; macOS rounds its corners. To make a new one, replace the ten PNGs and keep the names
+is full-bleed; macOS rounds its corners. To make a new one, replace the seven PNGs and keep the names
 in its `Contents.json`.
 
 ## Files

@@ -12,16 +12,16 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 483 tests, 463 passed,
-0 failed, 20 skipped (20 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
+The script builds the app, runs the tests and prints one line (`Passed: 484 tests, 463 passed,
+0 failed, 21 skipped (20 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
 Testing name without `()` runs nothing (it adds them), and an old result is easy to mistake for a
 new one (it deletes the last one first).
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 483 tests;
-the 20 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 484 tests;
+the 21 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
 argument: Xcode's test navigator lists each argument as its own case, while the script's total
 counts each test once. (`scripts/check-docs.py` fails
 when the total here is not the number of `@Test` in `FoldscapeTests/`.)
@@ -63,7 +63,7 @@ Suites are named as in the code; a file can hold several (`FogTests.swift` holds
 | [Final render](features/final-render.md) | `FinalRenderTests`, `GrainSizeTests`, `FinalRenderSettingsTests`, `RenderFileNameTests` | tiles don't change the picture; every format writes; stopping and cancelling; grain size; dated file names |
 | [Mixer](features/mixer.md) | `MixerTests`, `EverySettingTests` | every blend rule; morphs; Swap; saving and clamping; two renders showing that a repeated plane and Fold twice with no shift change nothing; no setting stays stuck at A through a blend |
 | [Timeline and video](features/timeline-and-video.md) | `TimelineTests`, `TimelineUndoTests`, `VideoRenderTests`, `MovieTests` | keys, easing, the smooth camera path; where an edit goes; frames, noise per frame, resume, stop and cancel; movie files |
-| [Files and presets](features/files-and-presets.md) | `SceneFileTests`, `PresetLibraryTests`, `SceneModelTests`, `EverySettingTests`, `UndoTests`, `UnsavedChangesTests`, `AutosaveTests` | round trips, older files, clamping, newer versions refused; presets; undo steps; the unsaved dot; the crash backup; no setting is lost by a save and load, clamping, undo or Swap; each fractal, material and lighting setting is put back by exactly one Shape, Surface or Light tab section's Reset (whether the fog shows, by none) |
+| [Files and presets](features/files-and-presets.md) | `SceneFileTests`, `BuiltInPresetTests`, `PresetLibraryTests`, `SceneModelTests`, `EverySettingTests`, `UndoTests`, `UnsavedChangesTests`, `AutosaveTests` | round trips, older files, clamping, newer versions refused; presets; undo steps; the unsaved dot; the crash backup; no setting is lost by a save and load, clamping, undo or Swap; each fractal, material and lighting setting is put back by exactly one Shape, Surface or Light tab section's Reset (whether the fog shows, by none) |
 
 ## The furnace test
 
@@ -112,7 +112,7 @@ exact when the ground is far below). The sun is off in all of them.
 
 Not pass/fail tests: they render pictures to look at. Each is off unless its environment variable
 is set (with the `TEST_RUNNER_` prefix, so it reaches the test host), and writes to the temporary
-folder.
+folder; the one exception, `writePresetsOut`, writes the repository's preset files.
 
 | Suite | Variable | Makes |
 |---|---|---|
@@ -124,6 +124,7 @@ folder.
 | `HeadlightSheets` | `TEST_RUNNER_HEADLIGHT_SHEETS=1` | one sheet per headlight setting (new against old, fall-off, brightness, beam width, distance, size, soft edge), each across five views from inside hollows of sunlit presets (steps 29, 29b) |
 | `PresetColoringSheets` | `TEST_RUNNER_PRESET_SHEETS=1` | each preset in Planes beside Gradient (step 27a) |
 | `MaterialSheets` (4) | `TEST_RUNNER_MATERIAL_SHEETS=1` | one sheet per scene (the default, the default in gold, Megastructure, Megastructure in steel, a hollow by headlight): Roughness across, Metal down (step 30a); `coat.png` and `coat-roughness.png`: six surfaces (matte, satin, rough metal) down, Coat or Coat roughness across (step 32); `presets.png`: every Material preset across, a sphere, a rounded cube and the default seen close down (step 33a) |
+| `BuiltInPresetTests/writePresetsOut` | `TEST_RUNNER_WRITE_PRESETS=1` | the built-in presets in `Foldscape/Presets/`, written out again with every setting after a new setting is added (the suite's other test is off meanwhile) |
 | `FinishSheets` (2) | `TEST_RUNNER_FINISH_SHEETS=1` | `trial.png`: Roughness and Metal per color on the default shape (Gradient), Cathedral, Fractal Football and Megastructure (Planes), today's look first in each row; `plane-coverage.png`: every preset with each plane a vivid color of its own, at Fold detail 0, 0.5 and 1, to see which plane colors show (step 33b) |
 
 Speed is measured outside the tests: `OrbitBenchmark` is built into the app and run with an

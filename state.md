@@ -68,8 +68,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Files:** a new setting is a new optional key, with no version bump: a missing field takes its
   default, and everything loaded is clamped. No new `forOlderFiles`; the existing three stay
   (`docs/features/files-and-presets.md`).
-- **Built-in presets** lack the settings added since step 21, so a changed default for one of those
-  changes every preset until the files are written out again (`docs/tweaks.md`).
+- **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
+  they are written out again (`docs/howto.md`, "Adding a scene part").
 - **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, timeline cursor,
   the Move picker, the shown light, the remembered headlight, Solo) live in `AppState`: not saved, not undone. Undo covers
   everything in the scene but the camera; one user action is one undo step.

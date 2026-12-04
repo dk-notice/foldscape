@@ -81,12 +81,40 @@
         0
       ]
     },
+    "ground" : {
+      "amount" : 1,
+      "colour" : [
+        0.25,
+        0.25,
+        0.25
+      ],
+      "height" : -1,
+      "isShown" : false,
+      "metal" : 0,
+      "radius" : 3,
+      "ripplePattern" : "choppy",
+      "rippleSize" : 0.3,
+      "ripples" : 0,
+      "roughness" : 1,
+      "shape" : "endless"
+    },
     "lens" : {
       "aperture" : 0,
       "focus" : 1
     },
     "lighting" : {
       "bounces" : 3,
+      "fog" : {
+        "amount" : 1,
+        "distance" : 40,
+        "hug" : 0,
+        "isShown" : false
+      },
+      "haloSize" : 13.70415528025014,
+      "haloStrength" : 1,
+      "lights" : [
+
+      ],
       "skyBrightness" : 0.55,
       "skyHorizon" : [
         0.66,
@@ -106,21 +134,80 @@
         0.93
       ],
       "sunElevation" : 18.986605112988904,
+      "sunFollowsCamera" : false,
       "sunSize" : 4.581220085277059
     },
     "material" : {
+      "coat" : 0,
+      "coatRoughness" : 0.1,
       "dark" : [
         0.25,
         0.28,
         0.18
       ],
+      "finishPerColour" : false,
       "foldAmount" : 0.85,
       "foldDetail" : 0.55,
+      "glitterSmoothing" : 0,
+      "gradientAmount" : 0,
+      "gradientColours" : [
+        [
+          0.44798841244188325,
+          0.05087608817155679,
+          0.017389102368488736
+        ],
+        [
+          0.692071056865372,
+          0.31854677812509186,
+          0.033104766570885055
+        ],
+        [
+          0.10048150993772331,
+          0.21404114048223255,
+          0.05087608817155679
+        ],
+        [
+          0.05087608817155679,
+          0.1192801876221121,
+          0.29569980462568246
+        ],
+        [
+          0.7874122893956174,
+          0.6382832153523972,
+          0.34239163959260344
+        ]
+      ],
+      "gradientCount" : 4,
+      "gradientFinishes" : [
+        {
+          "metal" : 0,
+          "roughness" : 1
+        },
+        {
+          "metal" : 0,
+          "roughness" : 1
+        },
+        {
+          "metal" : 0,
+          "roughness" : 1
+        },
+        {
+          "metal" : 0,
+          "roughness" : 1
+        },
+        {
+          "metal" : 0,
+          "roughness" : 1
+        }
+      ],
+      "gradientOffset" : 0,
+      "gradientRepeat" : 2,
       "light" : [
         0.7,
         0.72,
         0.55
       ],
+      "metal" : 0,
       "planeColours" : [
         [
           0.45,
@@ -158,17 +245,75 @@
           0.52
         ]
       ],
+      "planeFinishes" : [
+        {
+          "metal" : 0,
+          "roughness" : 1
+        },
+        {
+          "metal" : 0,
+          "roughness" : 1
+        },
+        {
+          "metal" : 0,
+          "roughness" : 1
+        },
+        {
+          "metal" : 0,
+          "roughness" : 1
+        },
+        {
+          "metal" : 0,
+          "roughness" : 1
+        },
+        {
+          "metal" : 0,
+          "roughness" : 1
+        },
+        {
+          "metal" : 0,
+          "roughness" : 1
+        }
+      ],
+      "roughness" : 1,
       "slopeAmount" : 0.6,
       "slopeAngle" : 50,
       "top" : [
         0.85,
         0.88,
         0.55
-      ]
+      ],
+      "topFinish" : {
+        "metal" : 0,
+        "roughness" : 1
+      }
+    },
+    "placement" : {
+      "position" : [
+        0,
+        0,
+        0
+      ],
+      "rotation" : [
+        0,
+        0,
+        0
+      ],
+      "size" : 1
     },
     "post" : {
       "chromaticAberration" : 0,
       "exposure" : 0.13750352374993502,
+      "glow" : {
+        "colour" : [
+          1,
+          0.62,
+          0.32
+        ],
+        "isShown" : false,
+        "size" : 0.02,
+        "strength" : 0.15
+      },
       "grade" : {
         "all" : {
           "gain" : 1,

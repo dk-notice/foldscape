@@ -80,9 +80,10 @@ look from before step 13a (`forOlderFiles`), because today's defaults would make
 
 **Presets are scene files** too. The built-in ones are `Foldscape/Presets/*.preset.json`, copied
 into the app when it is built; yours are `.json` files in the Presets folder. Every built-in preset
-stores its camera, shape, colors, sun and sky, lens and post, so changing one of those defaults
-never changes a preset. They were written before Follows camera, placement, ground, fog, the halo, extra lights
-and glow existed and take today's defaults for those; a preset you save stores everything.
+stores every setting, so changing a default never changes a preset; a preset you save does too.
+When a new setting is added, `BuiltInPresetTests` fails until the files are written out again
+(`TEST_RUNNER_WRITE_PRESETS=1 scripts/test.sh BuiltInPresetTests/writePresetsOut`), which keeps
+each preset's look: it saves the scene the app already reads from the file.
 Fractal Dodecahedron and Fractal Football use Gradient coloring, because they were near-white in
 Planes; the other built-in presets use Planes (step 27a).
 
@@ -124,7 +125,11 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 - `SceneFileTests`: a round trip keeps every value; the file starts with the format and version; a
   newer version is refused; missing fields keep their defaults; files from before base shapes, lens,
   post or the gradient open as they used to; bad values are clamped on load; too few planes are
-  topped up; every built-in preset has its camera, fractal, lighting, material, lens and post parts.
+  topped up.
+- `BuiltInPresetTests`: each built-in preset file is exactly what saving its own scene writes, so
+  none lacks a setting or holds a value out of range; a failure names the settings that differ.
+  When the files were first written out in full, every value already in them was checked to be
+  unchanged (one-off, housekeeping 2026-12-04).
 - `EverySettingTests`: a scene with every setting changed from its default comes back from a save
   and load with every setting as it was, also as the mixer's end B and in a timeline key;
   clamping changes none of them; loading it is undone and redone in every setting but the camera.

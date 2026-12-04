@@ -363,7 +363,10 @@ computed property over a private stored one (`currentTime`).
    blend goes in `sameAtBothEnds`, a setting whose blend is the larger end's in `takeTheLarger`.
    It reads the scene's settings only: the mixer's amount and the timeline's own settings have
    their own tests. Then defaults and out-of-range clamping in `SceneFileTests`, and
-   the blend rule itself in `MixerTests` or the part's own tests.
+   the blend rule itself in `MixerTests` or the part's own tests. `BuiltInPresetTests` fails too,
+   until the built-in presets are written out again with the new setting
+   (`TEST_RUNNER_WRITE_PRESETS=1 scripts/test.sh BuiltInPresetTests/writePresetsOut`; their looks
+   stay as they are).
 7. `ViewportRenderer` restarts on any scene change by itself. Anything that should only re-present
    (like `post`) must be stripped from `Inputs` there.
 

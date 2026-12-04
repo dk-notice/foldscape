@@ -241,7 +241,8 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   color's Roughness and Metal, switching per color on, what counts as shiny), `GradientSet.swift` (the
   named sets), `MaterialPreset.swift` (the Material menu's presets and `Material.applying(_:)`), `GradientRamp.swift` (the ramp on the CPU, for the strip and tests), `Oklab.swift`,
   `ScreenColour.swift`; blending in `Blend.swift`.
-- Renderer: `MaterialUniforms+Material.swift` (sends the gradient colors in Oklab).
+- Renderer: `MaterialUniforms+Material.swift` (sends the gradient colors in Oklab, and the
+  per-color switch and finishes).
 - Shaders: `colourSources()` in `Foldscape/Shaders/DistanceEstimate.h` (the record);
   `surfaceColour()`, `foldColour()`, `gradientColour()` in `PathTracer.h`; `onSurface()` in
   `Marcher.h`; the shine in `Gloss.h` (`glossAt()`, `reflected()`, `glossBounce()`; the coat's
@@ -408,8 +409,8 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   same `reflected()` as the sun's.
 - The presets were judged by eye at 256 samples under the default light and sky only; no
   other preset scene or lighting was looked at.
-- Per-color finishes were looked at on one sheet at 512 samples under the default light and sky,
-  without fog, extra lights or a coat over most of them; how many samples a mix of metal and
+- Per-color finishes were looked at on one sheet at 512 samples: the default scene under its
+  own light, three presets under theirs, without fog or extra lights, and a coat on one tile; how many samples a mix of metal and
   matte needs was not measured (a guess: as many as its metal parts alone).
 - The coat is not compared with another renderer's pictures, and how many samples a coated
   surface needs was not measured on `SampleSheets` (a non-metal's shine, which a coat is, cost

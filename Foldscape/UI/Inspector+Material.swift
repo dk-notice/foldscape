@@ -46,7 +46,7 @@ extension Inspector {
                 .help("0 is stone, plastic or paint: a colorless shine over the color. 1 is metal: the reflection takes the surface color.\(perColourHelp)")
                 .disabled(!material.surfaceFinishShows)
             numberRow("Glitter smoothing", \.material.glitterSmoothing, range: Material.amountRange, bar: .glitterSmoothing)
-                .help("Calms the sparkle of a shiny surface whose detail is finer than a pixel, so the picture settles in fewer samples. Higher is calmer, and a little darker and softer. Does nothing on a matte surface without a coat.")
+                .help("Calms the sparkle of a shiny surface whose detail is finer than a pixel, so the picture settles in fewer samples. Higher is calmer, and a little darker and softer. Does nothing when no color in use shines and there is no coat.")
                 .disabled(!material.hasShine(planeCount: state.scene.fractal.planes.count))
             numberRow("Coat", \.material.coat, range: Material.amountRange, bar: .coat)
                 .help("A clear glossy layer over the surface, like lacquer or glaze. 0 is none.")

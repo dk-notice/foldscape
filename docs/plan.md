@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`. Now: Batch 3 (Materials); steps 30 to 33 are done, 34a (inspector layout) is next.
+`v1.2`. Now: Batch 3 (Materials); steps 30 to 33 and 34a are done, 34b (cleanup) is next.
 
 ## Finished steps
 
@@ -51,6 +51,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 32 | Clear coat on the fractal: Coat and Coat roughness, a second colorless shine that splits the light with the surface below; the color under it darkened as a wet stone's is (chosen from a sheet); at Coat 0 every picture unchanged to the bit |
 | 33a | Material presets: a menu on the Surface tab of eight finishes (keep the colors) and three metals (set their own color), chosen on a sheet of a sphere, a rounded cube and the fractal; metal colors made deeper than measured |
 | 33b | Roughness and Metal per color: a checkbox, then each plane, gradient and top color's swatch has its own; tried on a sheet before the controls were built; shows best with Gradient and on presets whose planes mix |
+| 34a | Inspector layout: the Surface tab in two sections, Color and Finish, each with its own Reset; the toolbar's View and Samples as menus that drop down; no second panel on the left |
 
 ## Batch-end checks
 
@@ -151,11 +152,10 @@ layer over the surface, matte or shiny, with the color under it darkened as a we
 
 ### 34 — Inspector layout, cleanup, batch-end checks
 Split in three (owner agreed, 2026-12-04), layout first so the cleanup also tidies any regrouped code:
-- **34a Inspector layout:** screenshots of every tab with every section open, and the toolbar; the
-  owner decides what to regroup. Proposed: more tabs in the one inspector (Surface split into Color
-  and Finish; perhaps Light into Lights and World), not a second settings panel on the left, which
-  would take about 300 points from the picture (owner agreed). Also the toolbar's View and Samples
-  pop-ups (`docs/tweaks.md`): menus that open downwards, and whether they stay in the toolbar.
+- **34a Inspector layout:** done: [Inspector](features/inspector.md) (Decisions). The Surface
+  tab became two sections, Color and Finish, each with its own Reset; the Light tab stays
+  whole; the Shape tab waits for steps 36–37. View and Samples stay in the toolbar as menus that
+  drop down. No second settings panel on the left (owner agreed, 2026-12-04).
 - **34b Cleanup:** `/simplify` and the review skills on the code changed since step 26 (steps
   27–33), by area; no picture may change.
 - **34c Batch-end checks:** the code-only read of the docs, the fresh-eyes code review, the Metal

@@ -67,8 +67,9 @@ color is gold with Roughness 0.2 and Metal 1, every other color matte.)
 
 ## How to use it
 
-Inspector → Surface tab (⌥⌘2), **Material** section. Every row:
-[controls.md, Surface tab](../controls.md#surface-tab).
+Inspector → Surface tab (⌥⌘2): the **Color** section (Coloring down to Slope angle) and the
+**Finish** section (the Material menu down to Coat roughness). Each section's **Reset** puts back
+only its own settings. Every row: [controls.md, Surface tab](../controls.md#surface-tab).
 
 - **Coloring:** Planes or Gradient. A third choice, Mixed, shows when the scene is part-way between
   the two: after Keep Mix part-way through a mix, or with the timeline's cursor between keys that
@@ -248,7 +249,8 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   `Marcher.h`; the shine in `Gloss.h` (`glossAt()`, `reflected()`, `glossBounce()`; the coat's
   `coatAt()` and `underCoat()`), used by
   `radiance()` in `PathTracer.h` for the fractal and for a shiny ground.
-- Interface: `Foldscape/UI/Inspector+Material.swift`, `GradientStrip.swift`, `ColourSwatch.swift`,
+- Interface: `Foldscape/UI/Inspector+Colour.swift` (the Color section and the swatches' own
+  Roughness and Metal), `Inspector+Finish.swift` (the Finish section), `GradientStrip.swift`, `ColourSwatch.swift`,
   `ColourWheel.swift`, `HSBColour.swift`.
 
 ## How it was checked
@@ -264,6 +266,10 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   a white box with a shine (five pairs of Roughness and Metal, from a matte metal to a mirror)
   still disappears (no pixel brighter; at most 1 in 200, at edges, darker), and a polished white
   metal fractal creates no light.
+- `EverySettingTests.theColorAndFinishResetsSplitEveryMaterialSetting`: every material setting
+  is put back by exactly one of the two Resets, Color's or Finish's (`Material.withDefaultColours()`,
+  `withDefaultFinish()`). Leaving Glitter smoothing out of both lists made it fail (one-off,
+  step 34a).
 - `EverySettingTests`: Glitter smoothing survives a save and load, clamping, undo and Swap,
   and blends straight. `EverySettingTests` and `SceneFileTests`: Roughness and Metal survive a save and load, clamping,
   undo and Swap, blend in the mixer and timeline (straight, like the other amounts), clamp to
@@ -622,6 +628,11 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   preset replaces the coloring (one undo brings it back); a finish keeps it. Like the gradient
   sets, files store the numbers, so older files and blends need nothing new. Glitter smoothing
   is left alone: it is about the picture's size, not the material.
+- **Two sections, Color and Finish, each resetting its own half** (step 34a). Every material
+  setting is listed in exactly one half (`Material.takeColours`, `takeFinish`), so a new
+  setting left out of both fails `EverySettingTests`. The per-color Roughness and Metal are the
+  Finish half's, though they are edited in the color swatches. A metal preset, chosen in Finish,
+  also changes Color settings; Finish's Reset leaves those, Color's puts them back.
 - **A material per color is two numbers per color, and the coat stays one** (step 33b). Each
   plane, gradient and top color has its own Roughness and Metal, picked by the weights that
   pick the color, so it costs about 1 % and needs no new shader structure (a uniform, not a

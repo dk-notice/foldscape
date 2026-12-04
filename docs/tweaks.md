@@ -6,7 +6,7 @@ what was seen, where and when, and what to do. A finished tweak is deleted from 
 that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.md).
 
 - **"More sets" tooltip miscounts** (seen in 27c-2): the Surface tab's More sets menu says "Twelve more
-  gradient sets" but holds thirteen (`Inspector+Material.swift`). Say "More gradient sets" instead, so it
+  gradient sets" but holds thirteen (`Inspector+Colour.swift`). Say "More gradient sets" instead, so it
   can't drift again.
 - **Built-in presets lack the newer settings** (seen in 27c-4b): the 13 files in `Foldscape/Presets/`
   hold no Follows camera, placement, ground, fog, halo, extra lights or glow, so those follow today's defaults, and a
@@ -30,12 +30,6 @@ that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.
   and closed empty, on a background thread just after launch); "redundant setComputePipelineState"
   116 times and redundant buffer and texture settings; "unused binding" for buffers 0, 1 and 27
   on most dispatches. Find where each comes from and drop the calls that do nothing.
-- **Toolbar pop-ups scroll** (owner, 2026-12-02): the View and Samples pop-ups in the toolbar open
-  with the current choice over the button, so at the top of the screen the choices above it are cut
-  off and the short list has to be scrolled. Make both pull-down menus that open downwards (a `Menu`
-  holding an inline `Picker`, the current choice checked). Whether they belong in the toolbar at all
-  (Samples beside the sample readout on the picture; the debug views are already in the View menu
-  with ⌘1–⌘7) is a layout question for step 34.
 - **Bars the range sheets couldn't judge** (step 28b): Aperture, a light's Size, Chromatic
   aberration, Slope angle and Fold detail showed no difference in 240 × 160-pixel tiles, so their bars
   were left as they were. Judge each in the window at full size (or with bigger tiles in

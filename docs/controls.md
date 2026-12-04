@@ -47,8 +47,8 @@ Left to right:
 | Item | What it does |
 |---|---|
 | **Move** | Camera / Light / Fractal: what a drag in the picture moves (above). |
-| **View** | Shaded, or one of the debug views (View menu, ⌘1–⌘7). A key at the bottom left of the picture explains the colors (below). |
-| **Samples** | How many samples per pixel the window's picture refines to: 16, 32, 64, 128, 256 (default), 1024, 4096 or 16384. More is cleaner and slower. |
+| **View** | A menu: Shaded, or one of the debug views (View menu, ⌘1–⌘7). A key at the bottom left of the picture explains the colors (below). |
+| **Samples** | A menu: how many samples per pixel the window's picture refines to: 16, 32, 64, 128, 256 (default), 1024, 4096 or 16384. More is cleaner and slower. |
 | **Denoise** | Clean up the picture with Apple's MetalFX denoiser while it refines (⌘D). It fades out by 128 samples. |
 | **HDR Highlights** | On a screen that can show light brighter than white, the brightest highlights use it. Never restarts the picture. Off where no screen can show it. |
 | **Render Final Image** | Opens the Render Final Image dialog (⌘R). |
@@ -145,8 +145,8 @@ Four tabs, from the object out to the viewer. Click a tab's icon at the top, or 
 Each section's heading opens and closes it; which sections are open is remembered. An open section
 has a **Reset** link on the right that puts its settings back to their defaults, as one undo step
 (except Camera, which is never undone). Some Resets keep a part: Fog, Ground and Glow keep whether
-they show (Ground also its height), Post keeps the glow, Sky keeps the lights, and Lights resets the
-sun and removes the extra lights.
+they show (Ground also its height), Post keeps the glow, Sky keeps the lights, Color keeps the finish and Finish
+keeps the colors, and Lights resets the sun and removes the extra lights.
 
 The rows work the same everywhere:
 
@@ -195,11 +195,11 @@ Placement, Fold Planes and the transforms start closed.
 
 | Section | Settings |
 |---|---|
-| **Material** | **Coloring:** Planes (each patch takes the color of the fold plane that mirrored it most) or Gradient (smooth bands that follow the form). A third choice, Mixed, shows when the scene is part-way between the two (Keep Mix part-way, or the timeline cursor between keys that differ). |
+| **Color** | **Coloring:** Planes (each patch takes the color of the fold plane that mirrored it most) or Gradient (smooth bands that follow the form). A third choice, Mixed, shows when the scene is part-way between the two (Keep Mix part-way, or the timeline cursor between keys that differ). |
 | | *Planes:* one swatch per fold plane in use; Fold color (0: plain banding, 1: the plane colors replace its hue, keeping its light and dark); Fold detail (0: big patches, picked by the first folds; 1: fine detail, picked by the last); Banding dark and light colors (bands that follow the fractal's structure). |
 | | *Gradient:* a preview strip, its colors (the stepper sets how many), named sets (Geode, Kaleido, Orchid, Earth, **From planes** to use the plane colors, and **More sets** with thirteen more), Repeat and Offset. |
 | | *Both:* Top color, Slope amount (how much of it covers surfaces facing straight up, like snow) and Slope angle (the tilt from straight up where it starts to appear). |
-| | **Material** (Choose): a menu of named materials. The finishes (Chalk, Satin, Polished Stone, Glazed Ceramic, Lacquer, Brushed Metal, Polished Metal, Car Paint) set Roughness, Metal, Coat and Coat roughness and keep the colors; the metals below the line (Gold, Copper, Brushed Steel) also replace the coloring with their own plain color. One undo step; switches Roughness and Metal per color off. **Roughness and Metal per color** (checkbox, default off): each color gets its own Roughness and Metal, set in its swatch's pop-up under the color (plane, gradient and top colors); switching it on starts every color at the surface's values, and a color with its own shine shows a sparkle on its swatch. While it is on, the Roughness and Metal rows below set only the banding's (Planes with Fold color below 1) and are greyed out otherwise. **Roughness** (0–1): 1 is matte, like chalk; lower gives a shine with highlights, sharper towards 0 (polished, mirroring the sky and the shape). **Metal** (0–1): 0 is stone, plastic or paint, a colorless shine over the color; 1 is metal, whose reflections take the surface color. **Glitter smoothing** (0–1, default 0): calms the sparkle of a shiny surface whose detail is finer than a pixel, so it settles in fewer samples; higher is calmer, and a little darker and softer. Greyed out when nothing in use shines and there is no coat. **Coat** (0–1, default 0): a clear glossy layer over the surface, like lacquer or glaze; the color under it comes out darker and richer. **Coat roughness** (0–1, default 0.1): how sharp the coat's reflections are, apart from the surface's own Roughness; greyed out while Coat is 0. |
+| **Finish** | **Material** (Choose): a menu of named materials. The finishes (Chalk, Satin, Polished Stone, Glazed Ceramic, Lacquer, Brushed Metal, Polished Metal, Car Paint) set Roughness, Metal, Coat and Coat roughness and keep the colors; the metals below the line (Gold, Copper, Brushed Steel) also replace the coloring with their own plain color. One undo step; switches Roughness and Metal per color off. **Roughness and Metal per color** (checkbox, default off): each color gets its own Roughness and Metal, set in its swatch's pop-up under the color (plane, gradient and top colors); switching it on starts every color at the surface's values, and a color with its own shine shows a sparkle on its swatch. While it is on, the Roughness and Metal rows below set only the banding's (Planes with Fold color below 1) and are greyed out otherwise. **Roughness** (0–1): 1 is matte, like chalk; lower gives a shine with highlights, sharper towards 0 (polished, mirroring the sky and the shape). **Metal** (0–1): 0 is stone, plastic or paint, a colorless shine over the color; 1 is metal, whose reflections take the surface color. **Glitter smoothing** (0–1, default 0): calms the sparkle of a shiny surface whose detail is finer than a pixel, so it settles in fewer samples; higher is calmer, and a little darker and softer. Greyed out when nothing in use shines and there is no coat. **Coat** (0–1, default 0): a clear glossy layer over the surface, like lacquer or glaze; the color under it comes out darker and richer. **Coat roughness** (0–1, default 0.1): how sharp the coat's reflections are, apart from the surface's own Roughness; greyed out while Coat is 0. |
 
 ### Light tab
 

@@ -122,15 +122,29 @@ struct MaterialSheets {
         })
     }
 
-    /// Every entry of the Material menu across (step 33a), with matte first to compare; the
-    /// default scene, the default seen close and Megastructure down.
+    /// A material ball: the fractal at 0 iterations is its bare base shape, here a box rounded
+    /// by `rounding` of its half-side `size` (fully rounded is a sphere), standing on a matte
+    /// grey ground, in one plain red so a colorless shine and a metal's colored one tell apart.
+    static func ball(size: Double, rounding: Double) -> SceneModel {
+        var scene = plain([0.65, 0.30, 0.25], in: SceneModel())
+        scene.fractal.iterations = 0
+        scene.fractal.shape = BaseShape(size: size, rounding: rounding)
+        scene.ground.isShown = true
+        scene.ground.height = -size
+        scene.camera.target = [0, -0.2, 0]
+        scene.camera.distance = 4.2
+        return scene
+    }
+
+    /// Every entry of the Material menu across (step 33a), Chalk (matte) first to compare; a
+    /// sphere, a rounded cube (`ball`) and the default fractal seen close down.
     @Test func presets() throws {
         try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
         let labelHeight = 20, margin = 8
-        let scenes = try Self.scenes()
-        var close = scenes[0].scene
+        var close = SceneModel()
         close.camera.distance *= 0.45
-        let bases = [("Default", scenes[0].scene), ("Close", close), ("Megastructure", scenes[2].scene)]
+        let bases = [("Sphere", Self.ball(size: 1, rounding: 1)), ("Rounded cube", Self.ball(size: 0.8, rounding: 0.2)),
+                     ("Close", close)]
         let columns = MaterialPreset.all  // Chalk, the matte look, first
         let canvas = Canvas(width: margin + columns.count * (Self.tileWidth + margin),
                             height: margin + bases.count * (Self.tileHeight + labelHeight + margin))

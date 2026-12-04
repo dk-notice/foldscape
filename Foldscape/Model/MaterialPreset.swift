@@ -32,12 +32,15 @@ nonisolated struct MaterialPreset: Equatable {
     static let polishedMetal = MaterialPreset(name: "Polished Metal", roughness: 0.15, metal: 1)
     static let carPaint = MaterialPreset(name: "Car Paint", roughness: 0.5, metal: 1, coat: 1)
 
-    // Metals. Their colors are measured reflectances of the pure metals seen head on, which
-    // are linear already (the table in Real-Time Rendering, 4th edition, Table 9.2), so they
-    // are written as linear, not as screen colors like the other defaults.
-    static let gold = MaterialPreset(name: "Gold", roughness: 0.2, metal: 1, colour: [1.00, 0.71, 0.29])
-    static let copper = MaterialPreset(name: "Copper", roughness: 0.25, metal: 1, colour: [0.95, 0.64, 0.54])
-    static let brushedSteel = MaterialPreset(name: "Brushed Steel", roughness: 0.45, metal: 1, colour: [0.56, 0.57, 0.58])
+    // Metals, colors in linear reflectance. They start from the measured head-on reflectance of
+    // each pure metal (gold 1.00, 0.71, 0.29; copper 0.95, 0.64, 0.54; iron 0.56, 0.57, 0.58:
+    // Real-Time Rendering, 4th edition, Table 9.2), raised to a power to make them deeper:
+    // as measured, a bright metal mirroring a bright sky came out pale (gold read as cream)
+    // once the tone map had squeezed it. Gold and copper are to the power 2.2, steel to 1.6
+    // (chosen from a sheet of 1, 1.6 and 2.2 on a sphere, a rounded cube and the fractal, step 33a).
+    static let gold = MaterialPreset(name: "Gold", roughness: 0.2, metal: 1, colour: [1.000, 0.471, 0.066])
+    static let copper = MaterialPreset(name: "Copper", roughness: 0.25, metal: 1, colour: [0.893, 0.375, 0.258])
+    static let brushedSteel = MaterialPreset(name: "Brushed Steel", roughness: 0.45, metal: 1, colour: [0.396, 0.407, 0.418])
 
     /// The menu's two groups, in order.
     static let finishes = [chalk, satin, polishedStone, glazedCeramic, lacquer, brushedMetal, polishedMetal, carPaint]

@@ -29,16 +29,16 @@ extension Inspector {
                 .labelsHidden()
                 .fixedSize()
             }
-            numberRow("Size", \.fractal.shape.size, range: BaseShape.sizeRange, slider: BaseShape.sizeRange)
+            numberRow("Size", \.fractal.shape.size, range: BaseShape.sizeRange, slider: BaseShape.sizeRange, help: nil)
             if shape.kind.usesThickness {
                 numberRow(shape.kind == .ring ? "Tube" : "Thickness", \.fractal.shape.thickness,
-                          range: BaseShape.thicknessRange, slider: 0.01...1, actionName: "Change Thickness")
+                          range: BaseShape.thicknessRange, slider: 0.01...1, actionName: "Change Thickness", help: nil)
             }
             if shape.kind.usesRounding {
                 numberRow(shape.kind == .bevelledBox ? "Bevel" : "Rounding", \.fractal.shape.rounding,
-                          range: BaseShape.roundingRange, slider: 0...0.5, actionName: "Change Rounding")
+                          range: BaseShape.roundingRange, slider: 0...0.5, actionName: "Change Rounding", help: nil)
             }
-            numberRow("Cut radius", \.fractal.shape.cutRadius, range: BaseShape.cutRadiusRange, slider: 0...1)
+            numberRow("Cut radius", \.fractal.shape.cutRadius, range: BaseShape.cutRadiusRange, slider: 0...1, help: nil)
             if shape.cutRadius > 0 {
                 LabeledContent("Cut along") {
                     Picker("Cut along", selection: sceneValue(\.fractal.shape.cutAxis, actionName: "Change Cut Direction")) {

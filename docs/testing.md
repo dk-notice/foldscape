@@ -12,7 +12,7 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 479 tests, 459 passed,
+The script builds the app, runs the tests and prints one line (`Passed: 481 tests, 461 passed,
 0 failed, 20 skipped (20 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
@@ -20,7 +20,7 @@ Testing name without `()` runs nothing (it adds them), and an old result is easy
 new one (it deletes the last one first).
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 479 tests;
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 481 tests;
 the 20 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
 argument, so Xcode counts more test cases than the script's total. (`scripts/check-docs.py` fails
 when the total here is not the number of `@Test` in `FoldscapeTests/`.)
@@ -36,7 +36,7 @@ when the total here is not the number of `@Test` in `FoldscapeTests/`.)
 | Rendered and measured | Renders a small picture offscreen and measures something in it: brightness, where an edge is, whether two pictures match | `FurnaceTests.whiteBoxDisappears`; `FogRenderTests.fogHidesTheHorizonLine` |
 | Reference pictures | Renders a fixed scene and compares it with an approved PNG within a tolerance | `ReferenceImageTests`, `GalleryTests` (below) |
 | Files written | Final renders and videos write real files to the temporary folder, which are read back | `FinalRenderTests.everyFormatWritesItsFile`, `MovieTests` |
-| Source check | Reads the app's source files and looks for a pattern that a test can't catch by clicking | `InspectorCheckboxTests`: every checkbox in the `Foldscape/UI/Inspector*.swift` files goes through `toggleRow` (one in another file escapes it) |
+| Source check | Reads the app's source files and looks for a pattern that a test can't catch by clicking | `InspectorCheckboxTests`: every checkbox in the `Foldscape/UI/Inspector*.swift` files goes through `toggleRow` (one in another file escapes it); `InspectorHelpTests`: no `Inspector+…` file outside the Shape tab passes `help: nil` or builds a bare `LabeledContent` (a control placed in a section with no row around it escapes it) |
 
 Renders in tests are offscreen, with random numbers taken from the pixel and sample number only, so
 the same scene gives the same picture every run. The reference, gallery and furnace renders are raw
@@ -58,7 +58,7 @@ Suites are named as in the code; a file can hold several (`FogTests.swift` holds
 | [Camera](features/camera.md) | `OrbitCameraTests`, `CameraMoveTests`, `CameraFramingTests`, `CameraProbeTests`, `SurfaceProbeTests`, `CameraUniformsLayoutTests` | the orbit maths; zooming towards a point; moves written once they end; Frame Shape and Get Out; the surface probe |
 | [Lens and post](features/lens-and-post.md) | `LensTests`, `PostTests`, `GlowModelTests`, `GlowRenderTests` | lens rays meet on the focus plane; exposure, tone curves, grade, grain, vignette, HDR; post never restarts the samples; glow gathering |
 | [Rendering](features/rendering.md) | `FurnaceTests`, `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`, `SharedTypesTests` | energy is kept (furnace); the denoiser beats raw; guide images; the adaptive preview size; sample choices; the frame and present uniforms' layout |
-| [Inspector](features/inspector.md) | `SliderTravelTests`, `InspectorTabTests`, `InspectorCheckboxTests` | the slider bar's arithmetic: place and value on linear, logarithmic, curved and stepped bars; where the fill starts; the slow-down by distance and by Option; the remembered tab; every checkbox goes through the row that sends a half-typed number first |
+| [Inspector](features/inspector.md) | `SliderTravelTests`, `InspectorTabTests`, `InspectorCheckboxTests`, `InspectorHelpTests` | the slider bar's arithmetic: place and value on linear, logarithmic, curved and stepped bars; where the fill starts; the slow-down by distance and by Option; the remembered tab; every checkbox goes through the row that sends a half-typed number first; every row outside the Shape tab has a tooltip |
 | [Final render](features/final-render.md) | `FinalRenderTests`, `GrainSizeTests`, `FinalRenderSettingsTests`, `RenderFileNameTests` | tiles don't change the picture; every format writes; stopping and cancelling; grain size; dated file names |
 | [Mixer](features/mixer.md) | `MixerTests`, `EverySettingTests` | every blend rule; morphs; Swap; saving and clamping; two renders showing that a repeated plane and Fold twice with no shift change nothing; no setting stays stuck at A through a blend |
 | [Timeline and video](features/timeline-and-video.md) | `TimelineTests`, `TimelineUndoTests`, `VideoRenderTests`, `MovieTests` | keys, easing, the smooth camera path; where an edit goes; frames, noise per frame, resume, stop and cancel; movie files |

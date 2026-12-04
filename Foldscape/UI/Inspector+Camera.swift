@@ -1,0 +1,52 @@
+import SwiftUI
+
+/// The Camera tab's Camera section: what the camera orbits, how far, from which side, how wide.
+/// Camera edits write the camera directly: the camera isn't undoable (see `AppState`), so its
+/// rows don't report drags.
+extension Inspector {
+    var cameraSection: some View {
+        InspectorSection(title: "Camera", isExpanded: $showsCamera, reset: state.resetCamera) {
+            row("Target", help: "The point the camera circles around and looks at. ⌘-double-click the picture to make a spot the target.") {
+                HStack(spacing: 4) {
+                    ForEach(0..<3, id: \.self) { axis in
+                        NumberField(label: Self.axisNames[axis], value: target(axis))
+                            .frame(width: 54)
+                            .accessibilityLabel("Target \(Self.axisNames[axis])")
+                    }
+                }
+            }
+            SliderRow(label: "Distance",
+                      value: camera(\.distance, OrbitCamera.distanceRange),
+                      bar: SliderTravel(range: 0.01...20, scale: .logarithmic),
+                      help: "How far the camera is from its target. Scrolling in the picture moves it closer or further.",
+                      format: .number.precision(.significantDigits(1...4)))
+            SliderRow(label: "Yaw", value: camera(\.yaw, -180...180),
+                      bar: SliderTravel(range: -180...180),
+                      help: "Circles the camera left or right around its target. Dragging the picture, with Move set to Camera, turns it too.",
+                      unit: "°")
+            SliderRow(label: "Pitch", value: camera(\.pitch, OrbitCamera.pitchRange),
+                      bar: SliderTravel(range: OrbitCamera.pitchRange),
+                      help: "Circles the camera up over its target or down below it.",
+                      unit: "°")
+            SliderRow(label: "Field of view", value: camera(\.fieldOfView, OrbitCamera.fieldOfViewRange),
+                      bar: SliderTravel(range: OrbitCamera.fieldOfViewRange),
+                      help: "Wide: more of the scene and stronger depth, like a wide-angle lens. Narrow: flatter and closer, like a telephoto.",
+                      unit: "°")
+            row("Position", help: "Where the camera is, worked out from the target, distance, yaw and pitch. To change it, use the rows above.") {
+                Text(vector(state.scene.camera.position))
+            }
+        }
+    }
+
+    /// A camera value, clamped to what the camera allows.
+    private func camera(_ keyPath: WritableKeyPath<OrbitCamera, Double>,
+                        _ range: ClosedRange<Double>) -> Binding<Double> {
+        Binding(get: { state.scene.camera[keyPath: keyPath] },
+                set: { state.scene.camera[keyPath: keyPath] = $0.clamped(to: range) })
+    }
+
+    private func target(_ axis: Int) -> Binding<Double> {
+        Binding(get: { state.scene.camera.target[axis] },
+                set: { state.scene.camera.target[axis] = $0 })
+    }
+}

@@ -5,27 +5,28 @@ import SwiftUI
 extension Inspector {
     var skySection: some View {
         InspectorSection(title: "Sky", isExpanded: $showsSky, reset: resetSky) {
-            LabeledContent("Colors") {
+            row("Colors", help: "Quick moods: each sets the sun's and the sky's colors together.") {
                 HStack(spacing: 6) {
                     lightColoursButton("Warm", .warm)
                     lightColoursButton("Neutral", .neutral)
                     lightColoursButton("Cool", .cool)
                 }
             }
-            numberRow("Sky brightness", \.lighting.skyBrightness, range: Lighting.skyBrightnessRange, bar: .skyBrightness)
-            LabeledContent("Sky") {
+            numberRow("Sky brightness", \.lighting.skyBrightness, range: Lighting.skyBrightnessRange, bar: .skyBrightness,
+                      help: "How bright the sky is. The sky lights the scene too, filling in the shadows; 0 leaves only the lights, against black.")
+            row("Sky", help: "The sky's colors near the horizon and overhead. Its light takes these colors, so they tint the shadows too.") {
                 HStack(spacing: 6) {
                     colourSwatch("Sky Horizon", \.lighting.skyHorizon, range: Lighting.colourRange)
                     colourSwatch("Sky Zenith", \.lighting.skyZenith, range: Lighting.colourRange)
                 }
             }
             numberRow("Halo", \.lighting.haloStrength, range: Lighting.haloStrengthRange, bar: .halo,
-                      actionName: "Change Halo")
-                .help("The glow around the sun, in the sky and in fog. 0 is off")
+                      actionName: "Change Halo",
+                      help: "A glow around the sun, in the sky and in fog. 0: off.")
             numberRow("Halo size", \.lighting.haloSize, range: Lighting.haloSizeRange, bar: .haloSize, unit: "°",
-                      actionName: "Change Halo Size")
-                .help("How far from the sun the halo is half as bright")
-            LabeledContent("Bounces") {
+                      actionName: "Change Halo Size",
+                      help: "How far the sun's glow spreads: the angle from the sun where it is half as bright.")
+            row("Bounces", help: "How many times light bounces between surfaces. More: deep crevices and insides fill with light, but the picture takes longer to clear.") {
                 Stepper(value: bounces, in: Lighting.bounceRange) {
                     Text("\(state.scene.lighting.bounces)").monospacedDigit()
                 }
@@ -52,7 +53,6 @@ extension Inspector {
         Button(name) {
             FileMenu.afterEditing { state.set(\.lighting.colours, to: colours, actionName: "\(name) Light") }
         }
-        .help("Sets the sun and sky colors to \(name.lowercased()) light")
     }
 
     private var bounces: Binding<Int> {

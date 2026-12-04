@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`. Now: Batch 3 (Materials); steps 30 to 33, 34a and 34b are done, 34c (tooltips) is next.
+`v1.2`. Now: Batch 3 (Materials); steps 30 to 33 and 34a–c are done, 34d (the batch-end checks) is next.
 
 ## Finished steps
 
@@ -53,6 +53,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 33b | Roughness and Metal per color: a checkbox, then each plane, gradient and top color's swatch has its own; tried on a sheet before the controls were built; shows best with Gradient and on presets whose planes mix |
 | 34a | Inspector layout: the Surface tab in two sections, Color and Finish, each with its own Reset; the toolbar's View and Samples as menus that drop down; no second panel on the left |
 | 34b | Cleanup of steps 27–33's code in four areas at once: a slider row takes one bar definition, `Finish` laid out like the other model types, the sheet suites share one tile layout (`TileGrid`) and preset lookup, stale comments fixed; every picture and model result unchanged to the byte |
+| 34c | Tooltips on every row of the Surface, Light and Camera tabs, written for someone making pictures; the tooltip a required argument of every row, a source test for the rest; each tip fact-checked against the code |
 
 ## Batch-end checks
 
@@ -160,12 +161,10 @@ Split in four (owner agreed, 2026-12-04; 34c added the same day), layout first s
 - **34b Cleanup:** done. Four areas tidied in parallel, as in step 26; the stale-comment tweaks
   were folded in. The Metal validation warnings on the tweaks list turned out to come from MetalFX
   and SwiftUI, not Foldscape's calls (`docs/howto.md`, "Metal validation run").
-- **34c Tooltips** (owner asked, 2026-12-04): a hover tooltip on every inspector row of every
-  tab but Shape (Surface, Light, Lens, Post, and any other), saying in a sentence what the option
-  does and, where it helps, which way to move it ("higher: sharper reflections"). No "?" buttons
-  (they would add a column of icons; tooltips are the macOS way). The Shape tab's wait for step 37,
-  after the review may cut or rename its rows. **Done when:** every row outside Shape has one
-  (a test lists any that don't), checked on screen.
+- **34c Tooltips:** done: [Inspector](features/inspector.md) (Decisions). Every row of the
+  Surface, Light and Camera tabs has a tooltip, written for someone making pictures rather than
+  someone who knows fractals; the tooltip is a required argument of every row, and
+  `InspectorHelpTests` holds the rest. The Shape tab's tooltips wait for step 37.
 - **34d Batch-end checks:** the code-only read of the docs, the fresh-eyes code review, the Metal
   validation run; then tag `v1.3`.
 

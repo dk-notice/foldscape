@@ -5,9 +5,9 @@ comment. They are done together in one housekeeping session (`docs/plan.md`, Par
 what was seen, where and when, and what to do. A finished tweak is deleted from here in the commit
 that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.md).
 
-- **"More sets" tooltip miscounts** (seen in 27c-2): the Surface tab's More sets menu says "Twelve more
-  gradient sets" but holds thirteen (`Inspector+Colour.swift`). Say "More gradient sets" instead, so it
-  can't drift again.
+- **"Focus distance" overflows the label column** (seen in 34c): on the Camera tab's Lens section the
+  label is wider than the 92-point column and pokes out to the left instead of wrapping, unlike every
+  other label (`Inspector+Lens.swift`, `InspectorRow`). Wrap it, or call it "Focus at".
 - **Built-in presets lack the newer settings** (seen in 27c-4b): the 13 files in `Foldscape/Presets/`
   hold no Follows camera, placement, ground, fog, halo, extra lights or glow, so those follow today's defaults, and a
   changed default would change every preset. `SceneFileTests.presetsStoreTheirWholeLook` checks only

@@ -6,15 +6,15 @@ extension Inspector {
     var fogSection: some View {
         InspectorSection(title: "Fog", isExpanded: $showsFog, reset: resetFog) {
             toggleRow("Show fog", isOn: state.scene.lighting.fog.isShown,
-                      help: "Far things fade into the sky, and an endless ground melts into it at the horizon",
+                      help: "Far things fade into the sky, and an endless ground melts into it at the horizon. Good for depth and mood.",
                       set: state.setFogShown)
             if state.scene.lighting.fog.isShown {
                 numberRow("Distance", \.lighting.fog.distance, range: Fog.distanceRange, bar: .fogDistance,
-                          actionName: "Change Fog Distance")
-                    .help("How far away things are half hidden")
+                          actionName: "Change Fog Distance",
+                          help: "How far away things are half hidden. Smaller: thicker fog.")
                 numberRow("Hug ground", \.lighting.fog.hug, range: Fog.hugRange, bar: .fogHug,
-                          actionName: "Change Fog Hug")
-                    .help("0: even everywhere. Higher: thick at the ground's height (also while the ground is hidden), thinning above it")
+                          actionName: "Change Fog Hug",
+                          help: "0: even haze everywhere. Higher: mist that lies low at the ground's height and thins upward, even with the ground hidden.")
             }
         }
     }

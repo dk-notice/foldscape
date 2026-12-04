@@ -6,21 +6,25 @@ import SwiftUI
 extension Inspector {
     var postSection: some View {
         InspectorSection(title: "Post", isExpanded: $showsPost, reset: resetPost) {
-            postRow("Exposure", \.post.exposure, range: Post.exposureRange, bar: .exposure, unit: "EV")
-            LabeledContent("Tone map") {
+            postRow("Exposure", \.post.exposure, range: Post.exposureRange, bar: .exposure, unit: "EV",
+                    help: "Brightens or darkens the whole picture, like a camera's exposure. +1 lets in twice the light.")
+            row("Tone map", help: "How very bright light is brought into the screen's range, as a film stock would. Each gives highlights and colors its own character.") {
                 Picker("Tone map", selection: sceneValue(\.post.toneMap, actionName: "Change Tone Map")) {
                     ForEach(Post.ToneMap.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
                 .labelsHidden()
                 .fixedSize()
             }
-            postRow("Vignette", \.post.vignette, range: Post.vignetteRange, bar: .vignette)
+            postRow("Vignette", \.post.vignette, range: Post.vignetteRange, bar: .vignette,
+                    help: "Darkens the corners, as an old lens does, drawing the eye to the middle. 0: off.")
             // Percentages: grain is peak-to-peak in screen brightness (the reference shader's is
             // 2 %); chromatic aberration is how much bigger red's image is than green's (0.15 %;
             // 1 % already fringes the corners by ~15 pixels on a Retina window).
-            postRow("Grain", \.post.grain, range: Post.grainRange, bar: .grain, percent: true, unit: "%")
+            postRow("Grain", \.post.grain, range: Post.grainRange, bar: .grain, percent: true, unit: "%",
+                    help: "Film grain: fine noise over the picture. A little makes it look photographic. 0: off.")
             postRow("Chromatic aberration", \.post.chromaticAberration, range: Post.chromaticAberrationRange,
-                    bar: .chromaticAberration, percent: true, unit: "%")
+                    bar: .chromaticAberration, percent: true, unit: "%",
+                    help: "Colored fringes toward the edges of the picture, as a simple lens makes. 0: off.")
             gradeRows
         }
     }
@@ -34,9 +38,10 @@ extension Inspector {
 
     /// One post number: like `numberRow`, with up to 2 decimals.
     func postRow(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
-                 range: ClosedRange<Double>, bar: SliderTravel, percent: Bool = false, unit: String = "") -> some View {
+                 range: ClosedRange<Double>, bar: SliderTravel, percent: Bool = false, unit: String = "",
+                 help: String) -> some View {
         numberRow(label, keyPath, range: range, bar: bar, percent: percent, unit: unit,
-                  format: .number.precision(.fractionLength(0...2)))
+                  format: .number.precision(.fractionLength(0...2)), help: help)
     }
 }
 
@@ -60,7 +65,7 @@ extension Inspector {
     /// Three sliders for whichever channel the switch picks; "All" applies to every channel
     /// and each colour's own settings go on top (see `Grade`).
     @ViewBuilder var gradeRows: some View {
-        LabeledContent("Grade") {
+        row("Grade", help: "Which colors the three rows below change: All, or only red, green or blue. Warm highlights over cool shadows is a classic look.") {
             Picker("Grade", selection: $gradeChannel) {
                 // "R G B" rather than the names, so the switch fits a 320-point panel.
                 ForEach(GradeChannel.allCases, id: \.self) { Text($0 == .all ? "All" : String($0.rawValue.prefix(1))).tag($0) }
@@ -72,9 +77,12 @@ extension Inspector {
         let grade: WritableKeyPath<SceneModel, Grade> = \.post.grade
         let channel = grade.appending(path: gradeChannel.keyPath)
         let name = gradeChannel == .all ? "" : " \(gradeChannel.rawValue)"
-        postRow("Lift\(name)", channel.appending(path: \.lift), range: Grade.Channel.liftRange, bar: .gradeLift)
+        postRow("Lift\(name)", channel.appending(path: \.lift), range: Grade.Channel.liftRange, bar: .gradeLift,
+                help: "Raises the shadows above 0, sinks them below. On one channel it tints the shadows.")
         postRow("Gamma\(name)", channel.appending(path: \.gamma), range: Grade.Channel.gammaRange,
-                bar: .gradeGamma)
-        postRow("Gain\(name)", channel.appending(path: \.gain), range: Grade.Channel.gainRange, bar: .gradeGain)
+                bar: .gradeGamma,
+                help: "Brightens the middle tones above 1, darkens them below. On one channel it tints the middle tones.")
+        postRow("Gain\(name)", channel.appending(path: \.gain), range: Grade.Channel.gainRange, bar: .gradeGain,
+                help: "Brightens the picture above 1, mostly its highlights, and darkens it below. On one channel it tints the highlights.")
     }
 }

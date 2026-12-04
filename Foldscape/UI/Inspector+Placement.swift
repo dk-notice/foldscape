@@ -8,11 +8,11 @@ extension Inspector {
         InspectorSection(title: "Placement", isExpanded: $showsPlacement,
                          reset: { state.set(\.placement, to: Placement(), actionName: "Reset Placement") }) {
             xyzRows("Position", \.placement.position, range: Placement.positionRange,
-                    slider: SliderTravel.position.range, actionName: "Change Position")
+                    slider: SliderTravel.position.range, actionName: "Change Position", help: nil)
             xyzRows("Turn about", \.placement.rotation, range: Placement.rotationRange,
-                    slider: Placement.rotationRange, unit: "°", actionName: "Change Turn")
+                    slider: Placement.rotationRange, unit: "°", actionName: "Change Turn", help: nil)
             numberRow("Size", \.placement.size, range: Placement.sizeRange, slider: Placement.sizeRange,
-                      scale: .logarithmic, actionName: "Change Fractal Size")
+                      scale: .logarithmic, actionName: "Change Fractal Size", help: nil)
         }
         .help("Moves, turns and sizes the whole fractal in the world, without changing its shape")
     }

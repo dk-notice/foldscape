@@ -174,6 +174,8 @@ The rows work the same everywhere:
 - **Color swatches:** click one for a color wheel (hue around, saturation from the middle out), a
   brightness slider and boxes for exact hue, saturation and brightness.
 - **Checkboxes** show or hide a feature; its rows appear only while it is on.
+- **Tooltips:** rest the pointer on any row of the Surface, Light or Camera tab (its label or its
+  control) for a sentence on what it does and which way to move it. The Shape tab has only a few.
 
 How the panel is built, how it was checked and why it is laid out this way:
 [Inspector](features/inspector.md).

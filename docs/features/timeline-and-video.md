@@ -21,12 +21,16 @@ line. Every control: [controls.md, Mixer and timeline strip](../controls.md#mixe
 and [Timeline menu](../controls.md#timeline).
 
 - **Add Key** (⌥⌘K) stores the scene as it is, camera included, at the cursor, as a key in every
-  track. Click or drag on the
-  ruler to move the cursor (it snaps to keys), then change the scene or orbit: a key is added there
-  by itself. A note on the picture says so: `Not on a key · an edit adds a key at 2.4 s`.
-- **On a key**, the inspector edits that key. **Between keys** (and before the first or after the
-  last), the picture is the blend and any edit, orbiting included, first adds a key there, in every
-  track. Until the lanes come (step 38) the ruler shows one mark wherever any track has a key.
+  track. On a mark where only some tracks have a key, it adds keys to the others. Click or drag on
+  the ruler to move the cursor (it snaps to keys), then change the scene or orbit: a key is added
+  there by itself, in that setting's track only. A note on the picture says so:
+  `Not on a key · editing an animated part adds a key at 2.4 s`.
+- **An edit keys only its own track.** Orbiting adds or changes a Camera key and nothing else;
+  changing a color, a Surface key. On a key of that track the edit changes the key; between its
+  keys (or before the first, after the last) it adds one; in a track with no keys it changes the
+  scene everywhere, as without a timeline. So the camera can move on one schedule while the colors
+  change on another. Until the lanes come (step 38) the ruler shows one mark wherever any track has
+  a key.
 - **Key marks** on the ruler: each stands for every track's key at that time. Drag one to retime it (it snaps to half seconds and the cursor; Option
   places it freely; keys never pass each other). Right-click for its easing and Delete Key. The mark's
   shape is its **easing**: a diamond for Steady (through the key at an even speed), an hourglass for
@@ -69,16 +73,22 @@ track has a key. Moving, easing or deleting a mark acts on every track's key the
 stops short of its neighbouring marks.
 
 **Where an edit goes.** `SceneDocument` (in the model) holds the live scene, the mixer and the
-timeline, and decides what an edit at the cursor does: with no keys it changes the live scene; on a
-key it writes every track's key there, adding one only to a track the edit changed; between keys it
-adds a key in every track holding the edited scene. Deleting a mark that was a track's last key
+timeline, and decides what an edit at the cursor does. It compares the edited scene with the scene
+there, setting by setting (`TrackSetting.all`), and only the tracks that differ take the edit: a
+track with a key at the cursor changes it, a track with keys elsewhere gets a new key there, a
+track with no keys changes the live scene. A new key takes the easing of the mark already at that
+time, if any (so the mark keeps its shape), otherwise that of its track's key before it, and Steady
+before the first. Clearing a track (`clearTrack`, for step 38's lanes; nothing on screen calls it
+yet) leaves its settings as they are at the cursor in the live scene, so the picture there doesn't
+jump. Deleting a mark that was a track's last key
 leaves that track's settings, as they were there, in the live scene; deleting the last mark makes the
 whole scene, camera included, the live scene. For undo it gives the document with the live
 camera put aside (`withoutLiveCamera`), and brings a recorded state back with today's cameras
 (`keepingCameras(of:)`). `AppState` keeps the window's part (the cursor, playback and the undo manager)
 and stores the live scene, mixer and timeline as observed properties (Decisions). A camera set
 while playing (worked out from the cursor's scene, not the playing picture) only pauses; other
-edits pause, then apply.
+edits pause, then apply. A camera set (orbiting, the Camera tab) is not undone, except when it
+adds a key (`SceneDocument.addsKey`): then it is an undo step, "Add Key".
 
 **The picture at a time.** Each track on its own: before its first key it is that key, after its
 last the last, and between two keys their blend: the same rules as the [Mixer](mixer.md), plus the parts the mixer
@@ -192,14 +202,19 @@ lighter than the PNGs.
   clamped or dropped; Previous and Next Key skip the key under the cursor; the playing clock loops
   or stops.
 - `SceneDocumentTests`: an edit with no keys, on a key and between keys (it adds a key from the
-  blend there); deleting the last key keeps its scene and camera, deleting another (every track keeping a
+  blend there); between keys an edit keys only the tracks it changes, and orbiting only Camera; an
+  edit in a track with no keys changes the live scene while other tracks have keys; the camera
+  and the colors built on two schedules by editing at the cursor play each on its own; a new key's
+  easing (the track's key before it, Steady before the first, the mark's on a mark); Add Key fills
+  a mark only some tracks key; clearing a track keeps its value at the cursor; deleting the last key keeps its scene and camera, deleting another (every track keeping a
   key) leaves the live scene; undo ignores the live camera but sees a key's; a state that comes back keeps today's
   cameras, except a key that comes back.
 - `TimelineUndoTests`: what the inspector edits with no keys, on a key and between keys (an edit adds
   a key); the mixer acts only on a key; undoing Add Key removes its camera, other undos leave cameras
   alone; retime, easing, delete and camera path undo; a key drag is one step; deleting the last key
   keeps the picture; keys count as unsaved but the cursor doesn't; opening a file brings its
-  timeline; the playback time follows the clock; editing pauses playback, and a camera set while
+  timeline; an orbit that adds a Camera key on a mark where only Shape has one is an undo step;
+  the playback time follows the clock; editing pauses playback, and a camera set while
   playing only pauses; nothing plays without keys.
 - `VideoRenderTests`: frames evenly spaced and stopping before the end; a stretch keeps the
   timeline's frame numbers; even sizes and half-size drafts; the folder recognises its own video and
@@ -230,7 +245,12 @@ lighter than the PNGs.
   draft, frames folder removed, played in QuickTime with the window's colors (the owner clicked the
   Save panel). Step 37a: the fly-around clip opened converted with its five marks; between keys,
   an edit added a key and undo removed it; Delete Key and its undo brought the same view back; Play
-  ran; quitting asked nothing.
+  ran; quitting asked nothing. Step 37b: a key at 0 s, a zoom at 4 s (a Camera key), Repeat
+  changed at 2 s (a mark appeared, the view unchanged); at 4 s the colors were still the new ones,
+  and after deleting the 4 s mark the view at 2 s went back to the 0 s framing with the new colors
+  kept, so neither edit had pinned the other's track.
+- With the old undo rule put back (a camera set undoable only between marks),
+  `TimelineUndoTests.orbitingThatAddsACameraKeyIsUndoable` failed (one-off, step 37b).
 - With the Lights track's camera turn left out, `TrackTests.aConvertedClipPlaysAsBefore` failed on
   the sun's and a light's azimuth (one-off, step 37a).
 - Time estimate against actual (export timing a, M4 Max, in the app): a clip flying in from twice
@@ -259,9 +279,8 @@ lighter than the PNGs.
 
 ## Known limits
 
-- One row on screen: until the lanes (step 38) every mark moves all the tracks' keys at its time,
-  and an edit between keys keys every track, so a camera move can't yet be retimed apart from a
-  shape change by hand. Key marks are small targets, and the ruler doesn't zoom.
+- One row on screen: until the lanes (step 38) every mark moves, eases and deletes all the tracks'
+  keys at its time, and a mark doesn't show which tracks it holds. Key marks are small targets, and the ruler doesn't zoom.
 - Smooth camera: a looping clip whose last key repeats the first turns slightly at the seam (the
   curve's ends use the straight slope).
 - Iterations step one level at a time, so an animation between different counts shows detail
@@ -294,6 +313,13 @@ lighter than the PNGs.
   weights of steps 38–39 read the same list, and `TrackTests` fails for a setting in no track. The
   design and the alternatives: [research/timeline-lanes.md](../research/timeline-lanes.md)
   (step 37a).
+- **An edit keys only the tracks it changes** (as Blender's "Only Insert Available"), compared
+  setting by setting with the scene at the cursor; a track with no keys takes the edit in the live
+  scene rather than gaining a first key, so a timeline of camera keys alone leaves the colors free.
+  A new key takes the mark's easing where there is a mark (else the mark's shape could change on
+  its own), otherwise its track's previous key's, as FilmCraft does. Any edit that adds a key is an
+  undo step, a camera move included; before, a camera move was one only between marks, so a Camera
+  key added on a Shape-only mark couldn't be undone (step 37b).
 - **Old timelines convert to the fewest keys that play the same.** Keys equal to both neighbours
   are dropped, so the fly-around clip becomes five Camera keys and one key in each other track; the
   first and last key of a track that changes are never dropped (that could turn a three-key smooth

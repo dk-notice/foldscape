@@ -12,7 +12,7 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 522 tests, 501 passed,
+The script builds the app, runs the tests and prints one line (`Passed: 530 tests, 501 passed,
 0 failed, 21 skipped (20 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
@@ -20,7 +20,7 @@ Testing name without `()` runs nothing (it adds them), and an old result is easy
 new one (it deletes the last one first).
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 522 tests;
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 530 tests;
 the 21 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
 argument: Xcode's test navigator lists each argument as its own case, while the script's total
 counts each test once. (`scripts/check-docs.py` fails
@@ -62,7 +62,7 @@ Suites are named as in the code; a file can hold several (`FogTests.swift` holds
 | [Inspector](features/inspector.md) | `SliderTravelTests`, `InspectorTabTests`, `InspectorCheckboxTests`, `InspectorHelpTests` | the slider bar's arithmetic: place and value on linear, logarithmic, curved and stepped bars; where the fill starts; the slow-down by distance and by Option; the remembered tab; every checkbox goes through the row that sends a half-typed number first; every row has a tooltip (the row functions require one; the test finds rows built without them) |
 | [Final render](features/final-render.md) | `FinalRenderTests`, `GrainSizeTests`, `FinalRenderSettingsTests`, `RenderFileNameTests`, `ExportEstimateTests` | tiles don't change the picture; every format writes; stopping and cancelling; grain size; dated file names; the time estimate's arithmetic and trial (also for videos) |
 | [Mixer](features/mixer.md) | `MixerTests`, `EverySettingTests` | every blend rule; morphs; Swap; saving and clamping; two renders showing that a repeated plane and Fold twice with no shift change nothing; no setting stays stuck at A through a blend |
-| [Timeline and video](features/timeline-and-video.md) | `TimelineTests`, `TrackTests`, `TimelineUndoTests`, `SceneDocumentTests`, `VideoRenderTests`, `MovieTests` | keys, easing, the smooth camera path; every setting in one track, tracks playing apart, old timelines converted and playing as before; where an edit goes, with and without the undo manager; frames, noise per frame, resume, stop and cancel, saves alongside rendering; movie files |
+| [Timeline and video](features/timeline-and-video.md) | `TimelineTests`, `TrackTests`, `TimelineUndoTests`, `SceneDocumentTests`, `VideoRenderTests`, `MovieTests` | keys, easing, the smooth camera path; every setting in one track, tracks playing apart, old timelines converted and playing as before; where an edit goes and which tracks it keys, with and without the undo manager; frames, noise per frame, resume, stop and cancel, saves alongside rendering; movie files |
 | [Files and presets](features/files-and-presets.md) | `SceneFileTests`, `BuiltInPresetTests`, `PresetLibraryTests`, `SceneModelTests`, `EverySettingTests`, `UndoTests`, `UnsavedChangesTests`, `AutosaveTests` | round trips, older files, clamping, newer versions refused; presets; undo steps; the unsaved dot; the crash backup; no setting is lost by a save and load, clamping, undo or Swap; each fractal, material and lighting setting is put back by exactly one Shape, Surface or Light tab section's Reset (whether the fog shows, by none) |
 
 ## The furnace test

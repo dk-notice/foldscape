@@ -120,7 +120,7 @@ While a number box is being typed in, Undo steps back through the typing instead
 | Play / Pause | ⌥Space (or Space) | Play from the cursor in real time (from the start when the cursor is at the end). Needs a key; off while a render runs. The inspector is off while it plays. |
 | Loop | | Start again at the end. |
 | Smooth Camera Path | | The camera flows through the keys on a curve; off, it goes straight from key to key. |
-| Add Key | ⌥⌘K | Store the scene as it is, camera included, as a key at the cursor. |
+| Add Key | ⌥⌘K | Store the scene as it is, camera included, as a key in every track at the cursor; on a mark only some tracks key, fill in the rest. |
 | Delete Key | ⌥⌘⌫ | Remove the key at the cursor. |
 | Previous Key / Next Key | ⌘[ / ⌘] | Move the cursor to the nearest key before or after it; with none that way, to 0 seconds or the end. |
 | Go to Start | ⌥⌘← | Move the cursor to 0 seconds. |
@@ -248,7 +248,7 @@ The mixer works with no keys or on a key: between keys and while playing, the pi
 | Loop, Smooth camera | As in the Timeline menu. |
 | Ruler | Click or drag to move the cursor; it snaps to keys (hold Option to place it freely). |
 | Key marks | One mark wherever any track has a key; it acts on every track's key at that time. Drag to retime it (snaps to half seconds and the cursor; hold Option to place freely). Click to put the cursor on it. Right-click for its easing and Delete Key. The mark's shape is its easing: a diamond for Steady, an hourglass for Ease, a circle for Hold. |
-| **Add Key**, then the key at the cursor | Add Key works where there is no key. On a key: its time (type to move it), its Easing (Steady: through the key at an even speed; Ease: slows to a stop at the key; Hold: stays as this key until the next, then jumps) and Delete Key. All four are always shown; the ones that don't apply are off. |
+| **Add Key**, then the key at the cursor | Add Key works where there is no key, or on a key only some tracks have. On a key: its time (type to move it), its Easing (Steady: through the key at an even speed; Ease: slows to a stop at the key; Hold: stays as this key until the next, then jumps) and Delete Key. All four are always shown; the ones that don't apply are off. |
 | Length | How long the animation runs, in seconds. |
 
 Editing the scene while the cursor is off a key adds a key there; a note on the picture says so.

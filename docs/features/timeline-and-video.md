@@ -2,8 +2,9 @@
 
 ## What it does
 
-Animates the scene. **Keys** hold the whole scene, camera included, at a time in seconds; between
-keys the picture blends from one to the next. Play it in the window, then render it as a PNG sequence
+Animates the scene. The timeline has eight **tracks** (Camera, Placement, Shape, Surface, Lights,
+Sky, Lens, Post), each with its own **keys**: a key holds that track's settings at a time in seconds,
+and between two keys of a track its settings blend from one to the next. Play it in the window, then render it as a PNG sequence
 or a movie (H.264, HEVC 10-bit or ProRes). A stopped video resumes where it stopped.
 
 | Key 1 at 0 s (the default scene) | Halfway, 2 s | Key 2 at 4 s: orbited 60°, Warm light |
@@ -19,12 +20,14 @@ View → Show Mixer and Timeline (⌥⌘M) shows the strip under the picture; th
 line. Every control: [controls.md, Mixer and timeline strip](../controls.md#mixer-and-timeline-strip)
 and [Timeline menu](../controls.md#timeline).
 
-- **Add Key** (⌥⌘K) stores the scene as it is, camera included, at the cursor. Click or drag on the
+- **Add Key** (⌥⌘K) stores the scene as it is, camera included, at the cursor, as a key in every
+  track. Click or drag on the
   ruler to move the cursor (it snaps to keys), then change the scene or orbit: a key is added there
   by itself. A note on the picture says so: `Not on a key · an edit adds a key at 2.4 s`.
 - **On a key**, the inspector edits that key. **Between keys** (and before the first or after the
-  last), the picture is the blend and any edit, orbiting included, first adds a key there.
-- **Key marks** on the ruler: drag one to retime it (it snaps to half seconds and the cursor; Option
+  last), the picture is the blend and any edit, orbiting included, first adds a key there, in every
+  track. Until the lanes come (step 38) the ruler shows one mark wherever any track has a key.
+- **Key marks** on the ruler: each stands for every track's key at that time. Drag one to retime it (it snaps to half seconds and the cursor; Option
   places it freely; keys never pass each other). Right-click for its easing and Delete Key. The mark's
   shape is its **easing**: a diamond for Steady (through the key at an even speed), an hourglass for
   Ease (slows to a stop at the key), a circle for Hold (stays as this key until the next, then jumps).
@@ -57,30 +60,49 @@ runs, not saved.
 
 ## How it works
 
+**Tracks.** Which settings each track holds is one list in the model, `TrackSetting.all`: whole
+parts (`camera`, `fractal`, `material`, …) except the lighting, which two tracks share: the sun and
+extra lights are Lights; the sky, halo, bounces and fog, with the ground, are Sky. A key holds its whole
+track, so each track blends with the existing rules, which work on whole parts. A track with no keys
+shows the live scene's settings. The ruler's marks are *moments* (`Timeline.Moment`): times where any
+track has a key. Moving, easing or deleting a mark acts on every track's key there, and a mark
+stops short of its neighbouring marks.
+
 **Where an edit goes.** `SceneDocument` (in the model) holds the live scene, the mixer and the
-timeline, and decides what an edit at the cursor does: with no keys it changes the live scene, on
-a key that key, between keys it adds a key there holding the edited scene. Deleting the last key
-makes its scene, camera included, the live scene. For undo it gives the document with the live
+timeline, and decides what an edit at the cursor does: with no keys it changes the live scene; on a
+key it writes every track's key there, adding one only to a track the edit changed; between keys it
+adds a key in every track holding the edited scene. Deleting a mark that was a track's last key
+leaves that track's settings, as they were there, in the live scene; deleting the last mark makes the
+whole scene, camera included, the live scene. For undo it gives the document with the live
 camera put aside (`withoutLiveCamera`), and brings a recorded state back with today's cameras
 (`keepingCameras(of:)`). `AppState` keeps the window's part (the cursor, playback and the undo manager)
 and stores the live scene, mixer and timeline as observed properties (Decisions). A camera set
 while playing (worked out from the cursor's scene, not the playing picture) only pauses; other
 edits pause, then apply.
 
-**The picture at a time.** Before the first key it is the first key, after the last the last, and
-between two keys their blend: the same rules as the [Mixer](mixer.md), plus the parts the mixer
+**The picture at a time.** Each track on its own: before its first key it is that key, after its
+last the last, and between two keys their blend: the same rules as the [Mixer](mixer.md), plus the parts the mixer
 leaves alone: the camera (distance on a log scale, the turn the short way round), the fractal's
 placement (position straight, the turn as one rotation, size on a log scale), lens and post (the
-tone map switches halfway). Easing only
+tone map switches halfway). A light that follows the camera at one key and not the next takes the
+camera's turn from the Camera track (or the live camera's while that track has no keys). Easing only
 reshapes how fast the blend runs: smoothstep with Ease at both keys, a quadratic with Ease at one,
 and Hold waits for the next key. Like the mixer, this all happens on the CPU; the renderer gets one
 ordinary scene ([how-it-works.md, Mixer and timeline](../how-it-works.md#mixer-and-timeline)).
 
-**The smooth camera** is a monotone cubic (Fritsch and Carlson's, as in PCHIP) through every key's
-camera, value by value: target, distance (on a log scale), yaw, pitch and field of view. Between two
+**The smooth camera** is a monotone cubic (Fritsch and Carlson's, as in PCHIP) through every
+Camera key's camera, value by value: target, distance (on a log scale), yaw, pitch and field of view. Between two
 keys each value stays between theirs, so the camera never swings wider than the keys, the usual
 trouble with splines. Where a value turns back (yaw swinging left, then right) the camera comes to
-rest at that key. Only the camera follows the curve; everything else blends straight.
+rest at that key. Only the camera follows the curve; every other track blends straight.
+
+**Older files** (before step 37a) hold keys of the whole scene. On loading, each becomes a key in
+every track at the same time with the same easing; then a key equal to its neighbours on both sides
+is dropped, and a track whose keys are all equal keeps only its first. The clip plays as before: a
+track between equal keys stands still whatever the easing, and on the smooth path a key's slope is
+0 beside a still stretch with or without the dropped key. Converted key ids come from the old key's
+id and the track (`UUID(convertedFrom:track:)`), the same on every load, so an old video folder
+still resumes.
 
 **The mixer and the timeline.** The mixer works on the key at the cursor. Between keys and while
 playing the picture is the timeline's alone, so what plays is what a video shows. A video never
@@ -100,8 +122,8 @@ twice). Frame `n`'s random numbers start at sample `n × 65536`: the grain chang
 
 **Frames first, always.** Each frame is written as `frame_00012.partial.png` and renamed when whole,
 so a frame file that exists is complete, even after a crash. Frame numbers count from the timeline's
-start, so a re-rendered stretch slots in. The folder also holds `video.foldscape` (the timeline, an
-ordinary scene file) and `video-render.json` (size, frame rate, samples, format, noise rule). Resume
+start, so a re-rendered stretch slots in. The folder also holds `video.foldscape` (the timeline and
+the live scene, an ordinary scene file) and `video-render.json` (size, frame rate, samples, format, noise rule). Resume
 compares both with the video about to render: the same means its finished frames are kept. Because
 the noise depends only on pixel, sample and frame, a resumed video is identical to one rendered in
 one go.
@@ -144,7 +166,9 @@ lighter than the PNGs.
 ## Files
 
 - Model: `Foldscape/Model/SceneDocument.swift` (where an edit goes, what undo puts back),
-  `Timeline.swift` (keys, easing, the picture at a time, previous and next key), `Playback.swift`
+  `Timeline.swift` (tracks, moments, easing, the picture at a time, previous and next key, the file
+  form), `Track.swift` (one track's keys and blend), `TrackSetting.swift` (which settings each track
+  holds), `Timeline+OldFiles.swift` (converting whole-scene keys), `Playback.swift`
   (the playing clock),
   `CameraPath.swift` (the smooth path), `Blend.swift`, `VideoRenderSettings.swift` (choices, frames,
   drafts, limits), `VideoFolder.swift` (the folder, resume, removing frames).
@@ -168,8 +192,8 @@ lighter than the PNGs.
   clamped or dropped; Previous and Next Key skip the key under the cursor; the playing clock loops
   or stops.
 - `SceneDocumentTests`: an edit with no keys, on a key and between keys (it adds a key from the
-  blend there); deleting the last key keeps its scene and camera, deleting another leaves the live
-  scene; undo ignores the live camera but sees a key's; a state that comes back keeps today's
+  blend there); deleting the last key keeps its scene and camera, deleting another (every track keeping a
+  key) leaves the live scene; undo ignores the live camera but sees a key's; a state that comes back keeps today's
   cameras, except a key that comes back.
 - `TimelineUndoTests`: what the inspector edits with no keys, on a key and between keys (an edit adds
   a key); the mixer acts only on a key; undoing Add Key removes its camera, other undos leave cameras
@@ -188,7 +212,15 @@ lighter than the PNGs.
   does, greys and colors match the PNGs within 3 (ProRes) or 5 (H.264, HEVC), and the movie is tagged with the sRGB
   curve (tagging the Rec. 709 curve instead failed this while it was built); a short movie fails the check; a one-frame movie lasts one frame; too big
   is an error, not a crash; cancelling leaves no movie.
-- `GalleryTests`: a frozen copy of the fly-around clip, between two keys, matches its stored picture.
+- `TrackTests`: every setting is in exactly one track; each track plays on its own and a track
+  without keys shows the live scene; deleting a track's only key keeps its settings; an edit on a
+  key adds keys only to tracks it changes, with the moment's easing; a key is saved with only its
+  track's settings, and a file without keys stays version 1; an old clip (easings, a hold, a light
+  that starts following the camera, still stretches) converts and every frame at 24 fps matches
+  the old playback (kept in the test as `OldTimeline`) on both camera paths, and so does the
+  gallery's fly-around clip; converting twice gives the same ids, so an old video folder resumes.
+- `GalleryTests`: a frozen copy of the fly-around clip (a file from before step 37a), between two
+  keys, matches its stored picture.
 - `CameraMoveTests.aMouseWheelSpinIsWrittenOnceItStops`: a wheel spin is one camera write, so
   between keys it adds one key.
 - On screen (computer use): step 12d checked Add Key, a ruler click, a key added by orbiting, easing,
@@ -196,7 +228,11 @@ lighter than the PNGs.
   edit. Step 14a: the dialog, a 60-frame draft into a folder, Stop Now (25 of 60 kept), and Resume
   after deleting a frame (the re-rendered frame was byte-identical). Step 14b: a 60-frame H.264
   draft, frames folder removed, played in QuickTime with the window's colors (the owner clicked the
-  Save panel).
+  Save panel). Step 37a: the fly-around clip opened converted with its five marks; between keys,
+  an edit added a key and undo removed it; Delete Key and its undo brought the same view back; Play
+  ran; quitting asked nothing.
+- With the Lights track's camera turn left out, `TrackTests.aConvertedClipPlaysAsBefore` failed on
+  the sun's and a light's azimuth (one-off, step 37a).
 - Time estimate against actual (export timing a, M4 Max, in the app): a clip flying in from twice
   to a quarter of the default distance cost 0.18 s per HD frame at 32 samples at its start and
   1.99 s at its end. Over 32 frames the old guess, from the view at the cursor, would have been
@@ -223,8 +259,9 @@ lighter than the PNGs.
 
 ## Known limits
 
-- One lane: every key holds the whole scene, so a camera move can't be retimed apart from a shape
-  change. Key marks are small targets, and the ruler doesn't zoom.
+- One row on screen: until the lanes (step 38) every mark moves all the tracks' keys at its time,
+  and an edit between keys keys every track, so a camera move can't yet be retimed apart from a
+  shape change by hand. Key marks are small targets, and the ruler doesn't zoom.
 - Smooth camera: a looping clip whose last key repeats the first turns slightly at the seam (the
   curve's ends use the straight slope).
 - Iterations step one level at a time, so an animation between different counts shows detail
@@ -244,11 +281,24 @@ lighter than the PNGs.
   observed properties there, each written only when it changes, so a view that reads only the
   timeline doesn't redraw at every slider step (step 35).
 
-- **In the file: `timeline` beside `scene` and `mixer`, not written when empty.** Each key holds
-  `id`, `time`, `easing` and a whole `scene`; the timeline also `length` and `cameraPath`. No
-  version bump: files from before the timeline read as before. An easing or camera path this
-  version doesn't know reads as Steady or Smooth, and a damaged timeline is dropped rather than
-  losing the scene (step 12d).
+- **In the file: `timeline` beside `scene` and `mixer`, not written when empty.** The timeline
+  holds `length`, `cameraPath` and `tracks`, each track's keys under its name with `id`, `time`,
+  `easing` and `settings` (only that track's, named as in the scene's JSON); a track with no keys
+  isn't written. A file with keys says version 2, since a version 1 reader would drop the tracks
+  without a word; a file without keys stays version 1, so older Foldscapes still open presets and
+  pictures. An easing, camera path or track this version doesn't know reads as Steady, Smooth or
+  nothing, and a damaged timeline is dropped rather than losing the scene (steps 12d, 37a).
+- **Eight tracks, five lanes later; a key holds its whole track.** Keys holding single settings
+  would mean rewriting every blend rule setting by setting; whole-part keys keep the rules as they
+  are. The track list is data (`TrackSetting.all`), so the comparisons, hover lists and mixer
+  weights of steps 38–39 read the same list, and `TrackTests` fails for a setting in no track. The
+  design and the alternatives: [research/timeline-lanes.md](../research/timeline-lanes.md)
+  (step 37a).
+- **Old timelines convert to the fewest keys that play the same.** Keys equal to both neighbours
+  are dropped, so the fly-around clip becomes five Camera keys and one key in each other track; the
+  first and last key of a track that changes are never dropped (that could turn a three-key smooth
+  path into a straight two-key one); a track that never changes keeps only its first. Light ids were left for later: a missing id can come from the light's
+  place in the list, so no file change waits on it (step 37a).
 - **Keys are kept at least 0.02 s apart (`Timeline.minimumGap`), also on loading.** Two keys at one
   time would divide by zero on the smooth camera path (step 12d).
 - **Per-frame noise, offset `n × 65536`.** Chosen by eye from two clips of the fly-around (960 × 600,
@@ -259,7 +309,9 @@ lighter than the PNGs.
 - **Resume compares the timeline as a file gives it back (`VideoFolder.asSaved`).** Loading clamps
   and fills in defaults, so the timeline in memory would not equal its own saved copy. Key ids are
   part of the comparison: a timeline rebuilt with new keys is another video even if it looks the
-  same (step 14a).
+  same (step 14a). Of the live scene only the settings of tracks with no keys are compared
+  (`Timeline.untracked`): none once every track has keys, so folders written before step 37a,
+  which saved the first frame's scene there, still match (step 37a).
 - **The renderer never sees the timeline.** `VideoRender` sits in the interface layer, asks a frozen
   copy of the timeline for the scene at `n ÷ rate`, and hands each scene to an ordinary final
   render (step 14a).

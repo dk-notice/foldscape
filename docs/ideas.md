@@ -43,7 +43,8 @@ feature page says what was built).
     Effects' easing plugins).
   - A smooth path for tracks other than the camera (Placement's turn needs spherical spline
     interpolation, not the camera's per-value curve).
-  - A lane per light (each light gets an id in step 37, so this is a small conversion on load).
+  - A lane per light: give each light an id (a missing id comes from the light's place in the
+    list, so old files need no conversion), then split the Lights track on load.
 - Iterations step one level of detail at a time in an animation (12a's blend rules: whole numbers
   are rounded); fading between levels needs a shader change → only if it shows in a clip.
 - Floating tool windows (left out of 12c's layout) → only if the one-window layout gets crowded.

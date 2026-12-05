@@ -31,10 +31,10 @@ struct CameraMoveTests {
         state.currentTime = 4
         state.moveCamera { $0.dolly(by: 2) }
         state.moveCamera { $0.dolly(by: 2) }
-        #expect(state.timeline.keys.count == 1)
+        #expect(state.timeline.moments.count == 1)
         state.commitMovingCamera()
-        #expect(state.timeline.keys.count == 2)
-        #expect(state.timeline.keys[1].scene.camera.distance == OrbitCamera().distance * 4)
+        #expect(state.timeline.moments.count == 2)
+        #expect(state.timeline.sceneAtKey(1).camera.distance == OrbitCamera().distance * 4)
     }
 
     @Test func anEditDuringAMoveKeepsTheMovedCamera() {
@@ -51,7 +51,7 @@ struct CameraMoveTests {
         undoManager.asOneEvent { state.addKey() }
         state.moveCamera { $0.orbit(yawBy: 30, pitchBy: 0) }  // on the key at 0 s
         state.currentTime = 2
-        #expect(state.timeline.keys[0].scene.camera.yaw == OrbitCamera().yaw + 30)
+        #expect(state.timeline.sceneAtKey(0).camera.yaw == OrbitCamera().yaw + 30)
         #expect(state.movingCamera == nil)
     }
 
@@ -86,7 +86,7 @@ struct CameraMoveTests {
         state.moveCamera { $0.dolly(by: 2) }
         state.commitMovingCamera(afterStillFor: still)
         let firstWait = try #require(state.stillWheelCommit)
-        #expect(state.timeline.keys.count == 1)  // not written at the click
+        #expect(state.timeline.moments.count == 1)  // not written at the click
         let clock = ContinuousClock()
         let secondClick = clock.now
         state.moveCamera { $0.dolly(by: 2) }  // the next click, before the wheel was still
@@ -94,13 +94,13 @@ struct CameraMoveTests {
         // second wait starts, so only the first one can have written.
         #expect(firstWait.isCancelled)
         await firstWait.value
-        #expect(state.timeline.keys.count == 1)
+        #expect(state.timeline.moments.count == 1)
         state.commitMovingCamera(afterStillFor: still)
         await state.stillWheelCommit?.value
         #expect(clock.now - secondClick >= still)  // written only once the wheel was still
         // #require, not #expect: indexing a missing key would crash the whole test run.
-        try #require(state.timeline.keys.count == 2)
-        #expect(state.timeline.keys[1].scene.camera.distance == OrbitCamera().distance * 4)
+        try #require(state.timeline.moments.count == 2)
+        #expect(state.timeline.sceneAtKey(1).camera.distance == OrbitCamera().distance * 4)
         #expect(state.movingCamera == nil)
     }
 }

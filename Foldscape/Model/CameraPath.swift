@@ -1,6 +1,6 @@
 import Foundation
 
-/// How the camera travels through the timeline's keys (step 12d, owner asked for both):
+/// How the camera travels through the Camera track's keys (step 12d, owner asked for both):
 /// - straight: from key to key in straight blends (`OrbitCamera.blend`). Simple, but the camera
 ///   turns sharply at each key, changing direction and speed at once.
 /// - smooth: on a curve through all the keys, so it flows through them. The curve is a monotone
@@ -8,7 +8,7 @@ import Foundation
 ///   keys' values, so the camera never swings wider than the keys, the usual worry with splines.
 ///   The price: where a value turns back (yaw swinging left, then right) it comes to rest at that
 ///   key, as if eased.
-/// Only the camera follows the curve; everything else blends straight. Easing still reshapes the
+/// Only the camera follows the curve; every other track blends straight. Easing still reshapes the
 /// time between keys, so Ease and Hold work the same on both paths.
 nonisolated extension Timeline {
     enum CameraPath: String, Codable, CaseIterable {
@@ -16,8 +16,9 @@ nonisolated extension Timeline {
         case smooth
     }
 
-    /// The camera on the smooth path at `time`, between key `i` and the next.
+    /// The camera on the smooth path at `time`, between Camera key `i` and the next.
     func smoothCamera(at time: Double, after i: Int) -> OrbitCamera {
+        let keys = track(.camera).keys
         // The four keys around the stretch (fewer at the ends); their values come in relative to
         // key i, so key i itself is exact.
         let range = max(0, i - 1)...min(keys.count - 1, i + 2)

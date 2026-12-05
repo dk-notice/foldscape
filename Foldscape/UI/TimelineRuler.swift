@@ -31,7 +31,7 @@ struct TimelineRuler: View {
                 ticks(scale)
                 scrubArea(scale)
                 let currentKey = state.keyAtCursor?.id
-                ForEach(state.timeline.keys) { key in
+                ForEach(state.timeline.moments) { key in
                     keyMark(key, scale, isCurrent: key.id == currentKey)
                 }
                 cursor(scale)
@@ -109,7 +109,7 @@ struct TimelineRuler: View {
             .accessibilityHidden(true)
     }
 
-    private func keyMark(_ key: Timeline.Key, _ scale: Scale, isCurrent: Bool) -> some View {
+    private func keyMark(_ key: Timeline.Moment, _ scale: Scale, isCurrent: Bool) -> some View {
         KeyMark(easing: key.easing)
             .fill(isCurrent ? Color.accentColor : Color.primary.opacity(0.75))
             .frame(width: Self.keySize, height: Self.keySize)
@@ -139,7 +139,7 @@ struct TimelineRuler: View {
             .offset(x: scale.x(key.time) - (Self.keySize + 8) / 2, y: 25 - (Self.keySize + 8) / 2)
     }
 
-    @ViewBuilder private func keyMenu(_ key: Timeline.Key) -> some View {
+    @ViewBuilder private func keyMenu(_ key: Timeline.Moment) -> some View {
         ForEach(Timeline.Easing.allCases, id: \.self) { easing in
             Toggle(easing.name, isOn: Binding(get: { key.easing == easing },
                                               set: { _ in state.setEasing(easing, ofKey: key.id) }))
@@ -171,14 +171,14 @@ struct TimelineRuler: View {
             .onChanged { value in
                 FileMenu.endTyping()
                 let time = scale.time(value.location.x)
-                state.currentTime = snap(time, to: state.timeline.keys.map(\.time), scale)
+                state.currentTime = snap(time, to: state.timeline.moments.map(\.time), scale)
             }
             .onEnded { _ in snapped = nil }
     }
 
     /// Drag a key: it follows the mouse (stopping short of its neighbours), snapping to half
     /// seconds and the cursor. A click without moving puts the cursor on it.
-    private func drag(_ key: Timeline.Key, _ scale: Scale) -> some Gesture {
+    private func drag(_ key: Timeline.Moment, _ scale: Scale) -> some Gesture {
         // In window coordinates: the key moves under the mouse, so in its own coordinates the
         // drag would seem to shrink as it goes.
         DragGesture(minimumDistance: 0, coordinateSpace: .global)

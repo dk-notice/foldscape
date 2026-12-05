@@ -370,7 +370,9 @@ computed property over a private stored one (`currentTime`).
    the test are by hand: a switch or kind that must be alike at both ends for its neighbours to
    blend goes in `sameAtBothEnds`, a setting whose blend is the larger end's in `takeTheLarger`.
    It reads the scene's settings only: the mixer's amount and the timeline's own settings have
-   their own tests. Then defaults and out-of-range clamping in `SceneFileTests`, and
+   their own tests. A new part (or a new field of `Lighting`, which two tracks share) needs a line
+   in `TrackSetting.all`, which says which timeline track holds it:
+   `TrackTests.everySettingIsInExactlyOneTrack` fails until it has one. Then defaults and out-of-range clamping in `SceneFileTests`, and
    the blend rule itself in `MixerTests` or the part's own tests. `BuiltInPresetTests` fails too,
    until the built-in presets are written out again with the new setting
    (`TEST_RUNNER_WRITE_PRESETS=1 scripts/test.sh BuiltInPresetTests/writePresetsOut`; their looks

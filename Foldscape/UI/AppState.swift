@@ -136,7 +136,7 @@ final class AppState {
     /// clock's time. The window, final renders and the surface probe draw this; with the mixer at A
     /// it is `scene` itself.
     var shownScene: SceneModel {
-        if isPlaying, let playing = timeline.scene(at: time(at: .now)) { return playing }
+        if isPlaying, !timeline.isEmpty { return document.scene(at: time(at: .now)) }
         return mixerApplies ? mixer.applied(to: scene) : scene
     }
     /// What the window draws: `shownScene`, with only the shown light on while Solo is held.
@@ -372,20 +372,22 @@ final class AppState {
 
     // MARK: Timeline edits, with undo (step 12d)
 
-    /// A key at the cursor holding the scene as it is there (camera included). On a key: nothing.
+    /// A key in every track at the cursor holding the scene as it is there (camera included).
+    /// On a key: nothing.
     func addKey() {
         pause()
         guard keyIndexAtCursor == nil else { return }
         var next = document
         // The picture without the mix: keys hold scenes, the mixer stays a tool (Keep Mix first).
-        let i = next.addKey(scene, at: currentTime)
+        let time = next.addKey(scene, at: currentTime)
         set(next, actionName: "Add Key")
         // Right beside a neighbour the key lands a little further on: keep the cursor on it.
-        currentTime = timeline.keys[i].time
+        currentTime = time
     }
 
-    /// Deleting the last key leaves its scene as the live scene, so the picture stays.
-    func deleteKey(id: Timeline.Key.ID) {
+    /// Deletes every track's key at that moment. A track left without keys leaves its settings
+    /// in the live scene, so the picture stays.
+    func deleteKey(id: Timeline.Moment.ID) {
         pause()
         guard let i = timeline.index(of: id) else { return }
         var next = document
@@ -393,7 +395,7 @@ final class AppState {
         set(next, actionName: "Delete Key")
         // Cameras aren't undone, so `set` kept the old live view; the deleted key's comes with
         // its scene (not undone either: undoing brings the key back, and the key its camera).
-        if timeline.isEmpty { liveScene.camera = next.liveScene.camera }
+        if timeline.track(.camera).keys.isEmpty { liveScene.camera = next.liveScene.camera }
     }
 
     /// Moves a key along the ruler (it stops short of its neighbours). The cursor goes with it
@@ -401,18 +403,18 @@ final class AppState {
     /// (`beginEditDrag` / `endEditDrag`): one drag is one undo step. A drag passes `cursorFollows`
     /// as it was when the drag began: decided afresh, a key dragged through the cursor would pick
     /// it up and carry it off.
-    func retimeKey(id: Timeline.Key.ID, to time: Double, cursorFollows: Bool? = nil) {
+    func retimeKey(id: Timeline.Moment.ID, to time: Double, cursorFollows: Bool? = nil) {
         pause()
         guard let i = timeline.index(of: id) else { return }
         let followsCursor = cursorFollows ?? (keyIndexAtCursor == i)
-        editUndoable("Move Key") { $0.timeline.retimeKey(at: i, to: time) }
-        if followsCursor { currentTime = timeline.keys[i].time }
+        editUndoable("Move Key") { $0.timeline.retimeMoment(at: i, to: time) }
+        if followsCursor { currentTime = timeline.moments[i].time }
     }
 
-    func setEasing(_ easing: Timeline.Easing, ofKey id: Timeline.Key.ID) {
+    func setEasing(_ easing: Timeline.Easing, ofKey id: Timeline.Moment.ID) {
         pause()
         guard let i = timeline.index(of: id) else { return }
-        editUndoable("Change Easing") { $0.timeline.setEasing(easing, ofKeyAt: i) }
+        editUndoable("Change Easing") { $0.timeline.setEasing(easing, ofMomentAt: i) }
     }
 
     /// Straight or smooth camera travel through the keys.

@@ -36,7 +36,7 @@ renders from older versions keep opening.
   thin lens for depth of field; a post stack (exposure, tone curve, color grade, vignette, grain) and
   HDR highlights on screens that can show them.
 - **Mixer and timeline:** blend any two scenes with a crossfader (even different shapes), or put
-  whole scenes on a timeline as keys and play the blend between them.
+  scenes on a timeline as keys, on eight tracks that each play on their own, and play the blend.
 - **Output:** final images at window size, HD, 4K, 8K or a custom size (PNG, 16-bit PNG, HDR HEIC, OpenEXR) and videos (PNG sequences,
   H.264, HEVC 10-bit, ProRes 422 HQ). Renders repeat exactly: the same scene always gives the same picture.
 - **Files:** scenes save as `.foldscape` files; final PNG and HEIC renders carry their scene inside, so
@@ -140,7 +140,8 @@ Pick a scene for **B** in the strip under the picture and drag the A ━●━ B
 from A to B: shape, colors, light and ground together (camera, placement, lens and post stay A's). The inspector keeps editing A. Keep Mix makes
 the blend the new A.
 
-The timeline holds whole scenes as keys. Add Key stores the current scene at the cursor; between keys
+The timeline holds keys on eight tracks (camera, placement, shape, surface, lights, sky, lens, post),
+each playing on its own. Add Key stores the current scene at the cursor in every track; between keys
 the picture is their blend, at an even speed unless a key's easing says otherwise. Play runs it in real time; Render Video renders it frame by frame.
 
 ### Files

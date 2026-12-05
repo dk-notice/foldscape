@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 36 done)
+Updated: 2026-12-05 (step 37a done)
 
 The project's current snapshot: where things stand, what's next, and the decisions every step must
 respect. Rules for this file:
@@ -45,8 +45,10 @@ respect. Rules for this file:
   `SceneDocument` in Model (`docs/features/timeline-and-video.md`); typed Yaw and light Azimuth
   wrap round (owner agreed). Step 36 done (2026-12-05): the lanes design is agreed, eight tracks
   shown as five lanes (`docs/research/timeline-lanes.md`, "The design"; the owner's six choices are
-  in `docs/plan.md`, step 36).
-- **Next:** step 37 (tracks in the model and file; `docs/plan.md`). The reopened-file key cameras
+  in `docs/plan.md`, step 36). Step 37 split in two (owner agreed 2026-12-05); 37a done: tracks in
+  the model and file, old clips converted (`docs/features/timeline-and-video.md`). Light ids were
+  parked, and the file says version 2 only when it has keys.
+- **Next:** step 37b (an edit keys only its own track; `docs/plan.md`). The reopened-file key cameras
   (`docs/bugs.md`) waits for its own session; the clipped timeline row is fixed by step 38's strip.
   Start each with `/next-step`.
 
@@ -88,6 +90,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   "Adding a scene part"), and `clamped()` and `blend` change a copy instead of rebuilding the value
   (`EverySettingTests` holds both). The renderer never sees the mixer or timeline: both blend on the CPU into
   one `SceneModel`.
+- **A new setting needs a timeline track:** a line in `TrackSetting.all`
+  (`TrackTests.everySettingIsInExactlyOneTrack`).
 - **Files:** a new setting is a new optional key, with no version bump: a missing field takes its
   default, and everything loaded is clamped. No new `forOlderFiles`; the existing three stay
   (`docs/features/files-and-presets.md`).

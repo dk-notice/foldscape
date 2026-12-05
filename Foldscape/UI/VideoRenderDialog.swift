@@ -87,8 +87,9 @@ struct VideoRenderDialog: View {
         .frame(width: 440)
         // Again when the frames or the shape change; size and samples only scale it.
         .task(id: trial) {
-            let scenes = trial.frames.compactMap { frame in
-                state.timeline.scene(at: trial.time(frame)).map { ($0, VideoRender.randomOffset(frame: frame)) }
+            let document = state.document
+            let scenes = document.timeline.isEmpty ? [] : trial.frames.map { frame in
+                (document.scene(at: trial.time(frame)), randomOffset: VideoRender.randomOffset(frame: frame))
             }
             let cost = await state.measureExportCost?(scenes, trial.aspect)
             guard !Task.isCancelled else { return }  // a newer trial took over
@@ -220,7 +221,7 @@ struct VideoRenderDialog: View {
         let frames = state.videoFrames, size = state.videoPixelSize
         let record = VideoFolder.Record(settings: state.videoRenderSettings, pixelSize: size)
         var keepFinished = false
-        switch folder.contents(comparedWith: record, timeline: state.timeline) {
+        switch folder.contents(comparedWith: record, timeline: state.timeline, live: state.liveScene) {
         case .empty: break
         case .sameVideo:
             let done = folder.finishedFrames(in: frames.range).count

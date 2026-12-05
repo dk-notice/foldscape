@@ -37,10 +37,10 @@ struct TimelineUndoTests {
 
     @Test func onAKeyEditsThatKey() {
         twoKeys()
-        #expect(state.timeline.keys.count == 2)
-        #expect(state.timeline.keys[1].scene.fractal.scale == 3)
-        #expect(state.timeline.keys[1].scene.camera.distance == 10)
-        #expect(state.timeline.keys[0].scene.fractal.scale == Fractal().scale)
+        #expect(state.timeline.moments.count == 2)
+        #expect(state.timeline.sceneAtKey(1).fractal.scale == 3)
+        #expect(state.timeline.sceneAtKey(1).camera.distance == 10)
+        #expect(state.timeline.sceneAtKey(0).fractal.scale == Fractal().scale)
     }
 
     @Test func betweenKeysShowsTheBlendAndAnEditAddsAKey() {
@@ -49,13 +49,13 @@ struct TimelineUndoTests {
         #expect(state.isBetweenKeys)
         #expect(state.scene == state.timeline.scene(at: 2))
         setScale(4)
-        #expect(state.timeline.keys.count == 3 && state.keyIndexAtCursor == 1)
-        #expect(state.timeline.keys[1].scene.fractal.scale == 4)
+        #expect(state.timeline.moments.count == 3 && state.keyIndexAtCursor == 1)
+        #expect(state.timeline.sceneAtKey(1).fractal.scale == 4)
         // Its camera is the blend's: on the way from the default distance out to 10.
-        let distance = state.timeline.keys[1].scene.camera.distance
+        let distance = state.timeline.sceneAtKey(1).camera.distance
         #expect(distance > OrbitCamera().distance && distance < 10)
         undoManager.undo()
-        #expect(state.timeline.keys.count == 2)
+        #expect(state.timeline.moments.count == 2)
     }
 
     /// Between keys the picture is the timeline's alone; on a key the mixer works as before.
@@ -76,13 +76,13 @@ struct TimelineUndoTests {
         undoManager.asOneEvent { state.addKey() }
         state.currentTime = 4
         state.scene.camera.distance = 10
-        #expect(state.timeline.keys.count == 2)
+        #expect(state.timeline.moments.count == 2)
         undoManager.undo()
-        #expect(state.timeline.keys.count == 1)
+        #expect(state.timeline.moments.count == 1)
         // At 4 s the picture is the only key's, at the default distance: the added camera went with its key.
         #expect(state.scene.camera.distance == OrbitCamera().distance)
         undoManager.redo()
-        #expect(state.timeline.keys.count == 2 && state.scene.camera.distance == 10)
+        #expect(state.timeline.moments.count == 2 && state.scene.camera.distance == 10)
     }
 
     /// Orbiting on a key isn't undone: undoing a shape edit keeps the camera where it is now.
@@ -98,18 +98,18 @@ struct TimelineUndoTests {
 
     @Test func retimeEasingAndDeleteUndo() {
         twoKeys()
-        let id = state.timeline.keys[1].id
+        let id = state.timeline.moments[1].id
         undoManager.asOneEvent { state.retimeKey(id: id, to: 6) }
-        #expect(state.timeline.keys[1].time == 6 && state.currentTime == 6)  // the cursor went along
+        #expect(state.timeline.moments[1].time == 6 && state.currentTime == 6)  // the cursor went along
         undoManager.asOneEvent { state.setEasing(.hold, ofKey: id) }
         undoManager.asOneEvent { state.deleteKey(id: id) }
-        #expect(state.timeline.keys.count == 1)
+        #expect(state.timeline.moments.count == 1)
         undoManager.undo()
-        #expect(state.timeline.keys[1].easing == .hold)
+        #expect(state.timeline.moments[1].easing == .hold)
         undoManager.undo()
-        #expect(state.timeline.keys[1].easing == .steady)
+        #expect(state.timeline.moments[1].easing == .steady)
         undoManager.undo()
-        #expect(state.timeline.keys[1].time == 4)
+        #expect(state.timeline.moments[1].time == 4)
     }
 
     @Test func cameraPathIsUndoable() {
@@ -124,33 +124,33 @@ struct TimelineUndoTests {
     @Test func dragThroughTheCursorLeavesIt() {
         twoKeys()
         state.currentTime = 6
-        let id = state.timeline.keys[1].id
+        let id = state.timeline.moments[1].id
         state.beginEditDrag()
         for time in stride(from: 4.0, through: 8, by: 0.5) { state.retimeKey(id: id, to: time, cursorFollows: false) }
         state.endEditDrag(actionName: "Move Key")
-        #expect(state.currentTime == 6 && state.timeline.keys[1].time == 8)
+        #expect(state.currentTime == 6 && state.timeline.moments[1].time == 8)
     }
 
     /// One drag along the ruler is one undo step.
     @Test func keyDragIsOneStep() {
         twoKeys()
-        let id = state.timeline.keys[1].id
+        let id = state.timeline.moments[1].id
         state.beginEditDrag()
         for time in stride(from: 4.0, through: 7, by: 0.5) { state.retimeKey(id: id, to: time) }
         state.endEditDrag(actionName: "Move Key")
         undoManager.undo()
-        #expect(state.timeline.keys[1].time == 4)
+        #expect(state.timeline.moments[1].time == 4)
     }
 
     /// Deleting the last key keeps the picture: its scene becomes the live scene.
     @Test func deletingTheLastKeyKeepsThePicture() {
         twoKeys()
-        undoManager.asOneEvent { state.deleteKey(id: state.timeline.keys[0].id) }
+        undoManager.asOneEvent { state.deleteKey(id: state.timeline.moments[0].id) }
         let last = state.scene
-        undoManager.asOneEvent { state.deleteKey(id: state.timeline.keys[0].id) }
+        undoManager.asOneEvent { state.deleteKey(id: state.timeline.moments[0].id) }
         #expect(state.timeline.isEmpty && state.scene == last)
         undoManager.undo()
-        #expect(state.timeline.keys.count == 1)
+        #expect(state.timeline.moments.count == 1)
     }
 
     // MARK: Unsaved changes

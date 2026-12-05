@@ -2,7 +2,7 @@ import Foundation
 
 /// The folder a video renders into (step 14): one PNG per frame, `frame_00000.png` on, plus
 /// what was rendered, so an interrupted render can carry on later:
-/// - `video.foldscape`: the timeline, an ordinary scene file (File → Open shows the video's scene);
+/// - `video.foldscape`: the timeline and the live scene, an ordinary scene file (File → Open shows the video's scene);
 /// - `video-render.json`: size, frame rate, samples, format and noise (`Record`).
 /// A frame is written under a `.partial.png` name and renamed when complete, so a frame file
 /// that exists is always whole, even after a crash or Quit mid-frame.
@@ -65,7 +65,8 @@ nonisolated struct VideoFolder {
         Set(frames.filter { FileManager.default.fileExists(atPath: frameURL($0).path) })
     }
 
-    func contents(comparedWith record: Record, timeline: Timeline) -> Contents {
+    /// `live` is the live scene, which gives the settings of tracks with no keys.
+    func contents(comparedWith record: Record, timeline: Timeline, live: SceneModel = SceneModel()) -> Contents {
         let fileManager = FileManager.default
         let names = (try? fileManager.contentsOfDirectory(atPath: url.path)) ?? []
         let hasFrames = names.contains { $0.hasPrefix("frame_") && $0.hasSuffix(".png") }
@@ -74,17 +75,21 @@ nonisolated struct VideoFolder {
         guard let data = try? Data(contentsOf: recordURL),
               let saved = try? JSONDecoder().decode(Record.self, from: data), saved == record,
               let scene = try? Data(contentsOf: sceneURL),
-              let savedTimeline = try? SceneFile.contents(from: scene).timeline,
-              savedTimeline == Self.asSaved(timeline)
+              let saved = try? SceneFile.contents(from: scene),
+              let current = Self.asSaved(timeline, live: live),
+              saved.timeline == current.timeline,
+              // Only the live settings the timeline shows: none once every track has keys, so
+              // folders from before step 37a (which saved the first frame's scene) still match.
+              saved.timeline.untracked(saved.scene) == current.timeline.untracked(current.scene)
         else { return .otherVideo }
         return .sameVideo
     }
 
-    /// `timeline` as reading it back from a file gives it (loading clamps and fills in
-    /// defaults), so it compares equal to a saved copy of itself.
-    static func asSaved(_ timeline: Timeline) -> Timeline? {
-        guard let data = try? SceneFile.data(for: SceneModel(), timeline: timeline) else { return nil }
-        return try? SceneFile.contents(from: data).timeline
+    /// `timeline` and `live` as reading them back from a file gives them (loading clamps and
+    /// fills in defaults), so they compare equal to a saved copy of themselves.
+    static func asSaved(_ timeline: Timeline, live: SceneModel = SceneModel()) -> SceneFile.Contents? {
+        guard let data = try? SceneFile.data(for: live, timeline: timeline) else { return nil }
+        return try? SceneFile.contents(from: data)
     }
 
     /// Writes the record and the timeline (before the first frame, so a render stopped at any

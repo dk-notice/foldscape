@@ -59,15 +59,19 @@ sections are open.
 **A scene file** is JSON with a format name and a version number:
 
 ```json
-{ "format": "foldscape-scene", "version": 1,
+{ "format": "foldscape-scene", "version": 2,
   "scene": { "camera": { … }, "fractal": { … }, … },
   "mixer": { "amount": 0.4, "b": { … } },
-  "timeline": { "length": 10, "keys": [ { "time": 0, "easing": "ease", "scene": { … } }, … ] } }
+  "timeline": { "length": 10, "tracks": { "camera": [ { "time": 0, "easing": "ease",
+                                                        "settings": { "camera": { … } } }, … ] } } }
 ```
 
 The mixer and timeline are written only when in use, so a preset or a final render's scene is one
-plain scene. With keys, `scene` is the picture at the cursor, so an older Foldscape that knows no
-timeline still opens something sensible. The JSON is indented with its fields sorted, so files compare
+plain scene. `scene` is the picture at the cursor; opened, it becomes the live scene, which gives
+the settings of tracks with no keys. A file with
+timeline keys says version 2; one without stays version 1, which Foldscape 1.3 and older read fully.
+Timelines saved before step 37a (whole-scene keys) convert on loading
+([Timeline and video](timeline-and-video.md)). The JSON is indented with its fields sorted, so files compare
 cleanly and can be edited by hand.
 
 **Older files always open.** The version goes up only for a change old code can't read safely; a new
@@ -185,8 +189,8 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 - A drag on the picture that closes a popover (a color swatch's) also turns the view, as a click
   outside a popover does in other Mac apps. The view is saved and never undone, so after undoing
   every edit, Quit still asks "Save changes?" (see "How it was checked").
-- A file saved by a later Foldscape with a higher version number won't open (none exists yet:
-  the version is still 1).
+- A file saved by a later Foldscape with a higher version number won't open. Foldscape 1.3 and
+  older refuse version 2 files (timelines with keys).
 - On macOS 27.0, double-clicking the title bar often doesn't fill the window, though sometimes
   it does (checked with the Mac's double-click action set to Fill; Zoom not tried). It is a macOS fault: other windows whose title
   shares a row with the toolbar do the same (see "How it was checked"). Window → Fill still
@@ -204,7 +208,9 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   (`init(from:)`) still names every field: `EverySettingTests` is what catches a missing line
   there (step 27d).
 
-- **File keys are never renamed, and the version stays 1 until old code can't read a file safely.**
+- **File keys are never renamed, and the version goes up only when old code can't read a file
+  safely.** That happened once: version 2 for the timeline's tracks (step 37a), written only by
+  files with keys.
   Every saved scene and preset holds today's key names, so they stay as they are even where the
   screen text changed: labels say "color", the keys stay `planeColours`, `sunColour`. A new setting
   is a new optional key whose absence means its default (or "off"), not a version bump. That is how

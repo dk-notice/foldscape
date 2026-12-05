@@ -101,7 +101,7 @@ struct TimelineRow: View {
     }
 
     /// Off a key the box is greyed out and shows the cursor's time.
-    private func keyTime(_ key: Timeline.Key?) -> Binding<Double> {
+    private func keyTime(_ key: Timeline.Moment?) -> Binding<Double> {
         Binding(get: { key?.time ?? state.currentTime },
                 set: { time in key.map { state.retimeKey(id: $0.id, to: time) } })
     }

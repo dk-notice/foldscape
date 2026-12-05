@@ -94,7 +94,7 @@ struct VideoRenderTests {
         edited.length = 2
         #expect(folder.contents(comparedWith: record, timeline: edited) == .otherVideo)
         // The timeline file is an ordinary scene file.
-        #expect(try SceneFile.contents(from: Data(contentsOf: folder.sceneURL)).timeline == VideoFolder.asSaved(Self.timeline))
+        #expect(try SceneFile.contents(from: Data(contentsOf: folder.sceneURL)).timeline == VideoFolder.asSaved(Self.timeline)?.timeline)
     }
 
     @Test func framesWithoutARecordAreAnotherVideo() throws {

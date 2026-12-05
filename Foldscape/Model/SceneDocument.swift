@@ -4,8 +4,9 @@ import Foundation
 /// an edit goes and what undo puts back (step 35). `AppState` keeps the cursor, playback and the
 /// undo manager; it asks this type what each edit does, so the rules can be tested without them.
 ///
-/// With an empty timeline the picture is `liveScene`. With keys, the keys hold the scenes and
-/// `liveScene` waits (its camera is still the window's view if every key goes).
+/// With an empty timeline the picture is `liveScene`. With keys, each track with keys holds its
+/// own settings and `liveScene` gives the rest (its camera is still the window's view while the
+/// Camera track has no keys).
 ///
 /// Cameras are where you look, not part of the picture's content, so undo never moves them:
 /// `withoutLiveCamera` is what undo records, and `keepingCameras(of:)` is how a recorded state
@@ -19,49 +20,55 @@ nonisolated struct SceneDocument: Equatable {
 
     // MARK: The scene at the cursor
 
-    /// The key at `time`, if any: the one an edit there changes.
-    func keyIndex(at time: Double) -> Int? { timeline.keyIndex(at: time) }
+    /// The moment at `time`, if any: where an edit changes keys instead of adding them.
+    func keyIndex(at time: Double) -> Int? { timeline.momentIndex(at: time) }
 
     /// There are keys, and none at `time`: the picture is their blend, and an edit adds a key.
     func isBetweenKeys(at time: Double) -> Bool { !timeline.isEmpty && keyIndex(at: time) == nil }
 
-    /// The scene an edit at `time` starts from: the live scene without keys, the key at `time`,
-    /// or between keys their blend there.
+    /// The scene an edit at `time` starts from: the live scene without keys, otherwise each
+    /// track's settings at `time` over the live scene (on a key, that key's).
     func scene(at time: Double) -> SceneModel {
-        guard !timeline.isEmpty else { return liveScene }
-        if let i = keyIndex(at: time) { return timeline.keys[i].scene }
-        return timeline.scene(at: time) ?? liveScene
+        timeline.isEmpty ? liveScene : timeline.scene(at: time, over: liveScene)
     }
 
     // MARK: Edits
 
-    /// This document with `edited` as the scene at `time`: written into the live scene (no keys),
-    /// into the key at `time`, or as a new key at `time` (between keys).
+    /// This document with `edited` as the scene at `time`: written into the live scene (no keys);
+    /// on a moment into each track's key there, a track without one getting one only if the edit
+    /// changed its settings; between keys as a new key in every track.
     func editing(_ edited: SceneModel, at time: Double) -> SceneDocument {
         var next = self
         if timeline.isEmpty {
             next.liveScene = edited
-        } else if let i = keyIndex(at: time) {
-            next.timeline.setScene(edited, ofKeyAt: i)
+        } else if let m = keyIndex(at: time) {
+            let current = scene(at: time)
+            let changed = Track.Name.allCases.filter { name in name.settings.contains { !$0.isEqual(current, edited) } }
+            next.timeline.setScene(edited, ofMomentAt: m, adding: changed)
         } else {
             next.timeline.addKey(edited, at: time)
         }
         return next
     }
 
-    /// Adds a key at `time` holding `scene` (the scene there, camera included). Returns the key's
-    /// index: right beside a neighbour it lands a little further on. On a key it replaces its scene.
+    /// Adds a key in every track at `time` holding `scene` (the scene there, camera included).
+    /// Returns the key's time: right beside a neighbour it lands a little further on. On a key it
+    /// replaces its settings.
     @discardableResult
-    mutating func addKey(_ scene: SceneModel, at time: Double) -> Int {
+    mutating func addKey(_ scene: SceneModel, at time: Double) -> Double {
         timeline.addKey(scene, at: time)
     }
 
-    /// Removes key `index`. Deleting the last key makes its scene, camera included, the live
-    /// scene, so the picture stays where it was.
+    /// Removes every track's key at moment `index`. A track left with no keys hands its settings
+    /// as they were there to the live scene, so the picture stays where it was; deleting the last
+    /// key makes the whole scene, camera included, the live scene.
     mutating func deleteKey(at index: Int) {
-        let deleted = timeline.keys[index].scene
-        timeline.removeKey(at: index)
-        if timeline.isEmpty { liveScene = deleted }
+        let before = scene(at: timeline.moments[index].time)
+        let hadKeys = Track.Name.allCases.filter { !timeline.track($0).keys.isEmpty }
+        timeline.removeMoment(at: index)
+        for name in hadKeys where timeline.track(name).keys.isEmpty {
+            name.copy(from: before, into: &liveScene)
+        }
     }
 
     // MARK: Undo

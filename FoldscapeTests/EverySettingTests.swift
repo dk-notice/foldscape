@@ -230,7 +230,7 @@ struct EverySettingTests {
 
         let lostInB = Self.differences(try Self.settings(of: file.mixer), try Self.settings(of: mixer))
         #expect(lostInB.isEmpty, "Lost from end B by a save and load (Mixer.Channel.init(from:)): \(lostInB)")
-        let lostInKey = Self.differences(try Self.settings(of: try #require(file.timeline.keys.first).scene),
+        let lostInKey = Self.differences(try Self.settings(of: file.timeline.sceneAtKey(0)),
                                          try Self.settings(of: Self.changed))
         #expect(lostInKey.isEmpty, "Lost from a key by a save and load: \(lostInKey)")
     }
@@ -242,7 +242,7 @@ struct EverySettingTests {
 
         var timeline = Timeline()
         timeline.addKey(Self.changed, at: 2)
-        let key = Self.differences(try Self.settings(of: timeline.clamped().keys[0].scene), changed)
+        let key = Self.differences(try Self.settings(of: timeline.clamped().sceneAtKey(0)), changed)
         #expect(key.isEmpty, "Changed in a key by Timeline.clamped(): \(key)")
 
         let mixer = Mixer(b: .init(name: "B", from: Self.changed), amount: 0.5)

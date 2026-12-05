@@ -133,7 +133,9 @@ struct DocsPictures {
         var second = SceneModel()
         second.camera.yaw += 60
         second.lighting.colours = .warm
-        let timeline = Timeline(keys: [.init(time: 0, scene: SceneModel()), .init(time: 4, scene: second)])
+        var timeline = Timeline()
+        timeline.addKey(SceneModel(), at: 0)
+        timeline.addKey(second, at: 4)
         for time in [2.0, 4.0] {
             if let scene = timeline.scene(at: time) { scenes.append(("feature-timeline-\(Int(time))s", scene)) }
         }

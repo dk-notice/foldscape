@@ -3,23 +3,29 @@ import Foundation
 /// A scene saved as JSON: the format name, a version number, the scene and, if in use, the
 /// mixer (step 12a) and the timeline (step 12d). Example:
 ///
-///     { "format": "foldscape-scene", "version": 1,
+///     { "format": "foldscape-scene", "version": 2,
 ///       "scene": { "camera": { … }, "fractal": { … } },
 ///       "mixer": { "amount": 0.4, "b": { … } },
-///       "timeline": { "length": 10, "keys": [ { "time": 0, "easing": "ease", "scene": { … } }, … ] } }
+///       "timeline": { "length": 10, "tracks": { "camera": [ … ], "surface": [ … ] } } }
+///
+/// (The timeline's own format: `Timeline`'s "Saving and loading".)
 ///
 /// The mixer and timeline sit beside the scene, not inside it, so `SceneModel` stays one picture:
 /// what the renderer draws, what presets and rendered images store. A file without them (every
 /// file from before step 12, every preset) opens with them empty; an older Foldscape ignores them
 /// and opens the scene.
 ///
-/// The version only goes up for a change old code can't read safely. Adding a field doesn't
-/// need one: a field missing from an older file keeps its default (each model struct's
+/// The version only goes up for a change old code can't read safely. Version 2 (step 37a) stores
+/// the timeline as tracks, which version 1 readers would drop without a word; only a file with
+/// keys says 2, so presets, rendered images and files without keys still open in older
+/// Foldscapes. Adding a field doesn't need a new version: a field missing from an older file keeps its default (each model struct's
 /// `init(from:)`). Everything read is clamped (`SceneModel.clamped()`), so a hand-edited or
 /// damaged file can't crash the renderer.
 nonisolated enum SceneFile {
     static let format = "foldscape-scene"
-    static let currentVersion = 1
+    static let currentVersion = 2
+    /// What a file without timeline keys says: older Foldscapes read it fully.
+    static let versionWithoutKeys = 1
 
     enum ReadError: LocalizedError, Equatable {
         case notAScene
@@ -47,7 +53,8 @@ nonisolated enum SceneFile {
         let encoder = JSONEncoder()
         // Readable and stable, so files diff cleanly and are pleasant to edit by hand.
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        return try encoder.encode(Envelope(format: format, version: currentVersion, scene: scene,
+        return try encoder.encode(Envelope(format: format, version: timeline.isEmpty ? versionWithoutKeys : currentVersion,
+                                           scene: scene,
                                            mixer: mixer == Mixer() ? nil : mixer,
                                            timeline: timeline == Timeline() ? nil : timeline))
     }

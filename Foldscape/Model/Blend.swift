@@ -386,7 +386,7 @@ nonisolated extension Light {
     }
 }
 
-// MARK: The view (step 12d: timeline keys hold the whole scene)
+// MARK: The view (the timeline's Camera track)
 
 nonisolated extension OrbitCamera {
     /// Distance on a log scale: from 0.01 to 10 the camera covers each factor of ten in the same
@@ -461,9 +461,12 @@ nonisolated extension Grade {
 }
 
 nonisolated extension SceneModel {
-    /// Two whole scenes, camera included: neighbouring timeline keys. The ends are exact (the blend
-    /// is skipped there), as with the mixer.
-    static func blend(_ a: SceneModel, _ b: SceneModel, _ t: Double) -> SceneModel {
+    /// Two whole scenes, camera included: neighbouring keys of a timeline track. The ends are exact
+    /// (the blend is skipped there), as with the mixer. `cameraYaws`, if given, are the camera's
+    /// turns at the two ends and now, for lights that follow the camera at one end only; a track
+    /// other than Camera holds no camera of its own, so the timeline passes the Camera track's.
+    static func blend(_ a: SceneModel, _ b: SceneModel, _ t: Double,
+                      cameraYaws: (a: Double, b: Double, mix: Double)? = nil) -> SceneModel {
         if t <= 0 { return a }
         if t >= 1 { return b }
         // A copy of A, so a part with no blend line stays A's instead of resetting to its default
@@ -473,7 +476,7 @@ nonisolated extension SceneModel {
         mix.fractal = .blend(a.fractal, b.fractal, t)
         mix.placement = .blend(a.placement, b.placement, t)
         mix.lighting = .blend(a.lighting, b.lighting, t,
-                              cameraYaws: (a.camera.yaw, b.camera.yaw, mix.camera.yaw))
+                              cameraYaws: cameraYaws ?? (a.camera.yaw, b.camera.yaw, mix.camera.yaw))
         mix.ground = .blend(a.ground, b.ground, t)
         mix.material = .blend(a.material, b.material, t)
         mix.lens = .blend(a.lens, b.lens, t)

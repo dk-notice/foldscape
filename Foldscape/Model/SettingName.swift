@@ -1,0 +1,238 @@
+import Foundation
+
+/// The on-screen name of every value a timeline key saves, and how to show it (step 38b). A
+/// value is named by its place in the saved settings, as in the scene's JSON: `camera.yaw`,
+/// `material.planeColours[2]`. A list index is written `#` in the table, and `#` in the label
+/// becomes the item's number, counted from 1: `lights[#].brightness` is "Light # brightness", so
+/// `lights[1].brightness` shows as "Light 2 brightness".
+///
+/// Read by the hover list of a key (`KeyChanges.swift`); step 38c tags the inspector's rows with
+/// the same names. The labels are the inspector's, with the section added where two tracks'
+/// settings would read alike ("Fog distance", "Glow size"). The table is in inspector order, and
+/// lines are listed in that order. `KeyChangesTests.everySavedValueHasAName` fails for a saved value with no name here,
+/// so a new setting can't drop out of the list unnoticed.
+///
+/// `nonisolated` because the model is plain data (see `OrbitCamera`).
+nonisolated struct SettingName: Sendable {
+    enum Style: Sendable {
+        /// A number in the inspector's units: `percent` shows a fraction ×100, `significant`
+        /// rounds to 4 significant digits (for values that span powers of ten, like a distance),
+        /// otherwise to 3 decimals (2 for degrees).
+        case number(unit: String = "", percent: Bool = false, significant: Bool = false)
+        /// Three numbers, listed as "<label> x", "y" and "z".
+        case xyz(unit: String = "")
+        /// A color: a tooltip can't show one, so it says only "changed".
+        case colour
+        case onOff
+        /// A word saved as text (an enum's raw value), shown by `name`.
+        case choice(@Sendable (String) -> String)
+        /// A number shown by `name`.
+        case named(@Sendable (Double) -> String)
+        /// The length of a list whose items can be added and removed ("Extra lights 1 → 2").
+        case count
+        /// Everything saved under this name is one line, "<label> changed".
+        case whole
+    }
+
+    let path: String
+    let label: String
+    let style: Style
+
+    init(_ path: String, _ label: String, _ style: Style = .number()) {
+        self.path = path
+        self.label = label
+        self.style = style
+    }
+
+    static let degrees = Style.number(unit: "°")
+    static let percent = Style.number(unit: "%", percent: true)
+    /// Capitalized raw value: "waves" → "Waves".
+    static let word = Style.choice { $0.prefix(1).uppercased() + $0.dropFirst() }
+
+    static let all: [SettingName] = camera + placement + fractal + material + lights + sky + lens + post
+
+    private static let camera: [SettingName] = [
+        SettingName("camera.target", "Target", .xyz()),
+        SettingName("camera.distance", "Distance", .number(significant: true)),
+        SettingName("camera.yaw", "Yaw", degrees),
+        SettingName("camera.pitch", "Pitch", degrees),
+        SettingName("camera.fieldOfView", "Field of view", degrees),
+    ]
+
+    private static let placement: [SettingName] = [
+        SettingName("placement.position", "Position", .xyz()),
+        SettingName("placement.rotation", "Turn about", .xyz(unit: "°")),
+        SettingName("placement.size", "Size", .number(significant: true)),
+    ]
+
+    private static let fractal: [SettingName] = [
+        SettingName("fractal.iterations", "Iterations"),
+        SettingName("fractal.scale", "Scale"),
+        SettingName("fractal.centre", "Center", .xyz()),
+        SettingName("fractal.shape.kind", "Base shape",
+                    .choice { BaseShape.Kind(rawValue: $0)?.name ?? $0 }),
+        SettingName("fractal.shape.size", "Base shape size"),
+        SettingName("fractal.shape.thickness", "Thickness"),
+        SettingName("fractal.shape.rounding", "Rounding"),
+        SettingName("fractal.shape.cutRadius", "Cut radius"),
+        SettingName("fractal.shape.cutAxis", "Cut along", .choice { $0 }),
+        SettingName("fractal.shapeMorph", "Shape morph", .whole),
+        SettingName("fractal.planes", "Fold planes", .count),
+        SettingName("fractal.planes[#].normal", "Fold plane #", .colour),
+        SettingName("fractal.foldPasses", "Fold passes"),
+        SettingName("fractal.foldsTwice", "Fold twice", .onOff),
+        SettingName("fractal.shiftBetweenFolds", "Shift between", .xyz()),
+        SettingName("fractal.preTransform.rotation", "Pre-transform rotation about", .xyz(unit: "°")),
+        SettingName("fractal.preTransform.translation", "Pre-transform shift", .xyz()),
+        SettingName("fractal.postTransform.rotation", "Post-transform rotation about", .xyz(unit: "°")),
+        SettingName("fractal.postTransform.translation", "Post-transform shift", .xyz()),
+        SettingName("fractal.rotationStep", "Rotation step", .xyz(unit: "°")),
+    ]
+
+    private static let material: [SettingName] = [
+        SettingName("material.gradientAmount", "Coloring", .named { amount in
+            switch amount {
+            case 0: "Planes"
+            case 1: "Gradient"
+            // Left part-way by Keep Mix: the share of Gradient, so two mixes tell apart.
+            default: "Mixed \(Int((amount * 100).rounded()))%"
+            }
+        }),
+        SettingName("material.planeColours[#]", "Plane # color", .colour),
+        SettingName("material.foldAmount", "Fold color"),
+        SettingName("material.foldDetail", "Fold detail"),
+        SettingName("material.dark", "Banding dark color", .colour),
+        SettingName("material.light", "Banding light color", .colour),
+        SettingName("material.gradientColours[#]", "Gradient color #", .colour),
+        SettingName("material.gradientCount", "Gradient colors"),
+        SettingName("material.gradientRepeat", "Gradient repeat", .number(significant: true)),
+        SettingName("material.gradientOffset", "Gradient offset"),
+        SettingName("material.top", "Top color", .colour),
+        SettingName("material.slopeAmount", "Slope amount"),
+        SettingName("material.slopeAngle", "Slope angle", degrees),
+        SettingName("material.finishPerColour", "Roughness and Metal per color", .onOff),
+        SettingName("material.roughness", "Roughness"),
+        SettingName("material.metal", "Metal"),
+        SettingName("material.planeFinishes[#].roughness", "Plane # roughness"),
+        SettingName("material.planeFinishes[#].metal", "Plane # metal"),
+        SettingName("material.gradientFinishes[#].roughness", "Gradient color # roughness"),
+        SettingName("material.gradientFinishes[#].metal", "Gradient color # metal"),
+        SettingName("material.topFinish.roughness", "Top roughness"),
+        SettingName("material.topFinish.metal", "Top metal"),
+        SettingName("material.glitterSmoothing", "Glitter smoothing"),
+        SettingName("material.coat", "Coat"),
+        SettingName("material.coatRoughness", "Coat roughness"),
+    ]
+
+    // The Lights track: the sun, then the extra lights. A track key saves the lighting's
+    // settings by their own names, not under `lighting` (`TrackSetting.all`).
+    private static let lights: [SettingName] = [
+        SettingName("sunAzimuth", "Sun azimuth", degrees),
+        SettingName("sunElevation", "Sun elevation", degrees),
+        SettingName("sunFollowsCamera", "Sun follows camera", .onOff),
+        SettingName("sunSize", "Sun size", degrees),
+        SettingName("sunBrightness", "Sun brightness"),
+        SettingName("sunColour", "Sun color", .colour),
+        SettingName("lights", "Extra lights", .count),
+        SettingName("lights[#].kind", "Light # kind", word),
+        SettingName("lights[#].azimuth", "Light # azimuth", degrees),
+        SettingName("lights[#].elevation", "Light # elevation", degrees),
+        SettingName("lights[#].followsCamera", "Light # follows camera", .onOff),
+        SettingName("lights[#].distanceAhead", "Light # distance"),
+        SettingName("lights[#].size", "Light # size", degrees),
+        SettingName("lights[#].beamWidth", "Light # beam width", degrees),
+        SettingName("lights[#].beamEdge", "Light # soft edge"),
+        SettingName("lights[#].falloff", "Light # fall-off"),
+        SettingName("lights[#].brightness", "Light # brightness"),
+        SettingName("lights[#].colour", "Light # color", .colour),
+    ]
+
+    private static let sky: [SettingName] = [
+        SettingName("skyBrightness", "Sky brightness"),
+        SettingName("skyHorizon", "Sky horizon color", .colour),
+        SettingName("skyZenith", "Sky zenith color", .colour),
+        SettingName("haloStrength", "Halo"),
+        SettingName("haloSize", "Halo size", degrees),
+        SettingName("bounces", "Bounces"),
+        SettingName("fog.isShown", "Fog", .onOff),
+        // How far a fog that one end of a blend lacks has thinned in; not an inspector row.
+        SettingName("fog.amount", "Fog fade", percent),
+        SettingName("fog.distance", "Fog distance", .number(significant: true)),
+        SettingName("fog.hug", "Fog hug ground"),
+        SettingName("ground.isShown", "Ground", .onOff),
+        SettingName("ground.amount", "Ground fade", percent),
+        SettingName("ground.height", "Ground height"),
+        SettingName("ground.colour", "Ground color", .colour),
+        SettingName("ground.roughness", "Ground roughness"),
+        SettingName("ground.metal", "Ground metal"),
+        SettingName("ground.ripples", "Ripples"),
+        SettingName("ground.rippleSize", "Ripple size", .number(significant: true)),
+        SettingName("ground.ripplePattern", "Ripple pattern", word),
+        SettingName("ground.shape", "Ground shape", word),
+        SettingName("ground.radius", "Ground radius", .number(significant: true)),
+    ]
+
+    private static let lens: [SettingName] = [
+        SettingName("lens.aperture", "Aperture", .number(unit: "%", percent: true, significant: true)),
+        SettingName("lens.focus", "Focus", .number(unit: "×", significant: true)),
+    ]
+
+    private static let post: [SettingName] = [
+        SettingName("post.exposure", "Exposure", .number(unit: " EV")),
+        SettingName("post.toneMap", "Tone map", .choice { Post.ToneMap(rawValue: $0)?.name ?? $0 }),
+        SettingName("post.vignette", "Vignette"),
+        SettingName("post.grain", "Grain", percent),
+        SettingName("post.chromaticAberration", "Chromatic aberration", percent),
+    ] + ["all", "red", "green", "blue"].flatMap { channel in
+        let name = channel == "all" ? "" : " \(channel)"
+        return [SettingName("post.grade.\(channel).lift", "Lift\(name)"),
+                SettingName("post.grade.\(channel).gamma", "Gamma\(name)"),
+                SettingName("post.grade.\(channel).gain", "Gain\(name)")]
+    } + [
+        SettingName("post.glow.isShown", "Glow", .onOff),
+        SettingName("post.glow.strength", "Glow strength"),
+        SettingName("post.glow.size", "Glow size", percent),
+        SettingName("post.glow.colour", "Glow color", .colour),
+    ]
+
+    // MARK: Looking up
+
+    /// Each name with its place in `all`, by path.
+    private static let byPath: [String: (order: Int, name: SettingName)] =
+        Dictionary(uniqueKeysWithValues: all.enumerated().map { ($0.element.path, ($0.offset, $0.element)) })
+
+    /// The name of the saved value at `path` ("lights[1].brightness"), with its place in the table
+    /// and its list index if it has one. A value inside a `.whole` name gets that name. Nil for a
+    /// value with no name.
+    static func named(_ path: String) -> (order: Int, name: SettingName, index: Int?)? {
+        var pattern = "", index: Int?, digits = ""
+        for character in path {
+            if character.isNumber, pattern.last == "[" || !digits.isEmpty {
+                digits.append(character)
+                continue
+            }
+            if !digits.isEmpty {
+                index = index ?? Int(digits)
+                pattern += "#"
+                digits = ""
+            }
+            pattern.append(character)
+        }
+        // A `.whole` name covers everything under it: try the path, then each shorter one.
+        var candidate = Substring(pattern)
+        while true {
+            if let (order, name) = byPath[String(candidate)],
+               candidate.count == pattern.count || { if case .whole = name.style { true } else { false } }() {
+                return (order, name, index)
+            }
+            guard let cut = candidate.lastIndex(where: { $0 == "." || $0 == "[" }) else { return nil }
+            candidate = candidate[..<cut]
+        }
+    }
+
+    /// The label with the list item's number in place of `#`.
+    func label(index: Int?) -> String {
+        guard let index else { return label }
+        return label.replacingOccurrences(of: "#", with: "\(index + 1)")
+    }
+}

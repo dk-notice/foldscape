@@ -43,6 +43,12 @@ and [Timeline menu](../controls.md#timeline).
   Key. The mark's shape is its **easing**: a diamond for Steady (through the key at an even speed),
   an hourglass for Ease (slows to a stop at the key), a circle for Hold (stays as this key until
   the next, then jumps). A **hollow** mark changes nothing from its track's key before.
+- **Hover a key mark** to see what it changes against its track's key before, one line each:
+  `Distance 5.6 → 3.36`, `Yaw -126° → -66°`. On a lane of two tracks or on All keys, each
+  track's lines come under its name (`Shape:`), and tracks whose first key it is are named on one
+  line (`First key: Placement, Shape`; on All keys where every track starts, `First key of every
+  track`; on a one-track lane, `First key: where this track starts`).
+  A color says only `Plane 3 color changed`. Past eight lines the list ends `and 5 more`.
 - **Play** (Space or ⌥Space) plays from the cursor in real time. **Loop** (on by default) starts
   again at the end. **Smooth camera** (on by default) flows the camera through the keys on a curve;
   off, it goes straight from key to key and turns at each. **Length** is how long the animation
@@ -89,6 +95,17 @@ never saved. Which lane's key is selected is a viewing choice in `AppState` (`se
 by clicking a lane's mark, kept while the cursor stays on it (a drag carries it along), and
 dropped when the cursor moves away, when its key goes, or when the lanes are folded away
 (`selectedKeyLane`). With no lane selected the key controls act on the All keys row.
+
+**What a key changes** (its tooltip). The two keys' settings are turned into their saved form
+(the JSON a key is written as) and compared value by value, so a setting added to the model is
+compared without a line of new code (until it is named it shows as its saved path, `fractal.foo
+changed`, at the end of the list). Each value's on-screen name, unit and order come from one
+table, `SettingName.all` (`camera.yaw` → "Yaw", degrees; `lights[1].brightness` → "Light 2
+brightness"); a list of numbers is one value, shown per axis (`Turn about y`) or, for a color or a fold plane's direction,
+as "changed"; a list of items (lights, fold planes) also gives its length (`Extra lights 1 → 2`).
+Numbers are rounded as the inspector shows them, and a change that rounds away is left out
+("Changes too small to show" if nothing is left). The strip keeps each key's list between
+redraws (`KeyChangeCache`, by the two keys' ids, checked against their settings).
 
 **Where an edit goes.** `SceneDocument` (in the model) holds the live scene, the mixer and the
 timeline, and decides what an edit at the cursor does. It compares the edited scene with the scene
@@ -193,6 +210,8 @@ lighter than the PNGs.
 ## Files
 
 - Model: `Foldscape/Model/SceneDocument.swift` (where an edit goes, what undo puts back),
+  `SettingName.swift` (every saved value's on-screen name), `KeyChanges.swift` (what a key
+  changes, a mark's tooltip lines),
   `Lane.swift` (which tracks each strip row shows),
   `Timeline.swift` (tracks, moments, easing, the picture at a time, previous and next key, the file
   form), `Track.swift` (one track's keys and blend), `TrackSetting.swift` (which settings each track
@@ -202,7 +221,7 @@ lighter than the PNGs.
   drafts, limits), `VideoFolder.swift` (the folder, resume, removing frames).
 - Interface: `Foldscape/UI/TimelineRow.swift` (the controls and lane labels),
   `TimelineRuler.swift` (the ruler and its rows of keys), `KeyMark.swift`, `Lane+Display.swift`,
-  `AppState+Timeline.swift` (cursor and playback), `ClockLayerView.swift` (the playing time, kept out
+  `KeyChangeCache.swift` (tooltip lines kept between redraws), `AppState+Timeline.swift` (cursor and playback), `ClockLayerView.swift` (the playing time, kept out
   of SwiftUI), `VideoRender.swift` (frame by frame, saves alongside), `MovieWriter.swift`, `VideoRenderDialog.swift`,
   `VideoRenderStrip.swift`, `AppState+VideoRender.swift`. The time estimate:
   `Foldscape/Model/ExportEstimate.swift` (which frames to try, the arithmetic) and
@@ -233,6 +252,11 @@ lighter than the PNGs.
   gap of another key it joins that moment; easing and Delete act on one lane; deleting a lane's
   last key keeps its settings; a lane's + keys only its tracks; clearing a lane keeps the picture;
   a key equal to the one before is marked as changing nothing.
+- `KeyChangesTests`: every value a key saves has a name, and every name is of a saved value; a
+  Camera key lists distance and yaw; a color says changed, a turn lists its axis; lights are
+  numbered and counted; tone map and grain use the inspector's words; a morph is one line; a
+  change too small to show is left out; a mark's lines on one track and on several, an unchanged
+  key listing nothing, first keys on one line; the cut-off, never ending on a heading; two mixed colorings tell apart.
 - `TimelineUndoTests`: what the inspector edits with no keys, on a key and between keys (an edit adds
   a key); the mixer acts only on a key; undoing Add Key removes its camera, other undos leave cameras
   alone; retime, easing, delete and camera path undo; a key drag is one step; deleting the last key
@@ -281,6 +305,14 @@ lighter than the PNGs.
   folded away and back. In a window tiled to half the screen (the strip about 700 points wide)
   the controls took two lines with nothing cut off; before the two-line layout, "Timeline" wrapped
   and Add Key and Delete Key were cut short.
+- With `camera.pitch`'s name removed from `SettingName.all`,
+  `KeyChangesTests.everySavedValueHasAName` failed and named it (one-off, step 38b).
+- Working out the tooltips of a ten-key clip with every track keyed (60 marks) took 15 ms per
+  redraw uncached and 1.1 ms with `KeyChangeCache`, debug build (one-off, step 38b).
+- On screen, step 38b: with a pointer hover (full-screen control), the Camera key at 4 s listed
+  distance and yaw, the All keys mark at 3 s `Shape:` and its Scale, the Surface key at 2 s
+  Gradient repeat and Roughness, the first Shape mark `First key: Placement, Shape` and the first
+  All keys mark `First key of every track`.
 - With the old undo rule put back (a camera set undoable only between marks),
   `TimelineUndoTests.orbitingThatAddsACameraKeyIsUndoable` failed (one-off, step 37b).
 - With the Lights track's camera turn left out, `TrackTests.aConvertedClipPlaysAsBefore` failed on
@@ -316,6 +348,9 @@ lighter than the PNGs.
   easing of the first track's key there, even when other tracks' keys at that time ease
   differently. Key marks are small targets, and the ruler
   doesn't zoom.
+- A key's tooltip compares lists item by item: removing the first of two extra lights lists the
+  other light's settings as light 1's changes (lights have no ids yet). Colors say only
+  "changed".
 - Smooth camera: a looping clip whose last key repeats the first turns slightly at the seam (the
   curve's ends use the straight slope).
 - Iterations step one level at a time, so an animation between different counts shows detail
@@ -366,6 +401,10 @@ lighter than the PNGs.
   is selected by clicking it; anything else that moves the cursor selects the All keys row, so
   Previous Key then Delete Key still removes the whole moment as before. Folding the lanes drops
   the selection, so a hidden row's key is never the one deleted (step 38a).
+- **A key's tooltip compares the keys' saved form,** not the model's fields one by one: a setting
+  added later is compared with no new code, and `KeyChangesTests.everySavedValueHasAName` fails
+  until it has a name in `SettingName.all`. The lists are cached by the strip: worked out at every
+  redraw they cost 15 ms for 60 marks, at mouse rate while scrubbing (step 38b).
 - **A moved lane key joins a key of another lane within one gap.** Otherwise two All keys marks
   could sit closer than `minimumGap`, and moving one would then be refused (step 38a).
 - **Hollow means equal to the track's key before,** compared as whole isolated key scenes

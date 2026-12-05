@@ -1,0 +1,29 @@
+import Foundation
+
+/// Remembers each key's hover list (`Track.Name.changes`), so the strip can redraw at mouse rate
+/// (scrubbing, dragging a key) without comparing every key again. Working out the lists of a
+/// ten-key clip with every track keyed took about 15 ms, too slow for every mouse event
+/// (`docs/features/rendering.md` on what may run at mouse-event rate).
+///
+/// A list is kept by the two keys' ids and checked against their scenes, so a retimed key keeps
+/// its list and an edited one is compared again. Not observed: nothing redraws when it fills.
+final class KeyChangeCache {
+    private struct Pair: Hashable {
+        let track: Track.Name
+        let before: UUID
+        let key: UUID
+    }
+
+    private var lists: [Pair: (before: SceneModel, key: SceneModel, lines: [String])] = [:]
+
+    func changes(_ track: Track.Name, before: Track.Key, key: Track.Key) -> [String] {
+        let pair = Pair(track: track, before: before.id, key: key.id)
+        if let found = lists[pair], found.before == before.scene, found.key == key.scene { return found.lines }
+        // Keys come and go as a clip is edited; past a few hundred, start again rather than keep
+        // lists of keys long gone.
+        if lists.count > 500 { lists.removeAll() }
+        let lines = track.changes(from: before.scene, to: key.scene)
+        lists[pair] = (before.scene, key.scene, lines)
+        return lines
+    }
+}

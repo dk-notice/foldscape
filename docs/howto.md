@@ -178,9 +178,10 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   `/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/`)
   and launch it again.
 - Screenshots can't show HDR brightness: the owner checks HDR (window and HEIC) by eye.
-- Tooltips can't be checked: neither background control nor full-screen pointer moves brought one
-  up (not even an older one), Terminal has no Accessibility permission to read the window's controls, and SwiftUI builds no
-  accessibility tree for a test that walks it from inside the app (step 34c). The owner hovers.
+- Tooltips need full-screen control (step 38b): `mouse_move` onto the control, a second small
+  move, a 3 s `wait`, then `zoom`. Between two tooltips move the pointer out of the window (the
+  menu bar) and wait 3 s, or the first tooltip stays. Background control can't bring one up, and
+  `app_ax_find` doesn't show tooltip text. (Step 34c had found no way.)
 - Without screenshots, offscreen renders through the same renderer and `Denoiser` show the look.
 
 ## SwiftUI and Swift gotchas
@@ -393,7 +394,11 @@ computed property over a private stored one (`currentTime`).
    It reads the scene's settings only: the mixer's amount and the timeline's own settings have
    their own tests. A new part (or a new field of `Lighting`, which two tracks share) needs a line
    in `TrackSetting.all`, which says which timeline track holds it:
-   `TrackTests.everySettingIsInExactlyOneTrack` fails until it has one. Then defaults and out-of-range clamping in `SceneFileTests`, and
+   `TrackTests.everySettingIsInExactlyOneTrack` fails until it has one. Every value it saves
+   needs an on-screen name for a key's tooltip, in `SettingName.all` in inspector order:
+   `KeyChangesTests.everySavedValueHasAName` lists the missing ones. A list whose items can be
+   added or removed also needs a `.count` name for its length (as `lights`); the test doesn't
+   check that. Then defaults and out-of-range clamping in `SceneFileTests`, and
    the blend rule itself in `MixerTests` or the part's own tests. `BuiltInPresetTests` fails too,
    until the built-in presets are written out again with the new setting
    (`TEST_RUNNER_WRITE_PRESETS=1 scripts/test.sh BuiltInPresetTests/writePresetsOut`; their looks

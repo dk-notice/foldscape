@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 37b done; workflow retro)
+Updated: 2026-12-05 (step 38a done; template PR #1 brought in: `/light-step`, one home per rule)
 Last workflow retro: 2026-12-05 (`/workflow-retro`; the next one covers what came after)
 
 The project's current snapshot: where things stand, what's next, and the decisions every step must

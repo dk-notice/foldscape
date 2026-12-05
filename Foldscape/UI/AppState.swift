@@ -395,7 +395,7 @@ final class AppState {
         var next = document
         // The picture without the mix: keys hold scenes, the mixer stays a tool (Keep Mix first).
         let time = next.addKey(scene, at: currentTime, in: lane.tracks)
-        set(next, actionName: lane == nil ? "Add Key" : "Add \(lane!.title) Key")
+        set(next, actionName: lane.map { "Add \($0.title) Key" } ?? "Add Key")
         // Right beside a neighbour the key lands a little further on: keep the cursor on it.
         currentTime = time
     }
@@ -411,6 +411,13 @@ final class AppState {
         // Cameras aren't undone, so `set` kept the old live view; the deleted key's comes with
         // its scene (not undone either: undoing brings the key back, and the key its camera).
         if timeline.track(.camera).keys.isEmpty { liveScene.camera = next.liveScene.camera }
+        dropSelectionWithoutKey()
+    }
+
+    /// A selected lane whose key at the cursor is gone is no longer selected, so it doesn't come
+    /// back unclicked when a key of that lane appears there again.
+    private func dropSelectionWithoutKey() {
+        if selectedKeyLane == nil { selectedLane = nil }
     }
 
     /// Delete Key in the menu: the selected key (`keyAtCursor`).
@@ -428,6 +435,7 @@ final class AppState {
         set(next, actionName: "Clear \(lane.title) Lane")
         // As in `deleteKey`: the view at the cursor becomes the live camera.
         if lane.tracks.contains(.camera) { liveScene.camera = next.liveScene.camera }
+        dropSelectionWithoutKey()
     }
 
     /// Moves a key along the ruler (it stops short of its neighbours in the same tracks): every

@@ -27,35 +27,6 @@ extension AppState {
     }
 }
 
-extension Optional where Wrapped == Lane {
-    /// A lane's tracks, or every track for nil (the All keys row).
-    var tracks: [Track.Name] { self?.tracks ?? Track.Name.allCases }
-}
-
-extension Lane {
-    /// On screen: the lane's label and undo names.
-    var title: String {
-        switch self {
-        case .camera: "Camera"
-        case .shape: "Shape"
-        case .surface: "Surface"
-        case .light: "Light"
-        case .look: "Look"
-        }
-    }
-
-    /// What its keys hold, for tooltips.
-    var contents: String {
-        switch self {
-        case .camera: "the camera"
-        case .shape: "the shape and its placement"
-        case .surface: "color and finish"
-        case .light: "the sun, extra lights, sky, fog and ground"
-        case .look: "lens and post"
-        }
-    }
-}
-
 // MARK: Playback
 
 extension AppState {

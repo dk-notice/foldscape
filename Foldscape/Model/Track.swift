@@ -2,7 +2,7 @@ import Foundation
 
 /// One track of the timeline (step 37a): a group of settings with keys of its own, so the camera
 /// can move on one schedule while the colors change on another. Which settings each track holds
-/// is `TrackSetting.all`. The strip will show the eight tracks as five lanes (step 38); lanes are
+/// is `TrackSetting.all`. The strip shows the eight tracks as five lanes (`Lane`, step 38a); lanes are
 /// display only and never stored.
 ///
 /// A key holds its whole track: keying the sun's height also pins its turn and color at that

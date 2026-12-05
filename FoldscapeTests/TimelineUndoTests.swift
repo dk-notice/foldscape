@@ -261,7 +261,7 @@ struct TimelineUndoTests {
         undoManager.asOneEvent { state.deleteSelectedKey() }
         #expect(state.timeline.track(.camera).keys.map(\.time) == [0, 4])
         #expect(state.timeline.track(.shape).keys.map(\.time) == [0])
-        #expect(state.selectedKeyLane == nil)  // no Shape key left here
+        #expect(state.selectedKeyLane == nil && state.selectedLane == nil)  // no Shape key left here
         undoManager.undo()
         #expect(state.timeline.track(.shape).keys.map(\.time) == [0, 4])
         state.currentTime = 0

@@ -39,12 +39,14 @@ struct TimelineRuler: View {
     var body: some View {
         GeometryReader { geometry in
             let scale = Scale(width: geometry.size.width, length: state.timeline.length)
+            // Each row's keys, worked out once per redraw.
+            let rowKeys = rows.map { state.timeline.moments(in: $0.tracks) }
             ZStack(alignment: .topLeading) {
-                ticks(scale)
+                ticks(scale, rowKeys: rowKeys)
                 scrubArea(scale)
                 let selected = state.keyAtCursor?.id, selectedLane = state.selectedKeyLane
                 ForEach(Array(rows.enumerated()), id: \.offset) { index, lane in
-                    ForEach(state.timeline.moments(in: lane.tracks)) { key in
+                    ForEach(rowKeys[index]) { key in
                         keyMark(key, lane: lane, row: index, scale,
                                 isSelected: lane == selectedLane && key.id == selected)
                     }
@@ -78,7 +80,7 @@ struct TimelineRuler: View {
 
     // MARK: Drawing
 
-    private func ticks(_ scale: Scale) -> some View {
+    private func ticks(_ scale: Scale, rowKeys: [[Timeline.Moment]]) -> some View {
         Canvas { context, size in
             let step = scale.labelStep
             let minor = step / (step >= 1 && step.truncatingRemainder(dividingBy: 5) == 0 ? 5 : 2)
@@ -99,8 +101,8 @@ struct TimelineRuler: View {
                 time = Double(index) * minor
             }
             // The line each row's keys sit on; a lane with no keys is dimmed.
-            for (index, lane) in rows.enumerated() {
-                let isEmpty = state.timeline.moments(in: lane.tracks).isEmpty
+            for index in rows.indices {
+                let isEmpty = rowKeys[index].isEmpty
                 var line = Path()
                 line.move(to: CGPoint(x: scale.x(0), y: Self.rowY(index)))
                 line.addLine(to: CGPoint(x: scale.x(scale.length), y: Self.rowY(index)))

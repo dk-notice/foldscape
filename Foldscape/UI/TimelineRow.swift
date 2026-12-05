@@ -158,7 +158,7 @@ struct TimelineRow: View {
             .help("Record the scene as it is here, camera included, as a key in every lane at the cursor (⌥⌘K)")
         Group {
             seconds(NumberField(label: "Key time", value: keyTime(key, lane: lane), format: Self.secondsFormat),
-                    label: lane.map { "\($0.title) key" } ?? "Key")
+                    label: lane.map { "\($0.title) key" } ?? "Key", labelWidth: 68)
                 .help("This key's time; type one to move it")
             Picker("Easing", selection: Binding(get: { key?.easing ?? .steady },
                                                 set: { easing in key.map { state.setEasing(easing, ofKey: $0.id, in: lane) } })) {
@@ -178,9 +178,14 @@ struct TimelineRow: View {
     }
 
     /// A number box with "s" after it, and a label before it when it needs one.
-    private func seconds(_ field: NumberField, label: String? = nil) -> some View {
+    /// `labelWidth` keeps a label that changes (the selected key's lane) from changing the line's
+    /// width, which could switch the controls between one line and two mid-click.
+    private func seconds(_ field: NumberField, label: String? = nil, labelWidth: CGFloat? = nil) -> some View {
         HStack(spacing: 3) {
-            if let label { Text(label).foregroundStyle(.secondary).fixedSize() }
+            if let label {
+                Text(label).foregroundStyle(.secondary).fixedSize()
+                    .frame(width: labelWidth, alignment: .trailing)
+            }
             field.frame(width: 46)
             Text("s").foregroundStyle(.secondary).fixedSize()
         }

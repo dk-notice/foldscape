@@ -187,7 +187,10 @@ final class AppState {
     /// Whether the timeline shows its five lanes under the All keys row (step 38a), remembered
     /// like `showsMixer`.
     var showsLanes = UserDefaults.standard.object(forKey: "showsTimelineLanes") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(showsLanes, forKey: "showsTimelineLanes") }
+        didSet {
+            UserDefaults.standard.set(showsLanes, forKey: "showsTimelineLanes")
+            if !showsLanes { selectedLane = nil }  // a hidden row's key is never the one deleted
+        }
     }
     /// What the viewport's renderer reports back: samples so far, GPU time.
     let renderProgress = RenderProgress()

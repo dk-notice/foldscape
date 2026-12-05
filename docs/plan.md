@@ -65,6 +65,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 36 | Timeline lanes design: eight tracks shown as five lanes, a key holding its whole track, edits keyed to their own track, old clips converted exactly; a mock-up agreed, research on other programs ([research/timeline-lanes.md](research/timeline-lanes.md)) |
 | 37a | Timeline tracks: eight tracks of keys in the model, each playing on its own, a track without keys showing the live scene; the track list as data with a test that every setting is in one track; files store tracks by name (version 2 only with keys); old clips convert to the fewest keys and play frame for frame as before; the strip works on moments ([Timeline and video](features/timeline-and-video.md)) |
 | 37b | Edit rules per track: an edit keys only the tracks it changes (orbiting only Camera), a track without keys takes edits in the live scene, a new key takes the easing before it; Add Key fills a mark only some tracks key; any edit that adds a key is an undo step; clearing a track (model only) keeps its value at the cursor ([Timeline and video](features/timeline-and-video.md)) |
+| 38a | The lanes strip: a control line above a full-width ruler with an All keys row and five lanes (Camera, Shape, Surface, Light, Look), each with a + and Clear Lane; a clicked key is selected and the key controls act on it alone; keys that change nothing drawn hollow; the lanes fold away; the controls take two lines in a narrow strip, fixing the clipped row ([Timeline and video](features/timeline-and-video.md)) |
 
 ## Batch-end checks
 
@@ -271,6 +272,19 @@ and Add Key fills in the tracks a mark lacks.
 test, nothing new on screen yet).
 
 ### 38 — Lane editing
+Split in three (owner agreed 2026-12-05).
+
+**38a — The lanes strip.** Done: [Timeline and video](features/timeline-and-video.md) (How to
+use, Decisions). A control line above a full-width ruler (two lines in a narrow strip); All keys
+and five lanes, each with a +, Clear Lane, dimmed while empty; clicking a key selects it and the
+key controls act on it; hollow keys; the lanes fold away. Fixed the clipped timeline row.
+
+**38b — Seeing what a key does:** the hover list, highlighted inspector rows and red dots (below).
+Each inspector row has to learn which setting it shows.
+
+**38c — Full turns** (below), with its own proposal: which axis a Placement key turns about.
+
+The step as first planned:
 - The strip: one ruler, an All keys row (dragging a key there moves every track's key at that time,
   refused if a key would pass its neighbour), five closed lanes showing their tracks' keys merged,
   dimmed while empty, a + per lane. Clicking a key selects it; time, easing and Delete act on it.

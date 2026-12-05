@@ -59,6 +59,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | Release 1.3 | The first download: `scripts/release.sh` builds, signs with Developer ID, notarizes and staples; bundle ID `io.github.dk-notice.Foldscape`, version 1.3; checked as a quarantined download on screen ([Releases](features/releases.md)) |
 | Housekeeping | After 1.3: a click into a number box selects its value; "Focus at"; the built-in presets store every setting (`BuiltInPresetTests`); the app icon, cut from a render; two build warnings |
 | Bug | The light ball: a light dragged from behind past the rim no longer comes back in front; a drag past the rim is held half a degree inside it, so a light let go there keeps its side |
+| Export timing a | The render dialogs' time estimate from a short trial render through the export's own code (a video: up to eight frames spread over the chosen stretch), plus measured save and movie costs; the old guess was 0.67 × the real time for stills and 0.37 × for a clip flying in |
 
 ## Batch-end checks
 
@@ -204,9 +205,12 @@ Re-ordered with the owner 2026-12-04 (after `v1.3`): the open bugs first, then t
   timeline row goes in a housekeeping session with `docs/tweaks.md`, unless step 38's lane rows
   replace it first.
 - **Export timing** (Claude suggested 2026-12-04): the export-time bug together with
-  faster draft videos (`docs/ideas.md`, Rendering speed; owner asked 2026-12-03). Both are about how
-  long an export takes and touch the same code. Measure first: the guess against the actual time on
-  a still and on a clip that flies in, and one frame's save next to its render.
+  faster draft videos (`docs/ideas.md`, Rendering speed; owner asked 2026-12-03). Split in two
+  (owner agreed 2026-12-04):
+  - **a, done:** measured, and the dialogs' time now comes from a short trial render
+    ([Final render](features/final-render.md), Decisions).
+  - **b:** save frame n while frame n + 1 renders (`docs/ideas.md`, "Faster draft videos", with the
+    save times measured in a); the video estimate's save term then overlaps the render.
 
 ## Batch 4 — Timeline lanes → `v1.4` (outline)
 

@@ -261,8 +261,8 @@ or failed (not after Cancel, or a video you stopped).
 
 ### Render Final Image
 
-File → Render Final Image… (⌘R). The dialog shows the size, the estimated time and the memory it
-needs.
+File → Render Final Image… (⌘R). The dialog shows the size, the estimated time (from a short
+trial render: "measuring time…" for a moment) and the memory it needs.
 
 | Setting | Choices |
 |---|---|
@@ -278,7 +278,8 @@ written, the strip offers **Save as PNG 16-bit…**.
 
 ### Render Video
 
-File → Render Video… (⇧⌘R). Renders the timeline frame by frame.
+File → Render Video… (⇧⌘R). Renders the timeline frame by frame. Its time estimate comes from a
+short trial render of frames spread over the chosen seconds ([Timeline and video](features/timeline-and-video.md)).
 
 | Setting | Choices |
 |---|---|

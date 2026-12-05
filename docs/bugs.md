@@ -6,21 +6,6 @@ says what was seen, where and when, whether it has been reproduced, and a first 
 A fixed bug is deleted from here in the commit that fixes it. Limits accepted on purpose are not
 bugs: they are under "Known limits" on the feature's page in [features/](features/).
 
-- **Export time guesses are far off** (owner, 2026-12-04; direction and which dialog not yet
-  known): Render Final Image's and Render Video's "about …" can be badly wrong. Not reproduced yet.
-  How it works now: `RenderProgress.estimatedSeconds` scales the window's smoothed GPU time per
-  frame by export pixels ÷ window pixels × samples (× frames for a video). Likely causes, biggest
-  first: (1) a video is guessed from the current view only, while a frame's cost changes a lot
-  along a clip; (2) the window's time includes one sample per frame plus the present pass, while
-  the export batches samples with no present pass (`FinalRender.run`), so it probably overstates;
-  (3) the measurement can be stale or from a debug view (it is kept per preview/refine only);
-  (4) a video frame's PNG save and the movie encode aren't counted; (5) heat slow-down and pauses
-  while the window is dragged. Proposed fix: when the dialog opens, time a short trial through the
-  export's own code (a few samples at the export settings); for a video, time about five frames
-  spread over the clip at a small size and average them, then add a measured save time per frame
-  and the encode. Show "measuring…" until it has a number. First, measure guess against actual
-  on a still and on a clip that flies in, so the fix can be checked against those numbers.
-  → planned as "export timing", with faster draft videos (`docs/plan.md`, before Batch 4).
 - **Timeline row clipped in a narrow window** (seen in 27c's screenshot, window about 1000 points
   wide): the row's left end is cut off and Add Key / Delete Key show as "Ad…" / "Del…". The mixer
   line above fits. → housekeeping, or with step 38's lane rows.

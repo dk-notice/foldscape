@@ -7,7 +7,8 @@ import Foundation
 ///
 /// Why a trial and not the window's own timing (as before): a video's frames can differ ten
 /// times in cost along a clip that flies in, and the window's time included its denoiser below
-/// 128 samples while ignoring the export's own overheads, so guesses were off by ×0.4 to ×2.7.
+/// 128 samples while ignoring the export's own overheads: the old guess was measured at 0.67 ×
+/// the real time for stills and 0.37 × for a clip flying in.
 nonisolated enum ExportEstimate {
     /// How many frames of a video the trial renders, spread from its first frame to its last.
     static let trialFrameCount = 8

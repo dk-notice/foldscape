@@ -7,6 +7,8 @@ import SwiftUI
 struct FinalRenderDialog: View {
     @Bindable var state: AppState
     @Environment(\.dismiss) private var dismiss
+    /// The trial render's seconds per pixel per sample; nil while it runs (`ExportTrial`).
+    @State private var secondsPerPixelSample: Double?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -61,6 +63,16 @@ struct FinalRenderDialog: View {
         }
         .padding(20)
         .frame(width: 440)
+        // Again when the shape changes (the sides show more or less); size and samples only scale it.
+        .task(id: aspect) {
+            secondsPerPixelSample = nil
+            secondsPerPixelSample = await state.measureExportCost?([(state.shownScene, 0)], aspect)
+        }
+    }
+
+    private var aspect: Double {
+        let size = state.finalRenderPixelSize
+        return Double(size.x) / Double(max(size.y, 1))
     }
 
     private func side(_ keyPath: WritableKeyPath<FinalRenderSettings, Int>) -> Binding<Double> {
@@ -78,14 +90,18 @@ struct FinalRenderDialog: View {
     }
 
     /// "5760 × 3600 · about 4 min · 0.5 GB of memory" (a PNG; 1.0 GB as HEIC), plus a note if the
-    /// shape differs from the window's.
+    /// shape differs from the window's. "measuring time…" until the trial is done.
     private var estimate: String {
         let settings = state.finalRenderSettings
         let size = state.finalRenderPixelSize
         let window = state.renderProgress.pixelSize
         var parts = ["\(size.x) × \(size.y)"]
-        if let seconds = state.renderProgress.estimatedSeconds(pixels: size, samples: settings.samples) {
-            parts.append("about " + RenderText.duration(seconds))
+        if let secondsPerPixelSample {
+            parts.append("about " + RenderText.duration(ExportEstimate.seconds(
+                secondsPerPixelSample: secondsPerPixelSample, pixels: size, samples: settings.samples,
+                sixteenBit: settings.format != .png)))
+        } else {
+            parts.append("measuring time…")
         }
         // The GPU's sum and finished picture, plus the picture's copy in CPU memory while saving.
         let bytes = Int64(size.x) * Int64(size.y) * Int64(16 + 2 * settings.format.bytesPerPixel)

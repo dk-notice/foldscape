@@ -9,6 +9,8 @@ import SwiftUI
 struct VideoRenderDialog: View {
     @Bindable var state: AppState
     @Environment(\.dismiss) private var dismiss
+    /// The trial render's seconds per pixel per sample; nil while it runs (`ExportTrial`).
+    @State private var secondsPerPixelSample: Double?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -80,6 +82,28 @@ struct VideoRenderDialog: View {
         }
         .padding(20)
         .frame(width: 440)
+        // Again when the frames or the shape change; size and samples only scale it.
+        .task(id: trial) {
+            secondsPerPixelSample = nil
+            let scenes = trial.frames.compactMap { frame in
+                state.timeline.scene(at: trial.time(frame)).map { ($0, VideoRender.randomOffset(frame: frame)) }
+            }
+            secondsPerPixelSample = await state.measureExportCost?(scenes, trial.aspect)
+        }
+    }
+
+    /// What the trial render depends on: which frames it times, and the picture's shape.
+    private struct Trial: Equatable {
+        let frames: [Int]
+        let frameRate: Int
+        let aspect: Double
+        func time(_ frame: Int) -> Double { Double(frame) / Double(frameRate) }
+    }
+
+    private var trial: Trial {
+        let size = state.videoPixelSize, frames = state.videoFrames
+        return Trial(frames: ExportEstimate.trialFrames(frames.range), frameRate: frames.frameRate,
+                     aspect: Double(size.x) / Double(max(size.y, 1)))
     }
 
     private func side(_ keyPath: WritableKeyPath<VideoRenderSettings, Int>) -> Binding<Double> {
@@ -134,8 +158,13 @@ struct VideoRenderDialog: View {
         let seconds = Double(frames.count) / Double(frames.frameRate)
         var parts = ["\(size.x) × \(size.y)",
                      "\(frames.count) frames (\(seconds.formatted(.number.precision(.fractionLength(0...2)))) s at \(frames.frameRate) fps)"]
-        if let perFrame = state.renderProgress.estimatedSeconds(pixels: size, samples: settings.samples) {
-            parts.append("about " + RenderText.duration(perFrame * Double(frames.count)))
+        if let secondsPerPixelSample {
+            parts.append("about " + RenderText.duration(ExportEstimate.seconds(
+                secondsPerPixelSample: secondsPerPixelSample, pixels: size, samples: settings.samples,
+                frames: frames.count, sixteenBit: settings.format.frameFormat != .png,
+                movie: settings.format.isMovie)))
+        } else {
+            parts.append("measuring time…")
         }
         parts.append("up to " + RenderText.gigabytes(diskBytes(frames: frames.count)) + " of disk")
         if settings.format.isMovie {

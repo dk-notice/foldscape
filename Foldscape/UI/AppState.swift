@@ -186,6 +186,10 @@ final class AppState {
     /// Makes a final render on the window's renderer (set by `MetalViewport`, the only UI
     /// that holds the renderer): scene, size in pixels, samples, random offset (0 for a still).
     @ObservationIgnored var makeFinalRender: ((SceneModel, SIMD2<Int>, Int, Int) -> FinalRender)?
+    /// Times a short trial render of these scenes (each with its random offset) at this aspect,
+    /// for the export dialogs' estimate: seconds per pixel per sample (`ExportTrial`), or nil
+    /// if it failed or was cancelled. Set by `MetalViewport`.
+    @ObservationIgnored var measureExportCost: (([(SceneModel, randomOffset: Int)], _ aspect: Double) async -> Double?)?
     @ObservationIgnored var finalRenderTask: Task<Void, Never>?
 
     // MARK: Video render (AppState+VideoRender)

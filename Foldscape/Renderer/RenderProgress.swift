@@ -29,14 +29,6 @@ final class RenderProgress {
     /// Window pixels per preview pixel along each axis (`PreviewSize`): 2 is half size.
     private(set) var previewScale = 2.0
 
-    /// Estimated seconds to render `pixels` at `samples` (a final render or a video frame),
-    /// scaled from the window's smoothed time per full-resolution sample; nil until the window
-    /// has timed one.
-    func estimatedSeconds(pixels: SIMD2<Int>, samples: Int) -> Double? {
-        guard let milliseconds = smoothedMilliseconds[false] else { return nil }
-        return milliseconds / 1000 * Double(pixels.x * pixels.y) / Double(max(pixelSize.x * pixelSize.y, 1)) * Double(samples)
-    }
-
     @ObservationIgnored private var lastPublished: CFTimeInterval = 0
     /// When the window last drew (reported), unthrottled.
     @ObservationIgnored private var lastReport: CFTimeInterval = 0

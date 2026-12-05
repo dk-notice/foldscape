@@ -38,6 +38,9 @@ struct MetalViewport: NSViewRepresentable {
             FinalRender(renderer: renderer, scene: scene, width: size.x, height: size.y, samples: samples,
                         randomOffset: randomOffset)
         }
+        state.measureExportCost = { [renderer] scenes, aspect in
+            try? await ExportTrial.secondsPerPixelSample(renderer: renderer, scenes: scenes, aspect: aspect)
+        }
         state.measureFraming = { [renderer] scene, aspect in await renderer.frameShape(scene: scene, aspect: aspect) }
         state.measureGetOut = { [renderer] scene in await renderer.getOut(scene: scene) }
         state.measureLowestPoint = { [renderer] scene in await renderer.lowestPoint(scene: scene) }

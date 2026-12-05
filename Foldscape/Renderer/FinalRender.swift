@@ -153,6 +153,15 @@ final class FinalRender {
                                    to: url, renderer: renderer)
     }
 
+    /// The GPU half of `save` (after `run`): the finished picture for `format`, ready for
+    /// `FinalImage.encode` on another thread. A video writes several frames this way while
+    /// the next renders (`VideoRender`); nil if the render never finished.
+    func present(as format: FinalRenderSettings.Format) async throws -> [FinalImage.Picture]? {
+        guard let accumulation else { return nil }
+        return try await FinalImage.present(accumulation, samples: targetSamples, post: scene.post, format: format,
+                                            renderer: renderer)
+    }
+
     /// Commits and waits for the GPU without blocking the main thread; returns the job's GPU time.
     private static func commitAndWait(_ commandBuffer: MTLCommandBuffer) async throws -> Double {
         let (milliseconds, error): (Double, String?) = await withCheckedContinuation { continuation in

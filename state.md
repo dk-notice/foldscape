@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (export timing a done)
+Updated: 2026-12-04 (export timing b done)
 
 The project's current snapshot: where things stand, what's next, and the decisions every step must
 respect. Rules for this file:
@@ -38,12 +38,11 @@ respect. Rules for this file:
   Known limits in `docs/features/files-and-presets.md`.
 - **Light ball rim bug fixed** (2026-12-04): a drag keeps its side from the press, and past the
   rim it is held half a degree inside (`docs/features/lights.md`, Decisions).
-- **Export timing a done** (2026-12-04): the render dialogs' time comes from a short trial render
-  through the export's own code, and the export-time bug is closed
-  (`docs/features/final-render.md`, Decisions).
-- **Next:** export timing b, saving each video frame while the next renders (`docs/plan.md`,
-  before Batch 4). The clipped timeline row waits for a housekeeping session. Start each with
-  `/next-step`.
+- **Export timing done** (2026-12-04): the render dialogs' time comes from a short trial render
+  through the export's own code (a, `docs/features/final-render.md`), and a video's frames are
+  written while the next renders, up to three at once (b, `docs/features/timeline-and-video.md`).
+- **Next:** Batch 4, step 35 (scene rules into the model; `docs/plan.md`). The clipped timeline
+  row waits for a housekeeping session. Start each with `/next-step`.
 
 ## Where things are
 

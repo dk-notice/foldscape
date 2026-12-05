@@ -1,0 +1,149 @@
+import Foundation
+import Testing
+@testable import Foldscape
+
+/// The hover list of a key (step 38b): what it changes against its track's key before, and the
+/// names it uses (`SettingName`). Numbers are written in US English here, whatever the Mac's
+/// language.
+@MainActor
+struct KeyChangesTests {
+    static let us = Locale(identifier: "en_US")
+
+    static func changes(_ name: Track.Name, _ before: SceneModel, _ after: SceneModel) -> [String] {
+        name.changes(from: before, to: after, locale: us)
+    }
+
+    /// Every value a key saves has an on-screen name, read from the saved form of a scene with
+    /// every setting changed (as `EverySettingTests` does), so a setting added to the model fails
+    /// here until it is named in `SettingName`.
+    @Test func everySavedValueHasAName() {
+        var unnamed: [String] = []
+        for scene in [EverySettingTests.changed, EverySettingTests.other, SceneModel()] {
+            var scene = scene
+            scene.fractal.shapeMorph = ShapeMorph(shape: BaseShape(kind: .ring), amount: 0.5)
+            for name in Track.Name.allCases {
+                for path in name.savedValues(of: scene).keys where SettingName.named(path) == nil {
+                    // A fixed-length list's own length is never shown, so it needs no name.
+                    if case .count = name.savedValues(of: scene)[path] { continue }
+                    unnamed.append(path)
+                }
+            }
+        }
+        #expect(Set(unnamed).isEmpty, "name these in SettingName.all: \(Set(unnamed).sorted())")
+    }
+
+    /// Each name in the table is one a key saves: a mistyped path would never be shown.
+    @Test func everyNameIsOfASavedValue() {
+        var scene = EverySettingTests.changed
+        scene.fractal.shapeMorph = ShapeMorph(shape: BaseShape(kind: .ring), amount: 0.5)
+        let paths = Track.Name.allCases.flatMap { name in
+            name.savedValues(of: scene).keys.map { path in
+                path.replacing(/\[\d+\]/) { _ in "[#]" }
+            }
+        }
+        let saved = Set(paths)
+        let unused = SettingName.all.map(\.path).filter { path in
+            !saved.contains(path) && !saved.contains { $0.hasPrefix(path + ".") }
+        }
+        #expect(unused.isEmpty, "not a saved value: \(unused)")
+        #expect(Set(SettingName.all.map(\.path)).count == SettingName.all.count, "a path is named twice")
+    }
+
+    @Test func aCameraKeyListsWhatMoved() {
+        var before = SceneModel(), after = SceneModel()
+        before.camera.yaw = -126
+        before.camera.distance = 5.6
+        after.camera.yaw = -66
+        after.camera.distance = 4
+        #expect(Self.changes(.camera, before, after) == ["Distance 5.6 → 4", "Yaw -126° → -66°"])
+    }
+
+    @Test func aColorSaysOnlyChangedAndAVectorListsItsAxes() {
+        var after = SceneModel()
+        after.material.planeColours[2] = [0.1, 0.2, 0.3]
+        after.material.roughness = 0.25
+        #expect(Self.changes(.surface, SceneModel(), after) == ["Plane 3 color changed", "Roughness 1 → 0.25"])
+
+        after = SceneModel()
+        after.placement.rotation.y = 30
+        #expect(Self.changes(.placement, SceneModel(), after) == ["Turn about y 0° → 30°"])
+    }
+
+    @Test func lightsAreNumberedAndCounted() {
+        var before = SceneModel()
+        before.lighting.lights = [Light(brightness: 1)]
+        var after = before
+        after.lighting.lights[0].brightness = 2
+        after.lighting.lights.append(Light())
+        after.lighting.sunFollowsCamera = true
+        #expect(Self.changes(.lights, before, after)
+                == ["Sun follows camera off → on", "Extra lights 1 → 2", "Light 1 brightness 1 → 2"])
+    }
+
+    @Test func choicesAndPercentagesUseTheInspectorsWords() {
+        var after = SceneModel()
+        after.post.toneMap = .filmic
+        after.post.grain = 0.5
+        let before = SceneModel()
+        #expect(Self.changes(.post, before, after)
+                == ["Tone map \(before.post.toneMap.name) → Filmic", "Grain \((before.post.grain * 100).formatted())% → 50%"])
+    }
+
+    /// A morph is one line, however many of its values change.
+    @Test func aShapeMorphIsOneLine() {
+        var after = SceneModel()
+        after.fractal.shapeMorph = ShapeMorph(shape: BaseShape(kind: .ring), amount: 0.5)
+        #expect(Self.changes(.shape, SceneModel(), after) == ["Shape morph changed"])
+    }
+
+    @Test func aChangeTooSmallToShowIsLeftOut() {
+        var after = SceneModel()
+        after.camera.yaw += 1e-9
+        #expect(Self.changes(.camera, SceneModel(), after).isEmpty)
+    }
+
+    // MARK: A mark's tooltip
+
+    /// On a one-track row the lines stand alone; a first key says so; an unchanged key lists nothing.
+    @Test func aMarkListsItsTracksChanges() {
+        var document = SceneDocument()
+        var moved = SceneModel()
+        moved.camera.yaw = 40
+        document.addKey(SceneModel(), at: 0, in: [.camera])
+        document.addKey(moved, at: 2, in: [.camera])
+        document.addKey(moved, at: 4, in: [.camera])
+        let timeline = document.timeline
+        let camera = Lane.camera.tracks
+        #expect(timeline.changeSummary(ofMomentAt: 0, in: camera, locale: Self.us) == ["First key: where this track starts"])
+        #expect(timeline.changeSummary(ofMomentAt: 1, in: camera, locale: Self.us) == ["Yaw \(SceneModel().camera.yaw.formatted())° → 40°"])
+        #expect(timeline.changeSummary(ofMomentAt: 2, in: camera, locale: Self.us).isEmpty)
+    }
+
+    /// On a row of several tracks each track's lines are headed by its name, and a track keyed
+    /// there that changes nothing is left out.
+    @Test func aMarkOfSeveralTracksHeadsEachTrack() {
+        var document = SceneDocument()
+        document.addKey(SceneModel(), at: 0, in: [.placement, .shape])
+        var changed = SceneModel()
+        changed.fractal.scale = 3
+        document.addKey(changed, at: 2, in: [.placement, .shape])
+        #expect(document.timeline.changeSummary(ofMomentAt: 0, in: Lane.shape.tracks, locale: Self.us)
+                == ["Placement: first key", "Shape: first key"])
+        #expect(document.timeline.changeSummary(ofMomentAt: 1, in: Lane.shape.tracks, locale: Self.us)
+                == ["Shape:", "   Scale \(SceneModel().fractal.scale.formatted()) → 3"])
+    }
+
+    @Test func aLongListIsCutShort() {
+        var document = SceneDocument()
+        document.addKey(SceneModel(), at: 0, in: [.surface])
+        var changed = SceneModel()
+        for i in changed.material.planeColours.indices { changed.material.planeColours[i] = [0.1, 0.1, Double(i) / 10] }
+        changed.material.roughness = 0.5
+        changed.material.metal = 0.5
+        document.addKey(changed, at: 2, in: [.surface])
+        let lines = document.timeline.changeSummary(ofMomentAt: 1, in: [.surface], limit: 4, locale: Self.us)
+        let all = Self.changes(.surface, SceneModel(), changed)
+        #expect(all.count > 4)
+        #expect(lines == Array(all.prefix(3)) + ["and \(all.count - 3) more"])
+    }
+}

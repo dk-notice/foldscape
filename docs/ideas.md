@@ -366,8 +366,8 @@ checked against the code the same day). Claude's view on each is in brackets.
 - **Inspector buttons that forget `FileMenu.afterEditing`** (41 calls): a new button without it loses a
   half-typed number. The review's fix (number boxes that send every change) is the bug step 3 found
   (one undo step per keystroke, the shape drawn at 0 while typing "0.6"), so not that. The buttons
-  that forgot it were fixed (commit `8af14a2`); a source check in `InspectorCheckboxTests` for
-  buttons is still to do → `docs/tweaks.md`.
+  that forgot it were fixed (commit `8af14a2`), and `InspectorCheckboxTests` now checks every
+  inspector button (2026-12-05).
 - **Step numbers in code comments** (~200 mention "step N" or "owner asked"): the why and the maths are
   worth keeping; the history goes stale and belongs in git → a later cleanup step,
   one area at a time.

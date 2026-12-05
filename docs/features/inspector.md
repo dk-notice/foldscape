@@ -95,8 +95,10 @@ All in `Foldscape/UI/`:
 - `UndoTests.wholeSliderDragIsOneUndoStep`.
 - `InspectorTabTests`: each tab's stored name opens that tab; a stored "look" opens Surface;
   nothing or an unknown name opens Shape.
-- `InspectorCheckboxTests`: every checkbox in the `Inspector*` files goes through `toggleRow` (it
-  reads the source, since a click can't be driven from a test).
+- `InspectorCheckboxTests`: every checkbox in the `Inspector*` files goes through `toggleRow`, and
+  every button there calls `FileMenu.afterEditing` first, except the tab buttons and a section's
+  fold arrow, which change only the view (it reads the source, since a click can't be driven from
+  a test).
 - `InspectorHelpTests`: no `Inspector+…` file builds a bare `LabeledContent`; the rest is held by
   the compiler, since `help:` has no default and can't be nil. A bare `LabeledContent` put back on
   Base Shape's Cut along made it fail, naming the file and line, and `help: nil` there no longer
@@ -121,8 +123,8 @@ All in `Foldscape/UI/`:
 
 - No test covers the slider's view itself: the gesture, reading the Option key, the drawing,
   sending a half-typed number at a press, and closing the undo step when a row goes away mid-drag.
-- `InspectorCheckboxTests` reads only the `Inspector*` files: a checkbox in another file escapes
-  it.
+- `InspectorCheckboxTests` reads only the `Inspector*` files: a checkbox or button in another file
+  (such as `SoloButton.swift`) escapes it.
 - Writing the shown tab and the open sections to the preferences.
 - That the tooltips pop up. Automated screen control couldn't show one, not even an older one:
   its simulated pointer moves bring up none, and SwiftUI builds no accessibility tree for a test that reads it from inside

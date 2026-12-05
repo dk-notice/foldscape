@@ -74,9 +74,11 @@ nonisolated struct Timeline: Equatable {
     /// `live`'s, the live scene.
     func scene(at time: Double, over live: SceneModel) -> SceneModel {
         var scene = live
+        // Only lights use the camera's turn (`Light.blend`), so only their track pays for it.
         let cameraYaw = { (time: Double) in camera(at: time)?.yaw ?? live.camera.yaw }
         for track in tracks where track.name != .camera {
-            if let value = track.scene(at: time, cameraYaw: cameraYaw) { track.name.copy(from: value, into: &scene) }
+            let yaw = track.name == .lights ? cameraYaw : { _ in 0 }
+            if let value = track.scene(at: time, cameraYaw: yaw) { track.name.copy(from: value, into: &scene) }
         }
         if let camera = camera(at: time) { scene.camera = camera }
         return scene
@@ -144,14 +146,16 @@ nonisolated struct Timeline: Equatable {
     // MARK: Edits
 
     /// A key in every track at `time` (inside 0…length) holding `scene`'s settings; at a moment
-    /// already there, each track's key there takes them (a track without one gets one). A time
-    /// too close to a neighbouring moment moves just far enough away. Returns the moment's time.
+    /// already there, each track's key there takes them (a track without one gets one, with the
+    /// moment's easing). A time too close to a neighbouring moment moves just far enough away.
+    /// Returns the moment's time.
     @discardableResult
     mutating func addKey(_ scene: SceneModel, at time: Double, easing: Easing = .steady) -> Double {
-        var time = time.clamped(to: 0...length)
+        var time = time.clamped(to: 0...length), easing = easing
         let moments = moments
         if let m = momentIndex(at: time) {
             time = moments[m].time
+            easing = moments[m].easing
         } else {
             let after = moments.firstIndex { $0.time > time } ?? moments.count
             let lower = after > 0 ? moments[after - 1].time + Self.minimumGap : 0
@@ -168,6 +172,20 @@ nonisolated struct Timeline: Equatable {
             }
         }
         return time
+    }
+
+    /// Writes `scene`'s settings into every track's key at moment `index`. A track without a key
+    /// there gets one (with the moment's easing) only if it is in `adding`.
+    mutating func setScene(_ scene: SceneModel, ofMomentAt index: Int, adding: [Track.Name]) {
+        let moment = moments[index]
+        for t in tracks.indices {
+            let value = tracks[t].name.isolated(scene)
+            if let k = tracks[t].keyIndex(at: moment.time) {
+                tracks[t].keys[k].scene = value
+            } else if adding.contains(tracks[t].name) {
+                tracks[t].insert(Track.Key(time: moment.time, easing: moment.easing, scene: value))
+            }
+        }
     }
 
     /// Removes every track's key at moment `index`.
@@ -286,7 +304,8 @@ nonisolated extension Timeline: Codable {
         } else if let old = try c.decodeIfPresent([WholeSceneKey].self, forKey: .keys) {
             tracks = Self.converted(old)
         }
-        length = try c.decodeIfPresent(Double.self, forKey: .length) ?? 10
+        // Directly, not through `didSet`, which an initializer doesn't run.
+        length = allowedLength(try c.decodeIfPresent(Double.self, forKey: .length) ?? 10)
     }
 
     /// Every key's settings made safe to draw; in each track times inside the allowed range and

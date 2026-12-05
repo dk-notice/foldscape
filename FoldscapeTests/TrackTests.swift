@@ -88,6 +88,35 @@ struct TrackTests {
         #expect(document.liveScene.material == before.material)
     }
 
+    /// On a key, an edit writes the tracks keyed there and adds a key only to a track it changed
+    /// (orbiting on a Camera-only key adds nothing to the others), with the moment's easing.
+    @Test func anEditOnAKeyAddsKeysOnlyWhereItChangesSomething() throws {
+        var document = SceneDocument(timeline: try Self.twoSchedules())
+        document.timeline.setEasing(.ease, ofMomentAt: 2)  // the Camera key at 2 s
+        var orbited = document.scene(at: 2)
+        orbited.camera.yaw += 40
+        document = document.editing(orbited, at: 2)
+        #expect(document.timeline.track(.camera).keys.map(\.time) == [0, 2, 4])
+        #expect(document.timeline.track(.surface).keys.map(\.time) == [1, 3])
+        #expect(document.timeline.track(.shape).keys.isEmpty)
+        #expect(document.scene(at: 2) == orbited)
+
+        var recolored = document.scene(at: 2)
+        recolored.material.foldAmount = 0.1
+        document = document.editing(recolored, at: 2)
+        let surface = document.timeline.track(.surface).keys
+        #expect(surface.map(\.time) == [1, 2, 3] && surface[1].easing == .ease)
+        #expect(document.timeline.track(.shape).keys.isEmpty)
+        #expect(document.scene(at: 2) == recolored)
+    }
+
+    @Test func addingAtAMomentTakesItsEasing() throws {
+        var timeline = try Self.twoSchedules()
+        timeline.setEasing(.hold, ofMomentAt: 1)  // the Surface key at 1 s
+        timeline.addKey(SceneModel(), at: 1)
+        for name in Track.Name.allCases { #expect(timeline.track(name).keys.first { $0.time == 1 }?.easing == .hold) }
+    }
+
     // MARK: Files
 
     @Test func aKeyIsSavedWithOnlyItsTracksSettings() throws {

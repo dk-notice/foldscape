@@ -34,13 +34,17 @@ nonisolated struct SceneDocument: Equatable {
 
     // MARK: Edits
 
-    /// This document with `edited` as the scene at `time`: written into the live scene (no keys),
-    /// or into every track's key at `time`, adding the keys that aren't there (on a moment, or
-    /// between keys a new one).
+    /// This document with `edited` as the scene at `time`: written into the live scene (no keys);
+    /// on a moment into each track's key there, a track without one getting one only if the edit
+    /// changed its settings; between keys as a new key in every track.
     func editing(_ edited: SceneModel, at time: Double) -> SceneDocument {
         var next = self
         if timeline.isEmpty {
             next.liveScene = edited
+        } else if let m = keyIndex(at: time) {
+            let current = scene(at: time)
+            let changed = Track.Name.allCases.filter { name in name.settings.contains { !$0.isEqual(current, edited) } }
+            next.timeline.setScene(edited, ofMomentAt: m, adding: changed)
         } else {
             next.timeline.addKey(edited, at: time)
         }

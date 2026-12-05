@@ -4,7 +4,8 @@ import SwiftUI
 /// Part of the scene, so every change is undoable (through `AppState.set`).
 extension Inspector {
     var skySection: some View {
-        InspectorSection(title: "Sky", isExpanded: $showsSky, reset: resetSky) {
+        InspectorSection(title: "Sky", isExpanded: $showsSky, reset: resetSky,
+                         marks: ["skyBrightness", "skyHorizon", "skyZenith", "haloStrength", "haloSize", "bounces"]) {
             row("Colors", help: "Quick moods: each sets the sun's and the sky's colors together.") {
                 HStack(spacing: 6) {
                     lightColoursButton("Warm", .warm)
@@ -14,24 +15,29 @@ extension Inspector {
             }
             numberRow("Sky brightness", \.lighting.skyBrightness, range: Lighting.skyBrightnessRange, bar: .skyBrightness,
                       help: "How bright the sky is. The sky lights the scene too, filling in the shadows; 0 leaves only the lights, against black.")
+                .marked("skyBrightness")
             row("Sky", help: "The sky's colors near the horizon and overhead. Its light takes these colors, so they tint the shadows too.") {
                 HStack(spacing: 6) {
                     colourSwatch("Sky Horizon", \.lighting.skyHorizon, range: Lighting.colourRange)
                     colourSwatch("Sky Zenith", \.lighting.skyZenith, range: Lighting.colourRange)
                 }
             }
+            .marked("skyHorizon", "skyZenith")
             numberRow("Halo", \.lighting.haloStrength, range: Lighting.haloStrengthRange, bar: .halo,
                       actionName: "Change Halo",
                       help: "A glow around the sun, in the sky and in fog. 0: off.")
+                .marked("haloStrength")
             numberRow("Halo size", \.lighting.haloSize, range: Lighting.haloSizeRange, bar: .haloSize, unit: "°",
                       actionName: "Change Halo Size",
                       help: "How far the sun's glow spreads: the angle from the sun where it is half as bright.")
+                .marked("haloSize")
             row("Bounces", help: "How many times light bounces between surfaces. More: deep crevices and insides fill with light, but the picture takes longer to clear.") {
                 Stepper(value: bounces, in: Lighting.bounceRange) {
                     Text("\(state.scene.lighting.bounces)").monospacedDigit()
                 }
                 .accessibilityLabel("Bounces")
             }
+            .marked("bounces")
         }
     }
 

@@ -183,10 +183,12 @@ struct TimelineRuler: View {
                 + ["Click to select, drag to retime; right-click for easing."]).joined(separator: "\n")
     }
 
-    /// The cursor on the key, and its row selected.
+    /// The cursor on the key, and its row selected. A lane's key also opens that lane's
+    /// inspector tab, where its marked rows are (step 38c); an All keys key leaves the tab alone.
     private func select(_ key: Timeline.Moment, lane: Lane?) {
         state.currentTime = key.time
         state.selectedLane = lane
+        if let lane { state.inspectorTab = lane.inspectorTab }
     }
 
     @ViewBuilder private func keyMenu(_ key: Timeline.Moment, lane: Lane?) -> some View {

@@ -12,19 +12,21 @@ extension Inspector {
         let when = before ? "before it's mirrored" : "after it's mirrored, before it shrinks"
         return InspectorSection(title: title, isExpanded: isExpanded, reset: {
             resetFractal(before ? .preTransform : .postTransform, actionName: "Reset \(title)")
-        }) {
+        }, marks: before ? ["fractal.preTransform", "fractal.rotationStep"] : ["fractal.postTransform"]) {
             xyzRows("Rotation about", transformPath.appending(path: \.rotation),
                     range: FractalTransform.rotationRange, slider: -45...45, unit: "°",
                     actionName: "Change \(title) Rotation",
+                    mark: before ? "fractal.preTransform.rotation" : "fractal.postTransform.rotation",
                     help: "Turns every copy \(when). A few degrees bends the whole fractal; more scrambles it.")
             xyzRows("Shift", transformPath.appending(path: \.translation),
                     range: FractalTransform.translationRange, slider: FractalTransform.translationRange,
                     actionName: "Change \(title) Shift",
+                    mark: before ? "fractal.preTransform.translation" : "fractal.postTransform.translation",
                     help: "Moves every copy \(when). Even a small shift can change the shape completely.")
             if before {
                 xyzRows("Rotation step", \.fractal.rotationStep,
                         range: Fractal.rotationStepRange, slider: -45...45, unit: "°",
-                        actionName: "Change Rotation Step",
+                        actionName: "Change Rotation Step", mark: "fractal.rotationStep",
                         help: "Turns each smaller copy this much further than the one before, so the finer detail twists more and more.")
             }
         }

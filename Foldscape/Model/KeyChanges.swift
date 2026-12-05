@@ -53,6 +53,23 @@ nonisolated extension Track.Name {
         return lines.sorted { ($0.order, $0.index, $0.component) < ($1.order, $1.index, $1.component) }.map(\.text)
     }
 
+    /// The paths of the values that differ from `before` to `after` in this track, for the
+    /// inspector's marks (step 38c). A list of numbers names each changed item ("camera.target[0]"
+    /// for its x), so a mark can go on one axis's row; a row for the whole list (a color) matches
+    /// any of them (`SettingMarks.covers`). Exact: a change too small for the hover list still counts.
+    func changedPaths(from before: SceneModel, to after: SceneModel) -> Set<String> {
+        let old = savedValues(of: before), new = savedValues(of: after)
+        var paths = Set<String>()
+        for path in Set(old.keys).union(new.keys) where old[path] != new[path] {
+            if case .numbers(let a) = old[path], case .numbers(let b) = new[path], a.count == b.count {
+                for index in a.indices where a[index] != b[index] { paths.insert("\(path)[\(index)]") }
+            } else {
+                paths.insert(path)
+            }
+        }
+        return paths
+    }
+
     /// The track's settings in their saved form, as a key saves them (`Timeline`'s file form).
     private struct Settings: Encodable {
         let scene: SceneModel

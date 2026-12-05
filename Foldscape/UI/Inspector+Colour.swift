@@ -10,10 +10,15 @@ extension Inspector {
         let material = state.scene.material
         return InspectorSection(title: "Color", isExpanded: $showsColour, reset: {
             state.set(\.material, to: state.scene.material.withDefaultColours(), actionName: "Reset Color")
-        }) {
+        }, marks: ["material.gradientAmount", "material.planeColours", "material.planeFinishes", "material.foldAmount",
+                   "material.foldDetail", "material.dark", "material.light", "material.gradientColours",
+                   "material.gradientFinishes", "material.gradientCount", "material.gradientRepeat",
+                   "material.gradientOffset", "material.top", "material.topFinish", "material.slopeAmount",
+                   "material.slopeAngle"]) {
             row("Coloring", help: "Planes: patches colored by which of the shape's mirrors (its fold planes) made them. Gradient: smooth bands of color that follow the form.") {
                 colouringPicker
             }
+            .marked("material.gradientAmount")
             // A blend between the two (mixer, timeline, Keep Mix) shows both sets of rows.
             if material.gradientAmount < 1 {
                 row("Plane colors", help: "One color for each fold plane, the mirrors that build the shape. Each patch takes the color of the plane that shaped it most.") {
@@ -23,24 +28,31 @@ extension Inspector {
                         }
                     }
                 }
+                .marked("material.planeColours", "material.planeFinishes")
                 numberRow("Fold color", \.material.foldAmount, range: Material.amountRange, slider: Material.amountRange,
                           help: "How strongly the plane colors show. 0: only the banding's two colors. 1: the plane colors take over, keeping the banding's light and dark.")
+                    .marked("material.foldAmount")
                 numberRow("Fold detail", \.material.foldDetail, range: Material.amountRange, bar: .foldDetail,
                           help: "The size of the color patches. 0: big patches, set by the first folds. 1: small patches that follow fine detail.")
+                    .marked("material.foldDetail")
                 row("Banding", help: "Two colors, dark and light, for bands that follow the fractal's structure. Fold color lays the plane colors over them.") {
                     HStack(spacing: 4) {
                         colourSwatch("Banding Dark", \.material.dark, range: Material.colourRange)
                         colourSwatch("Banding Light", \.material.light, range: Material.colourRange)
                     }
                 }
+                .marked("material.dark", "material.light")
             }
             if material.gradientAmount > 0 { gradientRows }
             row("Top color", help: Self.topColourHelp) { topSwatch }
+                .marked("material.top", "material.topFinish")
             numberRow("Slope amount", \.material.slopeAmount, range: Material.amountRange, bar: .slopeAmount,
                       help: "How much of the top color covers surfaces that face up. 0: none.")
+                .marked("material.slopeAmount")
             numberRow("Slope angle", \.material.slopeAngle, range: Material.slopeAngleRange,
                       bar: .slopeAngle, unit: "°",
                       help: "How far from level a surface may tilt and still get the top color. Higher: it creeps further down the sides.")
+                .marked("material.slopeAngle")
         }
     }
 
@@ -78,6 +90,7 @@ extension Inspector {
                     .labelsHidden()
             }
         }
+        .marked("material.gradientColours", "material.gradientFinishes", "material.gradientCount")
         row("Sets", help: "Ready-made gradients: click one to use its colors. From planes copies the plane colors; More sets holds the rest.") {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 4) {
@@ -105,8 +118,10 @@ extension Inspector {
         }
         numberRow("Repeat", \.material.gradientRepeat, range: Material.gradientRepeatRange, bar: .gradientRepeat,
                   help: "How often the colors repeat. Higher: narrower, busier bands.")
+            .marked("material.gradientRepeat")
         numberRow("Offset", \.material.gradientOffset, range: Material.gradientOffsetRange, slider: Material.gradientOffsetRange,
                   help: "Slides the colors along the bands; 1 is a whole loop. Changed between timeline keys, it makes the colors flow over the shape.")
+            .marked("material.gradientOffset")
     }
 
     private func gradientSetButton(_ set: GradientSet) -> some View {

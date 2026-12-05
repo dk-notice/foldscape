@@ -5,7 +5,7 @@ import SwiftUI
 /// rows don't report drags.
 extension Inspector {
     var cameraSection: some View {
-        InspectorSection(title: "Camera", isExpanded: $showsCamera, reset: state.resetCamera) {
+        InspectorSection(title: "Camera", isExpanded: $showsCamera, reset: state.resetCamera, marks: ["camera"]) {
             row("Target", help: "The point the camera circles around and looks at. ⌘-double-click the picture to make a spot the target.") {
                 HStack(spacing: 4) {
                     ForEach(0..<3, id: \.self) { axis in
@@ -15,23 +15,28 @@ extension Inspector {
                     }
                 }
             }
+            .marked("camera.target")
             SliderRow(label: "Distance",
                       value: camera(\.distance),
                       bar: SliderTravel(range: 0.01...20, scale: .logarithmic),
                       help: "How far the camera is from its target. Scrolling in the picture moves it closer or further.",
                       format: .number.precision(.significantDigits(1...4)))
+                .marked("camera.distance")
             SliderRow(label: "Yaw", value: camera(\.yaw),
                       bar: SliderTravel(range: -180...180),
                       help: "Circles the camera left or right around its target. Dragging the picture, with Move set to Camera, turns it too.",
                       unit: "°")
+                .marked("camera.yaw")
             SliderRow(label: "Pitch", value: camera(\.pitch),
                       bar: SliderTravel(range: OrbitCamera.pitchRange),
                       help: "Circles the camera up over its target or down below it.",
                       unit: "°")
+                .marked("camera.pitch")
             SliderRow(label: "Field of view", value: camera(\.fieldOfView),
                       bar: SliderTravel(range: OrbitCamera.fieldOfViewRange),
                       help: "Wide: more of the scene and stronger depth, like a wide-angle lens. Narrow: flatter and closer, like a telephoto.",
                       unit: "°")
+                .marked("camera.fieldOfView")
             row("Position", help: "Where the camera is, worked out from the target, distance, yaw and pitch. To change it, use the rows above.") {
                 Text(vector(state.scene.camera.position))
             }

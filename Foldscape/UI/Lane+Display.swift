@@ -19,6 +19,17 @@ extension Lane {
         }
     }
 
+    /// The inspector tab a click on one of its keys opens (step 38c): its own, and Camera for
+    /// Look, whose lens and post settings are on the Camera tab.
+    var inspectorTab: InspectorTab {
+        switch self {
+        case .camera, .look: .camera
+        case .shape: .shape
+        case .surface: .surface
+        case .light: .light
+        }
+    }
+
     /// What its keys hold, for tooltips.
     var contents: String {
         switch self {

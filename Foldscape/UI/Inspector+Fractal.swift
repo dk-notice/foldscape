@@ -5,15 +5,19 @@ import SwiftUI
 extension Inspector {
     var fractalSection: some View {
         InspectorSection(title: "Fractal", isExpanded: $showsFractal,
-                         reset: { resetFractal(.fractal, actionName: "Reset Fractal") }) {
+                         reset: { resetFractal(.fractal, actionName: "Reset Fractal") },
+                         marks: ["fractal.iterations", "fractal.scale", "fractal.centre"]) {
             SliderRow(label: "Iterations", value: iterationsNumber,
                       bar: SliderTravel(range: Double(Fractal.iterationRange.lowerBound)...Double(Fractal.iterationRange.upperBound),
                                         step: 1),
                       help: "How many levels of ever smaller copies make up the fractal. More adds finer detail and takes longer to draw; 2 or 3 shows the base shape.",
                       onDrag: drag("Change Iterations"))
+                .marked("fractal.iterations")
             numberRow("Scale", \.fractal.scale, range: Fractal.scaleRange, slider: Fractal.scaleRange,
                       help: "How much smaller each copy is than the one before. About 2 to 3 gives an airy fractal, lower fills it in towards a solid, 1 doesn't shrink at all.")
+                .marked("fractal.scale")
             xyzRows("Center", \.fractal.centre, range: Fractal.centreRange, slider: Fractal.centreRange,
+                    mark: "fractal.centre",
                     help: "The point every copy shrinks towards. Moving it makes the shape uneven and can change it completely. Does nothing at Scale 1.")
                 // Scaling by 1 about any point changes nothing.
                 .disabled(state.scene.fractal.scale == 1)

@@ -187,6 +187,26 @@ struct VideoRenderTests {
         #expect(names.contains { $0.contains("partial") } == false)
     }
 
+    /// A frame that can't be written ends the video at the next frame, not three frames
+    /// later when its save would next be looked at (export timing b).
+    @Test func aFailedSaveStopsTheNextFrame() async throws {
+        let url = try Self.folder("failedSave")
+        let fileManager = FileManager.default
+        defer { try? fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path) }
+        let video = Self.video(in: url)
+        var made = 0
+        await #expect(throws: (any Error).self) {
+            try await video.run(makeFrame: { scene, offset in
+                made += 1
+                // After the folder is prepared: no frame can be written from here on.
+                if made == 1 { try? fileManager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: url.path) }
+                return Self.makeFrame(scene, offset)
+            })
+        }
+        #expect(made <= 2)
+        #expect(video.framesDone == 0)
+    }
+
     // MARK: Movies (14b)
 
     static func settings(_ format: VideoRenderSettings.Format, keepFrames: Bool = false) -> VideoRenderSettings {

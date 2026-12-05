@@ -59,6 +59,8 @@ final class VideoRender {
     /// Time the rendered frames took, not counting pauses, for the time-left estimate: their
     /// rendering, plus any wait for a free save (the rest of saving runs alongside the next frame).
     private var finishedSeconds = 0.0
+    /// The first save that failed, so the next frame isn't started.
+    @ObservationIgnored private var saveFailure: Error?
 
     @ObservationIgnored private let timeline: Timeline
 
@@ -142,6 +144,8 @@ final class VideoRender {
             var savesRunning = 0
             for frame in framesToRender {
                 try Task.checkCancellation()
+                // A failed save ends the video before another frame is rendered for nothing.
+                if let saveFailure { throw saveFailure }
                 if isStopping { break }
                 guard let scene = timeline.scene(at: frames.time(of: frame)) else { break }
                 let render = makeFrame(scene, Self.randomOffset(frame: frame))
@@ -153,12 +157,19 @@ final class VideoRender {
                 guard let pictures = try await render.present(as: frameFormat) else { break }
                 if savesRunning == Self.savesAtOnce {
                     try await saves.next()
-                    framesDone += 1
                     savesRunning -= 1
                 }
+                // Each save counts itself, and notes its error, the moment it ends: `next()`
+                // only reaches it once three are queued, which can be minutes later.
                 saves.addTask {
-                    try await FinalImage.encode(pictures, scene: scene, format: frameFormat, to: folder.partialURL(frame))
-                    try folder.finish(frame)
+                    do {
+                        try await FinalImage.encode(pictures, scene: scene, format: frameFormat, to: folder.partialURL(frame))
+                        try folder.finish(frame)
+                    } catch {
+                        await self.saveEnded(failure: error)
+                        throw error
+                    }
+                    await self.saveEnded(failure: nil)
                 }
                 savesRunning += 1
                 finishedSeconds += render.renderingSeconds + Date().timeIntervalSince(waitStarted)
@@ -166,10 +177,19 @@ final class VideoRender {
             }
             current = nil
             currentFrame = nil
-            while try await saves.next() != nil { framesDone += 1 }
+            while try await saves.next() != nil {}
         }
         if movie != nil, !isStopping, folder.finishedFrames(in: frames.range).count == frames.count {
             try await makeMovie()
+        }
+    }
+
+    /// A frame's save has ended: written, or failed with `failure`.
+    private func saveEnded(failure: Error?) {
+        if let failure {
+            if saveFailure == nil { saveFailure = failure }
+        } else {
+            framesDone += 1
         }
     }
 

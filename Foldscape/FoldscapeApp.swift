@@ -56,7 +56,7 @@ struct FoldscapeApp: App {
                     .keyboardShortcut("k", modifiers: [.command, .option])
                     .disabled(!canAdd)
                 Button("Delete Key") {
-                    FileMenu.afterEditing { if let key = state.keyAtCursor { state.deleteKey(id: key.id) } }
+                    FileMenu.afterEditing { state.deleteSelectedKey() }
                 }
                 .keyboardShortcut(.delete, modifiers: [.command, .option])
                 .disabled(!canDelete)

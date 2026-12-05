@@ -121,7 +121,7 @@ While a number box is being typed in, Undo steps back through the typing instead
 | Loop | | Start again at the end. |
 | Smooth Camera Path | | The camera flows through the keys on a curve; off, it goes straight from key to key. |
 | Add Key | ⌥⌘K | Store the scene as it is, camera included, as a key in every track at the cursor; on a mark only some tracks key, fill in the rest. |
-| Delete Key | ⌥⌘⌫ | Remove the key at the cursor. |
+| Delete Key | ⌥⌘⌫ | Remove the selected key: a lane's key when one was clicked, otherwise every track's key at the cursor. |
 | Previous Key / Next Key | ⌘[ / ⌘] | Move the cursor to the nearest key before or after it; with none that way, to 0 seconds or the end. |
 | Go to Start | ⌥⌘← | Move the cursor to 0 seconds. |
 
@@ -239,17 +239,20 @@ View → Show Mixer and Timeline (⌥⌘M) shows it under the picture.
 
 The mixer works with no keys or on a key: between keys and while playing, the picture is the timeline's alone.
 
-**Timeline line:**
+**Timeline:** a line of controls, then the ruler with a row of keys for All keys and one per lane.
+In a narrow strip the controls take two lines, the key controls on the second.
 
 | Control | What it does |
 |---|---|
 | ▶ / ❚❚ | Play from the cursor / pause (Space). |
 | Time box | Where the cursor is, in seconds; type to move it. |
 | Loop, Smooth camera | As in the Timeline menu. |
-| Ruler | Click or drag to move the cursor; it snaps to keys (hold Option to place it freely). |
-| Key marks | One mark wherever any track has a key; it acts on every track's key at that time. Drag to retime it (snaps to half seconds and the cursor; hold Option to place freely). Click to put the cursor on it. Right-click for its easing and Delete Key. The mark's shape is its easing: a diamond for Steady, an hourglass for Ease, a circle for Hold. |
-| **Add Key**, then the key at the cursor | Add Key works where there is no key, or on a key only some tracks have. On a key: its time (type to move it), its Easing (Steady: through the key at an even speed; Ease: slows to a stop at the key; Hold: stays as this key until the next, then jumps) and Delete Key. All four are always shown; the ones that don't apply are off. |
+| **Add Key**, then the selected key | Add Key keys every lane: it works where there is no key, or on a key only some tracks have. Then the selected key's time (type to move it; its label names the lane, "Surface key", when a lane's key is selected), its Easing (Steady: through the key at an even speed; Ease: slows to a stop at the key; Hold: stays as this key until the next, then jumps) and Delete Key. All four are always shown; the ones that don't apply are off. |
 | Length | How long the animation runs, in seconds. |
+| Ruler | Click or drag anywhere on it to move the cursor; it snaps to keys (hold Option to place it freely). |
+| **All keys** row | One mark wherever any track has a key; it acts on every track's key at that time. The arrow beside its name hides or shows the lanes. |
+| **Camera, Shape, Surface, Light, Look** rows | One row per lane: Camera; Shape (placement and shape); Surface (color and finish); Light (sun, extra lights, sky, fog and ground); Look (lens and post). A mark acts on that lane's keys only. A lane with no keys is dimmed. **+** keys that lane at the cursor. Right-click the name for **Clear Lane**: removes its keys and keeps its settings as they are at the cursor. |
+| Key marks | Click to select one (it takes the accent color and the cursor goes to it); the key controls and Delete Key (⌥⌘⌫) act on it. Drag to retime it (snaps to half seconds, the cursor and, on a lane, other keys; hold Option to place freely): on All keys every track's key there moves, on a lane only that lane's, and a key never passes its neighbour in the same row. Right-click for its easing and Delete Key. The mark's shape is its easing: a diamond for Steady, an hourglass for Ease, a circle for Hold. A hollow mark changes nothing from its track's key before. |
 
 Editing the scene while the cursor is off a key adds a key there, in that setting's track only; a
 track with no keys takes the edit everywhere instead. A note on the picture says so. A camera move

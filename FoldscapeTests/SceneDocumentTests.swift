@@ -159,7 +159,7 @@ struct SceneDocumentTests {
     @Test func clearingATrackKeepsItsValueAtTheCursor() {
         let before = Self.twoKeys()
         var document = before
-        document.clearTrack(.surface, at: 2)
+        document.clearTracks([.surface], at: 2)
         #expect(document.timeline.track(.surface).keys.isEmpty)
         #expect(Self.keyTimes(document, .shape) == [1, 3])
         #expect(document.scene(at: 2) == before.scene(at: 2))

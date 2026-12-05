@@ -248,4 +248,51 @@ struct TimelineUndoTests {
         state.play()
         #expect(state.isPlaying == false && state.canPlay == false)
     }
+
+    // MARK: Lanes (step 38a)
+
+    /// A clicked lane key is the selected one: Delete Key acts on that lane only. Moving the
+    /// cursor off it selects the All keys row again.
+    @Test func theSelectedLanesKeyIsTheOneDeleted() throws {
+        twoKeys()  // at 4 s: a Camera key and a Shape key
+        state.selectedLane = .shape
+        let shapeKey = try #require(state.timeline.moments(in: Lane.shape.tracks).last)
+        #expect(state.keyAtCursor == shapeKey && state.selectedKeyLane == .shape)
+        undoManager.asOneEvent { state.deleteSelectedKey() }
+        #expect(state.timeline.track(.camera).keys.map(\.time) == [0, 4])
+        #expect(state.timeline.track(.shape).keys.map(\.time) == [0])
+        #expect(state.selectedKeyLane == nil && state.selectedLane == nil)  // no Shape key left here
+        undoManager.undo()
+        #expect(state.timeline.track(.shape).keys.map(\.time) == [0, 4])
+        state.currentTime = 0
+        #expect(state.selectedLane == nil)
+    }
+
+    /// Dragging a lane's key keeps it selected and moves only that lane.
+    @Test func movingALaneKeyKeepsItSelected() throws {
+        twoKeys()
+        state.selectedLane = .shape
+        let id = try #require(state.timeline.moments(in: Lane.shape.tracks).last?.id)
+        undoManager.asOneEvent { state.retimeKey(id: id, in: .shape, to: 6) }
+        #expect(state.currentTime == 6 && state.selectedLane == .shape)
+        #expect(state.timeline.track(.camera).keys.map(\.time) == [0, 4])
+        #expect(state.timeline.track(.shape).keys.map(\.time) == [0, 6])
+    }
+
+    @Test func aLanesPlusAndClearAreUndoable() {
+        twoKeys()
+        state.currentTime = 2
+        let picture = state.scene
+        undoManager.asOneEvent { state.addKey(in: .look) }
+        #expect(undoManager.undoActionName == "Add Look Key")
+        #expect(state.timeline.track(.lens).keys.map(\.time) == [0, 2])
+        #expect(state.timeline.track(.camera).keys.map(\.time) == [0, 4])
+        undoManager.undo()
+        #expect(state.timeline.track(.lens).keys.map(\.time) == [0])
+        undoManager.asOneEvent { state.clearLane(.camera) }
+        #expect(state.timeline.track(.camera).keys.isEmpty)
+        #expect(state.scene == picture)  // the view at the cursor became the live camera
+        undoManager.undo()
+        #expect(state.timeline.track(.camera).keys.map(\.time) == [0, 4])
+    }
 }

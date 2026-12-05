@@ -1,0 +1,123 @@
+import Foundation
+import Testing
+@testable import Foldscape
+
+/// The strip's lanes (step 38a): which tracks each shows, and key edits that act on one lane's
+/// tracks only (move, easing, delete, add, clear), plus which keys change nothing (drawn hollow).
+/// `TimelineUndoTests` checks the same edits through `AppState`.
+struct LaneTests {
+    static let a = SceneModel()
+    static let b = SceneModelTests.edited
+
+    /// Camera keys at 0 and 4 s, Surface keys at 1 and 3 s (from `a` to `b`).
+    static func twoSchedules() -> SceneDocument {
+        var document = SceneDocument()
+        document.addKey(a, at: 0, in: [.camera])
+        document.addKey(b, at: 4, in: [.camera])
+        document.addKey(a, at: 1, in: [.surface])
+        document.addKey(b, at: 3, in: [.surface])
+        return document
+    }
+
+    static func keyTimes(_ document: SceneDocument, _ name: Track.Name) -> [Double] {
+        document.timeline.track(name).keys.map(\.time)
+    }
+
+    @Test func everyTrackIsInExactlyOneLane() {
+        let shown = Lane.allCases.flatMap(\.tracks)
+        #expect(shown.sorted { $0.rawValue < $1.rawValue } == Track.Name.allCases.sorted { $0.rawValue < $1.rawValue })
+    }
+
+    @Test func aLaneShowsItsTracksKeysMerged() {
+        var document = Self.twoSchedules()
+        document.addKey(Self.b, at: 2, in: [.lights])
+        document.addKey(Self.a, at: 3, in: [.sky])
+        #expect(document.timeline.moments(in: Lane.light.tracks).map(\.time) == [2, 3])
+        #expect(document.timeline.moments(in: Lane.camera.tracks).map(\.time) == [0, 4])
+        #expect(document.timeline.moments.map(\.time) == [0, 1, 2, 3, 4])
+        #expect(document.timeline.moments(in: Lane.shape.tracks).isEmpty)
+    }
+
+    /// A lane's key passes other lanes' keys, but stops short of its own lane's.
+    @Test func movingALaneKeyMovesOnlyItsTracks() {
+        var timeline = Self.twoSchedules().timeline
+        let surface = Lane.surface.tracks
+        // The Surface key at 3 s past the Camera key at 4 s; its own neighbour is the one at 1 s.
+        #expect(timeline.retimeMoment(at: 1, in: surface, to: 5) == 5)
+        #expect(timeline.track(.surface).keys.map(\.time) == [1, 5])
+        #expect(timeline.track(.camera).keys.map(\.time) == [0, 4])
+        timeline.retimeMoment(at: 1, in: surface, to: 0)
+        #expect(timeline.track(.surface).keys.map(\.time) == [1, 1 + Timeline.minimumGap])
+    }
+
+    /// Within a gap of another lane's key it joins that moment, so the All keys row never has two
+    /// marks closer than a gap.
+    @Test func aMovedLaneKeyJoinsANearbyMoment() {
+        var timeline = Self.twoSchedules().timeline
+        let new = timeline.retimeMoment(at: 1, in: Lane.surface.tracks, to: 4 - Timeline.minimumGap * 0.7)
+        #expect(new == 4)
+        #expect(timeline.moments.map(\.time) == [0, 1, 4])
+    }
+
+    @Test func easingAndDeleteActOnOneLane() {
+        var document = Self.twoSchedules()
+        document.addKey(Self.b, at: 2, in: [.camera, .surface])
+        let surface = Lane.surface.tracks
+        document.timeline.setEasing(.hold, ofMomentAt: 1, in: surface)  // the Surface key at 2 s
+        #expect(document.timeline.track(.surface).keys[1].easing == .hold)
+        #expect(document.timeline.track(.camera).keys[1].easing == .steady)
+        document.deleteKey(at: 1, in: surface)
+        #expect(Self.keyTimes(document, .surface) == [1, 3])
+        #expect(Self.keyTimes(document, .camera) == [0, 2, 4])
+    }
+
+    /// Deleting a lane's last key hands its settings, as they were there, to the live scene.
+    @Test func deletingALanesLastKeyKeepsItsSettings() {
+        var document = Self.twoSchedules()
+        let before = document.scene(at: 3)
+        document.deleteKey(at: 1, in: Lane.surface.tracks)
+        document.deleteKey(at: 0, in: Lane.surface.tracks)
+        #expect(document.timeline.track(.surface).keys.isEmpty)
+        #expect(document.liveScene.material == SceneModel().material)  // the 1 s key held `a`'s
+        #expect(Self.keyTimes(document, .camera) == [0, 4])
+        #expect(document.scene(at: 3).camera == before.camera)
+    }
+
+    @Test func aLanesPlusKeysOnlyItsTracks() {
+        var document = Self.twoSchedules()
+        let look = Lane.look.tracks
+        #expect(document.canAddKey(at: 1, in: look) && !document.canAddKey(at: 1, in: Lane.surface.tracks))
+        let scene = document.scene(at: 2)
+        document.addKey(scene, at: 2, in: look)
+        #expect(Self.keyTimes(document, .lens) == [2] && Self.keyTimes(document, .post) == [2])
+        #expect(Self.keyTimes(document, .surface) == [1, 3])
+        #expect(document.scene(at: 2) == scene)
+        #expect(!document.canAddKey(at: 2, in: look) && document.canAddKey(at: 2))
+    }
+
+    @Test func clearingALaneKeepsThePictureAtTheCursor() {
+        var document = Self.twoSchedules()
+        document.addKey(Self.b, at: 1, in: Lane.light.tracks)
+        document.addKey(Self.a, at: 3, in: Lane.light.tracks)
+        let before = document.scene(at: 2)
+        document.clearTracks(Lane.light.tracks, at: 2)
+        #expect(document.timeline.moments(in: Lane.light.tracks).isEmpty)
+        #expect(document.scene(at: 2) == before)
+        #expect(document.scene(at: 3).lighting.sunAzimuth == before.lighting.sunAzimuth)
+        #expect(document.scene(at: 3).lighting.skyZenith == before.lighting.skyZenith)
+    }
+
+    /// A key equal to its track's key before it changes nothing; a track's first key always counts.
+    @Test func aKeyThatChangesNothingIsMarked() {
+        var document = SceneDocument()
+        document.addKey(Self.a, at: 0, in: [.camera, .surface])
+        document.addKey(Self.a, at: 2, in: [.camera, .surface])
+        document.addKey(Self.b, at: 4, in: [.surface])
+        #expect(document.timeline.moments(in: Lane.surface.tracks).map(\.changes) == [true, false, true])
+        #expect(document.timeline.moments(in: Lane.camera.tracks).map(\.changes) == [true, false])
+        #expect(document.timeline.moments.map(\.changes) == [true, false, true])
+        // One changed track is enough to fill the All keys mark.
+        document.addKey(Self.b, at: 2, in: [.camera])
+        #expect(document.timeline.moments.map(\.changes) == [true, true, true])
+    }
+}

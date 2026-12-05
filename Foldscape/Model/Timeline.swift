@@ -6,8 +6,9 @@ import Foundation
 /// easing only reshapes how fast that blend runs. A track with no keys takes the live scene's
 /// settings (`scene(at:over:)`). Which settings each track holds: `TrackSetting.all`.
 ///
-/// Until step 38's lanes the strip shows one mark per `Moment`, a time where any track has a key;
-/// moving, easing or deleting it acts on every track's key there.
+/// The strip shows one mark per `Moment`, a time where a track has a key: on the All keys row for
+/// every track, on a lane's row for its tracks (`Lane`). Moving, easing or deleting a mark acts on
+/// the keys it stands for.
 ///
 /// Saved in scene files beside the scene, like the mixer (`SceneFile`); presets and rendered
 /// images stay single scenes. Where the cursor is (the current time) is a viewing choice in
@@ -25,12 +26,15 @@ nonisolated struct Timeline: Equatable {
         case hold
     }
 
-    /// A time where at least one track has a key: one mark on today's strip. Its id and easing
-    /// are those of the first track's key there (in `Track.Name` order).
+    /// A time where at least one track has a key: one mark on the strip's All keys row, or on a
+    /// lane's row for that lane's tracks (`moments(in:)`).
     struct Moment: Equatable, Identifiable {
         var id: UUID
         var time: Double
         var easing: Easing
+        /// False when every key here equals its track's key before it, so it changes nothing
+        /// (drawn hollow). A track's first key always counts as a change.
+        var changes = true
     }
 
     /// One per `Track.Name`, in that order.
@@ -115,24 +119,36 @@ nonisolated struct Timeline: Equatable {
 
     // MARK: Moments
 
-    /// Every time where a track has a key, in order. Keys of different tracks within half a gap
-    /// of each other are one moment.
-    var moments: [Moment] {
-        let keys = tracks.flatMap(\.keys).enumerated()
-            .sorted { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) }.map(\.element)
+    /// Every time where one of `names` (every track unless given) has a key, in order: the marks
+    /// of the All keys row, or of one lane's row (`Lane.tracks`). Keys of different tracks within
+    /// half a gap of each other are one moment. Its id and easing are those of the first of its
+    /// keys in `Track.Name` order.
+    func moments(in names: [Track.Name] = Track.Name.allCases) -> [Moment] {
+        let keys = tracks.filter { names.contains($0.name) }.flatMap { track in
+            track.keys.indices.map { (key: track.keys[$0], changes: $0 == 0 || track.keys[$0].scene != track.keys[$0 - 1].scene) }
+        }.enumerated().sorted { ($0.element.key.time, $0.offset) < ($1.element.key.time, $1.offset) }.map(\.element)
         var moments: [Moment] = []
-        for key in keys where moments.last.map({ key.time - $0.time > Self.minimumGap / 2 }) ?? true {
-            moments.append(Moment(id: key.id, time: key.time, easing: key.easing))
+        for (key, changes) in keys {
+            if let last = moments.last, key.time - last.time <= Self.minimumGap / 2 {
+                moments[moments.count - 1].changes = last.changes || changes
+            } else {
+                moments.append(Moment(id: key.id, time: key.time, easing: key.easing, changes: changes))
+            }
         }
         return moments
     }
 
-    /// The moment at `time`, give or take half a gap.
-    func momentIndex(at time: Double) -> Int? {
-        moments.firstIndex { abs($0.time - time) <= Self.minimumGap / 2 }
+    /// The moments of every track: the All keys row.
+    var moments: [Moment] { moments() }
+
+    /// The moment of `names` at `time`, give or take half a gap.
+    func momentIndex(at time: Double, in names: [Track.Name] = Track.Name.allCases) -> Int? {
+        moments(in: names).firstIndex { abs($0.time - time) <= Self.minimumGap / 2 }
     }
 
-    func index(of id: Moment.ID) -> Int? { moments.firstIndex { $0.id == id } }
+    func index(of id: Moment.ID, in names: [Track.Name] = Track.Name.allCases) -> Int? {
+        moments(in: names).firstIndex { $0.id == id }
+    }
 
     /// Where Previous Key goes from `time`: the last moment before it, or the start. One within
     /// half a gap counts as the one the cursor is on, so it is skipped.
@@ -179,10 +195,12 @@ nonisolated struct Timeline: Equatable {
         return time
     }
 
-    /// Removes every track's key at moment `index`.
-    mutating func removeMoment(at index: Int) {
-        let time = moments[index].time
-        for t in tracks.indices { tracks[t].keys.removeAll { abs($0.time - time) <= Self.minimumGap / 2 } }
+    /// Removes the keys of `names` (every track unless given) at their moment `index`.
+    mutating func removeMoment(at index: Int, in names: [Track.Name] = Track.Name.allCases) {
+        let time = moments(in: names)[index].time
+        for t in tracks.indices where names.contains(tracks[t].name) {
+            tracks[t].keys.removeAll { abs($0.time - time) <= Self.minimumGap / 2 }
+        }
     }
 
     /// Removes every key of track `name`.
@@ -190,24 +208,33 @@ nonisolated struct Timeline: Equatable {
         tracks[Self.place(of: name)].keys.removeAll()
     }
 
-    /// Moves every track's key at moment `index` in time. It stops `minimumGap` short of the
-    /// neighbouring moments (keys never pass each other) and inside 0…length.
-    mutating func retimeMoment(at index: Int, to time: Double) {
-        let moments = moments
+    /// Moves the keys of `names` (every track unless given) at their moment `index` in time. They
+    /// stop `minimumGap` short of those tracks' neighbouring keys (keys never pass each other) and
+    /// stay inside 0…length. Within a gap of another track's key they join its moment, so two
+    /// marks on the All keys row are never closer than a gap. Returns the keys' new time.
+    @discardableResult
+    mutating func retimeMoment(at index: Int, in names: [Track.Name] = Track.Name.allCases, to time: Double) -> Double {
+        let moments = moments(in: names)
         let lower = index > 0 ? moments[index - 1].time + Self.minimumGap : 0
         let upper = index + 1 < moments.count ? moments[index + 1].time - Self.minimumGap : length
+        let old = moments[index].time
         // Neighbours already closer than two gaps (a hand-edited file): stay where it is.
-        guard lower <= upper else { return }
-        let old = moments[index].time, new = time.clamped(to: lower...upper)
-        for t in tracks.indices {
+        guard lower <= upper else { return old }
+        var new = time.clamped(to: lower...upper)
+        let others = self.moments.map(\.time).filter { abs($0 - old) > Self.minimumGap / 2 }
+        if let near = others.min(by: { abs($0 - new) < abs($1 - new) }), abs(near - new) < Self.minimumGap {
+            new = near.clamped(to: lower...upper)
+        }
+        for t in tracks.indices where names.contains(tracks[t].name) {
             if let k = tracks[t].keyIndex(at: old) { tracks[t].keys[k].time = new }
         }
+        return new
     }
 
-    /// Every track's key at moment `index` takes `easing`.
-    mutating func setEasing(_ easing: Easing, ofMomentAt index: Int) {
-        let time = moments[index].time
-        for t in tracks.indices {
+    /// The keys of `names` (every track unless given) at their moment `index` take `easing`.
+    mutating func setEasing(_ easing: Easing, ofMomentAt index: Int, in names: [Track.Name] = Track.Name.allCases) {
+        let time = moments(in: names)[index].time
+        for t in tracks.indices where names.contains(tracks[t].name) {
             if let k = tracks[t].keyIndex(at: time) { tracks[t].keys[k].easing = easing }
         }
     }

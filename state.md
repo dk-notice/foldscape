@@ -36,10 +36,12 @@ respect. Rules for this file:
   the model and file, old clips converted. 37b done: an edit keys only the tracks it changes, any
   edit that adds a key is an undo step, Add Key fills a mark only some tracks key
   (`docs/features/timeline-and-video.md`). Light ids were parked, and the file says version 2 only
-  when it has keys.
-- **Next:** step 38 (lane editing; `docs/plan.md`). The reopened-file key cameras
-  (`docs/bugs.md`) waits for its own session; the clipped timeline row is fixed by step 38's strip.
-  Start each with `/next-step`.
+  when it has keys. Step 38 split in three (owner agreed 2026-12-05); 38a done: the lanes strip
+  (All keys and five lanes, a selected key, hollow keys, lanes fold away, two control lines when
+  narrow; the clipped timeline row is fixed).
+- **Next:** step 38b (seeing what a key does), then 38c (full turns; its proposal asks which axis a
+  Placement key turns about). The reopened-file key cameras (`docs/bugs.md`) waits for its own
+  session. Start each with `/next-step`.
 
 ## Where things are
 
@@ -87,7 +89,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
   they are written out again (`docs/howto.md`, "Adding a scene part").
 - **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, timeline cursor,
-  the Move picker, the shown light, the remembered headlight, Solo) live in `AppState`: not saved, not undone. Undo covers
+  the selected lane, the Move picker, the shown light, the remembered headlight, Solo) live in `AppState`: not saved, not undone. Undo covers
   everything in the scene but the camera; one user action is one undo step. Where an edit at the
   cursor goes and what undo puts back are `SceneDocument`'s rules (`SceneDocumentTests`).
 - **Inspector:** a section's Reset is listed in the model (`Material` halves, `Fractal.Section`,

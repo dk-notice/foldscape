@@ -29,12 +29,20 @@ and [Timeline menu](../controls.md#timeline).
   changing a plane color, a Surface key. On a key of that track the edit changes the key; between its
   keys (or before the first, after the last) it adds one; in a track with no keys it changes the
   scene everywhere, as without a timeline. So the camera can move on one schedule while the colors
-  change on another. Until the lanes come (step 38) the ruler shows one mark wherever any track has
-  a key.
-- **Key marks** on the ruler: each stands for every track's key at that time. Drag one to retime it (it snaps to half seconds and the cursor; Option
-  places it freely; keys never pass each other). Right-click for its easing and Delete Key. The mark's
-  shape is its **easing**: a diamond for Steady (through the key at an even speed), an hourglass for
-  Ease (slows to a stop at the key), a circle for Hold (stays as this key until the next, then jumps).
+  change on another.
+- **Rows of keys** under the ruler. **All keys** has a mark wherever any track has a key, standing
+  for every track's key at that time. Then one row per **lane**: Camera; Shape (placement and
+  shape); Surface (color and finish); Light (sun, extra lights, sky, fog and ground); Look (lens and
+  post). A lane's mark stands for its own tracks' keys only. A lane with no keys is dimmed; its **+**
+  keys just that lane at the cursor, and right-clicking its name offers **Clear Lane**. The arrow
+  beside All keys folds the lanes away for a bigger picture.
+- **Key marks:** click one to select it (it takes the accent color); the key time, easing and Delete Key controls act on
+  it, so a selected Surface key changes only Surface. Drag one to retime it (it snaps to half
+  seconds, the cursor and, on a lane, other keys; Option places it freely). A lane's key can pass
+  other lanes' keys but never its neighbour in the same row. Right-click for its easing and Delete
+  Key. The mark's shape is its **easing**: a diamond for Steady (through the key at an even speed),
+  an hourglass for Ease (slows to a stop at the key), a circle for Hold (stays as this key until
+  the next, then jumps). A **hollow** mark changes nothing from its track's key before.
 - **Play** (Space or ⌥Space) plays from the cursor in real time. **Loop** (on by default) starts
   again at the end. **Smooth camera** (on by default) flows the camera through the keys on a curve;
   off, it goes straight from key to key and turns at each. **Length** is how long the animation
@@ -68,9 +76,19 @@ runs, not saved.
 parts (`camera`, `fractal`, `material`, …) except the lighting, which two tracks share: the sun and
 extra lights are Lights; the sky, halo, bounces and fog, with the ground, are Sky. A key holds its whole
 track, so each track blends with the existing rules, which work on whole parts. A track with no keys
-shows the live scene's settings. The ruler's marks are *moments* (`Timeline.Moment`): times where any
-track has a key. Moving, easing or deleting a mark acts on every track's key there, and a mark
-stops short of its neighbouring marks.
+shows the live scene's settings. The strip's marks are *moments* (`Timeline.Moment`): times where
+a track has a key. The All keys row shows the moments of every track, a lane's row those of its
+tracks (`Timeline.moments(in:)`, `Lane.tracks`). Moving, easing or deleting a mark acts on the keys
+it stands for; a moved mark stops short of its neighbours in the same row, and within a gap of
+another lane's key it joins that moment, so two All keys marks are never closer than
+`Timeline.minimumGap`. A moment is hollow (`changes` false) when every key in it equals its
+track's key before; a track's first key always counts as a change.
+
+**Lanes and the selected key.** The five lanes (`Lane`, in the model) are display only: they are
+never saved. Which lane's key is selected is a viewing choice in `AppState` (`selectedLane`): set
+by clicking a lane's mark, kept while the cursor stays on it (a drag carries it along), and
+dropped when the cursor moves away, when its key goes, or when the lanes are folded away
+(`selectedKeyLane`). With no lane selected the key controls act on the All keys row.
 
 **Where an edit goes.** `SceneDocument` (in the model) holds the live scene, the mixer and the
 timeline, and decides what an edit at the cursor does. It compares the edited scene with the scene
@@ -78,9 +96,8 @@ there, setting by setting (`TrackSetting.all`), and only the tracks that differ 
 track with a key at the cursor changes it, a track with keys elsewhere gets a new key there, a
 track with no keys changes the live scene. A new key takes the easing of the mark already at that
 time, if any (so the mark keeps its shape), otherwise that of its track's key before it, and Steady
-before the first. Clearing a track (`clearTrack`, for step 38's lanes; nothing on screen calls it
-yet) leaves its settings as they are at the cursor in the live scene, so the picture there doesn't
-jump. Deleting a mark that was a track's last key
+before the first. Clearing a lane (`clearTracks`) leaves its tracks' settings as they are at
+the cursor in the live scene, so the picture there doesn't jump. Deleting a mark that was a track's last key
 leaves that track's settings, as they were there, in the live scene; deleting the last mark makes the
 whole scene, camera included, the live scene. For undo it gives the document with the live
 camera put aside (`withoutLiveCamera`), and brings a recorded state back with today's cameras
@@ -176,13 +193,15 @@ lighter than the PNGs.
 ## Files
 
 - Model: `Foldscape/Model/SceneDocument.swift` (where an edit goes, what undo puts back),
+  `Lane.swift` (which tracks each strip row shows),
   `Timeline.swift` (tracks, moments, easing, the picture at a time, previous and next key, the file
   form), `Track.swift` (one track's keys and blend), `TrackSetting.swift` (which settings each track
   holds), `Timeline+OldFiles.swift` (converting whole-scene keys), `Playback.swift`
   (the playing clock),
   `CameraPath.swift` (the smooth path), `Blend.swift`, `VideoRenderSettings.swift` (choices, frames,
   drafts, limits), `VideoFolder.swift` (the folder, resume, removing frames).
-- Interface: `Foldscape/UI/TimelineRow.swift`, `TimelineRuler.swift`, `KeyMark.swift`,
+- Interface: `Foldscape/UI/TimelineRow.swift` (the controls and lane labels),
+  `TimelineRuler.swift` (the ruler and its rows of keys), `KeyMark.swift`, `Lane+Display.swift`,
   `AppState+Timeline.swift` (cursor and playback), `ClockLayerView.swift` (the playing time, kept out
   of SwiftUI), `VideoRender.swift` (frame by frame, saves alongside), `MovieWriter.swift`, `VideoRenderDialog.swift`,
   `VideoRenderStrip.swift`, `AppState+VideoRender.swift`. The time estimate:
@@ -209,13 +228,20 @@ lighter than the PNGs.
   a mark only some tracks key; clearing a track keeps its value at the cursor; deleting the last key keeps its scene and camera, deleting another (every track keeping a
   key) leaves the live scene; undo ignores the live camera but sees a key's; a state that comes back keeps today's
   cameras, except a key that comes back.
+- `LaneTests`: every track is in exactly one lane; a lane shows its tracks' keys merged; moving a
+  lane's key moves only its tracks, passes other lanes' keys and stops short of its own; within a
+  gap of another key it joins that moment; easing and Delete act on one lane; deleting a lane's
+  last key keeps its settings; a lane's + keys only its tracks; clearing a lane keeps the picture;
+  a key equal to the one before is marked as changing nothing.
 - `TimelineUndoTests`: what the inspector edits with no keys, on a key and between keys (an edit adds
   a key); the mixer acts only on a key; undoing Add Key removes its camera, other undos leave cameras
   alone; retime, easing, delete and camera path undo; a key drag is one step; deleting the last key
   keeps the picture; keys count as unsaved but the cursor doesn't; opening a file brings its
   timeline; an orbit that adds a Camera key on a mark where only Shape has one is an undo step;
   the playback time follows the clock; editing pauses playback, and a camera set while
-  playing only pauses; nothing plays without keys.
+  playing only pauses; nothing plays without keys; Delete Key removes only the selected lane's key
+  and the selection goes with it; a dragged lane key stays selected; a lane's + and Clear Lane are
+  undoable, and clearing the Camera lane keeps the view.
 - `VideoRenderTests`: frames evenly spaced and stopping before the end; a stretch keeps the
   timeline's frame numbers; even sizes and half-size drafts; the folder recognises its own video and
   sees frames without a record as another; every frame a PNG with its scene; the noise changes every
@@ -248,7 +274,13 @@ lighter than the PNGs.
   ran; quitting asked nothing. Step 37b: a key at 0 s, a zoom at 4 s (a Camera key), Repeat
   changed at 2 s (a mark appeared, the view unchanged); at 4 s the colors were still the new ones,
   and after deleting the 4 s mark the view at 2 s went back to the 0 s framing with the new colors
-  kept, so neither edit had pinned the other's track.
+  kept, so neither edit had pinned the other's track. Step 38a: a key at 0 s, a zoom at 4 s and
+  a Scale change at 2 s landed in the Camera and Shape lanes only; the Shape key selected, set to
+  Hold, dragged to 3 s and on past the Camera key to 5 s (the Camera key stayed); a Look + there
+  drew a hollow mark; Delete Key removed only the Shape key, and Undo brought it back; the lanes
+  folded away and back. In a window tiled to half the screen (the strip about 700 points wide)
+  the controls took two lines with nothing cut off; before the two-line layout, "Timeline" wrapped
+  and Add Key and Delete Key were cut short.
 - With the old undo rule put back (a camera set undoable only between marks),
   `TimelineUndoTests.orbitingThatAddsACameraKeyIsUndoable` failed (one-off, step 37b).
 - With the Lights track's camera turn left out, `TrackTests.aConvertedClipPlaysAsBefore` failed on
@@ -279,8 +311,11 @@ lighter than the PNGs.
 
 ## Known limits
 
-- One row on screen: until the lanes (step 38) every mark moves, eases and deletes all the tracks'
-  keys at its time, and a mark doesn't show which tracks it holds. Key marks are small targets, and the ruler doesn't zoom.
+- Lanes don't open into their tracks yet (step 40): a Shape or Light mark acts on both its tracks'
+  keys there. An All keys mark, or a mark on a two-track lane (Shape, Light, Look), is drawn with the
+  easing of the first track's key there, even when other tracks' keys at that time ease
+  differently. Key marks are small targets, and the ruler
+  doesn't zoom.
 - Smooth camera: a looping clip whose last key repeats the first turns slightly at the seam (the
   curve's ends use the straight slope).
 - Iterations step one level at a time, so an animation between different counts shows detail
@@ -320,6 +355,22 @@ lighter than the PNGs.
   its own), otherwise its track's previous key's, as FilmCraft does. Any edit that adds a key is an
   undo step, a camera move included; before, a camera move was one only between marks, so a Camera
   key added on a Shape-only mark couldn't be undone (step 37b).
+- **The strip: a control line above a full-width ruler, rows always shown, folding optional.**
+  Step 38a moved the controls off the ruler's line so the ruler gets the whole width; in a narrow
+  strip the line breaks in two (`ViewThatFits`) instead of cutting buttons short, which fixed
+  "Ad…" / "Del…" in a window about 1000 points wide. The selected key's label has a fixed width,
+  so selecting a lane's key can't switch between one line and two mid-click. Five lanes add about
+  90 points of height, so the arrow beside All keys folds them away, remembered like Show Mixer
+  (step 38a).
+- **The key controls act on the selected key, not on every key at the cursor.** A lane's key
+  is selected by clicking it; anything else that moves the cursor selects the All keys row, so
+  Previous Key then Delete Key still removes the whole moment as before. Folding the lanes drops
+  the selection, so a hidden row's key is never the one deleted (step 38a).
+- **A moved lane key joins a key of another lane within one gap.** Otherwise two All keys marks
+  could sit closer than `minimumGap`, and moving one would then be refused (step 38a).
+- **Hollow means equal to the track's key before,** compared as whole isolated key scenes
+  (only the track's own settings differ between them); easing isn't compared (a key equal to the one before leaves its stretch
+  still whatever the easing). A track's first key always counts as a change (step 38a).
 - **Old timelines convert to the fewest keys that play the same.** Keys equal to both neighbours
   are dropped, so the fly-around clip becomes five Camera keys and one key in each other track; the
   first and last key of a track that changes are never dropped (that could turn a three-key smooth

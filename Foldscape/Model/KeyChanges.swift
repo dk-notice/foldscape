@@ -136,16 +136,17 @@ nonisolated extension SettingName {
 }
 
 nonisolated extension Timeline {
-    /// What the mark at `index` of a row showing `names` changes, for its tooltip: each keyed
+    /// What a mark at `time` on a row showing `names` changes, for its tooltip: each keyed
     /// track's lines against that track's key before. A row of more than one track (a lane like
     /// Shape, or All keys) heads each track's lines with its name; a track keyed here that changes
     /// nothing is left out. A track's first key says so instead. At most `limit` lines: the rest
     /// are counted, "and 5 more". Empty when the mark changes nothing (it is drawn hollow).
-    func changeSummary(ofMomentAt index: Int, in names: [Track.Name] = Track.Name.allCases,
-                       limit: Int = 8, locale: Locale = .autoupdatingCurrent) -> [String] {
-        let moments = moments(in: names)
-        guard moments.indices.contains(index) else { return [] }
-        let time = moments[index].time
+    /// `changes` works out one key's lines from the key before; the strip passes a cached one
+    /// (`KeyChangeCache`), since the comparison is too slow to run for every mark at every redraw.
+    func changeSummary(at time: Double, in names: [Track.Name] = Track.Name.allCases,
+                       limit: Int = 8, locale: Locale = .autoupdatingCurrent,
+                       changes: (Track.Name, _ before: Track.Key, _ key: Track.Key) -> [String]? = { _, _, _ in nil })
+                       -> [String] {
         let headed = names.count > 1
         var lines: [String] = []
         for name in names {
@@ -157,13 +158,14 @@ nonisolated extension Timeline {
                 continue
             }
             guard keys[k].scene != keys[k - 1].scene else { continue }
-            var changes = name.changes(from: keys[k - 1].scene, to: keys[k].scene, locale: locale)
-            if changes.isEmpty { changes = ["Changes too small to show"] }
+            var found = changes(name, keys[k - 1], keys[k])
+                ?? name.changes(from: keys[k - 1].scene, to: keys[k].scene, locale: locale)
+            if found.isEmpty { found = ["Changes too small to show"] }
             if headed {
                 lines.append("\(title):")
-                lines += changes.map { "   \($0)" }
+                lines += found.map { "   \($0)" }
             } else {
-                lines += changes
+                lines += found
             }
         }
         guard lines.count > limit else { return lines }

@@ -35,6 +35,8 @@ struct TimelineRuler: View {
     @State private var dragMovesCursor = false
     /// What the cursor or key last snapped to: the trackpad ticks when it catches a new one.
     @State private var snapped: Double?
+    /// Each key's hover list, kept between redraws.
+    @State private var changeCache = KeyChangeCache()
 
     var body: some View {
         GeometryReader { geometry in
@@ -132,19 +134,12 @@ struct TimelineRuler: View {
     private func keyMark(_ key: Timeline.Moment, lane: Lane?, row: Int, _ scale: Scale, isSelected: Bool) -> some View {
         let colour = isSelected ? Color.accentColor : Color.primary.opacity(0.75)
         let name = lane.map { "\($0.title) key" } ?? "Key"
-        let changes = key.changes ? "" : " Changes nothing from the key before."
-        return Group {
-            if key.changes {
-                KeyMark(easing: key.easing).fill(colour)
-            } else {
-                KeyMark(easing: key.easing).stroke(colour, lineWidth: 1.2)
-            }
-        }
+        return keyMarkShape(key, colour: colour)
             .frame(width: Self.keySize, height: Self.keySize)
             // A bigger target than the mark itself.
             .frame(width: Self.keySize + 8, height: Self.keySize + 8)
             .contentShape(.rect)
-            .help("\(name) at \(Self.label(key.time)) s · \(key.easing.explanation).\(changes) Click to select, drag to retime; right-click for easing.")
+            .help(tooltip(key, lane: lane, name: name))
             .gesture(drag(key, lane: lane, scale))
             .contextMenu { keyMenu(key, lane: lane) }
             .accessibilityElement()
@@ -165,6 +160,27 @@ struct TimelineRuler: View {
             // Offset, not `.position`: a positioned view fills the whole ruler, and so did its
             // accessibility frame (a click anywhere pressed the key).
             .offset(x: scale.x(key.time) - (Self.keySize + 8) / 2, y: Self.rowY(row) - (Self.keySize + 8) / 2)
+    }
+
+    /// Filled, or hollow for a key that changes nothing.
+    @ViewBuilder private func keyMarkShape(_ key: Timeline.Moment, colour: Color) -> some View {
+        if key.changes {
+            KeyMark(easing: key.easing).fill(colour)
+        } else {
+            KeyMark(easing: key.easing).stroke(colour, lineWidth: 1.2)
+        }
+    }
+
+    /// "Camera key at 4 s · Steady: …", then what the key changes, one line each (step 38b),
+    /// then how to use it.
+    private func tooltip(_ key: Timeline.Moment, lane: Lane?, name: String) -> String {
+        let lines = key.changes
+            ? state.timeline.changeSummary(at: key.time, in: lane?.tracks ?? Track.Name.allCases) { [changeCache] track, before, key in
+                changeCache.changes(track, before: before, key: key)
+            }
+            : ["Changes nothing from the key before."]
+        return (["\(name) at \(Self.label(key.time)) s · \(key.easing.explanation)."] + lines
+                + ["Click to select, drag to retime; right-click for easing."]).joined(separator: "\n")
     }
 
     /// The cursor on the key, and its row selected.

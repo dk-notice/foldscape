@@ -114,9 +114,9 @@ struct KeyChangesTests {
         document.addKey(moved, at: 4, in: [.camera])
         let timeline = document.timeline
         let camera = Lane.camera.tracks
-        #expect(timeline.changeSummary(ofMomentAt: 0, in: camera, locale: Self.us) == ["First key: where this track starts"])
-        #expect(timeline.changeSummary(ofMomentAt: 1, in: camera, locale: Self.us) == ["Yaw \(SceneModel().camera.yaw.formatted())° → 40°"])
-        #expect(timeline.changeSummary(ofMomentAt: 2, in: camera, locale: Self.us).isEmpty)
+        #expect(timeline.changeSummary(at: timeline.moments[0].time, in: camera, locale: Self.us) == ["First key: where this track starts"])
+        #expect(timeline.changeSummary(at: timeline.moments[1].time, in: camera, locale: Self.us) == ["Yaw \(SceneModel().camera.yaw.formatted())° → 40°"])
+        #expect(timeline.changeSummary(at: timeline.moments[2].time, in: camera, locale: Self.us).isEmpty)
     }
 
     /// On a row of several tracks each track's lines are headed by its name, and a track keyed
@@ -127,9 +127,9 @@ struct KeyChangesTests {
         var changed = SceneModel()
         changed.fractal.scale = 3
         document.addKey(changed, at: 2, in: [.placement, .shape])
-        #expect(document.timeline.changeSummary(ofMomentAt: 0, in: Lane.shape.tracks, locale: Self.us)
+        #expect(document.timeline.changeSummary(at: document.timeline.moments[0].time, in: Lane.shape.tracks, locale: Self.us)
                 == ["Placement: first key", "Shape: first key"])
-        #expect(document.timeline.changeSummary(ofMomentAt: 1, in: Lane.shape.tracks, locale: Self.us)
+        #expect(document.timeline.changeSummary(at: document.timeline.moments[1].time, in: Lane.shape.tracks, locale: Self.us)
                 == ["Shape:", "   Scale \(SceneModel().fractal.scale.formatted()) → 3"])
     }
 
@@ -141,7 +141,7 @@ struct KeyChangesTests {
         changed.material.roughness = 0.5
         changed.material.metal = 0.5
         document.addKey(changed, at: 2, in: [.surface])
-        let lines = document.timeline.changeSummary(ofMomentAt: 1, in: [.surface], limit: 4, locale: Self.us)
+        let lines = document.timeline.changeSummary(at: document.timeline.moments[1].time, in: [.surface], limit: 4, locale: Self.us)
         let all = Self.changes(.surface, SceneModel(), changed)
         #expect(all.count > 4)
         #expect(lines == Array(all.prefix(3)) + ["and \(all.count - 3) more"])

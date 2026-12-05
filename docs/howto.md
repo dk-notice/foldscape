@@ -209,7 +209,7 @@ For the owner, when a merged step turns out wrong and no session has the context
 merged into `main` as a merge commit (a few, like 34b, as several), so it can be undone as a unit.
 
 - **Undo a step:** list the merges with `git log --oneline --merges` and pick the step's by its
-  message ("Step 38a: …"; steps 1–14 say "Merge step 8: …", and sessions that aren't steps say
+  message ("Step 38a: …"; older steps say "Merge step 8: …", and sessions that aren't steps say
   "Bug: …", "Housekeeping: …" or "Light: …"). Then `git revert -m 1 <commit>`, run
   `scripts/test.sh`, and `git push`. This adds a new commit that reverses the step; nothing is
   erased.

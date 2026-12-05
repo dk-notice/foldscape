@@ -150,4 +150,31 @@ struct KeyChangesTests {
         #expect(all.count > 4)
         #expect(lines == Array(all.prefix(3)) + ["and \(all.count - 3) more"])
     }
+
+    /// The cut never leaves a track's heading without its lines.
+    @Test func theCutNeverEndsOnAHeading() {
+        var document = SceneDocument()
+        document.addKey(SceneModel(), at: 0)
+        var changed = SceneModel()
+        changed.camera.yaw = 10
+        changed.camera.pitch = 5
+        changed.fractal.scale = 2
+        changed.fractal.iterations = 6
+        document.addKey(changed, at: 2)
+        let all = document.timeline.changeSummary(at: 2, locale: Self.us)
+        #expect(all == ["Camera:", "   Yaw \(SceneModel().camera.yaw.formatted())° → 10°",
+                        "   Pitch \(SceneModel().camera.pitch.formatted())° → 5°",
+                        "Shape:", "   Iterations \(SceneModel().fractal.iterations) → 6",
+                        "   Scale \(SceneModel().fractal.scale.formatted()) → 2"])
+        // A limit of 5 would keep "Shape:" last; it goes with the rest instead.
+        #expect(document.timeline.changeSummary(at: 2, limit: 5, locale: Self.us)
+                == Array(all.prefix(3)) + ["and 3 more"])
+    }
+
+    @Test func twoMixedColoringsTellApart() {
+        var before = SceneModel(), after = SceneModel()
+        before.material.gradientAmount = 0.3
+        after.material.gradientAmount = 0.6
+        #expect(Self.changes(.surface, before, after) == ["Coloring Mixed 30% → Mixed 60%"])
+    }
 }

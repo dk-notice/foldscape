@@ -175,6 +175,9 @@ nonisolated extension Timeline {
                          : "First key: \(firsts.joined(separator: ", "))", at: 0)
         }
         guard lines.count > limit else { return lines }
-        return Array(lines.prefix(limit - 1)) + ["and \(lines.count - limit + 1) more"]
+        // A track's heading is never the last line kept, with none of its changes under it.
+        var kept = limit - 1
+        if headed, lines[kept - 1].hasSuffix(":"), !lines[kept - 1].hasPrefix(" ") { kept -= 1 }
+        return Array(lines.prefix(kept)) + ["and \(lines.count - kept) more"]
     }
 }

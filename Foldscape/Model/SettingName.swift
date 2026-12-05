@@ -3,13 +3,13 @@ import Foundation
 /// The on-screen name of every value a timeline key saves, and how to show it (step 38b). A
 /// value is named by its place in the saved settings, as in the scene's JSON: `camera.yaw`,
 /// `material.planeColours[2]`. A list index is written `#` in the table, and `#` in the label
-/// becomes the item's number, counted from 1: `lighting.lights[#].brightness` is "Light # brightness",
-/// so `lighting.lights[1].brightness` shows as "Light 2 brightness".
+/// becomes the item's number, counted from 1: `lights[#].brightness` is "Light # brightness", so
+/// `lights[1].brightness` shows as "Light 2 brightness".
 ///
 /// Read by the hover list of a key (`KeyChanges.swift`); step 38c tags the inspector's rows with
 /// the same names. The labels are the inspector's, with the section added where two tracks'
 /// settings would read alike ("Fog distance", "Glow size"). The table is in inspector order, and
-/// lines are listed in that order. `SettingNameTests` fails for a saved value with no name here,
+/// lines are listed in that order. `KeyChangesTests.everySavedValueHasAName` fails for a saved value with no name here,
 /// so a new setting can't drop out of the list unnoticed.
 ///
 /// `nonisolated` because the model is plain data (see `OrbitCamera`).
@@ -94,7 +94,8 @@ nonisolated struct SettingName: Sendable {
             switch amount {
             case 0: "Planes"
             case 1: "Gradient"
-            default: "Mixed"
+            // Left part-way by Keep Mix: the share of Gradient, so two mixes tell apart.
+            default: "Mixed \(Int((amount * 100).rounded()))%"
             }
         }),
         SettingName("material.planeColours[#]", "Plane # color", .colour),

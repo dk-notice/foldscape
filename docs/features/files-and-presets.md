@@ -155,7 +155,7 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   file it forgets the file; a damaged backup reads as none.
 - `GalleryTests`: an old step 4 file and the v1.0 default file, stored in the tests, still render
   as approved, and so does every preset.
-- `InspectorCheckboxTests`: every inspector checkbox and button sends half-typed numbers first (it reads the source, since a click can't be driven from a test).
+- `InspectorCheckboxTests`: every inspector checkbox, and every button that changes the scene, sends half-typed numbers first (it reads the source, since a click can't be driven from a test).
 - On screen (computer use): step 12c checked the dot, Save to a new file, Open Recent, "Save changes?"
   on Close, Quit and a Finder open (each button), and a Finder open with the app closed and running
   (one window). Step 27b: an edit, the backup within 15 s, `pkill -9`, relaunch, Restore brought the

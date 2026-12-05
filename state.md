@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 37a done)
+Updated: 2026-12-05 (step 37b done)
 
 The project's current snapshot: where things stand, what's next, and the decisions every step must
 respect. Rules for this file:
@@ -46,9 +46,11 @@ respect. Rules for this file:
   wrap round (owner agreed). Step 36 done (2026-12-05): the lanes design is agreed, eight tracks
   shown as five lanes (`docs/research/timeline-lanes.md`, "The design"; the owner's six choices are
   in `docs/plan.md`, step 36). Step 37 split in two (owner agreed 2026-12-05); 37a done: tracks in
-  the model and file, old clips converted (`docs/features/timeline-and-video.md`). Light ids were
-  parked, and the file says version 2 only when it has keys.
-- **Next:** step 37b (an edit keys only its own track; `docs/plan.md`). The reopened-file key cameras
+  the model and file, old clips converted. 37b done: an edit keys only the tracks it changes, any
+  edit that adds a key is an undo step, Add Key fills a mark only some tracks key
+  (`docs/features/timeline-and-video.md`). Light ids were parked, and the file says version 2 only
+  when it has keys.
+- **Next:** step 38 (lane editing; `docs/plan.md`). The reopened-file key cameras
   (`docs/bugs.md`) waits for its own session; the clipped timeline row is fixed by step 38's strip.
   Start each with `/next-step`.
 
@@ -159,9 +161,8 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 
 ## Owner's direction
 
-- Drawn to **designed, symmetric, architectural** shapes as much as organic ones (folded
-  megastructure, Jos Leys's polyhedral KIFS). Weigh this when choosing what comes after the planned
-  steps.
+- Likes **both organic and architectural** shapes (owner, 2026-12-05). Weigh both when choosing
+  what comes after the planned steps.
 - **Features first, layout when it's needed** (owner, 2026-12-01): no UI rework ahead of the
   features. Timeline lanes were the exception: the owner moved them to Batch 4, right after the
   bugs (2026-12-04).

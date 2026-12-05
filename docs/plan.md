@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 and 36 done, next step 37 (tracks in the model and file); the clipped timeline row is fixed by step 38's strip.
+`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 37b done, next step 38 (lane editing); the clipped timeline row is fixed by step 38's strip.
 
 ## Finished steps
 
@@ -64,6 +64,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 35 | Scene rules into the model: `SceneDocument` decides where an edit at the cursor goes, what deleting the last key leaves and how undo leaves cameras alone, with its own tests; previous / next key, the playing clock, plane color top-up and focusing at a distance moved into the model too; typed Yaw and light Azimuth wrap round (270 → −90) |
 | 36 | Timeline lanes design: eight tracks shown as five lanes, a key holding its whole track, edits keyed to their own track, old clips converted exactly; a mock-up agreed, research on other programs ([research/timeline-lanes.md](research/timeline-lanes.md)) |
 | 37a | Timeline tracks: eight tracks of keys in the model, each playing on its own, a track without keys showing the live scene; the track list as data with a test that every setting is in one track; files store tracks by name (version 2 only with keys); old clips convert to the fewest keys and play frame for frame as before; the strip works on moments ([Timeline and video](features/timeline-and-video.md)) |
+| 37b | Edit rules per track: an edit keys only the tracks it changes (orbiting only Camera), a track without keys takes edits in the live scene, a new key takes the easing before it; Add Key fills a mark only some tracks key; any edit that adds a key is an undo step; clearing a track (model only) keeps its value at the cursor ([Timeline and video](features/timeline-and-video.md)) |
 
 ## Batch-end checks
 
@@ -258,10 +259,13 @@ and files without keys still open in 1.3.
 **Done when:** an old clip plays exactly as before (the gallery's fly-around picture unchanged, and
 converted clips compared frame by frame), and files and video folders round-trip.
 
-**37b — Edit rules per track:** in `SceneDocument`, an edit keys only its own track (on a key it
+**37b — Edit rules per track.** Done: [Timeline and video](features/timeline-and-video.md)
+(How it works, Decisions). In `SceneDocument`, an edit keys only its own track (on a key it
 changes the key; between keys it adds one; in an empty track it changes the live value); Add Key
 keys every track; a new key between two others takes the easing of the key before it, one before
-the first the default; clearing a track keeps its value at the cursor.
+the first the default (on a mark another track keys, that mark's easing); clearing a track keeps
+its value at the cursor. Also: any edit that adds a key is an undo step, a camera move included,
+and Add Key fills in the tracks a mark lacks.
 
 **Done when:** a new clip can move the camera while colors change on a different schedule (a model
 test, nothing new on screen yet).
@@ -282,6 +286,9 @@ test, nothing new on screen yet).
 
 ### 39 — Mixer weight per track
 Reuse the tracks in the mixer: blend only colors, only shape, … (idea: Mixer).
+Also: the mixer rests whenever the cursor is between moments (`AppState.mixerApplies`), a rule
+from whole-scene keys; with tracks it could rest only for the tracks that have keys (found in
+step 37b's review).
 
 **Done when:** a mix can take B's colors with A's shape.
 
@@ -343,8 +350,8 @@ Then the batch-end checks and tag `v1.5`.
 ## Batch 6 — New kinds of shape (outline)
 
 Next after the shape review (chosen 2026-12-04); steps numbered when it starts.
-Fits the owner's taste for designed, architectural shapes, and is the first real test of the formula
-boundary (only `distanceEstimate()` knows the formula).
+Brings in softer, more organic shapes beside today's architectural ones (the owner likes both), and is
+the first real test of the formula boundary (only `distanceEstimate()` knows the formula).
 - Sphere fold and box fold as options in the fold stack (Mandelbox-, Kali- and pseudo-Kleinian-like
   shapes the mixer can blend into; needs a running derivative in the distance estimate).
 - Per-iteration fold recipes (which fold set runs on which iterations).

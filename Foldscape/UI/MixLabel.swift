@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A note over the picture while it isn't simply the scene the inspector shows: "Showing mix ·
-/// 40 % towards B" (step 12a), or off a key that an edit adds a key there (step 12d), so the
+/// 40 % towards B" (step 12a), or that off a key an edit to a track with keys adds one (steps 12d, 37b), so the
 /// inspector's values aren't mistaken for what's on screen and an edit doesn't surprise. Shown
 /// even with the strip hidden; not while playing.
 struct MixLabel: View {
@@ -22,7 +22,7 @@ struct MixLabel: View {
     private var text: String? {
         if state.isPlaying { return nil }
         if state.isBetweenKeys {
-            return "Not on a key · an edit adds a key at \(TimelineRuler.label(state.currentTime)) s"
+            return "Not on a key · editing an animated part adds a key at \(TimelineRuler.label(state.currentTime)) s"
         }
         let mixer = state.mixer
         guard mixer.isMixing, let b = mixer.b else { return nil }

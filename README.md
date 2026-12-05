@@ -141,8 +141,10 @@ from A to B: shape, colors, light and ground together (camera, placement, lens a
 the blend the new A.
 
 The timeline holds keys on eight tracks (camera, placement, shape, surface, lights, sky, lens, post),
-each playing on its own. Add Key stores the current scene at the cursor in every track; between keys
-the picture is their blend, at an even speed unless a key's easing says otherwise. Play runs it in real time; Render Video renders it frame by frame.
+each playing on its own. Add Key stores the current scene at the cursor in every track; an edit
+off a key adds a key only to the track it changes, so the camera and the colors can move on their
+own schedules. Between keys the picture is their blend, at an even speed unless a key's easing says
+otherwise. Play runs it in real time; Render Video renders it frame by frame.
 
 ### Files
 

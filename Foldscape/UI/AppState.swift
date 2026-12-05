@@ -11,13 +11,13 @@ import Observation
 /// Reset Camera (⌘0) is the way home.
 ///
 /// With a timeline (step 12d) the scene the inspector edits depends on the cursor (`scene`): the
-/// key under it, or between keys their blend, where an edit adds a key first. Keys hold cameras
+/// keys under it, or between keys their blend; an edit keys only the tracks it changes. Keys hold cameras
 /// too; those still aren't undone, except that a key's camera comes and goes with the key.
 @Observable
 final class AppState {
     /// The scene while the timeline is empty. With keys, they hold the scenes and this waits.
     private(set) var liveScene = SceneModel()
-    /// The animation: keys of whole scenes (step 12d).
+    /// The animation: eight tracks of keys (steps 12d, 37a).
     private(set) var timeline = Timeline()
     /// The crossfader towards a stored B (step 12a).
     private(set) var mixer = Mixer()
@@ -87,13 +87,13 @@ final class AppState {
     /// The key under the timeline's cursor, if any: the one the inspector edits.
     var keyIndexAtCursor: Int? { document.keyIndex(at: currentTime) }
     /// The cursor is between keys (or before the first, after the last): the picture is the
-    /// timeline's, and an edit adds a key there.
+    /// timeline's, and an edit to a track with keys adds one there.
     var isBetweenKeys: Bool { document.isBetweenKeys(at: currentTime) }
 
     /// End A of the mixer: the scene the inspector edits. Without keys the live scene; on a key
     /// that key's scene; between keys the timeline's blend there. Setting it (the camera, from the
-    /// viewport and the Camera tab) is not undoable, except that between keys it adds a key at
-    /// the cursor, which is ("Add Key").
+    /// viewport and the Camera tab) is not undoable, except when it adds a key (between the Camera
+    /// track's keys, or on a moment where it has none), which is ("Add Key").
     var scene: SceneModel {
         get {
             var scene = editedScene
@@ -112,11 +112,12 @@ final class AppState {
             // The new value was worked out from the scene at the cursor, not the playing picture:
             // stop instead, and let the next move act on the paused picture.
             if isPlaying { pause(); return }
-            if isBetweenKeys {
-                set(document.editing(newValue, at: currentTime), actionName: "Add Key")
+            let next = document.editing(newValue, at: currentTime)
+            if document.addsKey(next) {
+                set(next, actionName: "Add Key")
             } else {
                 // Not undone, so written as it is, camera included.
-                document = document.editing(newValue, at: currentTime)
+                document = next
             }
         }
     }
@@ -130,7 +131,7 @@ final class AppState {
     /// When Keep Mix, Swap A and B, Add Key and Delete Key are on offer (menus and strip).
     var canKeepMix: Bool { mixer.isMixing && mixerApplies }
     var canSwapMixerEnds: Bool { mixer.b != nil && mixerApplies }
-    var canAddKey: Bool { keyIndexAtCursor == nil && !isPlaying }
+    var canAddKey: Bool { document.canAddKey(at: currentTime) && !isPlaying }
     var canDeleteKey: Bool { keyIndexAtCursor != nil && !isPlaying }
     /// The picture: `scene` blended towards the mixer's B; while playing, the timeline at the
     /// clock's time. The window, final renders and the surface probe draw this; with the mixer at A
@@ -373,10 +374,10 @@ final class AppState {
     // MARK: Timeline edits, with undo (step 12d)
 
     /// A key in every track at the cursor holding the scene as it is there (camera included).
-    /// On a key: nothing.
+    /// On a moment every track keys already: nothing.
     func addKey() {
         pause()
-        guard keyIndexAtCursor == nil else { return }
+        guard document.canAddKey(at: currentTime) else { return }
         var next = document
         // The picture without the mix: keys hold scenes, the mixer stays a tool (Keep Mix first).
         let time = next.addKey(scene, at: currentTime)

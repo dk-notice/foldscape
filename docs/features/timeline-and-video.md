@@ -96,12 +96,20 @@ compares both with the video about to render: the same means its finished frames
 the noise depends only on pixel, sample and frame, a resumed video is identical to one rendered in
 one go.
 
+**Saving while the next frame renders.** Once a frame's last sample is done, its picture is made
+on the GPU (a fraction of a second), and then it is compressed and written on a CPU core while the
+GPU renders the next frame. Up to three frames are written at once; a fourth waits for one of them.
+So saving only holds up the video where one save takes longer than three renders. Stop
+and Stop Now both wait for frames already being written, so every frame that finished rendering
+is kept. A save that fails ends the video before the next frame starts.
+
 **The time estimate** renders up to eight frames of the chosen stretch small, from its first frame to
 its last, through the final render's trial ([Final render](final-render.md), How it works), and
-averages their cost: a clip's frames can differ ten times in cost. Each frame then adds its save
-(PNG and H.264 frames 0.03 s per megapixel; PNG 16-bit, and the 16-bit frames behind HEVC and
-ProRes, 0.07 s) and, for a movie, 0.02 s per megapixel for making the
-movie. A resumed video is estimated as if every frame were rendered.
+averages their cost: a clip's frames can differ ten times in cost. Saves (PNG and H.264 frames
+0.03 s per megapixel; PNG 16-bit, and the 16-bit frames behind HEVC and ProRes, 0.07 s) overlap the
+next frame, so each frame after the first costs its render or a third of its save, whichever is
+longer, and only the last frame's save adds its whole time. A movie adds 0.02 s per megapixel per
+frame for making it. A resumed video is estimated as if every frame were rendered.
 
 **Movies** are made from the PNG frames after the last one, off the main thread
 (`Making movie “clip.mp4” · 40 of 60 frames · 2 s left`). The movie is written inside the frames
@@ -130,7 +138,7 @@ lighter than the PNGs.
   drafts, limits), `VideoFolder.swift` (the folder, resume, removing frames).
 - Interface: `Foldscape/UI/TimelineRow.swift`, `TimelineRuler.swift`, `KeyMark.swift`,
   `AppState+Timeline.swift` (cursor and playback), `ClockLayerView.swift` (the playing time, kept out
-  of SwiftUI), `VideoRender.swift` (frame by frame), `MovieWriter.swift`, `VideoRenderDialog.swift`,
+  of SwiftUI), `VideoRender.swift` (frame by frame, saves alongside), `MovieWriter.swift`, `VideoRenderDialog.swift`,
   `VideoRenderStrip.swift`, `AppState+VideoRender.swift`. The time estimate:
   `Foldscape/Model/ExportEstimate.swift` (which frames to try, the arithmetic) and
   `Foldscape/Renderer/ExportTrial.swift` (the trial render).
@@ -155,7 +163,8 @@ lighter than the PNGs.
   timeline's frame numbers; even sizes and half-size drafts; the folder recognises its own video and
   sees frames without a record as another; every frame a PNG with its scene; the noise changes every
   frame; **resume renders only the missing frames and their pixels are identical**; Stop finishes the
-  frame under way; Cancel keeps finished frames; a movie is saved and its frames removed, Keep frames
+  frame under way; Cancel keeps finished frames, including the ones still being written; a save
+  that fails stops the video before another frame renders; a movie is saved and its frames removed, Keep frames
   keeps them; finished frames go straight to the movie; removing frames touches only Foldscape's files.
 - `MovieTests`: every codec writes every frame at `n ÷ rate`; read back color-managed, as QuickTime
   does, greys and colors match the PNGs within 3 (ProRes) or 5 (H.264, HEVC), and the movie is tagged with the sRGB
@@ -176,6 +185,14 @@ lighter than the PNGs.
   0.37 × the real time; the trial predicted 1.03 ×. On screen, the fly-around clip's first 2 s
   (60 HD frames, 32 samples, PNG) were estimated at 51 s and took about 55 s (one-off, export
   timing a).
+- Saving while the next frame renders, against saving in between (export timing b, M4 Max,
+  default shape turning 30°): 30 HD frames at 32 samples 20.5 → 19.0 s; at 8 samples
+  6.8 → 5.1 s; 20 4K PNG 16-bit frames at 4 samples 18.1 → 10.7 s with one save at a time, 7.1 s
+  with two, 6.9 s with three. Every frame byte-identical before and after. On screen, 30 HD frames
+  at 32 samples were estimated at 15 s and took about 16 s (one-off, export timing b).
+- `cancelKeepsFinishedFrames` and `aFailedSaveStopsTheNextFrame` each failed with a fault planted
+  (a save abandoned on cancel; a failed save noticed only when three are queued) (one-off, export
+  timing b).
 
 ## Not checked
 
@@ -244,6 +261,18 @@ lighter than the PNGs.
   frames came within 5 % of 32 frames rendered in full. Saves and movie making are constants per
   megapixel (8-bit frames 0.03 s, 16-bit 0.07 s; H.264 0.011, HEVC 0.017, ProRes 0.019 s, all counted as
   0.02), measured on HD frames (export timing a).
+- **Up to three frames are written while the next renders** (`VideoRender.savesAtOnce`). Saving
+  a frame is CPU work (PNG compression), rendering is GPU work, so they hardly slow each other.
+  More than one save at once matters where a save outlasts a render: a 4K 16-bit frame at 4
+  samples saved in 0.5 s and rendered in 0.38 s, and one save at a time left that clip at 10.7 s
+  against 6.9 s with three. Two came within 3 % of three; three was kept for Macs with slower
+  cores. A queue without a limit wouldn't finish sooner (the slower side sets the pace) and would
+  hold every waiting frame in memory: at most three keeps it to about 450 MB at 4K 16-bit (the
+  GPU's picture and the CPU's copy of each, plus the next frame's picture waiting for a slot). (export timing b)
+- **Each save counts itself and notes its error when it ends,** not when the task group is next
+  asked: the group is asked only once three saves are queued, so a failed save was seen three
+  frames late, minutes at high samples, and the strip's frame count lagged by three. (export
+  timing b)
 - **"Draft" means below 32 samples or half size.** The line was at 128 until the default became 32;
   it moved so the default isn't called a draft. The movie size estimate still doubles below 128:
   that is a measurement, not the draft rule (step 16).

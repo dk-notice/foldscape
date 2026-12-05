@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; next, the open bugs and export timing, then Batch 4 (timeline lanes).
+`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; next, Batch 4 (timeline lanes); the clipped timeline row waits for a housekeeping session.
 
 ## Finished steps
 
@@ -60,6 +60,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | Housekeeping | After 1.3: a click into a number box selects its value; "Focus at"; the built-in presets store every setting (`BuiltInPresetTests`); the app icon, cut from a render; two build warnings |
 | Bug | The light ball: a light dragged from behind past the rim no longer comes back in front; a drag past the rim is held half a degree inside it, so a light let go there keeps its side |
 | Export timing a | The render dialogs' time estimate from a short trial render through the export's own code (a video: up to eight frames spread over the chosen stretch), plus measured save and movie costs; the old guess was 0.67 × the real time for stills and 0.37 × for a clip flying in |
+| Export timing b | A video's frames are written while the next renders, up to three at once: HD at 32 samples in 7 % less time, at 8 samples 25 % less, 4K 16-bit drafts 62 % less; frames byte-identical; the estimate counts the overlap |
 
 ## Batch-end checks
 
@@ -209,8 +210,8 @@ Re-ordered with the owner 2026-12-04 (after `v1.3`): the open bugs first, then t
   (owner agreed 2026-12-04):
   - **a, done:** measured, and the dialogs' time now comes from a short trial render
     ([Final render](features/final-render.md), Decisions).
-  - **b:** save frame n while frame n + 1 renders (`docs/ideas.md`, "Faster draft videos", with the
-    save times measured in a); the video estimate's save term then overlaps the render.
+  - **b, done:** frames are written while the next renders, up to three at once (owner chose
+    three over one, 2026-12-04; [Timeline and video](features/timeline-and-video.md), Decisions).
 
 ## Batch 4 — Timeline lanes → `v1.4` (outline)
 

@@ -98,7 +98,7 @@ both are seen at the same size.
 - Model: `Foldscape/Model/FinalRenderSettings.swift` (sizes, samples, formats, the draft rule),
   `ExportEstimate.swift` (the time estimate's arithmetic and measured save costs),
   `RenderFileName.swift` (the dated name), `SceneFile+Image.swift` (the scene inside a picture).
-- Renderer: `Foldscape/Renderer/FinalRender.swift` (tiles, jobs, stop), `FinalImage.swift` (the
+- Renderer: `Foldscape/Renderer/FinalRender.swift` (tiles, jobs, stop; `present` hands a video frame's picture to be written while the next renders), `FinalImage.swift` (the
   formats), `ExportTrial.swift` (the estimate's trial render); the kernel itself is the window's ([Rendering](rendering.md)). Grain:
   `Foldscape/Shaders/Present.metal`.
 - Interface: `Foldscape/UI/FinalRenderDialog.swift`, `AppState+FinalRender.swift` (start, stop,
@@ -119,7 +119,7 @@ both are seen at the same size.
 - `ExportEstimateTests`: the estimate's arithmetic (pixels, samples, frames, 16-bit saves,
   movies); the trial picture keeps the export's shape at about 640 × 360's pixel count; a video's
   trial takes up to eight frames, first and last included; the trial costs more
-  for a close view than a far one; no scenes gives no estimate.
+  for a close view than a far one; no scenes gives no estimate; a video's saves overlap the next frame, and where saves outlast renders, three at once set the pace, while a still is always render plus save.
 - Guess against actual, in the app on an M4 Max (default scene, window idle): the old guess was
   0.67 × the real time for HD at 64 samples and 4K at 32. The trial (without the 1.1) gave
   0.84–0.88 × for stills, and the first trial after the GPU had idled 1.7 ×, which the warm-up

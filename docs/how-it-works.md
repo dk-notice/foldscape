@@ -95,8 +95,9 @@ timeline all work on plain data and can be tested without a GPU.
 | `Material` | Plane colors, banding, the gradient (`GradientSet`, `GradientRamp`, blended in `Oklab`), top color; Roughness, Metal, Glitter smoothing, Coat and Coat roughness. |
 | `Lens`, `Post` | Aperture and focus; exposure, tone map, `Grade`, vignette, grain, chromatic aberration, `Glow`. |
 
-Around the scene: `Mixer` (A, B and the amount), `Timeline` (keys with easing; `CameraPath` is its
-smooth camera curve), `Blend` (how every setting blends between two scenes), `SceneFile` (the
+Around the scene: `SceneDocument` (the scene, mixer and timeline as one, with where an edit goes and
+what undo puts back), `Mixer` (A, B and the amount), `Timeline` (keys with easing; `CameraPath` is its
+smooth camera curve), `Playback` (the playing clock), `Blend` (how every setting blends between two scenes), `SceneFile` (the
 `.foldscape` JSON and the scene inside PNG and HEIC renders), `PresetLibrary`, `FinalRenderSettings`,
 `VideoRenderSettings` and `VideoFolder` (a video's frames and resuming), `RenderFileName`
 (a final render's dated name), `Autosave` (the crash backup's files), `Direction` (degrees and the
@@ -123,7 +124,7 @@ post as the look older files had, `forOlderFiles`), so any file opens.
 
 | Files | Job |
 |---|---|
-| `AppState` and `AppState+*` | The app's state: the timeline and its cursor, the mixer, the scene the inspector edits (`scene`) and the one the picture shows (`shownScene`), viewing choices, the current file, undo, renders under way. Each `+` file is one job: files, autosave, timeline, lights, ground, fog, framing, final render, video, and the camera, light or fractal while a drag moves it. |
+| `AppState` and `AppState+*` | The app's state: the scene document (live scene, mixer and timeline; its edit rules are `Model/SceneDocument.swift`) and the timeline's cursor, the scene the inspector edits (`scene`) and the one the picture shows (`shownScene`), viewing choices, the current file, undo, renders under way. Each `+` file is one job: files, autosave, timeline, lights, ground, fog, framing, final render, video, and the camera, light or fractal while a drag moves it. |
 | `ContentView`, `ViewportView`, `MetalViewport` | The window: picture, strip, inspector, toolbar; the mouse in the picture; the bridge to the renderer. |
 | `Inspector`, `Inspector+*`, `InspectorSection`, `InspectorTab`, `SliderRow`, `SliderBar`, `SliderTravel`, `InspectorBars`, `NumberField`, `ColourSwatch`, `LightBall`, `SoloButton` | The inspector, one file per section, and its controls. |
 | `MixerStrip`, `TimelineRow`, `TimelineRuler`, `KeyMark`, `ClockLayerView`, `MixLabel` | The strip under the picture, and the note over the picture while it shows a mix. |

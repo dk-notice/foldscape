@@ -51,10 +51,7 @@ struct SceneModelTests {
         #expect(Self.edited.lens != Lens())
         #expect(Self.edited.post != Post())
     }
-}
 
-/// The default sun is the reference shader's direction, normalize(0.75, 0.32, −0.55).
-struct LightingTests {
     /// A material with too few plane colours (not yet clamped) shows the defaults, and setting
     /// one keeps the planes before it as shown (step 35).
     @Test func settingAPlaneColourTopsUpAShortList() {
@@ -67,7 +64,10 @@ struct LightingTests {
         #expect(material.planeColours[2] == Material.defaultPlaneColours[2])
         #expect(material.planeColour(at: 4) == SIMD3(2, 0.5, -1).clampedComponents(to: Material.colourRange))
     }
+}
 
+/// The default sun is the reference shader's direction, normalize(0.75, 0.32, −0.55).
+struct LightingTests {
     @Test func defaultSunMatchesReference() {
         let reference = SIMD3<Double>(0.75, 0.32, -0.55)
         let expected: SIMD3<Double> = reference / (reference * reference).sum().squareRoot()

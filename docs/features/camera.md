@@ -37,7 +37,8 @@ Every gesture and row: [controls.md, In the picture](../controls.md#in-the-pictu
   no shape in sight).
 - **View → Reset Camera (⌘0):** back to the default view.
 - **Camera tab → Camera section:** Target x, y, z, Distance, Yaw, Pitch, Field of view, typed or
-  dragged, and the camera's Position (read only). Its Reset is the same as ⌘0.
+  dragged, and the camera's Position (read only). A typed Yaw wraps round, as orbiting does: 270
+  becomes −90, the same direction. Its Reset is the same as ⌘0.
 - Any camera move, Frame Shape and Get Out pause timeline playback first.
 
 Camera moves are never undone: undo steps back through the shape and look and leaves the camera
@@ -102,7 +103,7 @@ numbers change when you let go.
 
 ## How it was checked
 
-- `OrbitCameraTests`: position and axes, pitch stops short of ±90°, yaw wraps, the dolly multiplies
+- `OrbitCameraTests`: position and axes, pitch stops short of ±90°, yaw wraps (typed too), the dolly multiplies
   and never reaches the target, the field of view is clamped, pan moves by the visible height;
   dollying towards a point keeps it on its pixel, dollying out keeps the orbit centre, towards the
   target it equals the plain dolly; look(at:) keeps the position and centres the point; save and

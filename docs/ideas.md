@@ -290,18 +290,6 @@ as proposals to show the owner. Owner agreed to park these, 2026-11-30. The ligh
   background computer use can't (pop-up menus, ⌘-shortcuts, slider drags; `docs/howto.md`), so fewer
   checks fall to the owner. Bigger job; testing benefit only → when on-screen checks get painful.
 
-- **Model rules living in the UI** (20c's altitude reviews), for a later cleanup: where an edit at time t
-  goes, the undoable state and "deleting the last key keeps its scene" could be a plain
-  `SceneDocument` struct in Model, testable without an undo manager (biggest of these); the reset rules in
-  `Inspector+BaseShape` / `+FoldPlanes` / `+Transforms` as `Fractal` methods; `Material.planeColour(at:)`
-  instead of padding in the view; `Lens` setting the focus from a distance (`ViewportView`); previous /
-  next key and `Playback.time(at:)` in Model. Also: clamping once in `AppState.edit` instead of per row
-  would make typed yaw and sun azimuth wrap (270 → −90) instead of stopping at 180, which needs the
-  owner's OK. **Planned: step 35** (before timeline lanes). An outside code review (2026-12-02)
-  suggested the same `SceneDocument` with an `apply(edit:)`, and noted that the `AppState.scene` setter
-  drops an edit made while playing (`if isPlaying { pause(); return }`): intended (the edit was worked
-  out from the cursor's scene, not the playing picture), but it belongs in that struct, stated and tested.
-
 - **Profile the GPU, not only time it** (2026-12-02): so far speed work (18a) timed whole frames.
   Apple's command-line tools, installed with Xcode, show where the time goes: `metalperftrace`
   (performance traces and summaries), `gpucapture` (capture a running app's frame) and `gpudebug`

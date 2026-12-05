@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; next, Batch 4 (timeline lanes); the clipped timeline row waits for a housekeeping session.
+`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, step 35 done, next step 36 (design); the clipped timeline row waits for a housekeeping session.
 
 ## Finished steps
 
@@ -61,6 +61,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | Bug | The light ball: a light dragged from behind past the rim no longer comes back in front; a drag past the rim is held half a degree inside it, so a light let go there keeps its side |
 | Export timing a | The render dialogs' time estimate from a short trial render through the export's own code (a video: up to eight frames spread over the chosen stretch), plus measured save and movie costs; the old guess was 0.67 × the real time for stills and 0.37 × for a clip flying in |
 | Export timing b | A video's frames are written while the next renders, up to three at once: HD at 32 samples in 7 % less time, at 8 samples 25 % less, 4K 16-bit drafts 62 % less; frames byte-identical; the estimate counts the overlap |
+| 35 | Scene rules into the model: `SceneDocument` decides where an edit at the cursor goes, what deleting the last key leaves and how undo leaves cameras alone, with its own tests; previous / next key, the playing clock, plane color top-up and focusing at a distance moved into the model too; typed Yaw and light Azimuth wrap round (270 → −90) |
 
 ## Batch-end checks
 
@@ -219,12 +220,9 @@ Today every key holds the whole scene, so it's hard to tell what a key does. Spl
 (camera, shape, colour, light; maybe material), each with its own keys.
 
 ### 35 — Scene rules into the model
-No change on screen. Lanes rewrite where an edit at time t goes, what undo records and how keys are
-kept, and today those rules live in the UI (idea: Model rules living in the UI). Move them into a plain
-`SceneDocument` in Model with tests, plus the smaller ones (reset rules, previous / next key,
-`Playback.time(at:)`). Typed angles wrapping instead of stopping needs the owner's OK first.
-
-**Done when:** the rules are model code with tests; every existing test and picture is unchanged.
+Done: [Timeline and video](features/timeline-and-video.md) (How it works, Decisions). The edit
+rules are `SceneDocument` in Model with tests; the reset rules had already moved in step 34d.
+Typed Yaw and light Azimuth wrap round (owner agreed, 2026-12-04).
 
 ### 36 — Design
 A mock-up: lanes, how a key shows what it changes, what happens between keys, how today's timelines

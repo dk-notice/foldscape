@@ -57,6 +57,16 @@ runs, not saved.
 
 ## How it works
 
+**Where an edit goes.** `SceneDocument` (in the model) holds the live scene, the mixer and the
+timeline, and decides what an edit at the cursor does: with no keys it changes the live scene, on
+a key that key, between keys it adds a key there holding the edited scene. Deleting the last key
+makes its scene, camera included, the live scene. For undo it gives the document with the live
+camera put aside (`withoutLiveCamera`), and brings a recorded state back with today's cameras
+(`keepingCameras(of:)`). `AppState` keeps the window's part (the cursor, playback and the undo manager)
+and stores the live scene, mixer and timeline as observed properties (Decisions). A camera set
+while playing (worked out from the cursor's scene, not the playing picture) only pauses; other
+edits pause, then apply.
+
 **The picture at a time.** Before the first key it is the first key, after the last the last, and
 between two keys their blend: the same rules as the [Mixer](mixer.md), plus the parts the mixer
 leaves alone: the camera (distance on a log scale, the turn the short way round), the fractal's
@@ -133,7 +143,9 @@ lighter than the PNGs.
 
 ## Files
 
-- Model: `Foldscape/Model/Timeline.swift` (keys, easing, the picture at a time),
+- Model: `Foldscape/Model/SceneDocument.swift` (where an edit goes, what undo puts back),
+  `Timeline.swift` (keys, easing, the picture at a time, previous and next key), `Playback.swift`
+  (the playing clock),
   `CameraPath.swift` (the smooth path), `Blend.swift`, `VideoRenderSettings.swift` (choices, frames,
   drafts, limits), `VideoFolder.swift` (the folder, resume, removing frames).
 - Interface: `Foldscape/UI/TimelineRow.swift`, `TimelineRuler.swift`, `KeyMark.swift`,
@@ -153,12 +165,18 @@ lighter than the PNGs.
   and never pass each other; the length never cuts off the last key; the smooth path passes exactly
   through keys, never overshoots, has no corner at a key and turns the short way; keys at one time
   are pushed apart; the timeline is saved and read back, an empty one isn't written, a bad one is
-  clamped or dropped.
+  clamped or dropped; Previous and Next Key skip the key under the cursor; the playing clock loops
+  or stops.
+- `SceneDocumentTests`: an edit with no keys, on a key and between keys (it adds a key from the
+  blend there); deleting the last key keeps its scene and camera, deleting another leaves the live
+  scene; undo ignores the live camera but sees a key's; a state that comes back keeps today's
+  cameras, except a key that comes back.
 - `TimelineUndoTests`: what the inspector edits with no keys, on a key and between keys (an edit adds
   a key); the mixer acts only on a key; undoing Add Key removes its camera, other undos leave cameras
   alone; retime, easing, delete and camera path undo; a key drag is one step; deleting the last key
   keeps the picture; keys count as unsaved but the cursor doesn't; opening a file brings its
-  timeline; the playback time follows the clock; editing pauses playback; nothing plays without keys.
+  timeline; the playback time follows the clock; editing pauses playback, and a camera set while
+  playing only pauses; nothing plays without keys.
 - `VideoRenderTests`: frames evenly spaced and stopping before the end; a stretch keeps the
   timeline's frame numbers; even sizes and half-size drafts; the folder recognises its own video and
   sees frames without a record as another; every frame a PNG with its scene; the noise changes every
@@ -217,6 +235,14 @@ lighter than the PNGs.
 - Playback can't run during a final render (the render waits whenever the window previews).
 
 ## Decisions
+
+- **The edit rules are model code (`SceneDocument`), testable without the window or an undo
+  manager.** Lanes (Batch 4) rewrite where an edit at a time goes and how keys are kept; with the
+  rules in the model, that work changes tested code, not the window's. Cursor, playback and undo
+  grouping stay in `AppState`: they are the window's, and so is pausing instead of writing a camera
+  set while playing. The live scene, mixer and timeline stay three
+  observed properties there, each written only when it changes, so a view that reads only the
+  timeline doesn't redraw at every slider step (step 35).
 
 - **In the file: `timeline` beside `scene` and `mixer`, not written when empty.** Each key holds
   `id`, `time`, `easing` and a whole `scene`; the timeline also `length` and `cameraPath`. No

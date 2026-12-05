@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (export timing b done)
+Updated: 2026-12-04 (step 35 done)
 
 The project's current snapshot: where things stand, what's next, and the decisions every step must
 respect. Rules for this file:
@@ -41,8 +41,12 @@ respect. Rules for this file:
 - **Export timing done** (2026-12-04): the render dialogs' time comes from a short trial render
   through the export's own code (a, `docs/features/final-render.md`), and a video's frames are
   written while the next renders, up to three at once (b, `docs/features/timeline-and-video.md`).
-- **Next:** Batch 4, step 35 (scene rules into the model; `docs/plan.md`). The clipped timeline
-  row waits for a housekeeping session. Start each with `/next-step`.
+- **Batch 4 (timeline lanes) under way.** Step 35 done (2026-12-04): the edit rules are
+  `SceneDocument` in Model (`docs/features/timeline-and-video.md`); typed Yaw and light Azimuth
+  wrap round (owner agreed).
+- **Next:** step 36 (lanes design, a mock-up, no code; `docs/plan.md`). The clipped timeline row
+  and the reopened-file key cameras (`docs/bugs.md`) wait for their own sessions. Start each with
+  `/next-step`.
 
 ## Where things are
 
@@ -89,7 +93,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   they are written out again (`docs/howto.md`, "Adding a scene part").
 - **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, timeline cursor,
   the Move picker, the shown light, the remembered headlight, Solo) live in `AppState`: not saved, not undone. Undo covers
-  everything in the scene but the camera; one user action is one undo step.
+  everything in the scene but the camera; one user action is one undo step. Where an edit at the
+  cursor goes and what undo puts back are `SceneDocument`'s rules (`SceneDocumentTests`).
 - **Inspector:** a section's Reset is listed in the model (`Material` halves, `Fractal.Section`,
   `Lighting.Section`), and `EverySettingTests` checks each setting is in exactly one list: a new
   Shape, Surface or Light setting goes in one. Every checkbox, and every button that changes the scene, goes through `FileMenu.afterEditing`; checkboxes use

@@ -270,7 +270,8 @@ final class AppState {
         // group is open (an accessibility menu press).
         inUndoGroup {
             if let timeline {
-                // Keys from the file are new ones (their ids differ), so they keep their cameras.
+                // Keys new to this timeline keep the file's cameras; a key whose id is already
+                // here (reopening the same file) keeps today's camera (`docs/bugs.md`).
                 set(SceneDocument(liveScene: scene, mixer: mixer ?? self.mixer, timeline: timeline),
                     actionName: actionName)
                 liveScene.camera = scene.camera

@@ -130,4 +130,4 @@ Kind of session, from the arguments or the plan:
   `docs/plan.md`; then suggest tagging `main` (`v1.1`, …) and picking the next batch with the owner.
 - Don't start the next step unasked.
 - After the merge, answer quick questions here. Anything that needs research, code or a file change
-  goes to a side chat or a new session: suggest one rather than growing this session.
+  goes to a `/btw` side chat (the owner uses them) or a new session: suggest one rather than growing this session.

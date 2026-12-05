@@ -1,7 +1,7 @@
 import Foundation
 
 /// What a key changes against its track's key before it, as lines for the key's tooltip
-/// (step 38b): "Yaw −126° → −66°", "Plane 3 color changed". The two keys' settings are compared
+/// (step 38b): "Yaw -126° → -66°", "Plane 3 color changed". The two keys' settings are compared
 /// value by value in their saved form, the same way `EverySettingTests` finds every setting, so
 /// a setting added to the model is compared the day it is added; its on-screen name comes from
 /// `SettingName`.
@@ -113,7 +113,7 @@ nonisolated extension SettingName {
 
     private static let axes = ["x", "y", "z"]
 
-    /// "Yaw −126° → −66°", or nothing when both ends round to the same text.
+    /// "Yaw -126° → -66°", or nothing when both ends round to the same text.
     private func arrow(_ label: String, _ from: String, _ to: String) -> [String] {
         from == to ? [] : ["\(label) \(from) → \(to)"]
     }

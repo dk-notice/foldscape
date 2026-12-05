@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 38a done; template PR #1 brought in: `/light-step`, one home per rule)
+Updated: 2026-12-05 (step 38b done)
 Last workflow retro: 2026-12-05 (`/workflow-retro`; the next one covers what came after)
 
 The project's current snapshot: where things stand, what's next, and the decisions every step must
@@ -36,10 +36,11 @@ respect. Rules for this file:
   the model and file, old clips converted. 37b done: an edit keys only the tracks it changes, any
   edit that adds a key is an undo step, Add Key fills a mark only some tracks key
   (`docs/features/timeline-and-video.md`). Light ids were parked, and the file says version 2 only
-  when it has keys. Step 38 split in three (owner agreed 2026-12-05); 38a done: the lanes strip
+  when it has keys. Step 38 split in four (owner agreed 2026-12-05); 38a done: the lanes strip
   (All keys and five lanes, a selected key, hollow keys, lanes fold away, two control lines when
-  narrow; the clipped timeline row is fixed).
-- **Next:** step 38b (the hover list), then 38c (inspector marks), then 38d (full turns; its proposal asks which axis a
+  narrow; the clipped timeline row is fixed). 38b done: hovering a key lists what it changes, from one table naming every saved
+  value (`SettingName`).
+- **Next:** step 38c (inspector marks: clicking a lane's key opens its tab, agreed), then 38d (full turns; its proposal asks which axis a
   Placement key turns about). The reopened-file key cameras (`docs/bugs.md`) waits for its own
   session. Start each with `/next-step`.
 
@@ -79,7 +80,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   (`EverySettingTests` holds both). The renderer never sees the mixer or timeline: both blend on the CPU into
   one `SceneModel`.
 - **A new setting needs a timeline track:** a line in `TrackSetting.all`
-  (`TrackTests.everySettingIsInExactlyOneTrack`).
+  (`TrackTests.everySettingIsInExactlyOneTrack`), and an on-screen name in `SettingName.all`
+  (`KeyChangesTests.everySavedValueHasAName`).
 - **Files:** a new setting is a new optional key, with no version bump: a missing field takes its
   default, and everything loaded is clamped. No new `forOlderFiles`; the existing three stay
   (`docs/features/files-and-presets.md`).

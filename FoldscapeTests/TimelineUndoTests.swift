@@ -215,6 +215,20 @@ struct TimelineUndoTests {
         #expect(state.isPlaying == false)
     }
 
+    /// A camera set while playing was worked out from the cursor's scene, not the playing
+    /// picture: it only pauses, and nothing is written (step 35).
+    @Test func aCameraSetWhilePlayingOnlyPauses() {
+        twoKeys()
+        state.currentTime = 0
+        state.play()
+        let before = state.timeline
+        var camera = state.scene.camera
+        camera.distance = 3
+        state.scene.camera = camera
+        #expect(state.isPlaying == false)
+        #expect(state.timeline == before)
+    }
+
     @Test func nothingToPlayWithoutKeys() {
         state.play()
         #expect(state.isPlaying == false && state.canPlay == false)

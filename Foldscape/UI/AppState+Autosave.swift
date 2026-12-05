@@ -82,13 +82,13 @@ extension AppState {
                  actionName: "Open Scene", countsAsSaved: true)
         }
         // `load` counts a scene loaded onto a saved one as saved; these changes are not.
-        let saved = (savedScene, savedMixer, savedTimeline)
+        let saved = savedDocument
         let contents = backup.contents
         // A file that has gone keeps no name: Save asks where rather than recreating it unseen.
         let file = backup.file.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
         load(contents.scene, mixer: contents.mixer, timeline: contents.timeline, from: file,
              actionName: "Restore Unsaved Changes")
-        (savedScene, savedMixer, savedTimeline) = saved
+        savedDocument = saved
         // The loads above marked saved, which removed the backup: write it again at once, so a
         // second crash before the next tick still finds it.
         backUpIfNeeded()

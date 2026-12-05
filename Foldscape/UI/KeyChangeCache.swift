@@ -6,6 +6,9 @@ import Foundation
 /// ten-key clip with every track keyed took about 15 ms, too slow for every mouse event
 /// (`docs/features/rendering.md` on what may run at mouse-event rate).
 ///
+/// Each owner fills only its own half: the strip (`TimelineRuler`) the hover lists, the
+/// inspector the changed paths.
+///
 /// A list is kept by the two keys' ids and checked against their scenes, so a retimed key keeps
 /// its list and an edited one is compared again. Not observed: nothing redraws when it fills.
 final class KeyChangeCache {

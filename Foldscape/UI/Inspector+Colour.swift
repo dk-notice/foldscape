@@ -28,7 +28,10 @@ extension Inspector {
                         }
                     }
                 }
-                .marked("material.planeColours", "material.planeFinishes")
+                // Only the planes in use: the list keeps a color for every plane there could be.
+                .marked((0..<min(state.scene.fractal.planes.count, Material.planeColourCount)).flatMap {
+                    ["material.planeColours[\($0)]", "material.planeFinishes[\($0)]"]
+                })
                 numberRow("Fold color", \.material.foldAmount, range: Material.amountRange, slider: Material.amountRange,
                           help: "How strongly the plane colors show. 0: only the banding's two colors. 1: the plane colors take over, keeping the banding's light and dark.")
                     .marked("material.foldAmount")

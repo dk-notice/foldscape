@@ -42,8 +42,8 @@ Every gesture and row: [controls.md, In the picture](../controls.md#in-the-pictu
 - Any camera move, Frame Shape and Get Out pause timeline playback first.
 
 Camera moves are never undone: undo steps back through the shape and look and leaves the camera
-where it is; ⌘0 is the way home. (Between timeline keys a move first adds a key there, and adding
-the key is undoable, like any key.) The camera is saved with the scene, and presets bring their own.
+where it is; ⌘0 is the way home. (A move that adds a timeline Camera key is undoable, like any added
+key.) The camera is saved with the scene, and presets bring their own.
 The mixer never moves it (both ends share one camera). Timeline keys each hold a camera, and the
 camera travels between them on a straight or a smooth path (Timeline → Smooth Camera Path).
 

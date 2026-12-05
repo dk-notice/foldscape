@@ -26,7 +26,7 @@ and [Timeline menu](../controls.md#timeline).
   there by itself, in that setting's track only. A note on the picture says so:
   `Not on a key · editing an animated part adds a key at 2.4 s`.
 - **An edit keys only its own track.** Orbiting adds or changes a Camera key and nothing else;
-  changing a color, a Surface key. On a key of that track the edit changes the key; between its
+  changing a plane color, a Surface key. On a key of that track the edit changes the key; between its
   keys (or before the first, after the last) it adds one; in a track with no keys it changes the
   scene everywhere, as without a timeline. So the camera can move on one schedule while the colors
   change on another. Until the lanes come (step 38) the ruler shows one mark wherever any track has

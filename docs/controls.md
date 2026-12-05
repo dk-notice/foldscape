@@ -101,7 +101,7 @@ While a number box is being typed in, Undo steps back through the typing instead
 
 | Command | What it does |
 |---|---|
-| (each built-in preset) | Load it: the whole scene (shape, placement, colors, light, ground, camera, lens, post). It replaces A (or the key at the timeline's cursor; between keys it adds a key there) and keeps B, as one undo step. |
+| (each built-in preset) | Load it: the whole scene (shape, placement, colors, light, ground, camera, lens, post). It replaces A (or, with a timeline, keys the tracks it changes at the cursor, as any edit does) and keeps B, as one undo step. |
 | (each saved preset) | The same, for presets you saved, listed below a line. |
 | Save as Preset… | Save the picture as it is on screen as a preset, under a name you type. |
 | Show Presets Folder | Open `~/Library/Application Support/Foldscape/Presets/` in Finder. |
@@ -251,8 +251,9 @@ The mixer works with no keys or on a key: between keys and while playing, the pi
 | **Add Key**, then the key at the cursor | Add Key works where there is no key, or on a key only some tracks have. On a key: its time (type to move it), its Easing (Steady: through the key at an even speed; Ease: slows to a stop at the key; Hold: stays as this key until the next, then jumps) and Delete Key. All four are always shown; the ones that don't apply are off. |
 | Length | How long the animation runs, in seconds. |
 
-Editing the scene while the cursor is off a key adds a key there; a note on the picture says so.
-A camera move does the same, and that added key is the one camera change Undo takes back.
+Editing the scene while the cursor is off a key adds a key there, in that setting's track only; a
+track with no keys takes the edit everywhere instead. A note on the picture says so. A camera move
+that adds a Camera key (off a key, or on a mark without one) is the one camera change Undo takes back.
 
 ## Render dialogs
 

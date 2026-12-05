@@ -35,6 +35,10 @@ final class FinalRender {
     private(set) var isStopping = false
     /// Rendering time so far, not counting pauses, for the time-left estimate.
     private(set) var renderingSeconds: Double = 0
+    /// The GPU's own time so far: unlike `renderingSeconds` it leaves out the window's frames
+    /// slotted in between jobs, so a trial measures the scene and not what else is drawing
+    /// (`ExportTrial`).
+    @ObservationIgnored private(set) var gpuSeconds: Double = 0
 
     /// The sum of samples once `run` has finished (32-bit float, GPU only).
     @ObservationIgnored private(set) var accumulation: MTLTexture?
@@ -129,6 +133,7 @@ final class FinalRender {
             let started = Date()
             let gpuMilliseconds = try await Self.commitAndWait(commandBuffer)
             renderingSeconds += Date().timeIntervalSince(started)
+            gpuSeconds += gpuMilliseconds / 1000
             // Aim the next job at jobMilliseconds; at most double or halve at a time, so one
             // odd job doesn't swing it.
             if gpuMilliseconds > 0 {

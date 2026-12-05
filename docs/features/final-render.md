@@ -19,8 +19,8 @@ render unless a caption says otherwise (`scripts/docs-pictures.sh`).
   **Size** (Window size and × 2 to × 4, HD, 4K, 8K, Custom), **Samples** (32 to 16384, default 256)
   and **Format**.
 - Below the choices, an estimate: `5760 × 3600 · about 4 min · 0.5 GB of memory`
-  (for a PNG; 16-bit formats need more). The time comes
-  from the window's own time per sample, scaled by pixels and samples. If the size isn't the
+  (for a PNG; 16-bit formats need more). While the dialog opens it times a short trial render, so
+  for a moment the time reads "measuring time…" (see How it works). If the size isn't the
   window's shape, it adds that the height shows the same and the sides show more (or less).
 - Below 128 samples the dialog adds: "Draft: a little grainy. The window looks cleaner below 128
   samples because it's denoised; the file isn't."
@@ -58,6 +58,14 @@ chromatic aberration reads across tile edges. 8K is about 530 MB for that alone.
 window's picture with HDR highlights off. Below 128 the window still mixes in the denoiser's
 picture, which is why it looks cleaner than the file.
 
+**The time estimate comes from a trial render.** When the dialog opens, the scene is rendered
+small (about 640 × 360 pixels at the picture's shape, 8 samples) through the final render's own
+code, after one untimed warm-up of the same size. Its GPU time per pixel per sample, times 1.1 for
+the gaps between jobs, times the picture's pixels and samples, is the render; saving adds a measured
+0.03 s per megapixel (PNG) or 0.07 s (PNG 16-bit, HEIC, EXR). Changing size or samples only
+rescales the number; a change of shape runs the trial again. If the trial fails, the time is
+left out. The code: `ExportTrial` (the trial) and `ExportEstimate` (the arithmetic).
+
 **Sharing the GPU.** The render waits whenever the window shows its moving preview (the strip then
 says "paused while the window moves"), so orbiting stays smooth, and the window stops refining at
 128 samples while a render runs. Classic Metal has no job priorities; pausing is the workaround.
@@ -88,9 +96,10 @@ both are seen at the same size.
 ## Files
 
 - Model: `Foldscape/Model/FinalRenderSettings.swift` (sizes, samples, formats, the draft rule),
+  `ExportEstimate.swift` (the time estimate's arithmetic and measured save costs),
   `RenderFileName.swift` (the dated name), `SceneFile+Image.swift` (the scene inside a picture).
 - Renderer: `Foldscape/Renderer/FinalRender.swift` (tiles, jobs, stop), `FinalImage.swift` (the
-  formats); the kernel itself is the window's ([Rendering](rendering.md)). Grain:
+  formats), `ExportTrial.swift` (the estimate's trial render); the kernel itself is the window's ([Rendering](rendering.md)). Grain:
   `Foldscape/Shaders/Present.metal`.
 - Interface: `Foldscape/UI/FinalRenderDialog.swift`, `AppState+FinalRender.swift` (start, stop,
   save, notifications), `FinalRenderStrip.swift`, `DockProgress.swift`.
@@ -107,6 +116,14 @@ both are seen at the same size.
 - `FinalRenderSettingsTests`: a size too big for 16384 shrinks both sides alike.
 - `SampleSettingsTests`: the draft note starts where the window stops denoising (128).
 - `RenderFileNameTests`: the name's format, and a second later is another name.
+- `ExportEstimateTests`: the estimate's arithmetic (pixels, samples, frames, 16-bit saves,
+  movies); the trial picture keeps the export's shape at about 640 × 360's pixel count; a video's
+  trial takes up to eight frames, first and last included; the trial costs more
+  for a close view than a far one; no scenes gives no estimate.
+- Guess against actual, in the app on an M4 Max (default scene, window idle): the old guess was
+  0.67 × the real time for HD at 64 samples and 4K at 32. The trial (without the 1.1) gave
+  0.84–0.88 × for stills, and the first trial after the GPU had idled 1.7 ×, which the warm-up
+  cured (one-off, export timing a).
 - On screen (step 12c, computer use): quitting during a final render with unsaved edits, **Save
   What’s Done and Quit**, then Cancel at the next question: the app stayed and the render carried on.
 
@@ -114,7 +131,8 @@ both are seen at the same size.
 
 - No recorded on-screen check of the strip, the pause while orbiting, or HDR (HEIC) files in
   Preview on an HDR screen (sunlit edges should glow like the window with HDR highlights on).
-- The time estimate is not tested.
+- How close the time estimate comes is not tested (timings on a busy test machine don't repeat):
+  only the one-off comparison above, on one Mac and the default scene.
 - The Save panel's suggested name can't be driven from a test or background computer use.
 
 ## Known limits
@@ -161,6 +179,12 @@ both are seen at the same size.
   tiny noisy test picture single pixels differ from the PNG by up to about 35 of 255. (step 10)
 - **An EXR's scene goes in `name.exr.json`, not `name.json`,** which may be the user's own scene
   file. (step 10)
+- **The time estimate times a trial render instead of scaling the window's time.** The window's time
+  per frame includes its denoiser below 128 samples (65 ms against 41 at 3440 × 2148) and runs
+  about 1.4 × faster per pixel than the tiled export, so the old guess was 0.67 × the real time
+  once the window had settled, and right only by chance while it was still denoising. The trial is timed in GPU time, because the
+  window's frames run between its jobs; 0.23 megapixels, because 240 × 135 measured twice the time
+  per pixel of HD. (export timing a)
 - **Grain's reference height is 1800 pixels** (`GrainReferenceHeight`), so the window's grain looks
   as it did before final renders existed. (step 10)
 - **Final renders get a dated name; videos keep the scene's name.** The date (macOS screenshot

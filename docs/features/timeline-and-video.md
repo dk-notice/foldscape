@@ -36,7 +36,9 @@ and [Timeline menu](../controls.md#timeline).
   dialog ([controls.md, Render Video](../controls.md#render-video)): **Size** (HD by default),
   **Draft: half size**, **Frame rate** (30 by default), **Samples** (32 by default; below 32 or at half
   size it's a draft), **Seconds** from and to, **Format**, and for movies **Keep frames**. Its estimate
-  line shows the size, frame count, time and disk space.
+  line shows the size, frame count, time and disk space. The time reads "measuring time…" for a
+  moment while it times up to eight frames spread over the chosen seconds. When the seconds, frame
+  rate or shape change it times them again, and the old time stays until the new one is ready.
 - **Render…** asks for a folder (a PNG sequence) or a movie file. A movie's frames go in a folder
   beside it, named after it: `clip.mp4` → `clip frames/`. The strip at the top of the picture shows
   `Video 960 × 540 · 27 of 60 frames done · 128 / 256 samples · 49 s left`, with **Stop After Frame**
@@ -94,6 +96,13 @@ compares both with the video about to render: the same means its finished frames
 the noise depends only on pixel, sample and frame, a resumed video is identical to one rendered in
 one go.
 
+**The time estimate** renders up to eight frames of the chosen stretch small, from its first frame to
+its last, through the final render's trial ([Final render](final-render.md), How it works), and
+averages their cost: a clip's frames can differ ten times in cost. Each frame then adds its save
+(PNG and H.264 frames 0.03 s per megapixel; PNG 16-bit, and the 16-bit frames behind HEVC and
+ProRes, 0.07 s) and, for a movie, 0.02 s per megapixel for making the
+movie. A resumed video is estimated as if every frame were rendered.
+
 **Movies** are made from the PNG frames after the last one, off the main thread
 (`Making movie “clip.mp4” · 40 of 60 frames · 2 s left`). The movie is written inside the frames
 folder, read back to check its frame count and length, moved to its name, and only then are the
@@ -122,7 +131,9 @@ lighter than the PNGs.
 - Interface: `Foldscape/UI/TimelineRow.swift`, `TimelineRuler.swift`, `KeyMark.swift`,
   `AppState+Timeline.swift` (cursor and playback), `ClockLayerView.swift` (the playing time, kept out
   of SwiftUI), `VideoRender.swift` (frame by frame), `MovieWriter.swift`, `VideoRenderDialog.swift`,
-  `VideoRenderStrip.swift`, `AppState+VideoRender.swift`.
+  `VideoRenderStrip.swift`, `AppState+VideoRender.swift`. The time estimate:
+  `Foldscape/Model/ExportEstimate.swift` (which frames to try, the arithmetic) and
+  `Foldscape/Renderer/ExportTrial.swift` (the trial render).
 - Example clip: `docs/clips/fly-around.foldscape` (five keys, a quarter turn each, 8 s, the older
   box shape).
 
@@ -159,6 +170,12 @@ lighter than the PNGs.
   after deleting a frame (the re-rendered frame was byte-identical). Step 14b: a 60-frame H.264
   draft, frames folder removed, played in QuickTime with the window's colors (the owner clicked the
   Save panel).
+- Time estimate against actual (export timing a, M4 Max, in the app): a clip flying in from twice
+  to a quarter of the default distance cost 0.18 s per HD frame at 32 samples at its start and
+  1.99 s at its end. Over 32 frames the old guess, from the view at the cursor, would have been
+  0.37 × the real time; the trial predicted 1.03 ×. On screen, the fly-around clip's first 2 s
+  (60 HD frames, 32 samples, PNG) were estimated at 51 s and took about 55 s (one-off, export
+  timing a).
 
 ## Not checked
 
@@ -166,7 +183,8 @@ lighter than the PNGs.
   too-big warnings, and the Quit questions during a video or while a movie is made can't be driven by
   background computer use; steps 12d, 14a and 14b leave them to be checked by hand, and record no
   result.
-- The time and size estimates aren't tested.
+- The size estimates aren't tested, nor how close the time estimate comes (only its arithmetic and
+  the trial's frames, `ExportEstimateTests`; the comparison under How it was checked was one-off).
 
 ## Known limits
 
@@ -221,6 +239,11 @@ lighter than the PNGs.
   bytes per pixel per frame at 128 samples and twice that below 128 (grain compresses badly), ProRes
   about 1.1 either way (640 × 360, step 14b). PNG frames measured 1.7 bytes per pixel (960 × 540,
   256 samples, step 14a), so the dialog's "up to" figure is a safe upper bound.
+- **A video's time is estimated from eight frames spread over the stretch,** not from the view at
+  the cursor: along a clip that flies in a frame's cost rose elevenfold, and the trial over eight
+  frames came within 5 % of 32 frames rendered in full. Saves and movie making are constants per
+  megapixel (8-bit frames 0.03 s, 16-bit 0.07 s; H.264 0.011, HEVC 0.017, ProRes 0.019 s, all counted as
+  0.02), measured on HD frames (export timing a).
 - **"Draft" means below 32 samples or half size.** The line was at 128 until the default became 32;
   it moved so the default isn't called a draft. The movie size estimate still doubles below 128:
   that is a measurement, not the draft rule (step 16).

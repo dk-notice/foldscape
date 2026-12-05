@@ -105,9 +105,11 @@ feature page says what was built).
   nearly half the time; at 1024 samples it makes no difference. Needs care: Stop and Stop Now must wait
   for, or drop, the pending save, and a 4K 16-bit frame's pixels (66 MB) stay in memory meanwhile.
   Owner noticed the pause while each frame saves during a video render (2026-12-03) and asked for this
-  to be looked at. Measure first: how long one frame's save takes next to its render, at the sizes
-  and sample counts actually used. **Planned: export timing** (`docs/plan.md`, before Batch 4),
-  with the export-time bug.
+  to be looked at. Measured (export timing a, M4 Max, in the app): an HD PNG frame saves in
+  0.04–0.11 s (more for busier pictures) against 0.18–1.99 s to render at 32 samples, so 5–20 %
+  at the default; 16-bit saves take about twice as long (HD 0.14 s), and a 4K 16-bit frame at 4
+  samples took longer to save (0.50 s) than to render (0.38 s). **Planned: export timing b**
+  (`docs/plan.md`, before Batch 4).
 - **Frames on a network share** (20b): `VideoFolder.finishedFrames` checks each frame's file one by one,
   2–3 times per start, on the main thread. Microseconds on the Mac's own disk; on a NAS share about a
   millisecond each, so a few seconds' freeze with thousands of frames. Fix: one folder listing, as

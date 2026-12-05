@@ -52,6 +52,9 @@ If the plan later splits the step (17 → 17a), rename it again to the sub-step 
 - Explain the plan in plain language, briefly: what will change, what the owner will see on screen when
   it's done, any choice the owner must make (with a recommendation), and how it will be tested
   (including the on-screen check).
+- If the step will be checked on screen, ask in the same proposal for computer-use access to
+  Foldscape, and whether you may quit the owner's own Foldscape yourself when the check starts
+  (through its menu; if it asks to save, stop and ask). One OK then covers the plan and the check.
 - If the step is bigger than one session, propose sub-steps (15a, 15b) and do only the first.
 - **Stop and wait for the owner's OK.** Code-level details are Claude's call; what gets built is theirs.
 
@@ -78,8 +81,8 @@ Kind of session, from the arguments or the plan:
 
 ## 4. Check on screen
 
-- Ask the owner for computer-use access to Foldscape, and ask them to quit their own Foldscape first
-  (only one copy may run; `docs/howto.md`).
+- Only one Foldscape may run (`docs/howto.md`). Unless the owner agreed in the proposal, ask now for
+  computer-use access and for their own Foldscape to be quit.
 - Build, launch with `open -g`, check the change with screenshots. List what background control can't
   do for the owner to check by hand (what it can and can't: `docs/howto.md`, "Checking on
   screen"; don't repeat the list here).
@@ -126,3 +129,5 @@ Kind of session, from the arguments or the plan:
   trimming `state.md` (all three in `docs/howto.md`), deal with what they find, and note each under "Batch-end checks" in
   `docs/plan.md`; then suggest tagging `main` (`v1.1`, …) and picking the next batch with the owner.
 - Don't start the next step unasked.
+- After the merge, answer quick questions here. Anything that needs research, code or a file change
+  goes to a side chat or a new session: suggest one rather than growing this session.

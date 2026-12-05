@@ -22,6 +22,10 @@ hold in every session, with or without it.
   worktree and merges their branches. Read-only agents don't need one. While a step is in
   progress the main checkout is on the step branch, so the owner shouldn't build or open the app
   from it until the merge.
+- **Side sessions** (a fork or side chat beside a step session) don't edit `.claude/`, `CLAUDE.md`,
+  code or docs: they share the checkout, and `.claude/` edits are blocked there. They send what
+  they found or decided (ideas, bugs, tweaks, research, a workflow change, written out exactly) to
+  the step session with SendMessage, and the step session commits it. Don't ask the owner which.
 - **A step is done when** it works on screen (checked by Claude with a screenshot), the tests pass,
   it has had a review, and the docs are current (below). Then tell the owner what changed and what
   to try in the app.

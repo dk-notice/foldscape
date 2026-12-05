@@ -144,7 +144,8 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   name box, and every click or Return in it ("could not read the save sheet's target folder"). Fill the
   dialog, open the panel, then ask the owner to click its button. Background screenshots work again after.
 - **Only one Foldscape may run.** Computer use finds apps by bundle ID, so with the owner's copy (from
-  `main`) open it reaches that one, not the branch build. Ask the owner to quit theirs first.
+  `main`) open it reaches that one, not the branch build. Quit theirs first, with the owner's OK
+  (`/next-step` asks for it in the proposal).
 - Computer use clicks an element by pressing it through accessibility when it can. A SwiftUI view placed
   with `.position` gets an accessibility frame as big as its parent, so clicks anywhere there pressed it
   (step 12d's keys): place small views with `.offset`, and give a clickable background its own element.
@@ -152,31 +153,26 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   coordinates; in its own it seems to shrink as the view follows the mouse.
 - `.button`-style toggles look grey in a background window whether on or off: check their state another way.
 - Quitting a test run with unsaved edits shows "Save changes?" as its own window (`app_list_windows`).
-- Number boxes: in the inspector `mode: replace` was refused in step 12c; `app_click` the box with
-  `count: 2`, then `app_type` with `overwrite_existing: true`, then Return worked in the background too.
+- Number boxes: `app_type` with `mode: replace` works only while Foldscape is in the background
+  (and was refused in the inspector in step 12c). What always works, front or back: `app_click` the
+  box with `count: 2`, then `app_type` (no `element_index` once frontmost) with
+  `overwrite_existing: true`, then Return. A single background `app_click` only places the cursor
+  through accessibility; what a real click does there (select the value) needs full-screen control.
 - Opening a scene the way Finder does: `open -g <file>.foldscape` (for a file you can't name in the Open
   panel). `open -g --stderr <log> <file>` captures the app's stderr (use `FileHandle.standardError`:
   `print` output is lost when the app is killed). A freshly launched, active window sometimes captures
   black while it renders fine; take the screenshot again later.
 - A test scene with a mixer in it (B filled, amount set) shows the mixer without the B pop-up menu.
-- Don't end an on-screen check with `pkill` while the scene has unsaved edits: the app leaves
-  a recovery copy (`~/Library/Application Support/Foldscape/Autosave/`), and the next test run
-  starts the app, which asks "Restore your unsaved changes?" and waits until the test runner
-  times out (step 31c). Undo the edits first, or answer the question with Don't Restore.
+- **Crash backup (27b):** killing a test copy (`pkill`) with unsaved edits leaves a recovery copy in
+  `~/Library/Application Support/Foldscape/Autosave/`, and the next launch (the owner's, or a test
+  run's) asks "Restore your unsaved changes?"; a test run then waits until the runner times out
+  (step 31c). Quit test copies through the menu (Don't Save), or delete that folder after a kill.
 - Alerts ("Save changes?") are their own window: `app_list_windows`, then screenshot that `window_id`.
-- **Crash backup (27b):** killing a test copy with unsaved edits leaves
-  `~/Library/Application Support/Foldscape/Autosave/`, and the next launch (the owner's too) asks
-  "Restore…?". Quit test copies through the menu (Don't Save), or delete that folder after a kill.
-- Number boxes: `app_type` with `mode: replace` works only while Foldscape is in the background. Once
-  it's frontmost (e.g. after full-screen control): `app_click` the box with `count: 2` (selects the
-  value), then `app_type` without `element_index`, `overwrite_existing: true`, then Return.
 - Sliders (the inspector's own bars since step 28a): `app_drag` along a bar works in the background
   (a press jumps to the pointer, then the value follows). A plain `app_click` on a bar goes through
   accessibility and lands near, not on, the clicked value (the middle of Scale's 1–3 bar gave 2.008).
   The mixer's A–B slider and the color popover's brightness are still system sliders, where drags
   don't register in the background. Holding Option for a fine drag can't be sent: the owner checks it.
-- A background `app_click` in a number box places the cursor through accessibility, not a mouse
-  click, so what a real click does there (select the value) needs full-screen control.
 - The Dock keeps an app's old icon across rebuilds. After changing the icon, quit the app, then
   `lsregister -f build/Build/Products/Debug/Foldscape.app` (in
   `/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/`)

@@ -17,7 +17,7 @@ extension AppState {
         pause()  // the render waits while the window previews, and playing previews non-stop
         guard !isRendering, !timeline.isEmpty, let makeFinalRender else { return }
         let size = videoPixelSize, samples = videoRenderSettings.samples
-        let video = VideoRender(timeline: timeline, settings: videoRenderSettings, pixelSize: size,
+        let video = VideoRender(timeline: timeline, live: liveScene, settings: videoRenderSettings, pixelSize: size,
                                 folder: folder, movie: movie, keepFinished: keepFinished)
         videoRender = video
         videoRenderOutcome = nil

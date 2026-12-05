@@ -3,7 +3,7 @@ import Testing
 @testable import Foldscape
 
 /// The timeline (step 12d): the picture at a time, easing, the 12d blending rules (camera,
-/// lens, post), editing keys, and saving beside the scene.
+/// lens, post), editing keys, and saving beside the scene. Tracks and old files: `TrackTests`.
 struct TimelineTests {
     static let a = SceneModel()
     static let b = SceneModelTests.edited
@@ -90,26 +90,28 @@ struct TimelineTests {
 
     @Test func addingAtAKeyReplacesItsScene() {
         var timeline = Self.twoKeys()
-        let id = timeline.keys[0].id
-        #expect(timeline.addKey(Self.b, at: 1.005) == 0)
-        #expect(timeline.keys.count == 2 && timeline.keys[0].id == id && timeline.keys[0].scene == Self.b)
+        let id = timeline.moments[0].id
+        #expect(timeline.addKey(Self.b, at: 1.005) == 1)
+        #expect(timeline.moments.count == 2 && timeline.moments[0].id == id && timeline.sceneAtKey(0) == Self.b)
     }
 
     @Test func keysStayInOrder() {
         var timeline = Self.twoKeys()
-        #expect(timeline.addKey(Self.b, at: 2) == 1)
+        #expect(timeline.addKey(Self.b, at: 2) == 2)
         #expect(timeline.addKey(Self.b, at: 0) == 0)
-        #expect(timeline.keys.map(\.time) == [0, 1, 2, 3])
+        #expect(timeline.moments.map(\.time) == [0, 1, 2, 3])
+        for track in Track.Name.allCases { #expect(timeline.track(track).keys.map(\.time) == [0, 1, 2, 3]) }
     }
 
     @Test func keysNeverPassEachOther() {
         var timeline = Self.twoKeys()
-        timeline.retimeKey(at: 0, to: 5)
-        #expect(timeline.keys[0].time == 3 - Timeline.minimumGap)
-        timeline.retimeKey(at: 1, to: -4)
-        #expect(abs(timeline.keys[1].time - 3) < 1e-9)  // can't go back: its neighbour is right there
-        timeline.retimeKey(at: 1, to: 50)
-        #expect(timeline.keys[1].time == timeline.length)
+        timeline.retimeMoment(at: 0, to: 5)
+        #expect(timeline.moments[0].time == 3 - Timeline.minimumGap)
+        timeline.retimeMoment(at: 1, to: -4)
+        #expect(abs(timeline.moments[1].time - 3) < 1e-9)  // can't go back: its neighbour is right there
+        timeline.retimeMoment(at: 1, to: 50)
+        #expect(timeline.moments[1].time == timeline.length)
+        for track in Track.Name.allCases { #expect(timeline.track(track).keys.map(\.time) == timeline.moments.map(\.time)) }
     }
 
     @Test func lengthNeverCutsOffTheLastKey() {
@@ -136,7 +138,7 @@ struct TimelineTests {
 
     @Test func smoothPathPassesExactlyThroughKeys() {
         let timeline = Self.swing(.smooth)
-        for key in timeline.keys { #expect(timeline.scene(at: key.time)?.camera == key.scene.camera) }
+        for key in timeline.track(.camera).keys { #expect(timeline.scene(at: key.time)?.camera == key.scene.camera) }
     }
 
     /// The point of a monotone curve: between two keys no value goes beyond theirs.
@@ -145,7 +147,7 @@ struct TimelineTests {
         for time in stride(from: 0.0, through: 6, by: 0.05) {
             let camera = timeline.scene(at: time)!.camera
             let i = min(Int(time / 2), 2)
-            let a = timeline.keys[i].scene.camera, b = timeline.keys[i + 1].scene.camera
+            let a = timeline.sceneAtKey(i).camera, b = timeline.sceneAtKey(i + 1).camera
             #expect(camera.distance >= min(a.distance, b.distance) - 1e-9 && camera.distance <= max(a.distance, b.distance) + 1e-9)
             #expect(camera.yaw >= min(a.yaw, b.yaw) - 1e-9 && camera.yaw <= max(a.yaw, b.yaw) + 1e-9)
         }
@@ -158,7 +160,7 @@ struct TimelineTests {
             (timeline.scene(at: time + 0.0001)!.camera.yaw - timeline.scene(at: time - 0.0001)!.camera.yaw) / 0.0002
         }
         var timeline = Self.swing(.smooth)
-        timeline.retimeKey(at: 1, to: 1)  // uneven gaps: straight speeds differ on each side
+        timeline.retimeMoment(at: 1, to: 1)  // uneven gaps: straight speeds differ on each side
         // Close either side of the key, so the curve's ordinary bending hardly counts.
         let before = yawSpeed(timeline, 0.999), after = yawSpeed(timeline, 1.001)
         #expect(abs(before - after) < 1)
@@ -182,7 +184,7 @@ struct TimelineTests {
         let json = #"{ "format": "foldscape-scene", "version": 1, "scene": {}, "timeline": { "keys": ["#
             + #"{ "time": 1 }, { "time": 2 }, { "time": 2, "scene": { "camera": { "yaw": 40 } } }, { "time": 3 } ] } }"#
         let timeline = try SceneFile.contents(from: Data(json.utf8)).timeline
-        #expect(timeline.keys.map(\.time) == [1, 2, 2 + Timeline.minimumGap, 3])
+        #expect(timeline.moments.map(\.time) == [1, 2, 2 + Timeline.minimumGap, 3])
         let camera = try #require(timeline.scene(at: 1.5)).camera
         #expect(camera.position.x.isFinite && camera.yaw.isFinite)
     }
@@ -228,10 +230,10 @@ struct TimelineTests {
         let clamped = #"{ "format": "foldscape-scene", "version": 1, "scene": {}, "timeline": { "length": 0, "keys": ["#
             + #"{ "time": 9000, "easing": "bounce", "scene": { "camera": { "pitch": 400 } } }, { "time": -3 } ] } }"#
         let timeline = try SceneFile.contents(from: Data(clamped.utf8)).timeline
-        #expect(timeline.keys.map(\.time) == [0, Timeline.lengthRange.upperBound])
+        #expect(timeline.moments.map(\.time) == [0, Timeline.lengthRange.upperBound])
         #expect(timeline.length == Timeline.lengthRange.upperBound)
-        #expect(timeline.keys[1].easing == .steady)
-        #expect(timeline.keys[1].scene.camera.pitch == OrbitCamera.pitchLimit)
+        #expect(timeline.moments[1].easing == .steady)
+        #expect(timeline.sceneAtKey(1).camera.pitch == OrbitCamera.pitchLimit)
 
         let damaged = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "scale": 2.5 } }, "timeline": { "keys": 3 } }"#
         let contents = try SceneFile.contents(from: Data(damaged.utf8))

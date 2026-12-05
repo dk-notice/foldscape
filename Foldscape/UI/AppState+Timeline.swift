@@ -12,7 +12,7 @@ extension AppState {
     func goToStart() { currentTime = 0 }
 
     /// The key at the cursor, for the strip and menus.
-    var keyAtCursor: Timeline.Key? { keyIndexAtCursor.map { timeline.keys[$0] } }
+    var keyAtCursor: Timeline.Moment? { keyIndexAtCursor.map { timeline.moments[$0] } }
 }
 
 // MARK: Playback

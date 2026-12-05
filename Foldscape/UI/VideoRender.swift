@@ -63,11 +63,15 @@ final class VideoRender {
     @ObservationIgnored private var saveFailure: Error?
 
     @ObservationIgnored private let timeline: Timeline
+    /// The live scene: the settings of tracks with no keys.
+    @ObservationIgnored private let live: SceneModel
 
     /// - `keepFinished`: skip frames already in the folder (resume); false re-renders them all.
     /// - `movie`: where to save the movie, for a movie format (the frames go in `folder`).
-    init(timeline: Timeline, settings: VideoRenderSettings, pixelSize: SIMD2<Int>, folder: URL, movie: URL? = nil, keepFinished: Bool) {
+    init(timeline: Timeline, live: SceneModel = SceneModel(), settings: VideoRenderSettings, pixelSize: SIMD2<Int>,
+         folder: URL, movie: URL? = nil, keepFinished: Bool) {
         self.timeline = timeline
+        self.live = live
         codec = movie == nil ? nil : MovieWriter.Codec(settings.format)
         self.movie = codec == nil ? nil : movie
         keepFrames = settings.keepFrames
@@ -128,7 +132,7 @@ final class VideoRender {
     /// frame's render from its scene and random offset (on the window's renderer).
     /// Throws `CancellationError` if the task is cancelled; finished frames stay either way.
     func run(makeFrame: (SceneModel, Int) -> FinalRender, shouldPause: () -> Bool = { false }) async throws {
-        try folder.prepare(record: record, timeline: timeline, scene: timeline.scene(at: frames.time(of: frames.range.lowerBound)) ?? SceneModel())
+        try folder.prepare(record: record, timeline: timeline, scene: live)
         defer {
             current = nil
             currentFrame = nil
@@ -147,7 +151,8 @@ final class VideoRender {
                 // A failed save ends the video before another frame is rendered for nothing.
                 if let saveFailure { throw saveFailure }
                 if isStopping { break }
-                guard let scene = timeline.scene(at: frames.time(of: frame)) else { break }
+                guard !timeline.isEmpty else { break }
+                let scene = timeline.scene(at: frames.time(of: frame), over: live)
                 let render = makeFrame(scene, Self.randomOffset(frame: frame))
                 current = render
                 currentFrame = frame

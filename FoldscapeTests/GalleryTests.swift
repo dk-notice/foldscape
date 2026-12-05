@@ -42,7 +42,8 @@ struct GalleryTests {
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
             .map { url in
                 let contents = try SceneFile.contents(from: Data(contentsOf: url))
-                let scene = contents.timeline.scene(at: timelineTime) ?? contents.mixer.applied(to: contents.scene)
+                let scene = contents.timeline.isEmpty ? contents.mixer.applied(to: contents.scene)
+                    : contents.timeline.scene(at: timelineTime, over: contents.scene)
                 return (url.deletingPathExtension().lastPathComponent, scene)
             }
         return presets + files

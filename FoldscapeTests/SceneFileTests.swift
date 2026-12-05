@@ -17,8 +17,9 @@ struct SceneFileTests {
     }
 
     @Test func newerVersionIsRefused() {
-        let json = #"{ "format": "foldscape-scene", "version": 2, "scene": { "somethingNew": true } }"#
-        #expect(throws: SceneFile.ReadError.newerVersion(2)) { try SceneFile.scene(from: Data(json.utf8)) }
+        let newer = SceneFile.currentVersion + 1
+        let json = #"{ "format": "foldscape-scene", "version": \#(newer), "scene": { "somethingNew": true } }"#
+        #expect(throws: SceneFile.ReadError.newerVersion(newer)) { try SceneFile.scene(from: Data(json.utf8)) }
     }
 
     @Test(arguments: [#"{ "hello": 1 }"#, "not json", #"{ "format": "something-else", "version": 1, "scene": {} }"#,

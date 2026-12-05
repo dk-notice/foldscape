@@ -52,7 +52,6 @@ nonisolated struct Lighting: Codable, Equatable {
     /// A fixed maximum, so the shader loops over a fixed-size array (`MaxExtraLights` in
     /// SharedTypes.h must agree). The sun stays the main light, always there.
     static let maxExtraLights = 3
-    static let sunAzimuthRange: ClosedRange<Double> = -180...180
     static let sunElevationRange: ClosedRange<Double> = -90...90
     static let sunSizeRange: ClosedRange<Double> = 0...45
     static let sunBrightnessRange: ClosedRange<Double> = 0...20

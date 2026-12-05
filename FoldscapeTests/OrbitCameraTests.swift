@@ -4,6 +4,17 @@ import simd
 @testable import Foldscape
 
 struct OrbitCameraTests {
+    /// A typed yaw goes through `clamped()` (the Camera tab, step 35): it wraps round to the
+    /// same direction instead of stopping at 180, as dragging the picture does.
+    @Test func aTypedYawWrapsRound() {
+        var camera = OrbitCamera()
+        camera.yaw = 270
+        #expect(camera.clamped().yaw == -90)
+        camera.yaw = -200
+        #expect(camera.clamped().yaw == 160)
+        #expect(isClose(camera.clamped().position, camera.position))
+    }
+
     @Test func positionAtZeroAnglesIsOnPlusZ() {
         let camera = OrbitCamera(target: [1, 2, 3], distance: 5, yaw: 0, pitch: 0)
         #expect(isClose(camera.position, [1, 2, 8]))

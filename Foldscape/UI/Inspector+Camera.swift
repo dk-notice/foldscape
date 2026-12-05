@@ -16,19 +16,19 @@ extension Inspector {
                 }
             }
             SliderRow(label: "Distance",
-                      value: camera(\.distance, OrbitCamera.distanceRange),
+                      value: camera(\.distance),
                       bar: SliderTravel(range: 0.01...20, scale: .logarithmic),
                       help: "How far the camera is from its target. Scrolling in the picture moves it closer or further.",
                       format: .number.precision(.significantDigits(1...4)))
-            SliderRow(label: "Yaw", value: camera(\.yaw, -180...180),
+            SliderRow(label: "Yaw", value: camera(\.yaw),
                       bar: SliderTravel(range: -180...180),
                       help: "Circles the camera left or right around its target. Dragging the picture, with Move set to Camera, turns it too.",
                       unit: "°")
-            SliderRow(label: "Pitch", value: camera(\.pitch, OrbitCamera.pitchRange),
+            SliderRow(label: "Pitch", value: camera(\.pitch),
                       bar: SliderTravel(range: OrbitCamera.pitchRange),
                       help: "Circles the camera up over its target or down below it.",
                       unit: "°")
-            SliderRow(label: "Field of view", value: camera(\.fieldOfView, OrbitCamera.fieldOfViewRange),
+            SliderRow(label: "Field of view", value: camera(\.fieldOfView),
                       bar: SliderTravel(range: OrbitCamera.fieldOfViewRange),
                       help: "Wide: more of the scene and stronger depth, like a wide-angle lens. Narrow: flatter and closer, like a telephoto.",
                       unit: "°")
@@ -38,11 +38,15 @@ extension Inspector {
         }
     }
 
-    /// A camera value, clamped to what the camera allows.
-    private func camera(_ keyPath: WritableKeyPath<OrbitCamera, Double>,
-                        _ range: ClosedRange<Double>) -> Binding<Double> {
+    /// A camera value, made safe by the camera's own `clamped()`: a typed yaw wraps round
+    /// (270 → −90, the same direction) as dragging the picture does; the rest stop at their ends.
+    private func camera(_ keyPath: WritableKeyPath<OrbitCamera, Double>) -> Binding<Double> {
         Binding(get: { state.scene.camera[keyPath: keyPath] },
-                set: { state.scene.camera[keyPath: keyPath] = $0.clamped(to: range) })
+                set: {
+                    var camera = state.scene.camera
+                    camera[keyPath: keyPath] = $0
+                    state.scene.camera = camera.clamped()
+                })
     }
 
     private func target(_ axis: Int) -> Binding<Double> {

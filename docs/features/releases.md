@@ -78,7 +78,7 @@ scene file type in `Foldscape-Info.plist`; the icon in `Foldscape/Assets.xcasset
   "Version 1.3 (1)", and the Megastructure preset rendering (one-off, release 1.3).
 - The icon showed in the Dock with rounded corners after relaunching the Debug build (one-off,
   housekeeping 2026-12-04). The Dock had kept the blank icon of the build before until the app was
-  registered again (`docs/howto.md`, "Checking on screen").
+  registered again (`docs/howto.md`, "Checking it works").
 - The whole test suite passed with the new bundle ID (`scripts/test.sh`). The tests run the Debug
   build; the Release build is checked only on screen, as above.
 

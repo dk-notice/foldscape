@@ -3,34 +3,40 @@
 Foldscape is a native macOS app (SwiftUI + Metal) for exploring and path tracing kaleidoscopic IFS
 (KIFS) 3D fractals. It is open source (MIT licence, `LICENSE`), in a public GitHub repository.
 
-The owner does not read or review the code. They decide *what* gets built and check results in the app.
-Claude owns *how*. So the code's real reader is the next Claude session: keep the project organised
-enough that a fresh session can pick it up cleanly.
+<!-- template:start rules -->
+<!-- Shared by every project made from dk-notice/claude-project-template; /update-from-template
+replaces this block. Don't edit it here: this project's own rules go below the block, and a change
+meant for every project goes under "Workflow changes to upstream" in state.md. -->
+
+The owner does not read or review the code. They decide *what* gets built and check results by
+using it. Claude owns *how*. So the code's real reader is the next Claude session: keep the project
+organised enough that a fresh session can pick it up cleanly.
 
 Read `state.md` at the start of every session. Start a step with `/next-step`
 (`.claude/skills/next-step/`): it holds the whole process, from reading to merging. The rules below
 hold in every session, with or without it. Small work (tweaks, small bugs) starts with
-`/light-step` instead (`.claude/skills/light-step/`): Claude reads, offers a menu, and the owner
-picks.
+`/light-step` instead: Claude reads, offers a menu, and the owner picks. A new project starts with
+`/start-project`.
 
 ## How we work
 
 - **One step or sub-step** from `docs/plan.md` per session. Never start the next one unasked.
-- **Plan first:** before writing code, explain in plain language what will change and what will be
-  visible on screen, then wait for approval. Code-level details are Claude's call.
+- **Plan first:** before writing code, explain in plain language what will change and what the
+  owner will see when it's done, then wait for approval. Code-level details are Claude's call.
 - Keep commits small, so any bad change can be undone cleanly.
-- **Worktrees only for parallel work** (owner, 2026-12-02). One session at a time works in the main checkout on a step
+- **Worktrees only for parallel work.** One session at a time works in the main checkout on a step
   branch. In parallel work, the orchestrating session gives each file-editing subagent its own
   worktree and merges their branches. Read-only agents don't need one. While a step is in
-  progress the main checkout is on the step branch, so the owner shouldn't build or open the app
-  from it until the merge.
-- **Side sessions** (a `/btw` side chat or fork beside a step session) don't edit `.claude/`, `CLAUDE.md`,
-  code or docs: they share the checkout, and `.claude/` edits are blocked there. They send what
-  they found or decided (ideas, bugs, tweaks, research, a workflow change, written out exactly) to
-  the step session with SendMessage, and the step session commits it. Don't ask the owner which.
-- **A step is done when** it works on screen (checked by Claude with a screenshot), the tests pass,
-  it has had a review, and the docs are current (below). Then tell the owner what changed and what
-  to try in the app.
+  progress the main checkout is on the step branch, so the owner shouldn't build or run the
+  project from it until the merge.
+- **Side sessions** (a `/btw` side chat or a fork beside a step session) don't edit `.claude/`,
+  `CLAUDE.md`, code or docs: they share the checkout, and `.claude/` edits are blocked there. They
+  send what they found or decided (ideas, bugs, tweaks, research, a workflow change, written out
+  exactly) to the step session with SendMessage, and the step session commits it. Don't ask the
+  owner which.
+- **A step is done when** it works the way a user would use it (checked by Claude: `docs/howto.md`,
+  "Checking it works"), the tests pass, it has had a review, and the docs are current (below).
+  Then tell the owner what changed and what to try.
 - **Review before merging:** no human reviews the code, so every step's changes get a review
   (`/code-review` for bugs, `/simplify` for messy or duplicated code; which level: `/next-step`,
   step 5) and what's real is fixed.
@@ -42,11 +48,72 @@ picks.
   (date), not yet agreed: …", with what is still to settle; that step's proposal raises it, and
   once agreed the line is rewritten into the step.
 - **Git:** `main` plus one branch per step, deleted after its merge (`git branch -d`, never `-D`).
-  Claude pushes `main` to GitHub only after a merge whose tests passed (owner, 2026-11-30). Never
-  force-push. Secret scanning and push protection are on (2026-12-02): if GitHub refuses a push,
-  stop and tell the owner; never bypass it. The merge commands and their order: `/next-step`,
-  step 5.
+  Claude pushes `main` only after a merge whose tests passed. Never force-push. If GitHub refuses
+  a push (secret scanning, say), stop and tell the owner; never bypass it. The merge commands
+  and their order: `/next-step`, step 5.
+- **Report only what happened.** Tell the owner which checks ran and which didn't; never report a
+  check that didn't run as passed. Never present partial or placeholder behaviour as working, in
+  the app or in a report.
+- **Two tries, then stop.** If two different fixes for the same failing test or check haven't
+  worked, stop and tell the owner what fails and what was tried.
+- **Buttons for choices.** When the owner has to approve, choose, or pick what comes next, ask
+  with the question tool (clickable options) if the session has one: two to four options, the
+  recommended one first and marked "(Recommended)", each a short label with a one-line effect.
+  Ask in plain text only when there's no such tool or the answer is open-ended (a name, a
+  description). Don't hand the owner a prompt to copy unless it's meant for a different session.
 - If a decision is needed that `state.md` doesn't settle, ask. Don't guess.
+- Record the owner's decisions with a date ("owner, 2026-12-04") where they're kept, so a later
+  session knows not to reopen them without a new reason.
+
+## Code style
+
+- Plain over clever. No abstractions (interfaces, generics, plugins) until a second concrete case
+  exists. Duplicating once is fine; abstract on the third copy.
+- One concept per file, named in domain terms. No `Manager`, `Helper` or `Utils`.
+- Comments explain *why* and what the logic *means*, not what each line does. Note where a
+  technique came from when it was borrowed.
+- Debugging aids (debug views, verbose modes, inspection commands) are first-class: keep them
+  working.
+
+## Documentation
+
+- The docs are for a stranger reading on GitHub first, organised by feature; a fresh Claude
+  session is the second reader. Update a doc in the same commit as the change that would make it
+  wrong.
+- Which doc a step must update, how decisions are recorded, and the fact-check before merging:
+  `docs/howto.md`, "Docs for a step". There are no per-step notes: the merge commit's message is
+  the step's record.
+- Name only tests that exist, and label guesses as guesses.
+- Writing style: short, plain language, an example instead of a paragraph. Delete out-of-date text
+  instead of adding caveats. No filler, no marketing tone.
+
+## Testing
+
+- Build and test: **always `scripts/test.sh`** (one group or one test: see its header). Never run
+  the underlying tool by hand: the script prints a short summary, keeps the full log in
+  `build/test.log`, and guards against the traps listed in its header.
+- A failed snapshot or reference comparison means "look at it", not "it's broken". Re-approve a
+  stored reference only after showing the owner.
+- **Never delete, weaken, skip or mark as expected-to-fail a test to make a check pass.** Removing
+  a test is a change of its own, agreed with the owner, that names each test removed.
+- How to write a good test: `docs/howto.md`, "Writing a test". What is tested and what isn't:
+  `docs/testing.md`.
+- **CI:** every push and pull request on GitHub runs `scripts/test.sh` and
+  `scripts/check-docs.py` (`.github/workflows/ci.yml`), on GitHub's machines. Its result is the
+  independent check that the tests pass. A red run on `main` is fixed before anything else.
+
+## Where things are
+
+`state.md` ("Where things are") lists the main docs and what each holds. Read before the work it
+covers:
+
+- `docs/plan.md` (the step's own section) before a step; `docs/how-it-works.md` before a step that
+  touches code you haven't read. `/next-step` lists the reading by kind of step.
+- `docs/howto.md`: before testing, checking it works, or extending the project in a way it
+  documents.
+<!-- template:end rules -->
+
+<!-- Everything below is this project's own: /update-from-template never changes it. -->
 
 ## Architecture (fixed)
 
@@ -77,50 +144,43 @@ Three layers that never mix. Code lives in `Foldscape/`:
 - **Project file:** `Foldscape.xcodeproj` uses synchronized folders. Files added under `Foldscape/` or
   `FoldscapeTests/` are built automatically; don't hand-edit the project file to add them.
 
-## Code style
+## Owner's decisions on the shared rules
 
-- Plain over clever. No protocols or generics until a second concrete case exists.
-  Duplicating once is fine; abstract on the third copy.
+- Worktrees only for parallel work (owner, 2026-12-02).
+- Claude pushes `main` to GitHub after a merge whose tests passed (owner, 2026-11-30).
+- Secret scanning and push protection are on (2026-12-02).
+- **No CI yet** (2026-12-05): the repository has no `.github/workflows/ci.yml`, so the shared rules
+  about CI, and `/next-step`'s CI check after a push, don't apply until one is added. Say so
+  instead of reporting a CI run.
+
+## Code style for this project
+
+- No protocols or generics until a second concrete case exists.
 - **Spelling:** anything shown on screen (labels, menus, tooltips, alerts, undo names) uses US
   spelling: "color", not "colour" (owner, 2026-11-29). Code names and file keys keep "colour"
   (`planeColours`, `sunColour`, `ColourSwatch`): the keys are in every saved scene and preset.
-- One concept per file, named in domain terms: `FoldPlane.swift`, `distanceEstimate()`, `accumulate()`.
-  No `Manager`, `Helper` or `Utils`.
+- File and function names in domain terms: `FoldPlane.swift`, `distanceEstimate()`, `accumulate()`.
 - The main kernel reads top to bottom like the algorithm: generate ray → march → shade → accumulate.
   Each stage is a named function.
-- Comments explain *why* and what the math *means*, not what each line does. Note where a technique
-  came from when it was borrowed.
-- Debug views are first-class (normals, step count, depth, distance estimate): keep them working.
+- Comments explain what the *math* means. Debug views are first-class (normals, step count, depth,
+  distance estimate): keep them working.
 
-## Documentation
+## Documentation in this project
 
-- The docs are for a stranger reading on GitHub first, organised by feature; a fresh Claude session
-  is the second reader. Update a doc in the same commit as the change that would make it wrong.
-- Which doc a step must update, how decisions are recorded, and the fact-check before merging:
-  `docs/howto.md`, "Docs for a step". There are no per-step notes: the merge commit's message is
-  the step's record. Pictures come from `scripts/docs-pictures.sh`, never by hand.
-- Name only tests that exist, and label guesses as guesses.
-- Writing style: short, plain language, an example instead of a paragraph. Delete out-of-date text
-  instead of adding caveats. No filler, no marketing tone.
+- Pictures come from `scripts/docs-pictures.sh`, never by hand.
 
-## Testing
+## Testing in this project
 
-- Build and test: **always `scripts/test.sh`** (one suite: `scripts/test.sh SceneFileTests`; one test:
-  `scripts/test.sh SceneFileTests/roundTripKeepsEveryValue`). Never `xcodebuild test` by hand: the
-  script's header says what it guards against. The full log is `build/test.log`.
-- A failed reference picture means "look at it", not "it's broken". Re-approve a stored picture only
-  after showing the owner (`docs/howto.md`, "Reference images").
-- What is tested and what isn't: `docs/testing.md`.
+- One suite: `scripts/test.sh SceneFileTests`; one test:
+  `scripts/test.sh SceneFileTests/roundTripKeepsEveryValue`. Never `xcodebuild test` by hand.
+- A failed reference picture means "look at it" (`docs/howto.md`, "Reference images").
 
-## Where things are
-
-`state.md` ("Where things are") lists the main docs and what each holds. Read before the work it
-covers:
+## Where things are in this project
 
 - `docs/plan.md` (the step's own section) before a step; `docs/how-it-works.md` (terms, layers,
   one frame) before one that touches the renderer or shaders. `/next-step` lists the reading by
   kind of step.
-- `docs/howto.md`: before testing, timing, checking on screen, or adding a scene part or a function
+- `docs/howto.md`: before testing, timing, checking it works on screen, or adding a scene part or a function
   constant.
 - `docs/math.md` and `docs/references.md`: when the maths or a technique is unclear.
 - `reference/shadertoy/`: the GLSL shaders Foldscape started from. Its `map()` is the reference for

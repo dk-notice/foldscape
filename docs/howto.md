@@ -203,6 +203,31 @@ Each cost a bug once (steps 1 to 14):
 - What stops the user during a render checks `AppState.isRendering` (a final image or a video),
   not `finalRender != nil`.
 
+## Undoing a step
+
+For the owner, when a merged step turns out wrong and no session has the context. A step is
+merged into `main` as a merge commit (a few, like 34b, as several), so it can be undone as a unit.
+
+- **Undo a step:** list the merges with `git log --oneline --merges` and pick the step's by its
+  message ("Step 38a: …"; steps 1–14 say "Merge step 8: …", and sessions that aren't steps say
+  "Bug: …", "Housekeeping: …" or "Light: …"). Then `git revert -m 1 <commit>`, run
+  `scripts/test.sh`, and `git push`. This adds a new commit that reverses the step; nothing is
+  erased.
+- **Undo the undo:** find the revert with `git log --oneline --grep "Revert"`, then
+  `git revert <that commit>` (no `-m 1`: it isn't a merge). Merging the old branch again does not
+  bring the step back.
+- **If the revert stops with a conflict,** a later step changed the same lines: run
+  `git revert --abort` and ask a Claude session to undo it by hand.
+- **Look at an earlier version:** commit or put aside any changes first, then `git checkout v1.3`
+  (or any commit), build and try it, then `git checkout main` and build again (the build in
+  `build/` is the old version until you do). Looking changes nothing in git.
+- **Abandon a step that was never merged:** `git checkout main`, then `git branch -D <branch>`.
+  Only the owner does this; Claude never deletes an unmerged branch.
+- Never `git reset --hard` or force-push on `main` once it's pushed: revert instead.
+
+A later step that built on the undone one may break even when the revert goes through; the tests
+will say so.
+
 ## Checking a cleanup
 
 A cleanup must not change a single pixel, which is stricter than the reference tests' tolerance.
@@ -413,7 +438,7 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
    mistake goes in the "Decisions" section of its feature page: the choice, the reason, the number
    or the rejected alternative, and the step number, in one to four lines. When a later step
    changes a decision, rewrite the entry; don't add a second one. Add a row to `docs/plan.md`'s
-   table of finished steps. There is no separate note per step: what was built and how it was
+   table of finished steps (not for a `/light-step` session: it isn't a step). There is no separate note per step: what was built and how it was
    tested go in the merge commit's message (start it "Step NN: …").
    A count of things in the code ("51 sliders", "13 presets") goes stale unseen: write one only
    where a test or `scripts/check-docs.py` holds it, or say what to count ("every row that has a
@@ -434,9 +459,9 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
 8. **Fact-check:** run `scripts/check-docs.py` (every link, every file and every test suite the
    docs name must exist; the number of tests in `docs/testing.md` is the number in the code; no
    built idea left in `docs/ideas.md`), then a separate agent reads every changed doc against the code and lists what's wrong
-   or missing; fix the real ones. (In 27c it found real errors in every session.)
-9. **`state.md`:** a current snapshot; rewrite, don't append, and follow the rules at its top.
-   Decisions a later step must respect stay there; how a feature behaves belongs on its page.
+   or missing; fix the real ones. (In 27c it found real errors in every session.) A `/light-step` session
+   skips the agent when only `tweaks.md`, `bugs.md`, `ideas.md` or `plan.md` changed.
+9. **`state.md`:** a current snapshot; rewrite, don't append, by the rules at its top.
 
 **The code-only read, at the end of each batch** (before tagging; `docs/plan.md`, Part 2): fresh
 agents, each given one group of docs (for example the README and `controls.md`; `how-it-works.md`

@@ -9,7 +9,9 @@ enough that a fresh session can pick it up cleanly.
 
 Read `state.md` at the start of every session. Start a step with `/next-step`
 (`.claude/skills/next-step/`): it holds the whole process, from reading to merging. The rules below
-hold in every session, with or without it.
+hold in every session, with or without it. Small work (tweaks, small bugs) starts with
+`/light-step` instead (`.claude/skills/light-step/`): Claude reads, offers a menu, and the owner
+picks.
 
 ## How we work
 
@@ -17,7 +19,7 @@ hold in every session, with or without it.
 - **Plan first:** before writing code, explain in plain language what will change and what will be
   visible on screen, then wait for approval. Code-level details are Claude's call.
 - Keep commits small, so any bad change can be undone cleanly.
-- **Worktrees only for parallel work.** One session at a time works in the main checkout on a step
+- **Worktrees only for parallel work** (owner, 2026-12-02). One session at a time works in the main checkout on a step
   branch. In parallel work, the orchestrating session gives each file-editing subagent its own
   worktree and merges their branches. Read-only agents don't need one. While a step is in
   progress the main checkout is on the step branch, so the owner shouldn't build or open the app
@@ -29,13 +31,21 @@ hold in every session, with or without it.
 - **A step is done when** it works on screen (checked by Claude with a screenshot), the tests pass,
   it has had a review, and the docs are current (below). Then tell the owner what changed and what
   to try in the app.
-- **Review before merging:** no human reviews the code, so run `/simplify` (messy or duplicated code)
-  or `/code-review` (bugs) on the step's changes and fix what's real.
-- Ideas in `docs/ideas.md` are not part of the plan. Don't build them unasked. If one fits the current
-  step well, suggest promoting it into the plan. A bug noticed in passing goes in `docs/bugs.md`, a
-  tiny change in `docs/tweaks.md`; neither is fixed mid-step unasked. A request from the owner
-  that belongs to a later planned step goes under that step in `docs/plan.md` as "Owner asked
-  (date), not yet agreed: …"; that step's proposal raises it.
+- **Review before merging:** no human reviews the code, so every step's changes get a review
+  (`/code-review` for bugs, `/simplify` for messy or duplicated code; which level: `/next-step`,
+  step 5) and what's real is fixed.
+- **Nothing outside the step gets built.** Ideas in `docs/ideas.md` are not part of the plan: don't
+  build them unasked; if one fits the current step well, suggest promoting it. A bug noticed in
+  passing goes in `docs/bugs.md`, a tiny change in `docs/tweaks.md`; neither is fixed mid-step
+  unasked. A request from the owner that belongs to a later planned step is not built now and
+  doesn't change that step yet: add one line under that step in `docs/plan.md`, "Owner asked
+  (date), not yet agreed: …", with what is still to settle; that step's proposal raises it, and
+  once agreed the line is rewritten into the step.
+- **Git:** `main` plus one branch per step, deleted after its merge (`git branch -d`, never `-D`).
+  Claude pushes `main` to GitHub only after a merge whose tests passed (owner, 2026-11-30). Never
+  force-push. Secret scanning and push protection are on (2026-12-02): if GitHub refuses a push,
+  stop and tell the owner; never bypass it. The merge commands and their order: `/next-step`,
+  step 5.
 - If a decision is needed that `state.md` doesn't settle, ask. Don't guess.
 
 ## Architecture (fixed)
@@ -86,12 +96,10 @@ Three layers that never mix. Code lives in `Foldscape/`:
 
 - The docs are for a stranger reading on GitHub first, organised by feature; a fresh Claude session
   is the second reader. Update a doc in the same commit as the change that would make it wrong.
-- Which doc a step must update, and how: `docs/howto.md`, "Docs for a step". Pictures come from
-  `scripts/docs-pictures.sh`, never by hand.
-- Before merging: `scripts/check-docs.py`, then a separate agent fact-checks every changed doc
-  against the code. Name only tests that exist, and label guesses as guesses.
-- The reason for a choice goes in the "Decisions" section of its feature page, and is rewritten
-  when the choice changes. There are no per-step notes (`docs/howto.md`, "Docs for a step").
+- Which doc a step must update, how decisions are recorded, and the fact-check before merging:
+  `docs/howto.md`, "Docs for a step". There are no per-step notes: the merge commit's message is
+  the step's record. Pictures come from `scripts/docs-pictures.sh`, never by hand.
+- Name only tests that exist, and label guesses as guesses.
 - Writing style: short, plain language, an example instead of a paragraph. Delete out-of-date text
   instead of adding caveats. No filler, no marketing tone.
 

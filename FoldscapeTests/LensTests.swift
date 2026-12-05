@@ -9,6 +9,16 @@ import Testing
 struct LensTests {
     static let renderer = Renderer()
 
+    /// A double-click focuses at the surface's distance ahead, as a multiple of the camera's
+    /// distance, within `focusRange` (step 35).
+    @Test func focusingAtADistance() {
+        var lens = Lens()
+        lens.setFocusDistance(6, cameraDistance: 3)
+        #expect(lens.focus == 2 && lens.focusDistance(cameraDistance: 3) == 6)
+        lens.setFocusDistance(1e-9, cameraDistance: 3)
+        #expect(lens.focus == Lens.focusRange.lowerBound)
+    }
+
     /// For 64 pixels and 8 lens points, every ray crosses the focus plane where the pinhole
     /// ray of its pixel does, and starts on the lens.
     @Test(arguments: [Lens(aperture: 0.05, focus: 1), Lens(aperture: 0.5, focus: 0.2), Lens(aperture: 0.01, focus: 40)])

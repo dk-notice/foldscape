@@ -172,7 +172,7 @@ final class ViewportView: MTKView {
             guard let surface else { return }
             let ahead = dot(surface - scene.camera.position, scene.camera.forward)
             var lens = state.scene.lens
-            lens.focus = (ahead / scene.camera.distance).clamped(to: Lens.focusRange)
+            lens.setFocusDistance(ahead, cameraDistance: scene.camera.distance)
             state.set(\.lens, to: lens, actionName: "Focus")
         }
     }

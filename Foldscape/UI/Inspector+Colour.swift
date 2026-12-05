@@ -181,13 +181,12 @@ extension Inspector {
     private func planeSwatch(_ index: Int) -> some View {
         let title = "Plane \(index + 1) Color"
         let actionName = "Change \(title)"
-        let colours = state.scene.material.planeColours
         return ColourSwatch(
             label: title,
-            colour: colours.indices.contains(index) ? colours[index] : Material.defaultPlaneColours[index],
+            colour: state.scene.material.planeColour(at: index),
             set: { newValue in
-                var material = state.scene.material.clamped()  // pads the list to every plane
-                material.planeColours[index] = newValue.clampedComponents(to: Material.colourRange)
+                var material = state.scene.material
+                material.setPlaneColour(newValue, at: index)
                 state.set(\.material, to: material, actionName: actionName)
             },
             onDrag: drag(actionName),

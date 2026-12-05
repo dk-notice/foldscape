@@ -124,6 +124,17 @@ nonisolated struct Timeline: Codable, Equatable {
 
     func index(of id: Key.ID) -> Int? { keys.firstIndex { $0.id == id } }
 
+    /// Where Previous Key goes from `time`: the last key before it, or the start. A key within
+    /// half a gap counts as the one the cursor is on, so it is skipped.
+    func previousKeyTime(before time: Double) -> Double {
+        keys.last { $0.time < time - Self.minimumGap / 2 }?.time ?? 0
+    }
+
+    /// Where Next Key goes from `time`: the first key after it, or the end.
+    func nextKeyTime(after time: Double) -> Double {
+        keys.first { $0.time > time + Self.minimumGap / 2 }?.time ?? length
+    }
+
     // MARK: Edits
 
     /// Adds a key at `time` (inside 0…length), or replaces the scene of the key already there.

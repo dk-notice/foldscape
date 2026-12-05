@@ -139,7 +139,7 @@ nonisolated extension Timeline {
     /// What a mark at `time` on a row showing `names` changes, for its tooltip: each keyed
     /// track's lines against that track's key before. A row of more than one track (a lane like
     /// Shape, or All keys) heads each track's lines with its name; a track keyed here that changes
-    /// nothing is left out. A track's first key says so instead. At most `limit` lines: the rest
+    /// nothing is left out. Tracks whose first key this is are named on one line instead. At most `limit` lines: the rest
     /// are counted, "and 5 more". Empty when the mark changes nothing (it is drawn hollow).
     /// `changes` works out one key's lines from the key before; the strip passes a cached one
     /// (`KeyChangeCache`), since the comparison is too slow to run for every mark at every redraw.
@@ -148,13 +148,13 @@ nonisolated extension Timeline {
                        changes: (Track.Name, _ before: Track.Key, _ key: Track.Key) -> [String]? = { _, _, _ in nil })
                        -> [String] {
         let headed = names.count > 1
-        var lines: [String] = []
+        var lines: [String] = [], firsts: [String] = []
         for name in names {
             let keys = track(name).keys
             guard let k = track(name).keyIndex(at: time) else { continue }
             let title = name.rawValue.prefix(1).uppercased() + name.rawValue.dropFirst()
             if k == 0 {
-                lines.append(headed ? "\(title): first key" : "First key: where this track starts")
+                firsts.append(title)
                 continue
             }
             guard keys[k].scene != keys[k - 1].scene else { continue }
@@ -167,6 +167,12 @@ nonisolated extension Timeline {
             } else {
                 lines += found
             }
+        }
+        // The first keys on one line, ahead of the changes.
+        if !firsts.isEmpty {
+            lines.insert(!headed ? "First key: where this track starts"
+                         : firsts.count == Track.Name.allCases.count ? "First key of every track"
+                         : "First key: \(firsts.joined(separator: ", "))", at: 0)
         }
         guard lines.count > limit else { return lines }
         return Array(lines.prefix(limit - 1)) + ["and \(lines.count - limit + 1) more"]

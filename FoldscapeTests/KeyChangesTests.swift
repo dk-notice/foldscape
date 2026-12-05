@@ -128,7 +128,11 @@ struct KeyChangesTests {
         changed.fractal.scale = 3
         document.addKey(changed, at: 2, in: [.placement, .shape])
         #expect(document.timeline.changeSummary(at: document.timeline.moments[0].time, in: Lane.shape.tracks, locale: Self.us)
-                == ["Placement: first key", "Shape: first key"])
+                == ["First key: Placement, Shape"])
+        #expect(document.timeline.changeSummary(at: 0, locale: Self.us) == ["First key: Placement, Shape"])
+        var all = document
+        all.addKey(SceneModel(), at: 0)
+        #expect(all.timeline.changeSummary(at: 0, locale: Self.us) == ["First key of every track"])
         #expect(document.timeline.changeSummary(at: document.timeline.moments[1].time, in: Lane.shape.tracks, locale: Self.us)
                 == ["Shape:", "   Scale \(SceneModel().fractal.scale.formatted()) → 3"])
     }

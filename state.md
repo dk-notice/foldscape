@@ -44,7 +44,7 @@ Keeping it short without losing anything:
   (All keys and five lanes, a selected key, hollow keys, lanes fold away, two control lines when
   narrow; the clipped timeline row is fixed). 38b done: hovering a key lists what it changes, from one table naming every saved
   value (`SettingName`).
-- **Next:** step 38c (inspector marks: clicking a lane's key opens its tab, agreed), then 38d (full turns; its proposal asks which axis a
+- **Next:** step 38b-2 (CI on GitHub, owner 2026-12-05; `docs/plan.md`), then step 38c (inspector marks: clicking a lane's key opens its tab, agreed), then 38d (full turns; its proposal asks which axis a
   Placement key turns about). The reopened-file key cameras (`docs/bugs.md`) waits for its own
   session. Start each with `/next-step`.
 

@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 38b done, next step 38c (inspector marks); 38a's lanes strip fixed the clipped timeline row.
+`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 38b done, next step 38b-2 (CI on GitHub, owner 2026-12-05), then 38c (inspector marks); 38a's lanes strip fixed the clipped timeline row.
 
 ## Finished steps
 
@@ -299,6 +299,19 @@ The step as first planned:
   field is stored with step 37's new file format, so no second file change is needed.
 
 **Done when:** the owner can build a short clip lane by lane, and each key shows what it changes.
+
+### 38b-2 — CI on GitHub (owner, 2026-12-05; before 38c)
+
+GitHub builds Foldscape and runs its checks on every push and pull request, so "the tests pass"
+has a witness besides the session. Add `.github/workflows/ci.yml` (the template's has the shape) on
+GitHub's `xcode-27` runner (macOS 27 with Xcode 27, Apple silicon). It runs `scripts/check-docs.py`,
+the build, and every test that doesn't need the GPU: GitHub's Macs are virtual, without a real GPU,
+so tests that render are left out of the CI run by a written list (the step works out which; the
+model tests, such as `SceneFileTests`, should run), and still run on the Mac in every session. Then
+delete the "No CI yet" note from `CLAUDE.md`.
+
+The owner sees: a green check or red cross beside each commit and pull request on GitHub. Tested
+by a passing run, and by a test broken on purpose on a throwaway branch, which must turn it red.
 
 ### 39 — Mixer weight per track
 Reuse the tracks in the mixer: blend only colors, only shape, … (idea: Mixer).

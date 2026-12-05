@@ -150,7 +150,7 @@ Three layers that never mix. Code lives in `Foldscape/`:
 - Claude pushes `main` to GitHub after a merge whose tests passed (owner, 2026-11-30).
 - Secret scanning and push protection are on (2026-12-02).
 - **No CI yet** (2026-12-05): the repository has no `.github/workflows/ci.yml`, so the shared rules
-  about CI, and `/next-step`'s CI check after a push, don't apply until one is added. Say so
+  about CI, and `/next-step`'s CI check after a push, don't apply until step 38b-2 adds it. Say so
   instead of reporting a CI run.
 
 ## Code style for this project

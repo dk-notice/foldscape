@@ -17,6 +17,8 @@ how the number rows, color swatches and checkboxes behave. In short:
   own settings back and leaves the other sections'.
 - A number row is one strip: drag the bar, or click the number to type. Move the pointer above or
   below the bar while dragging, or hold Option, for fine control.
+- With a timeline, a red dot left of a row means it changes in the clip, and a tint means the
+  selected key changes it ([Timeline and video](timeline-and-video.md), How to use it).
 - Rest the pointer on any row for a tooltip: what the setting
   does and, where it helps, which way to move it ("0: all sharp. A little makes the fractal look
   small, like a macro photo").
@@ -66,7 +68,9 @@ every button that changes the scene through `FileMenu.afterEditing`, so a half-t
 All in `Foldscape/UI/`:
 
 - `Inspector.swift`: the tabs, which sections are open, the row functions (`row`, `numberRow`, `xyzRows`), `note`, `colourSwatch`,
-  `toggleRow` and `drag`.
+  `toggleRow` and `drag`, and the timeline marks it passes to the rows.
+- `SettingMark.swift`: `.marked(…)`, a row's tint and red dot (step 38c). Every row that shows a
+  saved value is tagged with its `SettingName` path (`InspectorMarkTests`).
 - `Inspector+Camera.swift`, `Inspector+Fractal.swift`, `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+FoldPlanes.swift`,
   `Inspector+Transforms.swift`, `Inspector+Colour.swift`, `Inspector+Finish.swift`, `Inspector+Lights.swift`,
   `Inspector+Sky.swift`, `Inspector+Fog.swift`, `Inspector+Ground.swift`, `Inspector+Lens.swift`,

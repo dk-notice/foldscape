@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 38b done, next step 38c (inspector marks); 38a's lanes strip fixed the clipped timeline row.
+`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 38c done, next step 38d (full turns); 38a's lanes strip fixed the clipped timeline row.
 
 ## Finished steps
 
@@ -67,6 +67,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 37b | Edit rules per track: an edit keys only the tracks it changes (orbiting only Camera), a track without keys takes edits in the live scene, a new key takes the easing before it; Add Key fills a mark only some tracks key; any edit that adds a key is an undo step; clearing a track (model only) keeps its value at the cursor ([Timeline and video](features/timeline-and-video.md)) |
 | 38a | The lanes strip: a control line above a full-width ruler with an All keys row and five lanes (Camera, Shape, Surface, Light, Look), each with a + and Clear Lane; a clicked key is selected and the key controls act on it alone; keys that change nothing drawn hollow; the lanes fold away; the controls take two lines in a narrow strip, fixing the clipped row ([Timeline and video](features/timeline-and-video.md)) |
 | 38b | The hover list: hovering a key lists what it changes against its track's key before (`Yaw -126° → -66°`), headed by track on a row of several, first keys on one line, cut to eight lines; every saved value named in one table with a test that none is missing ([Timeline and video](features/timeline-and-video.md)) |
+| 38c | Inspector marks: a red dot on every row that changes in the clip, a tint on the rows the selected key changes, marks on section headings; clicking a lane's key opens its tab; every row tagged with its saved name, with a test that none is missing ([Timeline and video](features/timeline-and-video.md)) |
 
 ## Batch-end checks
 
@@ -277,12 +278,12 @@ How it works, Decisions). Hovering a key lists what it changes against its track
 cut short; colors say only "changed". The list compares the keys' saved settings value by value,
 with a table in the model naming each value; a test fails for a value with no name.
 
-**38c — Inspector marks:** clicking a key highlights the inspector rows it changes, and a red dot
-marks every setting that changes in the clip. Each inspector row is tagged with the setting it
-shows, from 38b's table. Clicking a lane's key opens that lane's inspector tab (Look opens the
-Camera tab); an All keys key leaves the tab alone (owner agreed 2026-12-05). Rows can be tagged
-with `SettingName` paths (`camera.yaw`, `material.planeColours[2]`): a row is changed when a
-value at or under its path differs.
+**38c — Inspector marks.** Done: [Timeline and video](features/timeline-and-video.md) (How to
+use, How it works, Decisions). A red dot on every row that changes in the clip; a tint on the
+rows the selected key changes (any selected key, not only a clicked one; none while playing);
+section headings carry their rows' marks, open or closed; vectors marked per axis (owner agreed
+2026-12-05). Clicking a lane's key opens its tab (Look opens Camera); an All keys key leaves the
+tab alone.
 
 **38d — Full turns** (below), with its own proposal: which axis a Placement key turns about.
 

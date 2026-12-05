@@ -14,7 +14,7 @@ enum VideoRenderOutcome: Equatable {
 }
 
 /// Renders a video frame by frame into a `VideoFolder` (step 14). Each frame is an ordinary
-/// scene from `Timeline.scene(at:)` given to a `FinalRender`: the renderer never sees the
+/// scene from `Timeline.scene(at:over:)` given to a `FinalRender`: the renderer never sees the
 /// timeline, and the window's playback clock plays no part (frame `n` is always at `n ÷ rate`).
 ///
 /// Frames already in the folder are skipped (resume); a frame stopped half-way is started

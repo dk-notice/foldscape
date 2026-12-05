@@ -63,6 +63,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | Export timing b | A video's frames are written while the next renders, up to three at once: HD at 32 samples in 7 % less time, at 8 samples 25 % less, 4K 16-bit drafts 62 % less; frames byte-identical; the estimate counts the overlap |
 | 35 | Scene rules into the model: `SceneDocument` decides where an edit at the cursor goes, what deleting the last key leaves and how undo leaves cameras alone, with its own tests; previous / next key, the playing clock, plane color top-up and focusing at a distance moved into the model too; typed Yaw and light Azimuth wrap round (270 → −90) |
 | 36 | Timeline lanes design: eight tracks shown as five lanes, a key holding its whole track, edits keyed to their own track, old clips converted exactly; a mock-up agreed, research on other programs ([research/timeline-lanes.md](research/timeline-lanes.md)) |
+| 37a | Timeline tracks: eight tracks of keys in the model, each playing on its own, a track without keys showing the live scene; the track list as data with a test that every setting is in one track; files store tracks by name (version 2 only with keys); old clips convert to the fewest keys and play frame for frame as before; the strip works on moments ([Timeline and video](features/timeline-and-video.md)) |
 
 ## Batch-end checks
 
@@ -240,7 +241,8 @@ so lights can get ids by their place in the list whenever a lane per light needs
 (`docs/ideas.md`). The file version goes up only for files with keys, so presets, rendered images
 and files without keys still open in 1.3.
 
-**37a — Tracks, playback and file** (nothing new on screen):
+**37a — Tracks, playback and file** (nothing new on screen). Done:
+[Timeline and video](features/timeline-and-video.md) (How it works, Decisions).
 - The track list as data in the model: every setting, where it lives in `SceneModel`, which track
   holds it; a test that every setting is in exactly one track. Lanes are display only.
 - Keys per track, each holding its whole track; each track plays on its own with today's blend

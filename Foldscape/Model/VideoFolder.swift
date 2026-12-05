@@ -2,7 +2,7 @@ import Foundation
 
 /// The folder a video renders into (step 14): one PNG per frame, `frame_00000.png` on, plus
 /// what was rendered, so an interrupted render can carry on later:
-/// - `video.foldscape`: the timeline, an ordinary scene file (File → Open shows the video's scene);
+/// - `video.foldscape`: the timeline and the live scene, an ordinary scene file (File → Open shows the video's scene);
 /// - `video-render.json`: size, frame rate, samples, format and noise (`Record`).
 /// A frame is written under a `.partial.png` name and renamed when complete, so a frame file
 /// that exists is always whole, even after a crash or Quit mid-frame.

@@ -81,7 +81,8 @@ extension AppState {
 
     private func write(to url: URL) -> Bool {
         do {
-            // With keys, `scene` is the picture at the cursor: what an older Foldscape would open.
+            // With keys, `scene` is the picture at the cursor; opened again it becomes the live
+            // scene, which gives the settings of tracks with no keys.
             try SceneFile.data(for: scene, mixer: mixer, timeline: timeline).write(to: url, options: .atomic)
             fileURL = url
             markSaved()

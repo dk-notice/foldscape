@@ -48,7 +48,9 @@ happens each time the picture is drawn. The maths of the fractals and the render
   which inspector tab). Not part of the scene: not saved in scene files, not undone (the inspector tab and whether the
   strip shows are remembered between launches).
 - **A and B, mix:** the mixer blends the scene being edited (A) towards another (B).
-- **Key:** a whole scene stored at a time on the timeline. Between keys, the picture is their blend.
+- **Track** and **key:** the timeline has eight tracks (Camera, Placement, Shape, Surface, Lights,
+  Sky, Lens, Post); a key holds one track's settings at a time. Between two keys of a track, its
+  settings are their blend; a track with no keys shows the live scene's.
 
 ## Folders
 
@@ -96,8 +98,9 @@ timeline all work on plain data and can be tested without a GPU.
 | `Lens`, `Post` | Aperture and focus; exposure, tone map, `Grade`, vignette, grain, chromatic aberration, `Glow`. |
 
 Around the scene: `SceneDocument` (the scene, mixer and timeline as one, with where an edit goes and
-what undo puts back), `Mixer` (A, B and the amount), `Timeline` (keys with easing; `CameraPath` is its
-smooth camera curve), `Playback` (the playing clock), `Blend` (how every setting blends between two scenes), `SceneFile` (the
+what undo puts back), `Mixer` (A, B and the amount), `Timeline` (tracks of keys with easing; `Track` and
+`TrackSetting` say which settings each track holds; `CameraPath` is the Camera track's smooth
+curve), `Playback` (the playing clock), `Blend` (how every setting blends between two scenes), `SceneFile` (the
 `.foldscape` JSON and the scene inside PNG and HEIC renders), `PresetLibrary`, `FinalRenderSettings`,
 `VideoRenderSettings` and `VideoFolder` (a video's frames and resuming), `RenderFileName`
 (a final render's dated name), `Autosave` (the crash backup's files), `Direction` (degrees and the
@@ -239,8 +242,9 @@ one ordinary scene, and the window (with one light alone while Solo is held), fi
 draw that (a video reads the timeline directly):
 
 - no keys: the scene blended towards B (`Mixer`); at A, the scene itself;
-- on a key: that key's scene blended towards B;
-- between keys: the timeline's blend at the cursor (`Timeline.scene(at:)`), no mixer;
+- on a key: the scene there blended towards B;
+- between keys: the timeline's blend at the cursor (`Timeline.scene(at:over:)`, each track's
+  settings over the live scene), no mixer;
 - playing: the timeline at the clock's time, worked out when the renderer asks each frame, so
   playback keeps to real time and nothing else redraws.
 
@@ -267,8 +271,8 @@ reads back whole, moves it into place and only then removes the frames (unless K
 
 ## Files, presets, undo
 
-- **Scene files** (`.foldscape`): JSON with a format name, version 1, the scene, and the mixer and
-  timeline when they're in use. Everything read is clamped; missing fields take their defaults (or, for material, lighting and post, the look older files had), so a
+- **Scene files** (`.foldscape`): JSON with a format name, a version (2 with timeline keys, else 1),
+  the scene, and the mixer and timeline when they're in use. Everything read is clamped; missing fields take their defaults (or, for material, lighting and post, the look older files had), so a
   new setting needs no new version and old files always open. A damaged mixer or timeline is dropped
   rather than refusing the file. Older `.json` scenes open too.
 - **Presets** are single scenes: built-in ones in `Foldscape/Presets/`, saved ones in

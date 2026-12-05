@@ -27,12 +27,12 @@ nonisolated struct SceneDocument: Equatable {
     /// with keys adds one there.
     func isBetweenKeys(at time: Double) -> Bool { !timeline.isEmpty && keyIndex(at: time) == nil }
 
-    /// Add Key has something to do at `time`: no moment there, or one where a track has no key
-    /// (an edit there keyed only some tracks).
-    func canAddKey(at time: Double) -> Bool {
+    /// Add Key (for `names`, every track unless given) has something to do at `time`: no moment
+    /// there, or one where one of those tracks has no key (an edit there keyed only some tracks).
+    func canAddKey(at time: Double, in names: [Track.Name] = Track.Name.allCases) -> Bool {
         guard let m = keyIndex(at: time) else { return true }
         let moment = timeline.moments[m].time
-        return Track.Name.allCases.contains { timeline.track($0).keyIndex(at: moment) == nil }
+        return names.contains { timeline.track($0).keyIndex(at: moment) == nil }
     }
 
     /// The scene an edit at `time` starts from: the live scene without keys, otherwise each
@@ -61,31 +61,36 @@ nonisolated struct SceneDocument: Equatable {
     /// undo step even when it only moved the camera.
     func addsKey(_ next: SceneDocument) -> Bool { next.timeline.keyCount > timeline.keyCount }
 
-    /// Adds a key in every track at `time` holding `scene` (the scene there, camera included).
-    /// Returns the key's time: right beside a neighbour it lands a little further on. On a key it
-    /// replaces its settings.
+    /// Adds a key in each of `names` (every track unless given; a lane's + gives its tracks) at
+    /// `time` holding `scene` (the scene there, camera included). Returns the key's time: right
+    /// beside a neighbour it lands a little further on. On a key it replaces its settings.
     @discardableResult
-    mutating func addKey(_ scene: SceneModel, at time: Double) -> Double {
-        timeline.addKey(scene, at: time)
+    mutating func addKey(_ scene: SceneModel, at time: Double, in names: [Track.Name] = Track.Name.allCases) -> Double {
+        timeline.addKey(scene, at: time, in: names)
     }
 
-    /// Removes every track's key at moment `index`. A track left with no keys hands its settings
-    /// as they were there to the live scene, so the picture stays where it was; deleting the last
-    /// key makes the whole scene, camera included, the live scene.
-    mutating func deleteKey(at index: Int) {
-        let before = scene(at: timeline.moments[index].time)
+    /// Removes the keys of `names` (every track unless given) at their moment `index`. A track
+    /// left with no keys hands its settings as they were there to the live scene, so the picture
+    /// stays where it was; deleting the last key makes the whole scene, camera included, the live
+    /// scene.
+    mutating func deleteKey(at index: Int, in names: [Track.Name] = Track.Name.allCases) {
+        let before = scene(at: timeline.moments(in: names)[index].time)
         let hadKeys = Track.Name.allCases.filter { !timeline.track($0).keys.isEmpty }
-        timeline.removeMoment(at: index)
+        timeline.removeMoment(at: index, in: names)
         for name in hadKeys where timeline.track(name).keys.isEmpty {
             name.copy(from: before, into: &liveScene)
         }
     }
 
-    /// Removes every key of track `name`, leaving its settings as they are at `time` in the live
-    /// scene, so the picture there doesn't jump (step 37b; FilmCraft does the same).
-    mutating func clearTrack(_ name: Track.Name, at time: Double) {
-        name.copy(from: scene(at: time), into: &liveScene)
-        timeline.removeKeys(of: name)
+    /// Removes every key of `names` (a lane's tracks), leaving their settings as they are at
+    /// `time` in the live scene, so the picture there doesn't jump (step 37b; FilmCraft does the
+    /// same).
+    mutating func clearTracks(_ names: [Track.Name], at time: Double) {
+        let before = scene(at: time)
+        for name in names {
+            name.copy(from: before, into: &liveScene)
+            timeline.removeKeys(of: name)
+        }
     }
 
     // MARK: Undo

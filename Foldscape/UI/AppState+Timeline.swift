@@ -11,8 +11,36 @@ extension AppState {
 
     func goToStart() { currentTime = 0 }
 
-    /// The key at the cursor, for the strip and menus.
-    var keyAtCursor: Timeline.Moment? { keyIndexAtCursor.map { timeline.moments[$0] } }
+    /// The selected key: the selected lane's key at the cursor, or else the All keys row's. The
+    /// strip's key controls and Delete Key act on it.
+    var keyAtCursor: Timeline.Moment? {
+        let tracks = selectedKeyLane.tracks
+        return timeline.momentIndex(at: currentTime, in: tracks).map { timeline.moments(in: tracks)[$0] }
+    }
+
+    /// `selectedLane` while it has a key at the cursor; nil (the All keys row) otherwise.
+    var selectedKeyLane: Lane? {
+        guard let lane = selectedLane, timeline.momentIndex(at: currentTime, in: lane.tracks) != nil else { return nil }
+        return lane
+    }
+}
+
+extension Optional where Wrapped == Lane {
+    /// A lane's tracks, or every track for nil (the All keys row).
+    var tracks: [Track.Name] { self?.tracks ?? Track.Name.allCases }
+}
+
+extension Lane {
+    /// On screen: the lane's label and undo names.
+    var title: String {
+        switch self {
+        case .camera: "Camera"
+        case .shape: "Shape"
+        case .surface: "Surface"
+        case .light: "Light"
+        case .look: "Look"
+        }
+    }
 }
 
 // MARK: Playback

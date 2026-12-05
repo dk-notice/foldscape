@@ -152,6 +152,8 @@ Three layers that never mix. Code lives in `Foldscape/`:
 - **No CI yet** (2026-12-05): the repository has no `.github/workflows/ci.yml`, so the shared rules
   about CI, and `/next-step`'s CI check after a push, don't apply until step 38b-2 adds it. Say so
   instead of reporting a CI run.
+- **Cloud sessions also push here** (owner, 2026-12-05): at the start of every session, before
+  reading `state.md`, run `git fetch`; if `origin/main` is ahead of `main`, pull it first.
 
 ## Code style for this project
 

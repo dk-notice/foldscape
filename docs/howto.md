@@ -565,6 +565,12 @@ and the rules a step must respect.
 
 Foldscape's own steps for the shared procedures above.
 
+### Writing a test
+
+- To prove a test catches a fault, commit the step's work first, then plant the fault and undo it
+  with `git checkout <file>`. Never `git checkout` a file with uncommitted edits: it throws them
+  away.
+
 ### Docs for a step
 
 - **README** also for a control, a preset, a picture or a change to the build.

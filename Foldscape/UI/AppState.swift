@@ -188,7 +188,7 @@ final class AppState {
     @ObservationIgnored var makeFinalRender: ((SceneModel, SIMD2<Int>, Int, Int) -> FinalRender)?
     /// Times a short trial render of these scenes (each with its random offset) at this aspect,
     /// for the export dialogs' estimate: seconds per pixel per sample (`ExportTrial`), or nil
-    /// if it failed or was cancelled. Set by `MetalViewport`.
+    /// if it failed, was cancelled or had no scenes. Set by `MetalViewport`.
     @ObservationIgnored var measureExportCost: (([(SceneModel, randomOffset: Int)], _ aspect: Double) async -> Double?)?
     @ObservationIgnored var finalRenderTask: Task<Void, Never>?
 

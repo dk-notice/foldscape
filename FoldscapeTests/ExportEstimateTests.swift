@@ -64,9 +64,14 @@ struct ExportEstimateTests {
         far.camera.distance *= 2
         near.camera.distance *= 0.25
         let renderer = PostTests.renderer
-        let farCost = try await ExportTrial.secondsPerPixelSample(renderer: renderer, scenes: [(far, 0)], aspect: 16.0 / 9)
-        let nearCost = try await ExportTrial.secondsPerPixelSample(renderer: renderer, scenes: [(near, 0)], aspect: 16.0 / 9)
+        let farCost = try #require(try await ExportTrial.secondsPerPixelSample(renderer: renderer, scenes: [(far, 0)], aspect: 16.0 / 9))
+        let nearCost = try #require(try await ExportTrial.secondsPerPixelSample(renderer: renderer, scenes: [(near, 0)], aspect: 16.0 / 9))
         #expect(farCost > 0 && farCost.isFinite)
         #expect(nearCost > farCost)
+    }
+
+    /// No scenes is no estimate, not "about 0 s".
+    @Test func aTrialOfNoScenesGivesNoCost() async throws {
+        #expect(try await ExportTrial.secondsPerPixelSample(renderer: PostTests.renderer, scenes: [], aspect: 1) == nil)
     }
 }

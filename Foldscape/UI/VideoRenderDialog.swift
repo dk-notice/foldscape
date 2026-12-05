@@ -9,8 +9,11 @@ import SwiftUI
 struct VideoRenderDialog: View {
     @Bindable var state: AppState
     @Environment(\.dismiss) private var dismiss
-    /// The trial render's seconds per pixel per sample; nil while it runs (`ExportTrial`).
+    /// The trial render's seconds per pixel per sample (`ExportTrial`): nil until the first
+    /// trial is done, then kept while a newer one runs, so the line doesn't flicker.
     @State private var secondsPerPixelSample: Double?
+    /// True if the last trial gave no number: the estimate then leaves the time out.
+    @State private var trialFailed = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -84,11 +87,13 @@ struct VideoRenderDialog: View {
         .frame(width: 440)
         // Again when the frames or the shape change; size and samples only scale it.
         .task(id: trial) {
-            secondsPerPixelSample = nil
             let scenes = trial.frames.compactMap { frame in
                 state.timeline.scene(at: trial.time(frame)).map { ($0, VideoRender.randomOffset(frame: frame)) }
             }
-            secondsPerPixelSample = await state.measureExportCost?(scenes, trial.aspect)
+            let cost = await state.measureExportCost?(scenes, trial.aspect)
+            guard !Task.isCancelled else { return }  // a newer trial took over
+            secondsPerPixelSample = cost
+            trialFailed = cost == nil
         }
     }
 
@@ -163,7 +168,7 @@ struct VideoRenderDialog: View {
                 secondsPerPixelSample: secondsPerPixelSample, pixels: size, samples: settings.samples,
                 frames: frames.count, sixteenBit: settings.format.frameFormat != .png,
                 movie: settings.format.isMovie)))
-        } else {
+        } else if !trialFailed {
             parts.append("measuring time…")
         }
         parts.append("up to " + RenderText.gigabytes(diskBytes(frames: frames.count)) + " of disk")

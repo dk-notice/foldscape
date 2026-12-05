@@ -22,16 +22,15 @@ enum ExportTrial {
     /// Average seconds per pixel per sample over `scenes` (each with its random offset),
     /// rendered at `aspect`'s shape. Measured as GPU time, not by the clock, because the
     /// window's own frames run between the trial's jobs and would count as the scene's; then
-    /// scaled by `clockPerGPUSecond`.
+    /// scaled by `clockPerGPUSecond`. Nil with no scenes.
     static func secondsPerPixelSample(renderer: Renderer, scenes: [(SceneModel, randomOffset: Int)],
-                                      aspect: Double) async throws -> Double {
+                                      aspect: Double) async throws -> Double? {
+        guard !scenes.isEmpty else { return nil }
         let size = size(aspect: aspect)
         // An idle GPU runs slowly at first: without this the first trial after the window had
         // settled measured 1.7 times the time of the same trial a moment later.
-        if let (scene, randomOffset) = scenes.first {
-            try await FinalRender(renderer: renderer, scene: scene, width: size.x, height: size.y,
-                                  samples: samples, randomOffset: randomOffset).run()
-        }
+        try await FinalRender(renderer: renderer, scene: scenes[0].0, width: size.x, height: size.y,
+                              samples: samples, randomOffset: scenes[0].randomOffset).run()
         var total = 0.0
         for (scene, randomOffset) in scenes {
             let render = FinalRender(renderer: renderer, scene: scene, width: size.x, height: size.y,
@@ -39,6 +38,6 @@ enum ExportTrial {
             try await render.run()
             total += render.gpuSeconds
         }
-        return clockPerGPUSecond * total / Double(max(scenes.count, 1)) / (Double(size.x * size.y) * Double(samples))
+        return clockPerGPUSecond * total / Double(scenes.count) / (Double(size.x * size.y) * Double(samples))
     }
 }

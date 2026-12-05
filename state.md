@@ -1,7 +1,7 @@
 # State
 
 Updated: 2026-12-05 (step 38c done)
-Last workflow retro: 2026-12-05 (`/workflow-retro`; the next one covers what came after)
+Last workflow retro: 2026-12-05, afternoon (`/workflow-retro`, after step 38c; the next one covers what came after)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves

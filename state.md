@@ -1,6 +1,7 @@
 # State
 
-Updated: 2026-12-05 (step 37b done)
+Updated: 2026-12-05 (step 37b done; workflow retro)
+Last workflow retro: 2026-12-05 (`/workflow-retro`; the next one covers what came after)
 
 The project's current snapshot: where things stand, what's next, and the decisions every step must
 respect. Rules for this file:
@@ -23,24 +24,10 @@ respect. Rules for this file:
 - **Releases (owner, 2026-12-04):** each batch's tag becomes a notarized download on GitHub
   Releases, made by `scripts/release.sh` (`docs/features/releases.md`). The `foldscape-notary`
   keychain profile is already set up on this Mac.
-- **Housekeeping after 1.3 is done** (2026-12-04): number boxes select on click, "Focus at",
-  presets stored in full, the app icon, two build warnings. One tweak is left (bars to judge at
-  full size).
 - **Order chosen** (2026-12-04; `docs/plan.md`): the open bugs (one session each) and export
   timing; Batch 4, timeline lanes (steps 35–40, owner: lanes kept being pushed off); Batch 5,
   shape review (41–46); Batch 6, new kinds of shape; Batches 7 and 8, deep zoom; Batch 9,
   architecture (candidate).
-- **Title-bar double-click bug closed without code** (2026-12-04, owner): it is a macOS 27.0
-  fault in any window whose title shares a row with its toolbar; recorded under Known limits in
-  `docs/features/files-and-presets.md`, to re-check after a macOS update.
-- **"Save changes?" after undo closed without code** (2026-12-04, owner): the drag that closed a
-  color popover also turned the view, and the camera is saved but never undone; recorded under
-  Known limits in `docs/features/files-and-presets.md`.
-- **Light ball rim bug fixed** (2026-12-04): a drag keeps its side from the press, and past the
-  rim it is held half a degree inside (`docs/features/lights.md`, Decisions).
-- **Export timing done** (2026-12-04): the render dialogs' time comes from a short trial render
-  through the export's own code (a, `docs/features/final-render.md`), and a video's frames are
-  written while the next renders, up to three at once (b, `docs/features/timeline-and-video.md`).
 - **Batch 4 (timeline lanes) under way.** Step 35 done (2026-12-04): the edit rules are
   `SceneDocument` in Model (`docs/features/timeline-and-video.md`); typed Yaw and light Azimuth
   wrap round (owner agreed). Step 36 done (2026-12-05): the lanes design is agreed, eight tracks

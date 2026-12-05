@@ -24,6 +24,3 @@ bugs: they are under "Known limits" on the feature's page in [features/](feature
 - **Timeline row clipped in a narrow window** (seen in 27c's screenshot, window about 1000 points
   wide): the row's left end is cut off and Add Key / Delete Key show as "Ad…" / "Del…". The mixer
   line above fits. → housekeeping, or with step 38's lane rows.
-- **A light dragged to the ball's rim from behind may come back in front** (seen while reading
-  `LightBall.swift`, 2026-12-02; not reproduced): the side is re-read from the last position's z on
-  each move, and at the rim z is ±0. → reproduce first, with a test.

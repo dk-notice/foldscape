@@ -20,9 +20,9 @@ struct LightBall: View {
     let state: AppState
     var diameter: CGFloat = 132
 
-    /// The light this ball drags and where it is, in the camera's terms; nil when not dragging.
-    /// The scene's light isn't observed mid-drag (`movingLighting`), so the ball keeps its own copy.
-    @State private var dragged: (light: LightChoice, inView: SIMD3<Double>)?
+    /// The light this ball drags and where it is; nil when not dragging. The scene's light isn't
+    /// observed mid-drag (`movingLighting`), so the ball keeps its own copy.
+    @State private var dragged: Drag?
     /// The press was used up (a double-click's second half, or a headlight picked): the rest of it
     /// moves nothing.
     @State private var pressIsUsedUp = false
@@ -60,7 +60,7 @@ struct LightBall: View {
         let shown = state.shownLight
         let dots = lighting.choices.compactMap { choice -> Dot? in
             guard let light = lighting.light(choice) else { return nil }
-            let inView = (dragged?.light == choice ? dragged?.inView : nil) ?? light.inView(of: camera)
+            let inView = dragged?.light == choice ? dragged!.inView : light.inView(of: camera)
             return Dot(light: choice, inView: inView, colour: Self.colour(of: light),
                        isHeadlight: light.kind == .headlight)
         }
@@ -73,6 +73,35 @@ struct LightBall: View {
         guard light.brightness > 0, strongest >= 0.002 else { return nil }
         let c = light.colour / strongest
         return Color(.sRGBLinear, red: c.x, green: c.y, blue: c.z)
+    }
+
+    /// One drag of a light on the ball: where it is, in the camera's terms (`Light.inView`), and
+    /// the side it stays on, decided once at the press. Reading the side again from the last
+    /// position's depth lost it at the rim, where the depth is −0 and `< 0` calls that the front.
+    struct Drag {
+        let light: LightChoice
+        /// 1: lights the side we see; −1: shines from behind the scene.
+        let side: Double
+        private(set) var inView: SIMD3<Double>
+
+        /// How far inside the rim a drag past it is held: half a degree short of side-on, so a
+        /// light let go there still has a side when the next drag reads it back from the scene.
+        static let rimHold = cos(0.5 * Double.pi / 180)
+
+        init(_ light: LightChoice, from inView: SIMD3<Double>) {
+            self.light = light
+            self.side = inView.z < 0 ? -1 : 1
+            self.inView = inView
+        }
+
+        /// Puts the light under (x, y) on a ball of radius 1, up positive, on the drag's side.
+        /// Past the rim it's held just inside it.
+        mutating func move(toX x: Double, y: Double) {
+            var x = x, y = y
+            let length = hypot(x, y)
+            if length > Self.rimHold { x *= Self.rimHold / length; y *= Self.rimHold / length }
+            inView = SIMD3(x, y, side * (max(0, 1 - x * x - y * y)).squareRoot())
+        }
     }
 
     private func point(for inView: SIMD3<Double>) -> CGPoint {
@@ -162,7 +191,7 @@ struct LightBall: View {
                     return
                 }
                 let at = point(for: hit.inView)
-                dragged = (hit.light, hit.inView)
+                dragged = Drag(hit.light, from: hit.inView)
                 grabOffset = CGSize(width: drag.startLocation.x - at.x, height: drag.startLocation.y - at.y)
                 return  // a press on a dot moves nothing until the mouse moves
             }
@@ -172,25 +201,14 @@ struct LightBall: View {
                 pressIsUsedUp = true
                 return
             }
-            dragged = (shown, light.inView(of: state.scene.camera))
+            dragged = Drag(shown, from: light.inView(of: state.scene.camera))
             grabOffset = .zero
         }
-        guard let current = dragged else { return }
-        moveLight(current.light,
-                  to: CGPoint(x: drag.location.x - grabOffset.width, y: drag.location.y - grabOffset.height),
-                  keepingSide: current.inView.z < 0 ? -1 : 1)
-    }
-
-    /// Puts the light under `location`, on the front (`side` 1) or the back (−1). Outside the ball
-    /// it's held at the rim, where the light is side-on.
-    private func moveLight(_ light: LightChoice, to location: CGPoint, keepingSide side: Double) {
-        var x = (location.x - centre.x) / radius
-        var y = (centre.y - location.y) / radius
-        let length = hypot(x, y)
-        if length > 1 { x /= length; y /= length }
-        let inView = SIMD3(x, y, side * (max(0, 1 - x * x - y * y)).squareRoot())
-        dragged = (light, inView)
-        state.placeLight(light, inView: inView)
+        guard var current = dragged else { return }
+        let location = CGPoint(x: drag.location.x - grabOffset.width, y: drag.location.y - grabOffset.height)
+        current.move(toX: (location.x - centre.x) / radius, y: (centre.y - location.y) / radius)
+        dragged = current
+        state.placeLight(current.light, inView: current.inView)
     }
 
     private func endDrag() {

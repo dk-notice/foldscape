@@ -168,7 +168,8 @@ about 25–28% per light.
   put in the picture while orbiting; azimuth 0 lights from behind the camera; mixed switches blend
   without a jump (straight and smooth camera paths); drag directions; a drag is one undo step.
 - `LightBallTests`: a ball point comes back as the same point with the tilted default camera; the
-  ball's directions mean what they show; a ball drag is one undo step; flipping mirrors front to back.
+  ball's directions mean what they show; a ball drag is one undo step; flipping mirrors front to back;
+  a drag past the rim and back stays on its side; a light let go past the rim keeps its side.
 - `LightHandlingTests`: an extra light goes where the ball says; names for each direction; the
   default sun's name matches its hollow dot; Solo keeps only the shown light and changes only the
   window's picture; a picture drag moves the picked extra light only; a picked headlight can't be
@@ -209,6 +210,9 @@ about 25–28% per light.
 - Lights straight on overlap the headlight's diamond in the middle of the ball; a press there picks
   the shown light first.
 - The angle boxes update when a drag ends, not during it.
+- A light exactly side-on has no side: rounding decides whether the next ball drag starts in
+  front or behind. Typed angles can put it there, and so can a picture drag to straight up or
+  down with a level camera; a ball drag can't.
 - Keep Mix halfway between two different kinds keeps a light at (near) brightness 0.
 - The headlight stays on the camera's view: it can be carried ahead, not to the side, and not
   aimed away from the view.
@@ -247,7 +251,12 @@ about 25–28% per light.
 - **Azimuth and Elevation are number boxes, without sliders.** The ball does the sliders' job;
   the boxes stay for exact values. (step 21b)
 - **Straight up or down keeps the old azimuth** (`Light.setInView`): azimuth means nothing there.
-  Past the ball's rim a drag is held at the rim (side-on), on the side it started. (step 21b)
+  Past the ball's rim a drag is held half a degree short of side-on, on the side it started
+  (step 21b; `LightBall.Drag`). The side is decided once, at the press: read again from the
+  last position's depth, it was lost at the rim, where the depth is −0 and `< 0` calls that the
+  front, so a light dragged from behind past the rim came back in front. Held exactly side-on, a
+  light let go there had no side for the next drag; half a degree keeps it and doesn't show in
+  the picture (the name already says neither within about 3°).
 - **The sun is handled as a `Light`** (`Lighting.sun`), so the sun and the extra lights share one
   blend rule, one Follows camera conversion and the ball maths. The sun's fields in the file are
   unchanged. (steps 23a, 23b)

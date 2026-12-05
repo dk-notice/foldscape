@@ -155,15 +155,13 @@ Three layers that never mix. Code lives in `Foldscape/`:
 
 ## Code style for this project
 
-- No protocols or generics until a second concrete case exists.
 - **Spelling:** anything shown on screen (labels, menus, tooltips, alerts, undo names) uses US
   spelling: "color", not "colour" (owner, 2026-11-29). Code names and file keys keep "colour"
   (`planeColours`, `sunColour`, `ColourSwatch`): the keys are in every saved scene and preset.
 - File and function names in domain terms: `FoldPlane.swift`, `distanceEstimate()`, `accumulate()`.
 - The main kernel reads top to bottom like the algorithm: generate ray → march → shade → accumulate.
   Each stage is a named function.
-- Comments explain what the *math* means. Debug views are first-class (normals, step count, depth,
-  distance estimate): keep them working.
+- The debug views to keep working: normals, step count, depth, distance estimate.
 
 ## Documentation in this project
 
@@ -172,16 +170,15 @@ Three layers that never mix. Code lives in `Foldscape/`:
 ## Testing in this project
 
 - One suite: `scripts/test.sh SceneFileTests`; one test:
-  `scripts/test.sh SceneFileTests/roundTripKeepsEveryValue`. Never `xcodebuild test` by hand.
-- A failed reference picture means "look at it" (`docs/howto.md`, "Reference images").
+  `scripts/test.sh SceneFileTests/roundTripKeepsEveryValue`.
+- The stored references are pictures: how to look at a failed one and re-approve it is in
+  `docs/howto.md`, "Reference images".
 
 ## Where things are in this project
 
-- `docs/plan.md` (the step's own section) before a step; `docs/how-it-works.md` (terms, layers,
-  one frame) before one that touches the renderer or shaders. `/next-step` lists the reading by
-  kind of step.
-- `docs/howto.md`: before testing, timing, checking it works on screen, or adding a scene part or a function
-  constant.
+- `docs/how-it-works.md` (terms, layers, one frame) also before any step that touches the
+  renderer or shaders.
+- `docs/howto.md` also before timing a shader, or adding a scene part or a function constant.
 - `docs/math.md` and `docs/references.md`: when the maths or a technique is unclear.
 - `reference/shadertoy/`: the GLSL shaders Foldscape started from. Its `map()` is the reference for
   `distanceEstimate()`; its shape is `Fractal.reference` in the tests (not the default scene).

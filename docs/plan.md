@@ -107,15 +107,9 @@ Agreed with the owner 2026-11-30. How it works:
   `swift-testing-pro` on `FoldscapeTests/` (steps 20 and 26). Ignore their feature-folder advice:
   the layer folders are fixed (owner agreed).
 - **Versions:** tag `main` at the end of each batch (`v1.1`, `v1.2`, …).
-- **End of a batch:** before tagging, a code-only read of the docs: fresh agents, given only the code
-  and one group of docs each (no `state.md` or `plan.md`), list every place where they disagree;
-  the fixes are committed before the tag (from an outside code review, 2026-12-02; `docs/howto.md`).
-  Also a fresh-eyes code review: one fresh agent, given only the repository, lists where the code
-  could break silently; each point is fixed, planned, parked or noted as not taken (owner,
-  2026-12-02; `docs/howto.md`, "Fresh-eyes code review"). And a Metal validation run of the whole
-  test suite (`docs/howto.md`, "Metal validation run"), and trimming `state.md` to the current
-  batch (`docs/howto.md`, "Trimming state.md"). What each found is noted under
-  "Batch-end checks" below.
+- **End of a batch:** before tagging, every check in `docs/howto.md`, "Batch-end checks" (the
+  code-only read of the docs and the fresh-eyes code review: owner, 2026-12-02), plus its
+  "Project-specific checks". What each found is noted under "Batch-end checks" below.
 - Start a step's session with `/next-step` (`.claude/skills/next-step/`).
 
 Batches are chosen from the owner's wishes and `docs/ideas.md` (marked "Planned: step N" there; the

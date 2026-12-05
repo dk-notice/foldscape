@@ -59,6 +59,21 @@ struct TimelineUndoTests {
     }
 
     /// Between keys the picture is the timeline's alone; on a key the mixer works as before.
+    /// On a moment where only the Shape track has a key, orbiting adds a Camera key: an undo
+    /// step, though moving the camera on a key isn't one (step 37b).
+    @Test func orbitingThatAddsACameraKeyIsUndoable() {
+        undoManager.asOneEvent { state.addKey() }
+        state.currentTime = 4
+        setScale(3)
+        #expect(state.timeline.track(.camera).keys.count == 1 && state.keyIndexAtCursor == 1)
+        undoManager.asOneEvent { state.scene.camera.distance = 10 }
+        #expect(state.timeline.track(.camera).keys.count == 2)
+        #expect(undoManager.undoActionName == "Add Key")
+        undoManager.undo()
+        #expect(state.timeline.track(.camera).keys.count == 1)
+        #expect(state.timeline.track(.shape).keys.count == 2)
+    }
+
     @Test func mixerOnlyActsOnAKey() {
         twoKeys()
         state.fillMixerB(named: "B", from: SceneModelTests.edited, actionName: "Put Scene in B")

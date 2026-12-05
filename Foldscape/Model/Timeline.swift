@@ -48,6 +48,8 @@ nonisolated struct Timeline: Equatable {
     static let minimumGap = 0.02
 
     var isEmpty: Bool { tracks.allSatisfy(\.keys.isEmpty) }
+    /// Keys in all tracks together.
+    var keyCount: Int { tracks.reduce(0) { $0 + $1.keys.count } }
 
     init(length: Double = 10, cameraPath: CameraPath = .smooth) {
         self.cameraPath = cameraPath
@@ -145,17 +147,19 @@ nonisolated struct Timeline: Equatable {
 
     // MARK: Edits
 
-    /// A key in every track at `time` (inside 0…length) holding `scene`'s settings; at a moment
-    /// already there, each track's key there takes them (a track without one gets one, with the
-    /// moment's easing). A time too close to a neighbouring moment moves just far enough away.
-    /// Returns the moment's time.
+    /// A key in each of `names` (every track unless given) at `time`, inside 0…length, holding
+    /// `scene`'s settings. A track with a key there changes it. A new key takes `easing` if given,
+    /// otherwise the easing of the moment already there (so its mark keeps its shape), otherwise
+    /// that of the track's key before it, and Steady before the first (step 37b). A time too close
+    /// to a neighbouring moment moves just far enough away. Returns the key's time.
     @discardableResult
-    mutating func addKey(_ scene: SceneModel, at time: Double, easing: Easing = .steady) -> Double {
-        var time = time.clamped(to: 0...length), easing = easing
+    mutating func addKey(_ scene: SceneModel, at time: Double, in names: [Track.Name] = Track.Name.allCases,
+                         easing: Easing? = nil) -> Double {
+        var time = time.clamped(to: 0...length), momentEasing: Easing?
         let moments = moments
         if let m = momentIndex(at: time) {
             time = moments[m].time
-            easing = moments[m].easing
+            momentEasing = moments[m].easing
         } else {
             let after = moments.firstIndex { $0.time > time } ?? moments.count
             let lower = after > 0 ? moments[after - 1].time + Self.minimumGap : 0
@@ -163,35 +167,27 @@ nonisolated struct Timeline: Equatable {
             // Neighbours already closer than two gaps (a hand-edited file): stay where it is.
             if lower <= upper { time = time.clamped(to: lower...upper) }
         }
-        for t in tracks.indices {
+        for t in tracks.indices where names.contains(tracks[t].name) {
             let value = tracks[t].name.isolated(scene)
             if let k = tracks[t].keyIndex(at: time) {
                 tracks[t].keys[k].scene = value
             } else {
-                tracks[t].insert(Track.Key(time: time, easing: easing, scene: value))
+                let previous = tracks[t].keys.last { $0.time < time }?.easing ?? .steady
+                tracks[t].insert(Track.Key(time: time, easing: easing ?? momentEasing ?? previous, scene: value))
             }
         }
         return time
-    }
-
-    /// Writes `scene`'s settings into every track's key at moment `index`. A track without a key
-    /// there gets one (with the moment's easing) only if it is in `adding`.
-    mutating func setScene(_ scene: SceneModel, ofMomentAt index: Int, adding: [Track.Name]) {
-        let moment = moments[index]
-        for t in tracks.indices {
-            let value = tracks[t].name.isolated(scene)
-            if let k = tracks[t].keyIndex(at: moment.time) {
-                tracks[t].keys[k].scene = value
-            } else if adding.contains(tracks[t].name) {
-                tracks[t].insert(Track.Key(time: moment.time, easing: moment.easing, scene: value))
-            }
-        }
     }
 
     /// Removes every track's key at moment `index`.
     mutating func removeMoment(at index: Int) {
         let time = moments[index].time
         for t in tracks.indices { tracks[t].keys.removeAll { abs($0.time - time) <= Self.minimumGap / 2 } }
+    }
+
+    /// Removes every key of track `name`.
+    mutating func removeKeys(of name: Track.Name) {
+        tracks[Self.place(of: name)].keys.removeAll()
     }
 
     /// Moves every track's key at moment `index` in time. It stops `minimumGap` short of the

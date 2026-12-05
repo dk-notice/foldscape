@@ -92,8 +92,8 @@ final class AppState {
 
     /// End A of the mixer: the scene the inspector edits. Without keys the live scene; on a key
     /// that key's scene; between keys the timeline's blend there. Setting it (the camera, from the
-    /// viewport and the Camera tab) is not undoable, except that between keys it adds a key at
-    /// the cursor, which is ("Add Key").
+    /// viewport and the Camera tab) is not undoable, except when it adds a key (between the Camera
+    /// track's keys, or on a moment where it has none), which is ("Add Key").
     var scene: SceneModel {
         get {
             var scene = editedScene
@@ -112,11 +112,12 @@ final class AppState {
             // The new value was worked out from the scene at the cursor, not the playing picture:
             // stop instead, and let the next move act on the paused picture.
             if isPlaying { pause(); return }
-            if isBetweenKeys {
-                set(document.editing(newValue, at: currentTime), actionName: "Add Key")
+            let next = document.editing(newValue, at: currentTime)
+            if document.addsKey(next) {
+                set(next, actionName: "Add Key")
             } else {
                 // Not undone, so written as it is, camera included.
-                document = document.editing(newValue, at: currentTime)
+                document = next
             }
         }
     }

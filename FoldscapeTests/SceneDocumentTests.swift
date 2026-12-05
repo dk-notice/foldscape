@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Foldscape
 
-/// The scene document's rules (step 35): where an edit at a time goes, what deleting the last key
+/// The scene document's rules (steps 35, 37b): where an edit at a time goes, which tracks it keys, what deleting the last key
 /// leaves, and how undo leaves cameras alone. `TimelineUndoTests` checks the same through
 /// `AppState` and its undo manager.
 struct SceneDocumentTests {
@@ -59,6 +59,99 @@ struct SceneDocumentTests {
         #expect(document.timeline.moments.map(\.time) == [1, 2, 3])
         #expect(document.scene(at: 2) == edited)
         #expect(document.keyIndex(at: 2) == 1)
+    }
+
+    // MARK: Which tracks an edit keys (step 37b)
+
+    static func keyTimes(_ document: SceneDocument, _ name: Track.Name) -> [Double] {
+        document.timeline.track(name).keys.map(\.time)
+    }
+
+    @Test func betweenKeysAnEditKeysOnlyTheTracksItChanges() {
+        let document = Self.twoKeys().editing(Self.scaled(Self.twoKeys().scene(at: 2), 2.2), at: 2)
+        #expect(Self.keyTimes(document, .shape) == [1, 2, 3])
+        for name in Track.Name.allCases where name != .shape {
+            #expect(Self.keyTimes(document, name) == [1, 3], "\(name)")
+        }
+    }
+
+    /// Orbiting between keys adds a Camera key and nothing else.
+    @Test func orbitingBetweenKeysAddsOnlyACameraKey() {
+        let before = Self.twoKeys()
+        var turned = before.scene(at: 2)
+        turned.camera = Self.camera(distance: 9)
+        let document = before.editing(turned, at: 2)
+        #expect(Self.keyTimes(document, .camera) == [1, 2, 3])
+        #expect(Self.keyTimes(document, .shape) == [1, 3] && Self.keyTimes(document, .post) == [1, 3])
+        #expect(before.addsKey(document))
+        #expect(document.scene(at: 2) == turned)
+    }
+
+    /// A track with no keys keeps using the live scene, even while other tracks have keys.
+    @Test func anEditInAnEmptyTrackChangesTheLiveScene() {
+        var before = SceneDocument()
+        before.timeline.addKey(Self.a, at: 1, in: [.camera])
+        before.timeline.addKey(Self.b, at: 3, in: [.camera])
+        var edited = before.scene(at: 2)
+        edited.material = Self.b.material
+        let document = before.editing(edited, at: 2)
+        #expect(document.timeline.track(.surface).keys.isEmpty)
+        #expect(document.liveScene.material == Self.b.material)
+        #expect(document.timeline == before.timeline && !before.addsKey(document))
+        #expect(document.scene(at: 0).material == Self.b.material)
+    }
+
+    /// The step's aim: the camera moves on one schedule while the colors change on another,
+    /// each built by editing at the cursor.
+    @Test func cameraAndColorsKeepTheirOwnSchedules() {
+        var document = SceneDocument()
+        document.addKey(Self.a, at: 0)
+        func edit(at time: Double, _ change: (inout SceneModel) -> Void) {
+            var scene = document.scene(at: time)
+            change(&scene)
+            document = document.editing(scene, at: time)
+        }
+        edit(at: 4) { $0.camera = Self.camera(distance: 12) }
+        edit(at: 2) { $0.material = Self.b.material }
+        edit(at: 6) { $0.material = Self.a.material }
+        #expect(Self.keyTimes(document, .camera) == [0, 4])
+        #expect(Self.keyTimes(document, .surface) == [0, 2, 6])
+        #expect(Self.keyTimes(document, .shape) == [0])
+        #expect(document.timeline.moments.map(\.time) == [0, 2, 4, 6])
+        // At 3 s the camera is three quarters of the way out, the colors a quarter of the way back.
+        let atThree = document.scene(at: 3)
+        #expect(atThree.camera == OrbitCamera.blend(Self.a.camera, Self.camera(distance: 12), 0.75))
+        #expect(atThree.material == Material.blend(Self.b.material, Self.a.material, 0.25))
+        // The camera's key at 4 s didn't pin the colors there.
+        #expect(document.scene(at: 4).material == Material.blend(Self.b.material, Self.a.material, 0.5))
+    }
+
+    @Test func aNewKeyTakesTheEasingBeforeIt() {
+        var before = SceneDocument()
+        before.timeline.addKey(Self.a, at: 1, easing: .ease)
+        before.timeline.addKey(Self.b, at: 3, in: [.camera], easing: .hold)
+        func easing(_ document: SceneDocument, _ name: Track.Name, at time: Double) -> Timeline.Easing? {
+            document.timeline.track(name).keys.first { $0.time == time }?.easing
+        }
+        // Between keys: the track's key before it.
+        let between = before.editing(Self.scaled(before.scene(at: 2), 2.2), at: 2)
+        #expect(easing(between, .shape, at: 2) == .ease)
+        // Before the first key: the default.
+        let first = before.editing(Self.scaled(before.scene(at: 0.5), 2.2), at: 0.5)
+        #expect(easing(first, .shape, at: 0.5) == .steady)
+        // On a moment another track already keys: that moment's easing, so its mark stays.
+        let onMoment = before.editing(Self.scaled(before.scene(at: 3), 2.2), at: 3)
+        #expect(easing(onMoment, .shape, at: 3) == .hold)
+    }
+
+    @Test func clearingATrackKeepsItsValueAtTheCursor() {
+        let before = Self.twoKeys()
+        var document = before
+        document.clearTrack(.surface, at: 2)
+        #expect(document.timeline.track(.surface).keys.isEmpty)
+        #expect(Self.keyTimes(document, .shape) == [1, 3])
+        #expect(document.scene(at: 2) == before.scene(at: 2))
+        #expect(document.scene(at: 3).material == before.scene(at: 2).material)
     }
 
     @Test func withoutKeysNothingIsBetweenKeys() {

@@ -34,22 +34,23 @@ nonisolated struct SceneDocument: Equatable {
 
     // MARK: Edits
 
-    /// This document with `edited` as the scene at `time`: written into the live scene (no keys);
-    /// on a moment into each track's key there, a track without one getting one only if the edit
-    /// changed its settings; between keys as a new key in every track.
+    /// This document with `edited` as the scene at `time`. Only the tracks whose settings the
+    /// edit changed take it (step 37b): a track with a key there changes that key, a track with
+    /// keys elsewhere gets a new key there, and a track with no keys changes the live scene.
+    /// Orbiting between keys adds a Camera key and nothing else.
     func editing(_ edited: SceneModel, at time: Double) -> SceneDocument {
         var next = self
-        if timeline.isEmpty {
-            next.liveScene = edited
-        } else if let m = keyIndex(at: time) {
-            let current = scene(at: time)
-            let changed = Track.Name.allCases.filter { name in name.settings.contains { !$0.isEqual(current, edited) } }
-            next.timeline.setScene(edited, ofMomentAt: m, adding: changed)
-        } else {
-            next.timeline.addKey(edited, at: time)
-        }
+        let current = scene(at: time)
+        let changed = Track.Name.allCases.filter { name in name.settings.contains { !$0.isEqual(current, edited) } }
+        let keyed = changed.filter { !timeline.track($0).keys.isEmpty }
+        for name in changed where !keyed.contains(name) { name.copy(from: edited, into: &next.liveScene) }
+        if !keyed.isEmpty { next.timeline.addKey(edited, at: time, in: keyed) }
         return next
     }
+
+    /// Whether `next` (this document after an edit) has a key this one hasn't: such an edit is an
+    /// undo step even when it only moved the camera.
+    func addsKey(_ next: SceneDocument) -> Bool { next.timeline.keyCount > timeline.keyCount }
 
     /// Adds a key in every track at `time` holding `scene` (the scene there, camera included).
     /// Returns the key's time: right beside a neighbour it lands a little further on. On a key it
@@ -69,6 +70,13 @@ nonisolated struct SceneDocument: Equatable {
         for name in hadKeys where timeline.track(name).keys.isEmpty {
             name.copy(from: before, into: &liveScene)
         }
+    }
+
+    /// Removes every key of track `name`, leaving its settings as they are at `time` in the live
+    /// scene, so the picture there doesn't jump (step 37b; FilmCraft does the same).
+    mutating func clearTrack(_ name: Track.Name, at time: Double) {
+        name.copy(from: scene(at: time), into: &liveScene)
+        timeline.removeKeys(of: name)
     }
 
     // MARK: Undo

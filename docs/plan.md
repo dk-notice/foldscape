@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, step 35 done, next step 36 (design); the clipped timeline row waits for a housekeeping session.
+`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 and 36 done, next step 37 (tracks in the model and file); the clipped timeline row is fixed by step 38's strip.
 
 ## Finished steps
 
@@ -62,6 +62,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | Export timing a | The render dialogs' time estimate from a short trial render through the export's own code (a video: up to eight frames spread over the chosen stretch), plus measured save and movie costs; the old guess was 0.67 × the real time for stills and 0.37 × for a clip flying in |
 | Export timing b | A video's frames are written while the next renders, up to three at once: HD at 32 samples in 7 % less time, at 8 samples 25 % less, 4K 16-bit drafts 62 % less; frames byte-identical; the estimate counts the overlap |
 | 35 | Scene rules into the model: `SceneDocument` decides where an edit at the cursor goes, what deleting the last key leaves and how undo leaves cameras alone, with its own tests; previous / next key, the playing clock, plane color top-up and focusing at a distance moved into the model too; typed Yaw and light Azimuth wrap round (270 → −90) |
+| 36 | Timeline lanes design: eight tracks shown as five lanes, a key holding its whole track, edits keyed to their own track, old clips converted exactly; a mock-up agreed, research on other programs ([research/timeline-lanes.md](research/timeline-lanes.md)) |
 
 ## Batch-end checks
 
@@ -216,8 +217,9 @@ Re-ordered with the owner 2026-12-04 (after `v1.3`): the open bugs first, then t
 
 ## Batch 4 — Timeline lanes → `v1.4` (outline)
 
-Today every key holds the whole scene, so it's hard to tell what a key does. Split the timeline into lanes
-(camera, shape, colour, light; maybe material), each with its own keys.
+Today every key holds the whole scene, so it's hard to tell what a key does. Split the timeline into
+tracks, each with its own keys, shown as lanes. The design, what other programs do and the sources:
+[research/timeline-lanes.md](research/timeline-lanes.md) (agreed with the owner 2026-12-05, step 36).
 
 ### 35 — Scene rules into the model
 Done: [Timeline and video](features/timeline-and-video.md) (How it works, Decisions). The edit
@@ -225,34 +227,56 @@ rules are `SceneDocument` in Model with tests; the reset rules had already moved
 Typed Yaw and light Azimuth wrap round (owner agreed, 2026-12-04).
 
 ### 36 — Design
-A mock-up: lanes, how a key shows what it changes, what happens between keys, how today's timelines
-convert. No code.
+Done: [research/timeline-lanes.md](research/timeline-lanes.md), "The design". Eight tracks in the
+file (Camera, Placement, Shape, Surface, Lights, Sky, Lens, Post), five lanes on screen (Camera,
+Shape, Surface, Light, Look) that open into their tracks; a key holds its whole track; an edit keys
+only its own track. Owner's choices (2026-12-05): lanes that open, the name "Look", a key pinning
+its whole track, a red dot for animated settings, an edit between keys adds a key at once, a
+full-turns number rather than a Spin behavior.
 
-**Done when:** the owner has agreed the mock-up.
+### 37 — Tracks in the model and file
+- The track list as data in the model: every setting, where it lives in `SceneModel`, which track
+  holds it; a test that every setting is in exactly one track. Lanes are display only.
+- Keys per track, each holding its whole track; each track plays on its own with today's blend
+  rules and easing; a track with no keys uses the live scene's value. The smooth path stays on the
+  Camera track.
+- Edit rules in `SceneDocument` per track: an edit keys only its own track (on a key it changes the
+  key; between keys it adds one; in an empty track it changes the live value); Add Key keys every
+  track; a new key between two others takes the easing of the key before it, one before the first
+  the default; clearing a track keeps its value at the cursor.
+- Each light gets an id. The file stores tracks by name (file version bump). Old timelines convert:
+  each key becomes a key in every track, then keys equal to both neighbours are dropped, and a track whose keys are all equal keeps only its first; converted
+  key ids are worked out from the old key and the track, so old video folders still resume.
 
-### 37 — Lanes in the model and file
-Each lane plays back on its own; old timelines convert on load (file version bump).
-
-**Done when:** an old clip plays exactly as before; a new clip can move the camera while colours change
-on a different schedule.
+**Done when:** an old clip plays exactly as before (the gallery's fly-around picture unchanged, and
+converted clips compared frame by frame); a new clip can move the camera while colors change on a
+different schedule (a model test, nothing new on screen yet).
 
 ### 38 — Lane editing
-Add, move and delete keys per lane; easing per key as today.
-Also **full turns** (owner agreed, 2026-12-04, "when it is easiest"): a key in a turning lane
-(placement, camera orbit) can add whole turns on the way to the next, so two keys make a perfect
-spin (`docs/ideas.md`, "Full turns between keys"). Its key field is stored with step 37's new file
-format, so no second file change is needed.
+- The strip: one ruler, an All keys row (dragging a key there moves every track's key at that time,
+  refused if a key would pass its neighbour), five closed lanes showing their tracks' keys merged,
+  dimmed while empty, a + per lane. Clicking a key selects it; time, easing and Delete act on it.
+  Laid out to fit a narrow window (fixes the clipped timeline row, `docs/bugs.md`).
+- Seeing what a key does: hovering lists what it changes against the track's previous key; a key
+  that changes nothing is drawn hollow; clicking a key highlights the inspector rows it changes; a
+  red dot marks every setting that changes in the clip.
+- **Full turns** (owner agreed, 2026-12-04): a Camera or Placement key can add whole turns on the way
+  to the next, so two keys make a perfect spin (`docs/ideas.md`, "Full turns between keys"). Its key
+  field is stored with step 37's new file format, so no second file change is needed.
 
 **Done when:** the owner can build a short clip lane by lane, and each key shows what it changes.
 
-### 39 — Mixer weight per group
-Reuse the lanes' groups in the mixer: blend only colours, only shape, … (idea: Mixer).
+### 39 — Mixer weight per track
+Reuse the tracks in the mixer: blend only colors, only shape, … (idea: Mixer).
 
-**Done when:** a mix can take B's colours with A's shape.
+**Done when:** a mix can take B's colors with A's shape.
 
 ### 40 — Polish and cleanup
-Ruler zoom and whatever 36–39 turned up; `/simplify`; the checks between the model and the GPU
-(`docs/ideas.md`, the first two first). Then the batch-end checks and tag `v1.4`.
+Opening a lane into its tracks; value strips on lane rows (the colors fading on Surface, the
+distance on Camera); ◀ ◆ ▶ on inspector section headings to jump between a track's keys, and a
+switch to show only the settings that change in the clip; ruler zoom; whatever 37–39 turned up;
+`/simplify`; the checks between the model and the GPU (`docs/ideas.md`, the first two first). Then
+the batch-end checks and tag `v1.4`.
 
 ## Batch 5 — Shape review → `v1.5` (outline)
 

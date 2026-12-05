@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (step 35 done)
+Updated: 2026-12-05 (step 36 done)
 
 The project's current snapshot: where things stand, what's next, and the decisions every step must
 respect. Rules for this file:
@@ -43,10 +43,12 @@ respect. Rules for this file:
   written while the next renders, up to three at once (b, `docs/features/timeline-and-video.md`).
 - **Batch 4 (timeline lanes) under way.** Step 35 done (2026-12-04): the edit rules are
   `SceneDocument` in Model (`docs/features/timeline-and-video.md`); typed Yaw and light Azimuth
-  wrap round (owner agreed).
-- **Next:** step 36 (lanes design, a mock-up, no code; `docs/plan.md`). The clipped timeline row
-  and the reopened-file key cameras (`docs/bugs.md`) wait for their own sessions. Start each with
-  `/next-step`.
+  wrap round (owner agreed). Step 36 done (2026-12-05): the lanes design is agreed, eight tracks
+  shown as five lanes (`docs/research/timeline-lanes.md`, "The design"; the owner's six choices are
+  in `docs/plan.md`, step 36).
+- **Next:** step 37 (tracks in the model and file; `docs/plan.md`). The reopened-file key cameras
+  (`docs/bugs.md`) waits for its own session; the clipped timeline row is fixed by step 38's strip.
+  Start each with `/next-step`.
 
 ## Where things are
 

@@ -185,12 +185,13 @@ nonisolated extension Material {
         return material
     }
 
-    /// Plane colour `index`; the default where the list is short (a material not yet clamped).
+    /// Plane colour `index` (below `planeColourCount`); the default where the list is short (a
+    /// material not yet clamped).
     func planeColour(at index: Int) -> SIMD3<Double> {
         planeColours.indices.contains(index) ? planeColours[index] : Self.defaultPlaneColours[index]
     }
 
-    /// Sets plane colour `index`, clamped. A short list is topped up from the defaults first, so
+    /// Sets plane colour `index` (below `planeColourCount`), clamped. A short list is topped up from the defaults first, so
     /// the planes before it keep the colours they showed.
     mutating func setPlaneColour(_ colour: SIMD3<Double>, at index: Int) {
         planeColours = Self.padded(planeColours, from: Self.defaultPlaneColours)

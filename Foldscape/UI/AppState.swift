@@ -15,15 +15,24 @@ import Observation
 /// too; those still aren't undone, except that a key's camera comes and goes with the key.
 @Observable
 final class AppState {
-    /// The live scene, mixer and timeline, and the rules for where an edit goes and what undo
-    /// puts back (`SceneDocument`, step 35). Saved and undone (but for cameras) as one.
-    private(set) var document = SceneDocument()
     /// The scene while the timeline is empty. With keys, they hold the scenes and this waits.
-    var liveScene: SceneModel { document.liveScene }
+    private(set) var liveScene = SceneModel()
     /// The animation: keys of whole scenes (step 12d).
-    var timeline: Timeline { document.timeline }
+    private(set) var timeline = Timeline()
     /// The crossfader towards a stored B (step 12a).
-    var mixer: Mixer { document.mixer }
+    private(set) var mixer = Mixer()
+    /// The three above as one, with the rules for where an edit goes and what undo puts back
+    /// (`SceneDocument`, step 35). Saved and undone (but for cameras) as one. Kept as three
+    /// observed properties, each written only when it changes, so a view that reads only the
+    /// timeline doesn't redraw at every slider step of a scene without keys.
+    var document: SceneDocument {
+        get { SceneDocument(liveScene: liveScene, mixer: mixer, timeline: timeline) }
+        set {
+            if newValue.liveScene != liveScene { liveScene = newValue.liveScene }
+            if newValue.mixer != mixer { mixer = newValue.mixer }
+            if newValue.timeline != timeline { timeline = newValue.timeline }
+        }
+    }
     /// Where the timeline's cursor is, in seconds. A viewing choice: not saved, not undone.
     var currentTime: Double {
         get { cursorTime }
@@ -264,7 +273,7 @@ final class AppState {
                 // Keys from the file are new ones (their ids differ), so they keep their cameras.
                 set(SceneDocument(liveScene: scene, mixer: mixer ?? self.mixer, timeline: timeline),
                     actionName: actionName)
-                document.liveScene.camera = scene.camera
+                liveScene.camera = scene.camera
                 currentTime = 0
             } else {
                 var next = document.editing(scene, at: currentTime)
@@ -383,7 +392,7 @@ final class AppState {
         set(next, actionName: "Delete Key")
         // Cameras aren't undone, so `set` kept the old live view; the deleted key's comes with
         // its scene (not undone either: undoing brings the key back, and the key its camera).
-        if timeline.isEmpty { document.liveScene.camera = next.liveScene.camera }
+        if timeline.isEmpty { liveScene.camera = next.liveScene.camera }
     }
 
     /// Moves a key along the ruler (it stops short of its neighbours). The cursor goes with it

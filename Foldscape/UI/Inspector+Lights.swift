@@ -186,7 +186,8 @@ extension Inspector {
         state.set(\.lighting, to: lighting, actionName: actionName)
     }
 
-    /// A number box in degrees over any binding (it clamps and records the undo step).
+    /// A number box in degrees over any binding (which keeps the value in range, wrapping an
+    /// azimuth round, and records the undo step).
     func angleRow(_ label: String, value: Binding<Double>, help: String) -> some View {
         row(label, help: help) {
             HStack(spacing: 2) {

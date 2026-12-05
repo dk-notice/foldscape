@@ -141,7 +141,7 @@ render: the window's own drawing path (the `MTKView` and its drawable) is not ex
 ## On screen
 
 Changes that show on screen are also checked in the running app with screenshots (background
-computer use, [howto.md](howto.md#checking-on-screen-computer-use)). Background control can't open
+computer use, [howto.md](howto.md#checking-it-works)). Background control can't open
 pop-up menus, press ⌘-shortcuts, drive a Save panel or see HDR brightness; those are left to the
 owner.
 

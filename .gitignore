@@ -1,9 +1,6 @@
-.DS_Store
-xcuserdata/
-DerivedData/
-*.xcuserstate
+# template:start basics
 build/
-.claude/worktrees/
+.DS_Store
 .claude/settings.local.json
 
 # Secrets: never committed. Keep a .env.example with the names and no values.
@@ -13,3 +10,10 @@ build/
 *.key
 *.pem
 *.p12
+# template:end basics
+
+# This project's own entries go below.
+xcuserdata/
+DerivedData/
+*.xcuserstate
+.claude/worktrees/

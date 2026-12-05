@@ -2,6 +2,19 @@
 
 Recipes and gotchas for working on Foldscape. The one place for each.
 
+## Reading by kind of step
+
+Read by `/next-step` on top of its own list. A model-only step with nothing on screen needs none of
+these.
+
+- Touches the renderer or the shaders, or a term you don't know: `docs/how-it-works.md` (terms,
+  layers, one frame).
+- Changes a shader's speed or adds a function constant: "Timing a shader change" and "Adding a
+  function constant".
+- Adds a scene part: "Adding a scene part".
+- A cleanup: "Checking a cleanup", including its "Project additions".
+- The "Metal validation run" is for the end of a batch.
+
 ## Build and run
 
 - Build: `xcodebuild build -project Foldscape.xcodeproj -scheme Foldscape -destination 'platform=macOS' -derivedDataPath build`.
@@ -53,6 +66,9 @@ Read before adding or changing a test.
   camera distance 2.3) start from `Fractal.reference`, `OrbitCamera.reference` or
   `SceneModel.reference` (`FoldscapeTests/ReferenceShape.swift`), so a new default look doesn't
   break them (step 17b).
+
+<!-- template:start writing-a-test -->
+<!-- template:end writing-a-test -->
 
 ## Reference images
 
@@ -127,11 +143,14 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
 - Temporary edits for measuring: copy the file to the scratchpad and restore from there. Never
   `git checkout` a file with uncommitted work.
 
-## Checking on screen (computer use)
+## Checking it works
+
+On screen, with computer use (background control of the built app). `/next-step` asks for the
+access below in its proposal, so one OK covers the plan and the check.
 
 - Ask the owner for computer-use access (background control of Foldscape, bundle
   `io.github.dk-notice.Foldscape`) at the start of each session that needs screenshots.
-- Launch the built app with `open -g`. If no window appears, call `open_application` again.
+- Build ("Build and run"), then launch the built app with `open -g`. If no window appears, call `open_application` again.
 - Works in the background: drags, scrolling, menus (`app_menu`), focusing an inspector box with
   `app_focus` and typing into it, saving (type a plain name, expand the panel first).
 - Doesn't work in the background: pop-up menus (Tone map, Symmetry, Shape: need full-screen control
@@ -145,7 +164,7 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   dialog, open the panel, then ask the owner to click its button. Background screenshots work again after.
 - **Only one Foldscape may run.** Computer use finds apps by bundle ID, so with the owner's copy (from
   `main`) open it reaches that one, not the branch build. Quit theirs first, with the owner's OK
-  (`/next-step` asks for it in the proposal).
+  (`/next-step` asks for it in the proposal): through its menu; if it asks to save, stop and ask.
 - Computer use clicks an element by pressing it through accessibility when it can. A SwiftUI view placed
   with `.position` gets an accessibility frame as big as its parent, so clicks anywhere there pressed it
   (step 12d's keys): place small views with `.offset`, and give a clickable background its own element.
@@ -203,63 +222,6 @@ Each cost a bug once (steps 1 to 14):
   SwiftUI layout there, not Metal).
 - What stops the user during a render checks `AppState.isRendering` (a final image or a video),
   not `finalRender != nil`.
-
-## Undoing a step
-
-For the owner, when a merged step turns out wrong and no session has the context. A step is
-merged into `main` as a merge commit (a few, like 34b, as several), so it can be undone as a unit.
-
-- **Undo a step:** list the merges with `git log --oneline --merges` and pick the step's by its
-  message ("Step 38a: …"; older steps say "Merge step 8: …", and sessions that aren't steps say
-  "Bug: …", "Housekeeping: …" or "Light: …"). Then `git revert -m 1 <commit>`, run
-  `scripts/test.sh`, and `git push`. This adds a new commit that reverses the step; nothing is
-  erased.
-- **Undo the undo:** find the revert with `git log --oneline --grep "Revert"`, then
-  `git revert <that commit>` (no `-m 1`: it isn't a merge). Merging the old branch again does not
-  bring the step back.
-- **If the revert stops with a conflict,** a later step changed the same lines: run
-  `git revert --abort` and ask a Claude session to undo it by hand.
-- **Look at an earlier version:** commit or put aside any changes first, then `git checkout v1.3`
-  (or any commit), build and try it, then `git checkout main` and build again (the build in
-  `build/` is the old version until you do). Looking changes nothing in git.
-- **Abandon a step that was never merged:** `git checkout main`, then `git branch -D <branch>`.
-  Only the owner does this; Claude never deletes an unmerged branch.
-- Never `git reset --hard` or force-push on `main` once it's pushed: revert instead.
-
-A later step that built on the undone one may break even when the revert goes through; the tests
-will say so.
-
-## Checking a cleanup
-
-A cleanup must not change a single pixel, which is stricter than the reference tests' tolerance.
-Before starting, run `scripts/test.sh GalleryTests` on the old commit and copy
-`gallery-contact-sheet.png` out of `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages`; do the
-same on the new commit and `cmp` the two files: they must be byte-identical. Then run
-`scripts/docs-pictures.sh`: `git status` must show no changed picture in `docs/images/`. (Its
-pictures are bigger and have more samples than the gallery's: in step 30a a change to the path
-tracer left the gallery sheet identical and still changed a few pixels in 4 of these 55.) Also run
-`OrbitBenchmark` before and after.
-
-**When the change is to numbers, not pictures** (model code: clamping, blending, loading), the
-gallery proves little: compare the numbers themselves. Write a throwaway test that runs the code
-on scenes that exercise it (`EverySettingTests.changed` has every setting changed, and `other` differs from it in nearly
-every one)
-and writes each result as JSON with `JSONEncoder`'s `.sortedKeys` to a file in the temp folder.
-Run it on the old commit (a second checkout, as in "Timing a shader change", or before starting),
-move the file aside, run it on the new code and `cmp` the two: they must be byte-identical.
-Delete the test; record the check as a one-off ("Docs for a step", 7). Step 27d compared blend
-and clamp results this way.
-
-For that reason a cleanup leaves alone any tidy-up that could change the last bit of a float, even
-where the code repeats itself: `generateRay()` works out the aspect itself instead of reading
-`CameraUniforms.aspect`. Moving per-frame values out of shader loops (the bounding radius per march,
-the sun's basis per bounce) was tried and was below measurement noise (steps 20, 26).
-
-The areas can be tidied at the same time, each on its own branch and checkout, if each owns one set
-of files (`Foldscape/Model/`; `Shaders/` and `Renderer/`; `Foldscape/UI/`; `FoldscapeTests/`) and
-touches no other: a change that needs another area's files is written down and made after the
-merge. Step 26 ran four this way with no merge conflicts; the test runs share one lock (Tests,
-above).
 
 ## Choosing a look from render sheets
 
@@ -417,73 +379,6 @@ Only with a measured speed reason (`CLAUDE.md`). Today there are four (`docs/how
    on first use (`siblings`).
 4. Each bool doubles the possible pipelines (504 today; 126 built at launch).
 
-## Docs for a step
-
-Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
-
-1. **Feature page** (`docs/features/`) of each feature the step changed: what it does, how to use it,
-   how it works, files, how it was checked, not checked, known limits, decisions (template in
-   `docs/features/README.md`). A new feature gets a new page, listed in that README.
-2. **README** if a user would see the change (a control, a preset, a picture, the build).
-3. **`docs/testing.md`** if a suite, a kind of test or a gap was added or removed. Name only suites
-   that exist (several share one file).
-4. **`docs/controls.md`** for any control added, renamed or removed; **`docs/how-it-works.md`** for
-   any change to terms, folders, layers or the frame.
-5. **Pictures:** add a scene in `DocsPictures.featurePictures()` or its helper for that page (the
-   default scene with one thing changed; when that alone shows nothing, change what it needs and say so in the caption), run
-   `scripts/docs-pictures.sh`, look at every new picture, commit them with the change. The script
-   stops on stray "name 2.jpg" copies (a file-sync service such as iCloud Drive makes them when
-   the project sits in a synced folder); delete them. Run the script again whenever a preset, the default look
-   or the renderer changes; when it changes existing pictures, look at them and commit them with
-   that change. Two pictures are not made by the script: `docs/images/window.jpg`, a screenshot
-   of the app's window ("The window picture", below; retake it when the window's layout changes),
-   and `docs/images/hero.webp`, the moving picture at the top of the README ("The hero picture",
-   below).
-6. **Decisions and the plan's table.** Every choice of the step that a later change could undo by
-   mistake goes in the "Decisions" section of its feature page: the choice, the reason, the number
-   or the rejected alternative, and the step number, in one to four lines. When a later step
-   changes a decision, rewrite the entry; don't add a second one. Add a row to `docs/plan.md`'s
-   table of finished steps (not for a `/light-step` session: it isn't a step). There is no separate note per step: what was built and how it was
-   tested go in the merge commit's message (start it "Step NN: …").
-   A count of things in the code ("51 sliders", "13 presets") goes stale unseen: write one only
-   where a test or `scripts/check-docs.py` holds it, or say what to count ("every row that has a
-   bar"). In the plan, name the thing, not the number.
-7. **One-off checks** leave nothing in the repository: a fault planted to prove a test catches
-   it, a before/after comparison, a timing, a throwaway test. Each answers one question once.
-   **A sheet suite is the exception when it will be used again** to choose values of the same
-   kind (the next new row's bar on `RangeSheets`, the next preset's coloring on
-   `PresetColoringSheets`): it stays, off unless its environment variable is set, listed in
-   `docs/testing.md` ("Opt-in sheets and pictures") and above ("Choosing a look from render
-   sheets"). A sheet made to settle one choice that won't come up again is deleted like any
-   other one-off. Give each one-off one line under "How it was checked"
-   on the feature page, saying what was done and what happened, ending "(one-off, step NN)"; the
-   details (the scenes, the command, the numbers) go in the merge commit's message. Nobody can
-   re-check such a line, so keep it to what was seen, and tell the fact-check agent to check
-   only that the tests and files it names exist. Lines from before step 27d say "checked by
-   breaking it" or "planted" without the mark; they are the same thing.
-8. **Fact-check:** run `scripts/check-docs.py` (every link, every file and every test suite the
-   docs name must exist; the number of tests in `docs/testing.md` is the number in the code; no
-   built idea left in `docs/ideas.md`), then a separate agent reads every changed doc against the code and lists what's wrong
-   or missing; fix the real ones. (In 27c it found real errors in every session.) A `/light-step` session
-   skips the agent when only `tweaks.md`, `bugs.md`, `ideas.md` or `plan.md` changed.
-9. **`state.md`:** a current snapshot; rewrite, don't append, by the rules at its top.
-
-**The code-only read, at the end of each batch** (before tagging; `docs/plan.md`, Part 2): fresh
-agents, each given one group of docs (for example the README and `controls.md`; `how-it-works.md`
-and `math.md`; a few feature pages each; `testing.md` and `howto.md`) and told to read only those
-docs and the code: no `state.md`, no `plan.md`. Each lists every place where a doc
-and the code disagree, with the file and line on both sides. Check each finding against the code,
-fix the docs (or note a code fault in `docs/bugs.md`), and commit before the tag. Run
-`scripts/check-docs.py` first, so the agents needn't check links and names. The first read (27c-4b)
-found real points in every group; most were a sentence that was right for the common case
-and wrong at an edge. After fixing, one more agent checks the corrections themselves: in the first
-read, three of the corrections were wrong and four were loose. Not taken by that read, so not to be
-raised again: the feature pages don't list every bar's range or every row hidden while a section
-is off (`controls.md` lists every row but only some ranges; a bar's range and curve are in its row
-in `Foldscape/UI/Inspector*.swift`, its typing limit in the `…Range` constants in
-`Foldscape/Model/` (Yaw and a light's Azimuth have no typing limit: `clamped()` wraps them round); the reason for a range may still go in a page's Decisions); small helper files
-are left out of `how-it-works.md`'s folder tree.
-
 ## The window picture
 
 `docs/images/window.jpg` (the README's picture of the whole window, also on the
@@ -527,12 +422,88 @@ rarely.
 Known limit: the clip's last frame does not match its first, so the loop restarts with a visible
 cut. A clip whose last timeline key equals its first would loop cleanly.
 
-## Fresh-eyes code review (end of a batch)
+<!-- template:start procedures -->
+<!-- Shared by every project made from the template; /update-from-template replaces it. This
+project's own steps for any procedure below go under "Project additions" at the end of this file;
+a session doing a procedure reads both. -->
 
-Before tagging a batch, beside the code-only read of the docs (`docs/plan.md`, Part 2). The review
-of each step looks at that step's changes; this one looks at the whole code with no history, which
-is how the "missed field silently resets" fault was found after 25 step reviews had passed it
-(an outside review, 2026-12-02; it became step 27d).
+## Docs for a step
+
+Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
+
+1. **Feature page** (`docs/features/`) of each feature the step changed: what it does, how to use it,
+   how it works, files, how it was checked, not checked, known limits, decisions (template in
+   `docs/features/README.md`). A new feature gets a new page, listed in that README.
+2. **README** if a user would see the change.
+3. **`docs/testing.md`** if a suite, a kind of test or a gap was added or removed. Name only tests
+   that exist.
+4. **`docs/how-it-works.md`** for any change to terms, folders or layers.
+5. **Decisions and the plan's table.** Every choice of the step that a later change could undo by
+   mistake goes in the "Decisions" section of its feature page: the choice, the reason, the number
+   or the rejected alternative, and the step number, in one to four lines. When a later step
+   changes a decision, rewrite the entry; don't add a second one. Add a row to `docs/plan.md`'s
+   table of finished steps (not for a `/light-step` session: it isn't a step). There is no separate note per step: what was built and how it was
+   tested go in the merge commit's message (start it "Step NN: …").
+   A count of things in the code ("51 sliders", "13 presets") goes stale unseen: write one only
+   where a test or `scripts/check-docs.py` holds it, or say what to count ("every row that has a
+   bar"). In the plan, name the thing, not the number.
+6. **One-off checks** leave nothing in the repository: a fault planted to prove a test catches
+   it, a before/after comparison, a timing, a throwaway test. Each answers one question once.
+   Give each one-off one line under "How it was checked"
+   on the feature page, saying what was done and what happened, ending "(one-off, step NN)"; the
+   details (the scenes, the command, the numbers) go in the merge commit's message. Nobody can
+   re-check such a line, so keep it to what was seen, and tell the fact-check agent to check
+   only that the tests and files it names exist.
+7. **Fact-check:** run `scripts/check-docs.py`, then a separate agent reads every changed doc against the code and lists what's wrong
+   or missing; fix the real ones. (In 27c it found real errors in every session.) A `/light-step` session
+   skips the agent when only `tweaks.md`, `bugs.md`, `ideas.md` or `plan.md` changed.
+8. **`state.md`:** a current snapshot; rewrite, don't append, by the rules at its top.
+
+## Checking a cleanup
+
+## Undoing a step
+
+For the owner, when a merged step turns out wrong and no session has the context. Every step is
+one merge commit on `main`, so it can be undone as a unit.
+
+- **Undo a step:** list the merges with `git log --oneline --merges` and pick the step's by its
+  message ("Step 38a: …"; sessions that aren't steps say "Bug: …", "Light: …" or "Template
+  update: …"). Then `git revert -m 1 <commit>`, run
+  `scripts/test.sh`, and `git push`. This adds a new commit that reverses the step; nothing is
+  erased.
+- **Undo the undo:** find the revert with `git log --oneline --grep "Revert"`, then
+  `git revert <that commit>` (no `-m 1`: it isn't a merge). Merging the old branch again does not
+  bring the step back.
+- **If the revert stops with a conflict,** a later step changed the same lines: run
+  `git revert --abort` and ask a Claude session to undo it by hand.
+- **Look at an earlier version:** commit or put aside any changes first, then `git checkout v1.3`
+  (or any commit), build and try it, then `git checkout main` and build again. Looking changes nothing in git.
+- **Abandon a step that was never merged:** `git checkout main`, then `git branch -D <branch>`.
+  Only the owner does this; Claude never deletes an unmerged branch.
+- Never `git reset --hard` or force-push on `main` once it's pushed: revert instead.
+
+A later step that built on the undone one may break even when the revert goes through; the tests
+will say so.
+
+## Batch-end checks
+
+Before tagging a batch (`docs/plan.md`, Part 2). Note what each found under "Batch-end checks" in
+`docs/plan.md`.
+
+### Code-only read of the docs
+
+Fresh agents, each given one group of docs (for example the README and `controls.md`;
+`how-it-works.md` and `math.md`; a few feature pages each; `testing.md` and `howto.md`) and told to
+read only those docs and the code: no `state.md`, no `plan.md`. Each lists every place where a doc
+and the code disagree, with the file and line on both sides. Run `scripts/check-docs.py` first, so
+the agents needn't check links and names. Check each finding against the code, fix the docs (or
+note a code fault in `docs/bugs.md`), and commit before the tag. After fixing, one more agent checks
+the corrections themselves.
+
+### Fresh-eyes code review
+
+The review of each step looks at that step's changes; this one looks at the whole code with no
+history, which catches faults that many step reviews pass.
 
 1. Start one fresh agent with the repository only: the code, the README and `CLAUDE.md` (so it knows
    the fixed architecture). No `state.md`, `docs/plan.md` or `docs/ideas.md`.
@@ -543,15 +514,13 @@ is how the "missed field silently resets" fault was found after 25 step reviews 
 3. Check every point against the code. Then sort them:
    - real and small: fix now, with a test where one fits, before the tag;
    - real and bigger: propose a step to the owner, or park it in `docs/ideas.md` with the reason;
-   - not taken: add it to "Not taken" in `docs/ideas.md` (under "From an outside code review") with
-     the reason, so it isn't raised again. Points already on that list are dropped without a note.
+   - not taken: add it to "Not taken" in `docs/ideas.md` with the reason, so it isn't raised again. Points already on that list are dropped without a note.
 4. Say in `docs/plan.md`, "Batch-end checks", how many points came back and where each went.
 
-## Trimming state.md (end of a batch)
+### Trimming `state.md`
 
-Before tagging, beside the fresh-eyes code review. `state.md` is read in full by every session, so
-it should hold only the current batch, pointers, and the rules a step must respect (the rules at its
-top).
+`state.md` is read in full by every session, so it should hold only the current batch, pointers,
+and the rules a step must respect.
 
 1. Start one fresh agent. It reads `state.md` against `docs/plan.md`, the feature pages in
    `docs/features/` and the code, and only lists (doesn't edit) three kinds of line: lines about
@@ -564,3 +533,94 @@ top).
    rule there changes only when it is no longer true, and the owner is told.
 3. Note in `docs/plan.md`, "Batch-end checks", `state.md`'s line count before and after and where
    the moved lines went.
+<!-- template:end procedures -->
+
+### Project-specific checks
+
+- A Metal validation run of the whole test suite: "Metal validation run" above.
+
+## Project additions
+
+Foldscape's own steps for the shared procedures above.
+
+### Docs for a step
+
+- **README** also for a control, a preset, a picture or a change to the build.
+- **`docs/testing.md`:** several suites share one file; name suites, not files.
+- **`docs/controls.md`** for any control added, renamed or removed. **`docs/how-it-works.md`** also
+  for a change to the frame.
+- **Pictures:** add a scene in `DocsPictures.featurePictures()` or its helper for that page (the
+  default scene with one thing changed; when that alone shows nothing, change what it needs and say so in the caption), run
+  `scripts/docs-pictures.sh`, look at every new picture, commit them with the change. The script
+  stops on stray "name 2.jpg" copies (a file-sync service such as iCloud Drive makes them when
+  the project sits in a synced folder); delete them. Run the script again whenever a preset, the default look
+  or the renderer changes; when it changes existing pictures, look at them and commit them with
+  that change. Two pictures are not made by the script: `docs/images/window.jpg`, a screenshot
+  of the app's window ("The window picture", above; retake it when the window's layout changes),
+  and `docs/images/hero.webp`, the moving picture at the top of the README ("The hero picture",
+  above).
+- One-off checks: a sheet suite that will be used again is the exception. It stays, off unless
+  its environment variable is set, listed in `docs/testing.md` ("Opt-in sheets and pictures")
+  and above ("Choosing a look from render sheets"): the next new row's bar on `RangeSheets`, the
+  next preset's coloring on `PresetColoringSheets`. A sheet made to settle one choice that won't
+  come up again is deleted like any other one-off. Lines from before step 27d say "checked by
+  breaking it" or "planted" without the "(one-off, step NN)" mark; they are the same thing.
+- Fact-check: `scripts/check-docs.py` here also checks that every test suite and test the docs
+  name exists, and that the number of tests in `docs/testing.md` is the number in the code.
+
+### Checking a cleanup
+
+A cleanup must not change a single pixel, which is stricter than the reference tests' tolerance.
+Before starting, run `scripts/test.sh GalleryTests` on the old commit and copy
+`gallery-contact-sheet.png` out of `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages`; do the
+same on the new commit and `cmp` the two files: they must be byte-identical. Then run
+`scripts/docs-pictures.sh`: `git status` must show no changed picture in `docs/images/`. (Its
+pictures are bigger and have more samples than the gallery's: in step 30a a change to the path
+tracer left the gallery sheet identical and still changed a few pixels in 4 of these 55.) Also run
+`OrbitBenchmark` before and after.
+
+**When the change is to numbers, not pictures** (model code: clamping, blending, loading), the
+gallery proves little: compare the numbers themselves. Write a throwaway test that runs the code
+on scenes that exercise it (`EverySettingTests.changed` has every setting changed, and `other` differs from it in nearly
+every one)
+and writes each result as JSON with `JSONEncoder`'s `.sortedKeys` to a file in the temp folder.
+Run it on the old commit (a second checkout, as in "Timing a shader change", or before starting),
+move the file aside, run it on the new code and `cmp` the two: they must be byte-identical.
+Delete the test; record the check as a one-off ("Docs for a step", 6). Step 27d compared blend
+and clamp results this way.
+
+For that reason a cleanup leaves alone any tidy-up that could change the last bit of a float, even
+where the code repeats itself: `generateRay()` works out the aspect itself instead of reading
+`CameraUniforms.aspect`. Moving per-frame values out of shader loops (the bounding radius per march,
+the sun's basis per bounce) was tried and was below measurement noise (steps 20, 26).
+
+The areas can be tidied at the same time, each on its own branch and checkout, if each owns one set
+of files (`Foldscape/Model/`; `Shaders/` and `Renderer/`; `Foldscape/UI/`; `FoldscapeTests/`) and
+touches no other: a change that needs another area's files is written down and made after the
+merge. Step 26 ran four this way with no merge conflicts; the test runs share one lock (Tests,
+above).
+
+### Undoing a step
+
+- A few steps (like 34b) were merged as several merge commits, and older steps say "Merge step 8:
+  …" or "Housekeeping: …": pick every merge of the step.
+- After looking at an earlier version, build again: the app in `build/` is the old version until
+  you do.
+
+### Code-only read of the docs
+
+The first read (27c-4b)
+found real points in every group; most were a sentence that was right for the common case
+and wrong at an edge. After fixing, one more agent checks the corrections themselves: in the first
+read, three of the corrections were wrong and four were loose. Not taken by that read, so not to be
+raised again: the feature pages don't list every bar's range or every row hidden while a section
+is off (`controls.md` lists every row but only some ranges; a bar's range and curve are in its row
+in `Foldscape/UI/Inspector*.swift`, its typing limit in the `…Range` constants in
+`Foldscape/Model/` (Yaw and a light's Azimuth have no typing limit: `clamped()` wraps them round); the reason for a range may still go in a page's Decisions); small helper files
+are left out of `how-it-works.md`'s folder tree.
+
+### Fresh-eyes code review
+
+- "Not taken" points go under "From an outside code review" in `docs/ideas.md`.
+- Why it exists: the "missed field silently resets" fault was found this way after 25 step reviews
+  had passed it (an outside review, 2026-12-02; it became step 27d).

@@ -3,6 +3,7 @@
 Updated: 2026-12-05 (step 38b done)
 Last workflow retro: 2026-12-05 (`/workflow-retro`; the next one covers what came after)
 
+<!-- template:start state-rules -->
 The project's current snapshot: where things stand, what's next, and the decisions every step must
 respect. Rules for this file:
 
@@ -15,6 +16,7 @@ respect. Rules for this file:
   `docs/plan.md`, `docs/ideas.md`, `docs/tweaks.md`).
 - At each batch end, a fresh agent lists stale or repeated lines (`docs/howto.md`, "Trimming
   state.md").
+<!-- template:end state-rules -->
 
 ## Now
 
@@ -173,7 +175,12 @@ Each feature page lists its own. These two cut across:
   about 10⁻⁵ to the surface the picture turns blocky (`docs/features/shape.md`; the fix is Batches
   7 and 8).
 - Computer use can't drive the Save panel (movie export), and pop-up menus need full-screen
-  control (`docs/howto.md`, "Checking on screen").
+  control (`docs/howto.md`, "Checking it works").
+
+## Workflow changes to upstream
+
+Changes to how we work that aren't specific to this project, to copy back into
+`dk-notice/claude-project-template`. Delete a line once it's been copied.
 
 ## Machine setup
 

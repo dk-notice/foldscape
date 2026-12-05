@@ -1,10 +1,12 @@
 # Parked ideas
 
+<!-- template:start intro -->
 One line each, with what it relates to. Not part of the plan until promoted into `plan.md`
 (`CLAUDE.md`, "Nothing outside the step gets built").
 Bugs are in [bugs.md](bugs.md) and tiny changes in [tweaks.md](tweaks.md), not here.
 Ideas promoted into Part 2 are marked **Planned: step N**; built ideas are deleted from here (the
 feature page says what was built).
+<!-- template:end intro -->
 
 ## Exploring
 
@@ -68,10 +70,8 @@ feature page says what was built).
 - Preset browser with small rendered thumbnails instead of the text menu, also for filling mixer B → any time (12c settled the layout).
   Pattern from ray (`docs/references.md`): render them on a background queue, small (~112 px, ~12 samples),
   the one being edited first, kept by key. **Planned: step 43b.**
-- **A description on every setting** (ray, 2026-11-30): hover text on each inspector row, and a one-line
-  description under each section heading. Today the Shape tab has only a few →
-  **Planned: step 34c-2** (the Shape tab's; the other tabs got theirs in step 34c). The
-  one-line description under each section heading is not planned.
+- **A one-line description under each section heading** of the inspector (ray, 2026-11-30). Not
+  planned. (The same idea's hover text on every row was built in steps 34c and 34c-2.)
 - **More for the inspector's slider** (built in step 28a: the one-strip bar with fine control and fill from
   zero; `docs/features/inspector.md`). Left out, parked:
   1. **Scroll to nudge** while hovering. Must not fight scrolling the inspector (a modifier key, or only

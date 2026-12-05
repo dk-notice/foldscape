@@ -1,5 +1,6 @@
 # Features
 
+<!-- template:start intro -->
 One page per feature of Foldscape. Every page has the same sections:
 
 - **What it does**, with a picture
@@ -13,6 +14,11 @@ One page per feature of Foldscape. Every page has the same sections:
   step that made it
 
 For the terms (KIFS, distance estimate, sample, …) and how the code is laid out, see
+[how-it-works.md](../how-it-works.md).
+<!-- template:end intro -->
+
+In Foldscape: every row and key is in [controls.md](../controls.md), the maths behind "How it
+works" is in [math.md](../math.md), and the terms (KIFS, distance estimate, sample, …) are in
 [how-it-works.md](../how-it-works.md).
 
 ## The pages

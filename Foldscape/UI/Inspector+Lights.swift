@@ -7,7 +7,9 @@ import SwiftUI
 /// change is one undo step (through `AppState.set`).
 extension Inspector {
     var lightsSection: some View {
-        InspectorSection(title: "Lights", isExpanded: $showsLighting, reset: resetLights) {
+        InspectorSection(title: "Lights", isExpanded: $showsLighting, reset: resetLights,
+                         marks: ["sunAzimuth", "sunElevation", "sunFollowsCamera", "sunSize", "sunBrightness",
+                                 "sunColour", "lights"]) {
             // The row's whole width, without a label: beside one, Sun · 1 · 2 and three
             // buttons wanted more than the panel has, and every row shifted sideways.
             lightPicker
@@ -104,42 +106,53 @@ extension Inspector {
                          : light.distanceAhead > 0 ? "Headlight, ahead of the camera" : "Headlight, at the camera")
                         .foregroundStyle(.secondary)
                 }
+                .marked(lightMark(choice, "lights[#].kind", "lights[#].kind"))
             }
             if light.kind == .directional {
                 angleRow("Azimuth", value: lightValue(choice, \.azimuth, actionName: "Change \(noun) Azimuth"),
                          help: "Which way round the light comes from, like a compass bearing. With Follows camera on, 0 is from behind the camera.")
+                    .marked(lightMark(choice, "sunAzimuth", "lights[#].azimuth"))
                 angleRow("Elevation", value: lightValue(choice, \.elevation, actionName: "Change \(noun) Elevation"),
                          help: "How high the light is: 90 is straight overhead, 0 level with the horizon, below 0 from underneath. Low light gives long shadows.")
+                    .marked(lightMark(choice, "sunElevation", "lights[#].elevation"))
                 // After a half-typed azimuth is sent, so the switch keeps the typed light.
                 toggleRow("Follows camera", isOn: light.followsCamera,
                           help: "Turns this light with the camera as you orbit, so the same side stays lit. Azimuth 0 is then behind the camera.") {
                     state.setFollowsCamera(choice, $0)
                 }
+                .marked(lightMark(choice, "sunFollowsCamera", "lights[#].followsCamera"))
                 lightNumberRow("Size", choice, \.size, noun: noun, bar: .lightSize, unit: "°",
+                               mark: lightMark(choice, "sunSize", "lights[#].size"),
                                help: "How big the light looks from the shape. Bigger: softer shadow edges, like a hazy sun. 0: crisp shadows.")
             }
             if light.kind == .headlight {
                 lightNumberRow("Distance", choice, \.distanceAhead, noun: noun,
                                bar: .headlightDistance,
+                               mark: lightMark(choice, "lights[#].distanceAhead", "lights[#].distanceAhead"),
                                help: "How far ahead of the camera the headlight sits; 1 is at the target. 0: flat light, no shadows. Further: a lantern among the shapes, casting shadows.")
                 lightNumberRow("Size", choice, \.size, noun: noun, bar: .headlightSize,
                                unit: "°",
+                               mark: lightMark(choice, "sunSize", "lights[#].size"),
                                help: "The bulb's size: bigger gives softer shadows. Grayed out at Distance 0, where the headlight casts no shadows to soften.")
                     .disabled(light.distanceAhead <= 0)
                     .opacity(light.distanceAhead <= 0 ? 0.5 : 1)
                 lightNumberRow("Beam width", choice, \.beamWidth, noun: noun,
                                bar: .beamWidth, unit: "°",
+                               mark: lightMark(choice, "lights[#].beamWidth", "lights[#].beamWidth"),
                                help: "How wide the beam spreads around the way the camera looks. Narrow: a spotlight. Wide: a floodlight. 360 lights every way.")
                 lightNumberRow("Soft edge", choice, \.beamEdge, noun: noun, bar: .beamEdge,
+                               mark: lightMark(choice, "lights[#].beamEdge", "lights[#].beamEdge"),
                                help: "0: the beam ends in a sharp circle. 1: it fades gently from the middle. Grayed out for a 360 beam, which has no edge.")
                     .disabled(light.beamWidth >= Light.allRoundBeam)
                     .opacity(light.beamWidth >= Light.allRoundBeam ? 0.5 : 1)
                 lightNumberRow("Fall-off", choice, \.falloff, noun: noun,
                                bar: .headlightFalloff,
+                               mark: lightMark(choice, "lights[#].falloff", "lights[#].falloff"),
                                help: "0: near and far lit alike, a gentle fill light. 1: like a real lamp, bright up close and fading with distance.")
             }
             lightNumberRow("Brightness", choice, \.brightness, noun: noun,
                            bar: light.kind == .headlight ? .headlightBrightness : .lightBrightness,
+                           mark: lightMark(choice, "sunBrightness", "lights[#].brightness"),
                            help: "How strong this light is. Turn it down to let another light lead; 0 puts it out without removing it.")
             row("Color", help: Self.lightColourHelp) {
                 ColourSwatch(label: "\(noun) Color", colour: light.colour,
@@ -151,6 +164,7 @@ extension Inspector {
                              onDrag: drag("Change \(noun) Color"),
                              help: Self.lightColourHelp)
             }
+            .marked(lightMark(choice, "sunColour", "lights[#].colour"))
         }
     }
 
@@ -159,10 +173,22 @@ extension Inspector {
     /// A slider row for one number of a light, undone as "Change <noun> <label>".
     private func lightNumberRow(_ label: String, _ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>,
                                 noun: String, bar: SliderTravel,
-                                unit: String = "", help: String) -> some View {
+                                unit: String = "", mark: String, help: String) -> some View {
         let actionName = "Change \(noun) \(label)"
         return numberRow(label, value: lightValue(choice, keyPath, actionName: actionName),
                          bar: bar, unit: unit, actionName: actionName, help: help)
+            .marked(mark)
+    }
+
+    /// The `SettingName` path of one of the shown light's values: the sun's own name
+    /// ("sunAzimuth"), or an extra light's with its index in place of `#` ("lights[1].azimuth").
+    /// The sun is always directional, so a headlight's value has no sun name: both are the extra
+    /// light's then.
+    private func lightMark(_ choice: LightChoice, _ sun: String, _ extra: String) -> String {
+        switch choice {
+        case .sun: sun
+        case .extra(let index): extra.replacingOccurrences(of: "#", with: "\(index)")
+        }
     }
 
     /// One number of a light, made safe by the light's own `clamped()`: a typed azimuth wraps

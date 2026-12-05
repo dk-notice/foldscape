@@ -49,6 +49,14 @@ and [Timeline menu](../controls.md#timeline).
   line (`First key: Placement, Shape`; on All keys where every track starts, `First key of every
   track`; on a one-track lane, `First key: where this track starts`).
   A color says only `Plane 3 color changed`. Past eight lines the list ends `and 5 more`.
+- **Marks in the inspector.** A red dot left of a row means its setting changes somewhere in the
+  clip (between two keys of its track; a track with one key changes nothing). While the cursor is
+  on a key, the rows that key changes against its track's key before are tinted: a lane's key
+  tints only its lane's rows, an All keys key every track's, a first key nothing; nothing is
+  tinted while playing. A section heading carries the marks of everything in it, so a mark on a
+  closed section, another light or a coloring not shown still shows. A vector's rows are marked
+  axis by axis (`Position y`). Clicking a lane's key opens that lane's inspector tab (Look opens
+  Camera); clicking an All keys key leaves the tab as it is.
 - **Play** (Space or ⌥Space) plays from the cursor in real time. **Loop** (on by default) starts
   again at the end. **Smooth camera** (on by default) flows the camera through the keys on a curve;
   off, it goes straight from key to key and turns at each. **Length** is how long the animation
@@ -106,6 +114,15 @@ as "changed"; a list of items (lights, fold planes) also gives its length (`Extr
 Numbers are rounded as the inspector shows them, and a change that rounds away is left out
 ("Changes too small to show" if nothing is left). The strip keeps each key's list between
 redraws (`KeyChangeCache`, by the two keys' ids, checked against their settings).
+
+**The inspector's marks** use the same comparison without the rounding: `changedPaths` lists the
+saved paths that differ between two keys, a list of numbers per item (`placement.position[1]`), and
+`SettingMarks` holds two sets of them, what the selected key changes and what changes anywhere in
+the clip. Each inspector row is tagged with the paths it shows (`.marked("camera.yaw")`, a light's
+row with its index, a section heading with the starts of its rows' paths), and is marked when a
+path in the set is that path or under it (`material.dark` covers `material.dark[1]`). `Inspector`
+works the sets out at each redraw from its own `KeyChangeCache` and passes them down through the
+environment (`SettingMark`).
 
 **Where an edit goes.** `SceneDocument` (in the model) holds the live scene, the mixer and the
 timeline, and decides what an edit at the cursor does. It compares the edited scene with the scene
@@ -211,7 +228,8 @@ lighter than the PNGs.
 
 - Model: `Foldscape/Model/SceneDocument.swift` (where an edit goes, what undo puts back),
   `SettingName.swift` (every saved value's on-screen name), `KeyChanges.swift` (what a key
-  changes, a mark's tooltip lines),
+  changes, a mark's tooltip lines, the changed paths), `SettingMarks.swift` (what the inspector
+  marks),
   `Lane.swift` (which tracks each strip row shows),
   `Timeline.swift` (tracks, moments, easing, the picture at a time, previous and next key, the file
   form), `Track.swift` (one track's keys and blend), `TrackSetting.swift` (which settings each track
@@ -221,7 +239,8 @@ lighter than the PNGs.
   drafts, limits), `VideoFolder.swift` (the folder, resume, removing frames).
 - Interface: `Foldscape/UI/TimelineRow.swift` (the controls and lane labels),
   `TimelineRuler.swift` (the ruler and its rows of keys), `KeyMark.swift`, `Lane+Display.swift`,
-  `KeyChangeCache.swift` (tooltip lines kept between redraws), `AppState+Timeline.swift` (cursor and playback), `ClockLayerView.swift` (the playing time, kept out
+  `KeyChangeCache.swift` (tooltip lines and changed paths kept between redraws), `SettingMark.swift`
+  (a row's tint and red dot; the rows' tags are in the `Inspector+…` files), `AppState+Timeline.swift` (cursor and playback), `ClockLayerView.swift` (the playing time, kept out
   of SwiftUI), `VideoRender.swift` (frame by frame, saves alongside), `MovieWriter.swift`, `VideoRenderDialog.swift`,
   `VideoRenderStrip.swift`, `AppState+VideoRender.swift`. The time estimate:
   `Foldscape/Model/ExportEstimate.swift` (which frames to try, the arithmetic) and
@@ -313,6 +332,18 @@ lighter than the PNGs.
   distance and yaw, the All keys mark at 3 s `Shape:` and its Scale, the Surface key at 2 s
   Gradient repeat and Roughness, the first Shape mark `First key: Placement, Shape` and the first
   All keys mark `First key of every track`.
+- `SettingMarksTests`: changed paths per axis, a path covering only what is under it, an added
+  light marking its rows, a key's marks (none for a first key, a lane limiting them), and what a
+  clip animates. `InspectorMarkTests` reads the `Inspector+…` files: every tag names a saved
+  value, and every saved value but the two fades and the light count has a tagged row. With
+  `camera.yaw`'s tag misspelled and `post.glow.size`'s tag moved to another path, both tests
+  failed and named them (one-off, step 38c).
+- On screen, step 38c (background computer use, the fly-around clip): clicking the Camera key at
+  2 s opened the Camera tab and showed red dots on the Camera heading, Distance, Yaw and Pitch,
+  none on Field of view, the same rows tinted; on the Surface tab with the All keys key at 4 s
+  selected, dragging Metal added a Surface key, and Metal and the Finish heading got the dot and the
+  tint, Color none; an All keys key at 2 s left the Shape tab showing; the Surface key at 4 s
+  opened Surface; the Look key at 0 s opened Camera, with nothing tinted.
 - With the old undo rule put back (a camera set undoable only between marks),
   `TimelineUndoTests.orbitingThatAddsACameraKeyIsUndoable` failed (one-off, step 37b).
 - With the Lights track's camera turn left out, `TrackTests.aConvertedClipPlaysAsBefore` failed on
@@ -338,6 +369,7 @@ lighter than the PNGs.
   too-big warnings, and the Quit questions during a video or while a movie is made can't be driven by
   background computer use; steps 12d, 14a and 14b leave them to be checked by hand, and record no
   result.
+- Step 38c's marks while playing (none tinted) and the dot's tooltip weren't looked at on screen.
 - The size estimates aren't tested, nor how close the time estimate comes (only its arithmetic and
   the trial's frames, `ExportEstimateTests`; the comparison under How it was checked was one-off).
 
@@ -405,6 +437,14 @@ lighter than the PNGs.
   added later is compared with no new code, and `KeyChangesTests.everySavedValueHasAName` fails
   until it has a name in `SettingName.all`. The lists are cached by the strip: worked out at every
   redraw they cost 15 ms for 60 marks, at mouse rate while scrubbing (step 38b).
+- **Inspector marks: a tint for the selected key, a red dot for the clip, marks on headings too.**
+  The red dot is Live's mark for an automated control, chosen over Blender's row colors as
+  simpler (step 36). The tint follows the selected key, as the key controls do, so it never
+  disagrees with what Delete Key acts on. Headings carry their rows' marks, open or closed: a
+  closed section's open state is a remembered preference, so a key doesn't open it. Rows are
+  tagged by hand with `SettingName` paths rather than derived from key paths: Swift can't turn a
+  key path into the saved name, and the Lights track saves the sun's values by names of their own
+  (`sunAzimuth`); `InspectorMarkTests` catches a missing or misspelled tag (step 38c).
 - **A moved lane key joins a key of another lane within one gap.** Otherwise two All keys marks
   could sit closer than `minimumGap`, and moving one would then be refused (step 38a).
 - **Hollow means equal to the track's key before,** compared as whole isolated key scenes

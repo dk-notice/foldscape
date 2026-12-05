@@ -28,6 +28,9 @@ struct Inspector: View {
     @AppStorage("section.lens") var showsLens = true
     /// Which channel the post section's lift / gamma / gain sliders edit.
     @State var gradeChannel = GradeChannel.all
+    /// Each key's changed paths, for the marks (`SettingMark`): worked out again only for keys
+    /// that changed, since the inspector redraws at drag rate.
+    @State private var changeCache = KeyChangeCache()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -61,6 +64,7 @@ struct Inspector: View {
                     }
                 }
                 .labeledContentStyle(InspectorRow())
+                .environment(\.settingMarks, marks)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 12)
             }
@@ -87,6 +91,18 @@ struct Inspector: View {
         .font(.system(size: 14))
         .frame(maxWidth: .infinity)
         .padding(.vertical, 6)
+    }
+
+    /// What the rows mark (step 38c): what the selected key changes (none while playing), and
+    /// what changes anywhere in the clip.
+    private var marks: SettingMarks {
+        let timeline = state.timeline
+        var marks = SettingMarks(animated: timeline.animatedPaths(paths: changeCache.changedPaths))
+        if !state.isPlaying, let key = state.keyAtCursor {
+            marks.changed = timeline.changedPaths(at: key.time, in: state.selectedKeyLane.tracks,
+                                                  paths: changeCache.changedPaths)
+        }
+        return marks
     }
 
     // MARK: Editing the scene
@@ -134,16 +150,19 @@ struct Inspector: View {
     }
 
     /// Three rows, "<label> x", "<label> y", "<label> z", for one vector's components, sharing
-    /// one tooltip.
+    /// one tooltip. `mark` is the vector's `SettingName` path; each row is marked by its own axis.
     @ViewBuilder func xyzRows(_ label: String, _ vector: WritableKeyPath<SceneModel, SIMD3<Double>>,
                               range: ClosedRange<Double>, slider: ClosedRange<Double>, unit: String = "",
-                              actionName: String? = nil, help: String) -> some View {
+                              actionName: String? = nil, mark: String, help: String) -> some View {
         numberRow("\(label) x", vector.appending(path: \.x), range: range, slider: slider, unit: unit,
                   actionName: actionName, help: help)
+            .marked("\(mark)[0]")
         numberRow("\(label) y", vector.appending(path: \.y), range: range, slider: slider, unit: unit,
                   actionName: actionName, help: help)
+            .marked("\(mark)[1]")
         numberRow("\(label) z", vector.appending(path: \.z), range: range, slider: slider, unit: unit,
                   actionName: actionName, help: help)
+            .marked("\(mark)[2]")
     }
 
     /// A row with its label in the left column (`InspectorRow`) and `help` as the tooltip of the

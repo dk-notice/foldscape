@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 38b done)
+Updated: 2026-12-05 (step 38c done)
 Last workflow retro: 2026-12-05 (`/workflow-retro`; the next one covers what came after)
 
 <!-- template:start state-rules -->
@@ -43,9 +43,9 @@ Keeping it short without losing anything:
   when it has keys. Step 38 split in four (owner agreed 2026-12-05); 38a done: the lanes strip
   (All keys and five lanes, a selected key, hollow keys, lanes fold away, two control lines when
   narrow; the clipped timeline row is fixed). 38b done: hovering a key lists what it changes, from one table naming every saved
-  value (`SettingName`).
-- **Next:** step 38c (inspector marks: clicking a lane's key opens its tab, agreed), then 38d (full turns; its proposal asks which axis a
-  Placement key turns about). The reopened-file key cameras (`docs/bugs.md`) waits for its own
+  value (`SettingName`). 38c done: inspector marks (a red dot for what the clip animates, a tint
+  for what the selected key changes, on headings too; a lane's key opens its tab).
+- **Next:** step 38d (full turns; its proposal asks which axis a Placement key turns about). The reopened-file key cameras (`docs/bugs.md`) waits for its own
   session. Start each with `/next-step`.
 
 ## Where things are
@@ -85,7 +85,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   one `SceneModel`.
 - **A new setting needs a timeline track:** a line in `TrackSetting.all`
   (`TrackTests.everySettingIsInExactlyOneTrack`), and an on-screen name in `SettingName.all`
-  (`KeyChangesTests.everySavedValueHasAName`).
+  (`KeyChangesTests.everySavedValueHasAName`), and its inspector row tagged with that name
+  (`.marked(…)`; `InspectorMarkTests.everySavedValueHasATaggedRow`).
 - **Files:** a new setting is a new optional key, with no version bump: a missing field takes its
   default, and everything loaded is clamped. No new `forOlderFiles`; the existing three stay
   (`docs/features/files-and-presets.md`).

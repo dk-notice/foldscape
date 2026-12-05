@@ -6,14 +6,16 @@ import SwiftUI
 /// undo step.
 extension Inspector {
     var groundSection: some View {
-        InspectorSection(title: "Ground", isExpanded: $showsGround, reset: resetGround) {
+        InspectorSection(title: "Ground", isExpanded: $showsGround, reset: resetGround, marks: ["ground"]) {
             toggleRow("Show ground", isOn: state.scene.ground.isShown,
                       help: "A level ground under the fractal, catching its shadows and, when shiny, its reflection. Seen from above only.",
                       set: state.setGroundShown)
+                .marked("ground.isShown")
             if state.scene.ground.isShown {
                 numberRow("Height", \.ground.height, range: Ground.heightRange, bar: .groundHeight,
                           actionName: "Change Ground Height",
                           help: "Raises or lowers the ground. Touch Shape puts it just under the shape.")
+                    .marked("ground.height")
                 row("", help: "Moves the ground to touch the shape's lowest point, after you've moved or changed the fractal.") {
                     Button("Touch Shape") { FileMenu.afterEditing { state.touchShape() } }
                         .controlSize(.small)
@@ -22,18 +24,23 @@ extension Inspector {
                 row("Color", help: colourHelp) {
                     colourSwatch("Ground Color", \.ground.colour, range: Ground.colourRange, help: colourHelp)
                 }
+                .marked("ground.colour")
                 numberRow("Roughness", \.ground.roughness, range: Ground.shineRange, bar: .groundRoughness,
                           actionName: "Change Ground Roughness",
                           help: Self.roughnessHelp)
+                    .marked("ground.roughness")
                 numberRow("Metal", \.ground.metal, range: Ground.shineRange, bar: .groundMetal,
                           actionName: "Change Ground Metal",
                           help: "0: stone or water, with a colorless reflection, strongest at a low angle. 1: metal, whose reflections take the ground's color.")
+                    .marked("ground.metal")
                 numberRow("Ripples", \.ground.ripples, range: Ground.ripplesRange, bar: .groundRipples,
                           actionName: "Change Ground Ripples",
                           help: "How steep the ripples are. 0: flat. They show best on a shiny ground, as water.")
+                    .marked("ground.ripples")
                 numberRow("Ripple size", \.ground.rippleSize, range: Ground.rippleSizeRange, bar: .groundRippleSize,
                           actionName: "Change Ground Ripple Size",
                           help: "How long the longest waves are. Small: a fine texture. Large: broad swells.")
+                    .marked("ground.rippleSize")
                 row("Pattern", help: "Waves run one way, as wind raises them. Rings spread from under the fractal. Choppy has no direction.") {
                     Picker("Pattern", selection: sceneValue(\.ground.ripplePattern, actionName: "Change Ground Ripple Pattern")) {
                         Text("Waves").tag(Ground.RipplePattern.waves)
@@ -45,6 +52,7 @@ extension Inspector {
                     .fixedSize()
                     .controlSize(.small)
                 }
+                .marked("ground.ripplePattern")
                 row("Shape", help: "An endless ground to the horizon, or a round disc centered under the fractal, like a stage.") {
                     Picker("Shape", selection: sceneValue(\.ground.shape, actionName: "Change Ground Shape")) {
                         Text("Endless").tag(Ground.Shape.endless)
@@ -55,10 +63,12 @@ extension Inspector {
                     .fixedSize()
                     .controlSize(.small)
                 }
+                .marked("ground.shape")
                 if state.scene.ground.shape == .disc {
                     numberRow("Radius", \.ground.radius, range: Ground.radiusRange, bar: .groundRadius,
                               actionName: "Change Ground Radius",
                               help: "How far the disc reaches from its middle, under the fractal.")
+                        .marked("ground.radius")
                 }
             }
         }

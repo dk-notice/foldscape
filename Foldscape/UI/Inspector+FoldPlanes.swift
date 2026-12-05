@@ -8,9 +8,11 @@ extension Inspector {
     var foldPlanesSection: some View {
         InspectorSection(title: "Fold Planes", isExpanded: $showsFoldPlanes, reset: {
             resetFractal(.foldPlanes, actionName: "Reset Fold Planes")
-        }) {
+        }, marks: ["fractal.planes", "fractal.foldPasses", "fractal.foldsTwice", "fractal.shiftBetweenFolds"]) {
             symmetryRow
+                .marked("fractal.planes")
             foldPassesRow
+                .marked("fractal.foldPasses")
             let planes = state.scene.fractal.planes
             ForEach(planes.indices, id: \.self) { index in
                 planeRows(index)
@@ -65,11 +67,12 @@ extension Inspector {
                   help: "Mirrors each copy a second time, after moving it by Shift between. With Scale 1 this builds the Megastructure preset's buildings.") {
             state.set(\.fractal.foldsTwice, to: $0, actionName: $0 ? "Fold Twice" : "Fold Once")
         }
+        .marked("fractal.foldsTwice")
         if state.scene.fractal.foldsTwice {
             // The full range: the megastructure's shifts are under 2.
             xyzRows("Shift between", \.fractal.shiftBetweenFolds,
                     range: FractalTransform.translationRange, slider: FractalTransform.translationRange,
-                    actionName: "Change Shift Between Folds",
+                    actionName: "Change Shift Between Folds", mark: "fractal.shiftBetweenFolds",
                     help: "How far each copy moves between its two trips through the mirrors. Small changes rearrange the whole structure.")
         }
     }
@@ -97,6 +100,8 @@ extension Inspector {
                           actionName: "Change \(name) Elevation",
                           help: "Tilts which way this mirror faces: 0 stands it upright, 90 or −90 lays it flat.")
         }
+        // The two angles are the saved normal's: each row of the plane is marked by it.
+        .marked("fractal.planes[\(index)]")
     }
 
     /// One angle of plane `index`. Not a key path into the list: a row can outlive its plane

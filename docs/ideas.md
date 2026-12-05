@@ -206,6 +206,10 @@ feature page says what was built).
   dimmed by the fog. Needs volume path tracing (scattering inside the fog): slow and noisy → after Batch 3.
 - **Translucent materials** (owner asked about materials, 2026-11-30): jade, wax, marble; light enters
   and comes back out (subsurface scattering). Slow and noisy → after the materials batch (Batch 3).
+- **Sheen** (2026-12-05, for organic shapes): the soft glow velvet and peach skin show at grazing
+  angles, a cheap hint of fuzz without simulating fibres. A new layer must split one facet's light
+  (`GlossTests`, `FurnaceTests`) → with the next materials work. Real fur (a hazy volume near the
+  surface) was weighed and not parked: slow and noisy for what it adds.
 - **Glass and crystal**: light passes through and bends; rays would travel inside the fractal, which the
   marcher doesn't do today. Large → after the materials batch.
 
@@ -277,6 +281,17 @@ feature page says what was built).
 - **Orbit-trap grooves** (2026-12-01): feed the orbit trap the colouring already records back into the
   distance (`d −= strength × trap`), carving grooves and ridges that follow the fractal's own structure.
   Same DE caveat as surface patterns → any time, after smooth folding.
+- **Twist that grows per iteration** (2026-12-05, for organic shapes): add a small extra turn on each
+  iteration (iteration n turns n × angle), or one that depends on the distance from the centre, so
+  straight struts curl like vines. A turn per iteration is still a rotation, so the DE stays safe; a
+  position-dependent one needs a step factor (measure for holes) → any time, with smooth folding.
+- **Noise warp before the folds** (2026-12-05, for organic shapes): push space by a slow, smooth 3D
+  noise before the fold stack, so the symmetry bends gently and the shape looks grown, not machined.
+  Unlike "twist and bend" it has no axis. Not an isometry: a step factor, slower renders (measure)
+  → after smooth folding.
+- **Uneven scale per iteration** (2026-12-05, for organic shapes): scale slightly differently on each
+  iteration (a small ramp or wobble around Scale), so copies stop being exact miniatures of each other.
+  The DE needs the running product of the scales instead of `scale^n` → any time.
 - **Plane offsets** (Mandelbulber's `kaleidoscopic_ifs`; reading list): each fold plane gets a distance from
   the centre (Mandelbulber also has a rotation and strength per plane). Off-centre mirrors are still mirrors,
   so the DE stays safe (Hart, Appendix E); exact symmetry breaks, giving lopsided, more architectural forms.

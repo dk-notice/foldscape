@@ -72,4 +72,29 @@ struct LightBallTests {
         undoManager.undo()
         #expect(isClose(state.scene.lighting.sun.inView(of: camera), before))
     }
+    /// Bug (2026-12-02): a light dragged from behind past the rim came back in front. At the rim
+    /// its depth is −0, which `< 0` reads as the front.
+    @Test func aDragPastTheRimAndBackStaysOnItsSide() {
+        for start: SIMD3<Double> in [[0.3, 0.2, -0.93], [0.3, 0.2, 0.93]] {
+            var drag = LightBall.Drag(.sun, from: start)
+            drag.move(toX: 1.5, y: 0.4)  // past the rim
+            drag.move(toX: 1, y: 0)  // exactly on it
+            drag.move(toX: 0.4, y: 0.1)  // back inside
+            #expect(drag.inView.z.sign == start.z.sign)
+        }
+    }
+
+    /// A light let go past the rim stays a hair inside it, so the next drag finds its side.
+    @Test func aLightLetGoPastTheRimKeepsItsSide() {
+        let camera = state.scene.camera
+        for side in [-1.0, 1.0] {
+            var drag = LightBall.Drag(.sun, from: [0, 0, side])
+            drag.move(toX: 0, y: -2)
+            state.placeLight(.sun, inView: drag.inView)
+            state.commitMovingLight()
+            let back = state.scene.lighting.sun.inView(of: camera)
+            #expect(back.z * side > 0.005)
+            #expect(LightBall.Drag(.sun, from: back).side == side)
+        }
+    }
 }

@@ -144,6 +144,18 @@ struct SceneDocumentTests {
         #expect(easing(onMoment, .shape, at: 3) == .hold)
     }
 
+    /// Add Key fills the tracks a moment lacks; on a moment every track keys, it has nothing to do.
+    @Test func addKeyFillsAMomentOnlySomeTracksKey() {
+        var document = SceneDocument()
+        document.timeline.addKey(Self.a, at: 1, in: [.camera])
+        #expect(document.canAddKey(at: 2) && document.canAddKey(at: 1))
+        let scene = document.scene(at: 1)
+        document.addKey(scene, at: 1)
+        #expect(Track.Name.allCases.allSatisfy { Self.keyTimes(document, $0) == [1] })
+        #expect(document.scene(at: 1) == scene)
+        #expect(!document.canAddKey(at: 1))
+    }
+
     @Test func clearingATrackKeepsItsValueAtTheCursor() {
         let before = Self.twoKeys()
         var document = before

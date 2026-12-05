@@ -16,8 +16,8 @@ extension AppState {
         movingCamera = camera
     }
 
-    /// Writes the moving camera into the scene (the live scene, the key at the cursor, or a
-    /// new key between keys, as any camera edit does).
+    /// Writes the moving camera into the scene (the live scene, the Camera key at the cursor, or
+    /// a new Camera key, as any camera edit does).
     func commitMovingCamera() {
         stillWheelCommit?.cancel()
         guard movingCamera != nil else { return }

@@ -23,8 +23,17 @@ nonisolated struct SceneDocument: Equatable {
     /// The moment at `time`, if any: where an edit changes keys instead of adding them.
     func keyIndex(at time: Double) -> Int? { timeline.momentIndex(at: time) }
 
-    /// There are keys, and none at `time`: the picture is their blend, and an edit adds a key.
+    /// There are keys, and none at `time`: the picture is their blend, and an edit to a track
+    /// with keys adds one there.
     func isBetweenKeys(at time: Double) -> Bool { !timeline.isEmpty && keyIndex(at: time) == nil }
+
+    /// Add Key has something to do at `time`: no moment there, or one where a track has no key
+    /// (an edit there keyed only some tracks).
+    func canAddKey(at time: Double) -> Bool {
+        guard let m = keyIndex(at: time) else { return true }
+        let moment = timeline.moments[m].time
+        return Track.Name.allCases.contains { timeline.track($0).keyIndex(at: moment) == nil }
+    }
 
     /// The scene an edit at `time` starts from: the live scene without keys, otherwise each
     /// track's settings at `time` over the live scene (on a key, that key's).

@@ -282,6 +282,9 @@ test, nothing new on screen yet).
 
 ### 39 — Mixer weight per track
 Reuse the tracks in the mixer: blend only colors, only shape, … (idea: Mixer).
+Also: the mixer rests whenever the cursor is between moments (`AppState.mixerApplies`), a rule
+from whole-scene keys; with tracks it could rest only for the tracks that have keys (found in
+step 37b's review).
 
 **Done when:** a mix can take B's colors with A's shape.
 
@@ -343,8 +346,8 @@ Then the batch-end checks and tag `v1.5`.
 ## Batch 6 — New kinds of shape (outline)
 
 Next after the shape review (chosen 2026-12-04); steps numbered when it starts.
-Fits the owner's taste for designed, architectural shapes, and is the first real test of the formula
-boundary (only `distanceEstimate()` knows the formula).
+Brings in softer, more organic shapes beside today's architectural ones (the owner likes both), and is
+the first real test of the formula boundary (only `distanceEstimate()` knows the formula).
 - Sphere fold and box fold as options in the fold stack (Mandelbox-, Kali- and pseudo-Kleinian-like
   shapes the mixer can blend into; needs a running derivative in the distance estimate).
 - Per-iteration fold recipes (which fold set runs on which iterations).

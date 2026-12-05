@@ -270,7 +270,7 @@ feature page says what was built).
 - **Smooth folding** (2026-12-01): replace each fold's sharp mirror with a smooth one (fold by
   `sqrt(x² + ε)` instead of `abs(x)`, or Quilez's smooth min/max), so every crease rounds off: a melted,
   organic look, ε as a slider (0 = today's sharp folds). Cheap; the DE stays nearly safe (check for holes).
-  Organic rather than architectural, so an option, not a new default → any time. **Candidate for step 44b.**
+  An organic look, so an option beside today's sharp folds, not a new default → any time. **Candidate for step 44b.**
 - **Surface patterns** (2026-12-01): after the loop, carve a small 3D pattern into the surface (gyroid,
   cells, layered noise): `d − amplitude × pattern(p × frequency)`. Keeps the shape, adds texture or greebles.
   Small amplitudes only, or the DE overshoots (needs a step factor, measure for holes) → with materials.

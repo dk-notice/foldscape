@@ -159,9 +159,8 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 
 ## Owner's direction
 
-- Drawn to **designed, symmetric, architectural** shapes as much as organic ones (folded
-  megastructure, Jos Leys's polyhedral KIFS). Weigh this when choosing what comes after the planned
-  steps.
+- Likes **both organic and architectural** shapes (owner, 2026-12-05). Weigh both when choosing
+  what comes after the planned steps.
 - **Features first, layout when it's needed** (owner, 2026-12-01): no UI rework ahead of the
   features. Timeline lanes were the exception: the owner moved them to Batch 4, right after the
   bugs (2026-12-04).

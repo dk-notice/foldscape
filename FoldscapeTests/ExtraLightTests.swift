@@ -232,6 +232,13 @@ struct ExtraLightTests {
         #expect(light == Light(kind: .headlight, brightness: 0.5))
     }
 
+    /// A typed azimuth goes through `clamped()` (the Light tab, step 35): it wraps round to
+    /// the same direction instead of stopping at 180.
+    @Test func aTypedAzimuthWrapsRound() {
+        #expect(Light(azimuth: 270).clamped().azimuth == -90)
+        #expect(Light(azimuth: -200).clamped().azimuth == 160)
+    }
+
     @Test func beamAndFalloffAreClamped() {
         let wild = Light(kind: .headlight, beamWidth: 900, beamEdge: -2, falloff: 7).clamped()
         #expect(wild.beamWidth == 360 && wild.beamEdge == 0 && wild.falloff == 1)

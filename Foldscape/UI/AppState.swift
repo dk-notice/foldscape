@@ -17,8 +17,22 @@ import Observation
 final class AppState {
     /// The scene while the timeline is empty. With keys, they hold the scenes and this waits.
     private(set) var liveScene = SceneModel()
-    /// The animation: keys of whole scenes (step 12d). Saved and undone with the scene.
+    /// The animation: keys of whole scenes (step 12d).
     private(set) var timeline = Timeline()
+    /// The crossfader towards a stored B (step 12a).
+    private(set) var mixer = Mixer()
+    /// The three above as one, with the rules for where an edit goes and what undo puts back
+    /// (`SceneDocument`, step 35). Saved and undone (but for cameras) as one. Kept as three
+    /// observed properties, each written only when it changes, so a view that reads only the
+    /// timeline doesn't redraw at every slider step of a scene without keys.
+    var document: SceneDocument {
+        get { SceneDocument(liveScene: liveScene, mixer: mixer, timeline: timeline) }
+        set {
+            if newValue.liveScene != liveScene { liveScene = newValue.liveScene }
+            if newValue.mixer != mixer { mixer = newValue.mixer }
+            if newValue.timeline != timeline { timeline = newValue.timeline }
+        }
+    }
     /// Where the timeline's cursor is, in seconds. A viewing choice: not saved, not undone.
     var currentTime: Double {
         get { cursorTime }
@@ -33,8 +47,6 @@ final class AppState {
     var playback: Playback?
     /// Whether playback starts again at the end. A viewing choice.
     var loops = true
-    /// The crossfader towards a stored B (step 12a). Saved and undone with the scene.
-    var mixer = Mixer()
     /// The camera while the mouse or trackpad moves it, before it's written into the scene
     /// (`AppState+CameraMove`). Not observed, on purpose: writing the scene at every mouse
     /// event made SwiftUI lay out the whole window each time, which left the renderer too
@@ -73,10 +85,10 @@ final class AppState {
     var solosLight = false
 
     /// The key under the timeline's cursor, if any: the one the inspector edits.
-    var keyIndexAtCursor: Int? { timeline.keyIndex(at: currentTime) }
+    var keyIndexAtCursor: Int? { document.keyIndex(at: currentTime) }
     /// The cursor is between keys (or before the first, after the last): the picture is the
     /// timeline's, and an edit adds a key there.
-    var isBetweenKeys: Bool { !timeline.isEmpty && keyIndexAtCursor == nil }
+    var isBetweenKeys: Bool { document.isBetweenKeys(at: currentTime) }
 
     /// End A of the mixer: the scene the inspector edits. Without keys the live scene; on a key
     /// that key's scene; between keys the timeline's blend there. Setting it (the camera, from the
@@ -100,22 +112,17 @@ final class AppState {
             // The new value was worked out from the scene at the cursor, not the playing picture:
             // stop instead, and let the next move act on the paused picture.
             if isPlaying { pause(); return }
-            if timeline.isEmpty {
-                liveScene = newValue
-            } else if let i = keyIndexAtCursor {
-                timeline.setScene(newValue, ofKeyAt: i)
+            if isBetweenKeys {
+                set(document.editing(newValue, at: currentTime), actionName: "Add Key")
             } else {
-                set(undoable(editing: newValue), actionName: "Add Key")
+                // Not undone, so written as it is, camera included.
+                document = document.editing(newValue, at: currentTime)
             }
         }
     }
 
     /// The scene the inspector edits as stored, without a camera still being moved.
-    private var editedScene: SceneModel {
-        guard !timeline.isEmpty else { return liveScene }
-        if let i = keyIndexAtCursor { return timeline.keys[i].scene }
-        return timeline.scene(at: currentTime) ?? liveScene
-    }
+    private var editedScene: SceneModel { document.scene(at: currentTime) }
 
     /// Whether the mixer acts on the picture: not between keys, where the picture is the
     /// timeline's alone (so what plays is what a video will show).
@@ -210,7 +217,7 @@ final class AppState {
     /// The window's undo manager (behind Edit → Undo / Redo), handed over by `ContentView`.
     @ObservationIgnored var undoManager: UndoManager?
     /// The undoable part as it was when a slider drag began; nil when no drag is under way.
-    @ObservationIgnored private var beforeDrag: Undoable?
+    @ObservationIgnored private var beforeDrag: SceneDocument?
 
     /// The file the scene was last opened from or saved to; nil for a new or preset scene,
     /// so Save asks where to put it rather than overwriting something.
@@ -218,9 +225,7 @@ final class AppState {
     /// The live scene, mixer and timeline as last opened or saved (or at launch); any difference
     /// is an unsaved change (the window's dot, "Save changes?"; `AppState+Files`). Compared rather
     /// than counted, so undoing back to the saved scene clears the dot.
-    var savedScene = SceneModel()
-    var savedMixer = Mixer()
-    var savedTimeline = Timeline()
+    var savedDocument = SceneDocument()
     /// Where unsaved changes are backed up (step 27b); nil (tests, until launch hands it over)
     /// backs up nothing. `AppState+Autosave`.
     @ObservationIgnored var autosave: Autosave?
@@ -265,14 +270,16 @@ final class AppState {
         // group is open (an accessibility menu press).
         inUndoGroup {
             if let timeline {
-                var next = Undoable(scene, mixer: mixer ?? self.mixer, timeline: timeline)
-                // Keys from the file are new ones (their ids differ), so they keep their cameras.
-                next.timeline.keepCameras(from: self.timeline)
-                set(next, actionName: actionName)
+                // Keys new to this timeline keep the file's cameras; a key whose id is already
+                // here (reopening the same file) keeps today's camera (`docs/bugs.md`).
+                set(SceneDocument(liveScene: scene, mixer: mixer ?? self.mixer, timeline: timeline),
+                    actionName: actionName)
                 liveScene.camera = scene.camera
                 currentTime = 0
             } else {
-                set(undoable(editing: scene, mixer: mixer ?? self.mixer), actionName: actionName)
+                var next = document.editing(scene, at: currentTime)
+                if let mixer { next.mixer = mixer }
+                set(next, actionName: actionName)
                 // Not undone; where the scene went (live scene or a key) it brings its view.
                 self.scene.camera = scene.camera
             }
@@ -297,57 +304,6 @@ final class AppState {
 
     // MARK: Edits, with undo
 
-    /// Everything undo covers: the live scene minus the camera, the mixer and the timeline (whose
-    /// keys hold cameras: see the setter).
-    private struct Undoable: Equatable {
-        /// The whole scene with the camera put aside (always the default one, so two states that
-        /// differ only in the view are equal): a part added to `SceneModel` is undone without
-        /// being named here (step 27d).
-        private(set) var sceneWithoutCamera: SceneModel
-        var mixer: Mixer
-        var timeline: Timeline
-
-        init(_ scene: SceneModel, mixer: Mixer, timeline: Timeline) {
-            sceneWithoutCamera = scene
-            sceneWithoutCamera.camera = OrbitCamera()
-            self.mixer = mixer
-            self.timeline = timeline
-        }
-    }
-
-    private var undoable: Undoable {
-        get { Undoable(liveScene, mixer: mixer, timeline: timeline) }
-        set {
-            var scene = newValue.sceneWithoutCamera
-            scene.camera = liveScene.camera
-            liveScene = scene
-            mixer = newValue.mixer
-            // Cameras aren't undone: a key that stays keeps the camera it has now. Only a key
-            // that comes back (undoing Delete Key, redoing Add Key) brings its own.
-            var timeline = newValue.timeline
-            timeline.keepCameras(from: self.timeline)
-            self.timeline = timeline
-            // The cursor directly, not `currentTime`: an undo mid-drag mustn't commit the
-            // moving camera (and between keys add a key) halfway through.
-            cursorTime = min(cursorTime, timeline.length)
-        }
-    }
-
-    /// The undoable state with `edited` as the scene the inspector edits: written into the live
-    /// scene (no keys), the key at the cursor, or a new key at the cursor (between keys).
-    private func undoable(editing edited: SceneModel, mixer: Mixer? = nil) -> Undoable {
-        var next = undoable
-        next.mixer = mixer ?? self.mixer
-        if timeline.isEmpty {
-            next = Undoable(edited, mixer: next.mixer, timeline: next.timeline)
-        } else if let i = keyIndexAtCursor {
-            next.timeline.setScene(edited, ofKeyAt: i)
-        } else {
-            next.timeline.addKey(edited, at: currentTime)
-        }
-        return next
-    }
-
     /// Changes one part of the scene the inspector edits. Outside a drag this is one undo step
     /// (a typed value, a stepper click, a reset); during a drag it just updates the picture, and
     /// the drag's end records the whole drag as one step.
@@ -356,7 +312,7 @@ final class AppState {
         var edited = scene
         change(&edited)
         guard edited != scene else { return }  // between keys an unchanged value adds no key
-        set(undoable(editing: edited), actionName: actionName)
+        set(document.editing(edited, at: currentTime), actionName: actionName)
     }
 
     /// Changes one value of the scene the inspector edits (a whole part like `\.fractal`, or one
@@ -368,9 +324,9 @@ final class AppState {
 
     /// Changes the mixer, the timeline or the scene together, as one undo step (one drag
     /// outside `beginEditDrag` / `endEditDrag`). Like every edit it stops playback first.
-    private func editUndoable(_ actionName: String, _ change: (inout Undoable) -> Void) {
+    private func editUndoable(_ actionName: String, _ change: (inout SceneDocument) -> Void) {
         pause()
-        var next = undoable
+        var next = document
         change(&next)
         set(next, actionName: actionName)
     }
@@ -395,7 +351,9 @@ final class AppState {
         guard mixerApplies else { return }
         var mixer = self.mixer
         mixer.amount = 0
-        set(undoable(editing: shownScene.clamped(), mixer: mixer), actionName: "Keep Mix")
+        var next = document.editing(shownScene.clamped(), at: currentTime)
+        next.mixer = mixer
+        set(next, actionName: "Keep Mix")
     }
 
     /// Swaps the current scene's shape and look with B's, and the amount with 1 − amount: the
@@ -407,7 +365,9 @@ final class AppState {
         var mixer = self.mixer
         mixer.b = Mixer.Channel(name: "Previous A", from: scene)
         mixer.amount = 1 - mixer.amount
-        set(undoable(editing: edited, mixer: mixer), actionName: "Swap A and B")
+        var next = document.editing(edited, at: currentTime)
+        next.mixer = mixer
+        set(next, actionName: "Swap A and B")
     }
 
     // MARK: Timeline edits, with undo (step 12d)
@@ -416,9 +376,9 @@ final class AppState {
     func addKey() {
         pause()
         guard keyIndexAtCursor == nil else { return }
-        var next = undoable
+        var next = document
         // The picture without the mix: keys hold scenes, the mixer stays a tool (Keep Mix first).
-        let i = next.timeline.addKey(scene, at: currentTime)
+        let i = next.addKey(scene, at: currentTime)
         set(next, actionName: "Add Key")
         // Right beside a neighbour the key lands a little further on: keep the cursor on it.
         currentTime = timeline.keys[i].time
@@ -428,12 +388,12 @@ final class AppState {
     func deleteKey(id: Timeline.Key.ID) {
         pause()
         guard let i = timeline.index(of: id) else { return }
-        let deleted = timeline.keys[i].scene
-        var next = undoable
-        next.timeline.removeKey(at: i)
-        if next.timeline.isEmpty { next = Undoable(deleted, mixer: mixer, timeline: next.timeline) }
+        var next = document
+        next.deleteKey(at: i)
         set(next, actionName: "Delete Key")
-        if timeline.isEmpty { liveScene.camera = deleted.camera }
+        // Cameras aren't undone, so `set` kept the old live view; the deleted key's comes with
+        // its scene (not undone either: undoing brings the key back, and the key its camera).
+        if timeline.isEmpty { liveScene.camera = next.liveScene.camera }
     }
 
     /// Moves a key along the ruler (it stops short of its neighbours). The cursor goes with it
@@ -465,13 +425,19 @@ final class AppState {
         editUndoable("Change Length") { $0.timeline.length = length }
     }
 
-    private func set(_ changed: Undoable, actionName: String) {
-        let before = undoable
-        undoable = changed
+    /// Makes `changed` the document, as one undo step unless a drag is under way. Cameras stay
+    /// where they are (`SceneDocument.keepingCameras(of:)`): only a key that comes back or is
+    /// new brings its own.
+    private func set(_ changed: SceneDocument, actionName: String) {
+        let before = document.withoutLiveCamera
+        document = changed.keepingCameras(of: document)
+        // The cursor directly, not `currentTime`: an undo mid-drag mustn't commit the
+        // moving camera (and between keys add a key) halfway through.
+        cursorTime = min(cursorTime, timeline.length)
         if beforeDrag == nil { registerUndo(back: before, actionName: actionName) }
     }
 
-    func beginEditDrag() { beforeDrag = undoable }
+    func beginEditDrag() { beforeDrag = document.withoutLiveCamera }
 
     func endEditDrag(actionName: String) {
         guard let before = beforeDrag else { return }
@@ -481,8 +447,8 @@ final class AppState {
 
     /// Records how to return to `before`. Undoing goes back through `set`, which records
     /// the way forward again, and UndoManager files that as the redo.
-    private func registerUndo(back before: Undoable, actionName: String) {
-        guard before != undoable, let undoManager else { return }
+    private func registerUndo(back before: SceneDocument, actionName: String) {
+        guard before != document.withoutLiveCamera, let undoManager else { return }
         inUndoGroup {
             undoManager.registerUndo(withTarget: self) { state in
                 state.set(before, actionName: actionName)

@@ -63,7 +63,7 @@ detail in front of the target, zooming moves the plane of focus off it.
 
 At Aperture 0 no random numbers are drawn for the lens, so the picture is exactly the pinhole one.
 Double-click focus reuses the pointer's surface probe ([Camera](camera.md)) and turns its distance
-into a Focus multiple. The debug views ignore the lens.
+into a Focus multiple (`Lens.setFocusDistance`). The debug views ignore the lens.
 
 **Post** runs in the present pass, on the finished average of the samples (blended with the
 denoised picture while that lasts; [Rendering](rendering.md)), in this order: chromatic aberration
@@ -95,13 +95,14 @@ white it can show), capped at 4×, keeping its hue.
 - Shaders: `Foldscape/Shaders/CameraRay.h` (lens rays), `Present.metal` (the post stack),
   `glowAlong` in `Marcher.h`.
 - Interface: `Foldscape/UI/Inspector+Lens.swift`, `Inspector+Post.swift`, `Inspector+Glow.swift`;
-  double-click focus in `ViewportView.swift`; the HDR toggle in `ContentView.swift`.
+  double-click focus in `ViewportView.swift` (the arithmetic in `Model/Lens.swift`); the HDR toggle in `ContentView.swift`.
 
 ## How it was checked
 
 - `LensTests` (GPU): a pixel's lens rays all meet on the plane of focus; Aperture 0 ignores Focus
   bit for bit; a wide aperture repeats exactly; the debug views ignore the lens; the first shaded
-  sample already uses it.
+  sample already uses it. On the CPU, `LensTests.focusingAtADistance`: a double-click's distance
+  becomes a Focus multiple within its range.
 - `SurfaceProbeTests`: the lens doesn't change the point a double-click measures.
 - `PostTests`: showing again leaves the samples alone; exposure brightens and darkens; every tone
   curve gives a plausible, distinct picture; grain repeats; vignette darkens only the corners;

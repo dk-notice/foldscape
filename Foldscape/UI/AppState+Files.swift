@@ -17,12 +17,10 @@ extension AppState {
     /// Anything that would be lost by quitting now: the scene (camera included: it's saved in the
     /// file), the mixer or the timeline differs from what was last opened or saved. Not the cursor:
     /// where it is is a viewing choice.
-    var hasUnsavedChanges: Bool { liveScene != savedScene || mixer != savedMixer || timeline != savedTimeline }
+    var hasUnsavedChanges: Bool { document != savedDocument }
 
     func markSaved() {
-        savedScene = liveScene
-        savedMixer = mixer
-        savedTimeline = timeline
+        savedDocument = document
         // A crash backup now holds changes older than (or the same as) what counts as saved.
         removeBackup()
     }

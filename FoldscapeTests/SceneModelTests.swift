@@ -51,6 +51,19 @@ struct SceneModelTests {
         #expect(Self.edited.lens != Lens())
         #expect(Self.edited.post != Post())
     }
+
+    /// A material with too few plane colours (not yet clamped) shows the defaults, and setting
+    /// one keeps the planes before it as shown (step 35).
+    @Test func settingAPlaneColourTopsUpAShortList() {
+        var material = Material()
+        material.planeColours = [[0.1, 0.2, 0.3]]
+        #expect(material.planeColour(at: 4) == Material.defaultPlaneColours[4])
+        material.setPlaneColour([2, 0.5, -1], at: 4)
+        #expect(material.planeColours.count == Material.planeColourCount)
+        #expect(material.planeColours[0] == [0.1, 0.2, 0.3])
+        #expect(material.planeColours[2] == Material.defaultPlaneColours[2])
+        #expect(material.planeColour(at: 4) == SIMD3(2, 0.5, -1).clampedComponents(to: Material.colourRange))
+    }
 }
 
 /// The default sun is the reference shader's direction, normalize(0.75, 0.32, −0.55).

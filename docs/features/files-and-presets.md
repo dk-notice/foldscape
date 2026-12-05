@@ -198,8 +198,9 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   nine `clamped()` functions built a new value with the memberwise initializer, and
   `AppState.Undoable` held the scene's parts one by one: a new setting left out of a `clamped()`
   compiled and silently reset to its default, and a new part left out of `Undoable` wasn't undone. Now a setting with no line of its own is
-  kept unclamped, and undone. `Undoable` holds the scene with the default camera in place of its
-  own, so two states that differ only in the view still compare equal. The loading code
+  kept unclamped, and undone. Undo records the whole `SceneDocument` with the default camera in
+  place of the live one (`withoutLiveCamera`, step 35), so two states that differ only in the view
+  still compare equal. The loading code
   (`init(from:)`) still names every field: `EverySettingTests` is what catches a missing line
   there (step 27d).
 

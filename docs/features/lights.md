@@ -44,7 +44,8 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   shown, the drag orbits the camera, which carries it. Rows and gestures:
   [The Move picker](../controls.md#the-move-picker).
 - **The rows:** Azimuth and Elevation (degrees, number boxes), **Follows camera**, Size (softer
-  shadows) for directional lights; Brightness and Color for every light.
+  shadows) for directional lights; Brightness and Color for every light. A typed Azimuth wraps
+  round: 270 becomes −90, the same direction.
 - **The headlight's rows:**
   - **Distance:** how far ahead of the camera the light is carried, along the view, as a share
     of the way to the point the camera orbits (0 at the camera, 1 at that point; the box takes
@@ -138,7 +139,8 @@ about 25–28% per light.
 
 - `ExtraLightTests`: saved and older files (no extra lights); at most three, clamped; missing fields
   keep their defaults; the fill light faces away from the sun; blends (fade in, kinds swapping in the
-  dark, same kinds setting by setting, mixer ends exact); adding and removing are one undo step each.
+  dark, same kinds setting by setting, mixer ends exact); adding and removing are one undo step each;
+  a typed azimuth wraps round.
   On the GPU: an extra directional light draws the same picture as the sun (within 1e-4); a headlight
   with fall-off 1 alone gives 0.5 × brightness × (5 / d)² in the middle of a box face; a red and a blue light show at
   once.

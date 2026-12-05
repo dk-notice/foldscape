@@ -112,7 +112,7 @@ struct PlacementTests {
         state.turnFractal(right: 10, up: 0)
         state.turnFractal(right: 10, up: 5)
         #expect(state.shownScene.placement != Placement())  // the picture follows
-        #expect(state.savedScene.placement == Placement())
+        #expect(state.savedDocument.liveScene.placement == Placement())
         state.slideFractal(rightFraction: 0.1, upFraction: 0)
         undoManager.asOneEvent { state.commitMovingPlacement() }
         #expect(state.movingPlacement == nil)

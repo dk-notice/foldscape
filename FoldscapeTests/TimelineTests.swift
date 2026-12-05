@@ -189,6 +189,27 @@ struct TimelineTests {
 
     // MARK: Files
 
+    // MARK: Moving the cursor (step 35)
+
+    @Test func previousAndNextKeySkipTheKeyUnderTheCursor() {
+        let timeline = Self.twoKeys()  // keys at 1 s and 3 s, 10 s long
+        #expect(timeline.previousKeyTime(before: 3) == 1)
+        #expect(timeline.previousKeyTime(before: 3.005) == 1)  // within half a gap: on the 3 s key
+        #expect(timeline.previousKeyTime(before: 1) == 0)       // the start
+        #expect(timeline.nextKeyTime(after: 1) == 3)
+        #expect(timeline.nextKeyTime(after: 2) == 3)
+        #expect(timeline.nextKeyTime(after: 3) == 10)           // the end
+        #expect(Timeline().nextKeyTime(after: 0) == 10 && Timeline().previousKeyTime(before: 5) == 0)
+    }
+
+    @Test func playbackKeepsToTheClockAndLoopsOrStops() {
+        let start = Date(timeIntervalSinceReferenceDate: 1000)
+        let run = Playback(startTime: 1, startDate: start)
+        #expect(run.time(at: start.addingTimeInterval(2), length: 10, loops: true) == 3)
+        #expect(run.time(at: start.addingTimeInterval(11), length: 10, loops: true) == 2)  // 12 s wraps
+        #expect(run.time(at: start.addingTimeInterval(11), length: 10, loops: false) == 10)  // stops
+    }
+
     @Test func savedBesideTheSceneAndReadBack() throws {
         var timeline = Self.twoKeys(.ease, .hold)
         timeline.length = 12

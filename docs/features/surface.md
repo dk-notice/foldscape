@@ -365,6 +365,8 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   Gradient scene); in the green gradient swatch, a gold color with Roughness 0.2 and Metal 1
   turned the rims into gold metal and put a sparkle on the swatch; Undo took back each edit
   in turn, then the switch (step 33b).
+- `SceneModelTests.settingAPlaneColourTopsUpAShortList`: a short plane color list shows the
+  defaults, and setting one tops it up without changing the colors before it.
 - `MaterialPresetTests`: every preset's values are inside their ranges and the names are
   unique; a finish changes only Roughness, Metal, Coat and Coat roughness, and switches per-color
   finishes off; a metal gives one

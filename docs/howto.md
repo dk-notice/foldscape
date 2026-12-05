@@ -325,7 +325,8 @@ number (`noGround` is 1e30 in `Ground.h`) and cap exponents (`fogClearance()` in
 
 ## Adding a scene part (e.g. step 12's mixer or timeline)
 
-The timeline (step 12d) is the most involved example: `AppState.scene` decides where an edit goes.
+The timeline (step 12d) is the most involved example: `SceneDocument.editing(_:at:)` decides where an
+edit goes, and `AppState.scene` calls it.
 In `AppState` (`@Observable`) a `didSet` that assigns its own property calls itself forever: clamp in a
 computed property over a private stored one (`currentTime`).
 
@@ -334,11 +335,12 @@ computed property over a private stored one (`currentTime`).
    Model extensions need `nonisolated extension` too.
 2. `SceneModel`: the field, its `decodeIfPresent` line (today's default for a missing part; the
    three `forOlderFiles` are not to be added to), and its line in `clamped()`.
-3. Undo needs nothing for a part inside `SceneModel`: `AppState.Undoable` holds the whole scene
-   with the camera put aside. Such a part is edited through
+3. Undo needs nothing for a part inside `SceneModel`: undo records the whole `SceneDocument` with
+   the live camera put aside. Such a part is edited through
    `AppState.set(_:to:actionName:)`. One outside it (like the mixer) needs its own field in
-   `Undoable`, its lines in `Undoable.init` and the `undoable` setter (left out, it is neither
-   undone nor written), and a `setX(_:actionName:)`. Its rows
+   `SceneDocument`, a stored property in `AppState` with its line in the `document` getter and
+   setter (left out, it is neither undone nor written back), its field in `SceneFile.Contents` to be
+   saved, and a `setX(_:actionName:)`. Its rows
    go in a `UI/Inspector+X.swift` file (`InspectorCheckboxTests` reads only `Inspector*` files, `InspectorHelpTests` only `Inspector+…` ones). Sliders pass `Inspector.drag(actionName)` as `SliderRow`'s `onDrag`
    (`beginEditDrag`/`endEditDrag`), so one drag is one undo step. A new slider row's range and
    curve are chosen on a sheet, not by feel: define a candidate bar in
@@ -451,7 +453,7 @@ read, three of the corrections were wrong and four were loose. Not taken by that
 raised again: the feature pages don't list every bar's range or every row hidden while a section
 is off (`controls.md` lists every row but only some ranges; a bar's range and curve are in its row
 in `Foldscape/UI/Inspector*.swift`, its typing limit in the `…Range` constants in
-`Foldscape/Model/` (the camera's Yaw has its ±180 in the row); the reason for a range may still go in a page's Decisions); small helper files
+`Foldscape/Model/` (Yaw and a light's Azimuth have no typing limit: `clamped()` wraps them round); the reason for a range may still go in a page's Decisions); small helper files
 are left out of `how-it-works.md`'s folder tree.
 
 ## The window picture

@@ -106,41 +106,39 @@ extension Inspector {
                 }
             }
             if light.kind == .directional {
-                angleRow("Azimuth", value: lightValue(choice, \.azimuth, actionName: "Change \(noun) Azimuth",
-                                                      range: Lighting.sunAzimuthRange),
+                angleRow("Azimuth", value: lightValue(choice, \.azimuth, actionName: "Change \(noun) Azimuth"),
                          help: "Which way round the light comes from, like a compass bearing. With Follows camera on, 0 is from behind the camera.")
-                angleRow("Elevation", value: lightValue(choice, \.elevation, actionName: "Change \(noun) Elevation",
-                                                        range: Lighting.sunElevationRange),
+                angleRow("Elevation", value: lightValue(choice, \.elevation, actionName: "Change \(noun) Elevation"),
                          help: "How high the light is: 90 is straight overhead, 0 level with the horizon, below 0 from underneath. Low light gives long shadows.")
                 // After a half-typed azimuth is sent, so the switch keeps the typed light.
                 toggleRow("Follows camera", isOn: light.followsCamera,
                           help: "Turns this light with the camera as you orbit, so the same side stays lit. Azimuth 0 is then behind the camera.") {
                     state.setFollowsCamera(choice, $0)
                 }
-                lightNumberRow("Size", choice, \.size, noun: noun, range: Lighting.sunSizeRange, bar: .lightSize, unit: "°",
+                lightNumberRow("Size", choice, \.size, noun: noun, bar: .lightSize, unit: "°",
                                help: "How big the light looks from the shape. Bigger: softer shadow edges, like a hazy sun. 0: crisp shadows.")
             }
             if light.kind == .headlight {
-                lightNumberRow("Distance", choice, \.distanceAhead, noun: noun, range: Light.distanceAheadRange,
+                lightNumberRow("Distance", choice, \.distanceAhead, noun: noun,
                                bar: .headlightDistance,
                                help: "How far ahead of the camera the headlight sits; 1 is at the target. 0: flat light, no shadows. Further: a lantern among the shapes, casting shadows.")
-                lightNumberRow("Size", choice, \.size, noun: noun, range: Lighting.sunSizeRange, bar: .headlightSize,
+                lightNumberRow("Size", choice, \.size, noun: noun, bar: .headlightSize,
                                unit: "°",
                                help: "The bulb's size: bigger gives softer shadows. Grayed out at Distance 0, where the headlight casts no shadows to soften.")
                     .disabled(light.distanceAhead <= 0)
                     .opacity(light.distanceAhead <= 0 ? 0.5 : 1)
-                lightNumberRow("Beam width", choice, \.beamWidth, noun: noun, range: Light.beamWidthRange,
+                lightNumberRow("Beam width", choice, \.beamWidth, noun: noun,
                                bar: .beamWidth, unit: "°",
                                help: "How wide the beam spreads around the way the camera looks. Narrow: a spotlight. Wide: a floodlight. 360 lights every way.")
-                lightNumberRow("Soft edge", choice, \.beamEdge, noun: noun, range: Light.beamEdgeRange, bar: .beamEdge,
+                lightNumberRow("Soft edge", choice, \.beamEdge, noun: noun, bar: .beamEdge,
                                help: "0: the beam ends in a sharp circle. 1: it fades gently from the middle. Grayed out for a 360 beam, which has no edge.")
                     .disabled(light.beamWidth >= Light.allRoundBeam)
                     .opacity(light.beamWidth >= Light.allRoundBeam ? 0.5 : 1)
-                lightNumberRow("Fall-off", choice, \.falloff, noun: noun, range: Light.falloffRange,
+                lightNumberRow("Fall-off", choice, \.falloff, noun: noun,
                                bar: .headlightFalloff,
                                help: "0: near and far lit alike, a gentle fill light. 1: like a real lamp, bright up close and fading with distance.")
             }
-            lightNumberRow("Brightness", choice, \.brightness, noun: noun, range: Light.brightnessRange,
+            lightNumberRow("Brightness", choice, \.brightness, noun: noun,
                            bar: light.kind == .headlight ? .headlightBrightness : .lightBrightness,
                            help: "How strong this light is. Turn it down to let another light lead; 0 puts it out without removing it.")
             row("Color", help: Self.lightColourHelp) {
@@ -160,19 +158,25 @@ extension Inspector {
 
     /// A slider row for one number of a light, undone as "Change <noun> <label>".
     private func lightNumberRow(_ label: String, _ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>,
-                                noun: String, range: ClosedRange<Double>, bar: SliderTravel,
+                                noun: String, bar: SliderTravel,
                                 unit: String = "", help: String) -> some View {
         let actionName = "Change \(noun) \(label)"
-        return numberRow(label, value: lightValue(choice, keyPath, actionName: actionName, range: range),
+        return numberRow(label, value: lightValue(choice, keyPath, actionName: actionName),
                          bar: bar, unit: unit, actionName: actionName, help: help)
     }
 
-    /// One number of a light, clamped to `range`. Reads and writes check the light is there, since
-    /// an extra light can go (undo, another key) while a box still holds its binding.
-    private func lightValue(_ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>, actionName: String,
-                            range: ClosedRange<Double>) -> Binding<Double> {
+    /// One number of a light, made safe by the light's own `clamped()`: a typed azimuth wraps
+    /// round (270 → −90), the rest stop at their ends. Reads and writes check the light is there,
+    /// since an extra light can go (undo, another key) while a box still holds its binding.
+    private func lightValue(_ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>,
+                            actionName: String) -> Binding<Double> {
         Binding(get: { state.scene.lighting.light(choice)?[keyPath: keyPath] ?? 0 },
-                set: { value in updateLight(choice, actionName: actionName) { $0[keyPath: keyPath] = value.clamped(to: range) } })
+                set: { value in
+                    updateLight(choice, actionName: actionName) {
+                        $0[keyPath: keyPath] = value
+                        $0 = $0.clamped()
+                    }
+                })
     }
 
     private func updateLight(_ choice: LightChoice, actionName: String, _ change: (inout Light) -> Void) {
@@ -182,7 +186,8 @@ extension Inspector {
         state.set(\.lighting, to: lighting, actionName: actionName)
     }
 
-    /// A number box in degrees over any binding (it clamps and records the undo step).
+    /// A number box in degrees over any binding (which keeps the value in range, wrapping an
+    /// azimuth round, and records the undo step).
     func angleRow(_ label: String, value: Binding<Double>, help: String) -> some View {
         row(label, help: help) {
             HStack(spacing: 2) {

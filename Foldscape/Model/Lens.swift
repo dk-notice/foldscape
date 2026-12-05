@@ -23,6 +23,12 @@ nonisolated struct Lens: Codable, Equatable {
     /// Distance from the camera to the plane of sharp focus, for a camera `distance` from its target.
     func focusDistance(cameraDistance distance: Double) -> Double { focus * distance }
 
+    /// Focuses `distance` ahead of a camera `cameraDistance` from its target (a double-click on
+    /// the surface), as near as `focusRange` allows.
+    mutating func setFocusDistance(_ distance: Double, cameraDistance: Double) {
+        focus = (distance / cameraDistance).clamped(to: Self.focusRange)
+    }
+
     /// The lens's radius in world units.
     func lensRadius(cameraDistance distance: Double) -> Double { aperture * focusDistance(cameraDistance: distance) }
 }

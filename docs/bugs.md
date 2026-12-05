@@ -27,9 +27,3 @@ bugs: they are under "Known limits" on the feature's page in [features/](feature
 - **A light dragged to the ball's rim from behind may come back in front** (seen while reading
   `LightBall.swift`, 2026-12-02; not reproduced): the side is re-read from the last position's z on
   each move, and at the rim z is ±0. → reproduce first, with a test.
-- **Quit asks "Save changes?" after every edit was undone** (seen in step 34b's on-screen check,
-  2026-12-04; not reproduced): a new Untitled window, four edits each undone from the Edit menu
-  (Iterations, a fold plane's Azimuth, the sun's Brightness, the per-color finish checkbox), then
-  Quit still asked to save. `hasUnsavedChanges` compares the whole scene, camera included, which
-  undo doesn't cover; first guess: something not undone (the camera, or the swatch popover that a
-  background drag closed) differs from `savedScene`. → reproduce first, with a test.

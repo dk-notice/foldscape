@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (title-bar double-click: a macOS fault, recorded)
+Updated: 2026-12-04 (Save-after-undo bug: a camera move, recorded as a limit)
 
 The project's current snapshot: where things stand, what's next, and the decisions every step must
 respect. Rules for this file:
@@ -33,6 +33,9 @@ respect. Rules for this file:
 - **Title-bar double-click bug closed without code** (2026-12-04, owner): it is a macOS 27.0
   fault in any window whose title shares a row with its toolbar; recorded under Known limits in
   `docs/features/files-and-presets.md`, to re-check after a macOS update.
+- **"Save changes?" after undo closed without code** (2026-12-04, owner): the drag that closed a
+  color popover also turned the view, and the camera is saved but never undone; recorded under
+  Known limits in `docs/features/files-and-presets.md`.
 - **Next:** the remaining open bugs in `docs/bugs.md`, one session each. Start each with `/next-step`.
 
 ## Where things are

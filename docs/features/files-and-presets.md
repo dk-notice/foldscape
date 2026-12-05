@@ -164,6 +164,11 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   toolbar ignored it too (unified and compact toolbar styles), and so did a plain AppKit window with
   a unified toolbar; the expanded style, with the title on its own row, filled the screen. So it is
   a macOS fault, not Foldscape's. Window → Fill filled Foldscape's window (one-off, 2026-12-04).
+- "Save changes?" after every edit was undone (one-off, 2026-12-04): a build that logged which
+  part of the scene differed when Quit asked. Four edits (Iterations, a fold plane's Azimuth, the
+  sun's Brightness, the per-color finish checkbox) each undone from the Edit menu: Quit didn't ask.
+  The checkbox, a swatch's popover closed by dragging on the picture, then Undo: Quit asked, and
+  only the camera differed; the drag had turned the view.
 
 ## Not checked
 
@@ -177,6 +182,9 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   need one window per file).
 - Undo history isn't kept across launches, nor restored with a crash backup.
 - Undoing an Open leaves the unsaved dot on.
+- A drag on the picture that closes a popover (a color swatch's) also turns the view, as a click
+  outside a popover does in other Mac apps. The view is saved and never undone, so after undoing
+  every edit, Quit still asks "Save changes?" (see "How it was checked").
 - A file saved by a later Foldscape with a higher version number won't open (none exists yet:
   the version is still 1).
 - On macOS 27.0, double-clicking the title bar often doesn't fill the window, though sometimes

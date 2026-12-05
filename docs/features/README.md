@@ -1,20 +1,19 @@
 # Features
 
 <!-- template:start intro -->
-One page per feature of Foldscape. Every page has the same sections:
+One page per feature. Every page has the same sections (copy [_template.md](_template.md)):
 
-- **What it does**, with a picture
-- **How to use it**: a short walk-through; every row and key is in [controls.md](../controls.md)
-- **How it works**: the idea, in a few paragraphs, with links to [math.md](../math.md) for the maths
+- **What it does**, with a picture or an example where one helps
+- **How to use it**: a short walk-through
+- **How it works**: the idea, in a few paragraphs
 - **Files**: where the code is
-- **How it was checked**: the tests, and what was looked at on screen
+- **How it was checked**: the tests, and what was looked at by hand
 - **Not checked**: what no test covers
 - **Known limits**
 - **Decisions**: the choices a later change could undo by mistake, each with its reason and the
   step that made it
 
-For the terms (KIFS, distance estimate, sample, …) and how the code is laid out, see
-[how-it-works.md](../how-it-works.md).
+For the terms and how the code is laid out, see [how-it-works.md](../how-it-works.md).
 <!-- template:end intro -->
 
 In Foldscape: every row and key is in [controls.md](../controls.md), the maths behind "How it

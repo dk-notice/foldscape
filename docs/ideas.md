@@ -2,10 +2,9 @@
 
 <!-- template:start intro -->
 One line each, with what it relates to. Not part of the plan until promoted into `plan.md`
-(`CLAUDE.md`, "Nothing outside the step gets built").
-Bugs are in [bugs.md](bugs.md) and tiny changes in [tweaks.md](tweaks.md), not here.
-Ideas promoted into Part 2 are marked **Planned: step N**; built ideas are deleted from here (the
-feature page says what was built).
+(`CLAUDE.md`, "How we work"). Bugs are in [bugs.md](bugs.md) and tiny changes in [tweaks.md](tweaks.md), not here.
+Ideas promoted into the plan are marked **Planned: step N**; built ideas are deleted from here
+(the feature page says what was built).
 <!-- template:end intro -->
 
 ## Exploring

@@ -99,12 +99,9 @@ Agreed with the owner 2026-11-30. How it works:
 - **Batches:** work in themed batches of 3–5 steps, chosen with the owner from `docs/ideas.md` and
   written here before they're built. Finish a batch, the owner uses the app for a while, then re-read
   the next batch's outline with them and adjust it. Steps keep numbering on from 15.
-- **Step sizes:** features follow the usual step process (`CLAUDE.md`). Tiny tweaks (a default, a label,
-  a range) collect in `docs/tweaks.md` and are done together in one housekeeping
-  session. Bugs are listed in `docs/bugs.md`; each gets a short session of its own, with a test
-  that would have caught it.
-- **Cleanup:** every few steps, one session that only tidies (`/simplify` on one area at a time, no
-  features), so the code stays easy for the next session. Also the review skills for each area:
+- **Kinds of session:** feature steps, bigger bugs and a cleanup every few steps run through
+  `/next-step` ("Kind of session"); tweaks and small bugs run through `/light-step`.
+- **Cleanup** also uses the review skills for each area:
   `swiftui-pro` on `Foldscape/UI/`, `swift-concurrency-pro` on the renderer, final render and video,
   `swift-testing-pro` on `FoldscapeTests/` (steps 20 and 26). Ignore their feature-folder advice:
   the layer folders are fixed (owner agreed).

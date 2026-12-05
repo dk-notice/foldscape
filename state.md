@@ -53,7 +53,7 @@ respect. Rules for this file:
 - Render sheets: `docs/howto.md`, "Choosing a look from render sheets" (the kept sheet suites,
   which to borrow, how to make one).
 - Parked and not-wanted ideas: `docs/ideas.md`. Known bugs: `docs/bugs.md`. Tiny changes waiting
-  for a housekeeping session: `docs/tweaks.md`.
+  for a `/light-step` session: `docs/tweaks.md`.
 
 ## Decisions that steer future work
 
@@ -64,14 +64,11 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 ### Project
 - Swift 6, main-actor by default, model types `nonisolated`. Signed with the owner's Apple
   Development certificate (team `T2XFMRXG55`), so macOS keeps its permissions across rebuilds.
-- Git: `main` plus one branch per step, deleted after its merge; remote https://github.com/dk-notice/foldscape, pushed by
-  Claude when `main` is in a good state (owner, 2026-11-30), never force-pushed. Secret scanning
-  and push protection are on (2026-12-02): a refused push is never bypassed.
+- Git and worktree rules are in `CLAUDE.md`, "How we work"; don't repeat them here.
 - The project is outside iCloud since 2026-12-02 (moved out of the synced Documents folder, where
-  "name 2.jpg"-style conflict copies kept appearing). `.gitignore` still ignores such copies and
-  `scripts/docs-pictures.sh` still stops on them, in case the folder is ever synced again.
-- Worktrees are off by default: one session at a time works in the main checkout on a step
-  branch; worktrees only for parallel work (owner, 2026-12-02; `CLAUDE.md`, "How we work").
+  "name 2.jpg"-style conflict copies kept appearing). `scripts/docs-pictures.sh` still stops on
+  such copies; `.gitignore` no longer hides them (2026-12-05), so a stray one shows in
+  `git status` instead of a real file like `Batch 4.png` being silently ignored.
 - MCP servers not used by Foldscape are denied in `.claude/settings.json` (owner, 2026-12-02);
   computer-use and the app's `ccd_*` servers stay. Connectors that belong to one person's account
   are denied in `.claude/settings.local.json`, which is not committed.

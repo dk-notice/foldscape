@@ -269,17 +269,24 @@ and Add Key fills in the tracks a mark lacks.
 test, nothing new on screen yet).
 
 ### 38 — Lane editing
-Split in three (owner agreed 2026-12-05).
+Split in four (owner agreed 2026-12-05; 38b split from the first 38b the same day).
 
 **38a — The lanes strip.** Done: [Timeline and video](features/timeline-and-video.md) (How to
 use, Decisions). A control line above a full-width ruler (two lines in a narrow strip); All keys
 and five lanes, each with a +, Clear Lane, dimmed while empty; clicking a key selects it and the
 key controls act on it; hollow keys; the lanes fold away. Fixed the clipped timeline row.
 
-**38b — Seeing what a key does:** the hover list, highlighted inspector rows and red dots (below).
-Each inspector row has to learn which setting it shows.
+**38b — Hover list:** hovering a key lists what it changes against its track's previous key
+("Yaw −126° → −66°"), one list per track keyed there; a track's first key says so; long lists are
+cut short; colors say only "changed". The list compares the keys' saved settings value by value,
+with a table in the model naming each value; a test fails for a value with no name.
 
-**38c — Full turns** (below), with its own proposal: which axis a Placement key turns about.
+**38c — Inspector marks:** clicking a key highlights the inspector rows it changes, and a red dot
+marks every setting that changes in the clip. Each inspector row is tagged with the setting it
+shows, from 38b's table. Clicking a lane's key opens that lane's inspector tab (Look opens the
+Camera tab); an All keys key leaves the tab alone (owner agreed 2026-12-05).
+
+**38d — Full turns** (below), with its own proposal: which axis a Placement key turns about.
 
 The step as first planned:
 - The strip: one ruler, an All keys row (dragging a key there moves every track's key at that time,

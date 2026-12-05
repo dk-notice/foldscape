@@ -39,7 +39,7 @@ respect. Rules for this file:
   when it has keys. Step 38 split in three (owner agreed 2026-12-05); 38a done: the lanes strip
   (All keys and five lanes, a selected key, hollow keys, lanes fold away, two control lines when
   narrow; the clipped timeline row is fixed).
-- **Next:** step 38b (seeing what a key does), then 38c (full turns; its proposal asks which axis a
+- **Next:** step 38b (the hover list), then 38c (inspector marks), then 38d (full turns; its proposal asks which axis a
   Placement key turns about). The reopened-file key cameras (`docs/bugs.md`) waits for its own
   session. Start each with `/next-step`.
 

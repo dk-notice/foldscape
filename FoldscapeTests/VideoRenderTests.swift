@@ -166,7 +166,8 @@ struct VideoRenderTests {
     }
 
     /// Stop Now (cancel) keeps finished frames, leaves no partial file, and an old partial
-    /// file from a crash is cleared on the next run.
+    /// file from a crash is cleared on the next run. Cancelled while the fourth frame starts,
+    /// the first three may still be being written (export timing b): their saves finish.
     @Test func cancelKeepsFinishedFrames() async throws {
         let url = try Self.folder("cancel")
         let folder = VideoFolder(url: url)
@@ -176,12 +177,12 @@ struct VideoRenderTests {
         let task = Task {
             try await video.run(makeFrame: { scene, offset in
                 made += 1
-                if made == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+                if made == 4 { withUnsafeCurrentTask { $0?.cancel() } }
                 return Self.makeFrame(scene, offset)
             })
         }
         await #expect(throws: CancellationError.self) { try await task.value }
-        #expect(folder.finishedFrames(in: 0..<4) == [0])
+        #expect(folder.finishedFrames(in: 0..<4) == [0, 1, 2])
         let names = try FileManager.default.contentsOfDirectory(atPath: url.path)
         #expect(names.contains { $0.contains("partial") } == false)
     }

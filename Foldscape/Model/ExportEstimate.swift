@@ -31,13 +31,19 @@ nonisolated enum ExportEstimate {
 
     /// Seconds for `frames` pictures of `pixels` at `samples`, each saved, then made into a
     /// movie if `movie`. `secondsPerPixelSample` is the trial's average over its scenes.
+    ///
+    /// A video writes up to `savesAtOnce` frames while the next renders (export timing b), so
+    /// after the first frame each costs its render or its share of the saves, whichever is
+    /// longer, and only the last save adds its whole time. A still (one frame) is render + save.
     static func seconds(secondsPerPixelSample: Double, pixels: SIMD2<Int>, samples: Int, frames: Int = 1,
-                        sixteenBit: Bool, movie: Bool = false) -> Double {
+                        sixteenBit: Bool, movie: Bool = false, savesAtOnce: Int = 1) -> Double {
         let pixelCount = Double(pixels.x) * Double(pixels.y)
         let megapixels = pixelCount / 1_000_000
         let render = secondsPerPixelSample * pixelCount * Double(samples)
         let save = saveSecondsPerMegapixel(sixteenBit: sixteenBit) * megapixels
         let encode = movie ? movieSecondsPerMegapixel * megapixels : 0
-        return Double(frames) * (render + save + encode)
+        guard frames > 0 else { return 0 }
+        let perLaterFrame = max(render, save / Double(max(savesAtOnce, 1)))
+        return render + save + Double(frames - 1) * perLaterFrame + Double(frames) * encode
     }
 }

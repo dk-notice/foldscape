@@ -167,7 +167,7 @@ struct VideoRenderDialog: View {
             parts.append("about " + RenderText.duration(ExportEstimate.seconds(
                 secondsPerPixelSample: secondsPerPixelSample, pixels: size, samples: settings.samples,
                 frames: frames.count, sixteenBit: settings.format.frameFormat != .png,
-                movie: settings.format.isMovie)))
+                movie: settings.format.isMovie, savesAtOnce: VideoRender.savesAtOnce)))
         } else if !trialFailed {
             parts.append("measuring time…")
         }

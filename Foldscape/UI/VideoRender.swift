@@ -45,7 +45,9 @@ final class VideoRender {
     /// The frame being rendered now, and its render.
     private(set) var currentFrame: Int?
     private(set) var current: FinalRender?
-    /// Frames this run has finished.
+    /// Frames this run has rendered; the last few may still be being written.
+    private(set) var framesRendered = 0
+    /// Frames this run has rendered and written to the folder.
     private(set) var framesDone = 0
     /// True once `stop()` was asked for: it finishes the frame under way, then ends.
     private(set) var isStopping = false
@@ -54,8 +56,8 @@ final class VideoRender {
     /// True once the movie is written, checked and in place.
     private(set) var movieSaved = false
     @ObservationIgnored private var encodingStarted = Date()
-    /// Rendering and saving time of the finished frames, not counting pauses, for the
-    /// time-left estimate.
+    /// Time the rendered frames took, not counting pauses, for the time-left estimate: their
+    /// rendering, plus any wait for a free save (the rest of saving runs alongside the next frame).
     private var finishedSeconds = 0.0
 
     @ObservationIgnored private let timeline: Timeline
@@ -82,6 +84,12 @@ final class VideoRender {
     /// eye on a test clip over noise fixed to the screen (owner, 2026-11-30).
     static func randomOffset(frame: Int) -> Int { frame &* 65_536 }
 
+    /// How many frames may be being written while the next renders. Each save compresses on
+    /// one CPU core, so with several at once saving keeps up even where one save takes longer
+    /// than a render (a 4K 16-bit draft); each holds its frame's pixels until written (66 MB,
+    /// plus a copy while compressing, for a 4K 16-bit frame).
+    static let savesAtOnce = 3
+
     /// Ends after the frame under way.
     func stop() { isStopping = true }
 
@@ -94,7 +102,7 @@ final class VideoRender {
     var fractionDone: Double {
         if let framesEncoded { return Double(framesEncoded) / Double(max(frames.count, 1)) }
         guard !framesToRender.isEmpty else { return 1 }
-        return (Double(framesDone) + (current?.fractionDone ?? 0)) / Double(framesToRender.count)
+        return (Double(framesRendered) + (current?.fractionDone ?? 0)) / Double(framesToRender.count)
     }
 
     /// Estimated seconds left, from the frames done (or the current frame's progress at first).
@@ -104,9 +112,9 @@ final class VideoRender {
             let elapsed = Date().timeIntervalSince(encodingStarted)
             return elapsed / Double(framesEncoded) * Double(frames.count - framesEncoded)
         }
-        let remaining = Double(framesToRender.count - framesDone)
-        if framesDone > 0 {
-            let perFrame = finishedSeconds / Double(framesDone)
+        let remaining = Double(framesToRender.count - framesRendered)
+        if framesRendered > 0 {
+            let perFrame = finishedSeconds / Double(framesRendered)
             return max(perFrame * remaining - (current?.renderingSeconds ?? 0), 0)
         }
         guard let current, current.samplesDone > 0 else { return nil }
@@ -123,20 +131,42 @@ final class VideoRender {
             current = nil
             currentFrame = nil
         }
-        for frame in framesToRender {
-            try Task.checkCancellation()
-            if isStopping { break }
-            guard let scene = timeline.scene(at: frames.time(of: frame)) else { break }
-            let render = makeFrame(scene, Self.randomOffset(frame: frame))
-            current = render
-            currentFrame = frame
-            try await render.run(shouldPause: shouldPause)
-            let saveStarted = Date()
-            try await render.save(as: format.frameFormat, to: folder.partialURL(frame))
-            try folder.finish(frame)
-            // Writing the PNG counts too: at low samples it can take as long as rendering.
-            finishedSeconds += render.renderingSeconds + Date().timeIntervalSince(saveStarted)
-            framesDone += 1
+
+        // Frames are written while the next ones render (export timing b): the GPU renders,
+        // and up to `savesAtOnce` frames are compressed and written on CPU cores meanwhile.
+        // A task group waits for every save before it returns, even when cancelled or failed,
+        // so Stop Now keeps each frame that finished rendering, and the movie never starts
+        // before the last frame is on disk.
+        let folder = folder, frameFormat = format.frameFormat
+        try await withThrowingTaskGroup(of: Void.self) { saves in
+            var savesRunning = 0
+            for frame in framesToRender {
+                try Task.checkCancellation()
+                if isStopping { break }
+                guard let scene = timeline.scene(at: frames.time(of: frame)) else { break }
+                let render = makeFrame(scene, Self.randomOffset(frame: frame))
+                current = render
+                currentFrame = frame
+                try await render.run(shouldPause: shouldPause)
+                // Time spent here, after the GPU's work, is what saving still costs a frame.
+                let waitStarted = Date()
+                guard let pictures = try await render.present(as: frameFormat) else { break }
+                if savesRunning == Self.savesAtOnce {
+                    try await saves.next()
+                    framesDone += 1
+                    savesRunning -= 1
+                }
+                saves.addTask {
+                    try await FinalImage.encode(pictures, scene: scene, format: frameFormat, to: folder.partialURL(frame))
+                    try folder.finish(frame)
+                }
+                savesRunning += 1
+                finishedSeconds += render.renderingSeconds + Date().timeIntervalSince(waitStarted)
+                framesRendered += 1
+            }
+            current = nil
+            currentFrame = nil
+            while try await saves.next() != nil { framesDone += 1 }
         }
         if movie != nil, !isStopping, folder.finishedFrames(in: frames.range).count == frames.count {
             try await makeMovie()

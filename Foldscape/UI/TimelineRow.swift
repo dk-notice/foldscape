@@ -1,15 +1,60 @@
 import SwiftUI
 
-/// The timeline's line in the strip under the picture (step 12d): play, the cursor's time, the
-/// ruler with its keys, then the key at the cursor (its time and easing, Delete) or Add Key, and
-/// the animation's length. Key edits go through `AppState` and can be undone; the cursor is a
-/// viewing choice.
+/// The timeline's part of the strip under the picture (step 12d; lanes step 38a). A line of
+/// controls: play, the cursor's time, Loop, Smooth camera, Add Key, the selected key (its time
+/// and easing, Delete) and the animation's length. Under it the ruler, full width, with the All
+/// keys row and the five lanes (`Lane`), each labelled on the left with a + that keys only that
+/// lane; the arrow beside All keys folds the lanes away. Key edits go through `AppState` and can
+/// be undone; the cursor, the selected key and folding are viewing choices.
 struct TimelineRow: View {
     @Bindable var state: AppState
 
+    /// The label column left of the ruler.
+    private static let labelWidth: CGFloat = 84
+
     var body: some View {
-        HStack(spacing: 10) {
-            Text("Timeline").font(.headline)
+        VStack(alignment: .leading, spacing: 2) {
+            controls
+            HStack(alignment: .top, spacing: 0) {
+                labels.frame(width: Self.labelWidth, alignment: .leading)
+                TimelineRuler(state: state, rows: rows)
+                    .frame(minWidth: 200)
+            }
+        }
+        .controlSize(.small)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+
+    /// The ruler's key rows: All keys (nil), then the lanes unless folded away.
+    private var rows: [Lane?] { [nil] + (state.showsLanes ? Lane.allCases : []) }
+
+    /// One line when the strip is wide enough; otherwise two, the key controls on the second, so
+    /// nothing is cut off in a narrow window.
+    private var controls: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                playbackControls
+                Spacer(minLength: 0)
+                keyControls
+                lengthBox
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 10) {
+                    playbackControls
+                    Spacer(minLength: 0)
+                    lengthBox
+                }
+                HStack(spacing: 10) {
+                    keyControls
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var playbackControls: some View {
+            Text("Timeline").font(.headline).fixedSize()
             Button { state.togglePlayback() } label: {
                 Image(systemName: state.isPlaying ? "pause.fill" : "play.fill")
                     .frame(width: 14)
@@ -31,16 +76,57 @@ struct TimelineRow: View {
             .toggleStyle(.button)
             .help("Smooth camera: on, the camera flows through the keys on a curve; off, it goes straight from key to key and turns at each")
             .accessibilityLabel("Smooth Camera Path")
-            TimelineRuler(state: state)
-                .frame(minWidth: 200)
-            keyControls
-            seconds(NumberField(label: "Length", value: length, format: .number.precision(.fractionLength(0...1))),
-                    label: "Length")
-                .help("How long the animation runs, in seconds")
+    }
+
+    private var lengthBox: some View {
+        seconds(NumberField(label: "Length", value: length, format: .number.precision(.fractionLength(0...1))),
+                label: "Length")
+            .help("How long the animation runs, in seconds")
+    }
+
+    /// Beside the ruler's rows: a blank over the seconds, All keys with the arrow that folds the
+    /// lanes, then each lane's name and +.
+    private var labels: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Color.clear.frame(height: TimelineRuler.rulerHeight)
+            HStack(spacing: 2) {
+                Button { state.showsLanes.toggle() } label: {
+                    Image(systemName: state.showsLanes ? "chevron.down" : "chevron.right")
+                        .frame(width: 12)
+                }
+                .buttonStyle(.borderless)
+                .help(state.showsLanes ? "Hide the lanes" : "Show the lanes: the camera, shape, surface, light and look keys apart")
+                .accessibilityLabel(state.showsLanes ? "Hide Lanes" : "Show Lanes")
+                Text("All keys")
+            }
+            .frame(height: TimelineRuler.rowHeight)
+            .help("Every key: dragging one here moves every track's key at that time")
+            if state.showsLanes {
+                ForEach(Lane.allCases, id: \.self) { lane in laneLabel(lane) }
+            }
         }
-        .controlSize(.small)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
+        .font(.callout)
+    }
+
+    private func laneLabel(_ lane: Lane) -> some View {
+        let isEmpty = state.timeline.moments(in: lane.tracks).isEmpty
+        return HStack(spacing: 2) {
+            Button { FileMenu.afterEditing { state.addKey(in: lane) } } label: {
+                Image(systemName: "plus").frame(width: 12)
+            }
+            .buttonStyle(.borderless)
+            .disabled(!state.canAddKey(in: lane))
+            .help("Key the \(lane.title) lane at the cursor: \(lane.contents) as they are here")
+            .accessibilityLabel("Add \(lane.title) Key")
+            Text(lane.title)
+                .foregroundStyle(isEmpty ? .tertiary : .primary)
+                .help("\(lane.title) keys: \(lane.contents)")
+        }
+        .frame(height: TimelineRuler.rowHeight)
+        .contextMenu {
+            Button("Clear \(lane.title) Lane") { FileMenu.afterEditing { state.clearLane(lane) } }
+                .disabled(isEmpty || state.isPlaying)
+        }
     }
 
     static let secondsFormat = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...2))
@@ -53,7 +139,7 @@ struct TimelineRow: View {
                 PlaybackTime(time: { [state] in state.time(at: .now) })
                     .frame(width: 46, height: 16)
                     .accessibilityHidden(true)
-                Text("s").foregroundStyle(.secondary)
+                Text("s").foregroundStyle(.secondary).fixedSize()
             }
         } else {
             seconds(NumberField(label: "Time", value: $state.currentTime, format: Self.secondsFormat))
@@ -61,18 +147,21 @@ struct TimelineRow: View {
         }
     }
 
-    /// Add Key, then the key at the cursor: its time, easing and Delete. Always there (greyed out
-    /// off a key), so the ruler keeps its width as the cursor moves.
+    /// Add Key, then the selected key (`AppState.keyAtCursor`): its time, easing and Delete,
+    /// acting on its lane's tracks when a lane's key is selected. Always there (greyed out off a
+    /// key), so the line keeps its layout as the cursor moves.
     @ViewBuilder private var keyControls: some View {
-        let key = state.keyAtCursor
+        let key = state.keyAtCursor, lane = state.selectedKeyLane
         Button("Add Key") { FileMenu.afterEditing { state.addKey() } }
+            .fixedSize()
             .disabled(!state.canAddKey)
-            .help("Record the scene as it is here, camera included, as a key at the cursor (⌥⌘K)")
+            .help("Record the scene as it is here, camera included, as a key in every lane at the cursor (⌥⌘K)")
         Group {
-            seconds(NumberField(label: "Key time", value: keyTime(key), format: Self.secondsFormat), label: "Key")
+            seconds(NumberField(label: "Key time", value: keyTime(key, lane: lane), format: Self.secondsFormat),
+                    label: lane.map { "\($0.title) key" } ?? "Key")
                 .help("This key's time; type one to move it")
             Picker("Easing", selection: Binding(get: { key?.easing ?? .steady },
-                                                set: { easing in key.map { state.setEasing(easing, ofKey: $0.id) } })) {
+                                                set: { easing in key.map { state.setEasing(easing, ofKey: $0.id, in: lane) } })) {
                 ForEach(Timeline.Easing.allCases, id: \.self) { easing in
                     Text(easing.name).help(easing.explanation).tag(easing)
                 }
@@ -81,7 +170,8 @@ struct TimelineRow: View {
             .labelsHidden()
             .fixedSize()
             .help("How the picture passes through this key")
-            Button("Delete Key") { FileMenu.afterEditing { key.map { state.deleteKey(id: $0.id) } } }
+            Button("Delete Key") { FileMenu.afterEditing { state.deleteSelectedKey() } }
+                .fixedSize()
                 .help("Remove this key (⌥⌘⌫)")
         }
         .disabled(!state.canDeleteKey)
@@ -90,9 +180,9 @@ struct TimelineRow: View {
     /// A number box with "s" after it, and a label before it when it needs one.
     private func seconds(_ field: NumberField, label: String? = nil) -> some View {
         HStack(spacing: 3) {
-            if let label { Text(label).foregroundStyle(.secondary) }
+            if let label { Text(label).foregroundStyle(.secondary).fixedSize() }
             field.frame(width: 46)
-            Text("s").foregroundStyle(.secondary)
+            Text("s").foregroundStyle(.secondary).fixedSize()
         }
     }
 
@@ -101,9 +191,9 @@ struct TimelineRow: View {
     }
 
     /// Off a key the box is greyed out and shows the cursor's time.
-    private func keyTime(_ key: Timeline.Moment?) -> Binding<Double> {
+    private func keyTime(_ key: Timeline.Moment?, lane: Lane?) -> Binding<Double> {
         Binding(get: { key?.time ?? state.currentTime },
-                set: { time in key.map { state.retimeKey(id: $0.id, to: time) } })
+                set: { time in key.map { state.retimeKey(id: $0.id, in: lane, to: time) } })
     }
 }
 

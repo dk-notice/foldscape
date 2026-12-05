@@ -18,9 +18,11 @@ extension AppState {
         return timeline.momentIndex(at: currentTime, in: tracks).map { timeline.moments(in: tracks)[$0] }
     }
 
-    /// `selectedLane` while it has a key at the cursor; nil (the All keys row) otherwise.
+    /// `selectedLane` while it is shown and has a key at the cursor; nil (the All keys row)
+    /// otherwise, so folding the lanes away never leaves a hidden row's key selected.
     var selectedKeyLane: Lane? {
-        guard let lane = selectedLane, timeline.momentIndex(at: currentTime, in: lane.tracks) != nil else { return nil }
+        guard showsLanes, let lane = selectedLane,
+              timeline.momentIndex(at: currentTime, in: lane.tracks) != nil else { return nil }
         return lane
     }
 }
@@ -39,6 +41,17 @@ extension Lane {
         case .surface: "Surface"
         case .light: "Light"
         case .look: "Look"
+        }
+    }
+
+    /// What its keys hold, for tooltips.
+    var contents: String {
+        switch self {
+        case .camera: "the camera"
+        case .shape: "the shape and its placement"
+        case .surface: "color and finish"
+        case .light: "the sun, extra lights, sky, fog and ground"
+        case .look: "lens and post"
         }
     }
 }

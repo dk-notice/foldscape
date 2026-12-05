@@ -1,21 +1,33 @@
 import AppKit
 import SwiftUI
 
-/// The ruler in seconds (step 12d) with the keys on it and the cursor. Click or drag anywhere to
-/// move the cursor; drag a key to retime it (one drag = one undo step); right-click a key for its
-/// easing. Both snap: the cursor to keys, a key to half seconds and the cursor, within a few
-/// points; hold Option to place freely.
+/// The ruler in seconds (step 12d) with the cursor, and under it a row of keys per `rows` entry
+/// (step 38a): the All keys row (nil), then each lane's keys merged. Click or drag anywhere to
+/// move the cursor; click a key to select it; drag a key to retime it (one drag = one undo step):
+/// on the All keys row every track's key there moves, on a lane only that lane's. Right-click a key
+/// for its easing. Both snap: the cursor to keys, a key to half seconds, the cursor and (on a lane)
+/// other keys, within a few points; hold Option to place freely. A key that changes nothing
+/// against its track's key before it is drawn hollow.
 ///
 /// Each key is its own small view (not drawn into the canvas), so it gets a tooltip, a context
 /// menu and accessibility actions, which background computer use can press too.
 struct TimelineRuler: View {
     let state: AppState
+    /// The key rows from the top: nil is the All keys row, then lanes.
+    let rows: [Lane?]
 
     /// Room at each end, so a key at 0 or at the end isn't cut in half.
     private static let inset: CGFloat = 8
-    private static let height: CGFloat = 34
-    private static let keySize: CGFloat = 11
+    /// The band of seconds and ticks above the rows.
+    static let rulerHeight: CGFloat = 18
+    static let rowHeight: CGFloat = 18
+    private static let keySize: CGFloat = 10
     private static let snapDistance: CGFloat = 6
+
+    static func height(rows: Int) -> CGFloat { rulerHeight + CGFloat(rows) * rowHeight }
+
+    /// The middle of key row `index`.
+    private static func rowY(_ index: Int) -> CGFloat { rulerHeight + (CGFloat(index) + 0.5) * rowHeight }
 
     /// The dragged key's time when its drag began; nil while no key is being dragged.
     @State private var dragStart: Double?
@@ -30,15 +42,18 @@ struct TimelineRuler: View {
             ZStack(alignment: .topLeading) {
                 ticks(scale)
                 scrubArea(scale)
-                let currentKey = state.keyAtCursor?.id
-                ForEach(state.timeline.moments) { key in
-                    keyMark(key, scale, isCurrent: key.id == currentKey)
+                let selected = state.keyAtCursor?.id, selectedLane = state.selectedKeyLane
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, lane in
+                    ForEach(state.timeline.moments(in: lane.tracks)) { key in
+                        keyMark(key, lane: lane, row: index, scale,
+                                isSelected: lane == selectedLane && key.id == selected)
+                    }
                 }
                 cursor(scale)
             }
             .sensoryFeedback(.alignment, trigger: snapped) { _, new in new != nil }
         }
-        .frame(height: Self.height)
+        .frame(height: Self.height(rows: rows.count))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Timeline")
     }
@@ -83,11 +98,14 @@ struct TimelineRuler: View {
                 index += 1
                 time = Double(index) * minor
             }
-            // The track the keys sit on.
-            var track = Path()
-            track.move(to: CGPoint(x: scale.x(0), y: 25))
-            track.addLine(to: CGPoint(x: scale.x(scale.length), y: 25))
-            context.stroke(track, with: .color(.secondary.opacity(0.35)), lineWidth: 1)
+            // The line each row's keys sit on; a lane with no keys is dimmed.
+            for (index, lane) in rows.enumerated() {
+                let isEmpty = state.timeline.moments(in: lane.tracks).isEmpty
+                var line = Path()
+                line.move(to: CGPoint(x: scale.x(0), y: Self.rowY(index)))
+                line.addLine(to: CGPoint(x: scale.x(scale.length), y: Self.rowY(index)))
+                context.stroke(line, with: .color(.secondary.opacity(isEmpty ? 0.15 : 0.35)), lineWidth: 1)
+            }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -109,43 +127,57 @@ struct TimelineRuler: View {
             .accessibilityHidden(true)
     }
 
-    private func keyMark(_ key: Timeline.Moment, _ scale: Scale, isCurrent: Bool) -> some View {
-        KeyMark(easing: key.easing)
-            .fill(isCurrent ? Color.accentColor : Color.primary.opacity(0.75))
+    private func keyMark(_ key: Timeline.Moment, lane: Lane?, row: Int, _ scale: Scale, isSelected: Bool) -> some View {
+        let colour = isSelected ? Color.accentColor : Color.primary.opacity(0.75)
+        let name = lane.map { "\($0.title) key" } ?? "Key"
+        let changes = key.changes ? "" : " Changes nothing from the key before."
+        return Group {
+            if key.changes {
+                KeyMark(easing: key.easing).fill(colour)
+            } else {
+                KeyMark(easing: key.easing).stroke(colour, lineWidth: 1.2)
+            }
+        }
             .frame(width: Self.keySize, height: Self.keySize)
             // A bigger target than the mark itself.
             .frame(width: Self.keySize + 8, height: Self.keySize + 8)
             .contentShape(.rect)
-            .help("Key at \(Self.label(key.time)) s · \(key.easing.explanation). Drag to retime; right-click for easing.")
-            .gesture(drag(key, scale))
-            .contextMenu { keyMenu(key) }
+            .help("\(name) at \(Self.label(key.time)) s · \(key.easing.explanation).\(changes) Click to select, drag to retime; right-click for easing.")
+            .gesture(drag(key, lane: lane, scale))
+            .contextMenu { keyMenu(key, lane: lane) }
             .accessibilityElement()
-            .accessibilityLabel("Key at \(Self.label(key.time)) seconds")
+            .accessibilityLabel("\(name) at \(Self.label(key.time)) seconds")
             .accessibilityValue(key.easing.name)
-            .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
-            .accessibilityAction { state.currentTime = key.time }
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { select(key, lane: lane) }
             .accessibilityAdjustableAction { direction in
                 let step = direction == .increment ? 0.1 : -0.1
-                FileMenu.afterEditing { state.retimeKey(id: key.id, to: key.time + step) }
+                FileMenu.afterEditing { state.retimeKey(id: key.id, in: lane, to: key.time + step) }
             }
             .accessibilityActions {
                 ForEach(Timeline.Easing.allCases, id: \.self) { easing in
-                    Button(easing.name) { state.setEasing(easing, ofKey: key.id) }
+                    Button(easing.name) { state.setEasing(easing, ofKey: key.id, in: lane) }
                 }
-                Button("Delete Key") { state.deleteKey(id: key.id) }
+                Button("Delete Key") { state.deleteKey(id: key.id, in: lane) }
             }
             // Offset, not `.position`: a positioned view fills the whole ruler, and so did its
             // accessibility frame (a click anywhere pressed the key).
-            .offset(x: scale.x(key.time) - (Self.keySize + 8) / 2, y: 25 - (Self.keySize + 8) / 2)
+            .offset(x: scale.x(key.time) - (Self.keySize + 8) / 2, y: Self.rowY(row) - (Self.keySize + 8) / 2)
     }
 
-    @ViewBuilder private func keyMenu(_ key: Timeline.Moment) -> some View {
+    /// The cursor on the key, and its row selected.
+    private func select(_ key: Timeline.Moment, lane: Lane?) {
+        state.currentTime = key.time
+        state.selectedLane = lane
+    }
+
+    @ViewBuilder private func keyMenu(_ key: Timeline.Moment, lane: Lane?) -> some View {
         ForEach(Timeline.Easing.allCases, id: \.self) { easing in
             Toggle(easing.name, isOn: Binding(get: { key.easing == easing },
-                                              set: { _ in state.setEasing(easing, ofKey: key.id) }))
+                                              set: { _ in state.setEasing(easing, ofKey: key.id, in: lane) }))
         }
         Divider()
-        Button("Delete Key") { state.deleteKey(id: key.id) }
+        Button("Delete Key") { state.deleteKey(id: key.id, in: lane) }
     }
 
     // MARK: Gestures
@@ -177,8 +209,8 @@ struct TimelineRuler: View {
     }
 
     /// Drag a key: it follows the mouse (stopping short of its neighbours), snapping to half
-    /// seconds and the cursor. A click without moving puts the cursor on it.
-    private func drag(_ key: Timeline.Moment, _ scale: Scale) -> some Gesture {
+    /// seconds, the cursor and, on a lane, the other keys. A click without moving selects it.
+    private func drag(_ key: Timeline.Moment, lane: Lane?, _ scale: Scale) -> some Gesture {
         // In window coordinates: the key moves under the mouse, so in its own coordinates the
         // drag would seem to shrink as it goes.
         DragGesture(minimumDistance: 0, coordinateSpace: .global)
@@ -186,7 +218,8 @@ struct TimelineRuler: View {
                 guard dragStart != nil || abs(value.translation.width) >= 2 else { return }
                 // The key moves during the drag: measure from where it was when the drag began.
                 let start = dragStart ?? key.time
-                let movesCursor = dragStart == nil ? state.keyAtCursor?.id == key.id : dragMovesCursor
+                let movesCursor = dragStart == nil
+                    ? abs(state.currentTime - key.time) <= Timeline.minimumGap / 2 : dragMovesCursor
                 if dragStart == nil {
                     FileMenu.endTyping()
                     dragStart = start
@@ -196,11 +229,15 @@ struct TimelineRuler: View {
                 let wanted = (start + value.translation.width / scale.pointsPerSecond).clamped(to: 0...scale.length)
                 var targets = Array(stride(from: 0.0, through: scale.length, by: 0.5))
                 if !movesCursor { targets.append(state.currentTime) }
-                state.retimeKey(id: key.id, to: snap(wanted, to: targets, scale), cursorFollows: movesCursor)
+                if lane != nil {
+                    targets += state.timeline.moments.map(\.time).filter { abs($0 - start) > Timeline.minimumGap / 2 }
+                }
+                if movesCursor { state.selectedLane = lane }
+                state.retimeKey(id: key.id, in: lane, to: snap(wanted, to: targets, scale), cursorFollows: movesCursor)
             }
             .onEnded { _ in
                 if dragStart == nil {
-                    state.currentTime = key.time  // a click
+                    select(key, lane: lane)  // a click
                 } else {
                     state.endEditDrag(actionName: "Move Key")
                 }

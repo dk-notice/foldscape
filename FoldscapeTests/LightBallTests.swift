@@ -72,6 +72,7 @@ struct LightBallTests {
         undoManager.undo()
         #expect(isClose(state.scene.lighting.sun.inView(of: camera), before))
     }
+
     /// Bug (2026-12-02): a light dragged from behind past the rim came back in front. At the rim
     /// its depth is −0, which `< 0` reads as the front.
     @Test func aDragPastTheRimAndBackStaysOnItsSide() {

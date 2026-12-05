@@ -235,22 +235,34 @@ its whole track, a red dot for animated settings, an edit between keys adds a ke
 full-turns number rather than a Spin behavior.
 
 ### 37 — Tracks in the model and file
+Split in two (owner agreed 2026-12-05). Light ids were left out: a missing field takes a default,
+so lights can get ids by their place in the list whenever a lane per light needs them
+(`docs/ideas.md`). The file version goes up only for files with keys, so presets, rendered images
+and files without keys still open in 1.3.
+
+**37a — Tracks, playback and file** (nothing new on screen):
 - The track list as data in the model: every setting, where it lives in `SceneModel`, which track
   holds it; a test that every setting is in exactly one track. Lanes are display only.
 - Keys per track, each holding its whole track; each track plays on its own with today's blend
   rules and easing; a track with no keys uses the live scene's value. The smooth path stays on the
-  Camera track.
-- Edit rules in `SceneDocument` per track: an edit keys only its own track (on a key it changes the
-  key; between keys it adds one; in an empty track it changes the live value); Add Key keys every
-  track; a new key between two others takes the easing of the key before it, one before the first
-  the default; clearing a track keeps its value at the cursor.
-- Each light gets an id. The file stores tracks by name (file version bump). Old timelines convert:
-  each key becomes a key in every track, then keys equal to both neighbours are dropped, and a track whose keys are all equal keeps only its first; converted
-  key ids are worked out from the old key and the track, so old video folders still resume.
+  Camera track. A light that follows the camera takes its turn from the Camera track.
+- The file stores tracks by name (version 2 when there are keys). Old timelines convert: each key
+  becomes a key in every track, then keys equal to both neighbours are dropped, and a track whose
+  keys are all equal keeps only its first; converted key ids are worked out from the old key and
+  the track, so old video folders still resume.
+- The strip shows one mark per moment where any track has a key; moving, easing and Delete act on
+  every track's key there (step 38's All keys row). Edits key every track, as today.
 
 **Done when:** an old clip plays exactly as before (the gallery's fly-around picture unchanged, and
-converted clips compared frame by frame); a new clip can move the camera while colors change on a
-different schedule (a model test, nothing new on screen yet).
+converted clips compared frame by frame), and files and video folders round-trip.
+
+**37b — Edit rules per track:** in `SceneDocument`, an edit keys only its own track (on a key it
+changes the key; between keys it adds one; in an empty track it changes the live value); Add Key
+keys every track; a new key between two others takes the easing of the key before it, one before
+the first the default; clearing a track keeps its value at the cursor.
+
+**Done when:** a new clip can move the camera while colors change on a different schedule (a model
+test, nothing new on screen yet).
 
 ### 38 — Lane editing
 - The strip: one ruler, an All keys row (dragging a key there moves every track's key at that time,

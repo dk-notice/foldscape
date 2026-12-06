@@ -63,12 +63,15 @@ extension simd_float3x3 {
 
 nonisolated extension Fractal {
     /// Whether any megastructure option is in use: a base shape other than the plain box, a
-    /// shape morph, a rotation step or the second fold; or the box or sphere fold (step 47a). The
-    /// renderer then picks pipelines compiled with them (a function constant: left in for every
-    /// shape, the megastructure options made the default scene 25% slower).
+    /// shape morph, a rotation step or the second fold. The renderer then picks pipelines compiled with them
+    /// (a function constant: left in for every shape, they made the default scene 25% slower).
     var usesExtendedStack: Bool {
         foldsTwice || rotationStep != .zero
             || shape.kind != .box || shape.rounding != 0 || shape.cutRadius != 0
-            || shapeMorph != nil || boxFold || sphereFold
+            || shapeMorph != nil
     }
+
+    /// Whether the box or sphere fold is on (step 47a): pipelines compiled with them (a function
+    /// constant of its own: under the megastructure's, they made the Megastructure 28% slower).
+    var usesBoxAndSphereFolds: Bool { boxFold || sphereFold }
 }

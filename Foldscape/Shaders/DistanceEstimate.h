@@ -22,11 +22,16 @@ constant uint foldPlaneCount [[function_constant(FunctionConstantFoldPlaneCount)
 constant bool foldsRepeatValue [[function_constant(FunctionConstantFoldsRepeat)]];
 constant bool foldsRepeat = is_function_constant_defined(foldsRepeatValue) && foldsRepeatValue;
 // Whether the megastructure options are in use: a base shape other than the plain box, a
-// rotation step, the second fold, a shape morph, the box or sphere fold (Fractal.usesExtendedStack). A function constant because,
+// rotation step, the second fold, a shape morph (Fractal.usesExtendedStack). A function constant because,
 // left in for every shape, their code made the default scene 25% slower (step 11b; docs/features/shape.md).
 // With it off the iteration is exactly step 11a's. Unset counts as off.
 constant bool extendedStackValue [[function_constant(FunctionConstantExtendedStack)]];
 constant bool extendedStack = is_function_constant_defined(extendedStackValue) && extendedStackValue;
+// Whether the box or sphere fold is on (step 47a). A function constant of its own because, under
+// extendedStack, their code made the Megastructure 28% slower with both off (6.35 → 8.13 ms per
+// sample). With it off the iteration is exactly the one before. Unset counts as off.
+constant bool boxAndSphereFoldsValue [[function_constant(FunctionConstantBoxAndSphereFolds)]];
+constant bool boxAndSphereFolds = is_function_constant_defined(boxAndSphereFoldsValue) && boxAndSphereFoldsValue;
 
 // How far the base shape reaches from the origin, with a margin. Rounding and the cut only
 // take material away, so they never make it bigger. The box keeps step 2's 1.8 (√3 + 4%).
@@ -74,7 +79,7 @@ static inline float boundingRadius(constant FractalUniforms& fractal)
     // The box fold pulls each coordinate in by at most twice the limit (boxFold() below), so it
     // counts as a shift of up to 2√3 × limit. The sphere fold only ever pushes points outward
     // (sphereFold() below), which can't bring a far point back, so it needs nothing here.
-    if (extendedStack && fractal.boxFold != 0) shift += 2.0 * 1.7320508 * fractal.boxFoldLimit;
+    if (boxAndSphereFolds && fractal.boxFold != 0) shift += 2.0 * 1.7320508 * fractal.boxFoldLimit;
     const float c = length(fractal.centre);
     if (s >= 1.1) {
         const float spread = c + shift * s / (s - 1.0);
@@ -268,8 +273,8 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
             p += fractal.shiftBetweenFolds;
             foldThroughPlanes(p, fractal, weight, history);
         }
-        if (extendedStack && fractal.boxFold != 0) p = boxFold(p, fractal.boxFoldLimit);
-        if (extendedStack && fractal.sphereFold != 0)
+        if (boxAndSphereFolds && fractal.boxFold != 0) p = boxFold(p, fractal.boxFoldLimit);
+        if (boxAndSphereFolds && fractal.sphereFold != 0)
             p = sphereFold(p, stretch, fractal.sphereInnerRadius, fractal.sphereOuterRadius);
         p = fractal.postTransform.rotation * p + fractal.postTransform.translation;
         p = scale * p - (scale - 1.0) * fractal.centre;
@@ -288,13 +293,13 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
         // faster than the point moves, so neither does a weighted average of them: it is still
         // a safe estimate, of a solid that melts from the first shape into the second.
         if (fractal.morphAmount > 0.0) d = mix(d, baseShapeDistance(p, fractal.morphShape), fractal.morphAmount);
-        // The running derivative is the standard approximation, not a bound: tried on 120 random
-        // shapes with both folds, 5 let a point inside the shape come up to 9% closer than the
-        // estimate (SafeDistanceTests; step 47a). Stepping 0.9 of the way keeps the marcher short of it.
-        if (fractal.sphereFold != 0) d *= sphereFoldStepShare;
     } else {
         d = boxDistance(p, float3(fractal.shape.size));
     }
+    // The sphere fold's running derivative is the standard approximation, not a bound: on random
+    // shapes a point inside the shape sometimes lies nearer than the estimate (SafeDistanceTests,
+    // step 47a). Stepping only part of the way trims most of that.
+    if (boxAndSphereFolds && fractal.sphereFold != 0) d *= sphereFoldStepShare;
     return d / stretch;
 }
 

@@ -68,16 +68,16 @@ final class Renderer {
         if let cached = pipelines[key] { return cached }
         let built = Self.makePipeline(key, library: library, device: device)
         pipelines[key] = built
-        if key.foldsRepeat || key.extendedStack { buildSiblingsInBackground(of: key) }
+        if key.foldsRepeat || key.extendedStack || key.boxAndSphereFolds { buildSiblingsInBackground(of: key) }
         return built
     }
 
-    /// Option sets (plane count, repeat, extended) whose 21 iteration kernels are built or being built.
+    /// Option sets (plane count, repeat, extended, box and sphere folds) whose 21 iteration kernels are built or being built.
     private var builtSiblings: Set<PipelineKey> = []
 
     /// The kernels for one plane count and set of options, every iteration count, off the main
-    /// thread: started the first time a shape with fold passes above 1 or a megastructure
-    /// option is drawn. Few shapes use those, so they aren't built at launch: each option
+    /// thread: started the first time a shape with fold passes above 1, a megastructure
+    /// option or a box or sphere fold is drawn. Few shapes use those, so they aren't built at launch: each option
     /// would double the 126.
     private func buildSiblingsInBackground(of key: PipelineKey) {
         var family = key

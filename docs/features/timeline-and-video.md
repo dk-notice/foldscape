@@ -36,10 +36,25 @@ and [Timeline menu](../controls.md#timeline).
   post). A lane's mark stands for its own tracks' keys only. A lane with no keys is dimmed; its **+**
   keys just that lane at the cursor, and right-clicking its name offers **Clear Lane**. The arrow
   beside All keys folds the lanes away for a bigger picture.
+- **Opening a lane.** The arrow beside Shape, Light or Look opens that lane into a row per track,
+  under it: Placement and Shape; Lights and Sky; Lens and Post. Each track row has its
+  own marks, **+** and right-click **Clear *name* Track** (`Clear Sky Track`), and its key is selected and edited on its own
+  (the key label says `Sky key`), so a Sky key can be retimed, eased or deleted without touching
+  the Lights key at the same moment. Turns go on a Placement row's key. A track with no keys is
+  dimmed. Which lanes are open is remembered, like folding.
+- **Zooming the ruler.** The three small icons over the lane names zoom the ruler out (a
+  magnifier with −), in (a magnifier with +, doubling how much each second gets) and back to the
+  whole clip (a two-way arrow, Zoom to Fit); a trackpad pinch over
+  the ruler zooms about the point between the fingers. Zoomed in, scroll sideways (or drag the
+  scroller) to move along the clip. The buttons keep the cursor where it is when it is in view.
+  A cursor moved out of view (Next Key, a typed time) brings the ruler with it, and while playing
+  the ruler turns the page when the cursor reaches its edge. The most zoom gives 1000 points a
+  second, where two keys at the closest they may be (0.02 s) are 20 points apart. The zoom isn't
+  saved.
 - **Key marks:** click one to select it (it takes the accent color); the key time, easing and Delete Key controls act on
   it, so a selected Surface key changes only Surface. Drag one to retime it (it snaps to half
-  seconds, the cursor and, on a lane, other keys; Option places it freely). A lane's key can pass
-  other lanes' keys but never its neighbour in the same row. Right-click for its easing and Delete
+  seconds, the cursor and, on a lane or track row, other keys; Option places it freely). A lane's or track's key can pass
+  other rows' keys but never its neighbour in the same row. Right-click for its easing and Delete
   Key. The mark's shape is its **easing**: a diamond for Steady (through the key at an even speed),
   an hourglass for Ease (slows to a stop at the key), a circle for Hold (stays as this key until
   the next, then jumps). A **hollow** mark changes nothing from its track's key before.
@@ -127,11 +142,21 @@ before (`Track.removeKey`), and a track's last key always has 0. The inspector's
 count a spin (`Timeline.turnedPaths`): Yaw, or Turn about y, or all three of a tilted shape's
 angles, since a spin about up moves every angle then.
 
-**Lanes and the selected key.** The five lanes (`Lane`, in the model) are display only: they are
-never saved. Which lane's key is selected is a viewing choice in `AppState` (`selectedLane`): set
-by clicking a lane's mark, kept while the cursor stays on it (a drag carries it along), and
-dropped when the cursor moves away, when its key goes, or when the lanes are folded away
-(`selectedKeyLane`). With no lane selected the key controls act on the All keys row.
+**Rows and the selected key.** The strip's rows of keys are `KeyRow`s (in the model): All keys,
+a lane (`Lane`) or one track of an opened lane, each standing for a list of tracks. Lanes and rows
+are display only: they are never saved. `KeyRow.shown` lists the rows from whether the lanes show
+and which are open (`AppState.keyRows`). Which row's key is selected is a viewing choice in
+`AppState` (`selectedRow`): set by clicking a row's mark, kept while the cursor stays on it (a drag
+carries it along), and dropped when the cursor moves away, when its key goes, or when its row is
+hidden by folding the lanes or closing its lane (`selectedKeyRow`). With no row selected the key
+controls act on the All keys row. Every key edit in `AppState` takes the row it acts on.
+
+**Ruler zoom.** The ruler's rows sit in a horizontal scroll view drawn `zoom` times the visible
+width. The zoom is local view state of the strip, not `AppState`: a pinch changes it at gesture
+rate. After a zoom the scroll offset is set so the time at an anchor stays put
+(`TimelineRuler.offset(keeping:…)`): the pinch's starting point, else the cursor if in view, else
+the middle. The ticks are drawn only for the stretch in view, and the cursor is a narrow layer that
+moves, since a ruler at 1000 points a second can be wider than one layer may be drawn.
 
 **What a key changes** (its tooltip). The two keys' settings are turned into their saved form
 (the JSON a key is written as) and compared value by value, so a setting added to the model is
@@ -259,7 +284,8 @@ lighter than the PNGs.
   `SettingName.swift` (every saved value's on-screen name), `KeyChanges.swift` (what a key
   changes, a mark's tooltip lines, the changed paths), `SettingMarks.swift` (what the inspector
   marks),
-  `Lane.swift` (which tracks each strip row shows),
+  `Lane.swift` (which tracks each lane shows), `KeyRow.swift` (the strip's rows and the tracks
+  each stands for),
   `Timeline.swift` (tracks, moments, easing, the picture at a time, previous and next key, the file
   form), `Track.swift` (one track's keys and blend, full turns and how they split), `TrackSetting.swift` (which settings each track
   holds), `Timeline+OldFiles.swift` (converting whole-scene keys), `Playback.swift`
@@ -267,7 +293,8 @@ lighter than the PNGs.
   `CameraPath.swift` (the smooth path), `Rotation.swift` (angles and rotations; `upTurn`), `Blend.swift`, `VideoRenderSettings.swift` (choices, frames,
   drafts, limits), `VideoFolder.swift` (the folder, resume, removing frames).
 - Interface: `Foldscape/UI/TimelineRow.swift` (the controls and lane labels),
-  `TimelineRuler.swift` (the ruler and its rows of keys), `KeyMark.swift`, `Lane+Display.swift`,
+  `TimelineRuler.swift` (the ruler and its rows of keys), `KeyMark.swift`, `KeyRow+Display.swift`
+  (rows', lanes' and tracks' names on screen),
   `KeyChangeCache.swift` (tooltip lines and changed paths kept between redraws), `SettingMark.swift`
   (a row's tint and red dot; the rows' tags are in the `Inspector+…` files), `AppState+Timeline.swift` (cursor and playback), `ClockLayerView.swift` (the playing time, kept out
   of SwiftUI), `VideoRender.swift` (frame by frame, saves alongside), `MovieWriter.swift`, `VideoRenderDialog.swift`,
@@ -318,7 +345,10 @@ lighter than the PNGs.
   lane's key moves only its tracks, passes other lanes' keys and stops short of its own; within a
   gap of another key it joins that moment; easing and Delete act on one lane; deleting a lane's
   last key keeps its settings; a lane's + keys only its tracks; clearing a lane keeps the picture;
-  a key equal to the one before is marked as changing nothing.
+  a key equal to the one before is marked as changing nothing; only a two-track lane opens, its
+  tracks listed right under it.
+- `RulerZoomTests`: the zoom stays between the whole clip and 1000 points a second; zooming keeps
+  the anchored time in place; the scroll offset never passes either end.
 - `KeyChangesTests`: every value a key saves has a name, and every name is of a saved value; a
   Camera key lists distance and yaw; a color says changed, a turn lists its axis; lights are
   numbered and counted; tone map and grain use the inspector's words; a morph is one line; a
@@ -332,7 +362,9 @@ lighter than the PNGs.
   the playback time follows the clock; editing pauses playback, and a camera set while
   playing only pauses; nothing plays without keys; Delete Key removes only the selected lane's key
   and the selection goes with it; a dragged lane key stays selected; a lane's + and Clear Lane are
-  undoable, and clearing the Camera lane keeps the view.
+  undoable, and clearing the Camera lane keeps the view; a track row's key is deleted alone,
+  closing its lane or folding the lanes drops its selection, a track's + and Clear Track are
+  undoable, and a Placement row's key takes turns while a Shape row's can't.
 - `VideoRenderTests`: frames evenly spaced and stopping before the end; a stretch keeps the
   timeline's frame numbers; even sizes and half-size drafts; the folder recognises its own video and
   sees frames without a record as another; every frame a PNG with its scene; the noise changes every
@@ -371,7 +403,14 @@ lighter than the PNGs.
   drew a hollow mark; Delete Key removed only the Shape key, and Undo brought it back; the lanes
   folded away and back. In a window tiled to half the screen (the strip about 700 points wide)
   the controls took two lines with nothing cut off; before the two-line layout, "Timeline" wrapped
-  and Add Key and Delete Key were cut short.
+  and Add Key and Delete Key were cut short. Step 40a (background computer use, the fly-around
+  clip): Shape and Light opened into Placement and Shape, Lights and Sky; at 2 s the Sky row's +
+  added a hollow Sky key and nothing on Lights; clicking it selected it alone (label `Sky key`,
+  the Light tab opened) and Delete Key removed only it, the Camera key at 2 s staying; three
+  zoom-ins showed 0 to about 1.6 s with labels every 0.05 s and a scroller; zoomed in at 2 s, the
+  cursor stayed in place, and playing from there the ruler turned the page (showing 4.2–6.1 s at
+  5.4 s); Fit showed the whole clip again. The first cap, 200 points a second, barely zoomed an
+  8 s clip in a wide window and was raised to 1000.
 - With `camera.pitch`'s name removed from `SettingName.all`,
   `KeyChangesTests.everySavedValueHasAName` failed and named it (one-off, step 38b).
 - Working out the tooltips of a ten-key clip with every track keyed (60 marks) took 15 ms per
@@ -418,6 +457,8 @@ lighter than the PNGs.
   background computer use; steps 12d, 14a and 14b leave them to be checked by hand, and record no
   result.
 - Step 38c's marks while playing (none tinted) and the dot's tooltip weren't looked at on screen.
+- Step 40a's pinch zoom and sideways scrolling can't be sent by background computer use; the
+  lanes' open state surviving a relaunch was seen once (Light reopened).
 - Step 38d's right-click Full Turns menu and the hover lines weren't looked at on screen (the
   lines are tested). A played spin was checked by hand and works; nothing more was recorded.
 - The size estimates aren't tested, nor how close the time estimate comes (only its arithmetic and
@@ -425,11 +466,11 @@ lighter than the PNGs.
 
 ## Known limits
 
-- Lanes don't open into their tracks yet (step 40): a Shape or Light mark acts on both its tracks'
-  keys there. An All keys mark, or a mark on a two-track lane (Shape, Light, Look), is drawn with the
+- An All keys mark, or a two-track lane's own mark (Shape, Light, Look), is drawn with the
   easing of the first track's key there, even when other tracks' keys at that time ease
-  differently. Key marks are small targets, and the ruler
-  doesn't zoom.
+  differently; open the lane to see each.
+- With macOS set to always show scroll bars, the zoomed ruler's scroller may cover the bottom
+  row (not tried).
 - A key's tooltip compares lists item by item: removing the first of two extra lights lists the
   other light's settings as light 1's changes (lights have no ids yet). Colors say only
   "changed".
@@ -508,6 +549,16 @@ lighter than the PNGs.
   would mean both the camera and the shape. Saved only when not 0, so files and video folders
   without turns stay as they were. A key added inside a spin shares the turns rather than leaving
   them all on the first stretch, which would spin double speed then stop (step 38d).
+- **Lanes open into tracks; empty tracks are shown, dimmed** (step 40a). The design allowed
+  hiding them (research, "The design", 4), but a lane has at most two tracks, so hiding saves a
+  row at most and would make a + vanish. Camera and Surface hold one track each and don't open.
+  A track row's key is a selection of its own, so the key controls never act on a track row the
+  owner can't see.
+- **Ruler zoom: buttons as well as a pinch, up to 1000 points a second** (step 40a). Buttons are
+  easy to find and can be driven by background computer use; a pinch can't. The cap puts two keys
+  at `Timeline.minimumGap` 20 points apart; 200 points a second hardly zoomed a short clip in a
+  wide window. Playback is followed four times a second by turning the page, not every frame,
+  which would change what SwiftUI watches at frame rate (`rendering.md`).
 - **A moved lane key joins a key of another lane within one gap.** Otherwise two All keys marks
   could sit closer than `minimumGap`, and moving one would then be refused (step 38a).
 - **Hollow means nothing moves on the way to the key:** equal to the track's key before, compared

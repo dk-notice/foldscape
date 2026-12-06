@@ -1,0 +1,28 @@
+import Foundation
+
+/// A row of keys on the strip (step 40a): All keys (every track), a lane (its tracks' keys
+/// merged), or one track of an opened lane. A key edit made on a row acts on its tracks only.
+///
+/// `nonisolated` because the model is plain data (see `OrbitCamera`).
+nonisolated enum KeyRow: Hashable {
+    case allKeys
+    case lane(Lane)
+    case track(Track.Name)
+
+    var tracks: [Track.Name] {
+        switch self {
+        case .allKeys: Track.Name.allCases
+        case .lane(let lane): lane.tracks
+        case .track(let name): [name]
+        }
+    }
+
+    /// The rows from the top: All keys, then, unless the lanes are folded away, each lane
+    /// followed by its tracks when it is open.
+    static func shown(lanes: Bool, open: Set<Lane>) -> [KeyRow] {
+        guard lanes else { return [.allKeys] }
+        return [.allKeys] + Lane.allCases.flatMap { lane in
+            [.lane(lane)] + (lane.opens && open.contains(lane) ? lane.tracks.map { .track($0) } : [])
+        }
+    }
+}

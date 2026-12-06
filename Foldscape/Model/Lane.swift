@@ -23,3 +23,13 @@ nonisolated enum Lane: String, CaseIterable {
         }
     }
 }
+
+nonisolated extension Lane {
+    /// Whether it opens into one row per track (step 40a): only a lane of more than one track.
+    var opens: Bool { tracks.count > 1 }
+
+    /// The lane that shows `track`.
+    static func showing(_ track: Track.Name) -> Lane {
+        allCases.first { $0.tracks.contains(track) }!  // every track is in a lane (`LaneTests`)
+    }
+}

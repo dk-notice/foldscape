@@ -99,7 +99,7 @@ struct Inspector: View {
         let timeline = state.timeline
         var marks = SettingMarks(animated: timeline.animatedPaths(paths: changeCache.changedPaths))
         if !state.isPlaying, let key = state.keyAtCursor {
-            marks.changed = timeline.changedPaths(at: key.time, in: state.selectedKeyLane.tracks,
+            marks.changed = timeline.changedPaths(at: key.time, in: state.selectedKeyRow.tracks,
                                                   paths: changeCache.changedPaths)
         }
         return marks

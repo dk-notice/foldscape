@@ -227,9 +227,9 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
   lost B's part there (found in step 39's review).
 - **Weights are saved in `mixer.weights` only when one isn't 1**, so files from before step 39,
   and files that never touch the weights, are written as before.
-- **The mixer still rests between keys for every track** (owner agreed 2026-12-05). With tracks it
-  could keep working on tracks that have no keys, but then it would be on in some places for some
-  tracks, and a paused picture would show a mix that playback doesn't; left for step 40 to decide.
+- **The mixer rests between keys for every track** (owner decided 2026-12-05, step 40). With
+  tracks it could keep working on tracks that have no keys, but then it would be on in some places
+  for some tracks, and a paused picture would show a mix that playback doesn't.
 - **What B carries is listed in one type, `Mixer.Channel`** (its fields, two initializers,
   `written(into:)`, `blended(into:_:)` and `clamped()`). `written(into:)` is both the picture at
   100 % and what Swap makes the scene; before, `Mixer.applied(to:)` and `AppState.swapMixerEnds`

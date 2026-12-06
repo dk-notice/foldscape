@@ -1,0 +1,39 @@
+import Foundation
+import Testing
+@testable import Foldscape
+
+/// The timeline ruler's zoom (step 40a): its limits, and the scroll offset that keeps the time
+/// under the pinch (or the cursor) in place. Checked on screen as in `docs/features/timeline-and-video.md`.
+@MainActor
+struct RulerZoomTests {
+    /// Points from the clip's drawn left edge to `time` (the ruler's 8-point inset at each end).
+    private func x(_ time: Double, width: CGFloat, length: Double) -> CGFloat {
+        8 + time * (width - 16) / length
+    }
+
+    @Test func zoomStaysBetweenTheWholeClipAndAThousandPointsASecond() {
+        #expect(TimelineRuler.clamped(0.5, width: 600, length: 10) == 1)
+        let most = TimelineRuler.clamped(.infinity, width: 600, length: 10)
+        // At the most zoom a second is 1000 points.
+        #expect(abs((600 * most - 16) / 10 - TimelineRuler.mostPointsPerSecond) < 1e-9)
+        // A clip already that spread out can't zoom at all.
+        #expect(TimelineRuler.clamped(4, width: 10016, length: 10) == 1)
+    }
+
+    /// The time at the anchor is at the same place in view before and after.
+    @Test func zoomingKeepsTheAnchoredTimeInPlace() {
+        let length = 20.0, visible: CGFloat = 400
+        let oldWidth: CGFloat = 800, newWidth: CGFloat = 1600, oldOffset: CGFloat = 150
+        let anchor: CGFloat = 120
+        let time = (oldOffset + anchor - 8) / (oldWidth - 16) * length
+        let offset = TimelineRuler.offset(keeping: anchor, at: oldOffset, from: oldWidth, to: newWidth, visible: visible)
+        #expect(abs(x(time, width: newWidth, length: length) - offset - anchor) < 1e-9)
+    }
+
+    /// Never scrolled past either end: zooming out near the end, or back to the whole clip.
+    @Test func theOffsetStaysWithinTheClip() {
+        #expect(TimelineRuler.offset(keeping: 390, at: 1200, from: 1600, to: 800, visible: 400) == 400)
+        #expect(TimelineRuler.offset(keeping: 200, at: 300, from: 800, to: 400, visible: 400) == 0)
+        #expect(TimelineRuler.offset(keeping: 8, at: 0, from: 800, to: 1600, visible: 400) == 0)  // time 0 stays at the left
+    }
+}

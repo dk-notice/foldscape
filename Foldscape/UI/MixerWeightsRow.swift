@@ -28,10 +28,10 @@ struct MixerWeightsRow: View {
     }
 
     private func bar(_ track: Track.Name) -> some View {
-        SliderRow(label: track.mixerTitle, value: weight(of: track), bar: Self.bar,
-                  help: "How much of the mix \(track.mixerContents) take: at 0 % they stay A's, at 100 % they follow the Mix slider.",
+        SliderRow(label: track.title, value: weight(of: track), bar: Self.bar,
+                  help: "How much of the mix \(track.contents) take: at 0 % they stay A's, at 100 % they follow the Mix slider.",
                   format: .number.precision(.fractionLength(0)), unit: "%") { began in
-            began ? state.beginEditDrag() : state.endEditDrag(actionName: "Change \(track.mixerTitle) Weight")
+            began ? state.beginEditDrag() : state.endEditDrag(actionName: "Change \(track.title) Weight")
         }
         .frame(minWidth: 170)
     }
@@ -42,34 +42,7 @@ struct MixerWeightsRow: View {
                 set: { newValue in
                     var mixer = state.mixer
                     mixer.weights[track] = (newValue / 100).clamped(to: Mixer.Weights.range)
-                    state.setMixer(mixer, actionName: "Change \(track.mixerTitle) Weight")
+                    state.setMixer(mixer, actionName: "Change \(track.title) Weight")
                 })
-    }
-}
-
-extension Track.Name {
-    /// On screen, for the mixer's weights and its note on the picture: the four tracks B carries.
-    var mixerTitle: String {
-        switch self {
-        case .camera: "Camera"
-        case .placement: "Placement"
-        case .shape: "Shape"
-        case .surface: "Surface"
-        case .lights: "Lights"
-        case .sky: "Sky"
-        case .lens: "Lens"
-        case .post: "Post"
-        }
-    }
-
-    /// What the track holds, for the weight's tooltip.
-    var mixerContents: String {
-        switch self {
-        case .shape: "the shape's fold planes, base shape and transforms"
-        case .surface: "the colors and finish"
-        case .lights: "the sun and extra lights"
-        case .sky: "the sky, halo, fog, bounces and ground"
-        default: "its settings"
-        }
     }
 }

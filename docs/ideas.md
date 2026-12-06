@@ -14,7 +14,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - Mixer: more than two channels → if the A↔B crossfader leaves the owner wanting more. Two-way was
   chosen first (owner, 12a): averaging several fractals tends to mush, and the timeline blends two
   keys at a time anyway. (A weight per track was built in step 39.)
-- Timeline ruler zoom (12d): key marks are small targets on a narrow strip → **Planned: step 40**.
 - **Timeline lanes, later** (from step 36's research, [research/timeline-lanes.md](research/timeline-lanes.md),
   where each has its source; not part of Batch 4):
   - Behaviors on a lane: Spin, Sway, Breathe as bars with a speed and an amount, added on top of the
@@ -26,6 +25,10 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   - Record a camera flight: fly the camera during playback and keep it as keys, thinned with
     Ramer–Douglas–Peucker plus a minimum gap, one undo step, Touch mode easing back over 1 s
     (FilmCraft's recipe; Logic, Procreate Dreams, Google Earth Pro tours).
+  - Value strips on lane rows (After Effects' color strip, Live's curve over a closed track): the
+    colors fading on Surface, a line of the distance on Camera. Parked from step 40 (owner agreed
+    2026-12-05): a Surface key holds up to six plane colors, a gradient and a finish, so a strip
+    has no one color to show, and the hover list already says what a key changes.
   - Even camera speed: keys between the first and last retimed in proportion to path length
     (EffectCraft's roving keys, about 60 lines), a switch on the Camera lane.
   - Assistants that write plain keys, each one undo step: Wiggle (random keys from a seed, so renders

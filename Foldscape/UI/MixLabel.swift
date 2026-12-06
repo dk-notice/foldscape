@@ -34,7 +34,7 @@ struct MixLabel: View {
         // Worded from the percentage as shown, so 99.6 % isn't listed as "100 %".
         let held = Mixer.Channel.tracks.compactMap { track -> String? in
             let percent = Int((mixer.weights[track] * 100).rounded())
-            return percent >= 100 ? nil : percent == 0 ? "\(track.mixerTitle) stays A" : "\(track.mixerTitle) \(percent) %"
+            return percent >= 100 ? nil : percent == 0 ? "\(track.title) stays A" : "\(track.title) \(percent) %"
         }
         return held.isEmpty ? "" : " · " + held.joined(separator: ", ")
     }

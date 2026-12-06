@@ -52,7 +52,8 @@ happens each time the picture is drawn. The maths of the fractals and the render
   Sky, Lens, Post); a key holds one track's settings at a time. Between two keys of a track, its
   settings are their blend; a track with no keys shows the live scene's. On screen the tracks are
   grouped into five **lanes** (Camera, Shape, Surface, Light, Look), one row of keys each under an
-  All keys row; lanes are display only (`Lane`).
+  All keys row; a lane of two tracks opens into a row per track. Lanes and rows are display only
+  (`Lane`, `KeyRow`).
 
 ## Folders
 
@@ -101,7 +102,7 @@ timeline all work on plain data and can be tested without a GPU.
 
 Around the scene: `SceneDocument` (the scene, mixer and timeline as one, with where an edit goes and
 what undo puts back), `Mixer` (A, B, the amount and a weight per track), `Timeline` (tracks of keys with easing; `Track` and
-`TrackSetting` say which settings each track holds, `Lane` which tracks each strip row shows; `CameraPath` is the Camera track's smooth
+`TrackSetting` say which settings each track holds, `Lane` which tracks each lane shows, `KeyRow` the strip's rows (All keys, a lane, or one track of an opened lane); `CameraPath` is the Camera track's smooth
 curve), `Playback` (the playing clock), `Blend` (how every setting blends between two scenes), `SceneFile` (the
 `.foldscape` JSON and the scene inside PNG and HEIC renders), `PresetLibrary`, `FinalRenderSettings`,
 `VideoRenderSettings` and `VideoFolder` (a video's frames and resuming), `RenderFileName`

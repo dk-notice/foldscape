@@ -11,19 +11,19 @@ extension AppState {
 
     func goToStart() { currentTime = 0 }
 
-    /// The selected key: the selected lane's key at the cursor, or else the All keys row's. The
+    /// The selected key: the selected row's key at the cursor, or else the All keys row's. The
     /// strip's key controls and Delete Key act on it.
     var keyAtCursor: Timeline.Moment? {
-        let tracks = selectedKeyLane.tracks
+        let tracks = selectedKeyRow.tracks
         return timeline.momentIndex(at: currentTime, in: tracks).map { timeline.moments(in: tracks)[$0] }
     }
 
-    /// `selectedLane` while it is shown and has a key at the cursor; nil (the All keys row)
-    /// otherwise, so folding the lanes away never leaves a hidden row's key selected.
-    var selectedKeyLane: Lane? {
-        guard showsLanes, let lane = selectedLane,
-              timeline.momentIndex(at: currentTime, in: lane.tracks) != nil else { return nil }
-        return lane
+    /// `selectedRow` while it is shown and has a key at the cursor; All keys otherwise, so
+    /// folding the lanes away or closing a lane never leaves a hidden row's key selected.
+    var selectedKeyRow: KeyRow {
+        guard selectedRow != .allKeys, keyRows.contains(selectedRow),
+              timeline.momentIndex(at: currentTime, in: selectedRow.tracks) != nil else { return .allKeys }
+        return selectedRow
     }
 }
 

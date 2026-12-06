@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 38d done, step 38b-2 (CI on GitHub) dropped, next 39 (mixer weight per track); 38a's lanes strip fixed the clipped timeline row.
+`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 39 done, step 38b-2 (CI on GitHub) dropped, next step 40 (split in 40a–40d).
 
 ## Finished steps
 
@@ -322,13 +322,20 @@ between keys only for tracks with keys was moved to step 40 (owner agreed 2026-1
 mixes between unrelated symmetries to Batch 5.
 
 ### 40 — Polish and cleanup
-Opening a lane into its tracks; value strips on lane rows (the colors fading on Surface, the
-distance on Camera); ◀ ◆ ▶ on inspector section headings to jump between a track's keys, and a
-switch to show only the settings that change in the clip; ruler zoom; whatever 37–39 turned up;
-decide whether the mixer should keep working between keys on tracks without keys (today it rests
-for every track; `AppState.mixerApplies`, found in step 37b's review, moved here from step 39);
-`/simplify`; the checks between the model and the GPU (`docs/ideas.md`, the first two first). Then
-the batch-end checks and tag `v1.4`.
+Split in four (owner agreed 2026-12-05). Value strips on lane rows were parked (owner agreed
+2026-12-05; `docs/ideas.md`, "Timeline lanes, later"): a Surface strip has no one color to show,
+and the hover list already says what a key changes. The mixer keeps resting between keys for every
+track (owner decided 2026-12-05; [Mixer](features/mixer.md), Decisions).
+
+- **40a — Lanes open, ruler zoom.** The Shape, Light and Look lanes open into one row per track,
+  each with its own keys, +, and Clear; a track row's key is selected and edited on its own
+  (Turns on a Placement key). The ruler zooms (−, +, Fit, and pinch) and scrolls sideways; the
+  cursor stays in view.
+- **40b — Inspector navigation.** ◀ ◆ ▶ on inspector section headings jump between a track's
+  keys; a switch shows only the settings that change in the clip.
+- **40c — Cleanup.** `/simplify` on Batch 4's code, whatever 37–39 turned up, and the checks
+  between the model and the GPU (`docs/ideas.md`, the first two first).
+- **40d — Batch-end checks,** then tag `v1.4` and publish the release.
 
 ## Batch 5 — Shape review → `v1.5` (outline)
 

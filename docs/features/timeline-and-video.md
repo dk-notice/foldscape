@@ -126,8 +126,9 @@ and [Timeline menu](../controls.md#timeline).
 
 The timeline is saved in the scene file and undoable: a key edit, Add, Delete or Move Key, easing,
 length and the camera path. As everywhere, cameras aren't undone: undo puts the keys back but each
-key keeps the camera it has now, except a key that comes back (undoing Delete) brings its own. The
-cursor, playing and Loop are viewing choices, not saved. Video settings are remembered while the app
+key keeps the camera it has now, except a key that comes back (undoing Delete) brings its own.
+Opening a file brings every key's saved camera, even when it is the file already open (orbiting on a
+key, then reopening and answering Don't Save, gives the saved view back). The cursor, playing and Loop are viewing choices, not saved. Video settings are remembered while the app
 runs, not saved.
 
 ## How it works
@@ -388,7 +389,8 @@ lighter than the PNGs.
   a key); the mixer acts only on a key; undoing Add Key removes its camera, other undos leave cameras
   alone; retime, easing, delete and camera path undo; a key drag is one step; deleting the last key
   keeps the picture; keys count as unsaved but the cursor doesn't; opening a file brings its
-  timeline; an orbit that adds a Camera key on a mark where only Shape has one is an undo step;
+  timeline, and reopening the open file after orbiting on a key brings that key's saved camera (undoing the
+  reopen brings back a discarded edit, not the orbit); an orbit that adds a Camera key on a mark where only Shape has one is an undo step;
   the playback time follows the clock; editing pauses playback, and a camera set while
   playing only pauses; nothing plays without keys; Delete Key removes only the selected lane's key
   and the selection goes with it; a dragged lane key stays selected; a lane's + and Clear Lane are

@@ -498,6 +498,12 @@ lighter than the PNGs.
   after, byte-identical; the gallery sheet byte-identical; `scripts/docs-pictures.sh` changed none
   of the 71 pictures; `OrbitBenchmark` GPU median 11.7–12.0 ms on both builds, with frame rates
   varying as much on `main` as on the branch (one-off, step 40c-2).
+- On screen after the cleanup, step 40c-2 (background computer use, a scene with keys on
+  different schedules, turns and a mixer with Shape at 0 %): clicking the Camera lane's key at
+  2 s selected it, opened the Camera tab and tinted Yaw, with Turns 1 (split from a spin); typing
+  2 turns and Undo put back 1; the Camera heading's ▶ went to the 4 s key; dragging the Surface
+  key from 10.5 s snapped it to 9.5 s alone, and Undo put it back; Zoom In twice kept the cursor
+  in view and Fit showed the whole clip; Tracks showed Shape 0 % and the others 100 %.
 
 ## Not checked
 

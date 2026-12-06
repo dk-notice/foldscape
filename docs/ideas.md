@@ -351,6 +351,16 @@ Four were built in step 40c-1 (`SettingReachesGPUTests`, `ExtendedStackTests`, o
 - **`SharedTypesTests` compares Swift's layout with numbers written by hand** rather than Metal's
   own `sizeof`/`offsetof`: both sides compile `SharedTypes.h`, so a mismatch is unlikely.
 
+**Two guards from step 40d's fresh-eyes review** (parked; not bugs today):
+- **A new `SceneDocument` field would be dropped silently**: every field has a default and
+  `AppState.document` builds it field by field, so a new one compiles and is never stored,
+  undone or saved (`SceneFile.Contents` and `Autosave.Backup` are parallel copies). An init
+  without defaults, or a test that round-trips a fully changed document through `AppState`, would
+  catch it, as `EverySettingTests` does for `SceneModel`.
+- **`SettingReachesGPUTests` copies the renderer's uniform building by hand** (`sent`), held only
+  by a rule in `state.md`: one function both `Renderer.encodeSample` and the test call would end
+  the copy.
+
 **From an outside code review** (a fresh Claude session reading the GitHub repository, 2026-12-02;
 checked against the code the same day). Claude's view on each is in brackets.
 

@@ -153,7 +153,8 @@ Gathered from the feature pages; each page has the details.
 
 - **The window itself:** no test clicks the interface. Pop-up menus (Shape, Symmetry, Tone map, the
   mixer's B, the video dialog's), Option-scroll and pan through the gestures, Space and ⇧⌘R, right-click
-  menus and the Quit questions during a video are checked by hand or not at all.
+  menus and the Quit questions during a video are checked by hand or not at all. The checks waiting
+  for a person are listed in [hand-checks.md](hand-checks.md).
 - **The denoiser's look:** no stored picture, because MetalFX is Apple's code and may change with
   macOS; the tests only check that it beats raw.
 - **How HDR looks** on screen and in HEIC files: a screenshot can't show it; checked by eye on an HDR

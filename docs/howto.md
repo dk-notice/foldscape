@@ -585,6 +585,9 @@ Foldscape's own steps for the shared procedures above.
 
 - **README** also for a control, a preset, a picture or a change to the build.
 - **`docs/testing.md`:** several suites share one file; name suites, not files.
+- **`docs/hand-checks.md`** for anything the step leaves that only a person can check in the app
+  (an item under its area: what to do, what to see, which page records it); delete an item once
+  its result is on its page.
 - **`docs/controls.md`** for any control added, renamed or removed. **`docs/how-it-works.md`** also
   for a change to the frame.
 - **Pictures:** add a scene in `DocsPictures.featurePictures()` or its helper for that page (the

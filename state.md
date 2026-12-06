@@ -31,9 +31,8 @@ Keeping it short without losing anything:
   short, Add Key with no room) and two inspector tweaks (only animated and the Lights section,
   Sky and Banding swatch tooltips). Next: Batch 5, shape review (`docs/plan.md`; re-read its
   outline with the owner first). Finished batches and steps are in `docs/plan.md`'s table.
-- **To check by hand** (from the light step, not seen on screen): hovering a Sky or Banding swatch shows the row's
-  explanation; with Only Animated on and only Light 2 animated, the Lights tab shows Light 2's
-  rows; deleting a key (⌥⌘⌫) while dragging it, then editing, gives an undo step.
+- **Hand checks waiting:** `docs/hand-checks.md` gathers everything only a person can check
+  in the app (today's light step's three changes first).
 - **No CI** (owner, 2026-12-05): `CLAUDE.md`, "Testing in this project".
 
 ## Where things are
@@ -45,7 +44,7 @@ Keeping it short without losing anything:
 - Recipes and checklists: `docs/howto.md`. Every step follows its "Docs for a step" checklist.
 - Render sheets: `docs/howto.md`, "Choosing a look from render sheets" (the kept sheet suites,
   which to borrow, how to make one).
-- Parked and not-wanted ideas: `docs/ideas.md`. Known bugs: `docs/bugs.md`. Tiny changes waiting
+- Parked and not-wanted ideas: `docs/ideas.md`. Known bugs: `docs/bugs.md`. Checks only a person can do in the app: `docs/hand-checks.md`. Tiny changes waiting
   for a `/light-step` session: `docs/tweaks.md`.
 
 ## Decisions that steer future work

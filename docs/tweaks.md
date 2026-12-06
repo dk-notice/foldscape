@@ -10,7 +10,3 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
   aberration, Slope angle and Fold detail showed no difference in 240 × 160-pixel tiles, so their bars
   were left as they were. Judge each in the window at full size (or with bigger tiles in
   `RangeSheets`) and change the bar if its useful values are bunched.
-- **Sky and Banding swatches hide the row's tooltip** (step 40d's doc read, 2026-12-05): a swatch
-  with no `help:` shows just its name ("Sky Horizon"), so the row's explanation shows only over
-  the label. Give those swatches the row's text, or make `colourSwatch`'s `help:` required
-  (`Inspector+Sky.swift`, `Inspector+Colour.swift`, `ColourSwatch.swift`).

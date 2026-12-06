@@ -228,9 +228,10 @@ struct Inspector: View {
     }
 
     /// A colour swatch for one scene colour, each channel clamped to `range`; `title` names it in
-    /// the popover and in undo, and is its tooltip unless `help` is given (`ColourSwatch.help`).
+    /// the popover and in undo. `help` is its tooltip, required like a row's: over the swatch the
+    /// row's own tooltip doesn't show, so a swatch without one would show just its name.
     func colourSwatch(_ title: String, _ keyPath: WritableKeyPath<SceneModel, SIMD3<Double>>,
-                      range: ClosedRange<Double>, help: String? = nil) -> some View {
+                      range: ClosedRange<Double>, help: String) -> some View {
         let actionName = "Change \(title)"
         return ColourSwatch(label: title, colour: state.scene[keyPath: keyPath],
                             set: { state.set(keyPath, to: $0.clampedComponents(to: range), actionName: actionName) },

@@ -89,7 +89,7 @@ struct VideoRenderDialog: View {
         .task(id: trial) {
             let document = state.document
             let scenes = document.timeline.isEmpty ? [] : trial.frames.map { frame in
-                (document.scene(at: trial.time(frame)), randomOffset: VideoRender.randomOffset(frame: frame))
+                (document.playingScene(at: trial.time(frame)), randomOffset: VideoRender.randomOffset(frame: frame))
             }
             let cost = await state.measureExportCost?(scenes, trial.aspect)
             guard !Task.isCancelled else { return }  // a newer trial took over

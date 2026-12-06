@@ -43,7 +43,7 @@ struct FoldscapeApp: App {
             CommandMenu("Timeline") {
                 let playing = state.isPlaying, canPlay = state.canPlay
                 let canAdd = state.canAddKey, canDelete = state.canDeleteKey, hasKeys = !state.timeline.isEmpty
-                Button(playing ? "Pause" : "Play") { state.togglePlayback() }
+                Button(playing ? "Pause" : "Play") { FileMenu.afterEditing { state.togglePlayback() } }
                     .keyboardShortcut(.space, modifiers: .option)
                     .disabled(!canPlay)
                 let loops = state.loops
@@ -61,13 +61,13 @@ struct FoldscapeApp: App {
                 .keyboardShortcut(.delete, modifiers: [.command, .option])
                 .disabled(!canDelete)
                 Divider()
-                Button("Previous Key") { state.goToPreviousKey() }
+                Button("Previous Key") { FileMenu.afterEditing { state.goToPreviousKey() } }
                     .keyboardShortcut("[")
                     .disabled(!hasKeys || playing)
-                Button("Next Key") { state.goToNextKey() }
+                Button("Next Key") { FileMenu.afterEditing { state.goToNextKey() } }
                     .keyboardShortcut("]")
                     .disabled(!hasKeys || playing)
-                Button("Go to Start") { state.goToStart() }
+                Button("Go to Start") { FileMenu.afterEditing { state.goToStart() } }
                     .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
                     .disabled(playing)
             }
@@ -166,7 +166,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                   let state = self?.state, state.canPlay,
                   let window = NSApp.keyWindow, window.attachedSheet == nil, window.isMainWindow,
                   !(window.firstResponder is NSText) else { return event }
-            state.togglePlayback()
+            // Nothing is being typed here; waiting anyway keeps every move on one path.
+            FileMenu.afterEditing { state.togglePlayback() }
             return nil
         }
     }

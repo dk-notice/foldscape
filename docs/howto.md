@@ -45,7 +45,7 @@ Read before adding or changing a test.
 - Tests never touch the source folder: macOS guards folders such as ~/Documents and may ask for
   access. Read from the test bundle, write to the temp folder. (The exceptions, all through `#filePath`:
   the source checks `InspectorCheckboxTests`, `InspectorHelpTests` and `InspectorMarkTests` read
-  `Foldscape/UI`; `BuiltInPresetTests` reads `Foldscape/Presets`, and its `writePresetsOut` writes
+  `Foldscape/UI` (`InspectorCheckboxTests` also `Foldscape/FoldscapeApp.swift`); `BuiltInPresetTests` reads `Foldscape/Presets`, and its `writePresetsOut` writes
   it; `TrackTests.theFlyAroundClipConvertsAndPlaysAsBefore` reads a file in `FoldscapeTests/Gallery/`.)
 - Never put a failing-prone `#expect` inside a per-pixel loop: each failure is symbolicated (~0.1 s)
   and the run looks hung for minutes. Count mismatches, expect once.
@@ -227,8 +227,9 @@ access below in its proposal, so one OK covers the plan and the check.
 Each cost a bug once (steps 1 to 14):
 
 - `CommandGroup(replacing: .saveItem)` also removes Close; use `before: .saveItem` (`FileMenu`).
-- Menu commands, buttons and checkboxes don't end typing in a number box: run them through
-  `FileMenu.afterEditing`, or the typed value arrives after the command.
+- Menu commands, buttons, checkboxes and moves of the timeline's cursor don't end typing in a
+  number box: run them through `FileMenu.afterEditing`, or the typed value arrives after the
+  command (at the new cursor, for a move).
 - Model types and their extensions are marked `nonisolated` (the project defaults to the main
   actor); without it their `Codable` conformance doesn't compile.
 - In a `.commands` menu, read app state in the commands' body, not only inside a `Binding`'s `get`,

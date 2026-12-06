@@ -260,9 +260,9 @@ struct TimelineRuler: View {
             }
             .accessibilityActions {
                 ForEach(Timeline.Easing.allCases, id: \.self) { easing in
-                    Button(easing.name) { state.setEasing(easing, ofKey: key.id, in: row) }
+                    Button(easing.name) { FileMenu.afterEditing { state.setEasing(easing, ofKey: key.id, in: row) } }
                 }
-                Button("Delete Key") { state.deleteKey(id: key.id, in: row) }
+                Button("Delete Key") { FileMenu.afterEditing { state.deleteKey(id: key.id, in: row) } }
             }
             // Offset, not `.position`: a positioned view fills the whole ruler, and so did its
             // accessibility frame (a click anywhere pressed the key).
@@ -291,17 +291,20 @@ struct TimelineRuler: View {
     }
 
     /// The cursor on the key, and its row selected. A lane's or track's key also opens its
-    /// inspector tab, where its marked rows are; an All keys key leaves the tab alone.
+    /// inspector tab, where its marked rows are; an All keys key leaves the tab alone. After a
+    /// half-typed number is sent, so it lands at the old cursor.
     private func select(_ key: Timeline.Moment, row: KeyRow) {
-        state.currentTime = key.time
-        state.selectedRow = row
-        if let tab = row.inspectorTab { state.inspectorTab = tab }
+        FileMenu.afterEditing {
+            state.currentTime = key.time
+            state.selectedRow = row
+            if let tab = row.inspectorTab { state.inspectorTab = tab }
+        }
     }
 
     @ViewBuilder private func keyMenu(_ key: Timeline.Moment, row: KeyRow) -> some View {
         ForEach(Timeline.Easing.allCases, id: \.self) { easing in
             Toggle(easing.name, isOn: Binding(get: { key.easing == easing },
-                                              set: { _ in state.setEasing(easing, ofKey: key.id, in: row) }))
+                                              set: { _ in FileMenu.afterEditing { state.setEasing(easing, ofKey: key.id, in: row) } }))
         }
         if let i = state.turningMoment(of: key.id, in: row) {
             Divider()
@@ -310,12 +313,12 @@ struct TimelineRuler: View {
                 // The usual counts, plus the key's own when it was typed outside them.
                 ForEach(Array(Set([-2, -1, 0, 1, 2, 3, turns])).sorted(), id: \.self) { n in
                     Toggle(n == 0 ? "None" : "\(n > 0 ? "+" : "−")\(abs(n))",
-                           isOn: Binding(get: { turns == n }, set: { _ in state.setTurns(n, ofKey: key.id, in: row) }))
+                           isOn: Binding(get: { turns == n }, set: { _ in FileMenu.afterEditing { state.setTurns(n, ofKey: key.id, in: row) } }))
                 }
             }
         }
         Divider()
-        Button("Delete Key") { state.deleteKey(id: key.id, in: row) }
+        Button("Delete Key") { FileMenu.afterEditing { state.deleteKey(id: key.id, in: row) } }
     }
 
     // MARK: Gestures
@@ -331,17 +334,18 @@ struct TimelineRuler: View {
             .accessibilityLabel("Time ruler")
             .accessibilityValue("\(Self.label(state.currentTime)) seconds")
             .accessibilityAdjustableAction { direction in
-                state.currentTime += direction == .increment ? 0.1 : -0.1
+                FileMenu.afterEditing { state.currentTime += direction == .increment ? 0.1 : -0.1 }
             }
     }
 
-    /// Click or drag on the ruler: the cursor follows, snapping to keys.
+    /// Click or drag on the ruler: the cursor follows, snapping to keys. Each move waits for a
+    /// half-typed number to be sent first, so it lands at the old cursor; the moves stay in order.
     private func scrub(_ scale: Scale) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
-                FileMenu.endTyping()
-                let time = scale.time(value.location.x)
-                state.currentTime = snap(time, to: state.timeline.moments.map(\.time), scale)
+                // Snapped now, so `snapped` is settled before `onEnded` clears it.
+                let time = snap(scale.time(value.location.x), to: state.timeline.moments.map(\.time), scale)
+                FileMenu.afterEditing { state.currentTime = time }
             }
             .onEnded { _ in snapped = nil }
     }

@@ -85,6 +85,22 @@ struct TimelineUndoTests {
         #expect(state.shownScene == state.scene)
     }
 
+    /// A light or the fractal still being dragged in the picture belongs to the key where the
+    /// drag began: moving the cursor (a key command mid-drag) writes it there first, as it does a
+    /// moving camera, instead of carrying it to the key at the new cursor.
+    @Test func movingTheCursorWritesADraggedLightAndPlacementWhereTheyWereMoved() {
+        twoKeys()
+        let before = state.timeline
+        state.moveLight(.sun, right: 30, up: 10, fromBehind: false)
+        state.turnFractal(right: 20, up: 0)
+        undoManager.asOneEvent { state.currentTime = 0 }
+        #expect(state.movingLighting == nil && state.movingPlacement == nil)
+        #expect(state.timeline.sceneAtKey(1).lighting.sun != before.sceneAtKey(1).lighting.sun)
+        #expect(state.timeline.sceneAtKey(1).placement != before.sceneAtKey(1).placement)
+        #expect(state.timeline.sceneAtKey(0) == before.sceneAtKey(0))
+        #expect(state.scene == state.timeline.sceneAtKey(0))
+    }
+
     // MARK: Undo
 
     @Test func undoingAddKeyRemovesItsCamera() {

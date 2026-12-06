@@ -97,9 +97,14 @@ and the timeline in one value, and each step stores a copy of it. The camera sit
 orbiting would bury a shape change under dozens of steps, and undoing one camera field after moving
 on lands on a view you never had. With a timeline, keys that stay keep the camera they have now
 ([Timeline and video](timeline-and-video.md)). A number box sends its value only on Return or when
-it loses focus; buttons, checkboxes and the File, Presets, Mixer and key commands first send a
-half-typed number, then act, so nothing typed is lost or lands on the wrong row (pickers don't need
-to, and the View menu's camera commands don't).
+it loses focus. The inspector's buttons and checkboxes, the File, Presets and Mixer menus, the
+Timeline menu's Play and key commands (Add, Delete, Previous, Next, Go to Start), the timeline
+strip's Play, Add Key, Delete Key and + buttons, and the ruler (a click or drag on it, a click on a
+key, a key's right-click menu) first send a half-typed number, then act, so nothing typed is lost
+or lands on the wrong row or key. Pickers and the Loop and Smooth Camera Path switches don't need
+to, since they leave the cursor where it is; nor do the View menu's camera commands. Dragging a key
+sends the number as the drag starts: it lands where it was typed (the cursor moves only with the
+key it is on), but Undo takes it back together with the move.
 
 **Unsaved = compared, not counted.** The dot shows when the scene (camera included), the mixer or the
 timeline differs from what was last opened or saved, so undoing back clears it. A preset counts as
@@ -157,7 +162,7 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   file it forgets the file; a damaged backup reads as none.
 - `GalleryTests`: an old step 4 file, the v1.0 default file and a timeline from before step 37a
   (whole-scene keys), stored in the tests, still render as approved, and so does every preset.
-- `InspectorCheckboxTests`: every inspector checkbox, and every button that changes the scene, sends half-typed numbers first (it reads the source, since a click can't be driven from a test).
+- `InspectorCheckboxTests`: every inspector checkbox, and every button that changes the scene, sends half-typed numbers first; so does everything outside `AppState` that moves the timeline's cursor, plays, or edits a key from the ruler (it reads the source, since a click can't be driven from a test).
 - On screen (computer use): step 12c checked the dot, Save to a new file, Open Recent, "Save changes?"
   on Close, Quit and a Finder open (each button), and a Finder open with the app closed and running
   (one window). Step 27b: an edit, the backup within 15 s, `pkill -9`, relaunch, Restore brought the
@@ -241,7 +246,9 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   3's box followed by Remove on Plane 2 was lost or landed on the wrong plane. Pickers are left
   alone: the typed value and the choice are both kept, in either order. `endTyping` looks for the
   window whose first responder is the field editor, not `NSApp.keyWindow`, which is nil while the
-  app is in the background (step 20d).
+  app is in the background (step 20d). Moving the timeline's cursor waits too (key commands, the
+  ruler, a key's menu): the typed number belongs to the key at the old cursor, and used to land in
+  the key at the new one (step 40d's bug fix).
 - **`AppState.inUndoGroup` opens its own undo group when none is open.** A slider reports the end of
   its drag after the mouse event has finished, and accessibility presses aren't events at all; the
   undo manager's automatic group would then stay open and the next edit would join the same step

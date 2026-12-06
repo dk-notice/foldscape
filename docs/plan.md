@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 38c done, step 38b-2 (CI on GitHub) dropped, next 38d (full turns); 38a's lanes strip fixed the clipped timeline row.
+`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 38d done, step 38b-2 (CI on GitHub) dropped, next 39 (mixer weight per track); 38a's lanes strip fixed the clipped timeline row.
 
 ## Finished steps
 
@@ -68,6 +68,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 38a | The lanes strip: a control line above a full-width ruler with an All keys row and five lanes (Camera, Shape, Surface, Light, Look), each with a + and Clear Lane; a clicked key is selected and the key controls act on it alone; keys that change nothing drawn hollow; the lanes fold away; the controls take two lines in a narrow strip, fixing the clipped row ([Timeline and video](features/timeline-and-video.md)) |
 | 38b | The hover list: hovering a key lists what it changes against its track's key before (`Yaw -126° → -66°`), headed by track on a row of several, first keys on one line, cut to eight lines; every saved value named in one table with a test that none is missing ([Timeline and video](features/timeline-and-video.md)) |
 | 38c | Inspector marks: a red dot on every row that changes in the clip, a tint on the rows the selected key changes, marks on section headings; clicking a lane's key opens its tab; every row tagged with its saved name, with a test that none is missing ([Timeline and video](features/timeline-and-video.md)) |
+| 38d | Full turns: a Camera or Shape lane's key adds whole turns on the way to the next (a Turns box and a right-click menu), so two keys make a perfect orbit or spin; the shape spins about the world's up axis; a key added inside a spin shares its turns, a deleted one passes them on; hover lines, solid end keys and red dots count a spin; saved only on keys that turn ([Timeline and video](features/timeline-and-video.md)) |
 
 ## Batch-end checks
 
@@ -285,7 +286,9 @@ section headings carry their rows' marks, open or closed; vectors marked per axi
 2026-12-05). Clicking a lane's key opens its tab (Look opens Camera); an All keys key leaves the
 tab alone.
 
-**38d — Full turns** (below), with its own proposal: which axis a Placement key turns about.
+**38d — Full turns.** Done: [Timeline and video](features/timeline-and-video.md) (How to use,
+How it works, Decisions). A Turns box on a Camera or Shape lane's key; the shape spins about the
+world's up axis (owner chose it over the shape's own axis and a per-key choice, 2026-12-05).
 
 The step as first planned:
 - The strip: one ruler, an All keys row (dragging a key there moves every track's key at that time,
@@ -296,7 +299,7 @@ The step as first planned:
   that changes nothing is drawn hollow; clicking a key highlights the inspector rows it changes; a
   red dot marks every setting that changes in the clip.
 - **Full turns** (owner agreed, 2026-12-04): a Camera or Placement key can add whole turns on the way
-  to the next, so two keys make a perfect spin (`docs/ideas.md`, "Full turns between keys"). Its key
+  to the next, so two keys make a perfect spin (built in 38d, above). Its key
   field is stored with step 37's new file format, so no second file change is needed.
 
 **Done when:** the owner can build a short clip lane by lane, and each key shows what it changes.

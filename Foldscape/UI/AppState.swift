@@ -467,6 +467,27 @@ final class AppState {
         editUndoable("Change Easing") { $0.timeline.setEasing(easing, ofMomentAt: i, in: lane.tracks) }
     }
 
+    /// Whole turns on the way to the next key (step 38d), for a Camera or Shape lane's key: the
+    /// camera's orbit, or the shape about the up axis. All keys stands for both, so it has none.
+    func setTurns(_ turns: Int, ofKey id: Timeline.Moment.ID, in lane: Lane) {
+        pause()
+        guard let i = timeline.index(of: id, in: lane.tracks), timeline.canTurn(momentAt: i, in: lane.tracks) else { return }
+        editUndoable("Change Turns") { $0.timeline.setTurns(turns, ofMomentAt: i, in: lane.tracks) }
+    }
+
+    /// Whether the selected key can take turns: a Camera or Shape lane's key with a key after it.
+    var canSetTurns: Bool {
+        guard !isPlaying, let lane = selectedKeyLane,
+              let i = timeline.momentIndex(at: currentTime, in: lane.tracks) else { return false }
+        return timeline.canTurn(momentAt: i, in: lane.tracks)
+    }
+
+    /// The selected key's turns, 0 when it can't turn.
+    var turnsAtCursor: Int {
+        guard let lane = selectedKeyLane, let i = timeline.momentIndex(at: currentTime, in: lane.tracks) else { return 0 }
+        return timeline.turns(ofMomentAt: i, in: lane.tracks)
+    }
+
     /// Straight or smooth camera travel through the keys.
     func setCameraPath(_ path: Timeline.CameraPath) {
         editUndoable("Change Camera Path") { $0.timeline.cameraPath = path }

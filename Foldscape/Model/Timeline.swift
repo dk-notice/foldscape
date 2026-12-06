@@ -32,8 +32,9 @@ nonisolated struct Timeline: Equatable {
         var id: UUID
         var time: Double
         var easing: Easing
-        /// False when every key here equals its track's key before it, so it changes nothing
-        /// (drawn hollow). A track's first key always counts as a change.
+        /// False when every key here equals its track's key before it, and the key before adds
+        /// no turns, so nothing moves on the way here (drawn hollow). A track's first key always
+        /// counts as a change.
         var changes = true
     }
 
@@ -125,7 +126,7 @@ nonisolated struct Timeline: Equatable {
     /// keys in `Track.Name` order.
     func moments(in names: [Track.Name] = Track.Name.allCases) -> [Moment] {
         let keys = tracks.filter { names.contains($0.name) }.flatMap { track in
-            track.keys.indices.map { (key: track.keys[$0], changes: $0 == 0 || track.keys[$0].scene != track.keys[$0 - 1].scene) }
+            track.keys.indices.map { (key: track.keys[$0], changes: $0 == 0 || track.moves(into: $0)) }
         }.enumerated().sorted { ($0.element.key.time, $0.offset) < ($1.element.key.time, $1.offset) }.map(\.element)
         var moments: [Moment] = []
         for (key, changes) in keys {
@@ -199,7 +200,7 @@ nonisolated struct Timeline: Equatable {
     mutating func removeMoment(at index: Int, in names: [Track.Name] = Track.Name.allCases) {
         let time = moments(in: names)[index].time
         for t in tracks.indices where names.contains(tracks[t].name) {
-            tracks[t].keys.removeAll { abs($0.time - time) <= Self.minimumGap / 2 }
+            if let k = tracks[t].keyIndex(at: time) { tracks[t].removeKey(at: k) }
         }
     }
 
@@ -239,6 +240,39 @@ nonisolated struct Timeline: Equatable {
         }
     }
 
+    /// The keys of `names` (every track unless given) at their moment `index` add `turns` whole
+    /// turns on the way to their next key; only tracks that turn (`Track.Name.canTurn`) and keys
+    /// with a next key take them.
+    mutating func setTurns(_ turns: Int, ofMomentAt index: Int, in names: [Track.Name] = Track.Name.allCases) {
+        let time = moments(in: names)[index].time
+        for t in tracks.indices where names.contains(tracks[t].name) && tracks[t].name.canTurn {
+            if let k = tracks[t].keyIndex(at: time), k + 1 < tracks[t].keys.count {
+                tracks[t].keys[k].turns = turns.clamped(to: Track.Key.turnsRange)
+            }
+        }
+    }
+
+    /// Whether a key of `names` at their moment `index` can turn: in a track that turns, with a
+    /// key after it.
+    func canTurn(momentAt index: Int, in names: [Track.Name] = Track.Name.allCases) -> Bool {
+        let time = moments(in: names)[index].time
+        return names.contains { name in
+            let track = track(name)
+            guard name.canTurn, let k = track.keyIndex(at: time) else { return false }
+            return k + 1 < track.keys.count
+        }
+    }
+
+    /// The turns of the keys of `names` at their moment `index`: the first turning track's key
+    /// there, 0 if none.
+    func turns(ofMomentAt index: Int, in names: [Track.Name] = Track.Name.allCases) -> Int {
+        let time = moments(in: names)[index].time
+        for name in names where name.canTurn {
+            if let k = track(name).keyIndex(at: time) { return track(name).keys[k].turns }
+        }
+        return 0
+    }
+
     /// Each Camera key that is also in `other` (same id) takes its camera from there. Undo uses
     /// this: cameras are never undone (`AppState`), except that a key that comes back brings its own.
     mutating func keepCameras(from other: Timeline) {
@@ -262,10 +296,10 @@ nonisolated struct Timeline: Equatable {
 // MARK: Saving and loading
 
 /// Saved as each track's keys under its name, holding only that track's settings; a track with
-/// no keys isn't written. Example:
+/// no keys isn't written, nor a key's turns when it has none (step 38d). Example:
 ///
 ///     "timeline": { "length": 10, "cameraPath": "smooth",
-///       "tracks": { "camera": [ { "id": "…", "time": 0, "easing": "ease",
+///       "tracks": { "camera": [ { "id": "…", "time": 0, "easing": "ease", "turns": 1,
 ///                                 "settings": { "camera": { … } } }, … ],
 ///                   "lights": [ { …, "settings": { "sunAzimuth": 40, "lights": [ … ], … } } ] } }
 ///
@@ -277,7 +311,7 @@ nonisolated extension Timeline: Codable {
     }
 
     private enum KeyCodingKeys: String, CodingKey {
-        case id, time, easing, settings
+        case id, time, easing, turns, settings
     }
 
     func encode(to encoder: Encoder) throws {
@@ -292,6 +326,8 @@ nonisolated extension Timeline: Codable {
                 try k.encode(key.id, forKey: .id)
                 try k.encode(key.time, forKey: .time)
                 try k.encode(key.easing, forKey: .easing)
+                // Only when it turns, so files without turns stay as they were.
+                if key.turns != 0 { try k.encode(key.turns, forKey: .turns) }
                 var settings = k.nestedContainer(keyedBy: TrackSetting.FileKey.self, forKey: .settings)
                 for setting in track.name.settings { try setting.encode(key.scene, &settings) }
             }
@@ -315,7 +351,8 @@ nonisolated extension Timeline: Codable {
                                         time: try k.decodeIfPresent(Double.self, forKey: .time) ?? 0,
                                         // An unknown easing (from a newer version) falls back to steady.
                                         easing: (try? k.decodeIfPresent(Easing.self, forKey: .easing)) ?? .steady,
-                                        scene: SceneModel())
+                                        scene: SceneModel(),
+                                        turns: (try? k.decodeIfPresent(Int.self, forKey: .turns)) ?? 0)
                     if k.contains(.settings) {
                         let settings = try k.nestedContainer(keyedBy: TrackSetting.FileKey.self, forKey: .settings)
                         for setting in tracks[t].name.settings { try setting.decode(settings, &key.scene) }
@@ -342,12 +379,14 @@ nonisolated extension Timeline: Codable {
                 var key = $0
                 key.time = $0.time.isFinite ? $0.time.clamped(to: 0...Self.lengthRange.upperBound) : 0
                 key.scene = $0.scene.clamped()
+                key.turns = tracks[t].name.canTurn ? $0.turns.clamped(to: Track.Key.turnsRange) : 0
                 return key
             }.sorted { $0.time < $1.time }
             for i in keys.indices.dropFirst() {
                 keys[i].time = max(keys[i].time, keys[i - 1].time + Self.minimumGap)
             }
             keys.removeAll { $0.time > Self.lengthRange.upperBound }
+            if !keys.isEmpty { keys[keys.count - 1].turns = 0 }  // nothing after it to turn towards
             timeline.tracks[t].keys = keys
         }
         // Looks like a no-op, but assigning `length` runs its `didSet`, which keeps it inside

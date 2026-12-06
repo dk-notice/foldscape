@@ -153,6 +153,12 @@ nonisolated extension SettingName {
 }
 
 nonisolated extension Timeline {
+    /// "Then +1 full turn to the next key", or on the next key "+2 full turns on the way here".
+    static func turnsLine(_ turns: Int, arriving: Bool = false) -> String {
+        let count = "\(turns > 0 ? "+" : "−")\(abs(turns)) full turn\(abs(turns) == 1 ? "" : "s")"
+        return arriving ? "\(count) on the way here" : "Then \(count) to the next key"
+    }
+
     /// What a mark at `time` on a row showing `names` changes, for its tooltip: each keyed
     /// track's lines against that track's key before. A row of more than one track (a lane like
     /// Shape, or All keys) heads each track's lines with its name; a track keyed here that changes
@@ -170,14 +176,21 @@ nonisolated extension Timeline {
             let keys = track(name).keys
             guard let k = track(name).keyIndex(at: time) else { continue }
             let title = name.rawValue.prefix(1).uppercased() + name.rawValue.dropFirst()
+            // Whole turns on the way to the next key (step 38d), said on the key that has them.
+            let onward = keys[k].turns != 0 && k + 1 < keys.count ? [Self.turnsLine(keys[k].turns)] : []
             if k == 0 {
                 firsts.append(title)
-                continue
+                if onward.isEmpty { continue }
             }
-            guard keys[k].scene != keys[k - 1].scene else { continue }
-            var found = changes(name, keys[k - 1], keys[k])
-                ?? name.changes(from: keys[k - 1].scene, to: keys[k].scene, locale: locale)
-            if found.isEmpty { found = ["Changes too small to show"] }
+            var found: [String] = []
+            if k > 0, track(name).moves(into: k) {
+                found = keys[k].scene == keys[k - 1].scene ? []
+                    : changes(name, keys[k - 1], keys[k]) ?? name.changes(from: keys[k - 1].scene, to: keys[k].scene, locale: locale)
+                if keys[k - 1].turns != 0 { found.insert(Self.turnsLine(keys[k - 1].turns, arriving: true), at: 0) }
+                if found.isEmpty { found = ["Changes too small to show"] }
+            }
+            found += onward
+            guard !found.isEmpty else { continue }
             if headed {
                 lines.append("\(title):")
                 lines += found.map { "   \($0)" }

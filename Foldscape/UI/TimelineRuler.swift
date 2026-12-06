@@ -174,13 +174,13 @@ struct TimelineRuler: View {
     /// "Camera key at 4 s · Steady: …", then what the key changes, one line each (step 38b),
     /// then how to use it.
     private func tooltip(_ key: Timeline.Moment, lane: Lane?, name: String) -> String {
-        let lines = key.changes
-            ? state.timeline.changeSummary(at: key.time, in: lane?.tracks ?? Track.Name.allCases) { [changeCache] track, before, key in
-                changeCache.changes(track, before: before, key: key)
-            }
-            : ["Changes nothing from the key before."]
+        // A hollow key can still list turns it adds on the way to the next (step 38d).
+        let summary = state.timeline.changeSummary(at: key.time, in: lane?.tracks ?? Track.Name.allCases) { [changeCache] track, before, key in
+            changeCache.changes(track, before: before, key: key)
+        }
+        let lines = key.changes ? summary : ["Changes nothing from the key before."] + summary
         return (["\(name) at \(Self.label(key.time)) s · \(key.easing.explanation)."] + lines
-                + ["Click to select, drag to retime; right-click for easing."]).joined(separator: "\n")
+                + ["Click to select, drag to retime; right-click for easing (and turns on Camera and Shape keys)."]).joined(separator: "\n")
     }
 
     /// The cursor on the key, and its row selected. A lane's key also opens that lane's
@@ -195,6 +195,18 @@ struct TimelineRuler: View {
         ForEach(Timeline.Easing.allCases, id: \.self) { easing in
             Toggle(easing.name, isOn: Binding(get: { key.easing == easing },
                                               set: { _ in state.setEasing(easing, ofKey: key.id, in: lane) }))
+        }
+        if let lane, let i = state.timeline.index(of: key.id, in: lane.tracks),
+           state.timeline.canTurn(momentAt: i, in: lane.tracks) {
+            Divider()
+            let turns = state.timeline.turns(ofMomentAt: i, in: lane.tracks)
+            Menu("Full Turns to Next Key") {
+                // The usual counts, plus the key's own when it was typed outside them.
+                ForEach(Array(Set([-2, -1, 0, 1, 2, 3, turns])).sorted(), id: \.self) { n in
+                    Toggle(n == 0 ? "None" : "\(n > 0 ? "+" : "−")\(abs(n))",
+                           isOn: Binding(get: { turns == n }, set: { _ in state.setTurns(n, ofKey: key.id, in: lane) }))
+                }
+            }
         }
         Divider()
         Button("Delete Key") { state.deleteKey(id: key.id, in: lane) }

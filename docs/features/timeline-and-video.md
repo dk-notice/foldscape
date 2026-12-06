@@ -43,6 +43,21 @@ and [Timeline menu](../controls.md#timeline).
   Key. The mark's shape is its **easing**: a diamond for Steady (through the key at an even speed),
   an hourglass for Ease (slows to a stop at the key), a circle for Hold (stays as this key until
   the next, then jumps). A **hollow** mark changes nothing from its track's key before.
+- **Full turns.** With a Camera or Shape lane's key selected, **Turns** (a box with arrows, or
+  right-click → Full Turns to Next Key) adds whole turns on the way to the next key: a Camera key
+  orbits, a Shape key spins the shape about the world's up axis through its middle, keeping its
+  tilt. Two keys holding the same view with Turns 1 and Steady easing make one perfect spin;
+  negative turns go the other way (positive is anticlockwise seen from above), up to 20 either way;
+  the menu offers −2 to +3. The turns belong to the Camera or Placement key and run to that
+  track's next key (on the Shape lane, the next Placement key, which may not be the lane's next
+  mark). The box is greyed out on All keys, on the other lanes, while playing, and where there is
+  no such key or no later one (a Shape mark keying only the fractal, a track's last key). With Hold
+  easing the turns don't show (the key holds until the jump). A key added inside a spin shares the
+  turns so the motion stays as it was; deleting a middle key passes its turns to the key before,
+  deleting the first drops them. The
+  hover list says `Then +1 full turn to the next key` on the key and `+1 full turn on the way
+  here` on the next, which is drawn solid even when its values match; the next key also gets the
+  tint, as the key where the spin arrives.
 - **Hover a key mark** to see what it changes against its track's key before, one line each:
   `Distance 5.6 → 3.36`, `Yaw -126° → -66°`. On a lane of two tracks or on All keys, each
   track's lines come under its name (`Shape:`), and tracks whose first key it is are named on one
@@ -95,8 +110,22 @@ a track has a key. The All keys row shows the moments of every track, a lane's r
 tracks (`Timeline.moments(in:)`, `Lane.tracks`). Moving, easing or deleting a mark acts on the keys
 it stands for; a moved mark stops short of its neighbours in the same row, and within a gap of
 another lane's key it joins that moment, so two All keys marks are never closer than
-`Timeline.minimumGap`. A moment is hollow (`changes` false) when every key in it equals its
-track's key before; a track's first key always counts as a change.
+`Timeline.minimumGap`. A moment is hollow (`changes` false) when nothing moves on the way to any
+key in it: the key equals its track's key before, and the key before adds no turns
+(`Track.moves(into:)`); a track's first key always counts as a change.
+
+**Full turns.** A key's `turns` (`Track.Key`) apply to the stretch after it. Playback blends the
+two keys as usual, then turns the result by `turns × 360° × t` (`SceneModel.turn(by:in:)`): the
+Camera track adds it to the yaw, the Placement track puts a turn about the world's up axis in
+front of the placement's rotation. At both ends that is a whole number of turns, so the keys stay
+exact. The smooth camera path adds each key's turns into the yaw it unrolls before fitting the
+curve, so the curve keeps spinning one way. Inserting a key inside a turning stretch
+(`Track.insert`) works out the angle the stretch covers up to that point (on the Placement track
+the turn about up, `Rotation.upTurn`, measured on the blend itself) and gives each new stretch the
+whole turns that bring its short way closest to its share. Removing a key adds its turns to the key
+before (`Track.removeKey`), and a track's last key always has 0. The inspector's red dot and tint
+count a spin (`Timeline.turnedPaths`): Yaw, or Turn about y, or all three of a tilted shape's
+angles, since a spin about up moves every angle then.
 
 **Lanes and the selected key.** The five lanes (`Lane`, in the model) are display only: they are
 never saved. Which lane's key is selected is a viewing choice in `AppState` (`selectedLane`): set
@@ -232,10 +261,10 @@ lighter than the PNGs.
   marks),
   `Lane.swift` (which tracks each strip row shows),
   `Timeline.swift` (tracks, moments, easing, the picture at a time, previous and next key, the file
-  form), `Track.swift` (one track's keys and blend), `TrackSetting.swift` (which settings each track
+  form), `Track.swift` (one track's keys and blend, full turns and how they split), `TrackSetting.swift` (which settings each track
   holds), `Timeline+OldFiles.swift` (converting whole-scene keys), `Playback.swift`
   (the playing clock),
-  `CameraPath.swift` (the smooth path), `Blend.swift`, `VideoRenderSettings.swift` (choices, frames,
+  `CameraPath.swift` (the smooth path), `Rotation.swift` (angles and rotations; `upTurn`), `Blend.swift`, `VideoRenderSettings.swift` (choices, frames,
   drafts, limits), `VideoFolder.swift` (the folder, resume, removing frames).
 - Interface: `Foldscape/UI/TimelineRow.swift` (the controls and lane labels),
   `TimelineRuler.swift` (the ruler and its rows of keys), `KeyMark.swift`, `Lane+Display.swift`,
@@ -249,6 +278,25 @@ lighter than the PNGs.
   box shape).
 
 ## How it was checked
+
+- `FullTurnsTests`: two equal Camera keys orbit evenly (+1, −1 and +3 turns), and the keys stay
+  exact; turns add to the short way; the smooth path spins one way, a turn per stretch, and never
+  turns back; a tilted shape spins about the up axis (its rotation matrix compared at a quarter,
+  half and three quarters); only Camera and Placement keys, and never a last key, take turns; a
+  key added anywhere inside a 3-turn spin, holding the picture there, leaves the motion unchanged
+  (Camera and Placement); one added between differently tilted keys keeps the spin's direction;
+  deleting a key passes its turns on; the end of a spin is solid and the hover lines read as
+  above; the inspector marks Yaw, Turn about y, or all three angles when tilted; turns are saved
+  only on keys that have them, read back, kept in range and off a last key.
+- On screen, step 38d (background computer use, the default scene): Camera and Shape keys at 0 s
+  and 4 s were drawn hollow at 4 s; with the Camera key at 0 s selected the Turns box came on,
+  and its up arrow set 1; at 1 s Yaw read −36° (the start's −126° plus a quarter turn) with a red
+  dot, and the 4 s Camera key was drawn solid. Turns 1 on the Shape key: at 1 s Turn about y read
+  90°, the only Placement row with a red dot. Playback ran and paused at 5.91 s on the start's
+  picture.
+- With the Placement split put back to sharing the turns in proportion to time, the tilted-keys
+  test still passed: it guards the spin's direction but didn't separate the two rules (one-off,
+  step 38d).
 
 - `TimelineTests`: no keys give no picture; keys are exact and the ends hold; halfway is the half
   blend; Hold waits; easing shapes; camera distance on a log scale and yaw the short way; the tone
@@ -370,6 +418,8 @@ lighter than the PNGs.
   background computer use; steps 12d, 14a and 14b leave them to be checked by hand, and record no
   result.
 - Step 38c's marks while playing (none tinted) and the dot's tooltip weren't looked at on screen.
+- Step 38d's right-click Full Turns menu and the hover lines weren't looked at on screen (the
+  lines are tested); whether a played spin looks even was judged only from the values.
 - The size estimates aren't tested, nor how close the time estimate comes (only its arithmetic and
   the trial's frames, `ExportEstimateTests`; the comparison under How it was checked was one-off).
 
@@ -385,6 +435,10 @@ lighter than the PNGs.
   "changed".
 - Smooth camera: a looping clip whose last key repeats the first turns slightly at the seam (the
   curve's ends use the straight slope).
+- Full turns: a shape spins only about the world's up axis, and only the Camera and Shape lanes
+  take turns (not All keys). Between two differently tilted Placement keys, a key added inside a
+  spin keeps its direction but the new stretches follow a slightly different path, since each turns
+  the short way between its own ends.
 - Iterations step one level at a time, so an animation between different counts shows detail
   popping in.
 - Resume can't tell frames rendered by an older build of Foldscape from new ones. Replace counts
@@ -404,7 +458,7 @@ lighter than the PNGs.
 
 - **In the file: `timeline` beside `scene` and `mixer`, not written when empty.** The timeline
   holds `length`, `cameraPath` and `tracks`, each track's keys under its name with `id`, `time`,
-  `easing` and `settings` (only that track's, named as in the scene's JSON); a track with no keys
+  `easing`, `turns` (only when not 0, step 38d) and `settings` (only that track's, named as in the scene's JSON); a track with no keys
   isn't written. A file with keys says version 2, since a version 1 reader would drop the tracks
   without a word; a file without keys stays version 1, so older Foldscapes still open presets and
   pictures. An easing, camera path or track this version doesn't know reads as Steady, Smooth or
@@ -445,10 +499,20 @@ lighter than the PNGs.
   tagged by hand with `SettingName` paths rather than derived from key paths: Swift can't turn a
   key path into the saved name, and the Lights track saves the sun's values by names of their own
   (`sunAzimuth`); `InspectorMarkTests` catches a missing or misspelled tag (step 38c).
+- **Full turns are a number on the key that starts the stretch, about the world's up axis for the
+  shape.** It replaces the old way to a perfect spin, four evenly spaced Steady keys turned 0°,
+  120°, −120°, 0° (two keys always go the short way, so 0° to 360° didn't move). A number beat a
+  Spin button that writes keys (step 36). Up rather than the shape's own
+  axis: it is the axis the camera orbits, and a tilted shape keeps its tilt like a record on a
+  turntable; a per-key axis choice was offered and not taken. All keys has no Turns, since it
+  would mean both the camera and the shape. Saved only when not 0, so files and video folders
+  without turns stay as they were. A key added inside a spin shares the turns rather than leaving
+  them all on the first stretch, which would spin double speed then stop (step 38d).
 - **A moved lane key joins a key of another lane within one gap.** Otherwise two All keys marks
   could sit closer than `minimumGap`, and moving one would then be refused (step 38a).
-- **Hollow means equal to the track's key before,** compared as whole isolated key scenes
-  (only the track's own settings differ between them); easing isn't compared (a key equal to the one before leaves its stretch
+- **Hollow means nothing moves on the way to the key:** equal to the track's key before, compared
+  as whole isolated key scenes (only the track's own settings differ between them), and the key
+  before adds no turns (step 38d); easing isn't compared (a key equal to the one before leaves its stretch
   still whatever the easing). A track's first key always counts as a change (step 38a).
 - **Old timelines convert to the fewest keys that play the same.** Keys equal to both neighbours
   are dropped, so the fly-around clip becomes five Camera keys and one key in each other track; the

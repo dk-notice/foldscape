@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// ◀ ◆ ▶ on an inspector section's heading (step 40b, from Premiere's and After Effects' key
+/// ◀ ◆ ▶ on an inspector section's heading (from Premiere's and After Effects' key
 /// navigator beside each setting): ◀ and ▶ jump to the section's track's key before or after the
 /// cursor; ◆ is filled while the cursor is on one of its keys, and hollow it adds one there. A
-/// filled ◆ does nothing: Delete Key deletes, so a misclick can't lose a key (owner, 2026-12-05).
+/// filled ◆ does nothing: Delete Key deletes, so a misclick can't lose a key (a decision on
+/// docs/features/timeline-and-video.md).
 /// Shown only while the track has keys, so the headings of tracks that don't move stay plain.
 struct SectionKeys: View {
     let track: Track.Name

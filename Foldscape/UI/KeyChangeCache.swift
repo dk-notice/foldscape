@@ -1,7 +1,7 @@
 import Foundation
 
 /// Remembers each key's hover list (`Track.Name.changes`) and changed paths (`changedPaths`, for
-/// the inspector's marks, step 38c), so the strip and the inspector can redraw at mouse rate
+/// the inspector's marks), so the strip and the inspector can redraw at mouse rate
 /// (scrubbing, dragging a key) without comparing every key again. Working out the lists of a
 /// ten-key clip with every track keyed took about 15 ms, too slow for every mouse event
 /// (`docs/features/rendering.md` on what may run at mouse-event rate).

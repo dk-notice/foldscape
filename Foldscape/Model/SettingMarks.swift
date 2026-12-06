@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the inspector marks (step 38c): the values the selected key changes, highlighted, and
+/// What the inspector marks: the values the selected key changes, highlighted, and
 /// every value that changes somewhere in the clip, with a red dot. Both are sets of saved-value
 /// paths in `SettingName`'s form ("camera.yaw", "lights[1].colour", "placement.position[0]");
 /// an inspector row is tagged with the path of what it shows and is marked when a value at or
@@ -53,7 +53,7 @@ nonisolated extension Timeline {
         return paths(name, keys[k - 1], keys[k]).union(Self.turnedPaths(name, keys[k - 1], keys[k]))
     }
 
-    /// What whole turns from `before` to `key` change, keys equal or not (step 38d): the
+    /// What whole turns from `before` to `key` change, keys equal or not: the
     /// camera's yaw; the shape's turn about y, or all three of its angles when either key is
     /// tilted (a spin about the up axis then moves every angle).
     static func turnedPaths(_ name: Track.Name, _ before: Track.Key, _ key: Track.Key) -> Set<String> {

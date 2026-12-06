@@ -1,9 +1,9 @@
 import Foundation
 import simd
 
-/// One track of the timeline (step 37a): a group of settings with keys of its own, so the camera
+/// One track of the timeline: a group of settings with keys of its own, so the camera
 /// can move on one schedule while the colors change on another. Which settings each track holds
-/// is `TrackSetting.all`. The strip shows the eight tracks as five lanes (`Lane`, step 38a); lanes are
+/// is `TrackSetting.all`. The strip shows the eight tracks as five lanes (`Lane`); lanes are
 /// display only and never stored.
 ///
 /// A key holds its whole track: keying the sun's height also pins its turn and color at that
@@ -21,7 +21,7 @@ nonisolated struct Track: Equatable {
         private static let settingsByTrack = Dictionary(grouping: TrackSetting.all, by: \.track)
 
         /// The one track holding every one of `paths` (`TrackSetting.track(of:)`): an inspector
-        /// section's, from the paths its heading is marked with (step 40b). Nil if they name no
+        /// section's, from the paths its heading is marked with. Nil if they name no
         /// setting or more than one track.
         static func holding(_ paths: [String]) -> Name? {
             let tracks = Set(paths.map { TrackSetting.track(of: $0) })
@@ -68,7 +68,7 @@ nonisolated struct Track: Equatable {
         /// The track's settings at this key; every other setting is at its default
         /// (`Name.isolated`).
         var scene: SceneModel
-        /// Whole turns added on the way to the next key (step 38d), so two keys make a perfect
+        /// Whole turns added on the way to the next key, so two keys make a perfect
         /// spin: the Camera track's about its orbit (yaw), the Placement track's about the world's
         /// up axis through the shape's middle. Positive turns anticlockwise seen from above (yaw
         /// going up); negative the other way. Only those two tracks use it, and a track's last

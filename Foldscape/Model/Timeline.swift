@@ -1,8 +1,7 @@
 import Foundation
 
-/// The animation: eight tracks of keys along a time line in seconds (step 37a; before it, step
-/// 12d's keys each held the whole scene). Each track plays on its own: between two of its keys
-/// its settings are their blend (`SceneModel.blend`, rules in `Blend.swift`), and each key's
+/// The animation: eight tracks of keys along a time line in seconds. Each track plays on its
+/// own: between two of its keys its settings are their blend (`SceneModel.blend`, rules in `Blend.swift`), and each key's
 /// easing only reshapes how fast that blend runs. A track with no keys takes the live scene's
 /// settings (`scene(at:over:)`). Which settings each track holds: `TrackSetting.all`.
 ///
@@ -175,7 +174,7 @@ nonisolated struct Timeline: Equatable {
     }
 
     /// The last key of `names` before `time`, skipping one within half a gap (the one the cursor
-    /// is on); nil if there is none. An inspector heading's ◀ (step 40b).
+    /// is on); nil if there is none. An inspector heading's ◀.
     func previousKeyTime(before time: Double, in names: [Track.Name]) -> Double? {
         moments(in: names).last { $0.time < time - Self.minimumGap / 2 }?.time
     }
@@ -196,7 +195,7 @@ nonisolated struct Timeline: Equatable {
     /// A key in each of `names` (every track unless given) at `time`, inside 0…length, holding
     /// `scene`'s settings. A track with a key there changes it. A new key takes `easing` if given,
     /// otherwise the easing of the moment already there (so its mark keeps its shape), otherwise
-    /// that of the track's key before it, and Steady before the first (step 37b). A time too close
+    /// that of the track's key before it, and Steady before the first. A time too close
     /// to a neighbouring moment moves just far enough away. Returns the key's time.
     @discardableResult
     mutating func addKey(_ scene: SceneModel, at time: Double, in names: [Track.Name] = Track.Name.allCases,
@@ -322,7 +321,7 @@ nonisolated struct Timeline: Equatable {
 // MARK: Saving and loading
 
 /// Saved as each track's keys under its name, holding only that track's settings; a track with
-/// no keys isn't written, nor a key's turns when it has none (step 38d). Example:
+/// no keys isn't written, nor a key's turns when it has none. Example:
 ///
 ///     "timeline": { "length": 10, "cameraPath": "smooth",
 ///       "tracks": { "camera": [ { "id": "…", "time": 0, "easing": "ease", "turns": 1,

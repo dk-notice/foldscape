@@ -1,4 +1,4 @@
-/// The crossfader (step 12a): the current scene is end A, `b` a stored shape and look, and
+/// The crossfader: the current scene is end A, `b` a stored shape and look, and
 /// `amount` how far the picture has moved from A towards B. The inspector always edits A; the
 /// picture shows `applied(to:)`. Keep Mix makes the blend the new A.
 ///
@@ -20,7 +20,7 @@ nonisolated struct Mixer: Codable, Equatable {
         var fractal: Fractal
         var material: Material
         var lighting: Lighting
-        /// The ground goes with the light (step 24b): a ground on one end only dissolves in.
+        /// The ground goes with the light: a ground on one end only dissolves in.
         var ground: Ground
 
         init(name: String, from scene: SceneModel) {
@@ -68,7 +68,7 @@ nonisolated struct Mixer: Codable, Equatable {
     var b: Channel?
     /// 0 is all A, 1 all B.
     var amount: Double = 0
-    /// Each track's share of `amount` (step 39).
+    /// Each track's share of `amount`.
     var weights = Weights()
 
     static let amountRange: ClosedRange<Double> = 0...1
@@ -90,7 +90,7 @@ nonisolated struct Mixer: Codable, Equatable {
     /// all, one at 1 is exactly B's.
     func applied(to scene: SceneModel) -> SceneModel {
         guard let b, isMixing else { return scene }
-        // Every track at one share (the usual case): one blend, as before step 39.
+        // Every track at one share (the usual case): one blend, as without weights.
         if weights.areFull { return amount >= 1 ? b.written(into: scene) : b.blended(into: scene, amount) }
         // Otherwise each track is taken from a blend at its share; tracks at the same share
         // share one blend.
@@ -123,7 +123,7 @@ nonisolated struct Mixer: Codable, Equatable {
         var next = self
         next.b = Channel(name: "Previous A", from: newB)
         // The new amount is the largest new share, and each weight its share of it. With every
-        // weight at 1 that is 1 − amount and weights of 1 (x / x is exactly 1), as before step 39.
+        // weight at 1 that is 1 − amount and weights of 1 (x / x is exactly 1), as without weights.
         let shares = swappedTracks.map { 1 - share(of: $0) }
         next.amount = shares.max() ?? 1 - amount
         for (track, share) in zip(swappedTracks, shares) {

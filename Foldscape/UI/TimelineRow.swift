@@ -1,15 +1,15 @@
 import SwiftUI
 
-/// The timeline's part of the strip under the picture (step 12d; lanes step 38a). A line of
+/// The timeline's part of the strip under the picture. A line of
 /// controls: play, the cursor's time, Loop, Smooth camera, Add Key, the selected key (its time
 /// and easing, Delete) and the animation's length. Under it the ruler, full width, with the All
 /// keys row and the five lanes (`Lane`), each labelled on the left with a + that keys only that
 /// lane; the arrow beside All keys folds the lanes away, and the arrow beside a lane of two
-/// tracks opens it into a row per track, each with its own + (step 40a). Key edits go through `AppState` and can
-/// be undone; the cursor, the selected key and folding are viewing choices.
+/// tracks opens it into a row per track, each with its own +. Key edits go through `AppState`
+/// and can be undone; the cursor, the selected key and folding are viewing choices.
 struct TimelineRow: View {
     @Bindable var state: AppState
-    /// The ruler's zoom (step 40a): 1 shows the whole clip. A viewing choice, not saved.
+    /// The ruler's zoom: 1 shows the whole clip. A viewing choice, not saved.
     @State private var zoom: CGFloat = 1
     /// The ruler's width, for the zoom buttons' limits.
     @State private var rulerWidth: CGFloat = 0
@@ -225,7 +225,7 @@ struct TimelineRow: View {
         .disabled(!state.canDeleteKey)
     }
 
-    /// Whole turns on the way to the next key (step 38d): a Camera key's orbit, a Shape key's
+    /// Whole turns on the way to the next key: a Camera key's orbit, a Shape key's
     /// spin about the up axis (or a Placement track's). Greyed out on All keys, on other rows and
     /// on a row's last key.
     private func turnsBox(_ key: Timeline.Moment?, row: KeyRow) -> some View {

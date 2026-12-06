@@ -1,7 +1,7 @@
 import Foundation
 
 /// Everything a scene file holds: the scene, the mixer and the timeline, with the rules for where
-/// an edit goes and what undo puts back (step 35). `AppState` keeps the cursor, playback and the
+/// an edit goes and what undo puts back. `AppState` keeps the cursor, playback and the
 /// undo manager; it asks this type what each edit does, so the rules can be tested without them.
 ///
 /// With an empty timeline the picture is `liveScene`. With keys, each track with keys holds its
@@ -43,7 +43,7 @@ nonisolated struct SceneDocument: Equatable {
     // MARK: Edits
 
     /// This document with `edited` as the scene at `time`. Only the tracks whose settings the
-    /// edit changed take it (step 37b): a track with a key there changes that key, a track with
+    /// edit changed take it: a track with a key there changes that key, a track with
     /// keys elsewhere gets a new key there, and a track with no keys changes the live scene.
     /// Orbiting between keys adds a Camera key and nothing else.
     func editing(_ edited: SceneModel, at time: Double) -> SceneDocument {
@@ -82,7 +82,7 @@ nonisolated struct SceneDocument: Equatable {
     }
 
     /// Removes every key of `names` (a lane's tracks), leaving their settings as they are at
-    /// `time` in the live scene, so the picture there doesn't jump (step 37b; FilmCraft does the
+    /// `time` in the live scene, so the picture there doesn't jump (FilmCraft does the
     /// same).
     mutating func clearTracks(_ names: [Track.Name], at time: Double) {
         let before = scene(at: time)
@@ -96,7 +96,7 @@ nonisolated struct SceneDocument: Equatable {
 
     /// What undo records and compares: everything but the live scene's camera, which is put
     /// aside as the default one, so two states that differ only in the view are equal. A part
-    /// added to `SceneModel` is undone without being named here (step 27d).
+    /// added to `SceneModel` is undone without being named here.
     var withoutLiveCamera: SceneDocument {
         var document = self
         document.liveScene.camera = OrbitCamera()

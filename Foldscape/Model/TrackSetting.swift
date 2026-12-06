@@ -1,6 +1,6 @@
 import Foundation
 
-/// The timeline's track list as data (step 37a): every setting of `SceneModel`, where it lives
+/// The timeline's track list as data: every setting of `SceneModel`, where it lives
 /// and which track holds it. A track's keys copy, compare, save and load exactly these settings,
 /// so a setting is animated with its track and nowhere else. `TrackTests` checks that every
 /// setting is in exactly one track; a setting added to the model fails it until it is listed.

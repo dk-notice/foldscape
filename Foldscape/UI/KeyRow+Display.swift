@@ -1,7 +1,7 @@
 import Foundation
 
-/// How the timeline's rows of keys (`KeyRow`: All keys, a lane, or one track of an opened lane,
-/// steps 38a and 40a) appear on screen: names for labels, tooltips and undo.
+/// How the timeline's rows of keys (`KeyRow`: All keys, a lane, or one track of an opened lane)
+/// appear on screen: names for labels, tooltips and undo.
 extension KeyRow {
     /// The row's label.
     var title: String {
@@ -29,7 +29,7 @@ extension KeyRow {
         }
     }
 
-    /// The inspector tab a click on one of its keys opens (step 38c): the lane's own, nothing
+    /// The inspector tab a click on one of its keys opens: the lane's own, nothing
     /// for All keys, which leaves the tab alone.
     var inspectorTab: InspectorTab? {
         switch self {
@@ -61,7 +61,7 @@ extension Lane {
         }
     }
 
-    /// The inspector tab a click on one of its keys opens (step 38c): its own, and Camera for
+    /// The inspector tab a click on one of its keys opens: its own, and Camera for
     /// Look, whose lens and post settings are on the Camera tab.
     var inspectorTab: InspectorTab {
         switch self {

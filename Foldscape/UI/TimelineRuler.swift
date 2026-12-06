@@ -1,9 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// The ruler in seconds (step 12d) with the cursor, and under it a row of keys per `rows` entry
-/// (step 38a): the All keys row, then each lane's keys merged, and an opened lane's tracks
-/// (step 40a). Click or drag anywhere to
+/// The ruler in seconds with the cursor, and under it a row of keys per `rows` entry: the All
+/// keys row, then each lane's keys merged, and an opened lane's tracks. Click or drag anywhere to
 /// move the cursor; click a key to select it; drag a key to retime it (one drag = one undo step):
 /// on the All keys row every track's key there moves, on a lane or track row only its own.
 /// Right-click a key for its easing. Both snap: the cursor to keys, a key to half seconds, the
@@ -40,7 +39,7 @@ struct TimelineRuler: View {
     /// Each key's hover list, kept between redraws.
     @State private var changeCache = KeyChangeCache()
 
-    // MARK: Zoom (step 40a)
+    // MARK: Zoom
 
     /// How many times the visible width the whole clip is drawn: 1 shows it all. Kept by the
     /// strip, whose −, + and Fit buttons change it; a pinch here does too. A viewing choice, not
@@ -279,10 +278,10 @@ struct TimelineRuler: View {
         }
     }
 
-    /// "Camera key at 4 s · Steady: …", then what the key changes, one line each (step 38b),
+    /// "Camera key at 4 s · Steady: …", then what the key changes, one line each,
     /// then how to use it.
     private func tooltip(_ key: Timeline.Moment, row: KeyRow) -> String {
-        // A hollow key can still list turns it adds on the way to the next (step 38d).
+        // A hollow key can still list turns it adds on the way to the next.
         let summary = state.timeline.changeSummary(at: key.time, in: row.tracks) { [changeCache] track, before, key in
             changeCache.changes(track, before: before, key: key)
         }
@@ -292,7 +291,7 @@ struct TimelineRuler: View {
     }
 
     /// The cursor on the key, and its row selected. A lane's or track's key also opens its
-    /// inspector tab, where its marked rows are (step 38c); an All keys key leaves the tab alone.
+    /// inspector tab, where its marked rows are; an All keys key leaves the tab alone.
     private func select(_ key: Timeline.Moment, row: KeyRow) {
         state.currentTime = key.time
         state.selectedRow = row
@@ -426,7 +425,7 @@ private struct PlaybackCursor: NSViewRepresentable {
             view.updateLayers {
                 line.strokeColor = NSColor.controlAccentColor.cgColor
                 // A narrow layer that moves, not one as wide as the ruler: zoomed in, the ruler
-                // can be wider than a layer may be drawn (step 40a).
+                // can be wider than a layer may be drawn.
                 let path = CGMutablePath()
                 path.move(to: CGPoint(x: 5, y: 10))
                 path.addLine(to: CGPoint(x: 5, y: height))

@@ -1,6 +1,6 @@
 import Foundation
 
-/// A row of the timeline strip (step 38a): the eight tracks shown as five lanes, four named after
+/// A row of the timeline strip: the eight tracks shown as five lanes, four named after
 /// the inspector's tabs plus Look, which takes Lens and Post out of the Camera tab. A lane shows
 /// its tracks' keys merged, and its key edits act on those tracks only.
 ///
@@ -25,7 +25,7 @@ nonisolated enum Lane: String, CaseIterable {
 }
 
 nonisolated extension Lane {
-    /// Whether it opens into one row per track (step 40a): only a lane of more than one track.
+    /// Whether it opens into one row per track: only a lane of more than one track.
     var opens: Bool { tracks.count > 1 }
 
     /// The lane that shows `track`.

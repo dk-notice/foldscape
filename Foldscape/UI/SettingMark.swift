@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The inspector's marks on a row or a section heading (step 38c): a soft tint behind it while the
+/// The inspector's marks on a row or a section heading: a soft tint behind it while the
 /// selected key changes what it shows, and a red dot in the margin on its left when that changes
 /// somewhere in the clip (Ableton Live's mark for an automated control). The row names what it
 /// shows with `SettingName` paths (`.marked("camera.yaw")`); the marks come down from `Inspector`
@@ -17,7 +17,7 @@ struct SettingMark: ViewModifier {
     func body(content: Content) -> some View {
         let changed = SettingMarks.covers(marks.changed, any: paths)
         let animated = SettingMarks.covers(marks.animated, any: paths)
-        // With "only animated" on (step 40b) a row that doesn't change in the clip goes; one that
+        // With "only animated" on, a row that doesn't change in the clip goes; one that
         // does shows, and so do the rows inside it, unless marked themselves (a light's block).
         if !filters || animated {
             marked(content, changed: changed, animated: animated)
@@ -65,7 +65,7 @@ extension View {
 extension EnvironmentValues {
     /// What the inspector marks, worked out once per redraw by `Inspector`.
     @Entry var settingMarks = SettingMarks()
-    /// The inspector shows only what changes in the clip (`AppState.filtersInspector`, step 40b).
+    /// The inspector shows only what changes in the clip (`AppState.filtersInspector`).
     @Entry var filtersInspector = false
     /// While filtering, a row not inside a marked view (a note, a button row) is hidden
     /// (`InspectorRow`); a marked view that shows turns this off for what it holds.

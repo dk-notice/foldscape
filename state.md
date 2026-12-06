@@ -47,7 +47,8 @@ Keeping it short without losing anything:
 - Render sheets: `docs/howto.md`, "Choosing a look from render sheets" (the kept sheet suites,
   which to borrow, how to make one).
 - Parked and not-wanted ideas: `docs/ideas.md`. Known bugs: `docs/bugs.md`. Checks only a person can do in the app: `docs/hand-checks.md`. Tiny changes waiting
-  for a `/light-step` session: `docs/tweaks.md`.
+  for a `/light-step` session: `docs/tweaks.md`. Going through all three lists between batches:
+  `/triage`.
 
 ## Decisions that steer future work
 
@@ -181,6 +182,12 @@ Each feature page lists its own. These two cut across:
 
 Changes to how we work that aren't specific to this project, to copy back into
 `dk-notice/claude-project-template`. Delete a line once it's been copied.
+
+- `/triage` (`.claude/skills/triage/`, 2026-12-06): lists bugs, tweaks and ideas, gives the owner
+  a checklist page (fix now / keep / drop, with notes) and applies the choices. Uses only the
+  shared lists; the artifact URL in its SKILL.md is Foldscape's own, so the template copy needs a
+  "first run creates the page" step instead. Its hook in the batch-end procedure is under
+  howto's "Project additions" here; in the template it belongs in "Batch-end checks" itself.
 
 ## Machine setup
 

@@ -1,0 +1,161 @@
+<title>__TITLE__</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one narrow reading column; a sticky tally bar; groups of rows, each row a checkbox, its text and an optional note. */
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --fg: #1b1f27; --muted: #5d6573; --line: #dde1e8;
+  --accent: #2f6f8f; --accent-soft: #e2eef4; --drop: #a14a3b; --drop-soft: #f6e6e2;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151b; --surface: #1a1e26; --fg: #e6e9ef; --muted: #9aa3b2; --line: #2b313c;
+  --accent: #6fb3d2; --accent-soft: #1d3340; --drop: #e08a78; --drop-soft: #3a2420; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12151b; --surface: #1a1e26; --fg: #e6e9ef; --muted: #9aa3b2; --line: #2b313c;
+  --accent: #6fb3d2; --accent-soft: #1d3340; --drop: #e08a78; --drop-soft: #3a2420; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-family: var(--display); font-size: 1.75rem; margin: 0 0 6px; text-wrap: balance; }
+.lede { color: var(--muted); margin: 0 0 18px; max-width: 62ch; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.tally { font-variant-numeric: tabular-nums; font-weight: 500; }
+.tally .d { color: var(--drop); }
+.tally .f { color: var(--accent); }
+li.fixing { background: var(--accent-soft); }
+.status { color: var(--muted); font-size: 13px; margin-left: auto; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { font: inherit; font-size: 13px; background: var(--surface); color: var(--fg); border: 0; padding: 4px 10px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.seg button + button { border-left: 1px solid var(--line); }
+section { margin-top: 26px; }
+h2 { font-family: var(--display); font-size: 1.1rem; margin: 0 0 8px; display: flex; gap: 10px; align-items: baseline; }
+h2 small { font-family: var(--body); font-weight: 400; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+ul { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+li { display: grid; grid-template-columns: 22px 1fr; gap: 4px 12px; padding: 10px 14px; border-top: 1px solid var(--line); }
+li:first-child { border-top: 0; }
+li.dropped { background: var(--drop-soft); }
+li.dropped .t { text-decoration: line-through; text-decoration-color: var(--drop); }
+input[type=checkbox] { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); cursor: pointer; }
+.txt { min-width: 0; }
+.t { font-weight: 500; cursor: pointer; }
+.tag { display: inline-block; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; padding: 1px 6px; border-radius: 4px;
+  background: var(--accent-soft); color: var(--accent); margin-left: 6px; vertical-align: 1px; font-weight: 600; }
+.dsc { color: var(--muted); font-size: 13.5px; margin-top: 1px; }
+.notebtn { font: inherit; font-size: 12.5px; color: var(--accent); background: none; border: 0; padding: 0; margin-top: 3px; cursor: pointer; }
+.note { grid-column: 2; width: 100%; box-sizing: border-box; font: inherit; font-size: 13.5px; padding: 6px 8px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); resize: vertical; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.foot { margin-top: 32px; color: var(--muted); font-size: 13.5px; }
+.hide { display: none !important; }
+</style>
+
+<div class="wrap">
+  <h1 id="h1"></h1>
+  <p class="lede">Bugs and tweaks: tick the ones to fix before the next batch. Ideas: ticked means keep it on the list; untick to drop it. Add a note to move, merge or promote one. Choices save as you go. When you're done, tell Claude in the session, and it will update the files.</p>
+  <div class="bar">
+    <span class="tally" id="tally">…</span>
+    <span class="seg" role="group" aria-label="Show">
+      <button id="f-all" aria-pressed="true">All</button>
+      <button id="f-drop" aria-pressed="false">Marked</button>
+      <button id="f-note" aria-pressed="false">With notes</button>
+    </span>
+    <span class="status" id="status">Connecting…</span>
+  </div>
+  <div id="list"></div>
+  <p class="foot">Not listed: the "Not wanted" ideas (already decided against) and the record of review suggestions that were turned down.</p>
+</div>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const DATA = JSON.parse(document.getElementById("data").textContent);
+document.getElementById("h1").textContent = DATA.title;
+// Each group is {name, mode, items: [[id, title, description, tag], ...]}.
+// mode "keep" (ideas): ticked by default, unticked = drop. mode "fix" (bugs, tweaks): unticked by
+// default, ticked = fix before the next batch. Stored per item as {on, note}.
+const GROUPS = DATA.groups;
+const MODE = {}; for (const g of GROUPS) for (const i of g.items) MODE[i[0]] = g.mode;
+const ALL = Object.keys(MODE);
+const state = {};
+let filter = "all", db = null;
+const $ = id => document.getElementById(id);
+const onOf = id => state[id] && typeof state[id].on === "boolean" ? state[id].on : MODE[id] === "keep";
+const noteOf = id => (state[id] && state[id].note) || "";
+const dropped = id => MODE[id] === "keep" && !onOf(id);
+const fixing = id => MODE[id] === "fix" && onOf(id);
+const marked = id => dropped(id) || fixing(id);
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function render() {
+  const list = $("list"); list.textContent = "";
+  for (const g of GROUPS) {
+    const shown = g.items.filter(([id]) => filter === "all" || (filter === "marked" && marked(id)) || (filter === "note" && noteOf(id)));
+    if (!shown.length) continue;
+    const sec = el("section"); const h = el("h2", null, g.name);
+    const n = g.items.filter(([id]) => marked(id)).length;
+    const word = g.mode === "fix" ? " to fix" : " dropped";
+    h.appendChild(el("small", null, g.items.length + (g.mode === "fix" ? " items" : " ideas") + (n ? " · " + n + word : "")));
+    if (g.mode === "fix") h.appendChild(el("small", null, "· tick to fix before the next batch"));
+    sec.appendChild(h);
+    const ul = el("ul");
+    for (const [id, title, dsc, tag] of shown) {
+      const li = el("li"); if (dropped(id)) li.classList.add("dropped"); if (fixing(id)) li.classList.add("fixing");
+      const cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.checked = onOf(id);
+      cb.setAttribute("aria-label", (MODE[id] === "fix" ? "Fix: " : "Keep: ") + title);
+      cb.addEventListener("change", () => save(id, { on: cb.checked, note: noteOf(id) }));
+      const txt = el("div", "txt");
+      const t = el("label", "t", title); t.htmlFor = cb.id; txt.appendChild(t);
+      if (tag) t.appendChild(el("span", "tag", tag));
+      if (dsc) txt.appendChild(el("div", "dsc", dsc));
+      const nb = el("button", "notebtn", noteOf(id) ? "Edit note" : "Add note");
+      txt.appendChild(nb);
+      li.append(cb, txt);
+      const ta = el("textarea", "note"); ta.id = "note-" + id; ta.rows = 2; ta.value = noteOf(id);
+      ta.placeholder = MODE[id] === "fix" ? "e.g. fix with the other timeline bug" : "e.g. move to Batch 6, merge with smooth folding, make it planned";
+      if (!noteOf(id)) ta.classList.add("hide");
+      nb.addEventListener("click", () => { ta.classList.toggle("hide"); if (!ta.classList.contains("hide")) ta.focus(); });
+      ta.addEventListener("change", () => save(id, { on: onOf(id), note: ta.value.trim() }));
+      li.appendChild(ta);
+      ul.appendChild(li);
+    }
+    sec.appendChild(ul); list.appendChild(sec);
+  }
+  const nf = ALL.filter(fixing).length, nd = ALL.filter(dropped).length, nn = ALL.filter(id => noteOf(id)).length;
+  const tally = $("tally"); tally.textContent = "";
+  tally.append(el("span", "f", nf + " to fix"), document.createTextNode(" · "), el("span", "d", nd + " dropped"), document.createTextNode(" · " + nn + " notes"));
+}
+
+const pending = {}; // one write at a time per item
+async function save(id, val) {
+  state[id] = val; render();
+  if (!db) { $("status").textContent = "Not saved: storage unavailable"; return; }
+  pending[id] = (pending[id] || Promise.resolve()).then(async () => {
+    $("status").textContent = "Saving…";
+    try { await db.collection("choices").doc(id).set(val); $("status").textContent = "Saved"; }
+    catch (e) { $("status").textContent = "Couldn't save (" + (e && e.code || "error") + "). Try again."; }
+  });
+}
+
+for (const [f, b] of [["all","f-all"],["marked","f-drop"],["note","f-note"]]) {
+  $(b).addEventListener("click", () => { filter = f; for (const x of ["f-all","f-drop","f-note"]) $(x).setAttribute("aria-pressed", String(x === b)); render(); });
+}
+
+render();
+(async () => {
+  const timer = setTimeout(() => { $("status").textContent = "Storage didn't answer; choices won't save"; }, 10000);
+  try { db = window.claude && await window.claude.use("db"); } catch (e) { db = null; }
+  if (!db) { clearTimeout(timer); $("status").textContent = "Storage unavailable; choices won't save"; return; }
+  db.collection("choices").onSnapshot(snap => {
+    clearTimeout(timer);
+    for (const d of snap.docs) { const v = d.data(); if (v && MODE[d.id]) state[d.id] = { on: v.on, note: typeof v.note === "string" ? v.note : "" }; }
+    const active = document.activeElement;
+    if (!(active && active.tagName === "TEXTAREA")) render();
+    if ($("status").textContent === "Connecting…") $("status").textContent = "Saved choices loaded";
+  }, err => { clearTimeout(timer); $("status").textContent = "Couldn't load saved choices (" + (err && err.code || "error") + ")"; });
+})();
+</script>

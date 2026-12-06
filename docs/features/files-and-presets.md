@@ -49,7 +49,9 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   Restore your unsaved changes to “Name”?` (or `…your unsaved scene?` if it had no file), with
   **Restore** and Don't Restore. Restore opens the file as saved, then puts your changes on top as one
   undo step ("Restore Unsaved Changes"): the dot shows, Save writes to the file, Undo goes back to it as
-  saved (and a second Undo to the scene Foldscape started with).
+  saved (and a second Undo to the scene Foldscape started with). If the file has gone, no longer
+  reads, or the file or backup has a damaged part, the changes come back Untitled and Save asks
+  where.
 
 Viewing choices are not in the file and not undone: the debug view, the Samples target, Denoise, HDR
 highlights, the render and video settings, the timeline's cursor, Loop, which inspector tab and
@@ -174,7 +176,7 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 - `AutosaveTests`: nothing written with nothing unsaved; unsaved changes written, an unchanged scene
   not again; saving removes the backup at once, undoing back to the file at the next tick; restore
   brings changes back unsaved and undoable to the file; without a file it is Untitled; for a deleted
-  file it forgets the file; a damaged backup reads as none.
+  file, or one or a backup with a damaged part, it forgets the file; a damaged backup reads as none.
 - `GalleryTests`: an old step 4 file, the v1.0 default file and a timeline from before step 37a
   (whole-scene keys), stored in the tests, still render as approved, and so does every preset.
 - `InspectorCheckboxTests`: every inspector checkbox, and every button that changes the scene, sends half-typed numbers first; so does everything outside `AppState` that moves the timeline's cursor, plays, or edits a key from the ruler (it reads the source, since a click can't be driven from a test).

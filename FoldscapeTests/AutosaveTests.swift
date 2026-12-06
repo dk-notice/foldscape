@@ -118,6 +118,23 @@ struct AutosaveTests {
         #expect(state.hasUnsavedChanges)
     }
 
+    /// A file damaged since it was opened, or a backup with a damaged key: Save must ask where,
+    /// or it would write over the file without the damaged part (`DamagedFileTests`).
+    @Test func restoreWithADamagedPartForgetsTheFile() throws {
+        var changed = SceneModel()
+        changed.fractal.scale = 2.5
+        let file = try savedFile(SceneModel())
+        var damagedBackup = SceneFile.Contents(scene: changed)
+        damagedBackup.leftOut.timelineKeys = 1
+        state.restore(Autosave.Backup(contents: damagedBackup, file: file))
+        #expect(state.fileURL == nil)
+        #expect(state.hasUnsavedChanges)
+
+        try DamagedFileTests.fileWithOneDamagedKey().write(to: file)
+        state.restore(Autosave.Backup(contents: SceneFile.Contents(scene: changed), file: file))
+        #expect(state.fileURL == nil)
+    }
+
     @Test func damagedBackupReadsAsNone() throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try Data("not json".utf8).write(to: folder.appending(path: Autosave.sceneFileName))

@@ -52,6 +52,17 @@ struct SceneModelTests {
         #expect(Self.edited.post != Post())
     }
 
+    /// A choice a later version added (an unknown ground shape or ripple pattern) takes its
+    /// default instead of refusing the whole file, as the other choices do (step 40d).
+    @Test func anUnknownGroundChoiceKeepsItsDefault() throws {
+        let file = #"{ "format": "foldscape-scene", "version": 1, "scene": { "ground": { "isShown": true, "shape": "hexagon", "ripplePattern": "spiral", "ripples": 0.2 } } }"#
+        let ground = try SceneFile.scene(from: Data(file.utf8)).ground
+        var expected = Ground()
+        expected.isShown = true
+        expected.ripples = 0.2
+        #expect(ground == expected)
+    }
+
     /// A material with too few plane colours (not yet clamped) shows the defaults, and setting
     /// one keeps the planes before it as shown (step 35).
     @Test func settingAPlaneColourTopsUpAShortList() {

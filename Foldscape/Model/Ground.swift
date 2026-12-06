@@ -67,12 +67,13 @@ nonisolated extension Ground {
         colour = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .colour) ?? d.colour
         roughness = try c.decodeIfPresent(Double.self, forKey: .roughness) ?? d.roughness
         metal = try c.decodeIfPresent(Double.self, forKey: .metal) ?? d.metal
-        shape = try c.decodeIfPresent(Shape.self, forKey: .shape) ?? d.shape
+        // A choice a later version added takes the default rather than refusing the file.
+        shape = (try? c.decodeIfPresent(Shape.self, forKey: .shape)) ?? d.shape
         radius = try c.decodeIfPresent(Double.self, forKey: .radius) ?? d.radius
         amount = try c.decodeIfPresent(Double.self, forKey: .amount) ?? d.amount
         ripples = try c.decodeIfPresent(Double.self, forKey: .ripples) ?? d.ripples
         rippleSize = try c.decodeIfPresent(Double.self, forKey: .rippleSize) ?? d.rippleSize
-        ripplePattern = try c.decodeIfPresent(RipplePattern.self, forKey: .ripplePattern) ?? d.ripplePattern
+        ripplePattern = (try? c.decodeIfPresent(RipplePattern.self, forKey: .ripplePattern)) ?? d.ripplePattern
     }
 
     func clamped() -> Ground {

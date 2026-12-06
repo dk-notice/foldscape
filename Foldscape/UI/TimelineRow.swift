@@ -9,6 +9,10 @@ import SwiftUI
 /// be undone; the cursor, the selected key and folding are viewing choices.
 struct TimelineRow: View {
     @Bindable var state: AppState
+    /// The ruler's zoom (step 40a): 1 shows the whole clip. A viewing choice, not saved.
+    @State private var zoom: CGFloat = 1
+    /// The ruler's width, for the zoom buttons' limits.
+    @State private var rulerWidth: CGFloat = 0
 
     /// The label column left of the ruler.
     private static let labelWidth: CGFloat = 92
@@ -18,8 +22,9 @@ struct TimelineRow: View {
             controls
             HStack(alignment: .top, spacing: 0) {
                 labels.frame(width: Self.labelWidth, alignment: .leading)
-                TimelineRuler(state: state, rows: state.keyRows)
+                TimelineRuler(state: state, rows: state.keyRows, zoom: $zoom)
                     .frame(minWidth: 200)
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { rulerWidth = $0 }
             }
         }
         .controlSize(.small)
@@ -87,7 +92,7 @@ struct TimelineRow: View {
     /// lanes, then each lane's and opened track's name and +.
     private var labels: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Color.clear.frame(height: TimelineRuler.rulerHeight)
+            zoomButtons.frame(height: TimelineRuler.rulerHeight)
             HStack(spacing: 2) {
                 Button { state.showsLanes.toggle() } label: {
                     Image(systemName: state.showsLanes ? "chevron.down" : "chevron.right")
@@ -103,6 +108,30 @@ struct TimelineRow: View {
             ForEach(state.keyRows.dropFirst(), id: \.self) { row in rowLabel(row) }
         }
         .font(.callout)
+    }
+
+    /// −, + and Fit over the labels, beside the ruler's seconds: each step halves or doubles how
+    /// many seconds show; Fit shows the whole clip.
+    private var zoomButtons: some View {
+        let length = state.timeline.length
+        let current = TimelineRuler.clamped(zoom, width: rulerWidth, length: length)
+        let most = TimelineRuler.clamped(.infinity, width: rulerWidth, length: length)
+        return HStack(spacing: 4) {
+            Button { zoom = max(1, current / 2) } label: { Image(systemName: "minus.magnifyingglass") }
+                .disabled(current <= 1)
+                .help("Zoom the ruler out")
+                .accessibilityLabel("Zoom Out")
+            Button { zoom = min(most, current * 2) } label: { Image(systemName: "plus.magnifyingglass") }
+                .disabled(current >= most)
+                .help("Zoom the ruler in, for keys close together; scroll sideways or pinch to move and zoom")
+                .accessibilityLabel("Zoom In")
+            Button { zoom = 1 } label: { Image(systemName: "arrow.left.and.right") }
+                .disabled(current <= 1)
+                .help("Fit the whole clip in the ruler")
+                .accessibilityLabel("Zoom to Fit")
+        }
+        .buttonStyle(.borderless)
+        .font(.system(size: 11))
     }
 
     /// A lane's or a track's label: + (keys only that row), its name, dimmed while it has no

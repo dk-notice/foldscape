@@ -39,22 +39,123 @@ struct TimelineRuler: View {
     /// Each key's hover list, kept between redraws.
     @State private var changeCache = KeyChangeCache()
 
+    // MARK: Zoom (step 40a)
+
+    /// How many times the visible width the whole clip is drawn: 1 shows it all. Kept by the
+    /// strip, whose −, + and Fit buttons change it; a pinch here does too. A viewing choice, not
+    /// saved; local view state rather than `AppState`, since a pinch changes it at gesture rate.
+    @Binding var zoom: CGFloat
+    /// Where the zoomed ruler is scrolled to, and its offset as last reported.
+    @State private var scrollPosition = ScrollPosition(edge: .leading)
+    @State private var scrollX: CGFloat = 0
+    /// The zoom when the pinch began, and the point it is centred on (from the ruler's left
+    /// edge as seen); nil between pinches.
+    @State private var pinchStart: CGFloat?
+    @State private var pinchAnchor: CGFloat?
+
+    /// The most a zoom can show: about 200 points a second, where a tenth of a second between two
+    /// keys is still 20 points.
+    static let mostPointsPerSecond: CGFloat = 200
+
+    /// `zoom` kept between 1 (the whole clip) and the zoom that gives `mostPointsPerSecond`.
+    static func clamped(_ zoom: CGFloat, width: CGFloat, length: Double) -> CGFloat {
+        guard width > 2 * inset else { return 1 }
+        let most = max(1, (length * mostPointsPerSecond + 2 * inset) / width)
+        return zoom.clamped(to: 1...most)
+    }
+
+    /// The scroll offset that keeps the time at `anchor` (points from the ruler's left edge as
+    /// seen) where it is when the clip's drawn width goes from `oldWidth` to `newWidth`.
+    static func offset(keeping anchor: CGFloat, at oldOffset: CGFloat, from oldWidth: CGFloat,
+                       to newWidth: CGFloat, visible: CGFloat) -> CGFloat {
+        let ratio = (newWidth - 2 * inset) / max(1, oldWidth - 2 * inset)
+        let offset = inset + (oldOffset + anchor - inset) * ratio - anchor
+        return offset.clamped(to: 0...max(0, newWidth - visible))
+    }
+
+    /// After a zoom: the pinch's point stays put; for a button, the cursor if it is in view, else
+    /// the middle.
+    private func rescroll(fromWidth old: CGFloat, toWidth new: CGFloat, visible: CGFloat) {
+        let cursor = Scale(width: old, length: state.timeline.length).x(state.currentTime) - scrollX
+        let anchor = pinchAnchor ?? ((0...visible).contains(cursor) ? cursor : visible / 2)
+        scrollPosition.scrollTo(x: Self.offset(keeping: anchor, at: scrollX, from: old, to: new, visible: visible))
+    }
+
+    /// A cursor moved out of view (Next Key, a typed time) brings the ruler with it.
+    private func keepInView(_ x: CGFloat, visible: CGFloat) {
+        guard x < scrollX || x > scrollX + visible else { return }
+        scrollPosition.scrollTo(x: max(0, x - visible / 2))
+    }
+
+    /// What the playing cursor's follower depends on, so it starts again when any changes.
+    private struct Follow: Hashable {
+        let isPlaying: Bool
+        let width, visible: CGFloat
+    }
+
+    /// While playing, a cursor that leaves the view turns the page, so it starts again near the
+    /// left. Checked four times a second and scrolled only then: following it every frame would
+    /// change what SwiftUI watches at frame rate (`docs/features/rendering.md`).
+    private func followWhilePlaying(_ scale: Scale, visible: CGFloat) async {
+        guard state.isPlaying, scale.width > visible else { return }
+        while !Task.isCancelled {
+            let x = scale.x(state.time(at: .now))
+            if x < scrollX || x > scrollX + visible - Self.inset {
+                scrollPosition.scrollTo(x: max(0, x - 2 * Self.inset))
+            }
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+    }
+
+    /// Pinching zooms about the point between the fingers.
+    private func pinch(visible: CGFloat) -> some Gesture {
+        MagnifyGesture()
+            .onChanged { value in
+                let start = pinchStart ?? Self.clamped(zoom, width: visible, length: state.timeline.length)
+                pinchStart = start
+                pinchAnchor = value.startLocation.x - scrollX
+                zoom = Self.clamped(start * value.magnification, width: visible, length: state.timeline.length)
+            }
+            .onEnded { _ in
+                pinchStart = nil
+                pinchAnchor = nil
+            }
+    }
+
     var body: some View {
         GeometryReader { geometry in
-            let scale = Scale(width: geometry.size.width, length: state.timeline.length)
+            let visible = geometry.size.width
+            let scale = Scale(width: visible * Self.clamped(zoom, width: visible, length: state.timeline.length),
+                              length: state.timeline.length)
             // Each row's keys, worked out once per redraw.
             let rowKeys = rows.map { state.timeline.moments(in: $0.tracks) }
-            ZStack(alignment: .topLeading) {
-                ticks(scale, rowKeys: rowKeys)
-                scrubArea(scale)
-                let selected = state.keyAtCursor?.id, selectedRow = state.selectedKeyRow
-                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                    ForEach(rowKeys[index]) { key in
-                        keyMark(key, row: row, index: index, scale,
-                                isSelected: row == selectedRow && key.id == selected)
+            ScrollView(.horizontal) {
+                ZStack(alignment: .topLeading) {
+                    ticks(scale, rowKeys: rowKeys)
+                    scrubArea(scale)
+                    let selected = state.keyAtCursor?.id, selectedRow = state.selectedKeyRow
+                    ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                        ForEach(rowKeys[index]) { key in
+                            keyMark(key, row: row, index: index, scale,
+                                    isSelected: row == selectedRow && key.id == selected)
+                        }
                     }
+                    cursor(scale)
                 }
-                cursor(scale)
+                .frame(width: scale.width, height: Self.height(rows: rows.count), alignment: .topLeading)
+                .simultaneousGesture(pinch(visible: visible))
+            }
+            .scrollPosition($scrollPosition)
+            .scrollIndicators(scale.width > visible ? .automatic : .never)
+            .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.x }) { _, x in scrollX = x }
+            .onChange(of: scale.width) { old, new in
+                rescroll(fromWidth: old, toWidth: new, visible: visible)
+            }
+            .onChange(of: state.currentTime) { _, time in
+                keepInView(scale.x(time), visible: visible)
+            }
+            .task(id: Follow(isPlaying: state.isPlaying, width: scale.width, visible: visible)) {
+                await followWhilePlaying(scale, visible: visible)
             }
             .sensoryFeedback(.alignment, trigger: snapped) { _, new in new != nil }
         }

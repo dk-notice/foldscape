@@ -56,8 +56,9 @@ key; [Files and presets](files-and-presets.md)). A press on a bar first sends a 
 `numberRow`, `xyzRows`, `postRow`, `angleRow`, `toggleRow` and `row`, which wraps
 `LabeledContent` for menus, swatches, steppers and read-only values. The tooltip covers the whole
 row, label and control; a control in it with its own `.help` (a plane's swatch, a fold plane's −
-button) shows that one instead. Every color swatch has its own: its text, or else just its
-name, so on the Sky and Banding rows the row's tooltip shows only over the label. A row whose label changes with the base shape changes
+button) shows that one instead. Every color swatch has its own, so `colourSwatch` requires
+`help:` too: on a row of two (Sky, Banding) each says which it is, then the row's text ("Horizon:
+the sky's color low down. …"). The plane and gradient swatches show their name ("Plane 2 Color"). A row whose label changes with the base shape changes
 its tooltip too (Thickness, Tube; Rounding, Bevel). A line of
 explanation that sets nothing is a `note`, with no tooltip. The same setting has the same words
 everywhere: `Inspector.roughnessHelp` and `metalHelp` serve the surface, each color's swatch and

@@ -666,3 +666,9 @@ are left out of `how-it-works.md`'s folder tree.
 - "Not taken" points go under "From an outside code review" in `docs/ideas.md`.
 - Why it exists: the "missed field silently resets" fault was found this way after 25 step reviews
   had passed it (an outside review, 2026-12-02; it became step 27d).
+
+### Picking the next batch
+
+- After the batch-end checks and the tag, before the next batch is picked: `/triage`
+  (`.claude/skills/triage/`) goes through `docs/bugs.md`, `docs/tweaks.md` and `docs/ideas.md`
+  with the owner, using a checklist page, and applies what they choose.

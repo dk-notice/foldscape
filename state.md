@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 40b done)
+Updated: 2026-12-05 (step 40c-1 done)
 Last workflow retro: 2026-12-05, afternoon (`/workflow-retro`, after step 38c; the next one covers what came after)
 
 <!-- template:start state-rules -->
@@ -54,11 +54,14 @@ Keeping it short without losing anything:
   and the ruler zooms (−, +, Fit, pinch) and scrolls (`docs/features/timeline-and-video.md`).
   40b done: ◀ ◆ ▶ on inspector section headings step through their track's keys (a filled ◆
   does nothing, owner decided), and a filter button shows only the animated settings, tabs kept,
-  with red dots on animated tabs (owner chose it).
+  with red dots on animated tabs (owner chose it). Step 40c split in two (owner agreed
+  2026-12-05); 40c-1 done: tests that every setting reaches the GPU, that the megastructure list
+  misses no option and that the gradient strip matches the shader, and one `PipelineKey(for:)`
+  for the renderer and the test kernels (`docs/plan.md`, step 40c).
 - **No CI** (owner, 2026-12-05): step 38b-2 (CI on GitHub) was dropped. GitHub's virtual Macs
   have no real GPU, so CI could only run part of the tests and made steps wait. The attempt is
   tagged `ci-attempt-2026-12-05`; `docs/plan.md`, step 38b-2, says what was found.
-- **Next:** step 40c (cleanup and model-to-GPU checks), then 40d (Batch 4's end checks and
+- **Next:** step 40c-2 (`/simplify` on Batch 4's code), then 40d (Batch 4's end checks and
   `v1.4`). The reopened-file key cameras (`docs/bugs.md`) waits for its own session. Start each with `/next-step`.
 
 ## Where things are
@@ -100,6 +103,11 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   (`TrackTests.everySettingIsInExactlyOneTrack`), and an on-screen name in `SettingName.all`
   (`KeyChangesTests.everySavedValueHasAName`), and its inspector row tagged with that name
   (`.marked(…)`; `InspectorMarkTests.everySavedValueHasATaggedRow`).
+- **A new setting must reach the GPU:** changed alone, it must change the uniforms or the kernel
+  (`SettingReachesGPUTests`; one that rightly doesn't goes in its `staysOnTheCPU` with the
+  reason). A setting `DistanceEstimate.h` reads only under `extendedStack` goes in
+  `Fractal.usesExtendedStack` (`ExtendedStackTests`). A new uniform built in
+  `Renderer.encodeSample` or `encodePresent` is added to `SettingReachesGPUTests.sent` too.
 - **Files:** a new setting is a new optional key, with no version bump: a missing field takes its
   default, and everything loaded is clamped. No new `forOlderFiles`; the existing three stay
   (`docs/features/files-and-presets.md`).

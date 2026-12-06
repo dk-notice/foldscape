@@ -26,7 +26,8 @@ struct ExtendedStackTests {
         #expect(base.usesExtendedStack == false, "the check needs a plain shape to start from")
         var differing: [String] = []
         for path in try EverySettingTests.settings(of: source).keys.sorted() {
-            let fractal = try #require(try SettingReachesGPUTests.replacingSetting(at: path, in: base, from: source))
+            let fractal = try #require(try SettingReachesGPUTests.replacingSetting(at: path, in: base, from: source),
+                                       "\(path): `Fractal.reference` needs a list as long as `changed`'s")
             let picked = PipelineKey(for: fractal)
             var extended = picked
             extended.extendedStack = true

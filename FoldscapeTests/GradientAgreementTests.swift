@@ -19,7 +19,8 @@ struct GradientAgreementTests {
             material.gradientCount = count
             let gpu = try Self.gpuColours(material)
             let ramp = GradientRamp(material)
-            // The GPU clamps to 0…1 (`saturate`); the strip only below 0, as a screen clips above 1.
+            // The GPU clamps to 0…1 (`saturate`), the ramp only below 0: past 1 the strip's
+            // screen clips it, and `Material.gradientStops` clamps what it resamples.
             let far = zip(Self.points, gpu).count { u, colour in
                 let cpu = simd_clamp(ramp.colour(at: Double(u)), .zero, .one)
                 return simd_distance(SIMD3<Float>(cpu), colour) > 1e-4

@@ -331,29 +331,15 @@ as proposals to show the owner. Owner agreed to park these, 2026-11-30. The ligh
   itself → use them in any speed step (Batch 3's noise and speed checks, Batch 7's double-float
   cost), then write how in `docs/howto.md`, "Timing a shader change", from real use.
 
-**Checks between the model and the GPU** (the fresh-eyes review at the end of Batch 3, step 34d;
-each point checked against the code). `EverySettingTests` guards the model (save, blend, clamp,
-undo, resets), but nothing checks that a setting reaches the shader, so a forgotten line there
-makes a slider that silently does nothing. Six points, all real, none a fault today:
-- **Every setting reaches the uniforms:** for each path `EverySettingTests.settings(of:)` lists,
-  change it alone and expect the uniforms' bytes or the `PipelineKey` to change, with an
-  allow-list for settings that legitimately don't (the `*Uniforms+*.swift` initializers).
-- **`Fractal.usesExtendedStack` is a hand-kept list** of the settings `DistanceEstimate.h` reads
-  only under the `extendedStack` constant: a new megastructure option left off it does nothing on
-  a plain shape. A GPU test: change each fractal setting alone and compare the distance estimate
-  with the extended pipeline and the one the renderer picks.
-- **The function-constant setup is copied** into `BoundingBallTests` and `ColourSourcesTests`
-  (which never sets `foldsRepeat` or `extendedStack`): one `PipelineKey(for: Fractal)` and its
-  constant values, used by the renderer and the test kernels.
-- **The aspect ratio has two sources:** `generateRay` uses the resolution, the motion guide
-  (`Guides.h`) `camera.aspect`. Every caller keeps them equal today; derive one from the other.
-- **`SharedTypesTests` compares Swift's layout with numbers written by hand:** a test kernel could
-  write Metal's `sizeof`/`offsetof` to compare instead (both sides compile `SharedTypes.h`, so a
-  mismatch is unlikely).
-- **The gradient is computed twice:** `GradientRamp` (the inspector's strip, blends) mirrors
-  `gradientColour()` in `PathTracer.h`, and nothing checks that the two agree (the GPU one is only
-  pinned by pictures).
-→ **Planned: step 40** (the lanes batch's cleanup), the first two first.
+**Checks between the model and the GPU** (the fresh-eyes review at the end of Batch 3, step 34d).
+Four were built in step 40c-1 (`SettingReachesGPUTests`, `ExtendedStackTests`, one
+`PipelineKey(for:)` for the renderer and the test kernels, `GradientAgreementTests`;
+`docs/testing.md`). Two were looked at and left, so they aren't raised again without a new reason:
+- **The aspect ratio has two sources** (`generateRay` uses the resolution, the motion guide
+  `camera.aspect`): every caller keeps them equal, and deriving one from the other could change a
+  float's last bit, which a cleanup leaves alone (`docs/howto.md`, "Checking a cleanup").
+- **`SharedTypesTests` compares Swift's layout with numbers written by hand** rather than Metal's
+  own `sizeof`/`offsetof`: both sides compile `SharedTypes.h`, so a mismatch is unlikely.
 
 **From an outside code review** (a fresh Claude session reading the GitHub repository, 2026-12-02;
 checked against the code the same day). Claude's view on each is in brackets.
@@ -362,8 +348,9 @@ checked against the code the same day). Claude's view on each is in brackets.
   worth keeping; the history goes stale and belongs in git → a later cleanup step,
   one area at a time.
 - **`MovieWriter` in `UI/`**: AVFoundation encoding, no Metal, no timeline; could move out of the UI
-  layer. `VideoRender` stays in `UI/` because it holds the timeline, which the renderer must never see →
-  with the next cleanup.
+  layer. `VideoRender` stays in `UI/` because it holds the timeline, which the renderer must never see.
+  Left in step 40c-1 (Claude's view): the three layer folders are fixed, and neither Model (no
+  frameworks) nor Renderer (the Metal objects) fits a video encoder better.
 - **Not taken** (Claude disagrees; kept so they aren't raised again without new reasons):
   - Drop the older-file fallbacks and add a format version: the file already has `"version": 1` and
     refuses newer files, and there are three fallbacks (`forOlderFiles` on material, lighting, post),

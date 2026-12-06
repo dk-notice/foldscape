@@ -167,6 +167,7 @@ final class Renderer {
             tileOrigin: simd_uint2(UInt32(tile.origin.x), UInt32(tile.origin.y)),
             glowSize: Float(scene.post.glow.sampledSize)
         )
+        // `SettingReachesGPUTests.sent` builds these uniforms the same way: a new one goes there too.
         let aspect = Double(accumulation.width) / Double(accumulation.height)
         var cameraUniforms = camera ?? CameraUniforms(scene.camera, lens: scene.lens, aspect: aspect)
         // The motion guide uses only the previous camera's pinhole projection; the lens is irrelevant there.
@@ -208,6 +209,7 @@ final class Renderer {
                        denoised: MTLTexture? = nil, denoisedSampleCount: Int = 1, denoisedWeight: Float = 1,
                        mode: PresentOutput = .picture) {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
+        // `SettingReachesGPUTests.sent` builds these uniforms the same way: a new one goes there too.
         var present = PresentUniforms(sampleCount: sampleCount, debugView: debugView,
                                       denoisedWeight: denoised == nil ? 0 : denoisedWeight,
                                       denoisedSampleCount: denoisedSampleCount, post: post, headroom: headroom,

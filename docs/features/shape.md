@@ -113,6 +113,10 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   planes match; picking keeps everything but the planes, passes and the center's direction.
 - `BoundingBallTests` (on the GPU): random settings over every option, every shape at scale 1, and
   every pair of base shapes mid-morph stay inside the ball. Each was checked by breaking the bound.
+- `ExtendedStackTests` (on the GPU): from the plain reference shape, each fractal setting changed
+  alone gives the same distances (4096 points through the ball) in the kernel the renderer picks
+  as in the one compiled with every megastructure option, so `Fractal.usesExtendedStack` misses
+  none. Taking the rotation step off the list made it fail (one-off, step 40c-1).
 - `IterationDetailTests`: zoomed in to 10⁻⁴ from the default shape, iterations 13 and 14 still add
   detail.
 - `MixerTests` (morph rules), `SceneFileTests` (loading, clamping, older files), `UndoTests`.

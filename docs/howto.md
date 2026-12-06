@@ -49,10 +49,11 @@ Read before adding or changing a test.
   and the run looks hung for minutes. Count mismatches, expect once.
 - Furnace and reference tests check the raw image; offscreen renders never denoise. There's no stored
   denoised image (MetalFX may change with macOS).
-- GPU test kernels (`FoldscapeTests/*Check.metal`) include the shader header they check. A bool
-  function constant left unset counts as off (`ColourSourcesTests` leaves both unset);
-  `BoundingBallTests` sets all four from the fractal, so a new constant that changes
-  `distanceEstimate()` must be set there too.
+- GPU test kernels (`FoldscapeTests/*Check.metal`) include the shader header they check. A kernel
+  that calls `distanceEstimate()` compiles with `PipelineKey(for: fractal).constantValues`, the
+  renderer's own choice, so a new constant reaches the tests by itself (`ExtendedStackTests` also
+  compiles a copy with `extendedStack` on, to compare). A bool function constant left unset counts
+  as off (`GradientCheck`, `CameraRayCheck` set none).
 - Testing undo: turn `groupsByEvent` off and open/close groups yourself (`UndoManager.groupedByHand()`
   and `asOneEvent` in `FoldscapeTests/TestAppState.swift`); closing the automatic group by hand crashes
   the test host later. An `AppState` for tests: `AppState(presetLibrary: .noPresets)`.
@@ -386,9 +387,11 @@ computed property over a private stored one (`currentTime`).
 Only with a measured speed reason (`CLAUDE.md`). Today there are four (`docs/how-it-works.md`).
 1. An index in the `FunctionConstant` enum in `SharedTypes.h`.
 2. In the shader: `constant bool xValue [[function_constant(...)]]` plus
-   `constant bool x = is_function_constant_defined(xValue) && xValue;` so unset (test kernels) is off.
-3. `Renderer.PipelineKey` field, `makePipeline` sets it, `encodeSample` picks it from the model
-   (e.g. `Fractal.usesExtendedStack`). Non-default keys build their 21 iteration counts in the background
+   `constant bool x = is_function_constant_defined(xValue) && xValue;` so unset (test kernels that don't call `distanceEstimate()`, e.g. `GradientCheck`) is off.
+3. A `PipelineKey` field (`Renderer/PipelineKey.swift`): in its `init(iterations:…)`, `siblings`
+   and `constantValues`, picked from the model in `init(for:)` (e.g. `Fractal.usesExtendedStack`;
+   `ExtendedStackTests` checks that list misses no setting the constant guards), and in the
+   non-default check in `Renderer.pipeline`. Non-default keys build their 21 iteration counts in the background
    on first use (`siblings`).
 4. Each bool doubles the possible pipelines (504 today; 126 built at launch).
 

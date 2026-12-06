@@ -46,7 +46,8 @@ struct SettingReachesGPUTests {
     static let runs = [(EverySettingTests.changed, source), (lightKindsSwapped(EverySettingTests.changed), lightKindsSwapped(source))]
 
     /// What one frame of `scene` sends to the GPU, as `Renderer.encodeSample` and
-    /// `encodePresent` build it: every uniform's fields and the kernel's key.
+    /// `encodePresent` build it: every uniform's fields and the kernel's key. A copy of their
+    /// lines: a uniform added there must be added here too (a comment there says so).
     static func sent(for scene: SceneModel) -> (fields: [String: String], kernel: PipelineKey) {
         let aspect = 1.5
         let present = PresentUniforms(sampleCount: 1, debugView: .shaded, denoisedWeight: 0, denoisedSampleCount: 1,
@@ -78,7 +79,7 @@ struct SettingReachesGPUTests {
     /// from `source`. Where `source`'s list is shorter (`changed` has more fold planes than
     /// `other`), the value comes from the first entry of each list instead; where `value` has no
     /// such part (an optional one, such as a shape morph), it gets `source`'s whole part.
-    /// Nil when `source` has no such setting.
+    /// Nil when `source` has no such setting, or `value`'s list is too short to hold it.
     static func replacingSetting<T: Codable>(at path: String, in value: T, from source: T) throws -> T? {
         func json(_ value: T) throws -> Any {
             try JSONSerialization.jsonObject(with: JSONEncoder().encode(value), options: .mutableContainers)
@@ -100,7 +101,7 @@ struct SettingReachesGPUTests {
         let key = keys[depth]
         let newValue = try #require(sourceValue(at: keys.prefix(depth + 1)))
         if let list = node as? NSMutableArray, let index = Int(key) {
-            try #require(index < list.count, "\(path): the list is shorter than in the source")
+            guard index < list.count else { return nil }  // `value`'s list is shorter: no such setting to change
             list[index] = newValue
         } else {
             try #require(node as? NSMutableDictionary)[key] = newValue

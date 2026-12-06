@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 39 done, step 38b-2 (CI on GitHub) dropped, steps 40a and 40b done, next 40c (cleanup).
+`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 39 done, step 38b-2 (CI on GitHub) dropped, steps 40a, 40b and 40c-1 done, next 40c-2 (cleanup).
 
 ## Finished steps
 
@@ -72,6 +72,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 39 | Mixer weight per track: a Tracks button on the mixer line opens a weight for Shape, Surface, Lights and Sky, each a share of the main slider, so a mix can take B's colors with A's shape; Swap and Keep Mix keep the picture with any weights, and Swap leaves B its own part for a track at 0; the note on the picture names held-back tracks; weights saved only when one isn't 100 % ([Mixer](features/mixer.md)) |
 | 40a | Lanes open and ruler zoom: Shape, Light and Look open into a row per track, each with its own keys, + and Clear Track, its key selected and edited alone (Turns on a Placement key), the open lanes remembered; the ruler zooms with −, + and Fit buttons or a pinch, up to 1000 points a second, scrolls sideways and keeps the cursor in view, turning the page while playing ([Timeline and video](features/timeline-and-video.md)) |
 | 40b | Inspector navigation: ◀ ◆ ▶ on a section heading step through its track's keys and select them (opening a closed two-track lane), a hollow ◆ adds a key to that track; a filter button (and View menu item) shows only the settings that change in the clip, with a red dot on each animated tab ([Timeline and video](features/timeline-and-video.md)) |
+| 40c-1 | Checks between the model and the GPU: a test that every saved setting changes what the renderer sends the GPU, a GPU test that the megastructure list misses no option, one `PipelineKey(for:)` shared by the renderer and the test kernels, a GPU test that the gradient strip matches the shader; every picture unchanged to the byte |
 
 ## Batch-end checks
 
@@ -339,8 +340,15 @@ track (owner decided 2026-12-05; [Mixer](features/mixer.md), Decisions).
   keys, step through that track's keys and select them; a hollow ◆ adds one, a filled ◆ does
   nothing (owner, 2026-12-05); a filter button shows only the animated settings, keeping the tabs,
   with a red dot on each animated tab (owner, 2026-12-05).
-- **40c — Cleanup.** `/simplify` on Batch 4's code, whatever 37–39 turned up, and the checks
-  between the model and the GPU (`docs/ideas.md`, the first two first).
+- **40c — Cleanup.** Split in two (owner agreed 2026-12-05).
+  - **40c-1 — Checks between the model and the GPU.** Done ([Rendering](features/rendering.md),
+    How it was checked; `docs/testing.md`): every setting changed alone must change what the GPU is
+    sent (`SettingReachesGPUTests`); the megastructure list misses no option
+    (`ExtendedStackTests`); one `PipelineKey(for:)` for the renderer and the test kernels; the
+    gradient strip agrees with the shader (`GradientAgreementTests`). The other two points were
+    left (`docs/ideas.md`).
+  - **40c-2 — `/simplify` on Batch 4's code** (the timeline, lanes, mixer weights and inspector
+    marks, Model and UI), every picture and model result unchanged.
 - **40d — Batch-end checks,** then tag `v1.4` and publish the release.
 
 ## Batch 5 — Shape review → `v1.5` (outline)

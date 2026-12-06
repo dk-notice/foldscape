@@ -165,12 +165,6 @@ Three layers that never mix. Code lives in `Foldscape/`:
 - Worktrees only for parallel work (owner, 2026-12-02).
 - Claude pushes `main` to GitHub after a merge whose tests passed (owner, 2026-11-30).
 - Secret scanning and push protection are on (2026-12-02).
-- **No CI (owner, 2026-12-05):** the repository has no `.github/workflows/ci.yml` and won't get
-  one (why: "Testing in this project"). The shared rules about CI, and `/next-step`'s CI check
-  after a push, don't apply. Say so instead of reporting a CI run. `scripts/test.sh` on the Mac in
-  each session is the test record.
-- **Cloud sessions also push here** (owner, 2026-12-05): at the start of every session, before
-  reading `state.md`, run `git fetch`; if `origin/main` is ahead of `main`, pull it first.
 
 ## Code style for this project
 

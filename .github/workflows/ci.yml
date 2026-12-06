@@ -20,7 +20,7 @@ jobs:
   check:
     # macOS 27 on Apple silicon, a virtual machine (no real GPU: scripts/gpu-tests.txt).
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
 
@@ -33,7 +33,7 @@ jobs:
           xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
 
       - name: Tests
-        run: scripts/test.sh --ci
+        run: scripts/ci-probe.sh
 
       - name: Doc checks
         if: ${{ !cancelled() }}

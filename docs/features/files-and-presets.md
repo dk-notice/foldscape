@@ -184,7 +184,10 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   on Close, Quit and a Finder open (each button), and a Finder open with the app closed and running
   (one window). Step 27b: an edit, the backup within 15 s, `pkill -9`, relaunch, Restore brought the
   edit back, and Don't Save at Quit removed the backup. Step 20d: a half-typed number followed by
-  Remove Plane and by a Reset.
+  Remove Plane and by a Reset. Bug fix 2026-12-05: a file with three Camera keys, the middle one's
+  camera edited to text, opened from Finder (`open -g`): the alert read "Part of “Damaged Spiral”
+  couldn't be read. 1 timeline key was damaged and left out. …", the window was Untitled with no
+  unsaved dot, and the timeline showed the keys at 0 s and 4 s.
 - Title-bar double-click (macOS 27.0, double-click action set to Fill): Foldscape's window ignored
   it, while TextEdit filled the screen. Foldscape with its toolbar removed filled the screen; with
   only a gray view and a one-button toolbar it didn't. A small separate SwiftUI app with a one-button
@@ -203,8 +206,6 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   version in between (the old timeline there has today's default shape, so it checks the
   conversion, not an old look).
 - No on-screen check of the Presets menu or Save as Preset is recorded.
-- The damaged-file alert hasn't been seen on screen: its wording and the Untitled window are
-  covered by `DamagedFileTests`, the alert window itself is not.
 
 ## Known limits
 

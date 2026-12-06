@@ -31,9 +31,7 @@ Keeping it short without losing anything:
   short, Add Key with no room) and two inspector tweaks (only animated and the Lights section,
   Sky and Banding swatch tooltips). Next: Batch 5, shape review (`docs/plan.md`; re-read its
   outline with the owner first). Finished batches and steps are in `docs/plan.md`'s table.
-- **To check by hand:** the damaged-file alert hasn't been seen on screen (computer-use access
-  wasn't answered): open a `.foldscape` file with one key's setting edited to text.
-  Also from the light step, not seen on screen: hovering a Sky or Banding swatch shows the row's
+- **To check by hand** (from the light step, not seen on screen): hovering a Sky or Banding swatch shows the row's
   explanation; with Only Animated on and only Light 2 animated, the Lights tab shows Light 2's
   rows; deleting a key (⌥⌘⌫) while dragging it, then editing, gives an undo step.
 - **No CI** (owner, 2026-12-05): `CLAUDE.md`, "Testing in this project".

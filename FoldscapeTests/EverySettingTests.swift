@@ -20,6 +20,11 @@ struct EverySettingTests {
         scene.fractal.iterations = 7
         scene.fractal.planes = [[0, 1, 0], [0.6, 0, 0.8], [0, -0.8, 0.6], [0.8, 0.6, 0]].map { FoldPlane(normal: $0) }
         scene.fractal.foldPasses = 2
+        scene.fractal.boxFold = true
+        scene.fractal.boxFoldLimit = 0.8
+        scene.fractal.sphereFold = true
+        scene.fractal.sphereInnerRadius = 0.3
+        scene.fractal.sphereOuterRadius = 1.3
         scene.lighting.sunFollowsCamera = true
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: 20, elevation: 10, size: 3, brightness: 0.7, colour: [1, 0.8, 0.6],

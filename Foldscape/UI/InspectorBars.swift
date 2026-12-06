@@ -59,4 +59,8 @@ nonisolated extension SliderTravel {
     static let coat = SliderTravel(range: Material.amountRange)
     static let coatRoughness = SliderTravel(range: Material.amountRange)
     static let position = SliderTravel(range: Placement.positionRange)
+
+    // Shape tab, Box and Sphere Folds (step 47a).
+    static let boxFoldLimit = SliderTravel(range: 0.25...2)
+    static let sphereRadius = SliderTravel(range: 0...2)
 }

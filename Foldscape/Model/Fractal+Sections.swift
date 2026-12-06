@@ -7,7 +7,7 @@ import Foundation
 nonisolated extension Fractal {
     /// The Shape tab's sections that reset a part of the fractal.
     enum Section: CaseIterable {
-        case fractal, baseShape, foldPlanes, preTransform, postTransform
+        case fractal, baseShape, foldPlanes, boxAndSphereFolds, preTransform, postTransform
     }
 
     /// This fractal with one section's settings at their defaults and the rest kept.
@@ -31,6 +31,12 @@ nonisolated extension Fractal {
             foldPasses = other.foldPasses
             foldsTwice = other.foldsTwice
             shiftBetweenFolds = other.shiftBetweenFolds
+        case .boxAndSphereFolds:
+            boxFold = other.boxFold
+            boxFoldLimit = other.boxFoldLimit
+            sphereFold = other.sphereFold
+            sphereInnerRadius = other.sphereInnerRadius
+            sphereOuterRadius = other.sphereOuterRadius
         case .preTransform:
             preTransform = other.preTransform
             rotationStep = other.rotationStep

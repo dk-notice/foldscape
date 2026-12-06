@@ -39,6 +39,11 @@ extension FractalUniforms {
             morphAmount = Float(morph.amount.clamped(to: 0...1))
         }
         self.placement = PlacementUniforms(placement)
+        boxFold = fractal.boxFold ? 1 : 0
+        boxFoldLimit = Float(fractal.boxFoldLimit)
+        sphereFold = fractal.sphereFold ? 1 : 0
+        sphereInnerRadius = Float(fractal.sphereInnerRadius)
+        sphereOuterRadius = Float(fractal.sphereOuterRadius)
     }
 }
 
@@ -58,11 +63,12 @@ extension simd_float3x3 {
 
 nonisolated extension Fractal {
     /// Whether any megastructure option is in use: a base shape other than the plain box, a
-    /// shape morph, a rotation step or the second fold. The renderer then picks pipelines compiled with them
-    /// (a function constant: left in for every shape, they made the default scene 25% slower).
+    /// shape morph, a rotation step or the second fold; or the box or sphere fold (step 47a). The
+    /// renderer then picks pipelines compiled with them (a function constant: left in for every
+    /// shape, the megastructure options made the default scene 25% slower).
     var usesExtendedStack: Bool {
         foldsTwice || rotationStep != .zero
             || shape.kind != .box || shape.rounding != 0 || shape.cutRadius != 0
-            || shapeMorph != nil
+            || shapeMorph != nil || boxFold || sphereFold
     }
 }

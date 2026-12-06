@@ -35,7 +35,7 @@ typedef enum : uint32_t {
     FunctionConstantIterations = 0,      // fractal iterations (uint)
     FunctionConstantFoldPlaneCount = 1,  // how many of FractalUniforms.planes are used (uint)
     FunctionConstantFoldsRepeat = 2,     // FractalUniforms.foldPasses can be above 1 (bool; unset = no)
-    FunctionConstantExtendedStack = 3,   // the megastructure options are in use (bool; unset = no)
+    FunctionConstantExtendedStack = 3,   // the megastructure options or the box and sphere folds are in use (bool; unset = no)
 } FunctionConstant;
 
 // The most fold planes a fractal can have (Fractal.planeCountRange must agree).
@@ -213,6 +213,13 @@ typedef struct {
     BaseShapeUniforms morphShape;
     float morphAmount;
     PlacementUniforms placement;  // not the formula's: only Placement.h reads it
+    // Box and sphere folds (Model/Fractal, step 47a), after the planes in every iteration. Read
+    // only with the extendedStack function constant on.
+    uint32_t boxFold;             // 1: fold back at the faces of a cube of half-side boxFoldLimit
+    float boxFoldLimit;
+    uint32_t sphereFold;          // 1: turn space inside out within sphereOuterRadius
+    float sphereInnerRadius;      // inside this the sphere fold scales by a constant instead
+    float sphereOuterRadius;
 } FractalUniforms;
 
 // The most extra lights beside the sun (step 23a). Lighting.maxExtraLights must agree. A plain

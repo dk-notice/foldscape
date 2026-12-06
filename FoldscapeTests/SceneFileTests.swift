@@ -46,6 +46,7 @@ struct SceneFileTests {
         let fractal = try SceneFile.scene(from: Data(json.utf8)).fractal
         #expect(fractal.shape == BaseShape(size: 0.7))
         #expect(fractal.rotationStep == .zero && fractal.foldsTwice == false)
+        #expect(fractal.boxFold == false && fractal.sphereFold == false)
         #expect(fractal.usesExtendedStack == false)
     }
 
@@ -197,6 +198,25 @@ struct SceneFileTests {
         #expect(scene.fractal.planes[1].normal == [1, 0, 0])  // a zero vector can't be a plane
         #expect(scene.fractal.planes[2].normal == [0, 0.6, 0.8])
         #expect(scene.fractal.postTransform.translation == [2, 0, -2])
+    }
+
+    /// The box fold's limit stays where it reaches the shape and keeps something of it; the
+    /// sphere fold's inner radius is never bigger than its outer one (step 47a).
+    @Test func badBoxAndSphereFoldsAreClampedOnLoad() throws {
+        let json = #"""
+        { "format": "foldscape-scene", "version": 1, "scene": {
+            "fractal": { "boxFold": true, "boxFoldLimit": 0, "sphereFold": true,
+                         "sphereInnerRadius": 3, "sphereOuterRadius": 2 } } }
+        """#
+        let fractal = try SceneFile.scene(from: Data(json.utf8)).fractal
+        #expect(fractal.boxFold && fractal.sphereFold)
+        #expect(fractal.boxFoldLimit == Fractal.boxFoldLimitRange.lowerBound)
+        #expect(fractal.sphereOuterRadius == 2 && fractal.sphereInnerRadius == 2)
+        var tooBig = Fractal()
+        tooBig.sphereOuterRadius = 99
+        tooBig.sphereInnerRadius = -1
+        #expect(tooBig.clamped().sphereOuterRadius == Fractal.sphereRadiusRange.upperBound)
+        #expect(tooBig.clamped().sphereInnerRadius == 0)
     }
 
     @Test func tooFewPlanesAreToppedUp() {

@@ -1,8 +1,8 @@
 /// The fractal's settings: the editable KIFS fold stack in `Shaders/DistanceEstimate.h`.
 /// One iteration is: pre-transform (its rotation grown by `rotationStep` each iteration), fold
 /// through each plane in turn (optionally a second time, after `shiftBetweenFolds`),
-/// post-transform, scale about the centre. After the last iteration the point is measured
-/// against the base shape.
+/// box fold and sphere fold (step 47a, both optional), post-transform, scale about the centre.
+/// After the last iteration the point is measured against the base shape.
 ///
 /// The defaults are the Fractal Dodecahedron preset's shape (step 17b): icosahedral planes, the
 /// centre on a dodecahedron vertex. Until then they were the reference shader's shape
@@ -42,6 +42,18 @@ nonisolated struct Fractal: Codable, Equatable {
     /// it (nothing is written without one). Choosing another Shape in the inspector, or Reset, ends it.
     /// nil is no morph.
     var shapeMorph: ShapeMorph?
+    /// The box fold (step 47a): after the planes in every iteration, every coordinate beyond
+    /// ±`boxFoldLimit` is mirrored back inside, as if a cube had mirrors for faces (the
+    /// Mandelbox's first fold).
+    var boxFold = false
+    var boxFoldLimit: Double = 1
+    /// The sphere fold (step 47a): after the box fold, space inside `sphereOuterRadius` is
+    /// turned inside out about that sphere; inside `sphereInnerRadius` it is scaled by a constant
+    /// instead. Rounds and hollows the shape (the Mandelbox's second fold). The defaults are the
+    /// Mandelbox's own 1 and 0.5.
+    var sphereFold = false
+    var sphereInnerRadius: Double = 0.5
+    var sphereOuterRadius: Double = 1
 
     /// 0 is the bare final shape. Past 20 the detail is far below a pixel at any useful distance.
     static let iterationRange: ClosedRange<Int> = 0...20
@@ -58,6 +70,11 @@ nonisolated struct Fractal: Codable, Equatable {
     static let centreRange: ClosedRange<Double> = -2...2
     /// The sliders cover the twists that keep a shape readable; boxes take any angle.
     static let rotationStepRange: ClosedRange<Double> = -180...180
+    /// Below about 0.05 the box fold leaves nothing but specks; past 4 it no longer reaches
+    /// any point near the shape.
+    static let boxFoldLimitRange: ClosedRange<Double> = 0.05...4
+    /// Both radii. The inner one is kept no bigger than the outer.
+    static let sphereRadiusRange: ClosedRange<Double> = 0...4
 }
 
 // MARK: Loading
@@ -89,6 +106,11 @@ nonisolated extension Fractal {
         }
         // A damaged morph is dropped rather than refusing the file: the first shape still draws.
         shapeMorph = (try? c.decodeIfPresent(ShapeMorph.self, forKey: .shapeMorph)) ?? nil
+        boxFold = try c.decodeIfPresent(Bool.self, forKey: .boxFold) ?? d.boxFold
+        boxFoldLimit = try c.decodeIfPresent(Double.self, forKey: .boxFoldLimit) ?? d.boxFoldLimit
+        sphereFold = try c.decodeIfPresent(Bool.self, forKey: .sphereFold) ?? d.sphereFold
+        sphereInnerRadius = try c.decodeIfPresent(Double.self, forKey: .sphereInnerRadius) ?? d.sphereInnerRadius
+        sphereOuterRadius = try c.decodeIfPresent(Double.self, forKey: .sphereOuterRadius) ?? d.sphereOuterRadius
     }
 
     private enum LegacyKeys: String, CodingKey {
@@ -115,6 +137,9 @@ nonisolated extension Fractal {
         fractal.scale = scale.clamped(to: Self.scaleRange)
         fractal.centre = centre.clampedComponents(to: Self.centreRange)
         fractal.shape = shape.clamped()
+        fractal.boxFoldLimit = boxFoldLimit.clamped(to: Self.boxFoldLimitRange)
+        fractal.sphereOuterRadius = sphereOuterRadius.clamped(to: Self.sphereRadiusRange)
+        fractal.sphereInnerRadius = min(sphereInnerRadius.clamped(to: Self.sphereRadiusRange), fractal.sphereOuterRadius)
         // A morph exists only strictly between its ends: at 0 it is just the shape, at 1 the other.
         if let morph = shapeMorph {
             fractal.shapeMorph = nil

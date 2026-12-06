@@ -14,6 +14,7 @@ struct Inspector: View {
     @AppStorage("section.fractal") var showsFractal = true
     @AppStorage("section.baseShape") var showsBaseShape = true
     @AppStorage("section.foldPlanes") var showsFoldPlanes = false
+    @AppStorage("section.boxAndSphereFolds") var showsBoxAndSphereFolds = false
     @AppStorage("section.preTransform") var showsPreTransform = false
     @AppStorage("section.postTransform") var showsPostTransform = false
     @AppStorage("section.material") var showsColour = true  // the key from before step 34a split it
@@ -54,6 +55,7 @@ struct Inspector: View {
                         fractalSection
                         baseShapeSection
                         foldPlanesSection
+                        boxAndSphereFoldsSection
                         transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)
                         transformSection("Post-transform", \.postTransform, isExpanded: $showsPostTransform)
                     case .surface:

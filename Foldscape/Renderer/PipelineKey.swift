@@ -10,7 +10,8 @@ nonisolated struct PipelineKey: Hashable {
     /// Fold passes above 1 (a third function constant, step 11a).
     var foldsRepeat = false
     /// The megastructure options: a base shape other than the plain box, a rotation step,
-    /// the second fold or a shape morph (`Fractal.usesExtendedStack`, a fourth function constant, step 11b).
+    /// the second fold or a shape morph; or the box or sphere fold (`Fractal.usesExtendedStack`,
+    /// a fourth function constant, step 11b).
     var extendedStack = false
 
     init(iterations: Int, planeCount: Int, foldsRepeat: Bool = false, extendedStack: Bool = false) {

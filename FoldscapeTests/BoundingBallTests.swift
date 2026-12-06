@@ -36,6 +36,24 @@ struct BoundingBallTests {
         }
     }
 
+    /// The box fold pulls points in by up to 2√3 × its limit; the sphere fold only pushes them out
+    /// (step 47a). Random settings with one or both on, across their full ranges.
+    @Test func boxAndSphereFoldsStayInsideTheBoundingBall() throws {
+        let gpu = try GPU()
+        var random = SplitMix64(seed: 47)
+        for trial in 0..<45 {
+            var fractal = Self.randomFractal(using: &random)
+            fractal.boxFold = trial % 3 != 2
+            fractal.boxFoldLimit = Double.random(in: Fractal.boxFoldLimitRange, using: &random)
+            fractal.sphereFold = trial % 3 != 1
+            fractal.sphereOuterRadius = Double.random(in: Fractal.sphereRadiusRange, using: &random)
+            fractal.sphereInnerRadius = Double.random(in: 0...fractal.sphereOuterRadius, using: &random)
+            if trial % 5 == 0 { fractal.scale = 1 }
+            let smallest = try Self.smallestEstimate(for: fractal, gpu)
+            #expect(smallest > 0, "trial \(trial): an estimate of \(smallest) on or outside the ball, settings \(fractal)")
+        }
+    }
+
     /// A morph (step 12b) from each shape kind to every kind, at several amounts. Tight on
     /// purpose: no shifts and a small centre, so the ball is the shapes' reach, and one shape small,
     /// the other big (either end), so dropping the second shape's reach fails the test. Half at

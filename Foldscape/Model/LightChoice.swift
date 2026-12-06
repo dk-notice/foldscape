@@ -70,3 +70,25 @@ nonisolated extension Lighting {
         return solo
     }
 }
+
+nonisolated extension LightChoice {
+    /// The `SettingName` paths of this light's values: the sun's own names, or an extra light's
+    /// place in the list ("lights[1]", which covers "lights[1].brightness"). The sun's are also
+    /// in the Lights section's `marks:` (`Inspector+Lights.swift`): a new sun setting goes in both.
+    var settingPaths: [String] {
+        switch self {
+        case .sun: ["sunAzimuth", "sunElevation", "sunFollowsCamera", "sunSize", "sunBrightness", "sunColour"]
+        case .extra(let index): ["lights[\(index)]"]
+        }
+    }
+}
+
+nonisolated extension Lighting {
+    /// The first light whose values are among `animated` (`SettingMarks.animated`), when `shown`'s
+    /// aren't; nil when `shown` changes in the clip or no light does. With "only animated" on, the
+    /// Light tab shows only the shown light's rows, so it moves to one that has some.
+    func animatedLight(insteadOf shown: LightChoice, animated: Set<String>) -> LightChoice? {
+        func changes(_ choice: LightChoice) -> Bool { SettingMarks.covers(animated, any: choice.settingPaths) }
+        return changes(shown) ? nil : choices.first(where: changes)
+    }
+}

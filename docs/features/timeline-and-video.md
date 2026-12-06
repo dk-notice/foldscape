@@ -102,7 +102,9 @@ and [Timeline menu](../controls.md#timeline).
   → Show Only Animated Settings) shows only the rows with a red dot. A section with nothing
   animated goes, one with something animated shows open even if it was closed (and is closed
   again after), notes and button rows go, and a tab with nothing animated says `Nothing on this
-  tab changes in the clip.` A red dot on a tab's icon says something on it changes. The switch is
+  tab changes in the clip.` The Lights section shows one light's rows at a time, so when the
+  picked light doesn't change but another does, it switches to that one. A red dot on a tab's icon
+  says something on it changes. The switch is
   greyed out while nothing changes, and it is off at each launch.
 - **Play** (Space or ⌥Space) plays from the cursor in real time (from the beginning when the cursor is at the end). **Loop** (on by default) starts
   again at the end. **Smooth camera** (on by default) flows the camera through the keys on a curve;
@@ -368,8 +370,9 @@ lighter than the PNGs.
 
 - `TimelineTests`: no keys give no picture; keys are exact and the ends hold; halfway is the half
   blend; Hold waits; easing shapes; camera distance on a log scale and yaw the short way; the tone
-  map switches halfway; blends stay clamped; adding at a key replaces its scene; keys stay in order
-  and never pass each other; the length never cuts off the last key; the smooth path passes exactly
+  map switches halfway; blends stay clamped; adding at a key replaces its scene; adding with no room a gap
+  from a key (at the clip's very end or start) joins that key; keys stay in order and never pass
+  each other; the length never cuts off the last key; the smooth path passes exactly
   through keys, never overshoots, has no corner at a key and turns the short way; keys at one time
   are pushed apart; the timeline is saved and read back, an empty one isn't written, a bad one is
   clamped or dropped; Previous and Next Key skip the key under the cursor; the playing clock loops
@@ -667,7 +670,8 @@ lighter than the PNGs.
   path into a straight two-key one); a track that never changes keeps only its first. Light ids were left for later: a missing id can come from the light's
   place in the list, so no file change waits on it (step 37a).
 - **Keys are kept at least 0.02 s apart (`Timeline.minimumGap`), also on loading.** Two keys at one
-  time would divide by zero on the smooth camera path (step 12d).
+  time would divide by zero on the smooth camera path (step 12d). A key added with no room a gap
+  away (a key at 9.985 s on a 10 s clip, Add Key at 10 s) joins its neighbour's key instead.
 - **Per-frame noise, offset `n × 65536`.** Chosen by eye from two clips of the fly-around (960 × 600,
   128 samples), one with the grain fixed to the screen and one changing every frame. Their ProRes
   files were the same size, so changing grain cost no bit rate there. 65536 is more samples than

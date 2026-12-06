@@ -16,10 +16,12 @@ extension Inspector {
             numberRow("Sky brightness", \.lighting.skyBrightness, range: Lighting.skyBrightnessRange, bar: .skyBrightness,
                       help: "How bright the sky is. The sky lights the scene too, filling in the shadows; 0 leaves only the lights, against black.")
                 .marked("skyBrightness")
-            row("Sky", help: "The sky's colors near the horizon and overhead. Its light takes these colors, so they tint the shadows too.") {
+            row("Sky", help: Self.skyHelp) {
                 HStack(spacing: 6) {
-                    colourSwatch("Sky Horizon", \.lighting.skyHorizon, range: Lighting.colourRange)
-                    colourSwatch("Sky Zenith", \.lighting.skyZenith, range: Lighting.colourRange)
+                    colourSwatch("Sky Horizon", \.lighting.skyHorizon, range: Lighting.colourRange,
+                                 help: "Horizon: the sky's color low down. " + Self.skyHelp)
+                    colourSwatch("Sky Zenith", \.lighting.skyZenith, range: Lighting.colourRange,
+                                 help: "Zenith: the sky's color overhead. " + Self.skyHelp)
                 }
             }
             .marked("skyHorizon", "skyZenith")
@@ -40,6 +42,8 @@ extension Inspector {
             .marked("bounces")
         }
     }
+
+    private static let skyHelp = "The sky's colors near the horizon and overhead. Its light takes these colors, so they tint the shadows too."
 
     /// The sky, halo and bounces back to their defaults; the lights stay (their own section).
     private func resetSky() {

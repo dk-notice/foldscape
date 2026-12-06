@@ -13,6 +13,7 @@ extension Inspector {
             // The row's whole width, without a label: beside one, Sun · 1 · 2 and three
             // buttons wanted more than the panel has, and every row shifted sideways.
             lightPicker
+                .modifier(ShowsAnimatedLight(state: state))
             row("Direction", help: LightBall.help) {
                 // The ball has no text, so without this the label would sit at its bottom edge.
                 LightBall(state: state).alignmentGuide(.firstTextBaseline) { $0.height / 2 + 4 }
@@ -225,6 +226,24 @@ extension Inspector {
                     .frame(width: 70)
                 Text("°").foregroundStyle(.secondary)
             }
+        }
+    }
+}
+
+/// While "only animated" filters the inspector, picks a light that changes in the clip when the
+/// picked one doesn't: the section shows only the picked light's rows, so it would be left as its
+/// heading and the picker. Only when the filter goes on or what changes in the clip changes, so
+/// picking another light by hand still works. The pick stays when the filter goes off.
+private struct ShowsAnimatedLight: ViewModifier {
+    let state: AppState
+    @Environment(\.settingMarks) private var marks
+    @Environment(\.filtersInspector) private var filters
+
+    func body(content: Content) -> some View {
+        content.onChange(of: filters ? marks.animated : nil, initial: true) { _, animated in
+            guard let animated,
+                  let light = state.scene.lighting.animatedLight(insteadOf: state.shownLight, animated: animated) else { return }
+            state.selectedLight = light
         }
     }
 }

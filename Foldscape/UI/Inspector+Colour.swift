@@ -38,10 +38,12 @@ extension Inspector {
                 numberRow("Fold detail", \.material.foldDetail, range: Material.amountRange, bar: .foldDetail,
                           help: "The size of the color patches. 0: big patches, set by the first folds. 1: small patches that follow fine detail.")
                     .marked("material.foldDetail")
-                row("Banding", help: "Two colors, dark and light, for bands that follow the fractal's structure. Fold color lays the plane colors over them.") {
+                row("Banding", help: Self.bandingHelp) {
                     HStack(spacing: 4) {
-                        colourSwatch("Banding Dark", \.material.dark, range: Material.colourRange)
-                        colourSwatch("Banding Light", \.material.light, range: Material.colourRange)
+                        colourSwatch("Banding Dark", \.material.dark, range: Material.colourRange,
+                                     help: "Dark: the darker banding color. " + Self.bandingHelp)
+                        colourSwatch("Banding Light", \.material.light, range: Material.colourRange,
+                                     help: "Light: the lighter banding color. " + Self.bandingHelp)
                     }
                 }
                 .marked("material.dark", "material.light")
@@ -163,6 +165,8 @@ extension Inspector {
             onDrag: drag(actionName),
             finish: finishEditing(\.gradientFinishes[index], title: title))
     }
+
+    static let bandingHelp = "Two colors, dark and light, for bands that follow the fractal's structure. Fold color lays the plane colors over them."
 
     static let topColourHelp = "A color laid on surfaces that face up, like snow on ledges. Slope amount and Slope angle say how much."
 

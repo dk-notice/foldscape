@@ -203,7 +203,8 @@ nonisolated struct Timeline: Equatable {
     /// `scene`'s settings. A track with a key there changes it. A new key takes `easing` if given,
     /// otherwise the easing of the moment already there (so its mark keeps its shape), otherwise
     /// that of the track's key before it, and Steady before the first. A time too close
-    /// to a neighbouring moment moves just far enough away. Returns the key's time.
+    /// to a neighbouring moment moves just far enough away, or joins it where there is no room.
+    /// Returns the key's time.
     @discardableResult
     mutating func addKey(_ scene: SceneModel, at time: Double, in names: [Track.Name] = Track.Name.allCases,
                          easing: Easing? = nil) -> Double {
@@ -216,8 +217,17 @@ nonisolated struct Timeline: Equatable {
             let after = moments.firstIndex { $0.time > time } ?? moments.count
             let lower = after > 0 ? moments[after - 1].time + Self.minimumGap : 0
             let upper = after < moments.count ? moments[after].time - Self.minimumGap : length
-            // Neighbours already closer than two gaps (a hand-edited file): stay where it is.
-            if lower <= upper { time = time.clamped(to: lower...upper) }
+            if lower <= upper {
+                time = time.clamped(to: lower...upper)
+            } else {
+                // No room a gap from both sides (a key just inside the clip's end or start, or
+                // neighbours crammed in a hand-edited file): join the nearest moment, which keeps
+                // the gap `clamped()` would otherwise force open on the next load.
+                let m = [after - 1, after].filter(moments.indices.contains)
+                    .min { abs(moments[$0].time - time) < abs(moments[$1].time - time) }!
+                time = moments[m].time
+                momentEasing = moments[m].easing
+            }
         }
         for t in tracks.indices where names.contains(tracks[t].name) {
             let value = tracks[t].name.isolated(scene)

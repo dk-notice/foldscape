@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (bug: damaged timeline or mixer, after `v1.4`)
+Updated: 2026-12-05 (light step after `v1.4`)
 Last workflow retro: 2026-12-05, afternoon (`/workflow-retro`, after step 38c; the next one covers what came after)
 
 <!-- template:start state-rules -->
@@ -27,11 +27,13 @@ Keeping it short without losing anything:
   `scripts/release.sh` (`docs/features/releases.md`).
 - **After 1.4** (owner's order, 2026-12-05): the damaged-file bug is fixed (a damaged timeline key
   or mixer is left out with an alert and the window opens Untitled; `EveryDocumentPartTests`
-  guards new document parts). Next, one `/light-step`: the two timeline bugs left in
-  `docs/bugs.md` and two inspector tweaks. Then Batch 5, shape review (`docs/plan.md`; re-read its
+  guards new document parts). Then a `/light-step` fixed the two timeline bugs (a key drag cut
+  short, Add Key with no room) and two inspector tweaks (only animated and the Lights section,
+  Sky and Banding swatch tooltips). Next: Batch 5, shape review (`docs/plan.md`; re-read its
   outline with the owner first). Finished batches and steps are in `docs/plan.md`'s table.
-- **To check by hand:** the damaged-file alert hasn't been seen on screen (computer-use access
-  wasn't answered): open a `.foldscape` file with one key's setting edited to text.
+- **To check by hand** (from the light step, not seen on screen): hovering a Sky or Banding swatch shows the row's
+  explanation; with Only Animated on and only Light 2 animated, the Lights tab shows Light 2's
+  rows; deleting a key (⌥⌘⌫) while dragging it, then editing, gives an undo step.
 - **No CI** (owner, 2026-12-05): `CLAUDE.md`, "Testing in this project".
 
 ## Where things are

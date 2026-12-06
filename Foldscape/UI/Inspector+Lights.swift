@@ -232,16 +232,18 @@ extension Inspector {
 
 /// While "only animated" filters the inspector, picks a light that changes in the clip when the
 /// picked one doesn't: the section shows only the picked light's rows, so it would be left as its
-/// heading and the picker. The pick stays when the filter goes off: it is the light last seen.
+/// heading and the picker. Only when the filter goes on or what changes in the clip changes, so
+/// picking another light by hand still works. The pick stays when the filter goes off.
 private struct ShowsAnimatedLight: ViewModifier {
     let state: AppState
     @Environment(\.settingMarks) private var marks
     @Environment(\.filtersInspector) private var filters
 
     func body(content: Content) -> some View {
-        let light = filters ? state.scene.lighting.animatedLight(insteadOf: state.shownLight, animated: marks.animated) : nil
-        content.onChange(of: light, initial: true) {
-            if let light { state.selectedLight = light }
+        content.onChange(of: filters ? marks.animated : nil, initial: true) { _, animated in
+            guard let animated,
+                  let light = state.scene.lighting.animatedLight(insteadOf: state.shownLight, animated: animated) else { return }
+            state.selectedLight = light
         }
     }
 }

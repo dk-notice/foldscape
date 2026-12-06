@@ -31,9 +31,9 @@ struct TimelineRuler: View {
     /// The middle of key row `index`.
     private static func rowY(_ index: Int) -> CGFloat { rulerHeight + (CGFloat(index) + 0.5) * rowHeight }
 
-    /// The dragged key, its time when its drag began, and whether the cursor sat on it then (then
+    /// The dragged key and its row, its time when its drag began, and whether the cursor sat on it then (then
     /// it moves with it); nil while no key is being dragged.
-    @State private var keyDrag: (id: Timeline.Moment.ID, start: Double, movesCursor: Bool)?
+    @State private var keyDrag: (id: Timeline.Moment.ID, row: KeyRow, start: Double, movesCursor: Bool)?
     /// What the cursor or key last snapped to: the trackpad ticks when it catches a new one.
     @State private var snapped: Double?
     /// Each key's hover list, kept between redraws.
@@ -253,8 +253,10 @@ struct TimelineRuler: View {
             .contextMenu { keyMenu(key, row: row) }
             // A key that goes mid-drag (Delete Key or ⌘Z with the mouse still down) gets no end
             // of its gesture; without this the undo step would stay open and later edits would
-            // record none (as `SliderBar` guards its own drag).
-            .onDisappear { if keyDrag?.id == key.id { endKeyDrag() } }
+            // record none (as `SliderBar` guards its own drag). Its row too: the All keys row
+            // shows a moment under its first key's id, so a lane key's id can be on both rows,
+            // and the All keys mark goes when the dragged key joins another track's moment.
+            .onDisappear { if let drag = keyDrag, drag.id == key.id, drag.row == row { endKeyDrag() } }
             .accessibilityElement()
             .accessibilityLabel("\(row.keyName) at \(Self.label(key.time)) seconds")
             .accessibilityValue(key.easing.name)
@@ -367,10 +369,10 @@ struct TimelineRuler: View {
                 // The key moves during the drag: measure from where it was when the drag began.
                 if keyDrag == nil {
                     FileMenu.endTyping()
-                    keyDrag = (key.id, key.time, Timeline.isSameMoment(state.currentTime, key.time))
+                    keyDrag = (key.id, row, key.time, Timeline.isSameMoment(state.currentTime, key.time))
                     state.beginEditDrag()
                 }
-                let (_, start, movesCursor) = keyDrag!
+                let (_, _, start, movesCursor) = keyDrag!
                 let wanted = (start + value.translation.width / scale.pointsPerSecond).clamped(to: 0...scale.length)
                 // The two half seconds either side: the only ones that can be nearest.
                 let halfBelow = (wanted * 2).rounded(.down) / 2

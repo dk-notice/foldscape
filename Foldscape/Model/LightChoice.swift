@@ -73,7 +73,8 @@ nonisolated extension Lighting {
 
 nonisolated extension LightChoice {
     /// The `SettingName` paths of this light's values: the sun's own names, or an extra light's
-    /// place in the list ("lights[1]", which covers "lights[1].brightness").
+    /// place in the list ("lights[1]", which covers "lights[1].brightness"). The sun's are also
+    /// in the Lights section's `marks:` (`Inspector+Lights.swift`): a new sun setting goes in both.
     var settingPaths: [String] {
         switch self {
         case .sun: ["sunAzimuth", "sunElevation", "sunFollowsCamera", "sunSize", "sunBrightness", "sunColour"]

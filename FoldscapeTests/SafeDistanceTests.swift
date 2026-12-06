@@ -1,0 +1,96 @@
+import Metal
+import Testing
+@testable import Foldscape
+
+/// The marcher steps as far as the distance estimate says, so an estimate bigger than the true
+/// distance steps through the surface: holes and specks in the picture. Plane folds, the box fold,
+/// turns, shifts and a uniform scale can't do that (docs/math.md, "The distance estimate"). The
+/// sphere fold stretches space unevenly, and its running derivative (step 47a) is the standard
+/// approximation (Syntopia, "Distance Estimated 3D Fractals VI"), not a bound. These try it from
+/// points spread through the bounding ball: a point inside the shape closer than a start's
+/// estimate is an overshoot (`SafeDistanceCheck.metal`).
+struct SafeDistanceTests {
+    static let points: [SIMD4<Float>] = {
+        var random = SplitMix64(seed: 47)
+        return (0..<2048).map { _ in
+            SIMD4(Float.random(in: -1...1, using: &random), Float.random(in: -1...1, using: &random),
+                  Float.random(in: -1...1, using: &random), 0)
+        }
+    }()
+
+    /// The shapes people start from: the default shape with each fold, and Mandelbox-like ones.
+    static var everyday: [(String, Fractal)] {
+        var box = Fractal(), sphere = Fractal(), both = Fractal()
+        box.boxFold = true
+        sphere.sphereFold = true
+        both.boxFold = true
+        both.sphereFold = true
+        var mandelbox = Fractal.reference
+        mandelbox.scale = 2
+        mandelbox.centre = [1, 1, 1]
+        mandelbox.boxFold = true
+        mandelbox.sphereFold = true
+        var tight = mandelbox
+        tight.sphereInnerRadius = 0
+        tight.sphereOuterRadius = 2
+        tight.boxFoldLimit = 0.5
+        return [("default", Fractal()), ("box", box), ("sphere", sphere), ("both", both),
+                ("mandelbox-like", mandelbox), ("tight", tight)]
+    }
+
+    @Test func theEverydayShapesNeverOvershoot() throws {
+        let gpu = try BoundingBallTests.GPU()
+        for (name, fractal) in Self.everyday {
+            let nearest = try Self.nearestInside(for: fractal, gpu)
+            let overshoots = nearest.count { $0 < 1 }
+            #expect(overshoots == 0, "\(name): \(overshoots) of \(nearest.count) starts have a point inside the shape at \(nearest.min() ?? 1) × their estimate")
+        }
+    }
+
+    /// Random settings from the whole range, 8 iterations or more. Some overshoot: of 300 tried
+    /// (before the 0.9 step share), 14 had a point inside the shape, the nearest at 0.6 × the estimate,
+    /// mostly at scales below 1.6. Fewer iterations overshoot more (down to 0.5 × at 2 to 6). The
+    /// bound catches a broken derivative, which overshoots far more (docs/features/shape.md, Known limits).
+    @Test func randomShapesOvershootByLessThanHalf() throws {
+        let gpu = try BoundingBallTests.GPU()
+        var random = SplitMix64(seed: 48)
+        for trial in 0..<60 {
+            var fractal = BoundingBallTests.randomFractal(using: &random)
+            fractal.iterations = Int.random(in: 8...20, using: &random)
+            fractal.boxFold = trial % 4 != 3
+            fractal.boxFoldLimit = Double.random(in: Fractal.boxFoldLimitRange, using: &random)
+            fractal.sphereFold = trial % 4 != 2
+            fractal.sphereOuterRadius = Double.random(in: Fractal.sphereRadiusRange, using: &random)
+            fractal.sphereInnerRadius = Double.random(in: 0...fractal.sphereOuterRadius, using: &random)
+            let nearest = try Self.nearestInside(for: fractal, gpu).min() ?? 1
+            #expect(nearest >= 0.5, "trial \(trial): a point inside the shape at \(nearest) × the estimate, settings \(fractal)")
+        }
+    }
+
+    /// Per start point: the nearest distance, as a share of its estimate, at which a point inside
+    /// the shape was found (1: none).
+    static func nearestInside(for fractal: Fractal, _ gpu: BoundingBallTests.GPU) throws -> [Float] {
+        let function = try gpu.library.makeFunction(name: "safeDistanceCheck",
+                                                    constantValues: PipelineKey(for: fractal).constantValues)
+        let pipeline = try gpu.device.makeComputePipelineState(function: function)
+        let count = points.count
+        let output = try #require(gpu.device.makeBuffer(length: count * MemoryLayout<Float>.stride,
+                                                         options: .storageModeShared))
+        let input = try #require(gpu.device.makeBuffer(bytes: points, length: count * MemoryLayout<SIMD4<Float>>.stride,
+                                                        options: .storageModeShared))
+        let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
+        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
+        var uniforms = FractalUniforms(fractal)
+        encoder.setComputePipelineState(pipeline)
+        encoder.setBytes(&uniforms, length: MemoryLayout<FractalUniforms>.stride, index: 0)
+        encoder.setBuffer(input, offset: 0, index: 1)
+        encoder.setBuffer(output, offset: 0, index: 2)
+        encoder.dispatchThreads(MTLSize(width: count, height: 1, depth: 1),
+                                threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
+        encoder.endEncoding()
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        let values = output.contents().bindMemory(to: Float.self, capacity: count)
+        return Array(UnsafeBufferPointer(start: values, count: count))
+    }
+}

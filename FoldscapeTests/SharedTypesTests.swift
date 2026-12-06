@@ -139,7 +139,8 @@ struct LightingUniformsLayoutTests {
 /// 1072, the post-transform at 1088, the shift between folds and the centre at 1152 and 1168, then
 /// scale, fold passes and folds-twice at 1184–1192, the 24-byte base shape at 1196, the morph's
 /// second shape at 1220 and its amount at 1244, then the placement (step 23c) at its 16-byte
-/// alignment, 1248: its matrix (48), position (16) and size, 80 bytes with padding. 1328 in all.
+/// alignment, 1248: its matrix (48), position (16) and size, 80 bytes with padding. Then the box and
+/// sphere folds (step 47a) at 1328–1344, five 4-byte values, padded to 1360 in all.
 struct FractalUniformsLayoutTests {
     @Test func fractalUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<FractalTransformUniforms>.offset(of: \.translation) == 48)
@@ -163,7 +164,12 @@ struct FractalUniformsLayoutTests {
         #expect(MemoryLayout<PlacementUniforms>.offset(of: \.position) == 48)
         #expect(MemoryLayout<PlacementUniforms>.offset(of: \.size) == 64)
         #expect(MemoryLayout<PlacementUniforms>.stride == 80)
-        #expect(MemoryLayout<FractalUniforms>.stride == 1328)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.boxFold) == 1328)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.boxFoldLimit) == 1332)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.sphereFold) == 1336)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.sphereInnerRadius) == 1340)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.sphereOuterRadius) == 1344)
+        #expect(MemoryLayout<FractalUniforms>.stride == 1360)
     }
 
     /// The model's plane limit and the GPU struct's slots must agree.

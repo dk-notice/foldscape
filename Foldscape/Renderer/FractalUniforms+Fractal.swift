@@ -39,6 +39,11 @@ extension FractalUniforms {
             morphAmount = Float(morph.amount.clamped(to: 0...1))
         }
         self.placement = PlacementUniforms(placement)
+        boxFold = fractal.boxFold ? 1 : 0
+        boxFoldLimit = Float(fractal.boxFoldLimit)
+        sphereFold = fractal.sphereFold ? 1 : 0
+        sphereInnerRadius = Float(fractal.sphereInnerRadius)
+        sphereOuterRadius = Float(fractal.sphereOuterRadius)
     }
 }
 
@@ -65,4 +70,8 @@ nonisolated extension Fractal {
             || shape.kind != .box || shape.rounding != 0 || shape.cutRadius != 0
             || shapeMorph != nil
     }
+
+    /// Whether the box or sphere fold is on (step 47a): pipelines compiled with them (a function
+    /// constant of its own: under the megastructure's, they made the Megastructure 28% slower).
+    var usesBoxAndSphereFolds: Bool { boxFold || sphereFold }
 }

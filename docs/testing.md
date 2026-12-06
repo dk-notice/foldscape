@@ -12,7 +12,7 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 633 tests, 612 passed,
+The script builds the app, runs the tests and prints one line (`Passed: 638 tests, 617 passed,
 0 failed, 21 skipped (20 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
@@ -20,7 +20,7 @@ Testing name without `()` runs nothing (it adds them), and an old result is easy
 new one (it deletes the last one first).
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 633 tests;
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 638 tests;
 the 21 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
 argument: Xcode's test navigator lists each argument as its own case, while the script's total
 counts each test once. (`scripts/check-docs.py` fails
@@ -51,7 +51,7 @@ Suites are named as in the code; a file can hold several (`FogTests.swift` holds
 
 | Area | Suites | What they check |
 |---|---|---|
-| [Shape](features/shape.md) | `SymmetryTests`, `FoldPassesRenderTests`, `FoldPlaneAngleTests`, `IterationDetailTests`, `BoundingBallTests`, `ColourSourcesTests`, `ExtendedStackTests`, `FractalUniformsLayoutTests` | symmetry planes sort every point; named polyhedra; fold passes; plane angles; each iteration adds detail close up; the shape (and every morph) stays inside its bounding ball; the plane that mirrored a point gives its color; on a plain shape, the kernel picked for each setting changed alone gives the same distances as the one with every megastructure option |
+| [Shape](features/shape.md) | `SymmetryTests`, `FoldPassesRenderTests`, `FoldPlaneAngleTests`, `IterationDetailTests`, `BoundingBallTests`, `SafeDistanceTests`, `ColourSourcesTests`, `ExtendedStackTests`, `FractalUniformsLayoutTests` | symmetry planes sort every point; named polyhedra; fold passes; plane angles; each iteration adds detail close up; the shape (and every morph, and the box and sphere folds) stays inside its bounding ball; with the sphere fold the distance estimate overshoots not at all on the everyday shapes and by less than half on random ones; the plane that mirrored a point gives its color; on a plain shape, the kernel picked for each setting changed alone gives the same distances as the one with every megastructure option |
 | [Placement](features/placement.md) | `PlacementTests`, `PlacementPictureTests` | angles survive the matrix; loading, clamping and blending; dragging follows the pointer and is one undo step; the shader's world-to-fractal maths |
 | [Surface](features/surface.md) | `GradientTests`, `GradientAgreementTests`, `GradientSizeTests`, `HSBColourTests`, `GlossTests`, `GlossRenderTests`, `MaterialPresetTests`, `FinishTests` | Oklab ramps; gradient sets; the inspector's gradient strip matches the shader's gradient for every set and color count; material presets (in range, a finish keeps the colors and switches per-color finishes off, a metal is one plain color, one undo step, blended by the mixer); Roughness and Metal per color (the same finish on every color renders as on the whole surface, one metal color makes a picture apart from both all matte and all metal, the top color has its own, switching on copies the surface's values, what counts as shiny for Glitter smoothing, one undo step per edit); the gradient doesn't change with render size; the color wheel's maths; a surface with a shine keeps a white surface's light exactly, by bounces and by lights alike; the sun's highlight falls where a mirror would show it; a short render of a shiny ground has few speckles; Glitter smoothing calms a polished shape with fine detail and leaves a flat face alone; no jump just below Roughness 1; a rough grey metal is as dark as reference values say; a clear coat splits a white surface's light and adds none, darkens a grey as worked out, and puts a sharp highlight over a rough metal's wide one |
 | [Lights](features/lights.md) | `SunControlTests`, `LightBallTests`, `ExtraLightTests`, `LightHandlingTests`, `LightingTests`, `LightColoursTests`, `LightingUniformsLayoutTests` | the light and material uniforms' layout and limits; Follows camera; the light ball places and reads lights; extra lights saved, blended, rendered (two colored lights, a headlight's fall-off and beam against their formulas, and one carried ahead of the camera); the headlight's switch; Solo; dragging; undo; the light shown while only animated settings show, and a light added between keys counted as animated |

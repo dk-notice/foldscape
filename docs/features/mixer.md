@@ -93,6 +93,10 @@ in the setting's range. The rules:
   then the normals blend. Fold passes take the larger. Fold twice is on if either end has it, the
   other end's shift starting at 0 (no change for the symmetric presets, a small jump for hand-made
   planes).
+- **Box and sphere folds:** Box fold is on if either end has it, at the limit of the end that has it
+  (both on or both off: the limits blend), so it jumps on as soon as the mix leaves the end without it.
+  Sphere fold is on if either end has it, the other end's radii starting at 0, which turns nothing inside
+  out: the fold grows in smoothly.
 - **Base shapes:** the same kind and cut axis (or a cut on one end only) blend setting by setting;
   otherwise the shape morphs from A's towards B's (below). An end that is already a morph merges
   with matching shapes; with more than two shapes that don't blend with each other, the two heaviest
@@ -257,7 +261,7 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
 - **No function constant for the morph.** The morph check costs megastructure-style scenes about 4 %
   (7.3–7.4 → 7.6–7.9 ms per sample; the default scene, with the extended shader off, was unchanged
   at 15.4; measured at step 12b, 1600 × 1000, 64 samples, best of 5, three alternating rounds). A
-  constant of its own would double the possible pipelines (504 → 1008) to win that back
+  constant of its own would double the possible pipelines (then 504 → 1008) to win that back
   (step 12b).
 - **Only two shape slots, so a third shape pushes out the lightest.** A kept morph is two weighted
   shapes; mixing it towards a third kind keeps the two heaviest. So a kept morph carries on

@@ -27,6 +27,11 @@ constant bool foldsRepeat = is_function_constant_defined(foldsRepeatValue) && fo
 // With it off the iteration is exactly step 11a's. Unset counts as off.
 constant bool extendedStackValue [[function_constant(FunctionConstantExtendedStack)]];
 constant bool extendedStack = is_function_constant_defined(extendedStackValue) && extendedStackValue;
+// Whether the box or sphere fold is on (step 47a). A function constant of its own because, under
+// extendedStack, their code made the Megastructure 28% slower with both off (6.35 → 8.13 ms per
+// sample). With it off the iteration is exactly the one before. Unset counts as off.
+constant bool boxAndSphereFoldsValue [[function_constant(FunctionConstantBoxAndSphereFolds)]];
+constant bool boxAndSphereFolds = is_function_constant_defined(boxAndSphereFoldsValue) && boxAndSphereFoldsValue;
 
 // How far the base shape reaches from the origin, with a margin. Rounding and the cut only
 // take material away, so they never make it bigger. The box keeps step 2's 1.8 (√3 + 4%).
@@ -71,6 +76,10 @@ static inline float boundingRadius(constant FractalUniforms& fractal)
     if (extendedStack && fractal.morphAmount > 0.0) reach = max(reach, baseShapeReach(fractal.morphShape));
     float shift = length(fractal.preShift) + length(fractal.postTransform.translation);
     if (extendedStack && fractal.foldsTwice != 0) shift += length(fractal.shiftBetweenFolds);
+    // The box fold pulls each coordinate in by at most twice the limit (boxFold() below), so it
+    // counts as a shift of up to 2√3 × limit. The sphere fold only ever pushes points outward
+    // (sphereFold() below), which can't bring a far point back, so it needs nothing here.
+    if (boxAndSphereFolds && fractal.boxFold != 0) shift += 2.0 * 1.7320508 * fractal.boxFoldLimit;
     const float c = length(fractal.centre);
     if (s >= 1.1) {
         const float spread = c + shift * s / (s - 1.0);
@@ -151,6 +160,33 @@ static inline float3 fold(float3 p, float3 n)
     return p - 2.0 * min(0.0, dot(p, n)) * n;
 }
 
+// The box fold (Tom Lowe's Mandelbox, 2010; Syntopia, "Distance Estimated 3D Fractals VI"):
+// mirror every coordinate beyond ±limit back inside, as if the cube of half-side `limit` had
+// mirrors for faces. A coordinate in [limit, 3·limit] lands in [−limit, limit]; beyond that it
+// moves in by 2·limit; inside it stays. Each piece is a mirror, so distances don't change.
+static inline float3 boxFold(float3 p, float limit)
+{
+    return clamp(p, -limit, limit) * 2.0 - p;
+}
+
+// The sphere fold (same sources): inside the outer radius R, turn space inside out about it,
+// p → p·R²/|p|²; inside the inner radius m, scale by the constant R²/m² instead, so the middle
+// doesn't blow up. Outside R nothing changes. Either way a point only moves outward. It
+// stretches space by the same factor k in every direction (an inversion keeps angles), so
+// multiplying `stretch` by k keeps the distance estimate in step: Buddhi's running derivative.
+// The tiny floor keeps an inner radius of 0 from dividing by zero at the very centre.
+static inline float3 sphereFold(float3 p, thread float& stretch, float inner, float outer)
+{
+    const float r2 = dot(p, p), outer2 = outer * outer;
+    if (r2 >= outer2) return p;
+    const float k = outer2 / max(r2, max(inner * inner, 1e-12));
+    stretch *= k;
+    return p * k;
+}
+
+// How much of the estimate is safe to step while the sphere fold is on (iterate(), below).
+constant float sphereFoldStepShare = 0.9;
+
 // What the formula records about a point while iterating, for colour.
 //   trap         the smallest |p|² the point reached (the orbit trap)
 //   reflections  per fold plane: the weighted count of iterations in which that plane
@@ -212,7 +248,8 @@ static inline void foldThroughPlanes(thread float3& p, constant FractalUniforms&
 // folds twice with a shift after each, and a slab or ring as the base shape.
 // Folds and rotations don't change distances, and shifts move every point alike; only the
 // scaling stretches distances, by exactly the scale s per iteration, so dividing the base
-// shape's distance by sⁿ gives a safe distance estimate.
+// shape's distance by sⁿ gives a safe distance estimate. The sphere fold (step 47a) stretches
+// too, by a factor that depends on the point, so `stretch` is kept per point: sⁿ without it.
 //
 // Also fills in the fold history. distanceEstimate() ignores it, and the compiler drops
 // that arithmetic there.
@@ -236,6 +273,9 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
             p += fractal.shiftBetweenFolds;
             foldThroughPlanes(p, fractal, weight, history);
         }
+        if (boxAndSphereFolds && fractal.boxFold != 0) p = boxFold(p, fractal.boxFoldLimit);
+        if (boxAndSphereFolds && fractal.sphereFold != 0)
+            p = sphereFold(p, stretch, fractal.sphereInnerRadius, fractal.sphereOuterRadius);
         p = fractal.postTransform.rotation * p + fractal.postTransform.translation;
         p = scale * p - (scale - 1.0) * fractal.centre;
         stretch *= scale;
@@ -256,6 +296,12 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
     } else {
         d = boxDistance(p, float3(fractal.shape.size));
     }
+    // The sphere fold's running derivative is the standard approximation, not a bound: on random
+    // shapes a point inside the shape sometimes lies nearer than the estimate (SafeDistanceTests,
+    // step 47a). Stepping only part of the way trims most of that. Only while the fold can do
+    // anything: with the inner radius at the outer one (both 0 as a mix fades it in) k is 1.
+    if (boxAndSphereFolds && fractal.sphereFold != 0 && fractal.sphereInnerRadius < fractal.sphereOuterRadius)
+        d *= sphereFoldStepShare;
     return d / stretch;
 }
 

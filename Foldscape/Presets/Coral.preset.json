@@ -13,6 +13,8 @@
       "yaw" : -126
     },
     "fractal" : {
+      "boxFold" : false,
+      "boxFoldLimit" : 1,
       "centre" : [
         1,
         1,
@@ -86,7 +88,10 @@
         0,
         0,
         0
-      ]
+      ],
+      "sphereFold" : false,
+      "sphereInnerRadius" : 0.5,
+      "sphereOuterRadius" : 1
     },
     "ground" : {
       "amount" : 1,

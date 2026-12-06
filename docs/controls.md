@@ -182,7 +182,7 @@ The rows work the same everywhere:
     count are steppers.
 - **Color swatches:** click one for a color wheel (hue around, saturation from the middle out), a
   brightness slider and boxes for exact hue, saturation and brightness.
-- **Checkboxes** turn a feature on or off. Show fog, Show ground, Show glow and Fold twice also hide their rows while off.
+- **Checkboxes** turn a feature on or off. Show fog, Show ground, Show glow, Fold twice, Box fold and Sphere fold also hide their rows while off.
 - **Tooltips:** rest the pointer on any row of any tab (its label or its control) for a sentence
   on what it does and which way to move it.
 
@@ -197,6 +197,7 @@ How the panel is built, how it was checked and why it is laid out this way:
 | **Fractal** | Iterations (0–20: how many times the folds repeat), Scale (1–3: how much each iteration shrinks), Center x, y, z (the point scaled about; off at scale 1). |
 | **Base Shape** | The shape that gets copied: Box, Bevelled box, Cylinder, Ring or Slab. Size; Thickness or Tube; Rounding or Bevel; Cut radius (cuts a cylinder out of it) and, once that is above 0, Cut along x, y or z. Rows a shape doesn't use are hidden. After Keep Mix part-way between two shapes, a line says "Morphing N % towards …". |
 | **Fold Planes** | **Symmetry** menu: Tetrahedral, Octahedral or Icosahedral, each with the center on a Vertex, Edge, Face or Truncated (the menu names the solid each gives, e.g. "Vertex: Dodecahedron"); "Custom" once a plane is edited. **Fold passes** (1–5; icosahedral needs 5). Each plane: the direction it faces (read only, x, y, z) with a − to remove it, then Azimuth and Elevation; **Add Plane** (2–7 planes). **Fold twice**: fold through the planes again in each iteration, after **Shift between** x, y, z. |
+| **Box and Sphere Folds** | **Box fold** with its **Fold limit** (typed 0.05–4, bar 0.25–2): mirror each coordinate beyond ±limit at that face of a cube, after the planes. **Sphere fold** with its **Outer radius** (typed 0–4, bar 0–2) and **Inner radius** (typed up to the outer radius, bar 0–1): turn space inside out within the outer radius. Together they give Mandelbox-like shapes. |
 | **Pre-transform** | Applied before the folds in each iteration: Rotation about x, y, z, Shift x, y, z, and Rotation step x, y, z (each iteration turns this much further than the one before). |
 | **Post-transform** | Applied after the folds: Rotation about x, y, z, Shift x, y, z. |
 

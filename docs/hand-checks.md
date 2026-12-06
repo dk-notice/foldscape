@@ -13,6 +13,12 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## From the latest changes
 
+- [ ] **Box and sphere folds through the mixer.** Shape tab, Box and Sphere Folds: turn both on, save
+  the scene as a preset, Reset the section (both off), then fill mixer B with that preset and drag the
+  mix from 0 towards 1. *You should see* the shape change at once as the mix leaves 0 (the box fold
+  jumps on), then round off and hollow out smoothly as the sphere fold grows in.
+  → `docs/features/mixer.md`
+
 - [ ] **Swatch tooltips.** Surface tab, Coloring set to Planes: hover a Banding color swatch.
   Light tab, Sky: hover the Horizon swatch. *You should see* the row's explanation, not just the swatch's name.
   → `docs/features/inspector.md`

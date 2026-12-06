@@ -113,6 +113,20 @@ nonisolated extension Fractal {
         let usesShift = mix.foldsTwice
         mix.shiftBetweenFolds = Blend.vector(a.foldsTwice || !usesShift ? a.shiftBetweenFolds : .zero,
                                              b.foldsTwice || !usesShift ? b.shiftBetweenFolds : .zero, t)
+        // The box fold has no setting that does nothing, so it is on if either end has it, at the
+        // limit of the end(s) that do, as Fold twice is.
+        mix.boxFold = a.boxFold || b.boxFold
+        mix.boxFoldLimit = a.boxFold == b.boxFold ? Blend.value(a.boxFoldLimit, b.boxFoldLimit, t)
+            : (a.boxFold ? a.boxFoldLimit : b.boxFoldLimit)
+        // A side without the sphere fold counts as one with both radii 0, which turns nothing
+        // inside out: the fold grows in smoothly from nothing. With neither on, the stored radii
+        // blend as they are, so Keep Mix doesn't lose them.
+        mix.sphereFold = a.sphereFold || b.sphereFold
+        let usesSphere = mix.sphereFold
+        mix.sphereInnerRadius = Blend.value(a.sphereFold || !usesSphere ? a.sphereInnerRadius : 0,
+                                            b.sphereFold || !usesSphere ? b.sphereInnerRadius : 0, t)
+        mix.sphereOuterRadius = Blend.value(a.sphereFold || !usesSphere ? a.sphereOuterRadius : 0,
+                                            b.sphereFold || !usesSphere ? b.sphereOuterRadius : 0, t)
         mix.postTransform = .blend(a.postTransform, b.postTransform, t)
         mix.scale = Blend.value(a.scale, b.scale, t)
         mix.centre = Blend.vector(a.centre, b.centre, t)

@@ -12,12 +12,16 @@ nonisolated struct PipelineKey: Hashable {
     /// The megastructure options: a base shape other than the plain box, a rotation step,
     /// the second fold or a shape morph (`Fractal.usesExtendedStack`, a fourth function constant, step 11b).
     var extendedStack = false
+    /// The box or sphere fold (`Fractal.usesBoxAndSphereFolds`, a fifth function constant, step 47a).
+    var boxAndSphereFolds = false
 
-    init(iterations: Int, planeCount: Int, foldsRepeat: Bool = false, extendedStack: Bool = false) {
+    init(iterations: Int, planeCount: Int, foldsRepeat: Bool = false, extendedStack: Bool = false,
+         boxAndSphereFolds: Bool = false) {
         self.iterations = iterations
         self.planeCount = planeCount
         self.foldsRepeat = foldsRepeat
         self.extendedStack = extendedStack
+        self.boxAndSphereFolds = boxAndSphereFolds
     }
 
     /// The version that draws `fractal`. Never more than the uniforms hold, whatever the model
@@ -26,14 +30,16 @@ nonisolated struct PipelineKey: Hashable {
         self.init(iterations: fractal.iterations.clamped(to: 0...Int(MaxIterations)),
                   planeCount: min(fractal.planes.count, Int(MaxFoldPlanes)),
                   foldsRepeat: fractal.foldPasses > 1,
-                  extendedStack: fractal.usesExtendedStack)
+                  extendedStack: fractal.usesExtendedStack,
+                  boxAndSphereFolds: fractal.usesBoxAndSphereFolds)
     }
 
     /// Every iteration count for the same planes and options: built together in the
     /// background, so dragging the iterations slider doesn't stall.
     var siblings: [PipelineKey] {
         Fractal.iterationRange.map {
-            PipelineKey(iterations: $0, planeCount: planeCount, foldsRepeat: foldsRepeat, extendedStack: extendedStack)
+            PipelineKey(iterations: $0, planeCount: planeCount, foldsRepeat: foldsRepeat, extendedStack: extendedStack,
+                        boxAndSphereFolds: boxAndSphereFolds)
         }
     }
 
@@ -44,10 +50,12 @@ nonisolated struct PipelineKey: Hashable {
         var planeCount = UInt32(planeCount)
         var foldsRepeat = foldsRepeat
         var extendedStack = extendedStack
+        var boxAndSphereFolds = boxAndSphereFolds
         constants.setConstantValue(&iterations, type: .uint, index: Int(FunctionConstantIterations.rawValue))
         constants.setConstantValue(&planeCount, type: .uint, index: Int(FunctionConstantFoldPlaneCount.rawValue))
         constants.setConstantValue(&foldsRepeat, type: .bool, index: Int(FunctionConstantFoldsRepeat.rawValue))
         constants.setConstantValue(&extendedStack, type: .bool, index: Int(FunctionConstantExtendedStack.rawValue))
+        constants.setConstantValue(&boxAndSphereFolds, type: .bool, index: Int(FunctionConstantBoxAndSphereFolds.rawValue))
         return constants
     }
 }

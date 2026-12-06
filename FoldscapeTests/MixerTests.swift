@@ -71,6 +71,24 @@ struct MixerTests {
         #expect(quarter.shapeMorph == ShapeMorph(shape: b.shape, amount: 0.25))
     }
 
+    /// Step 47a. The box fold is on as soon as either end has it, at that end's limit; the sphere
+    /// fold grows from radii 0 at the end without it, which turns nothing inside out.
+    @Test func boxAndSphereFoldsFollowTheRules() {
+        let a = Fractal.reference
+        var b = Fractal.reference
+        b.boxFold = true; b.boxFoldLimit = 1.5
+        b.sphereFold = true; b.sphereInnerRadius = 0.4; b.sphereOuterRadius = 1.2
+        let quarter = Fractal.blend(a, b, 0.25)
+        #expect(quarter.boxFold && quarter.boxFoldLimit == 1.5)
+        #expect(quarter.sphereFold)
+        #expect(abs(quarter.sphereInnerRadius - 0.1) < 1e-12 && abs(quarter.sphereOuterRadius - 0.3) < 1e-12)
+        // Neither end on: the stored values blend as they are, so Keep Mix keeps them.
+        var c = Fractal.reference
+        c.boxFoldLimit = 2; c.sphereOuterRadius = 3
+        let half = Fractal.blend(a, c, 0.5)
+        #expect(!half.boxFold && !half.sphereFold && half.boxFoldLimit == 1.5 && half.sphereOuterRadius == 2)
+    }
+
     // MARK: Shape morph (step 12b)
 
     /// Different kinds morph from A's shape towards B's; the morph turns on the extended shader.

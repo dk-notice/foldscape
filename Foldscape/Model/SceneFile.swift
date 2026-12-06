@@ -87,6 +87,10 @@ nonisolated enum SceneFile {
                                            timeline: timeline == Timeline() ? nil : timeline))
     }
 
+    static func data(for contents: Contents) throws -> Data {
+        try data(for: contents.scene, mixer: contents.mixer, timeline: contents.timeline)
+    }
+
     static func scene(from data: Data) throws -> SceneModel {
         try contents(from: data).scene
     }

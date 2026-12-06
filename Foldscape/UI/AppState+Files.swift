@@ -81,6 +81,14 @@ extension AppState {
 
     // MARK: Save
 
+    /// What Save and the crash backup write: the one place the window's document becomes a
+    /// file's contents (`EveryDocumentPartTests` checks a new document part gets here). With keys,
+    /// `scene` is the picture at the cursor; opened again it becomes the live scene, which gives
+    /// the settings of tracks with no keys.
+    var fileContents: SceneFile.Contents {
+        SceneFile.Contents(scene: scene, mixer: mixer, timeline: timeline)
+    }
+
     /// Writes to the current file, or asks where. False if nothing was saved (cancelled or failed).
     @discardableResult func save() -> Bool {
         if let fileURL { write(to: fileURL) } else { saveAs() }
@@ -96,9 +104,7 @@ extension AppState {
 
     private func write(to url: URL) -> Bool {
         do {
-            // With keys, `scene` is the picture at the cursor; opened again it becomes the live
-            // scene, which gives the settings of tracks with no keys.
-            try SceneFile.data(for: scene, mixer: mixer, timeline: timeline).write(to: url, options: .atomic)
+            try SceneFile.data(for: fileContents).write(to: url, options: .atomic)
             fileURL = url
             markSaved()
             noteRecentFile(url)

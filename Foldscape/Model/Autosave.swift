@@ -39,9 +39,7 @@ nonisolated struct Autosave {
 
     func write(_ backup: Backup) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let contents = backup.contents
-        try SceneFile.data(for: contents.scene, mixer: contents.mixer, timeline: contents.timeline)
-            .write(to: sceneURL, options: .atomic)
+        try SceneFile.data(for: backup.contents).write(to: sceneURL, options: .atomic)
         try JSONEncoder().encode(Source(file: backup.file)).write(to: sourceURL, options: .atomic)
     }
 

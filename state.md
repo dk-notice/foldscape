@@ -75,6 +75,9 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   reason). A setting `DistanceEstimate.h` reads only under `extendedStack` goes in
   `Fractal.usesExtendedStack` (`ExtendedStackTests`). A new uniform built in
   `Renderer.encodeSample` or `encodePresent` is added to `SettingReachesGPUTests.sent` too.
+- **A new document part** (beside the scene, mixer and timeline in `SceneDocument`) needs its line in
+  `AppState.document`, `SceneFile.Contents` and `AppState.fileContents` (`EveryDocumentPartTests`;
+  `docs/howto.md`, "Adding a scene part").
 - **Files:** a new setting is a new optional key, with no version bump: a missing field takes its
   default, and everything loaded is clamped. No new `forOlderFiles`; the existing three stay
   (`docs/features/files-and-presets.md`).

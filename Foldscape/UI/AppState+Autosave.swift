@@ -29,9 +29,7 @@ extension AppState {
             if backedUp != nil { removeBackup() }
             return
         }
-        // As Save writes it (`AppState+Files.write`): with keys, `scene` is the picture at the cursor.
-        let backup = Autosave.Backup(contents: SceneFile.Contents(scene: scene, mixer: mixer, timeline: timeline),
-                                     file: fileURL)
+        let backup = Autosave.Backup(contents: fileContents, file: fileURL)
         guard backup != backedUp else { return }
         do {
             try autosave.write(backup)

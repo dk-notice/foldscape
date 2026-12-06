@@ -158,6 +158,12 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   in the JSON) is found by reflection. Checked by breaking it: a dummy part and a dummy material
   setting, each without a loading line, failed the save-and-load test by name, and both survived
   clamping and undo with no line of their own (one-off, step 27d).
+- `EveryDocumentPartTests`: a document with every part (live scene, mixer, timeline) changed, and
+  a check that no part is left at its default, is kept by `AppState`, comes back through the bytes
+  Save writes (`AppState.fileContents`, which the crash backup writes too) and the path Open takes,
+  and is undone and redone. So a part added to `SceneDocument` and never stored, saved or undone
+  fails a test. Checked by breaking it: a dummy part failed the first check until the test gave it
+  a value, then failed the storing and the saving checks (one-off, 2026-12-05).
 - `PresetLibraryTests`: a saved preset comes back by name; unreadable files are skipped; a missing
   folder means no presets; every built-in preset loads.
 - `UndoTests`: a whole slider drag, a symmetry pick, a color drag, a light drag, a gradient set, a lens

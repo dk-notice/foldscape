@@ -31,9 +31,10 @@ struct MixLabel: View {
 
     /// The tracks not taking the whole mix (step 39): " · Shape stays A, Sky 50 %", or nothing.
     static func weights(of mixer: Mixer) -> String {
-        let held = Mixer.Channel.tracks.filter { mixer.weights[$0] < 1 }.map { track in
-            let weight = mixer.weights[track]
-            return weight == 0 ? "\(track.mixerTitle) stays A" : "\(track.mixerTitle) \(Int((weight * 100).rounded())) %"
+        // Worded from the percentage as shown, so 99.6 % isn't listed as "100 %".
+        let held = Mixer.Channel.tracks.compactMap { track -> String? in
+            let percent = Int((mixer.weights[track] * 100).rounded())
+            return percent >= 100 ? nil : percent == 0 ? "\(track.mixerTitle) stays A" : "\(track.mixerTitle) \(percent) %"
         }
         return held.isEmpty ? "" : " · " + held.joined(separator: ", ")
     }

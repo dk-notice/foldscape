@@ -137,7 +137,7 @@ final class AppState {
     var mixerApplies: Bool { !isBetweenKeys && !isPlaying }
     /// When Keep Mix, Swap A and B, Add Key and Delete Key are on offer (menus and strip).
     var canKeepMix: Bool { mixer.isMixing && mixerApplies }
-    var canSwapMixerEnds: Bool { mixer.b != nil && mixerApplies }
+    var canSwapMixerEnds: Bool { mixer.canSwap && mixerApplies }
     var canAddKey: Bool { canAddKey(in: nil) }
     var canDeleteKey: Bool { keyIndexAtCursor != nil && !isPlaying }
     /// Add Key (`lane` nil) or a lane's + has something to do at the cursor.

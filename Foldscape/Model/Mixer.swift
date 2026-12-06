@@ -79,6 +79,9 @@ nonisolated struct Mixer: Codable, Equatable {
     /// How far track `track` has moved towards B.
     func share(of track: Track.Name) -> Double { amount * weights[track] }
 
+    /// Whether Swap has anything to exchange: a B, and a track that takes some of it.
+    var canSwap: Bool { b != nil && Channel.tracks.contains { weights[$0] > 0 } }
+
     /// Whether the picture differs from the current scene.
     var isMixing: Bool { b != nil && Channel.tracks.contains { share(of: $0) > 0 } }
 
@@ -106,16 +109,19 @@ nonisolated struct Mixer: Codable, Equatable {
     /// Swap A and B: the scene takes B's parts and B the scene's, and each track's share becomes
     /// 1 − what it was, so the picture stays the same (one exception, at exactly 50 %: a switch
     /// with no in-between takes the other end's value). A track at weight 0 isn't swapped: it
-    /// shows A's parts, so A keeps them and its weight stays 0. Nil with B empty.
+    /// shows A's parts, so A keeps them, B keeps its own, and the weight stays 0. Nil with B
+    /// empty or every weight at 0 (`canSwap`).
     func swapped(with scene: SceneModel) -> (scene: SceneModel, mixer: Mixer)? {
-        guard let b else { return nil }
+        guard let b, canSwap else { return nil }
         let swappedTracks = Channel.tracks.filter { weights[$0] > 0 }
-        var edited = scene
-        let endB = b.written(into: scene)
-        for track in swappedTracks { track.copy(from: endB, into: &edited) }
+        var edited = scene, newB = b.written(into: scene)
+        for track in swappedTracks {
+            track.copy(from: newB, into: &edited)
+            track.copy(from: scene, into: &newB)
+        }
 
         var next = self
-        next.b = Channel(name: "Previous A", from: scene)
+        next.b = Channel(name: "Previous A", from: newB)
         // The new amount is the largest new share, and each weight its share of it. With every
         // weight at 1 that is 1 − amount and weights of 1 (x / x is exactly 1), as before step 39.
         let shares = swappedTracks.map { 1 - share(of: $0) }

@@ -68,6 +68,21 @@ struct MixerWeightTests {
         #expect(swapped.weights.areFull && swapped.amount == 1 - 0.3)
     }
 
+    /// A track at weight 0 isn't swapped: A keeps its parts and B its own, so raising the
+    /// weight after a Swap still mixes towards B's (here Shape: B's fractal stays in B).
+    @Test func swapKeepsBsPartsForATrackAtZero() throws {
+        let mixer = Self.mixer(0.6) { $0.shape = 0 }
+        let (edited, swapped) = try #require(mixer.swapped(with: Self.a))
+        #expect(edited.fractal == Self.a.fractal && edited.material == Self.b.material)
+        #expect(swapped.b?.fractal == Self.b.fractal && swapped.b?.material == Self.a.material)
+    }
+
+    /// With every weight at 0 there is nothing to swap.
+    @Test func everyWeightAtZeroCantSwap() {
+        let mixer = Self.mixer(0.6) { $0.shape = 0; $0.surface = 0; $0.lights = 0; $0.sky = 0 }
+        #expect(mixer.canSwap == false && mixer.swapped(with: Self.a) == nil)
+    }
+
     // MARK: Files
 
     @Test func fileKeepsTheWeights() throws {

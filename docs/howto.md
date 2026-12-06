@@ -43,8 +43,10 @@ these.
 Read before adding or changing a test.
 
 - Tests never touch the source folder: macOS guards folders such as ~/Documents and may ask for
-  access. Read from the test bundle, write to the temp folder. (The exceptions are the two source
-  checks, `InspectorCheckboxTests` and `InspectorHelpTests`, which read `Foldscape/UI` through `#filePath`.)
+  access. Read from the test bundle, write to the temp folder. (The exceptions, all through `#filePath`:
+  the source checks `InspectorCheckboxTests`, `InspectorHelpTests` and `InspectorMarkTests` read
+  `Foldscape/UI`; `BuiltInPresetTests` reads `Foldscape/Presets`, and its `writePresetsOut` writes
+  it; `TrackTests.theFlyAroundClipConvertsAndPlaysAsBefore` reads a file in `FoldscapeTests/Gallery/`.)
 - Never put a failing-prone `#expect` inside a per-pixel loop: each failure is symbolicated (~0.1 s)
   and the run looks hung for minutes. Count mismatches, expect once.
 - Furnace and reference tests check the raw image; offscreen renders never denoise. There's no stored
@@ -95,8 +97,10 @@ What the reference and gallery tests render and their tolerance: [testing.md](te
   gallery, a row in `gallery-changes.png` without a difference). A new preset or gallery file fails once for
   want of a picture; a removed one leaves an orphan it names.
 - **Re-approve only after showing the owner** (the changes sheet, or `-actual` and `-difference`).
-  Then `scripts/approve-references.sh` (copies every `-actual.png` from the last run over its stored
-  PNG; older leftovers are skipped), run the tests again, and commit the PNGs.
+  Then `scripts/approve-references.sh` straight after the failing run (copies every `-actual.png`
+  from the last run over its stored PNG; older leftovers are skipped), run the tests again, and
+  commit the PNGs. Any later `scripts/test.sh` run, `docs-pictures.sh` included, makes the failed
+  run's pictures count as old, and they are skipped.
 - If a formula ever looks wrong, temporarily swapping in the textbook Menger sponge (`docs/math.md`)
   separates formula bugs from marcher bugs.
 
@@ -198,7 +202,8 @@ access below in its proposal, so one OK covers the plan and the check.
 - A test scene with a mixer in it (B filled, amount set) shows the mixer without the B pop-up menu.
 - **Crash backup (27b):** killing a test copy (`pkill`) with unsaved edits leaves a recovery copy in
   `~/Library/Application Support/Foldscape/Autosave/`, and the next launch (the owner's, or a test
-  run's) asks "Restore your unsaved changes?"; a test run then waits until the runner times out
+  run's) asks "Foldscape quit unexpectedly. Restore your unsaved changes to “Name”?" (or "…your
+  unsaved scene?"); a test run then waits until the runner times out
   (step 31c). Quit test copies through the menu (Don't Save), or delete that folder after a kill.
 - Alerts ("Save changes?") are their own window: `app_list_windows`, then screenshot that `window_id`.
 - Sliders (the inspector's own bars since step 28a): `app_drag` along a bar works in the background
@@ -267,7 +272,7 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
   `megastructure`, the ground `mirror` or `water`).
 - `FinishSheets` (Roughness and Metal per color, step 33b): `TEST_RUNNER_FINISH_SHEETS=1 scripts/test.sh FinishSheets`.
   Writes `FoldscapeFinishes/trial.png` (per-color looks on four scenes) and `plane-coverage.png`
-  (which plane colors each preset shows at three Fold details: look here before giving a plane
+  (which plane colors the default scene and each preset show at three Fold details: look here before giving a plane
   its own material, or for anything else that depends on which planes show).
 - `PresetColoringSheets` (each preset in Planes beside Gradient, step 27a):
   `TEST_RUNNER_PRESET_SHEETS=1`. Writes `FoldscapePresets/preset-coloring.png`.
@@ -339,7 +344,7 @@ computed property over a private stored one (`currentTime`).
    `SceneDocument`, a stored property in `AppState` with its line in the `document` getter and
    setter (left out, it is neither undone nor written back), its field in `SceneFile.Contents` to be
    saved, and a `setX(_:actionName:)`. Its rows
-   go in a `UI/Inspector+X.swift` file (`InspectorCheckboxTests` reads only `Inspector*` files, `InspectorHelpTests` only `Inspector+…` ones). Sliders pass `Inspector.drag(actionName)` as `SliderRow`'s `onDrag`
+   go in a `UI/Inspector+X.swift` file (`InspectorCheckboxTests` reads only `Inspector*` files, `InspectorHelpTests` and `InspectorMarkTests` only `Inspector+…` ones). Sliders pass `Inspector.drag(actionName)` as `SliderRow`'s `onDrag`
    (`beginEditDrag`/`endEditDrag`), so one drag is one undo step. A new slider row's range and
    curve are chosen on a sheet, not by feel: define a candidate bar in
    `Foldscape/UI/InspectorBars.swift`, give it to the inspector's row (`bar:`) and to a new row
@@ -354,7 +359,8 @@ computed property over a private stored one (`currentTime`).
    carries; the rules are listed in `docs/features/mixer.md`), the part's line in
    `SceneModel.blend`, and, if B should carry it, in `Mixer.Channel` (the field, both its
    initializers (from a scene and from a file), `written(into:)`, `blended(into:_:)` and
-   `clamped()`); Swap and the picture at B use `written(into:)`. A `clamped()` or `blend`
+   `clamped()`, plus `Mixer.Channel.tracks` if the part is in a track not yet listed:
+   `MixerWeightTests.theChannelIsItsTracks` fails until it is); Swap and the picture at B use `written(into:)`. A `clamped()` or `blend`
    changes a copy of the value it was given (`var mix = a`) and never rebuilds it with the
    memberwise initializer: a setting with no line of its own then keeps its value instead of
    resetting to its default. (The one value made new is the `ShapeMorph` in
@@ -604,7 +610,7 @@ Before starting, run `scripts/test.sh GalleryTests` on the old commit and copy
 same on the new commit and `cmp` the two files: they must be byte-identical. Then run
 `scripts/docs-pictures.sh`: `git status` must show no changed picture in `docs/images/`. (Its
 pictures are bigger and have more samples than the gallery's: in step 30a a change to the path
-tracer left the gallery sheet identical and still changed a few pixels in 4 of these 55.) Also run
+tracer left the gallery sheet identical and still changed a few pixels in 4 of the 55 it made then.) Also run
 `OrbitBenchmark` before and after.
 
 **When the change is to numbers, not pictures** (model code: clamping, blending, loading), the

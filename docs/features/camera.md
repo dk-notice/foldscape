@@ -32,8 +32,8 @@ Every gesture and row: [controls.md, In the picture](../controls.md#in-the-pictu
 - **View → Frame Shape (⌘9):** keeps the viewing direction, makes the shape's middle the target and
   backs off (or comes closer) until the whole shape fits. Works from inside the shape too.
 - **View → Get Out (⇧⌘0):** keeps the direction, makes the shape's middle the target and puts the
-  camera far enough out that no orbit passes through the shape. A camera already further out only
-  turns to orbit the middle again. For both, a beep means there was nothing to do (for Frame Shape:
+  camera far enough out that no orbit passes through the shape. A camera already further out keeps its
+  direction and its distance from the middle, and only moves so it orbits the middle again. For both, a beep means there was nothing to do (for Frame Shape:
   no shape in sight).
 - **View → Reset Camera (⌘0):** back to the default view.
 - **Camera tab → Camera section:** Target x, y, z, Distance, Yaw, Pitch, Field of view, typed or
@@ -44,7 +44,7 @@ Every gesture and row: [controls.md, In the picture](../controls.md#in-the-pictu
 Camera moves are never undone: undo steps back through the shape and look and leaves the camera
 where it is; ⌘0 is the way home. (A move that adds a timeline Camera key is undoable, like any added
 key.) The camera is saved with the scene, and presets bring their own.
-The mixer never moves it (both ends share one camera). Timeline keys each hold a camera, and the
+The mixer never moves it (both ends share one camera). Keys on the timeline's Camera track hold a camera (other tracks' keys don't), and the
 camera travels between them on a straight or a smooth path (Timeline → Smooth Camera Path).
 
 ## How it works

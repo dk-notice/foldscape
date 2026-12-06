@@ -114,7 +114,7 @@ the same reason. Example: a cylinder of radius 1.4, thickness 0.14 with a cut of
 
 ## The bounding ball
 
-The marcher only looks inside a ball of radius R around the origin. Folds and rotations keep |p|;
+The marcher only looks inside a ball of radius R around the shape's middle: the origin in the fractal's own space (Placement moves the ball and scales it by its size). Folds and rotations keep |p|;
 the shifts in one iteration move it by at most T = |t₁| + |t_m| (Fold twice only) + |t₂|; scaling gives
 |s·q − (s−1)c| ≥ s|q| − (s−1)|c|. So one iteration takes radius r to at least s(r − T) − (s−1)|c|.
 
@@ -352,8 +352,8 @@ bare and under a coat.
 Code: `Shaders/Present.metal`, `Model/Post.swift`, `Model/Grade.swift`. Runs on the finished
 average (raw blended with denoised), so it never changes the samples and re-runs freely.
 
-**Chromatic aberration.** Red's image is drawn (1 + c)× the size of green's about the centre, blue's
-(1 − c)×: read red at 0.5 + d·(1 + c), blue at 0.5 + d·(1 − c), d = uv − 0.5. Example: c = 0.0015 on
+**Chromatic aberration.** Red is read from (1 + c)× further out from the centre, so red's image is
+drawn slightly smaller than green's, blue's slightly larger: read red at 0.5 + d·(1 + c), blue at 0.5 + d·(1 − c), d = uv − 0.5. Example: c = 0.0015 on
 a 2880-pixel-wide window moves red ~2 pixels at the left and right edges, nothing at the centre.
 
 **Exposure** multiplies light by 2^EV before anything else. Default +1.2 EV with AgX (step 17b; step 13a had +2 EV);

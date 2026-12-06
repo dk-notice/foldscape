@@ -16,8 +16,8 @@ colors) so the blend shows both.
 
 ## How to use it
 
-View → Show Mixer and Timeline (⌥⌘M) shows the strip under the picture; the timeline is its second
-line. Every control: [controls.md, Mixer and timeline strip](../controls.md#mixer-and-timeline-strip)
+View → Show Mixer and Timeline (⌥⌘M) shows the strip under the picture; the timeline is its lower
+part, under the mixer (and the mixer's Tracks line when open). Every control: [controls.md, Mixer and timeline strip](../controls.md#mixer-and-timeline-strip)
 and [Timeline menu](../controls.md#timeline).
 
 - **Add Key** (⌥⌘K) stores the scene as it is, camera included, at the cursor, as a key in every
@@ -34,7 +34,7 @@ and [Timeline menu](../controls.md#timeline).
   for every track's key at that time. Then one row per **lane**: Camera; Shape (placement and
   shape); Surface (color and finish); Light (sun, extra lights, sky, fog and ground); Look (lens and
   post). A lane's mark stands for its own tracks' keys only. A lane with no keys is dimmed; its **+**
-  keys just that lane at the cursor, and right-clicking its name offers **Clear Lane**. The arrow
+  keys just that lane at the cursor, and right-clicking its name offers **Clear *name* Lane** (e.g. Clear Shape Lane; grayed out while playing). The arrow
   beside All keys folds the lanes away for a bigger picture.
 - **Opening a lane.** The arrow beside Shape, Light or Look opens that lane into a row per track,
   under it: Placement and Shape; Lights and Sky; Lens and Post. Each track row has its
@@ -69,7 +69,8 @@ and [Timeline menu](../controls.md#timeline).
   no such key or no later one (a Shape mark keying only the fractal, a track's last key). With Hold
   easing the turns don't show (the key holds until the jump). A key added inside a spin shares the
   turns so the motion stays as it was; deleting a middle key passes its turns to the key before,
-  deleting the first drops them. The
+  deleting the first drops them, and deleting the last drops the spin into it (the new last key
+  gets 0 turns). The
   hover list says `Then +1 full turn to the next key` on the key and `+1 full turn on the way
   here` on the next, which is drawn solid even when its values match; the next key also gets the
   tint, as the key where the spin arrives.
@@ -103,7 +104,7 @@ and [Timeline menu](../controls.md#timeline).
   again after), notes and button rows go, and a tab with nothing animated says `Nothing on this
   tab changes in the clip.` A red dot on a tab's icon says something on it changes. The switch is
   greyed out while nothing changes, and it is off at each launch.
-- **Play** (Space or ⌥Space) plays from the cursor in real time. **Loop** (on by default) starts
+- **Play** (Space or ⌥Space) plays from the cursor in real time (from the beginning when the cursor is at the end). **Loop** (on by default) starts
   again at the end. **Smooth camera** (on by default) flows the camera through the keys on a curve;
   off, it goes straight from key to key and turns at each. **Length** is how long the animation
   runs.
@@ -153,8 +154,9 @@ exact. The smooth camera path adds each key's turns into the yaw it unrolls befo
 curve, so the curve keeps spinning one way. Inserting a key inside a turning stretch
 (`Track.insert`) works out the angle the stretch covers up to that point (on the Placement track
 the turn about up, `Rotation.upTurn`, measured on the blend itself) and gives each new stretch the
-whole turns that bring its short way closest to its share. Removing a key adds its turns to the key
-before (`Track.removeKey`), and a track's last key always has 0. The inspector's red dot and tint
+whole turns that bring its short way closest to its share. Removing a middle key adds its turns to the key
+before (`Track.removeKey`); removing the first drops them; and a track's last key always has 0, so
+removing the last drops the spin into it. The inspector's red dot and tint
 count a spin (`Timeline.turnedPaths`): Yaw, or Turn about y, or all three of a tilted shape's
 angles, since a spin about up moves every angle then.
 
@@ -248,9 +250,11 @@ track between equal keys stands still whatever the easing, and on the smooth pat
 id and the track (`UUID(convertedFrom:track:)`), the same on every load, so an old video folder
 still resumes.
 
-**The mixer and the timeline.** The mixer works on the key at the cursor. Between keys and while
-playing the picture is the timeline's alone, so what plays is what a video shows. A video never
-includes a mix: Keep Mix stores it in the key first. Add Key stores the scene without the mix too.
+**The mixer and the timeline.** The mixer works on the key at the cursor. Off a key (between keys,
+before the first or after the last) and while playing the picture is the timeline's alone, and the
+mixer and its Tracks line are grayed out, so what plays is what a video shows. A video never
+includes a mix: Keep Mix stores it first, where an edit at the cursor goes (the key of each track
+keyed there, a new key for a track keyed elsewhere, the live scene for a track with no keys). Add Key stores the scene without the mix too.
 
 **Playback** works out the time from the clock whenever something asks (the renderer each frame,
 the cursor), so nothing SwiftUI watches changes 60 times a second (the cursor line and time readout are drawn

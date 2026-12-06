@@ -43,9 +43,11 @@ line. Every control: [controls.md, Mixer and timeline strip](../controls.md#mixe
   With weights, each track's share becomes 100 % minus what it was (the slider takes the largest new
   share, and each weight its share of that), and a track at 0 % isn't swapped: A keeps its part and B its own. With
   every weight at 0 % there is nothing to swap, and Swap is greyed out.
-- With a timeline, the mixer works on the key at the cursor: between keys and while playing the
-  picture is the timeline's alone, and the mixer line is greyed out ([Timeline and
-  video](timeline-and-video.md)). Keep Mix on a key stores the mix in that key.
+- With a timeline, the mixer works on the key at the cursor: off a key (between keys, before the
+  first or after the last) and while playing the picture is the timeline's alone, and the mixer
+  (with its Tracks line) is grayed out ([Timeline and video](timeline-and-video.md)). Keep Mix
+  stores the mix where an edit at the cursor goes: in the key of each track keyed there, in a new
+  key for a track keyed elsewhere, and in the live scene (the whole clip) for a track with no keys.
 - **A mix reaches a video only through Keep Mix.** Playback and video renders show the timeline's
   keys without the mixer, and Add Key stores A without the mix, so a mix showing on screen isn't in
   the key it adds. Keep Mix first.

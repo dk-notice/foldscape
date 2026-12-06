@@ -70,10 +70,10 @@ the cut is a `max` with a cylinder).
 
 **Mixer and timeline.** Both blend the shape setting by setting (fold passes take the larger end's,
 and Fold twice is on if either end has it). When the two ends have different
-base shapes (another kind, or cuts along different axes), the distance is the weighted average
+base shapes (another kind, or cuts along different axes when both ends have a cut), the distance is the weighted average
 (1 − t)·d₁ + t·d₂, which melts one shape into the other. Keep Mix part-way keeps that in-between
 shape (a **morph**, shown as "Morphing N % towards …"); it is saved with the scene, and choosing
-another Shape, the section's Reset or the Fractal section's Reset ends it.
+another Shape or the Base Shape section's Reset ends it; the Fractal section's Reset leaves it.
 
 The marcher only looks inside a **bounding ball**. Its radius comes from the base shape's reach, the
 center, the shifts and the scale (below scale 1.1 by running the bound backwards over the

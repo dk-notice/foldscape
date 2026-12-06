@@ -120,7 +120,7 @@ Four tabs (View menu, ⌥⌘1–4):
   alone), Sky, Fog, Ground.
 - **Camera:** Camera, Lens (aperture and focus), Post (exposure, tone, grade), Glow.
 
-Every section has a Reset button. Every change can be undone (⌘Z) except camera moves; one drag,
+Every section has a Reset button. Every change can be undone (⌘Z) except camera moves (one that adds a timeline Camera key can be); one drag,
 typed value or click is one undo step. Rest the pointer on any row
 for a sentence on what it does. What each row does: [docs/controls.md](docs/controls.md#inspector).
 
@@ -143,7 +143,8 @@ keep A's shape.
 
 The timeline holds keys on eight tracks (camera, placement, shape, surface, lights, sky, lens, post),
 each playing on its own. Add Key stores the current scene at the cursor in every track; an edit
-off a key adds a key only to the track it changes, so the camera and the colors can move on their
+off a key adds a key only to the track it changes (a track with no keys yet takes the edit
+everywhere instead), so the camera and the colors can move on their
 own schedules. Between keys the picture is their blend, at an even speed unless a key's easing says
 otherwise. In the inspector, ◀ ◆ ▶ on a section's heading step through its track's keys, and a
 filter shows only the settings that change. Play runs it in real time; Render Video renders it frame by frame.

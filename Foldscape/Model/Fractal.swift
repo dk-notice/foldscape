@@ -42,8 +42,8 @@ nonisolated struct Fractal: Codable, Equatable {
     /// it (nothing is written without one). Choosing another Shape in the inspector, or Reset, ends it.
     /// nil is no morph.
     var shapeMorph: ShapeMorph?
-    /// The box fold (step 47a): after the planes in every iteration, every coordinate beyond
-    /// ±`boxFoldLimit` is mirrored back inside, as if a cube had mirrors for faces (the
+    /// The box fold (step 47a): after the planes in every iteration, each coordinate beyond
+    /// ±`boxFoldLimit` is mirrored at that face, as if a cube had mirrors for faces (the
     /// Mandelbox's first fold).
     var boxFold = false
     var boxFoldLimit: Double = 1

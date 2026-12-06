@@ -94,7 +94,7 @@ timeline all work on plain data and can be tested without a GPU.
 | Part | What it holds |
 |---|---|
 | `OrbitCamera` | Target, distance, yaw, pitch, field of view; the position is worked out from them (as `Double`). `OrbitCamera+Framing` decides where Frame Shape and Get Out put it. |
-| `Fractal` | The fold stack: iterations, scale, center, fold planes (`FoldPlane`), fold passes, fold twice, pre- and post-transforms (`FractalTransform`), the `BaseShape`, and a `ShapeMorph` when a blend left one between two shapes. `Symmetry` fills in planes for a Platonic symmetry (not stored). |
+| `Fractal` | The fold stack: iterations, scale, center, fold planes (`FoldPlane`), fold passes, fold twice, the box and sphere folds, pre- and post-transforms (`FractalTransform`), the `BaseShape`, and a `ShapeMorph` when a blend left one between two shapes. `Symmetry` fills in planes for a Platonic symmetry (not stored). |
 | `Placement` | Where the whole fractal stands: position, turn, size. Angles, matrices and quaternions in `Rotation`. |
 | `Lighting` | The sun and up to 3 extra `Light`s (directional, or a headlight with its beam and fall-off), the sky and the sun's halo, `Fog`, bounces. `LightChoice` names one light; `Light+View` places a light in the camera's terms and names it. |
 | `Ground` | A level ground, endless or a disc, matte or with a shine (its own Roughness and Metal), flat or with ripples, off by default. |

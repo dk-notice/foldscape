@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (after 1.4: bugs and tweaks cleared, ideas triaged, `/triage` added)
+Updated: 2026-12-05 (step 47a, box and sphere folds)
 Last workflow retro: 2026-12-05, afternoon (`/workflow-retro`, after step 38c; the next one covers what came after)
 
 <!-- template:start state-rules -->
@@ -22,20 +22,14 @@ Keeping it short without losing anything:
 
 ## Now
 
-- **Batch 4 (timeline lanes) is done and tagged `v1.4`** (step 40d, 2026-12-05): its end checks
-  are under "Batch-end checks" in `docs/plan.md`. The release is published with
-  `scripts/release.sh` (`docs/features/releases.md`).
-- **After 1.4** (owner's order, 2026-12-05): the damaged-file bug is fixed (a damaged timeline key
-  or mixer is left out with an alert and the window opens Untitled; `EveryDocumentPartTests`
-  guards new document parts). Then a `/light-step` fixed the two timeline bugs (a key drag cut
-  short, Add Key with no room) and two inspector tweaks (only animated and the Lights section,
-  Sky and Banding swatch tooltips). A second `/light-step` closed the last two tweaks: a light
-  added between keys was already marked animated (a test now guards it), and the sun's Size bar
-  became curved after bigger range sheets; `docs/tweaks.md` and `docs/bugs.md` are empty. An ideas cleanup dropped three
-  ideas (owner, 2026-12-06; under "Not wanted" in `docs/ideas.md`), and `/triage` now does that
-  review between batches. **Batch 6 comes before the rest of Batch 5** (owner, 2026-12-05; it becomes `v1.5`, Batch 5 `v1.6`): step 47a, box and sphere folds, is under way on branch `step-47a-box-sphere-folds`. Finished batches and steps are in `docs/plan.md`'s table.
+- **Batch 6 (new kinds of shape) comes before the rest of Batch 5** (owner, 2026-12-05): Batch 6
+  becomes `v1.5`, Batch 5 `v1.6`; steps 47–50 in `docs/plan.md`. **Step 47a is done** (box and
+  sphere folds, `docs/features/shape.md`). Next: step 47b, Mandelbox mode (adding each point's
+  starting position) and presets from sheets; whether negative scale earns a place is decided there.
+- Before it: Batch 4 is tagged `v1.4`; after 1.4 the bug and tweak lists were cleared, the ideas
+  triaged, and `/triage` added (between batches). Finished steps are in `docs/plan.md`'s table.
 - **Hand checks waiting:** `docs/hand-checks.md` gathers everything only a person can check
-  in the app (today's light steps' changes first).
+  in the app (step 47a's mixer fade first).
 - **No CI** (owner, 2026-12-05): `CLAUDE.md`, "Testing in this project".
 
 ## Where things are
@@ -121,6 +115,9 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   a new material layer splits the light of one sampled facet, as the clear coat does (`coatAt()`,
   step 32); it doesn't add a lobe on top (`docs/features/surface.md`, Decisions).
 - **Function constants** only with a measured speed reason; five today (`docs/how-it-works.md`).
+- **A new fold that stretches space unevenly** (like the sphere fold) multiplies the running
+  `stretch` in `iterate()` and gets a case in `SafeDistanceTests`; one read under its own constant
+  goes in `PipelineKey` like `boxAndSphereFolds` (`docs/features/shape.md`, Decisions).
 - **Formula boundary:** `DistanceEstimate.h` is the formula's only file; placement wraps it in
   `Placement.h`. There is one formula today (the megastructure is options on it, so the mixer can
   morph between both kinds), so the boundary is untested.

@@ -99,7 +99,7 @@ space by k, the same in every direction but different from point to point. So th
 point, the "running derivative" (Buddhi's, as Syntopia's part VI explains it): start at 1, multiply by
 s every iteration and by k at every sphere fold, and divide by that instead of sⁿ:
 
-    d = baseShapeDistance(p) / (sⁿ · k₁ · k₂ · …) × 0.9   (the 0.9 only while the sphere fold is on)
+    d = baseShapeDistance(p) / (sⁿ · k₁ · k₂ · …) × 0.9   (the 0.9 only while the sphere fold is on, inner radius below outer)
 
 This is an approximation, not a bound: the stretch at one point says nothing exact about the stretch
 next to it. `SafeDistanceTests` measured it on random shapes; the 0.9 trims most of the overshoot

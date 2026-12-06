@@ -36,7 +36,7 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
 - **Pre-transform and Post-transform:** a rotation and a shift applied before or after the folds in
   every iteration. Small rotations twist the whole fractal; shifts change it completely.
 - **Box and Sphere Folds:** two more folds after the planes, the Mandelbox's own. **Box fold**
-  mirrors every coordinate beyond **Fold limit** back inside, as if a cube had mirrors for faces.
+  mirrors each coordinate beyond ±**Fold limit** at that face, as if a cube had mirrors for faces.
   **Sphere fold** turns space inside out within **Outer radius**, and only enlarges inside **Inner
   radius**. They show mostly together: on the default shape, both on at their starting values
   (limit 1, radii 0.5 and 1) give a rounded, bubbly, porous shape; with Octahedral planes, Scale 2.5
@@ -134,7 +134,7 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - `BoundingBallTests` (on the GPU): random settings over every option, every shape at scale 1, every
   pair of base shapes mid-morph, and random box and sphere folds stay inside the ball. Each was
   checked by breaking the bound (for the folds: leaving the box fold out of it, one-off, step 47a).
-- `SafeDistanceTests` (on the GPU): from 2048 points through the ball, no point closer than the
+- `SafeDistanceTests` (on the GPU): from 2048 points spread through the cube around the ball, no point closer than the
   estimate may be inside the shape. The default shape with each fold and two Mandelbox-like shapes:
   none at all; 60 random shapes with the folds (8 iterations or more): none nearer than half the
   estimate. Dropping the sphere fold's stretch from the derivative failed both (one-off, step 47a).
@@ -170,10 +170,10 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   picture jumps where the newcomer outweighs one of them.
 - The Megastructure is meant to be seen from outside: from inside it is nearly black.
 - With the sphere fold on, the distance estimate can overshoot: a point inside the shape can lie nearer
-  than the estimate says, so a thin part may be stepped through (a speck or a gap). Measured from
-  random points (`SafeDistanceTests`): on 300 random shapes with 8 or more iterations, before the 0.9
-  step share, 14 overshot, the nearest inside point at 0.6 × the estimate, mostly at scales below 1.6;
-  at 2 to 6 iterations down to 0.5 ×. The everyday shapes tried showed none.
+  than the estimate says, so a thin part may be stepped through (a speck or a gap). On 300 random
+  shapes with 8 or more iterations, before the 0.9 step share, 14 overshot, the nearest inside point at
+  0.6 × the estimate, mostly at scales below 1.6; at 2 to 6 iterations down to 0.5 × (one-off, with
+  `SafeDistanceTests`' kernel, step 47a). The everyday shapes tried showed none.
 - Picking a symmetry keeps the scale, so the new shape can come out as sparse dust.
 
 ## Decisions
@@ -239,8 +239,8 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - **Starting values are the Mandelbox's own: limit 1, radii 0.5 and 1.** On the default shape both
   on give the rounded, porous look; the sphere fold alone at these values changes nothing visible there
   (render sheets, step 47a). The bars were judged on range sheets with both folds on (`RangeSheets`).
-- **The sphere fold steps 0.9 of the estimate.** Without it, 5 of 120 random low-iteration shapes
-  overshot by up to 9%; with it, 3 (step 47a). Its running derivative has no exact bound, so a share
+- **The sphere fold steps 0.9 of the estimate** while it can do anything (inner radius below outer).
+  Without it, 5 of 120 random low-iteration shapes overshot; with it, 3 (one-off, step 47a). Its running derivative has no exact bound, so a share
   covering every case would have to be about 0.5, halving speed for every sphere-fold scene.
 - **Mixing: Box fold jumps on, the sphere fold grows from radii 0** (`docs/features/mixer.md`). A box
   fold with no effect would need an endless limit, which can fold far-off points back into the shape.

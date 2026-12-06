@@ -298,8 +298,10 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
     }
     // The sphere fold's running derivative is the standard approximation, not a bound: on random
     // shapes a point inside the shape sometimes lies nearer than the estimate (SafeDistanceTests,
-    // step 47a). Stepping only part of the way trims most of that.
-    if (boxAndSphereFolds && fractal.sphereFold != 0) d *= sphereFoldStepShare;
+    // step 47a). Stepping only part of the way trims most of that. Only while the fold can do
+    // anything: with the inner radius at the outer one (both 0 as a mix fades it in) k is 1.
+    if (boxAndSphereFolds && fractal.sphereFold != 0 && fractal.sphereInnerRadius < fractal.sphereOuterRadius)
+        d *= sphereFoldStepShare;
     return d / stretch;
 }
 

@@ -7,8 +7,8 @@
 // The points tried around each start: `directions` evenly over the sphere (a Fibonacci spiral)
 // at each of these distances, as shares of the estimate, nearest first.
 constant uint directions = 64;
-constant float radiusShares[] = { 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95, 0.999 };
-constant uint radiusCount = 8;
+constant float radiusShares[] = { 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95, 0.999 };
+constant uint radiusCount = 12;
 
 // One thread per start point, given as a multiple of the shape's bounding radius. If the
 // estimate there is d > 0, the marcher may step d in any direction, so no point closer than d

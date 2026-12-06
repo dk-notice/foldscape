@@ -84,7 +84,8 @@ flight were measured and dropped: the numbers are under Decisions, below.
 ## Files
 
 - Renderer: `Foldscape/Renderer/ViewportRenderer.swift` (preview and refine, the fade, showing the
-  kept picture again), `Renderer.swift` (`encodeSample`, `encodePresent`, `renderOffscreen`),
+  kept picture again), `Renderer.swift` (`encodeSample`, `encodePresent`, `renderOffscreen`), `PipelineKey.swift`
+  (which compiled kernel draws a shape),
   `Denoiser.swift`, `GuideImages.swift`, `PreviewSize.swift`, `RenderProgress.swift` (the progress
   line's numbers), `OrbitBenchmark.swift` (an automatic orbit for measuring the frame rate).
 - Shaders: `Foldscape/Shaders/Render.metal` (the main kernel), `PathTracer.h`, `Marcher.h`,
@@ -108,6 +109,16 @@ flight were measured and dropped: the numbers are under Decisions, below.
 - `SampleSettingsTests`: each default is one of its choices; the final render's draft note starts
   where the window stops denoising (128).
 - `CameraMoveTests`: the moving camera reaches the picture at once and the scene on release.
+- `SettingReachesGPUTests`: every saved setting, changed alone, changes the uniforms or the
+  compiled kernel, so no slider silently does nothing; `ExtendedStackTests` and
+  `GradientAgreementTests` check the megastructure list and the gradient
+  ([Shape](shape.md), [Surface](surface.md)).
+- Each of those three caught a planted fault: the halo line taken out of `LightingUniforms`
+  (named "lighting.haloSize"), the rotation step taken off `usesExtendedStack`, the shader's
+  gradient easing removed (192 of 201 points off) (one-off, step 40c-1).
+- Moving the kernel choice into `PipelineKey` left the gallery sheet byte-identical, every
+  `docs/images/` picture unchanged, and `OrbitBenchmark` at 60 fps beside `main`'s build, run
+  alternately (one-off, step 40c-1).
 - Measurements: the sample numbers were chosen from sheets comparing raw, window and denoised
   pictures with a 4096-sample render (step 15, opt-in `SampleSheets`; shiny surfaces and
   grounds beside their matte twins in step 31); the speed-ups from step

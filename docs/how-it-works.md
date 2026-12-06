@@ -117,6 +117,7 @@ post as the look older files had, `forOlderFiles`), so any file opens.
 | File | Job |
 |---|---|
 | `Renderer` | Builds the pipelines; `encodeSample` (one sample for every pixel) and `encodePresent` (to the screen); offscreen renders for tests. |
+| `PipelineKey` | Which compiled kernel draws a shape (its function constants), for the renderer and the GPU test kernels that call `distanceEstimate()`. |
 | `ViewportRenderer` | The window's drawing: when to restart, preview or refine, the denoiser, HDR. |
 | `PreviewSize` | The moving preview's size: half, or down to a third when frames take too long. |
 | `Denoiser`, `GuideImages` | MetalFX and the guide images it needs. |

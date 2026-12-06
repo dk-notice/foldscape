@@ -24,12 +24,8 @@ struct ColourSourcesTests {
         let device = try #require(MTLCreateSystemDefaultDevice())
         let library = try device.makeDefaultLibrary(bundle: Bundle(for: ColourSourcesToken.self))
         let queue = try #require(device.makeCommandQueue())
-        let constants = MTLFunctionConstantValues()
-        var iterations = UInt32(fractal.iterations)
-        var planeCount = UInt32(fractal.planes.count)
-        constants.setConstantValue(&iterations, type: .uint, index: Int(FunctionConstantIterations.rawValue))
-        constants.setConstantValue(&planeCount, type: .uint, index: Int(FunctionConstantFoldPlaneCount.rawValue))
-        let function = try library.makeFunction(name: "colourSourcesCheck", constantValues: constants)
+        let function = try library.makeFunction(name: "colourSourcesCheck",
+                                              constantValues: PipelineKey(for: fractal).constantValues)
         let pipeline = try device.makeComputePipelineState(function: function)
 
         let stride = Int(MaxPaletteColours) + 1

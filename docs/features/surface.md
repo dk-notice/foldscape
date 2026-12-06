@@ -261,6 +261,10 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - `GradientTests`: Oklab round trip; the ramp passes through every color and loops; lightness stays
   between neighbouring colors; the sets are valid; From planes uses the planes in use; ramps of
   different lengths blend without colors popping; a blend crossfades the two colorings.
+- `GradientAgreementTests` (on the GPU): the shader's `gradientColour()` and `GradientRamp` (the
+  inspector's strip) agree within 10⁻⁴ at 201 points from −0.5 to 1.5 (the ramp wraps; the strip's color
+  clamped to 0…1 as the shader's is), for every named set at 2 to 5
+  colors. Removing the shader's easing made it fail (one-off, step 40c-1).
 - `GradientSizeTests`: the same scene at 240 × 150 and 960 × 600 gives the same average colors.
 - `HSBColourTests`: screen ↔ linear round trips; the defaults show as written.
 - `FurnaceTests`: an all-white surface (and a grey gradient) in a white sky reflects what it should;

@@ -1,0 +1,62 @@
+import Metal
+import Testing
+@testable import Foldscape
+
+/// The gradient is worked out twice: on the GPU for the picture (`gradientColour()` in
+/// PathTracer.h) and on the CPU for the inspector's strip and for blending gradients of
+/// different lengths (`GradientRamp`). Pictures pin the GPU one only loosely, so this compares
+/// the two along the whole ramp, for every named set at every colour count (step 40c-1).
+struct GradientAgreementTests {
+    /// Points along the ramp, past both ends too (u wraps).
+    static let points: [Float] = (0...200).map { -0.5 + 2 * Float($0) / 200 }
+
+    @Test(arguments: GradientSet.all.map(\.name))
+    func theStripAndThePictureAgree(setName: String) throws {
+        let set = try #require(GradientSet.all.first { $0.name == setName })
+        for count in Material.gradientCountRange {
+            var material = Material()
+            material.applyGradient(set.colours)
+            material.gradientCount = count
+            let gpu = try Self.gpuColours(material)
+            let ramp = GradientRamp(material)
+            // The GPU clamps to 0…1 (`saturate`), the ramp only below 0: past 1 the strip's
+            // screen clips it, and `Material.gradientStops` clamps what it resamples.
+            let far = zip(Self.points, gpu).count { u, colour in
+                let cpu = simd_clamp(ramp.colour(at: Double(u)), .zero, .one)
+                return simd_distance(SIMD3<Float>(cpu), colour) > 1e-4
+            }
+            #expect(far == 0, "\(setName), \(count) colours: \(far) of \(Self.points.count) points differ")
+        }
+    }
+
+    /// The shader's colour at each of `points`, for `material` with repeat 1 and offset 0.
+    static func gpuColours(_ material: Material) throws -> [SIMD3<Float>] {
+        let device = try #require(MTLCreateSystemDefaultDevice())
+        let library = try device.makeDefaultLibrary(bundle: Bundle(for: GradientToken.self))
+        let queue = try #require(device.makeCommandQueue())
+        let pipeline = try device.makeComputePipelineState(function: try #require(library.makeFunction(name: "gradientCheck")))
+        var uniforms = MaterialUniforms(material)
+        uniforms.gradientRepeat = 1
+        uniforms.gradientOffset = 0
+        let count = points.count
+        let input = try #require(device.makeBuffer(bytes: points, length: count * MemoryLayout<Float>.stride,
+                                                    options: .storageModeShared))
+        let output = try #require(device.makeBuffer(length: count * MemoryLayout<SIMD4<Float>>.stride,
+                                                     options: .storageModeShared))
+        let commandBuffer = try #require(queue.makeCommandBuffer())
+        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
+        encoder.setComputePipelineState(pipeline)
+        encoder.setBytes(&uniforms, length: MemoryLayout<MaterialUniforms>.stride, index: 0)
+        encoder.setBuffer(input, offset: 0, index: 1)
+        encoder.setBuffer(output, offset: 0, index: 2)
+        encoder.dispatchThreads(MTLSize(width: count, height: 1, depth: 1),
+                                threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
+        encoder.endEncoding()
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        let values = output.contents().bindMemory(to: SIMD4<Float>.self, capacity: count)
+        return UnsafeBufferPointer(start: values, count: count).map { SIMD3($0.x, $0.y, $0.z) }
+    }
+}
+
+private final class GradientToken {}

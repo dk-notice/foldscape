@@ -1,0 +1,133 @@
+import Foundation
+import Testing
+@testable import Foldscape
+
+/// Inspector navigation (step 40b): a section's track from its marks, its ◀ ▶ (the track's key
+/// before or after the cursor), its ◆ (a key in that track only), which strip row a jump selects,
+/// and when the "only animated" switch has anything to show. `InspectorMarkTests` checks that
+/// every section heading's marks name one track.
+@MainActor
+struct SectionKeysTests {
+    // MARK: Which track
+
+    @Test func aPathsTrackIsItsSettingsTrack() {
+        #expect(TrackSetting.track(of: "camera.yaw") == .camera)
+        #expect(TrackSetting.track(of: "lights[1].colour") == .lights)
+        #expect(TrackSetting.track(of: "sunAzimuth") == .lights)
+        #expect(TrackSetting.track(of: "fog") == .sky)
+        #expect(TrackSetting.track(of: "post.glow") == .post)
+        #expect(TrackSetting.track(of: "placement.position[0]") == .placement)
+        #expect(TrackSetting.track(of: "cameraman") == nil)
+    }
+
+    @Test func aSectionHasATrackOnlyWhenItsMarksShareOne() {
+        #expect(Track.Name.holding(["skyBrightness", "haloSize", "bounces"]) == .sky)
+        #expect(Track.Name.holding(["fractal.shape", "fractal.shapeMorph"]) == .shape)
+        #expect(Track.Name.holding(["camera.yaw", "lens"]) == nil)
+        #expect(Track.Name.holding(["nothing"]) == nil)
+        #expect(Track.Name.holding([]) == nil)
+    }
+
+    /// The tabs' dots and an empty tab's line go by the tracks a tab shows: each track on one tab,
+    /// the tab its lane opens.
+    @Test func everyTrackIsOnExactlyOneTab() {
+        let shown = InspectorTab.allCases.flatMap(\.tracks)
+        #expect(shown.count == Track.Name.allCases.count && Set(shown) == Set(Track.Name.allCases))
+        #expect(InspectorTab.camera.tracks == [.camera, .lens, .post])
+    }
+
+    // MARK: ◀ ▶
+
+    /// Camera keys at 0 and 4 s, Surface keys at 1 and 3 s.
+    @Test func theArrowsStepThroughOneTracksKeys() {
+        let timeline = LaneTests.twoSchedules().timeline
+        #expect(timeline.nextKeyTime(after: 0, in: [.camera]) == 4)
+        #expect(timeline.previousKeyTime(before: 3, in: [.camera]) == 0)
+        #expect(timeline.nextKeyTime(after: 4, in: [.camera]) == nil)
+        #expect(timeline.previousKeyTime(before: 0, in: [.camera]) == nil)
+        // On a key, that key is skipped; a hair off it counts as on it.
+        #expect(timeline.nextKeyTime(after: 1, in: [.surface]) == 3)
+        #expect(timeline.previousKeyTime(before: 1 + Timeline.minimumGap / 4, in: [.surface]) == nil)
+        #expect(timeline.nextKeyTime(after: 2, in: [.lights]) == nil)
+        // The strip's Previous / Next Key still go by every track, to the ends past the last.
+        #expect(timeline.nextKeyTime(after: 0) == 1 && timeline.nextKeyTime(after: 4) == timeline.length)
+        #expect(timeline.previousKeyTime(before: 0.5) == 0)
+    }
+
+    /// A jump selects the row standing for the track: its own row in an open lane, else its lane,
+    /// else All keys.
+    @Test func aJumpSelectsTheTracksShownRow() {
+        let open = KeyRow.shown(lanes: true, open: [.shape])
+        #expect(KeyRow.showing(.placement, in: open) == .track(.placement))
+        #expect(KeyRow.showing(.camera, in: open) == .lane(.camera))
+        #expect(KeyRow.showing(.sky, in: open) == .lane(.light))
+        #expect(KeyRow.showing(.sky, in: KeyRow.shown(lanes: false, open: [])) == .allKeys)
+    }
+
+    @Test func aJumpMovesTheCursorAndSelectsThatTracksKey() {
+        let state = AppState(presetLibrary: .noPresets)
+        state.document = LaneTests.twoSchedules()
+        state.currentTime = 2
+        state.goToKey(of: .camera, forward: true)
+        #expect(state.currentTime == 4)
+        #expect(state.selectedRow == KeyRow.showing(.camera, in: state.keyRows))
+        #expect(state.selectedKeyRow.tracks.contains(.camera))
+        state.goToKey(of: .surface, forward: false)
+        #expect(state.currentTime == 3)
+        state.goToKey(of: .surface, forward: true)  // none after: stays
+        #expect(state.currentTime == 3)
+    }
+
+    /// A closed lane of two tracks opens, so the jump selects the track's own key: on the
+    /// closed lane's mark Delete Key would delete the other track's key there too.
+    @Test func aJumpIntoATwoTrackLaneOpensItAndKeepsToTheTrack() {
+        let state = AppState(presetLibrary: .noPresets)
+        // The test host shares the app's preferences: put the lanes back as they were.
+        let (lanes, open) = (state.showsLanes, state.openLanes)
+        defer { state.showsLanes = lanes; state.openLanes = open }
+        state.showsLanes = true
+        state.openLanes = []
+        var document = SceneDocument()
+        document.addKey(LaneTests.a, at: 0, in: [.placement, .shape])
+        document.addKey(LaneTests.b, at: 2, in: [.placement, .shape])
+        state.document = document
+        state.goToKey(of: .placement, forward: true)
+        #expect(state.currentTime == 2 && state.openLanes == [.shape])
+        #expect(state.selectedKeyRow == .track(.placement))
+        state.deleteSelectedKey()
+        #expect(state.timeline.track(.placement).keys.map(\.time) == [0])
+        #expect(state.timeline.track(.shape).keys.map(\.time) == [0, 2])
+    }
+
+    // MARK: ◆
+
+    @Test func theDiamondKeysOnlyItsTrack() {
+        let state = AppState(presetLibrary: .noPresets)
+        state.undoManager = UndoManager.groupedByHand()
+        state.document = LaneTests.twoSchedules()
+        state.currentTime = 2
+        state.undoManager?.asOneEvent { state.addKey(of: .surface) }
+        let timeline = state.timeline
+        #expect(timeline.track(.surface).keys.map(\.time) == [1, 2, 3])
+        #expect(timeline.track(.camera).keys.map(\.time) == [0, 4])
+        #expect(state.currentTime == 2 && state.selectedKeyRow.tracks.contains(.surface))
+        #expect(state.undoManager?.undoActionName == "Add Surface Key")
+    }
+
+    // MARK: Only animated
+
+    @Test func theSwitchHasSomethingToShowOnlyWhenSomethingChanges() {
+        var document = SceneDocument()
+        #expect(!document.timeline.animatesAnything)
+        document.addKey(LaneTests.a, at: 0, in: [.camera])
+        document.addKey(LaneTests.a, at: 2, in: [.camera])  // the same view twice: nothing moves
+        #expect(!document.timeline.animatesAnything)
+        #expect(LaneTests.twoSchedules().timeline.animatesAnything)
+
+        let state = AppState(presetLibrary: .noPresets)
+        state.showsOnlyAnimated = true
+        #expect(!state.filtersInspector)  // nothing changes: every row stays
+        state.document = LaneTests.twoSchedules()
+        #expect(state.filtersInspector)
+    }
+}

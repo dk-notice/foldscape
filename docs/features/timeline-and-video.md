@@ -87,6 +87,22 @@ and [Timeline menu](../controls.md#timeline).
   closed section, another light or a coloring not shown still shows. A vector's rows are marked
   axis by axis (`Position y`). Clicking a lane's key opens that lane's inspector tab (Look opens
   Camera); clicking an All keys key leaves the tab as it is.
+- **◀ ◆ ▶ on a section heading** step through that section's track: ◀ and ▶ move the cursor to
+  its key before or after (greyed out where there is none, and while playing), and the key is
+  selected in the strip, so the tint and Delete Key, easing and Turns act on that track alone. If
+  the track is one of a closed lane's two (Placement and Shape, Lights and Sky, Lens and Post),
+  the lane opens first; with the lanes folded away the All keys mark is selected, which acts on
+  every track there. ◆ is filled while the cursor is on one of the track's keys; hollow, a click
+  adds a key to that track at the cursor (`Add Sky Key` in Undo), greyed out while playing or
+  where no key can be added. A filled ◆ does nothing. The
+  three show only while the track has keys, so on the Shape tab every Shape-track heading
+  (Fractal, Base Shape, Fold Planes, the transforms) steps through the same keys.
+- **Only the animated settings.** The filter button at the right of the inspector's tabs (or View
+  → Show Only Animated Settings) shows only the rows with a red dot. A section with nothing
+  animated goes, one with something animated shows open even if it was closed (and is closed
+  again after), notes and button rows go, and a tab with nothing animated says `Nothing on this
+  tab changes in the clip.` A red dot on a tab's icon says something on it changes. The switch is
+  greyed out while nothing changes, and it is off at each launch.
 - **Play** (Space or ⌥Space) plays from the cursor in real time. **Loop** (on by default) starts
   again at the end. **Smooth camera** (on by default) flows the camera through the keys on a curve;
   off, it goes straight from key to key and turns at each. **Length** is how long the animation
@@ -177,6 +193,19 @@ row with its index, a section heading with the starts of its rows' paths), and i
 path in the set is that path or under it (`material.dark` covers `material.dark[1]`). `Inspector`
 works the sets out at each redraw from its own `KeyChangeCache` and passes them down through the
 environment (`SettingMark`).
+
+**Inspector navigation** (step 40b). A section's track comes from the paths its heading is
+marked with (`Track.Name.holding`, each path's first name looked up in `TrackSetting.all` by
+`TrackSetting.track(of:)`; `InspectorMarkTests.everySectionBelongsToOneTrack` checks every
+section names one). `SectionKeys` draws the ◀ ◆ ▶ from that track's key times; a jump is
+`AppState.goToKey(of:forward:)`, which uses `Timeline.previousKeyTime(before:in:)` /
+`nextKeyTime(after:in:)` and selects the row standing for the track (`KeyRow.showing`), opening a
+closed two-track lane first. The filter is `AppState.showsOnlyAnimated`, in effect only while
+`Timeline.animatesAnything` (`filtersInspector`). It reaches the rows through the environment:
+`SettingMark` hides a marked row that isn't animated, and turns `hidesUnmarkedRows` off for what
+an animated one holds; `InspectorRow` hides every other labelled row while it is on;
+`InspectorSection` hides or opens whole sections. Bare views that aren't rows, like the light
+picker, stay.
 
 **Where an edit goes.** `SceneDocument` (in the model) holds the live scene, the mixer and the
 timeline, and decides what an edit at the cursor does. It compares the edited scene with the scene
@@ -450,6 +479,19 @@ lighter than the PNGs.
   (a save abandoned on cancel; a failed save noticed only when three are queued) (one-off, export
   timing b).
 
+- `SectionKeysTests`: a path's track and a section's; every track on one tab; ◀ ▶ step
+  through one track's keys and skip the one under the cursor; a jump selects the track's shown
+  row, and one into a closed Shape lane opens it so Delete Key removes only the Placement key; ◆
+  keys only its track (`Add Surface Key`); the switch does nothing while nothing changes.
+- On screen, step 40b (background computer use, the fly-around clip): the Light tab's headings
+  showed a filled ◆ at 0 s with both arrows greyed; on the Camera tab ▶ moved the cursor to 2 s,
+  selected the Camera lane's key and tinted Distance, Yaw and Pitch, while Lens and Post showed a
+  hollow ◆; the filter left only those three rows, the Light tab said `Nothing on this tab changes
+  in the clip.`, and only the Camera tab had a dot; the Sky heading's ◆ added a Sky key at 2 s,
+  which Undo removed; View → Show Only Animated Settings toggled the filter. After a Lights key
+  (Brightness) and a Surface key (Fold color) at 4 s, the filter showed only Fold color on Surface
+  and the Lights heading, the light picker and Brightness on Light, with dots on three tabs.
+
 ## Not checked
 
 - The dialog's pop-ups, ⇧⌘R, Space, right-click menus, the smoothness of playback, the low-disk and
@@ -457,6 +499,8 @@ lighter than the PNGs.
   background computer use; steps 12d, 14a and 14b leave them to be checked by hand, and record no
   result.
 - Step 38c's marks while playing (none tinted) and the dot's tooltip weren't looked at on screen.
+- Step 40b's arrows, ◆ and filter switch tooltips weren't looked at on screen, nor a jump that
+  opens a closed lane (tested), nor the filter on the Shape tab.
 - Step 40a's pinch zoom and sideways scrolling can't be sent by background computer use; the
   lanes' open state surviving a relaunch was seen once (Light reopened).
 - Step 38d's right-click Full Turns menu and the hover lines weren't looked at on screen (the
@@ -486,6 +530,10 @@ lighter than the PNGs.
   another video's frames outside the stretch as this video's from then on (the question says so).
 - Movies tagged with the sRGB curve may look slightly different in non-Apple players.
 - Playback can't run during a final render (the render waits whenever the window previews).
+
+- With the inspector filtered, an animated extra light that isn't the one shown leaves the Lights
+  section as its heading and the light picker: pick the light to see its rows
+  ([tweaks.md](../tweaks.md)).
 
 ## Decisions
 
@@ -632,3 +680,17 @@ lighter than the PNGs.
 - **The fly-around clip stores the older box shape.** When the default shape became the
   dodecahedron, the clip (which had no shape of its own) would have flown through it instead of
   around something (step 17b).
+- **◀ ◆ ▶ on every section heading, only while its track has keys** (step 40b, after
+  Premiere's and After Effects' key navigator, put on headings rather than every row as the
+  design said, since a key holds its whole track). Hidden for a track without keys, so the
+  repeated arrows on the Shape tab's five sections appear only once the shape is animated, and the
+  headings show at a glance which tracks move. A filled ◆ does nothing: After Effects deletes the
+  key there, but one misclick would lose a key, and Delete Key already does it (owner,
+  2026-12-05). A jump selects the track's key and opens a closed two-track lane, since that lane's
+  mark stands for both tracks' keys and Delete Key would remove the other one too (found in
+  review).
+- **"Only animated" keeps the tabs, with a red dot on each animated tab** (owner chose it over
+  one list across tabs, as After Effects' U, 2026-12-05). Sections with something animated open
+  while filtering without changing their remembered open state; Reset is hidden then, since it
+  would also reset the rows hidden. The switch is a viewing choice, off at launch so the inspector
+  never opens looking half empty, and has no effect while nothing changes.

@@ -18,6 +18,14 @@ nonisolated struct Track: Equatable {
 
         var settings: [TrackSetting] { TrackSetting.all.filter { $0.track == self } }
 
+        /// The one track holding every one of `paths` (`TrackSetting.track(of:)`): an inspector
+        /// section's, from the paths its heading is marked with (step 40b). Nil if they name no
+        /// setting or more than one track.
+        static func holding(_ paths: [String]) -> Name? {
+            let tracks = Set(paths.map { TrackSetting.track(of: $0) })
+            return tracks.count == 1 ? tracks.first! : nil
+        }
+
         /// The tracks whose keys can add whole turns on the way to the next key (`Key.turns`).
         var canTurn: Bool { self == .camera || self == .placement }
 

@@ -12,9 +12,20 @@ struct SettingMark: ViewModifier {
     let paths: [String]
     @Environment(\.settingMarks) private var marks
 
+    @Environment(\.filtersInspector) private var filters
+
     func body(content: Content) -> some View {
         let changed = SettingMarks.covers(marks.changed, any: paths)
         let animated = SettingMarks.covers(marks.animated, any: paths)
+        // With "only animated" on (step 40b) a row that doesn't change in the clip goes; one that
+        // does shows, and so do the rows inside it, unless marked themselves (a light's block).
+        if !filters || animated {
+            marked(content, changed: changed, animated: animated)
+                .environment(\.hidesUnmarkedRows, false)
+        }
+    }
+
+    private func marked(_ content: Content, changed: Bool, animated: Bool) -> some View {
         content
             .background {
                 if changed {
@@ -54,4 +65,9 @@ extension View {
 extension EnvironmentValues {
     /// What the inspector marks, worked out once per redraw by `Inspector`.
     @Entry var settingMarks = SettingMarks()
+    /// The inspector shows only what changes in the clip (`AppState.filtersInspector`, step 40b).
+    @Entry var filtersInspector = false
+    /// While filtering, a row not inside a marked view (a note, a button row) is hidden
+    /// (`InspectorRow`); a marked view that shows turns this off for what it holds.
+    @Entry var hidesUnmarkedRows = false
 }

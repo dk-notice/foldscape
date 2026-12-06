@@ -19,6 +19,12 @@ enum InspectorTab: String, CaseIterable {
         }
     }
 
+    /// The tracks whose settings it shows: the lanes' tabs (`Lane.inspectorTab`), so Lens and
+    /// Post are on Camera.
+    var tracks: [Track.Name] {
+        Track.Name.allCases.filter { Lane.showing($0).inspectorTab == self }
+    }
+
     /// The SF Symbol on the tab.
     var symbol: String {
         switch self {

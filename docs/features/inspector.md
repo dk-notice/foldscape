@@ -18,7 +18,9 @@ how the number rows, color swatches and checkboxes behave. In short:
 - A number row is one strip: drag the bar, or click the number to type. Move the pointer above or
   below the bar while dragging, or hold Option, for fine control.
 - With a timeline, a red dot left of a row means it changes in the clip, and a tint means the
-  selected key changes it ([Timeline and video](timeline-and-video.md), How to use it).
+  selected key changes it. A heading's ◀ ◆ ▶ step through its track's keys, and the filter
+  button at the right of the tabs shows only what changes in the clip
+  ([Timeline and video](timeline-and-video.md), How to use it).
 - Rest the pointer on any row for a tooltip: what the setting
   does and, where it helps, which way to move it ("0: all sharp. A little makes the fractal look
   small, like a macro photo").

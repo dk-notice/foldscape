@@ -154,12 +154,29 @@ nonisolated struct Timeline: Equatable {
     /// Where Previous Key goes from `time`: the last moment before it, or the start. One within
     /// half a gap counts as the one the cursor is on, so it is skipped.
     func previousKeyTime(before time: Double) -> Double {
-        moments.last { $0.time < time - Self.minimumGap / 2 }?.time ?? 0
+        previousKeyTime(before: time, in: Track.Name.allCases) ?? 0
     }
 
     /// Where Next Key goes from `time`: the first moment after it, or the end.
     func nextKeyTime(after time: Double) -> Double {
-        moments.first { $0.time > time + Self.minimumGap / 2 }?.time ?? length
+        nextKeyTime(after: time, in: Track.Name.allCases) ?? length
+    }
+
+    /// The last key of `names` before `time`, skipping one within half a gap (the one the cursor
+    /// is on); nil if there is none. An inspector heading's ◀ (step 40b).
+    func previousKeyTime(before time: Double, in names: [Track.Name]) -> Double? {
+        moments(in: names).last { $0.time < time - Self.minimumGap / 2 }?.time
+    }
+
+    /// The first key of `names` after `time`, as above; a heading's ▶.
+    func nextKeyTime(after time: Double, in names: [Track.Name]) -> Double? {
+        moments(in: names).first { $0.time > time + Self.minimumGap / 2 }?.time
+    }
+
+    /// Whether anything changes in the clip: some track has a key that differs from the one
+    /// before it (or turns on the way). What the inspector's "only animated" switch needs.
+    var animatesAnything: Bool {
+        tracks.contains { track in track.keys.indices.dropFirst().contains { track.moves(into: $0) } }
     }
 
     // MARK: Edits

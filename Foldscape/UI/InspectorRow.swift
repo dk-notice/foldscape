@@ -10,12 +10,27 @@ struct InspectorRow: LabeledContentStyle {
     static let labelWidth: CGFloat = 92
 
     func makeBody(configuration: Configuration) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            configuration.label
-                .multilineTextAlignment(.trailing)
-                .frame(width: Self.labelWidth, alignment: .trailing)
-            configuration.content
-                .frame(maxWidth: .infinity, alignment: .leading)
+        Row(configuration: configuration)
+    }
+
+    /// A view of its own, since a style can't read the environment: an unmarked row is hidden
+    /// while the inspector shows only what changes in the clip (`SettingMark`, step 40b).
+    private struct Row: View {
+        let configuration: Configuration
+        @Environment(\.hidesUnmarkedRows) private var hides
+
+        var body: some View {
+            if !hides { columns }
+        }
+
+        private var columns: some View {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                configuration.label
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: InspectorRow.labelWidth, alignment: .trailing)
+                configuration.content
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 }

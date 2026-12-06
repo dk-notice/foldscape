@@ -366,38 +366,70 @@ nonisolated extension Timeline: Codable {
         }
     }
 
-    /// A field missing from a saved file keeps its default; an unknown track (from a newer
-    /// version) is skipped.
     init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        self.init(length: 10,
-                  // An unknown path (from a newer version) falls back to smooth.
-                  cameraPath: (try? c.decodeIfPresent(CameraPath.self, forKey: .cameraPath)) ?? .smooth)
-        if c.contains(.tracks) {
-            let tracksContainer = try c.nestedContainer(keyedBy: TrackSetting.FileKey.self, forKey: .tracks)
-            for t in tracks.indices where tracksContainer.contains(TrackSetting.FileKey(tracks[t].name.rawValue)) {
-                var keysContainer = try tracksContainer.nestedUnkeyedContainer(forKey: TrackSetting.FileKey(tracks[t].name.rawValue))
-                while !keysContainer.isAtEnd {
-                    let k = try keysContainer.nestedContainer(keyedBy: KeyCodingKeys.self)
-                    var key = Track.Key(id: try k.decodeIfPresent(UUID.self, forKey: .id) ?? UUID(),
-                                        time: try k.decodeIfPresent(Double.self, forKey: .time) ?? 0,
-                                        // An unknown easing (from a newer version) falls back to steady.
-                                        easing: (try? k.decodeIfPresent(Easing.self, forKey: .easing)) ?? .steady,
-                                        scene: SceneModel(),
-                                        turns: (try? k.decodeIfPresent(Int.self, forKey: .turns)) ?? 0)
-                    if k.contains(.settings) {
-                        let settings = try k.nestedContainer(keyedBy: TrackSetting.FileKey.self, forKey: .settings)
-                        for setting in tracks[t].name.settings { try setting.decode(settings, &key.scene) }
+        self = try Reading(from: decoder).timeline
+    }
+
+    /// A timeline as read from a file, and how many of its keys were damaged and left out.
+    /// `SceneFile` reads this rather than `Timeline` itself, so it can say what was lost.
+    ///
+    /// A field missing from a saved file keeps its default; an unknown track, easing or camera
+    /// path (from a newer version) is skipped or falls back without a word. A key that is there
+    /// but won't decode (a setting of the wrong type, say) is damaged: it is skipped and counted,
+    /// and the other keys load. A timeline whose own shape is wrong (`tracks` not an object)
+    /// throws, and `SceneFile` drops it whole.
+    struct Reading: Decodable {
+        var timeline: Timeline
+        var damagedKeys = 0
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            timeline = Timeline(length: 10,
+                                cameraPath: (try? c.decodeIfPresent(CameraPath.self, forKey: .cameraPath)) ?? .smooth)
+            if c.contains(.tracks) {
+                let tracksContainer = try c.nestedContainer(keyedBy: TrackSetting.FileKey.self, forKey: .tracks)
+                for t in timeline.tracks.indices {
+                    let name = timeline.tracks[t].name
+                    guard tracksContainer.contains(TrackSetting.FileKey(name.rawValue)) else { continue }
+                    var keysContainer = try tracksContainer.nestedUnkeyedContainer(forKey: TrackSetting.FileKey(name.rawValue))
+                    while !keysContainer.isAtEnd {
+                        // `superDecoder()` moves on to the next key even when this one fails.
+                        let keyDecoder = try keysContainer.superDecoder()
+                        do {
+                            timeline.tracks[t].keys.append(try Self.key(of: name, from: keyDecoder))
+                        } catch {
+                            damagedKeys += 1
+                        }
                     }
-                    tracks[t].keys.append(key)
+                    timeline.tracks[t].keys.sort { $0.time < $1.time }
                 }
-                tracks[t].keys.sort { $0.time < $1.time }
+            } else if c.contains(.keys), try !c.decodeNil(forKey: .keys) {
+                var keysContainer = try c.nestedUnkeyedContainer(forKey: .keys)
+                var old: [WholeSceneKey] = []
+                while !keysContainer.isAtEnd {
+                    let keyDecoder = try keysContainer.superDecoder()
+                    do { old.append(try WholeSceneKey(from: keyDecoder)) } catch { damagedKeys += 1 }
+                }
+                timeline.tracks = Timeline.converted(old)
             }
-        } else if let old = try c.decodeIfPresent([WholeSceneKey].self, forKey: .keys) {
-            tracks = Self.converted(old)
+            // After the keys: `length`'s `didSet` keeps it long enough for the last one.
+            timeline.length = try c.decodeIfPresent(Double.self, forKey: .length) ?? 10
         }
-        // Directly, not through `didSet`, which an initializer doesn't run.
-        length = allowedLength(try c.decodeIfPresent(Double.self, forKey: .length) ?? 10)
+
+        private static func key(of name: Track.Name, from decoder: Decoder) throws -> Track.Key {
+            let k = try decoder.container(keyedBy: KeyCodingKeys.self)
+            var key = Track.Key(id: try k.decodeIfPresent(UUID.self, forKey: .id) ?? UUID(),
+                                time: try k.decodeIfPresent(Double.self, forKey: .time) ?? 0,
+                                // An unknown easing (from a newer version) falls back to steady.
+                                easing: (try? k.decodeIfPresent(Easing.self, forKey: .easing)) ?? .steady,
+                                scene: SceneModel(),
+                                turns: (try? k.decodeIfPresent(Int.self, forKey: .turns)) ?? 0)
+            if k.contains(.settings) {
+                let settings = try k.nestedContainer(keyedBy: TrackSetting.FileKey.self, forKey: .settings)
+                for setting in name.settings { try setting.decode(settings, &key.scene) }
+            }
+            return key
+        }
     }
 
     /// Every key's settings made safe to draw; in each track times inside the allowed range and

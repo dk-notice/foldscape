@@ -278,8 +278,9 @@ reads back whole, moves it into place and only then removes the frames (unless K
 
 - **Scene files** (`.foldscape`): JSON with a format name, a version (2 with timeline keys, else 1),
   the scene, and the mixer and timeline when they're in use. Everything read is clamped; missing fields take their defaults (or, for material, lighting and post, the look older files had), so a
-  new setting needs no new version and old files always open. A damaged mixer or timeline is dropped
-  rather than refusing the file. Older `.json` scenes open too.
+  new setting needs no new version and old files always open. A damaged timeline key, or a mixer or
+  timeline that won't decode, is left out rather than refusing the file; the window says so and
+  opens as Untitled (`SceneFile.LeftOut`). Older `.json` scenes open too.
 - **Presets** are single scenes: built-in ones in `Foldscape/Presets/`, saved ones in
   `~/Library/Application Support/Foldscape/Presets/`. A saved preset stores its whole look, so changing a
   default never changes it. The built-in files store every setting too

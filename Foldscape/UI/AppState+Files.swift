@@ -55,8 +55,8 @@ extension AppState {
                 load(try SceneFile.scene(fromImageAt: url), from: nil, actionName: "Open Scene", countsAsSaved: true)
             } else {
                 let contents = try SceneFile.contents(from: Data(contentsOf: url))
-                load(contents.scene, mixer: contents.mixer, timeline: contents.timeline, from: url,
-                     actionName: "Open Scene", countsAsSaved: true)
+                load(contents, from: url)
+                if !contents.leftOut.isEmpty { tellAboutLeftOut(contents.leftOut, in: url) }
             }
             noteRecentFile(url)
         } catch {
@@ -64,7 +64,30 @@ extension AppState {
         }
     }
 
+    /// Loads a scene file's contents. When part of it was damaged and left out, the window
+    /// doesn't take the file's name: Save then asks where, as for a picture, so it can't write
+    /// over the file and lose that part for good. Internal (not private) for the tests.
+    func load(_ contents: SceneFile.Contents, from url: URL) {
+        load(contents.scene, mixer: contents.mixer, timeline: contents.timeline,
+             from: contents.leftOut.isEmpty ? url : nil, actionName: "Open Scene", countsAsSaved: true)
+    }
+
+    private func tellAboutLeftOut(_ leftOut: SceneFile.LeftOut, in url: URL) {
+        let alert = NSAlert()
+        alert.messageText = "Part of “\(url.deletingPathExtension().lastPathComponent)” couldn't be read."
+        alert.informativeText = leftOut.sentence + " The rest opened as usual. Save will ask for a new name, so the original file stays as it is."
+        alert.runModal()
+    }
+
     // MARK: Save
+
+    /// What Save and the crash backup write: the one place the window's document becomes a
+    /// file's contents (`EveryDocumentPartTests` checks a new document part gets here). With keys,
+    /// `scene` is the picture at the cursor; opened again it becomes the live scene, which gives
+    /// the settings of tracks with no keys.
+    var fileContents: SceneFile.Contents {
+        SceneFile.Contents(scene: scene, mixer: mixer, timeline: timeline)
+    }
 
     /// Writes to the current file, or asks where. False if nothing was saved (cancelled or failed).
     @discardableResult func save() -> Bool {
@@ -81,9 +104,7 @@ extension AppState {
 
     private func write(to url: URL) -> Bool {
         do {
-            // With keys, `scene` is the picture at the cursor; opened again it becomes the live
-            // scene, which gives the settings of tracks with no keys.
-            try SceneFile.data(for: scene, mixer: mixer, timeline: timeline).write(to: url, options: .atomic)
+            try SceneFile.data(for: fileContents).write(to: url, options: .atomic)
             fileURL = url
             markSaved()
             noteRecentFile(url)

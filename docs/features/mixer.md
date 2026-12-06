@@ -244,8 +244,8 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
   changing a blend rule can't move the reference pictures (step 12a).
 - **In the file: `mixer` beside `scene`, written only when in use.** Files and presets from before
   the mixer read as before, with no version bump. A B that lacks material or lighting takes the
-  older look (`forOlderFiles`), like a scene does, and a damaged mixer is dropped rather than losing
-  the scene ([Files and presets](files-and-presets.md); steps 12a, 13a).
+  older look (`forOlderFiles`), like a scene does, and a damaged mixer is left out rather than losing
+  the scene, with an alert, and Save then asks where ([Files and presets](files-and-presets.md)).
 - **Shapes morph by blending their distances straight, with no easing curve.** Judged by eye from
   renders at 0, 25, 50, 75 and 100 % of box → ring, box → slab and Megastructure's slab → ring: the
   change looked even enough (step 12b).

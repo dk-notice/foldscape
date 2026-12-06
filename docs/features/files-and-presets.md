@@ -49,7 +49,9 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   Restore your unsaved changes to “Name”?` (or `…your unsaved scene?` if it had no file), with
   **Restore** and Don't Restore. Restore opens the file as saved, then puts your changes on top as one
   undo step ("Restore Unsaved Changes"): the dot shows, Save writes to the file, Undo goes back to it as
-  saved (and a second Undo to the scene Foldscape started with).
+  saved (and a second Undo to the scene Foldscape started with). If the file has gone, no longer
+  reads, or the file or backup has a damaged part, the changes come back Untitled and Save asks
+  where.
 
 Viewing choices are not in the file and not undone: the debug view, the Samples target, Denoise, HDR
 highlights, the render and video settings, the timeline's cursor, Loop, which inspector tab and
@@ -77,8 +79,12 @@ cleanly and can be edited by hand.
 
 **Older files always open.** The version goes up only for a change old code can't read safely; a new
 setting doesn't need one, because a field missing from a file takes its default. Everything read is
-clamped to its allowed range, so a damaged or hand-edited file can't crash the renderer, and a
-damaged mixer or timeline is dropped rather than losing the scene. A file from a newer Foldscape is
+clamped to its allowed range, so a damaged or hand-edited file can't crash the renderer. A file
+whose scene won't decode is refused. A damaged timeline key (a setting of the wrong type, say) is
+left out and the other keys load; a timeline or mixer that won't decode at all is left out whole,
+keeping the scene. Either way an alert says what was left out (`Part of “Spiral” couldn't be read.
+2 timeline keys were damaged and left out. …`), and the window opens as Untitled, so Save asks
+where instead of writing over the file and losing that part for good (`SceneFile.LeftOut`). A file from a newer Foldscape is
 refused with a message naming its version. Older files open but needn't keep their look: a missing
 setting takes today's default. The exception is material, light and post: missing, they take the
 look from before step 13a (`forOlderFiles`), because today's defaults would make those files glare.
@@ -137,6 +143,11 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   newer version is refused; missing fields keep their defaults; files from before base shapes, lens,
   post or the gradient open as they used to; bad values are clamped on load; too few planes are
   topped up.
+- `DamagedFileTests`: a file with one damaged key out of three opens with the other two and
+  reports one left out (this failed before the fix: no keys, no report); the same for an old
+  whole-scene key; a timeline or mixer that won't decode is reported; an undamaged file reports
+  nothing; the alert's wording; a damaged file opens Untitled and counts as saved, a whole one
+  keeps its name.
 - `BuiltInPresetTests`: each built-in preset file is exactly what saving its own scene writes, so
   none lacks a setting or holds a value out of range; a failure names the settings that differ.
   When the files were first written out in full, every value already in them was checked to be
@@ -149,6 +160,12 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   in the JSON) is found by reflection. Checked by breaking it: a dummy part and a dummy material
   setting, each without a loading line, failed the save-and-load test by name, and both survived
   clamping and undo with no line of their own (one-off, step 27d).
+- `EveryDocumentPartTests`: a document with every part (live scene, mixer, timeline) changed, and
+  a check that no part is left at its default, is kept by `AppState`, comes back through the bytes
+  Save writes (`AppState.fileContents`, which the crash backup writes too) and the path Open takes,
+  and is undone and redone. So a part added to `SceneDocument` and never stored, saved or undone
+  fails a test. Checked by breaking it: a dummy part failed the first check until the test gave it
+  a value, then failed the storing and the saving checks (one-off, 2026-12-05).
 - `PresetLibraryTests`: a saved preset comes back by name; unreadable files are skipped; a missing
   folder means no presets; every built-in preset loads.
 - `UndoTests`: a whole slider drag, a symmetry pick, a color drag, a light drag, a gradient set, a lens
@@ -159,7 +176,7 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 - `AutosaveTests`: nothing written with nothing unsaved; unsaved changes written, an unchanged scene
   not again; saving removes the backup at once, undoing back to the file at the next tick; restore
   brings changes back unsaved and undoable to the file; without a file it is Untitled; for a deleted
-  file it forgets the file; a damaged backup reads as none.
+  file, or one or a backup with a damaged part, it forgets the file; a damaged backup reads as none.
 - `GalleryTests`: an old step 4 file, the v1.0 default file and a timeline from before step 37a
   (whole-scene keys), stored in the tests, still render as approved, and so does every preset.
 - `InspectorCheckboxTests`: every inspector checkbox, and every button that changes the scene, sends half-typed numbers first; so does everything outside `AppState` that moves the timeline's cursor, plays, or edits a key from the ruler (it reads the source, since a click can't be driven from a test).
@@ -186,6 +203,8 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   version in between (the old timeline there has today's default shape, so it checks the
   conversion, not an old look).
 - No on-screen check of the Presets menu or Save as Preset is recorded.
+- The damaged-file alert hasn't been seen on screen: its wording and the Untitled window are
+  covered by `DamagedFileTests`, the alert window itself is not.
 
 ## Known limits
 
@@ -280,3 +299,10 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   once, so a second crash still finds it. If the scene's file was deleted meanwhile, the restored
   scene is Untitled, so Save asks where instead of recreating the file unseen. A backup that can't
   be read (damaged, or from a newer version) is deleted without asking (step 27b).
+- **A damaged timeline or mixer opens with a warning, and the window forgets the file.** Before,
+  one bad value dropped every key without a word, and Save wrote the file without them (found by
+  step 40d's review). A damaged key is skipped on its own (`Timeline.Reading`); a damaged mixer
+  goes whole, since end B is one picture. Refusing the file was rejected: the scene still opens.
+  Keeping the file's name with a warning was rejected: one ⌘S would still lose the damaged part,
+  which a hand edit of the original can often repair. Restoring a crash backup follows the same
+  rule (bug fix, 2026-12-05).

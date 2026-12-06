@@ -584,7 +584,9 @@ lighter than the PNGs.
   isn't written. A file with keys says version 2, since a version 1 reader would drop the tracks
   without a word; a file without keys stays version 1, so older Foldscapes still open presets and
   pictures. An easing, camera path or track this version doesn't know reads as Steady, Smooth or
-  nothing, and a damaged timeline is dropped rather than losing the scene (steps 12d, 37a).
+  nothing, and a damaged key is left out, the other keys loading; a timeline that won't decode at all is
+  left out whole. Either way the window says so and Save asks where
+  ([Files and presets](files-and-presets.md)).
 - **Eight tracks, five lanes later; a key holds its whole track.** Keys holding single settings
   would mean rewriting every blend rule setting by setting; whole-part keys keep the rules as they
   are. The track list is data (`TrackSetting.all`), so the comparisons, hover lists and mixer

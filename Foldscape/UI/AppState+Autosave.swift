@@ -29,9 +29,7 @@ extension AppState {
             if backedUp != nil { removeBackup() }
             return
         }
-        // As Save writes it (`AppState+Files.write`): with keys, `scene` is the picture at the cursor.
-        let backup = Autosave.Backup(contents: SceneFile.Contents(scene: scene, mixer: mixer, timeline: timeline),
-                                     file: fileURL)
+        let backup = Autosave.Backup(contents: fileContents, file: fileURL)
         guard backup != backedUp else { return }
         do {
             try autosave.write(backup)
@@ -77,15 +75,18 @@ extension AppState {
     /// Puts the backup in the window as unsaved changes to its file: the dot shows, Save writes to
     /// the file (or asks where, if it had none), and Undo goes back to the file as saved.
     func restore(_ backup: Autosave.Backup) {
-        if let file = backup.file, let saved = try? SceneFile.contents(from: Data(contentsOf: file)) {
-            load(saved.scene, mixer: saved.mixer, timeline: saved.timeline, from: file,
+        // A file that has gone keeps no name: Save asks where rather than recreating it unseen.
+        // Nor does one with a damaged part, in the file or the backup: Save would write over the
+        // file without it (`SceneFile.LeftOut`, as Open does).
+        let fileContents = backup.file.flatMap { try? SceneFile.contents(from: Data(contentsOf: $0)) }
+        let file = backup.contents.leftOut.isEmpty && fileContents?.leftOut.isEmpty == true ? backup.file : nil
+        if let file, let fileContents {
+            load(fileContents.scene, mixer: fileContents.mixer, timeline: fileContents.timeline, from: file,
                  actionName: "Open Scene", countsAsSaved: true)
         }
         // `load` counts a scene loaded onto a saved one as saved; these changes are not.
         let saved = savedDocument
         let contents = backup.contents
-        // A file that has gone keeps no name: Save asks where rather than recreating it unseen.
-        let file = backup.file.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
         load(contents.scene, mixer: contents.mixer, timeline: contents.timeline, from: file,
              actionName: "Restore Unsaved Changes")
         savedDocument = saved

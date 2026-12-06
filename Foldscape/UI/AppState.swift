@@ -374,15 +374,11 @@ final class AppState {
         set(next, actionName: "Keep Mix")
     }
 
-    /// Swaps the current scene's shape and look with B's, and the amount with 1 − amount: the
-    /// picture stays the same, but the inspector now edits what was B.
+    /// Swaps the current scene's shape and look with B's, and each track's share with 1 − its
+    /// share (`Mixer.swapped`): the picture stays the same, but the inspector now edits what was B.
     func swapMixerEnds() {
         pause()
-        guard let b = mixer.b, mixerApplies else { return }
-        let edited = b.written(into: scene)
-        var mixer = self.mixer
-        mixer.b = Mixer.Channel(name: "Previous A", from: scene)
-        mixer.amount = 1 - mixer.amount
+        guard mixerApplies, let (edited, mixer) = mixer.swapped(with: scene) else { return }
         var next = document.editing(edited, at: currentTime)
         next.mixer = mixer
         set(next, actionName: "Swap A and B")

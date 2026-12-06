@@ -77,6 +77,17 @@ struct EverySettingTests {
         return scene
     }()
 
+    /// A mixer towards `changed` with every setting of its own changed too (step 39's weights).
+    static let changedMixer: Mixer = {
+        var mixer = Mixer(b: .init(name: "B", from: changed), amount: 0.5)
+        mixer.weights = Mixer.Weights()
+        mixer.weights.shape = 0.2
+        mixer.weights.surface = 0.4
+        mixer.weights.lights = 0.6
+        mixer.weights.sky = 0.8
+        return mixer
+    }()
+
     /// Settings that must be alike at both ends for the ones beside them to blend.
     static let sameAtBothEnds: Set<String> = [
         "fractal.shape.kind", "ground.isShown", "lighting.fog.isShown", "post.glow.isShown",
@@ -223,13 +234,13 @@ struct EverySettingTests {
 
     /// End B and a timeline key have loading code of their own.
     @Test func aFileKeepsEverySettingInTheMixerAndInAKey() throws {
-        let mixer = Mixer(b: .init(name: "B", from: Self.changed), amount: 0.5)
+        let mixer = Self.changedMixer
         var timeline = Timeline()
         timeline.addKey(Self.changed, at: 2)
         let file = try SceneFile.contents(from: SceneFile.data(for: Self.other, mixer: mixer, timeline: timeline))
 
         let lostInB = Self.differences(try Self.settings(of: file.mixer), try Self.settings(of: mixer))
-        #expect(lostInB.isEmpty, "Lost from end B by a save and load (Mixer.Channel.init(from:)): \(lostInB)")
+        #expect(lostInB.isEmpty, "Lost from the mixer by a save and load (Mixer.Channel.init(from:), Mixer.Weights): \(lostInB)")
         let lostInKey = Self.differences(try Self.settings(of: file.timeline.sceneAtKey(0)),
                                          try Self.settings(of: Self.changed))
         #expect(lostInKey.isEmpty, "Lost from a key by a save and load: \(lostInKey)")
@@ -245,8 +256,8 @@ struct EverySettingTests {
         let key = Self.differences(try Self.settings(of: timeline.clamped().sceneAtKey(0)), changed)
         #expect(key.isEmpty, "Changed in a key by Timeline.clamped(): \(key)")
 
-        let mixer = Mixer(b: .init(name: "B", from: Self.changed), amount: 0.5)
-        #expect(mixer.clamped() == mixer, "Mixer.clamped() changed an end B that was in range")
+        let mixer = Self.changedMixer
+        #expect(mixer.clamped() == mixer, "Mixer.clamped() changed an end B or a weight that was in range")
     }
 
     // MARK: Blending
@@ -297,7 +308,28 @@ struct EverySettingTests {
         let before = Mixer(b: .init(name: "B", from: b), amount: amount).applied(to: a)
         let swapped = Mixer.Channel(name: "B", from: b).written(into: a)
         let after = Mixer(b: .init(name: "Previous A", from: a), amount: 1 - amount).applied(to: swapped)
+        let changed = try Self.unalike(before, after)
+        #expect(changed.isEmpty, "Swap at \(amount) changes the mixed scene in: \(changed)")
+    }
 
+    /// The same with uneven weights (step 39), through `Mixer.swapped`: a track at weight 0 stays
+    /// A's, and every other track's share turns into 1 − its share.
+    @Test(arguments: [0.25, 0.4, 0.75, 1])
+    func swappingWithWeightsKeepsTheMixedScene(amount: Double) throws {
+        let a = Self.other
+        var mixer = Mixer(b: .init(name: "B", from: Self.blendEnd), amount: amount)
+        mixer.weights.shape = 0
+        mixer.weights.surface = 0.3
+        mixer.weights.lights = 0.8
+        let before = mixer.applied(to: a)
+        let (edited, swapped) = try #require(mixer.swapped(with: a))
+        let changed = try Self.unalike(before, swapped.applied(to: edited))
+        #expect(changed.isEmpty, "Swap at \(amount) with weights changes the mixed scene in: \(changed)")
+        #expect(edited.fractal == a.fractal && swapped.weights.shape == 0)
+    }
+
+    /// The settings that differ between two scenes beyond the last bits of a number.
+    static func unalike(_ one: SceneModel, _ other: SceneModel) throws -> [String] {
         func alike(_ x: NSObject?, _ y: NSObject?) -> Bool {
             if let x = x as? [NSNumber], let y = y as? [NSNumber] {
                 return x.count == y.count && zip(x, y).allSatisfy { alike($0, $1) }
@@ -307,9 +339,8 @@ struct EverySettingTests {
             }
             return x == y
         }
-        let one = try Self.settings(of: before), other = try Self.settings(of: after)
-        let changed = Set(one.keys).union(other.keys).filter { !alike(one[$0], other[$0]) }.sorted()
-        #expect(changed.isEmpty, "Swap at \(amount) changes the mixed scene in: \(changed)")
+        let one = try settings(of: one), other = try settings(of: other)
+        return Set(one.keys).union(other.keys).filter { !alike(one[$0], other[$0]) }.sorted()
     }
 
     @Test func everyPartIsSortedForTheMixer() throws {

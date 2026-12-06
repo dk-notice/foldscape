@@ -38,7 +38,7 @@ The toolbar's **Move** picker chooses what a plain drag moves:
 Scrolling, Option-scroll and ⌘-double-click always act on the camera; a plain double-click always
 sets the lens's focus. Option-drag swings the shown light under every setting (a headlight: the camera
 orbits). A Light or Fractal drag and a focus double-click are one undo step each; camera moves are
-never undone.
+never undone (unless one adds a timeline Camera key).
 
 ## Toolbar
 
@@ -81,7 +81,7 @@ close button while there are unsaved changes.
 
 | Command | Key | What it does |
 |---|---|---|
-| Open… | ⌘O | Open a `.foldscape` scene (or an older `.json` one), or a PNG or HEIC final render made by Foldscape (its scene is inside). Asks to save unsaved changes first. |
+| Open… | ⌘O | Open a `.foldscape` scene (or an older `.json` one), or a PNG or HEIC final render made by Foldscape (its scene is inside). Asks to save unsaved changes first. A render's scene loads like a preset: it replaces A (or, with a timeline, goes where an edit at the cursor goes), keeps B and the timeline, and Save then asks where to save. |
 | Open Recent | | Recent scenes; Clear Menu empties the list. |
 | (in Finder or the Dock) | | Double-clicking a `.foldscape` file, dropping one on the Dock icon or picking one from the Dock's recent list opens it in the window, after "Save changes?". |
 | Save | ⌘S | Save the scene, mixer and timeline to its file (asks for a name the first time). |
@@ -94,14 +94,15 @@ close button while there are unsaved changes.
 
 Undo and Redo, with the name of what they undo ("Undo Change Scale"). One drag, one typed value,
 one click, one Reset, one preset or one Open is one undo step. The camera is never undone: not its
-moves in the picture, its rows in the Camera tab, or its Reset.
+moves in the picture, its rows in the Camera tab, or its Reset. The exception is a camera change
+that adds a Camera key on the timeline: Undo takes it back with the key.
 While a number box is being typed in, Undo steps back through the typing instead.
 
 ### Presets
 
 | Command | What it does |
 |---|---|
-| (each built-in preset) | Load it: the whole scene (shape, placement, colors, light, ground, camera, lens, post). It replaces A (or, with a timeline, keys the tracks it changes at the cursor, as any edit does) and keeps B, as one undo step. |
+| (each built-in preset) | Load it: the whole scene (shape, placement, colors, light, ground, camera, lens, post). It replaces A (or, with a timeline, goes where an edit at the cursor goes) and keeps B, as one undo step. |
 | (each saved preset) | The same, for presets you saved, listed below a line. |
 | Save as Preset… | Save the picture as it is on screen as a preset, under a name you type. |
 | Show Presets Folder | Open `~/Library/Application Support/Foldscape/Presets/` in Finder. |
@@ -143,9 +144,10 @@ While a number box is being typed in, Undo steps back through the typing instead
 
 Four tabs, from the object out to the viewer. Click a tab's icon at the top, or press ⌥⌘1–⌥⌘4.
 
-Each section's heading opens and closes it; which sections are open is remembered. An open section
+Each section's heading opens and closes it; which sections are open is remembered (while Show
+Only Animated Settings is on, headings don't open or close and there's no Reset). An open section
 has a **Reset** link on the right that puts its settings back to their defaults, as one undo step
-(except Camera, which is never undone). Some Resets keep a part: Fog, Ground and Glow keep whether
+(except Camera, which isn't undone unless it adds a timeline Camera key). Some Resets keep a part: Fog, Ground and Glow keep whether
 they show (Ground also its height), Post keeps the glow, Sky keeps the lights, Color keeps the finish and Finish
 keeps the colors, and Lights resets the sun and removes the extra lights.
 
@@ -173,14 +175,14 @@ The rows work the same everywhere:
     at zero and spreads the small values out: its middle is a quarter of its top (every light's
     Brightness, Sky brightness, Glow Strength, a headlight's Distance). A headlight's Brightness bar ends at 4, the sun's
     and a directional light's at 8. Iterations moves in whole numbers.
-  - One drag is one undo step (camera rows are never undone). The Tab key goes to the number, not
+  - One drag is one undo step (camera rows aren't undone, unless the change adds a timeline Camera key). The Tab key goes to the number, not
     the bar. A press on a bar first sends a number half-typed in any box.
   - The unit (°, %, ×, EV) sits after the number. A row that is off is dimmed.
   - The camera's Target and a light's Azimuth and Elevation are boxes only; Fold passes, Bounces and the gradient's color
     count are steppers.
 - **Color swatches:** click one for a color wheel (hue around, saturation from the middle out), a
   brightness slider and boxes for exact hue, saturation and brightness.
-- **Checkboxes** show or hide a feature; its rows appear only while it is on.
+- **Checkboxes** turn a feature on or off. Show fog, Show ground, Show glow and Fold twice also hide their rows while off.
 - **Tooltips:** rest the pointer on any row of any tab (its label or its control) for a sentence
   on what it does and which way to move it.
 
@@ -214,11 +216,11 @@ Placement, Fold Planes and the transforms start closed.
 
 | Section | Settings |
 |---|---|
-| **Lights** | A picker: **Sun**, **1**, **2**, **3** (the lights there are), **−** to remove the light shown, **+** to add a directional light (a fill opposite the sun, a third as bright), and the flashlight: the headlight's on/off switch (a gentle light at the camera; switched on again it comes back with the settings it had, until the app quits or another scene or preset is opened). Up to three lights besides the sun, the headlight among them. |
+| **Lights** | A picker: **Sun**, **1**, **2**, **3** (the lights there are), **−** to remove the light shown, **+** to add a directional light (a fill opposite the sun, at least 15° up, a third as bright; brightness 1 if the sun is off), and the flashlight: the headlight's on/off switch (a gentle light at the camera; switched on again it comes back with the settings it had, until the app quits, another scene or preset is opened, or the Lights section's Reset). Up to three lights besides the sun, the headlight among them. |
 | | The **light ball** shows where every light shines from, as the camera sees the scene. A solid dot lights the side you see; a hollow ring shines from behind. A headlight is a diamond in the middle. The light shown has a white ring. Click a dot to show its light, drag it to move it, click elsewhere on the ball to move the shown light there, double-click a dot to flip it front to back. |
 | | The light's name (where it shines from) and **Solo**: hold it to see this light alone, with the other lights and the sky dark and the fog off. Nothing is changed or saved. |
 | | The light's rows. Extra lights: Kind (Directional, or Headlight, at the camera or ahead of it; read only). Directional: Azimuth and Elevation (degrees), **Follows camera** (it turns with the camera, so the picture stays lit from the same side; azimuth 0 is then behind the camera), Size (softer shadows). Headlight: **Distance** (how far ahead of the camera it is carried, as a share of the way to the point the camera orbits; 0 is at the camera), **Size** (the bulb's width seen from the camera, for softer shadows; dimmed at Distance 0), **Beam width** (the cone's angle about the camera's view: a spot when narrow, 360 shines every way), **Soft edge** (0 a hard-edged circle, 1 fading from the middle; dimmed at 360), **Fall-off** (0 lights near and far alike, 1 is a real lamp that fades with distance). Every light: Brightness and Color. |
-| **Sky** | **Warm / Neutral / Cool**: set the sun and sky colors together. Sky brightness, horizon and zenith colors, Halo (the glow around the sun; 0 is off) and Halo size, Bounces (1–8: how many times light bounces). |
+| **Sky** | **Warm / Neutral / Cool**: set the sun and sky colors together. Sky brightness, horizon and zenith colors, Halo (the glow around the sun; 0 is off) and Halo size, Bounces (1–8: how many surfaces a light path may touch; 1 is direct light only, each step up adds one more bounce off other surfaces). |
 | **Fog** | **Show fog**: far things fade into the sky's color. Distance (how far away things are half hidden), Hug ground (0: even everywhere; higher: thick at the ground's height, thinning above). |
 | **Ground** | **Show ground**: a level ground under the fractal, catching its shadows, seen from above only. Switching it on puts it at the shape's lowest point. Height, **Touch Shape** (put it at the lowest point again), Color, **Roughness** (0–1: 1 is matte; lower gives a shine, a mirror at 0) and **Metal** (0–1: 0 reflects without color, most at a low angle, like stone or water; 1 is a metal, its reflection tinted by the color), **Ripples** (how steep the waves are; 0 is flat), **Ripple size** (the longest waves' length) and **Pattern** (Waves run one way, Rings spread from under the fractal, Choppy has no direction), Shape (Endless or Disc) and the disc's Radius. |
 
@@ -226,10 +228,10 @@ Placement, Fold Planes and the transforms start closed.
 
 | Section | Settings |
 |---|---|
-| **Camera** | Target x, y, z (what the camera orbits), Distance, Yaw, Pitch, Field of view, and the camera's Position (read only). Reset puts the camera back where it starts. Camera changes are never undone. |
+| **Camera** | Target x, y, z (what the camera orbits), Distance, Yaw, Pitch, Field of view, and the camera's Position (read only). Reset puts the camera back where it starts. Camera changes are never undone (unless one adds a timeline Camera key). |
 | **Lens** | Aperture (0 = everything sharp; as a percentage of the focus distance), Focus (as a multiple of the camera's distance) and the distance it gives (Focus at). Double-click the picture to focus there. |
 | **Post** | Exposure (EV), Tone map (ACES, AgX, Filmic, Reinhard, None (clip)), Vignette, Grain, Chromatic aberration, and the Grade: All / R / G / B, then Lift, Gamma and Gain for that channel. Post changes never restart the picture. |
-| **Glow** | **Show glow**: edges, rims and crevices light up where the camera's view passes close to the shape. Strength, Size (a share of the shape's size) and Color. Show glow and Size restart the picture; Strength and Color don't. |
+| **Glow** | **Show glow**: edges, rims and crevices light up where the camera's view passes close to the shape. Strength, Size (a share of the shape's size) and Color. Show glow and Size restart the picture, and so does Strength going to or from 0; other Strength and Color changes don't. |
 
 ## Mixer and timeline strip
 

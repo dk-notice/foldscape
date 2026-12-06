@@ -37,7 +37,11 @@ final class AppState {
     var currentTime: Double {
         get { cursorTime }
         set {
-            commitMovingCamera()  // into the scene at the old cursor, where it was moved
+            // A camera, light or placement still moving goes into the scene at the old cursor,
+            // where it was moved, not into the key at the new one.
+            commitMovingCamera()
+            commitMovingLight()
+            commitMovingPlacement()
             let time = newValue.clamped(to: 0...timeline.length)
             // A lane's or track's key stays selected only while the cursor stays on it.
             if !Timeline.isSameMoment(time, cursorTime) { selectedRow = .allKeys }
@@ -146,7 +150,7 @@ final class AppState {
     /// clock's time. The window, final renders and the surface probe draw this; with the mixer at A
     /// it is `scene` itself.
     var shownScene: SceneModel {
-        if isPlaying, !timeline.isEmpty { return document.scene(at: time(at: .now)) }
+        if isPlaying, !timeline.isEmpty { return document.playingScene(at: time(at: .now)) }
         return mixerApplies ? mixer.applied(to: scene) : scene
     }
     /// What the window draws: `shownScene`, with only the shown light on while Solo is held.
@@ -304,11 +308,13 @@ final class AppState {
         // group is open (an accessibility menu press).
         inUndoGroup {
             if let timeline {
-                // Keys new to this timeline keep the file's cameras; a key whose id is already
-                // here (reopening the same file) keeps today's camera (`docs/bugs.md`).
-                set(SceneDocument(liveScene: scene, mixer: mixer ?? self.mixer, timeline: timeline),
-                    actionName: actionName)
-                liveScene.camera = scene.camera
+                let loaded = SceneDocument(liveScene: scene, mixer: mixer ?? self.mixer, timeline: timeline)
+                set(loaded, actionName: actionName)
+                // Not undone: the file brings its views, the live one and every key's, even a
+                // key whose id is already here (reopening the open file after orbiting on it).
+                // `set` kept today's cameras; they are all `set` changed, so this puts back
+                // only them.
+                document = loaded
                 currentTime = 0
             } else {
                 var next = document.editing(scene, at: currentTime)

@@ -85,6 +85,22 @@ struct TimelineUndoTests {
         #expect(state.shownScene == state.scene)
     }
 
+    /// A light or the fractal still being dragged in the picture belongs to the key where the
+    /// drag began: moving the cursor (a key command mid-drag) writes it there first, as it does a
+    /// moving camera, instead of carrying it to the key at the new cursor.
+    @Test func movingTheCursorWritesADraggedLightAndPlacementWhereTheyWereMoved() {
+        twoKeys()
+        let before = state.timeline
+        state.moveLight(.sun, right: 30, up: 10, fromBehind: false)
+        state.turnFractal(right: 20, up: 0)
+        undoManager.asOneEvent { state.currentTime = 0 }
+        #expect(state.movingLighting == nil && state.movingPlacement == nil)
+        #expect(state.timeline.sceneAtKey(1).lighting.sun != before.sceneAtKey(1).lighting.sun)
+        #expect(state.timeline.sceneAtKey(1).placement != before.sceneAtKey(1).placement)
+        #expect(state.timeline.sceneAtKey(0) == before.sceneAtKey(0))
+        #expect(state.scene == state.timeline.sceneAtKey(0))
+    }
+
     // MARK: Undo
 
     @Test func undoingAddKeyRemovesItsCamera() {
@@ -201,6 +217,34 @@ struct TimelineUndoTests {
         #expect(state.scene == SceneModelTests.edited)  // before the first key: the first key
         undoManager.undo()
         #expect(state.timeline.isEmpty)
+    }
+
+    /// Reopening the open file after orbiting on one of its keys (and answering Don't Save)
+    /// brings the key's saved view back: the keys already here by id take the file's cameras,
+    /// as the live camera does. Camera moves are still never undone.
+    @Test func reopeningTheOpenFileBringsItsKeysCameras() throws {
+        var timeline = Timeline()
+        timeline.addKey(SceneModelTests.edited, at: 0)
+        let contents = try SceneFile.contents(from: SceneFile.data(for: SceneModel(), timeline: timeline))
+        let open = {
+            undoManager.asOneEvent {
+                state.load(contents.scene, mixer: contents.mixer, timeline: contents.timeline, from: nil,
+                           actionName: "Open Scene", countsAsSaved: true)
+            }
+        }
+        open()
+        let saved = state.timeline.sceneAtKey(0).camera
+        state.scene.camera.dolly(by: 0.5)  // on the key at 0 s: moves the key's camera
+        state.commitMovingCamera()
+        #expect(state.timeline.sceneAtKey(0).camera != saved)
+        setScale(2.2)  // an edit the reopen throws away
+        open()
+        #expect(state.timeline.sceneAtKey(0).camera == saved)
+        #expect(state.timeline == contents.timeline && state.hasUnsavedChanges == false)
+        // Undoing the reopen brings the edit back but not the orbit.
+        undoManager.undo()
+        #expect(state.timeline.sceneAtKey(0).fractal.scale == 2.2)
+        #expect(state.timeline.sceneAtKey(0).camera == saved)
     }
 
     // MARK: Playback

@@ -34,7 +34,8 @@ The dark polished ground again with Ripples 0.1 at the starting size (0.3), in e
 Inspector → Light tab, **Ground** section. Every row: [controls.md, Light tab](../controls.md#light-tab).
 
 - **Show ground:** the ground appears touching the shape's lowest point (measured on the picture
-  shown).
+  shown). If no shape is in sight, or it keeps changing while it is measured (more than three
+  times), the ground keeps its old height; a lowest point below −20 is held at −20.
 - **Height** (±5 on the slider, ±20 typed) and **Touch Shape**, which measures the lowest point
   again: use it after moving or changing the fractal.
 - **Color** (mid grey by default).
@@ -52,7 +53,7 @@ Inspector → Light tab, **Ground** section. Every row: [controls.md, Light tab]
 - **Shape** (Endless or Disc) and the disc's **Radius** (0.5–50 on
   the slider, 0.1–50 typed). A disc is centered under the fractal's [placement](placement.md), so it
   moves with it.
-- Reset puts color, roughness, metal, ripples, shape and radius back and keeps whether it shows and its height (it also makes
+- Reset puts color, roughness, metal, ripples, ripple size, pattern, shape and radius back and keeps whether it shows and its height (it also makes
   a half-dissolved ground whole).
 
 Double-clicking the ground focuses the lens on it, and ⌘-double-click orbits a spot on it, like the

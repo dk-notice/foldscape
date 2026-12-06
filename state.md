@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 40c-2 done)
+Updated: 2026-12-05 (step 40d done, `v1.4`)
 Last workflow retro: 2026-12-05, afternoon (`/workflow-retro`, after step 38c; the next one covers what came after)
 
 <!-- template:start state-rules -->
@@ -22,49 +22,14 @@ Keeping it short without losing anything:
 
 ## Now
 
-- **Batch 3 (Materials) is done and tagged `v1.3`, and Foldscape 1.3 is published**
-  (https://github.com/dk-notice/foldscape/releases/tag/v1.3). Every finished step is in the table
-  at the top of `docs/plan.md`; Batch 3's end checks are under "Batch-end checks" there.
-- **Releases (owner, 2026-12-04):** each batch's tag becomes a notarized download on GitHub
-  Releases, made by `scripts/release.sh` (`docs/features/releases.md`). The `foldscape-notary`
-  keychain profile is already set up on this Mac.
-- **Order chosen** (2026-12-04; `docs/plan.md`): the open bugs (one session each) and export
-  timing; Batch 4, timeline lanes (steps 35–40, owner: lanes kept being pushed off); Batch 5,
-  shape review (41–46); Batch 6, new kinds of shape; Batches 7 and 8, deep zoom; Batch 9,
-  architecture (candidate).
-- **Batch 4 (timeline lanes) under way.** Step 35 done (2026-12-04): the edit rules are
-  `SceneDocument` in Model (`docs/features/timeline-and-video.md`); typed Yaw and light Azimuth
-  wrap round (owner agreed). Step 36 done (2026-12-05): the lanes design is agreed, eight tracks
-  shown as five lanes (`docs/research/timeline-lanes.md`, "The design"; the owner's six choices are
-  in `docs/plan.md`, step 36). Step 37 split in two (owner agreed 2026-12-05); 37a done: tracks in
-  the model and file, old clips converted. 37b done: an edit keys only the tracks it changes, any
-  edit that adds a key is an undo step, Add Key fills a mark only some tracks key
-  (`docs/features/timeline-and-video.md`). Light ids were parked, and the file says version 2 only
-  when it has keys. Step 38 split in four (owner agreed 2026-12-05); 38a done: the lanes strip
-  (All keys and five lanes, a selected key, hollow keys, lanes fold away, two control lines when
-  narrow; the clipped timeline row is fixed). 38b done: hovering a key lists what it changes, from one table naming every saved
-  value (`SettingName`). 38c done: inspector marks (a red dot for what the clip animates, a tint
-  for what the selected key changes, on headings too; a lane's key opens its tab). 38d done: full
-  turns, a Turns box on a Camera or Shape lane's key; the shape spins about the world's up axis
-  (owner chose it, 2026-12-05). Step 39 done: a weight per track in the mixer (Shape, Surface,
-  Lights, Sky; bars, owner chose 2026-12-05; `docs/features/mixer.md`); mixes between unrelated
-  symmetries went to step 42 (owner agreed). Step 40 split in four (owner agreed 2026-12-05;
-  `docs/plan.md`): value strips parked, and the mixer keeps resting between keys for every track
-  (owner decided). 40a done: Shape, Light and Look open into a row per track with its own keys,
-  and the ruler zooms (−, +, Fit, pinch) and scrolls (`docs/features/timeline-and-video.md`).
-  40b done: ◀ ◆ ▶ on inspector section headings step through their track's keys (a filled ◆
-  does nothing, owner decided), and a filter button shows only the animated settings, tabs kept,
-  with red dots on animated tabs (owner chose it). Step 40c split in two (owner agreed
-  2026-12-05); 40c-1 done: tests that every setting reaches the GPU, that the megastructure list
-  misses no option and that the gradient strip matches the shader, and one `PipelineKey(for:)`
-  for the renderer and the test kernels (`docs/plan.md`, step 40c). 40c-2 done: Batch 4's code
-  tidied with every result byte-identical, step history out of the comments of its timeline, lane, mark and
-  mixer-weight files; bigger caches for
-  the strip and inspector parked under "The window while scrubbing" (`docs/ideas.md`).
-- **No CI** (owner, 2026-12-05): step 38b-2 (CI on GitHub) was dropped. GitHub's virtual Macs
-  have no real GPU, so CI could only run part of the tests and made steps wait. The attempt is
-  tagged `ci-attempt-2026-12-05`; `docs/plan.md`, step 38b-2, says what was found.
-- **Next:** step 40d (Batch 4's end checks, then tag `v1.4` and publish the release). The reopened-file key cameras (`docs/bugs.md`) waits for its own session. Start each with `/next-step`.
+- **Batch 4 (timeline lanes) is done and tagged `v1.4`** (step 40d, 2026-12-05): its end checks
+  are under "Batch-end checks" in `docs/plan.md`. Three timeline bugs were fixed before the tag
+  (owner's choice); three more wait in `docs/bugs.md`. The release is published with
+  `scripts/release.sh` (`docs/features/releases.md`).
+- **After 1.4:** the three other review bugs, each its own session (`docs/bugs.md`); then Batch 5,
+  shape review (`docs/plan.md`; re-read its outline with the owner first). Finished batches and
+  steps are in `docs/plan.md`'s table.
+- **No CI** (owner, 2026-12-05): `CLAUDE.md`, "Testing in this project".
 
 ## Where things are
 
@@ -116,8 +81,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
   they are written out again (`docs/howto.md`, "Adding a scene part").
 - **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, timeline cursor,
-  the selected key row, the open lanes, the inspector's "only animated" switch, the mixer's Tracks line, the Move picker, the shown light, the remembered headlight, Solo) live in `AppState`: not saved, not undone (the ruler's zoom is the strip's own view state: a pinch changes it at gesture rate). A test that changes a remembered preference puts it back: the test host is the app and shares its preferences. Undo covers
-  everything in the scene but the camera; one user action is one undo step. Where an edit at the
+  the selected key row, the open lanes, the inspector's "only animated" switch, the mixer's Tracks line, the Move picker, the shown light, the remembered headlight, Solo) live in `AppState`: not saved in files, not undone (the ruler's zoom is the strip's own view state: a pinch changes it at gesture rate). A test that changes a remembered preference puts it back: the test host is the app and shares its preferences. Undo covers
+  everything in the scene but the camera (except a camera change that adds a timeline Camera key); one user action is one undo step. Where an edit at the
   cursor goes and what undo puts back are `SceneDocument`'s rules (`SceneDocumentTests`).
 - **Inspector:** a section's Reset is listed in the model (`Material` halves, `Fractal.Section`,
   `Lighting.Section`), and `EverySettingTests` checks each setting is in exactly one list: a new
@@ -158,6 +123,7 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   in files, not GitHub issues (2026-12-02). Open source, MIT, public (2026-12-01).
 - No third-party packages (2026-11-30).
 - Older files must still open, but needn't keep their look (2026-11-30).
+- Each batch's tag becomes a notarized download on GitHub Releases (2026-12-04; `releases.md`).
 - One window, not a document app; a crash backup every 15 s (27b; `files-and-presets.md`).
 - The Move picker, with no click-to-select (`lights.md`).
 - Zooming out keeps the orbit centre; Frame Shape and Get Out turn the shape about its placed
@@ -180,8 +146,7 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 - Likes **both organic and architectural** shapes (owner, 2026-12-05). Weigh both when choosing
   what comes after the planned steps.
 - **Features first, layout when it's needed** (owner, 2026-12-01): no UI rework ahead of the
-  features. Timeline lanes were the exception: the owner moved them to Batch 4, right after the
-  bugs (2026-12-04).
+  features.
 - **Everything moves independently** (owner, 2026-12-01): camera, fractal, sun and each extra light.
   Click the surface to light that spot stays parked (`docs/ideas.md`).
 - **Zoom forever** (owner, 2026-12-01): no depth limit is the goal. Double-float first (Batch 7),
@@ -210,5 +175,6 @@ Changes to how we work that aren't specific to this project, to copy back into
 
 ## Machine setup
 
+- The `foldscape-notary` keychain profile for `scripts/release.sh` is set up on this Mac.
 - Xcode 27.2 at `/Applications/Xcode.app` (checked 2026-11-29), Metal Toolchain downloaded.
 - The Claude app has Screen Recording permission. Computer use: ask each session (`docs/howto.md`).

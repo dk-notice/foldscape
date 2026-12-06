@@ -26,8 +26,8 @@ raw average by 128 samples.
   (40 % size) · 12.5 ms per frame · 60 fps` while something moves.
 - **View → ⌘1–⌘7:** the shaded picture or a [debug view](../how-it-works.md#debug-views). Debug
   views have no noise: one sample is the finished picture, and they skip the preview.
-- Light bounces (Light tab → Sky → Bounces) set how many times a path bounces: [Sky and
-  fog](sky-and-fog.md).
+- Light bounces (Light tab → Sky → Bounces) set how many surfaces a light path may touch (1 is
+  direct light only): [Sky and fog](sky-and-fog.md).
 
 These are viewing choices: not saved, not undone. Final renders and videos choose their own sample
 counts and are never denoised ([controls.md, Render dialogs](../controls.md#render-dialogs)).
@@ -54,7 +54,7 @@ frame. Its memory of earlier frames is wiped when anything but the camera change
 size changes and after refining.
 
 **The denoiser** needs, besides the color, **guide images** written by the same kernel from each
-camera ray's first hit: depth, motion, normal and albedo (two of them are the Albedo and Motion
+camera ray's first hit: depth, motion, normal, diffuse albedo, specular albedo and roughness (two of them are the Albedo and Motion
 debug views; conventions in [math.md, "Guide images"](../math.md#guide-images)). While refining, a
 second, full-size denoiser cleans the running average, and the picture shown fades from denoised to
 raw: denoised share = 1 − log₂(samples) ÷ 7, so all denoised at 1 sample, half at about 11, raw
@@ -150,8 +150,8 @@ flight were measured and dropped: the numbers are under Decisions, below.
 
 - **Bounces are a uniform, not a function constant.** Measured on the default scene at 1440 × 1800
   with 3 bounces: 26.5 ms per sample as a uniform, 26.25 baked in, about 1 % (M4 Max). A constant
-  would multiply the number of pipelines by 8. The loop runs to `MaxBounces` (8) and stops at the
-  scene's count. (step 5)
+  would multiply the number of pipelines by 8. The loop runs to the scene's count (at most
+  `MaxBounces`, 8); mirror bounces off a shiny ground may stretch it, to at most 16. (step 5)
 - **The debug views stay in the main kernel.** Compiled without them it was 26.3 ms against 26.4,
   about 0.5 %: not worth a second kernel. (step 5)
 - **One frame on the GPU at a time** (`ViewportRenderer.frameInFlight`). A heavy scene takes about
@@ -161,7 +161,7 @@ flight were measured and dropped: the numbers are under Decisions, below.
   guide images are written by that first sample, so they have no noise or jitter (with a lens they do carry its blur: [Lens and post](lens-and-post.md)). (steps 5, 6)
 - **The preview is stretched with linear filtering of an `rgba32Float` image** when Denoise is off.
   That relies on the GPU filtering 32-bit float textures, which Apple Silicon does. (step 5)
-- **Test and docs-picture renders put 8 samples in each command buffer** (`Renderer.renderOffscreen`), not all of them (final renders use jobs of about 60 ms: [Final render](final-render.md)): macOS cancels a
+- **Test and docs-picture renders put 8 samples in each command buffer** (`Renderer.renderAccumulation`, behind `renderOffscreen`), not all of them (final renders use jobs of about 60 ms: [Final render](final-render.md)): macOS cancels a
   GPU job that runs for seconds. The window's one sample per frame is far below that. (step 5)
 
 ### The denoiser

@@ -44,8 +44,8 @@ highlights**. Every row: [controls.md, Camera tab](../controls.md#camera-tab).
 Lens and post are part of the scene: saved, undone, and blended by timeline keys (numbers
 straight, the glow's size on a log scale, the tone map switching at halfway; a glow on one key
 only fades in through its strength). The mixer leaves them
-alone: they stay end A's. HDR highlights is a viewing choice (on by default, greyed out on a screen that can't show HDR; not
-saved); final renders have their
+alone: they stay end A's. HDR highlights is a viewing choice (on by default, not saved; grayed out when no attached screen can
+show HDR, and no effect while the window is on a screen that can't); final renders have their
 own HDR file type ([controls.md, Render Final Image](../controls.md#render-final-image)).
 
 ## How it works
@@ -73,8 +73,9 @@ Because it never touches the samples, it can run again on the kept picture at an
 seeded by pixel position only: the same pattern every frame, and renders repeat exactly. Formulas
 for each, and the tone curves compared: [math.md, "Post"](../math.md#post).
 
-**Glow** is gathered while the camera ray marches towards the shape: each step adds an amount that
-grows the closer the ray passes (a Gaussian falloff measured in glow sizes). A ray grazing an edge
+**Glow** is gathered while the camera ray marches towards the shape: each step adds e^(−(d/size)²)
+times its own length in glow sizes (d is the distance to the shape, and a step is d long), so the sum
+is that Gaussian integrated along the ray. The glow per unit length grows the closer the ray passes. A ray grazing an edge
 takes many small steps near the surface and gathers a lot; one meeting a face head-on jumps there
 in one long step and gathers almost nothing. So edges, rims and crevice mouths glow, and faces seen
 straight on don't. The sum rides in the accumulation's spare alpha channel; the present pass adds

@@ -45,8 +45,9 @@ happens each time the picture is drawn. The maths of the fractals and the render
 - **Scene:** everything that makes a picture: camera, fractal, placement, lights, ground, material,
   lens, post. It is what a `.foldscape` file holds and what undo works on.
 - **Viewing choice:** a setting about how you look at the scene (debug view, sample target, Denoise,
-  which inspector tab). Not part of the scene: not saved in scene files, not undone (the inspector tab and whether the
-  strip shows are remembered between launches).
+  which inspector tab). Not part of the scene: not saved in scene files, not undone. Remembered between launches: the inspector tab, which
+  sections are open, and the strip's layout: whether it shows, its Tracks line, whether the lanes
+  are folded away and which lanes are open.
 - **A and B, mix:** the mixer blends the scene being edited (A) towards another (B).
 - **Track** and **key:** the timeline has eight tracks (Camera, Placement, Shape, Surface, Lights,
   Sky, Lens, Post); a key holds one track's settings at a time. Between two keys of a track, its
@@ -101,7 +102,7 @@ timeline all work on plain data and can be tested without a GPU.
 | `Lens`, `Post` | Aperture and focus; exposure, tone map, `Grade`, vignette, grain, chromatic aberration, `Glow`. |
 
 Around the scene: `SceneDocument` (the scene, mixer and timeline as one, with where an edit goes and
-what undo puts back), `Mixer` (A, B, the amount and a weight per track), `Timeline` (tracks of keys with easing; `Track` and
+what undo puts back), `Mixer` (B, the amount and a weight per track; A is the scene being edited), `Timeline` (tracks of keys with easing; `Track` and
 `TrackSetting` say which settings each track holds, `Lane` which tracks each lane shows, `KeyRow` the strip's rows (All keys, a lane, or one track of an opened lane); `CameraPath` is the Camera track's smooth
 curve), `Playback` (the playing clock), `Blend` (how every setting blends between two scenes), `SceneFile` (the
 `.foldscape` JSON and the scene inside PNG and HEIC renders), `PresetLibrary`, `FinalRenderSettings`,
@@ -281,9 +282,9 @@ reads back whole, moves it into place and only then removes the frames (unless K
   rather than refusing the file. Older `.json` scenes open too.
 - **Presets** are single scenes: built-in ones in `Foldscape/Presets/`, saved ones in
   `~/Library/Application Support/Foldscape/Presets/`. A saved preset stores its whole look, so changing a
-  default never changes it. The built-in files were written before Follows camera, placement, ground, fog, the halo,
-  extra lights and glow existed and take today's defaults for those.
-- **Undo** (the window's `UndoManager`) covers everything but the camera: scene, mixer and timeline.
+  default never changes it. The built-in files store every setting too
+  (`BuiltInPresetTests`), so a later change of default doesn't change them.
+- **Undo** (the window's `UndoManager`) covers everything but the camera (except a camera change that adds a Camera key): scene, mixer and timeline.
   Every edit goes through `AppState.set`, which writes into the live scene, the key at the cursor, or a
   new key there. One drag, typed value, click, Reset, preset or Open is one step.
 - **Unsaved changes** (scene, camera included, mixer or timeline differ from the file; the cursor never

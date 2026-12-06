@@ -31,7 +31,7 @@ extension Inspector {
                       actionName: "Change Halo Size",
                       help: "How far the sun's glow spreads: the angle from the sun where it is half as bright.")
                 .marked("haloSize")
-            row("Bounces", help: "How many times light bounces between surfaces. More: deep crevices and insides fill with light, but the picture takes longer to clear.") {
+            row("Bounces", help: "How many surfaces light may touch on its way to the camera: 1 is direct light only, each step up adds one more bounce between surfaces. More: deep crevices and insides fill with light, but the picture takes longer to clear.") {
                 Stepper(value: bounces, in: Lighting.bounceRange) {
                     Text("\(state.scene.lighting.bounces)").monospacedDigit()
                 }

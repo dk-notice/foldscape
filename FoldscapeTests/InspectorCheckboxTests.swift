@@ -58,4 +58,30 @@ struct InspectorCheckboxTests {
         }
         #expect(buttonsSeen > 10, "found the inspector's buttons")
     }
+
+    static let appFile = uiFolder.deletingLastPathComponent().appending(path: "FoldscapeApp.swift")
+
+    /// Moving the cursor from the window (a key command, a click or drag on the ruler, a key's
+    /// right-click menu) must also wait: the half-typed number belongs to the key at the old
+    /// cursor, and would otherwise land at the new one. So every place outside `AppState` that
+    /// moves the cursor, plays or edits a key from the ruler has `FileMenu.afterEditing` on its
+    /// line or the line before. (The strip's Easing picker and Turns box aren't moves: they act
+    /// on the key the cursor stays on.)
+    @Test func everyCursorMoveAndRulerKeyEditWaitsForTyping() throws {
+        let move = try Regex(#"state\.(currentTime\s*[-+]?=[^=]|goTo|togglePlayback\(|deleteKey\(|setEasing\(|setTurns\()"#)
+        let files = try FileManager.default.contentsOfDirectory(at: Self.uiFolder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "swift" && !$0.lastPathComponent.hasPrefix("AppState") } + [Self.appFile]
+        var movesSeen = 0
+        for file in files {
+            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            for (i, line) in lines.enumerated() where line.contains(move) {
+                // The strip's own controls for the key at the cursor: the Easing picker, the Turns box.
+                if line.contains("set: { easing in key.map { state.setEasing(") || line.contains("state.setTurns(whole,") { continue }
+                movesSeen += 1
+                let waits = line.contains("FileMenu.afterEditing") || (i > 0 && lines[i - 1].contains("FileMenu.afterEditing"))
+                #expect(waits, "\(file.lastPathComponent):\(i + 1) moves the cursor or edits a key without FileMenu.afterEditing")
+            }
+        }
+        #expect(movesSeen > 10, "found the cursor moves")
+    }
 }

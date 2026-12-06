@@ -58,7 +58,7 @@ struct TimelineRow: View {
 
     @ViewBuilder private var playbackControls: some View {
         Text("Timeline").font(.headline).fixedSize()
-        Button { state.togglePlayback() } label: {
+        Button { FileMenu.afterEditing { state.togglePlayback() } } label: {
             Image(systemName: state.isPlaying ? "pause.fill" : "play.fill")
                 .frame(width: 14)
         }

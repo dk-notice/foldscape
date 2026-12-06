@@ -16,8 +16,8 @@ colors) so the blend shows both.
 
 ## How to use it
 
-View → Show Mixer and Timeline (⌥⌘M) shows the strip under the picture; the timeline is its second
-line. Every control: [controls.md, Mixer and timeline strip](../controls.md#mixer-and-timeline-strip)
+View → Show Mixer and Timeline (⌥⌘M) shows the strip under the picture; the timeline is its lower
+part, under the mixer (and the mixer's Tracks line when open). Every control: [controls.md, Mixer and timeline strip](../controls.md#mixer-and-timeline-strip)
 and [Timeline menu](../controls.md#timeline).
 
 - **Add Key** (⌥⌘K) stores the scene as it is, camera included, at the cursor, as a key in every
@@ -34,7 +34,7 @@ and [Timeline menu](../controls.md#timeline).
   for every track's key at that time. Then one row per **lane**: Camera; Shape (placement and
   shape); Surface (color and finish); Light (sun, extra lights, sky, fog and ground); Look (lens and
   post). A lane's mark stands for its own tracks' keys only. A lane with no keys is dimmed; its **+**
-  keys just that lane at the cursor, and right-clicking its name offers **Clear Lane**. The arrow
+  keys just that lane at the cursor, and right-clicking its name offers **Clear *name* Lane** (e.g. Clear Shape Lane; grayed out while playing or while the lane has no keys). The arrow
   beside All keys folds the lanes away for a bigger picture.
 - **Opening a lane.** The arrow beside Shape, Light or Look opens that lane into a row per track,
   under it: Placement and Shape; Lights and Sky; Lens and Post. Each track row has its
@@ -69,7 +69,8 @@ and [Timeline menu](../controls.md#timeline).
   no such key or no later one (a Shape mark keying only the fractal, a track's last key). With Hold
   easing the turns don't show (the key holds until the jump). A key added inside a spin shares the
   turns so the motion stays as it was; deleting a middle key passes its turns to the key before,
-  deleting the first drops them. The
+  deleting the first drops them, and deleting the last drops the spin into it (the new last key
+  gets 0 turns). The
   hover list says `Then +1 full turn to the next key` on the key and `+1 full turn on the way
   here` on the next, which is drawn solid even when its values match; the next key also gets the
   tint, as the key where the spin arrives.
@@ -103,7 +104,7 @@ and [Timeline menu](../controls.md#timeline).
   again after), notes and button rows go, and a tab with nothing animated says `Nothing on this
   tab changes in the clip.` A red dot on a tab's icon says something on it changes. The switch is
   greyed out while nothing changes, and it is off at each launch.
-- **Play** (Space or ⌥Space) plays from the cursor in real time. **Loop** (on by default) starts
+- **Play** (Space or ⌥Space) plays from the cursor in real time (from the beginning when the cursor is at the end). **Loop** (on by default) starts
   again at the end. **Smooth camera** (on by default) flows the camera through the keys on a curve;
   off, it goes straight from key to key and turns at each. **Length** is how long the animation
   runs.
@@ -126,8 +127,9 @@ and [Timeline menu](../controls.md#timeline).
 
 The timeline is saved in the scene file and undoable: a key edit, Add, Delete or Move Key, easing,
 length and the camera path. As everywhere, cameras aren't undone: undo puts the keys back but each
-key keeps the camera it has now, except a key that comes back (undoing Delete) brings its own. The
-cursor, playing and Loop are viewing choices, not saved. Video settings are remembered while the app
+key keeps the camera it has now, except a key that comes back (undoing Delete) brings its own.
+Opening a file brings every key's saved camera, even when it is the file already open (orbiting on a
+key, then reopening and answering Don't Save, gives the saved view back). The cursor, playing and Loop are viewing choices, not saved. Video settings are remembered while the app
 runs, not saved.
 
 ## How it works
@@ -153,8 +155,9 @@ exact. The smooth camera path adds each key's turns into the yaw it unrolls befo
 curve, so the curve keeps spinning one way. Inserting a key inside a turning stretch
 (`Track.insert`) works out the angle the stretch covers up to that point (on the Placement track
 the turn about up, `Rotation.upTurn`, measured on the blend itself) and gives each new stretch the
-whole turns that bring its short way closest to its share. Removing a key adds its turns to the key
-before (`Track.removeKey`), and a track's last key always has 0. The inspector's red dot and tint
+whole turns that bring its short way closest to its share. Removing a middle key adds its turns to the key
+before (`Track.removeKey`); removing the first drops them; and a track's last key always has 0, so
+removing the last drops the spin into it. The inspector's red dot and tint
 count a spin (`Timeline.turnedPaths`): Yaw, or Turn about y, or all three of a tilted shape's
 angles, since a spin about up moves every angle then.
 
@@ -211,7 +214,13 @@ picker, stay.
 timeline, and decides what an edit at the cursor does. It compares the edited scene with the scene
 there, setting by setting (`TrackSetting.all`), and only the tracks that differ take the edit: a
 track with a key at the cursor changes it, a track with keys elsewhere gets a new key there, a
-track with no keys changes the live scene. A new key takes the easing of the mark already at that
+track with no keys changes the live scene. A cursor within half a gap (0.01 s) of a mark is on
+it (`Timeline.isSameMoment`): the paused picture, the inspector and an edit all use the scene at
+that mark (`SceneDocument.scene(at:)`), each track its own key there exactly, even one a few
+milliseconds off the mark (a lane's key dragged against its neighbour can stop there), so an edit
+there changes the key and nothing else.
+Playback and the video dialog's trial render use the exact time (`playingScene(at:)`), as a video
+does. A new key takes the easing of the mark already at that
 time, if any (so the mark keeps its shape), otherwise that of its track's key before it, and Steady
 before the first. Clearing a lane (`clearTracks`) leaves its tracks' settings as they are at
 the cursor in the live scene, so the picture there doesn't jump. Deleting a mark that was a track's last key
@@ -248,9 +257,11 @@ track between equal keys stands still whatever the easing, and on the smooth pat
 id and the track (`UUID(convertedFrom:track:)`), the same on every load, so an old video folder
 still resumes.
 
-**The mixer and the timeline.** The mixer works on the key at the cursor. Between keys and while
-playing the picture is the timeline's alone, so what plays is what a video shows. A video never
-includes a mix: Keep Mix stores it in the key first. Add Key stores the scene without the mix too.
+**The mixer and the timeline.** The mixer works on the key at the cursor. Off a key (between keys,
+before the first or after the last) and while playing the picture is the timeline's alone, and the
+mixer and its Tracks line are grayed out, so what plays is what a video shows. A video never
+includes a mix: Keep Mix stores it first, where an edit at the cursor goes (the key of each track
+keyed there, a new key for a track keyed elsewhere, the live scene for a track with no keys). Add Key stores the scene without the mix too.
 
 **Playback** works out the time from the clock whenever something asks (the renderer each frame,
 the cursor), so nothing SwiftUI watches changes 60 times a second (the cursor line and time readout are drawn
@@ -370,7 +381,15 @@ lighter than the PNGs.
   easing (the track's key before it, Steady before the first, the mark's on a mark); Add Key fills
   a mark only some tracks key; clearing a track keeps its value at the cursor; deleting the last key keeps its scene and camera, deleting another (every track keeping a
   key) leaves the live scene; undo ignores the live camera but sees a key's; a state that comes back keeps today's
-  cameras, except a key that comes back.
+  cameras, except a key that comes back; a cursor a hair (0.005 s) off a key shows that key and an
+  edit there changes only the edited value in it; on a mark, a Camera key 0.005 s off it (after a
+  Hold) is shown and edited, not the held camera; an edit 0.015 s from a key lands 0.02 s from it
+  and the cursor then shows it; playback beside a key shows the exact blend.
+- `TimelineUndoTests.movingTheCursorWritesADraggedLightAndPlacementWhereTheyWereMoved`: a light
+  and the fractal still being dragged go into the key at the old cursor when the cursor moves.
+  `InspectorCheckboxTests.everyCursorMoveAndRulerKeyEditWaitsForTyping`: key commands, Play, the
+  ruler and a key's right-click menu send a half-typed number first
+  ([Files and presets](files-and-presets.md)).
 - `LaneTests`: every track is in exactly one lane; a lane shows its tracks' keys merged; moving a
   lane's key moves only its tracks, passes other lanes' keys and stops short of its own; within a
   gap of another key it joins that moment; easing and Delete act on one lane; deleting a lane's
@@ -388,7 +407,8 @@ lighter than the PNGs.
   a key); the mixer acts only on a key; undoing Add Key removes its camera, other undos leave cameras
   alone; retime, easing, delete and camera path undo; a key drag is one step; deleting the last key
   keeps the picture; keys count as unsaved but the cursor doesn't; opening a file brings its
-  timeline; an orbit that adds a Camera key on a mark where only Shape has one is an undo step;
+  timeline, and reopening the open file after orbiting on a key brings that key's saved camera (undoing the
+  reopen brings back a discarded edit, not the orbit); an orbit that adds a Camera key on a mark where only Shape has one is an undo step;
   the playback time follows the clock; editing pauses playback, and a camera set while
   playing only pauses; nothing plays without keys; Delete Key removes only the selected lane's key
   and the selection goes with it; a dragged lane key stays selected; a lane's + and Clear Lane are
@@ -578,6 +598,19 @@ lighter than the PNGs.
   its own), otherwise its track's previous key's, as FilmCraft does. Any edit that adds a key is an
   undo step, a camera move included; before, a camera move was one only between marks, so a Camera
   key added on a Shape-only mark couldn't be undone (step 37b).
+- **A cursor near a mark shows and edits that mark; playback doesn't snap.** The cursor already
+  counted as on a key within half a gap (the filled ◆, Delete Key), and an edit changed that key,
+  but started from the blend at the exact cursor: with keys at 0 s (Hold) and 1 s and the cursor
+  at 0.995 s, a Roughness change wrote the 0 s key's colors into the 1 s key. Snapping only the
+  paused picture and edits keeps playback, videos and the docs pictures exactly as before; the
+  price is that a paused cursor up to 0.01 s off a key shows the key rather than the blend there
+  (step 40d's bug fix).
+- **Moving the cursor sends a half-typed number first, and commits anything still being
+  dragged.** A typed value and a light or fractal drag belong to the key at the cursor where they
+  were made; Previous Key, Next Key, Go to Start, a click on a key, a scrub, Play and a key's
+  right-click menu used to move on first, so they landed in the key at the new cursor. All of them
+  go through `FileMenu.afterEditing`, and `AppState.currentTime` commits a moving light and
+  placement as it already did a moving camera (step 40d's bug fix).
 - **The strip: a control line above a full-width ruler, rows always shown, folding optional.**
   Step 38a moved the controls off the ruler's line so the ruler gets the whole width; in a narrow
   strip the line breaks in two (`ViewThatFits`) instead of cutting buttons short, which fixed

@@ -21,7 +21,8 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
 
 - **File → Save (⌘S) / Save As… (⇧⌘S)** writes the scene, camera included, with the mixer and the
   timeline. **Open… (⌘O)** opens a `.foldscape` file, an older `.json` scene, or a PNG or HEIC
-  [final render](final-render.md) made by Foldscape (its scene is inside). **Open Recent** lists
+  [final render](final-render.md) made by Foldscape: a picture's scene replaces A as a preset does,
+  keeping the mixer's B and the timeline, and Save then asks where to save. **Open Recent** lists
   recent scenes, also in the Dock icon's menu. Double-clicking a `.foldscape` file in Finder opens it
   in Foldscape's one window.
 - **Unsaved changes** put a dot in the window's close button. Open, Open Recent, a Finder open,
@@ -34,9 +35,9 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   and post. It replaces A (with a timeline, it keys the tracks it changes at the cursor, as any edit
   does), and keeps the mixer's B. One undo step.
 - **Presets → Save as Preset…** saves the picture as it is on screen (a mix included) under a name you
-  type; a saved preset of the same name is replaced without asking. Saved presets are listed below
-  the built-in ones. **Show Presets Folder** opens
-  `~/Library/Application Support/Foldscape/Presets/`; presets added or deleted there in Finder show up
+  type (slashes and colons in it become dashes); a saved preset of the same name is replaced
+  without asking. Saved presets are listed below the built-in ones. **Show Presets Folder** shows
+  `~/Library/Application Support/Foldscape/Presets/` selected in Finder, making it if needed; presets added or deleted there in Finder show up
   when Foldscape comes to the front.
 - **Edit → Undo (⌘Z) / Redo (⇧⌘Z)** name what they undo ("Undo Change Scale"). One slider drag, one
   typed value, one click, one Reset, one preset or one Open is one step. The camera is never undone:
@@ -48,7 +49,7 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   Restore your unsaved changes to “Name”?` (or `…your unsaved scene?` if it had no file), with
   **Restore** and Don't Restore. Restore opens the file as saved, then puts your changes on top as one
   undo step ("Restore Unsaved Changes"): the dot shows, Save writes to the file, Undo goes back to it as
-  saved.
+  saved (and a second Undo to the scene Foldscape started with).
 
 Viewing choices are not in the file and not undone: the debug view, the Samples target, Denoise, HDR
 highlights, the render and video settings, the timeline's cursor, Loop, which inspector tab and
@@ -96,8 +97,14 @@ and the timeline in one value, and each step stores a copy of it. The camera sit
 orbiting would bury a shape change under dozens of steps, and undoing one camera field after moving
 on lands on a view you never had. With a timeline, keys that stay keep the camera they have now
 ([Timeline and video](timeline-and-video.md)). A number box sends its value only on Return or when
-it loses focus; buttons, checkboxes and menus first send a half-typed number, then act, so nothing
-typed is lost or lands on the wrong row.
+it loses focus. The inspector's buttons and checkboxes, the File, Presets and Mixer menus, the
+Timeline menu's Play and key commands (Add, Delete, Previous, Next, Go to Start), the timeline
+strip's Play, Add Key, Delete Key and + buttons, and the ruler (a click or drag on it, a click on a
+key, a key's right-click menu) first send a half-typed number, then act, so nothing typed is lost
+or lands on the wrong row or key. Pickers and the Loop and Smooth Camera Path switches don't need
+to, since they leave the cursor where it is; nor do the View menu's camera commands. Dragging a key
+sends the number as the drag starts: it lands where it was typed (the cursor moves only with the
+key it is on), but Undo takes it back together with the move.
 
 **Unsaved = compared, not counted.** The dot shows when the scene (camera included), the mixer or the
 timeline differs from what was last opened or saved, so undoing back clears it. A preset counts as
@@ -153,9 +160,9 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   not again; saving removes the backup at once, undoing back to the file at the next tick; restore
   brings changes back unsaved and undoable to the file; without a file it is Untitled; for a deleted
   file it forgets the file; a damaged backup reads as none.
-- `GalleryTests`: an old step 4 file and the v1.0 default file, stored in the tests, still render
-  as approved, and so does every preset.
-- `InspectorCheckboxTests`: every inspector checkbox, and every button that changes the scene, sends half-typed numbers first (it reads the source, since a click can't be driven from a test).
+- `GalleryTests`: an old step 4 file, the v1.0 default file and a timeline from before step 37a
+  (whole-scene keys), stored in the tests, still render as approved, and so does every preset.
+- `InspectorCheckboxTests`: every inspector checkbox, and every button that changes the scene, sends half-typed numbers first; so does everything outside `AppState` that moves the timeline's cursor, plays, or edits a key from the ruler (it reads the source, since a click can't be driven from a test).
 - On screen (computer use): step 12c checked the dot, Save to a new file, Open Recent, "Save changes?"
   on Close, Quit and a Finder open (each button), and a Finder open with the app closed and running
   (one window). Step 27b: an edit, the backup within 15 s, `pkill -9`, relaunch, Restore brought the
@@ -175,8 +182,9 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 
 ## Not checked
 
-- Older files' looks are checked only for the two old files in the gallery, not for every version
-  in between.
+- Older files' looks are checked only for the two old scene files in the gallery, not for every
+  version in between (the old timeline there has today's default shape, so it checks the
+  conversion, not an old look).
 - No on-screen check of the Presets menu or Save as Preset is recorded.
 
 ## Known limits
@@ -217,8 +225,8 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 - **`mixer` and `timeline` sit beside `scene`, not inside it, and an empty one isn't written.**
   `SceneModel` stays one picture, so presets and the scene inside a rendered image are plain scenes,
   and files and presets from before the mixer read as before (steps 12a, 12d).
-- **Missing material, lighting or post take `forOlderFiles`, not today's defaults, also in a mixer's
-  B.** Without it a file from before post existed would open at today's AgX exposure with the newer,
+- **Missing material, lighting or post take `forOlderFiles`, not today's defaults (material and
+  lighting also in a mixer's B, which holds no post).** Without it a file from before post existed would open at today's AgX exposure with the newer,
   paler colours and blow out. Files saved since step 13a hold every field, so they aren't affected.
   The `forOlderFiles` numbers are a file-format promise: don't retune them with the defaults.
   Guarded by `SceneFileTests`, `MixerTests` and the two old files in `GalleryTests` (step 13a).
@@ -238,7 +246,9 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   3's box followed by Remove on Plane 2 was lost or landed on the wrong plane. Pickers are left
   alone: the typed value and the choice are both kept, in either order. `endTyping` looks for the
   window whose first responder is the field editor, not `NSApp.keyWindow`, which is nil while the
-  app is in the background (step 20d).
+  app is in the background (step 20d). Moving the timeline's cursor waits too (key commands, the
+  ruler, a key's menu): the typed number belongs to the key at the old cursor, and used to land in
+  the key at the new one (step 40d's bug fix).
 - **`AppState.inUndoGroup` opens its own undo group when none is open.** A slider reports the end of
   its drag after the mouse event has finished, and accessibility presses aren't events at all; the
   undo manager's automatic group would then stay open and the next edit would join the same step

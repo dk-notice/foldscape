@@ -123,16 +123,8 @@ struct BoundingBallTests {
 
     static func estimates(for fractal: Fractal, library: MTLLibrary, device: MTLDevice,
                           queue: MTLCommandQueue) throws -> [Float] {
-        let constants = MTLFunctionConstantValues()
-        var iterations = UInt32(fractal.iterations)
-        var planeCount = UInt32(fractal.planes.count)
-        constants.setConstantValue(&iterations, type: .uint, index: Int(FunctionConstantIterations.rawValue))
-        constants.setConstantValue(&planeCount, type: .uint, index: Int(FunctionConstantFoldPlaneCount.rawValue))
-        var foldsRepeat = fractal.foldPasses > 1
-        var extendedStack = fractal.usesExtendedStack
-        constants.setConstantValue(&foldsRepeat, type: .bool, index: Int(FunctionConstantFoldsRepeat.rawValue))
-        constants.setConstantValue(&extendedStack, type: .bool, index: Int(FunctionConstantExtendedStack.rawValue))
-        let function = try library.makeFunction(name: "boundingBallCheck", constantValues: constants)
+        let function = try library.makeFunction(name: "boundingBallCheck",
+                                              constantValues: PipelineKey(for: fractal).constantValues)
         let pipeline = try device.makeComputePipelineState(function: function)
 
         let count = pointsPerShell * shellCount

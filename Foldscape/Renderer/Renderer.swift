@@ -19,25 +19,6 @@ final class Renderer {
     /// pause), or ahead of time by `buildAllPipelinesInBackground`, then reused.
     private var pipelines: [PipelineKey: MTLComputePipelineState] = [:]
 
-    struct PipelineKey: Hashable {
-        var iterations: Int
-        var planeCount: Int
-        /// Fold passes above 1 (a third function constant, step 11a). Built only once used.
-        var foldsRepeat = false
-        /// The megastructure options: a base shape other than the plain box, a rotation step
-        /// the second fold or a shape morph (`Fractal.usesExtendedStack`, a fourth function constant, step 11b).
-        /// Built only once used.
-        var extendedStack = false
-
-        /// Every iteration count for the same planes and options: built together in the
-        /// background, so dragging the iterations slider doesn't stall.
-        var siblings: [PipelineKey] {
-            Fractal.iterationRange.map {
-                PipelineKey(iterations: $0, planeCount: planeCount, foldsRepeat: foldsRepeat, extendedStack: extendedStack)
-            }
-        }
-    }
-
     /// Offscreen pictures (tests, 8-bit PNGs): 8-bit sRGB. The shader writes linear light and
     /// the GPU encodes it.
     static let pixelFormat = MTLPixelFormat.bgra8Unorm_srgb
@@ -137,17 +118,8 @@ final class Renderer {
 
     nonisolated private static func makePipeline(_ key: PipelineKey, library: MTLLibrary,
                                                  device: MTLDevice) -> MTLComputePipelineState {
-        let constants = MTLFunctionConstantValues()
-        var iterations = UInt32(key.iterations)
-        var planeCount = UInt32(key.planeCount)
-        constants.setConstantValue(&iterations, type: .uint, index: Int(FunctionConstantIterations.rawValue))
-        constants.setConstantValue(&planeCount, type: .uint, index: Int(FunctionConstantFoldPlaneCount.rawValue))
-        var foldsRepeat = key.foldsRepeat
-        constants.setConstantValue(&foldsRepeat, type: .bool, index: Int(FunctionConstantFoldsRepeat.rawValue))
-        var extendedStack = key.extendedStack
-        constants.setConstantValue(&extendedStack, type: .bool, index: Int(FunctionConstantExtendedStack.rawValue))
         do {
-            let function = try library.makeFunction(name: "renderSample", constantValues: constants)
+            let function = try library.makeFunction(name: "renderSample", constantValues: key.constantValues)
             return try device.makeComputePipelineState(function: function)
         } catch {
             fatalError("Could not build the render pipeline for \(key): \(error)")
@@ -203,12 +175,7 @@ final class Renderer {
         var lightingUniforms = LightingUniforms(scene)
         var materialUniforms = MaterialUniforms(scene.material)
 
-        // Never more than the uniforms hold, whatever the model says: past MaxIterations the
-        // shader would read the bytes after `preRotations` as rotations.
-        let renderPipeline = pipeline(PipelineKey(iterations: scene.fractal.iterations.clamped(to: 0...Int(MaxIterations)),
-                                                  planeCount: min(scene.fractal.planes.count, Int(MaxFoldPlanes)),
-                                                  foldsRepeat: scene.fractal.foldPasses > 1,
-                                                  extendedStack: scene.fractal.usesExtendedStack))
+        let renderPipeline = pipeline(PipelineKey(for: scene.fractal))
         encoder.setComputePipelineState(renderPipeline)
         encoder.setTexture(accumulation, index: 0)
         encoder.setTexture(guides?.depth ?? placeholderGuide, index: 1)

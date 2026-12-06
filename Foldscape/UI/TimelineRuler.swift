@@ -31,9 +31,9 @@ struct TimelineRuler: View {
     /// The middle of key row `index`.
     private static func rowY(_ index: Int) -> CGFloat { rulerHeight + (CGFloat(index) + 0.5) * rowHeight }
 
-    /// The dragged key's time when its drag began, and whether the cursor sat on it then (then
+    /// The dragged key, its time when its drag began, and whether the cursor sat on it then (then
     /// it moves with it); nil while no key is being dragged.
-    @State private var keyDrag: (start: Double, movesCursor: Bool)?
+    @State private var keyDrag: (id: Timeline.Moment.ID, start: Double, movesCursor: Bool)?
     /// What the cursor or key last snapped to: the trackpad ticks when it catches a new one.
     @State private var snapped: Double?
     /// Each key's hover list, kept between redraws.
@@ -158,6 +158,8 @@ struct TimelineRuler: View {
             .sensoryFeedback(.alignment, trigger: snapped) { _, new in new != nil }
         }
         .frame(height: Self.height(rows: rows.count))
+        // The strip closing mid-drag gets no end of the gesture either (see `keyMark`).
+        .onDisappear { endKeyDrag() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Timeline")
     }
@@ -249,6 +251,10 @@ struct TimelineRuler: View {
             .help(tooltip(key, row: row))
             .gesture(drag(key, row: row, scale))
             .contextMenu { keyMenu(key, row: row) }
+            // A key that goes mid-drag (Delete Key or ⌘Z with the mouse still down) gets no end
+            // of its gesture; without this the undo step would stay open and later edits would
+            // record none (as `SliderBar` guards its own drag).
+            .onDisappear { if keyDrag?.id == key.id { endKeyDrag() } }
             .accessibilityElement()
             .accessibilityLabel("\(row.keyName) at \(Self.label(key.time)) seconds")
             .accessibilityValue(key.easing.name)
@@ -361,10 +367,10 @@ struct TimelineRuler: View {
                 // The key moves during the drag: measure from where it was when the drag began.
                 if keyDrag == nil {
                     FileMenu.endTyping()
-                    keyDrag = (key.time, Timeline.isSameMoment(state.currentTime, key.time))
+                    keyDrag = (key.id, key.time, Timeline.isSameMoment(state.currentTime, key.time))
                     state.beginEditDrag()
                 }
-                let (start, movesCursor) = keyDrag!
+                let (_, start, movesCursor) = keyDrag!
                 let wanted = (start + value.translation.width / scale.pointsPerSecond).clamped(to: 0...scale.length)
                 // The two half seconds either side: the only ones that can be nearest.
                 let halfBelow = (wanted * 2).rounded(.down) / 2
@@ -377,14 +383,16 @@ struct TimelineRuler: View {
                 state.retimeKey(id: key.id, in: row, to: snap(wanted, to: targets, scale), cursorFollows: movesCursor)
             }
             .onEnded { _ in
-                if keyDrag == nil {
-                    select(key, row: row)  // a click
-                } else {
-                    state.endEditDrag(actionName: "Move Key")
-                }
-                keyDrag = nil
-                snapped = nil
+                if keyDrag == nil { select(key, row: row) }  // a click
+                endKeyDrag()
             }
+    }
+
+    /// Closes a key drag's undo step, whether its gesture ended or its key went mid-drag.
+    private func endKeyDrag() {
+        if keyDrag != nil { state.endEditDrag(actionName: "Move Key") }
+        keyDrag = nil
+        snapped = nil
     }
 
     /// The nearest target within a few points of `time`, or `time` itself (always with Option held).

@@ -8,8 +8,3 @@ fixed bug is deleted from here in the commit that fixes it. Limits accepted on p
 bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
-
-- **A key drag cut short leaves its undo step open** (fresh-eyes review, step 40d, from the code):
-  if the key or ruler vanishes mid-drag (Delete Key ⌥⌘⌫ or ⌘Z with the mouse still down), the
-  gesture's `onEnded` never runs (`TimelineRuler.swift`), so later edits record no undo step and
-  the next key drag starts from the stale one. `SliderBar` guards this with `.onDisappear`.

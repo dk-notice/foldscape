@@ -12,7 +12,7 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 576 tests, 555 passed,
+The script builds the app, runs the tests and prints one line (`Passed: 589 tests, 568 passed,
 0 failed, 21 skipped (20 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
@@ -20,7 +20,7 @@ Testing name without `()` runs nothing (it adds them), and an old result is easy
 new one (it deletes the last one first).
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 576 tests;
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 589 tests;
 the 21 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
 argument: Xcode's test navigator lists each argument as its own case, while the script's total
 counts each test once. (`scripts/check-docs.py` fails
@@ -61,7 +61,7 @@ Suites are named as in the code; a file can hold several (`FogTests.swift` holds
 | [Rendering](features/rendering.md) | `FurnaceTests`, `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`, `SharedTypesTests` | energy is kept (furnace); the denoiser beats raw; guide images; the adaptive preview size; sample choices; the frame and present uniforms' layout |
 | [Inspector](features/inspector.md) | `SliderTravelTests`, `InspectorTabTests`, `InspectorCheckboxTests`, `InspectorHelpTests` | the slider bar's arithmetic: place and value on linear, logarithmic, curved and stepped bars; where the fill starts; the slow-down by distance and by Option; the remembered tab; every checkbox, and every button that changes the scene, sends a half-typed number first; every row has a tooltip (the row functions require one; the test finds rows built without them) |
 | [Final render](features/final-render.md) | `FinalRenderTests`, `GrainSizeTests`, `FinalRenderSettingsTests`, `RenderFileNameTests`, `ExportEstimateTests` | tiles don't change the picture; every format writes; stopping and cancelling; grain size; dated file names; the time estimate's arithmetic and trial (also for videos) |
-| [Mixer](features/mixer.md) | `MixerTests`, `EverySettingTests` | every blend rule; morphs; Swap; saving and clamping; two renders showing that a repeated plane and Fold twice with no shift change nothing; no setting stays stuck at A through a blend |
+| [Mixer](features/mixer.md) | `MixerTests`, `MixerWeightTests`, `EverySettingTests` | every blend rule; morphs; Swap; weights per track (a track at 0 stays A, a weight scales the amount, Swap with weights keeps the picture and B's own parts); saving and clamping; two renders showing that a repeated plane and Fold twice with no shift change nothing; no setting stays stuck at A through a blend |
 | [Timeline and video](features/timeline-and-video.md) | `TimelineTests`, `TrackTests`, `FullTurnsTests`, `LaneTests`, `KeyChangesTests`, `SettingMarksTests`, `InspectorMarkTests`, `TimelineUndoTests`, `SceneDocumentTests`, `VideoRenderTests`, `MovieTests` | keys, easing, the smooth camera path; every setting in one track, tracks playing apart, old timelines converted and playing as before; every track in one lane, moving, easing, deleting, adding and clearing one lane's keys, keys that change nothing; full turns between keys (playback, the smooth path, keys added or deleted inside a spin, saving); what a key's tooltip lists, and a name for every saved value; what the inspector marks, and a tagged row for every saved value; where an edit goes and which tracks it keys, with and without the undo manager, and the selected lane's key; frames, noise per frame, resume, stop and cancel, saves alongside rendering; movie files |
 | [Files and presets](features/files-and-presets.md) | `SceneFileTests`, `BuiltInPresetTests`, `PresetLibraryTests`, `SceneModelTests`, `EverySettingTests`, `UndoTests`, `UnsavedChangesTests`, `AutosaveTests` | round trips, older files, clamping, newer versions refused; presets; undo steps; the unsaved dot; the crash backup; no setting is lost by a save and load, clamping, undo or Swap; each fractal, material and lighting setting is put back by exactly one Shape, Surface or Light tab section's Reset (whether the fog shows, by none) |
 

@@ -138,7 +138,8 @@ each: [docs/how-it-works.md](docs/how-it-works.md#debug-views).
 
 Pick a scene for **B** in the strip under the picture and drag the A ━●━ B slider: the picture blends
 from A to B: shape, colors, light and ground together (camera, placement, lens and post stay A's). The inspector keeps editing A. Keep Mix makes
-the blend the new A.
+the blend the new A. **Tracks** gives each part its own weight, so a mix can take B's colors and
+keep A's shape.
 
 The timeline holds keys on eight tracks (camera, placement, shape, surface, lights, sky, lens, post),
 each playing on its own. Add Key stores the current scene at the cursor in every track; an edit

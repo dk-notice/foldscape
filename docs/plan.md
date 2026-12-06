@@ -69,6 +69,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 38b | The hover list: hovering a key lists what it changes against its track's key before (`Yaw -126° → -66°`), headed by track on a row of several, first keys on one line, cut to eight lines; every saved value named in one table with a test that none is missing ([Timeline and video](features/timeline-and-video.md)) |
 | 38c | Inspector marks: a red dot on every row that changes in the clip, a tint on the rows the selected key changes, marks on section headings; clicking a lane's key opens its tab; every row tagged with its saved name, with a test that none is missing ([Timeline and video](features/timeline-and-video.md)) |
 | 38d | Full turns: a Camera or Shape lane's key adds whole turns on the way to the next (a Turns box and a right-click menu), so two keys make a perfect orbit or spin; the shape spins about the world's up axis; a key added inside a spin shares its turns, a deleted one passes them on; hover lines, solid end keys and red dots count a spin; saved only on keys that turn ([Timeline and video](features/timeline-and-video.md)) |
+| 39 | Mixer weight per track: a Tracks button on the mixer line opens a weight for Shape, Surface, Lights and Sky, each a share of the main slider, so a mix can take B's colors with A's shape; Swap and Keep Mix keep the picture with any weights, and Swap leaves B its own part for a track at 0; the note on the picture names held-back tracks; weights saved only when one isn't 100 % ([Mixer](features/mixer.md)) |
 
 ## Batch-end checks
 
@@ -314,17 +315,18 @@ could only have run the model tests, and every step would have waited on it. The
 `scripts/test.sh --ci`) is kept under the tag `ci-attempt-2026-12-05`.
 
 ### 39 — Mixer weight per track
-Reuse the tracks in the mixer: blend only colors, only shape, … (idea: Mixer).
-Also: the mixer rests whenever the cursor is between moments (`AppState.mixerApplies`), a rule
-from whole-scene keys; with tracks it could rest only for the tracks that have keys (found in
-step 37b's review).
-
-**Done when:** a mix can take B's colors with A's shape.
+Done: [Mixer](features/mixer.md) (How to use, How it works, Decisions). A Tracks button opens a
+weight per track B carries (Shape, Surface, Lights, Sky), each a share of the main slider; Swap
+works track by track. Owner chose bars over on/off switches (2026-12-05). The mixer resting
+between keys only for tracks with keys was moved to step 40 (owner agreed 2026-12-05), and fixing
+mixes between unrelated symmetries to Batch 5.
 
 ### 40 — Polish and cleanup
 Opening a lane into its tracks; value strips on lane rows (the colors fading on Surface, the
 distance on Camera); ◀ ◆ ▶ on inspector section headings to jump between a track's keys, and a
 switch to show only the settings that change in the clip; ruler zoom; whatever 37–39 turned up;
+decide whether the mixer should keep working between keys on tracks without keys (today it rests
+for every track; `AppState.mixerApplies`, found in step 37b's review, moved here from step 39);
 `/simplify`; the checks between the model and the GPU (`docs/ideas.md`, the first two first). Then
 the batch-end checks and tag `v1.4`.
 
@@ -343,6 +345,8 @@ Shape page's Decisions, plus which new options step 44b should try.
 
 ### 42 — Apply the review
 The Shape tab: the decisions, updating the tooltips of the Shape rows it changes (written in 34c-2) and the morph slider in Base Shape (idea).
+Also consider: mixes between unrelated symmetries vanish part-way (`docs/ideas.md`, Mixer; moved
+from step 39, owner agreed 2026-12-05).
 
 **Done when:** the Shape tab matches the decisions; old files and presets load and look the same (map or
 clamp removed settings); every row has hover text.

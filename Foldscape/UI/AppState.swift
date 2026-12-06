@@ -137,7 +137,7 @@ final class AppState {
     var mixerApplies: Bool { !isBetweenKeys && !isPlaying }
     /// When Keep Mix, Swap A and B, Add Key and Delete Key are on offer (menus and strip).
     var canKeepMix: Bool { mixer.isMixing && mixerApplies }
-    var canSwapMixerEnds: Bool { mixer.b != nil && mixerApplies }
+    var canSwapMixerEnds: Bool { mixer.canSwap && mixerApplies }
     var canAddKey: Bool { canAddKey(in: nil) }
     var canDeleteKey: Bool { keyIndexAtCursor != nil && !isPlaying }
     /// Add Key (`lane` nil) or a lane's + has something to do at the cursor.
@@ -183,6 +183,10 @@ final class AppState {
     }
     var showsMixer = UserDefaults.standard.object(forKey: "showsMixer") as? Bool ?? true {
         didSet { UserDefaults.standard.set(showsMixer, forKey: "showsMixer") }
+    }
+    /// Whether the mixer shows its weight per track (step 39), remembered like `showsMixer`.
+    var showsMixerWeights = UserDefaults.standard.bool(forKey: "showsMixerWeights") {
+        didSet { UserDefaults.standard.set(showsMixerWeights, forKey: "showsMixerWeights") }
     }
     /// Whether the timeline shows its five lanes under the All keys row (step 38a), remembered
     /// like `showsMixer`.
@@ -374,15 +378,11 @@ final class AppState {
         set(next, actionName: "Keep Mix")
     }
 
-    /// Swaps the current scene's shape and look with B's, and the amount with 1 − amount: the
-    /// picture stays the same, but the inspector now edits what was B.
+    /// Swaps the current scene's shape and look with B's, and each track's share with 1 − its
+    /// share (`Mixer.swapped`): the picture stays the same, but the inspector now edits what was B.
     func swapMixerEnds() {
         pause()
-        guard let b = mixer.b, mixerApplies else { return }
-        let edited = b.written(into: scene)
-        var mixer = self.mixer
-        mixer.b = Mixer.Channel(name: "Previous A", from: scene)
-        mixer.amount = 1 - mixer.amount
+        guard mixerApplies, let (edited, mixer) = mixer.swapped(with: scene) else { return }
         var next = document.editing(edited, at: currentTime)
         next.mixer = mixer
         set(next, actionName: "Swap A and B")

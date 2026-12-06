@@ -26,6 +26,16 @@ struct MixLabel: View {
         }
         let mixer = state.mixer
         guard mixer.isMixing, let b = mixer.b else { return nil }
-        return "Showing mix · \(Int((mixer.amount * 100).rounded())) % towards \(b.name) · the inspector shows A"
+        return "Showing mix · \(Int((mixer.amount * 100).rounded())) % towards \(b.name)\(Self.weights(of: mixer)) · the inspector shows A"
+    }
+
+    /// The tracks not taking the whole mix (step 39): " · Shape stays A, Sky 50 %", or nothing.
+    static func weights(of mixer: Mixer) -> String {
+        // Worded from the percentage as shown, so 99.6 % isn't listed as "100 %".
+        let held = Mixer.Channel.tracks.compactMap { track -> String? in
+            let percent = Int((mixer.weights[track] * 100).rounded())
+            return percent >= 100 ? nil : percent == 0 ? "\(track.mixerTitle) stays A" : "\(track.mixerTitle) \(percent) %"
+        }
+        return held.isEmpty ? "" : " · " + held.joined(separator: ", ")
     }
 }

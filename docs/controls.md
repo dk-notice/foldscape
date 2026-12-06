@@ -235,7 +235,8 @@ View → Show Mixer and Timeline (⌥⌘M) shows it under the picture.
 | **B** menu | What B holds: Current Scene (a copy of A as it is now), any preset, or Empty. |
 | **A ━●━ B** slider and % box | Off while B is empty. How far the picture blends from A to B: shape, colors, light (with fog) and ground. Camera, placement, lens and post stay A's, so mixing never moves the view. The inspector keeps editing A, and a note on the picture says it is showing a mix. |
 | **Keep Mix** | As Mixer → Keep Mix (⌘K). |
-| **Swap A and B** | As Mixer → Swap A and B (⇧⌘K). |
+| **Swap A and B** | As Mixer → Swap A and B (⇧⌘K). Greyed out while every track's weight is 0 %. |
+| **Tracks** | Shows or hides a second line with a weight for each part B carries: **Shape**, **Surface**, **Lights** (the sun and extra lights) and **Sky** (sky, halo, bounces, fog and ground), 0–100 %, all 100 % to start. A part moves its weight's share of the slider: Shape at 0 % gives B's colors and light on A's shape. Its bars are off while B is empty. Whether the line shows is remembered, not saved. |
 
 The mixer works with no keys or on a key: between keys and while playing, the picture is the timeline's alone.
 

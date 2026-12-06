@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Throwaway diagnostic (step 38b-2): run each suite alone on GitHub's machine, with a time limit.
-cd ${0:A:h:h}
+cd ${0:A:h:h}; mkdir -p build
 sign=(CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=)
 xcodebuild build-for-testing -project Foldscape.xcodeproj -scheme Foldscape -destination 'platform=macOS' \
     -derivedDataPath build $sign > build/probe-build.log 2>&1 || { tail -30 build/probe-build.log; exit 1; }

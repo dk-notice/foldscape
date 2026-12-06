@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (light session: test speed measured, left as it is)
+Updated: 2026-12-06 (v2.0 milestone chosen: the end of Batch 8)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a; the next one covers what came after)
 
 <!-- template:start state-rules -->
@@ -131,6 +131,8 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 - No third-party packages (2026-11-30).
 - Older files must still open, but needn't keep their look (2026-11-30).
 - Each batch's tag becomes a notarized download on GitHub Releases (2026-12-04; `releases.md`).
+- `v2.0` is the end of Batch 8 (zoom forever); batches before it stay `v1.x` (2026-12-06;
+  `docs/plan.md`, Part 2, "Versions", with what the tag needs).
 - One window, not a document app; a crash backup every 15 s (27b; `files-and-presets.md`).
 - The Move picker, with no click-to-select (`lights.md`).
 - Zooming out keeps the orbit centre; Frame Shape and Get Out turn the shape about its placed

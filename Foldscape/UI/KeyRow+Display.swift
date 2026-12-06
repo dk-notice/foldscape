@@ -96,7 +96,7 @@ extension Track.Name {
         }
     }
 
-    /// What its keys hold, for a track row's tooltips.
+    /// What its keys hold, for a track row's tooltips and the mixer's weights.
     var contents: String {
         switch self {
         case .camera: "the camera"

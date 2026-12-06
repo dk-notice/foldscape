@@ -76,14 +76,15 @@ struct TimelineRuler: View {
     /// After a zoom: the pinch's point stays put; for a button, the cursor if it is in view, else
     /// the middle.
     private func rescroll(fromWidth old: CGFloat, toWidth new: CGFloat, visible: CGFloat) {
-        let cursor = Scale(width: old, length: state.timeline.length).x(state.currentTime) - scrollX
+        let cursor = Scale(width: old, length: state.timeline.length).x(state.time(at: .now)) - scrollX
         let anchor = pinchAnchor ?? ((0...visible).contains(cursor) ? cursor : visible / 2)
         scrollPosition.scrollTo(x: Self.offset(keeping: anchor, at: scrollX, from: old, to: new, visible: visible))
     }
 
-    /// A cursor moved out of view (Next Key, a typed time) brings the ruler with it.
+    /// A cursor moved out of view (Next Key, a typed time) brings the ruler with it; not while a
+    /// key is dragged, which would jump the ruler away from under the mouse.
     private func keepInView(_ x: CGFloat, visible: CGFloat) {
-        guard x < scrollX || x > scrollX + visible else { return }
+        guard dragStart == nil, x < scrollX || x > scrollX + visible else { return }
         scrollPosition.scrollTo(x: max(0, x - visible / 2))
     }
 
@@ -113,7 +114,8 @@ struct TimelineRuler: View {
             .onChanged { value in
                 let start = pinchStart ?? Self.clamped(zoom, width: visible, length: state.timeline.length)
                 pinchStart = start
-                pinchAnchor = value.startLocation.x - scrollX
+                // Once, at the start: the ruler scrolls under the fingers as it zooms.
+                if pinchAnchor == nil { pinchAnchor = value.startLocation.x - scrollX }
                 zoom = Self.clamped(start * value.magnification, width: visible, length: state.timeline.length)
             }
             .onEnded { _ in

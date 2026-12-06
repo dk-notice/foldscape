@@ -157,8 +157,6 @@ All in `Foldscape/UI/`:
 - A bar's range suits the default scene and Megastructure. Position, the ground's Height and
   fog's Distance depend on how big the scene is, so on a much bigger or smaller one part of
   their bars does nothing.
-- Aperture, a light's Size, Chromatic aberration, Slope angle and Fold detail showed no
-  difference at the sheets' tile size, so their bars are as they were, unjudged.
 - Number rows don't line up with the label column of the menus and checkboxes.
 
 ## Decisions

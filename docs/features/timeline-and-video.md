@@ -567,9 +567,9 @@ lighter than the PNGs.
 - Movies tagged with the sRGB curve may look slightly different in non-Apple players.
 - Playback can't run during a final render (the render waits whenever the window previews).
 
-- With the inspector filtered, an animated extra light that isn't the one shown leaves the Lights
-  section as its heading and the light picker: pick the light to see its rows
-  ([tweaks.md](../tweaks.md)).
+- With the inspector filtered and the cursor at a time before an extra light is added (on a key
+  that doesn't have it), the Lights section is left as its heading and the light picker: the
+  light that changes isn't in the scene there.
 
 ## Decisions
 

@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 38c done (38c ran before 38b-2), next step 38b-2 (CI on GitHub, owner 2026-12-05), then 38d (full turns); 38a's lanes strip fixed the clipped timeline row.
+`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 38c done (38c ran before 38b-2), step 38b-2 (CI on GitHub) paused after a first session (its section says what was found), next 38d (full turns); 38a's lanes strip fixed the clipped timeline row.
 
 ## Finished steps
 
@@ -313,6 +313,23 @@ delete the "No CI yet" note from `CLAUDE.md`.
 
 The owner sees: a green check or red cross beside each commit and pull request on GitHub. Tested
 by a passing run, and by a test broken on purpose on a throwaway branch, which must turn it red.
+
+**Paused (owner, 2026-12-05)** after a first session. Its work is on branch `step-38b-2-ci`, not
+merged: `.github/workflows/ci.yml` (`xcode-27` runner, switches to Xcode 27.2, whose Metal compiler
+is already installed there), `scripts/test.sh --ci` (ad hoc signing, live output, skips the suites
+in `scripts/gpu-tests.txt`, still empty) and the log kept on a failure or cancel. Found on
+GitHub's machine:
+- The ad hoc signed build and `scripts/check-docs.py` work there.
+- Running every test hangs the whole run within 25 s, model tests included: most tests run on
+  the main actor, and a test waiting there on a GPU job that never finishes blocks all the rest.
+  Two runs were cancelled after 15 minutes.
+- Run one suite at a time with a 45 s limit, the first ten suites gave: model suites pass
+  (`AutosaveTests`, `BuiltInPresetTests`, `CameraFramingTests`, `CameraMoveTests`,
+  `EverySettingTests`); tiny GPU jobs pass (`ColourSourcesTests`); `BoundingBallTests` (its
+  heavier case), `CameraProbeTests` and `DenoiserTests` hang.
+- So the plan's approach holds: skip every suite that touches the GPU, from the start. Don't try
+  "everything first" again. Model suites that mix in a render test (`MixerTests`, `TrackTests`)
+  need their render tests skipped one by one (`Suite/test()` in the list).
 
 ### 39 — Mixer weight per track
 Reuse the tracks in the mixer: blend only colors, only shape, … (idea: Mixer).

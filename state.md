@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 38c done)
+Updated: 2026-12-05 (step 38c done; 38b-2 paused)
 Last workflow retro: 2026-12-05, afternoon (`/workflow-retro`, after step 38c; the next one covers what came after)
 
 <!-- template:start state-rules -->
@@ -45,10 +45,13 @@ Keeping it short without losing anything:
   narrow; the clipped timeline row is fixed). 38b done: hovering a key lists what it changes, from one table naming every saved
   value (`SettingName`). 38c done: inspector marks (a red dot for what the clip animates, a tint
   for what the selected key changes, on headings too; a lane's key opens its tab).
-- **Next:** step 38b-2 (CI on GitHub, owner 2026-12-05; `docs/plan.md`; planned before 38c, but
-  38c was built first), then 38d (full turns; its proposal asks which axis a Placement key turns
-  about). The reopened-file key cameras (`docs/bugs.md`) waits for its own
-  session. Start each with `/next-step`.
+- **Step 38b-2 (CI on GitHub) paused** (owner, 2026-12-05) after a first session: on GitHub's
+  virtual Mac every GPU job bigger than a tiny one hangs, and with it the whole test run. The
+  work is on branch `step-38b-2-ci`, not merged; what was found and how to go on are in
+  `docs/plan.md`, step 38b-2. The "No CI yet" note in `CLAUDE.md` still holds.
+- **Next:** 38d (full turns; its proposal asks which axis a Placement key turns about), or
+  resuming 38b-2 when the owner asks. The reopened-file key cameras (`docs/bugs.md`) waits for
+  its own session. Start each with `/next-step`.
 
 ## Where things are
 

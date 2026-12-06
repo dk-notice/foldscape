@@ -36,11 +36,13 @@ nonisolated struct SceneDocument: Equatable {
 
     /// The scene an edit at `time` starts from, and the paused picture: the live scene without
     /// keys, otherwise each track's settings over the live scene. Within half a gap of a moment
-    /// it is the scene at that moment: the cursor counts as on the key there (`keyIndex(at:)`),
-    /// and an edit changes that key (`Timeline.addKey` snaps the same way), so it must start
-    /// from that key, not from the blend a hair away (whose other values it would write in).
+    /// it is that moment's keys, each exactly: the cursor counts as on them (`keyIndex(at:)`),
+    /// and an edit changes them (`Timeline.addKey` snaps to the moment, then finds each track's
+    /// key from there), so it must start from them, not from the blend a hair away (whose other
+    /// values it would write in).
     func scene(at time: Double) -> SceneModel {
-        playingScene(at: timeline.moment(at: time)?.time ?? time)
+        guard !timeline.isEmpty else { return liveScene }
+        return timeline.scene(at: timeline.moment(at: time)?.time ?? time, over: liveScene, snapsToKeys: true)
     }
 
     /// The picture at exactly `time`, with no snapping to a key: what playback and the video

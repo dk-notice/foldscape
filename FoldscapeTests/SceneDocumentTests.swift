@@ -91,6 +91,37 @@ struct SceneDocumentTests {
         #expect(document.scene(at: 1.015).fractal == edited.fractal)
     }
 
+    /// A mark can hold keys of different tracks a few milliseconds apart (a lane's key dragged
+    /// against its own neighbour stops short of the mark it was joining). On that mark each track
+    /// shows and edits its own key: here the Camera key 0.005 s on, not the camera held from 0 s.
+    @Test func onAMarkEachTrackShowsAndEditsItsOwnKey() throws {
+        func seen(from distance: Double) -> SceneModel {
+            var scene = SceneModel()
+            scene.camera = Self.camera(distance: distance)
+            return scene
+        }
+        var timeline = Timeline()
+        timeline.addKey(seen(from: 3), at: 0, in: [.camera], easing: .hold)
+        timeline.addKey(seen(from: 9), at: 2.5, in: [.camera])
+        timeline.addKey(Self.a, at: 2, in: [.shape])
+        // Moved by hand to 2.005 s: one mark at 2 s.
+        var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(timeline)) as? [String: Any])
+        var tracks = try #require(json["tracks"] as? [String: Any])
+        var camera = try #require(tracks["camera"] as? [[String: Any]])
+        camera[1]["time"] = 2.005
+        tracks["camera"] = camera
+        json["tracks"] = tracks
+        var before = SceneDocument()
+        before.timeline = try JSONDecoder().decode(Timeline.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(before.timeline.moments.map(\.time) == [0, 2])
+        #expect(before.scene(at: 2).camera.distance == 9)
+        var edited = before.scene(at: 2)
+        edited.camera.fieldOfView = 30
+        let document = before.editing(edited, at: 2)
+        let key = try #require(document.timeline.track(.camera).keys.last)
+        #expect(key.time == 2.005 && key.scene.camera.distance == 9 && key.scene.camera.fieldOfView == 30)
+    }
+
     /// Only the paused picture snaps to a key: playback and videos show the exact blend.
     @Test func playbackShowsTheExactBlendBesideAKey() {
         let document = Self.twoKeys()

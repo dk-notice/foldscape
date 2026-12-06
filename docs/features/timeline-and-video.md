@@ -216,7 +216,9 @@ there, setting by setting (`TrackSetting.all`), and only the tracks that differ 
 track with a key at the cursor changes it, a track with keys elsewhere gets a new key there, a
 track with no keys changes the live scene. A cursor within half a gap (0.01 s) of a mark is on
 it (`Timeline.isSameMoment`): the paused picture, the inspector and an edit all use the scene at
-that mark (`SceneDocument.scene(at:)`), so an edit there changes the key and nothing else.
+that mark (`SceneDocument.scene(at:)`), each track its own key there exactly, even one a few
+milliseconds off the mark (a lane's key dragged against its neighbour can stop there), so an edit
+there changes the key and nothing else.
 Playback and the video dialog's trial render use the exact time (`playingScene(at:)`), as a video
 does. A new key takes the easing of the mark already at that
 time, if any (so the mark keeps its shape), otherwise that of its track's key before it, and Steady
@@ -380,7 +382,8 @@ lighter than the PNGs.
   a mark only some tracks key; clearing a track keeps its value at the cursor; deleting the last key keeps its scene and camera, deleting another (every track keeping a
   key) leaves the live scene; undo ignores the live camera but sees a key's; a state that comes back keeps today's
   cameras, except a key that comes back; a cursor a hair (0.005 s) off a key shows that key and an
-  edit there changes only the edited value in it; an edit 0.015 s from a key lands 0.02 s from it
+  edit there changes only the edited value in it; on a mark, a Camera key 0.005 s off it (after a
+  Hold) is shown and edited, not the held camera; an edit 0.015 s from a key lands 0.02 s from it
   and the cursor then shows it; playback beside a key shows the exact blend.
 - `TimelineUndoTests.movingTheCursorWritesADraggedLightAndPlacementWhereTheyWereMoved`: a light
   and the fractal still being dragged go into the key at the old cursor when the cursor moves.

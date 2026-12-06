@@ -82,16 +82,23 @@ nonisolated struct Timeline: Equatable {
 
     /// The scene at `time`: each track with keys gives its settings there (`Track.scene(at:)`),
     /// the camera on a curve through its keys when the path is smooth; every other setting is
-    /// `live`'s, the live scene.
-    func scene(at time: Double, over live: SceneModel) -> SceneModel {
+    /// `live`'s, the live scene. `snapsToKeys`: a track with a key within half a gap of `time`
+    /// gives exactly that key, the one an edit at `time` changes (`addKey`), even when it sits a
+    /// few milliseconds off the others in its moment.
+    func scene(at time: Double, over live: SceneModel, snapsToKeys: Bool = false) -> SceneModel {
         var scene = live
+        func ownTime(of track: Track) -> Double {
+            guard snapsToKeys, let k = track.keyIndex(at: time) else { return time }
+            return track.keys[k].time
+        }
         // Only lights use the camera's turn (`Light.blend`), so only their track pays for it.
-        // The camera at `time` itself is worked out once: this runs every frame.
-        let cameraNow = camera(at: time)
-        let cameraYaw = { (t: Double) in (t == time ? cameraNow : camera(at: t))?.yaw ?? live.camera.yaw }
+        // The camera at its time itself is worked out once: this runs every frame.
+        let cameraTime = ownTime(of: track(.camera))
+        let cameraNow = camera(at: cameraTime)
+        let cameraYaw = { (t: Double) in (t == cameraTime ? cameraNow : camera(at: t))?.yaw ?? live.camera.yaw }
         for track in tracks where track.name != .camera {
             let yaw = track.name == .lights ? cameraYaw : { _ in 0 }
-            if let value = track.scene(at: time, cameraYaw: yaw) { track.name.copy(from: value, into: &scene) }
+            if let value = track.scene(at: ownTime(of: track), cameraYaw: yaw) { track.name.copy(from: value, into: &scene) }
         }
         if let cameraNow { scene.camera = cameraNow }
         return scene

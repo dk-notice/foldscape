@@ -75,8 +75,8 @@ struct InspectorCheckboxTests {
         for file in files {
             let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
             for (i, line) in lines.enumerated() where line.contains(move) {
-                // The strip's own controls for the key at the cursor (a picker, the Turns box).
-                if file.lastPathComponent == "TimelineRow.swift", line.contains("setEasing(") || line.contains("setTurns(") { continue }
+                // The strip's own controls for the key at the cursor: the Easing picker, the Turns box.
+                if line.contains("set: { easing in key.map { state.setEasing(") || line.contains("state.setTurns(whole,") { continue }
                 movesSeen += 1
                 let waits = line.contains("FileMenu.afterEditing") || (i > 0 && lines[i - 1].contains("FileMenu.afterEditing"))
                 #expect(waits, "\(file.lastPathComponent):\(i + 1) moves the cursor or edits a key without FileMenu.afterEditing")

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (light step after `v1.4`)
+Updated: 2026-12-06 (after 1.4: bugs and tweaks cleared, ideas triaged, `/triage` added)
 Last workflow retro: 2026-12-05, afternoon (`/workflow-retro`, after step 38c; the next one covers what came after)
 
 <!-- template:start state-rules -->
@@ -31,8 +31,10 @@ Keeping it short without losing anything:
   short, Add Key with no room) and two inspector tweaks (only animated and the Lights section,
   Sky and Banding swatch tooltips). A second `/light-step` closed the last two tweaks: a light
   added between keys was already marked animated (a test now guards it), and the sun's Size bar
-  became curved after bigger range sheets; `docs/tweaks.md` and `docs/bugs.md` are empty. Next: Batch 5, shape review (`docs/plan.md`; re-read its
-  outline with the owner first). Finished batches and steps are in `docs/plan.md`'s table.
+  became curved after bigger range sheets; `docs/tweaks.md` and `docs/bugs.md` are empty. An ideas cleanup dropped three
+  ideas (owner, 2026-12-06; under "Not wanted" in `docs/ideas.md`), and `/triage` now does that
+  review between batches. Next: Batch 5, shape review (`docs/plan.md`; re-read its outline with
+  the owner first, and settle the order question below). Finished batches and steps are in `docs/plan.md`'s table.
 - **Hand checks waiting:** `docs/hand-checks.md` gathers everything only a person can check
   in the app (today's light steps' changes first).
 - **No CI** (owner, 2026-12-05): `CLAUDE.md`, "Testing in this project".
@@ -166,7 +168,11 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 
 ## Open questions
 
-- None.
+- **Batch order** (raised 2026-12-06, not decided): Claude suggested steps 41–42 (review and apply)
+  first, then Batch 6, then the rest of Batch 5 (thumbnails, slice and new options, Randomize),
+  so the thumbnails and Randomize cover the new folds too. The plan still has Batch 5 then 6.
+- **Two organic options for 44b** (Claude suggested 2026-12-05, not agreed): add "twist that
+  grows per iteration" and "uneven scale per iteration" to step 44b's candidates.
 
 ## Known limits
 

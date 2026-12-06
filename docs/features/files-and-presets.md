@@ -77,8 +77,12 @@ cleanly and can be edited by hand.
 
 **Older files always open.** The version goes up only for a change old code can't read safely; a new
 setting doesn't need one, because a field missing from a file takes its default. Everything read is
-clamped to its allowed range, so a damaged or hand-edited file can't crash the renderer, and a
-damaged mixer or timeline is dropped rather than losing the scene. A file from a newer Foldscape is
+clamped to its allowed range, so a damaged or hand-edited file can't crash the renderer. A file
+whose scene won't decode is refused. A damaged timeline key (a setting of the wrong type, say) is
+left out and the other keys load; a timeline or mixer that won't decode at all is left out whole,
+keeping the scene. Either way an alert says what was left out (`Part of “Spiral” couldn't be read.
+2 timeline keys were damaged and left out. …`), and the window opens as Untitled, so Save asks
+where instead of writing over the file and losing that part for good (`SceneFile.LeftOut`). A file from a newer Foldscape is
 refused with a message naming its version. Older files open but needn't keep their look: a missing
 setting takes today's default. The exception is material, light and post: missing, they take the
 look from before step 13a (`forOlderFiles`), because today's defaults would make those files glare.
@@ -137,6 +141,11 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   newer version is refused; missing fields keep their defaults; files from before base shapes, lens,
   post or the gradient open as they used to; bad values are clamped on load; too few planes are
   topped up.
+- `DamagedFileTests`: a file with one damaged key out of three opens with the other two and
+  reports one left out (this failed before the fix: no keys, no report); the same for an old
+  whole-scene key; a timeline or mixer that won't decode is reported; an undamaged file reports
+  nothing; the alert's wording; a damaged file opens Untitled and counts as saved, a whole one
+  keeps its name.
 - `BuiltInPresetTests`: each built-in preset file is exactly what saving its own scene writes, so
   none lacks a setting or holds a value out of range; a failure names the settings that differ.
   When the files were first written out in full, every value already in them was checked to be

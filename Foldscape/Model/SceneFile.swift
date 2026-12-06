@@ -45,6 +45,34 @@ nonisolated enum SceneFile {
         var scene: SceneModel
         var mixer = Mixer()
         var timeline = Timeline()
+        /// What was in the file but damaged, so it isn't here. Saving these contents over the
+        /// file would lose it for good (`AppState+Files` asks where instead).
+        var leftOut = LeftOut()
+    }
+
+    /// The parts of a file that couldn't be read and were left out, rather than refusing the
+    /// whole file. Only the timeline and mixer can be: a damaged scene refuses the file.
+    struct LeftOut: Equatable {
+        /// Keys skipped one by one; the rest of the timeline loaded.
+        var timelineKeys = 0
+        /// The timeline as a whole wouldn't read.
+        var timeline = false
+        /// The mixer wouldn't read. It is one piece: end B is one picture, and half of one is a
+        /// different picture.
+        var mixer = false
+
+        var isEmpty: Bool { self == LeftOut() }
+
+        /// For the alert: "2 timeline keys and the mixer were damaged and left out."
+        var sentence: String {
+            var parts: [String] = []
+            if timeline { parts.append("The timeline") }
+            if timelineKeys == 1 { parts.append("1 timeline key") }
+            if timelineKeys > 1 { parts.append("\(timelineKeys) timeline keys") }
+            if mixer { parts.append(parts.isEmpty ? "The mixer" : "the mixer") }
+            let isOne = parts.count == 1 && timelineKeys <= 1
+            return parts.joined(separator: " and ") + (isOne ? " was" : " were") + " damaged and left out."
+        }
     }
 
     /// An empty mixer or timeline isn't written, so single scenes (presets, rendered images) read
@@ -73,7 +101,7 @@ nonisolated enum SceneFile {
         guard header.version <= currentVersion else { throw ReadError.newerVersion(header.version) }
         guard let envelope = try? decoder.decode(Envelope.self, from: data) else { throw ReadError.notAScene }
         return Contents(scene: envelope.scene.clamped(), mixer: envelope.mixer?.clamped() ?? Mixer(),
-                        timeline: envelope.timeline?.clamped() ?? Timeline())
+                        timeline: envelope.timeline?.clamped() ?? Timeline(), leftOut: envelope.leftOut)
     }
 
     private struct Header: Decodable {
@@ -87,17 +115,32 @@ nonisolated enum SceneFile {
         var scene: SceneModel
         var mixer: Mixer?
         var timeline: Timeline?
+        /// Filled in by reading; never written.
+        var leftOut = LeftOut()
+
+        private enum CodingKeys: String, CodingKey { case format, version, scene, mixer, timeline }
     }
 }
 
 nonisolated fileprivate extension SceneFile.Envelope {
-    /// A damaged mixer or timeline is dropped rather than losing the scene with it.
+    /// A damaged mixer or timeline (or timeline key) is left out rather than losing the scene
+    /// with it, and noted in `leftOut`.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         format = try c.decode(String.self, forKey: .format)
         version = try c.decode(Int.self, forKey: .version)
         scene = try c.decode(SceneModel.self, forKey: .scene)
-        mixer = try? c.decodeIfPresent(Mixer.self, forKey: .mixer)
-        timeline = try? c.decodeIfPresent(Timeline.self, forKey: .timeline)
+        do {
+            mixer = try c.decodeIfPresent(Mixer.self, forKey: .mixer)
+        } catch {
+            leftOut.mixer = true
+        }
+        do {
+            let reading = try c.decodeIfPresent(Timeline.Reading.self, forKey: .timeline)
+            timeline = reading?.timeline
+            leftOut.timelineKeys = reading?.damagedKeys ?? 0
+        } catch {
+            leftOut.timeline = true
+        }
     }
 }

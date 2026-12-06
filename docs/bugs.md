@@ -18,7 +18,3 @@ bugs: they are under "Known limits" on the feature's page in
   (`Timeline.addKey`: no room, so it keeps its time), can't be dragged, and moves to 10.005 s on
   the next open (`clamped()`). The gap rule is coded in `addKey`, `retimeMoment` and `clamped()`
   separately.
-- **A file whose timeline or mixer won't decode opens without it, silently** (fresh-eyes review,
-  step 40d): `SceneFile.Contents` reads both with `try?`, so one bad value drops every key, the
-  window looks clean, and Save writes the file without them. First guess: skip only a damaged key,
-  and when anything was dropped say so and make Save ask where.

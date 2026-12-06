@@ -5,6 +5,12 @@
 #   scripts/test.sh SceneFileTests           one suite
 #   scripts/test.sh SceneFileTests/roundTripKeepsEveryValue   one test ("()" is added for Swift Testing)
 #
+#   scripts/test.sh --ci                     what GitHub's CI runs (.github/workflows/ci.yml)
+#
+# --ci builds without signing (GitHub's Macs don't have the owner's certificate) and leaves out
+# the suites listed in scripts/gpu-tests.txt, which need a real GPU. Every session on a Mac runs
+# without it, so those suites still run there.
+#
 # Several names may be given. Environment values for the test host still need the TEST_RUNNER_
 # prefix (TEST_RUNNER_SAMPLE_SHEETS=1 scripts/test.sh SampleSheets).
 #
@@ -28,7 +34,22 @@ if pgrep -fl MacOS/Foldscape | grep -q "$root/build/"; then
     exit 1
 fi
 
+ci=0
+if [[ ${1:-} == --ci ]]; then
+    ci=1
+    shift
+fi
+
 filters=()
+extra=()
+if (( ci )); then
+    # Ad hoc signing: the build is signed with no identity, which is enough to run on this machine.
+    extra+=(CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=)
+    # One suite per line; anything after "#" is the reason it needs the GPU.
+    for name in ${(f)"$(sed -e 's/#.*//' -e 's/[[:space:]]//g' scripts/gpu-tests.txt)"}; do
+        [[ -n $name ]] && filters+=("-skip-testing:FoldscapeTests/$name")
+    done
+fi
 for name in "$@"; do
     [[ $name == */* && $name != *\) ]] && name="$name()"
     filters+=("-only-testing:FoldscapeTests/$name")
@@ -38,7 +59,7 @@ start=$SECONDS
 # Marks when this run began: scripts/approve-references.sh only approves pictures newer than it.
 touch build/test-started
 xcodebuild test -project Foldscape.xcodeproj -scheme Foldscape -destination 'platform=macOS' \
-    -derivedDataPath build -resultBundlePath "$result" "${filters[@]}" > "$log" 2>&1
+    -derivedDataPath build -resultBundlePath "$result" "${filters[@]}" "${extra[@]}" > "$log" 2>&1
 code=$?
 elapsed=$(( SECONDS - start ))
 

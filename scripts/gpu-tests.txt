@@ -1,0 +1,3 @@
+# Test suites that need a real GPU, left out of GitHub's CI run (scripts/test.sh --ci).
+# GitHub's Macs are virtual machines; these suites still run on a Mac in every session.
+# One suite per line, then "#" and why it can't run on GitHub's machine.

@@ -1,0 +1,48 @@
+# CI: runs the project's checks on GitHub's machines for every push to main and every pull
+# request, so "the tests pass" doesn't rest on a Claude session's word (CLAUDE.md, "Testing").
+# What runs here and what doesn't: docs/testing.md, "CI on GitHub".
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # macOS 27 on Apple silicon, a virtual machine (no real GPU: scripts/gpu-tests.txt).
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # The machine's default Xcode is older than the one Foldscape is built with on the Mac.
+      - name: Toolchain
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+          # Xcode ships without Metal's compiler; it's a separate download.
+          xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
+
+      - name: Tests
+        run: scripts/test.sh --ci
+
+      - name: Doc checks
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check-docs.py
+
+      - name: Keep the test log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-log
+          path: build/test.log
+          if-no-files-found: ignore

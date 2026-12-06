@@ -29,10 +29,12 @@ Keeping it short without losing anything:
   or mixer is left out with an alert and the window opens Untitled; `EveryDocumentPartTests`
   guards new document parts). Then a `/light-step` fixed the two timeline bugs (a key drag cut
   short, Add Key with no room) and two inspector tweaks (only animated and the Lights section,
-  Sky and Banding swatch tooltips). Next: Batch 5, shape review (`docs/plan.md`; re-read its
+  Sky and Banding swatch tooltips). A second `/light-step` closed the last two tweaks: a light
+  added between keys was already marked animated (a test now guards it), and the sun's Size bar
+  became curved after bigger range sheets; `docs/tweaks.md` and `docs/bugs.md` are empty. Next: Batch 5, shape review (`docs/plan.md`; re-read its
   outline with the owner first). Finished batches and steps are in `docs/plan.md`'s table.
 - **Hand checks waiting:** `docs/hand-checks.md` gathers everything only a person can check
-  in the app (today's light step's three changes first).
+  in the app (today's light steps' changes first).
 - **No CI** (owner, 2026-12-05): `CLAUDE.md`, "Testing in this project".
 
 ## Where things are

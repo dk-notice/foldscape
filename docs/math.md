@@ -66,8 +66,13 @@ For iteration i = 0, 1, 2, …:
    rotation step: each iteration turns further than the one before (the megastructure's growing twist).
 2. Fold through each plane in turn (2–7 planes), `foldPasses` times at most (1–5).
 3. Only with Fold twice: `p ← p + t_m`, then fold through the planes again.
-4. Post-transform: `p ← R₂·p + t₂` (by default nothing: no turn, no shift).
-5. Scale away from a centre **c**: `p ← s·p − (s−1)·c`, with s ≥ 1. At s = 1 nothing shrinks and the
+4. Only with Box fold: `p ← clamp(p, −L, L)·2 − p`: each coordinate beyond ±L is mirrored back at
+   that face of the cube (L is the fold limit). Only with Sphere fold: with r = |p|, R the outer and
+   m the inner radius, `p ← k·p` where k = R²/max(r², m²) if r < R, else k = 1 (inside R space is
+   turned inside out; inside m it is only scaled). Box fold, sphere fold, scale and offset is the
+   Mandelbox's loop (Tom Lowe, 2010); here the offset is the fixed −(s−1)·c, the "Julia" kind.
+5. Post-transform: `p ← R₂·p + t₂` (by default nothing: no turn, no shift).
+6. Scale away from a centre **c**: `p ← s·p − (s−1)·c`, with s ≥ 1. At s = 1 nothing shrinks and the
    centre does nothing: the shifts alone spread copies of the base shape around.
 
 With the three axis planes, Fold twice and s = 1 this is exactly the folded megastructure's loop
@@ -88,6 +93,17 @@ them, by exactly s per iteration. After n iterations, measure the folded point a
 
 This is a safe lower bound on the distance to the surface. That's why KIFS is cheap and stable
 compared with the Mandelbulb or Mandelbox, which need a running derivative.
+
+The box fold is a mirror too, so it changes nothing here. The **sphere fold** is not: it stretches
+space by k, the same in every direction but different from point to point. So the stretch is kept per
+point, the "running derivative" (Buddhi's, as Syntopia's part VI explains it): start at 1, multiply by
+s every iteration and by k at every sphere fold, and divide by that instead of sⁿ:
+
+    d = baseShapeDistance(p) / (sⁿ · k₁ · k₂ · …) × 0.9   (the 0.9 only while the sphere fold is on)
+
+This is an approximation, not a bound: the stretch at one point says nothing exact about the stretch
+next to it. `SafeDistanceTests` measured it on random shapes; the 0.9 trims most of the overshoot
+([Shape](features/shape.md), Known limits).
 
 ## Base shapes
 
@@ -115,7 +131,9 @@ the same reason. Example: a cylinder of radius 1.4, thickness 0.14 with a cut of
 ## The bounding ball
 
 The marcher only looks inside a ball of radius R around the shape's middle: the origin in the fractal's own space (Placement moves the ball and scales it by its size). Folds and rotations keep |p|;
-the shifts in one iteration move it by at most T = |t₁| + |t_m| (Fold twice only) + |t₂|; scaling gives
+the shifts in one iteration move it by at most T = |t₁| + |t_m| (Fold twice only) + |t₂| + 2√3·L (Box
+fold only: it pulls each coordinate in by at most 2L); the sphere fold only ever pushes points outward, so
+it adds nothing; scaling gives
 |s·q − (s−1)c| ≥ s|q| − (s−1)|c|. So one iteration takes radius r to at least s(r − T) − (s−1)|c|.
 
 - **s ≥ 1.1:** that exceeds r whenever r > |c| + T·s/(s−1), so `R = max(ρ, 1.03·(|c| + T·s/(s−1)))`.

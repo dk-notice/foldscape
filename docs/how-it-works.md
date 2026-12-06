@@ -169,11 +169,11 @@ unopened, so a new formula would change one file.
 
 ### Function constants
 
-Four settings are function constants, because each was measured to make the shader faster when
-compiled in: iteration count, plane count, folds repeat, and the extended stack (any base shape but the
-plain box, a rotation step, Fold twice, or a shape morph). One pipeline per combination: the 126 plain
-ones are built in the background at launch, any other combination builds its 21 iteration counts on
-first use (at most 504 in all). Everything else (plane directions, transforms, placement, bounces,
+Five settings are function constants, because each was measured to make the shader faster when
+compiled in: iteration count, plane count, folds repeat, the extended stack (any base shape but the
+plain box, a rotation step, Fold twice, or a shape morph), and the box and sphere folds (either on). One
+pipeline per combination: the 126 plain ones are built in the background at launch, any other
+combination builds its 21 iteration counts on first use (at most 1008 in all). Everything else (plane directions, transforms, placement, bounces,
 lights, …) is an ordinary setting read each frame. A new function constant needs a measured speed
 gain ([howto.md](howto.md#adding-a-function-constant)).
 

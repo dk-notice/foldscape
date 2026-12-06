@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 39 done, step 38b-2 (CI on GitHub) dropped, steps 40a to 40d done, tagged `v1.4`.
+`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is done, steps 35 to 40d (38b-2, CI on GitHub, dropped), tagged `v1.4`. Batch 6 (new kinds of shape) comes before the rest of Batch 5: step 47a done.
 
 ## Finished steps
 
@@ -76,6 +76,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 40c-2 | Cleanup of Batch 4's code: repeated key loops, same-moment tests and turn rules each written once, the camera at the frame's time worked out once (up to three camera blends a frame instead of four), simpler ruler drag and pinch, step history out of the comments of Batch 4's timeline, lane, mark and mixer-weight files; model results, gallery and docs pictures byte-identical |
 | 40d | Batch 4's end checks (below): every doc read against the code and corrected; the Bounces tooltip counted one bounce too many; a file with an unknown ground Shape or Pattern opens with the default; three timeline bugs fixed (reopening the open file brings its keys' saved views; an edit a hair off a key starts from that key; a half-typed number is sent before the cursor moves), three more in `bugs.md`; Metal validation clean |
 | Bug | A file with a damaged timeline key or mixer: only the damaged part is left out, an alert says what, and the window opens Untitled so Save can't write over the file without it (also for a restored crash backup); a test that a new document part is stored, saved and undone ([Files and presets](features/files-and-presets.md)) |
+| 47a | Box and sphere folds: two optional folds after the planes in every iteration (the Mandelbox's own), with Fold limit and Inner and Outer radius; the sphere fold's stretch tracked per point and stepped at 0.9; their own function constant, so shapes without them render byte-identical and no slower; Mandelbox starting values, bars chosen on range sheets; a test that the distance doesn't overshoot ([Shape](features/shape.md)) |
 
 ## Batch-end checks
 

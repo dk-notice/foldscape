@@ -120,7 +120,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **No sample may carry on more light than a white surface would** (`GlossTests`, `FurnaceTests`):
   a new material layer splits the light of one sampled facet, as the clear coat does (`coatAt()`,
   step 32); it doesn't add a lobe on top (`docs/features/surface.md`, Decisions).
-- **Function constants** only with a measured speed reason; four today (`docs/how-it-works.md`).
+- **Function constants** only with a measured speed reason; five today (`docs/how-it-works.md`).
 - **Formula boundary:** `DistanceEstimate.h` is the formula's only file; placement wraps it in
   `Placement.h`. There is one formula today (the megastructure is options on it, so the mixer can
   morph between both kinds), so the boundary is untested.

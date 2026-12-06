@@ -35,6 +35,17 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   to watch it.
 - **Pre-transform and Post-transform:** a rotation and a shift applied before or after the folds in
   every iteration. Small rotations twist the whole fractal; shifts change it completely.
+- **Box and Sphere Folds:** two more folds after the planes, the Mandelbox's own. **Box fold**
+  mirrors every coordinate beyond **Fold limit** back inside, as if a cube had mirrors for faces.
+  **Sphere fold** turns space inside out within **Outer radius**, and only enlarges inside **Inner
+  radius**. They show mostly together: on the default shape, both on at their starting values
+  (limit 1, radii 0.5 and 1) give a rounded, bubbly, porous shape; with Octahedral planes, Scale 2.5
+  and the center at (1, 1, 1), a Mandelbox-like cube. Alone, the box fold often swells the shape into a
+  solid block and the sphere fold hardly changes it.
+
+  | Default shape, both folds on | Octahedral, Scale 2.5, center (1, 1, 1), both folds on |
+  |---|---|
+  | ![Box and sphere folds](../images/feature-shape-box-and-sphere-folds.jpg) | ![Mandelbox-like](../images/feature-shape-mandelbox-like.jpg) |
 - **Megastructure options:** Rotation step (Pre-transform) turns each iteration a little further
   than the one before; **Fold twice** (Fold Planes) folds, shifts by **Shift between**, and folds
   again. With Scale 1 these spread whole copies of the base shape into buildings: start from
@@ -51,12 +62,18 @@ copies of the shape, the point is moved. In each iteration it is:
 1. turned and shifted (pre-transform; turned a further rotation step each time),
 2. folded through each mirror plane: a point behind a plane is reflected to its front,
 3. optionally shifted and folded again (Fold twice),
-4. turned and shifted again (post-transform),
-5. pushed away from the center: p ← s·p − (s − 1)·c.
+4. optionally box-folded, then sphere-folded,
+5. turned and shifted again (post-transform),
+6. pushed away from the center: p ← s·p − (s − 1)·c.
 
 After the last iteration the point is measured against the base shape, and that distance is divided
 by sⁿ (n iterations at scale s) to undo the stretching. The folds and turns don't change distances,
 so the result is a safe estimate, which the ray marcher can step by.
+
+The **sphere fold** does stretch space, by a factor that depends on the point, so with it the stretch
+is tracked per point (a running derivative) and the marcher steps 0.9 of the estimate. That is the
+standard approximation, not a guarantee (Known limits). The box fold is made of mirrors, so it needs
+nothing.
 
 **Symmetry** is a choice of mirrors. The three mirror symmetries of the Platonic solids each cut space
 into identical wedges; folding sorts every point into one wedge. A wedge's three corners point at a
@@ -79,12 +96,15 @@ The marcher only looks inside a **bounding ball**. Its radius comes from the bas
 center, the shifts and the scale (below scale 1.1 by running the bound backwards over the
 iterations), so no setting can clip the shape.
 
-The iteration count, the plane count, whether folds repeat and whether any megastructure option is
-on (which also counts any base shape but a plain box, and a morph) are **function constants**: each combination is its own compiled shader. A fixed iteration count
+The iteration count, the plane count, whether folds repeat, whether any megastructure option is
+on (which also counts any base shape but a plain box, and a morph) and whether the box or sphere fold is on are **function constants**: each combination is its own compiled shader. A fixed iteration count
 lets the compiler unroll the loop; zeroed spare planes made 2–3-plane shapes almost twice as slow;
-an unused repeat loop cost 6–19%, and the megastructure options as plain settings 25%. 126 are built
-at launch (those with one fold pass and no megastructure option), the rest when first needed (at
-most 504). The default shape has five fold passes, so its own is built on the first frame.
+an unused repeat loop cost 6–19%, the megastructure options as plain settings 25%, and the box and
+sphere folds, left off, 28% (below). 126 are built at launch (those with one fold pass and no other
+option), the rest when first needed (at most 1008). The default shape has five fold passes, so its own is built on the first frame.
+
+The bounding ball allows for the box fold, which can pull a point in by up to 2√3 × its limit, as for
+a shift. The sphere fold only pushes points outward, so it needs nothing.
 
 Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distance estimate",
 "Base shapes", "The bounding ball").
@@ -100,7 +120,7 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   `baseShapeDistance()`, `boundingRadius()`, `distanceEstimate()`. This is the only file that knows
   the formula.
 - Interface: `Foldscape/UI/Inspector+Fractal.swift`, `Inspector+BaseShape.swift`,
-  `Inspector+FoldPlanes.swift`, `Inspector+Transforms.swift`.
+  `Inspector+FoldPlanes.swift`, `Inspector+BoxAndSphereFolds.swift`, `Inspector+Transforms.swift`.
 
 ## How it was checked
 
@@ -111,8 +131,13 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - `SymmetryTests`: the planes sort 5000 random points into the wedge (one icosahedral pass is not
   enough); the corners give the named polyhedra; the inspector names a symmetry only when the
   planes match; picking keeps everything but the planes, passes and the center's direction.
-- `BoundingBallTests` (on the GPU): random settings over every option, every shape at scale 1, and
-  every pair of base shapes mid-morph stay inside the ball. Each was checked by breaking the bound.
+- `BoundingBallTests` (on the GPU): random settings over every option, every shape at scale 1, every
+  pair of base shapes mid-morph, and random box and sphere folds stay inside the ball. Each was
+  checked by breaking the bound (for the folds: leaving the box fold out of it, one-off, step 47a).
+- `SafeDistanceTests` (on the GPU): from 2048 points through the ball, no point closer than the
+  estimate may be inside the shape. The default shape with each fold and two Mandelbox-like shapes:
+  none at all; 60 random shapes with the folds (8 iterations or more): none nearer than half the
+  estimate. Dropping the sphere fold's stretch from the derivative failed both (one-off, step 47a).
 - `ExtendedStackTests` (on the GPU): from the plain reference shape, each fractal setting changed
   alone gives the same distances (4096 points through the ball) in the kernel the renderer picks
   as in the one compiled with every megastructure option, so `Fractal.usesExtendedStack` misses
@@ -120,8 +145,10 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - `IterationDetailTests`: zoomed in to 10⁻⁴ from the default shape, iterations 13 and 14 still add
   detail.
 - `MixerTests` (morph rules), `SceneFileTests` (loading, clamping, older files), `UndoTests`.
-- Fold passes, the megastructure options and the morph were timed against the build before them
-  (numbers under Decisions).
+- Fold passes, the megastructure options, the morph and the box and sphere folds were timed against
+  the build before them (numbers under Decisions).
+- With both folds off, the gallery's contact sheet was byte-identical to the build before step 47a
+  (one-off, step 47a).
 - On screen: each step was tried in the app; the Symmetry menu with full-screen computer use (it is a
   pop-up, which background control can't open).
 
@@ -132,6 +159,7 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - The formula boundary (that only `DistanceEstimate.h` knows the formula) has no test: there is no
   second formula yet.
 - Iteration speed beyond the default scene, the Sierpinski shapes and the Megastructure.
+- No preset uses the box or sphere fold yet, so the gallery doesn't render them (step 47b adds presets).
 
 ## Known limits
 
@@ -141,6 +169,11 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - A morph holds two base shapes at most; blending towards a third keeps the two heaviest, so the
   picture jumps where the newcomer outweighs one of them.
 - The Megastructure is meant to be seen from outside: from inside it is nearly black.
+- With the sphere fold on, the distance estimate can overshoot: a point inside the shape can lie nearer
+  than the estimate says, so a thin part may be stepped through (a speck or a gap). Measured from
+  random points (`SafeDistanceTests`): on 300 random shapes with 8 or more iterations, before the 0.9
+  step share, 14 overshot, the nearest inside point at 0.6 × the estimate, mostly at scales below 1.6;
+  at 2 to 6 iterations down to 0.5 ×. The everyday shapes tried showed none.
 - Picking a symmetry keeps the scale, so the new shape can come out as sparse dust.
 
 ## Decisions
@@ -197,7 +230,20 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - **The morph is a straight blend with no easing curve, and has no function constant of its own.**
   Renders at 0, 25, 50, 75 and 100% (box → ring, box → slab, slab → ring) looked even enough. The
   morph check costs megastructure-style scenes about 4% (7.3–7.4 → 7.6–7.9 ms per sample); a fifth
-  constant would double the possible pipelines (504 → 1008) to win that back (step 12b).
+  constant would double the possible pipelines (then 504 → 1008) to win that back (step 12b).
+- **Box and sphere folds come after the planes (and Fold twice), before the post-transform**, as the
+  Mandelbox does them, box first. Off, the shader is exactly the one before (a function constant of
+  their own): inside the megastructure's constant they slowed the Megastructure from 6.35 to 8.13 ms per
+  sample with both off; on their own, 6.31–6.43 against 6.42–6.44 before, the default scene 8.72–8.85
+  against 8.86–8.87 (1600 × 1000, 64 samples, best of 5, old and new alternated; step 47a).
+- **Starting values are the Mandelbox's own: limit 1, radii 0.5 and 1.** On the default shape both
+  on give the rounded, porous look; the sphere fold alone at these values changes nothing visible there
+  (render sheets, step 47a). The bars were judged on range sheets with both folds on (`RangeSheets`).
+- **The sphere fold steps 0.9 of the estimate.** Without it, 5 of 120 random low-iteration shapes
+  overshot by up to 9%; with it, 3 (step 47a). Its running derivative has no exact bound, so a share
+  covering every case would have to be about 0.5, halving speed for every sphere-fold scene.
+- **Mixing: Box fold jumps on, the sphere fold grows from radii 0** (`docs/features/mixer.md`). A box
+  fold with no effect would need an endless limit, which can fold far-off points back into the shape.
 - **A kept morph is saved, and written only when there is one.** Keep Mix and Save as Preset take
   the picture on screen; unsaved, a kept morph would snap to one end. Files without one read as
   before, with no version change. On load an amount ≤ 0 drops it, ≥ 1 makes the second shape the

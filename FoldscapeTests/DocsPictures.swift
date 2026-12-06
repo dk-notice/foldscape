@@ -59,6 +59,20 @@ struct DocsPictures {
             scene.fractal.iterations = iterations
             scenes.append(("feature-shape-iterations-\(iterations)", scene))
         }
+        // Box and sphere folds (step 47a): both on at their starting values on the default shape,
+        // and the Mandelbox-like cube (Octahedral planes, scale 2.5, center (1, 1, 1)), pulled back
+        // so it fits the frame.
+        var folded = SceneModel()
+        folded.fractal.boxFold = true
+        folded.fractal.sphereFold = true
+        scenes.append(("feature-shape-box-and-sphere-folds", folded))
+        var mandelbox = folded
+        mandelbox.fractal.planes = FoldPlane.mengerStyle
+        mandelbox.fractal.foldPasses = 1
+        mandelbox.fractal.scale = 2.5
+        mandelbox.fractal.centre = [1, 1, 1]
+        mandelbox.camera.distance *= 2.2
+        scenes.append(("feature-shape-mandelbox-like", mandelbox))
         // Placement: the same shape turned, made smaller and moved aside; camera and sun unchanged.
         var placed = SceneModel()
         placed.placement = Placement(position: [0.6, 0.3, 0], rotation: [30, 40, 0], size: 0.6)

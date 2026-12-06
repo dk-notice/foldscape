@@ -82,20 +82,6 @@ extension Lane {
 }
 
 extension Track.Name {
-    /// On screen: a track row's label (step 40a), the mixer's weights and its note on the picture.
-    var title: String {
-        switch self {
-        case .camera: "Camera"
-        case .placement: "Placement"
-        case .shape: "Shape"
-        case .surface: "Surface"
-        case .lights: "Lights"
-        case .sky: "Sky"
-        case .lens: "Lens"
-        case .post: "Post"
-        }
-    }
-
     /// What its keys hold, for a track row's tooltips and the mixer's weights.
     var contents: String {
         switch self {

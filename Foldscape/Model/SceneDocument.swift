@@ -30,8 +30,7 @@ nonisolated struct SceneDocument: Equatable {
     /// Add Key (for `names`, every track unless given) has something to do at `time`: no moment
     /// there, or one where one of those tracks has no key (an edit there keyed only some tracks).
     func canAddKey(at time: Double, in names: [Track.Name] = Track.Name.allCases) -> Bool {
-        guard let m = keyIndex(at: time) else { return true }
-        let moment = timeline.moments[m].time
+        guard let moment = timeline.moment(at: time)?.time else { return true }
         return names.contains { timeline.track($0).keyIndex(at: moment) == nil }
     }
 

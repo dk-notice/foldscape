@@ -10,14 +10,12 @@ struct SectionKeys: View {
     let state: AppState
 
     var body: some View {
-        let timeline = state.timeline
-        if !timeline.track(track).keys.isEmpty {
-            // One pass over the track's own keys: the inspector redraws at drag rate.
-            let time = state.currentTime, playing = state.isPlaying, half = Timeline.minimumGap / 2
-            let times = timeline.track(track).keys.map(\.time)
-            let onKey = times.contains { abs($0 - time) <= half }
-            let before = times.contains { $0 < time - half }
-            let after = times.contains { $0 > time + half }
+        let shown = state.timeline.track(track)
+        if !shown.keys.isEmpty {
+            // The track's own keys, not merged moments: the inspector redraws at drag rate.
+            let time = state.currentTime, playing = state.isPlaying
+            let onKey = shown.keyIndex(at: time) != nil
+            let before = shown.hasKey(before: time), after = shown.hasKey(after: time)
             HStack(spacing: 2) {
                 button("arrowtriangle.left.fill", help: "Go to the \(track.title) track's key before the cursor.",
                        label: "Previous \(track.title) key") {

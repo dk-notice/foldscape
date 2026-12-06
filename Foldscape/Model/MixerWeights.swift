@@ -23,23 +23,17 @@ nonisolated extension Mixer {
 
         /// The weight of one of B's tracks; any other track has none.
         subscript(track: Track.Name) -> Double {
-            get {
-                switch track {
-                case .shape: shape
-                case .surface: surface
-                case .lights: lights
-                case .sky: sky
-                default: 0
-                }
-            }
-            set {
-                switch track {
-                case .shape: shape = newValue
-                case .surface: surface = newValue
-                case .lights: lights = newValue
-                case .sky: sky = newValue
-                default: break
-                }
+            get { Self.field(track).map { self[keyPath: $0] } ?? 0 }
+            set { if let field = Self.field(track) { self[keyPath: field] = newValue } }
+        }
+
+        private static func field(_ track: Track.Name) -> WritableKeyPath<Weights, Double>? {
+            switch track {
+            case .shape: \.shape
+            case .surface: \.surface
+            case .lights: \.lights
+            case .sky: \.sky
+            default: nil
             }
         }
 

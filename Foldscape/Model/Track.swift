@@ -26,6 +26,20 @@ nonisolated struct Track: Equatable {
             return tracks.count == 1 ? tracks.first! : nil
         }
 
+        /// On screen: a track row's label, the key tooltips' headings and the mixer's weights.
+        var title: String {
+            switch self {
+            case .camera: "Camera"
+            case .placement: "Placement"
+            case .shape: "Shape"
+            case .surface: "Surface"
+            case .lights: "Lights"
+            case .sky: "Sky"
+            case .lens: "Lens"
+            case .post: "Post"
+            }
+        }
+
         /// The tracks whose keys can add whole turns on the way to the next key (`Key.turns`).
         var canTurn: Bool { self == .camera || self == .placement }
 
@@ -100,8 +114,16 @@ nonisolated struct Track: Equatable {
 
     /// The key within half a gap of `time`.
     func keyIndex(at time: Double) -> Int? {
-        keys.firstIndex { abs($0.time - time) <= Timeline.minimumGap / 2 }
+        keys.firstIndex { Timeline.isSameMoment($0.time, time) }
     }
+
+    /// Whether a key comes before `time`, not counting one within half a gap (the one the cursor
+    /// is on). Reads the track's own keys, without merging moments, so it is cheap enough for an
+    /// inspector heading at drag rate.
+    func hasKey(before time: Double) -> Bool { keys.contains { $0.time < time - Timeline.minimumGap / 2 } }
+
+    /// Whether a key comes after `time`, as above.
+    func hasKey(after time: Double) -> Bool { keys.contains { $0.time > time + Timeline.minimumGap / 2 } }
 
     /// Puts `key` in its place in time. Inside a stretch that turns, the turns are shared
     /// between the two new stretches (`splitTurns`), so the motion stays as it was.

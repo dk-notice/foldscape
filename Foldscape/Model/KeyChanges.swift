@@ -175,7 +175,7 @@ nonisolated extension Timeline {
         for name in names {
             let keys = track(name).keys
             guard let k = track(name).keyIndex(at: time) else { continue }
-            let title = name.rawValue.prefix(1).uppercased() + name.rawValue.dropFirst()
+            let title = name.title
             // Whole turns on the way to the next key (step 38d), said on the key that has them.
             let onward = keys[k].turns != 0 && k + 1 < keys.count ? [Self.turnsLine(keys[k].turns)] : []
             if k == 0 {

@@ -39,15 +39,15 @@ final class AppState {
         set {
             commitMovingCamera()  // into the scene at the old cursor, where it was moved
             let time = newValue.clamped(to: 0...timeline.length)
-            // A lane's key stays selected only while the cursor stays on it.
-            if abs(time - cursorTime) > Timeline.minimumGap / 2 { selectedLane = nil }
+            // A lane's or track's key stays selected only while the cursor stays on it.
+            if abs(time - cursorTime) > Timeline.minimumGap / 2 { selectedRow = .allKeys }
             cursorTime = time
         }
     }
-    /// The lane whose key at the cursor was clicked: the strip's key controls and Delete Key act
-    /// on that lane's tracks only. Nil (the All keys row) when the cursor reached a key any other
-    /// way. A viewing choice (step 38a).
-    var selectedLane: Lane?
+    /// The row whose key at the cursor was clicked, a lane (step 38a) or one track of an opened
+    /// lane (step 40a): the strip's key controls and Delete Key act on that row's tracks only.
+    /// All keys when the cursor reached a key any other way. A viewing choice.
+    var selectedRow = KeyRow.allKeys
     // (A `didSet` that clamps would call itself forever under @Observable.)
     private var cursorTime: Double = 0
     /// Set while the timeline plays (`AppState+Timeline`). A viewing choice, like the cursor.
@@ -138,10 +138,10 @@ final class AppState {
     /// When Keep Mix, Swap A and B, Add Key and Delete Key are on offer (menus and strip).
     var canKeepMix: Bool { mixer.isMixing && mixerApplies }
     var canSwapMixerEnds: Bool { mixer.canSwap && mixerApplies }
-    var canAddKey: Bool { canAddKey(in: nil) }
+    var canAddKey: Bool { canAddKey(in: .allKeys) }
     var canDeleteKey: Bool { keyIndexAtCursor != nil && !isPlaying }
-    /// Add Key (`lane` nil) or a lane's + has something to do at the cursor.
-    func canAddKey(in lane: Lane?) -> Bool { document.canAddKey(at: currentTime, in: lane.tracks) && !isPlaying }
+    /// Add Key (All keys) or a row's + has something to do at the cursor.
+    func canAddKey(in row: KeyRow) -> Bool { document.canAddKey(at: currentTime, in: row.tracks) && !isPlaying }
     /// The picture: `scene` blended towards the mixer's B; while playing, the timeline at the
     /// clock's time. The window, final renders and the surface probe draw this; with the mixer at A
     /// it is `scene` itself.
@@ -193,9 +193,18 @@ final class AppState {
     var showsLanes = UserDefaults.standard.object(forKey: "showsTimelineLanes") as? Bool ?? true {
         didSet {
             UserDefaults.standard.set(showsLanes, forKey: "showsTimelineLanes")
-            if !showsLanes { selectedLane = nil }  // a hidden row's key is never the one deleted
+            if !showsLanes { selectedRow = .allKeys }  // a hidden row's key is never the one deleted
         }
     }
+    /// The lanes opened into one row per track (step 40a), remembered like `showsLanes`.
+    var openLanes = Set((UserDefaults.standard.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:))) {
+        didSet {
+            UserDefaults.standard.set(openLanes.map(\.rawValue).sorted(), forKey: "openTimelineLanes")
+            if !keyRows.contains(selectedRow) { selectedRow = .allKeys }
+        }
+    }
+    /// The strip's rows of keys as shown now.
+    var keyRows: [KeyRow] { KeyRow.shown(lanes: showsLanes, open: openLanes) }
     /// What the viewport's renderer reports back: samples so far, GPU time.
     let renderProgress = RenderProgress()
 
@@ -390,26 +399,26 @@ final class AppState {
 
     // MARK: Timeline edits, with undo (step 12d)
 
-    /// A key in every track (`lane` nil) or in `lane`'s tracks at the cursor, holding the scene
+    /// A key in every track (All keys) or in `row`'s tracks at the cursor, holding the scene
     /// as it is there (camera included). On a moment those tracks all key already: nothing.
-    func addKey(in lane: Lane? = nil) {
+    func addKey(in row: KeyRow = .allKeys) {
         pause()
-        guard document.canAddKey(at: currentTime, in: lane.tracks) else { return }
+        guard document.canAddKey(at: currentTime, in: row.tracks) else { return }
         var next = document
         // The picture without the mix: keys hold scenes, the mixer stays a tool (Keep Mix first).
-        let time = next.addKey(scene, at: currentTime, in: lane.tracks)
-        set(next, actionName: lane.map { "Add \($0.title) Key" } ?? "Add Key")
+        let time = next.addKey(scene, at: currentTime, in: row.tracks)
+        set(next, actionName: row.addKeyName)
         // Right beside a neighbour the key lands a little further on: keep the cursor on it.
         currentTime = time
     }
 
-    /// Deletes the keys of that moment, in every track (`lane` nil) or in `lane`'s. A track left
+    /// Deletes the keys of that moment, in every track (All keys) or in `row`'s. A track left
     /// without keys leaves its settings in the live scene, so the picture stays.
-    func deleteKey(id: Timeline.Moment.ID, in lane: Lane? = nil) {
+    func deleteKey(id: Timeline.Moment.ID, in row: KeyRow = .allKeys) {
         pause()
-        guard let i = timeline.index(of: id, in: lane.tracks) else { return }
+        guard let i = timeline.index(of: id, in: row.tracks) else { return }
         var next = document
-        next.deleteKey(at: i, in: lane.tracks)
+        next.deleteKey(at: i, in: row.tracks)
         set(next, actionName: "Delete Key")
         // Cameras aren't undone, so `set` kept the old live view; the deleted key's comes with
         // its scene (not undone either: undoing brings the key back, and the key its camera).
@@ -417,75 +426,80 @@ final class AppState {
         dropSelectionWithoutKey()
     }
 
-    /// A selected lane whose key at the cursor is gone is no longer selected, so it doesn't come
-    /// back unclicked when a key of that lane appears there again.
+    /// A selected row whose key at the cursor is gone is no longer selected, so it doesn't come
+    /// back unclicked when a key of that row appears there again.
     private func dropSelectionWithoutKey() {
-        if selectedKeyLane == nil { selectedLane = nil }
+        if selectedKeyRow == .allKeys { selectedRow = .allKeys }
     }
 
     /// Delete Key in the menu: the selected key (`keyAtCursor`).
     func deleteSelectedKey() {
         guard let key = keyAtCursor else { return }
-        deleteKey(id: key.id, in: selectedKeyLane)
+        deleteKey(id: key.id, in: selectedKeyRow)
     }
 
-    /// Removes every key of `lane`, leaving its settings as they are at the cursor (the picture
-    /// doesn't jump).
-    func clearLane(_ lane: Lane) {
+    /// Removes every key of a lane's or track's row, leaving its settings as they are at the
+    /// cursor (the picture doesn't jump).
+    func clear(_ row: KeyRow) {
         pause()
         var next = document
-        next.clearTracks(lane.tracks, at: currentTime)
-        set(next, actionName: "Clear \(lane.title) Lane")
+        next.clearTracks(row.tracks, at: currentTime)
+        set(next, actionName: row.clearName)
         // As in `deleteKey`: the view at the cursor becomes the live camera.
-        if lane.tracks.contains(.camera) { liveScene.camera = next.liveScene.camera }
+        if row.tracks.contains(.camera) { liveScene.camera = next.liveScene.camera }
         dropSelectionWithoutKey()
     }
 
     /// Moves a key along the ruler (it stops short of its neighbours in the same tracks): every
-    /// track's key at that moment (`lane` nil) or `lane`'s. The cursor goes with it when it was
+    /// track's key at that moment (All keys) or `row`'s. The cursor goes with it when it was
     /// on that key, so the inspector keeps editing it. Use during a drag like a slider
     /// (`beginEditDrag` / `endEditDrag`): one drag is one undo step. A drag passes `cursorFollows`
     /// as it was when the drag began: decided afresh, a key dragged through the cursor would pick
     /// it up and carry it off.
-    func retimeKey(id: Timeline.Moment.ID, in lane: Lane? = nil, to time: Double, cursorFollows: Bool? = nil) {
+    func retimeKey(id: Timeline.Moment.ID, in row: KeyRow = .allKeys, to time: Double, cursorFollows: Bool? = nil) {
         pause()
-        guard let i = timeline.index(of: id, in: lane.tracks) else { return }
-        let old = timeline.moments(in: lane.tracks)[i].time
+        guard let i = timeline.index(of: id, in: row.tracks) else { return }
+        let old = timeline.moments(in: row.tracks)[i].time
         let followsCursor = cursorFollows ?? (abs(currentTime - old) <= Timeline.minimumGap / 2)
         var new = old
-        editUndoable("Move Key") { new = $0.timeline.retimeMoment(at: i, in: lane.tracks, to: time) }
+        editUndoable("Move Key") { new = $0.timeline.retimeMoment(at: i, in: row.tracks, to: time) }
         if followsCursor {
-            let selected = selectedLane
+            let selected = selectedRow
             currentTime = new
-            selectedLane = selected
+            selectedRow = selected
         }
     }
 
-    func setEasing(_ easing: Timeline.Easing, ofKey id: Timeline.Moment.ID, in lane: Lane? = nil) {
+    func setEasing(_ easing: Timeline.Easing, ofKey id: Timeline.Moment.ID, in row: KeyRow = .allKeys) {
         pause()
-        guard let i = timeline.index(of: id, in: lane.tracks) else { return }
-        editUndoable("Change Easing") { $0.timeline.setEasing(easing, ofMomentAt: i, in: lane.tracks) }
+        guard let i = timeline.index(of: id, in: row.tracks) else { return }
+        editUndoable("Change Easing") { $0.timeline.setEasing(easing, ofMomentAt: i, in: row.tracks) }
     }
 
-    /// Whole turns on the way to the next key (step 38d), for a Camera or Shape lane's key: the
-    /// camera's orbit, or the shape about the up axis. All keys stands for both, so it has none.
-    func setTurns(_ turns: Int, ofKey id: Timeline.Moment.ID, in lane: Lane) {
+    /// Whole turns on the way to the next key (step 38d), for a Camera or Shape lane's key or a
+    /// Placement track's: the camera's orbit, or the shape about the up axis. All keys stands for
+    /// both, so it has none.
+    func setTurns(_ turns: Int, ofKey id: Timeline.Moment.ID, in row: KeyRow) {
         pause()
-        guard let i = timeline.index(of: id, in: lane.tracks), timeline.canTurn(momentAt: i, in: lane.tracks) else { return }
-        editUndoable("Change Turns") { $0.timeline.setTurns(turns, ofMomentAt: i, in: lane.tracks) }
+        guard row != .allKeys, let i = timeline.index(of: id, in: row.tracks),
+              timeline.canTurn(momentAt: i, in: row.tracks) else { return }
+        editUndoable("Change Turns") { $0.timeline.setTurns(turns, ofMomentAt: i, in: row.tracks) }
     }
 
-    /// Whether the selected key can take turns: a Camera or Shape lane's key with a key after it.
+    /// Whether the selected key can take turns: a Camera or Shape lane's key, or a Camera or
+    /// Placement track's, with a key after it.
     var canSetTurns: Bool {
-        guard !isPlaying, let lane = selectedKeyLane,
-              let i = timeline.momentIndex(at: currentTime, in: lane.tracks) else { return false }
-        return timeline.canTurn(momentAt: i, in: lane.tracks)
+        let row = selectedKeyRow
+        guard !isPlaying, row != .allKeys,
+              let i = timeline.momentIndex(at: currentTime, in: row.tracks) else { return false }
+        return timeline.canTurn(momentAt: i, in: row.tracks)
     }
 
     /// The selected key's turns, 0 when it can't turn.
     var turnsAtCursor: Int {
-        guard let lane = selectedKeyLane, let i = timeline.momentIndex(at: currentTime, in: lane.tracks) else { return 0 }
-        return timeline.turns(ofMomentAt: i, in: lane.tracks)
+        let row = selectedKeyRow
+        guard row != .allKeys, let i = timeline.momentIndex(at: currentTime, in: row.tracks) else { return 0 }
+        return timeline.turns(ofMomentAt: i, in: row.tracks)
     }
 
     /// Straight or smooth camera travel through the keys.

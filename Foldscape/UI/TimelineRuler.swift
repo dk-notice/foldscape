@@ -2,19 +2,20 @@ import AppKit
 import SwiftUI
 
 /// The ruler in seconds (step 12d) with the cursor, and under it a row of keys per `rows` entry
-/// (step 38a): the All keys row (nil), then each lane's keys merged. Click or drag anywhere to
+/// (step 38a): the All keys row, then each lane's keys merged, and an opened lane's tracks
+/// (step 40a). Click or drag anywhere to
 /// move the cursor; click a key to select it; drag a key to retime it (one drag = one undo step):
-/// on the All keys row every track's key there moves, on a lane only that lane's. Right-click a key
-/// for its easing. Both snap: the cursor to keys, a key to half seconds, the cursor and (on a lane)
-/// other keys, within a few points; hold Option to place freely. A key that changes nothing
+/// on the All keys row every track's key there moves, on a lane or track row only its own.
+/// Right-click a key for its easing. Both snap: the cursor to keys, a key to half seconds, the
+/// cursor and (on a lane or track) other rows' keys, within a few points; hold Option to place freely. A key that changes nothing
 /// against its track's key before it is drawn hollow.
 ///
 /// Each key is its own small view (not drawn into the canvas), so it gets a tooltip, a context
 /// menu and accessibility actions, which background computer use can press too.
 struct TimelineRuler: View {
     let state: AppState
-    /// The key rows from the top: nil is the All keys row, then lanes.
-    let rows: [Lane?]
+    /// The key rows from the top (`AppState.keyRows`).
+    let rows: [KeyRow]
 
     /// Room at each end, so a key at 0 or at the end isn't cut in half.
     private static let inset: CGFloat = 8
@@ -46,11 +47,11 @@ struct TimelineRuler: View {
             ZStack(alignment: .topLeading) {
                 ticks(scale, rowKeys: rowKeys)
                 scrubArea(scale)
-                let selected = state.keyAtCursor?.id, selectedLane = state.selectedKeyLane
-                ForEach(Array(rows.enumerated()), id: \.offset) { index, lane in
+                let selected = state.keyAtCursor?.id, selectedRow = state.selectedKeyRow
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                     ForEach(rowKeys[index]) { key in
-                        keyMark(key, lane: lane, row: index, scale,
-                                isSelected: lane == selectedLane && key.id == selected)
+                        keyMark(key, row: row, index: index, scale,
+                                isSelected: row == selectedRow && key.id == selected)
                     }
                 }
                 cursor(scale)
@@ -102,7 +103,7 @@ struct TimelineRuler: View {
                 index += 1
                 time = Double(index) * minor
             }
-            // The line each row's keys sit on; a lane with no keys is dimmed.
+            // The line each row's keys sit on; a row with no keys is dimmed.
             for index in rows.indices {
                 let isEmpty = rowKeys[index].isEmpty
                 var line = Path()
@@ -131,35 +132,35 @@ struct TimelineRuler: View {
             .accessibilityHidden(true)
     }
 
-    private func keyMark(_ key: Timeline.Moment, lane: Lane?, row: Int, _ scale: Scale, isSelected: Bool) -> some View {
+    private func keyMark(_ key: Timeline.Moment, row: KeyRow, index: Int, _ scale: Scale, isSelected: Bool) -> some View {
         let colour = isSelected ? Color.accentColor : Color.primary.opacity(0.75)
-        let name = lane.map { "\($0.title) key" } ?? "Key"
+        let name = row.keyName
         return keyMarkShape(key, colour: colour)
             .frame(width: Self.keySize, height: Self.keySize)
             // A bigger target than the mark itself.
             .frame(width: Self.keySize + 8, height: Self.keySize + 8)
             .contentShape(.rect)
-            .help(tooltip(key, lane: lane, name: name))
-            .gesture(drag(key, lane: lane, scale))
-            .contextMenu { keyMenu(key, lane: lane) }
+            .help(tooltip(key, row: row, name: name))
+            .gesture(drag(key, row: row, scale))
+            .contextMenu { keyMenu(key, row: row) }
             .accessibilityElement()
             .accessibilityLabel("\(name) at \(Self.label(key.time)) seconds")
             .accessibilityValue(key.easing.name)
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-            .accessibilityAction { select(key, lane: lane) }
+            .accessibilityAction { select(key, row: row) }
             .accessibilityAdjustableAction { direction in
                 let step = direction == .increment ? 0.1 : -0.1
-                FileMenu.afterEditing { state.retimeKey(id: key.id, in: lane, to: key.time + step) }
+                FileMenu.afterEditing { state.retimeKey(id: key.id, in: row, to: key.time + step) }
             }
             .accessibilityActions {
                 ForEach(Timeline.Easing.allCases, id: \.self) { easing in
-                    Button(easing.name) { state.setEasing(easing, ofKey: key.id, in: lane) }
+                    Button(easing.name) { state.setEasing(easing, ofKey: key.id, in: row) }
                 }
-                Button("Delete Key") { state.deleteKey(id: key.id, in: lane) }
+                Button("Delete Key") { state.deleteKey(id: key.id, in: row) }
             }
             // Offset, not `.position`: a positioned view fills the whole ruler, and so did its
             // accessibility frame (a click anywhere pressed the key).
-            .offset(x: scale.x(key.time) - (Self.keySize + 8) / 2, y: Self.rowY(row) - (Self.keySize + 8) / 2)
+            .offset(x: scale.x(key.time) - (Self.keySize + 8) / 2, y: Self.rowY(index) - (Self.keySize + 8) / 2)
     }
 
     /// Filled, or hollow for a key that changes nothing.
@@ -173,9 +174,9 @@ struct TimelineRuler: View {
 
     /// "Camera key at 4 s · Steady: …", then what the key changes, one line each (step 38b),
     /// then how to use it.
-    private func tooltip(_ key: Timeline.Moment, lane: Lane?, name: String) -> String {
+    private func tooltip(_ key: Timeline.Moment, row: KeyRow, name: String) -> String {
         // A hollow key can still list turns it adds on the way to the next (step 38d).
-        let summary = state.timeline.changeSummary(at: key.time, in: lane?.tracks ?? Track.Name.allCases) { [changeCache] track, before, key in
+        let summary = state.timeline.changeSummary(at: key.time, in: row.tracks) { [changeCache] track, before, key in
             changeCache.changes(track, before: before, key: key)
         }
         let lines = key.changes ? summary : ["Changes nothing from the key before."] + summary
@@ -183,33 +184,33 @@ struct TimelineRuler: View {
                 + ["Click to select, drag to retime; right-click for easing (and turns on Camera and Shape keys)."]).joined(separator: "\n")
     }
 
-    /// The cursor on the key, and its row selected. A lane's key also opens that lane's
+    /// The cursor on the key, and its row selected. A lane's or track's key also opens its
     /// inspector tab, where its marked rows are (step 38c); an All keys key leaves the tab alone.
-    private func select(_ key: Timeline.Moment, lane: Lane?) {
+    private func select(_ key: Timeline.Moment, row: KeyRow) {
         state.currentTime = key.time
-        state.selectedLane = lane
-        if let lane { state.inspectorTab = lane.inspectorTab }
+        state.selectedRow = row
+        if let tab = row.inspectorTab { state.inspectorTab = tab }
     }
 
-    @ViewBuilder private func keyMenu(_ key: Timeline.Moment, lane: Lane?) -> some View {
+    @ViewBuilder private func keyMenu(_ key: Timeline.Moment, row: KeyRow) -> some View {
         ForEach(Timeline.Easing.allCases, id: \.self) { easing in
             Toggle(easing.name, isOn: Binding(get: { key.easing == easing },
-                                              set: { _ in state.setEasing(easing, ofKey: key.id, in: lane) }))
+                                              set: { _ in state.setEasing(easing, ofKey: key.id, in: row) }))
         }
-        if let lane, let i = state.timeline.index(of: key.id, in: lane.tracks),
-           state.timeline.canTurn(momentAt: i, in: lane.tracks) {
+        if row != .allKeys, let i = state.timeline.index(of: key.id, in: row.tracks),
+           state.timeline.canTurn(momentAt: i, in: row.tracks) {
             Divider()
-            let turns = state.timeline.turns(ofMomentAt: i, in: lane.tracks)
+            let turns = state.timeline.turns(ofMomentAt: i, in: row.tracks)
             Menu("Full Turns to Next Key") {
                 // The usual counts, plus the key's own when it was typed outside them.
                 ForEach(Array(Set([-2, -1, 0, 1, 2, 3, turns])).sorted(), id: \.self) { n in
                     Toggle(n == 0 ? "None" : "\(n > 0 ? "+" : "−")\(abs(n))",
-                           isOn: Binding(get: { turns == n }, set: { _ in state.setTurns(n, ofKey: key.id, in: lane) }))
+                           isOn: Binding(get: { turns == n }, set: { _ in state.setTurns(n, ofKey: key.id, in: row) }))
                 }
             }
         }
         Divider()
-        Button("Delete Key") { state.deleteKey(id: key.id, in: lane) }
+        Button("Delete Key") { state.deleteKey(id: key.id, in: row) }
     }
 
     // MARK: Gestures
@@ -241,8 +242,8 @@ struct TimelineRuler: View {
     }
 
     /// Drag a key: it follows the mouse (stopping short of its neighbours), snapping to half
-    /// seconds, the cursor and, on a lane, the other keys. A click without moving selects it.
-    private func drag(_ key: Timeline.Moment, lane: Lane?, _ scale: Scale) -> some Gesture {
+    /// seconds, the cursor and, on a lane or track, the other keys. A click without moving selects it.
+    private func drag(_ key: Timeline.Moment, row: KeyRow, _ scale: Scale) -> some Gesture {
         // In window coordinates: the key moves under the mouse, so in its own coordinates the
         // drag would seem to shrink as it goes.
         DragGesture(minimumDistance: 0, coordinateSpace: .global)
@@ -261,15 +262,15 @@ struct TimelineRuler: View {
                 let wanted = (start + value.translation.width / scale.pointsPerSecond).clamped(to: 0...scale.length)
                 var targets = Array(stride(from: 0.0, through: scale.length, by: 0.5))
                 if !movesCursor { targets.append(state.currentTime) }
-                if lane != nil {
+                if row != .allKeys {
                     targets += state.timeline.moments.map(\.time).filter { abs($0 - start) > Timeline.minimumGap / 2 }
                 }
-                if movesCursor { state.selectedLane = lane }
-                state.retimeKey(id: key.id, in: lane, to: snap(wanted, to: targets, scale), cursorFollows: movesCursor)
+                if movesCursor { state.selectedRow = row }
+                state.retimeKey(id: key.id, in: row, to: snap(wanted, to: targets, scale), cursorFollows: movesCursor)
             }
             .onEnded { _ in
                 if dragStart == nil {
-                    select(key, lane: lane)  // a click
+                    select(key, row: row)  // a click
                 } else {
                     state.endEditDrag(actionName: "Move Key")
                 }

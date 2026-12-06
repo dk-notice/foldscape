@@ -255,26 +255,26 @@ struct TimelineUndoTests {
     /// cursor off it selects the All keys row again.
     @Test func theSelectedLanesKeyIsTheOneDeleted() throws {
         twoKeys()  // at 4 s: a Camera key and a Shape key
-        state.selectedLane = .shape
+        state.selectedRow = .lane(.shape)
         let shapeKey = try #require(state.timeline.moments(in: Lane.shape.tracks).last)
-        #expect(state.keyAtCursor == shapeKey && state.selectedKeyLane == .shape)
+        #expect(state.keyAtCursor == shapeKey && state.selectedKeyRow == .lane(.shape))
         undoManager.asOneEvent { state.deleteSelectedKey() }
         #expect(state.timeline.track(.camera).keys.map(\.time) == [0, 4])
         #expect(state.timeline.track(.shape).keys.map(\.time) == [0])
-        #expect(state.selectedKeyLane == nil && state.selectedLane == nil)  // no Shape key left here
+        #expect(state.selectedKeyRow == .allKeys && state.selectedRow == .allKeys)  // no Shape key left here
         undoManager.undo()
         #expect(state.timeline.track(.shape).keys.map(\.time) == [0, 4])
         state.currentTime = 0
-        #expect(state.selectedLane == nil)
+        #expect(state.selectedRow == .allKeys)
     }
 
     /// Dragging a lane's key keeps it selected and moves only that lane.
     @Test func movingALaneKeyKeepsItSelected() throws {
         twoKeys()
-        state.selectedLane = .shape
+        state.selectedRow = .lane(.shape)
         let id = try #require(state.timeline.moments(in: Lane.shape.tracks).last?.id)
-        undoManager.asOneEvent { state.retimeKey(id: id, in: .shape, to: 6) }
-        #expect(state.currentTime == 6 && state.selectedLane == .shape)
+        undoManager.asOneEvent { state.retimeKey(id: id, in: .lane(.shape), to: 6) }
+        #expect(state.currentTime == 6 && state.selectedRow == .lane(.shape))
         #expect(state.timeline.track(.camera).keys.map(\.time) == [0, 4])
         #expect(state.timeline.track(.shape).keys.map(\.time) == [0, 6])
     }
@@ -283,16 +283,92 @@ struct TimelineUndoTests {
         twoKeys()
         state.currentTime = 2
         let picture = state.scene
-        undoManager.asOneEvent { state.addKey(in: .look) }
+        undoManager.asOneEvent { state.addKey(in: .lane(.look)) }
         #expect(undoManager.undoActionName == "Add Look Key")
         #expect(state.timeline.track(.lens).keys.map(\.time) == [0, 2])
         #expect(state.timeline.track(.camera).keys.map(\.time) == [0, 4])
         undoManager.undo()
         #expect(state.timeline.track(.lens).keys.map(\.time) == [0])
-        undoManager.asOneEvent { state.clearLane(.camera) }
+        undoManager.asOneEvent { state.clear(.lane(.camera)) }
         #expect(state.timeline.track(.camera).keys.isEmpty)
         #expect(state.scene == picture)  // the view at the cursor became the live camera
         undoManager.undo()
         #expect(state.timeline.track(.camera).keys.map(\.time) == [0, 4])
+    }
+
+    // MARK: Track rows (step 40a)
+
+    /// Shows the lanes with `open` opened for the test, putting the owner's own choice back after
+    /// (the test host is the app, so it shares its preferences).
+    private func withLanes(open: Set<Lane>, _ body: () throws -> Void) rethrows {
+        let shows = state.showsLanes, opened = state.openLanes
+        defer { state.showsLanes = shows; state.openLanes = opened }
+        state.showsLanes = true
+        state.openLanes = open
+        try body()
+    }
+
+    /// A track row's key is selected on its own: Delete Key removes only that track's key, not
+    /// the other track's in the same lane.
+    @Test func theSelectedTracksKeyIsTheOneDeleted() throws {
+        try withLanes(open: [.shape]) {
+            twoKeys()  // at 4 s: a Camera key and a Shape key
+            undoManager.asOneEvent { state.addKey(in: .lane(.shape)) }  // and a Placement key
+            state.selectedRow = .track(.placement)
+            let key = try #require(state.timeline.track(.placement).keys.last)
+            #expect(state.selectedKeyRow == .track(.placement) && state.keyAtCursor?.time == key.time)
+            undoManager.asOneEvent { state.deleteSelectedKey() }
+            #expect(state.timeline.track(.placement).keys.map(\.time) == [0])
+            #expect(state.timeline.track(.shape).keys.map(\.time) == [0, 4])
+            #expect(state.selectedRow == .allKeys)  // no Placement key left here
+        }
+    }
+
+    /// Closing the lane (or folding every lane away) never leaves a hidden track's key selected.
+    @Test func closingTheLaneDropsATracksSelection() {
+        withLanes(open: [.shape]) {
+            twoKeys()
+            state.selectedRow = .track(.shape)
+            #expect(state.selectedKeyRow == .track(.shape))
+            state.openLanes = []
+            #expect(state.selectedRow == .allKeys && state.selectedKeyRow == .allKeys)
+            state.openLanes = [.shape]
+            state.selectedRow = .track(.shape)
+            state.showsLanes = false
+            #expect(state.selectedKeyRow == .allKeys)
+        }
+    }
+
+    @Test func aTracksPlusAndClearAreUndoable() {
+        withLanes(open: [.light]) {
+            twoKeys()
+            state.currentTime = 2
+            undoManager.asOneEvent { state.addKey(in: .track(.sky)) }
+            #expect(undoManager.undoActionName == "Add Sky Key")
+            #expect(state.timeline.track(.sky).keys.map(\.time) == [0, 2])
+            #expect(state.timeline.track(.lights).keys.map(\.time) == [0])
+            undoManager.asOneEvent { state.clear(.track(.sky)) }
+            #expect(undoManager.undoActionName == "Clear Sky Track")
+            #expect(state.timeline.track(.sky).keys.isEmpty && state.timeline.track(.lights).keys.count == 1)
+            undoManager.undo()
+            #expect(state.timeline.track(.sky).keys.map(\.time) == [0, 2])
+        }
+    }
+
+    /// Turns go on a Placement track's key, not on the Shape track's (the fractal can't turn).
+    @Test func aPlacementTracksKeyTakesTurns() throws {
+        try withLanes(open: [.shape]) {
+            twoKeys()
+            undoManager.asOneEvent { state.addKey(in: .lane(.shape)) }
+            state.currentTime = 0
+            state.selectedRow = .track(.shape)
+            #expect(!state.canSetTurns)
+            state.selectedRow = .track(.placement)
+            #expect(state.canSetTurns)
+            let id = try #require(state.keyAtCursor?.id)
+            undoManager.asOneEvent { state.setTurns(1, ofKey: id, in: .track(.placement)) }
+            #expect(state.turnsAtCursor == 1 && state.timeline.track(.placement).keys[0].turns == 1)
+            #expect(state.timeline.track(.camera).keys[0].turns == 0)
+        }
     }
 }

@@ -28,6 +28,17 @@ struct LaneTests {
         #expect(shown.sorted { $0.rawValue < $1.rawValue } == Track.Name.allCases.sorted { $0.rawValue < $1.rawValue })
     }
 
+    /// Only a lane of two tracks opens, into its tracks right under it (step 40a).
+    @Test func anOpenedLaneShowsItsTracksUnderIt() {
+        #expect(KeyRow.shown(lanes: false, open: [.shape]) == [.allKeys])
+        #expect(KeyRow.shown(lanes: true, open: []) == [.allKeys] + Lane.allCases.map { .lane($0) })
+        #expect(KeyRow.shown(lanes: true, open: [.camera, .light]) ==
+                [.allKeys, .lane(.camera), .lane(.shape), .lane(.surface), .lane(.light),
+                 .track(.lights), .track(.sky), .lane(.look)])
+        #expect(Lane.allCases.filter(\.opens) == [.shape, .light, .look])
+        #expect(Track.Name.allCases.allSatisfy { Lane.showing($0).tracks.contains($0) })
+    }
+
     @Test func aLaneShowsItsTracksKeysMerged() {
         var document = Self.twoSchedules()
         document.addKey(Self.b, at: 2, in: [.lights])

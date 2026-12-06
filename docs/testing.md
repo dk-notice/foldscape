@@ -12,7 +12,7 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 616 tests, 595 passed,
+The script builds the app, runs the tests and prints one line (`Passed: 618 tests, 597 passed,
 0 failed, 21 skipped (20 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
@@ -20,7 +20,7 @@ Testing name without `()` runs nothing (it adds them), and an old result is easy
 new one (it deletes the last one first).
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 616 tests;
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 618 tests;
 the 21 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
 argument: Xcode's test navigator lists each argument as its own case, while the script's total
 counts each test once. (`scripts/check-docs.py` fails
@@ -38,7 +38,7 @@ when the total here is not the number of `@Test` in `FoldscapeTests/`.)
 | Rendered and measured | Renders a small picture offscreen and measures something in it: brightness, where an edge is, whether two pictures match | `FurnaceTests.whiteBoxDisappears`; `FogRenderTests.fogHidesTheHorizonLine` |
 | Reference pictures | Renders a fixed scene and compares it with an approved PNG within a tolerance | `ReferenceImageTests`, `GalleryTests` (below) |
 | Files written | Final renders and videos write real files to the temporary folder, which are read back | `FinalRenderTests.everyFormatWritesItsFile`, `MovieTests` |
-| Source check | Reads the app's source files and looks for a pattern that a test can't catch by clicking | `InspectorCheckboxTests`: every checkbox in the `Foldscape/UI/Inspector*.swift` files goes through `toggleRow`, and every button there calls `FileMenu.afterEditing` first unless it only changes the view (one in another file escapes it); `InspectorHelpTests`: no `Inspector+…` file builds a bare `LabeledContent` (a control placed in a section with no row around it escapes it) |
+| Source check | Reads the app's source files and looks for a pattern that a test can't catch by clicking | `InspectorCheckboxTests`: every checkbox in the `Foldscape/UI/Inspector*.swift` files goes through `toggleRow`, and every button there calls `FileMenu.afterEditing` first unless it only changes the view (one in another file escapes it); every place in `Foldscape/UI` outside `AppState`, or in `FoldscapeApp.swift`, that moves the timeline's cursor, plays, or edits a key from the ruler calls it on that line or the line before; `InspectorHelpTests`: no `Inspector+…` file builds a bare `LabeledContent` (a control placed in a section with no row around it escapes it) |
 
 Renders in tests are offscreen, with random numbers taken from the pixel and sample number only, so
 the same scene gives the same picture every run. The reference, gallery and furnace renders are raw

@@ -37,7 +37,11 @@ final class AppState {
     var currentTime: Double {
         get { cursorTime }
         set {
-            commitMovingCamera()  // into the scene at the old cursor, where it was moved
+            // A camera, light or placement still moving goes into the scene at the old cursor,
+            // where it was moved, not into the key at the new one.
+            commitMovingCamera()
+            commitMovingLight()
+            commitMovingPlacement()
             let time = newValue.clamped(to: 0...timeline.length)
             // A lane's or track's key stays selected only while the cursor stays on it.
             if !Timeline.isSameMoment(time, cursorTime) { selectedRow = .allKeys }

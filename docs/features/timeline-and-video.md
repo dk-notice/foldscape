@@ -382,6 +382,11 @@ lighter than the PNGs.
   cameras, except a key that comes back; a cursor a hair (0.005 s) off a key shows that key and an
   edit there changes only the edited value in it; an edit 0.015 s from a key lands 0.02 s from it
   and the cursor then shows it; playback beside a key shows the exact blend.
+- `TimelineUndoTests.movingTheCursorWritesADraggedLightAndPlacementWhereTheyWereMoved`: a light
+  and the fractal still being dragged go into the key at the old cursor when the cursor moves.
+  `InspectorCheckboxTests.everyCursorMoveAndRulerKeyEditWaitsForTyping`: key commands, Play, the
+  ruler and a key's right-click menu send a half-typed number first
+  ([Files and presets](files-and-presets.md)).
 - `LaneTests`: every track is in exactly one lane; a lane shows its tracks' keys merged; moving a
   lane's key moves only its tracks, passes other lanes' keys and stops short of its own; within a
   gap of another key it joins that moment; easing and Delete act on one lane; deleting a lane's
@@ -597,6 +602,12 @@ lighter than the PNGs.
   paused picture and edits keeps playback, videos and the docs pictures exactly as before; the
   price is that a paused cursor up to 0.01 s off a key shows the key rather than the blend there
   (step 40d's bug fix).
+- **Moving the cursor sends a half-typed number first, and commits anything still being
+  dragged.** A typed value and a light or fractal drag belong to the key at the cursor where they
+  were made; Previous Key, Next Key, Go to Start, a click on a key, a scrub, Play and a key's
+  right-click menu used to move on first, so they landed in the key at the new cursor. All of them
+  go through `FileMenu.afterEditing`, and `AppState.currentTime` commits a moving light and
+  placement as it already did a moving camera (step 40d's bug fix).
 - **The strip: a control line above a full-width ruler, rows always shown, folding optional.**
   Step 38a moved the controls off the ruler's line so the ruler gets the whole width; in a narrow
   strip the line breaks in two (`ViewThatFits`) instead of cutting buttons short, which fixed

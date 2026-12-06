@@ -9,12 +9,6 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
-- **A half-typed number lands at the new cursor** (fresh-eyes review, step 40d, from the code):
-  Previous Key, Next Key and Go to Start (`FoldscapeApp.swift`) don't go through
-  `FileMenu.afterEditing`, and a click on a ruler key or a scrub moves the cursor before the typed
-  value is sent, so it goes into the key at the new time. `currentTime`'s setter commits a camera
-  being moved but not a light-ball or placement drag. First guess: one cursor-move entry point
-  through `afterEditing` that commits all three moving values.
 - **A key drag cut short leaves its undo step open** (fresh-eyes review, step 40d, from the code):
   if the key or ruler vanishes mid-drag (Delete Key ⌥⌘⌫ or ⌘Z with the mouse still down), the
   gesture's `onEnded` never runs (`TimelineRuler.swift`), so later edits record no undo step and

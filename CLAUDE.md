@@ -166,6 +166,18 @@ Three layers that never mix. Code lives in `Foldscape/`:
 - Claude pushes `main` to GitHub after a merge whose tests passed (owner, 2026-11-30).
 - Secret scanning and push protection are on (2026-12-02).
 
+## Additions to the shared rules
+
+Until the template has them (`state.md`, "Workflow changes to upstream"; owner, 2026-12-06):
+
+- **Computer access at approval:** when the owner approves a proposal or light-step plan that
+  includes checking in the app, request that access in the same turn, while they're at the
+  screen. The grant lasts the session; a request made after the build often times out unanswered.
+- **Wrap-up button:** a step or light step ends with the next-step box asking "Wrap up this
+  session?", buttons "Wrap up" and "Not yet": the owner tries the app, then wraps up.
+- **Dropping an unmerged branch** the owner agreed to drop: tag it, push the tag, then give the
+  owner the `git branch -D` line to run (Claude never runs `-D`).
+
 ## Code style for this project
 
 - **Spelling:** anything shown on screen (labels, menus, tooltips, alerts, undo names) uses US

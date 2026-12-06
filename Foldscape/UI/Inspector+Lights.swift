@@ -191,7 +191,7 @@ extension Inspector {
         }
     }
 
-    /// A value only an extra light has, which the sun shows under the same name.
+    /// A value only an extra light has: it has no sun name, so the extra light's path is passed for both.
     private func lightMark(_ choice: LightChoice, extra: String) -> String { lightMark(choice, extra, extra) }
 
     /// One number of a light, made safe by the light's own `clamped()`: a typed azimuth wraps

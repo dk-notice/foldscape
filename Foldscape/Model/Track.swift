@@ -28,7 +28,8 @@ nonisolated struct Track: Equatable {
             return tracks.count == 1 ? tracks.first! : nil
         }
 
-        /// On screen: a track row's label, the key tooltips' headings and the mixer's weights.
+        /// On screen: a track row's label, the key tooltips' headings, the inspector headings'
+        /// ◀ ◆ ▶, and the mixer's weights and its note on the picture.
         var title: String {
             switch self {
             case .camera: "Camera"

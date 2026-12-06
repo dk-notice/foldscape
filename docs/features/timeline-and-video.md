@@ -323,7 +323,8 @@ lighter than the PNGs.
   drafts, limits), `VideoFolder.swift` (the folder, resume, removing frames).
 - Interface: `Foldscape/UI/TimelineRow.swift` (the controls and lane labels),
   `TimelineRuler.swift` (the ruler and its rows of keys), `KeyMark.swift`, `KeyRow+Display.swift`
-  (rows', lanes' and tracks' names on screen),
+  (rows' and lanes' names on screen, what each track's keys hold; a track's own name is
+  `Track.Name.title` in `Foldscape/Model/Track.swift`),
   `KeyChangeCache.swift` (tooltip lines and changed paths kept between redraws), `SettingMark.swift`
   (a row's tint and red dot; the rows' tags are in the `Inspector+…` files), `AppState+Timeline.swift` (cursor and playback), `ClockLayerView.swift` (the playing time, kept out
   of SwiftUI), `VideoRender.swift` (frame by frame, saves alongside), `MovieWriter.swift`, `VideoRenderDialog.swift`,
@@ -491,6 +492,12 @@ lighter than the PNGs.
   which Undo removed; View → Show Only Animated Settings toggled the filter. After a Lights key
   (Brightness) and a Surface key (Fold color) at 4 s, the filter showed only Fold color on Surface
   and the Lights heading, the light picker and Brightness on Light, with dots on three tabs.
+- The step 40c-2 cleanup changed no result: a throwaway test wrote the timeline's and mixer's
+  results to JSON (the scene sampled every 0.31 s over 12 s, every row's moments, hover lines and
+  changed paths, the edits, mixer weights, swap, export estimates; key ids renumbered) before and
+  after, byte-identical; the gallery sheet byte-identical; `scripts/docs-pictures.sh` changed none
+  of the 71 pictures; `OrbitBenchmark` GPU median 11.7–12.0 ms on both builds, with frame rates
+  varying as much on `main` as on the branch (one-off, step 40c-2).
 
 ## Not checked
 

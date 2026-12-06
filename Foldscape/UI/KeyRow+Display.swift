@@ -15,6 +15,9 @@ extension KeyRow {
     /// What one of its keys is called: "Camera key", "Placement key", or plain "Key".
     var keyName: String { self == .allKeys ? "Key" : "\(title) key" }
 
+    /// The row's kind in a sentence: "track" for one track, "lane" otherwise.
+    var kind: String { if case .track = self { "track" } else { "lane" } }
+
     var addKeyName: String { self == .allKeys ? "Add Key" : "Add \(title) Key" }
 
     /// Undo's name and the row's menu item for removing all its keys.

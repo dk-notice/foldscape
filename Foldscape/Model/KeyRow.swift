@@ -17,6 +17,10 @@ nonisolated enum KeyRow: Hashable {
         }
     }
 
+    /// Whether its keys can take whole turns: not All keys, which stands for both the Camera and
+    /// Placement tracks and so has no turns of its own.
+    var takesTurns: Bool { self != .allKeys }
+
     /// The row among `rows` that stands for `track` (step 40b): the track's own row if its
     /// lane is open, else its lane, else All keys (the lanes folded away).
     static func showing(_ track: Track.Name, in rows: [KeyRow]) -> KeyRow {

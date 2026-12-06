@@ -16,7 +16,9 @@ nonisolated struct Track: Equatable {
     enum Name: String, CaseIterable, Codable {
         case camera, placement, shape, surface, lights, sky, lens, post
 
-        var settings: [TrackSetting] { TrackSetting.all.filter { $0.track == self } }
+        var settings: [TrackSetting] { Self.settingsByTrack[self] ?? [] }
+        /// Grouped once (grouping keeps `TrackSetting.all`'s order): every frame copies each track.
+        private static let settingsByTrack = Dictionary(grouping: TrackSetting.all, by: \.track)
 
         /// The one track holding every one of `paths` (`TrackSetting.track(of:)`): an inspector
         /// section's, from the paths its heading is marked with (step 40b). Nil if they name no

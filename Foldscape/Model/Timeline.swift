@@ -67,7 +67,9 @@ nonisolated struct Timeline: Equatable {
 
     func track(_ name: Track.Name) -> Track { tracks[Self.place(of: name)] }
 
-    private static func place(of name: Track.Name) -> Int { Track.Name.allCases.firstIndex(of: name)! }
+    private static func place(of name: Track.Name) -> Int { order.firstIndex(of: name)! }
+    /// Kept once: `allCases` builds a new array each time, and `track(_:)` runs many times a redraw.
+    private static let order = Track.Name.allCases
 
     /// Inside `lengthRange` and long enough for the last key.
     private func allowedLength(_ length: Double) -> Double {
@@ -85,12 +87,14 @@ nonisolated struct Timeline: Equatable {
     func scene(at time: Double, over live: SceneModel) -> SceneModel {
         var scene = live
         // Only lights use the camera's turn (`Light.blend`), so only their track pays for it.
-        let cameraYaw = { (time: Double) in camera(at: time)?.yaw ?? live.camera.yaw }
+        // The camera at `time` itself is worked out once: this runs every frame.
+        let cameraNow = camera(at: time)
+        let cameraYaw = { (t: Double) in (t == time ? cameraNow : camera(at: t))?.yaw ?? live.camera.yaw }
         for track in tracks where track.name != .camera {
             let yaw = track.name == .lights ? cameraYaw : { _ in 0 }
             if let value = track.scene(at: time, cameraYaw: yaw) { track.name.copy(from: value, into: &scene) }
         }
-        if let camera = camera(at: time) { scene.camera = camera }
+        if let cameraNow { scene.camera = cameraNow }
         return scene
     }
 
@@ -98,13 +102,13 @@ nonisolated struct Timeline: Equatable {
     /// camera turns with this, smooth path included.
     func camera(at time: Double) -> OrbitCamera? {
         let track = track(.camera)
-        guard let straight = track.scene(at: time, cameraYaw: { _ in 0 })?.camera else { return nil }
         // With three keys or more (two give the same straight line); the ends stay exact.
-        guard cameraPath == .smooth, track.keys.count > 2, let (i, t) = track.segment(at: time), t > 0, t < 1
-        else { return straight }
-        // Eased time, so Ease and Hold shape the curve's speed as they shape a blend.
-        let from = track.keys[i].time, to = track.keys[i + 1].time
-        return smoothCamera(at: from + t * (to - from), after: i)
+        if cameraPath == .smooth, track.keys.count > 2, let (i, t) = track.segment(at: time), t > 0, t < 1 {
+            // Eased time, so Ease and Hold shape the curve's speed as they shape a blend.
+            let from = track.keys[i].time, to = track.keys[i + 1].time
+            return smoothCamera(at: from + t * (to - from), after: i)
+        }
+        return track.scene(at: time, cameraYaw: { _ in 0 })?.camera
     }
 
     /// How far the blend has got, `u` being the share of the time between the two keys. A hold

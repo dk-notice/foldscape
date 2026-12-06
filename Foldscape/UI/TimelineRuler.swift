@@ -23,6 +23,8 @@ struct TimelineRuler: View {
     static let rulerHeight: CGFloat = 18
     static let rowHeight: CGFloat = 18
     private static let keySize: CGFloat = 10
+    /// A key's click target, bigger than the mark itself.
+    private static let hitSize: CGFloat = keySize + 8
     private static let snapDistance: CGFloat = 6
 
     static func height(rows: Int) -> CGFloat { rulerHeight + CGFloat(rows) * rowHeight }
@@ -30,10 +32,9 @@ struct TimelineRuler: View {
     /// The middle of key row `index`.
     private static func rowY(_ index: Int) -> CGFloat { rulerHeight + (CGFloat(index) + 0.5) * rowHeight }
 
-    /// The dragged key's time when its drag began; nil while no key is being dragged.
-    @State private var dragStart: Double?
-    /// Whether the cursor sat on the dragged key when its drag began (then it moves with it).
-    @State private var dragMovesCursor = false
+    /// The dragged key's time when its drag began, and whether the cursor sat on it then (then
+    /// it moves with it); nil while no key is being dragged.
+    @State private var keyDrag: (start: Double, movesCursor: Bool)?
     /// What the cursor or key last snapped to: the trackpad ticks when it catches a new one.
     @State private var snapped: Double?
     /// Each key's hover list, kept between redraws.
@@ -50,8 +51,7 @@ struct TimelineRuler: View {
     @State private var scrollX: CGFloat = 0
     /// The zoom when the pinch began, and the point it is centred on (from the ruler's left
     /// edge as seen); nil between pinches.
-    @State private var pinchStart: CGFloat?
-    @State private var pinchAnchor: CGFloat?
+    @State private var pinch: (zoom: CGFloat, anchor: CGFloat)?
 
     /// The most a zoom can show: 1000 points a second, where two keys at the closest they may be
     /// (`Timeline.minimumGap`, 0.02 s) are 20 points apart.
@@ -77,14 +77,14 @@ struct TimelineRuler: View {
     /// the middle.
     private func rescroll(fromWidth old: CGFloat, toWidth new: CGFloat, visible: CGFloat) {
         let cursor = Scale(width: old, length: state.timeline.length).x(state.time(at: .now)) - scrollX
-        let anchor = pinchAnchor ?? ((0...visible).contains(cursor) ? cursor : visible / 2)
+        let anchor = pinch?.anchor ?? ((0...visible).contains(cursor) ? cursor : visible / 2)
         scrollPosition.scrollTo(x: Self.offset(keeping: anchor, at: scrollX, from: old, to: new, visible: visible))
     }
 
     /// A cursor moved out of view (Next Key, a typed time) brings the ruler with it; not while a
     /// key is dragged, which would jump the ruler away from under the mouse.
     private func keepInView(_ x: CGFloat, visible: CGFloat) {
-        guard dragStart == nil, x < scrollX || x > scrollX + visible else { return }
+        guard keyDrag == nil, x < scrollX || x > scrollX + visible else { return }
         scrollPosition.scrollTo(x: max(0, x - visible / 2))
     }
 
@@ -112,16 +112,13 @@ struct TimelineRuler: View {
     private func pinch(visible: CGFloat) -> some Gesture {
         MagnifyGesture()
             .onChanged { value in
-                let start = pinchStart ?? Self.clamped(zoom, width: visible, length: state.timeline.length)
-                pinchStart = start
                 // Once, at the start: the ruler scrolls under the fingers as it zooms.
-                if pinchAnchor == nil { pinchAnchor = value.startLocation.x - scrollX }
-                zoom = Self.clamped(start * value.magnification, width: visible, length: state.timeline.length)
+                if pinch == nil {
+                    pinch = (Self.clamped(zoom, width: visible, length: state.timeline.length), value.startLocation.x - scrollX)
+                }
+                zoom = Self.clamped(pinch!.zoom * value.magnification, width: visible, length: state.timeline.length)
             }
-            .onEnded { _ in
-                pinchStart = nil
-                pinchAnchor = nil
-            }
+            .onEnded { _ in pinch = nil }
     }
 
     var body: some View {
@@ -246,17 +243,15 @@ struct TimelineRuler: View {
 
     private func keyMark(_ key: Timeline.Moment, row: KeyRow, index: Int, _ scale: Scale, isSelected: Bool) -> some View {
         let colour = isSelected ? Color.accentColor : Color.primary.opacity(0.75)
-        let name = row.keyName
         return keyMarkShape(key, colour: colour)
             .frame(width: Self.keySize, height: Self.keySize)
-            // A bigger target than the mark itself.
-            .frame(width: Self.keySize + 8, height: Self.keySize + 8)
+            .frame(width: Self.hitSize, height: Self.hitSize)
             .contentShape(.rect)
-            .help(tooltip(key, row: row, name: name))
+            .help(tooltip(key, row: row))
             .gesture(drag(key, row: row, scale))
             .contextMenu { keyMenu(key, row: row) }
             .accessibilityElement()
-            .accessibilityLabel("\(name) at \(Self.label(key.time)) seconds")
+            .accessibilityLabel("\(row.keyName) at \(Self.label(key.time)) seconds")
             .accessibilityValue(key.easing.name)
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { select(key, row: row) }
@@ -272,7 +267,7 @@ struct TimelineRuler: View {
             }
             // Offset, not `.position`: a positioned view fills the whole ruler, and so did its
             // accessibility frame (a click anywhere pressed the key).
-            .offset(x: scale.x(key.time) - (Self.keySize + 8) / 2, y: Self.rowY(index) - (Self.keySize + 8) / 2)
+            .offset(x: scale.x(key.time) - Self.hitSize / 2, y: Self.rowY(index) - Self.hitSize / 2)
     }
 
     /// Filled, or hollow for a key that changes nothing.
@@ -286,13 +281,13 @@ struct TimelineRuler: View {
 
     /// "Camera key at 4 s · Steady: …", then what the key changes, one line each (step 38b),
     /// then how to use it.
-    private func tooltip(_ key: Timeline.Moment, row: KeyRow, name: String) -> String {
+    private func tooltip(_ key: Timeline.Moment, row: KeyRow) -> String {
         // A hollow key can still list turns it adds on the way to the next (step 38d).
         let summary = state.timeline.changeSummary(at: key.time, in: row.tracks) { [changeCache] track, before, key in
             changeCache.changes(track, before: before, key: key)
         }
         let lines = key.changes ? summary : ["Changes nothing from the key before."] + summary
-        return (["\(name) at \(Self.label(key.time)) s · \(key.easing.explanation)."] + lines
+        return (["\(row.keyName) at \(Self.label(key.time)) s · \(key.easing.explanation)."] + lines
                 + ["Click to select, drag to retime; right-click for easing (and turns on Camera and Shape keys)."]).joined(separator: "\n")
     }
 
@@ -309,8 +304,7 @@ struct TimelineRuler: View {
             Toggle(easing.name, isOn: Binding(get: { key.easing == easing },
                                               set: { _ in state.setEasing(easing, ofKey: key.id, in: row) }))
         }
-        if row != .allKeys, let i = state.timeline.index(of: key.id, in: row.tracks),
-           state.timeline.canTurn(momentAt: i, in: row.tracks) {
+        if let i = state.turningMoment(of: key.id, in: row) {
             Divider()
             let turns = state.timeline.turns(ofMomentAt: i, in: row.tracks)
             Menu("Full Turns to Next Key") {
@@ -360,33 +354,32 @@ struct TimelineRuler: View {
         // drag would seem to shrink as it goes.
         DragGesture(minimumDistance: 0, coordinateSpace: .global)
             .onChanged { value in
-                guard dragStart != nil || abs(value.translation.width) >= 2 else { return }
+                guard keyDrag != nil || abs(value.translation.width) >= 2 else { return }
                 // The key moves during the drag: measure from where it was when the drag began.
-                let start = dragStart ?? key.time
-                let movesCursor = dragStart == nil
-                    ? abs(state.currentTime - key.time) <= Timeline.minimumGap / 2 : dragMovesCursor
-                if dragStart == nil {
+                if keyDrag == nil {
                     FileMenu.endTyping()
-                    dragStart = start
-                    dragMovesCursor = movesCursor
+                    keyDrag = (key.time, Timeline.isSameMoment(state.currentTime, key.time))
                     state.beginEditDrag()
                 }
+                let (start, movesCursor) = keyDrag!
                 let wanted = (start + value.translation.width / scale.pointsPerSecond).clamped(to: 0...scale.length)
-                var targets = Array(stride(from: 0.0, through: scale.length, by: 0.5))
+                // The two half seconds either side: the only ones that can be nearest.
+                let halfBelow = (wanted * 2).rounded(.down) / 2
+                var targets = [halfBelow, halfBelow + 0.5].filter { $0 <= scale.length }
                 if !movesCursor { targets.append(state.currentTime) }
                 if row != .allKeys {
-                    targets += state.timeline.moments.map(\.time).filter { abs($0 - start) > Timeline.minimumGap / 2 }
+                    targets += state.timeline.moments.map(\.time).filter { !Timeline.isSameMoment($0, start) }
                 }
                 if movesCursor { state.selectedRow = row }
                 state.retimeKey(id: key.id, in: row, to: snap(wanted, to: targets, scale), cursorFollows: movesCursor)
             }
             .onEnded { _ in
-                if dragStart == nil {
+                if keyDrag == nil {
                     select(key, row: row)  // a click
                 } else {
                     state.endEditDrag(actionName: "Move Key")
                 }
-                dragStart = nil
+                keyDrag = nil
                 snapped = nil
             }
     }

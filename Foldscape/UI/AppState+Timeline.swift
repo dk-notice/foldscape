@@ -43,8 +43,7 @@ extension AppState {
     /// The selected key: the selected row's key at the cursor, or else the All keys row's. The
     /// strip's key controls and Delete Key act on it.
     var keyAtCursor: Timeline.Moment? {
-        let tracks = selectedKeyRow.tracks
-        return timeline.momentIndex(at: currentTime, in: tracks).map { timeline.moments(in: tracks)[$0] }
+        timeline.moment(at: currentTime, in: selectedKeyRow.tracks)
     }
 
     /// `selectedRow` while it is shown and has a key at the cursor; All keys otherwise, so

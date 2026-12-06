@@ -14,8 +14,9 @@ struct MixerWeightsRow: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 14) { bars }
             Grid(horizontalSpacing: 14, verticalSpacing: 6) {
-                GridRow { bar(.shape); bar(.surface) }
-                GridRow { bar(.lights); bar(.sky) }
+                let tracks = Mixer.Channel.tracks
+                GridRow { bar(tracks[0]); bar(tracks[1]) }
+                GridRow { bar(tracks[2]); bar(tracks[3]) }
             }
         }
         .controlSize(.small)

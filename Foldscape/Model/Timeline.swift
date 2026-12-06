@@ -32,8 +32,8 @@ nonisolated struct Timeline: Equatable {
         var id: UUID
         var time: Double
         var easing: Easing
-        /// False when every key here equals its track's key before it, and that key adds no
-        /// turns, so nothing moves on the way here (drawn hollow). A track's first key always
+        /// False when every key here equals its track's key before it, and the key before adds
+        /// no turns, so nothing moves on the way here (drawn hollow). A track's first key always
         /// counts as a change.
         var changes = true
     }

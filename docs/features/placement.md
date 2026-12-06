@@ -49,7 +49,8 @@ the depth of the shape's middle, so the shape follows the pointer.
 
 When the timeline blends two keys, the position blends in a straight line, the turn as one rotation
 the short way round (quaternion slerp, so it never tumbles through turns neither key has), and the
-size on a log scale (½ to 2 passes 1 halfway).
+size on a log scale (½ to 2 passes 1 halfway). A key can add whole turns about the up axis on the
+way to the next ([Timeline and video](timeline-and-video.md), full turns).
 
 It is a uniform, not a function constant: unplaced, the numbers are exactly the identity, so every
 reference picture stayed the same. Cost: about 0.5% on the default scene, 4% on the Megastructure

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 38c done; CI dropped)
+Updated: 2026-12-05 (step 38d done)
 Last workflow retro: 2026-12-05, afternoon (`/workflow-retro`, after step 38c; the next one covers what came after)
 
 <!-- template:start state-rules -->
@@ -44,13 +44,14 @@ Keeping it short without losing anything:
   (All keys and five lanes, a selected key, hollow keys, lanes fold away, two control lines when
   narrow; the clipped timeline row is fixed). 38b done: hovering a key lists what it changes, from one table naming every saved
   value (`SettingName`). 38c done: inspector marks (a red dot for what the clip animates, a tint
-  for what the selected key changes, on headings too; a lane's key opens its tab).
+  for what the selected key changes, on headings too; a lane's key opens its tab). 38d done: full
+  turns, a Turns box on a Camera or Shape lane's key; the shape spins about the world's up axis
+  (owner chose it, 2026-12-05).
 - **No CI** (owner, 2026-12-05): step 38b-2 (CI on GitHub) was dropped. GitHub's virtual Macs
   have no real GPU, so CI could only run part of the tests and made steps wait. The attempt is
   tagged `ci-attempt-2026-12-05`; `docs/plan.md`, step 38b-2, says what was found.
-- **Next:** 38d (full turns; its proposal asks which axis a Placement key turns about). The
-  reopened-file key cameras (`docs/bugs.md`) waits for its own session. Start each with
-  `/next-step`.
+- **Next:** step 39 (mixer weight per track). The reopened-file key cameras (`docs/bugs.md`)
+  waits for its own session. Start each with `/next-step`.
 
 ## Where things are
 

@@ -432,7 +432,10 @@ final class AppState {
     /// camera, as the rest of the scene does (not undone either: undoing brings the keys back,
     /// and each key its camera).
     private func handBackLiveCamera(from next: SceneDocument) {
-        if timeline.track(.camera).keys.isEmpty { liveScene.camera = next.liveScene.camera }
+        // Only when it differs: `liveScene` is observed, and a clear of another lane leaves it as it was.
+        if timeline.track(.camera).keys.isEmpty, liveScene.camera != next.liveScene.camera {
+            liveScene.camera = next.liveScene.camera
+        }
     }
 
     /// A selected row whose key at the cursor is gone is no longer selected, so it doesn't come

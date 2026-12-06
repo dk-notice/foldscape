@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 47a, box and sphere folds)
+Updated: 2026-12-06 (light session: test speed measured, left as it is)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a; the next one covers what came after)
 
 <!-- template:start state-rules -->
@@ -147,6 +147,9 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   `rendering.md`).
 - A reference or gallery picture is re-approved only after the owner has seen it.
 - On-screen text in US spelling (2026-11-29; `CLAUDE.md`).
+- Test speed left as it is (2026-12-06): measured then, a full `scripts/test.sh` run took
+  15–33 s (the tests themselves about 10 s, in parallel) and `scripts/docs-pictures.sh` 50 s;
+  shrinking the GPU tests would cost coverage for a few seconds.
 
 ## Owner's direction
 

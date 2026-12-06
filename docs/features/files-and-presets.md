@@ -203,6 +203,8 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   version in between (the old timeline there has today's default shape, so it checks the
   conversion, not an old look).
 - No on-screen check of the Presets menu or Save as Preset is recorded.
+- The damaged-file alert hasn't been seen on screen: its wording and the Untitled window are
+  covered by `DamagedFileTests`, the alert window itself is not.
 
 ## Known limits
 
@@ -297,3 +299,10 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   once, so a second crash still finds it. If the scene's file was deleted meanwhile, the restored
   scene is Untitled, so Save asks where instead of recreating the file unseen. A backup that can't
   be read (damaged, or from a newer version) is deleted without asking (step 27b).
+- **A damaged timeline or mixer opens with a warning, and the window forgets the file.** Before,
+  one bad value dropped every key without a word, and Save wrote the file without them (found by
+  step 40d's review). A damaged key is skipped on its own (`Timeline.Reading`); a damaged mixer
+  goes whole, since end B is one picture. Refusing the file was rejected: the scene still opens.
+  Keeping the file's name with a warning was rejected: one ⌘S would still lose the damaged part,
+  which a hand edit of the original can often repair. Restoring a crash backup follows the same
+  rule (bug fix, 2026-12-05).

@@ -343,10 +343,11 @@ computed property over a private stored one (`currentTime`).
    the live camera put aside. Such a part is edited through
    `AppState.set(_:to:actionName:)`. One outside it (like the mixer) needs its own field in
    `SceneDocument`, a stored property in `AppState` with its line in the `document` getter and
-   setter (left out, it is neither undone nor written back), its field in `SceneFile.Contents` (filled in
-   `AppState.fileContents`, which Save and the crash backup both use) to be saved, a changed value
-   in `EveryDocumentPartTests.changed` (that suite fails until each of these is done), and a
-   `setX(_:actionName:)`. Its rows
+   setter (left out, it is neither undone nor written back), its field in `SceneFile.Contents` and the file
+   code around it to be saved and opened (`AppState.fileContents`, which Save and the crash backup
+   both use; `SceneFile`'s `Envelope` and `data(for:)`; the `load` functions in `AppState.swift`
+   and `AppState+Files.swift`, and `restore`), a changed value in `EveryDocumentPartTests.changed`
+   (that suite fails until it is stored, saved and undone), and a `setX(_:actionName:)`. Its rows
    go in a `UI/Inspector+X.swift` file (`InspectorCheckboxTests` reads only `Inspector*` files, `InspectorHelpTests` and `InspectorMarkTests` only `Inspector+…` ones). Sliders pass `Inspector.drag(actionName)` as `SliderRow`'s `onDrag`
    (`beginEditDrag`/`endEditDrag`), so one drag is one undo step. A new slider row's range and
    curve are chosen on a sheet, not by feel: define a candidate bar in

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 40d done, `v1.4`)
+Updated: 2026-12-05 (bug: damaged timeline or mixer, after `v1.4`)
 Last workflow retro: 2026-12-05, afternoon (`/workflow-retro`, after step 38c; the next one covers what came after)
 
 <!-- template:start state-rules -->
@@ -23,12 +23,15 @@ Keeping it short without losing anything:
 ## Now
 
 - **Batch 4 (timeline lanes) is done and tagged `v1.4`** (step 40d, 2026-12-05): its end checks
-  are under "Batch-end checks" in `docs/plan.md`. Three timeline bugs were fixed before the tag
-  (owner's choice); three more wait in `docs/bugs.md`. The release is published with
+  are under "Batch-end checks" in `docs/plan.md`. The release is published with
   `scripts/release.sh` (`docs/features/releases.md`).
-- **After 1.4:** the three other review bugs, each its own session (`docs/bugs.md`); then Batch 5,
-  shape review (`docs/plan.md`; re-read its outline with the owner first). Finished batches and
-  steps are in `docs/plan.md`'s table.
+- **After 1.4** (owner's order, 2026-12-05): the damaged-file bug is fixed (a damaged timeline key
+  or mixer is left out with an alert and the window opens Untitled; `EveryDocumentPartTests`
+  guards new document parts). Next, one `/light-step`: the two timeline bugs left in
+  `docs/bugs.md` and two inspector tweaks. Then Batch 5, shape review (`docs/plan.md`; re-read its
+  outline with the owner first). Finished batches and steps are in `docs/plan.md`'s table.
+- **To check by hand:** the damaged-file alert hasn't been seen on screen (computer-use access
+  wasn't answered): open a `.foldscape` file with one key's setting edited to text.
 - **No CI** (owner, 2026-12-05): `CLAUDE.md`, "Testing in this project".
 
 ## Where things are

@@ -120,7 +120,8 @@ struct Inspector: View {
     private var animatedSwitch: some View {
         // Shown off while nothing changes, whatever the switch was left at.
         let on = state.filtersInspector
-        return Button { state.showsOnlyAnimated = !on } label: {
+        // After a half-typed number is sent: the filter may hide the box it is in.
+        return Button { FileMenu.afterEditing { state.showsOnlyAnimated = !on } } label: {
             Image(systemName: "line.3.horizontal.decrease.circle")
                 .symbolVariant(on ? .fill : .none)
                 .foregroundStyle(on ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))

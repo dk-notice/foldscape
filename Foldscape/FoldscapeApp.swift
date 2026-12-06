@@ -113,7 +113,7 @@ struct FoldscapeApp: App {
                 // Step 40b: also the switch at the right of the inspector's tabs.
                 let onlyAnimated = state.filtersInspector
                 Toggle("Show Only Animated Settings", isOn: Binding(get: { onlyAnimated },
-                                                                    set: { state.showsOnlyAnimated = $0 }))
+                                                                    set: { on in FileMenu.afterEditing { state.showsOnlyAnimated = on } }))
                     .disabled(!state.timeline.animatesAnything)
                 Divider()
                 Button(state.showsMixer ? "Hide Mixer and Timeline" : "Show Mixer and Timeline") { state.showsMixer.toggle() }

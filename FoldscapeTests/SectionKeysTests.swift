@@ -78,6 +78,27 @@ struct SectionKeysTests {
         #expect(state.currentTime == 3)
     }
 
+    /// A closed lane of two tracks opens, so the jump selects the track's own key: on the
+    /// closed lane's mark Delete Key would delete the other track's key there too.
+    @Test func aJumpIntoATwoTrackLaneOpensItAndKeepsToTheTrack() {
+        let state = AppState(presetLibrary: .noPresets)
+        // The test host shares the app's preferences: put the lanes back as they were.
+        let (lanes, open) = (state.showsLanes, state.openLanes)
+        defer { state.showsLanes = lanes; state.openLanes = open }
+        state.showsLanes = true
+        state.openLanes = []
+        var document = SceneDocument()
+        document.addKey(LaneTests.a, at: 0, in: [.placement, .shape])
+        document.addKey(LaneTests.b, at: 2, in: [.placement, .shape])
+        state.document = document
+        state.goToKey(of: .placement, forward: true)
+        #expect(state.currentTime == 2 && state.openLanes == [.shape])
+        #expect(state.selectedKeyRow == .track(.placement))
+        state.deleteSelectedKey()
+        #expect(state.timeline.track(.placement).keys.map(\.time) == [0])
+        #expect(state.timeline.track(.shape).keys.map(\.time) == [0, 2])
+    }
+
     // MARK: ◆
 
     @Test func theDiamondKeysOnlyItsTrack() {

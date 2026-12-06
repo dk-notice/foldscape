@@ -18,12 +18,21 @@ extension AppState {
                            : timeline.previousKeyTime(before: currentTime, in: [track])
         guard let time else { return }
         currentTime = time
-        selectedRow = KeyRow.showing(track, in: keyRows)
+        select(track)
     }
 
     /// A heading's hollow ◆: a key in `track` at the cursor, selected like a jump's.
     func addKey(of track: Track.Name) {
         addKey(in: .track(track))
+        select(track)
+    }
+
+    /// Selects `track`'s row at the cursor. A closed lane of two tracks is opened first: its
+    /// mark stands for both tracks' keys, so Delete Key there would delete the other one's too.
+    /// With the lanes folded away the All keys row is all there is.
+    private func select(_ track: Track.Name) {
+        let lane = Lane.showing(track)
+        if showsLanes, lane.opens { openLanes.insert(lane) }
         selectedRow = KeyRow.showing(track, in: keyRows)
     }
 

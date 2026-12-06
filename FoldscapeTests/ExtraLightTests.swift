@@ -122,6 +122,22 @@ struct ExtraLightTests {
         #expect(lighting.animatedLight(insteadOf: .extra(0), animated: ["sunColour"]) == .sun)
     }
 
+    /// A light that only some keys have (added between two keys) changes in the clip, so with
+    /// "only animated" on its rows show, not just the Lights heading.
+    @Test func aLightAddedBetweenKeysIsAnimated() {
+        var document = SceneDocument()
+        var lit = SceneModel()
+        lit.lighting.lights = [Light.fill(for: lit.lighting)]
+        document.addKey(lit, at: 0)
+        lit.lighting.lights.append(.headlight)
+        document.addKey(lit, at: 2)
+        let animated = document.timeline.animatedPaths()
+        #expect(SettingMarks.covers(animated, "lights[1].brightness"))
+        #expect(SettingMarks.covers(animated, "lights[1].kind"))
+        #expect(!SettingMarks.covers(animated, "lights[0]"))
+        #expect(lit.lighting.animatedLight(insteadOf: .sun, animated: animated) == .extra(1))
+    }
+
     // MARK: Undo
 
     @Test func addingAndRemovingAreOneUndoStepEach() {

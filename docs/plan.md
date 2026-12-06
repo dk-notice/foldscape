@@ -154,8 +154,9 @@ every later step adds more of; then the headlight's beam, so its controls use th
 
 ### 28 — Sliders
 Done (28a the slider control, 28b its ranges): `docs/features/inspector.md`. Left for later: the
-Shape tab's bars (steps 41–42, with sheets across the presets), and the bars that small sheets
-couldn't judge (Aperture, a light's Size, Chromatic aberration, Slope angle, Fold detail).
+Shape tab's bars (steps 41–42, with sheets across the presets). The bars that small sheets
+couldn't judge were judged on bigger tiles in a light session (2026-12-05): a far light's Size
+became curved, the rest were kept.
 
 ### 29 — Headlight beam
 Done: [Lights](features/lights.md). The headlight has a beam (width, soft edge), a fall-off and an

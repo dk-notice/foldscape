@@ -228,7 +228,7 @@ All in `Foldscape/UI/`:
 - **A far light's Size bar (the sun's, and a directional extra light's) is curved, 0–15°**
   (2026-12-05). Its 240 × 160 tiles showed nothing, because in both sheet scenes the sun is
   behind the camera and casts almost no visible shadow. With the ground on and the sun low at the
-  side (the sheet's "Sun size, shadow on the ground" row) and 640-pixel tiles, Megastructure's
+  side (the sheet's "Sun size on the ground" row) and 640-pixel tiles, Megastructure's
   shadows went from sharp to soft in the first seventh of the even bar, and the right half looked
   alike. On the curved bar the seven tiles soften about evenly.
 - **Looked at with 640-pixel tiles and kept** (2026-12-05), after 240 × 160 tiles showed no difference:

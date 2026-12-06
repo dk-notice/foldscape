@@ -20,7 +20,7 @@ import Testing
 struct RangeSheets {
     static let renderer = ReferenceImageTests.renderer
     static let output = URL(filePath: NSTemporaryDirectory()).appending(path: "FoldscapeRanges")
-    static let tileWidth = ProcessInfo.processInfo.environment["RANGE_TILE"].flatMap { Int($0) } ?? 240
+    static let tileWidth = ProcessInfo.processInfo.environment["RANGE_TILE"].flatMap { Int($0) }.flatMap { $0 >= 16 ? $0 : nil } ?? 240
     static let tileHeight = tileWidth * 2 / 3, samples = 48, places = 7
 
     /// One inspector number: its bar, in the units the row shows (percent for the rows that
@@ -82,7 +82,7 @@ struct RangeSheets {
             set: { $0.lighting.lights[0].brightness = $1 }),
         Row(name: "Sun size", bar: .lightSize,
             set: { $0.lighting.sunSize = $1 }),
-        Row(name: "Sun size, shadow on the ground", bar: .lightSize,
+        Row(name: "Sun size on the ground", bar: .lightSize,
             prepare: castsShadow, set: { $0.lighting.sunSize = $1 }),
         Row(name: "Sky brightness", bar: .skyBrightness,
             set: { $0.lighting.skyBrightness = $1 }),

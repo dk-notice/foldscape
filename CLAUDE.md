@@ -149,9 +149,10 @@ Three layers that never mix. Code lives in `Foldscape/`:
 - Worktrees only for parallel work (owner, 2026-12-02).
 - Claude pushes `main` to GitHub after a merge whose tests passed (owner, 2026-11-30).
 - Secret scanning and push protection are on (2026-12-02).
-- **No CI yet** (2026-12-05): the repository has no `.github/workflows/ci.yml`, so the shared rules
-  about CI, and `/next-step`'s CI check after a push, don't apply until step 38b-2 adds it. Say so
-  instead of reporting a CI run.
+- **No CI (owner, 2026-12-05):** the repository has no `.github/workflows/ci.yml` and won't get
+  one (why: "Testing in this project"). The shared rules about CI, and `/next-step`'s CI check
+  after a push, don't apply. Say so instead of reporting a CI run. `scripts/test.sh` on the Mac in
+  each session is the test record.
 - **Cloud sessions also push here** (owner, 2026-12-05): at the start of every session, before
   reading `state.md`, run `git fetch`; if `origin/main` is ahead of `main`, pull it first.
 
@@ -171,6 +172,10 @@ Three layers that never mix. Code lives in `Foldscape/`:
 
 ## Testing in this project
 
+- **No CI on GitHub** (owner, 2026-12-05): GitHub's Macs are slow and virtual, with no real GPU,
+  so a CI run could only cover part of the tests (every GPU job bigger than a tiny one hung there)
+  and made each step wait. Step 38b-2 tried it and was dropped; its work is tagged
+  `ci-attempt-2026-12-05`.
 - One suite: `scripts/test.sh SceneFileTests`; one test:
   `scripts/test.sh SceneFileTests/roundTripKeepsEveryValue`.
 - The stored references are pictures: how to look at a failed one and re-approve it is in

@@ -11,9 +11,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 
 - Randomize and Mutate buttons, within sensible parameter ranges → pairs well with the step 12a mixer
   ("fill B with a variation of A"). **Planned: step 45.**
-- Mixer: more than two channels → if the A↔B crossfader leaves the owner wanting more. Two-way was
-  chosen first (owner, 12a): averaging several fractals tends to mush, and the timeline blends two
-  keys at a time anyway. (A weight per track was built in step 39.)
 - **Timeline lanes, later** (from step 36's research, [research/timeline-lanes.md](research/timeline-lanes.md),
   where each has its source; not part of Batch 4):
   - Behaviors on a lane: Spin, Sway, Breathe as bars with a speed and an amount, added on top of the
@@ -44,7 +41,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
     list, so old files need no conversion), then split the Lights track on load.
 - Iterations step one level of detail at a time in an animation (12a's blend rules: whole numbers
   are rounded); fading between levels needs a shader change → only if it shows in a clip.
-- Floating tool windows (left out of 12c's layout) → only if the one-window layout gets crowded.
 - **Mixes between unrelated symmetries vanish** (seen in 27c-3, rendering the Mixer page's pictures): the
   default scene mixed towards Sierpinski Octahedron shows nothing from about 25 % to 75 % (also from 40
   units away), towards Cathedral or Carved Cube nothing at 50 %; towards Coral and Sierpinski
@@ -183,9 +179,8 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   16 (owner, 2026-11-30): a few seconds while settling. Measure with `SampleSheets` if it comes back.
 - **HDR video** (Claude suggested, owner agreed to park, 2026-11-30): HEVC 10-bit with the HDR highlights,
   as the HEIC stills have (HLG or PQ). Needs 16-bit frames and the HDR stretch per frame → any time (video is built).
-- **Patterned headlight beam** (parked with step 29's beam): a stencil or "gobo" in front of the
-  light, as stage lights have → if wanted. Also parked there: a headlight held to one side of the view or
-  aimed away from it (step 29b carries it straight ahead only).
+- **Headlight off to one side** (parked with step 29's beam): a headlight held to one side of the
+  view or aimed away from it (step 29b carries it straight ahead only) → if wanted.
 - **Click to light a spot** (product renderers such as KeyShot; Claude suggested, owner parked
   2026-12-01): click the surface and the selected light swings so that spot is lit (or its shadow falls
   there). The focus probe already finds the clicked point. Left out of step 23 (owner agreed 2026-12-01): a later option for 23b's selected light.
@@ -418,3 +413,8 @@ Kept so they aren't suggested again; the owner decided against them.
   is hot or in Low Power Mode. The window already idles at its sample target, `PreviewSize` already
   shrinks the moving picture when frames slow, macOS throttles the chip itself, and a silent sample cap
   would look like a bug.
+- Dropped in the ideas cleanup (owner, 2026-12-06):
+  - A mixer with more than two channels (two-way since 12a: averaging several fractals tends to
+    mush; step 39 added a weight per track).
+  - Floating tool windows (left out of 12c's one-window layout).
+  - A patterned headlight beam (a stencil or "gobo" in front of the light, as stage lights have).

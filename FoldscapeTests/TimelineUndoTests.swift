@@ -203,6 +203,34 @@ struct TimelineUndoTests {
         #expect(state.timeline.isEmpty)
     }
 
+    /// Reopening the open file after orbiting on one of its keys (and answering Don't Save)
+    /// brings the key's saved view back: the keys already here by id take the file's cameras,
+    /// as the live camera does. Camera moves are still never undone.
+    @Test func reopeningTheOpenFileBringsItsKeysCameras() throws {
+        var timeline = Timeline()
+        timeline.addKey(SceneModelTests.edited, at: 0)
+        let contents = try SceneFile.contents(from: SceneFile.data(for: SceneModel(), timeline: timeline))
+        let open = {
+            undoManager.asOneEvent {
+                state.load(contents.scene, mixer: contents.mixer, timeline: contents.timeline, from: nil,
+                           actionName: "Open Scene", countsAsSaved: true)
+            }
+        }
+        open()
+        let saved = state.timeline.sceneAtKey(0).camera
+        state.scene.camera.dolly(by: 0.5)  // on the key at 0 s: moves the key's camera
+        state.commitMovingCamera()
+        #expect(state.timeline.sceneAtKey(0).camera != saved)
+        setScale(2.2)  // an edit the reopen throws away
+        open()
+        #expect(state.timeline.sceneAtKey(0).camera == saved)
+        #expect(state.timeline == contents.timeline && state.hasUnsavedChanges == false)
+        // Undoing the reopen brings the edit back but not the orbit.
+        undoManager.undo()
+        #expect(state.timeline.sceneAtKey(0).fractal.scale == 2.2)
+        #expect(state.timeline.sceneAtKey(0).camera == saved)
+    }
+
     // MARK: Playback
 
     /// The time comes from the clock: two seconds after Play from 1 s is 3 s; with Loop it wraps.

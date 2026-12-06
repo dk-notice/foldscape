@@ -304,11 +304,13 @@ final class AppState {
         // group is open (an accessibility menu press).
         inUndoGroup {
             if let timeline {
-                // Keys new to this timeline keep the file's cameras; a key whose id is already
-                // here (reopening the same file) keeps today's camera (`docs/bugs.md`).
-                set(SceneDocument(liveScene: scene, mixer: mixer ?? self.mixer, timeline: timeline),
-                    actionName: actionName)
-                liveScene.camera = scene.camera
+                let loaded = SceneDocument(liveScene: scene, mixer: mixer ?? self.mixer, timeline: timeline)
+                set(loaded, actionName: actionName)
+                // Not undone: the file brings its views, the live one and every key's, even a
+                // key whose id is already here (reopening the open file after orbiting on it).
+                // `set` kept today's cameras; they are all `set` changed, so this puts back
+                // only them.
+                document = loaded
                 currentTime = 0
             } else {
                 var next = document.editing(scene, at: currentTime)

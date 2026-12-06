@@ -73,7 +73,8 @@ nonisolated struct SceneDocument: Equatable {
 
     /// Adds a key in each of `names` (every track unless given; a lane's + gives its tracks) at
     /// `time` holding `scene` (the scene there, camera included). Returns the key's time: right
-    /// beside a neighbour it lands a little further on. On a key it replaces its settings.
+    /// beside a neighbour it lands a little further on, or on the neighbour where there is no
+    /// room. On a key it replaces its settings.
     @discardableResult
     mutating func addKey(_ scene: SceneModel, at time: Double, in names: [Track.Name] = Track.Name.allCases) -> Double {
         timeline.addKey(scene, at: time, in: names)

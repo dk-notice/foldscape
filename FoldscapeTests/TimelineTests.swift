@@ -103,6 +103,20 @@ struct TimelineTests {
         for track in Track.Name.allCases { #expect(timeline.track(track).keys.map(\.time) == [0, 1, 2, 3]) }
     }
 
+    /// At the clip's very end or start there may be no room a gap away from a key just inside
+    /// it: the new key joins that key's moment instead of sitting closer than a gap, which
+    /// couldn't be dragged and moved on the next open (`clamped()`).
+    @Test func addingWithNoRoomJoinsTheNeighbour() {
+        var timeline = Timeline()
+        timeline.addKey(Self.a, at: 9.985)
+        #expect(timeline.addKey(Self.b, at: 10) == 9.985)
+        #expect(timeline.moments.count == 1 && timeline.sceneAtKey(0) == Self.b)
+        timeline.addKey(Self.a, at: 0.015)
+        #expect(timeline.addKey(Self.b, at: 0) == 0.015)
+        #expect(timeline.moments.map(\.time) == [0.015, 9.985])
+        #expect(timeline.clamped() == timeline)
+    }
+
     @Test func keysNeverPassEachOther() {
         var timeline = Self.twoKeys()
         timeline.retimeMoment(at: 0, to: 5)

@@ -170,11 +170,32 @@ struct TimelineRow: View {
             .labelsHidden()
             .fixedSize()
             .help("How the picture passes through this key")
+            turnsBox(key, lane: lane)
             Button("Delete Key") { FileMenu.afterEditing { state.deleteSelectedKey() } }
                 .fixedSize()
                 .help("Remove this key (⌥⌘⌫)")
         }
         .disabled(!state.canDeleteKey)
+    }
+
+    /// Whole turns on the way to the next key (step 38d): a Camera key's orbit, a Shape key's
+    /// spin about the up axis. Greyed out on All keys, on other lanes and on a lane's last key.
+    private func turnsBox(_ key: Timeline.Moment?, lane: Lane?) -> some View {
+        let turns = Binding<Double>(get: { Double(state.turnsAtCursor) },
+                                    set: { value in
+                                        guard let key, let lane, value.isFinite else { return }
+                                        let whole = Int(value.rounded().clamped(to: -20...20))
+                                        state.setTurns(whole, ofKey: key.id, in: lane)
+                                    })
+        return HStack(spacing: 3) {
+            Text("Turns").foregroundStyle(.secondary).fixedSize()
+            NumberField(label: "Turns", value: turns, format: .number.precision(.fractionLength(0)))
+                .frame(width: 30)
+            Stepper("Turns", value: turns, in: Double(Track.Key.turnsRange.lowerBound)...Double(Track.Key.turnsRange.upperBound))
+                .labelsHidden()
+        }
+        .disabled(!state.canSetTurns)
+        .help("Whole turns on the way to the next key: a Camera key orbits, a Shape key spins the shape about the up axis. Negative turns the other way. Select a Camera or Shape lane's key that has a key after it")
     }
 
     /// A number box with "s" after it, and a label before it when it needs one.

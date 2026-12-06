@@ -33,6 +33,7 @@ struct InspectorCheckboxTests {
     static let viewingButtonActions = [
         "state.inspectorTab = tab",   // Inspector.swift: the tab buttons
         "isExpanded.toggle()",        // InspectorSection.swift: a section's fold arrow
+        "state.showsOnlyAnimated = !on",  // Inspector.swift: the "only animated" switch
     ]
 
     @Test func everyInspectorButtonWaitsForTyping() throws {

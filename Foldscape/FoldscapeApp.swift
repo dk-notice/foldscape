@@ -110,6 +110,11 @@ struct FoldscapeApp: App {
                     ))
                     .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .option])
                 }
+                // Step 40b: also the switch at the right of the inspector's tabs.
+                let onlyAnimated = state.filtersInspector
+                Toggle("Show Only Animated Settings", isOn: Binding(get: { onlyAnimated },
+                                                                    set: { state.showsOnlyAnimated = $0 }))
+                    .disabled(!state.timeline.animatesAnything)
                 Divider()
                 Button(state.showsMixer ? "Hide Mixer and Timeline" : "Show Mixer and Timeline") { state.showsMixer.toggle() }
                     .keyboardShortcut("m", modifiers: [.command, .option])

@@ -203,6 +203,9 @@ final class AppState {
             if !keyRows.contains(selectedRow) { selectedRow = .allKeys }
         }
     }
+    /// The inspector's "only animated" switch (step 40b): only the rows that change in the clip.
+    /// A viewing choice, off at each launch, so the inspector never opens looking half empty.
+    var showsOnlyAnimated = false
     /// The strip's rows of keys as shown now.
     var keyRows: [KeyRow] { KeyRow.shown(lanes: showsLanes, open: openLanes) }
     /// What the viewport's renderer reports back: samples so far, GPU time.

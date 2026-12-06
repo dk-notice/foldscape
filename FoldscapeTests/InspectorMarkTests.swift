@@ -27,6 +27,15 @@ struct InspectorMarkTests {
         #expect(untagged.isEmpty, "mark the inspector row of: \(untagged)")
     }
 
+    /// A heading's ◀ ◆ ▶ step through its section's track (step 40b, `Track.Name.holding`), so
+    /// each section's marks must all be in one track. A section mixing two would lose its arrows.
+    @Test func everySectionBelongsToOneTrack() throws {
+        let sections = try Self.tags().sectionGroups
+        #expect(sections.count >= 15, "found the section headings")
+        let mixed = sections.filter { Track.Name.holding($0) == nil }
+        #expect(mixed.isEmpty, "sections whose marks name no single track: \(mixed)")
+    }
+
     // MARK: Reading the source
 
     /// Whether `tag` names `path` or something it holds. In a tag, `#` stands for any one name
@@ -38,24 +47,30 @@ struct InspectorMarkTests {
     }
 
     /// The string literals after each tagging word in the section files, an interpolation
-    /// written `#`: row tags and section tags apart.
-    static func tags() throws -> (rows: [String], sections: [String]) {
+    /// written `#`: row tags and section tags apart, and each section heading's list.
+    static func tags() throws -> (rows: [String], sections: [String], sectionGroups: [[String]]) {
         let files = try FileManager.default.contentsOfDirectory(at: InspectorCheckboxTests.uiFolder,
                                                                 includingPropertiesForKeys: nil)
             .filter { $0.lastPathComponent.hasPrefix("Inspector+") && $0.pathExtension == "swift" }
-        var rows: [String] = [], sections: [String] = []
+        var rows: [String] = [], sections: [String] = [], sectionGroups: [[String]] = []
         for file in files {
             let text = try String(contentsOf: file, encoding: .utf8)
             for word in [".marked(", "mark: ", "marks: "] {
                 var rest = text[...]
                 while let found = rest.range(of: word) {
                     let (literals, end) = literalsOfOneArgument(text[found.upperBound...], opened: word.hasSuffix("("))
-                    if word == "marks: " { sections += literals } else { rows += literals }
+                    if word == "marks: " {
+                        // (The transforms' `before ? […] : […]` reads as one list: both are Shape.)
+                        sections += literals
+                        sectionGroups.append(literals)
+                    } else {
+                        rows += literals
+                    }
                     rest = text[end...]
                 }
             }
         }
-        return (rows, sections)
+        return (rows, sections, sectionGroups)
     }
 
     /// The literals in one argument: up to the bracket that closes it (`opened`: the call's own

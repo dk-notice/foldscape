@@ -59,6 +59,14 @@ nonisolated struct TrackSetting: Sendable {
         TrackSetting("post", .post, \.post),
     ]
 
+    /// The track holding a saved-value path in `SettingName`'s form: its first name is a
+    /// setting's ("camera.yaw" → Camera, "lights[1].colour" → Lights, "fog" → Sky). Nil for a
+    /// path that names no setting.
+    static func track(of path: String) -> Track.Name? {
+        let head = path.prefix { $0 != "." && $0 != "[" }
+        return all.first { $0.name == head }?.track
+    }
+
     /// A key in a saved file that is any string: a setting's or a track's name.
     struct FileKey: CodingKey {
         var stringValue: String

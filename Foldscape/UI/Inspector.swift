@@ -33,12 +33,21 @@ struct Inspector: View {
     @State private var changeCache = KeyChangeCache()
 
     var body: some View {
+        let marks = marks, filters = state.filtersInspector
+        // The tracks something changes in, for the tabs' dots and an empty tab's line.
+        let animatedTracks = Set(marks.animated.compactMap(TrackSetting.track(of:)))
         VStack(spacing: 0) {
-            tabBar
+            tabBar(animatedTracks: animatedTracks)
             Divider()
             ScrollView {
                 // Xcode's inspector look: labels right-aligned in a left column, controls on the right.
                 VStack(alignment: .leading, spacing: 8) {
+                    if filters, animatedTracks.isDisjoint(with: state.inspectorTab.tracks) {
+                        Text("Nothing on this tab changes in the clip.")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 8)
+                    }
                     switch state.inspectorTab {
                     case .shape:
                         placementSection
@@ -65,32 +74,65 @@ struct Inspector: View {
                 }
                 .labeledContentStyle(InspectorRow())
                 .environment(\.settingMarks, marks)
+                .environment(\.filtersInspector, filters)
+                .environment(\.hidesUnmarkedRows, filters)
+                .environment(state)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 12)
             }
         }
     }
 
-    /// Icon tabs, as at the top of Xcode's inspector; ⌘⌥1–4 in the View menu do the same.
-    private var tabBar: some View {
+    /// Icon tabs, as at the top of Xcode's inspector; ⌘⌥1–4 in the View menu do the same. A
+    /// red dot on a tab whose settings change in the clip, like the rows' own (step 40b), and
+    /// on the right the switch for only those settings.
+    private func tabBar(animatedTracks: Set<Track.Name>) -> some View {
         HStack(spacing: 20) {
             ForEach(InspectorTab.allCases, id: \.self) { tab in
+                let animated = !animatedTracks.isDisjoint(with: tab.tracks)
                 Button { state.inspectorTab = tab } label: {
                     Image(systemName: tab.symbol)
                         .symbolVariant(state.inspectorTab == tab ? .fill : .none)
                         .foregroundStyle(state.inspectorTab == tab ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                         .frame(width: 24, height: 20)
+                        .overlay(alignment: .topTrailing) {
+                            if animated {
+                                Circle().fill(.red).frame(width: 5, height: 5)
+                            }
+                        }
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .help("\(tab.name): \(tab.contents.lowercased())")
+                .help("\(tab.name): \(tab.contents.lowercased())" + (animated ? ". Some of it changes in the clip." : ""))
                 .accessibilityLabel(tab.name)
+                .accessibilityValue(animated ? "Animated" : "")
                 .accessibilityAddTraits(state.inspectorTab == tab ? .isSelected : [])
             }
         }
         .font(.system(size: 14))
         .frame(maxWidth: .infinity)
+        .overlay(alignment: .trailing) { animatedSwitch }
         .padding(.vertical, 6)
+    }
+
+    /// "Only animated" (step 40b, After Effects' U): only the rows that change in the clip.
+    /// Greyed out while nothing changes; View → Show Only Animated Settings does the same.
+    private var animatedSwitch: some View {
+        // Shown off while nothing changes, whatever the switch was left at.
+        let on = state.filtersInspector
+        return Button { state.showsOnlyAnimated = !on } label: {
+            Image(systemName: "line.3.horizontal.decrease.circle")
+                .symbolVariant(on ? .fill : .none)
+                .foregroundStyle(on ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .frame(width: 24, height: 20)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(!state.timeline.animatesAnything)
+        .help(on ? "Show every setting again." : "Show only the settings that change in the clip.")
+        .accessibilityLabel("Only Animated Settings")
+        .accessibilityValue(on ? "On" : "Off")
+        .padding(.trailing, 8)
     }
 
     /// What the rows mark (step 38c): what the selected key changes (none while playing), and

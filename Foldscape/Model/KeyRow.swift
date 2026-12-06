@@ -17,6 +17,12 @@ nonisolated enum KeyRow: Hashable {
         }
     }
 
+    /// The row among `rows` that stands for `track` (step 40b): the track's own row if its
+    /// lane is open, else its lane, else All keys (the lanes folded away).
+    static func showing(_ track: Track.Name, in rows: [KeyRow]) -> KeyRow {
+        [.track(track), .lane(Lane.showing(track))].first { rows.contains($0) } ?? .allKeys
+    }
+
     /// The rows from the top: All keys, then, unless the lanes are folded away, each lane
     /// followed by its tracks when it is open.
     static func shown(lanes: Bool, open: Set<Lane>) -> [KeyRow] {

@@ -11,6 +11,26 @@ extension AppState {
 
     func goToStart() { currentTime = 0 }
 
+    /// An inspector heading's ◀ or ▶ (step 40b): `track`'s key before or after the cursor,
+    /// selected in the strip so the tint and the key controls act on that track.
+    func goToKey(of track: Track.Name, forward: Bool) {
+        let time = forward ? timeline.nextKeyTime(after: currentTime, in: [track])
+                           : timeline.previousKeyTime(before: currentTime, in: [track])
+        guard let time else { return }
+        currentTime = time
+        selectedRow = KeyRow.showing(track, in: keyRows)
+    }
+
+    /// A heading's hollow ◆: a key in `track` at the cursor, selected like a jump's.
+    func addKey(of track: Track.Name) {
+        addKey(in: .track(track))
+        selectedRow = KeyRow.showing(track, in: keyRows)
+    }
+
+    /// Whether the inspector shows only the rows that change in the clip: the switch is on and
+    /// something does change (with nothing animated it would hide every row).
+    var filtersInspector: Bool { showsOnlyAnimated && timeline.animatesAnything }
+
     /// The selected key: the selected row's key at the cursor, or else the All keys row's. The
     /// strip's key controls and Delete Key act on it.
     var keyAtCursor: Timeline.Moment? {

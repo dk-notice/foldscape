@@ -184,6 +184,10 @@ final class AppState {
     var showsMixer = UserDefaults.standard.object(forKey: "showsMixer") as? Bool ?? true {
         didSet { UserDefaults.standard.set(showsMixer, forKey: "showsMixer") }
     }
+    /// Whether the mixer shows its weight per track (step 39), remembered like `showsMixer`.
+    var showsMixerWeights = UserDefaults.standard.bool(forKey: "showsMixerWeights") {
+        didSet { UserDefaults.standard.set(showsMixerWeights, forKey: "showsMixerWeights") }
+    }
     /// Whether the timeline shows its five lanes under the All keys row (step 38a), remembered
     /// like `showsMixer`.
     var showsLanes = UserDefaults.standard.object(forKey: "showsTimelineLanes") as? Bool ?? true {

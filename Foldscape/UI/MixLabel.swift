@@ -26,6 +26,15 @@ struct MixLabel: View {
         }
         let mixer = state.mixer
         guard mixer.isMixing, let b = mixer.b else { return nil }
-        return "Showing mix · \(Int((mixer.amount * 100).rounded())) % towards \(b.name) · the inspector shows A"
+        return "Showing mix · \(Int((mixer.amount * 100).rounded())) % towards \(b.name)\(Self.weights(of: mixer)) · the inspector shows A"
+    }
+
+    /// The tracks not taking the whole mix (step 39): " · Shape stays A, Sky 50 %", or nothing.
+    static func weights(of mixer: Mixer) -> String {
+        let held = Mixer.Channel.tracks.filter { mixer.weights[$0] < 1 }.map { track in
+            let weight = mixer.weights[track]
+            return weight == 0 ? "\(track.mixerTitle) stays A" : "\(track.mixerTitle) \(Int((weight * 100).rounded())) %"
+        }
+        return held.isEmpty ? "" : " · " + held.joined(separator: ", ")
     }
 }

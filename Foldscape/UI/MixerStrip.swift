@@ -11,9 +11,14 @@ struct MixerStrip: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            mixerRow
-                .disabled(!state.mixerApplies)
-                .help(state.mixerApplies ? "" : "The mixer works on a key: between keys and while playing the picture is the timeline's.")
+            Group {
+                mixerRow
+                if state.showsMixerWeights {
+                    MixerWeightsRow(state: state).disabled(state.mixer.b == nil)
+                }
+            }
+            .disabled(!state.mixerApplies)
+            .help(state.mixerApplies ? "" : "The mixer works on a key: between keys and while playing the picture is the timeline's.")
             Divider().padding(.horizontal, 12)
             TimelineRow(state: state)
         }
@@ -48,6 +53,11 @@ struct MixerStrip: View {
             Button("Swap A and B") { FileMenu.afterEditing { state.swapMixerEnds() } }
                 .disabled(!state.canSwapMixerEnds)
                 .help("Edit B: it becomes the current scene. The picture stays the same (⇧⌘K).")
+            Toggle(isOn: Bindable(state).showsMixerWeights) {
+                Label("Tracks", systemImage: "slider.horizontal.3")
+            }
+            .toggleStyle(.button)
+            .help("Show a weight per track: take some of B's parts and keep A's others, such as B's colors on A's shape.")
         }
         .controlSize(.small)
         .padding(.horizontal, 12)

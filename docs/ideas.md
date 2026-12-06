@@ -14,7 +14,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - Mixer: more than two channels → if the A↔B crossfader leaves the owner wanting more. Two-way was
   chosen first (owner, 12a): averaging several fractals tends to mush, and the timeline blends two
   keys at a time anyway. (A weight per track was built in step 39.)
-- Timeline ruler zoom (12d): key marks are small targets on a narrow strip → **Planned: step 40a**.
 - **Timeline lanes, later** (from step 36's research, [research/timeline-lanes.md](research/timeline-lanes.md),
   where each has its source; not part of Batch 4):
   - Behaviors on a lane: Spin, Sway, Breathe as bars with a speed and an amount, added on top of the

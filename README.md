@@ -36,7 +36,7 @@ renders from older versions keep opening.
   thin lens for depth of field; a post stack (exposure, tone curve, color grade, vignette, grain) and
   HDR highlights on screens that can show them.
 - **Mixer and timeline:** blend any two scenes with a crossfader (even different shapes), or put
-  scenes on a timeline as keys, on eight tracks that each play on their own (shown as five lanes), and play the blend.
+  scenes on a timeline as keys, on eight tracks that each play on their own (shown as five lanes that open into their tracks, on a ruler that zooms), and play the blend.
 - **Output:** final images at window size, HD, 4K, 8K or a custom size (PNG, 16-bit PNG, HDR HEIC, OpenEXR) and videos (PNG sequences,
   H.264, HEVC 10-bit, ProRes 422 HQ). Renders repeat exactly: the same scene always gives the same picture.
 - **Files:** scenes save as `.foldscape` files; final PNG and HEIC renders carry their scene inside, so

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 39 done)
+Updated: 2026-12-05 (step 40a done)
 Last workflow retro: 2026-12-05, afternoon (`/workflow-retro`, after step 38c; the next one covers what came after)
 
 <!-- template:start state-rules -->
@@ -47,14 +47,17 @@ Keeping it short without losing anything:
   for what the selected key changes, on headings too; a lane's key opens its tab). 38d done: full
   turns, a Turns box on a Camera or Shape lane's key; the shape spins about the world's up axis
   (owner chose it, 2026-12-05). Step 39 done: a weight per track in the mixer (Shape, Surface,
-  Lights, Sky; bars, owner chose 2026-12-05; `docs/features/mixer.md`). The mixer working between
-  keys on tracks without keys went to step 40's list, mixes between unrelated symmetries to step 42
-  (owner agreed).
+  Lights, Sky; bars, owner chose 2026-12-05; `docs/features/mixer.md`); mixes between unrelated
+  symmetries went to step 42 (owner agreed). Step 40 split in four (owner agreed 2026-12-05;
+  `docs/plan.md`): value strips parked, and the mixer keeps resting between keys for every track
+  (owner decided). 40a done: Shape, Light and Look open into a row per track with its own keys,
+  and the ruler zooms (−, +, Fit, pinch) and scrolls (`docs/features/timeline-and-video.md`).
 - **No CI** (owner, 2026-12-05): step 38b-2 (CI on GitHub) was dropped. GitHub's virtual Macs
   have no real GPU, so CI could only run part of the tests and made steps wait. The attempt is
   tagged `ci-attempt-2026-12-05`; `docs/plan.md`, step 38b-2, says what was found.
-- **Next:** step 40 (polish and cleanup, then Batch 4's end checks and `v1.4`). The reopened-file
-  key cameras (`docs/bugs.md`) waits for its own session. Start each with `/next-step`.
+- **Next:** step 40b (inspector navigation: ◀ ◆ ▶ on section headings, a switch for only the
+  animated settings), then 40c (cleanup and model-to-GPU checks) and 40d (Batch 4's end checks and
+  `v1.4`). The reopened-file key cameras (`docs/bugs.md`) waits for its own session. Start each with `/next-step`.
 
 ## Where things are
 
@@ -101,7 +104,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
   they are written out again (`docs/howto.md`, "Adding a scene part").
 - **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, timeline cursor,
-  the selected lane, the mixer's Tracks line, the Move picker, the shown light, the remembered headlight, Solo) live in `AppState`: not saved, not undone. Undo covers
+  the selected key row, the open lanes, the mixer's Tracks line, the Move picker, the shown light, the remembered headlight, Solo) live in `AppState`: not saved, not undone (the ruler's zoom is the strip's own view state: a pinch changes it at gesture rate). A test that changes a remembered preference puts it back: the test host is the app and shares its preferences. Undo covers
   everything in the scene but the camera; one user action is one undo step. Where an edit at the
   cursor goes and what undo puts back are `SceneDocument`'s rules (`SceneDocumentTests`).
 - **Inspector:** a section's Reset is listed in the model (`Material` halves, `Fractal.Section`,

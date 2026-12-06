@@ -103,6 +103,25 @@ struct ExtraLightTests {
         #expect(mixer.applied(to: a).lighting.lights.count == 2)
     }
 
+    /// With "only animated" on, the Lights section shows only the picked light's rows: when the
+    /// picked light doesn't change in the clip but another does, that one is shown instead, so
+    /// the section isn't left as a heading and an empty picker.
+    @Test func filteringShowsALightThatChanges() {
+        var document = SceneDocument()
+        var lit = SceneModel()
+        lit.lighting.lights = [Light.fill(for: lit.lighting), Light.fill(for: lit.lighting)]
+        document.addKey(lit, at: 0)
+        lit.lighting.lights[1].brightness = 0.1
+        document.addKey(lit, at: 2)
+        let animated = document.timeline.animatedPaths()
+        let lighting = lit.lighting
+        #expect(lighting.animatedLight(insteadOf: .sun, animated: animated) == .extra(1))
+        #expect(lighting.animatedLight(insteadOf: .extra(0), animated: animated) == .extra(1))
+        #expect(lighting.animatedLight(insteadOf: .extra(1), animated: animated) == nil)  // already shown
+        #expect(lighting.animatedLight(insteadOf: .sun, animated: ["camera.distance"]) == nil)  // no light changes
+        #expect(lighting.animatedLight(insteadOf: .extra(0), animated: ["sunColour"]) == .sun)
+    }
+
     // MARK: Undo
 
     @Test func addingAndRemovingAreOneUndoStepEach() {

@@ -102,7 +102,9 @@ and [Timeline menu](../controls.md#timeline).
   → Show Only Animated Settings) shows only the rows with a red dot. A section with nothing
   animated goes, one with something animated shows open even if it was closed (and is closed
   again after), notes and button rows go, and a tab with nothing animated says `Nothing on this
-  tab changes in the clip.` A red dot on a tab's icon says something on it changes. The switch is
+  tab changes in the clip.` The Lights section shows one light's rows at a time, so when the
+  picked light doesn't change but another does, it switches to that one. A red dot on a tab's icon
+  says something on it changes. The switch is
   greyed out while nothing changes, and it is off at each launch.
 - **Play** (Space or ⌥Space) plays from the cursor in real time (from the beginning when the cursor is at the end). **Loop** (on by default) starts
   again at the end. **Smooth camera** (on by default) flows the camera through the keys on a curve;

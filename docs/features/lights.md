@@ -140,7 +140,8 @@ about 25–28% per light.
 - `ExtraLightTests`: saved and older files (no extra lights); at most three, clamped; missing fields
   keep their defaults; the fill light faces away from the sun; blends (fade in, kinds swapping in the
   dark, same kinds setting by setting, mixer ends exact); adding and removing are one undo step each;
-  a typed azimuth wraps round.
+  a typed azimuth wraps round; with Show Only Animated Settings on, a light that changes in the clip
+  is shown when the picked one doesn't.
   On the GPU: an extra directional light draws the same picture as the sun (within 1e-4); a headlight
   with fall-off 1 alone gives 0.5 × brightness × (5 / d)² in the middle of a box face; a red and a blue light show at
   once.

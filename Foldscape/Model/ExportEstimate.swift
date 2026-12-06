@@ -3,7 +3,7 @@ import Foundation
 /// How long a final render or a video will take, worked out from a short trial render
 /// (`ExportTrial`): the trial gives the GPU's seconds per pixel per sample for these very
 /// scenes, and the rest is arithmetic. Saving and movie making aren't trialled; they cost
-/// measured constants per megapixel (export timing a, M4 Max, HD frames of the default scene).
+/// measured constants per megapixel (M4 Max, HD frames of the default scene).
 ///
 /// Why a trial and not the window's own timing (as before): a video's frames can differ ten
 /// times in cost along a clip that flies in, and the window's time included its denoiser below
@@ -32,7 +32,7 @@ nonisolated enum ExportEstimate {
     /// Seconds for `frames` pictures of `pixels` at `samples`, each saved, then made into a
     /// movie if `movie`. `secondsPerPixelSample` is the trial's average over its scenes.
     ///
-    /// A video writes up to `savesAtOnce` frames while the next renders (export timing b), so
+    /// A video writes up to `savesAtOnce` frames while the next renders, so
     /// after the first frame each costs its render or its share of the saves, whichever is
     /// longer, and only the last save adds its whole time. A still (one frame) is render + save.
     static func seconds(secondsPerPixelSample: Double, pixels: SIMD2<Int>, samples: Int, frames: Int = 1,

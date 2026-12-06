@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The mixer's second line (step 39), shown by its Tracks button: one bar per track B carries,
+/// The mixer's second line, shown by its Tracks button: one bar per track B carries,
 /// how much of the mix each takes (`Mixer.Weights`). Shape at 0 % gives B's colors and light on
 /// A's shape. Each drag is one undo step, like the main slider.
 struct MixerWeightsRow: View {
@@ -14,8 +14,9 @@ struct MixerWeightsRow: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 14) { bars }
             Grid(horizontalSpacing: 14, verticalSpacing: 6) {
-                GridRow { bar(.shape); bar(.surface) }
-                GridRow { bar(.lights); bar(.sky) }
+                let tracks = Mixer.Channel.tracks
+                GridRow { bar(tracks[0]); bar(tracks[1]) }
+                GridRow { bar(tracks[2]); bar(tracks[3]) }
             }
         }
         .controlSize(.small)

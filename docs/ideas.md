@@ -117,7 +117,17 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   changes; (2) the Mixer and Timeline menus read `timeline` and `mixer` in the App body, so every menu
   rebuilds per mouse event while scrubbing: move them into `Commands` structs reading a few stored
   facts (has keys, key at cursor, can keep mix …) that change only when a fact flips; (3) the ruler
-  redraws all key marks and ticks on every inspector edit.
+  redraws all key marks and ticks on every inspector edit. Step 40c-2's efficiency review (read
+  from the code, not profiled) added: (4) each mark's hover text (`changeSummary`) is rebuilt on
+  every ruler redraw, and the inspector's marks (`animatedPaths`, then `SettingMarks.covers` per
+  row) on every inspector redraw: keep both per timeline; (5) the strip and the inspector each
+  keep a `KeyChangeCache`, and a slider edit on a key misses both, so the JSON comparison runs
+  about 8 times per mouse event: share one cache and keep each key's saved values; (6)
+  `Timeline.moments(in:)` is built ~40 times per scrub event; (7) between keys each track blends
+  the whole scene and copies only its part, and the lights' camera yaws are worked out even when
+  no light follows the camera (an `@autoclosure` in `Blend.swift` would skip them). Step 40c-2
+  took only the identical-result ones that add no state (the camera at the frame's own time
+  worked out once, fewer rebuilds, cached track lookups).
 
 - **Frames on a network share** (20b): `VideoFolder.finishedFrames` checks each frame's file one by one,
   2–3 times per start, on the main thread. Microseconds on the Mac's own disk; on a NAS share about a
@@ -346,7 +356,9 @@ checked against the code the same day). Claude's view on each is in brackets.
 
 - **Step numbers in code comments** (~200 mention "step N" or "owner asked"): the why and the maths are
   worth keeping; the history goes stale and belongs in git → a later cleanup step,
-  one area at a time.
+  one area at a time. Done in step 40c-2 for Batch 4's own timeline, lane, mark and mixer-weight files
+  ("files from before step 37a" stays: it names a file format); `AppState`, the `Inspector` files,
+  `MixLabel`, `CameraPath` and the rest of the code still have them.
 - **`MovieWriter` in `UI/`**: AVFoundation encoding, no Metal, no timeline; could move out of the UI
   layer. `VideoRender` stays in `UI/` because it holds the timeline, which the renderer must never see.
   Left in step 40c-1 (Claude's view): the three layer folders are fixed, and neither Model (no

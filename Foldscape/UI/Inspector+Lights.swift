@@ -106,7 +106,7 @@ extension Inspector {
                          : light.distanceAhead > 0 ? "Headlight, ahead of the camera" : "Headlight, at the camera")
                         .foregroundStyle(.secondary)
                 }
-                .marked(lightMark(choice, "lights[#].kind", "lights[#].kind"))
+                .marked(lightMark(choice, extra: "lights[#].kind"))
             }
             if light.kind == .directional {
                 angleRow("Azimuth", value: lightValue(choice, \.azimuth, actionName: "Change \(noun) Azimuth"),
@@ -128,7 +128,7 @@ extension Inspector {
             if light.kind == .headlight {
                 lightNumberRow("Distance", choice, \.distanceAhead, noun: noun,
                                bar: .headlightDistance,
-                               mark: lightMark(choice, "lights[#].distanceAhead", "lights[#].distanceAhead"),
+                               mark: lightMark(choice, extra: "lights[#].distanceAhead"),
                                help: "How far ahead of the camera the headlight sits; 1 is at the target. 0: flat light, no shadows. Further: a lantern among the shapes, casting shadows.")
                 lightNumberRow("Size", choice, \.size, noun: noun, bar: .headlightSize,
                                unit: "°",
@@ -138,16 +138,16 @@ extension Inspector {
                     .opacity(light.distanceAhead <= 0 ? 0.5 : 1)
                 lightNumberRow("Beam width", choice, \.beamWidth, noun: noun,
                                bar: .beamWidth, unit: "°",
-                               mark: lightMark(choice, "lights[#].beamWidth", "lights[#].beamWidth"),
+                               mark: lightMark(choice, extra: "lights[#].beamWidth"),
                                help: "How wide the beam spreads around the way the camera looks. Narrow: a spotlight. Wide: a floodlight. 360 lights every way.")
                 lightNumberRow("Soft edge", choice, \.beamEdge, noun: noun, bar: .beamEdge,
-                               mark: lightMark(choice, "lights[#].beamEdge", "lights[#].beamEdge"),
+                               mark: lightMark(choice, extra: "lights[#].beamEdge"),
                                help: "0: the beam ends in a sharp circle. 1: it fades gently from the middle. Grayed out for a 360 beam, which has no edge.")
                     .disabled(light.beamWidth >= Light.allRoundBeam)
                     .opacity(light.beamWidth >= Light.allRoundBeam ? 0.5 : 1)
                 lightNumberRow("Fall-off", choice, \.falloff, noun: noun,
                                bar: .headlightFalloff,
-                               mark: lightMark(choice, "lights[#].falloff", "lights[#].falloff"),
+                               mark: lightMark(choice, extra: "lights[#].falloff"),
                                help: "0: near and far lit alike, a gentle fill light. 1: like a real lamp, bright up close and fading with distance.")
             }
             lightNumberRow("Brightness", choice, \.brightness, noun: noun,
@@ -183,13 +183,16 @@ extension Inspector {
     /// The `SettingName` path of one of the shown light's values: the sun's own name
     /// ("sunAzimuth"), or an extra light's with its index in place of `#` ("lights[1].azimuth").
     /// The sun is always directional, so a headlight's value has no sun name: both are the extra
-    /// light's then.
+    /// light's then (`extra:` alone).
     private func lightMark(_ choice: LightChoice, _ sun: String, _ extra: String) -> String {
         switch choice {
         case .sun: sun
         case .extra(let index): extra.replacingOccurrences(of: "#", with: "\(index)")
         }
     }
+
+    /// A value only an extra light has: it has no sun name, so the extra light's path is passed for both.
+    private func lightMark(_ choice: LightChoice, extra: String) -> String { lightMark(choice, extra, extra) }
 
     /// One number of a light, made safe by the light's own `clamped()`: a typed azimuth wraps
     /// round (270 → −90), the rest stop at their ends. Reads and writes check the light is there,

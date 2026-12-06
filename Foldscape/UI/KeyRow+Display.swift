@@ -1,7 +1,7 @@
 import Foundation
 
-/// How the timeline's rows of keys (`KeyRow`: All keys, a lane, or one track of an opened lane,
-/// steps 38a and 40a) appear on screen: names for labels, tooltips and undo.
+/// How the timeline's rows of keys (`KeyRow`: All keys, a lane, or one track of an opened lane)
+/// appear on screen: names for labels, tooltips and undo.
 extension KeyRow {
     /// The row's label.
     var title: String {
@@ -15,6 +15,9 @@ extension KeyRow {
     /// What one of its keys is called: "Camera key", "Placement key", or plain "Key".
     var keyName: String { self == .allKeys ? "Key" : "\(title) key" }
 
+    /// The row's kind in a sentence: "track" for one track, "lane" otherwise.
+    var kind: String { if case .track = self { "track" } else { "lane" } }
+
     var addKeyName: String { self == .allKeys ? "Add Key" : "Add \(title) Key" }
 
     /// Undo's name and the row's menu item for removing all its keys.
@@ -26,7 +29,7 @@ extension KeyRow {
         }
     }
 
-    /// The inspector tab a click on one of its keys opens (step 38c): the lane's own, nothing
+    /// The inspector tab a click on one of its keys opens: the lane's own, nothing
     /// for All keys, which leaves the tab alone.
     var inspectorTab: InspectorTab? {
         switch self {
@@ -58,7 +61,7 @@ extension Lane {
         }
     }
 
-    /// The inspector tab a click on one of its keys opens (step 38c): its own, and Camera for
+    /// The inspector tab a click on one of its keys opens: its own, and Camera for
     /// Look, whose lens and post settings are on the Camera tab.
     var inspectorTab: InspectorTab {
         switch self {
@@ -82,20 +85,6 @@ extension Lane {
 }
 
 extension Track.Name {
-    /// On screen: a track row's label (step 40a), the mixer's weights and its note on the picture.
-    var title: String {
-        switch self {
-        case .camera: "Camera"
-        case .placement: "Placement"
-        case .shape: "Shape"
-        case .surface: "Surface"
-        case .lights: "Lights"
-        case .sky: "Sky"
-        case .lens: "Lens"
-        case .post: "Post"
-        }
-    }
-
     /// What its keys hold, for a track row's tooltips and the mixer's weights.
     var contents: String {
         switch self {

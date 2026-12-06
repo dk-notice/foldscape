@@ -1,6 +1,6 @@
 import AppKit
 
-/// Moving the timeline's cursor (step 12d). The cursor is a viewing choice: none of this is
+/// Moving the timeline's cursor. The cursor is a viewing choice: none of this is
 /// saved or undone. The undoable key edits are in `AppState` beside the other edits.
 extension AppState {
     /// The key before the cursor, or the start.
@@ -11,7 +11,7 @@ extension AppState {
 
     func goToStart() { currentTime = 0 }
 
-    /// An inspector heading's ◀ or ▶ (step 40b): `track`'s key before or after the cursor,
+    /// An inspector heading's ◀ or ▶: `track`'s key before or after the cursor,
     /// selected in the strip so the tint and the key controls act on that track.
     func goToKey(of track: Track.Name, forward: Bool) {
         let time = forward ? timeline.nextKeyTime(after: currentTime, in: [track])
@@ -43,8 +43,7 @@ extension AppState {
     /// The selected key: the selected row's key at the cursor, or else the All keys row's. The
     /// strip's key controls and Delete Key act on it.
     var keyAtCursor: Timeline.Moment? {
-        let tracks = selectedKeyRow.tracks
-        return timeline.momentIndex(at: currentTime, in: tracks).map { timeline.moments(in: tracks)[$0] }
+        timeline.moment(at: currentTime, in: selectedKeyRow.tracks)
     }
 
     /// `selectedRow` while it is shown and has a key at the cursor; All keys otherwise, so

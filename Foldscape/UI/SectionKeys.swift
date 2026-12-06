@@ -1,23 +1,22 @@
 import SwiftUI
 
-/// ◀ ◆ ▶ on an inspector section's heading (step 40b, from Premiere's and After Effects' key
+/// ◀ ◆ ▶ on an inspector section's heading (from Premiere's and After Effects' key
 /// navigator beside each setting): ◀ and ▶ jump to the section's track's key before or after the
 /// cursor; ◆ is filled while the cursor is on one of its keys, and hollow it adds one there. A
-/// filled ◆ does nothing: Delete Key deletes, so a misclick can't lose a key (owner, 2026-12-05).
+/// filled ◆ does nothing: Delete Key deletes, so a misclick can't lose a key (a decision on
+/// docs/features/timeline-and-video.md).
 /// Shown only while the track has keys, so the headings of tracks that don't move stay plain.
 struct SectionKeys: View {
     let track: Track.Name
     let state: AppState
 
     var body: some View {
-        let timeline = state.timeline
-        if !timeline.track(track).keys.isEmpty {
-            // One pass over the track's own keys: the inspector redraws at drag rate.
-            let time = state.currentTime, playing = state.isPlaying, half = Timeline.minimumGap / 2
-            let times = timeline.track(track).keys.map(\.time)
-            let onKey = times.contains { abs($0 - time) <= half }
-            let before = times.contains { $0 < time - half }
-            let after = times.contains { $0 > time + half }
+        let shown = state.timeline.track(track)
+        if !shown.keys.isEmpty {
+            // The track's own keys, not merged moments: the inspector redraws at drag rate.
+            let time = state.currentTime, playing = state.isPlaying
+            let onKey = shown.keyIndex(at: time) != nil
+            let before = shown.hasKey(before: time), after = shown.hasKey(after: time)
             HStack(spacing: 2) {
                 button("arrowtriangle.left.fill", help: "Go to the \(track.title) track's key before the cursor.",
                        label: "Previous \(track.title) key") {

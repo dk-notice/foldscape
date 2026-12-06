@@ -1,15 +1,15 @@
 import SwiftUI
 
-/// The timeline's part of the strip under the picture (step 12d; lanes step 38a). A line of
+/// The timeline's part of the strip under the picture. A line of
 /// controls: play, the cursor's time, Loop, Smooth camera, Add Key, the selected key (its time
 /// and easing, Delete) and the animation's length. Under it the ruler, full width, with the All
 /// keys row and the five lanes (`Lane`), each labelled on the left with a + that keys only that
 /// lane; the arrow beside All keys folds the lanes away, and the arrow beside a lane of two
-/// tracks opens it into a row per track, each with its own + (step 40a). Key edits go through `AppState` and can
-/// be undone; the cursor, the selected key and folding are viewing choices.
+/// tracks opens it into a row per track, each with its own +. Key edits go through `AppState`
+/// and can be undone; the cursor, the selected key and folding are viewing choices.
 struct TimelineRow: View {
     @Bindable var state: AppState
-    /// The ruler's zoom (step 40a): 1 shows the whole clip. A viewing choice, not saved.
+    /// The ruler's zoom: 1 shows the whole clip. A viewing choice, not saved.
     @State private var zoom: CGFloat = 1
     /// The ruler's width, for the zoom buttons' limits.
     @State private var rulerWidth: CGFloat = 0
@@ -31,7 +31,6 @@ struct TimelineRow: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
     }
-
 
     /// One line when the strip is wide enough; otherwise two, the key controls on the second, so
     /// nothing is cut off in a narrow window.
@@ -58,28 +57,28 @@ struct TimelineRow: View {
     }
 
     @ViewBuilder private var playbackControls: some View {
-            Text("Timeline").font(.headline).fixedSize()
-            Button { state.togglePlayback() } label: {
-                Image(systemName: state.isPlaying ? "pause.fill" : "play.fill")
-                    .frame(width: 14)
-            }
-            .disabled(!state.canPlay)
-            .help(state.isPlaying ? "Pause (Space)" : "Play from the cursor (Space)")
-            .accessibilityLabel(state.isPlaying ? "Pause" : "Play")
-            cursorTime
-            Toggle(isOn: Binding(get: { state.loops }, set: { state.setLoops($0) })) {
-                Image(systemName: "repeat")
-            }
-            .toggleStyle(.button)
-            .help("Loop: start again at the end")
-            .accessibilityLabel("Loop")
-            Toggle(isOn: Binding(get: { state.timeline.cameraPath == .smooth },
-                                 set: { state.setCameraPath($0 ? .smooth : .straight) })) {
-                Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
-            }
-            .toggleStyle(.button)
-            .help("Smooth camera: on, the camera flows through the keys on a curve; off, it goes straight from key to key and turns at each")
-            .accessibilityLabel("Smooth Camera Path")
+        Text("Timeline").font(.headline).fixedSize()
+        Button { state.togglePlayback() } label: {
+            Image(systemName: state.isPlaying ? "pause.fill" : "play.fill")
+                .frame(width: 14)
+        }
+        .disabled(!state.canPlay)
+        .help(state.isPlaying ? "Pause (Space)" : "Play from the cursor (Space)")
+        .accessibilityLabel(state.isPlaying ? "Pause" : "Play")
+        cursorTime
+        Toggle(isOn: Binding(get: { state.loops }, set: { state.setLoops($0) })) {
+            Image(systemName: "repeat")
+        }
+        .toggleStyle(.button)
+        .help("Loop: start again at the end")
+        .accessibilityLabel("Loop")
+        Toggle(isOn: Binding(get: { state.timeline.cameraPath == .smooth },
+                             set: { state.setCameraPath($0 ? .smooth : .straight) })) {
+            Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+        }
+        .toggleStyle(.button)
+        .help("Smooth camera: on, the camera flows through the keys on a curve; off, it goes straight from key to key and turns at each")
+        .accessibilityLabel("Smooth Camera Path")
     }
 
     private var lengthBox: some View {
@@ -138,8 +137,7 @@ struct TimelineRow: View {
     /// keys, and right-click to clear it. A lane of two tracks has the arrow that opens it; a
     /// track's label is indented under its lane's.
     private func rowLabel(_ row: KeyRow) -> some View {
-        let isEmpty = state.timeline.moments(in: row.tracks).isEmpty
-        let kind = if case .track = row { "track" } else { "lane" }
+        let isEmpty = row.tracks.allSatisfy { state.timeline.track($0).keys.isEmpty }
         return HStack(spacing: 2) {
             switch row {
             case .lane(let lane) where lane.opens: openArrow(lane)
@@ -151,7 +149,7 @@ struct TimelineRow: View {
             }
             .buttonStyle(.borderless)
             .disabled(!state.canAddKey(in: row))
-            .help("Key the \(row.title) \(kind) at the cursor: \(row.contents) as they are here")
+            .help("Key the \(row.title) \(row.kind) at the cursor: \(row.contents) as they are here")
             .accessibilityLabel(row.addKeyName)
             Text(row.title)
                 .foregroundStyle(isEmpty ? .tertiary : .primary)
@@ -207,7 +205,7 @@ struct TimelineRow: View {
             .help("Record the scene as it is here, camera included, as a key in every lane at the cursor (⌥⌘K)")
         Group {
             seconds(NumberField(label: "Key time", value: keyTime(key, row: row), format: Self.secondsFormat),
-                    label: row == .allKeys ? "Key" : row.keyName, labelWidth: 84)
+                    label: row.keyName, labelWidth: 84)
                 .help("This key's time; type one to move it")
             Picker("Easing", selection: Binding(get: { key?.easing ?? .steady },
                                                 set: { easing in key.map { state.setEasing(easing, ofKey: $0.id, in: row) } })) {
@@ -227,21 +225,22 @@ struct TimelineRow: View {
         .disabled(!state.canDeleteKey)
     }
 
-    /// Whole turns on the way to the next key (step 38d): a Camera key's orbit, a Shape key's
+    /// Whole turns on the way to the next key: a Camera key's orbit, a Shape key's
     /// spin about the up axis (or a Placement track's). Greyed out on All keys, on other rows and
     /// on a row's last key.
     private func turnsBox(_ key: Timeline.Moment?, row: KeyRow) -> some View {
+        let range = Double(Track.Key.turnsRange.lowerBound)...Double(Track.Key.turnsRange.upperBound)
         let turns = Binding<Double>(get: { Double(state.turnsAtCursor) },
                                     set: { value in
                                         guard let key, value.isFinite else { return }
-                                        let whole = Int(value.rounded().clamped(to: Double(Track.Key.turnsRange.lowerBound)...Double(Track.Key.turnsRange.upperBound)))
+                                        let whole = Int(value.rounded().clamped(to: range))
                                         state.setTurns(whole, ofKey: key.id, in: row)
                                     })
         return HStack(spacing: 3) {
             Text("Turns").foregroundStyle(.secondary).fixedSize()
             NumberField(label: "Turns", value: turns, format: .number.precision(.fractionLength(0)))
                 .frame(width: 30)
-            Stepper("Turns", value: turns, in: Double(Track.Key.turnsRange.lowerBound)...Double(Track.Key.turnsRange.upperBound))
+            Stepper("Turns", value: turns, in: range)
                 .labelsHidden()
         }
         .disabled(!state.canSetTurns)

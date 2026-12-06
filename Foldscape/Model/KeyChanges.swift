@@ -1,7 +1,7 @@
 import Foundation
 
-/// What a key changes against its track's key before it, as lines for the key's tooltip
-/// (step 38b): "Yaw -126° → -66°", "Plane 3 color changed". The two keys' settings are compared
+/// What a key changes against its track's key before it, as lines for the key's tooltip:
+/// "Yaw -126° → -66°", "Plane 3 color changed". The two keys' settings are compared
 /// value by value in their saved form, the same way `EverySettingTests` finds every setting, so
 /// a setting added to the model is compared the day it is added; its on-screen name comes from
 /// `SettingName`.
@@ -54,7 +54,7 @@ nonisolated extension Track.Name {
     }
 
     /// The paths of the values that differ from `before` to `after` in this track, for the
-    /// inspector's marks (step 38c). A list of numbers names each changed item ("camera.target[0]"
+    /// inspector's marks. A list of numbers names each changed item ("camera.target[0]"
     /// for its x), so a mark can go on one axis's row; a row for the whole list (a color) matches
     /// any of them (`SettingMarks.covers`). Exact: a change too small for the hover list still counts.
     func changedPaths(from before: SceneModel, to after: SceneModel) -> Set<String> {
@@ -175,8 +175,8 @@ nonisolated extension Timeline {
         for name in names {
             let keys = track(name).keys
             guard let k = track(name).keyIndex(at: time) else { continue }
-            let title = name.rawValue.prefix(1).uppercased() + name.rawValue.dropFirst()
-            // Whole turns on the way to the next key (step 38d), said on the key that has them.
+            let title = name.title
+            // Whole turns on the way to the next key, said on the key that has them.
             let onward = keys[k].turns != 0 && k + 1 < keys.count ? [Self.turnsLine(keys[k].turns)] : []
             if k == 0 {
                 firsts.append(title)

@@ -40,7 +40,7 @@ final class AppState {
             commitMovingCamera()  // into the scene at the old cursor, where it was moved
             let time = newValue.clamped(to: 0...timeline.length)
             // A lane's or track's key stays selected only while the cursor stays on it.
-            if abs(time - cursorTime) > Timeline.minimumGap / 2 { selectedRow = .allKeys }
+            if !Timeline.isSameMoment(time, cursorTime) { selectedRow = .allKeys }
             cursorTime = time
         }
     }
@@ -423,10 +423,19 @@ final class AppState {
         var next = document
         next.deleteKey(at: i, in: row.tracks)
         set(next, actionName: "Delete Key")
-        // Cameras aren't undone, so `set` kept the old live view; the deleted key's comes with
-        // its scene (not undone either: undoing brings the key back, and the key its camera).
-        if timeline.track(.camera).keys.isEmpty { liveScene.camera = next.liveScene.camera }
+        handBackLiveCamera(from: next)
         dropSelectionWithoutKey()
+    }
+
+    /// After deleting or clearing keys: cameras aren't undone, so `set` kept the old live view;
+    /// once the Camera track has no keys, the view at the cursor (in `next`) becomes the live
+    /// camera, as the rest of the scene does (not undone either: undoing brings the keys back,
+    /// and each key its camera).
+    private func handBackLiveCamera(from next: SceneDocument) {
+        // Only when it differs: `liveScene` is observed, and a clear of another lane leaves it as it was.
+        if timeline.track(.camera).keys.isEmpty, liveScene.camera != next.liveScene.camera {
+            liveScene.camera = next.liveScene.camera
+        }
     }
 
     /// A selected row whose key at the cursor is gone is no longer selected, so it doesn't come
@@ -448,8 +457,7 @@ final class AppState {
         var next = document
         next.clearTracks(row.tracks, at: currentTime)
         set(next, actionName: row.clearName)
-        // As in `deleteKey`: the view at the cursor becomes the live camera.
-        if row.tracks.contains(.camera) { liveScene.camera = next.liveScene.camera }
+        handBackLiveCamera(from: next)
         dropSelectionWithoutKey()
     }
 
@@ -463,7 +471,7 @@ final class AppState {
         pause()
         guard let i = timeline.index(of: id, in: row.tracks) else { return }
         let old = timeline.moments(in: row.tracks)[i].time
-        let followsCursor = cursorFollows ?? (abs(currentTime - old) <= Timeline.minimumGap / 2)
+        let followsCursor = cursorFollows ?? Timeline.isSameMoment(currentTime, old)
         var new = old
         editUndoable("Move Key") { new = $0.timeline.retimeMoment(at: i, in: row.tracks, to: time) }
         if followsCursor {
@@ -479,29 +487,30 @@ final class AppState {
         editUndoable("Change Easing") { $0.timeline.setEasing(easing, ofMomentAt: i, in: row.tracks) }
     }
 
-    /// Whole turns on the way to the next key (step 38d), for a Camera or Shape lane's key or a
-    /// Placement track's: the camera's orbit, or the shape about the up axis. All keys stands for
-    /// both, so it has none.
+    /// Whole turns on the way to the next key, for a Camera or Shape lane's key or a
+    /// Placement track's: the camera's orbit, or the shape about the up axis.
     func setTurns(_ turns: Int, ofKey id: Timeline.Moment.ID, in row: KeyRow) {
         pause()
-        guard row != .allKeys, let i = timeline.index(of: id, in: row.tracks),
-              timeline.canTurn(momentAt: i, in: row.tracks) else { return }
+        guard let i = turningMoment(of: id, in: row) else { return }
         editUndoable("Change Turns") { $0.timeline.setTurns(turns, ofMomentAt: i, in: row.tracks) }
     }
 
-    /// Whether the selected key can take turns: a Camera or Shape lane's key, or a Camera or
-    /// Placement track's, with a key after it.
-    var canSetTurns: Bool {
-        let row = selectedKeyRow
-        guard !isPlaying, row != .allKeys,
-              let i = timeline.momentIndex(at: currentTime, in: row.tracks) else { return false }
-        return timeline.canTurn(momentAt: i, in: row.tracks)
+    /// The index of key `id` in `row` (the key at the cursor when nil) if it can take turns: a
+    /// row that takes turns (`KeyRow.takesTurns`), a track that turns, a key after it.
+    func turningMoment(of id: Timeline.Moment.ID?, in row: KeyRow) -> Int? {
+        guard row.takesTurns,
+              let i = id.map({ timeline.index(of: $0, in: row.tracks) }) ?? timeline.momentIndex(at: currentTime, in: row.tracks),
+              timeline.canTurn(momentAt: i, in: row.tracks) else { return nil }
+        return i
     }
+
+    /// Whether the selected key can take turns.
+    var canSetTurns: Bool { !isPlaying && turningMoment(of: nil, in: selectedKeyRow) != nil }
 
     /// The selected key's turns, 0 when it can't turn.
     var turnsAtCursor: Int {
         let row = selectedKeyRow
-        guard row != .allKeys, let i = timeline.momentIndex(at: currentTime, in: row.tracks) else { return 0 }
+        guard row.takesTurns, let i = timeline.momentIndex(at: currentTime, in: row.tracks) else { return 0 }
         return timeline.turns(ofMomentAt: i, in: row.tracks)
     }
 

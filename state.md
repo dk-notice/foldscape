@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 40c-1 done)
+Updated: 2026-12-05 (step 40c-2 done)
 Last workflow retro: 2026-12-05, afternoon (`/workflow-retro`, after step 38c; the next one covers what came after)
 
 <!-- template:start state-rules -->
@@ -57,12 +57,14 @@ Keeping it short without losing anything:
   with red dots on animated tabs (owner chose it). Step 40c split in two (owner agreed
   2026-12-05); 40c-1 done: tests that every setting reaches the GPU, that the megastructure list
   misses no option and that the gradient strip matches the shader, and one `PipelineKey(for:)`
-  for the renderer and the test kernels (`docs/plan.md`, step 40c).
+  for the renderer and the test kernels (`docs/plan.md`, step 40c). 40c-2 done: Batch 4's code
+  tidied with every result byte-identical, step history out of the comments of its timeline, lane, mark and
+  mixer-weight files; bigger caches for
+  the strip and inspector parked under "The window while scrubbing" (`docs/ideas.md`).
 - **No CI** (owner, 2026-12-05): step 38b-2 (CI on GitHub) was dropped. GitHub's virtual Macs
   have no real GPU, so CI could only run part of the tests and made steps wait. The attempt is
   tagged `ci-attempt-2026-12-05`; `docs/plan.md`, step 38b-2, says what was found.
-- **Next:** step 40c-2 (`/simplify` on Batch 4's code), then 40d (Batch 4's end checks and
-  `v1.4`). The reopened-file key cameras (`docs/bugs.md`) waits for its own session. Start each with `/next-step`.
+- **Next:** step 40d (Batch 4's end checks, then tag `v1.4` and publish the release). The reopened-file key cameras (`docs/bugs.md`) waits for its own session. Start each with `/next-step`.
 
 ## Where things are
 

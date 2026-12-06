@@ -1,12 +1,12 @@
 import Foundation
 
-/// How much of the mix each track takes (step 39): B's colors on A's shape is Shape at 0 with
+/// How much of the mix each track takes: B's colors on A's shape is Shape at 0 with
 /// the rest at 1. A track's share of B is the mixer's amount times its weight. The tracks are the
 /// four B carries (`Mixer.Channel.tracks`); the camera, placement, lens and post always stay A's.
 ///
 /// Weights rather than four separate amounts, so the main slider still sweeps the whole mix and
 /// a weight of 0 holds a track at A wherever the slider is. Saved in the mixer only when one
-/// isn't 1, so files from before step 39 read as before.
+/// isn't 1, so files without weights read as before.
 ///
 /// `nonisolated` because the model is plain data (see `OrbitCamera`).
 nonisolated extension Mixer {
@@ -18,28 +18,22 @@ nonisolated extension Mixer {
 
         static let range: ClosedRange<Double> = 0...1
 
-        /// Every track at its full share: the mixer as it was before step 39.
+        /// Every track at its full share: the mixer as it was without weights.
         var areFull: Bool { self == Weights() }
 
         /// The weight of one of B's tracks; any other track has none.
         subscript(track: Track.Name) -> Double {
-            get {
-                switch track {
-                case .shape: shape
-                case .surface: surface
-                case .lights: lights
-                case .sky: sky
-                default: 0
-                }
-            }
-            set {
-                switch track {
-                case .shape: shape = newValue
-                case .surface: surface = newValue
-                case .lights: lights = newValue
-                case .sky: sky = newValue
-                default: break
-                }
+            get { Self.field(track).map { self[keyPath: $0] } ?? 0 }
+            set { if let field = Self.field(track) { self[keyPath: field] = newValue } }
+        }
+
+        private static func field(_ track: Track.Name) -> WritableKeyPath<Weights, Double>? {
+            switch track {
+            case .shape: \.shape
+            case .surface: \.surface
+            case .lights: \.lights
+            case .sky: \.sky
+            default: nil
             }
         }
 

@@ -1,9 +1,9 @@
 import Foundation
 import simd
 
-/// One track of the timeline (step 37a): a group of settings with keys of its own, so the camera
+/// One track of the timeline: a group of settings with keys of its own, so the camera
 /// can move on one schedule while the colors change on another. Which settings each track holds
-/// is `TrackSetting.all`. The strip shows the eight tracks as five lanes (`Lane`, step 38a); lanes are
+/// is `TrackSetting.all`. The strip shows the eight tracks as five lanes (`Lane`); lanes are
 /// display only and never stored.
 ///
 /// A key holds its whole track: keying the sun's height also pins its turn and color at that
@@ -16,14 +16,31 @@ nonisolated struct Track: Equatable {
     enum Name: String, CaseIterable, Codable {
         case camera, placement, shape, surface, lights, sky, lens, post
 
-        var settings: [TrackSetting] { TrackSetting.all.filter { $0.track == self } }
+        var settings: [TrackSetting] { Self.settingsByTrack[self] ?? [] }
+        /// Grouped once (grouping keeps `TrackSetting.all`'s order): every frame copies each track.
+        private static let settingsByTrack = Dictionary(grouping: TrackSetting.all, by: \.track)
 
         /// The one track holding every one of `paths` (`TrackSetting.track(of:)`): an inspector
-        /// section's, from the paths its heading is marked with (step 40b). Nil if they name no
+        /// section's, from the paths its heading is marked with. Nil if they name no
         /// setting or more than one track.
         static func holding(_ paths: [String]) -> Name? {
             let tracks = Set(paths.map { TrackSetting.track(of: $0) })
             return tracks.count == 1 ? tracks.first! : nil
+        }
+
+        /// On screen: a track row's label, the key tooltips' headings, the inspector headings'
+        /// ◀ ◆ ▶, and the mixer's weights and its note on the picture.
+        var title: String {
+            switch self {
+            case .camera: "Camera"
+            case .placement: "Placement"
+            case .shape: "Shape"
+            case .surface: "Surface"
+            case .lights: "Lights"
+            case .sky: "Sky"
+            case .lens: "Lens"
+            case .post: "Post"
+            }
         }
 
         /// The tracks whose keys can add whole turns on the way to the next key (`Key.turns`).
@@ -52,7 +69,7 @@ nonisolated struct Track: Equatable {
         /// The track's settings at this key; every other setting is at its default
         /// (`Name.isolated`).
         var scene: SceneModel
-        /// Whole turns added on the way to the next key (step 38d), so two keys make a perfect
+        /// Whole turns added on the way to the next key, so two keys make a perfect
         /// spin: the Camera track's about its orbit (yaw), the Placement track's about the world's
         /// up axis through the shape's middle. Positive turns anticlockwise seen from above (yaw
         /// going up); negative the other way. Only those two tracks use it, and a track's last
@@ -100,8 +117,16 @@ nonisolated struct Track: Equatable {
 
     /// The key within half a gap of `time`.
     func keyIndex(at time: Double) -> Int? {
-        keys.firstIndex { abs($0.time - time) <= Timeline.minimumGap / 2 }
+        keys.firstIndex { Timeline.isSameMoment($0.time, time) }
     }
+
+    /// Whether a key comes before `time`, not counting one within half a gap (the one the cursor
+    /// is on). Reads the track's own keys, without merging moments, so it is cheap enough for an
+    /// inspector heading at drag rate.
+    func hasKey(before time: Double) -> Bool { keys.contains { $0.time < time - Timeline.minimumGap / 2 } }
+
+    /// Whether a key comes after `time`, as above.
+    func hasKey(after time: Double) -> Bool { keys.contains { $0.time > time + Timeline.minimumGap / 2 } }
 
     /// Puts `key` in its place in time. Inside a stretch that turns, the turns are shared
     /// between the two new stretches (`splitTurns`), so the motion stays as it was.

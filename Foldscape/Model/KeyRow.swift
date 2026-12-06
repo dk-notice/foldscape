@@ -1,6 +1,6 @@
 import Foundation
 
-/// A row of keys on the strip (step 40a): All keys (every track), a lane (its tracks' keys
+/// A row of keys on the strip: All keys (every track), a lane (its tracks' keys
 /// merged), or one track of an opened lane. A key edit made on a row acts on its tracks only.
 ///
 /// `nonisolated` because the model is plain data (see `OrbitCamera`).
@@ -17,7 +17,11 @@ nonisolated enum KeyRow: Hashable {
         }
     }
 
-    /// The row among `rows` that stands for `track` (step 40b): the track's own row if its
+    /// Whether its keys can take whole turns: not All keys, which stands for both the Camera and
+    /// Placement tracks and so has no turns of its own.
+    var takesTurns: Bool { self != .allKeys }
+
+    /// The row among `rows` that stands for `track`: the track's own row if its
     /// lane is open, else its lane, else All keys (the lanes folded away).
     static func showing(_ track: Track.Name, in rows: [KeyRow]) -> KeyRow {
         [.track(track), .lane(Lane.showing(track))].first { rows.contains($0) } ?? .allKeys

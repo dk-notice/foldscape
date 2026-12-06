@@ -1,8 +1,7 @@
 import Foundation
 
-/// The animation: eight tracks of keys along a time line in seconds (step 37a; before it, step
-/// 12d's keys each held the whole scene). Each track plays on its own: between two of its keys
-/// its settings are their blend (`SceneModel.blend`, rules in `Blend.swift`), and each key's
+/// The animation: eight tracks of keys along a time line in seconds. Each track plays on its
+/// own: between two of its keys its settings are their blend (`SceneModel.blend`, rules in `Blend.swift`), and each key's
 /// easing only reshapes how fast that blend runs. A track with no keys takes the live scene's
 /// settings (`scene(at:over:)`). Which settings each track holds: `TrackSetting.all`.
 ///
@@ -52,6 +51,9 @@ nonisolated struct Timeline: Equatable {
     /// Keys can't sit closer than this: one frame at 60 frames a second, roughly.
     static let minimumGap = 0.02
 
+    /// Whether two times are one moment: within half a gap, so a cursor a hair off a key is on it.
+    static func isSameMoment(_ a: Double, _ b: Double) -> Bool { abs(a - b) <= minimumGap / 2 }
+
     var isEmpty: Bool { tracks.allSatisfy(\.keys.isEmpty) }
     /// Keys in all tracks together.
     var keyCount: Int { tracks.reduce(0) { $0 + $1.keys.count } }
@@ -64,7 +66,9 @@ nonisolated struct Timeline: Equatable {
 
     func track(_ name: Track.Name) -> Track { tracks[Self.place(of: name)] }
 
-    private static func place(of name: Track.Name) -> Int { Track.Name.allCases.firstIndex(of: name)! }
+    private static func place(of name: Track.Name) -> Int { order.firstIndex(of: name)! }
+    /// Kept once: `allCases` builds a new array each time, and `track(_:)` runs many times a redraw.
+    private static let order = Track.Name.allCases
 
     /// Inside `lengthRange` and long enough for the last key.
     private func allowedLength(_ length: Double) -> Double {
@@ -82,12 +86,14 @@ nonisolated struct Timeline: Equatable {
     func scene(at time: Double, over live: SceneModel) -> SceneModel {
         var scene = live
         // Only lights use the camera's turn (`Light.blend`), so only their track pays for it.
-        let cameraYaw = { (time: Double) in camera(at: time)?.yaw ?? live.camera.yaw }
+        // The camera at `time` itself is worked out once: this runs every frame.
+        let cameraNow = camera(at: time)
+        let cameraYaw = { (t: Double) in (t == time ? cameraNow : camera(at: t))?.yaw ?? live.camera.yaw }
         for track in tracks where track.name != .camera {
             let yaw = track.name == .lights ? cameraYaw : { _ in 0 }
             if let value = track.scene(at: time, cameraYaw: yaw) { track.name.copy(from: value, into: &scene) }
         }
-        if let camera = camera(at: time) { scene.camera = camera }
+        if let cameraNow { scene.camera = cameraNow }
         return scene
     }
 
@@ -95,13 +101,13 @@ nonisolated struct Timeline: Equatable {
     /// camera turns with this, smooth path included.
     func camera(at time: Double) -> OrbitCamera? {
         let track = track(.camera)
-        guard let straight = track.scene(at: time, cameraYaw: { _ in 0 })?.camera else { return nil }
         // With three keys or more (two give the same straight line); the ends stay exact.
-        guard cameraPath == .smooth, track.keys.count > 2, let (i, t) = track.segment(at: time), t > 0, t < 1
-        else { return straight }
-        // Eased time, so Ease and Hold shape the curve's speed as they shape a blend.
-        let from = track.keys[i].time, to = track.keys[i + 1].time
-        return smoothCamera(at: from + t * (to - from), after: i)
+        if cameraPath == .smooth, track.keys.count > 2, let (i, t) = track.segment(at: time), t > 0, t < 1 {
+            // Eased time, so Ease and Hold shape the curve's speed as they shape a blend.
+            let from = track.keys[i].time, to = track.keys[i + 1].time
+            return smoothCamera(at: from + t * (to - from), after: i)
+        }
+        return track.scene(at: time, cameraYaw: { _ in 0 })?.camera
     }
 
     /// How far the blend has got, `u` being the share of the time between the two keys. A hold
@@ -144,7 +150,12 @@ nonisolated struct Timeline: Equatable {
 
     /// The moment of `names` at `time`, give or take half a gap.
     func momentIndex(at time: Double, in names: [Track.Name] = Track.Name.allCases) -> Int? {
-        moments(in: names).firstIndex { abs($0.time - time) <= Self.minimumGap / 2 }
+        moments(in: names).firstIndex { Self.isSameMoment($0.time, time) }
+    }
+
+    /// The moment itself, for callers that need its time or id rather than its place.
+    func moment(at time: Double, in names: [Track.Name] = Track.Name.allCases) -> Moment? {
+        moments(in: names).first { Self.isSameMoment($0.time, time) }
     }
 
     func index(of id: Moment.ID, in names: [Track.Name] = Track.Name.allCases) -> Int? {
@@ -163,7 +174,7 @@ nonisolated struct Timeline: Equatable {
     }
 
     /// The last key of `names` before `time`, skipping one within half a gap (the one the cursor
-    /// is on); nil if there is none. An inspector heading's ◀ (step 40b).
+    /// is on); nil if there is none. An inspector heading's ◀.
     func previousKeyTime(before time: Double, in names: [Track.Name]) -> Double? {
         moments(in: names).last { $0.time < time - Self.minimumGap / 2 }?.time
     }
@@ -184,14 +195,14 @@ nonisolated struct Timeline: Equatable {
     /// A key in each of `names` (every track unless given) at `time`, inside 0…length, holding
     /// `scene`'s settings. A track with a key there changes it. A new key takes `easing` if given,
     /// otherwise the easing of the moment already there (so its mark keeps its shape), otherwise
-    /// that of the track's key before it, and Steady before the first (step 37b). A time too close
+    /// that of the track's key before it, and Steady before the first. A time too close
     /// to a neighbouring moment moves just far enough away. Returns the key's time.
     @discardableResult
     mutating func addKey(_ scene: SceneModel, at time: Double, in names: [Track.Name] = Track.Name.allCases,
                          easing: Easing? = nil) -> Double {
         var time = time.clamped(to: 0...length), momentEasing: Easing?
         let moments = moments
-        if let m = momentIndex(at: time) {
+        if let m = moments.firstIndex(where: { Self.isSameMoment($0.time, time) }) {
             time = moments[m].time
             momentEasing = moments[m].easing
         } else {
@@ -215,10 +226,7 @@ nonisolated struct Timeline: Equatable {
 
     /// Removes the keys of `names` (every track unless given) at their moment `index`.
     mutating func removeMoment(at index: Int, in names: [Track.Name] = Track.Name.allCases) {
-        let time = moments(in: names)[index].time
-        for t in tracks.indices where names.contains(tracks[t].name) {
-            if let k = tracks[t].keyIndex(at: time) { tracks[t].removeKey(at: k) }
-        }
+        changeKeys(at: moments(in: names)[index].time, in: names) { $0.removeKey(at: $1) }
     }
 
     /// Removes every key of track `name`.
@@ -239,33 +247,33 @@ nonisolated struct Timeline: Equatable {
         // Neighbours already closer than two gaps (a hand-edited file): stay where it is.
         guard lower <= upper else { return old }
         var new = time.clamped(to: lower...upper)
-        let others = self.moments.map(\.time).filter { abs($0 - old) > Self.minimumGap / 2 }
+        let others = self.moments.map(\.time).filter { !Self.isSameMoment($0, old) }
         if let near = others.min(by: { abs($0 - new) < abs($1 - new) }), abs(near - new) < Self.minimumGap {
             new = near.clamped(to: lower...upper)
         }
-        for t in tracks.indices where names.contains(tracks[t].name) {
-            if let k = tracks[t].keyIndex(at: old) { tracks[t].keys[k].time = new }
-        }
+        changeKeys(at: old, in: names) { $0.keys[$1].time = new }
         return new
     }
 
     /// The keys of `names` (every track unless given) at their moment `index` take `easing`.
     mutating func setEasing(_ easing: Easing, ofMomentAt index: Int, in names: [Track.Name] = Track.Name.allCases) {
-        let time = moments(in: names)[index].time
-        for t in tracks.indices where names.contains(tracks[t].name) {
-            if let k = tracks[t].keyIndex(at: time) { tracks[t].keys[k].easing = easing }
-        }
+        changeKeys(at: moments(in: names)[index].time, in: names) { $0.keys[$1].easing = easing }
     }
 
     /// The keys of `names` (every track unless given) at their moment `index` add `turns` whole
     /// turns on the way to their next key; only tracks that turn (`Track.Name.canTurn`) and keys
     /// with a next key take them.
     mutating func setTurns(_ turns: Int, ofMomentAt index: Int, in names: [Track.Name] = Track.Name.allCases) {
-        let time = moments(in: names)[index].time
-        for t in tracks.indices where names.contains(tracks[t].name) && tracks[t].name.canTurn {
-            if let k = tracks[t].keyIndex(at: time), k + 1 < tracks[t].keys.count {
-                tracks[t].keys[k].turns = turns.clamped(to: Track.Key.turnsRange)
-            }
+        changeKeys(at: moments(in: names)[index].time, in: names) { track, k in
+            if track.name.canTurn, k + 1 < track.keys.count { track.keys[k].turns = turns.clamped(to: Track.Key.turnsRange) }
+        }
+    }
+
+    /// Changes the key each of `names` has at `time`, where it has one: what a moment's edits
+    /// act on.
+    private mutating func changeKeys(at time: Double, in names: [Track.Name], _ change: (inout Track, Int) -> Void) {
+        for t in tracks.indices where names.contains(tracks[t].name) {
+            if let k = tracks[t].keyIndex(at: time) { change(&tracks[t], k) }
         }
     }
 
@@ -313,7 +321,7 @@ nonisolated struct Timeline: Equatable {
 // MARK: Saving and loading
 
 /// Saved as each track's keys under its name, holding only that track's settings; a track with
-/// no keys isn't written, nor a key's turns when it has none (step 38d). Example:
+/// no keys isn't written, nor a key's turns when it has none. Example:
 ///
 ///     "timeline": { "length": 10, "cameraPath": "smooth",
 ///       "tracks": { "camera": [ { "id": "…", "time": 0, "easing": "ease", "turns": 1,

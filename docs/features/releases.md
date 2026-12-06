@@ -83,7 +83,7 @@ scene file type in `Foldscape-Info.plist`; the icon in `Foldscape/Assets.xcasset
   `spctl --assess` as "Notarized Developer ID" and `stapler validate`, and is arm64 only, version
   1.4. Opened, it showed the default scene rendering with the timeline lanes, and About said
   "Version 1.4 (1)" (one-off, release 1.4). It opened without macOS's "downloaded from the
-  Internet" question: the flag `ditto` gave the unzipped app read `0081;00000000;;`, which macOS
+  Internet" question: the flag `ditto` gave the unzipped app read `0081;00000000;;`, which macOS (a guess, not looked up)
   treats as already approved, so the question itself was not seen this time.
 - The icon showed in the Dock with rounded corners after relaunching the Debug build (one-off,
   housekeeping 2026-12-04). The Dock had kept the blank icon of the build before until the app was

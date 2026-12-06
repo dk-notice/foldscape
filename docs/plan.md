@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 39 done, step 38b-2 (CI on GitHub) dropped, steps 40a, 40b, 40c-1 and 40c-2 done, next 40d (batch-end checks).
+`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 39 done, step 38b-2 (CI on GitHub) dropped, steps 40a to 40d done, tagged `v1.4`.
 
 ## Finished steps
 
@@ -74,6 +74,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 40b | Inspector navigation: ◀ ◆ ▶ on a section heading step through its track's keys and select them (opening a closed two-track lane), a hollow ◆ adds a key to that track; a filter button (and View menu item) shows only the settings that change in the clip, with a red dot on each animated tab ([Timeline and video](features/timeline-and-video.md)) |
 | 40c-1 | Checks between the model and the GPU: a test that every saved setting changes what the renderer sends the GPU, a GPU test that the megastructure list misses no option, one `PipelineKey(for:)` shared by the renderer and the test kernels, a GPU test that the gradient strip matches the shader; every picture unchanged to the byte |
 | 40c-2 | Cleanup of Batch 4's code: repeated key loops, same-moment tests and turn rules each written once, the camera at the frame's time worked out once (up to three camera blends a frame instead of four), simpler ruler drag and pinch, step history out of the comments of Batch 4's timeline, lane, mark and mixer-weight files; model results, gallery and docs pictures byte-identical |
+| 40d | Batch 4's end checks (below): every doc read against the code and corrected; the Bounces tooltip counted one bounce too many; a file with an unknown ground Shape or Pattern opens with the default; three timeline bugs fixed (reopening the open file brings its keys' saved views; an edit a hair off a key starts from that key; a half-typed number is sent before the cursor moves), three more in `bugs.md`; Metal validation clean |
 
 ## Batch-end checks
 
@@ -374,7 +375,8 @@ track (owner decided 2026-12-05; [Mixer](features/mixer.md), Decisions).
     frame's time worked out once, simpler ruler gestures, step history out of the comments in
     Batch 4's timeline, lane, mark and mixer-weight files (the `AppState` and `Inspector` files
     still have theirs); every picture and model result unchanged. Bigger caches were parked (`docs/ideas.md`).
-- **40d — Batch-end checks,** then tag `v1.4` and publish the release.
+- **40d — Batch-end checks.** Done ("Batch-end checks" above), then tagged `v1.4`. The owner had
+  three of the bugs found fixed before the tag (2026-12-05), each in a session of its own.
 
 ## Batch 5 — Shape review → `v1.5` (outline)
 

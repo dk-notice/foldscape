@@ -266,12 +266,12 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   aren't mirrors, so the DE needs Buddhi's running derivative (`dr = dr·|scale| + 1`). Reaches Mandelbox,
   Kali-like and pseudo-Kleinian shapes as **options on the one formula** (as 11b did for the megastructure), so
   the mixer blends into them: a cheaper first step than separate formula families. Likely a function-constant
-  question: measure. **Planned: Batch 6** (outlined in `docs/plan.md`; Claude suggested, 2026-11-30;
-  placed after the shape review, 2026-12-04): the rule that only `distanceEstimate()` knows the
+  question: measure. **Planned: step 47** (Claude suggested, 2026-11-30; started before the shape
+  review, owner, 2026-12-05): the rule that only `distanceEstimate()` knows the
   formula has never been tested, and this is the cheapest real test of it.
 - **Per-iteration fold recipes** (dom767's hybrid KIFS 2015, Syntopia part VIII; reading list): choose which fold
   set (our planes, Menger, tetrahedral, later box/sphere) runs on which iterations, e.g. "CTT". Model: a short
-  list of iteration ranges. KIFS-only hybrids need nothing new in the DE → any time; more with the box/sphere fold.
+  list of iteration ranges. KIFS-only hybrids need nothing new in the DE. **Planned: step 48.**
 - **Smooth folding** (2026-12-01): replace each fold's sharp mirror with a smooth one (fold by
   `sqrt(x² + ε)` instead of `abs(x)`, or Quilez's smooth min/max), so every crease rounds off: a melted,
   organic look, ε as a slider (0 = today's sharp folds). Cheap; the DE stays nearly safe (check for holes).

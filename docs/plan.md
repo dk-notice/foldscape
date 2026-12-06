@@ -380,7 +380,7 @@ track (owner decided 2026-12-05; [Mixer](features/mixer.md), Decisions).
 - **40d — Batch-end checks.** Done ("Batch-end checks" above), then tagged `v1.4`. The owner had
   three of the bugs found fixed before the tag (2026-12-05), each in a session of its own.
 
-## Batch 5 — Shape review → `v1.5` (outline)
+## Batch 5 — Shape review → `v1.6` (outline)
 
 The owner wants every fold, transform and shape option checked for whether it helps make a pleasing
 image. Re-ordered 2026-12-04 (owner agreed): the review comes before the thumbnails, so no
@@ -428,17 +428,37 @@ step 43b chose.
 undo step.
 
 ### 46 — Cleanup
-Then the batch-end checks and tag `v1.5`.
+Then the batch-end checks and tag `v1.6`.
 
-## Batch 6 — New kinds of shape (outline)
+## Batch 6 — New kinds of shape → `v1.5`
 
-Next after the shape review (chosen 2026-12-04); steps numbered when it starts.
+Chosen 2026-12-04. Started before Batch 5 is finished (owner, 2026-12-05): nothing here depends on
+Batch 5, and Batch 5's review sheets, thumbnails and Randomize then cover the new folds too. Whichever
+batch finishes first takes the next version tag, so this one is `v1.5` and Batch 5 becomes `v1.6`
+(owner agreed, 2026-12-05). Steps numbered on from Batch 5's.
 Brings in softer, more organic shapes beside today's architectural ones (the owner likes both), and is
 the first real test of the formula boundary (only `distanceEstimate()` knows the formula).
-- Sphere fold and box fold as options in the fold stack (Mandelbox-, Kali- and pseudo-Kleinian-like
-  shapes the mixer can blend into; needs a running derivative in the distance estimate).
-- Per-iteration fold recipes (which fold set runs on which iterations).
-- Then, if wanted: a true second formula family (Mandelbulb), hybrids.
+
+### 47 — Box fold and sphere fold
+- **47a Box and sphere folds:** optional steps after the mirror planes in each iteration (box fold
+  with a fold limit; sphere fold with inner and outer radii), a running derivative in the distance
+  estimate so the sphere fold's stretch is undone per point, the bounding ball widened for them; off
+  by default, so every existing scene draws as before. Mandelbox-, Kali- and pseudo-Kleinian-like
+  shapes the mixer can blend into (Julia-style: each copy still scales about the centre).
+- **47b Mandelbox mode and presets:** adding each point's starting position every iteration (the true
+  Mandelbox), negative scale if sheets show it earns a place, and presets chosen from sheets.
+
+**Done when:** turning the folds on gives rounded, porous shapes on screen; with them off every picture
+is unchanged to the bit; the default scene is no slower (measured).
+
+### 48 — Per-iteration fold recipes
+Which fold set (planes, box, sphere) runs on which iterations, e.g. "CTT" (dom767's hybrid KIFS).
+
+### 49 — Second formula family (if wanted)
+A true second formula (Mandelbulb), hybrids. Re-read with the owner before starting.
+
+### 50 — Cleanup
+Then the batch-end checks and tag `v1.5`.
 
 ## Batches 7 and 8 — Deep zoom (agreed; after Batch 6)
 

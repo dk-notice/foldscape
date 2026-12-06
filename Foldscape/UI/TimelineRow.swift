@@ -184,7 +184,7 @@ struct TimelineRow: View {
         let turns = Binding<Double>(get: { Double(state.turnsAtCursor) },
                                     set: { value in
                                         guard let key, let lane, value.isFinite else { return }
-                                        let whole = Int(value.rounded().clamped(to: -20...20))
+                                        let whole = Int(value.rounded().clamped(to: Double(Track.Key.turnsRange.lowerBound)...Double(Track.Key.turnsRange.upperBound)))
                                         state.setTurns(whole, ofKey: key.id, in: lane)
                                     })
         return HStack(spacing: 3) {

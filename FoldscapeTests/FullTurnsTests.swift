@@ -126,6 +126,31 @@ struct FullTurnsTests {
         }
     }
 
+    /// Between differently tilted keys the new stretches can't follow the old path exactly, but
+    /// they must keep spinning the same way: halfway along each, the shape stays near where it was.
+    @Test func aKeyAddedBetweenTiltedKeysKeepsTheSpinsWay() {
+        var a = SceneModel(), b = SceneModel()
+        a.placement.rotation = [40, 0, 0]
+        b.placement.rotation = [0, 150, 60]
+        var before = Timeline()
+        before.addKey(a, at: 0)
+        before.addKey(b, at: 4)
+        before.setTurns(1, ofMomentAt: 0, in: [.placement])
+        func angleBetween(_ x: SceneModel, _ y: SceneModel) -> Double {
+            let qx = Rotation.quaternion(degrees: x.placement.rotation), qy = Rotation.quaternion(degrees: y.placement.rotation)
+            return (qy * qx.inverse).angle * 180 / .pi
+        }
+        for step in 1..<40 {
+            let time = Double(step) * 0.1
+            var after = before
+            after.addKey(before.scene(at: time)!, at: time, in: [.placement])
+            for check in [time / 2, (time + 4) / 2] {
+                let angle = angleBetween(before.scene(at: check)!, after.scene(at: check)!)
+                #expect(min(angle, 360 - angle) < 45, "added at \(time) s, checked at \(check) s")
+            }
+        }
+    }
+
     @Test func deletingAKeyKeepsItsTurns() {
         var timeline = Timeline(length: 8)
         for time in [0.0, 4, 8] { timeline.addKey(SceneModel(), at: time) }

@@ -180,7 +180,7 @@ struct TimelineRuler: View {
         }
         let lines = key.changes ? summary : ["Changes nothing from the key before."] + summary
         return (["\(name) at \(Self.label(key.time)) s · \(key.easing.explanation)."] + lines
-                + ["Click to select, drag to retime; right-click for easing."]).joined(separator: "\n")
+                + ["Click to select, drag to retime; right-click for easing (and turns on Camera and Shape keys)."]).joined(separator: "\n")
     }
 
     /// The cursor on the key, and its row selected. A lane's key also opens that lane's
@@ -201,7 +201,8 @@ struct TimelineRuler: View {
             Divider()
             let turns = state.timeline.turns(ofMomentAt: i, in: lane.tracks)
             Menu("Full Turns to Next Key") {
-                ForEach([-2, -1, 0, 1, 2, 3], id: \.self) { n in
+                // The usual counts, plus the key's own when it was typed outside them.
+                ForEach(Array(Set([-2, -1, 0, 1, 2, 3, turns])).sorted(), id: \.self) { n in
                     Toggle(n == 0 ? "None" : "\(n > 0 ? "+" : "−")\(abs(n))",
                            isOn: Binding(get: { turns == n }, set: { _ in state.setTurns(n, ofKey: key.id, in: lane) }))
                 }

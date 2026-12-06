@@ -119,18 +119,23 @@ nonisolated struct Track: Equatable {
     /// next. The old stretch turned some angle (its short way plus its whole turns); each new
     /// stretch takes the whole turns that bring its own short way closest to its share of that
     /// angle, so a key added as played changes nothing. On the Camera track the angle is the
-    /// yaw's; on the Placement track the turn about the up axis (`Rotation.upTurn`).
+    /// yaw's; on the Placement track the turn about the up axis (`Rotation.upTurn`), whose share
+    /// is measured on the blend at `t` (between differently tilted keys it doesn't grow evenly).
     func splitTurns(after i: Int, at t: Double, into middle: SceneModel) -> (before: Int, middle: Int) {
         let from = keys[i], to = keys[i + 1]
         let shortWay: (SceneModel, SceneModel) -> Double = name == .camera
             ? { remainder($1.camera.yaw - $0.camera.yaw, 360) }
             : { Rotation.upTurn(from: $0.placement.rotation, to: $1.placement.rotation) }
-        let whole = shortWay(from.scene, to.scene) + 360 * Double(from.turns)
+        let spin = 360 * Double(from.turns)
+        let whole = shortWay(from.scene, to.scene) + spin
+        let played = name == .camera ? shortWay(from.scene, to.scene) * t
+            : shortWay(from.scene, SceneModel.blend(from.scene, to.scene, t))
+        let covered = played + spin * t
         func wholeTurns(covering angle: Double, shortWay: Double) -> Int {
             Int(((angle - shortWay) / 360).rounded())
         }
-        return (wholeTurns(covering: whole * t, shortWay: shortWay(from.scene, middle)),
-                wholeTurns(covering: whole * (1 - t), shortWay: shortWay(middle, to.scene)))
+        return (wholeTurns(covering: covered, shortWay: shortWay(from.scene, middle)),
+                wholeTurns(covering: whole - covered, shortWay: shortWay(middle, to.scene)))
     }
 }
 

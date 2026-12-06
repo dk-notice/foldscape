@@ -214,7 +214,11 @@ picker, stay.
 timeline, and decides what an edit at the cursor does. It compares the edited scene with the scene
 there, setting by setting (`TrackSetting.all`), and only the tracks that differ take the edit: a
 track with a key at the cursor changes it, a track with keys elsewhere gets a new key there, a
-track with no keys changes the live scene. A new key takes the easing of the mark already at that
+track with no keys changes the live scene. A cursor within half a gap (0.01 s) of a mark is on
+it (`Timeline.isSameMoment`): the paused picture, the inspector and an edit all use the scene at
+that mark (`SceneDocument.scene(at:)`), so an edit there changes the key and nothing else.
+Playback and the video dialog's trial render use the exact time (`playingScene(at:)`), as a video
+does. A new key takes the easing of the mark already at that
 time, if any (so the mark keeps its shape), otherwise that of its track's key before it, and Steady
 before the first. Clearing a lane (`clearTracks`) leaves its tracks' settings as they are at
 the cursor in the live scene, so the picture there doesn't jump. Deleting a mark that was a track's last key
@@ -375,7 +379,9 @@ lighter than the PNGs.
   easing (the track's key before it, Steady before the first, the mark's on a mark); Add Key fills
   a mark only some tracks key; clearing a track keeps its value at the cursor; deleting the last key keeps its scene and camera, deleting another (every track keeping a
   key) leaves the live scene; undo ignores the live camera but sees a key's; a state that comes back keeps today's
-  cameras, except a key that comes back.
+  cameras, except a key that comes back; a cursor a hair (0.005 s) off a key shows that key and an
+  edit there changes only the edited value in it; an edit 0.015 s from a key lands 0.02 s from it
+  and the cursor then shows it; playback beside a key shows the exact blend.
 - `LaneTests`: every track is in exactly one lane; a lane shows its tracks' keys merged; moving a
   lane's key moves only its tracks, passes other lanes' keys and stops short of its own; within a
   gap of another key it joins that moment; easing and Delete act on one lane; deleting a lane's
@@ -584,6 +590,13 @@ lighter than the PNGs.
   its own), otherwise its track's previous key's, as FilmCraft does. Any edit that adds a key is an
   undo step, a camera move included; before, a camera move was one only between marks, so a Camera
   key added on a Shape-only mark couldn't be undone (step 37b).
+- **A cursor near a mark shows and edits that mark; playback doesn't snap.** The cursor already
+  counted as on a key within half a gap (the filled ◆, Delete Key), and an edit changed that key,
+  but started from the blend at the exact cursor: with keys at 0 s (Hold) and 1 s and the cursor
+  at 0.995 s, a Roughness change wrote the 0 s key's colors into the 1 s key. Snapping only the
+  paused picture and edits keeps playback, videos and the docs pictures exactly as before; the
+  price is that a paused cursor up to 0.01 s off a key shows the key rather than the blend there
+  (step 40d's bug fix).
 - **The strip: a control line above a full-width ruler, rows always shown, folding optional.**
   Step 38a moved the controls off the ruler's line so the ruler gets the whole width; in a narrow
   strip the line breaks in two (`ViewThatFits`) instead of cutting buttons short, which fixed

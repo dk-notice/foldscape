@@ -146,7 +146,7 @@ final class AppState {
     /// clock's time. The window, final renders and the surface probe draw this; with the mixer at A
     /// it is `scene` itself.
     var shownScene: SceneModel {
-        if isPlaying, !timeline.isEmpty { return document.scene(at: time(at: .now)) }
+        if isPlaying, !timeline.isEmpty { return document.playingScene(at: time(at: .now)) }
         return mixerApplies ? mixer.applied(to: scene) : scene
     }
     /// What the window draws: `shownScene`, with only the shown light on while Solo is held.

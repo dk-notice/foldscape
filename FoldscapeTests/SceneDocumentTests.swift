@@ -61,6 +61,43 @@ struct SceneDocumentTests {
         #expect(document.keyIndex(at: 2) == 1)
     }
 
+    /// A cursor within half a gap of a key is on it (the heading shows a filled ◆): an edit
+    /// there starts from that key, so it changes only what was edited. It used to start from the
+    /// blend at the exact cursor and write that blend's other values into the key.
+    @Test func anEditAHairOffAKeyChangesOnlyWhatWasEdited() {
+        var before = SceneDocument()
+        before.timeline.addKey(Self.a, at: 0, easing: .hold)
+        before.addKey(Self.b, at: 1)
+        #expect(before.keyIndex(at: 0.995) == 1)
+        #expect(before.scene(at: 0.995) == before.scene(at: 1))
+        var edited = before.scene(at: 0.995)
+        edited.material.roughness = 0.25
+        let document = before.editing(edited, at: 0.995)
+        var expected = Self.b.material
+        expected.roughness = 0.25
+        #expect(document.scene(at: 1).material == expected)
+        #expect(document.timeline.moments.map(\.time) == [0, 1])
+        #expect(document.scene(at: 0) == before.scene(at: 0))
+    }
+
+    /// An edit a little more than half a gap from a key lands a whole gap from it, nearer the
+    /// cursor than the old key: the cursor is then on the new key and shows it.
+    @Test func anEditJustOffAKeyIsShownAtTheCursor() {
+        let before = Self.twoKeys()
+        let edited = Self.scaled(before.scene(at: 1.015), 2.2)
+        let document = before.editing(edited, at: 1.015)
+        #expect(document.timeline.moments.map(\.time) == [1, 1 + Timeline.minimumGap, 3])
+        #expect(document.keyIndex(at: 1.015) == 1)
+        #expect(document.scene(at: 1.015).fractal == edited.fractal)
+    }
+
+    /// Only the paused picture snaps to a key: playback and videos show the exact blend.
+    @Test func playbackShowsTheExactBlendBesideAKey() {
+        let document = Self.twoKeys()
+        #expect(document.playingScene(at: 1.005) != document.scene(at: 1))
+        #expect(document.playingScene(at: 1.005) == document.timeline.scene(at: 1.005, over: document.liveScene))
+    }
+
     // MARK: Which tracks an edit keys (step 37b)
 
     static func keyTimes(_ document: SceneDocument, _ name: Track.Name) -> [Double] {

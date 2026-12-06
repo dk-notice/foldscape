@@ -9,13 +9,6 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
-- **An edit a hair off a key overwrites that key with the blend before it** (step 40d's fresh-eyes
-  review, from the code; not yet reproduced in the app): a cursor within 0.01 s of a key counts as
-  on it (`Timeline.isSameMoment`; the heading shows a filled ◆), but the picture and the inspector
-  show the blend at the exact cursor (`SceneDocument.scene(at:)`). With Surface keys at 0 s (Hold)
-  and 1 s and the cursor at 0.995 s, changing Roughness writes the 0 s key's colors plus the new
-  roughness into the 1 s key (`editing` → `Timeline.addKey`, which snaps to the moment). First
-  guess: snap the time to the moment before building the scene an edit starts from, and show that.
 - **A half-typed number lands at the new cursor** (fresh-eyes review, step 40d, from the code):
   Previous Key, Next Key and Go to Start (`FoldscapeApp.swift`) don't go through
   `FileMenu.afterEditing`, and a click on a ruler key or a scrub moves the cursor before the typed

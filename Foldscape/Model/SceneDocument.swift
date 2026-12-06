@@ -34,9 +34,18 @@ nonisolated struct SceneDocument: Equatable {
         return names.contains { timeline.track($0).keyIndex(at: moment) == nil }
     }
 
-    /// The scene an edit at `time` starts from: the live scene without keys, otherwise each
-    /// track's settings at `time` over the live scene (on a key, that key's).
+    /// The scene an edit at `time` starts from, and the paused picture: the live scene without
+    /// keys, otherwise each track's settings over the live scene. Within half a gap of a moment
+    /// it is the scene at that moment: the cursor counts as on the key there (`keyIndex(at:)`),
+    /// and an edit changes that key (`Timeline.addKey` snaps the same way), so it must start
+    /// from that key, not from the blend a hair away (whose other values it would write in).
     func scene(at time: Double) -> SceneModel {
+        playingScene(at: timeline.moment(at: time)?.time ?? time)
+    }
+
+    /// The picture at exactly `time`, with no snapping to a key: what playback and the video
+    /// dialog's trial render show, so they match the video (`VideoRender` reads `Timeline.scene(at:over:)`).
+    func playingScene(at time: Double) -> SceneModel {
         timeline.isEmpty ? liveScene : timeline.scene(at: time, over: liveScene)
     }
 

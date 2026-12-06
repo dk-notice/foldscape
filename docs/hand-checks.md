@@ -21,6 +21,11 @@ When a step leaves something that only a person can check, it adds an item here,
   Sun, then turn on Only Animated (the filter button at the right of the inspector's tabs). *You
   should see* the Lights section switch to light 2 and show its rows; picking the Sun by hand
   afterwards keeps the Sun. → `docs/features/timeline-and-video.md`
+- [ ] **Only animated, with a light added between keys.** Key the Lights track at two times:
+  the first with no extra light, the second after pressing + (light 1). Put the cursor on the
+  second key and turn on Only Animated. *You should see* light 1 picked and all its rows shown.
+  (On the first key light 1 doesn't exist yet, so only the heading shows there.)
+  → `docs/features/timeline-and-video.md`
 - [ ] **A key drag cut short.** Click a key mark in the strip to select it (the cursor goes to
   it), then drag it and, with the mouse still down, press ⌥⌘⌫ (Delete Key). Let go, change a slider, press ⌘Z. *You should see* the slider
   go back, one step. → `docs/features/timeline-and-video.md`

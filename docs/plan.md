@@ -7,7 +7,7 @@ detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
 **Status:** Part 1 (steps 0–14) is done and tagged `v1.0`; Part 2's Batch 1 is `v1.1`, Batch 2 is
-`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 39 done, step 38b-2 (CI on GitHub) dropped, step 40a done, next 40b (inspector navigation).
+`v1.2`, Batch 3 (Materials) is done, steps 30 to 34d, and tagged `v1.3`; Batch 4 (timeline lanes) is under way, steps 35 to 39 done, step 38b-2 (CI on GitHub) dropped, steps 40a and 40b done, next 40c (cleanup).
 
 ## Finished steps
 
@@ -71,6 +71,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 38d | Full turns: a Camera or Shape lane's key adds whole turns on the way to the next (a Turns box and a right-click menu), so two keys make a perfect orbit or spin; the shape spins about the world's up axis; a key added inside a spin shares its turns, a deleted one passes them on; hover lines, solid end keys and red dots count a spin; saved only on keys that turn ([Timeline and video](features/timeline-and-video.md)) |
 | 39 | Mixer weight per track: a Tracks button on the mixer line opens a weight for Shape, Surface, Lights and Sky, each a share of the main slider, so a mix can take B's colors with A's shape; Swap and Keep Mix keep the picture with any weights, and Swap leaves B its own part for a track at 0; the note on the picture names held-back tracks; weights saved only when one isn't 100 % ([Mixer](features/mixer.md)) |
 | 40a | Lanes open and ruler zoom: Shape, Light and Look open into a row per track, each with its own keys, + and Clear Track, its key selected and edited alone (Turns on a Placement key), the open lanes remembered; the ruler zooms with −, + and Fit buttons or a pinch, up to 1000 points a second, scrolls sideways and keeps the cursor in view, turning the page while playing ([Timeline and video](features/timeline-and-video.md)) |
+| 40b | Inspector navigation: ◀ ◆ ▶ on a section heading step through its track's keys and select them (opening a closed two-track lane), a hollow ◆ adds a key to that track; a filter button (and View menu item) shows only the settings that change in the clip, with a red dot on each animated tab ([Timeline and video](features/timeline-and-video.md)) |
 
 ## Batch-end checks
 
@@ -333,8 +334,11 @@ track (owner decided 2026-12-05; [Mixer](features/mixer.md), Decisions).
   track, each with its own keys, + and Clear Track; a track row's key is selected and edited on
   its own (Turns on a Placement key). The ruler zooms (−, +, Fit, and pinch, up to 1000 points a
   second) and scrolls sideways; the cursor stays in view, also while playing.
-- **40b — Inspector navigation.** ◀ ◆ ▶ on inspector section headings jump between a track's
-  keys; a switch shows only the settings that change in the clip.
+- **40b — Inspector navigation.** Done: [Timeline and video](features/timeline-and-video.md)
+  (How to use, How it works, Decisions). ◀ ◆ ▶ on a section heading, shown while its track has
+  keys, step through that track's keys and select them; a hollow ◆ adds one, a filled ◆ does
+  nothing (owner, 2026-12-05); a filter button shows only the animated settings, keeping the tabs,
+  with a red dot on each animated tab (owner, 2026-12-05).
 - **40c — Cleanup.** `/simplify` on Batch 4's code, whatever 37–39 turned up, and the checks
   between the model and the GPU (`docs/ideas.md`, the first two first).
 - **40d — Batch-end checks,** then tag `v1.4` and publish the release.

@@ -135,6 +135,7 @@ While a number box is being typed in, Undo steps back through the typing instead
 | Shaded, Normals, Steps, Depth, Distance Estimate, Albedo, Motion | ⌘1–⌘7 | What the picture shows ([debug views](how-it-works.md#debug-views)). |
 | Denoise | ⌘D | As the toolbar's Denoise. |
 | Shape / Surface / Light / Camera | ⌥⌘1–⌥⌘4 | Show that inspector tab (and the inspector, if hidden). |
+| Show Only Animated Settings | | The inspector shows only the settings that change in the clip, as the filter button at the right of its tabs. Off while nothing changes. |
 | Show / Hide Mixer and Timeline | ⌥⌘M | The strip under the picture. |
 | Show / Hide Inspector | ⌃⌘I | The panel on the right. |
 
@@ -147,6 +148,12 @@ has a **Reset** link on the right that puts its settings back to their defaults,
 (except Camera, which is never undone). Some Resets keep a part: Fog, Ground and Glow keep whether
 they show (Ground also its height), Post keeps the glow, Sky keeps the lights, Color keeps the finish and Finish
 keeps the colors, and Lights resets the sun and removes the extra lights.
+
+With a timeline, a section's heading also has **◀ ◆ ▶** while its track has keys: ◀ and ▶ go
+to that track's key before or after the cursor and select it in the strip; a hollow ◆ adds a key
+to that track at the cursor (filled, the cursor is on one). The **filter button** at the right of
+the tabs shows only the settings that change in the clip; a red dot on a tab's icon says
+something on it does ([Timeline and video](features/timeline-and-video.md), How to use it).
 
 The rows work the same everywhere:
 
@@ -258,7 +265,7 @@ In a narrow strip the controls take two lines, the key controls on the second.
 
 While the cursor is on a key, the inspector tints the rows that key changes; a red dot left of a
 row marks a setting that changes somewhere in the clip. A section heading shows the marks of
-everything in it.
+everything in it, and ◀ ◆ ▶ to step through its track's keys ([Inspector](#inspector)).
 
 Editing the scene while the cursor is off a key adds a key there, in that setting's track only; a
 track with no keys takes the edit everywhere instead. A note on the picture says so. A camera move

@@ -137,7 +137,10 @@ Agreed with the owner 2026-11-30. How it works:
   `swiftui-pro` on `Foldscape/UI/`, `swift-concurrency-pro` on the renderer, final render and video,
   `swift-testing-pro` on `FoldscapeTests/` (steps 20 and 26). Ignore their feature-folder advice:
   the layer folders are fixed (owner agreed).
-- **Versions:** tag `main` at the end of each batch (`v1.1`, `v1.2`, …).
+- **Versions:** tag `main` at the end of each batch (`v1.1`, `v1.2`, …). `v2.0` is the end of
+  Batch 8 (zoom forever); every batch before it stays `v1.x` (owner, 2026-12-06). Before the `v2.0`
+  tag, beyond the usual batch end: every item in `docs/hand-checks.md` done, the README and its
+  pictures showing deep zoom first, and release notes covering everything since `v1.0`.
 - **End of a batch:** before tagging, every check in `docs/howto.md`, "Batch-end checks" (the
   code-only read of the docs and the fresh-eyes code review: owner, 2026-12-02), plus its
   "Project-specific checks". What each found is noted under "Batch-end checks" below.
@@ -500,7 +503,7 @@ about 27 at 10⁻¹², 68 at 10⁻³⁰, 115 at 10⁻⁵⁰. "Forever" in practi
   closest distance 10⁻⁶ → about 10⁻¹². **Done when:** a zoom to 10⁻¹² shows a new layer of detail at
   every 2.75× with no blocky tiles (a test like `IterationDetailTests` at 10⁻¹¹); the default view runs
   at today's speed; speed measured at 10⁻⁵, 10⁻⁸, 10⁻¹².
-- **Cleanup.** `/simplify`; the research note updated with what was measured. Then tag a version.
+- **Cleanup.** `/simplify`; the research note updated with what was measured. Then tag the next `v1.x`.
 
 ### Batch 8 — Deep zoom II: perturbation → zoom forever
 
@@ -518,7 +521,8 @@ Unpublished for 3D: research-grade. Batch 7's pictures are its ground truth.
   skip: while no offset nears a fold plane, many iterations collapse into one scale and turn.
   **Done when:** a zoom movie from the default view to 10⁻⁵⁰ renders without tears or blocky tiles,
   and its file reopens at the same spot.
-- **Cleanup.** `/simplify`; docs and the research note brought up to date. Then tag a version.
+- **Cleanup.** `/simplify`; docs and the research note brought up to date. Then tag `v2.0`
+  ("Versions" in Part 2 lists what it needs beyond a normal batch end).
 
 ## Batch 9 — Architecture (candidate)
 

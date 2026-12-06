@@ -100,6 +100,27 @@ One line per check: when, what it covered, how many points came back and where e
   was already on a feature page, in `docs/plan.md`, `docs/ideas.md`, `docs/howto.md` or its merge
   commit. The sheets pointer moved to "Where things are". Two lines no longer true were fixed
   (timeline lanes' timing, pop-up menus in Known limits); the rule sections were left as they were.
+- 2026-12-05, code-only read of the docs (step 40d, end of Batch 4): seven agents, every doc;
+  about 70 points, nearly all a sentence right for the common case and wrong at an edge (Bounces
+  counted one too many, Keep Mix and the mixer off a key, deleting the last key's turns, opening
+  a render, camera undo's timeline exception); fixed in the docs. Two led to code: the Bounces
+  tooltip had the same off-by-one, and a file with an unknown ground Shape or Pattern was refused
+  instead of taking the default (fixed, `SceneModelTests.anUnknownGroundChoiceKeepsItsDefault`).
+  One UI point went to `docs/tweaks.md` (Sky and Banding swatches). A further agent checked the
+  corrections: five loose or left contradicting a line on the same page, all fixed.
+- 2026-12-05, fresh-eyes code review (step 40d): seven points, all real. One fixed (the ground
+  choices, also a doc-read finding). Five bugs to `docs/bugs.md`; the owner chose to fix two
+  before the tag (an edit a hair off a key; a half-typed number at a moved cursor). Two guards
+  parked in `docs/ideas.md` ("Two guards from step 40d's fresh-eyes review").
+- 2026-12-05, Metal validation run (step 40d): API validation clean (611 tests; warnings only of
+  the known kinds). Shader validation clean on a second run; the first had three video tests
+  fail while another checkout's tests ran at the same time without the shared lock
+  (`docs/howto.md`, "Tests"), and they passed alone and on the locked rerun.
+- 2026-12-05, trimming `state.md` (step 40d): 214 lines before, 184 after. "Now" went from
+  Batch 4's step-by-step account to the current step; everything removed was already in this
+  file's table and step sections or on feature pages. The releases decision moved to "Owner
+  decided", the notary profile to "Machine setup"; the undo rule now names the timeline's
+  camera-key exception (no longer true without it). Rule lines that repeat `CLAUDE.md` were left.
 
 # Part 2 — improving a working app
 

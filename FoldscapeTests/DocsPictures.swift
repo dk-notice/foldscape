@@ -128,6 +128,10 @@ struct DocsPictures {
             let mixer = Mixer(b: Mixer.Channel(name: "Coral", from: coral), amount: amount)
             scenes.append(("feature-mixer-coral-\(Int(amount * 100))", mixer.applied(to: SceneModel())))
         }
+        // Step 39: Coral's colors and light on the default shape (Shape's weight at 0).
+        var colorsOnly = Mixer(b: Mixer.Channel(name: "Coral", from: coral), amount: 1)
+        colorsOnly.weights.shape = 0
+        scenes.append(("feature-mixer-coral-colors", colorsOnly.applied(to: SceneModel())))
         // Timeline: two keys 4 s apart, the second orbited 60° with the Warm light; halfway and the
         // second key (the first key is the default scene, already rendered as feature-lights-sun).
         var second = SceneModel()

@@ -100,7 +100,7 @@ timeline all work on plain data and can be tested without a GPU.
 | `Lens`, `Post` | Aperture and focus; exposure, tone map, `Grade`, vignette, grain, chromatic aberration, `Glow`. |
 
 Around the scene: `SceneDocument` (the scene, mixer and timeline as one, with where an edit goes and
-what undo puts back), `Mixer` (A, B and the amount), `Timeline` (tracks of keys with easing; `Track` and
+what undo puts back), `Mixer` (A, B, the amount and a weight per track), `Timeline` (tracks of keys with easing; `Track` and
 `TrackSetting` say which settings each track holds, `Lane` which tracks each strip row shows; `CameraPath` is the Camera track's smooth
 curve), `Playback` (the playing clock), `Blend` (how every setting blends between two scenes), `SceneFile` (the
 `.foldscape` JSON and the scene inside PNG and HEIC renders), `PresetLibrary`, `FinalRenderSettings`,

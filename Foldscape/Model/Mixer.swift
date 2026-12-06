@@ -11,7 +11,7 @@ nonisolated struct Mixer: Codable, Equatable {
     /// post stay the current scene's, so mixing never moves the view.
     struct Channel: Codable, Equatable {
         /// The timeline tracks this end's parts make up, each with its own weight (`Weights`, step
-        /// 39). `MixerTests.theChannelIsItsTracks` checks they hold exactly what `written(into:)`
+        /// 39). `MixerWeightTests.theChannelIsItsTracks` checks they hold exactly what `written(into:)`
         /// writes.
         static let tracks: [Track.Name] = [.shape, .surface, .lights, .sky]
 

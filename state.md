@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 38d done)
+Updated: 2026-12-05 (step 39 done)
 Last workflow retro: 2026-12-05, afternoon (`/workflow-retro`, after step 38c; the next one covers what came after)
 
 <!-- template:start state-rules -->
@@ -46,12 +46,15 @@ Keeping it short without losing anything:
   value (`SettingName`). 38c done: inspector marks (a red dot for what the clip animates, a tint
   for what the selected key changes, on headings too; a lane's key opens its tab). 38d done: full
   turns, a Turns box on a Camera or Shape lane's key; the shape spins about the world's up axis
-  (owner chose it, 2026-12-05).
+  (owner chose it, 2026-12-05). Step 39 done: a weight per track in the mixer (Shape, Surface,
+  Lights, Sky; bars, owner chose 2026-12-05; `docs/features/mixer.md`). The mixer working between
+  keys on tracks without keys went to step 40's list, mixes between unrelated symmetries to step 42
+  (owner agreed).
 - **No CI** (owner, 2026-12-05): step 38b-2 (CI on GitHub) was dropped. GitHub's virtual Macs
   have no real GPU, so CI could only run part of the tests and made steps wait. The attempt is
   tagged `ci-attempt-2026-12-05`; `docs/plan.md`, step 38b-2, says what was found.
-- **Next:** step 39 (mixer weight per track). The reopened-file key cameras (`docs/bugs.md`)
-  waits for its own session. Start each with `/next-step`.
+- **Next:** step 40 (polish and cleanup, then Batch 4's end checks and `v1.4`). The reopened-file
+  key cameras (`docs/bugs.md`) waits for its own session. Start each with `/next-step`.
 
 ## Where things are
 
@@ -98,7 +101,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
   they are written out again (`docs/howto.md`, "Adding a scene part").
 - **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, timeline cursor,
-  the selected lane, the Move picker, the shown light, the remembered headlight, Solo) live in `AppState`: not saved, not undone. Undo covers
+  the selected lane, the mixer's Tracks line, the Move picker, the shown light, the remembered headlight, Solo) live in `AppState`: not saved, not undone. Undo covers
   everything in the scene but the camera; one user action is one undo step. Where an edit at the
   cursor goes and what undo puts back are `SceneDocument`'s rules (`SceneDocumentTests`).
 - **Inspector:** a section's Reset is listed in the model (`Material` halves, `Fractal.Section`,

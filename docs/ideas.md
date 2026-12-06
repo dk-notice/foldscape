@@ -11,9 +11,9 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 
 - Randomize and Mutate buttons, within sensible parameter ranges → pairs well with the step 12a mixer
   ("fill B with a variation of A"). **Planned: step 45.**
-- Mixer: more than two channels, or a separate weight per group (shape, colour, light, …) →
-  if the A↔B crossfader leaves the owner wanting more. Two-way was chosen first (owner, 12a): averaging
-  several fractals tends to mush, and the timeline blends two keys at a time anyway. **Planned: step 39** (weight per track, reusing the timeline's tracks).
+- Mixer: more than two channels → if the A↔B crossfader leaves the owner wanting more. Two-way was
+  chosen first (owner, 12a): averaging several fractals tends to mush, and the timeline blends two
+  keys at a time anyway. (A weight per track was built in step 39.)
 - Timeline ruler zoom (12d): key marks are small targets on a narrow strip → **Planned: step 40**.
 - **Timeline lanes, later** (from step 36's research, [research/timeline-lanes.md](research/timeline-lanes.md),
   where each has its source; not part of Batch 4):
@@ -49,7 +49,8 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   symmetry, and the fold set loses its shape. Things to try: pair each plane with its nearest one on the
   other end instead of by list position; or blend the two fractals' distances, as the base-shape morph
   does (two fold stacks per sample, slower). Recorded as a known limit in `docs/features/mixer.md` →
-  with step 39 (mixer weights per group), or sooner if mixing gets used.
+  with Batch 5 (shape review): it is about how shapes blend, not about weights (moved from step 39,
+  owner agreed 2026-12-05).
 - **Quick look lighting mode** (owner asked, 2026-11-29): a non-path-traced shaded view for fast exploring,
   like the reference shader's preview lighting (soft shadows + ambient occlusion, or the cheaper step-count
   "fake AO"; one sample, no denoiser). Today's nearest: Bounces 1, Samples 16, or the Normals view. Only if

@@ -13,6 +13,11 @@ put, so the view doesn't move while you mix.
 B is the Coral preset. All three are seen from the default scene's camera: B brings its shape,
 colors and light, not its camera.
 
+Each of B's parts can take its own share of the mix (step 39). With Shape's weight at 0 %, the mix
+brings Coral's colors and light but keeps A's shape:
+
+![The default dodecahedron in Coral's pink colors and light](../images/feature-mixer-coral-colors.jpg)
+
 ## How to use it
 
 View → Show Mixer and Timeline (⌥⌘M) shows the strip under the picture; the mixer is its first
@@ -21,14 +26,23 @@ line. Every control: [controls.md, Mixer and timeline strip](../controls.md#mixe
 - **B** menu: Current Scene (a copy of A as it is now, named "Copy of A"), any built-in or saved
   preset, or Empty.
 - **A ━●━ B** slider and the % box: how far the picture has moved towards B.
+- **Tracks** opens a second line with a weight for each of the four timeline tracks B carries:
+  **Shape**, **Surface**, **Lights** and **Sky** (0–100 %, all 100 % to start). A track moves its
+  weight's share of the main slider: Shape at 0 % keeps A's shape wherever the slider is; Shape at
+  50 % with Mix at 80 % takes the shape 40 % of the way. Each weight drag is one undo step.
 - While mixing, a note on the picture says `Showing mix · 40 % towards Coral · the inspector shows
-  A`. The inspector always edits A, so a change there changes A and the mix follows.
+  A`; with a track below 100 % it says `Showing mix · 40 % towards Coral · Shape stays A, Sky 50 % ·
+  the inspector shows A`. The inspector always edits
+  A, so a change there changes A and the mix follows.
 - **Keep Mix** (Mixer menu, ⌘K): the picture as it is becomes A, and the slider goes back to 0. B
   stays, for mixing on.
 - **Swap A and B** (⇧⌘K): B becomes A, so you can edit it, and the slider becomes 100 % minus what
   it was, so the picture stays the same at any slider position. The old A becomes B, named
-  "Previous A". (One exception, at exactly 50 %: a switch with no in-between that differs between
+  "Previous A". (One exception, at a share of exactly 50 %: a switch with no in-between that differs between
   A and B, such as an endless ground against a disc, takes the other end's value after the swap.)
+  With weights, each track's share becomes 100 % minus what it was (the slider takes the largest new
+  share, and each weight its share of that), and a track at 0 % isn't swapped: A keeps its part and B its own. With
+  every weight at 0 % there is nothing to swap, and Swap is greyed out.
 - With a timeline, the mixer works on the key at the cursor: between keys and while playing the
   picture is the timeline's alone, and the mixer line is greyed out ([Timeline and
   video](timeline-and-video.md)). Keep Mix on a key stores the mix in that key.
@@ -36,8 +50,8 @@ line. Every control: [controls.md, Mixer and timeline strip](../controls.md#mixe
   keys without the mixer, and Add Key stores A without the mix, so a mix showing on screen isn't in
   the key it adds. Keep Mix first.
 
-The mixer is saved in the scene file beside the scene, and every change to it (one slider drag, a B
-choice, Keep Mix, Swap) is one undo step. Choosing a preset or opening a picture changes A and keeps
+The mixer is saved in the scene file beside the scene, and every change to it (one slider or weight
+drag, a B choice, Keep Mix, Swap) is one undo step. Choosing a preset or opening a picture changes A and keeps
 B. Save as Preset and Render Final Image take the picture on screen, mix included.
 
 ## How it works
@@ -45,11 +59,17 @@ B. Save as Preset and Render Final Image take the picture on screen, mix include
 **On the CPU.** The renderer never sees the mixer. Each frame the app blends A towards B into one
 ordinary scene and hands that over, so the shaders don't know a blend happened
 ([how-it-works.md, Mixer and timeline](../how-it-works.md#mixer-and-timeline)). At 0 the picture is
-exactly A and at 100 % exactly B: the blend is skipped at the ends.
+exactly A and at 100 % exactly B, with every weight at 100 %; per track, a share of 0 is exactly A's and one of 100 % exactly B's: the blend is skipped at the ends.
 
 **What B carries:** the fractal (shape, base shape, fold planes, transforms), the material, the
 lighting (sun, extra lights, sky, fog) and the ground. The camera, the fractal's placement, the
-lens and post stay A's.
+lens and post stay A's. In timeline terms these are four tracks (`Mixer.Channel.tracks`): Shape,
+Surface, Lights, and Sky (the sky, halo, bounces, fog and the ground).
+
+**Weights per track** (`Mixer.Weights`, step 39). A track's share is the slider's amount times its
+weight. With every weight at 100 % the mix is one blend, exactly as before weights existed.
+Otherwise each track is copied from a blend at its own share (tracks at the same share use one
+blend), so every blend rule below still applies, track by track.
 
 **Each setting has a blend rule** (code in `Model/Blend.swift`). The timeline blends every setting
 between keys; the mixer uses the same rules for what B carries (the camera, placement, lens and
@@ -104,10 +124,12 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
 
 ## Files
 
-- Model: `Foldscape/Model/Mixer.swift` (what B holds: `Mixer.Channel`; `applied(to:)`), `Blend.swift` (every rule),
+- Model: `Foldscape/Model/Mixer.swift` (what B holds: `Mixer.Channel`; `applied(to:)`,
+  `swapped(with:)`), `MixerWeights.swift` (`Mixer.Weights`), `Blend.swift` (every rule),
   `ShapeMorph.swift`.
 - Shaders: `Foldscape/Shaders/DistanceEstimate.h` (the morph, in `iterate()`).
-- Interface: `Foldscape/UI/MixerStrip.swift`, `MixLabel.swift` (the note on the picture),
+- Interface: `Foldscape/UI/MixerStrip.swift`, `MixerWeightsRow.swift` (the Tracks line),
+  `MixLabel.swift` (the note on the picture),
   `AppState.swift` (`shownScene`, `keepMix`, `swapMixerEnds`).
 
 ## How it was checked
@@ -119,6 +141,15 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
   in range; the mixer is saved, an empty one isn't written, a bad one is clamped and a damaged one
   keeps the scene. Three of them render on the GPU: repeating the last plane, and folding twice with
   no shift, draw the same picture as before; swapping at 50 % keeps the picture.
+- `MixerWeightTests` (step 39): the weights' four tracks hold exactly what B carries; Shape at 0
+  gives B's colors, light and ground with A's shape; each track at 0 keeps every one of its
+  settings A's while the others mix as usual; a weight scales the amount; every weight at 0 isn't a
+  mix and can't be swapped; full weights mix exactly as without weights, and Swap gives them back
+  at exactly 1; Swap leaves B's own part in B for a track at 0; weights save, aren't written when
+  all are 1, are clamped on loading (a missing one is 1); a weight change is one undo step.
+  `EverySettingTests.swappingWithWeightsKeepsTheMixedScene`: Swap with uneven weights (one at 0)
+  keeps the mixed scene at 25, 40, 75 and 100 %; the file and clamping tests use a mixer with every
+  weight changed.
 - `UndoTests`: one Mix drag is one undo step; Keep Mix and Swap keep the picture; a preset keeps B,
   a file replaces it. `UnsavedChangesTests`: a mixer change counts as unsaved.
 - `EverySettingTests`: between two scenes that differ in every setting but six (switches and kinds
@@ -138,12 +169,21 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
 - On screen (step 12b): Swap A and B at exactly 50 % leaves the picture unchanged. Step 12c: the
   strip, the note on the picture (from a scene file with a 40 % mix), and Keep Mix from the menu.
   Step 27d: Swap at 40 % from the menu (the picture settles to the same one, B becomes
-  "Previous A" at 60 %), and undoing it.
+  "Previous A" at 60 %), and undoing it. Step 39, from a scene file with Coral in B, Mix 100 % and
+  Shape at 0 %: Coral's colors on the default shape with the note "Shape stays A"; the Tracks
+  line; dragging Shape to 50 % (an in-between shape, note "Shape 50 %"); Swap there (the picture
+  unchanged, Mix 50 %, Shape 100 %, the others 0 %, the inspector showing Coral's shape); Undo
+  twice (the swap, then the drag in one step); Keep Mix (the picture kept, Mix back to 0 %, the
+  weights kept).
 
 ## Not checked
 
 - The B menu is a pop-up, which background computer use can't open: no recorded on-screen check of
   choosing B.
+- The Tracks line's two-by-two layout in a narrow window was not seen on screen (the test window
+  was wide enough for one line).
+- How long a mix with four different shares takes per frame (up to four blends on the CPU instead
+  of one) was not timed; orbiting with uneven weights felt no different on screen.
 - No test renders a mix between two of the named symmetries, which can show nothing (below);
   the gallery's "Mix halfway" blends Megastructure's three axis planes with icosahedral ones,
   and does show a shape.
@@ -162,7 +202,9 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
 - Swap always names the new B "Previous A".
 - Iterations step one level at a time, so a slow mix between different iteration counts shows
   detail popping in.
-- Only two ends: no third scene or per-part weights.
+- Only two ends: no third scene.
+- Weights go by track, so the sun and the extra lights move together (both Lights), and so do the
+  sky and the ground (both Sky).
 
 ## Decisions
 
@@ -173,6 +215,21 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
   setting doesn't move. Found by an outside code review after 25 step reviews had passed it. The
   results are bit for bit what the old code gave (a text dump of blends between four scenes at
   five amounts, compared before and after; step 27d).
+- **A weight per track, times the main amount, rather than four separate amounts** (step 39). The
+  main slider still sweeps the whole mix, and 0 % holds a track at A wherever the slider is. The
+  tracks are the timeline's (Shape, Surface, Lights, Sky), so the mixer and the lanes split a scene
+  the same way. Owner chose bars over on/off switches (2026-12-05): 0 % covers off, and part-way
+  shares are possible.
+- **Swap works track by track** (step 39). Each track's share becomes 1 − its share; the new
+  amount is the largest share and each weight its share of that, so the picture stays the same
+  (with every weight at 1 this is 1 − amount and weights of exactly 1, as before). A track at
+  weight 0 isn't swapped, and B keeps its own part for it: building the new B from the whole scene
+  lost B's part there (found in step 39's review).
+- **Weights are saved in `mixer.weights` only when one isn't 1**, so files from before step 39,
+  and files that never touch the weights, are written as before.
+- **The mixer still rests between keys for every track** (owner agreed 2026-12-05). With tracks it
+  could keep working on tracks that have no keys, but then it would be on in some places for some
+  tracks, and a paused picture would show a mix that playback doesn't; left for step 40 to decide.
 - **What B carries is listed in one type, `Mixer.Channel`** (its fields, two initializers,
   `written(into:)`, `blended(into:_:)` and `clamped()`). `written(into:)` is both the picture at
   100 % and what Swap makes the scene; before, `Mixer.applied(to:)` and `AppState.swapMixerEnds`
@@ -180,7 +237,7 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
   can't make it: it fails until the part is in `Channel` or on its `partsThatStayWithA` list
   (step 27d).
 
-- **Blended on the CPU, and skipped at 0 or with no B.** The renderer, shaders and pipelines need to
+- **Blended on the CPU, and skipped at 0, with every track's share at 0, or with no B.** The renderer, shaders and pipelines need to
   know nothing about the mixer, and a scene that isn't mixing is handed over untouched, so adding or
   changing a blend rule can't move the reference pictures (step 12a).
 - **In the file: `mixer` beside `scene`, written only when in use.** Files and presets from before

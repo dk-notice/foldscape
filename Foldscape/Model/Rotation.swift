@@ -43,4 +43,16 @@ nonisolated enum Rotation {
     static func degrees(of q: simd_quatd) -> SIMD3<Double> {
         degrees(of: simd_double3x3(q.normalized))
     }
+
+    /// How far the shape turns about the world's up axis (degrees) going from angles `a` to `b`
+    /// the way a blend does (`Placement.blend`, the shortest way round): measured on the blend's
+    /// halfway point, so an exact half turn, which could go either way, counts the way the blend
+    /// really goes. Only the turn about up is counted (the twist of a swing–twist split).
+    static func upTurn(from a: SIMD3<Double>, to b: SIMD3<Double>) -> Double {
+        guard a != b else { return 0 }
+        let qa = quaternion(degrees: a)
+        let half = simd_slerp(qa, quaternion(degrees: b), 0.5) * qa.inverse
+        let halfAngle = 2 * atan2(half.imag.y, half.real) * 180 / .pi
+        return 2 * remainder(halfAngle, 360)
+    }
 }

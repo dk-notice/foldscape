@@ -1,4 +1,5 @@
 import Foundation
+import simd
 
 /// One track of the timeline (step 37a): a group of settings with keys of its own, so the camera
 /// can move on one schedule while the colors change on another. Which settings each track holds
@@ -16,6 +17,9 @@ nonisolated struct Track: Equatable {
         case camera, placement, shape, surface, lights, sky, lens, post
 
         var settings: [TrackSetting] { TrackSetting.all.filter { $0.track == self } }
+
+        /// The tracks whose keys can add whole turns on the way to the next key (`Key.turns`).
+        var canTurn: Bool { self == .camera || self == .placement }
 
         /// `scene` with every setting outside this track at its default, so two keys of the track
         /// compare equal exactly when the track's settings do.
@@ -40,6 +44,14 @@ nonisolated struct Track: Equatable {
         /// The track's settings at this key; every other setting is at its default
         /// (`Name.isolated`).
         var scene: SceneModel
+        /// Whole turns added on the way to the next key (step 38d), so two keys make a perfect
+        /// spin: the Camera track's about its orbit (yaw), the Placement track's about the world's
+        /// up axis through the shape's middle. Positive turns anticlockwise seen from above (yaw
+        /// going up); negative the other way. Only those two tracks use it, and a track's last
+        /// key, with nothing after it, keeps 0.
+        var turns = 0
+
+        static let turnsRange: ClosedRange<Int> = -20...20
     }
 
     let name: Name
@@ -65,8 +77,17 @@ nonisolated struct Track: Equatable {
         guard let first = keys.first, let last = keys.last else { return nil }
         guard let (i, t) = segment(at: time) else { return time <= first.time ? first.scene : last.scene }
         let from = keys[i], to = keys[i + 1]
-        return SceneModel.blend(from.scene, to.scene, t,
-                                cameraYaws: (cameraYaw(from.time), cameraYaw(to.time), cameraYaw(time)))
+        var mix = SceneModel.blend(from.scene, to.scene, t,
+                                   cameraYaws: (cameraYaw(from.time), cameraYaw(to.time), cameraYaw(time)))
+        // Whole turns change nothing at the ends, so the keys stay exact.
+        if from.turns != 0, t > 0, t < 1 { mix.turn(by: Double(from.turns) * 360 * t, in: name) }
+        return mix
+    }
+
+    /// Whether anything moves between key `k` and the one before: their settings differ, or
+    /// the one before turns on the way.
+    func moves(into k: Int) -> Bool {
+        k > 0 && (keys[k].scene != keys[k - 1].scene || keys[k - 1].turns != 0)
     }
 
     /// The key within half a gap of `time`.
@@ -74,9 +95,58 @@ nonisolated struct Track: Equatable {
         keys.firstIndex { abs($0.time - time) <= Timeline.minimumGap / 2 }
     }
 
-    /// Puts `key` in its place in time.
+    /// Puts `key` in its place in time. Inside a stretch that turns, the turns are shared
+    /// between the two new stretches (`splitTurns`), so the motion stays as it was.
     mutating func insert(_ key: Key) {
+        var key = key
+        if let (i, t) = segment(at: key.time), keys[i].turns != 0 {
+            (keys[i].turns, key.turns) = splitTurns(after: i, at: t, into: key.scene)
+        }
         keys.insert(key, at: keys.firstIndex { $0.time > key.time } ?? keys.count)
+    }
+
+    /// Removes key `k`. Its turns join the key before's, so a spin across it keeps its whole
+    /// turns; a key left last gets 0, with nothing to turn towards.
+    mutating func removeKey(at k: Int) {
+        if k > 0, k + 1 < keys.count {
+            keys[k - 1].turns = (keys[k - 1].turns + keys[k].turns).clamped(to: Key.turnsRange)
+        }
+        keys.remove(at: k)
+        if !keys.isEmpty { keys[keys.count - 1].turns = 0 }
+    }
+
+    /// The turns of key `i` and of a new key `middle` put `t` of the way (after easing) to the
+    /// next. The old stretch turned some angle (its short way plus its whole turns); each new
+    /// stretch takes the whole turns that bring its own short way closest to its share of that
+    /// angle, so a key added as played changes nothing. On the Camera track the angle is the
+    /// yaw's; on the Placement track the turn about the up axis (`Rotation.upTurn`).
+    func splitTurns(after i: Int, at t: Double, into middle: SceneModel) -> (before: Int, middle: Int) {
+        let from = keys[i], to = keys[i + 1]
+        let shortWay: (SceneModel, SceneModel) -> Double = name == .camera
+            ? { remainder($1.camera.yaw - $0.camera.yaw, 360) }
+            : { Rotation.upTurn(from: $0.placement.rotation, to: $1.placement.rotation) }
+        let whole = shortWay(from.scene, to.scene) + 360 * Double(from.turns)
+        func wholeTurns(covering angle: Double, shortWay: Double) -> Int {
+            Int(((angle - shortWay) / 360).rounded())
+        }
+        return (wholeTurns(covering: whole * t, shortWay: shortWay(from.scene, middle)),
+                wholeTurns(covering: whole * (1 - t), shortWay: shortWay(middle, to.scene)))
+    }
+}
+
+nonisolated extension SceneModel {
+    /// Turned on by `degrees` in track `name`'s own way (`Track.Key.turns`): the camera's
+    /// orbit, or the shape about the world's up axis through its middle. Other tracks don't turn.
+    mutating func turn(by degrees: Double, in name: Track.Name) {
+        switch name {
+        case .camera:
+            camera.yaw = remainder(camera.yaw + degrees, 360)
+        case .placement:
+            let spin = simd_quatd(angle: degrees * .pi / 180, axis: SIMD3(0, 1, 0))
+            placement.rotation = Rotation.degrees(of: spin * Rotation.quaternion(degrees: placement.rotation))
+        default:
+            break
+        }
     }
 }
 

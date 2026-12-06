@@ -24,17 +24,19 @@ nonisolated extension Timeline {
         let range = max(0, i - 1)...min(keys.count - 1, i + 2)
         let times = range.map { keys[$0].time }
         let cameras = range.map { keys[$0].scene.camera }
+        let turns = range.map { Double(keys[$0].turns) * 360 }
         let j = i - range.lowerBound  // key i's place in the arrays
         func curve(_ values: [Double]) -> Double {
             MonotoneCubic.value(times: times, values: values, segment: j, at: time)
         }
-        // Yaw unrolled from key i, each step the short way round, so the curve doesn't spin.
+        // Yaw unrolled from key i, each step the short way round plus its key's whole turns
+        // (step 38d), so the curve spins only as asked.
         var yaws = cameras.map(\.yaw)
         for k in stride(from: j + 1, to: yaws.count, by: 1) {
-            yaws[k] = yaws[k - 1] + remainder(cameras[k].yaw - cameras[k - 1].yaw, 360)
+            yaws[k] = yaws[k - 1] + remainder(cameras[k].yaw - cameras[k - 1].yaw, 360) + turns[k - 1]
         }
         for k in stride(from: j - 1, through: 0, by: -1) {
-            yaws[k] = yaws[k + 1] - remainder(cameras[k + 1].yaw - cameras[k].yaw, 360)
+            yaws[k] = yaws[k + 1] - remainder(cameras[k + 1].yaw - cameras[k].yaw, 360) - turns[k]
         }
         return OrbitCamera(target: SIMD3(curve(cameras.map(\.target.x)), curve(cameras.map(\.target.y)),
                                          curve(cameras.map(\.target.z))),

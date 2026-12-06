@@ -1,7 +1,7 @@
 # State
 
 Updated: 2026-12-05 (step 47a, box and sphere folds)
-Last workflow retro: 2026-12-05, afternoon (`/workflow-retro`, after step 38c; the next one covers what came after)
+Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a; the next one covers what came after)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -30,7 +30,6 @@ Keeping it short without losing anything:
   triaged, and `/triage` added (between batches). Finished steps are in `docs/plan.md`'s table.
 - **Hand checks waiting:** `docs/hand-checks.md` gathers everything only a person can check
   in the app (step 47a's mixer fade first).
-- **No CI** (owner, 2026-12-05): `CLAUDE.md`, "Testing in this project".
 
 ## Where things are
 
@@ -187,6 +186,10 @@ Changes to how we work that aren't specific to this project, to copy back into
   shared lists; the artifact URL in its SKILL.md is Foldscape's own, so the template copy needs a
   "first run creates the page" step instead. Its hook in the batch-end procedure is under
   howto's "Project additions" here; in the template it belongs in "Batch-end checks" itself.
+- `CLAUDE.md`, "Additions to the shared rules" (workflow retro, 2026-12-06): computer access
+  requested when the plan is approved, a wrap-up button at the end of a step, and how to drop an
+  unmerged branch. In the template they belong in `/next-step` (steps 2, 4, 5), `/light-step`
+  (steps 3, 6) and the "Git" rule; once copied there, delete the section here.
 
 ## Machine setup
 

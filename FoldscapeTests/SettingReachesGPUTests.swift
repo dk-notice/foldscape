@@ -74,32 +74,38 @@ struct SettingReachesGPUTests {
         return "(" + children.map { "\($0.label ?? ""): \(fields($0.value))" }.joined(separator: ", ") + ")"
     }
 
-    /// `scene` with the setting at `path` (as `EverySettingTests.settings(of:)` names it) taken
+    /// `value` with the setting at `path` (as `EverySettingTests.settings(of:)` names it) taken
     /// from `source`. Where `source`'s list is shorter (`changed` has more fold planes than
-    /// `other`), the value comes from the first entry of each list instead.
-    static func scene(_ scene: SceneModel, withSettingAt path: String, from source: SceneModel) throws -> SceneModel? {
-        func json(_ value: SceneModel) throws -> Any {
+    /// `other`), the value comes from the first entry of each list instead; where `value` has no
+    /// such part (an optional one, such as a shape morph), it gets `source`'s whole part.
+    /// Nil when `source` has no such setting.
+    static func replacingSetting<T: Codable>(at path: String, in value: T, from source: T) throws -> T? {
+        func json(_ value: T) throws -> Any {
             try JSONSerialization.jsonObject(with: JSONEncoder().encode(value), options: .mutableContainers)
         }
-        let target = try json(scene), from = try json(source)
+        let target = try json(value), from = try json(source)
         let keys = path.split(separator: ".").map(String.init)
         func child(_ node: Any, _ key: String) -> Any? {
             if let list = node as? NSArray, let index = Int(key) { return index < list.count ? list[index] : nil }
             return (node as? NSDictionary)?[key]
         }
-        func value(at keys: [String]) -> Any? {
+        func sourceValue(at keys: some Collection<String>) -> Any? {
             keys.reduce(Optional(from)) { node, key in node.flatMap { child($0, key) } }
+                ?? keys.map { Int($0) == nil ? $0 : "0" }.reduce(Optional(from)) { node, key in node.flatMap { child($0, key) } }
         }
-        guard let newValue = value(at: keys) ?? value(at: keys.map { Int($0) == nil ? $0 : "0" }) else { return nil }
-        var node: Any = target
-        for key in keys.dropLast() { node = try #require(child(node, key), "no \(path) in the scene") }
-        let last = try #require(keys.last)
-        if let list = node as? NSMutableArray, let index = Int(last) {
+        guard sourceValue(at: keys) != nil else { return nil }
+        // Down to the last part `value` has; what's below it comes whole from `source`.
+        var node: Any = target, depth = 0
+        while depth < keys.count - 1, let next = child(node, keys[depth]) { node = next; depth += 1 }
+        let key = keys[depth]
+        let newValue = try #require(sourceValue(at: keys.prefix(depth + 1)))
+        if let list = node as? NSMutableArray, let index = Int(key) {
+            try #require(index < list.count, "\(path): the list is shorter than in the source")
             list[index] = newValue
         } else {
-            try #require(node as? NSMutableDictionary)[last] = newValue
+            try #require(node as? NSMutableDictionary)[key] = newValue
         }
-        return try JSONDecoder().decode(SceneModel.self, from: JSONSerialization.data(withJSONObject: target))
+        return try JSONDecoder().decode(T.self, from: JSONSerialization.data(withJSONObject: target))
     }
 
     @Test func buildingTheSameSceneTwiceSendsTheSameFields() throws {
@@ -113,7 +119,7 @@ struct SettingReachesGPUTests {
         let before = sent(for: scene), settings = try EverySettingTests.settings(of: scene)
         var silent: [String: Bool?] = [:]
         for path in settings.keys where staysOnTheCPU[path] == nil {
-            guard let edited = try Self.scene(scene, withSettingAt: path, from: source),
+            guard let edited = try replacingSetting(at: path, in: scene, from: source),
                   try EverySettingTests.settings(of: edited) != settings
             else { silent[path] = .some(nil); continue }
             let after = sent(for: edited)

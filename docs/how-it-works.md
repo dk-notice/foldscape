@@ -45,9 +45,9 @@ happens each time the picture is drawn. The maths of the fractals and the render
 - **Scene:** everything that makes a picture: camera, fractal, placement, lights, ground, material,
   lens, post. It is what a `.foldscape` file holds and what undo works on.
 - **Viewing choice:** a setting about how you look at the scene (debug view, sample target, Denoise,
-  which inspector tab). Not part of the scene: not saved in scene files, not undone (the inspector tab, which sections
-  are open and the strip's layout (whether it shows, its Tracks line, the lanes, which lanes are
-  open) are remembered between launches).
+  which inspector tab). Not part of the scene: not saved in scene files, not undone. Remembered between launches: the inspector tab, which
+  sections are open, and the strip's layout: whether it shows, its Tracks line, whether the lanes
+  are folded away and which lanes are open.
 - **A and B, mix:** the mixer blends the scene being edited (A) towards another (B).
 - **Track** and **key:** the timeline has eight tracks (Camera, Placement, Shape, Surface, Lights,
   Sky, Lens, Post); a key holds one track's settings at a time. Between two keys of a track, its

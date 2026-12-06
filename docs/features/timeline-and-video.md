@@ -34,7 +34,7 @@ and [Timeline menu](../controls.md#timeline).
   for every track's key at that time. Then one row per **lane**: Camera; Shape (placement and
   shape); Surface (color and finish); Light (sun, extra lights, sky, fog and ground); Look (lens and
   post). A lane's mark stands for its own tracks' keys only. A lane with no keys is dimmed; its **+**
-  keys just that lane at the cursor, and right-clicking its name offers **Clear *name* Lane** (e.g. Clear Shape Lane; grayed out while playing). The arrow
+  keys just that lane at the cursor, and right-clicking its name offers **Clear *name* Lane** (e.g. Clear Shape Lane; grayed out while playing or while the lane has no keys). The arrow
   beside All keys folds the lanes away for a bigger picture.
 - **Opening a lane.** The arrow beside Shape, Light or Look opens that lane into a row per track,
   under it: Placement and Shape; Lights and Sky; Lens and Post. Each track row has its

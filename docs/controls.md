@@ -81,7 +81,7 @@ close button while there are unsaved changes.
 
 | Command | Key | What it does |
 |---|---|---|
-| Open… | ⌘O | Open a `.foldscape` scene (or an older `.json` one), or a PNG or HEIC final render made by Foldscape (its scene is inside). Asks to save unsaved changes first. A render's scene loads like a preset: it replaces A (or, with a timeline, keys the tracks it changes at the cursor), keeps B and the timeline, and Save then asks where to save. |
+| Open… | ⌘O | Open a `.foldscape` scene (or an older `.json` one), or a PNG or HEIC final render made by Foldscape (its scene is inside). Asks to save unsaved changes first. A render's scene loads like a preset: it replaces A (or, with a timeline, goes where an edit at the cursor goes), keeps B and the timeline, and Save then asks where to save. |
 | Open Recent | | Recent scenes; Clear Menu empties the list. |
 | (in Finder or the Dock) | | Double-clicking a `.foldscape` file, dropping one on the Dock icon or picking one from the Dock's recent list opens it in the window, after "Save changes?". |
 | Save | ⌘S | Save the scene, mixer and timeline to its file (asks for a name the first time). |
@@ -102,7 +102,7 @@ While a number box is being typed in, Undo steps back through the typing instead
 
 | Command | What it does |
 |---|---|
-| (each built-in preset) | Load it: the whole scene (shape, placement, colors, light, ground, camera, lens, post). It replaces A (or, with a timeline, keys the tracks it changes at the cursor, as any edit does) and keeps B, as one undo step. |
+| (each built-in preset) | Load it: the whole scene (shape, placement, colors, light, ground, camera, lens, post). It replaces A (or, with a timeline, goes where an edit at the cursor goes) and keeps B, as one undo step. |
 | (each saved preset) | The same, for presets you saved, listed below a line. |
 | Save as Preset… | Save the picture as it is on screen as a preset, under a name you type. |
 | Show Presets Folder | Open `~/Library/Application Support/Foldscape/Presets/` in Finder. |
@@ -147,7 +147,7 @@ Four tabs, from the object out to the viewer. Click a tab's icon at the top, or 
 Each section's heading opens and closes it; which sections are open is remembered (while Show
 Only Animated Settings is on, headings don't open or close and there's no Reset). An open section
 has a **Reset** link on the right that puts its settings back to their defaults, as one undo step
-(except Camera, which is never undone). Some Resets keep a part: Fog, Ground and Glow keep whether
+(except Camera, which isn't undone unless it adds a timeline Camera key). Some Resets keep a part: Fog, Ground and Glow keep whether
 they show (Ground also its height), Post keeps the glow, Sky keeps the lights, Color keeps the finish and Finish
 keeps the colors, and Lights resets the sun and removes the extra lights.
 
@@ -175,7 +175,7 @@ The rows work the same everywhere:
     at zero and spreads the small values out: its middle is a quarter of its top (every light's
     Brightness, Sky brightness, Glow Strength, a headlight's Distance). A headlight's Brightness bar ends at 4, the sun's
     and a directional light's at 8. Iterations moves in whole numbers.
-  - One drag is one undo step (camera rows are never undone). The Tab key goes to the number, not
+  - One drag is one undo step (camera rows aren't undone, unless the change adds a timeline Camera key). The Tab key goes to the number, not
     the bar. A press on a bar first sends a number half-typed in any box.
   - The unit (°, %, ×, EV) sits after the number. A row that is off is dimmed.
   - The camera's Target and a light's Azimuth and Elevation are boxes only; Fold passes, Bounces and the gradient's color

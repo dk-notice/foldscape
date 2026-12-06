@@ -352,7 +352,7 @@ bare and under a coat.
 Code: `Shaders/Present.metal`, `Model/Post.swift`, `Model/Grade.swift`. Runs on the finished
 average (raw blended with denoised), so it never changes the samples and re-runs freely.
 
-**Chromatic aberration.** Red is read from (1 + c)× further out from the centre, so red's image is
+**Chromatic aberration.** Red is read from (1 + c) times as far from the centre, so red's image is
 drawn slightly smaller than green's, blue's slightly larger: read red at 0.5 + d·(1 + c), blue at 0.5 + d·(1 − c), d = uv − 0.5. Example: c = 0.0015 on
 a 2880-pixel-wide window moves red ~2 pixels at the left and right edges, nothing at the centre.
 

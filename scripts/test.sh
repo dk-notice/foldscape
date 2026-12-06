@@ -7,8 +7,9 @@
 #
 #   scripts/test.sh --ci                     what GitHub's CI runs (.github/workflows/ci.yml)
 #
-# --ci builds without signing (GitHub's Macs don't have the owner's certificate) and leaves out
-# the suites listed in scripts/gpu-tests.txt, which need a real GPU. Every session on a Mac runs
+# --ci builds without signing (GitHub's Macs don't have the owner's certificate), shows
+# xcodebuild's output live as well as logging it, and leaves out the suites listed in
+# scripts/gpu-tests.txt, which need a real GPU. Every session on a Mac runs
 # without it, so those suites still run there.
 #
 # Several names may be given. Environment values for the test host still need the TEST_RUNNER_
@@ -58,9 +59,19 @@ done
 start=$SECONDS
 # Marks when this run began: scripts/approve-references.sh only approves pictures newer than it.
 touch build/test-started
-xcodebuild test -project Foldscape.xcodeproj -scheme Foldscape -destination 'platform=macOS' \
-    -derivedDataPath build -resultBundlePath "$result" "${filters[@]}" "${extra[@]}" > "$log" 2>&1
-code=$?
+run_tests() {
+    xcodebuild test -project Foldscape.xcodeproj -scheme Foldscape -destination 'platform=macOS' \
+        -derivedDataPath build -resultBundlePath "$result" "${filters[@]}" "${extra[@]}"
+}
+if (( ci )); then
+    # On GitHub nobody can open the log while the run is going, so show it live as well:
+    # a slow or stuck test is then visible in the job's page.
+    run_tests 2>&1 | tee "$log"
+    code=${pipestatus[1]}
+else
+    run_tests > "$log" 2>&1
+    code=$?
+fi
 elapsed=$(( SECONDS - start ))
 
 # A failed build still leaves a result bundle (with no tests), so look for compiler errors first:

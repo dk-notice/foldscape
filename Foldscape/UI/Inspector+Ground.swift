@@ -74,7 +74,7 @@ extension Inspector {
         }
     }
 
-    /// Color, roughness, metal, ripples, shape and radius back to their defaults; whether it
+    /// Color, roughness, metal, ripples (steepness, size, pattern), shape and radius back to their defaults; whether it
     /// shows and its height stay.
     private func resetGround() {
         var ground = Ground()

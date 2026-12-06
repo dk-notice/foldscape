@@ -39,7 +39,9 @@ when a batch is tagged.
 
 `scripts/release.sh`:
 
-1. Refuses to run with uncommitted changes, so a zip always matches a commit.
+1. Refuses to run if `git status` shows anything, untracked files included, so a zip always
+   matches a commit (write release notes outside the checkout). Then empties
+   `build/release-build/` and `build/Release/`, so an earlier zip there is deleted.
 2. Builds the Release configuration into `build/release-build/`, arm64 only, signed with
    "Developer ID Application" (manual signing, team `T2XFMRXG55`), with the **hardened runtime**
    (macOS's stricter mode for signed apps, which notarization requires), a secure timestamp, and

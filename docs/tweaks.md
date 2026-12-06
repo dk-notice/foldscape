@@ -14,3 +14,7 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
   filter on, an animated Light 2 while the Sun is shown leaves the Lights section as its heading
   and the light picker with no rows. Say under the picker which lights change
   (`Inspector+Lights.swift`), or show the first animated one while filtering.
+- **Sky and Banding swatches hide the row's tooltip** (step 40d's doc read, 2026-12-05): a swatch
+  with no `help:` shows just its name ("Sky Horizon"), so the row's explanation shows only over
+  the label. Give those swatches the row's text, or make `colourSwatch`'s `help:` required
+  (`Inspector+Sky.swift`, `Inspector+Colour.swift`, `ColourSwatch.swift`).

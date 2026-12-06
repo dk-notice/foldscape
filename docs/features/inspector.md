@@ -14,7 +14,8 @@ Every tab, section and row is listed in [controls.md, Inspector](../controls.md#
 how the number rows, color swatches and checkboxes behave. In short:
 
 - Click a tab's icon, or press ⌥⌘1–⌥⌘4. A section's heading opens and closes it; **Reset** puts its
-  own settings back and leaves the other sections'.
+  own settings back and leaves the other sections'. While Show Only Animated Settings is on,
+  headings don't open or close and Reset is hidden (it would reset the hidden rows too).
 - A number row is one strip: drag the bar, or click the number to type. Move the pointer above or
   below the bar while dragging, or hold Option, for fine control.
 - With a timeline, a red dot left of a row means it changes in the clip, and a tint means the
@@ -48,13 +49,15 @@ kind and step), which holds the bar's arithmetic and no views, so tests can chec
 
 A press jumps to the pointer and the drag moves the value from there; with Option the press
 doesn't jump. A row reports when a drag starts and ends (`Inspector.drag`), so one drag is one
-undo step (the Camera section's rows don't: the camera is never undone). A press on a bar first sends a number half-typed in any box.
+undo step (the Camera section's rows don't: the camera isn't undone, except where an edit adds a Camera
+key; [Files and presets](files-and-presets.md)). A press on a bar first sends a number half-typed in any box.
 
 **Tooltips.** Every row function takes its tooltip as a required, non-optional `help:` argument: `SliderRow`,
 `numberRow`, `xyzRows`, `postRow`, `angleRow`, `toggleRow` and `row`, which wraps
 `LabeledContent` for menus, swatches, steppers and read-only values. The tooltip covers the whole
 row, label and control; a control in it with its own `.help` (a plane's swatch, a fold plane's −
-button) shows that one instead. A row whose label changes with the base shape changes
+button) shows that one instead. Every color swatch has its own: its text, or else just its
+name, so on the Sky and Banding rows the row's tooltip shows only over the label. A row whose label changes with the base shape changes
 its tooltip too (Thickness, Tube; Rounding, Bevel). A line of
 explanation that sets nothing is a `note`, with no tooltip. The same setting has the same words
 everywhere: `Inspector.roughnessHelp` and `metalHelp` serve the surface, each color's swatch and

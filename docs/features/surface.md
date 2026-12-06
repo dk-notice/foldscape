@@ -92,7 +92,7 @@ only its own settings. Every row: [controls.md, Surface tab](../controls.md#surf
 - **Roughness** (0–1; 1 is matte) and **Metal** (0–1). Gold, copper or steel is Metal 1 with that
   metal's color as the surface color. A metal takes about three to four times the samples of a matte surface to settle; a non-metal's shine costs almost nothing.
   The [ground](ground.md) has its own Roughness and Metal (Light tab).
-- **Glitter smoothing** (0–1, default 0; greyed out on a matte surface without a coat). A polished shape whose
+- **Glitter smoothing** (0–1, default 0; grayed out while nothing in use shines and there is no coat; with Roughness and Metal per color on, each color in use counts, the top color only while Slope amount is above 0). A polished shape whose
   detail is finer than a pixel glitters: each pixel holds many tiny facets, a few of which flash
   the sun at the camera, and the picture takes thousands of samples to settle. Raising the
   slider calms that, and the picture comes out a little darker and softer. Flat polished faces

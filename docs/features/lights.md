@@ -44,7 +44,7 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   shown, the drag orbits the camera, which carries it. Rows and gestures:
   [The Move picker](../controls.md#the-move-picker).
 - **The rows:** Azimuth and Elevation (degrees, number boxes), **Follows camera**, Size (softer
-  shadows) for directional lights; Brightness and Color for every light. A typed Azimuth wraps
+  shadows; its bar is curved, so the small sizes, where shadows change most, get half of it) for directional lights; Brightness and Color for every light. A typed Azimuth wraps
   round: 270 becomes −90, the same direction.
 - **The headlight's rows:**
   - **Distance:** how far ahead of the camera the light is carried, along the view, as a share

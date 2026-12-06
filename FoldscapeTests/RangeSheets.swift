@@ -12,13 +12,16 @@ import Testing
 ///     TEST_RUNNER_RANGE_SHEETS=1 scripts/test.sh RangeSheets
 ///
 /// `TEST_RUNNER_RANGE_ROWS=Halo,Fog` renders only the numbers whose name contains one of those.
+/// `TEST_RUNNER_RANGE_TILE=640` renders tiles that many pixels wide (two thirds as tall), for a
+/// setting whose effect is too fine to see in the usual 240 × 160 (a lens's blur, a soft shadow).
 /// Output: `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeRanges/<number>.png`.
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["RANGE_SHEETS"] != nil))
 struct RangeSheets {
     static let renderer = ReferenceImageTests.renderer
     static let output = URL(filePath: NSTemporaryDirectory()).appending(path: "FoldscapeRanges")
-    static let tileWidth = 240, tileHeight = 160, samples = 48, places = 7
+    static let tileWidth = ProcessInfo.processInfo.environment["RANGE_TILE"].flatMap { Int($0) } ?? 240
+    static let tileHeight = tileWidth * 2 / 3, samples = 48, places = 7
 
     /// One inspector number: its bar, in the units the row shows (percent for the rows that
     /// show percent), and how to put a value into a scene.
@@ -46,6 +49,16 @@ struct RangeSheets {
         scene.camera.distance *= 0.5
     }
 
+    /// A light's size softens the edges of its shadows, and in both scenes the sun is behind the
+    /// camera, so hardly any shadow shows: put the ground under the shape and the sun low at the
+    /// side, so the shape casts a long shadow across it.
+    nonisolated static func castsShadow(_ scene: inout SceneModel) {
+        scene.ground.isShown = true
+        scene.lighting.sunElevation = 25
+        scene.lighting.sunAzimuth = scene.camera.yaw + 90
+        scene.camera.pitch = 25
+    }
+
     static let rows: [Row] = [
         Row(name: "Sun brightness", bar: .lightBrightness,
             set: { $0.lighting.sunBrightness = $1 }),
@@ -69,6 +82,8 @@ struct RangeSheets {
             set: { $0.lighting.lights[0].brightness = $1 }),
         Row(name: "Sun size", bar: .lightSize,
             set: { $0.lighting.sunSize = $1 }),
+        Row(name: "Sun size, shadow on the ground", bar: .lightSize,
+            prepare: castsShadow, set: { $0.lighting.sunSize = $1 }),
         Row(name: "Sky brightness", bar: .skyBrightness,
             set: { $0.lighting.skyBrightness = $1 }),
         Row(name: "Halo", bar: .halo,
@@ -115,8 +130,10 @@ struct RangeSheets {
             set: { $0.post.grade.all.gamma = $1 }),
         Row(name: "Gain", bar: .gradeGain,
             set: { $0.post.grade.all.gain = $1 }),
+        // Fold detail picks the plane colors, which show only with Planes coloring (the default
+        // scene's is Gradient).
         Row(name: "Fold detail", bar: .foldDetail,
-            set: { $0.material.foldDetail = $1 }),
+            prepare: { $0.material.gradientAmount = 0 }, set: { $0.material.foldDetail = $1 }),
         Row(name: "Roughness", bar: .roughness,
             set: { $0.material.roughness = $1 }),
         Row(name: "Roughness of a metal", bar: .roughness,
@@ -131,7 +148,9 @@ struct RangeSheets {
             prepare: { $0.material.roughness = 0.5; $0.material.coat = 1 }, set: { $0.material.coatRoughness = $1 }),
         Row(name: "Slope amount", bar: .slopeAmount,
             set: { $0.material.slopeAmount = $1 }),
+        // A red top color fully on, so where it starts is plain to see.
         Row(name: "Slope angle", bar: .slopeAngle,
+            prepare: { $0.material.slopeAmount = 1; $0.material.top = [1, 0.1, 0.1] },
             set: { $0.material.slopeAngle = $1 }),
         Row(name: "Gradient repeat", bar: .gradientRepeat,
             set: { $0.material.gradientRepeat = $1 }),

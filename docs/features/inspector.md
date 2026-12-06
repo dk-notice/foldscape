@@ -98,7 +98,8 @@ All in `Foldscape/UI/`:
   along its bar, on the default scene and on Megastructure
   (`TEST_RUNNER_RANGE_SHEETS=1 scripts/test.sh RangeSheets`). Its bars are the inspector's own:
   each is defined once, in `InspectorBars.swift`, and read by the row and by the sheet
-  (Position's three rows read its range only).
+  (Position's three rows read its range only). `TEST_RUNNER_RANGE_TILE=640` makes the tiles
+  640 pixels wide (two-thirds as tall) for an effect too fine for 240 × 160: a lens's blur, a soft shadow.
 - Step 28b's ranges were chosen on those sheets, each bar beside the one it replaced; on screen,
   a headlight's 0.5 sat about a third of the way along its bar, a drag to the middle gave
   0.991, one Undo took it back, and a typed 6 pinned the bar at its end (one-off, step 28b).
@@ -224,6 +225,20 @@ All in `Foldscape/UI/`:
   even from 0 to 1: their seven tiles looked evenly different (step 29). Its Distance is curved,
   0 to 1 (the box takes up to 2): inside a hollow the useful values are small. Its Size runs
   to the 45° limit, where a far light's bar stops at 15° (step 29b).
+- **A far light's Size bar (the sun's, and a directional extra light's) is curved, 0–15°**
+  (2026-12-05). Its 240 × 160 tiles showed nothing, because in both sheet scenes the sun is
+  behind the camera and casts almost no visible shadow. With the ground on and the sun low at the
+  side (the sheet's "Sun size, shadow on the ground" row) and 640-pixel tiles, Megastructure's
+  shadows went from sharp to soft in the first seventh of the even bar, and the right half looked
+  alike. On the curved bar the seven tiles soften about evenly.
+- **Looked at with 640-pixel tiles and kept** (2026-12-05), after 240 × 160 tiles showed no difference:
+  - Aperture (0–2 %): the blur grows evenly along the bar on both scenes.
+  - Chromatic aberration (0–0.5 %): the fringes at the frame's edge grow evenly.
+  - Slope angle (1–90°), with a red top color at Slope amount 1: nothing changes below about 30°
+    on either shape, then it changes evenly to 90°. That comes from the shapes having few
+    near-flat tops, not from the bar: a shape with flat tops uses the low end.
+  - Fold detail (0–1), with Planes coloring: on Megastructure every step changes the colors; on the
+    default shape the right half looks alike, which is that shape's fold colors.
 - **Why a bar is shorter than its typing limit, where a reason was recorded.** Found in the
   code comments and the commit history (looked up 2026-12-02):
   - Chosen on the ripple sheets (step 30c): the ground's Ripples (0–0.3 of 1) and Ripple size
@@ -242,8 +257,7 @@ All in `Foldscape/UI/`:
   - Looked at on step 28b's sheets and kept, with no reason written down beyond that: Halo
     (0–5 of 20), Halo size (2–45° of 1–60°), Hug ground (0–4 of 10), the ground's Height (±5 of
     ±20), Exposure (±4 of ±10 EV), Vignette (0–2 of 4), Lift (±0.2 of ±0.5), Gamma (0.5–2 of
-    0.2–5), Gain (0.5–1.5 of 0–4). A light's Size (0–15° of 45°) was on the sheets too, but
-    their tiles showed no difference, so it is unjudged ([tweaks.md](../tweaks.md)).
+    0.2–5), Gain (0.5–1.5 of 0–4).
   - No reason found; each was set when its row was first added and may be chosen again on a
     sheet: the camera's Distance (0.01–20), Focus (0.1–10), the low ends of Fog Distance (1)
     and the ground's Radius (0.5), and on the Shape tab Thickness

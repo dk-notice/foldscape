@@ -10,29 +10,29 @@ extension Inspector {
         }, marks: ["fractal.boxFold", "fractal.boxFoldLimit", "fractal.sphereFold",
                    "fractal.sphereInnerRadius", "fractal.sphereOuterRadius"]) {
             toggleRow("Box fold", isOn: fractal.boxFold,
-                      help: "Folds each copy back where it pokes out of a cube, as if the cube's faces were mirrors. Gives boxy panels and terraces.") {
+                      help: "Folds each copy back where it pokes out of a cube, as if the cube's faces were mirrors. Best with Sphere fold on too: together they make rounded, porous, Mandelbox-like shapes. On its own it often swells the shape into a solid block.") {
                 state.set(\.fractal.boxFold, to: $0, actionName: $0 ? "Turn On Box Fold" : "Turn Off Box Fold")
             }
             .marked("fractal.boxFold")
             if fractal.boxFold {
                 numberRow("Fold limit", \.fractal.boxFoldLimit, range: Fractal.boxFoldLimitRange, bar: .boxFoldLimit,
                           actionName: "Change Box Fold Limit",
-                          help: "Half the width of the mirrored cube. Small values fold nearly everything into tight panels; large ones leave the shape almost as it was.")
+                          help: "Half the width of the mirrored cube. Lower values shrink the shape into scattered clusters; higher ones swell it into a big, lumpy mass.")
                     .marked("fractal.boxFoldLimit")
             }
             toggleRow("Sphere fold", isOn: fractal.sphereFold,
-                      help: "Turns space inside out within a ball, so every copy comes out rounder and full of hollows. With Box fold on, this makes Mandelbox-like shapes.") {
+                      help: "Turns space inside out within a ball, so copies come out rounder and full of hollows. On its own it changes most shapes little; with Box fold on too it makes rounded, porous, Mandelbox-like shapes.") {
                 state.set(\.fractal.sphereFold, to: $0, actionName: $0 ? "Turn On Sphere Fold" : "Turn Off Sphere Fold")
             }
             .marked("fractal.sphereFold")
             if fractal.sphereFold {
                 numberRow("Outer radius", value: sphereRadius(\.sphereOuterRadius, actionName: "Change Sphere Outer Radius"),
-                          bar: .sphereRadius, actionName: "Change Sphere Outer Radius",
-                          help: "How big the ball is that turns inside out. Bigger rounds off more of the shape. 0: no effect.")
+                          bar: .sphereOuterRadius, actionName: "Change Sphere Outer Radius",
+                          help: "How big the ball is that turns inside out. Around 1 gives the bubbly look; bigger can break the shape into scattered pieces. 0: no effect.")
                     .marked("fractal.sphereOuterRadius")
                 numberRow("Inner radius", value: sphereRadius(\.sphereInnerRadius, actionName: "Change Sphere Inner Radius"),
-                          bar: .sphereRadius, actionName: "Change Sphere Inner Radius",
-                          help: "Inside this the ball stops turning inside out and only enlarges, which fills in the hollows' middles. Never more than Outer radius.")
+                          bar: .sphereInnerRadius, actionName: "Change Sphere Inner Radius",
+                          help: "Inside this the ball stops turning inside out and only enlarges evenly. Lower gives finer, busier bubbles; at Outer radius the sphere fold does nothing. Never more than Outer radius.")
                     .marked("fractal.sphereInnerRadius")
             }
         }

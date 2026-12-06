@@ -60,7 +60,10 @@ nonisolated extension SliderTravel {
     static let coatRoughness = SliderTravel(range: Material.amountRange)
     static let position = SliderTravel(range: Placement.positionRange)
 
-    // Shape tab, Box and Sphere Folds (step 47a).
+    // Shape tab, Box and Sphere Folds (step 47a), judged with both folds on: below a limit of 0.5
+    // the default shape is gone, above 1.5 it swells past the camera; the inner radius does
+    // nothing at or above the outer one and most below 0.7.
     static let boxFoldLimit = SliderTravel(range: 0.25...2)
-    static let sphereRadius = SliderTravel(range: 0...2)
+    static let sphereOuterRadius = SliderTravel(range: 0...2)
+    static let sphereInnerRadius = SliderTravel(range: 0...1)
 }

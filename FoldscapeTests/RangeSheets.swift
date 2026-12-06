@@ -59,6 +59,11 @@ struct RangeSheets {
         scene.camera.pitch = 25
     }
 
+    nonisolated static func bothFolds(_ scene: inout SceneModel) {
+        scene.fractal.boxFold = true
+        scene.fractal.sphereFold = true
+    }
+
     static let rows: [Row] = [
         Row(name: "Sun brightness", bar: .lightBrightness,
             set: { $0.lighting.sunBrightness = $1 }),
@@ -156,6 +161,15 @@ struct RangeSheets {
             set: { $0.material.gradientRepeat = $1 }),
         Row(name: "Position x", bar: .position,
             set: { $0.placement.position.x = $1 }),
+        // The box and sphere folds show mostly together (alone, one swells the shape into a block,
+        // the other hardly changes it), so each row has both on, the others at their defaults.
+        Row(name: "Box fold limit", bar: .boxFoldLimit,
+            prepare: bothFolds, set: { $0.fractal.boxFoldLimit = $1 }),
+        // The inner radius at its default, 0.5, or the outer radius where that is smaller.
+        Row(name: "Sphere outer radius", bar: .sphereOuterRadius,
+            prepare: bothFolds, set: { $0.fractal.sphereOuterRadius = $1 }),
+        Row(name: "Sphere inner radius", bar: .sphereInnerRadius,
+            prepare: bothFolds, set: { $0.fractal.sphereInnerRadius = $1 }),
     ]
 
     @Test func sheets() throws {

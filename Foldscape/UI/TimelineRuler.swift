@@ -53,9 +53,9 @@ struct TimelineRuler: View {
     @State private var pinchStart: CGFloat?
     @State private var pinchAnchor: CGFloat?
 
-    /// The most a zoom can show: about 200 points a second, where a tenth of a second between two
-    /// keys is still 20 points.
-    static let mostPointsPerSecond: CGFloat = 200
+    /// The most a zoom can show: 1000 points a second, where two keys at the closest they may be
+    /// (`Timeline.minimumGap`, 0.02 s) are 20 points apart.
+    static let mostPointsPerSecond: CGFloat = 1000
 
     /// `zoom` kept between 1 (the whole clip) and the zoom that gives `mostPointsPerSecond`.
     static func clamped(_ zoom: CGFloat, width: CGFloat, length: Double) -> CGFloat {
@@ -131,7 +131,7 @@ struct TimelineRuler: View {
             let rowKeys = rows.map { state.timeline.moments(in: $0.tracks) }
             ScrollView(.horizontal) {
                 ZStack(alignment: .topLeading) {
-                    ticks(scale, rowKeys: rowKeys)
+                    ticks(scale, rowKeys: rowKeys, from: scrollX, width: visible)
                     scrubArea(scale)
                     let selected = state.keyAtCursor?.id, selectedRow = state.selectedKeyRow
                     ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
@@ -174,23 +174,30 @@ struct TimelineRuler: View {
         func x(_ time: Double) -> CGFloat { TimelineRuler.inset + time * pointsPerSecond }
         func time(_ x: CGFloat) -> Double { ((x - TimelineRuler.inset) / pointsPerSecond).clamped(to: 0...length) }
 
-        /// Seconds between labelled ticks: the smallest of 0.1, 0.25, 0.5, 1, 2, 5, 10 … that
-        /// leaves at least 44 points between labels.
+        /// Seconds between labelled ticks: the smallest of 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 5,
+        /// 10 … that leaves at least 44 points between labels.
         var labelStep: Double {
-            let steps = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800]
+            let steps = [0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800]
             return steps.first { $0 * pointsPerSecond >= 44 } ?? 3600
         }
     }
 
     // MARK: Drawing
 
-    private func ticks(_ scale: Scale, rowKeys: [[Timeline.Moment]]) -> some View {
-        Canvas { context, size in
+    /// Only the part in view (`width` points from `left`), plus a margin: zoomed in, the whole
+    /// ruler can be tens of thousands of points wide, too big to draw at once.
+    private func ticks(_ scale: Scale, rowKeys: [[Timeline.Moment]], from left: CGFloat, width: CGFloat) -> some View {
+        let left = max(0, min(left, scale.width - width) - Self.inset)
+        let width = min(width + 2 * Self.inset, scale.width - left)
+        return Canvas { context, size in
+            context.translateBy(x: -left, y: 0)
             let step = scale.labelStep
             let minor = step / (step >= 1 && step.truncatingRemainder(dividingBy: 5) == 0 ? 5 : 2)
-            var time = 0.0
-            var index = 0
-            while time <= scale.length + 1e-9 {
+            let first = max(0, Int((scale.time(left) / minor).rounded(.down)) - 1)
+            let last = scale.time(left + width)
+            var index = first
+            var time = Double(index) * minor
+            while time <= last + 1e-9 {
                 let x = scale.x(time)
                 let isLabel = abs((time / step).rounded() * step - time) < 1e-6
                 var line = Path()
@@ -208,11 +215,13 @@ struct TimelineRuler: View {
             for index in rows.indices {
                 let isEmpty = rowKeys[index].isEmpty
                 var line = Path()
-                line.move(to: CGPoint(x: scale.x(0), y: Self.rowY(index)))
-                line.addLine(to: CGPoint(x: scale.x(scale.length), y: Self.rowY(index)))
+                line.move(to: CGPoint(x: max(scale.x(0), left), y: Self.rowY(index)))
+                line.addLine(to: CGPoint(x: min(scale.x(scale.length), left + width), y: Self.rowY(index)))
                 context.stroke(line, with: .color(.secondary.opacity(isEmpty ? 0.15 : 0.35)), lineWidth: 1)
             }
         }
+        .frame(width: width, height: Self.height(rows: rows.count))
+        .offset(x: left)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -421,14 +430,16 @@ private struct PlaybackCursor: NSViewRepresentable {
             let height = view.bounds.height
             view.updateLayers {
                 line.strokeColor = NSColor.controlAccentColor.cgColor
+                // A narrow layer that moves, not one as wide as the ruler: zoomed in, the ruler
+                // can be wider than a layer may be drawn (step 40a).
                 let path = CGMutablePath()
-                path.move(to: CGPoint(x: position, y: 10))
-                path.addLine(to: CGPoint(x: position, y: height))
-                path.move(to: CGPoint(x: position - 4, y: 9))
-                path.addLine(to: CGPoint(x: position + 4, y: 9))
-                path.addLine(to: CGPoint(x: position, y: 14))
+                path.move(to: CGPoint(x: 5, y: 10))
+                path.addLine(to: CGPoint(x: 5, y: height))
+                path.move(to: CGPoint(x: 1, y: 9))
+                path.addLine(to: CGPoint(x: 9, y: 9))
+                path.addLine(to: CGPoint(x: 5, y: 14))
                 path.closeSubpath()
-                line.frame = view.bounds
+                line.frame = CGRect(x: position - 5, y: 0, width: 10, height: height)
                 line.path = path
             }
         }

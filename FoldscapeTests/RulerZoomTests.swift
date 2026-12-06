@@ -11,13 +11,13 @@ struct RulerZoomTests {
         8 + time * (width - 16) / length
     }
 
-    @Test func zoomStaysBetweenTheWholeClipAndTwoHundredPointsASecond() {
+    @Test func zoomStaysBetweenTheWholeClipAndAThousandPointsASecond() {
         #expect(TimelineRuler.clamped(0.5, width: 600, length: 10) == 1)
         let most = TimelineRuler.clamped(.infinity, width: 600, length: 10)
-        // At the most zoom a second is 200 points.
+        // At the most zoom a second is 1000 points.
         #expect(abs((600 * most - 16) / 10 - TimelineRuler.mostPointsPerSecond) < 1e-9)
         // A clip already that spread out can't zoom at all.
-        #expect(TimelineRuler.clamped(4, width: 2016, length: 10) == 1)
+        #expect(TimelineRuler.clamped(4, width: 10016, length: 10) == 1)
     }
 
     /// The time at the anchor is at the same place in view before and after.

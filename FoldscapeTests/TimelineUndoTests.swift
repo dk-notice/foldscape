@@ -301,8 +301,9 @@ struct TimelineUndoTests {
     /// Shows the lanes with `open` opened for the test, putting the owner's own choice back after
     /// (the test host is the app, so it shares its preferences).
     private func withLanes(open: Set<Lane>, _ body: () throws -> Void) rethrows {
-        let shows = state.showsLanes, opened = state.openLanes
-        defer { state.showsLanes = shows; state.openLanes = opened }
+        let defaults = UserDefaults.standard, keys = ["showsTimelineLanes", "openTimelineLanes"]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        defer { for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) } }
         state.showsLanes = true
         state.openLanes = open
         try body()

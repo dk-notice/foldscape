@@ -48,8 +48,9 @@ Keeping it short without losing anything:
 - **No CI** (owner, 2026-12-05): step 38b-2 (CI on GitHub) was dropped. GitHub's virtual Macs
   have no real GPU, so CI could only run part of the tests and made steps wait. The attempt is
   tagged `ci-attempt-2026-12-05`; `docs/plan.md`, step 38b-2, says what was found.
-- **Next:** 38d (full turns; its proposal asks which axis a Placement key turns about). The reopened-file key cameras (`docs/bugs.md`) waits for
-  its own session. Start each with `/next-step`.
+- **Next:** 38d (full turns; its proposal asks which axis a Placement key turns about). The
+  reopened-file key cameras (`docs/bugs.md`) waits for its own session. Start each with
+  `/next-step`.
 
 ## Where things are
 

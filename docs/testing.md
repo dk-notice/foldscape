@@ -171,3 +171,11 @@ Gathered from the feature pages; each page has the details.
   formula exists.
 - **Bounces and Fold detail:** no test of what a given value looks like beyond the gallery pictures
   and a few measured renders.
+
+## Removed with the owner's OK
+
+Tests removed, and files given a new skip or expected-failure marker, with the owner's agreement.
+`scripts/check-tests.py` lets exactly these through. One line each, e.g.
+"- `oldExportTest`: replaced by `exportRoundTrip` (owner, 2026-12-10)".
+
+None so far.

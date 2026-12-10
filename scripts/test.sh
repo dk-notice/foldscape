@@ -12,6 +12,10 @@
 # makes the run wait silently; a test name without "()" runs nothing; an old result mistaken for a
 # new one) are easy to hit by hand. The full log stays in build/test.log.
 # Exit code: 0 when every test passed, 1 otherwise.
+#
+# Pass marker: a full run (no arguments) deletes build/tests-passed first, and after every test
+# passed on a checkout with no uncommitted changes writes the commit hash there.
+# scripts/guard.py refuses a push to main without it (docs/howto.md, "Guards").
 
 set -u
 root=${0:A:h:h}
@@ -20,6 +24,7 @@ cd "$root" || exit 1
 log=build/test.log
 result=build/TestResults/last.xcresult
 mkdir -p build/TestResults
+[ $# -eq 0 ] && rm -f build/tests-passed                          # pass marker
 rm -rf "$result"
 
 # The test host is this checkout's own app. If that copy is open, xcodebuild waits without a word.
@@ -88,4 +93,7 @@ if (( failed > 0 || count > 0 )); then
     echo "Full log: $log"
     exit 1
 fi
+if (( $# == 0 )) && git diff --quiet HEAD; then                   # pass marker
+    git rev-parse HEAD > build/tests-passed                         # pass marker
+fi                                                                  # pass marker
 exit 0

@@ -255,11 +255,11 @@ struct TimelineUndoTests {
         state.currentTime = 1
         state.loops = true
         state.play()
-        let start = state.playback!.startDate
-        #expect(abs(state.time(at: start.addingTimeInterval(2)) - 3) < 1e-9)
-        #expect(abs(state.time(at: start.addingTimeInterval(11)) - 2) < 1e-9)  // 12 s wraps to 2 in a 10 s timeline
+        let start = state.playback!.startInstant
+        #expect(abs(state.time(at: start.advanced(by: .seconds(2))) - 3) < 1e-9)
+        #expect(abs(state.time(at: start.advanced(by: .seconds(11))) - 2) < 1e-9)  // 12 s wraps to 2 in a 10 s timeline
         state.setLoops(false)
-        #expect(state.time(at: .now.addingTimeInterval(60)) == state.timeline.length)
+        #expect(state.time(at: ContinuousClock.now.advanced(by: .seconds(60))) == state.timeline.length)
         state.pause()
         #expect(state.isPlaying == false && state.currentTime >= 1)
     }

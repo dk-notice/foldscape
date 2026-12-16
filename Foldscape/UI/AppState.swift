@@ -44,7 +44,10 @@ final class AppState {
             commitMovingPlacement()
             let time = newValue.clamped(to: 0...timeline.length)
             // A lane's or track's key stays selected only while the cursor stays on it.
-            if !Timeline.isSameMoment(time, cursorTime) { selectedRow = .allKeys }
+            if !Timeline.isSameMoment(time, cursorTime) {
+                cancelGroundProbe()
+                selectedRow = .allKeys
+            }
             cursorTime = time
         }
     }
@@ -76,6 +79,7 @@ final class AppState {
     /// by `MetalViewport` like the two above: scene → world height, or nil when no shape is seen.
     @ObservationIgnored var measureLowestPoint: ((SceneModel) async -> Double?)?
     @ObservationIgnored var isMeasuringGround = false
+    @ObservationIgnored var groundProbeTask: Task<Void, Never>?
     /// The light while a drag in the picture swings a light (`AppState+LightMove`), unobserved
     /// like `movingCamera` and written into the scene, as one undo step, when the drag ends.
     @ObservationIgnored var movingLighting: Lighting?
@@ -236,6 +240,7 @@ final class AppState {
     /// if it failed, was cancelled or had no scenes. Set by `MetalViewport`.
     @ObservationIgnored var measureExportCost: (([(SceneModel, randomOffset: Int)], _ aspect: Double) async -> Double?)?
     @ObservationIgnored var finalRenderTask: Task<Void, Never>?
+    @ObservationIgnored var retrySaveTask: Task<Void, Never>?
 
     // MARK: Video render (AppState+VideoRender)
 
@@ -298,6 +303,7 @@ final class AppState {
     func load(_ scene: SceneModel, mixer: Mixer? = nil, timeline: Timeline? = nil, from url: URL?,
               actionName: String, countsAsSaved: Bool = false) {
         pause()
+        cancelGroundProbe()
         movingCamera = nil  // the loaded scene brings its own camera
         movingLighting = nil
         movingPlacement = nil
@@ -556,6 +562,7 @@ final class AppState {
         guard before != document.withoutLiveCamera, let undoManager else { return }
         inUndoGroup {
             undoManager.registerUndo(withTarget: self) { state in
+                state.cancelGroundProbe()
                 state.set(before, actionName: actionName)
             }
             undoManager.setActionName(actionName)

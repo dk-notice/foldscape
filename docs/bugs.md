@@ -11,36 +11,6 @@ bugs: they are under "Known limits" on the feature's page in
 
 ## Step 48 checklist (from 2026-12-15 fresh-eyes review)
 
-### Swift lifecycle, concurrency & model bugs
-- **Autosave cancellation race recreates backup on clean quit**
-  (`Foldscape/UI/AppState+Autosave.swift`): `try? await Task.sleep(...)` swallows
-  `CancellationError` and runs `backUpIfNeeded()` before re-checking `Task.isCancelled`, racing
-  `removeBackup()` in `applicationWillTerminate`.
-- **`MovieWriter` async-failure hang & Stop ignored during finalization**
-  (`Foldscape/UI/MovieWriter.swift`, `Foldscape/UI/VideoRender.swift`): `while !input.isReadyForMoreMediaData`
-  never checks `writer.status == .writing` (hangs forever on disk-full / encoder error) and allocates
-  `CVPixelBuffer` before waiting; `MovieWriter.check()` and post-encode file replacement / frame
-  deletion don't check `Task.checkCancellation()`.
-- **Final render retry-save race & stale `unsavedFinalRender`**
-  (`Foldscape/UI/AppState+FinalRender.swift`): `saveUnsavedFinalRenderAsPNG()` starts an untracked
-  `Task` without guarding `!isSavingFinalRender`, and `startFinalRender()` doesn't clear a prior
-  `unsavedFinalRender`.
-- **`NumberField` commit races on Render dialogs and slider drags**
-  (`Foldscape/UI/FinalRenderDialog.swift`, `Foldscape/UI/VideoRenderDialog.swift`,
-  `Foldscape/UI/SliderBar.swift`): Render dialogs call `dismiss()` before `FileMenu.afterEditing`,
-  dropping half-typed dimensions/seconds; `SliderBar` starts `onDrag(true)` synchronously before
-  `endTyping()` commits.
-- **Mouse-wheel `movingCamera` save race** (`Foldscape/UI/AppState+Files.swift`): during the 250 ms
-  wheel-commit window, `hasUnsavedChanges` ignores `movingCamera` and ⌘S re-dirties 250 ms later.
-- **Uncancelled `placeGround` probe** (`Foldscape/UI/AppState+Ground.swift`): can apply onto a
-  different scene/key if the user switches files, scrubs, or undoes while queued.
-- **`Comparable.clamped(to:)` passes `NaN` through** (`Foldscape/Model/Comparable+Clamped.swift`):
-  `Double.nan` survives `min(max(...))`.
-- **Corrupted scene files misreported as not a Foldscape scene** (`Foldscape/Model/SceneFile.swift`):
-  valid header + bad field discards `DecodingError` and throws `notAScene`.
-- **Wall-clock playback timer** (`Foldscape/Model/Playback.swift`): uses `Date` instead of monotonic
-  time; backwards clock jumps produce negative timestamps.
-
 ### Responsiveness, power & test isolation
 - **Idle 120 Hz display-link wakeup** (`Foldscape/Renderer/ViewportRenderer.swift`): `MTKView` is
   never paused after convergence, waking the main thread 120×/s indefinitely.

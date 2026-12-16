@@ -103,7 +103,9 @@ nonisolated enum SceneFile {
             throw ReadError.notAScene
         }
         guard header.version <= currentVersion else { throw ReadError.newerVersion(header.version) }
-        guard let envelope = try? decoder.decode(Envelope.self, from: data) else { throw ReadError.notAScene }
+        // Header is valid, so a decode failure now means the scene data itself is corrupted:
+        // preserve `DecodingError` rather than misreporting the file as not a Foldscape scene.
+        let envelope = try decoder.decode(Envelope.self, from: data)
         return Contents(scene: envelope.scene.clamped(), mixer: envelope.mixer?.clamped() ?? Mixer(),
                         timeline: envelope.timeline?.clamped() ?? Timeline(), leftOut: envelope.leftOut)
     }

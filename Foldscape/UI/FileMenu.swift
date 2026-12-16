@@ -51,6 +51,11 @@ struct FileMenu: Commands {
         DispatchQueue.main.async { action() }
     }
 
+    /// True when any window currently has a text field editor focused.
+    static var isTyping: Bool {
+        NSApp.windows.contains { $0.firstResponder is NSTextView }
+    }
+
     /// Ends typing in a number box, so it sends its value (during SwiftUI's next update) before
     /// whatever comes next: a move on the ruler, playback, a menu command (`afterEditing`).
     /// Looks for the window being typed in (its first responder is the shared field editor)

@@ -58,8 +58,10 @@ struct FinalRenderDialog: View {
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button("Render…") {
-                    dismiss()
-                    FileMenu.afterEditing { chooseFileAndRender() }
+                    FileMenu.afterEditing {
+                        dismiss()
+                        chooseFileAndRender()
+                    }
                 }
                 .keyboardShortcut(.defaultAction)
             }

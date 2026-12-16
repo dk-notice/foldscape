@@ -92,6 +92,30 @@ struct FinalRenderTests {
         }
     }
 
+    /// Starting a new final render clears any stale `unsavedFinalRender`, and retrying a save
+    /// ignores overlapping calls while one save is already running.
+    @Test func startFinalRenderClearsStaleUnsavedRenderAndRetryGuardsOverlap() async throws {
+        let state = AppState(presetLibrary: .noPresets)
+        let prior = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 32, height: 32, samples: 1)
+        state.unsavedFinalRender = prior
+        state.isSavingFinalRender = true
+        state.retrySaveFinalRender(prior, to: try Self.file("ignored-overlap.png"))
+        #expect(state.retrySaveTask == nil)
+        state.isSavingFinalRender = false
+
+        state.makeFinalRender = { scene, size, samples, offset in
+            FinalRender(renderer: Self.renderer, scene: scene, width: size.x, height: size.y,
+                        samples: samples, randomOffset: offset)
+        }
+        state.finalRenderSettings.size = .custom
+        state.finalRenderSettings.customWidth = 32
+        state.finalRenderSettings.customHeight = 32
+        state.finalRenderSettings.samples = 1
+        state.startFinalRender(to: try Self.file("clears-stale.png"))
+        #expect(state.unsavedFinalRender == nil)
+        await state.finalRenderTask?.value
+    }
+
     /// Every format writes a readable file; PNG 16-bit and the HDR file's ordinary picture
     /// look like the PNG; HDR has a gain map; EXR keeps light above white and a scene beside it.
     @Test func everyFormatWritesItsFile() async throws {

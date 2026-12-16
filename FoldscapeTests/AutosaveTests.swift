@@ -141,4 +141,16 @@ struct AutosaveTests {
         #expect(autosave.exists)
         #expect(autosave.read() == nil)
     }
+
+    /// Cancelling the autosave loop during a clean quit must not wake up and recreate the backup
+    /// right after `removeBackup()`.
+    @Test func cancellingAutosaveDoesNotRecreateBackup() async {
+        editScale()
+        state.startAutosaving(to: autosave, interval: .seconds(60))
+        await Task.yield()
+        state.autosaveTask?.cancel()
+        state.removeBackup()
+        await state.autosaveTask?.value
+        #expect(autosave.exists == false)
+    }
 }

@@ -21,7 +21,9 @@ extension AppState {
 
     /// Applies `change` to the edited scene's ground with its height at the shape's lowest point.
     /// If the shape can't be measured (none in sight, or no renderer) the height stays; if the
-    /// shape or its placement changed while measuring, it is measured again.
+    /// shape or its placement changed while measuring, it is measured again. Switching files,
+    /// scrubbing the timeline or undoing cancels the queued probe so it never applies onto a
+    /// different scene or key.
     private func placeGround(actionName: String, _ change: @escaping (inout Ground) -> Void) {
         guard !isMeasuringGround else { return }
         pause()
@@ -30,18 +32,30 @@ extension AppState {
             apply(change, lowest: nil, actionName: actionName)
             return
         }
+        let startFile = fileURL
+        let startTime = currentTime
         isMeasuringGround = true
-        Task {
+        groundProbeTask = Task {
+            defer {
+                isMeasuringGround = false
+                groundProbeTask = nil
+            }
             var measured = measured
             var lowest = await measureLowestPoint(measured)
+            guard !Task.isCancelled else { return }
             // The shape moved or changed meanwhile (a drag, playback): measure what is there now.
             for _ in 0..<3 where !Self.sameShape(shownScene, measured) {
                 measured = shownScene
                 lowest = await measureLowestPoint(measured)
+                guard !Task.isCancelled else { return }
             }
-            isMeasuringGround = false
+            guard !Task.isCancelled, fileURL == startFile, Timeline.isSameMoment(currentTime, startTime) else { return }
             apply(change, lowest: Self.sameShape(shownScene, measured) ? lowest : nil, actionName: actionName)
         }
+    }
+
+    func cancelGroundProbe() {
+        groundProbeTask?.cancel()
     }
 
     private func apply(_ change: (inout Ground) -> Void, lowest: Double?, actionName: String) {

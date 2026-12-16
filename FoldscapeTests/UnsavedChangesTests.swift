@@ -67,4 +67,25 @@ struct UnsavedChangesTests {
         state.load(SceneModel(), from: nil, actionName: "Choose Preset")
         #expect(state.hasUnsavedChanges)
     }
+
+    /// During the mouse-wheel commit window, the moved camera already counts as unsaved, and
+    /// saving commits it immediately so the delayed timer doesn't re-dirty the file.
+    @Test func mouseWheelMoveCountsAsUnsavedAndSaveDoesNotReDirty() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "UnsavedWheel-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appending(path: "Scene.foldscape")
+        state.fileURL = file
+        state.markSaved()
+
+        state.moveCamera { $0.dolly(by: 0.5) }
+        state.commitMovingCamera(afterStillFor: .milliseconds(50))
+        let pending = state.stillWheelCommit
+        #expect(state.hasUnsavedChanges)
+        #expect(state.save())
+        await pending?.value
+        #expect(state.hasUnsavedChanges == false)
+        let saved = try SceneFile.scene(from: Data(contentsOf: file))
+        #expect(saved.camera.distance == OrbitCamera().distance * 0.5)
+    }
 }

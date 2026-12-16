@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-15 (Step 48 complete on `step-48-cleanup`, awaiting merge to `main`)
+Updated: 2026-12-15 (Step 48 complete)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -26,7 +26,7 @@ Keeping it short without losing anything:
   (Tamas Melykuti's Kaleo gallery — matte mineral/coral/stone KIFS macro photography and smooth
   non-vanishing shape-morph loops), the upcoming plan in `docs/plan.md` is now four steps toward
   `v2.0`:
-  - **Step 48 (complete on `step-48-cleanup`, awaiting merge)** — cleanup, Priority 1/2 bug fixes
+  - **Step 48 (done)** — cleanup, Priority 1/2 bug fixes
     (`docs/bugs.md` clear), license hygiene (removed 4 third-party Shadertoy GLSL files), test
     isolation, idle `MTKView` pause / VRAM & texture release, and portable `.githooks/pre-push` hook.
   - **Next: Step 49** — per-plane fold offsets + solid (non-vanishing) Mixer/Timeline plane matching
@@ -35,7 +35,7 @@ Keeping it short without losing anything:
     (cavity-to-tip trap, fold-plane crease veins).
   - **Step 51** — visual hunting studio (thumbnails, Preset/Symmetry browser, 3×3 Variations grid,
     Scoped Mutate, Pin Snapshot strip `⌘B`, Shuffle B, and curated mineral/macro/specimen presets).
-- Finished work on `main`: `v1.4` + step 47a (box and sphere folds).
+- Finished work on `main`: `v1.4` + step 47a (box and sphere folds) + step 48 (cleanup, bug fixes & license hygiene).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` loads `CLAUDE.md` and `state.md` in
   Antigravity sessions; both tools share the same branch, test, and doc workflow.
 - **Hand checks waiting:** `docs/hand-checks.md` gathers everything only a person can check

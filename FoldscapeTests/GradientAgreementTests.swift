@@ -42,6 +42,17 @@ struct GradientAgreementTests {
             return simd_distance(SIMD3<Float>(cpu), colour) > 1e-4
         }
         #expect(far == 0, "\(source): \(far) of \(Self.points.count) points differ")
+
+        // Crossfade between two sources with identical driver values also matches the strip.
+        if source != .orbit {
+            material.gradientSourceMorph = Material.GradientSourceMorph(source: .orbit, amount: 0.4)
+            let mixed = try Self.gpuColours(material)
+            let mixedFar = zip(Self.points, mixed).count { u, colour in
+                let cpu = simd_clamp(ramp.colour(at: Double(u)), .zero, .one)
+                return simd_distance(SIMD3<Float>(cpu), colour) > 1e-4
+            }
+            #expect(mixedFar == 0, "\(source) crossfade: \(mixedFar) of \(Self.points.count) points differ")
+        }
     }
 
     /// The shader's colour at each of `points`, for `material` with repeat 1 and offset 0.

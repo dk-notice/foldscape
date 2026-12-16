@@ -11,7 +11,7 @@ kernel void colourSourcesCheck(constant FractalUniforms& fractal [[buffer(0)]],
                                device float* output [[buffer(4)]],
                                uint index [[thread_position_in_grid]])
 {
-    ColourSources sources = colourSources(points[index].xyz, fractal, falloff, foldBlend);
+    ColourSources sources = colourSources(points[index].xyz, fractal, falloff, foldBlend, true);
     device float* out = output + index * (MaxPaletteColours + 3);
     for (uint j = 0; j < MaxPaletteColours; j++) out[j] = sources.weights[j];
     out[MaxPaletteColours] = sources.trap;

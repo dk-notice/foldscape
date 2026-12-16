@@ -99,7 +99,8 @@ only its own settings. Every row: [controls.md, Surface tab](../controls.md#surf
   nearby matte surfaces and reflecting in glossy ones. Works independently of *Roughness and Metal
   per color*, so a matte or glazed stone can still have a glowing core. A glowing swatch shows a
   small sun icon in its bottom-right corner. Color's Reset clears emissions; Finish's Reset and
-  Material presets keep them.
+  Finish presets keep them (Metal presets switch to plain banding, hiding active glow while keeping
+  the stored values).
 - **Both:** **Top color**, **Slope amount** (how much of it covers surfaces facing straight up) and
   **Slope angle** (the tilt from straight up where it starts).
 - **Material → Choose:** a preset, as one undo step. A preset fills in the numbers and the file
@@ -181,7 +182,7 @@ the surface color is read from that record at the point where a ray hits:
 - **Top color** is blended in by how much the surface faces up, starting at the slope angle.
 
 The ray marcher stops up to a pixel's width short of the surface, and every iteration multiplies that
-gap by the scale. So before reading the orbit, the hit point is first stepped onto the surface
+gap by the scale. So before reading the gradient driver (Orbit, Cavity, or Creases), the hit point is first stepped onto the surface
 (three distance estimates along the normal); without that the gradient's colors changed with the
 render size. This costs about 1 ms per sample with Gradient on; Planes doesn't need it.
 
@@ -279,15 +280,15 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   color's Roughness and Metal, switching per color on, the finishes each color uses, what counts as shiny), `GradientSet.swift` (the
   named sets), `MaterialPreset.swift` (the Material menu's presets and `Material.applying(_:)`), `GradientRamp.swift` (the ramp on the CPU, for the strip and tests), `Oklab.swift`,
   `ScreenColour.swift`; blending in `Blend.swift`.
-- Renderer: `MaterialUniforms+Material.swift` (sends the gradient colors in Oklab, and the
-  per-color switch and finishes).
+- Renderer: `MaterialUniforms+Material.swift` (sends the gradient colors in Oklab, per-color
+  finishes, emissions, `foldBlend`, and `gradientSourceWeights`).
 - Shaders: `colourSources()` in `Foldscape/Shaders/DistanceEstimate.h` (the record);
-  `surfaceColour()`, `foldColour()`, `gradientColour()` in `PathTracer.h`; `onSurface()` in
+  `surfaceColour()`, `foldColour()`, `gradientColour()`, `gradientSample()` in `PathTracer.h`; `onSurface()` in
   `Marcher.h`; the shine in `Gloss.h` (`glossAt()`, `reflected()`, `glossBounce()`; the coat's
   `coatAt()` and `underCoat()`), used by
   `radiance()` in `PathTracer.h` for the fractal and for a shiny ground.
-- Interface: `Foldscape/UI/Inspector+Colour.swift` (the Color section and the swatches' own
-  Roughness and Metal), `Inspector+Finish.swift` (the Finish section), `GradientStrip.swift`, `ColourSwatch.swift`,
+- Interface: `Foldscape/UI/Inspector+Colour.swift` (the Color section, Source picker, Plane blend,
+  and the swatches' own Emission, Roughness and Metal), `Inspector+Finish.swift` (the Finish section), `GradientStrip.swift`, `ColourSwatch.swift`,
   `ColourWheel.swift`, `HSBColour.swift`.
 
 ## How it was checked
@@ -482,6 +483,8 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 
 ## Known limits
 
+- Emissive crevices and veins are found by path-tracer bounce rays without direct next-event
+  estimation, so very small bright emissive veins settle slower than the sun or extra lights.
 - The metals mirror their surroundings, so under a pale sky they look paler; a preset is not
   adjusted to the scene's light. The coated presets (Glazed Ceramic, Lacquer, Car Paint) are
   grainier than the others at the same sample count (the coat's reflection settles slowly, below).

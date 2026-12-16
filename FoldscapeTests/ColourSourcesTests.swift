@@ -30,6 +30,20 @@ struct ColourSourcesTests {
         let blended = try Self.evaluate(at: [[-0.5, -0.3, 0.1]], foldBlend: 0.5)[0].weights
         #expect(abs(blended[0] - 0.5) < 1e-5 && abs(blended[1] - 0.5) < 1e-5,
                 "equal reflections with foldBlend > 0 should split evenly: \(blended)")
+
+        // Tiny positive foldBlend must never produce NaN/inf under Metal fast-math, and unequal
+        // reflections (tested across 2 iterations via a rotated fractal or falloff != 1) stay finite.
+        let tiny = try Self.evaluate(at: [[-0.5, -0.3, 0.1]], foldBlend: 1e-9)[0].weights
+        #expect(tiny.allSatisfy(\.isFinite) && abs(tiny[0] - 0.5) < 1e-5 && abs(tiny[1] - 0.5) < 1e-5,
+                "tiny positive foldBlend stayed finite and symmetric: \(tiny)")
+
+        // Unequal reflections with a 2-iteration fractal: plane 0 mirrors on iteration 0 and 1,
+        // plane 1 only on iteration 0 -> foldBlend > 0 gives plane 0 the majority while sharing > 0 with plane 1.
+        var twoIter = Self.fractal
+        twoIter.iterations = 2
+        let unequal = try Self.evaluate(at: [[-0.2, -0.05, 0.1]], fractal: twoIter, falloff: 0.5, foldBlend: 0.5)[0].weights
+        #expect(unequal.allSatisfy(\.isFinite) && unequal[0] > unequal[1] && unequal[1] > 0.01,
+                "unequal reflections should blend smoothly without NaN: \(unequal)")
     }
 
     struct SourceSample {
@@ -40,7 +54,8 @@ struct ColourSourcesTests {
     }
 
     /// Evaluates `colourSources()` on the GPU for each point.
-    static func evaluate(at points: [SIMD3<Float>], falloff: Float = 1, foldBlend: Float = 0) throws -> [SourceSample] {
+    static func evaluate(at points: [SIMD3<Float>], fractal: Fractal = Self.fractal,
+                         falloff: Float = 1, foldBlend: Float = 0) throws -> [SourceSample] {
         let device = try #require(MTLCreateSystemDefaultDevice())
         let library = try device.makeDefaultLibrary(bundle: Bundle(for: ColourSourcesToken.self))
         let queue = try #require(device.makeCommandQueue())

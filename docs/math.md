@@ -279,11 +279,12 @@ so another formula could fill the same slots from its own history.
   color) is added as `throughput · emission` after camera-ray fog and on every path bounce, casting
   real indirect bounce light onto surrounding surfaces while keeping non-emissive scenes untouched
   (`hasEmission == 0`).
-- The orbit is read at the hit point **moved onto the surface** (`onSurface()` in `Marcher.h`: three
-  steps of the distance estimate against the normal). The march stops up to a pixel short, and each
-  iteration multiplies that gap by the scale (×190 000 after 12 at scale 2.75), so read at the plain
-  hit point the last iterations measured the pixel size and colours changed with the render size.
-- u = orbit · repeat + offset. Each whole unit of u loops through the n colours and back to the
+- The active gradient driver (Orbit, Cavity, or Creases) is read at the hit point **moved onto the
+  surface** (`onSurface()` in `Marcher.h`: three steps of the distance estimate against the
+  normal). The march stops up to a pixel short, and each iteration multiplies that gap by the scale
+  (×190 000 after 12 at scale 2.75), so read at the plain hit point the last iterations measured
+  the pixel size and colours changed with the render size.
+- u = driver · repeat + offset. Each whole unit of u loops through the n colours and back to the
   first: x = fract(u) · n, colour i to i+1 (mod n) eased by smoothstep. Example: 4 colours,
   u = 0.375 → x = 1.5, halfway between colours 2 and 3.
 - Blended in **Oklab** (Ottosson 2020), a space where equal steps look equal: teal to magenta stays

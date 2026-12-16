@@ -32,9 +32,9 @@ static inline float placedBoundingRadius(constant FractalUniforms& fractal)
 
 // Colours are read in the fractal's own space, so they stay on the shape as it turns.
 static inline ColourSources placedColourSources(float3 p, constant FractalUniforms& fractal,
-                                                float falloff, float foldBlend = 0.0)
+                                                float falloff, float foldBlend = 0.0, bool trackCrease = false)
 {
-    return colourSources(toFractalSpace(p, fractal), fractal, falloff, foldBlend);
+    return colourSources(toFractalSpace(p, fractal), fractal, falloff, foldBlend, trackCrease);
 }
 
 #endif

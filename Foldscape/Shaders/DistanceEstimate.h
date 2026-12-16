@@ -268,6 +268,7 @@ static inline void foldThroughPlanes(thread float3& p, constant FractalUniforms&
 //
 // Also fills in the fold history. distanceEstimate() ignores it, and the compiler drops
 // that arithmetic there.
+template <bool trackCrease>
 static inline float iterate(float3 p, constant FractalUniforms& fractal, float falloff,
                             thread FoldHistory& history)
 {
@@ -286,16 +287,20 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
         // the compiler load it once (reading one per iteration cost 5%).
         p = fractal.preRotations[extendedStack ? i : 0] * p + fractal.preShift;
         foldThroughPlanes(p, fractal, weight, history);
-        for (uint j = 0; j < foldPlaneCount; j++) {
-            const float4 plane = fractal.planes[j];
-            history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
+        if (trackCrease) {
+            for (uint j = 0; j < foldPlaneCount; j++) {
+                const float4 plane = fractal.planes[j];
+                history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
+            }
         }
         if (extendedStack && fractal.foldsTwice != 0) {
             p += fractal.shiftBetweenFolds;
             foldThroughPlanes(p, fractal, weight, history);
-            for (uint j = 0; j < foldPlaneCount; j++) {
-                const float4 plane = fractal.planes[j];
-                history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
+            if (trackCrease) {
+                for (uint j = 0; j < foldPlaneCount; j++) {
+                    const float4 plane = fractal.planes[j];
+                    history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
+                }
             }
         }
         if (boxAndSphereFolds && fractal.boxFold != 0) p = boxFold(p, fractal.boxFoldLimit);
@@ -309,7 +314,7 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
         history.orbit += orbitWeight * length(p);
         orbitWeights += orbitWeight;
         orbitWeight *= orbitFalloff;
-        creaseWeight *= 1.5;
+        if (trackCrease) creaseWeight *= 1.5;
         // With the sphere fold on, a tiny inner radius can grow `stretch` by up to 1.6e13 per
         // iteration, overflowing float32 into +INF (false hits or NaN in d / stretch). Bail out
         // while both `stretch` and |p|² still have headroom for another iteration.
@@ -339,7 +344,7 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
 static inline float distanceEstimate(float3 p, constant FractalUniforms& fractal)
 {
     FoldHistory unused;
-    return iterate(p, fractal, 1.0, unused);
+    return iterate<false>(p, fractal, 1.0, unused);
 }
 
 // What the shading needs to colour a point, in a form that doesn't depend on the formula:
@@ -362,16 +367,17 @@ static_assert(MaxFoldPlanes <= MaxPaletteColours, "one palette colour per fold p
 // edges. Above 0, competing planes near the winner blend smoothly without weak planes muddying
 // the colour.
 static inline ColourSources colourSources(float3 p, constant FractalUniforms& fractal,
-                                          float falloff, float foldBlend = 0.0)
+                                          float falloff, float foldBlend = 0.0, bool trackCrease = true)
 {
     FoldHistory history;
-    iterate(p, fractal, falloff, history);
+    if (trackCrease) iterate<true>(p, fractal, falloff, history);
+    else iterate<false>(p, fractal, falloff, history);
 
     ColourSources sources;
     sources.trap = saturate(log(1.0 + history.trap) * 0.11);  // the reference's log scale
     sources.orbit = history.orbit;
     sources.cavity = log(1.0 + history.trap) * 0.85;
-    sources.crease = foldPlaneCount > 0 ? (1.0 - exp(-20.0 * history.crease)) : 0.0;
+    sources.crease = (trackCrease && foldPlaneCount > 0) ? (1.0 - exp(-20.0 * history.crease)) : 0.0;
     for (uint j = 0; j < MaxPaletteColours; j++) sources.weights[j] = 0.0;
 
     int strongest = -1;  // stays −1 for a point no plane ever mirrored: no palette colour
@@ -383,11 +389,12 @@ static inline ColourSources colourSources(float3 p, constant FractalUniforms& fr
         if (foldBlend <= 0.0) {
             sources.weights[strongest] = 1.0;
         } else {
-            const float spread = 0.35 * foldBlend;
+            const float spread = max(0.35 * foldBlend, 1e-5);
             float sum = 0.0;
             for (uint j = 0; j < foldPlaneCount; j++) {
                 if (history.reflections[j] > 0.0) {
-                    float w = exp((history.reflections[j] / most - 1.0) / spread);
+                    // Numerator <= 0 (exact 0 at strongest), preventing fast-math +inf / NaN for tiny foldBlend.
+                    float w = exp((history.reflections[j] - most) / (most * spread));
                     sources.weights[j] = w;
                     sum += w;
                 }

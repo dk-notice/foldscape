@@ -356,6 +356,7 @@ nonisolated extension Material {
         mix.light = Blend.vector(a.light, b.light, t)
         mix.top = Blend.vector(a.top, b.top, t)
         mix.planeColours = zip(a.planeColours, b.planeColours).map { Blend.vector($0, $1, t) }
+        mix.planeEmissions = zip(a.planeEmissions, b.planeEmissions).map { Blend.value($0, $1, t) }
         mix.foldAmount = Blend.value(a.foldAmount, b.foldAmount, t)
         mix.foldDetail = Blend.value(a.foldDetail, b.foldDetail, t)
         mix.slopeAmount = Blend.value(a.slopeAmount, b.slopeAmount, t)
@@ -369,6 +370,11 @@ nonisolated extension Material {
         mix.gradientColours = a.gradientColours.indices.map { index in
             index < count ? Blend.vector(stopsA[index], stopsB[index], t)
                           : Blend.vector(a.gradientColours[index], b.gradientColours[index], t)
+        }
+        let emissionsA = a.gradientEmissionStops(count), emissionsB = b.gradientEmissionStops(count)
+        mix.gradientEmissions = a.gradientEmissions.indices.map { index in
+            index < count ? Blend.value(emissionsA[index], emissionsB[index], t)
+                          : Blend.value(a.gradientEmissions[index], b.gradientEmissions[index], t)
         }
         mix.gradientCount = count
         mix.gradientRepeat = Blend.value(a.gradientRepeat, b.gradientRepeat, t)

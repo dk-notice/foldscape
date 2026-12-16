@@ -58,6 +58,8 @@ nonisolated extension SliderTravel {
     static let glitterSmoothing = SliderTravel(range: Material.amountRange)
     static let coat = SliderTravel(range: Material.amountRange)
     static let coatRoughness = SliderTravel(range: Material.amountRange)
+    /// Curved so 0 is off, subtle embers have room, and strong light-casting cores are reachable.
+    static let emission = SliderTravel(range: 0...12, scale: .curved)
     static let position = SliderTravel(range: Placement.positionRange)
 
     // Shape tab, Box and Sphere Folds (step 47a), judged with both folds on: below a limit of 0.5

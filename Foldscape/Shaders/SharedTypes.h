@@ -340,6 +340,12 @@ typedef struct {
     simd_float2 paletteFinish[MaxPaletteColours];
     simd_float2 gradientFinish[MaxGradientColours];
     simd_float2 topFinish;
+    // Emissive surface colours (step 50): brightness per palette / gradient colour. 0 is off.
+    // `hasEmission` is 0 when no active colour emits, so non-emissive scenes skip the emission
+    // path completely and stay byte-identical.
+    int hasEmission;
+    float paletteEmission[MaxPaletteColours];
+    float gradientEmission[MaxGradientColours];
 } MaterialUniforms;
 
 #endif

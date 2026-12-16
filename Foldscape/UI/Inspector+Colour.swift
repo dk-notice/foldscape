@@ -10,11 +10,11 @@ extension Inspector {
         let material = state.scene.material
         return InspectorSection(title: "Color", isExpanded: $showsColour, reset: {
             state.set(\.material, to: state.scene.material.withDefaultColours(), actionName: "Reset Color")
-        }, marks: ["material.gradientAmount", "material.planeColours", "material.planeFinishes", "material.foldAmount",
-                   "material.foldDetail", "material.dark", "material.light", "material.gradientColours",
-                   "material.gradientFinishes", "material.gradientCount", "material.gradientRepeat",
-                   "material.gradientOffset", "material.top", "material.topFinish", "material.slopeAmount",
-                   "material.slopeAngle"]) {
+        }, marks: ["material.gradientAmount", "material.planeColours", "material.planeEmissions", "material.planeFinishes",
+                   "material.foldAmount", "material.foldDetail", "material.dark", "material.light",
+                   "material.gradientColours", "material.gradientEmissions", "material.gradientFinishes",
+                   "material.gradientCount", "material.gradientRepeat", "material.gradientOffset",
+                   "material.top", "material.topFinish", "material.slopeAmount", "material.slopeAngle"]) {
             row("Coloring", help: "Planes: patches colored by which of the shape's mirrors (its fold planes) made them. Gradient: smooth bands of color that follow the form.") {
                 colouringPicker
             }
@@ -29,7 +29,7 @@ extension Inspector {
                     }
                 }
                 // Only the planes in use: the list keeps a color for every plane there could be.
-                .marked((0..<min(state.scene.fractal.planes.count, Material.planeColourCount)).flatMap {
+                .marked(["material.planeEmissions"] + (0..<min(state.scene.fractal.planes.count, Material.planeColourCount)).flatMap {
                     ["material.planeColours[\($0)]", "material.planeFinishes[\($0)]"]
                 })
                 numberRow("Fold color", \.material.foldAmount, range: Material.amountRange, slider: Material.amountRange,
@@ -95,7 +95,7 @@ extension Inspector {
                     .labelsHidden()
             }
         }
-        .marked("material.gradientColours", "material.gradientFinishes", "material.gradientCount")
+        .marked("material.gradientColours", "material.gradientEmissions", "material.gradientFinishes", "material.gradientCount")
         row("Sets", help: "Ready-made gradients: click one to use its colors. From planes copies the plane colors; More sets holds the rest.") {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 4) {
@@ -163,8 +163,11 @@ extension Inspector {
                 state.set(\.material, to: material, actionName: actionName)
             },
             onDrag: drag(actionName),
-            finish: finishEditing(\.gradientFinishes[index], title: title))
+            finish: finishEditing(\.gradientFinishes[index], title: title),
+            emission: gradientEmissionEditing(index, title: title))
     }
+
+    static let emissionHelp = "Light this color gives off on its own, illuminating nearby surfaces. 0: none. Higher: a brighter glow."
 
     static let bandingHelp = "Two colors, dark and light, for bands that follow the fractal's structure. Fold color lays the plane colors over them."
 
@@ -212,6 +215,31 @@ extension Inspector {
                 state.set(\.material, to: material, actionName: actionName)
             },
             onDrag: drag(actionName),
-            finish: finishEditing(\.planeFinishes[index], title: title))
+            finish: finishEditing(\.planeFinishes[index], title: title),
+            emission: planeEmissionEditing(index, title: title))
+    }
+
+    private func planeEmissionEditing(_ index: Int, title: String) -> ColourSwatch.EmissionEditing {
+        let actionName = "Change \(title) Emission"
+        return ColourSwatch.EmissionEditing(
+            value: state.scene.material.planeEmission(at: index),
+            set: { newValue in
+                var material = state.scene.material
+                material.setPlaneEmission(newValue, at: index)
+                state.set(\.material, to: material, actionName: actionName)
+            },
+            onDrag: drag(actionName))
+    }
+
+    private func gradientEmissionEditing(_ index: Int, title: String) -> ColourSwatch.EmissionEditing {
+        let actionName = "Change \(title) Emission"
+        return ColourSwatch.EmissionEditing(
+            value: state.scene.material.clamped().gradientEmissions[index],
+            set: { newValue in
+                var material = state.scene.material.clamped()
+                material.gradientEmissions[index] = newValue.clamped(to: Material.emissionRange)
+                state.set(\.material, to: material, actionName: actionName)
+            },
+            onDrag: drag(actionName))
     }
 }

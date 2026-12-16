@@ -105,11 +105,13 @@ nonisolated struct SettingName: Sendable {
             }
         }),
         SettingName("material.planeColours[#]", "Plane # color", .colour),
+        SettingName("material.planeEmissions", "Plane emissions", .whole),
         SettingName("material.foldAmount", "Fold color"),
         SettingName("material.foldDetail", "Fold detail"),
         SettingName("material.dark", "Banding dark color", .colour),
         SettingName("material.light", "Banding light color", .colour),
         SettingName("material.gradientColours[#]", "Gradient color #", .colour),
+        SettingName("material.gradientEmissions", "Gradient emissions", .whole),
         SettingName("material.gradientCount", "Gradient colors"),
         SettingName("material.gradientRepeat", "Gradient repeat", .number(significant: true)),
         SettingName("material.gradientOffset", "Gradient offset"),

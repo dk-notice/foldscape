@@ -80,10 +80,16 @@ nonisolated struct Material: Codable, Equatable {
     /// Finish `i` belongs to gradient color `i`; always `gradientColourCount` long.
     var gradientFinishes = Array(repeating: Finish.matte, count: Material.gradientColourCount)
     var topFinish = Finish.matte
+    /// Emission brightness for plane color `i` (step 50): 0 is non-emissive, > 0 emits real
+    /// path-traced light (`planeColours[i] × planeEmissions[i]`). Always `planeColourCount` long.
+    var planeEmissions = Array(repeating: 0.0, count: Material.planeColourCount)
+    /// Emission brightness for gradient stop `i` (step 50); always `gradientColourCount` long.
+    var gradientEmissions = Array(repeating: 0.0, count: Material.gradientColourCount)
 
     /// Above 1 a surface would reflect more light than reaches it.
     static let colourRange: ClosedRange<Double> = 0...1
     static let amountRange: ClosedRange<Double> = 0...1
+    static let emissionRange: ClosedRange<Double> = 0...100
     static let slopeAngleRange: ClosedRange<Double> = 1...90
     static let gradientCountRange: ClosedRange<Int> = 2...5
     /// Above zero: the inspector's Repeat bar is logarithmic (`SliderTravel`).
@@ -155,6 +161,8 @@ nonisolated extension Material {
         planeFinishes = try c.decodeIfPresent([Finish].self, forKey: .planeFinishes) ?? d.planeFinishes
         gradientFinishes = try c.decodeIfPresent([Finish].self, forKey: .gradientFinishes) ?? d.gradientFinishes
         topFinish = try c.decodeIfPresent(Finish.self, forKey: .topFinish) ?? d.topFinish
+        planeEmissions = try c.decodeIfPresent([Double].self, forKey: .planeEmissions) ?? d.planeEmissions
+        gradientEmissions = try c.decodeIfPresent([Double].self, forKey: .gradientEmissions) ?? d.gradientEmissions
     }
 
     /// Every value inside what the renderer handles. A plane or gradient colour list of the
@@ -182,6 +190,8 @@ nonisolated extension Material {
         material.planeFinishes = Self.padded(planeFinishes, count: Self.planeColourCount)
         material.gradientFinishes = Self.padded(gradientFinishes, count: Self.gradientColourCount)
         material.topFinish = topFinish.clamped()
+        material.planeEmissions = Self.padded(planeEmissions, count: Self.planeColourCount)
+        material.gradientEmissions = Self.padded(gradientEmissions, count: Self.gradientColourCount)
         return material
     }
 
@@ -196,6 +206,48 @@ nonisolated extension Material {
     mutating func setPlaneColour(_ colour: SIMD3<Double>, at index: Int) {
         planeColours = Self.padded(planeColours, from: Self.defaultPlaneColours)
         planeColours[index] = colour.clampedComponents(to: Self.colourRange)
+    }
+
+    /// Plane emission `index` (below `planeColourCount`); 0 where the list is short.
+    func planeEmission(at index: Int) -> Double {
+        planeEmissions.indices.contains(index) ? planeEmissions[index] : 0
+    }
+
+    /// Sets plane emission `index` (below `planeColourCount`), clamped.
+    mutating func setPlaneEmission(_ emission: Double, at index: Int) {
+        planeEmissions = Self.padded(planeEmissions, count: Self.planeColourCount)
+        planeEmissions[index] = emission.clamped(to: Self.emissionRange)
+    }
+
+    /// Gradient emissions as `count` stops, resampled with the shader's smoothstep easing when
+    /// two blended gradients have different stop counts.
+    func gradientEmissionStops(_ count: Int) -> [Double] {
+        let emissions = Self.padded(gradientEmissions, count: Self.gradientColourCount)
+        let used = gradientCount.clamped(to: Self.gradientCountRange)
+        if count == used { return Array(emissions.prefix(count)) }
+        return (0..<count).map { step in
+            let x = Double(step) / Double(count) * Double(used)
+            let i = Int(x.rounded(.down)) % used, j = (i + 1) % used
+            let f = x - x.rounded(.down)
+            return Blend.value(emissions[i], emissions[j], f * f * (3 - 2 * f))
+        }
+    }
+
+    /// Whether any active colour (visible in the current coloring mode) emits light.
+    var hasActiveEmission: Bool {
+        let material = clamped()
+        let planesEmit = material.gradientAmount < 1 && material.foldAmount > 0
+            && material.planeEmissions.contains { $0 > 0 }
+        let gradientEmits = material.gradientAmount > 0
+            && material.gradientEmissions.prefix(material.gradientCount).contains { $0 > 0 }
+        return planesEmit || gradientEmits
+    }
+
+    /// An emission list cut or topped up with 0 to `count`, each value clamped.
+    private static func padded(_ emissions: [Double], count: Int) -> [Double] {
+        var list = Array(emissions.prefix(count))
+        while list.count < count { list.append(0) }
+        return list.map { $0.clamped(to: emissionRange) }
     }
 
     /// A finish list cut or topped up with matte to `count`, each finish clamped.

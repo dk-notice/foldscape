@@ -155,6 +155,17 @@ struct FinalRenderTests {
         #expect(try SceneFile.scene(from: Data(contentsOf: beside)) == scene)
     }
 
+    /// `FinalImage.Picture.takeImage()` copies pixels to CPU and drops its GPU texture immediately
+    /// so textures aren't held resident across ImageIO compression.
+    @Test func finalImagePictureReleasesTextureAfterTakingImage() async throws {
+        let render = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 32, height: 32, samples: 1)
+        try await render.run()
+        let pictures = try #require(await render.present(as: .png))
+        #expect(pictures.count == 1)
+        #expect(pictures[0].takeImage() != nil)
+        #expect(pictures[0].takeImage() == nil)
+    }
+
     static func largestDifference(_ a: PixelImage, _ b: PixelImage) -> Int {
         zip(a.bytes, b.bytes).enumerated().reduce(0) { largest, pair in
             pair.offset % 4 == 3 ? largest : max(largest, abs(Int(pair.element.0) - Int(pair.element.1)))

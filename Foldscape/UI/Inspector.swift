@@ -142,10 +142,13 @@ struct Inspector: View {
     /// what changes anywhere in the clip.
     private var marks: SettingMarks {
         let timeline = state.timeline
-        var marks = SettingMarks(animated: timeline.animatedPaths(paths: changeCache.changedPaths))
+        let deferring = state.isEditingDrag
+        let paths: (Track.Name, Track.Key, Track.Key) -> Set<String> = { [changeCache] track, before, key in
+            changeCache.changedPaths(track, before: before, key: key, deferUpdates: deferring)
+        }
+        var marks = SettingMarks(animated: timeline.animatedPaths(paths: paths))
         if !state.isPlaying, let key = state.keyAtCursor {
-            marks.changed = timeline.changedPaths(at: key.time, in: state.selectedKeyRow.tracks,
-                                                  paths: changeCache.changedPaths)
+            marks.changed = timeline.changedPaths(at: key.time, in: state.selectedKeyRow.tracks, paths: paths)
         }
         return marks
     }

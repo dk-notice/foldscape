@@ -35,17 +35,25 @@ enum FinalImage {
     }
 
     /// A finished present pass: a texture in shared memory the GPU is done with, and its layout.
-    /// Unchecked: the compiler can't see that the GPU has finished with the texture (`present`
-    /// waits for it) and that nothing writes it again; after that, reading it from any thread is safe.
-    /// `sending` instead was tried and can't work: the textures pass through the renderer on the
-    /// main actor first.
-    nonisolated struct Picture: @unchecked Sendable {
-        let texture: MTLTexture
+    /// A reference type so `takeImage()` can drop the GPU texture immediately after copying pixels
+    /// to CPU memory, rather than keeping both GPU textures and CPU copies resident across
+    /// `CGImageDestinationFinalize()` (saving hundreds of MB at 8K HDR).
+    /// Unchecked: `present` waits for the GPU to finish writing before handing the picture to
+    /// `encode`, which consumes it once off the main thread.
+    nonisolated final class Picture: @unchecked Sendable {
+        private var texture: MTLTexture?
         let layout: Layout
 
-        /// Copies the pixels to the CPU (hundreds of MB at 8K, so off the main thread) and wraps
-        /// them as an image.
-        func image() -> CGImage? {
+        init(texture: MTLTexture, layout: Layout) {
+            self.texture = texture
+            self.layout = layout
+        }
+
+        /// Copies the pixels to the CPU (hundreds of MB at 8K, so off the main thread), releases
+        /// the GPU texture immediately, and wraps the copy as a `CGImage`.
+        func takeImage() -> CGImage? {
+            guard let texture else { return nil }
+            defer { self.texture = nil }
             let width = layout.width, height = layout.height, bytesPerPixel = layout.bytesPerPixel
             let bytesPerRow = width * bytesPerPixel
             var data = Data(count: bytesPerRow * height)
@@ -128,7 +136,7 @@ enum FinalImage {
     @concurrent
     nonisolated static func encode(_ pictures: [Picture], scene: SceneModel,
                                    format: FinalRenderSettings.Format, to url: URL) async throws {
-        let images = pictures.compactMap { $0.image() }
+        let images = pictures.compactMap { $0.takeImage() }
         guard images.count == pictures.count,
               let destination = CGImageDestinationCreateWithURL(url as CFURL, format.contentType.identifier as CFString, 1, nil)
         else { throw WriteError.couldNotEncode }

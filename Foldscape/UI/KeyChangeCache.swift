@@ -21,9 +21,12 @@ final class KeyChangeCache {
     private var lists: [Pair: (before: SceneModel, key: SceneModel, lines: [String])] = [:]
     private var pathSets: [Pair: (before: SceneModel, key: SceneModel, paths: Set<String>)] = [:]
 
-    func changes(_ track: Track.Name, before: Track.Key, key: Track.Key) -> [String] {
+    func changes(_ track: Track.Name, before: Track.Key, key: Track.Key, deferUpdates: Bool = false) -> [String] {
         let pair = Pair(track: track, before: before.id, key: key.id)
-        if let found = lists[pair], found.before == before.scene, found.key == key.scene { return found.lines }
+        if let found = lists[pair], deferUpdates || (found.before == before.scene && found.key == key.scene) {
+            return found.lines
+        }
+        if deferUpdates { return [] }
         // Keys come and go as a clip is edited; past a few hundred, start again rather than keep
         // lists of keys long gone.
         if lists.count > 500 { lists.removeAll() }
@@ -32,9 +35,12 @@ final class KeyChangeCache {
         return lines
     }
 
-    func changedPaths(_ track: Track.Name, before: Track.Key, key: Track.Key) -> Set<String> {
+    func changedPaths(_ track: Track.Name, before: Track.Key, key: Track.Key, deferUpdates: Bool = false) -> Set<String> {
         let pair = Pair(track: track, before: before.id, key: key.id)
-        if let found = pathSets[pair], found.before == before.scene, found.key == key.scene { return found.paths }
+        if let found = pathSets[pair], deferUpdates || (found.before == before.scene && found.key == key.scene) {
+            return found.paths
+        }
+        if deferUpdates { return [] }
         if pathSets.count > 500 { pathSets.removeAll() }
         let paths = track.changedPaths(from: before.scene, to: key.scene)
         pathSets[pair] = (before.scene, key.scene, paths)

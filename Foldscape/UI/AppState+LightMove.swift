@@ -17,6 +17,7 @@ extension AppState {
         var lighting = scene.lighting
         lighting.changeLight(choice) { $0.swing(right: right, up: up, fromBehind: fromBehind) }
         movingLighting = lighting
+        onViewportNeedsRedraw?()
     }
 
     /// Puts the light at `inView` (the camera's terms, `Light.inView`): a drag on the light
@@ -27,6 +28,7 @@ extension AppState {
         var lighting = scene.lighting
         lighting.changeLight(choice) { $0.setInView(inView, of: camera) }
         movingLighting = lighting
+        onViewportNeedsRedraw?()
     }
 
     /// Mirrors the light through the picture's plane: lighting the front becomes shining from

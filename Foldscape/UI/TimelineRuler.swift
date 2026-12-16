@@ -290,8 +290,9 @@ struct TimelineRuler: View {
     /// then how to use it.
     private func tooltip(_ key: Timeline.Moment, row: KeyRow) -> String {
         // A hollow key can still list turns it adds on the way to the next.
+        let deferring = state.isEditingDrag
         let summary = state.timeline.changeSummary(at: key.time, in: row.tracks) { [changeCache] track, before, key in
-            changeCache.changes(track, before: before, key: key)
+            changeCache.changes(track, before: before, key: key, deferUpdates: deferring)
         }
         let lines = key.changes ? summary : ["Changes nothing from the key before."] + summary
         return (["\(row.keyName) at \(Self.label(key.time)) s · \(key.easing.explanation)."] + lines

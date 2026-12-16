@@ -10,6 +10,7 @@ extension AppState {
         pause()
         let scene = scene
         movingPlacement = scene.placement.turned(right: right, up: up, seenFrom: scene.camera)
+        onViewportNeedsRedraw?()
     }
 
     /// Slides the fractal across the picture by fractions of the picture's height.
@@ -18,6 +19,7 @@ extension AppState {
         let scene = scene
         movingPlacement = scene.placement.slid(rightFraction: rightFraction, upFraction: upFraction,
                                                seenFrom: scene.camera)
+        onViewportNeedsRedraw?()
     }
 
     func commitMovingPlacement() {

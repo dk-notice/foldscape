@@ -259,8 +259,14 @@ final class AppState {
 
     /// The window's undo manager (behind Edit → Undo / Redo), handed over by `ContentView`.
     @ObservationIgnored var undoManager: UndoManager?
+    /// Wakes a converged, paused `MTKView` when an unobserved drag moves the camera, a light
+    /// or the fractal placement (`MetalViewport`).
+    @ObservationIgnored var onViewportNeedsRedraw: (() -> Void)?
     /// The undoable part as it was when a slider drag began; nil when no drag is under way.
     @ObservationIgnored private var beforeDrag: SceneDocument?
+    /// Observed mirror of `beforeDrag != nil` (flips only at drag start and end, never per tick),
+    /// so `Inspector` and `TimelineRuler` skip live JSON key-diffing mid-drag and refresh once on release.
+    private(set) var isEditingDrag = false
 
     /// The file the scene was last opened from or saved to; nil for a new or preset scene,
     /// so Save asks where to put it rather than overwriting something.
@@ -555,11 +561,15 @@ final class AppState {
         if beforeDrag == nil { registerUndo(back: before, actionName: actionName) }
     }
 
-    func beginEditDrag() { beforeDrag = document.withoutLiveCamera }
+    func beginEditDrag() {
+        beforeDrag = document.withoutLiveCamera
+        isEditingDrag = true
+    }
 
     func endEditDrag(actionName: String) {
         guard let before = beforeDrag else { return }
         beforeDrag = nil
+        isEditingDrag = false
         registerUndo(back: before, actionName: actionName)
     }
 

@@ -36,6 +36,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private let denoiseSnapshot: () -> Bool
     private let hdrSnapshot: () -> Bool
     private let finalRenderRunningSnapshot: () -> Bool
+    private let isPlayingSnapshot: () -> Bool
     private let progress: RenderProgress
 
     /// Pixels per preview pixel along each axis: 2, or smaller to keep up (step 18b). 2 measured
@@ -107,6 +108,11 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                 outputWidth: width, outputHeight: height)
             return denoiser
         }
+        mutating func release() {
+            denoiser = nil
+            sizes = []
+            isNew = false
+        }
     }
 
     init(view: MTKView,
@@ -117,7 +123,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
          sampleTargetSnapshot: @escaping () -> Int,
          denoiseSnapshot: @escaping () -> Bool,
          hdrSnapshot: @escaping () -> Bool,
-         finalRenderRunningSnapshot: @escaping () -> Bool) {
+         finalRenderRunningSnapshot: @escaping () -> Bool,
+         isPlayingSnapshot: @escaping () -> Bool = { false }) {
         self.renderer = renderer
         self.progress = progress
         self.sceneSnapshot = sceneSnapshot
@@ -126,6 +133,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         self.denoiseSnapshot = denoiseSnapshot
         self.hdrSnapshot = hdrSnapshot
         self.finalRenderRunningSnapshot = finalRenderRunningSnapshot
+        self.isPlayingSnapshot = isPlayingSnapshot
 
         view.device = renderer.device
         view.colorPixelFormat = Renderer.windowPixelFormat
@@ -144,8 +152,10 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         view.delegate = self
     }
 
-    // The size is part of `Inputs`, so draw(in:) notices a resize by itself.
-    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+    // The size is part of `Inputs`, so draw(in:) notices a resize by itself; wake the view if paused.
+    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
+        view.isPaused = false
+    }
 
     func draw(in view: MTKView) {
         // Post settings and the screen's HDR headroom only change the present pass, so they're
@@ -182,7 +192,11 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                         pixelSize: SIMD2(inputs.width, inputs.height), previewScale: previewSize.scale)
         guard !frameInFlight else { return }
         guard isPreview || sampleCount < target else {
-            presentAgain(look, in: view)
+            if !presentAgain(look, in: view), !isPlayingSnapshot(), benchmark == nil {
+                // Converged and nothing left to present: pause the display link so the main thread
+                // doesn't wake 120×/s while idle. Any scene, view, drag, resize or screen change wakes it.
+                view.isPaused = true
+            }
             return
         }
 
@@ -199,6 +213,11 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
               let commandBuffer = renderer.commandQueue.makeCommandBuffer()
         else { return }
         let denoises = inputs.denoise && inputs.debugView == .shaded
+        if !denoises {
+            // Release denoiser VRAM immediately when Denoise is off or in debug views.
+            self.previewDenoiser.release()
+            self.stillDenoiser.release()
+        }
         let previewDenoiser = isPreview && denoises
             ? self.previewDenoiser.denoiser(renderer, from: accumulation, toWidth: inputs.width, height: inputs.height)
             : nil
@@ -220,9 +239,14 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             previewHistoryIsValid = true
             sampleCount = 0  // each frame stands alone; the count below makes it 1
         } else {
-            let stillDenoiser = !isPreview && denoises
+            let weight = Self.denoisedWeight(samples: sampleCount + 1)
+            let stillDenoiser = !isPreview && denoises && weight > 0
                 ? self.stillDenoiser.denoiser(renderer, from: accumulation, toWidth: inputs.width, height: inputs.height)
                 : nil
+            if !isPreview && weight == 0 {
+                // Past 128 samples the still denoiser has faded out completely: free its full-res VRAM.
+                self.stillDenoiser.release()
+            }
             // The camera is still while refining, so the guides have no motion; written once.
             let writesGuides = stillDenoiser != nil && sampleCount == 0
             renderer.encodeSample(into: accumulation, sampleIndex: sampleCount, on: samplePass,
@@ -230,8 +254,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                   guides: writesGuides ? stillDenoiser?.guides : nil,
                                   previousCamera: writesGuides ? nil : previousCamera)
             samplePass.commit()
-            let weight = Self.denoisedWeight(samples: sampleCount + 1)
-            if let stillDenoiser, weight > 0 {
+            if let stillDenoiser {
                 stillDenoiser.encode(colour: accumulation, sampleCount: sampleCount + 1, camera: inputs.scene.camera,
                                      jitter: SIMD2(0.5, 0.5), resetHistory: sampleCount == 0,
                                      exposureScale: Float(look.post.exposureScale), on: commandBuffer)
@@ -294,15 +317,18 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// The picture is finished (or resting at its target) but the look changed: run
     /// only the present pass again on the samples already gathered. Nothing is lost, and it
     /// costs a fraction of a millisecond, so a post slider follows the mouse at full speed.
-    private func presentAgain(_ look: Look, in view: MTKView) {
+    /// Returns true if a new frame was submitted.
+    @discardableResult
+    private func presentAgain(_ look: Look, in view: MTKView) -> Bool {
         guard var presented = lastPresented, presented.look != look,
               let drawable = view.currentDrawable,
               drawable.texture.width == lastInputs?.width, drawable.texture.height == lastInputs?.height,
               let commandBuffer = renderer.commandQueue.makeCommandBuffer()
-        else { return }
+        else { return false }
         presented.look = look
         encodePresent(presented, into: drawable.texture, on: commandBuffer)
         commit(commandBuffer, drawable, recordingTimeFor: nil)
+        return true
     }
 
     /// What a frame drew, for its GPU time: the readout, the benchmark and `previewSize`.

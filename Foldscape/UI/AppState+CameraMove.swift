@@ -14,6 +14,7 @@ extension AppState {
         var camera = scene.camera
         change(&camera)
         movingCamera = camera
+        onViewportNeedsRedraw?()
     }
 
     /// Writes the moving camera into the scene (the live scene, the Camera key at the cursor, or

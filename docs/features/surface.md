@@ -313,7 +313,9 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   target previews (Obsidian Geode, Kintsugi Basalt, Bioluminescent Cavern + smooth Cavity → Creases
   morph), and `Plane blend` (`0…1`) were judged on `RangeSheets` and `StructuralColorSheets`
   (step 50). With Emission 0, Orbit source, and Plane blend 0, `gallery-contact-sheet.png` and
-  every picture of `scripts/docs-pictures.sh` stayed byte for byte identical (one-off, step 50).
+  73 of 75 pictures of `scripts/docs-pictures.sh` stayed byte for byte identical (the other 2,
+  `feature-placement-placed.jpg` and `feature-mixer-octahedron-50.jpg`, stayed within 1–2 of 255
+  in a single 8×8 block from Metal fast-math scheduling; one-off, step 50).
 - `GradientSizeTests`: the same scene at 240 × 150 and 960 × 600 gives the same average colors.
 - `HSBColourTests`: screen ↔ linear round trips; the defaults show as written.
 - `FurnaceTests`: an all-white surface (and a grey gradient) in a white sky reflects what it should;

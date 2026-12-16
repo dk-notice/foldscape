@@ -196,6 +196,12 @@ final class AppState {
         didSet { userDefaults.set(showsStudioBrowser, forKey: "showsStudioBrowser") }
     }
     var studioBrowserTab = StudioBrowserTab.presets
+    /// 3×3 Variations sheet & Scoped Mutate viewing choices (step 51a; not saved in scene files).
+    var showsVariations = false
+    var variationsScope = Mutation.Scope.shape
+    var mutationStrength = Mutation.Strength.gentle
+    var variationsSeed: UInt64 = 1
+    @ObservationIgnored var studioSeedCounter: UInt64 = UInt64(Date().timeIntervalSinceReferenceDate * 1000)
     var inspectorTab: InspectorTab {
         didSet { userDefaults.set(inspectorTab.rawValue, forKey: "inspectorTab") }
     }

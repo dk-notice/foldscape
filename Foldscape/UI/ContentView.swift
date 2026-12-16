@@ -56,6 +56,9 @@ struct ContentView: View {
         .sheet(isPresented: $state.showsVideoRenderDialog) {
             VideoRenderDialog(state: state)
         }
+        .sheet(isPresented: $state.showsVariations) {
+            VariationsSheet(state: state)
+        }
         // While a final render or video runs the close button is greyed out (⌘W too); quitting asks
         // instead (AppDelegate). Otherwise a close goes through Quit (`CloseGuard`).
         .windowDismissBehavior(state.isRendering ? .disabled : .automatic)
@@ -67,11 +70,15 @@ struct ContentView: View {
     /// Viewing choices for the picture (not part of the scene: not saved, not undone), then the
     /// final render, the mixer strip and the inspector.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem {
+        ToolbarItemGroup {
             Toggle(isOn: $state.showsStudioBrowser) {
                 Label("Presets & Symmetries", systemImage: "square.grid.2x2")
             }
             .help("Show or hide the visual Preset & Symmetry browser (⌥⌘B)")
+            Button { FileMenu.afterEditing { state.openVariations() } } label: {
+                Label("Variations", systemImage: "square.grid.3x3")
+            }
+            .help("Open the 3×3 Variations grid to explore gentle mutations visually (⌥⌘V)")
         }
         ToolbarSpacer(.fixed)
         ToolbarItem {

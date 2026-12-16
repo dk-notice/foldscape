@@ -1,0 +1,161 @@
+import SwiftUI
+
+/// 3×3 visual exploration grid: shows the current scene in the center surrounded by 8 mutations
+/// (Shape, Surface, or Light at Gentle / Medium / Wild strength). Clicking any surrounding tile
+/// applies it as one undo step and rolls 8 fresh neighbors around the new center so you can steer
+/// visually without touching raw parameters.
+struct VariationsSheet: View {
+    @Bindable var state: AppState
+    @Environment(\.dismiss) private var dismiss
+
+    private let tileSize = SIMD2<Int>(160, 120)
+    private let columns = [
+        GridItem(.flexible(minimum: 150), spacing: 10),
+        GridItem(.flexible(minimum: 150), spacing: 10),
+        GridItem(.flexible(minimum: 150), spacing: 10),
+    ]
+
+    var body: some View {
+        let base = state.scene
+        let variants = Mutation.variations(of: base, scope: state.variationsScope,
+                                           strength: state.mutationStrength, baseSeed: state.variationsSeed, count: 8)
+        VStack(spacing: 12) {
+            header
+            Divider()
+            LazyVGrid(columns: columns, spacing: 10) {
+                ForEach(0..<9, id: \.self) { slot in
+                    if slot == 4 {
+                        centerTile(base)
+                    } else {
+                        let variantIndex = slot < 4 ? slot : slot - 1
+                        variantTile(variants[variantIndex], number: variantIndex + 1)
+                    }
+                }
+            }
+            Divider()
+            footer
+        }
+        .padding(16)
+        .frame(minWidth: 560, minHeight: 520)
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Text("Variations")
+                .font(.headline)
+            Picker("Scope", selection: $state.variationsScope) {
+                ForEach(Mutation.Scope.allCases, id: \.self) { scope in
+                    Text(scope.name).tag(scope)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: 190)
+            .help("Which part of the scene to vary. Camera framing and untouched parts stay fixed.")
+
+            Picker("Strength", selection: $state.mutationStrength) {
+                ForEach(Mutation.Strength.allCases, id: \.self) { strength in
+                    Text(strength.name).tag(strength)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: 190)
+            .help("How far each variation moves from the center scene.")
+
+            Spacer()
+
+            Button("Roll Again", systemImage: "dice") {
+                state.rerollVariations()
+            }
+            .help("Generate 8 new variations around the current center scene.")
+        }
+        .controlSize(.small)
+    }
+
+    private func centerTile(_ scene: SceneModel) -> some View {
+        SceneThumbnail(state: state, scene: scene, size: tileSize)
+            .clipShape(.rect(cornerRadius: 8))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(.tint, lineWidth: 2.5)
+            )
+            .overlay(alignment: .bottomLeading) {
+                Text("Current")
+                    .font(.caption2.weight(.semibold))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(.ultraThinMaterial, in: .capsule)
+                    .padding(6)
+            }
+            .help("Your current scene. Click any surrounding tile to steer toward it.")
+    }
+
+    private func variantTile(_ variant: SceneModel, number: Int) -> some View {
+        Button {
+            FileMenu.afterEditing {
+                state.applyVariation(variant, scope: state.variationsScope)
+                state.rerollVariations()
+            }
+        } label: {
+            SceneThumbnail(state: state, scene: variant, size: tileSize)
+                .clipShape(.rect(cornerRadius: 8))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(.primary.opacity(0.14), lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .topTrailing) {
+            HStack(spacing: 4) {
+                Button("Put in B") {
+                    FileMenu.afterEditing {
+                        state.fillMixerB(named: "\(state.variationsScope.name) Variant \(number)", from: variant,
+                                         actionName: "Put Variation in B")
+                        state.showsMixer = true
+                    }
+                }
+                .font(.caption2.weight(.semibold))
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+                .help("Send this variation to Mixer B without changing A.")
+            }
+            .padding(5)
+        }
+        .contextMenu {
+            Button("Apply Variation") {
+                FileMenu.afterEditing {
+                    state.applyVariation(variant, scope: state.variationsScope)
+                    state.rerollVariations()
+                }
+            }
+            Button("Put in Mixer B") {
+                FileMenu.afterEditing {
+                    state.fillMixerB(named: "\(state.variationsScope.name) Variant \(number)", from: variant,
+                                     actionName: "Put Variation in B")
+                    state.showsMixer = true
+                }
+            }
+        }
+        .help("Click to apply this \(state.variationsScope.name.lowercased()) variation (one undo step) and explore around it.")
+        .accessibilityLabel("\(state.variationsScope.name) variation \(number)")
+    }
+
+    private var footer: some View {
+        HStack {
+            Text("Click any neighbor to adopt it and explore around it. Undo (⌘Z) steps back.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button("Undo") {
+                state.undoManager?.undo()
+            }
+            .disabled(!(state.undoManager?.canUndo ?? false))
+            .controlSize(.small)
+            Button("Done") { dismiss() }
+                .keyboardShortcut(.cancelAction)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+        }
+    }
+}

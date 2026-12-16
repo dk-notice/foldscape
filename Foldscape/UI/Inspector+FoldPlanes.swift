@@ -64,7 +64,7 @@ extension Inspector {
     /// megastructure does (abs, shift, abs, shift). The shift rows only show when it's on.
     @ViewBuilder private var foldTwiceRows: some View {
         toggleRow("Fold twice", isOn: state.scene.fractal.foldsTwice,
-                  help: "Mirrors each copy a second time, after moving it by Shift between. With Scale 1 this builds the Megastructure preset's buildings.") {
+                  help: "Mirrors each copy a second time, after moving it by Shift between. With Scale 1 this builds folded architectural megastructures.") {
             state.set(\.fractal.foldsTwice, to: $0, actionName: $0 ? "Fold Twice" : "Fold Once")
         }
         .marked("fractal.foldsTwice")

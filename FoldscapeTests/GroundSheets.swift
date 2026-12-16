@@ -87,7 +87,7 @@ struct GroundSheets {
             scene.camera.target = scene.placement.position
             return scene
         }
-        return [("Default", viewed(SceneModel())), ("Megastructure", viewed(try SceneModel.builtInPreset("Megastructure")))]
+        return [("Default", viewed(SceneModel())), ("Megastructure", viewed(try SceneModel.megastructureFixture()))]
     }
 
     @Test func optionSheet() throws {

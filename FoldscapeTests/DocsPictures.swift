@@ -141,10 +141,10 @@ struct DocsPictures {
     /// The Mixer and Timeline and video pages (27c-3, fourth session).
     private func mixerTimelineScenes() throws -> [(name: String, scene: SceneModel)] {
         var scenes: [(name: String, scene: SceneModel)] = []
-        // Mixer: the default scene as A, Coral as B, half way and all the way; A's camera stays.
-        let coral = try SceneModel.builtInPreset("Coral")
+        // Mixer: the default scene as A, Brain Coral as B, half way and all the way; A's camera stays.
+        let coral = try SceneModel.builtInPreset("Brain Coral")
         for amount in [0.5, 1.0] {
-            let mixer = Mixer(b: Mixer.Channel(name: "Coral", from: coral), amount: amount)
+            let mixer = Mixer(b: Mixer.Channel(name: "Brain Coral", from: coral), amount: amount)
             scenes.append(("feature-mixer-coral-\(Int(amount * 100))", mixer.applied(to: SceneModel())))
         }
         // Step 49: cross-symmetry mix (default Icosahedral halfway to Sierpinski Octahedron),
@@ -152,8 +152,8 @@ struct DocsPictures {
         let octahedron = try SceneModel.builtInPreset("Sierpinski Octahedron")
         let octaMix = Mixer(b: Mixer.Channel(name: "Sierpinski Octahedron", from: octahedron), amount: 0.5)
         scenes.append(("feature-mixer-octahedron-50", octaMix.applied(to: SceneModel())))
-        // Step 39: Coral's colors and light on the default shape (Shape's weight at 0).
-        var colorsOnly = Mixer(b: Mixer.Channel(name: "Coral", from: coral), amount: 1)
+        // Step 39: Brain Coral's colors and light on the default shape (Shape's weight at 0).
+        var colorsOnly = Mixer(b: Mixer.Channel(name: "Brain Coral", from: coral), amount: 1)
         colorsOnly.weights.shape = 0
         scenes.append(("feature-mixer-coral-colors", colorsOnly.applied(to: SceneModel())))
         // Timeline: two keys 4 s apart, the second orbited 60° with the Warm light; halfway and the

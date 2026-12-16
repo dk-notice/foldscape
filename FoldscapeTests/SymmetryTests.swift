@@ -144,8 +144,15 @@ struct SymmetryTests {
     /// The gallery presets carry their symmetry (the app's own copies of Foldscape/Presets).
     @Test func galleryPresetsHaveTheirSymmetry() {
         let presets = PresetLibrary.standard.builtInPresets()
-        let expected: [String: Symmetry] = ["Sierpinski Octahedron": .octahedral, "Fractal Dodecahedron": .icosahedral,
-                                            "Sierpinski Icosahedron": .icosahedral, "Fractal Football": .icosahedral]
+        let expected: [String: Symmetry] = [
+            "Sierpinski Octahedron": .octahedral,
+            "Fractal Dodecahedron": .icosahedral,
+            "Travertine": .icosahedral,
+            "Kintsugi Basalt": .octahedral,
+            "Glazed Celadon": .icosahedral,
+            "Cathedral Vault": .octahedral,
+            "Tidal Monolith": .octahedral,
+        ]
         for (name, symmetry) in expected {
             let preset = presets.first { $0.name == name }
             #expect(preset != nil, "\(name) missing")

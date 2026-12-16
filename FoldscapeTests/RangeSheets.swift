@@ -200,7 +200,7 @@ struct RangeSheets {
     @Test func sheets() throws {
         try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
         let wanted = ProcessInfo.processInfo.environment["RANGE_ROWS"]?.components(separatedBy: ",")
-        let megastructure = try SceneModel.builtInPreset("Megastructure")
+        let megastructure = try SceneModel.megastructureFixture()
         for row in Self.rows where wanted?.contains(where: { row.name.localizedCaseInsensitiveContains($0) }) ?? true {
             let strips = [("default scene", SceneModel()), ("Megastructure", megastructure)]
             let labelHeight = 22, margin = 8

@@ -89,16 +89,22 @@ struct SceneFileTests {
         #expect(fine.shapeMorph == ShapeMorph(shape: BaseShape(kind: .ring), amount: 0.4))
     }
 
-    /// The 12 presets from before step 11b keep the plain stack.
+    /// Presets with plain box shapes and no megastructure options keep the plain stack (no extended
+    /// shader), while Fossil Reliquary keeps its box and sphere folds.
     @Test func olderPresetsKeepThePlainStack() throws {
-        let names: Set = ["Box Dust", "Carved Cube", "Cathedral", "Coral", "Fractal Dodecahedron", "Fractal Football",
-                          "Lichen", "Sandstone", "Sierpinski Icosahedron", "Sierpinski Octahedron",
-                          "Sierpinski Tetrahedron", "Twisted Tetrahedron"]
-        let older = PresetLibrary.standard.builtInPresets().filter { names.contains($0.name) }
-        #expect(older.count == names.count)
-        for preset in older {
+        let plainNames: Set = [
+            "Bioluminescent Cavern", "Brain Coral", "Cathedral Vault", "Fossil Reliquary",
+            "Fractal Dodecahedron", "Ivory Radiolarian", "Mossy Tangle", "Obsidian Geode",
+            "Redrock Strata", "Sierpinski Octahedron", "Tidal Monolith", "Travertine",
+        ]
+        let presets = PresetLibrary.standard.builtInPresets()
+        let plain = presets.filter { plainNames.contains($0.name) }
+        #expect(plain.count == plainNames.count)
+        for preset in plain {
             #expect(preset.scene.fractal.usesExtendedStack == false, "\(preset.name)")
         }
+        let reliquary = try #require(presets.first { $0.name == "Fossil Reliquary" })
+        #expect(reliquary.scene.fractal.boxFold && reliquary.scene.fractal.sphereFold)
     }
 
     @Test func fileWithoutLensHasPinhole() throws {

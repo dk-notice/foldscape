@@ -23,8 +23,11 @@ struct GlowSheets {
         dark.lighting.skyBrightness = 0.05
         let names = ProcessInfo.processInfo.environment["GLOW_PRESETS"].map { $0.components(separatedBy: ",") }
             ?? ["Megastructure"]
-        let scenes = [("Default", SceneModel()), ("Default, dark sky", dark)]
-            + names.compactMap { name in presets.first { $0.name == name }.map { (name, $0.scene) } }
+        let extraScenes: [(String, SceneModel)] = try names.compactMap { name in
+            if name == "Megastructure" { return (name, try SceneModel.megastructureFixture()) }
+            return presets.first { $0.name == name }.map { (name, $0.scene) }
+        }
+        let scenes = [("Default", SceneModel()), ("Default, dark sky", dark)] + extraScenes
         let strength = Double(ProcessInfo.processInfo.environment["GLOW_STRENGTH"] ?? "") ?? Glow().strength
         let sizes = [0.003, 0.01, 0.02, Glow.sizeRange.upperBound]
         let labelHeight = 26, margin = 10

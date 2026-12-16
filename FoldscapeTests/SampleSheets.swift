@@ -42,8 +42,8 @@ struct SampleSheets {
         // Crop centres as fractions of the picture: somewhere with fine detail and crevices.
         return [
             ("Default", SceneModel(), [0.5, 0.5]),
-            ("Megastructure", try SceneModel.builtInPreset("Megastructure"), [0.5, 0.5]),
-            ("Coral", try SceneModel.builtInPreset("Coral"), [0.5, 0.5]),
+            ("Megastructure", try SceneModel.megastructureFixture(), [0.5, 0.5]),
+            ("Brain Coral", try SceneModel.builtInPreset("Brain Coral"), [0.5, 0.5]),
             ("Wide aperture", wide, [0.62, 0.42]),
         ]
     }
@@ -53,7 +53,7 @@ struct SampleSheets {
     /// half: the default shape on a ground, seen as `GroundSheets.shineSheets` sees it, the crop
     /// at the shape's foot where the ground reflects it.
     static func shinyScenes() throws -> [(name: String, scene: SceneModel, crop: SIMD2<Double>)] {
-        let megastructure = try SceneModel.builtInPreset("Megastructure")
+        let megastructure = try SceneModel.megastructureFixture()
         func shiny(_ scene: SceneModel, roughness: Double, metal: Double) -> SceneModel {
             var scene = scene
             scene.material.roughness = roughness

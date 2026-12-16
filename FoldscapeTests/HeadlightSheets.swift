@@ -21,7 +21,7 @@ struct HeadlightSheets {
     /// (the first, the last two), some lit only by what bounces in.
     static let caves: [(preset: String, distance: Double)] = [
         ("Sierpinski Octahedron", 0.25), ("Sierpinski Octahedron", 0.08), ("Fractal Dodecahedron", 0.25),
-        ("Carved Cube", 0.08), ("Megastructure", 0.6),
+        ("Cathedral Vault", 0.35), ("Megastructure", 0.6),
     ]
 
     static func headlight(_ change: (inout Light) -> Void) -> Light {
@@ -54,7 +54,9 @@ struct HeadlightSheets {
             let grid = TileGrid(columns: columns.count, rows: Self.caves.count,
                                 tileWidth: Self.tileWidth, tileHeight: Self.tileHeight, captionSize: 13)
             for (row, cave) in Self.caves.enumerated() {
-                var base = try SceneModel.builtInPreset(cave.preset)
+                var base = cave.preset == "Megastructure"
+                    ? try SceneModel.megastructureFixture()
+                    : try SceneModel.builtInPreset(cave.preset)
                 base.camera.distance *= cave.distance
                 base.camera.fieldOfView = 60
                 for (column, (label, light)) in columns.enumerated() {

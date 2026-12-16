@@ -274,7 +274,7 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
   `beam-width.png`, `distance.png`, `size.png`, `soft-edge.png`). Its five views (`HeadlightSheets.caves`) are the ones to
   borrow for anything else that must look right in the dark inside a shape.
 - `GlowSheets` (glow sizes on several presets, step 25b): `TEST_RUNNER_GLOW_SHEETS=1`, optional
-  `TEST_RUNNER_GLOW_PRESETS="Megastructure,Coral"` and `TEST_RUNNER_GLOW_STRENGTH`. Writes
+  `TEST_RUNNER_GLOW_PRESETS="Megastructure,Brain Coral"` and `TEST_RUNNER_GLOW_STRENGTH`. Writes
   `FoldscapeGlow/glow-sizes.png`.
 - `GroundSheets` (kinds of ground, colors and heights, step 24a; the ground's shine, step 30b; ripples, step 30c):
   `TEST_RUNNER_GROUND_SHEETS=1`. Writes `FoldscapeGround/ground-options.png` and

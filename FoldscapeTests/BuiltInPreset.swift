@@ -14,7 +14,7 @@ extension SceneModel {
     /// `rotationStep`), loaded from the scene embedded in `FoldscapeTests/Gallery/Mix halfway.foldscape`
     /// with its original full-view camera distance so architectural tests and opt-in sheets keep
     /// working without shipping Megastructure as a built-in preset (step 51b).
-    static func megastructureFixture(sourceLocation: SourceLocation = #_sourceLocation) throws -> SceneModel {
+    static func megastructureFixture() throws -> SceneModel {
         let url = URL(filePath: #filePath)
             .deletingLastPathComponent().appending(path: "Gallery/Mix halfway.foldscape")
         var scene = try SceneFile.contents(from: Data(contentsOf: url)).scene

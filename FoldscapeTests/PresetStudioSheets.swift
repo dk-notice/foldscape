@@ -624,7 +624,7 @@ struct PresetStudioSheets {
                     colours: [[0.42, 0.13, 0.10], [0.82, 0.46, 0.34], [0.94, 0.84, 0.72]],
                     repeatCount: 0.88)
 
-        return [("Orig: Coral", orig), ("Brain Coral A", a), ("Brain Coral B", b), ("Brain Coral C", c)]
+        return [("Current: Brain Coral", orig), ("Brain Coral A", a), ("Brain Coral B", b), ("Brain Coral C", c)]
     }
 
     static func mossyTangleRow() throws -> [(String, SceneModel)] {
@@ -658,7 +658,7 @@ struct PresetStudioSheets {
                     colours: [[0.10, 0.18, 0.10], [0.36, 0.46, 0.24], [0.76, 0.76, 0.48], [0.86, 0.84, 0.66]],
                     repeatCount: 1.55)
 
-        return [("Orig: Lichen", orig), ("Mossy Tangle A", a), ("Mossy Tangle B", b), ("Mossy Tangle C", c)]
+        return [("Current: Mossy Tangle", orig), ("Mossy Tangle A", a), ("Mossy Tangle B", b), ("Mossy Tangle C", c)]
     }
 
     static func cathedralVaultRow() throws -> [(String, SceneModel)] {
@@ -698,7 +698,7 @@ struct PresetStudioSheets {
                     colours: [[0.20, 0.17, 0.15], [0.64, 0.57, 0.47], [0.90, 0.85, 0.75]],
                     repeatCount: 0.86)
 
-        return [("Orig: Cathedral", orig), ("Cathedral Vault A", a), ("Cathedral Vault B", b), ("Cathedral Vault C", c)]
+        return [("Current: Cathedral Vault", orig), ("Cathedral Vault A", a), ("Cathedral Vault B", b), ("Cathedral Vault C", c)]
     }
 
     static func travertineRow() throws -> [(String, SceneModel)] {
@@ -737,7 +737,7 @@ struct PresetStudioSheets {
                     colours: [[0.36, 0.25, 0.16], [0.78, 0.65, 0.46], [0.94, 0.89, 0.79]],
                     repeatCount: 0.88)
 
-        return [("Orig: Sierp. Ico", orig), ("Travertine A", a), ("Travertine B (Black)", b), ("Travertine C (Vignette)", c)]
+        return [("Current: Travertine", orig), ("Travertine A", a), ("Travertine B (Black)", b), ("Travertine C (Vignette)", c)]
     }
 
     static func redrockStrataRow() throws -> [(String, SceneModel)] {
@@ -780,7 +780,7 @@ struct PresetStudioSheets {
                     colours: [[0.32, 0.12, 0.07], [0.72, 0.30, 0.14], [0.86, 0.58, 0.32], [0.74, 0.38, 0.18], [0.92, 0.80, 0.60]],
                     repeatCount: 3.4)
 
-        return [("Orig: Sandstone", orig), ("Redrock A (Canyon)", a), ("Redrock B (Deep Ochre)", b), ("Redrock C (Mesa)", c)]
+        return [("Current: Redrock Strata", orig), ("Redrock A (Canyon)", a), ("Redrock B (Deep Ochre)", b), ("Redrock C (Mesa)", c)]
     }
 
     // MARK: 4. Refined geometric anchors (2 rows: Original + 3 candidates)
@@ -815,7 +815,7 @@ struct PresetStudioSheets {
                     colours: [[0.18, 0.17, 0.19], [0.68, 0.50, 0.34], [0.90, 0.86, 0.78]],
                     repeatCount: 0.88)
 
-        return [("Orig: Dodecahedron", orig), ("Dodeca A (Stoneware)", a), ("Dodeca B (Ceramic)", b), ("Dodeca C (Limestone)", c)]
+        return [("Current: Dodecahedron", orig), ("Dodeca A (Stoneware)", a), ("Dodeca B (Ceramic)", b), ("Dodeca C (Limestone)", c)]
     }
 
     static func sierpinskiOctahedronRow() throws -> [(String, SceneModel)] {
@@ -856,7 +856,7 @@ struct PresetStudioSheets {
                     colours: [[0.58, 0.36, 0.22], [0.62, 0.60, 0.58], [0.92, 0.90, 0.87]],
                     repeatCount: 0.84)
 
-        return [("Orig: Octahedron", orig), ("Octa A (Alabaster)", a), ("Octa B (Dual Mineral)", b), ("Octa C (Ochre Core)", c)]
+        return [("Current: Octahedron", orig), ("Octa A (Alabaster)", a), ("Octa B (Dual Mineral)", b), ("Octa C (Ochre Core)", c)]
     }
 
     // MARK: Tests that render the contact sheets
@@ -923,13 +923,13 @@ struct PresetStudioSheets {
         }
         try anchorGrid.write("04-refined-anchors", into: Self.output)
 
-        // Museum-specimen 0-100% morph strips across the 6 centered studio specimens (owner-approved picks)
-        let dodeca = try Self.fractalDodecahedronRow()[1].1     // Dodeca A (Stoneware)
-        let octa = try Self.sierpinskiOctahedronRow()[1].1      // Octa A (Alabaster)
-        let radio = Self.ivoryRadiolarianCandidates()[1].1      // Radiolarian B (Rosette)
-        let geode = Self.obsidianGeodeCandidates()[1].1         // Geode B (Crater Core)
-        let kintsugi = Self.kintsugiBasaltCandidates()[0].1     // Kintsugi A (Oct Sharp)
-        let celadon = Self.glazedCeladonCandidates()[0].1       // Celadon A (Ico Lobes)
+        // Museum-specimen 0-100% morph strips across the 6 shipped centered studio specimens
+        let dodeca = try SceneModel.builtInPreset("Fractal Dodecahedron")
+        let octa = try SceneModel.builtInPreset("Sierpinski Octahedron")
+        let radio = try SceneModel.builtInPreset("Ivory Radiolarian")
+        let geode = try SceneModel.builtInPreset("Obsidian Geode")
+        let kintsugi = try SceneModel.builtInPreset("Kintsugi Basalt")
+        let celadon = try SceneModel.builtInPreset("Glazed Celadon")
 
         let pairs: [(String, SceneModel, SceneModel)] = [
             ("Dodecahedron → Octahedron", dodeca, octa),

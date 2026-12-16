@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-16 (Step 51a complete)
+Updated: 2026-12-16 (Step 51b and `v2.0` batch-end checks complete)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -22,49 +22,29 @@ Keeping it short without losing anything:
 
 ## Now
 
-- **Roadmap reset (owner, 2026-12-15):** After a fresh-eyes review and aligning on the visual target
-  (Tamas Melykuti's Kaleo gallery — matte mineral/coral/stone KIFS macro photography and smooth
-  non-vanishing shape-morph loops), the upcoming plan in `docs/plan.md` is now four steps toward
-  `v2.0`:
-  - **Step 48 (done)** — cleanup, Priority 1/2 bug fixes
-    (`docs/bugs.md` clear), license hygiene (removed 4 third-party Shadertoy GLSL files), test
-    isolation, idle `MTKView` pause / VRAM & texture release, and portable `.githooks/pre-push` hook.
-  - **Step 49 (done)** — per-plane fold offsets (`simd_float4 planes`, −0.6…+0.6 slider bar,
-    byte-identical at offset 0) + solid (non-vanishing) Mixer/Timeline crossfades via nearest-normal
-    plane matching and wedge-safe scaling-center folding. Optional 47b true Mandelbox evaluated on a
-    sheet and skipped (owner, 2026-12-15).
-  - **Step 50 (done)** — per-swatch emissive surface light (curved 0…12 bar, typed 0…100, real
-    path-traced bounce illumination, byte-identical when 0) + structural gradient sources (Orbit,
-    Cavity, Creases with smooth Swap-symmetric crossfade) + soft fold-plane blending (0…1,
-    byte-identical at 0).
-  - **Step 51a (done)** — visual hunting studio & UX smoothing: background `ThumbnailRenderer`
-    (112 × 84, 12 samples, serialized/cancellable/yielding to viewport interaction, single scratch
-    texture pair + LRU cache, wired through `MetalViewport`), collapsible Preset & Symmetry browser
-    (`⌥⌘B`), 3×3 Variations grid (`⌥⌘V`) + per-tab Scoped Mutate (`Mutation.swift`), ephemeral Pin
-    Snapshot strip (`⌘B`) with Mixer A/B & Timeline handoffs, Shuffle B (`⇧⌘B`, nudging 0 % Mix to
-    50 %, owner 2026-12-16), slider-touch auto-pause during playback, and `?` shortcuts popover (`⌘/`).
-  - **Next: Step 51b** — curated macro/mineral/specimen preset overhaul (contact sheets first, cut 6
-    weak presets, restage 5, refine 2 anchors, add 7 showcase presets, verify museum-specimen morph
-    strips, update references/`docs/images/`) + `v2.0` batch-end checks (Metal API & shader
-    validation, fresh-eyes review, `state.md` trim, optional `v2.0` tag).
-- Finished work on `main`: `v1.4` + step 47a (box and sphere folds) + step 48 (cleanup, bug fixes & license hygiene) + step 49 (per-plane fold offsets & solid shape morphs) + step 50 (structural coloring & emissive surface light) + step 51a (visual hunting studio & UX smoothing).
-- **Antigravity + Claude Code:** `.agents/rules/foldscape.md` loads `CLAUDE.md` and `state.md` in
-  Antigravity sessions; both tools share the same branch, test, and doc workflow.
-- **Hand checks waiting:** `docs/hand-checks.md` gathers everything only a person can check
-  in the app (step 47a's mixer fade first).
+- **Steps 48–51 (`v2.0` arc) complete** (summary in `docs/plan.md`, "Finished steps"): cleanup &
+  bug fixes (48), per-plane fold offsets & solid symmetry morphs (49), structural coloring &
+  emissive surface light (50), visual hunting studio (51a), and the 14-preset macro/mineral/specimen
+  overhaul + `v2.0` batch-end checks (51b).
+- **Next:** merge Step 51b to `main`, decide on tagging `v2.0` (and optional notarized release),
+  then run `/triage` on `docs/bugs.md`, `docs/tweaks.md`, and `docs/ideas.md` before picking the
+  next batch.
+- **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
+  workflow for Antigravity sessions.
+- **Hand checks waiting:** `docs/hand-checks.md` gathers everything only a person can check in the
+  app (Steps 51a, 50, 49, 48, and 47a at the top).
 
 ## Where things are
 
-- Rules: `CLAUDE.md`. The plan and finished steps: `docs/plan.md`. How each feature works now and
-  why: `docs/features/`. Terms, layers and one frame: `docs/how-it-works.md`. Every control:
-  `docs/controls.md`. What is tested: `docs/testing.md`. Maths: `docs/math.md`; sources:
-  `docs/references.md`; research write-ups: `docs/research/`.
-- Recipes and checklists: `docs/howto.md`. Every step follows its "Docs for a step" checklist.
-- Render sheets: `docs/howto.md`, "Choosing a look from render sheets" (the kept sheet suites,
-  which to borrow, how to make one).
-- Parked and not-wanted ideas: `docs/ideas.md`. Known bugs: `docs/bugs.md`. Checks only a person can do in the app: `docs/hand-checks.md`. Tiny changes waiting
-  for a `/light-step` session: `docs/tweaks.md`. Going through all three lists between batches:
-  `/triage`.
+- Rules: `CLAUDE.md`. The plan, visual target, finished steps, backlog and dropped list:
+  `docs/plan.md`. How each feature works now and why: `docs/features/`. Terms, layers and one frame:
+  `docs/how-it-works.md`. Every control: `docs/controls.md`. What is tested: `docs/testing.md`.
+  Maths: `docs/math.md`; sources: `docs/references.md`; research write-ups: `docs/research/`.
+- Recipes and checklists: `docs/howto.md` ("Docs for a step", "Choosing a look from render sheets",
+  "Batch-end checks").
+- Parked and not-wanted ideas: `docs/ideas.md`. Known bugs: `docs/bugs.md`. Checks only a person can
+  do in the app: `docs/hand-checks.md`. Tiny changes waiting for `/light-step`: `docs/tweaks.md`.
+  Going through all three lists between batches: `/triage`.
 
 ## Decisions that steer future work
 
@@ -107,8 +87,13 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
   they are written out again (`docs/howto.md`, "Adding a scene part").
 - **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, timeline cursor,
-  the selected key row, the open lanes, the inspector's "only animated" switch, the mixer's Tracks line, the Move picker, the shown light, the remembered headlight, Solo) live in `AppState`: not saved in files, not undone (the ruler's zoom is the strip's own view state: a pinch changes it at gesture rate). Tests construct `AppState.forTests()` (injected ephemeral `UserDefaults` suite) so remembered preferences never touch real macOS preferences. Undo covers
-  everything in the scene but the camera (except a camera change that adds a timeline Camera key); one user action is one undo step. Where an edit at the
+  the selected key row, the open lanes, the inspector's "only animated" switch, the mixer's Tracks
+  line, the Move picker, the shown light, the remembered headlight, Solo, studio browser/variations/shortcuts
+  visibility and ephemeral pinned snapshots) live in `AppState`: not saved in files, not undone (the
+  ruler's zoom is the strip's own view state: a pinch changes it at gesture rate). Tests construct
+  `AppState.forTests()` (injected ephemeral `UserDefaults` suite) so remembered preferences never
+  touch real macOS preferences. Undo covers everything in the scene but the camera (except a camera
+  change that adds a timeline Camera key); one user action is one undo step. Where an edit at the
   cursor goes and what undo puts back are `SceneDocument`'s rules (`SceneDocumentTests`).
 - **Inspector:** a section's Reset is listed in the model (`Material` halves, `Fractal.Section`,
   `Lighting.Section`), and `EverySettingTests` checks each setting is in exactly one list: a new
@@ -140,10 +125,10 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   `stretch` in `iterate()` and gets a case in `SafeDistanceTests`; one read under its own constant
   goes in `PipelineKey` like `boxAndSphereFolds` (`docs/features/shape.md`, Decisions).
 - **Formula boundary:** `DistanceEstimate.h` is the formula's only file; placement wraps it in
-  `Placement.h`. There is one formula today (the megastructure is options on it, so the mixer can
+  `Placement.h`. There is one formula today (the megastructure options live on it, so the mixer can
   morph between both kinds), so the boundary is untested.
-- **Post never restarts the picture,** except the glow's Show and Size
-  (`docs/features/lens-and-post.md`).
+- **Post never restarts the picture,** except glow's Show, Size, or Strength crossing 0
+  (`Post.forSamples`; `docs/features/lens-and-post.md`).
 - Tests worked out on the first default shape use `Fractal.reference` / `SceneModel.reference`.
 
 ### Owner decided: ask before changing
@@ -164,9 +149,11 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   is an on/off switch for one headlight, which is one of the three (owner asked, 2026-12-02).
 - The headlight is first a low fill light for views from inside a shape (owner, 2026-12-02); its
   starting values were Claude's choice from sheets, on the owner's say (`lights.md`, Decisions).
-- The default look (17b, chosen from sheets): the Fractal Dodecahedron's shape and camera, Gradient
-  coloring, Cool light, AgX. Fractal Dodecahedron and Fractal Football use Gradient; the other
-  presets Planes (27a).
+- The default launch look (`SceneModel()`, 17b, kept unchanged in 51b on owner's OK 2026-12-16): the
+  original Fractal Dodecahedron shape and view, Gradient coloring, Cool light, AgX. All 14 curated
+  built-in presets use Gradient coloring (10 Cavity, 3 Crease, 1 Orbit), and the 6 museum-specimen
+  presets share a matched centered framing and dark studio backdrop for smooth Mixer/Shuffle B
+  crossfades (51b, owner 2026-12-16).
 - Sample numbers, and final renders and video raw, never denoised (steps 15, 16; `rendering.md`).
 - Over-relaxed marching, frame interpolation and two frames in flight stay dropped (2026-12-01;
   `rendering.md`).
@@ -178,36 +165,19 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 
 ## Owner's direction
 
-- **Target look (owner, 2026-12-15):** Matte mineral, coral, bone, and carved-stone KIFS macro
-  photography + hypnotic, non-vanishing shape-morph loops (museum specimens on pure black or soft
-  cyclorama vignettes, edge-to-edge macro coral/sandstone, symmetry veins, glowing emissive cores).
-  Not architectural-only.
-- **Visual discovery over fractal math (owner, 2026-12-15):** Owner is not a programmer and doesn't
-  work from fractal equations; prioritize visual browsing, variations, snapshots, and mixer morphing.
-- **Dropped from the plan (owner, 2026-12-15):** Mandelbulb, true Mandelbox mode (`+ p₀` / negative
-  scale, 47b — evaluated on a sheet in Step 49 and skipped), Batch 8's 10⁻⁵⁰ perturbation math, and
-  Batch 9's KIFS buildings. Double-float deep zoom (~10⁻¹², `docs/research/deep-zoom-precision.md`)
-  stays in the optional backlog if the ~10⁻⁵ float limit ever gets in the way.
+- Visual target, backlog, and dropped ideas: `docs/plan.md`.
 - **Features first, layout when it's needed** (owner, 2026-12-01): no UI rework ahead of the
   features.
 - **Everything moves independently** (owner, 2026-12-01): camera, fractal, sun and each extra light.
   Click the surface to light that spot stays parked (`docs/ideas.md`).
 - A 2D Fractint-style app is a separate project for later.
 
-## Open questions
-
-- **Two organic options for 44b** (Claude suggested 2026-12-05, not agreed): add "twist that
-  grows per iteration" and "uneven scale per iteration" to step 44b's candidates.
-
 ## Known limits
 
-Each feature page lists its own. These two cut across:
-
+Each feature page lists its own. Cross-cutting:
 - Float precision: past about 14 iterations at scale 2.75 nothing more appears, and closer than
-  about 10⁻⁵ to the surface the picture turns blocky (`docs/features/shape.md`; the fix is Batches
-  7 and 8).
-- Computer use can't drive the Save panel (movie export), and pop-up menus need full-screen
-  control (`docs/howto.md`, "Checking it works").
+  about 10⁻⁵ to the surface the picture turns blocky (`docs/features/shape.md`; double-float deep
+  zoom is in `docs/plan.md`'s Optional backlog).
 
 ## Workflow changes to upstream
 
@@ -224,4 +194,4 @@ Changes to how we work that aren't specific to this project, to copy back into
 
 - The `foldscape-notary` keychain profile for `scripts/release.sh` is set up on this Mac.
 - Xcode 27.2 at `/Applications/Xcode.app` (checked 2026-11-29), Metal Toolchain downloaded.
-- The Claude app has Screen Recording permission. Computer use: ask each session (`docs/howto.md`).
+- The Claude app has Screen Recording permission.

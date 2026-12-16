@@ -54,8 +54,7 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   | ![Box and sphere folds](../images/feature-shape-box-and-sphere-folds.jpg) | ![Mandelbox-like](../images/feature-shape-mandelbox-like.jpg) |
 - **Megastructure options:** Rotation step (Pre-transform) turns each iteration a little further
   than the one before; **Fold twice** (Fold Planes) folds, shifts by **Shift between**, and folds
-  again. With Scale 1 these spread whole copies of the base shape into buildings: start from
-  Presets → Megastructure.
+  again. With Scale 1 and a Slab or Box base shape, these spread copies into folded architectural structures.
 
 Every change is one undo step (one drag, one typed value, one pick).
 
@@ -172,17 +171,17 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   cover what it sets.
 - The formula boundary (that only `DistanceEstimate.h` knows the formula) has no test: there is no
   second formula yet.
-- Iteration speed beyond the default scene, the Sierpinski shapes and the Megastructure.
-- No preset uses the box fold, sphere fold or non-zero plane offsets yet, so the gallery doesn't render them.
+- Iteration speed beyond the default scene, the Sierpinski shapes and the Megastructure fixture.
 
 ## Known limits
 
 - Past about 14 iterations at scale 2.75 nothing more appears: float rounding grows by the scale
-  every iteration. Closer than about 10⁻⁵ to the surface the picture turns blocky. (Planned:
-  double-float maths, then perturbation, in [plan.md](../plan.md), Batches 7 and 8.)
+  every iteration. Closer than about 10⁻⁵ to the surface the picture turns blocky. (Optional
+  backlog: double-float deep zoom in [plan.md](../plan.md).)
 - A morph holds two base shapes at most; blending towards a third keeps the two heaviest, so the
   picture jumps where the newcomer outweighs one of them.
-- The Megastructure is meant to be seen from outside: from inside it is nearly black.
+- Dense architectural Scale-1 shapes (`Fold twice`) are meant to be seen from outside: from inside
+  they are nearly black without a headlight.
 - With the sphere fold on, the distance estimate can overshoot: a point inside the shape can lie nearer
   than the estimate says, so a thin part may be stepped through (a speck or a gap). On 300 random
   shapes with 8 or more iterations, before the 0.9 step share, 14 overshot, the nearest inside point at

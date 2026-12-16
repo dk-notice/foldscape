@@ -6,7 +6,7 @@ checked and why it is built that way (its "Decisions") is on its page in `docs/f
 detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-02 each step also
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
-**Status:** Part 1 (steps 0–14) is `v1.0`; Batch 1 is `v1.1`, Batch 2 is `v1.2`, Batch 3 (Materials) is `v1.3`, Batch 4 (timeline lanes) is `v1.4`, and steps 47a, 48, 49, 50 and 51a are complete. On 2026-12-15 the roadmap was reset after a fresh-eyes review to focus on matte mineral/organic/architectural KIFS photography, solid shape-morph loops, and visual discovery (Steps 48–51 below).
+**Status:** Part 1 (steps 0–14) is `v1.0`; Batch 1 is `v1.1`, Batch 2 is `v1.2`, Batch 3 (Materials) is `v1.3`, Batch 4 (timeline lanes) is `v1.4`, and step 47a plus the `v2.0` creative arc (steps 48, 49, 50, 51a and 51b) are complete. On 2026-12-15 the roadmap was reset after a fresh-eyes review to focus on matte mineral/organic/architectural KIFS photography, solid shape-morph loops, and visual discovery (Steps 48–51 below).
 
 ## Finished steps
 
@@ -80,6 +80,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 49 | Per-plane fold offsets & solid shape morphs: signed `offset` per fold plane packed into `simd_float4 planes` (zero extra uniform bytes, byte-identical at offset 0), negative-offset bounding radius term, `Offset` row (−0.6…+0.6 bar from `RangeSheets`, typed −2…2) with per-row animation mark and `SettingName`; nearest-normal optimal fold-plane matching and wedge-safe scaling-center folding in `Blend.swift` so built-in symmetry morphs stay solid at 50 % while keeping Swap A/B symmetry (`MorphSheets`, `MixerTests`); optional 47b true Mandelbox evaluated on a sheet and skipped (owner, 2026-12-15) |
 | 50 | Structural coloring & emissive surface light: per-plane and per-gradient-stop **Emission** (curved 0…12 bar from `RangeSheets`, typed 0…100, sun badge on glowing swatches, works without per-color finishes, casts real multi-bounce path-traced light onto surrounding matte/shiny surfaces while keeping non-emissive scenes byte-identical and energy-conserving in `FurnaceTests` + `EmissionTests`); structural gradient **Source** picker (**Orbit**, **Cavity** from `history.trap`, **Creases** from fold-plane proximity in `DistanceEstimate.h` with `PathTracer.h` formula-agnostic, smooth Swap-symmetric crossfade across Mixer/Timeline morphs); optional **Plane blend** (0…1) in Planes mode to soften competing fold-plane seams without muddying weak planes (`StructuralColorSheets`, `ColourSourcesTests`, `GradientAgreementTests`) |
 | 51a | Visual hunting studio & UX smoothing: background `ThumbnailRenderer` (112 × 84, 12 samples, serialized/cancellable/yielding to viewport interaction, reusing one scratch texture pair + LRU cache, wired only through `MetalViewport`); collapsible left-hand **Preset & Symmetry browser** (`⌥⌘B`); **3×3 Variations grid** (`⌥⌘V`) + per-tab **Scoped Mutate** (Shape / Surface / Light, Gentle / Medium / Wild, pure-Swift `Mutation`); ephemeral **Pin Snapshot strip** (`⌘B`) with jump-back, Mixer A/B and Timeline handoffs; **Shuffle B** (`⇧⌘B`, nudging 0 % Mix to 50 %); slider-touch auto-pause during timeline playback; `?` **Shortcuts & Gestures** popover (`⌘/`) ([Visual hunting studio](features/studio.md)) |
+| 51b | Curated macro/mineral/specimen preset overhaul & `v2.0` batch-end checks: hunted all 14 presets and 6-specimen morph strips on `PresetStudioSheets` (kept opt-in); cut 6 weak/redundant presets (`Megastructure`, `Box Dust`, `Carved Cube`, `Twisted Tetrahedron`, `Sierpinski Tetrahedron`, `Fractal Football`); salvaged & restaged 5 (`Brain Coral`, `Mossy Tangle`, `Cathedral Vault`, `Travertine`, `Redrock Strata`), refined 2 anchors (`Fractal Dodecahedron`, `Sierpinski Octahedron`), and added 7 showcase presets (`Ivory Radiolarian`, `Obsidian Geode`, `Kintsugi Basalt`, `Fossil Reliquary`, `Glazed Celadon`, `Tidal Monolith`, `Bioluminescent Cavern`) with matched centered framing/scale/dark studio backdrop across the 6 museum specimens; kept `SceneModel()`'s launch default unchanged (owner, 2026-12-16); added test-only `SceneModel.megastructureFixture()` from `Mix halfway.foldscape` and migrated tests, sheets, Fold twice tooltip, approved gallery references, `docs/images/`, and docs ([Files and presets](features/files-and-presets.md)) |
 
 ## Batch-end checks
 
@@ -133,6 +134,34 @@ One line per check: when, what it covered, how many points came back and where e
   Stop race, `NumberField` commit races, test `UserDefaults` leak, 120 Hz idle wakeup, pipeline
   prewarm mismatch, drag-rate JSON diffing, plus 4 third-party Shadertoy GLSL files in
   `reference/shadertoy/`). Reset upcoming roadmap to Steps 48–51.
+- 2026-12-16, fresh-context diff & doc review (step 51b, end of Steps 48–51 / `v2.0`; 7-agent
+  doc-polish ceremony skipped per owner 2026-12-15): 8 points, all real and fixed before merge
+  (`PresetColoringSheets` forced `gradientAmount = 0` on its Planes tile; `FinishSheets.trial`
+  swapped to truncated icosahedron for distinct plane wedges and updated labels; `PresetStudioSheets`
+  relabelled `"Current: …"` and loaded the 6 museum specimens via `builtInPreset`; removed stale
+  preset names/instructions in `shape.md`, `mixer.md`, `surface.md`, `final-render.md`, `camera.md`,
+  `howto.md`, and `testing.md`).
+- 2026-12-16, Metal validation run (step 51b, end of `v2.0` arc, 689 tests / 660 active): API
+  validation (`MTL_DEBUG_LAYER=1`) enabled and clean (660 passed, 0 failed, 41 s). Shader validation
+  (`MTL_SHADER_VALIDATION=1`, `Metal GPU Validation Enabled`, 292 s) reported zero `Invalid Metal
+  usage` faults across all 660 tests; 659/660 passed and `GalleryTests` showed sparse single-pixel
+  Monte Carlo diffs (0.15–0.90 / 255) on the 4 glossy/metallic/emissive presets (`Bioluminescent
+  Cavern`, `Fossil Reliquary`, `Kintsugi Basalt`, `Obsidian Geode`) from shader-validation
+  instrumentation FMA rounding (normal and API-validation runs pass `GalleryTests` cleanly).
+- 2026-12-16, trimming `state.md` (step 51b, end of `v2.0` arc): 227 lines before, 197 after.
+  Removed finished Steps 48–51 step-by-step recap from "Now" (already in `docs/plan.md`'s table and
+  feature pages), removed duplicated visual-target/backlog/dropped lines from "Owner's direction"
+  (already in `docs/plan.md`), dropped the obsolete step 44b open question (both ideas live in
+  `docs/ideas.md`), updated preset coloring/default-look facts, viewing choices, `Post.forSamples`
+  glow-strength rule, hand-checks order, and Batches 7–8 backlog pointers.
+- 2026-12-16, "Is the part done?" check (Steps 48–51 → `v2.0`): Step 48 `docs/bugs.md` clear and
+  regression tests green; Step 49 plane offsets (`SafeDistanceTests`), byte-identical offset-0
+  renders, and solid symmetry morphs (`MixerTests`, `MorphSheets`) green; Step 50 emissive bounce
+  light (`EmissionTests`, `FurnaceTests`) and structural gradient sources (`ColourSourcesTests`,
+  `GradientAgreementTests`, `StructuralColorSheets`) green; Step 51a visual hunting studio
+  (`ThumbnailRendererTests`, `MutationTests`, `StudioTests`) and Step 51b curated 14-preset lineup
+  (`BuiltInPresetTests`, `GalleryTests`, `PresetStudioSheets`) green; manual live-window items
+  queued in `docs/hand-checks.md`.
 
 # Part 2 — improving a working app
 

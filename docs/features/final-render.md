@@ -24,7 +24,7 @@ render unless a caption says otherwise (`scripts/docs-pictures.sh`).
   window's shape, it adds that the height shows the same and the sides show more (or less).
 - Below 128 samples the dialog adds: "Draft: a little grainy. The window looks cleaner below 128
   samples because it's denoised; the file isn't."
-- **Render…** asks where to save. It suggests a dated name such as "Megastructure 2026-12-01 at
+- **Render…** asks where to save. It suggests a dated name such as "Obsidian Geode 2026-12-01 at
   19.42.07.png" (the scene file's name, or "Foldscape" before the scene is saved), so a second
   render never asks to replace the first.
 - While it runs, a strip at the top of the picture shows `Final render 3840 × 2160 · 312 / 1024

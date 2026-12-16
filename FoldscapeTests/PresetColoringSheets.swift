@@ -2,9 +2,8 @@ import Foundation
 import Testing
 @testable import Foldscape
 
-/// Every built-in preset in its own look (Planes coloring: they predate the gradient) beside the
-/// same preset with Gradient coloring in the default colors, for the owner to choose which, if
-/// any, should switch (step 27a). Not a pass/fail test, and off unless asked for:
+/// Every built-in preset rendered in Planes coloring beside Gradient coloring (step 27a).
+/// Not a pass/fail test, and off unless asked for:
 ///
 ///     TEST_RUNNER_PRESET_SHEETS=1 scripts/test.sh PresetColoringSheets
 ///
@@ -27,11 +26,13 @@ struct PresetColoringSheets {
         for (i, preset) in presets.enumerated() {
             let left = margin + (i % Self.pairsPerRow) * (pairWidth + gap)
             let top = margin + (i / Self.pairsPerRow) * (Self.tileHeight + labelHeight + margin)
+            var planes = preset.scene
+            planes.material.gradientAmount = 0
             var gradient = preset.scene
             gradient.material.gradientAmount = 1
-            canvas.text(preset.name, x: left, y: top + 4, size: 16)
+            canvas.text("\(preset.name) (Planes)", x: left, y: top + 4, size: 16)
             canvas.text("Gradient", x: left + Self.tileWidth + margin, y: top + 4, size: 16)
-            for (c, scene) in [preset.scene, gradient].enumerated() {
+            for (c, scene) in [planes, gradient].enumerated() {
                 let picture = PixelImage(texture: Self.renderer.renderOffscreen(
                     width: Self.tileWidth, height: Self.tileHeight, samples: Self.samples, scene: scene, debugView: .shaded))
                 canvas.image(picture, x: left + c * (Self.tileWidth + margin), y: top + labelHeight)

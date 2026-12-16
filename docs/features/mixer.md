@@ -41,8 +41,8 @@ line. Every control: [controls.md, Mixer and timeline strip](../controls.md#mixe
   **Shape**, **Surface**, **Lights** and **Sky** (0–100 %, all 100 % to start). A track moves its
   weight's share of the main slider: Shape at 0 % keeps A's shape wherever the slider is; Shape at
   50 % with Mix at 80 % takes the shape 40 % of the way. Each weight drag is one undo step.
-- While mixing, a note on the picture says `Showing mix · 40 % towards Coral · the inspector shows
-  A`; with a track below 100 % it says `Showing mix · 40 % towards Coral · Shape stays A, Sky 50 % ·
+- While mixing, a note on the picture says `Showing mix · 40 % towards Brain Coral · the inspector shows
+  A`; with a track below 100 % it says `Showing mix · 40 % towards Brain Coral · Shape stays A, Sky 50 % ·
   the inspector shows A`. The inspector always edits
   A, so a change there changes A and the mix follows.
 - **Keep Mix** (Mixer menu, ⌘K): the picture as it is becomes A, and the slider goes back to 0. B
@@ -223,8 +223,8 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
   and wedge-safe center folding keep built-in symmetries and presets solid across crossfades, but
   hand-edited scenes with very high scale or large positive plane offsets can still leave a sparse
   mid-blend.
-- B is always seen from A's camera: a much bigger B (Megastructure from the default view) puts the
-  camera inside it. Choose the bigger scene as A.
+- B is always seen from A's camera: a much bigger B (such as Fossil Reliquary from a close macro
+  view) puts the camera inside it. Choose the bigger scene as A.
 - A blend that turns on megastructure options uses the slower extended shader, and the first such
   blend in a run builds its pipeline (a short pause).
 - Swap always names the new B "Previous A".

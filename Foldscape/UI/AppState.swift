@@ -203,6 +203,8 @@ final class AppState {
     var variationsSeed: UInt64 = 1
     /// Ephemeral pinned visual snapshots (`⌘B`) for this session (step 51a; not saved in files).
     var snapshots: [Snapshot] = []
+    /// Toolbar `?` shortcuts & gestures popover (viewing choice; not saved).
+    var showsShortcuts = false
     @ObservationIgnored var nextSnapshotNumber = 1
     @ObservationIgnored var studioSeedCounter: UInt64 = UInt64(Date().timeIntervalSinceReferenceDate * 1000)
     var inspectorTab: InspectorTab {
@@ -586,6 +588,7 @@ final class AppState {
     }
 
     func beginEditDrag() {
+        pause()
         beforeDrag = document.withoutLiveCamera
         isEditingDrag = true
     }

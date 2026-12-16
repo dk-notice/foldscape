@@ -42,8 +42,6 @@ struct ContentView: View {
         // covering it, and hiding it gives the viewport the whole window again.
         .inspector(isPresented: $state.showsInspector) {
             Inspector(state: state)
-                // It shows the scene at the cursor, not the playing picture: no edits until paused.
-                .disabled(state.isPlaying)
                 .inspectorColumnWidth(min: 280, ideal: 320, max: 420)
         }
         .toolbar { toolbar }
@@ -156,7 +154,14 @@ struct ContentView: View {
             }
             .help("Show or hide the mixer and timeline under the picture (⌥⌘M)")
         }
-        ToolbarItem {
+        ToolbarItemGroup {
+            Button { state.showsShortcuts.toggle() } label: {
+                Label("Shortcuts & Gestures", systemImage: "questionmark.circle")
+            }
+            .popover(isPresented: $state.showsShortcuts, arrowEdge: .bottom) {
+                ShortcutsPopover()
+            }
+            .help("Show keyboard shortcuts and viewport gestures (⌘/)")
             Button { state.showsInspector.toggle() } label: {
                 Label("Inspector", systemImage: "sidebar.trailing")
             }

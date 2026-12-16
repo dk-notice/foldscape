@@ -113,4 +113,31 @@ struct StudioTests {
         #expect(state.mixer.b == nil)
         #expect(state.mixer.amount == 0)
     }
+
+    @Test func beginningSliderDragAutoPausesPlaybackAndRecordsOneUndoStep() throws {
+        let state = AppState.forTests()
+        let undo = UndoManager.groupedByHand()
+        state.undoManager = undo
+
+        // Create a two-key timeline so playback can start.
+        state.addKey()
+        state.currentTime = 2
+        state.set(\.fractal.scale, to: 2.2, actionName: "Key 2")
+        state.addKey()
+        state.currentTime = 0
+
+        state.play()
+        #expect(state.isPlaying)
+
+        // Touching an inspector slider calls beginEditDrag, which auto-pauses before editing.
+        state.beginEditDrag()
+        #expect(!state.isPlaying)
+        let beforeScale = state.scene.fractal.scale
+        state.set(\.fractal.scale, to: 1.75, actionName: "Change Scale")
+        state.endEditDrag(actionName: "Change Scale")
+        #expect(state.scene.fractal.scale == 1.75)
+
+        undo.undo()
+        #expect(state.scene.fractal.scale == beforeScale)
+    }
 }

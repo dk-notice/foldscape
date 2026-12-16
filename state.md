@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-15 (Step 49 complete)
+Updated: 2026-12-16 (Step 50 complete)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -33,11 +33,13 @@ Keeping it short without losing anything:
     byte-identical at offset 0) + solid (non-vanishing) Mixer/Timeline crossfades via nearest-normal
     plane matching and wedge-safe scaling-center folding. Optional 47b true Mandelbox evaluated on a
     sheet and skipped (owner, 2026-12-15).
-  - **Next: Step 50** — emissive surface colors (glowing crevices/cores) + structural gradient sources
-    (cavity-to-tip trap, fold-plane crease veins).
-  - **Step 51** — visual hunting studio (thumbnails, Preset/Symmetry browser, 3×3 Variations grid,
+  - **Step 50 (done)** — per-swatch emissive surface light (curved 0…12 bar, typed 0…100, real
+    path-traced bounce illumination, byte-identical when 0) + structural gradient sources (Orbit,
+    Cavity, Creases with smooth Swap-symmetric crossfade) + soft fold-plane blending (0…1,
+    byte-identical at 0).
+  - **Next: Step 51** — visual hunting studio (thumbnails, Preset/Symmetry browser, 3×3 Variations grid,
     Scoped Mutate, Pin Snapshot strip `⌘B`, Shuffle B, and curated mineral/macro/specimen presets).
-- Finished work on `main`: `v1.4` + step 47a (box and sphere folds) + step 48 (cleanup, bug fixes & license hygiene) + step 49 (per-plane fold offsets & solid shape morphs).
+- Finished work on `main`: `v1.4` + step 47a (box and sphere folds) + step 48 (cleanup, bug fixes & license hygiene) + step 49 (per-plane fold offsets & solid shape morphs) + step 50 (structural coloring & emissive surface light).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` loads `CLAUDE.md` and `state.md` in
   Antigravity sessions; both tools share the same branch, test, and doc workflow.
 - **Hand checks waiting:** `docs/hand-checks.md` gathers everything only a person can check

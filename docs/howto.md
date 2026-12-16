@@ -262,6 +262,9 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
   `TEST_RUNNER_MORPH_SHEETS=1 scripts/test.sh MorphSheets`. Writes
   `FoldscapeMorphs/symmetry-morphs.png` (0 %, 25 %, 50 %, 75 %, 100 % across built-in symmetry and
   offset pairs).
+- `StructuralColorSheets` (structural gradient sources, emissive showcase previews, and soft plane
+  blending, step 50): `TEST_RUNNER_STRUCTURAL_SHEETS=1 scripts/test.sh StructuralColorSheets`.
+  Writes `FoldscapeStructural/gradient-sources.png`, `showcase-looks.png`, and `plane-blend.png`.
 - `HeadlightSheets` (a headlight's settings seen from inside hollows, steps 29 and 29b):
   `TEST_RUNNER_HEADLIGHT_SHEETS=1 scripts/test.sh HeadlightSheets`. Writes
   `FoldscapeHeadlight/<setting>.png` (`new-and-old.png`, `fall-off.png`, `brightness.png`,

@@ -10,12 +10,18 @@ There are two ways to color it:
 |---|---|---|
 | ![Gradient coloring](../images/feature-surface-gradient.jpg) | ![Gradient repeated four times as often](../images/feature-surface-gradient-repeat-4.jpg) | ![Planes coloring](../images/feature-surface-planes.jpg) |
 
-- **Gradient:** a looping ramp of 2–5 colors laid along the form, so colors run in smooth bands that
-  follow its layers.
+- **Gradient:** a looping ramp of 2–5 colors laid along the form, driven by one of three
+  structural **Source** modes: **Orbit** (smooth bands following the form's layers, the default),
+  **Cavity** (deep hollows/cores to outer tips), or **Creases** (crisp veins along symmetry fold
+  planes).
 - **Planes:** each patch takes the color of the fold plane that mirrored it most, so colors come in
-  blocks along the mirror planes, over a banding that follows the fractal's structure.
+  blocks along the mirror planes (or feathered transitions with **Plane blend**), over a banding
+  that follows the fractal's structure.
 
-Both can add a **top color** on surfaces that face up, like snow or moss.
+Both can add a **top color** on surfaces that face up, like snow or moss. Any plane or gradient
+color can also **emit light** (**Emission** inside its swatch), turning crevices, veins or cores
+into real path-traced light sources that illuminate surrounding matte surfaces and reflect in
+shiny ones.
 
 **Roughness** and **Metal** set how the surface reflects. A new scene is matte (Roughness 1,
 Metal 0):
@@ -74,15 +80,26 @@ only its own settings. Every row: [controls.md, Surface tab](../controls.md#surf
 - **Coloring:** Planes or Gradient. A third choice, Mixed, shows when the scene is part-way between
   the two: after Keep Mix part-way through a mix, or with the timeline's cursor between keys that
   differ.
-- **Gradient:** the strip shows one loop of the ramp. Click a swatch to change a color; the stepper
-  sets how many are used. The set buttons (Geode, Kaleido, Orchid, Earth, **From planes** to copy the
-  plane colors, and **More sets** with thirteen more) fill in the colors; you can then change them.
+- **Gradient:** the strip shows one loop of the ramp. Click a swatch to change a color (or set
+  its **Emission**); the stepper sets how many are used. The set buttons (Geode, Kaleido, Orchid,
+  Earth, **From planes** to copy the plane colors, and **More sets** with thirteen more) fill in
+  the colors; you can then change them. **Source** chooses what drives the ramp: **Orbit** (the
+  default), **Cavity** (deep hollows to outer tips) or **Creases** (symmetry seams and veins;
+  **Mixed** appears part-way through a Mixer or Timeline crossfade between two different sources).
   **Repeat** (0.1–10) makes the bands narrower; **Offset** (0–1) slides the colors along them (1 is
   a whole loop).
 - **Planes:** one swatch per fold plane in use. **Fold color** (0–1) is how much the plane colors
   replace the banding's own hue (at 1 only the banding's light and dark remain). **Fold detail**
   (0–1): 0 lets the first, biggest folds choose the color (large patches with straight edges), 1 the
-  last (one main color with fine veins). **Banding** dark and light are the two ends of the banding.
+  last (one main color with fine veins). **Plane blend** (0–1, default 0): 0 keeps crisp
+  winner-take-all patches; higher values feather the seams where competing planes meet without
+  turning weak planes into mud. **Banding** dark and light are the two ends of the banding.
+- **Emission** (inside each plane and gradient color's swatch popover, default 0, curved bar 0–12,
+  typed up to 100): makes that color emit real path-traced light (`color × emission`), illuminating
+  nearby matte surfaces and reflecting in glossy ones. Works independently of *Roughness and Metal
+  per color*, so a matte or glazed stone can still have a glowing core. A glowing swatch shows a
+  small sun icon in its bottom-right corner. Color's Reset clears emissions; Finish's Reset and
+  Material presets keep them.
 - **Both:** **Top color**, **Slope amount** (how much of it covers surfaces facing straight up) and
   **Slope angle** (the tilt from straight up where it starts).
 - **Material → Choose:** a preset, as one undo step. A preset fills in the numbers and the file
@@ -135,14 +152,32 @@ the surface color is read from that record at the point where a ray hits:
   blends Banding dark → light.
 - **Planes** keeps, for each fold plane, a weighted count of the iterations in which that plane
   actually mirrored the point. Iteration i counts falloff^i, and Fold detail sets the falloff from ½
-  (early folds weigh most) to 2 (late folds weigh most). The plane with the largest count gives its
-  color, scaled to the banding's brightness so the terraces still show. ("Strongest plane wins" was
-  chosen from comparison pictures: averaging the planes came out one muddy tint.)
-- **Gradient** uses the orbit: the average distance from the origin over the iterations, iteration i
-  weighted ½^i, so the first, biggest copies set broad bands and later ones add ripples. That value
-  times Repeat, plus Offset, picks a place on the looping ramp. Neighbouring colors are blended in
-  **Oklab**, a color space where equal steps look equal, so teal to magenta stays bright halfway
-  instead of passing through grey.
+  (early folds weigh most) to 2 (late folds weigh most). At **Plane blend** 0 the plane with the
+  largest count gives its color (`sources.weights[strongest] = 1`), scaled to the banding's
+  brightness so the terraces still show. Above 0, planes that mirrored the point share weights by
+  `exp((reflections[j] / most − 1) / (0.35 · foldBlend))` (normalized), softening seams where
+  competing planes nearly tie while suppressing weak distant planes so the color stays clean.
+- **Gradient** reads one of three structural values in `ColourSources`:
+  - **Orbit** (default): the average distance from the origin over the iterations, iteration i
+    weighted ½^i, so the first, biggest copies set broad bands and later ones add ripples.
+  - **Cavity**: `log(1 + trap) · 0.85` from the orbit trap, placing deep cavities/cores near 0 and
+    outer tips toward 1.
+  - **Creases**: `1 − exp(−20 · min_i(1.5^i · min_j |p · n_j − d_j|))`, measuring proximity to the
+    nearest fold plane right after each iteration's folds sort `p` into the symmetry wedge (0 on
+    every symmetry seam, tapering cleanly on deeper iterations and rising toward 1 on open faces).
+  That value times Repeat, plus Offset, picks a place on the looping ramp. Neighbouring colors are
+  blended in **Oklab**, a color space where equal steps look equal, so teal to magenta stays bright
+  halfway instead of passing through grey. During a Mixer or Timeline blend between two different
+  sources, `gradientSourceWeights` crossfades the finished gradient outputs smoothly (color,
+  per-color finish, and emission).
+- **Emission** is carried alongside reflectance (`planeEmissions`, `gradientEmissions`): in Planes
+  mode, `palette[j] · paletteEmission[j]` weighted by the plane weights and `foldAmount` (not
+  dimmed by dark trap banding, so crevices glow cleanly); in Gradient mode, linear emitted radiance
+  is eased between neighbouring stops by the same smoothstep `f`; top color masks emission by
+  `slopeAmount · slope`. In `radiance()`, emitted light is added as `throughput · emission` right
+  after camera-ray fog and on every bounce, so glowing pockets illuminate surrounding matte faces
+  and reflect in shiny surfaces. When `hasEmission == 0`, the emission path is skipped completely
+  so non-emissive scenes keep every bit.
 - **Top color** is blended in by how much the surface faces up, starting at the slope angle.
 
 The ray marcher stops up to a pixel's width short of the surface, and every iteration multiplies that
@@ -155,8 +190,9 @@ colors, so equal slider steps look equal. Most defaults reflect 0.2–0.6 of the
 materials: light that bounces n times is scaled by the reflectance n times, and at 0.86 crevices
 filled with light.
 
-The path tracer only sees "a trap value, an orbit value and one weight per color": it never learns
-what a fold plane is, so another formula could fill the same slots.
+The path tracer only sees `ColourSources` (a trap value, orbit/cavity/crease drivers, and one
+weight per palette color): it never learns what a fold plane is, so another formula could fill the
+same slots.
 
 **The shine** is the usual "metal and roughness" model of film and game renderers (GGX
 microfacets). The surface is treated as made of mirror facets too small to see, tilted at random;
@@ -257,14 +293,26 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 ## How it was checked
 
 - `ColourSourcesTests` (on the GPU): a point behind one plane gets that plane's weight; an unmirrored
-  point gets none; a tie goes to the first plane.
+  point gets none; a tie goes to the first plane; crease proximity is 0 on a fold plane and rises
+  away from it; `foldBlend > 0` splits an equal-reflection tie evenly.
+- `EmissionTests` (on the GPU + model): emissive plane colors and gradient stops glow in total
+  darkness while non-emissive twins stay black; a glowing box casts real multi-bounce illumination
+  onto a matte white ground (black at 1 bounce, brightly lit at 4 bounces); older files default to
+  non-emissive Orbit with `foldBlend = 0`; clamping, padding, gradient stop resampling, and Color
+  vs Finish reset separation hold; Orbit, Cavity and Creases render distinctly on the GPU and
+  crossfade symmetrically under Swap A and B.
 - `GradientTests`: Oklab round trip; the ramp passes through every color and loops; lightness stays
   between neighbouring colors; the sets are valid; From planes uses the planes in use; ramps of
   different lengths blend without colors popping; a blend crossfades the two colorings.
 - `GradientAgreementTests` (on the GPU): the shader's `gradientColour()` and `GradientRamp` (the
   inspector's strip) agree within 10⁻⁴ at 201 points from −0.5 to 1.5 (the ramp wraps; the strip's color
-  clamped to 0…1 as the shader's is), for every named set at 2 to 5
-  colors. Removing the shader's easing made it fail (one-off, step 40c-1).
+  clamped to 0…1 as the shader's is), for every named set at 2 to 5 colors and for every gradient
+  source (Orbit, Cavity, Creases). Removing the shader's easing made it fail (one-off, step 40c-1).
+- Emission bar (`0…12`, curved), structural gradient sources (Orbit, Cavity, Creases), showcase
+  target previews (Obsidian Geode, Kintsugi Basalt, Bioluminescent Cavern + smooth Cavity → Creases
+  morph), and `Plane blend` (`0…1`) were judged on `RangeSheets` and `StructuralColorSheets`
+  (step 50). With Emission 0, Orbit source, and Plane blend 0, `gallery-contact-sheet.png` and
+  every picture of `scripts/docs-pictures.sh` stayed byte for byte identical (one-off, step 50).
 - `GradientSizeTests`: the same scene at 240 × 150 and 960 × 600 gives the same average colors.
 - `HSBColourTests`: screen ↔ linear round trips; the defaults show as written.
 - `FurnaceTests`: an all-white surface (and a grey gradient) in a white sky reflects what it should;
@@ -666,6 +714,25 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   1600 × 1000, 2026-11-30: 15.3 ms per sample with Planes, Gradient or a crossfade, 15.4 before the
   gradient existed. Fold colors cost 2 % or less over plain banding at 2304 × 1800 on an M4 Max
   (steps 7, 13b).
+- **Emission lives in each plane and gradient swatch, always on (not behind per-color finish)**
+  (step 50). A matte stone or glazed geode shouldn't need per-color Roughness/Metal turned on just
+  to make a core glow, and choosing a Finish preset keeps the colors and glow intact while Color's
+  Reset clears both. Curved bar `0…12` (typed up to `100`) chosen on `RangeSheets` (owner,
+  2026-12-16). Non-emissive scenes skip the emission path via `hasEmission == 0` so matte and
+  non-emissive renders stay byte-identical and `FurnaceTests` energy conservation holds.
+- **Structural gradient sources (Orbit, Cavity, Creases) with smooth crossfade** (step 50).
+  `cavity = log(1 + trap) · 0.85` and `crease = 1 − exp(−20 · min_i(1.5^i · min_j |p·n_j − d_j|))`
+  stay inside `DistanceEstimate.h` so `PathTracer.h` remains formula-agnostic; the scaling and
+  1.5^i taper were chosen on `StructuralColorSheets` (owner, 2026-12-16) so Cavity spans core to
+  outer tips and Creases draws crisp symmetry veins on matte stone without flooding open facets.
+  Pure Orbit runs the original single-sample path untouched. Crossfading between different sources
+  blends `(orbit, cavity, crease)` weights linearly and stores the two heaviest canonically
+  (`gradientSource` + optional `gradientSourceMorph`), keeping Swap A and B exact and preventing
+  50 % pops during Mixer/Timeline morphs (owner, 2026-12-16).
+- **Optional `Plane blend` (`0…1`, linear) in Planes mode** (step 50). At 0, exact winner-take-all
+  runs untouched; above 0, `exp((reflections[j] / most − 1) / (0.35 · foldBlend))` feathers
+  competing-plane seams without weak distant planes muddying the tint (chosen to keep from
+  `StructuralColorSheets` and `RangeSheets`, owner, 2026-12-16).
 - **The default is Deep Pastels at Repeat 1.** Pastels as written came out nearly white under the
   exposure of the time, so Deep Pastels is Pastels with Oklab lightness × 0.72 and chroma × 2.2.
   Repeat was picked again after the size fix, because the small render sheets had not matched the

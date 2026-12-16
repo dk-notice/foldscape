@@ -11,12 +11,6 @@ bugs: they are under "Known limits" on the feature's page in
 
 ## Step 48 checklist (from 2026-12-15 fresh-eyes review)
 
-### License hygiene
-- **Third-party Shadertoy GLSL files in MIT repo** (`reference/shadertoy/README.md`): four verbatim
-  copies of Shadertoy `M3SGWK` (CC BY-NC-SA 3.0) sit in `reference/shadertoy/`, contradicting
-  `README.md` ("uses no outside code") and MIT licensing. Remove those four files from git and keep
-  only the URL and notes in `reference/shadertoy/README.md`.
-
 ### GPU & shader bugs
 - **`sphereFold` float32 overflow → `NaN` black pixels / 256-step stall**
   (`Foldscape/Shaders/DistanceEstimate.h`, `Foldscape/Shaders/Marcher.h`): `sphereFold()` can push

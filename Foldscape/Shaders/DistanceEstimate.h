@@ -243,7 +243,7 @@ static inline void foldThroughPlanes(thread float3& p, constant FractalUniforms&
 // (by default the reference's small twist), then scale about an off-centre point. The small
 // rotations and the uneven centre are what turn a plain box pattern into the organic,
 // terraced look of the target.
-// The same loop is the folded megastructure (reference/shadertoy/folded_megastructure_image.glsl,
+// The same loop is the folded megastructure (https://www.shadertoy.com/view/M3SGWK,
 // fractal_position()): scale 1, a pre-rotation that grows each iteration, the three axis
 // folds twice with a shift after each, and a slab or ring as the base shape.
 // Folds and rotations don't change distances, and shifts move every point alike; only the

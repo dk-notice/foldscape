@@ -90,17 +90,7 @@ nonisolated extension Fractal {
     static func blend(_ a: Fractal, _ b: Fractal, _ t: Double) -> Fractal {
         var mix = a
         mix.iterations = Blend.whole(a.iterations, b.iterations, t)
-        // The shorter list repeats its last plane: folding through the same plane again right
-        // after it mirrors nothing (every point is already in front), so that end looks exactly
-        // as before while the extra planes turn smoothly into the other end's.
-        let count = max(a.planes.count, b.planes.count)
-        let planesA = a.planes.padded(to: count), planesB = b.planes.padded(to: count)
-        mix.planes = (0..<count).map {
-            var plane = planesA[$0]
-            plane.normal = Blend.direction(planesA[$0].normal, planesB[$0].normal, t)
-            plane.offset = Blend.value(planesA[$0].offset, planesB[$0].offset, t)
-            return plane
-        }
+        mix.planes = Self.blendPlanes(a.planes, b.planes, t)
         // More passes only matter where a pass still mirrors something; fewer could leave
         // points unsorted halfway through.
         mix.foldPasses = max(a.foldPasses, b.foldPasses)
@@ -181,12 +171,117 @@ nonisolated extension Fractal {
         return (parts[0].shape, ShapeMorph(shape: parts[1].shape,
                                            amount: parts[1].weight / (parts[0].weight + parts[1].weight)))
     }
-}
+    /// Pairs two fold-plane lists by nearest normal (instead of raw list index) so crossfades
+    /// between different symmetries don't sweep planes through opposite directions and collapse
+    /// the folded wedge at 50%.
+    ///
+    /// Every plane of the shorter list matches a distinct plane of the longer list to maximize
+    /// total normal alignment (`dot`); any extra planes in the longer list pair with their nearest
+    /// plane in the shorter list. Output follows the longer list's order (or, on equal length, a
+    /// canonical choice between the two lists) so Swap A and B (`blend(b, a, 1 − t)`) produces the
+    /// exact same blended planes in the same order.
+    private static func blendPlanes(_ a: [FoldPlane], _ b: [FoldPlane], _ t: Double) -> [FoldPlane] {
+        guard !a.isEmpty, !b.isEmpty else { return t < 0.5 ? a : b }
+        // Choose (first, second) symmetrically so swapping A and B runs the same assignment.
+        let aIsFirst: Bool
+        if a.count != b.count {
+            aIsFirst = a.count < b.count
+        } else {
+            aIsFirst = isLexicographicallyBefore(a, b)
+        }
+        let short = aIsFirst ? a : b
+        let long = aIsFirst ? b : a
+        let tForward = aIsFirst ? t : 1 - t
 
-private nonisolated extension Array where Element == FoldPlane {
-    func padded(to count: Int) -> [FoldPlane] {
-        guard let last else { return self }
-        return self + Array(repeating: last, count: count - self.count)
+        // Globally optimal injective match short[i] -> long[j] (count <= 7, so at most 5040 states).
+        let assignment = bestInjectiveMatch(from: short, to: long)
+        var partnerForLong = Array(repeating: -1, count: long.count)
+        for (shortIndex, longIndex) in assignment.enumerated() {
+            partnerForLong[longIndex] = shortIndex
+        }
+        // Any unmatched extra plane in `long` morphs from its closest plane in `short`.
+        for longIndex in long.indices where partnerForLong[longIndex] == -1 {
+            partnerForLong[longIndex] = nearestIndex(to: long[longIndex], in: short)
+        }
+
+        return long.indices.map { longIndex in
+            let pShort = short[partnerForLong[longIndex]]
+            let pLong = long[longIndex]
+            var plane = pShort
+            plane.normal = Blend.direction(pShort.normal, pLong.normal, tForward)
+            plane.offset = Blend.value(pShort.offset, pLong.offset, tForward)
+            return plane
+        }
+    }
+
+    /// Alignment score for pairing two fold planes: dot product of unit normals dominates, with
+    /// tiny tie-breakers for matching offsets and preserving original index order.
+    private static func planeMatchScore(_ a: FoldPlane, indexA: Int, _ b: FoldPlane, indexB: Int) -> Double {
+        simd_dot(a.normal, b.normal)
+            - 1e-6 * abs(a.offset - b.offset)
+            - 1e-9 * Double(abs(indexA - indexB))
+    }
+
+    private static func nearestIndex(to target: FoldPlane, in candidates: [FoldPlane]) -> Int {
+        var bestIndex = 0
+        var bestScore = -Double.infinity
+        for (index, candidate) in candidates.enumerated() {
+            let score = simd_dot(candidate.normal, target.normal) - 1e-6 * abs(candidate.offset - target.offset)
+            if score > bestScore {
+                bestScore = score
+                bestIndex = index
+            }
+        }
+        return bestIndex
+    }
+
+    /// Exact maximum-weight injective assignment from `short` (`k <= L <= 7`) into `long`.
+    private static func bestInjectiveMatch(from short: [FoldPlane], to long: [FoldPlane]) -> [Int] {
+        let k = short.count, l = long.count
+        var scores = Array(repeating: Array(repeating: 0.0, count: l), count: k)
+        for i in 0..<k {
+            for j in 0..<l {
+                scores[i][j] = planeMatchScore(short[i], indexA: i, long[j], indexB: j)
+            }
+        }
+        // Upper bound per remaining short plane for branch-and-bound pruning.
+        var maxFrom = Array(repeating: 0.0, count: k + 1)
+        for i in stride(from: k - 1, through: 0, by: -1) {
+            maxFrom[i] = maxFrom[i + 1] + (scores[i].max() ?? 0)
+        }
+        var bestScore = -Double.infinity
+        var best = Array(0..<k)
+        var current = Array(repeating: 0, count: k)
+        var used = Array(repeating: false, count: l)
+
+        func search(_ i: Int, _ total: Double) {
+            if i == k {
+                if total > bestScore {
+                    bestScore = total
+                    best = current
+                }
+                return
+            }
+            if total + maxFrom[i] <= bestScore { return }
+            for j in 0..<l where !used[j] {
+                used[j] = true
+                current[i] = j
+                search(i + 1, total + scores[i][j])
+                used[j] = false
+            }
+        }
+        search(0, 0)
+        return best
+    }
+
+    private static func isLexicographicallyBefore(_ a: [FoldPlane], _ b: [FoldPlane]) -> Bool {
+        for (p, q) in zip(a, b) {
+            for value in [(p.normal.x, q.normal.x), (p.normal.y, q.normal.y),
+                          (p.normal.z, q.normal.z), (p.offset, q.offset)] where value.0 != value.1 {
+                return value.0 < value.1
+            }
+        }
+        return true
     }
 }
 

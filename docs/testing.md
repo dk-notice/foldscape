@@ -12,16 +12,16 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 685 tests, 660 passed,
-0 failed, 25 skipped (23 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
+The script builds the app, runs the tests and prints one line (`Passed: 689 tests, 660 passed,
+0 failed, 29 skipped (23 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
 Testing name without `()` runs nothing (it adds them), and an old result is easy to mistake for a
 new one (it deletes the last one first).
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 685 tests;
-the 25 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 689 tests;
+the 29 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
 argument: Xcode's test navigator lists each argument as its own case, while the script's total
 counts each test once. (`scripts/check-docs.py` fails
 when the total here is not the number of `@Test` in `FoldscapeTests/`.)
@@ -83,7 +83,7 @@ exact when the ground is far below). The sun is off in all of them.
 
 - **`ReferenceImageTests`** renders one fixed scene (the reference shader's fractal, camera, sun and sky, sandstone colors and ACES post: the values written in the test's scene; everything it doesn't write, such as the halo, fold passes, roughness, metal and the lens, is today's default) in the Normals view and shaded at 256 samples, 400 × 300, and
   compares each with `FoldscapeTests/ReferenceImages/kifs-normals.png` and `kifs-shaded.png`.
-- **`GalleryTests`** renders every built-in preset (13) and the six scene files in
+- **`GalleryTests`** renders every built-in preset (14) and the six scene files in
   `FoldscapeTests/Gallery/` (two older files, a clip between keys, a halfway mix, Gradient coloring,
   a wide aperture) at 160 × 100, 64 samples, against `ReferenceImages/gallery-<name>.png`. It writes
   `gallery-contact-sheet.png` every run; on a failure, `gallery-changes.png` shows old / new /
@@ -129,8 +129,9 @@ folder; the one exception, `writePresetsOut`, writes the repository's preset fil
 | `PresetColoringSheets` | `TEST_RUNNER_PRESET_SHEETS=1` | each preset in Planes beside Gradient (step 27a) |
 | `MaterialSheets` (4) | `TEST_RUNNER_MATERIAL_SHEETS=1` | one sheet per scene (the default, the default in gold, Megastructure, Megastructure in steel, a hollow by headlight): Roughness across, Metal down (step 30a); `coat.png` and `coat-roughness.png`: six surfaces (matte, satin, rough metal) down, Coat or Coat roughness across (step 32); `presets.png`: every Material preset across, a sphere, a rounded cube and the default seen close down (step 33a) |
 | `BuiltInPresetTests/writePresetsOut` | `TEST_RUNNER_WRITE_PRESETS=1` | the built-in presets in `Foldscape/Presets/`, written out again with every setting after a new setting is added (the suite's other test is off meanwhile) |
-| `FinishSheets` (2) | `TEST_RUNNER_FINISH_SHEETS=1` | `trial.png`: Roughness and Metal per color on the default shape (Gradient), Cathedral, Fractal Football and Megastructure (Planes), today's look first in each row; `plane-coverage.png`: the default scene, then every preset, with each plane a vivid color of its own, at Fold detail 0, 0.5 and 1, to see which plane colors show (step 33b) |
+| `FinishSheets` (2) | `TEST_RUNNER_FINISH_SHEETS=1` | `trial.png`: Roughness and Metal per color on the default shape (Gradient), Cathedral Vault, Travertine and Megastructure (Planes), today's look first in each row; `plane-coverage.png`: the default scene, then every preset, with each plane a vivid color of its own, at Fold detail 0, 0.5 and 1, to see which plane colors show (step 33b) |
 | `StructuralColorSheets` (3) | `TEST_RUNNER_STRUCTURAL_SHEETS=1` | `gradient-sources.png` (Orbit vs Cavity vs Creases across 4 shapes), `showcase-looks.png` (Obsidian Geode, Kintsugi Basalt, Bioluminescent Cavern and a smooth Cavity → Creases morph strip), and `plane-blend.png` (Plane blend 0 → 1 across 4 presets; step 50) |
+| `PresetStudioSheets` (4) | `TEST_RUNNER_PRESET_STUDIO_SHEETS=1` | curated preset hunting contact sheets (`01-new-specimens.png`, `02-new-environments.png`, `03-salvaged-restaged.png`, `04-refined-anchors.png`) and 0–100 % crossfade strips across the 6 centered museum-specimen presets (`05-specimen-morphs.png`; step 51b) |
 
 Speed is measured outside the tests: `OrbitBenchmark` is built into the app and run with an
 environment variable ([howto.md](howto.md#timing-a-shader-change)).

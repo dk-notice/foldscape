@@ -10,9 +10,9 @@ through a set of mirrors, each copy smaller than the last. Each repeat is one **
 | ![1 iteration](../images/feature-shape-iterations-1.jpg) | ![2 iterations](../images/feature-shape-iterations-2.jpg) | ![3 iterations](../images/feature-shape-iterations-3.jpg) | ![12 iterations](../images/feature-shape-iterations-12.jpg) |
 
 The same controls make very different shapes: compare the
-[Sierpinski Tetrahedron](../images/preset-sierpinski-tetrahedron.jpg),
-[Fractal Football](../images/preset-fractal-football.jpg) and
-[Megastructure](../images/preset-megastructure.jpg) presets.
+[Sierpinski Octahedron](../images/preset-sierpinski-octahedron.jpg),
+[Ivory Radiolarian](../images/preset-ivory-radiolarian.jpg) and
+[Fossil Reliquary](../images/preset-fossil-reliquary.jpg) presets.
 
 ## How to use it
 

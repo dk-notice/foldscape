@@ -3,15 +3,15 @@
 ## What it does
 
 Keeps your work. A scene saves as a `.foldscape` file (plain JSON) with its mixer and timeline.
-**Presets** are ready-made scenes in the Presets menu, 13 built in, plus any you save. **Undo** steps
+**Presets** are ready-made scenes in the Presets menu and visual browser, 14 built in, plus any you save. **Undo** steps
 back through every change except camera moves. A **crash backup** offers unsaved changes back if
 Foldscape quits unexpectedly.
 
-| Coral | Megastructure | Sierpinski Octahedron | Cathedral |
+| Brain Coral | Obsidian Geode | Kintsugi Basalt | Tidal Monolith |
 |---|---|---|---|
-| ![Coral](../images/preset-coral.jpg) | ![Megastructure](../images/preset-megastructure.jpg) | ![Sierpinski Octahedron](../images/preset-sierpinski-octahedron.jpg) | ![Cathedral](../images/preset-cathedral.jpg) |
+| ![Brain Coral](../images/preset-brain-coral.jpg) | ![Obsidian Geode](../images/preset-obsidian-geode.jpg) | ![Kintsugi Basalt](../images/preset-kintsugi-basalt.jpg) | ![Tidal Monolith](../images/preset-tidal-monolith.jpg) |
 
-Four of the built-in presets, each as it opens (its own camera). All 13 are in the
+Four of the built-in presets, each as it opens (its own camera). All 14 are in the
 [README](../../README.md#the-built-in-presets).
 
 ## How to use it
@@ -95,8 +95,10 @@ stores every setting, so changing a default never changes a preset; a preset you
 When a new setting is added, `BuiltInPresetTests` fails until the files are written out again
 (`TEST_RUNNER_WRITE_PRESETS=1 scripts/test.sh BuiltInPresetTests/writePresetsOut`), which keeps
 each preset's look: it saves the scene the app already reads from the file.
-Fractal Dodecahedron and Fractal Football use Gradient coloring, because they were near-white in
-Planes; the other built-in presets use Planes (step 27a).
+The six centered museum-specimen presets (*Fractal Dodecahedron*, *Sierpinski Octahedron*,
+*Ivory Radiolarian*, *Obsidian Geode*, *Kintsugi Basalt* and *Glazed Celadon*) share a matched
+centered framing, scale and dark studio backdrop so Mixer and Shuffle B crossfades stay smooth
+(step 51b).
 
 **Undo** keeps the scene's parts (shape, placement, light, ground, material, lens, post), the mixer
 and the timeline in one value, and each step stores a copy of it. The camera sits outside that value:

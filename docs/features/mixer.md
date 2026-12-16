@@ -6,17 +6,17 @@ Blends the current scene (**A**) towards another shape and look (**B**) with one
 you get shapes neither end has. Keep one you like and edit it as an ordinary scene. The camera stays
 put, so the view doesn't move while you mix.
 
-| A: the default scene | Mix 50 % towards Coral | Mix 100 %: Coral's shape and look |
+| A: the default scene | Mix 50 % towards Brain Coral | Mix 100 %: Brain Coral's shape and look |
 |---|---|---|
-| ![The default dodecahedron](../images/feature-lights-sun.jpg) | ![An in-between shape, partly dodecahedron, partly coral](../images/feature-mixer-coral-50.jpg) | ![Coral's shape and pink colors under the default camera](../images/feature-mixer-coral-100.jpg) |
+| ![The default dodecahedron](../images/feature-lights-sun.jpg) | ![An in-between shape, partly dodecahedron, partly brain coral](../images/feature-mixer-coral-50.jpg) | ![Brain Coral's shape and warm reef colors under the default camera](../images/feature-mixer-coral-100.jpg) |
 
-B is the Coral preset. All three are seen from the default scene's camera: B brings its shape,
+B is the Brain Coral preset. All three are seen from the default scene's camera: B brings its shape,
 colors and light, not its camera.
 
 Each of B's parts can take its own share of the mix (step 39). With Shape's weight at 0 %, the mix
-brings Coral's colors and light but keeps A's shape:
+brings Brain Coral's colors and light but keeps A's shape:
 
-![The default dodecahedron in Coral's pink colors and light](../images/feature-mixer-coral-colors.jpg)
+![The default dodecahedron in Brain Coral's warm reef colors and light](../images/feature-mixer-coral-colors.jpg)
 
 Crossfading between different symmetries pairs fold planes by nearest direction and keeps the
 scaling center inside the blended wedge, so intermediate shapes stay solid:
@@ -170,8 +170,8 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
   picture; blends stay in range; the mixer is saved, an empty one isn't written, a bad one is
   clamped and a damaged one keeps the scene. Four tests render on the GPU: repeating the last plane,
   and folding twice with no shift, draw the same picture as before; swapping at 50 % keeps the
-  picture; morphing the default Icosahedral shape halfway to Sierpinski Octahedron, Cathedral,
-  Carved Cube and Sierpinski Tetrahedron stays solid (`morphBetweenSymmetriesStaysSolidAtHalf`).
+  picture; morphing the default Icosahedral shape halfway to Sierpinski Octahedron, Cathedral Vault,
+  Kintsugi Basalt, Ivory Radiolarian and Tetrahedral symmetry stays solid (`morphBetweenSymmetriesStaysSolidAtHalf`).
   `MorphSheets` renders 0–100 % crossfade strips across built-in symmetries and plane offsets.
 - `MixerWeightTests` (step 39): the weights' four tracks hold exactly what B carries; Shape at 0
   gives B's colors, light and ground with A's shape; each track at 0 keeps every one of its

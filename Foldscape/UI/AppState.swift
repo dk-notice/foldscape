@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Observation
 
@@ -80,6 +81,9 @@ final class AppState {
     @ObservationIgnored var measureLowestPoint: ((SceneModel) async -> Double?)?
     @ObservationIgnored var isMeasuringGround = false
     @ObservationIgnored var groundProbeTask: Task<Void, Never>?
+    /// Renders a small thumbnail on a background GPU slot (`ThumbnailRenderer`), set by
+    /// `MetalViewport`. Yields while the viewport orbits or plays.
+    @ObservationIgnored var renderThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int) async -> CGImage?)?
     /// The light while a drag in the picture swings a light (`AppState+LightMove`), unobserved
     /// like `movingCamera` and written into the scene, as one undo step, when the drag ends.
     @ObservationIgnored var movingLighting: Lighting?

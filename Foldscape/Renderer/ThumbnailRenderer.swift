@@ -1,0 +1,233 @@
+import CoreGraphics
+import Foundation
+import Metal
+import simd
+
+/// Renders small preview thumbnails (~112 px, ~12 samples) for the visual Preset & Symmetry
+/// browser, the 3×3 Variations grid, and the Pin Snapshot strip.
+///
+/// Shares the window's `Renderer` (so compiled pipelines are reused) and is created only by
+/// `MetalViewport` (`CLAUDE.md`, Architecture).
+///
+/// Designed never to stall viewport orbiting or leak GPU memory:
+/// - **Serialized:** one thumbnail renders at a time; queued callers suspend cleanly and drop out
+///   immediately if their SwiftUI task is cancelled.
+/// - **Yields to interaction:** pauses before each GPU chunk while `shouldYield()` is true
+///   (viewport orbiting/previewing, timeline playing, or final render running).
+/// - **Background pipeline compile:** compiles uncached pipelines off the main thread before
+///   encoding (`Renderer.ensurePipeline`).
+/// - **Bounded resources:** reuses a single pair of small scratch textures (~188 KB at 112 × 84)
+///   and caps its in-memory `CGImage` LRU cache at `maxCacheEntries`.
+final class ThumbnailRenderer {
+    static let defaultSize = SIMD2<Int>(112, 84)
+    static let defaultSamples = 12
+    /// Samples per command buffer: 4 samples at 112 × 84 finishes in under a millisecond on Apple
+    /// Silicon, leaving plenty of room for viewport frames to slot in between chunks.
+    private static let samplesPerChunk = 4
+    private static let maxCacheEntries = 160
+
+    private let renderer: Renderer
+    private let shouldYield: () -> Bool
+
+    /// Reused scratch textures for the current thumbnail size (never allocated per thumbnail).
+    private var accumulation: MTLTexture?
+    private var output: MTLTexture?
+    private var scratchSize = SIMD2<Int>.zero
+
+    /// Serial queue of callers waiting for the single render slot.
+    private var isBusy = false
+    private var waiters: [(id: UUID, continuation: CheckedContinuation<Bool, Never>)] = []
+
+    /// Bounded LRU cache of rendered thumbnails (most recently used at the end).
+    private struct CacheKey: Equatable {
+        var scene: SceneModel
+        var size: SIMD2<Int>
+        var samples: Int
+    }
+    private var cache: [(key: CacheKey, image: CGImage)] = []
+
+    init(renderer: Renderer, shouldYield: @escaping () -> Bool = { false }) {
+        self.renderer = renderer
+        self.shouldYield = shouldYield
+    }
+
+    /// Returns a cached thumbnail immediately if available, or renders one asynchronously.
+    /// Returns nil if cancelled or if the GPU failed.
+    func render(scene: SceneModel, size: SIMD2<Int> = defaultSize,
+                samples: Int = defaultSamples) async -> CGImage? {
+        let clampedSize = SIMD2(max(size.x, 1), max(size.y, 1))
+        let clampedSamples = max(samples, 1)
+        let key = CacheKey(scene: scene, size: clampedSize, samples: clampedSamples)
+        if let cached = cachedImage(for: key) { return cached }
+        guard !Task.isCancelled else { return nil }
+
+        guard await acquireSlot() else { return nil }
+        defer { releaseSlot() }
+
+        // Check cache again in case an identical request finished while we waited.
+        if let cached = cachedImage(for: key) { return cached }
+        guard !Task.isCancelled else { return nil }
+
+        // Compile the pipeline off the main thread if this preset uses an uncached option set.
+        await renderer.ensurePipeline(for: scene.fractal)
+        guard !Task.isCancelled else { return nil }
+
+        // Wait until the viewport isn't actively orbiting/playing before submitting GPU work.
+        guard await waitUntilViewportIdle() else { return nil }
+
+        guard let (accum, out) = ensureScratchTextures(size: clampedSize) else { return nil }
+
+        // Render in small sample chunks so cancellation and viewport interaction stay immediate.
+        for first in stride(from: 0, to: clampedSamples, by: Self.samplesPerChunk) {
+            guard await waitUntilViewportIdle() else { return nil }
+            guard let commandBuffer = renderer.commandQueue.makeCommandBuffer() else { return nil }
+            let end = min(first + Self.samplesPerChunk, clampedSamples)
+            for sampleIndex in first..<end {
+                renderer.encodeSample(into: accum, sampleIndex: sampleIndex, on: commandBuffer,
+                                      scene: scene, debugView: .shaded)
+            }
+            if end == clampedSamples {
+                renderer.encodePresent(from: accum, sampleCount: clampedSamples, into: out,
+                                       on: commandBuffer, debugView: .shaded, post: scene.post)
+            }
+            let succeeded = await Self.commitAndWait(commandBuffer)
+            guard succeeded, !Task.isCancelled else { return nil }
+        }
+
+        // Copy the 37 KB pixel buffer out synchronously before releasing the shared output texture
+        // to the next waiter, then wrap into a CGImage off the main thread.
+        let bytesPerRow = clampedSize.x * 4
+        var pixels = Data(count: bytesPerRow * clampedSize.y)
+        pixels.withUnsafeMutableBytes { buffer in
+            out.getBytes(buffer.baseAddress!, bytesPerRow: bytesPerRow,
+                         from: MTLRegionMake2D(0, 0, clampedSize.x, clampedSize.y), mipmapLevel: 0)
+        }
+        guard let image = await Self.makeImage(from: pixels, width: clampedSize.x, height: clampedSize.y) else {
+            return nil
+        }
+        storeInCache(image, for: key)
+        return image
+    }
+
+    /// Drops cached thumbnails and releases GPU scratch textures when idle.
+    func clearCache() {
+        cache.removeAll()
+        if !isBusy {
+            accumulation = nil
+            output = nil
+            scratchSize = .zero
+        }
+    }
+
+    /// Number of entries currently in the LRU cache (for tests).
+    var cachedCount: Int { cache.count }
+
+    // MARK: Serialization & yielding
+
+    private func acquireSlot() async -> Bool {
+        guard !Task.isCancelled else { return false }
+        if !isBusy {
+            isBusy = true
+            return true
+        }
+        let id = UUID()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                if Task.isCancelled {
+                    continuation.resume(returning: false)
+                    return
+                }
+                waiters.append((id, continuation))
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                self?.cancelWaiter(id: id)
+            }
+        }
+    }
+
+    private func cancelWaiter(id: UUID) {
+        guard let index = waiters.firstIndex(where: { $0.id == id }) else { return }
+        let waiter = waiters.remove(at: index)
+        waiter.continuation.resume(returning: false)
+    }
+
+    private func releaseSlot() {
+        if !waiters.isEmpty {
+            let next = waiters.removeFirst()
+            next.continuation.resume(returning: true)
+        } else {
+            isBusy = false
+        }
+    }
+
+    /// Sleeps in short cancellable steps while the viewport is busy orbiting or playing.
+    private func waitUntilViewportIdle() async -> Bool {
+        while shouldYield() {
+            guard !Task.isCancelled else { return false }
+            do {
+                try await Task.sleep(for: .milliseconds(50))
+            } catch {
+                return false
+            }
+        }
+        return !Task.isCancelled
+    }
+
+    // MARK: Scratch textures & GPU helpers
+
+    private func ensureScratchTextures(size: SIMD2<Int>) -> (MTLTexture, MTLTexture)? {
+        if scratchSize == size, let accumulation, let output {
+            return (accumulation, output)
+        }
+        guard let accum = renderer.makeAccumulationIfPossible(width: size.x, height: size.y, storageMode: .private),
+              let out = renderer.device.makeTexture2D(Renderer.pixelFormat, width: size.x, height: size.y,
+                                                      usage: [.shaderWrite], storageMode: .shared)
+        else { return nil }
+        accumulation = accum
+        output = out
+        scratchSize = size
+        return (accum, out)
+    }
+
+    private static func commitAndWait(_ commandBuffer: MTLCommandBuffer) async -> Bool {
+        await withCheckedContinuation { continuation in
+            commandBuffer.addCompletedHandler { @Sendable buffer in
+                continuation.resume(returning: buffer.status != .error)
+            }
+            commandBuffer.commit()
+        }
+    }
+
+    @concurrent
+    nonisolated private static func makeImage(from data: Data, width: Int, height: Int) async -> CGImage? {
+        let bytesPerRow = width * 4
+        let bitmapInfo = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue
+        guard let provider = CGDataProvider(data: data as CFData),
+              let space = CGColorSpace(name: CGColorSpace.sRGB)
+        else { return nil }
+        return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                       bytesPerRow: bytesPerRow, space: space,
+                       bitmapInfo: CGBitmapInfo(rawValue: bitmapInfo), provider: provider,
+                       decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+
+    // MARK: LRU cache
+
+    private func cachedImage(for key: CacheKey) -> CGImage? {
+        guard let index = cache.firstIndex(where: { $0.key == key }) else { return nil }
+        let entry = cache.remove(at: index)
+        cache.append(entry)
+        return entry.image
+    }
+
+    private func storeInCache(_ image: CGImage, for key: CacheKey) {
+        if let index = cache.firstIndex(where: { $0.key == key }) {
+            cache.remove(at: index)
+        }
+        cache.append((key, image))
+        if cache.count > Self.maxCacheEntries {
+            cache.removeFirst(cache.count - Self.maxCacheEntries)
+        }
+    }
+}

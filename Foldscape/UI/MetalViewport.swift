@@ -9,6 +9,7 @@ struct MetalViewport: NSViewRepresentable {
     /// viewport renderer because MTKView only keeps a weak reference to its delegate.
     final class Coordinator {
         var viewportRenderer: ViewportRenderer?
+        var thumbnailRenderer: ThumbnailRenderer?
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -46,6 +47,13 @@ struct MetalViewport: NSViewRepresentable {
         state.measureFraming = { [renderer] scene, aspect in await renderer.frameShape(scene: scene, aspect: aspect) }
         state.measureGetOut = { [renderer] scene in await renderer.getOut(scene: scene) }
         state.measureLowestPoint = { [renderer] scene in await renderer.lowestPoint(scene: scene) }
+        let thumbnails = ThumbnailRenderer(renderer: renderer) { [state] in
+            state.renderProgress.isFollowingTheMouse || state.isPlaying || state.isRendering
+        }
+        context.coordinator.thumbnailRenderer = thumbnails
+        state.renderThumbnail = { [weak thumbnails] scene, size, samples in
+            await thumbnails?.render(scene: scene, size: size, samples: samples)
+        }
         return view
     }
 

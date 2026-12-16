@@ -72,6 +72,15 @@ final class Renderer {
         return built
     }
 
+    /// Ensures the pipeline for `fractal` is compiled off the main thread before encoding,
+    /// so background jobs (like thumbnails) never stall the window with a synchronous compile.
+    func ensurePipeline(for fractal: Fractal) async {
+        let key = PipelineKey(for: fractal)
+        guard pipelines[key] == nil else { return }
+        let built = await Self.makePipelineInBackground(key, library: library, device: device)
+        if pipelines[key] == nil { pipelines[key] = built }
+    }
+
     /// Option sets (plane count, repeat, extended, box and sphere folds) whose 21 iteration kernels are built or being built.
     private var builtSiblings: Set<PipelineKey> = []
 

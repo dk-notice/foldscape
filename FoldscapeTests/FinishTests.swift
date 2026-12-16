@@ -132,7 +132,7 @@ struct FinishTests {
 
     /// The switch and a color's finish are each one undo step, as the inspector makes them.
     @Test func eachEditIsOneUndoStep() {
-        let state = AppState(presetLibrary: .noPresets)
+        let state = AppState.forTests()
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
         let before = state.scene.material

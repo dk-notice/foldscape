@@ -11,10 +11,9 @@ struct VideoRenderTests {
     static let renderer = PostTests.renderer
     static let scene = ReferenceImageTests.scene
 
-    /// A fresh, empty folder for one test.
+    /// A fresh, unique folder for one test (so parallel or overlapping runs never collide).
     static func folder(_ name: String) throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appending(path: "FoldscapeVideoRenderTests/\(name)")
-        try? FileManager.default.removeItem(at: url)
+        let url = FileManager.default.temporaryDirectory.appending(path: "FoldscapeVideoRenderTests-\(name)-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }

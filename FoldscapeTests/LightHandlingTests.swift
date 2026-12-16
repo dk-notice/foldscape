@@ -6,7 +6,7 @@ import Testing
 /// and seen alone with Solo.
 @MainActor
 struct LightHandlingTests {
-    let state = AppState(presetLibrary: .noPresets)
+    let state = AppState.forTests()
     let undoManager = UndoManager.groupedByHand()
 
     init() {

@@ -6,7 +6,7 @@ import Testing
 /// `AppState.hasUnsavedChanges`. The questions themselves are alerts, checked on screen.
 @MainActor
 struct UnsavedChangesTests {
-    let state = AppState(presetLibrary: .noPresets)
+    let state = AppState.forTests()
     let undoManager = UndoManager.groupedByHand()
 
     init() {

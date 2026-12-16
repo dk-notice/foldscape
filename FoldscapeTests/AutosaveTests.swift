@@ -7,7 +7,7 @@ import Testing
 @MainActor
 struct AutosaveTests {
     let folder = FileManager.default.temporaryDirectory.appending(path: "AutosaveTests-\(UUID().uuidString)")
-    let state = AppState(presetLibrary: .noPresets)
+    let state = AppState.forTests()
     let undoManager = UndoManager.groupedByHand()
 
     init() {

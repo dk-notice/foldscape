@@ -7,7 +7,7 @@ import simd
 /// `PlacementPictureTests`.
 @MainActor
 struct PlacementTests {
-    let state = AppState(presetLibrary: .noPresets)
+    let state = AppState.forTests()
     let undoManager = UndoManager.groupedByHand()
 
     init() {

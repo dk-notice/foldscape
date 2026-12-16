@@ -7,7 +7,7 @@ import Testing
 /// every mouse event gave before.
 @MainActor
 struct CameraMoveTests {
-    let state = AppState(presetLibrary: .noPresets)
+    let state = AppState.forTests()
     let undoManager = UndoManager.groupedByHand()
 
     init() {

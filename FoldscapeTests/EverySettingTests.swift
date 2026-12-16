@@ -360,7 +360,7 @@ struct EverySettingTests {
     // MARK: Undo and Swap, through the app's state
 
     private func stateWithUndo() -> (AppState, UndoManager) {
-        let state = AppState(presetLibrary: .noPresets)
+        let state = AppState.forTests()
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
         return (state, undoManager)

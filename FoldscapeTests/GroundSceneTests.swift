@@ -146,7 +146,7 @@ struct GroundModelTests {
 /// Show Ground, Touch Shape and editing the ground through `AppState`: one undo step each.
 @MainActor
 struct GroundUndoTests {
-    let state = AppState(presetLibrary: .noPresets)
+    let state = AppState.forTests()
     let undoManager = UndoManager.groupedByHand()
 
     init() {

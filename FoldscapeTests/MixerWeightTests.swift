@@ -108,7 +108,7 @@ struct MixerWeightTests {
     // MARK: Undo
 
     @Test func aWeightChangeIsOneUndoStep() {
-        let state = AppState(presetLibrary: .noPresets)
+        let state = AppState.forTests()
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
         undoManager.asOneEvent { state.fillMixerB(named: "B", from: Self.b, actionName: "Fill B") }

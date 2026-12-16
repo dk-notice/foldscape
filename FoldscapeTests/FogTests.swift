@@ -157,7 +157,7 @@ struct FogRenderTests {
 /// Showing fog is one undo step and makes a half-thinned fog whole.
 @MainActor
 struct FogUndoTests {
-    let state = AppState(presetLibrary: .noPresets)
+    let state = AppState.forTests()
     let undoManager = UndoManager.groupedByHand()
 
     init() {

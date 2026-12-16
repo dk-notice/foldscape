@@ -31,19 +31,19 @@ struct EveryDocumentPartTests {
     }
 
     @Test func theWindowKeepsEveryPart() {
-        let state = AppState(presetLibrary: .noPresets)
+        let state = AppState.forTests()
         state.document = Self.changed
         #expect(state.document == Self.changed)
     }
 
     /// Through the bytes Save writes and the path Open takes, then undone and redone.
     @Test func saveOpenAndUndoKeepEveryPart() throws {
-        let saving = AppState(presetLibrary: .noPresets)
+        let saving = AppState.forTests()
         saving.document = Self.changed
         let contents = try SceneFile.contents(from: SceneFile.data(for: saving.fileContents))
         #expect(contents.leftOut.isEmpty)
 
-        let opening = AppState(presetLibrary: .noPresets)
+        let opening = AppState.forTests()
         let undoManager = UndoManager.groupedByHand()
         opening.undoManager = undoManager
         let before = opening.document

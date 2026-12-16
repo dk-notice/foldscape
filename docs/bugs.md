@@ -27,9 +27,3 @@ bugs: they are under "Known limits" on the feature's page in
   `FinalImage` holds both SDR and HDR `MTLTexture`s + CPU copies alive across
   `CGImageDestinationFinalize()` (~1.6 GB peak at 8K HDR) instead of releasing textures right after
   copying.
-- **`UserDefaults.standard` leaks real app preferences into tests** (`Foldscape/UI/AppState.swift`,
-  `FoldscapeTests/TestAppState.swift`): inject `UserDefaults` into `AppState` and pass an ephemeral
-  per-test suite in tests. Also replace fixed temp paths and `Task.sleep(for: .milliseconds(200))`
-  in `FoldscapeTests/FinalRenderTests.swift`, `FoldscapeTests/MovieTests.swift`, and
-  `FoldscapeTests/VideoRenderTests.swift`, and align `SWIFT_DEFAULT_ACTOR_ISOLATION` on the test
-  target in `Foldscape.xcodeproj/project.pbxproj`.

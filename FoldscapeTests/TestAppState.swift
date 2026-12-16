@@ -2,7 +2,24 @@ import Foundation
 @testable import Foldscape
 
 // What the suites that edit through `AppState` share: an app state that never reads the user's
-// real presets, and undo grouped the way one mouse event groups it in the app.
+// real presets or preferences, and undo grouped the way one mouse event groups it in the app.
+
+extension UserDefaults {
+    /// An isolated per-test preferences suite so tests never read or pollute real macOS preferences.
+    static func ephemeral() -> UserDefaults {
+        let name = "io.github.dk-notice.FoldscapeTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
+}
+
+extension AppState {
+    /// An app state isolated from both real user presets and real macOS preferences.
+    static func forTests(userDefaults: UserDefaults = .ephemeral()) -> AppState {
+        AppState(presetLibrary: .noPresets, userDefaults: userDefaults)
+    }
+}
 
 extension PresetLibrary {
     /// Empty preset folders in the temp folder: tests never read the user's real presets.

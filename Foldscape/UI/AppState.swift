@@ -186,28 +186,28 @@ final class AppState {
     /// whether the strip under the picture shows are remembered across launches (in the app's
     /// preferences, not in scene files).
     var showsInspector = true
-    var inspectorTab = InspectorTab(remembered: UserDefaults.standard.string(forKey: "inspectorTab")) {
-        didSet { UserDefaults.standard.set(inspectorTab.rawValue, forKey: "inspectorTab") }
+    var inspectorTab: InspectorTab {
+        didSet { userDefaults.set(inspectorTab.rawValue, forKey: "inspectorTab") }
     }
-    var showsMixer = UserDefaults.standard.object(forKey: "showsMixer") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(showsMixer, forKey: "showsMixer") }
+    var showsMixer: Bool {
+        didSet { userDefaults.set(showsMixer, forKey: "showsMixer") }
     }
     /// Whether the mixer shows its weight per track (step 39), remembered like `showsMixer`.
-    var showsMixerWeights = UserDefaults.standard.bool(forKey: "showsMixerWeights") {
-        didSet { UserDefaults.standard.set(showsMixerWeights, forKey: "showsMixerWeights") }
+    var showsMixerWeights: Bool {
+        didSet { userDefaults.set(showsMixerWeights, forKey: "showsMixerWeights") }
     }
     /// Whether the timeline shows its five lanes under the All keys row (step 38a), remembered
     /// like `showsMixer`.
-    var showsLanes = UserDefaults.standard.object(forKey: "showsTimelineLanes") as? Bool ?? true {
+    var showsLanes: Bool {
         didSet {
-            UserDefaults.standard.set(showsLanes, forKey: "showsTimelineLanes")
+            userDefaults.set(showsLanes, forKey: "showsTimelineLanes")
             if !showsLanes { selectedRow = .allKeys }  // a hidden row's key is never the one deleted
         }
     }
     /// The lanes opened into one row per track (step 40a), remembered like `showsLanes`.
-    var openLanes = Set((UserDefaults.standard.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:))) {
+    var openLanes: Set<Lane> {
         didSet {
-            UserDefaults.standard.set(openLanes.map(\.rawValue).sorted(), forKey: "openTimelineLanes")
+            userDefaults.set(openLanes.map(\.rawValue).sorted(), forKey: "openTimelineLanes")
             if !keyRows.contains(selectedRow) { selectedRow = .allKeys }
         }
     }
@@ -280,9 +280,16 @@ final class AppState {
     var builtInPresets: [Preset] = []
     var userPresets: [Preset] = []
     @ObservationIgnored let presetLibrary: PresetLibrary
+    @ObservationIgnored private let userDefaults: UserDefaults
 
-    init(presetLibrary: PresetLibrary = .standard) {
+    init(presetLibrary: PresetLibrary = .standard, userDefaults: UserDefaults = .standard) {
         self.presetLibrary = presetLibrary
+        self.userDefaults = userDefaults
+        inspectorTab = InspectorTab(remembered: userDefaults.string(forKey: "inspectorTab"))
+        showsMixer = userDefaults.object(forKey: "showsMixer") as? Bool ?? true
+        showsMixerWeights = userDefaults.bool(forKey: "showsMixerWeights")
+        showsLanes = userDefaults.object(forKey: "showsTimelineLanes") as? Bool ?? true
+        openLanes = Set((userDefaults.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:)))
         reloadPresets()
         reloadRecentFiles()
     }

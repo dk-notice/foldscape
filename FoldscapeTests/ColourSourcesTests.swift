@@ -37,12 +37,13 @@ struct ColourSourcesTests {
         #expect(tiny.allSatisfy(\.isFinite) && abs(tiny[0] - 0.5) < 1e-5 && abs(tiny[1] - 0.5) < 1e-5,
                 "tiny positive foldBlend stayed finite and symmetric: \(tiny)")
 
-        // Unequal reflections with a 2-iteration fractal: plane 0 mirrors on iteration 0 and 1,
-        // plane 1 only on iteration 0 -> foldBlend > 0 gives plane 0 the majority while sharing > 0 with plane 1.
+        // Unequal reflections with a 2-iteration fractal: at (-0.2, -0.7, 0.1), both planes mirror
+        // on iteration 0 -> (0.2, 0.7, 0.1) -> scaled to (-0.6, +0.4, -0.8), so only plane 0
+        // mirrors on iteration 1 -> reflections (1.5, 1.0) -> foldBlend > 0 blends smoothly (~0.87 / 0.13).
         var twoIter = Self.fractal
         twoIter.iterations = 2
-        let unequal = try Self.evaluate(at: [[-0.2, -0.05, 0.1]], fractal: twoIter, falloff: 0.5, foldBlend: 0.5)[0].weights
-        #expect(unequal.allSatisfy(\.isFinite) && unequal[0] > unequal[1] && unequal[1] > 0.01,
+        let unequal = try Self.evaluate(at: [[-0.2, -0.7, 0.1]], fractal: twoIter, falloff: 0.5, foldBlend: 0.5)[0].weights
+        #expect(unequal.allSatisfy(\.isFinite) && unequal[0] > unequal[1] && unequal[1] > 0.05,
                 "unequal reflections should blend smoothly without NaN: \(unequal)")
     }
 

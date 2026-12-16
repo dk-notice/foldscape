@@ -173,4 +173,36 @@ struct GlowRenderTests {
         #expect(pixels.contains { $0.r > 100 })
         #expect(pixels.allSatisfy { $0.g == 0 && $0.b == 0 })
     }
+
+    /// Compensating for a preview frame's sub-pixel jitter shifts the sampled glow back onto the
+    /// unjittered image rather than letting it jump with each Halton frame.
+    @Test func glowJitterOffsetAlignsJitteredGlow() throws {
+        let accWidth = 32, accHeight = 32, outWidth = 64, outHeight = 64
+        let accumulation = Self.renderer.makeAccumulation(width: accWidth, height: accHeight, storageMode: .shared)
+        // Put a bright vertical glow stripe at column 16.
+        var pixels = [SIMD4<Float>](repeating: .zero, count: accWidth * accHeight)
+        for y in 0..<accHeight { pixels[y * accWidth + 16] = SIMD4(0, 0, 0, 1) }
+        accumulation.replace(region: MTLRegionMake2D(0, 0, accWidth, accHeight), mipmapLevel: 0,
+                             withBytes: pixels, bytesPerRow: accWidth * MemoryLayout<SIMD4<Float>>.stride)
+
+        func present(offset: SIMD2<Float>) throws -> PixelImage {
+            let output = try #require(Self.renderer.device.makeTexture2D(
+                Renderer.pixelFormat, width: outWidth, height: outHeight, usage: .shaderWrite, storageMode: .shared))
+            let commandBuffer = try #require(Self.renderer.commandQueue.makeCommandBuffer())
+            let post = Post(exposure: 0, toneMap: .none, glow: Glow(isShown: true, strength: 1, size: 0.02, colour: [1, 0, 0]))
+            Self.renderer.encodePresent(from: accumulation, sampleCount: 1, into: output, on: commandBuffer,
+                                        debugView: .shaded, post: post, glowJitterOffset: offset)
+            commandBuffer.commit()
+            commandBuffer.waitUntilCompleted()
+            return PixelImage(texture: output)
+        }
+        let unshifted = try present(offset: .zero)
+        let shifted = try present(offset: SIMD2(0.5, 0))
+        // Shifting by +0.5 accumulation texel (+1 output pixel) moves the stripe's red peak left by 1 pixel.
+        func peakX(_ image: PixelImage) -> Int {
+            let row = (outHeight / 2) * outWidth
+            return (0..<outWidth).max { image.bytes[4 * (row + $0) + 2] < image.bytes[4 * (row + $1) + 2] } ?? 0
+        }
+        #expect(peakX(shifted) == peakX(unshifted) - 1, "unshifted \(peakX(unshifted)), shifted \(peakX(shifted))")
+    }
 }

@@ -67,6 +67,25 @@ struct SafeDistanceTests {
         }
     }
 
+    /// Extreme sphere-fold settings (inner radius 0, outer 4, scale 3, 20 iterations) grow `stretch`
+    /// past float32 max without a bailout; every pixel of the rendered picture must stay finite.
+    @MainActor
+    @Test func extremeSphereFoldRendersWithoutNaN() {
+        var scene = SceneModel()
+        scene.fractal.iterations = 20
+        scene.fractal.scale = 3
+        scene.fractal.boxFold = true
+        scene.fractal.boxFoldLimit = 0.5
+        scene.fractal.sphereFold = true
+        scene.fractal.sphereInnerRadius = 0
+        scene.fractal.sphereOuterRadius = 4
+        let values = ReferenceImageTests.renderer.renderAccumulation(
+            width: 64, height: 64, samples: 1, scene: scene, debugView: .shaded
+        ).rgbaFloats()
+        let nonFinite = values.count { !$0.isFinite }
+        #expect(nonFinite == 0, "\(nonFinite) non-finite floats in extreme sphere-fold render")
+    }
+
     /// Per start point: the nearest distance, as a share of its estimate, at which a point inside
     /// the shape was found (1: none).
     static func nearestInside(for fractal: Fractal, _ gpu: BoundingBallTests.GPU) throws -> [Float] {

@@ -216,6 +216,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                    exposureScale: Float(look.post.exposureScale), on: commandBuffer)
             presented.sampleCount = 1
             presented.denoised = previewDenoiser.output
+            presented.glowJitterOffset = SIMD2(0.5, 0.5) - jitter
             previewHistoryIsValid = true
             sampleCount = 0  // each frame stands alone; the count below makes it 1
         } else {
@@ -235,7 +236,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                      jitter: SIMD2(0.5, 0.5), resetHistory: sampleCount == 0,
                                      exposureScale: Float(look.post.exposureScale), on: commandBuffer)
                 presented.denoised = stillDenoiser.output
-                presented.denoisedSampleCount = sampleCount + 1
+                presented.denoisedSampleCount = 1
                 presented.denoisedWeight = weight
             }
             previewHistoryIsValid = false  // the preview denoiser missed this frame
@@ -258,6 +259,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         var denoised: MTLTexture?
         var denoisedSampleCount = 1
         var denoisedWeight: Float = 1
+        var glowJitterOffset: SIMD2<Float> = .zero
     }
     private var lastPresented: Presented?
 
@@ -265,7 +267,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         renderer.encodePresent(from: presented.accumulation, sampleCount: presented.sampleCount, into: output,
                                on: commandBuffer, debugView: presented.debugView, post: presented.look.post,
                                headroom: presented.look.headroom, denoised: presented.denoised, denoisedSampleCount: presented.denoisedSampleCount,
-                               denoisedWeight: presented.denoisedWeight)
+                               denoisedWeight: presented.denoisedWeight, glowJitterOffset: presented.glowJitterOffset)
         lastPresented = presented
     }
 

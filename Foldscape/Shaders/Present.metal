@@ -101,6 +101,21 @@ static float grain(uint2 pixel, float size)
     return dot(w, values) / length(w);
 }
 
+// Half-float max is 65,504; clamp below it with headroom so rgba16Float outputs (MetalFX
+// denoiser, OpenEXR) and tone-curve divisions never produce +INF or NaN.
+constant float halfFloatCap = 65000.0;
+
+// Turns the running sample sum into a finite, half-float-safe average for MetalFX, so bright
+// specular highlights or large sample counts never overflow its rgba16Float output.
+kernel void prepareDenoiserInput(texture2d<float, access::read> accumulation [[texture(0)]],
+                                 texture2d<float, access::write> input [[texture(1)]],
+                                 constant uint& sampleCount [[buffer(0)]],
+                                 uint2 pixel [[thread_position_in_grid]])
+{
+    float3 average = accumulation.read(pixel).rgb / float(max(sampleCount, 1u));
+    input.write(float4(clamp(average, 0.0, halfFloatCap), 1.0), pixel);
+}
+
 // MARK: The pass
 
 // The finished light at `position` (0…1 across the output): the average of the samples,
@@ -173,7 +188,10 @@ kernel void presentImage(texture2d<float, access::sample> accumulation [[texture
     // tone curve, like light.
     if (any(present.glowLight > 0.0)) {
         constexpr sampler smooth(coord::normalized, filter::linear, address::clamp_to_edge);
-        colour += present.glowLight * accumulation.sample(smooth, position).a / float(present.sampleCount);
+        float2 glowPos = any(present.glowJitterOffset != 0.0)
+            ? position + present.glowJitterOffset / float2(accumulation.get_width(), accumulation.get_height())
+            : position;
+        colour += present.glowLight * accumulation.sample(smooth, glowPos).a / float(present.sampleCount);
     }
     // Vignette: the reference shader's falloff, 1 in the middle to 0.45 at the corners, raised
     // to a power so 0 is off and 2 is twice as many stops. Applied to light (before the tone
@@ -183,10 +201,10 @@ kernel void presentImage(texture2d<float, access::sample> accumulation [[texture
         colour *= pow(0.45 + 0.55 * pow(edge, 0.2), present.vignette);
     }
     if (present.output == PresentOutputSceneLight) {
-        output.write(float4(colour, 1.0), pixel);
+        output.write(float4(clamp(colour, 0.0, halfFloatCap), 1.0), pixel);
         return;
     }
-    colour = toneCurve(colour, present.toneCurve);
+    colour = toneCurve(clamp(colour, 0.0, halfFloatCap), present.toneCurve);
 
     float3 screen = encodeSRGB(colour);
     // Lift, gamma, gain (Model/Grade): shadows, midtones, highlights, per channel.

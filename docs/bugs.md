@@ -12,23 +12,6 @@ bugs: they are under "Known limits" on the feature's page in
 ## Step 48 checklist (from 2026-12-15 fresh-eyes review)
 
 ### GPU & shader bugs
-- **`sphereFold` float32 overflow → `NaN` black pixels / 256-step stall**
-  (`Foldscape/Shaders/DistanceEstimate.h`, `Foldscape/Shaders/Marcher.h`): `sphereFold()` can push
-  `stretch` and `p` past float32 max on valid `inner`/`outer` settings, poisoning `accumulation`
-  (and MetalFX history) with `NaN` or causing false hits when `stretch` hits `+INF`. Needs an
-  escape/stretch bailout inside `iterate()`.
-- **`rgba16Float` overflow → `+INF`/`NaN` black pixels in MetalFX and OpenEXR**
-  (`Foldscape/Renderer/Denoiser.swift`, `Foldscape/Shaders/Present.metal`,
-  `Foldscape/Renderer/FinalImage.swift`): bright specular or close-headlight sums can exceed
-  half-float max (`65,504`) in `Denoiser.output` and unclamped OpenEXR output, turning pixels black
-  under tone mapping or writing `+INF` to EXR. Clamp to finite half-float headroom.
-- **Unprotected `NaN` / divide-by-zero paths:**
-  - `Foldscape/Renderer/Renderer+SurfaceProbe.swift`: `cross(direction, SIMD3(0, 1, 0))` produces
-    `NaN` on vertical rays near viewport edges at high pitch; use `camera.up` or a fallback axis.
-  - `Foldscape/Shaders/Marcher.h`: `surfaceNormal()` calls `normalize()` without a zero-length guard
-    on ties/plateaus.
-  - `Foldscape/Shaders/Guides.h`: `imagePosition()` divides by `ahead` without guarding `ahead == 0`
-    for the current camera.
 - **Silent GPU error handling:**
   - `Foldscape/Renderer/FinalRender.swift`: `save()` silently returns without error if
     `accumulation` is `nil`.
@@ -41,14 +24,6 @@ bugs: they are under "Known limits" on the feature's page in
   `jobPixels` starts at `4,000,000` (~16 tiles), which can trip the GPU watchdog on heavy scenes or
   base Apple Silicon before adaptive sizing kicks in. Start at 1 tile (`262,144` px) and ramp via
   the existing `×2` adaptation.
-- **Bounce-ray `tolerance` inherited from ground hits** (`Foldscape/Shaders/PathTracer.h`):
-  `tolerance` is computed once on `bounce == 0` and reused with `coneAngle = 0` on later bounces.
-  Grazing a shiny foreground ground shrinks `tolerance` so reflected fractal rays crawl to
-  `maxBounceSteps` (slow + dark artifacts); distant ground hits blow up `4 * tolerance` and blur
-  reflections.
-- **Denoised preview glow jitter** (`Foldscape/Shaders/Present.metal`,
-  `Foldscape/Renderer/ViewportRenderer.swift`): MetalFX un-jitters RGB, but `accumulation.a` (glow)
-  is sampled directly with bilinear filtering, visibly jittering while orbiting with Denoise on.
 
 ### Swift lifecycle, concurrency & model bugs
 - **Autosave cancellation race recreates backup on clean quit**

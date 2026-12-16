@@ -284,6 +284,10 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
         history.orbit += orbitWeight * length(p);
         orbitWeights += orbitWeight;
         orbitWeight *= orbitFalloff;
+        // With the sphere fold on, a tiny inner radius can grow `stretch` by up to 1.6e13 per
+        // iteration, overflowing float32 into +INF (false hits or NaN in d / stretch). Bail out
+        // while both `stretch` and |p|² still have headroom for another iteration.
+        if (boxAndSphereFolds && (stretch > 1e20 || dot(p, p) > 1e18)) break;
     }
     history.orbit /= max(orbitWeights, 1e-6);
     float d;

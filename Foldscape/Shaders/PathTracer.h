@@ -171,19 +171,19 @@ static float3 surfaceColour(float3 p, float3 normal, constant FractalUniforms& f
 // A shadow ray: does anything (the ground, or the shape before it leaves the bounding ball)
 // block the way from `origin` to the sky? Hard-edged, but each sample aims at a different
 // point on the sun, so the average is soft.
-static bool reachesSky(Ray ray, constant FractalUniforms& fractal, constant GroundUniforms& ground, float tolerance,
-                       thread RandomStream& random)
+static bool reachesSky(Ray ray, constant FractalUniforms& fractal, constant GroundUniforms& ground, float coneAngle,
+                       float tolerance, thread RandomStream& random)
 {
     if (groundBlocks(ray.origin, ray.direction, noGround, ground, random)) return false;
-    return march(ray, fractal, 0.0, tolerance, maxBounceSteps).end == MarchEnd::leftBounds;
+    return march(ray, fractal, coneAngle, tolerance, maxBounceSteps).end == MarchEnd::leftBounds;
 }
 
 // A shadow ray towards a point light `distance` away: does anything block the way before it?
 static bool reachesPoint(Ray ray, float distance, constant FractalUniforms& fractal, constant GroundUniforms& ground,
-                         float tolerance, thread RandomStream& random)
+                         float coneAngle, float tolerance, thread RandomStream& random)
 {
     if (groundBlocks(ray.origin, ray.direction, distance, ground, random)) return false;
-    March marched = march(ray, fractal, 0.0, tolerance, maxBounceSteps);
+    March marched = march(ray, fractal, coneAngle, tolerance, maxBounceSteps);
     switch (marched.end) {
         case MarchEnd::leftBounds: return true;
         case MarchEnd::startedInside: return false;
@@ -200,13 +200,13 @@ static bool reachesPoint(Ray ray, float distance, constant FractalUniforms& frac
 // a spotlight's "spot size" and "blend" do in Blender. `towards` reports where this sample's
 // light came from, for a surface with a shine (Gloss.h).
 static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 origin, float3 normal,
-                         constant FractalUniforms& fractal, constant GroundUniforms& ground, float tolerance,
-                         thread RandomStream& random, thread float3& towards)
+                         constant FractalUniforms& fractal, constant GroundUniforms& ground, float coneAngle,
+                         float tolerance, thread RandomStream& random, thread float3& towards)
 {
     if (extra.kind == LightKindDirectional) {
         towards = towardsLight(extra.direction, extra.cosRadius, random);
         float facing = dot(normal, towards);
-        if (facing > 0.0 && reachesSky(Ray{origin, towards}, fractal, ground, tolerance, random)) return extra.light * facing;
+        if (facing > 0.0 && reachesSky(Ray{origin, towards}, fractal, ground, coneAngle, tolerance, random)) return extra.light * facing;
         return 0.0;
     }
     // A bulb with a width (a headlight carried ahead of the camera, step 29b): each sample aims
@@ -231,7 +231,7 @@ static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 or
     float beam = saturate((dot(-fromSurface, extra.axis) / max(length(fromSurface), 1e-20) - extra.beamCosOuter)
                           / max(extra.beamCosInner - extra.beamCosOuter, 1e-5));
     beam = beam * beam * (3.0 - 2.0 * beam);
-    if (beam <= 0.0 || !reachesPoint(Ray{origin, towards}, distance, fractal, ground, tolerance, random)) return 0.0;
+    if (beam <= 0.0 || !reachesPoint(Ray{origin, towards}, distance, fractal, ground, coneAngle, tolerance, random)) return 0.0;
     float reference2 = extra.referenceDistance * extra.referenceDistance;
     float nearness = reference2 / max(dot(fromSurface, fromSurface), 0.01 * reference2);
     // A real lamp is `nearness` itself; untouched then, so such a picture keeps every bit.
@@ -262,7 +262,8 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
     firstHit = FirstHit{false, ray.origin, -ray.direction, insideColour, 0.0, 1.0, 0.0};
     float3 light = 0.0;
     float3 throughput = 1.0;  // the share of light leaving the current surface that reaches the camera
-    float tolerance = 0.0;    // the camera ray's hit width, reused by every later ray
+    float tolerance = 0.0;    // the camera ray's hit width (or the first fractal hit's after a shiny ground)
+    bool fromShinyGround = false;  // bounce leaving a shiny ground marches with the pixel cone instead
     // How blurred the path is so far, as a facet spread α: 0 from the camera, 1 once it has
     // made a matte bounce, otherwise the largest spread of its mirror bounces (their α, widened
     // by Glitter smoothing where the surface bends within the pixel). Lights' highlights met
@@ -270,7 +271,13 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
     float blur = 0.0;
     uint bounces = min(lighting.bounces, uint(MaxBounces));
     for (uint bounce = 0; bounce < bounces; bounce++) {
-        if (bounce > 0) marched = march(ray, fractal, 0.0, tolerance, maxBounceSteps);
+        if (bounce > 0) {
+            // Rays leaving a shiny ground march with the pixel's cone angle so grazing foreground
+            // hits don't crawl to maxBounceSteps and distant hits don't blur reflections.
+            marched = fromShinyGround
+                ? march(ray, fractal, pixelAngle, 0.0, maxBounceSteps)
+                : march(ray, fractal, 0.0, tolerance, maxBounceSteps);
+        }
         if (marched.end == MarchEnd::startedInside) {
             // Tone mapped with the rest of the picture, so a little brighter than in the debug views.
             if (bounce == 0) return insideColour;
@@ -289,7 +296,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
 
         float t = onGround ? tGround : marched.t;
         float3 p = ray.origin + t * ray.direction;
-        if (bounce == 0) tolerance = normalOffset(t, p, pixelAngle);
+        if (bounce == 0 || (fromShinyGround && !onGround)) tolerance = normalOffset(t, p, pixelAngle);
         float3 normal = onGround ? groundNormal : surfaceNormal(p, fractal, tolerance);
         float2 finish = float2(material.roughness, material.metal);
         float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, fractal, material, finish);
@@ -346,7 +353,16 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             firstHit.roughness = mix(1.0, firstHit.roughness, clearance);
         }
         // Start the next rays a few tolerances off the surface, so they don't hit it at once.
-        float3 origin = p + 4.0 * tolerance * normal;
+        // A shiny ground is an exact plane: cap its lift so distant hits don't shift reflections
+        // into midair, and let its shadow/reflection rays march with the pixel cone. Matte ground
+        // keeps its own statements unchanged (`state.md`).
+        bool shinyGround = onGround && glossy;
+        float3 origin = shinyGround
+            ? p + max(1e-5 * (1.0 + length(p)), min(4.0 * tolerance, 1e-3 * (1.0 + length(p)))) * normal
+            : p + 4.0 * tolerance * normal;
+        float shadowCone = shinyGround ? pixelAngle : 0.0;
+        float shadowTolerance = shinyGround ? 0.0 : tolerance;
+        fromShinyGround = shinyGround;
         Gloss gloss, coat;
         float spread = 0.0, coatSpread = 0.0;
         // Glitter smoothing (step 31c): where the surface bends within the pixel, the pixel
@@ -377,7 +393,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         if (any(lighting.sunLight > 0.0)) {
             float3 sunward = towardsLight(lighting.sunDirection, lighting.sunCosRadius, random);
             float facing = dot(normal, sunward);
-            if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, lighting.ground, tolerance, random)) {
+            if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, lighting.ground, shadowCone, shadowTolerance, random)) {
                 // Two statements on purpose, here and below, with the matte one as it always was.
                 // Written as one (`glossy ? … : albedo`) the matte pictures changed in a few
                 // pixels' last bits (4 of the 55 docs pictures, by up to 7 of 255): most likely
@@ -396,7 +412,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             if (all(lighting.lights[i].light <= 0.0)) continue;
             float3 towards;
             float3 arriving = extraLight(lighting.lights[i], p, origin, normal, fractal, lighting.ground,
-                                         tolerance, random, towards);
+                                         shadowCone, shadowTolerance, random, towards);
             if (coated) {
                 if (any(arriving > 0.0)) {
                     float3 below = glossy ? reflected(gloss, towards) : albedo;

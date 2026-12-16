@@ -39,8 +39,9 @@ static float2 imagePosition(float3 v, float w, constant CameraUniforms& camera)
 {
     float3 fromCamera = v - w * camera.position;
     float ahead = dot(fromCamera, camera.forward);
-    float2 ndc = float2(dot(fromCamera, camera.right) / camera.aspect, dot(fromCamera, camera.up))
-                 / (ahead * camera.tanHalfFieldOfView);
+    float denom = ahead * camera.tanHalfFieldOfView;
+    if (abs(denom) < 1e-20) return float2(0.5);
+    float2 ndc = float2(dot(fromCamera, camera.right) / camera.aspect, dot(fromCamera, camera.up)) / denom;
     return float2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
 }
 
@@ -69,8 +70,9 @@ static float2 motion(FirstHit hit, float3 rayDirection, constant CameraUniforms&
     float3 v = hit.hitSurface ? hit.position : rayDirection;
     float w = hit.hitSurface ? 1.0 : 0.0;
     float aheadBefore = dot(v - w * previousCamera.position, previousCamera.forward);
+    float aheadNow = dot(v - w * camera.position, camera.forward);
     float minimumAhead = hit.hitSurface ? previousCamera.near : 0.01;  // a direction: cos of the angle
-    if (aheadBefore < minimumAhead) return 0.0;
+    if (aheadBefore < minimumAhead || aheadNow < 1e-6) return 0.0;
     return imagePosition(v, w, previousCamera) - imagePosition(v, w, camera);
 }
 

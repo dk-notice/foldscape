@@ -20,7 +20,8 @@ extension PresentUniforms {
     /// headroom (1 for an ordinary screen or an offscreen render). `height` is the output's,
     /// for the grain's size.
     nonisolated init(sampleCount: Int, debugView: DebugView, denoisedWeight: Float, denoisedSampleCount: Int,
-                     post: Post, headroom: Float, output: PresentOutput, height: Int) {
+                     post: Post, headroom: Float, output: PresentOutput, height: Int,
+                     glowJitterOffset: SIMD2<Float> = .zero) {
         self.init(sampleCount: UInt32(clamping: max(sampleCount, 1)), debugView: debugView,
                   denoisedWeight: denoisedWeight,
                   denoisedSampleCount: UInt32(clamping: max(denoisedSampleCount, 1)),
@@ -35,6 +36,7 @@ extension PresentUniforms {
                   headroom: max(headroom, 1),
                   output: output,
                   grainSize: max(Float(height) / Float(GrainReferenceHeight), 1),
-                  glowLight: post.glow.isShown ? simd_float3(post.glow.colour * post.glow.strength) : .zero)
+                  glowLight: post.glow.isShown ? simd_float3(post.glow.colour * post.glow.strength) : .zero,
+                  glowJitterOffset: glowJitterOffset)
     }
 }

@@ -207,13 +207,13 @@ final class Renderer {
     func encodePresent(from accumulation: MTLTexture, sampleCount: Int, into output: MTLTexture,
                        on commandBuffer: MTLCommandBuffer, debugView: DebugView, post: Post, headroom: Float = 1,
                        denoised: MTLTexture? = nil, denoisedSampleCount: Int = 1, denoisedWeight: Float = 1,
-                       mode: PresentOutput = .picture) {
+                       mode: PresentOutput = .picture, glowJitterOffset: SIMD2<Float> = .zero) {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         // `SettingReachesGPUTests.sent` builds these uniforms the same way: a new one goes there too.
         var present = PresentUniforms(sampleCount: sampleCount, debugView: debugView,
                                       denoisedWeight: denoised == nil ? 0 : denoisedWeight,
                                       denoisedSampleCount: denoisedSampleCount, post: post, headroom: headroom,
-                                      output: mode, height: output.height)
+                                      output: mode, height: output.height, glowJitterOffset: glowJitterOffset)
         encoder.setComputePipelineState(presentPipeline)
         encoder.setTexture(accumulation, index: 0)
         encoder.setTexture(output, index: 1)

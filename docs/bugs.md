@@ -47,6 +47,14 @@ bugs: they are under "Known limits" on the feature's page in
   `jobPixels` starts at `4,000,000` (~16 tiles), which can trip the GPU watchdog on heavy scenes or
   base Apple Silicon before adaptive sizing kicks in. Start at 1 tile (`262,144` px) and ramp via
   the existing `×2` adaptation.
+- **Bounce-ray `tolerance` inherited from ground hits** (`Foldscape/Shaders/PathTracer.h`):
+  `tolerance` is computed once on `bounce == 0` and reused with `coneAngle = 0` on later bounces.
+  Grazing a shiny foreground ground shrinks `tolerance` so reflected fractal rays crawl to
+  `maxBounceSteps` (slow + dark artifacts); distant ground hits blow up `4 * tolerance` and blur
+  reflections.
+- **Denoised preview glow jitter** (`Foldscape/Shaders/Present.metal`,
+  `Foldscape/Renderer/ViewportRenderer.swift`): MetalFX un-jitters RGB, but `accumulation.a` (glow)
+  is sampled directly with bilinear filtering, visibly jittering while orbiting with Denoise on.
 
 ### Swift lifecycle, concurrency & model bugs
 - **Autosave cancellation race recreates backup on clean quit**
@@ -87,6 +95,13 @@ bugs: they are under "Known limits" on the feature's page in
 - **Drag-rate JSON serialization on keyframed tracks** (`Foldscape/UI/KeyChangeCache.swift`): every
   slider drag tick on a keyed track triggers `JSONEncoder`/`JSONSerialization` round-trips on the
   main thread; skip live diffing while `beforeDrag != nil`.
+- **Unreleased `Denoiser` VRAM & peak RAM in `FinalImage`**
+  (`Foldscape/Renderer/ViewportRenderer.swift`, `Foldscape/Renderer/FinalImage.swift`):
+  `previewDenoiser` and `stillDenoiser` (~500+ MB on large Retina windows) stay allocated forever
+  even when Denoise is off, in debug views, or after `stillDenoiser` fades out at 128 samples;
+  `FinalImage` holds both SDR and HDR `MTLTexture`s + CPU copies alive across
+  `CGImageDestinationFinalize()` (~1.6 GB peak at 8K HDR) instead of releasing textures right after
+  copying.
 - **`UserDefaults.standard` leaks real app preferences into tests** (`Foldscape/UI/AppState.swift`,
   `FoldscapeTests/TestAppState.swift`): inject `UserDefaults` into `AppState` and pass an ephemeral
   per-test suite in tests. Also replace fixed temp paths and `Task.sleep(for: .milliseconds(200))`

@@ -43,10 +43,13 @@ don't change the render.
 ## How it works
 
 **The same kernel, in tiles.** A final render gives a frozen copy of the scene to the window's
-renderer, in 512 × 512 tiles. One GPU job holds about 60 ms of work: short enough that macOS never
+renderer, in 512 × 512 tiles. One GPU job starts at 1 tile (so heavy scenes never trip the GPU
+watchdog on the first batch) and ramps up towards about 60 ms of work: short enough that macOS never
 cancels it as stuck, and that the window's frames fit in between. After each job the next one's
 size is adjusted towards 60 ms. Every tile gets sample 1, then every tile sample 2, and so on, so
-the picture is even whenever it stops.
+the picture is even whenever it stops. During save, `FinalImage.Picture.takeImage()` releases each
+GPU texture immediately after copying pixels to CPU memory so GPU textures aren't held across
+ImageIO compression.
 
 **Tiles never show.** Each pixel's random numbers come from its place in the whole picture and the
 sample number, never from the tile. A tiled render is exactly what one untiled pass would give, bit
@@ -80,7 +83,7 @@ included; [Lens and post](lens-and-post.md)):
 | PNG | 8-bit sRGB: the window's picture with HDR highlights off. Scene inside. |
 | PNG 16-bit | The same in 16 bits per color: no banding if it is edited heavily elsewhere. Scene inside. |
 | HDR (HEIC) | The 16-bit picture as the base, plus a gain map made from the same picture with highlights up to 4 × white (the window's limit). Preview and Photos show the highlights on an HDR screen and the ordinary picture elsewhere. Quality 0.95. Scene inside. |
-| OpenEXR | Half float, linear sRGB: the light before the tone curve (exposure, glow, vignette and chromatic aberration only), nothing clipped, for finishing in another app. The scene goes beside it as `name.exr.json`. |
+| OpenEXR | Half float, linear sRGB: the light before the tone curve (exposure, glow, vignette and chromatic aberration only), clamped to finite half-float headroom (`65,000`) so highlights never write `+INF`, for finishing in another app. The scene goes beside it as `name.exr.json`. |
 
 For the HDR file the base image is Foldscape's own: left to itself, ImageIO tone maps the HDR
 picture its own way, which came out noticeably darker.
@@ -108,7 +111,9 @@ both are seen at the same size.
 
 - `FinalRenderTests`: a tiled render with ragged edge tiles equals one untiled pass; a PNG equals
   the offscreen picture (with grain and vignette) and carries its scene; Stop keeps whole samples;
-  Cancel while paused throws and keeps nothing; every format writes its file (PNG 16-bit within
+  Cancel while paused throws and keeps nothing; saving before `run()` throws `notRendered`;
+  `startFinalRender` clears stale `unsavedFinalRender` and retry-save guards overlapping calls;
+  `FinalImage.Picture.takeImage()` drops its GPU texture after copying; every format writes its file (PNG 16-bit within
   1/255 of the PNG, HEIC within 2/255 on average with a gain map present, EXR values past white and
   its scene beside it).
 - `GrainSizeTests`: grain is one pixel up to 1800 pixels tall (a short picture matches the top of a

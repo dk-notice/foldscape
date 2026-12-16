@@ -6,7 +6,7 @@ checked and why it is built that way (its "Decisions") is on its page in `docs/f
 detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-02 each step also
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
-**Status:** Part 1 (steps 0–14) is `v1.0`; Batch 1 is `v1.1`, Batch 2 is `v1.2`, Batch 3 (Materials) is `v1.3`, Batch 4 (timeline lanes) is `v1.4`, and step 47a (box and sphere folds) is on `main`. On 2026-12-15 the roadmap was reset after a fresh-eyes review to focus on matte mineral/organic/architectural KIFS photography, solid shape-morph loops, and visual discovery (Steps 48–51 below).
+**Status:** Part 1 (steps 0–14) is `v1.0`; Batch 1 is `v1.1`, Batch 2 is `v1.2`, Batch 3 (Materials) is `v1.3`, Batch 4 (timeline lanes) is `v1.4`, and steps 47a and 48 are complete. On 2026-12-15 the roadmap was reset after a fresh-eyes review to focus on matte mineral/organic/architectural KIFS photography, solid shape-morph loops, and visual discovery (Steps 48–51 below).
 
 ## Finished steps
 
@@ -76,6 +76,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 40d | Batch 4's end checks (below): every doc read against the code and corrected; the Bounces tooltip counted one bounce too many; a file with an unknown ground Shape or Pattern opens with the default; three timeline bugs fixed (reopening the open file brings its keys' saved views; an edit a hair off a key starts from that key; a half-typed number is sent before the cursor moves), three more in `bugs.md`; Metal validation clean |
 | Bug | A file with a damaged timeline key or mixer: only the damaged part is left out, an alert says what, and the window opens Untitled so Save can't write over the file without it (also for a restored crash backup); a test that a new document part is stored, saved and undone ([Files and presets](features/files-and-presets.md)) |
 | 47a | Box and sphere folds: two optional folds after the planes in every iteration (the Mandelbox's own), with Fold limit and Inner and Outer radius; the sphere fold's stretch tracked per point and stepped at 0.9; their own function constant, so shapes without them render byte-identical and no slower; Mandelbox starting values, bars chosen on range sheets; a test that the distance doesn't overshoot ([Shape](features/shape.md)) |
+| 48 | Cleanup, bug fixes & license hygiene: removed 4 third-party Shadertoy GLSL files; `sphereFold` overflow bailout, finite half-float clamp before MetalFX and OpenEXR, `NaN`/zero-length/vertical-ray guards, shiny-ground bounce tolerance, preview glow un-jitter, GPU error checks, 1-tile `FinalRender` start; autosave quit cancellation, `MovieWriter` backpressure/cancellation, final-render retry guard, `NumberField` commit races, wheel-move save race, `placeGround` cancellation, `NaN`-safe `clamped`, `SceneFile` `DecodingError`, monotonic `Playback`; test `UserDefaults`/temp-dir isolation and `SWIFT_DEFAULT_ACTOR_ISOLATION`; idle `MTKView` pause, launch prewarm fix, drag-rate `KeyChangeCache` deferral, denoiser VRAM & `FinalImage` texture release; portable `.githooks/pre-push` hook |
 
 ## Batch-end checks
 

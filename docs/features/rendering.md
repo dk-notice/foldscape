@@ -42,7 +42,9 @@ window's size with the last frame's. Any change restarts the picture, as a previ
 view. Post settings (except the glow's Show and Size, and its Strength to or from 0) and HDR
 don't ([Lens and post](lens-and-post.md)), and nor does the Samples
 target: raising it carries on from the current count. Once nothing has changed for 0.15 s, it
-starts again at full size and adds one sample per frame up to the target, then stops drawing.
+starts again at full size and adds one sample per frame up to the target, then pauses the
+`MTKView` display link so the CPU and GPU rest with zero idle wakeups until any scene, view,
+drag, resize or display change wakes it.
 
 **The preview** renders half the window's width and height (a quarter of the pixels), and smaller
 (44, 40, 36 or 33 %) when a moving frame takes more than 15 ms, the time that still makes 60 frames
@@ -101,7 +103,7 @@ flight were measured and dropped: the numbers are under Decisions, below.
 - `FurnaceTests`: a white shape under a uniform white sky disappears; a grey one reflects half.
 - `DenoiserTests`: one denoised sample is much closer to a 256-sample render than one raw sample
   (measured 6.2 against 10.2; the test allows up to 0.75 ×); the fade goes from all denoised at 1
-  sample to raw from 128.
+  sample to raw from 128; extreme highlight sums stay finite through both MetalFX and OpenEXR.
 - `GuideImageTests`: the motion and depth guides match camera maths done in `Double` on the CPU, and
   the matrices given to MetalFX reproduce them.
 - `PreviewSizeTests`: stays at half size when fast, shrinks just enough, never below a third, waits
@@ -175,10 +177,13 @@ flight were measured and dropped: the numbers are under Decisions, below.
   and the surface's roughness (the Roughness slider's, or a per-color finish's; roughened on rippled water) (whether MetalFX wants that or its square is not in its
   header: a guess). Under a coat the roughness written moves from the surface's towards the sharper of the coat's (at most 0.7) and the surface's, by the Coat amount, and a non-metal's mirror color fades with that roughness: a coat over a matte surface writes the coat's 4 % × Coat, or less once that roughness passes 0.7 (Coat below about ⅓ at the default Coat roughness) ([Surface](surface.md)). Fog fades all of it towards "no shine", as it fades the color (steps 6, 30a). It also wants a 1 × 1 exposure texture holding the post exposure.
   (step 6)
-- **The present pass divides the denoiser's output by the sample count.** `preExposure` (the number
-  of samples in the colour sum) only keeps MetalFX's memory consistent between frames; the output
-  comes back scaled like the input. Without the division the first try was 118 of 255 steps too
-  bright. (step 6)
+- **The denoiser averages and clamps its input to finite half-float headroom (`65,000`) before
+  MetalFX (`prepareDenoiserInput`, `preExposure = 1`).** Passing the raw running sum with
+  `preExposure = sampleCount` caused bright specular highlights or large sample counts to overflow
+  MetalFX's `rgba16Float` output (`65,504` max) into `+INF`/`NaN` black pixels. Unused denoiser
+  instances are also released when Denoise is off, in debug views, or once the still denoiser fades
+  out at 128 samples; during denoised preview the glow channel's sample coordinate is un-jittered
+  (`PresentUniforms.glowJitterOffset`) to stay locked to MetalFX's un-jittered RGB. (steps 6, 48)
 - **Motion vectors point from this frame back to the last** (conventions in
   [math.md](../math.md#guide-images)). Measured while orbiting, 12 frames, error against a clean
   render: 7.8 this way, 12.7 reversed, 12.0 with none. A point that was beside or behind last

@@ -13,6 +13,16 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## From the latest changes
 
+- [ ] **Idle power after convergence (Step 48).** Open Foldscape, wait until the bottom-left readout
+  says `done`, then check Activity Monitor's CPU % / Idle Wake Ups for Foldscape. *You should see*
+  near-zero CPU and idle wakeups; dragging the viewport, editing a post slider, resizing, or playing
+  the timeline wakes rendering immediately. → `docs/features/rendering.md`
+- [ ] **Denoised preview glow stability (Step 48).** Camera tab, Glow: turn Show glow on with Denoise
+  on, then orbit smoothly. *You should see* the glow stay locked to the fractal's edges without
+  sub-pixel jumping. → `docs/features/rendering.md`
+- [ ] **Render dialog number commit (Step 48).** Open Render Final Image (⌘R), pick Custom size,
+  type a new width (without pressing Return), and click Render… right away. *You should see* the
+  newly typed width used instead of the old one. → `docs/features/final-render.md`
 - [ ] **Box and sphere folds through the mixer.** Shape tab, Box and Sphere Folds: turn both on, save
   the scene as a preset, Reset the section (both off), then fill mixer B with that preset and drag the
   mix from 0 towards 1. *You should see* the shape change at once as the mix leaves 0 (the box fold

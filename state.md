@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-15 (fresh-eyes review + roadmap reset to Steps 48–51)
+Updated: 2026-12-15 (Step 48 complete on `step-48-cleanup`, awaiting merge to `main`)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -26,9 +26,10 @@ Keeping it short without losing anything:
   (Tamas Melykuti's Kaleo gallery — matte mineral/coral/stone KIFS macro photography and smooth
   non-vanishing shape-morph loops), the upcoming plan in `docs/plan.md` is now four steps toward
   `v2.0`:
-  - **Next: Step 48** — cleanup, Priority 1/2 bug fixes (`docs/bugs.md`), and removing the 4
-    third-party Shadertoy GLSL files from `reference/shadertoy/`.
-  - **Step 49** — per-plane fold offsets + solid (non-vanishing) Mixer/Timeline plane matching
+  - **Step 48 (complete on `step-48-cleanup`, awaiting merge)** — cleanup, Priority 1/2 bug fixes
+    (`docs/bugs.md` clear), license hygiene (removed 4 third-party Shadertoy GLSL files), test
+    isolation, idle `MTKView` pause / VRAM & texture release, and portable `.githooks/pre-push` hook.
+  - **Next: Step 49** — per-plane fold offsets + solid (non-vanishing) Mixer/Timeline plane matching
     (plus 47b Mandelbox only if sheets show it adds distinct shapes).
   - **Step 50** — emissive surface colors (glowing crevices/cores) + structural gradient sources
     (cavity-to-tip trap, fold-plane crease veins).
@@ -94,7 +95,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
   they are written out again (`docs/howto.md`, "Adding a scene part").
 - **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, timeline cursor,
-  the selected key row, the open lanes, the inspector's "only animated" switch, the mixer's Tracks line, the Move picker, the shown light, the remembered headlight, Solo) live in `AppState`: not saved in files, not undone (the ruler's zoom is the strip's own view state: a pinch changes it at gesture rate). A test that changes a remembered preference puts it back: the test host is the app and shares its preferences. Undo covers
+  the selected key row, the open lanes, the inspector's "only animated" switch, the mixer's Tracks line, the Move picker, the shown light, the remembered headlight, Solo) live in `AppState`: not saved in files, not undone (the ruler's zoom is the strip's own view state: a pinch changes it at gesture rate). Tests construct `AppState.forTests()` (injected ephemeral `UserDefaults` suite) so remembered preferences never touch real macOS preferences. Undo covers
   everything in the scene but the camera (except a camera change that adds a timeline Camera key); one user action is one undo step. Where an edit at the
   cursor goes and what undo puts back are `SceneDocument`'s rules (`SceneDocumentTests`).
 - **Inspector:** a section's Reset is listed in the model (`Material` halves, `Fractal.Section`,

@@ -58,7 +58,7 @@ Read before adding or changing a test.
   as off (`GradientCheck`, `CameraRayCheck` set none).
 - Testing undo: turn `groupsByEvent` off and open/close groups yourself (`UndoManager.groupedByHand()`
   and `asOneEvent` in `FoldscapeTests/TestAppState.swift`); closing the automatic group by hand crashes
-  the test host later. An `AppState` for tests: `AppState(presetLibrary: .noPresets)`.
+  the test host later. An `AppState` for tests: `AppState.forTests()` (isolated preset library and per-test `UserDefaults` suite).
 - Never wait a fixed time for an async result: await the task itself.
   `CameraMoveTests/aMouseWheelSpinIsWrittenOnceItStops` slept fixed times and failed on a busy Mac;
   it now awaits `AppState.stillWheelCommit` (step 26).
@@ -611,6 +611,10 @@ and the rules a step must respect.
 ### Project-specific checks
 
 - A Metal validation run of the whole test suite: "Metal validation run" above.
+- **Portable git `pre-push` hook (`.githooks/pre-push`):** blocks pushing `main` unless
+  `build/tests-passed` matches the commit being pushed, so the rule holds in Antigravity, Claude
+  Code, and plain terminal pushes alike. Enable once per clone with
+  `git config core.hooksPath .githooks`.
 
 ## Project additions
 

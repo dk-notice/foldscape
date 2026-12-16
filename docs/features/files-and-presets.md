@@ -140,8 +140,9 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 ## How it was checked
 
 - `SceneFileTests`: a round trip keeps every value; the file starts with the format and version; a
-  newer version is refused; missing fields keep their defaults; files from before base shapes, lens,
-  post or the gradient open as they used to; bad values are clamped on load; too few planes are
+  newer version is refused; corrupted scene data with a valid Foldscape header throws `DecodingError`;
+  missing fields keep their defaults; files from before base shapes, lens,
+  post or the gradient open as they used to; bad values and `NaN` are clamped on load; too few planes are
   topped up.
 - `DamagedFileTests`: a file with one damaged key out of three opens with the other two and
   reports one left out (this failed before the fix: no keys, no report); the same for an old
@@ -171,10 +172,12 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 - `UndoTests`: a whole slider drag, a symmetry pick, a color drag, a light drag, a gradient set, a lens
   or post drag is one step; each typed value is its own; undo leaves the camera alone; a drag that
   ends where it started adds no step; loading a scene undoes shape and file, also outside an event.
-- `UnsavedChangesTests`: starts saved; edit then undo is saved again; a camera move and the mixer
+- `UnsavedChangesTests`: starts saved; edit then undo is saved again; a camera move (including a
+  pending mouse-wheel move, which commits before saving) and the mixer
   count; saving and opening a file mark it saved; a preset counts as saved only over a saved scene.
 - `AutosaveTests`: nothing written with nothing unsaved; unsaved changes written, an unchanged scene
-  not again; saving removes the backup at once, undoing back to the file at the next tick; restore
+  not again; saving removes the backup at once, undoing back to the file at the next tick; cancelling
+  the autosave loop during a clean quit doesn't recreate a removed backup; restore
   brings changes back unsaved and undoable to the file; without a file it is Untitled; for a deleted
   file, or one or a backup with a damaged part, it forgets the file; a damaged backup reads as none.
 - `GalleryTests`: an old step 4 file, the v1.0 default file and a timeline from before step 37a

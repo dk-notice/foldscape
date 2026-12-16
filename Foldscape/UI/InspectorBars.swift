@@ -67,5 +67,5 @@ nonisolated extension SliderTravel {
     static let sphereOuterRadius = SliderTravel(range: 0...2)
     static let sphereInnerRadius = SliderTravel(range: 0...1)
     // Shape tab, Fold Planes: per-plane offset (range and curve checked on RangeSheets).
-    static let planeOffset = SliderTravel(range: -1...1)
+    static let planeOffset = SliderTravel(range: -0.6...0.6)
 }

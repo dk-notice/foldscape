@@ -121,6 +121,15 @@ nonisolated extension Fractal {
         mix.postTransform = .blend(a.postTransform, b.postTransform, t)
         mix.scale = Blend.value(a.scale, b.scale, t)
         mix.centre = Blend.vector(a.centre, b.centre, t)
+        // When both ends place their scaling centre inside their own folded wedge, linear
+        // interpolation can drag it behind a blended plane (collapsing the attractor at 50 %,
+        // e.g. Default Icosahedral → Sierpinski Octahedron). Folding it through the blended
+        // planes keeps it inside the wedge, stays continuous at both ends (a no-op at t = 0
+        // and t = 1), and stays symmetric under Swap A and B.
+        if Self.isInsideWedge(a.centre, planes: a.planes), Self.isInsideWedge(b.centre, planes: b.planes) {
+            mix.centre = Self.foldPoint(mix.centre, through: mix.planes, passes: mix.foldPasses)
+                .clampedComponents(to: Fractal.centreRange)
+        }
         (mix.shape, mix.shapeMorph) = blendShapes(a, b, t)
         return mix
     }
@@ -272,6 +281,26 @@ nonisolated extension Fractal {
         }
         search(0, 0)
         return best
+    }
+
+    private static func isInsideWedge(_ point: SIMD3<Double>, planes: [FoldPlane]) -> Bool {
+        planes.allSatisfy { simd_dot(point, $0.normal) - $0.offset >= -1e-4 }
+    }
+
+    private static func foldPoint(_ point: SIMD3<Double>, through planes: [FoldPlane], passes: Int) -> SIMD3<Double> {
+        var p = point
+        for _ in 0..<max(passes, 1) {
+            var mirrored = false
+            for plane in planes {
+                let d = simd_dot(p, plane.normal) - plane.offset
+                if d < 0 {
+                    p -= 2 * d * plane.normal
+                    mirrored = true
+                }
+            }
+            if !mirrored { break }
+        }
+        return p
     }
 
     private static func isLexicographicallyBefore(_ a: [FoldPlane], _ b: [FoldPlane]) -> Bool {

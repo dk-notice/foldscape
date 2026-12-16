@@ -97,6 +97,24 @@ struct MixerTests {
         }
     }
 
+    /// When both ends place their scaling centre inside their own folded wedge (e.g. Default
+    /// Icosahedral → Sierpinski Octahedron), the blended centre stays inside the blended wedge,
+    /// remains continuous near both ends, and stays symmetric under Swap A and B.
+    @Test func blendedCentreStaysInsideWedgeAndSwapsCleanly() throws {
+        let a = Fractal(), b = try SceneModel.builtInPreset("Sierpinski Octahedron").fractal
+        for amount in [0.001, 0.25, 0.5, 0.75, 0.999] {
+            let mid = Fractal.blend(a, b, amount)
+            for plane in mid.planes {
+                #expect(simd_dot(mid.centre, plane.normal) - plane.offset >= -1e-6,
+                        "centre \(mid.centre) fell behind plane \(plane) at \(amount)")
+            }
+            let swapped = Fractal.blend(b, a, 1 - amount)
+            #expect(simd_distance(mid.centre, swapped.centre) < 1e-12)
+        }
+        #expect(simd_distance(Fractal.blend(a, b, 0.001).centre, a.centre) < 0.02)
+        #expect(simd_distance(Fractal.blend(a, b, 0.999).centre, b.centre) < 0.02)
+    }
+
     /// Morphing between built-in symmetries (default Icosahedral towards Octahedral presets and
     /// Tetrahedral) stays solid at 50 % instead of vanishing into empty sky.
     @MainActor

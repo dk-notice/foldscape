@@ -133,7 +133,7 @@ extension Inspector {
                                      state.set(\.fractal, to: fractal, actionName: actionName)
                                  }),
                   bar: .planeOffset, actionName: actionName,
-                  help: "Slides this mirror forward or back from the center. Positive values hollow the shape into cages and webs; negative values push copies inward.")
+                  help: "Slides this mirror along its direction. Negative values widen the shape into hollow cages and cratered webs; positive values tighten and carve it inward.")
     }
 
     /// The plane at `index`, or a stand-in while SwiftUI still shows a row for a plane

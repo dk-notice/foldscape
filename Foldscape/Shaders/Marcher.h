@@ -145,7 +145,8 @@ static float3 surfaceNormal(float3 p, constant FractalUniforms& fractal, float o
                       k.yxy * placedDistance(p + k.yxy * offset, fractal) +
                       k.xxx * placedDistance(p + k.xxx * offset, fractal);
     // On flat ties/plateaus all four samples agree and `gradient` is zero; avoid normalize(0) -> NaN.
-    return dot(gradient, gradient) > 1e-30 ? normalize(gradient) : float3(0.0, 1.0, 0.0);
+    bool zero = max(abs(gradient.x), max(abs(gradient.y), abs(gradient.z))) < 1e-18;
+    return normalize(select(gradient, float3(0.0, 1.0, 0.0), zero));
 }
 
 // How much the surface bends within the normal's tetrahedron (one pixel wide at a camera

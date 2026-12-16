@@ -192,7 +192,11 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                         pixelSize: SIMD2(inputs.width, inputs.height), previewScale: previewSize.scale)
         guard !frameInFlight else { return }
         guard isPreview || sampleCount < target else {
-            if !presentAgain(look, in: view), !isPlayingSnapshot(), benchmark == nil {
+            if let presented = lastPresented, presented.look != look {
+                // Only pause once the new look is actually presented; if a drawable was
+                // transiently unavailable, stay awake so the next tick presents it.
+                presentAgain(look, in: view)
+            } else if !isPlayingSnapshot(), benchmark == nil {
                 // Converged and nothing left to present: pause the display link so the main thread
                 // doesn't wake 120×/s while idle. Any scene, view, drag, resize or screen change wakes it.
                 view.isPaused = true

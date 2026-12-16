@@ -20,6 +20,9 @@ final class KeyChangeCache {
 
     private var lists: [Pair: (before: SceneModel, key: SceneModel, lines: [String])] = [:]
     private var pathSets: [Pair: (before: SceneModel, key: SceneModel, paths: Set<String>)] = [:]
+    /// The last computed inspector marks, frozen across an active slider drag so inserting a
+    /// new key between two existing keys never drops animated dots or hides the dragged row.
+    var frozenMarks: SettingMarks?
 
     func changes(_ track: Track.Name, before: Track.Key, key: Track.Key, deferUpdates: Bool = false) -> [String] {
         let pair = Pair(track: track, before: before.id, key: key.id)

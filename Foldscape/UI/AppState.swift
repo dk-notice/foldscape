@@ -253,9 +253,9 @@ final class AppState {
     var videoRenderOutcome: VideoRenderOutcome?
     @ObservationIgnored var videoRenderTask: Task<Void, Never>?
 
-    /// A final render or a video is running: one at a time, playback off, the window refines
-    /// only to 128 samples so the render gets the GPU.
-    var isRendering: Bool { finalRender != nil || videoRender != nil }
+    /// A final render, a retry save, or a video is running: one at a time, playback off, the
+    /// window refines only to 128 samples so the render gets the GPU.
+    var isRendering: Bool { finalRender != nil || videoRender != nil || isSavingFinalRender }
 
     /// The window's undo manager (behind Edit → Undo / Redo), handed over by `ContentView`.
     @ObservationIgnored var undoManager: UndoManager?

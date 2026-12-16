@@ -102,8 +102,11 @@ struct FinalRenderTests {
         let prior = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 32, height: 32, samples: 1)
         state.unsavedFinalRender = prior
         state.isSavingFinalRender = true
+        #expect(state.isRendering)
         state.retrySaveFinalRender(prior, to: try file("ignored-overlap.png"))
         #expect(state.retrySaveTask == nil)
+        state.startFinalRender(to: try file("blocked-while-saving.png"))
+        #expect(state.finalRender == nil)
         state.isSavingFinalRender = false
 
         state.makeFinalRender = { scene, size, samples, offset in

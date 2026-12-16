@@ -82,9 +82,9 @@ final class Denoiser {
 
     /// Encodes one denoise of `colour` (an accumulation image at the input size, with the guide
     /// images written by the same scene and camera) into `output`.
-    /// - `sampleCount`: how many samples `colour` sums. Given to MetalFX as `preExposure` (meant
-    ///   for input scaled by a known factor), so frames with different counts compare correctly
-    ///   in its memory. The output stays scaled like the input: divide it by the count too.
+    /// - `sampleCount`: how many samples `colour` sums. `prepareDenoiserInput` divides by this
+    ///   and clamps RGB to finite half-float headroom (`65,000`) before MetalFX (`preExposure = 1`),
+    ///   so `output` is already averaged (`denoisedSampleCount = 1`) and never overflows `rgba16Float`.
     /// - `jitter`: where in each pixel the rays went (0…1, the value given to the kernel);
     ///   (0.5, 0.5) for an average of many samples spread over the pixel.
     /// - `resetHistory`: forget earlier frames, whenever they no longer show the same thing.

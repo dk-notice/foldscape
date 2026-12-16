@@ -40,7 +40,11 @@ final class ViewportView: MTKView {
     // Take the keyboard when the window opens, so menu keys and typing aren't caught by the
     // first text box in the inspector (SwiftUI would otherwise focus it).
     override var acceptsFirstResponder: Bool { true }
-    private var screenObservers: [NSObjectProtocol] = []
+    nonisolated(unsafe) private var screenObservers: [NSObjectProtocol] = []
+
+    deinit {
+        for observer in screenObservers { NotificationCenter.default.removeObserver(observer) }
+    }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()

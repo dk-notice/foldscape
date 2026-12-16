@@ -242,6 +242,7 @@ without touching raw fold-plane math; every action is undoable and tests pass.
 
 ## Dropped from the plan (owner, 2026-12-15)
 - **Mandelbulb** (second formula family — narrow visual fit for the target aesthetic).
+- **True Mandelbox mode (`+ p₀` per iteration and negative scale, optional 47b)** — evaluated side-by-side on a render sheet in Step 49 and skipped; leans cubic/mechanical with floating edge dust and adds a second formula mode, whereas per-plane offsets already unlock rich organic craters, hollow cages, and webs inside KIFS.
 - **Batch 8 ("Zoom forever" / unpublished 3D perturbation to 10⁻⁵⁰)** — research-grade complexity
   that doesn't work with sphere folds or organic shapes and isn't needed for macro stills/clips.
 - **Batch 9 (KIFS buildings / architectural-only shape editor)** — shifted away from architectural-only

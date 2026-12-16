@@ -30,7 +30,7 @@ struct MorphSheets {
             ("Octahedron → Tetrahedron",
              try SceneModel.builtInPreset("Sierpinski Octahedron"),
              try SceneModel.builtInPreset("Sierpinski Tetrahedron")),
-            ("Default → Plane offsets (-0.25, -0.15)", offsetDodeca, base),
+            ("Plane offsets (-0.25, -0.15) → Default", offsetDodeca, base),
         ]
 
         let amounts = [0.0, 0.25, 0.5, 0.75, 1.0]

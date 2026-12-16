@@ -259,6 +259,7 @@ struct MixerTests {
                 // Rescaling unit normals can move the last bit; compare those with a tolerance.
                 for (p, q) in zip(mixed.fractal.planes, clamped.fractal.planes) {
                     #expect(simd_distance(p.normal, q.normal) < 1e-12)
+                    #expect(p.offset == q.offset)
                 }
                 clamped.fractal.planes = mixed.fractal.planes
                 #expect(clamped == mixed, "\(preset.name) at \(amount)")

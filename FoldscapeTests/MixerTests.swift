@@ -15,13 +15,13 @@ struct MixerTests {
     @Test func emptyOrAtALeavesTheSceneAlone() throws {
         let scene = SceneModelTests.edited
         #expect(Mixer().applied(to: scene) == scene)
-        #expect(Self.mixer(towards: try SceneModel.builtInPreset("Megastructure"), 0).applied(to: scene) == scene)
+        #expect(Self.mixer(towards: try SceneModel.megastructureFixture(), 0).applied(to: scene) == scene)
         #expect(Self.mixer(towards: scene, 0).isMixing == false)
     }
 
     /// At 1 the shape and look are exactly B's; the view and its post stay A's.
     @Test func atBTheShapeAndLookAreB() throws {
-        let a = SceneModelTests.edited, b = try SceneModel.builtInPreset("Megastructure")
+        let a = SceneModelTests.edited, b = try SceneModel.megastructureFixture()
         let mixed = Self.mixer(towards: b, 1).applied(to: a)
         #expect(mixed.fractal == b.fractal && mixed.material == b.material && mixed.lighting == b.lighting)
         #expect(mixed.camera == a.camera && mixed.lens == a.lens && mixed.post == a.post)
@@ -115,14 +115,21 @@ struct MixerTests {
         #expect(simd_distance(Fractal.blend(a, b, 0.999).centre, b.centre) < 0.02)
     }
 
-    /// Morphing between built-in symmetries (default Icosahedral towards Octahedral presets and
-    /// Tetrahedral) stays solid at 50 % instead of vanishing into empty sky.
+    /// Morphing between built-in symmetries (default Icosahedral towards Octahedral presets,
+    /// offset specimens, and Tetrahedral symmetry) stays solid at 50 % instead of vanishing into empty sky.
     @MainActor
     @Test func morphBetweenSymmetriesStaysSolidAtHalf() throws {
         let base = SceneModel()
-        let targets = ["Sierpinski Octahedron", "Cathedral", "Carved Cube", "Sierpinski Tetrahedron"]
-        for name in targets {
-            let target = try SceneModel.builtInPreset(name)
+        var tetrahedral = base
+        tetrahedral.fractal = tetrahedral.fractal.withSymmetry(.tetrahedral, centreAt: .vertex)
+        let targets: [(String, SceneModel)] = [
+            ("Sierpinski Octahedron", try SceneModel.builtInPreset("Sierpinski Octahedron")),
+            ("Cathedral Vault", try SceneModel.builtInPreset("Cathedral Vault")),
+            ("Kintsugi Basalt", try SceneModel.builtInPreset("Kintsugi Basalt")),
+            ("Ivory Radiolarian", try SceneModel.builtInPreset("Ivory Radiolarian")),
+            ("Tetrahedral", tetrahedral),
+        ]
+        for (name, target) in targets {
             let mid = Self.mixer(towards: target, 0.5).applied(to: base)
             let image = Self.render(mid)
             // In the Normals debug view, sky pixels are pure black (0, 0, 0) and any hit has
@@ -235,7 +242,7 @@ struct MixerTests {
     /// Swap at exactly 50 % (a 12a known limit): ½ A + ½ B either way round, the same picture.
     @MainActor
     @Test func swapAtHalfKeepsThePicture() throws {
-        var a = try SceneModel.builtInPreset("Megastructure")
+        var a = try SceneModel.megastructureFixture()
         a.fractal.iterations = 2
         var b = a
         b.fractal.shape = BaseShape(kind: .ring, size: 0.875, thickness: 0.07)
@@ -270,7 +277,7 @@ struct MixerTests {
     // MARK: Files
 
     @Test func fileKeepsTheMixer() throws {
-        let mixer = Self.mixer(towards: try SceneModel.builtInPreset("Coral"), 0.4)
+        let mixer = Self.mixer(towards: try SceneModel.builtInPreset("Brain Coral"), 0.4)
         let data = try SceneFile.data(for: SceneModelTests.edited, mixer: mixer)
         #expect(try SceneFile.contents(from: data) == SceneFile.Contents(scene: SceneModelTests.edited, mixer: mixer))
     }
@@ -312,7 +319,7 @@ struct MixerTests {
     /// The plane-count trick: repeating the last plane draws the same shape (`Fractal.blend`).
     @MainActor
     @Test func repeatedLastPlaneDrawsTheSamePicture() throws {
-        var scene = try SceneModel.builtInPreset("Sierpinski Tetrahedron")
+        var scene = try SceneModel.builtInPreset("Brain Coral")
         let before = Self.render(scene)
         let planes = scene.fractal.planes
         scene.fractal.planes = planes + Array(repeating: planes.last!, count: 6 - planes.count)

@@ -12,16 +12,16 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 685 tests, 660 passed,
-0 failed, 25 skipped (23 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
+The script builds the app, runs the tests and prints one line (`Passed: 689 tests, 660 passed,
+0 failed, 29 skipped (23 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
 Testing name without `()` runs nothing (it adds them), and an old result is easy to mistake for a
 new one (it deletes the last one first).
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 685 tests;
-the 25 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 689 tests;
+the 29 opt-in ones (below) are skipped unless asked for. A test that takes arguments runs once per
 argument: Xcode's test navigator lists each argument as its own case, while the script's total
 counts each test once. (`scripts/check-docs.py` fails
 when the total here is not the number of `@Test` in `FoldscapeTests/`.)
@@ -83,7 +83,7 @@ exact when the ground is far below). The sun is off in all of them.
 
 - **`ReferenceImageTests`** renders one fixed scene (the reference shader's fractal, camera, sun and sky, sandstone colors and ACES post: the values written in the test's scene; everything it doesn't write, such as the halo, fold passes, roughness, metal and the lens, is today's default) in the Normals view and shaded at 256 samples, 400 × 300, and
   compares each with `FoldscapeTests/ReferenceImages/kifs-normals.png` and `kifs-shaded.png`.
-- **`GalleryTests`** renders every built-in preset (13) and the six scene files in
+- **`GalleryTests`** renders every built-in preset (14) and the six scene files in
   `FoldscapeTests/Gallery/` (two older files, a clip between keys, a halfway mix, Gradient coloring,
   a wide aperture) at 160 × 100, 64 samples, against `ReferenceImages/gallery-<name>.png`. It writes
   `gallery-contact-sheet.png` every run; on a failure, `gallery-changes.png` shows old / new /
@@ -121,16 +121,17 @@ folder; the one exception, `writePresetsOut`, writes the repository's preset fil
 |---|---|---|
 | `DocsPictures` (3 tests) | `TEST_RUNNER_DOCS_PICTURES=1` | the README's and `docs/`'s pictures; run through `scripts/docs-pictures.sh`, which copies them into `docs/images/` as JPEG |
 | `SampleSheets` (4) | `TEST_RUNNER_SAMPLE_SHEETS=1` | raw / window / denoised sheets at 4–1024 samples against a 4096-sample render, and short clips at 8–32 samples (step 15); the same sheets for shiny surfaces and grounds beside their matte twins, and the speckles on a half-shiny ground at 64–4096 samples against 16384 (step 31a) |
-| `GlowSheets` | `TEST_RUNNER_GLOW_SHEETS=1` | glow sizes on the default scene (also with a dark sky) and Megastructure; `TEST_RUNNER_GLOW_PRESETS` (comma-separated names) renders those presets instead of Megastructure, `TEST_RUNNER_GLOW_STRENGTH` sets the strength (step 25b) |
-| `GroundSheets` (3) | `TEST_RUNNER_GROUND_SHEETS=1` | kinds of ground, colors and heights (step 24a); the ground's shine: Roughness across, Metal and color down, on the default scene and Megastructure (step 30b); ripples: the three patterns down, steepness or size across, on a mirror and on dark water (step 30c) |
-| `RangeSheets` | `TEST_RUNNER_RANGE_SHEETS=1` | for each inspector number listed in it, seven renders at places evenly spaced along its bar, on the default scene and Megastructure; `TEST_RUNNER_RANGE_ROWS=Halo,Fog` renders only the numbers whose name contains one of those; `TEST_RUNNER_RANGE_TILE=640` renders bigger tiles (step 28b) |
+| `GlowSheets` | `TEST_RUNNER_GLOW_SHEETS=1` | glow sizes on the default scene (also with a dark sky) and the Megastructure fixture; `TEST_RUNNER_GLOW_PRESETS` (comma-separated names) renders those presets instead, `TEST_RUNNER_GLOW_STRENGTH` sets the strength (step 25b) |
+| `GroundSheets` (3) | `TEST_RUNNER_GROUND_SHEETS=1` | kinds of ground, colors and heights (step 24a); the ground's shine: Roughness across, Metal and color down, on the default scene and the Megastructure fixture (step 30b); ripples: the three patterns down, steepness or size across, on a mirror and on dark water (step 30c) |
+| `RangeSheets` | `TEST_RUNNER_RANGE_SHEETS=1` | for each inspector number listed in it, seven renders at places evenly spaced along its bar, on the default scene and the Megastructure fixture; `TEST_RUNNER_RANGE_ROWS=Halo,Fog` renders only the numbers whose name contains one of those; `TEST_RUNNER_RANGE_TILE=640` renders bigger tiles (step 28b) |
 | `MorphSheets` | `TEST_RUNNER_MORPH_SHEETS=1` | 0 %, 25 %, 50 %, 75 % and 100 % crossfade strips across built-in symmetries, presets and plane offsets (`FoldscapeMorphs/symmetry-morphs.png`; step 49) |
-| `HeadlightSheets` | `TEST_RUNNER_HEADLIGHT_SHEETS=1` | one sheet per headlight setting (new against old, fall-off, brightness, beam width, distance, size, soft edge), each across five views from inside hollows of sunlit presets (steps 29, 29b) |
+| `HeadlightSheets` | `TEST_RUNNER_HEADLIGHT_SHEETS=1` | one sheet per headlight setting (new against old, fall-off, brightness, beam width, distance, size, soft edge), each across five views from inside hollows of sunlit presets and the Megastructure fixture (steps 29, 29b) |
 | `PresetColoringSheets` | `TEST_RUNNER_PRESET_SHEETS=1` | each preset in Planes beside Gradient (step 27a) |
-| `MaterialSheets` (4) | `TEST_RUNNER_MATERIAL_SHEETS=1` | one sheet per scene (the default, the default in gold, Megastructure, Megastructure in steel, a hollow by headlight): Roughness across, Metal down (step 30a); `coat.png` and `coat-roughness.png`: six surfaces (matte, satin, rough metal) down, Coat or Coat roughness across (step 32); `presets.png`: every Material preset across, a sphere, a rounded cube and the default seen close down (step 33a) |
+| `MaterialSheets` (4) | `TEST_RUNNER_MATERIAL_SHEETS=1` | one sheet per scene (the default, the default in gold, the Megastructure fixture, the fixture in steel, a hollow by headlight): Roughness across, Metal down (step 30a); `coat.png` and `coat-roughness.png`: six surfaces (matte, satin, rough metal) down, Coat or Coat roughness across (step 32); `presets.png`: every Material preset across, a sphere, a rounded cube and the default seen close down (step 33a) |
 | `BuiltInPresetTests/writePresetsOut` | `TEST_RUNNER_WRITE_PRESETS=1` | the built-in presets in `Foldscape/Presets/`, written out again with every setting after a new setting is added (the suite's other test is off meanwhile) |
-| `FinishSheets` (2) | `TEST_RUNNER_FINISH_SHEETS=1` | `trial.png`: Roughness and Metal per color on the default shape (Gradient), Cathedral, Fractal Football and Megastructure (Planes), today's look first in each row; `plane-coverage.png`: the default scene, then every preset, with each plane a vivid color of its own, at Fold detail 0, 0.5 and 1, to see which plane colors show (step 33b) |
+| `FinishSheets` (2) | `TEST_RUNNER_FINISH_SHEETS=1` | `trial.png`: Roughness and Metal per color on the default shape (Gradient), Cathedral Vault, a truncated icosahedron and the Megastructure fixture (Planes), today's look first in each row; `plane-coverage.png`: the default scene, then every preset, with each plane a vivid color of its own, at Fold detail 0, 0.5 and 1, to see which plane colors show (step 33b) |
 | `StructuralColorSheets` (3) | `TEST_RUNNER_STRUCTURAL_SHEETS=1` | `gradient-sources.png` (Orbit vs Cavity vs Creases across 4 shapes), `showcase-looks.png` (Obsidian Geode, Kintsugi Basalt, Bioluminescent Cavern and a smooth Cavity → Creases morph strip), and `plane-blend.png` (Plane blend 0 → 1 across 4 presets; step 50) |
+| `PresetStudioSheets` (4) | `TEST_RUNNER_PRESET_STUDIO_SHEETS=1` | curated preset hunting contact sheets (`01-new-specimens.png`, `02-new-environments.png`, `03-salvaged-restaged.png`, `04-refined-anchors.png`) and 0–100 % crossfade strips across the 6 centered museum-specimen presets (`05-specimen-morphs.png`; step 51b) |
 
 Speed is measured outside the tests: `OrbitBenchmark` is built into the app and run with an
 environment variable ([howto.md](howto.md#timing-a-shader-change)).
@@ -168,8 +169,9 @@ Gathered from the feature pages; each page has the details.
   tested, but not against a real render's time; the size estimates not at all.
 - **How older files look:** only the two old files in the gallery, not every version in between
   (that each part of an older file loads with its defaults is tested).
-- **Mixes between different symmetries,** which can show nothing part-way (known limit on the Mixer
-  page).
+- **Extreme hand-edited scale or offset mismatches in mixes,** which can still thin out part-way
+  (built-in symmetry crossfades are covered by `MixerTests.morphBetweenSymmetriesStaysSolidAtHalf`
+  and `MorphSheets`; known limit on the Mixer page).
 - **The formula boundary** (only `DistanceEstimate.h` knows the formula): untestable until a second
   formula exists.
 - **Bounces and Fold detail:** no test of what a given value looks like beyond the gallery pictures

@@ -53,11 +53,11 @@ Presets menu → pick one to load it. Each is a whole scene: shape, colors, ligh
 
 | | | |
 |---|---|---|
-| ![](docs/images/preset-fractal-dodecahedron.jpg) Fractal Dodecahedron | ![](docs/images/preset-fractal-football.jpg) Fractal Football | ![](docs/images/preset-sierpinski-icosahedron.jpg) Sierpinski Icosahedron |
-| ![](docs/images/preset-sierpinski-octahedron.jpg) Sierpinski Octahedron | ![](docs/images/preset-sierpinski-tetrahedron.jpg) Sierpinski Tetrahedron | ![](docs/images/preset-twisted-tetrahedron.jpg) Twisted Tetrahedron |
-| ![](docs/images/preset-carved-cube.jpg) Carved Cube | ![](docs/images/preset-box-dust.jpg) Box Dust | ![](docs/images/preset-cathedral.jpg) Cathedral |
-| ![](docs/images/preset-megastructure.jpg) Megastructure | ![](docs/images/preset-sandstone.jpg) Sandstone | ![](docs/images/preset-coral.jpg) Coral |
-| ![](docs/images/preset-lichen.jpg) Lichen | | |
+| ![](docs/images/preset-fractal-dodecahedron.jpg) Fractal Dodecahedron | ![](docs/images/preset-sierpinski-octahedron.jpg) Sierpinski Octahedron | ![](docs/images/preset-ivory-radiolarian.jpg) Ivory Radiolarian |
+| ![](docs/images/preset-obsidian-geode.jpg) Obsidian Geode | ![](docs/images/preset-kintsugi-basalt.jpg) Kintsugi Basalt | ![](docs/images/preset-glazed-celadon.jpg) Glazed Celadon |
+| ![](docs/images/preset-fossil-reliquary.jpg) Fossil Reliquary | ![](docs/images/preset-tidal-monolith.jpg) Tidal Monolith | ![](docs/images/preset-bioluminescent-cavern.jpg) Bioluminescent Cavern |
+| ![](docs/images/preset-brain-coral.jpg) Brain Coral | ![](docs/images/preset-mossy-tangle.jpg) Mossy Tangle | ![](docs/images/preset-cathedral-vault.jpg) Cathedral Vault |
+| ![](docs/images/preset-travertine.jpg) Travertine | ![](docs/images/preset-redrock-strata.jpg) Redrock Strata | |
 
 These pictures are made by the app itself (`scripts/docs-pictures.sh`): 960 × 600, 512 samples per
 pixel, exactly as a final render would draw them.

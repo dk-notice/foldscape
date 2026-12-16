@@ -3,7 +3,7 @@ import Testing
 @testable import Foldscape
 
 /// A material per color (step 33b): `trial.png`, the looks it gives on the default shape (Gradient),
-/// Cathedral, Fractal Football and Megastructure (Planes); `plane-coverage.png`, which plane colors
+/// Cathedral Vault, a truncated icosahedron and the Megastructure fixture (Planes); `plane-coverage.png`, which plane colors
 /// show on each preset at Fold detail 0, 0.5 and 1 (a per-plane material only shows where its
 /// plane does). Not a pass/fail test, and off unless asked for:
 ///
@@ -61,11 +61,12 @@ struct FinishSheets {
         func preset(_ name: String) throws -> SceneModel { Self.planes(try SceneModel.builtInPreset(name)) }
         // Planes shows several plane colors only on some shapes (`planeCoverage`): on the
         // default shape plane 0 covers nearly everything at any Fold detail.
-        var cathedral = try preset("Cathedral")
+        var cathedral = try preset("Cathedral Vault")
         cathedral.material.foldDetail = 0.5  // a main color (plane 3) with a tracery of plane 2
-        var football = try preset("Fractal Football")
-        football.material.foldDetail = 0     // big wedges of planes 0, 1 and 2
-        var megastructure = try preset("Megastructure")  // planes 0 orange, 1 near-black, 2 red
+        var truncatedIco = Self.planes(SceneModel())
+        truncatedIco.fractal = truncatedIco.fractal.withSymmetry(.icosahedral, centreAt: .truncated)
+        truncatedIco.material.foldDetail = 0     // big wedges of planes 0, 1 and 2
+        var megastructure = Self.planes(try SceneModel.megastructureFixture())  // planes 0 orange, 1 near-black, 2 red
         megastructure.camera.distance *= 0.75
         // Deep Pastels, the default gradient: 0 deep purple, 1 mauve, 2 green (the rims),
         // 3 periwinkle, 4 lilac (the faces).
@@ -94,7 +95,7 @@ struct FinishSheets {
                     m.gradientColours[2] = Self.gold; m.gradientFinishes[2] = Self.goldFinish
                     m.gradientFinishes[3] = Self.polishedStone; m.gradientFinishes[4] = Self.polishedStone }),
             ]),
-            ("Cathedral, Planes", cathedral, [
+            ("Cathedral Vault, Planes", cathedral, [
                 ("matte (today)", { _ in }),
                 ("tracery gold", Self.perColour { m in m.planeColours[2] = Self.gold; m.planeFinishes[2] = Self.goldFinish }),
                 ("tracery gold, stone polished", Self.perColour { m in
@@ -102,7 +103,7 @@ struct FinishSheets {
                 ("tracery gold, under Lacquer coat", Self.perColour { m in
                     m.planeColours[2] = Self.gold; m.planeFinishes[2] = Self.goldFinish; m.coat = 1 }),
             ]),
-            ("Football, Planes", football, [
+            ("Truncated Icosahedron, Planes", truncatedIco, [
                 ("matte (today)", { _ in }),
                 ("one wedge color gold", Self.perColour { m in m.planeColours[0] = Self.gold; m.planeFinishes[0] = Self.goldFinish }),
                 ("one wedge color polished metal", Self.perColour { m in m.planeFinishes[2] = Self.polishedMetal }),

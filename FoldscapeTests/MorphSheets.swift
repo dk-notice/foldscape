@@ -21,15 +21,17 @@ struct MorphSheets {
         offsetDodeca.fractal.planes[1].offset = -0.15
         offsetDodeca.camera.distance *= 1.6
 
+        var tetrahedral = base
+        tetrahedral.fractal = tetrahedral.fractal.withSymmetry(.tetrahedral, centreAt: .vertex)
         let pairs: [(title: String, a: SceneModel, b: SceneModel)] = [
             ("Default → Sierpinski Octahedron", base, try SceneModel.builtInPreset("Sierpinski Octahedron")),
-            ("Default → Cathedral", base, try SceneModel.builtInPreset("Cathedral")),
-            ("Default → Carved Cube", base, try SceneModel.builtInPreset("Carved Cube")),
-            ("Default → Sierpinski Tetrahedron", base, try SceneModel.builtInPreset("Sierpinski Tetrahedron")),
-            ("Default → Coral", base, try SceneModel.builtInPreset("Coral")),
-            ("Octahedron → Tetrahedron",
+            ("Default → Cathedral Vault", base, try SceneModel.builtInPreset("Cathedral Vault")),
+            ("Default → Kintsugi Basalt", base, try SceneModel.builtInPreset("Kintsugi Basalt")),
+            ("Default → Tetrahedral", base, tetrahedral),
+            ("Default → Brain Coral", base, try SceneModel.builtInPreset("Brain Coral")),
+            ("Octahedron → Tetrahedral",
              try SceneModel.builtInPreset("Sierpinski Octahedron"),
-             try SceneModel.builtInPreset("Sierpinski Tetrahedron")),
+             tetrahedral),
             ("Plane offsets (-0.25, -0.15) → Default", offsetDodeca, base),
         ]
 

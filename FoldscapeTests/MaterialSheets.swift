@@ -36,7 +36,7 @@ struct MaterialSheets {
     }
 
     static func scenes() throws -> [(name: String, scene: SceneModel)] {
-        let megastructure = try SceneModel.builtInPreset("Megastructure")
+        let megastructure = try SceneModel.megastructureFixture()
         let cave = HeadlightSheets.caves[2]
         var hollow = try SceneModel.builtInPreset(cave.preset)
         hollow.camera.distance *= cave.distance

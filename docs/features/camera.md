@@ -138,7 +138,7 @@ numbers change when you let go.
 ## Known limits
 
 - Closer than about 10⁻⁵ to the surface the picture turns blocky: GPU maths is `float`
-  (deep zoom is planned, [plan.md](../plan.md), Batches 7 and 8).
+  (double-float deep zoom is in [plan.md](../plan.md)'s Optional backlog).
 - Frame Shape seen at an angle can leave the shape a little off the picture's centre (up to about a
   sixth of its height close up with a wide view): the price of orbiting its exact middle.
 - Get Out always ends outside the whole shape (about 26 units out on Megastructure); it doesn't help

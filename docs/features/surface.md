@@ -494,9 +494,9 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - At low iteration counts the gradient can come out speckled (3 iterations in the pictures on
   [Shape](shape.md)); not investigated.
 - **Roughness and Metal per color with Planes:** one plane color covers nearly all of the
-  default shape, Box Dust and the Sierpinski Icosahedron at any Fold detail, so a material per
-  plane shows little there; Cathedral, Fractal Football, Coral, Sandstone and Megastructure
-  mix their planes (`FinishSheets.planeCoverage`). Gradient coloring has no such limit.
+  default shape and Travertine at any Fold detail, so a material per plane shows little there;
+  Cathedral Vault, Brain Coral, Redrock Strata and the Megastructure fixture mix their planes
+  (`FinishSheets.planeCoverage`). Gradient coloring has no such limit.
 - With per-color finishes on, a point that no fold plane mirrored keeps the surface's own
   Roughness and Metal, even at Fold color 1, where those rows are greyed out.
 - Flat faces under a plain sky look much the same matte or polished, having little to

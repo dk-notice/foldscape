@@ -89,12 +89,12 @@ struct StructuralColorSheets {
         var geodeShape = SceneModel()
         geodeShape.fractal.planes[0].offset = -0.25
         let oct = try SceneModel.builtInPreset("Sierpinski Octahedron")
-        let coral = try SceneModel.builtInPreset("Coral")
+        let coral = try SceneModel.builtInPreset("Brain Coral")
         let bases: [(String, SceneModel)] = [
             ("Default", SceneModel()),
             ("Offset Geode", geodeShape),
             ("Octahedron", oct),
-            ("Coral", coral),
+            ("Brain Coral", coral),
         ]
         let grid = TileGrid(columns: 3, rows: bases.count, tileWidth: 280, tileHeight: 186)
         for (row, (name, base)) in bases.enumerated() {
@@ -140,18 +140,18 @@ struct StructuralColorSheets {
     }
 
     @Test func softPlaneBlendComparison() throws {
-        let cathedral = try SceneModel.builtInPreset("Cathedral")
-        let coral = try SceneModel.builtInPreset("Coral")
-        let sandstone = try SceneModel.builtInPreset("Sandstone")
+        let cathedral = try SceneModel.builtInPreset("Cathedral Vault")
+        let coral = try SceneModel.builtInPreset("Brain Coral")
+        let sandstone = try SceneModel.builtInPreset("Redrock Strata")
         var defaultPlanes = SceneModel()
         defaultPlanes.material.gradientAmount = 0
         defaultPlanes.material.foldDetail = 0.55
 
         let bases: [(String, SceneModel)] = [
             ("Default (Planes)", defaultPlanes),
-            ("Cathedral", cathedral),
-            ("Coral", coral),
-            ("Sandstone", sandstone),
+            ("Cathedral Vault", cathedral),
+            ("Brain Coral", coral),
+            ("Redrock Strata", sandstone),
         ]
         let blends = [0.0, 0.2, 0.4, 0.7, 1.0]
         let grid = TileGrid(columns: blends.count, rows: bases.count, tileWidth: 240, tileHeight: 160)

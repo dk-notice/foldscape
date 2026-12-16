@@ -265,13 +265,16 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
 - `StructuralColorSheets` (structural gradient sources, emissive showcase previews, and soft plane
   blending, step 50): `TEST_RUNNER_STRUCTURAL_SHEETS=1 scripts/test.sh StructuralColorSheets`.
   Writes `FoldscapeStructural/gradient-sources.png`, `showcase-looks.png`, and `plane-blend.png`.
+- `PresetStudioSheets` (curated preset hunting contact sheets and museum-specimen morph strips,
+  step 51b): `TEST_RUNNER_PRESET_STUDIO_SHEETS=1 scripts/test.sh PresetStudioSheets`. Writes
+  `FoldscapePresetStudio/01-new-specimens.png` through `05-specimen-morphs.png`.
 - `HeadlightSheets` (a headlight's settings seen from inside hollows, steps 29 and 29b):
   `TEST_RUNNER_HEADLIGHT_SHEETS=1 scripts/test.sh HeadlightSheets`. Writes
   `FoldscapeHeadlight/<setting>.png` (`new-and-old.png`, `fall-off.png`, `brightness.png`,
   `beam-width.png`, `distance.png`, `size.png`, `soft-edge.png`). Its five views (`HeadlightSheets.caves`) are the ones to
   borrow for anything else that must look right in the dark inside a shape.
 - `GlowSheets` (glow sizes on several presets, step 25b): `TEST_RUNNER_GLOW_SHEETS=1`, optional
-  `TEST_RUNNER_GLOW_PRESETS="Megastructure,Coral"` and `TEST_RUNNER_GLOW_STRENGTH`. Writes
+  `TEST_RUNNER_GLOW_PRESETS="Megastructure,Brain Coral"` and `TEST_RUNNER_GLOW_STRENGTH`. Writes
   `FoldscapeGlow/glow-sizes.png`.
 - `GroundSheets` (kinds of ground, colors and heights, step 24a; the ground's shine, step 30b; ripples, step 30c):
   `TEST_RUNNER_GROUND_SHEETS=1`. Writes `FoldscapeGround/ground-options.png` and
@@ -316,8 +319,8 @@ down and values across).
    wrapped in `PixelImage(texture:)`. Offscreen renders are never denoised, so a tile needs enough
    samples to be judged: the kept suites use 240 × 160 at 48 samples up to 360 × 240 at 512
    (32 for `FinishSheets`' plane-coverage sheet, which only shows which colors appear; all but `SampleSheets`, which crops bigger renders and runs the denoiser itself). Use
-   the default scene and at least one preset (Megastructure is the usual second).
-   A preset's scene: `try SceneModel.builtInPreset("Megastructure")` (`FoldscapeTests/BuiltInPreset.swift`).
+   the default scene and at least one preset (or the architectural `try SceneModel.megastructureFixture()`).
+   A preset's scene: `try SceneModel.builtInPreset("Brain Coral")` (`FoldscapeTests/BuiltInPreset.swift`).
 3. For equal tiles in rows and columns, each under a caption, use `TileGrid`
    (`FoldscapeTests/TileGrid.swift`): `render(_:samples:caption:column:row:)` renders a tile as
    step 2 does and places it, `write(_:into:)` writes the PNG. For another layout, paste the

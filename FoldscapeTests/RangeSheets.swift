@@ -183,6 +183,8 @@ struct RangeSheets {
                 $0.lighting.sunBrightness = 0.25
                 $0.lighting.skyBrightness = 0.15
                 $0.material.gradientAmount = 1
+                $0.material.gradientSource = .cavity
+                $0.material.gradientRepeat = 0.7
                 $0.material.slopeAmount = 0
                 $0.material.gradientCount = 3
                 $0.material.gradientColours[0] = ScreenColour.linear([1.0, 0.36, 0.06])
@@ -190,6 +192,9 @@ struct RangeSheets {
                 $0.material.gradientColours[2] = ScreenColour.linear([0.24, 0.25, 0.28])
             },
             set: { $0.material.gradientEmissions[0] = $1 }),
+        Row(name: "Plane blend", bar: .foldBlend,
+            prepare: { $0.material.gradientAmount = 0; $0.material.foldDetail = 0.5 },
+            set: { $0.material.foldBlend = $1 }),
     ]
 
     @Test func sheets() throws {

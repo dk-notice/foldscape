@@ -206,9 +206,12 @@ constant float sphereFoldStepShare = 0.9;
 //   orbit        the average of |p| over the iterations, iteration i weighted orbitFalloff^i
 //                (step 13b). Unlike the trap (a minimum, which sits on one value over whole
 //                surfaces) it changes smoothly everywhere, at every scale of the shape.
+//   crease       smallest iteration-weighted distance from p to any symmetry fold plane after
+//                folding (step 50): 0 right on a symmetry seam, positive on open facets.
 struct FoldHistory {
     float trap;
     float orbit;
+    float crease;
     float reflections[MaxFoldPlanes];
 };
 
@@ -273,17 +276,27 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
     float stretch = 1.0;
     float weight = 1.0;
     float orbitWeight = 1.0, orbitWeights = 0.0;
+    float creaseWeight = 1.0;
     history.trap = 1e9;
     history.orbit = 0.0;
+    history.crease = 1e9;
     for (uint j = 0; j < MaxFoldPlanes; j++) history.reflections[j] = 0.0;
     for (uint i = 0; i < iterations; i++) {
         // Without the options every pre-rotation is the same, and reading only the first lets
         // the compiler load it once (reading one per iteration cost 5%).
         p = fractal.preRotations[extendedStack ? i : 0] * p + fractal.preShift;
         foldThroughPlanes(p, fractal, weight, history);
+        for (uint j = 0; j < foldPlaneCount; j++) {
+            const float4 plane = fractal.planes[j];
+            history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
+        }
         if (extendedStack && fractal.foldsTwice != 0) {
             p += fractal.shiftBetweenFolds;
             foldThroughPlanes(p, fractal, weight, history);
+            for (uint j = 0; j < foldPlaneCount; j++) {
+                const float4 plane = fractal.planes[j];
+                history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
+            }
         }
         if (boxAndSphereFolds && fractal.boxFold != 0) p = boxFold(p, fractal.boxFoldLimit);
         if (boxAndSphereFolds && fractal.sphereFold != 0)
@@ -296,6 +309,7 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
         history.orbit += orbitWeight * length(p);
         orbitWeights += orbitWeight;
         orbitWeight *= orbitFalloff;
+        creaseWeight *= 1.5;
         // With the sphere fold on, a tiny inner radius can grow `stretch` by up to 1.6e13 per
         // iteration, overflowing float32 into +INF (false hits or NaN in d / stretch). Bail out
         // while both `stretch` and |p|² still have headroom for another iteration.
@@ -330,26 +344,25 @@ static inline float distanceEstimate(float3 p, constant FractalUniforms& fractal
 
 // What the shading needs to colour a point, in a form that doesn't depend on the formula:
 // a 0…1 value for the trap banding, how much of each palette colour to use (summing
-// to 1, or all 0 for none), and a smoothly varying value (≥ 0, about 0…2 here) for the
-// gradient to run along. The path tracer mixes the material's colours with these and
-// never learns what a fold plane is. For this KIFS, palette colour j is fold plane j.
+// to 1, or all 0 for none), and structural gradient drivers: orbit average, cavity-to-tip
+// (`cavity`), and crease / symmetry-seam proximity (`crease`). The path tracer mixes the
+// material's colours with these and never learns what a fold plane is.
 struct ColourSources {
     float trap;
     float orbit;
+    float cavity;
+    float crease;
     float weights[MaxPaletteColours];
 };
 
 static_assert(MaxFoldPlanes <= MaxPaletteColours, "one palette colour per fold plane");
 
-// The palette weight goes all to the plane that mirrored the point most (by weighted count),
-// so each surface patch takes one plane's colour and the patches have crisp edges. Tried in
-// step 7a against the average of the planes (muddy: every point is mirrored by most planes)
-// and the last plane to mirror it (nearly this with late folds weighted most).
-// `falloff`: how much each iteration's folds count relative to the one before; small values
-// let the first folds decide (big patches), large ones the last (fine veins). A tie goes to
-// the first plane in the list. Ties are rare except at falloff 1 (Fold detail ½), where the
-// counts are whole numbers; any other tie rule would only favour a different plane.
-static inline ColourSources colourSources(float3 p, constant FractalUniforms& fractal, float falloff)
+// The palette weight goes all to the plane that mirrored the point most (by weighted count) when
+// `foldBlend == 0`, so each surface patch takes one plane's colour and the patches have crisp
+// edges. Above 0, competing planes near the winner blend smoothly without weak planes muddying
+// the colour.
+static inline ColourSources colourSources(float3 p, constant FractalUniforms& fractal,
+                                          float falloff, float foldBlend = 0.0)
 {
     FoldHistory history;
     iterate(p, fractal, falloff, history);
@@ -357,6 +370,8 @@ static inline ColourSources colourSources(float3 p, constant FractalUniforms& fr
     ColourSources sources;
     sources.trap = saturate(log(1.0 + history.trap) * 0.11);  // the reference's log scale
     sources.orbit = history.orbit;
+    sources.cavity = log(1.0 + history.trap) * 0.85;
+    sources.crease = foldPlaneCount > 0 ? (1.0 - exp(-20.0 * history.crease)) : 0.0;
     for (uint j = 0; j < MaxPaletteColours; j++) sources.weights[j] = 0.0;
 
     int strongest = -1;  // stays −1 for a point no plane ever mirrored: no palette colour
@@ -364,7 +379,24 @@ static inline ColourSources colourSources(float3 p, constant FractalUniforms& fr
     for (uint j = 0; j < foldPlaneCount; j++) {
         if (history.reflections[j] > most) { most = history.reflections[j]; strongest = int(j); }
     }
-    if (strongest >= 0) sources.weights[strongest] = 1.0;
+    if (strongest >= 0) {
+        if (foldBlend <= 0.0) {
+            sources.weights[strongest] = 1.0;
+        } else {
+            const float spread = 0.35 * foldBlend;
+            float sum = 0.0;
+            for (uint j = 0; j < foldPlaneCount; j++) {
+                if (history.reflections[j] > 0.0) {
+                    float w = exp((history.reflections[j] / most - 1.0) / spread);
+                    sources.weights[j] = w;
+                    sum += w;
+                }
+            }
+            if (sum > 0.0) {
+                for (uint j = 0; j < foldPlaneCount; j++) sources.weights[j] /= sum;
+            }
+        }
+    }
     return sources;
 }
 

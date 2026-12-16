@@ -19,6 +19,31 @@
 ///
 /// `nonisolated` because the model is plain data (see `OrbitCamera`).
 nonisolated struct Material: Codable, Equatable {
+    /// What structural signal from the formula drives the gradient ramp (step 50).
+    enum GradientSource: String, Codable, Equatable, CaseIterable {
+        /// Weighted average distance from the origin across iterations (the original default).
+        case orbit
+        /// Cavity-to-tip from the orbit trap: deep hollows at one end, outer tips at the other.
+        case cavity
+        /// Proximity to symmetry fold planes across iterations: crisp veins along creases.
+        case crease
+
+        var name: String {
+            switch self {
+            case .orbit: "Orbit"
+            case .cavity: "Cavity"
+            case .crease: "Creases"
+            }
+        }
+    }
+
+    /// A crossfade towards a second gradient source during a Mixer or Timeline blend (step 50),
+    /// matching `ShapeMorph`: `amount` in 0…1 is the share of `source`, the rest is `gradientSource`.
+    nonisolated struct GradientSourceMorph: Codable, Equatable {
+        var source: GradientSource
+        var amount: Double
+    }
+
     var dark = ScreenColour.linear([0.55, 0.36, 0.26])
     var light = ScreenColour.linear([0.82, 0.70, 0.54])
     var top = ScreenColour.linear([0.80, 0.77, 0.71])
@@ -31,6 +56,9 @@ nonisolated struct Material: Codable, Equatable {
     /// Which folds choose the colour: 0 mostly the first (big patches), 1 mostly the
     /// last (fine detail), ½ all alike.
     var foldDetail = 0.1
+    /// Soft blending between competing fold-plane colours in Planes mode (step 50).
+    /// 0: hard winner-take-all edges (exact pre-step-50 behaviour). Higher: feathered seams.
+    var foldBlend = 0.0
     /// How much of `top` covers fully up-facing surfaces.
     var slopeAmount = 0.45
     /// The tilt from straight up, in degrees, where the top colour starts to appear.
@@ -47,6 +75,11 @@ nonisolated struct Material: Codable, Equatable {
     var gradientRepeat = 1.0
     /// Slides the colours along the bands; 1 is a whole loop, so 0 and 1 look the same.
     var gradientOffset = 0.0
+    /// Which structural value drives the gradient: orbit average (default), cavity-to-tip, or
+    /// fold-plane creases (step 50).
+    var gradientSource = GradientSource.orbit
+    /// Set only while a blend (or Keep Mix) sits part-way between two different gradient sources.
+    var gradientSourceMorph: GradientSourceMorph? = nil
     /// 1: matte, like chalk (light scatters evenly). Lower: a shine over the colour, sharper
     /// towards 0 (polished). The shader squares it (GGX's α), which makes equal steps look equal.
     /// At 1 with `metal` 0 the shader keeps the matte code it had before step 30a (`hasGloss()`
@@ -145,6 +178,7 @@ nonisolated extension Material {
         planeColours = try c.decodeIfPresent([SIMD3<Double>].self, forKey: .planeColours) ?? d.planeColours
         foldAmount = try c.decodeIfPresent(Double.self, forKey: .foldAmount) ?? d.foldAmount
         foldDetail = try c.decodeIfPresent(Double.self, forKey: .foldDetail) ?? d.foldDetail
+        foldBlend = try c.decodeIfPresent(Double.self, forKey: .foldBlend) ?? d.foldBlend
         slopeAmount = try c.decodeIfPresent(Double.self, forKey: .slopeAmount) ?? d.slopeAmount
         slopeAngle = try c.decodeIfPresent(Double.self, forKey: .slopeAngle) ?? d.slopeAngle
         gradientAmount = try c.decodeIfPresent(Double.self, forKey: .gradientAmount) ?? d.gradientAmount
@@ -152,6 +186,12 @@ nonisolated extension Material {
         gradientCount = try c.decodeIfPresent(Int.self, forKey: .gradientCount) ?? d.gradientCount
         gradientRepeat = try c.decodeIfPresent(Double.self, forKey: .gradientRepeat) ?? d.gradientRepeat
         gradientOffset = try c.decodeIfPresent(Double.self, forKey: .gradientOffset) ?? d.gradientOffset
+        if let raw = try c.decodeIfPresent(String.self, forKey: .gradientSource) {
+            gradientSource = GradientSource(rawValue: raw) ?? d.gradientSource
+        } else {
+            gradientSource = d.gradientSource
+        }
+        gradientSourceMorph = try? c.decodeIfPresent(GradientSourceMorph.self, forKey: .gradientSourceMorph)
         roughness = try c.decodeIfPresent(Double.self, forKey: .roughness) ?? d.roughness
         metal = try c.decodeIfPresent(Double.self, forKey: .metal) ?? d.metal
         glitterSmoothing = try c.decodeIfPresent(Double.self, forKey: .glitterSmoothing) ?? d.glitterSmoothing
@@ -178,8 +218,20 @@ nonisolated extension Material {
         material.gradientCount = gradientCount.clamped(to: Self.gradientCountRange)
         material.gradientRepeat = gradientRepeat.clamped(to: Self.gradientRepeatRange)
         material.gradientOffset = gradientOffset.clamped(to: Self.gradientOffsetRange)
+        if let morph = gradientSourceMorph {
+            let amount = morph.amount.clamped(to: Self.amountRange)
+            if amount <= 0 || morph.source == gradientSource {
+                material.gradientSourceMorph = nil
+            } else if amount >= 1 {
+                material.gradientSource = morph.source
+                material.gradientSourceMorph = nil
+            } else {
+                material.gradientSourceMorph = GradientSourceMorph(source: morph.source, amount: amount)
+            }
+        }
         material.foldAmount = foldAmount.clamped(to: Self.amountRange)
         material.foldDetail = foldDetail.clamped(to: Self.amountRange)
+        material.foldBlend = foldBlend.clamped(to: Self.amountRange)
         material.slopeAmount = slopeAmount.clamped(to: Self.amountRange)
         material.slopeAngle = slopeAngle.clamped(to: Self.slopeAngleRange)
         material.roughness = roughness.clamped(to: Self.amountRange)
@@ -231,6 +283,21 @@ nonisolated extension Material {
             let f = x - x.rounded(.down)
             return Blend.value(emissions[i], emissions[j], f * f * (3 - 2 * f))
         }
+    }
+
+    /// Weight of each gradient source as `(orbit, cavity, crease)`, summing to 1.
+    var gradientSourceWeights: SIMD3<Double> {
+        func basis(_ source: GradientSource) -> SIMD3<Double> {
+            switch source {
+            case .orbit: [1, 0, 0]
+            case .cavity: [0, 1, 0]
+            case .crease: [0, 0, 1]
+            }
+        }
+        let primary = basis(gradientSource)
+        guard let morph = gradientSourceMorph else { return primary }
+        let amount = morph.amount.clamped(to: Self.amountRange)
+        return primary * (1 - amount) + basis(morph.source) * amount
     }
 
     /// Whether any active colour (visible in the current coloring mode) emits light.

@@ -136,11 +136,13 @@ static float3 linearFromOklab(float3 c)
 // unit of u runs colour 1 → 2 → … → last → back to 1, so repeats join without a seam, and each
 // step eases in and out (smoothstep). Model/GradientRamp.swift is the same on the CPU.
 // With per-colour finishes (step 33b) `finish` is eased between the same two stops.
-static float3 gradientColour(thread const ColourSources& sources, constant MaterialUniforms& material,
+// Samples the gradient ramp at scalar `driver` (u = driver · repeat + offset).
+// Model/GradientRamp.swift is the same colour ramp on the CPU.
+static float3 gradientSample(float driver, constant MaterialUniforms& material,
                              thread float2& finish, thread float3& emission)
 {
     const int count = clamp(material.gradientCount, 2, MaxGradientColours);
-    const float u = sources.orbit * material.gradientRepeat + material.gradientOffset;
+    const float u = driver * material.gradientRepeat + material.gradientOffset;
     const float x = fract(u) * float(count);
     const int i = min(int(x), count - 1);
     const int j = (i + 1) % count;
@@ -158,6 +160,40 @@ static float3 gradientColour(thread const ColourSources& sources, constant Mater
     return saturate(linearFromOklab(mix(material.gradient[i], material.gradient[j], f)));
 }
 
+// The gradient (steps 13b, 50): evaluates the active structural driver(s) in `ColourSources`
+// (orbit, cavity-to-tip, or fold-plane creases) and crossfades smoothly during a blend.
+static float3 gradientColour(thread const ColourSources& sources, constant MaterialUniforms& material,
+                             thread float2& finish, thread float3& emission)
+{
+    const float3 w = material.gradientSourceWeights;
+    if (w.y <= 0.0 && w.z <= 0.0) return gradientSample(sources.orbit, material, finish, emission);
+    if (w.x <= 0.0 && w.z <= 0.0) return gradientSample(sources.cavity, material, finish, emission);
+    if (w.x <= 0.0 && w.y <= 0.0) return gradientSample(sources.crease, material, finish, emission);
+
+    float3 colour = 0.0;
+    float2 mixedFinish = 0.0;
+    float3 mixedEmission = 0.0;
+    const float drivers[3] = { sources.orbit, sources.cavity, sources.crease };
+    const float weights[3] = { w.x, w.y, w.z };
+    float total = 0.0;
+    for (int k = 0; k < 3; k++) {
+        if (weights[k] > 0.0) {
+            float2 f = finish;
+            float3 e = 0.0;
+            colour += weights[k] * gradientSample(drivers[k], material, f, e);
+            if (material.finishPerColour != 0) mixedFinish += weights[k] * f;
+            if (material.hasEmission != 0) mixedEmission += weights[k] * e;
+            total += weights[k];
+        }
+    }
+    if (total > 0.0) {
+        colour /= total;
+        if (material.finishPerColour != 0) finish = mixedFinish / total;
+        if (material.hasEmission != 0) emission = mixedEmission / total;
+    }
+    return colour;
+}
+
 // The surface's reflectance, 0…1 per channel: the fold colours or the gradient (crossfaded by
 // gradientAmount, which is only between 0 and 1 during a blend), then the top colour on surfaces
 // facing up, fading in between slopeStart and slopeFull.
@@ -171,12 +207,12 @@ static float3 surfaceColour(float3 p, float3 normal, constant FractalUniforms& f
     const float amount = material.gradientAmount;
     const float2 surfaceFinish = finish;
     emission = 0.0;
-    float3 colour = amount < 1.0 ? foldColour(placedColourSources(p, fractal, material.foldFalloff), material, finish, emission) : 0.0;
+    float3 colour = amount < 1.0 ? foldColour(placedColourSources(p, fractal, material.foldFalloff, material.foldBlend), material, finish, emission) : 0.0;
     if (amount > 0.0) {
         // The orbit, unlike the fold colour, needs the point on the surface itself (onSurface()).
         // Measured from the plain hit point it followed the pixel size: small renders came out
         // in different colours from large ones.
-        ColourSources sources = placedColourSources(onSurface(p, normal, fractal), fractal, material.foldFalloff);
+        ColourSources sources = placedColourSources(onSurface(p, normal, fractal), fractal, material.foldFalloff, material.foldBlend);
         float2 foldFinish = finish, gradientFinish = surfaceFinish;
         float3 foldEmit = emission, gradientEmit = 0.0;
         colour = mix(colour, gradientColour(sources, material, gradientFinish, gradientEmit), amount);

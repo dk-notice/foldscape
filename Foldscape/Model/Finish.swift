@@ -138,6 +138,7 @@ nonisolated extension Material {
         planeEmissions = other.planeEmissions
         foldAmount = other.foldAmount
         foldDetail = other.foldDetail
+        foldBlend = other.foldBlend
         slopeAmount = other.slopeAmount
         slopeAngle = other.slopeAngle
         gradientAmount = other.gradientAmount
@@ -146,5 +147,7 @@ nonisolated extension Material {
         gradientCount = other.gradientCount
         gradientRepeat = other.gradientRepeat
         gradientOffset = other.gradientOffset
+        gradientSource = other.gradientSource
+        gradientSourceMorph = other.gradientSourceMorph
     }
 }

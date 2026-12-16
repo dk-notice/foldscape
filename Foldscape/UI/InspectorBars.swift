@@ -50,6 +50,7 @@ nonisolated extension SliderTravel {
 
     // Surface and placement.
     static let foldDetail = SliderTravel(range: Material.amountRange)
+    static let foldBlend = SliderTravel(range: Material.amountRange)
     static let slopeAmount = SliderTravel(range: Material.amountRange)
     static let slopeAngle = SliderTravel(range: Material.slopeAngleRange)
     static let gradientRepeat = SliderTravel(range: Material.gradientRepeatRange, scale: .logarithmic)

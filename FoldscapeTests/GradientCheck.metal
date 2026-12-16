@@ -13,6 +13,8 @@ kernel void gradientCheck(constant MaterialUniforms& material [[buffer(0)]],
 {
     ColourSources sources = {};
     sources.orbit = points[index];
+    sources.cavity = points[index];
+    sources.crease = points[index];
     float2 finish = 0.0;
     float3 emission = 0.0;
     colours[index] = float4(gradientColour(sources, material, finish, emission), 0.0);

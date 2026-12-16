@@ -11,9 +11,10 @@ extension Inspector {
         return InspectorSection(title: "Color", isExpanded: $showsColour, reset: {
             state.set(\.material, to: state.scene.material.withDefaultColours(), actionName: "Reset Color")
         }, marks: ["material.gradientAmount", "material.planeColours", "material.planeEmissions", "material.planeFinishes",
-                   "material.foldAmount", "material.foldDetail", "material.dark", "material.light",
+                   "material.foldAmount", "material.foldDetail", "material.foldBlend", "material.dark", "material.light",
                    "material.gradientColours", "material.gradientEmissions", "material.gradientFinishes",
-                   "material.gradientCount", "material.gradientRepeat", "material.gradientOffset",
+                   "material.gradientCount", "material.gradientSource", "material.gradientSourceMorph",
+                   "material.gradientRepeat", "material.gradientOffset",
                    "material.top", "material.topFinish", "material.slopeAmount", "material.slopeAngle"]) {
             row("Coloring", help: "Planes: patches colored by which of the shape's mirrors (its fold planes) made them. Gradient: smooth bands of color that follow the form.") {
                 colouringPicker
@@ -38,6 +39,9 @@ extension Inspector {
                 numberRow("Fold detail", \.material.foldDetail, range: Material.amountRange, bar: .foldDetail,
                           help: "The size of the color patches. 0: big patches, set by the first folds. 1: small patches that follow fine detail.")
                     .marked("material.foldDetail")
+                numberRow("Plane blend", \.material.foldBlend, range: Material.amountRange, bar: .foldBlend,
+                          help: "Softens the edges between fold-plane colors. 0: crisp hard patches. Higher: feathered mineral transitions where planes compete.")
+                    .marked("material.foldBlend")
                 row("Banding", help: Self.bandingHelp) {
                     HStack(spacing: 4) {
                         colourSwatch("Banding Dark", \.material.dark, range: Material.colourRange,
@@ -77,7 +81,30 @@ extension Inspector {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+    }
+
+    /// Which structural value drives the gradient: Orbit, Cavity, or Creases (or Mixed part-way
+    /// through a Mixer/Timeline crossfade between two different sources).
+    private var gradientSourcePicker: some View {
+        Picker("Gradient source", selection: Binding<Material.GradientSource?>(
+            get: { state.scene.material.gradientSourceMorph == nil ? state.scene.material.gradientSource : nil },
+            set: { newValue in
+                guard let newValue else { return }
+                var material = state.scene.material
+                material.gradientSource = newValue
+                material.gradientSourceMorph = nil
+                state.set(\.material, to: material, actionName: "Change Gradient Source")
+            })) {
+            ForEach(Material.GradientSource.allCases, id: \.self) { source in
+                Text(source.name).tag(Material.GradientSource?.some(source))
             }
+            if state.scene.material.gradientSourceMorph != nil {
+                Text("Mixed").tag(Material.GradientSource?.none)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+    }
 
     /// The gradient: a preview of the ramp, its colours and how many, the named sets, repeat and offset.
     @ViewBuilder private var gradientRows: some View {
@@ -121,6 +148,10 @@ extension Inspector {
             }
             .controlSize(.small)
         }
+        row("Source", help: "What part of the shape drives the gradient. Orbit: smooth bands along the form. Cavity: deep hollows to outer tips. Creases: symmetry seams and veins.") {
+            gradientSourcePicker
+        }
+        .marked("material.gradientSource", "material.gradientSourceMorph")
         numberRow("Repeat", \.material.gradientRepeat, range: Material.gradientRepeatRange, bar: .gradientRepeat,
                   help: "How often the colors repeat. Higher: narrower, busier bands.")
             .marked("material.gradientRepeat")

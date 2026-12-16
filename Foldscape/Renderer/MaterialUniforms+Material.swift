@@ -62,5 +62,7 @@ extension MaterialUniforms {
             let emissions = slots.bindMemory(to: Float.self)
             for (index, e) in material.gradientEmissions.prefix(emissions.count).enumerated() { emissions[index] = Float(e) }
         }
+        foldBlend = Float(material.foldBlend)
+        gradientSourceWeights = simd_float3(material.gradientSourceWeights)
     }
 }

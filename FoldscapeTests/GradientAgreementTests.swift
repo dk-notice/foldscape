@@ -29,6 +29,21 @@ struct GradientAgreementTests {
         }
     }
 
+    /// Cavity and Creases (and a crossfade between them) run through the exact same colour ramp as
+    /// Orbit, so the inspector's gradient strip agrees with the shader for every gradient source.
+    @Test(arguments: Material.GradientSource.allCases)
+    func everyGradientSourceMatchesTheStrip(source: Material.GradientSource) throws {
+        var material = Material()
+        material.gradientSource = source
+        let gpu = try Self.gpuColours(material)
+        let ramp = GradientRamp(material)
+        let far = zip(Self.points, gpu).count { u, colour in
+            let cpu = simd_clamp(ramp.colour(at: Double(u)), .zero, .one)
+            return simd_distance(SIMD3<Float>(cpu), colour) > 1e-4
+        }
+        #expect(far == 0, "\(source): \(far) of \(Self.points.count) points differ")
+    }
+
     /// The shader's colour at each of `points`, for `material` with repeat 1 and offset 0.
     static func gpuColours(_ material: Material) throws -> [SIMD3<Float>] {
         let device = try #require(MTLCreateSystemDefaultDevice())

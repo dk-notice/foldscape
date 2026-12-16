@@ -40,9 +40,12 @@ struct EverySettingTests {
         scene.material.planeColours = (1...Material.planeColourCount).map { SIMD3(repeating: Double($0) / 10) }
         scene.material.foldAmount = 0.6
         scene.material.foldDetail = 0.7
+        scene.material.foldBlend = 0.4
         scene.material.slopeAmount = 0.2
         scene.material.slopeAngle = 35
         scene.material.gradientAmount = 0.4
+        scene.material.gradientSource = .crease
+        scene.material.gradientSourceMorph = Material.GradientSourceMorph(source: .cavity, amount: 0.3)
         scene.material.roughness = 0.3
         scene.material.metal = 0.8
         scene.material.glitterSmoothing = 0.6

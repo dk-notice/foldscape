@@ -105,5 +105,66 @@ struct EmissionTests {
         #expect(abs(mid.gradientEmissions[2] - 0.0) < 1e-6)
         // Stop 1 of 4 lies halfway between stop 0 (4) and stop 1 (0) of the 2-stop ramp -> 2 -> blended with 0 -> 1.
         #expect(abs(mid.gradientEmissions[1] - 1.0) < 1e-6)
+
+        // Older files without emission, gradientSource, or foldBlend open with safe defaults.
+        let legacyJSON = Data("""
+            { "dark": [0.2, 0.2, 0.2], "light": [0.8, 0.8, 0.8], "gradientSource": "unknownFutureMode" }
+            """.utf8)
+        let decoded = try JSONDecoder().decode(Material.self, from: legacyJSON).clamped()
+        #expect(decoded.planeEmissions == Array(repeating: 0, count: Material.planeColourCount))
+        #expect(decoded.gradientEmissions == Array(repeating: 0, count: Material.gradientColourCount))
+        #expect(decoded.gradientSource == .orbit)
+        #expect(decoded.gradientSourceMorph == nil)
+        #expect(decoded.foldBlend == 0)
+
+        // Color reset clears emissions; Finish reset and MaterialPreset keep them.
+        var edited = Material()
+        edited.planeEmissions[0] = 5
+        edited.gradientEmissions[0] = 4
+        edited.gradientSource = .crease
+        edited.foldBlend = 0.5
+        #expect(edited.withDefaultColours().planeEmissions[0] == 0)
+        #expect(edited.withDefaultColours().gradientEmissions[0] == 0)
+        #expect(edited.withDefaultColours().gradientSource == .orbit)
+        #expect(edited.withDefaultColours().foldBlend == 0)
+        #expect(edited.withDefaultFinish().gradientEmissions[0] == 4)
+        #expect(edited.applying(.glazedCeramic).gradientEmissions[0] == 4)
+    }
+
+    /// Structural gradient sources (Orbit, Cavity, Creases) produce distinct renders on the GPU,
+    /// and blending between two sources stays continuous and Swap-symmetric.
+    @Test func structuralGradientSourcesRenderDistinctlyAndBlendSymmetrically() {
+        func render(_ source: Material.GradientSource) -> [Float] {
+            var scene = SceneModel()
+            scene.material.gradientAmount = 1
+            scene.material.gradientSource = source
+            scene.material.gradientRepeat = 0.7
+            scene.material.slopeAmount = 0
+            scene.material.gradientCount = 3
+            scene.material.gradientColours[0] = [0.95, 0.25, 0.05]
+            scene.material.gradientColours[1] = [0.08, 0.12, 0.22]
+            scene.material.gradientColours[2] = [0.85, 0.82, 0.75]
+            return Self.brightness(scene, width: 100, height: 75, samples: 16)
+        }
+        let orbit = render(.orbit)
+        let cavity = render(.cavity)
+        let crease = render(.crease)
+        func meanDiff(_ a: [Float], _ b: [Float]) -> Float {
+            zip(a, b).map { abs($0 - $1) }.reduce(0, +) / Float(a.count)
+        }
+        #expect(meanDiff(orbit, cavity) > 0.01, "Cavity should differ visibly from Orbit")
+        #expect(meanDiff(orbit, crease) > 0.01, "Creases should differ visibly from Orbit")
+        #expect(meanDiff(cavity, crease) > 0.01, "Cavity and Creases should differ visibly from each other")
+
+        // Smooth source crossfade is exact at both ends and Swap-symmetric at every t (including 0.5).
+        var a = Material(); a.gradientSource = .cavity
+        var b = Material(); b.gradientSource = .crease
+        for t in [0.25, 0.5, 0.75] {
+            let forward = Material.blend(a, b, t)
+            let reverse = Material.blend(b, a, 1 - t)
+            #expect(forward.gradientSource == reverse.gradientSource)
+            #expect(forward.gradientSourceMorph?.source == reverse.gradientSourceMorph?.source)
+            #expect(abs((forward.gradientSourceMorph?.amount ?? 0) - (reverse.gradientSourceMorph?.amount ?? 0)) < 1e-9)
+        }
     }
 }

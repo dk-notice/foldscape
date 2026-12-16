@@ -346,6 +346,10 @@ typedef struct {
     int hasEmission;
     float paletteEmission[MaxPaletteColours];
     float gradientEmission[MaxGradientColours];
+    // Soft fold-plane colour blending in Planes mode (step 50): 0 is exact winner-take-all.
+    float foldBlend;
+    // Structural gradient source weights (step 50): (orbit, cavity, crease), summing to 1.
+    simd_float3 gradientSourceWeights;
 } MaterialUniforms;
 
 #endif

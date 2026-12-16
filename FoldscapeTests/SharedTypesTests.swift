@@ -111,7 +111,9 @@ struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.hasEmission) == 416)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.paletteEmission) == 420)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientEmission) == 448)
-        #expect(MemoryLayout<MaterialUniforms>.stride == 480)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.foldBlend) == 468)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientSourceWeights) == 480)
+        #expect(MemoryLayout<MaterialUniforms>.stride == 496)
     }
 
     /// One model colour per palette slot on the GPU.

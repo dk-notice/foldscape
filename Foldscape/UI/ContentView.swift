@@ -25,6 +25,11 @@ struct ContentView: View {
                             VideoRenderStrip(state: state)
                         }
                     }
+                // Pinned visual snapshots sit just above the mixer/timeline once any are pinned.
+                if !state.snapshots.isEmpty {
+                    Divider()
+                    SnapshotStrip(state: state)
+                }
                 // Its own space under the picture rather than over it: nothing hides part of the image.
                 if state.showsMixer {
                     Divider()
@@ -79,6 +84,10 @@ struct ContentView: View {
                 Label("Variations", systemImage: "square.grid.3x3")
             }
             .help("Open the 3×3 Variations grid to explore gentle mutations visually (⌥⌘V)")
+            Button { FileMenu.afterEditing { state.pinSnapshot() } } label: {
+                Label("Pin Snapshot", systemImage: "pin")
+            }
+            .help("Pin the current picture as a visual snapshot bookmark (⌘B)")
         }
         ToolbarSpacer(.fixed)
         ToolbarItem {

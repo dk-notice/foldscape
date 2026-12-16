@@ -201,6 +201,9 @@ final class AppState {
     var variationsScope = Mutation.Scope.shape
     var mutationStrength = Mutation.Strength.gentle
     var variationsSeed: UInt64 = 1
+    /// Ephemeral pinned visual snapshots (`⌘B`) for this session (step 51a; not saved in files).
+    var snapshots: [Snapshot] = []
+    @ObservationIgnored var nextSnapshotNumber = 1
     @ObservationIgnored var studioSeedCounter: UInt64 = UInt64(Date().timeIntervalSinceReferenceDate * 1000)
     var inspectorTab: InspectorTab {
         didSet { userDefaults.set(inspectorTab.rawValue, forKey: "inspectorTab") }
@@ -569,6 +572,10 @@ final class AppState {
     /// Makes `changed` the document, as one undo step unless a drag is under way. Cameras stay
     /// where they are (`SceneDocument.keepingCameras(of:)`): only a key that comes back or is
     /// new brings its own.
+    func applyDocument(_ changed: SceneDocument, actionName: String) {
+        set(changed, actionName: actionName)
+    }
+
     private func set(_ changed: SceneDocument, actionName: String) {
         let before = document.withoutLiveCamera
         document = changed.keepingCameras(of: document)
@@ -609,7 +616,7 @@ final class AppState {
     /// finished, and for accessibility presses (VoiceOver), which aren't events at all. Left
     /// to itself the undo manager would open an automatic group that stays open until the
     /// next event ends, and the next edit would join this step.
-    private func inUndoGroup(_ body: () -> Void) {
+    func inUndoGroup(_ body: () -> Void) {
         guard let undoManager, undoManager.groupingLevel == 0 else { body(); return }
         let groupsByEvent = undoManager.groupsByEvent
         undoManager.groupsByEvent = false

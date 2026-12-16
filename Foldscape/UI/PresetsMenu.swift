@@ -10,12 +10,6 @@ struct PresetsMenu: Commands {
 
     var body: some Commands {
         CommandMenu("Presets") {
-            let showsBrowser = state.showsStudioBrowser
-            Button(showsBrowser ? "Hide Preset & Symmetry Browser" : "Show Preset & Symmetry Browser") {
-                state.showsStudioBrowser.toggle()
-            }
-            .keyboardShortcut("b", modifiers: [.command, .option])
-            Divider()
             // Read here, in the body, so the menu rebuilds when the lists change.
             let builtIn = state.builtInPresets, user = state.userPresets
             ForEach(builtIn, id: \.name) { preset in

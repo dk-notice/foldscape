@@ -108,7 +108,14 @@ struct VariationsSheet: View {
         .buttonStyle(.plain)
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 4) {
-                Button("Put in B") {
+                Button("Pin", systemImage: "pin") {
+                    state.pinSnapshot(variant)
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+                .help("Pin this variation to the Snapshot strip without leaving the grid.")
+                Button("B") {
                     FileMenu.afterEditing {
                         state.fillMixerB(named: "\(state.variationsScope.name) Variant \(number)", from: variant,
                                          actionName: "Put Variation in B")
@@ -119,6 +126,7 @@ struct VariationsSheet: View {
                 .buttonStyle(.bordered)
                 .controlSize(.mini)
                 .help("Send this variation to Mixer B without changing A.")
+                .accessibilityLabel("Put variation \(number) in Mixer B")
             }
             .padding(5)
         }
@@ -128,6 +136,9 @@ struct VariationsSheet: View {
                     state.applyVariation(variant, scope: state.variationsScope)
                     state.rerollVariations()
                 }
+            }
+            Button("Pin Snapshot") {
+                state.pinSnapshot(variant)
             }
             Button("Put in Mixer B") {
                 FileMenu.afterEditing {

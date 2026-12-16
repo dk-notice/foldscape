@@ -10,7 +10,7 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 ## Exploring
 
 - Randomize and Mutate buttons, within sensible parameter ranges → pairs well with the step 12a mixer
-  ("fill B with a variation of A"). **Planned: step 45.**
+  ("fill B with a variation of A"). **Planned: step 51.**
 - **Timeline lanes, later** (from step 36's research, [research/timeline-lanes.md](research/timeline-lanes.md),
   where each has its source; not part of Batch 4):
   - Behaviors on a lane: Spin, Sway, Breathe as bars with a speed and an amount, added on top of the
@@ -56,11 +56,11 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   exploring feels slow; measure against Bounces 1 first. A plain uniform beside the debug views, not a
   function constant → any step, if needed. Not built in 18; would go with the parked quality modes (Rendering speed).
 - Morph slider in Base Shape: fine-tune or remove a morph that Keep Mix left (today only a note) → with
-  the shape editor. **Planned: step 42.**
-- Small rendered thumbnails in the Symmetry menu (the renderer can draw offscreen) → any time. **Planned: step 43a.**
+  the shape editor.
+- Small rendered thumbnails in the Symmetry menu (the renderer can draw offscreen) → any time. **Planned: step 51.**
 - Preset browser with small rendered thumbnails instead of the text menu, also for filling mixer B → any time (12c settled the layout).
   Pattern from ray (`docs/references.md`): render them on a background queue, small (~112 px, ~12 samples),
-  the one being edited first, kept by key. **Planned: step 43b.**
+  the one being edited first, kept by key. **Planned: step 51.**
 - **A one-line description under each section heading** of the inspector (ray, 2026-11-30). Not
   planned. (The same idea's hover text on every row was built in steps 34c and 34c-2.)
 - **More for the inspector's slider** (built in step 28a: the one-strip bar with fine control and fill from
@@ -186,7 +186,7 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   there). The focus probe already finds the clicked point. Left out of step 23 (owner agreed 2026-12-01): a later option for 23b's selected light.
 - **Slice** (ray, 2026-11-30): a cutting plane (normal, offset, optional slab thickness) through the whole
   fractal, to see inside. A `max()` on the final distance, so a uniform; the marcher and colours don't change
-  → any time. **Planned: step 44a.**
+  → any time (optional backlog in `docs/plan.md`).
 - **More orbit-trap shapes** (tried in 13b as plane/axis traps: soft, gentle blends of the plane colours; not built) (iq "3D orbit traps", Syntopia part VIII; reading list): today one point trap
   drives the banding. Add plane, cylinder and sine traps (closest approach to each along the orbit), chosen per
   scene → materials pass.
@@ -266,12 +266,10 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   aren't mirrors, so the DE needs Buddhi's running derivative (`dr = dr·|scale| + 1`). Reaches Mandelbox,
   Kali-like and pseudo-Kleinian shapes as **options on the one formula** (as 11b did for the megastructure), so
   the mixer blends into them: a cheaper first step than separate formula families. Likely a function-constant
-  question: measure. **Planned: step 47** (Claude suggested, 2026-11-30; started before the shape
-  review, owner, 2026-12-05): the rule that only `distanceEstimate()` knows the
-  formula has never been tested, and this is the cheapest real test of it.
+  question: measure. (47a done; 47b optional in step 49.)
 - **Per-iteration fold recipes** (dom767's hybrid KIFS 2015, Syntopia part VIII; reading list): choose which fold
   set (our planes, Menger, tetrahedral, later box/sphere) runs on which iterations, e.g. "CTT". Model: a short
-  list of iteration ranges. KIFS-only hybrids need nothing new in the DE. **Planned: step 48.**
+  list of iteration ranges. KIFS-only hybrids need nothing new in the DE → parked.
 - **Smooth folding** (2026-12-01): replace each fold's sharp mirror with a smooth one (fold by
   `sqrt(x² + ε)` instead of `abs(x)`, or Quilez's smooth min/max), so every crease rounds off: a melted,
   organic look, ε as a slider (0 = today's sharp folds). Cheap; the DE stays nearly safe (check for holes).
@@ -296,7 +294,7 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - **Plane offsets** (Mandelbulber's `kaleidoscopic_ifs`; reading list): each fold plane gets a distance from
   the centre (Mandelbulber also has a rotation and strength per plane). Off-centre mirrors are still mirrors,
   so the DE stays safe (Hart, Appendix E); exact symmetry breaks, giving lopsided, more architectural forms.
-  Model + uniforms → any time. **Candidate for step 44b.**
+  Model + uniforms → **Planned: step 49.**
 - **Fold-and-cut base shapes** (Knighty, Fragmentarium "Knighty Collection"; reading list): cut the base shape
   with the same mirror planes the stack folds by, giving a polyhedron that matches the chosen symmetry (and,
   with the free centre, its truncations). Pairs with "free centre" and ray's roundness → with the symmetry
@@ -317,7 +315,7 @@ as proposals to show the owner. Owner agreed to park these, 2026-11-30. The ligh
 - **Random lighting with a history strip**: one key (L) makes a random lighting; the last twelve stay as
   small pictures (4 × 3) in the sidebar, click one to go back, "Keep current" pins it. Makes randomizing
   safe, since a good result is never lost. Same pattern for Randomize / Mutate of the whole scene; the
-  pictures need step 43's thumbnail renderer → **Planned: step 45.**
+  pictures need step 51's thumbnail renderer → **Planned: step 51.**
 - **Speed number beside the speed switches**: its Experimental section shows passes per second right next
   to the toggles, so each one's gain is visible. Foldscape's corner key already shows ms per sample →
   with the parked quality modes (Rendering speed), shown beside the choice.

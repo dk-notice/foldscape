@@ -1,7 +1,7 @@
 # State
 
-Updated: 2026-12-06 (v2.0 milestone chosen: the end of Batch 8)
-Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a; the next one covers what came after)
+Updated: 2026-12-15 (fresh-eyes review + roadmap reset to Steps 48–51)
+Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -22,12 +22,21 @@ Keeping it short without losing anything:
 
 ## Now
 
-- **Batch 6 (new kinds of shape) comes before the rest of Batch 5** (owner, 2026-12-05): Batch 6
-  becomes `v1.5`, Batch 5 `v1.6`; steps 47–50 in `docs/plan.md`. **Step 47a is done** (box and
-  sphere folds, `docs/features/shape.md`). Next: step 47b, Mandelbox mode (adding each point's
-  starting position) and presets from sheets; whether negative scale earns a place is decided there.
-- Before it: Batch 4 is tagged `v1.4`; after 1.4 the bug and tweak lists were cleared, the ideas
-  triaged, and `/triage` added (between batches). Finished steps are in `docs/plan.md`'s table.
+- **Roadmap reset (owner, 2026-12-15):** After a fresh-eyes review and aligning on the visual target
+  (Tamas Melykuti's Kaleo gallery — matte mineral/coral/stone KIFS macro photography and smooth
+  non-vanishing shape-morph loops), the upcoming plan in `docs/plan.md` is now four steps toward
+  `v2.0`:
+  - **Next: Step 48** — cleanup, Priority 1/2 bug fixes (`docs/bugs.md`), and removing the 4
+    third-party Shadertoy GLSL files from `reference/shadertoy/`.
+  - **Step 49** — per-plane fold offsets + solid (non-vanishing) Mixer/Timeline plane matching
+    (plus 47b Mandelbox only if sheets show it adds distinct shapes).
+  - **Step 50** — emissive surface colors (glowing crevices/cores) + structural gradient sources
+    (cavity-to-tip trap, fold-plane crease veins).
+  - **Step 51** — visual hunting studio (thumbnails, Preset/Symmetry browser, 3×3 Variations grid,
+    Scoped Mutate, Pin Snapshot strip `⌘B`, Shuffle B, and curated mineral/macro/specimen presets).
+- Finished work on `main`: `v1.4` + step 47a (box and sphere folds).
+- **Antigravity + Claude Code:** `.agents/rules/foldscape.md` loads `CLAUDE.md` and `state.md` in
+  Antigravity sessions; both tools share the same branch, test, and doc workflow.
 - **Hand checks waiting:** `docs/hand-checks.md` gathers everything only a person can check
   in the app (step 47a's mixer fade first).
 
@@ -131,8 +140,9 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 - No third-party packages (2026-11-30).
 - Older files must still open, but needn't keep their look (2026-11-30).
 - Each batch's tag becomes a notarized download on GitHub Releases (2026-12-04; `releases.md`).
-- `v2.0` is the end of Batch 8 (zoom forever); batches before it stay `v1.x` (2026-12-06;
-  `docs/plan.md`, Part 2, "Versions", with what the tag needs).
+- `v2.0` is the end of Steps 48–51 (owner, 2026-12-15; replaces the old Batch 8 deep-zoom gate).
+  Batch-end checks keep fresh-eyes code review, Metal validation, and mechanical scripts, without
+  the 7-agent doc-polish ceremony (owner, 2026-12-15).
 - One window, not a document app; a crash backup every 15 s (27b; `files-and-presets.md`).
 - The Move picker, with no click-to-select (`lights.md`).
 - Zooming out keeps the orbit centre; Frame Shape and Get Out turn the shape about its placed
@@ -155,15 +165,19 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 
 ## Owner's direction
 
-- Likes **both organic and architectural** shapes (owner, 2026-12-05). Weigh both when choosing
-  what comes after the planned steps.
+- **Target look (owner, 2026-12-15):** Matte mineral, coral, bone, and carved-stone KIFS macro
+  photography + hypnotic, non-vanishing shape-morph loops (museum specimens on pure black or soft
+  cyclorama vignettes, edge-to-edge macro coral/sandstone, symmetry veins, glowing emissive cores).
+  Not architectural-only.
+- **Visual discovery over fractal math (owner, 2026-12-15):** Owner is not a programmer and doesn't
+  work from fractal equations; prioritize visual browsing, variations, snapshots, and mixer morphing.
+- **Dropped from the plan (owner, 2026-12-15):** Mandelbulb, Batch 8's 10⁻⁵⁰ perturbation math, and
+  Batch 9's KIFS buildings. Double-float deep zoom (~10⁻¹², `docs/research/deep-zoom-precision.md`)
+  stays in the optional backlog if the ~10⁻⁵ float limit ever gets in the way.
 - **Features first, layout when it's needed** (owner, 2026-12-01): no UI rework ahead of the
   features.
 - **Everything moves independently** (owner, 2026-12-01): camera, fractal, sun and each extra light.
   Click the surface to light that spot stays parked (`docs/ideas.md`).
-- **Zoom forever** (owner, 2026-12-01): no depth limit is the goal. Double-float first (Batch 7),
-  then perturbation (Batch 8), after the formula settles; research in
-  `docs/research/deep-zoom-precision.md`.
 - A 2D Fractint-style app is a separate project for later.
 
 ## Open questions

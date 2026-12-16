@@ -47,7 +47,7 @@ Keeping it short without losing anything:
     weak presets, restage 5, refine 2 anchors, add 7 showcase presets, verify museum-specimen morph
     strips, update references/`docs/images/`) + `v2.0` batch-end checks (Metal API & shader
     validation, fresh-eyes review, `state.md` trim, optional `v2.0` tag).
-- Finished work on `main`: `v1.4` + step 47a (box and sphere folds) + step 48 (cleanup, bug fixes & license hygiene) + step 49 (per-plane fold offsets & solid shape morphs) + step 50 (structural coloring & emissive surface light) + step 51a (visual hunting studio, pending merge).
+- Finished work on `main`: `v1.4` + step 47a (box and sphere folds) + step 48 (cleanup, bug fixes & license hygiene) + step 49 (per-plane fold offsets & solid shape morphs) + step 50 (structural coloring & emissive surface light) + step 51a (visual hunting studio & UX smoothing).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` loads `CLAUDE.md` and `state.md` in
   Antigravity sessions; both tools share the same branch, test, and doc workflow.
 - **Hand checks waiting:** `docs/hand-checks.md` gathers everything only a person can check

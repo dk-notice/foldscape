@@ -2,9 +2,9 @@
   "format" : "foldscape-scene",
   "scene" : {
     "camera" : {
-      "distance" : 4.8,
+      "distance" : 5.5,
       "fieldOfView" : 42,
-      "pitch" : 24,
+      "pitch" : 22,
       "target" : [
         0,
         0,
@@ -16,7 +16,7 @@
       "boxFold" : false,
       "boxFoldLimit" : 1,
       "centre" : [
-        1.7320508075688772,
+        1.8,
         0,
         0
       ],
@@ -142,7 +142,7 @@
       "focus" : 1
     },
     "lighting" : {
-      "bounces" : 3,
+      "bounces" : 4,
       "fog" : {
         "amount" : 1,
         "distance" : 40,
@@ -150,31 +150,64 @@
         "isShown" : false
       },
       "haloSize" : 13.70415528025014,
-      "haloStrength" : 1,
+      "haloStrength" : 0,
       "lights" : [
-
+        {
+          "azimuth" : -48,
+          "beamEdge" : 0.5,
+          "beamWidth" : 360,
+          "brightness" : 1.15,
+          "colour" : [
+            0.74,
+            0.84,
+            1
+          ],
+          "distanceAhead" : 0,
+          "elevation" : 20,
+          "falloff" : 1,
+          "followsCamera" : false,
+          "kind" : "directional",
+          "size" : 14
+        },
+        {
+          "azimuth" : -155,
+          "beamEdge" : 0.5,
+          "beamWidth" : 360,
+          "brightness" : 0.65,
+          "colour" : [
+            0.7,
+            0.8,
+            0.96
+          ],
+          "distanceAhead" : 0,
+          "elevation" : -22,
+          "falloff" : 1,
+          "followsCamera" : false,
+          "kind" : "directional",
+          "size" : 22
+        }
       ],
-      "skyBrightness" : 0.55,
+      "skyBrightness" : 0.012,
       "skyHorizon" : [
-        0.78,
-        0.7,
-        0.62
+        0.012,
+        0.012,
+        0.016
       ],
       "skyZenith" : [
-        0.36,
-        0.46,
-        0.62
+        0,
+        0,
+        0
       ],
-      "sunAzimuth" : 126.2538377374448,
-      "sunBrightness" : 2.6,
+      "sunAzimuth" : 115,
+      "sunBrightness" : 3.4,
       "sunColour" : [
         1,
-        0.82,
-        0.62
+        0.96,
+        0.9
       ],
-      "sunElevation" : 18.986605112988904,
+      "sunElevation" : 30,
       "sunFollowsCamera" : false,
-      "sunSize" : 4.581220085277059
+      "sunSize" : 8
     },
     "material" : {
       "coat" : 0,
@@ -189,35 +222,35 @@
       "foldBlend" : 0,
       "foldDetail" : 0.1,
       "glitterSmoothing" : 0,
-      "gradientAmount" : 0,
+      "gradientAmount" : 1,
       "gradientColours" : [
         [
-          0.44798841244188325,
-          0.05087608817155679,
-          0.017389102368488736
+          0.04696420068912289,
+          0.05925352111727415,
+          0.0835351274258047
         ],
         [
-          0.692071056865372,
-          0.31854677812509186,
-          0.033104766570885055
+          0.4200332886842154,
+          0.38005633644979925,
+          0.31854677812509186
         ],
         [
-          0.10048150993772331,
-          0.21404114048223255,
-          0.05087608817155679
-        ],
-        [
-          0.05087608817155679,
-          0.1192801876221121,
-          0.29569980462568246
-        ],
-        [
+          0.8275708303626798,
           0.7874122893956174,
-          0.6382832153523972,
-          0.34239163959260344
+          0.692071056865372
+        ],
+        [
+          0.8275708303626798,
+          0.7874122893956174,
+          0.692071056865372
+        ],
+        [
+          0.8275708303626798,
+          0.7874122893956174,
+          0.692071056865372
         ]
       ],
-      "gradientCount" : 4,
+      "gradientCount" : 3,
       "gradientEmissions" : [
         0,
         0,
@@ -248,8 +281,8 @@
         }
       ],
       "gradientOffset" : 0,
-      "gradientRepeat" : 2,
-      "gradientSource" : "orbit",
+      "gradientRepeat" : 0.85,
+      "gradientSource" : "cavity",
       "light" : [
         0.86,
         0.75,
@@ -332,8 +365,8 @@
           "roughness" : 1
         }
       ],
-      "roughness" : 1,
-      "slopeAmount" : 0.45,
+      "roughness" : 0.95,
+      "slopeAmount" : 0,
       "slopeAngle" : 60,
       "top" : [
         0.92,
@@ -360,7 +393,7 @@
     },
     "post" : {
       "chromaticAberration" : 0,
-      "exposure" : 0.13750352374993502,
+      "exposure" : 1.02,
       "glow" : {
         "colour" : [
           1,
@@ -394,8 +427,8 @@
         }
       },
       "grain" : 0,
-      "toneMap" : "aces",
-      "vignette" : 0
+      "toneMap" : "agx",
+      "vignette" : 0.15
     }
   },
   "version" : 1

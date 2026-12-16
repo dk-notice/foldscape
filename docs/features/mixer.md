@@ -31,7 +31,11 @@ View → Show Mixer and Timeline (⌥⌘M) shows the strip under the picture; th
 line. Every control: [controls.md, Mixer and timeline strip](../controls.md#mixer-and-timeline-strip).
 
 - **B** menu: Current Scene (a copy of A as it is now, named "Copy of A"), any built-in or saved
-  preset, or Empty.
+  preset, any pinned snapshot, or Empty.
+- **Shuffle B** (⇧⌘B, button beside the B menu): loads a different built-in preset, user preset or
+  pinned snapshot into B without repeating the current B. If the Mix slider is at 0 %, it nudges
+  Mix to 50 % so a blend appears immediately (otherwise Mix stays where you put it); one Undo
+  reverts both B and Mix.
 - **A ━●━ B** slider and the % box: how far the picture has moved towards B.
 - **Tracks** opens a second line with a weight for each of the four timeline tracks B carries:
   **Shape**, **Surface**, **Lights** and **Sky** (0–100 %, all 100 % to start). A track moves its
@@ -298,6 +302,10 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
   shapes on purpose.** A first version of `morphStaysInsideTheBoundingBall` with random shifts
   passed even with the second shape's reach removed: the shifts made the ball too big for the reach
   to matter. It now uses no shifts, a small centre, one small and one big shape (step 12b).
+- **Shuffle B nudges Mix from 0 % to 50 %** (owner, 2026-12-16, step 51a). Clicking Shuffle B while
+  Mix sits at 0 % would otherwise show no visual change until the slider is dragged; moving it to
+  50 % gives an immediate blend while preserving any non-zero position already set, and Undo reverts
+  both B and Mix as one step.
 - **The strip takes its own space under the picture; the note sits on the picture.** The strip never
   covers the render, and the "Showing mix" note shows even with the strip hidden: the inspector
   shows A's settings whenever the picture is a mix (step 12c).

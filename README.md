@@ -35,6 +35,10 @@ renders from older versions keep opening.
 - **Camera:** orbit, zoom towards whatever is under the pointer, frame the shape in one keystroke; a
   thin lens for depth of field; a post stack (exposure, tone curve, color grade, vignette, grain) and
   HDR highlights on screens that can show them.
+- **Visual hunting studio:** browse presets and all twelve Platonic symmetries by rendered thumbnail
+  (`⌥⌘B`), steer visually through a 3×3 Variations grid (`⌥⌘V`) or per-tab Mutate controls (Shape,
+  Surface, Light), pin session snapshots (`⌘B`) to compare or drop into the Mixer/Timeline, and
+  shuffle Mixer B (`⇧⌘B`) in one click.
 - **Mixer and timeline:** blend any two scenes with a crossfader (even different shapes), or put
   scenes on a timeline as keys, on eight tracks that each play on their own (shown as five lanes that open into their tracks, on a ruler that zooms), and play the blend.
 - **Output:** final images at window size, HD, 4K, 8K or a custom size (PNG, 16-bit PNG, HDR HEIC, OpenEXR) and videos (PNG sequences,
@@ -87,8 +91,8 @@ along the top, and an optional **mixer and timeline** strip under the picture (n
 
 ![The window: the picture on the left, the inspector's Shape tab on the right, the toolbar along the top](docs/images/window.jpg)
 
-Toolbar, left to right: the **Move** picker (camera, light or fractal), the view (Shaded or a debug
-view), the sample target, Denoise, HDR highlights, Render Final Image, the mixer strip, the inspector.
+Toolbar, left to right: the visual **Presets & Symmetries** browser, **Variations**, **Pin Snapshot**, the **Move** picker (camera, light or fractal), the view (Shaded or a debug
+view), the sample target, Denoise, HDR highlights, Render Final Image, the mixer strip, **Shortcuts & Gestures (`?`)**, the inspector.
 
 The picture starts rough and sharpens over a second or two: it is path traced, so each pass adds one
 more light sample per pixel (256 by default; the toolbar's samples menu sets the target). While the

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-16 (Step 50 complete)
+Updated: 2026-12-16 (Step 51a complete)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -37,9 +37,17 @@ Keeping it short without losing anything:
     path-traced bounce illumination, byte-identical when 0) + structural gradient sources (Orbit,
     Cavity, Creases with smooth Swap-symmetric crossfade) + soft fold-plane blending (0…1,
     byte-identical at 0).
-  - **Next: Step 51** — visual hunting studio (thumbnails, Preset/Symmetry browser, 3×3 Variations grid,
-    Scoped Mutate, Pin Snapshot strip `⌘B`, Shuffle B, and curated mineral/macro/specimen presets).
-- Finished work on `main`: `v1.4` + step 47a (box and sphere folds) + step 48 (cleanup, bug fixes & license hygiene) + step 49 (per-plane fold offsets & solid shape morphs) + step 50 (structural coloring & emissive surface light).
+  - **Step 51a (done)** — visual hunting studio & UX smoothing: background `ThumbnailRenderer`
+    (112 × 84, 12 samples, serialized/cancellable/yielding to viewport interaction, single scratch
+    texture pair + LRU cache, wired through `MetalViewport`), collapsible Preset & Symmetry browser
+    (`⌥⌘B`), 3×3 Variations grid (`⌥⌘V`) + per-tab Scoped Mutate (`Mutation.swift`), ephemeral Pin
+    Snapshot strip (`⌘B`) with Mixer A/B & Timeline handoffs, Shuffle B (`⇧⌘B`, nudging 0 % Mix to
+    50 %, owner 2026-12-16), slider-touch auto-pause during playback, and `?` shortcuts popover (`⌘/`).
+  - **Next: Step 51b** — curated macro/mineral/specimen preset overhaul (contact sheets first, cut 6
+    weak presets, restage 5, refine 2 anchors, add 7 showcase presets, verify museum-specimen morph
+    strips, update references/`docs/images/`) + `v2.0` batch-end checks (Metal API & shader
+    validation, fresh-eyes review, `state.md` trim, optional `v2.0` tag).
+- Finished work on `main`: `v1.4` + step 47a (box and sphere folds) + step 48 (cleanup, bug fixes & license hygiene) + step 49 (per-plane fold offsets & solid shape morphs) + step 50 (structural coloring & emissive surface light) + step 51a (visual hunting studio, pending merge).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` loads `CLAUDE.md` and `state.md` in
   Antigravity sessions; both tools share the same branch, test, and doc workflow.
 - **Hand checks waiting:** `docs/hand-checks.md` gathers everything only a person can check

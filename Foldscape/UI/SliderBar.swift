@@ -104,8 +104,8 @@ struct SliderBar: View {
                             guard drag.waitingForTyping else { return }
                             drag.waitingForTyping = false
                             drag.isActive = true
-                            if drag.pendingFineKey { drag.fraction = travel.fraction(of: value) }
                             onDrag(true)
+                            if drag.pendingFineKey { drag.fraction = travel.fraction(of: value) }
                             if !drag.pendingFineKey { value = travel.value(at: drag.fraction) }
                             if drag.endedWhileWaiting {
                                 drag.endedWhileWaiting = false
@@ -116,7 +116,11 @@ struct SliderBar: View {
                     }
                     drag.isActive = true
                     onDrag(true)
-                    if !fineKey { value = travel.value(at: drag.fraction) }
+                    if fineKey {
+                        drag.fraction = travel.fraction(of: value)
+                    } else {
+                        value = travel.value(at: drag.fraction)
+                    }
                 }
                 let distanceAway = max(0, abs(gesture.location.y - height / 2) - height / 2)
                 let moved = SliderTravel.fraction(drag.fraction, movedBy: gesture.location.x - drag.lastX,

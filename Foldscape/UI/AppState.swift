@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Observation
 
@@ -80,6 +81,14 @@ final class AppState {
     @ObservationIgnored var measureLowestPoint: ((SceneModel) async -> Double?)?
     @ObservationIgnored var isMeasuringGround = false
     @ObservationIgnored var groundProbeTask: Task<Void, Never>?
+    /// Renders a small thumbnail on a background GPU slot (`ThumbnailRenderer`), set by
+    /// `MetalViewport`. Yields while the viewport orbits or plays.
+    @ObservationIgnored var renderThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int) async -> CGImage?)?
+    /// Synchronous thumbnail cache lookup (`ThumbnailRenderer.cached`), set by `MetalViewport`.
+    @ObservationIgnored var cachedThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int) -> CGImage?)?
+    /// Flips to `true` once when `MetalViewport` wires `renderThumbnail`, so any `SceneThumbnail`
+    /// mounted earlier retries cleanly instead of waiting forever.
+    var isThumbnailRendererReady = false
     /// The light while a drag in the picture swings a light (`AppState+LightMove`), unobserved
     /// like `movingCamera` and written into the scene, as one undo step, when the drag ends.
     @ObservationIgnored var movingLighting: Lighting?
@@ -186,6 +195,23 @@ final class AppState {
     /// whether the strip under the picture shows are remembered across launches (in the app's
     /// preferences, not in scene files).
     var showsInspector = true
+    /// Left-hand visual Preset & Symmetry browser (step 51a); starts hidden on first launch so the
+    /// viewport gets full width until opened, then remembered across launches.
+    var showsStudioBrowser: Bool {
+        didSet { userDefaults.set(showsStudioBrowser, forKey: "showsStudioBrowser") }
+    }
+    var studioBrowserTab = StudioBrowserTab.presets
+    /// 3×3 Variations sheet & Scoped Mutate viewing choices (step 51a; not saved in scene files).
+    var showsVariations = false
+    var variationsScope = Mutation.Scope.shape
+    var mutationStrength = Mutation.Strength.gentle
+    var variationsSeed: UInt64 = 1
+    /// Ephemeral pinned visual snapshots (`⌘B`) for this session (step 51a; not saved in files).
+    var snapshots: [Snapshot] = []
+    /// Toolbar `?` shortcuts & gestures popover (viewing choice; not saved).
+    var showsShortcuts = false
+    @ObservationIgnored var nextSnapshotNumber = 1
+    @ObservationIgnored var studioSeedCounter: UInt64 = UInt64(Date().timeIntervalSinceReferenceDate * 1000)
     var inspectorTab: InspectorTab {
         didSet { userDefaults.set(inspectorTab.rawValue, forKey: "inspectorTab") }
     }
@@ -292,6 +318,7 @@ final class AppState {
         self.presetLibrary = presetLibrary
         self.userDefaults = userDefaults
         inspectorTab = InspectorTab(remembered: userDefaults.string(forKey: "inspectorTab"))
+        showsStudioBrowser = userDefaults.bool(forKey: "showsStudioBrowser")
         showsMixer = userDefaults.object(forKey: "showsMixer") as? Bool ?? true
         showsMixerWeights = userDefaults.bool(forKey: "showsMixerWeights")
         showsLanes = userDefaults.object(forKey: "showsTimelineLanes") as? Bool ?? true
@@ -552,6 +579,10 @@ final class AppState {
     /// Makes `changed` the document, as one undo step unless a drag is under way. Cameras stay
     /// where they are (`SceneDocument.keepingCameras(of:)`): only a key that comes back or is
     /// new brings its own.
+    func applyDocument(_ changed: SceneDocument, actionName: String) {
+        set(changed, actionName: actionName)
+    }
+
     private func set(_ changed: SceneDocument, actionName: String) {
         let before = document.withoutLiveCamera
         document = changed.keepingCameras(of: document)
@@ -562,6 +593,7 @@ final class AppState {
     }
 
     func beginEditDrag() {
+        pause()
         beforeDrag = document.withoutLiveCamera
         isEditingDrag = true
     }
@@ -592,7 +624,7 @@ final class AppState {
     /// finished, and for accessibility presses (VoiceOver), which aren't events at all. Left
     /// to itself the undo manager would open an automatic group that stays open until the
     /// next event ends, and the next edit would join this step.
-    private func inUndoGroup(_ body: () -> Void) {
+    func inUndoGroup(_ body: () -> Void) {
         guard let undoManager, undoManager.groupingLevel == 0 else { body(); return }
         let groupsByEvent = undoManager.groupsByEvent
         undoManager.groupsByEvent = false

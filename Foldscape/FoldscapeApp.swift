@@ -27,17 +27,37 @@ struct FoldscapeApp: App {
             // Open/Save (and no New Window: every window would share the one scene above).
             FileMenu(state: state)
             PresetsMenu(state: state)
-            // Keep Mix and Swap, also on the strip under the picture. Read here so the menu
-            // rebuilds when they become possible (as with debugView below).
+            // Visual hunting tools (step 51a).
+            CommandMenu("Studio") {
+                let showsBrowser = state.showsStudioBrowser
+                Button(showsBrowser ? "Hide Preset & Symmetry Browser" : "Show Preset & Symmetry Browser") {
+                    state.showsStudioBrowser.toggle()
+                }
+                .keyboardShortcut("b", modifiers: [.command, .option])
+                Button("Variations Grid…") { FileMenu.afterEditing { state.openVariations() } }
+                    .keyboardShortcut("v", modifiers: [.command, .option])
+                Button("Pin Snapshot") { FileMenu.afterEditing { state.pinSnapshot() } }
+                    .keyboardShortcut("b")
+                Divider()
+                ForEach(Mutation.Scope.allCases, id: \.self) { scope in
+                    Button("Mutate \(scope.name)") { FileMenu.afterEditing { state.mutate(scope) } }
+                }
+            }
+            // Keep Mix, Swap, and Shuffle B, also on the strip under the picture. Read here so the
+            // menu rebuilds when they become possible (as with debugView below).
             CommandMenu("Mixer") {
                 // Not between keys or while playing: the picture is the timeline's then.
-                let canKeep = state.canKeepMix, canSwap = state.canSwapMixerEnds
+                let canKeep = state.canKeepMix, canSwap = state.canSwapMixerEnds, canShuffle = state.canShuffleMixerB
                 Button("Keep Mix") { FileMenu.afterEditing { state.keepMix() } }
                     .keyboardShortcut("k")
                     .disabled(!canKeep)
                 Button("Swap A and B") { FileMenu.afterEditing { state.swapMixerEnds() } }
                     .keyboardShortcut("k", modifiers: [.command, .shift])
                     .disabled(!canSwap)
+                Divider()
+                Button("Shuffle B") { FileMenu.afterEditing { state.shuffleMixerB() } }
+                    .keyboardShortcut("b", modifiers: [.command, .shift])
+                    .disabled(!canShuffle)
             }
             // Also on the strip. Space plays too (AppDelegate), except while typing in a box.
             CommandMenu("Timeline") {
@@ -122,6 +142,10 @@ struct FoldscapeApp: App {
             }
             // View → Show/Hide Inspector (⌃⌘I), the system's standard command for .inspector.
             InspectorCommands()
+            CommandGroup(replacing: .help) {
+                Button("Shortcuts & Gestures") { state.showsShortcuts.toggle() }
+                    .keyboardShortcut("/")
+            }
         }
     }
 }

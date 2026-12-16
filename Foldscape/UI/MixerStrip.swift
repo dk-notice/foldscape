@@ -30,7 +30,10 @@ struct MixerStrip: View {
             Text("Mixer").font(.headline)
             Menu("B: \(state.mixer.b?.name ?? "Empty")") { sourceMenu }
                 .fixedSize()
-                .help("What B holds: the current scene, a preset, or nothing")
+                .help("What B holds: the current scene, a preset, a pinned snapshot, or nothing")
+            Button("Shuffle B", systemImage: "shuffle") { FileMenu.afterEditing { state.shuffleMixerB() } }
+                .disabled(!state.canShuffleMixerB)
+                .help("Load a different preset or pinned snapshot into B (⇧⌘B). If Mix is at 0 %, nudges it to 50 %.")
             Text("A").foregroundStyle(.secondary)
                 .help("A is the current scene: what the inspector edits and Save writes.")
             Slider(value: amount, in: 0...100) { Text("Mix") } onEditingChanged: { began in
@@ -84,6 +87,14 @@ struct MixerStrip: View {
         if !state.userPresets.isEmpty {
             Divider()
             presetButtons(state.userPresets)
+        }
+        if !state.snapshots.isEmpty {
+            Divider()
+            ForEach(state.snapshots) { snapshot in
+                Button(snapshot.name) {
+                    state.fillMixerB(named: snapshot.name, from: snapshot.scene, actionName: "Put Snapshot in B")
+                }
+            }
         }
         Divider()
         Button("Empty") { state.setMixer(Mixer(), actionName: "Empty B") }

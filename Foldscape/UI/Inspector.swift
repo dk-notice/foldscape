@@ -51,6 +51,7 @@ struct Inspector: View {
                     }
                     switch state.inspectorTab {
                     case .shape:
+                        if !filters { mutateBar(for: .shape) }
                         placementSection
                         fractalSection
                         baseShapeSection
@@ -59,9 +60,11 @@ struct Inspector: View {
                         transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)
                         transformSection("Post-transform", \.postTransform, isExpanded: $showsPostTransform)
                     case .surface:
+                        if !filters { mutateBar(for: .surface) }
                         colourSection
                         finishSection
                     case .light:
+                        if !filters { mutateBar(for: .light) }
                         lightsSection
                         skySection
                         fogSection
@@ -265,6 +268,30 @@ struct Inspector: View {
     /// A Shape tab section's Reset: its own part of the fractal back to the defaults (`Fractal.Section`).
     func resetFractal(_ section: Fractal.Section, actionName: String) {
         state.set(\.fractal, to: state.scene.fractal.withDefaults(section), actionName: actionName)
+    }
+
+    /// Compact per-tab Mutate bar (Shape, Surface, or Light) with Gentle / Medium / Wild strength
+    /// and a quick link to the 3×3 Variations grid. Every scene edit runs through `afterEditing`.
+    private func mutateBar(for scope: Mutation.Scope) -> some View {
+        HStack(spacing: 6) {
+            Button("Mutate \(scope.name)", systemImage: "dice") { FileMenu.afterEditing { state.mutate(scope) } }
+                .help("Vary \(scope.name.lowercased()) settings at the chosen strength while keeping the rest of the scene intact (one undo step).")
+            Picker("Strength", selection: Bindable(state).mutationStrength) {
+                ForEach(Mutation.Strength.allCases, id: \.self) { strength in
+                    Text(strength.name).tag(strength)
+                }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .fixedSize()
+            .help("How far Mutate moves \(scope.name.lowercased()) settings: Gentle, Medium, or Wild.")
+            Spacer(minLength: 0)
+            Button("Variations", systemImage: "square.grid.3x3") { FileMenu.afterEditing { state.openVariations(scope: scope) } }
+                .labelStyle(.iconOnly)
+                .help("Open 8 visual \(scope.name.lowercased()) variations in a 3×3 grid (⌥⌘V).")
+        }
+        .controlSize(.small)
+        .padding(.top, 8)
     }
 
     // MARK: Shared pieces

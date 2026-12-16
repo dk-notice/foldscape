@@ -9,21 +9,32 @@ struct ContentView: View {
     @Environment(\.undoManager) private var undoManager
 
     var body: some View {
-        VStack(spacing: 0) {
-            MetalViewport(state: state)
-                .overlay(alignment: .bottomLeading) { DebugViewKey(view: state.debugView, progress: state.renderProgress) }
-                .overlay(alignment: .bottomTrailing) { MixLabel(state: state) }
-                // At the top: the debug key fills the bottom-left corner, and a narrow window has no room for both.
-                .overlay(alignment: .top) {
-                    VStack(spacing: 0) {
-                        FinalRenderStrip(state: state)
-                        VideoRenderStrip(state: state)
-                    }
-                }
-            // Its own space under the picture rather than over it: nothing hides part of the image.
-            if state.showsMixer {
+        HStack(spacing: 0) {
+            if state.showsStudioBrowser {
+                StudioBrowser(state: state)
                 Divider()
-                MixerStrip(state: state)
+            }
+            VStack(spacing: 0) {
+                MetalViewport(state: state)
+                    .overlay(alignment: .bottomLeading) { DebugViewKey(view: state.debugView, progress: state.renderProgress) }
+                    .overlay(alignment: .bottomTrailing) { MixLabel(state: state) }
+                    // At the top: the debug key fills the bottom-left corner, and a narrow window has no room for both.
+                    .overlay(alignment: .top) {
+                        VStack(spacing: 0) {
+                            FinalRenderStrip(state: state)
+                            VideoRenderStrip(state: state)
+                        }
+                    }
+                // Pinned visual snapshots sit just above the mixer/timeline once any are pinned.
+                if !state.snapshots.isEmpty {
+                    Divider()
+                    SnapshotStrip(state: state)
+                }
+                // Its own space under the picture rather than over it: nothing hides part of the image.
+                if state.showsMixer {
+                    Divider()
+                    MixerStrip(state: state)
+                }
             }
         }
         .frame(minWidth: 400, minHeight: 300)
@@ -31,8 +42,6 @@ struct ContentView: View {
         // covering it, and hiding it gives the viewport the whole window again.
         .inspector(isPresented: $state.showsInspector) {
             Inspector(state: state)
-                // It shows the scene at the cursor, not the playing picture: no edits until paused.
-                .disabled(state.isPlaying)
                 .inspectorColumnWidth(min: 280, ideal: 320, max: 420)
         }
         .toolbar { toolbar }
@@ -50,6 +59,9 @@ struct ContentView: View {
         .sheet(isPresented: $state.showsVideoRenderDialog) {
             VideoRenderDialog(state: state)
         }
+        .sheet(isPresented: $state.showsVariations) {
+            VariationsSheet(state: state)
+        }
         // While a final render or video runs the close button is greyed out (⌘W too); quitting asks
         // instead (AppDelegate). Otherwise a close goes through Quit (`CloseGuard`).
         .windowDismissBehavior(state.isRendering ? .disabled : .automatic)
@@ -61,6 +73,21 @@ struct ContentView: View {
     /// Viewing choices for the picture (not part of the scene: not saved, not undone), then the
     /// final render, the mixer strip and the inspector.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItemGroup {
+            Toggle(isOn: $state.showsStudioBrowser) {
+                Label("Presets & Symmetries", systemImage: "square.grid.2x2")
+            }
+            .help("Show or hide the visual Preset & Symmetry browser (⌥⌘B)")
+            Button { FileMenu.afterEditing { state.openVariations() } } label: {
+                Label("Variations", systemImage: "square.grid.3x3")
+            }
+            .help("Open the 3×3 Variations grid to explore gentle mutations visually (⌥⌘V)")
+            Button { FileMenu.afterEditing { state.pinSnapshot() } } label: {
+                Label("Pin Snapshot", systemImage: "pin")
+            }
+            .help("Pin the current picture as a visual snapshot bookmark (⌘B)")
+        }
+        ToolbarSpacer(.fixed)
         ToolbarItem {
             Picker("Move", selection: $state.moveTarget) {
                 ForEach(MoveTarget.allCases, id: \.self) { target in
@@ -127,7 +154,14 @@ struct ContentView: View {
             }
             .help("Show or hide the mixer and timeline under the picture (⌥⌘M)")
         }
-        ToolbarItem {
+        ToolbarItemGroup {
+            Button { state.showsShortcuts.toggle() } label: {
+                Label("Shortcuts & Gestures", systemImage: "questionmark.circle")
+            }
+            .popover(isPresented: $state.showsShortcuts, arrowEdge: .bottom) {
+                ShortcutsPopover()
+            }
+            .help("Show keyboard shortcuts and viewport gestures (⌘/)")
             Button { state.showsInspector.toggle() } label: {
                 Label("Inspector", systemImage: "sidebar.trailing")
             }

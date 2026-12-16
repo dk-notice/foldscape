@@ -20,22 +20,26 @@ extension Inspector {
                       value: camera(\.distance),
                       bar: SliderTravel(range: 0.01...20, scale: .logarithmic),
                       help: "How far the camera is from its target. Scrolling in the picture moves it closer or further.",
-                      format: .number.precision(.significantDigits(1...4)))
+                      format: .number.precision(.significantDigits(1...4)),
+                      onDrag: pauseOnTouch)
                 .marked("camera.distance")
             SliderRow(label: "Yaw", value: camera(\.yaw),
                       bar: SliderTravel(range: -180...180),
                       help: "Circles the camera left or right around its target. Dragging the picture, with Move set to Camera, turns it too.",
-                      unit: "°")
+                      unit: "°",
+                      onDrag: pauseOnTouch)
                 .marked("camera.yaw")
             SliderRow(label: "Pitch", value: camera(\.pitch),
                       bar: SliderTravel(range: OrbitCamera.pitchRange),
                       help: "Circles the camera up over its target or down below it.",
-                      unit: "°")
+                      unit: "°",
+                      onDrag: pauseOnTouch)
                 .marked("camera.pitch")
             SliderRow(label: "Field of view", value: camera(\.fieldOfView),
                       bar: SliderTravel(range: OrbitCamera.fieldOfViewRange),
                       help: "Wide: more of the scene and stronger depth, like a wide-angle lens. Narrow: flatter and closer, like a telephoto.",
-                      unit: "°")
+                      unit: "°",
+                      onDrag: pauseOnTouch)
                 .marked("camera.fieldOfView")
             row("Position", help: "Where the camera is, worked out from the target, distance, yaw and pitch. To change it, use the rows above.") {
                 Text(vector(state.scene.camera.position))
@@ -57,5 +61,10 @@ extension Inspector {
     private func target(_ axis: Int) -> Binding<Double> {
         Binding(get: { state.scene.camera.target[axis] },
                 set: { state.scene.camera.target[axis] = $0 })
+    }
+
+    /// Auto-pauses timeline playback when touching a Camera slider (no undo step for camera moves).
+    private func pauseOnTouch(_ began: Bool) {
+        if began { state.pause() }
     }
 }

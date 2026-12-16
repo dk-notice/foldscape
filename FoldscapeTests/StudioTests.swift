@@ -1,0 +1,169 @@
+import Foundation
+import Testing
+@testable import Foldscape
+
+/// Pin Snapshot strip (`⌘B`), Mixer A/B & Timeline handoffs from snapshots, and Mixer Shuffle B.
+@MainActor
+struct StudioTests {
+    @Test func pinSnapshotCapturesCurrentMixAndLoadsBackInOneUndoStep() throws {
+        let state = AppState.forTests()
+        let undo = UndoManager.groupedByHand()
+        state.undoManager = undo
+
+        // Simulate a saved file so we verify jumping back to a snapshot keeps `fileURL`.
+        let fakeURL = URL(filePath: "/tmp/studio-test.foldscape")
+        state.fileURL = fakeURL
+
+        var sceneB = SceneModel()
+        sceneB.fractal.scale = 2.1
+        sceneB.lighting.colours = .warm
+        state.fillMixerB(named: "Warm B", from: sceneB, actionName: "Set B")
+        var mixed = state.mixer
+        mixed.amount = 0.5
+        state.setMixer(mixed, actionName: "Mix 50")
+
+        let expectedShown = state.shownScene.clamped()
+        let pin = state.pinSnapshot()
+        #expect(state.snapshots.count == 1)
+        #expect(pin.name == "Pin 1")
+        #expect(pin.scene == expectedShown)
+
+        // Mutate away, then jump back to the pinned snapshot.
+        state.mutate(.shape, strength: .wild, seed: 55)
+        let mutatedFractal = state.scene.fractal
+        #expect(mutatedFractal != expectedShown.fractal)
+
+        undo.asOneEvent { state.loadSnapshot(pin) }
+        #expect(state.scene.fractal == expectedShown.fractal)
+        #expect(state.mixer.amount == 0)
+        #expect(state.fileURL == fakeURL)
+        #expect(undo.undoActionName == "Load Snapshot")
+
+        undo.undo()
+        #expect(state.scene.fractal == mutatedFractal)
+        #expect(state.mixer.amount == 0.5)
+    }
+
+    @Test func sendTwoSnapshotsToMixerAndTimelineInOneUndoStepEach() throws {
+        let state = AppState.forTests()
+        let undo = UndoManager.groupedByHand()
+        state.undoManager = undo
+
+        var scene1 = SceneModel(); scene1.fractal.scale = 1.9
+        var scene2 = SceneModel(); scene2.fractal.scale = 2.6; scene2.lighting.colours = .warm
+        let pin1 = state.pinSnapshot(scene1)
+        let pin2 = state.pinSnapshot(scene2)
+
+        undo.asOneEvent { state.sendSnapshotsToMixer(a: pin1, b: pin2) }
+        #expect(state.scene.fractal.scale == 1.9)
+        #expect(state.mixer.b?.name == pin2.name)
+        #expect(state.mixer.amount == 0.5)
+        #expect(undo.undoActionName == "Mix Snapshots")
+
+        undo.undo()
+        #expect(state.mixer.b == nil)
+        #expect(state.mixer.amount == 0)
+
+        undo.asOneEvent { state.addSnapshotToTimeline(pin1) }
+        undo.asOneEvent { state.addSnapshotToTimeline(pin2) }
+        let moments = state.timeline.moments(in: Track.Name.allCases)
+        #expect(moments.count == 2)
+        #expect(moments[0].time == 0)
+        #expect(moments[1].time == 2)
+
+        undo.undo()
+        #expect(state.timeline.moments(in: Track.Name.allCases).count == 1)
+    }
+
+    @Test func shuffleBMovesZeroMixToHalfAndAvoidsRepeatingCurrentB() throws {
+        let state = AppState.forTests()
+        let undo = UndoManager.groupedByHand()
+        state.undoManager = undo
+
+        var s1 = SceneModel(); s1.fractal.scale = 1.8
+        var s2 = SceneModel(); s2.fractal.scale = 2.4
+        state.pinSnapshot(s1, name: "First")
+        state.pinSnapshot(s2, name: "Second")
+        #expect(state.canShuffleMixerB)
+
+        // When Mix was at 0 %, Shuffle B sets B and nudges Mix to 50 % in one undo step.
+        var firstPick: String?
+        undo.asOneEvent { firstPick = state.shuffleMixerB(seed: 10) }
+        let picked1 = try #require(firstPick)
+        #expect(state.mixer.b?.name == picked1)
+        #expect(state.mixer.amount == 0.5)
+        #expect(undo.undoActionName == "Shuffle B")
+
+        // Next shuffle never repeats the current B, and preserves a non-zero Mix slider.
+        var customMix = state.mixer
+        customMix.amount = 0.75
+        state.setMixer(customMix, actionName: "Custom Mix")
+
+        var secondPick: String?
+        undo.asOneEvent { secondPick = state.shuffleMixerB(seed: 10) }
+        let picked2 = try #require(secondPick)
+        #expect(picked2 != picked1)
+        #expect(state.mixer.amount == 0.75)
+
+        // Undoing the custom mix and first shuffle brings Mix back to 0 and B back to nil.
+        undo.undo()  // undo second shuffle
+        #expect(state.mixer.b?.name == picked1)
+        undo.undo()  // undo custom mix
+        undo.undo()  // undo first shuffle
+        #expect(state.mixer.b == nil)
+        #expect(state.mixer.amount == 0)
+    }
+
+    @Test func beginningSliderDragAutoPausesPlaybackAndRecordsOneUndoStep() throws {
+        let state = AppState.forTests()
+        let undo = UndoManager.groupedByHand()
+        state.undoManager = undo
+
+        // Create a two-key timeline so playback can start.
+        state.addKey()
+        state.currentTime = 2
+        state.set(\.fractal.scale, to: 2.2, actionName: "Key 2")
+        state.addKey()
+        state.currentTime = 0
+
+        state.play()
+        #expect(state.isPlaying)
+
+        // Touching an inspector slider calls beginEditDrag, which auto-pauses before editing.
+        state.beginEditDrag()
+        #expect(!state.isPlaying)
+        let beforeScale = state.scene.fractal.scale
+        state.set(\.fractal.scale, to: 1.75, actionName: "Change Scale")
+        state.endEditDrag(actionName: "Change Scale")
+        #expect(state.scene.fractal.scale == 1.75)
+
+        undo.undo()
+        #expect(state.scene.fractal.scale == beforeScale)
+    }
+
+    @Test func studioActionsAutoPausePlaybackBeforeReadingScene() {
+        let state = AppState.forTests()
+        state.addKey()
+        state.currentTime = 2
+        state.set(\.fractal.scale, to: 2.2, actionName: "Key 2")
+        state.addKey()
+        state.currentTime = 0
+
+        state.play()
+        #expect(state.isPlaying)
+        state.openVariations(scope: .shape)
+        #expect(!state.isPlaying)
+        #expect(state.showsVariations)
+
+        state.play()
+        #expect(state.isPlaying)
+        state.mutate(.shape, strength: .gentle, seed: 7)
+        #expect(!state.isPlaying)
+
+        state.play()
+        #expect(state.isPlaying)
+        state.applySymmetry(.octahedral, centreAt: .face)
+        #expect(!state.isPlaying)
+        #expect(Symmetry.matching(state.scene.fractal) == .octahedral)
+    }
+}

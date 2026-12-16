@@ -46,6 +46,9 @@ Left to right:
 
 | Item | What it does |
 |---|---|
+| **Presets & Symmetries** | Shows or hides the left-hand visual Preset & Symmetry thumbnail browser (⌥⌘B). |
+| **Variations** | Opens the 3×3 Variations grid to steer shape, surface or lighting visually (⌥⌘V). |
+| **Pin Snapshot** | Captures the current on-screen picture as a session bookmark in the Snapshot strip (⌘B). |
 | **Move** | Camera / Light / Fractal: what a drag in the picture moves (above). |
 | **View** | A menu: Shaded, or one of the debug views (View menu, ⌘1–⌘7). A key at the bottom left of the picture explains the colors (below). |
 | **Samples** | A menu: how many samples per pixel the window's picture refines to: 16, 32, 64, 128, 256 (default), 1024, 4096 or 16384. More is cleaner and slower. |
@@ -53,6 +56,7 @@ Left to right:
 | **HDR Highlights** | On a screen that can show light brighter than white, the brightest highlights use it. Never restarts the picture. Off where no screen can show it. |
 | **Render Final Image** | Opens the Render Final Image dialog (⌘R). |
 | **Mixer and Timeline** | Shows or hides the strip under the picture (⌥⌘M). |
+| **Shortcuts & Gestures (`?`)** | Opens a quick-reference popover of viewport gestures, slider tips and keyboard shortcuts (⌘/). |
 | **Inspector** | Shows or hides the inspector (⌃⌘I). |
 
 None of these are part of the scene: they aren't saved and aren't undone.
@@ -107,18 +111,28 @@ While a number box is being typed in, Undo steps back through the typing instead
 | Save as Preset… | Save the picture as it is on screen as a preset, under a name you type. |
 | Show Presets Folder | Open `~/Library/Application Support/Foldscape/Presets/` in Finder. |
 
+### Studio
+
+| Command | Key | What it does |
+|---|---|---|
+| Show / Hide Preset & Symmetry Browser | ⌥⌘B | Collapsible left panel showing presets and all twelve Platonic symmetries as rendered thumbnails. |
+| Variations Grid… | ⌥⌘V | Opens the 3×3 Variations sheet around the current scene (Shape, Surface or Light; Gentle, Medium or Wild). |
+| Pin Snapshot | ⌘B | Pins the current on-screen picture (mix included) to the Snapshot strip for this session. |
+| Mutate Shape / Surface / Light | | Applies one scoped mutation at the current Mutate strength, as one undo step. |
+
 ### Mixer
 
 | Command | Key | What it does |
 |---|---|---|
 | Keep Mix | ⌘K | Make the picture as it is now the current scene (A), with the mixer back at A. |
 | Swap A and B | ⇧⌘K | Edit B: it becomes A. The picture stays the same. |
+| Shuffle B | ⇧⌘B | Load a different preset or pinned snapshot into B (nudges Mix from 0 % to 50 % so a blend shows right away). |
 
 ### Timeline
 
 | Command | Key | What it does |
 |---|---|---|
-| Play / Pause | ⌥Space (or Space) | Play from the cursor in real time (from the start when the cursor is at the end). Needs a key; off while a render runs. The inspector is off while it plays. |
+| Play / Pause | ⌥Space (or Space) | Play from the cursor in real time (from the start when the cursor is at the end). Needs a key; off while a render runs. Touching an inspector slider pauses playback automatically at the shown frame. |
 | Loop | | Start again at the end. |
 | Smooth Camera Path | | The camera flows through the keys on a curve; off, it goes straight from key to key. |
 | Add Key | ⌥⌘K | Store the scene as it is, camera included, as a key in every track at the cursor; on a mark only some tracks key, fill in the rest. |
@@ -139,6 +153,12 @@ While a number box is being typed in, Undo steps back through the typing instead
 | Show Only Animated Settings | | The inspector shows only the settings that change in the clip, as the filter button at the right of its tabs. Off while nothing changes. |
 | Show / Hide Mixer and Timeline | ⌥⌘M | The strip under the picture. |
 | Show / Hide Inspector | ⌃⌘I | The panel on the right. |
+
+### Help
+
+| Command | Key | What it does |
+|---|---|---|
+| Shortcuts & Gestures | ⌘/ | Opens the quick-reference popover of viewport gestures and shortcuts. |
 
 ## Inspector
 
@@ -243,7 +263,8 @@ View → Show Mixer and Timeline (⌥⌘M) shows it under the picture.
 
 | Control | What it does |
 |---|---|
-| **B** menu | What B holds: Current Scene (a copy of A as it is now), any preset, or Empty. |
+| **B** menu | What B holds: Current Scene (a copy of A as it is now), any preset, any pinned snapshot, or Empty. |
+| **Shuffle B** | Loads a different preset or pinned snapshot into B (⇧⌘B), nudging Mix from 0 % to 50 % when Mix was at 0 %. |
 | **A ━●━ B** slider and % box | Off while B is empty. How far the picture blends from A to B: shape, colors, light (with fog) and ground. Camera, placement, lens and post stay A's, so mixing never moves the view. The inspector keeps editing A, and a note on the picture says it is showing a mix. |
 | **Keep Mix** | As Mixer → Keep Mix (⌘K). |
 | **Swap A and B** | As Mixer → Swap A and B (⇧⌘K). Greyed out while every track's weight is 0 %. |

@@ -79,6 +79,7 @@ nonisolated struct SettingName: Sendable {
         SettingName("fractal.shapeMorph", "Shape morph", .whole),
         SettingName("fractal.planes", "Fold planes", .count),
         SettingName("fractal.planes[#].normal", "Fold plane #", .colour),
+        SettingName("fractal.planes[#].offset", "Fold plane # offset"),
         SettingName("fractal.foldPasses", "Fold passes"),
         SettingName("fractal.foldsTwice", "Fold twice", .onOff),
         SettingName("fractal.shiftBetweenFolds", "Shift between", .xyz()),

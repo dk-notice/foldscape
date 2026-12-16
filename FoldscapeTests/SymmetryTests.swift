@@ -102,6 +102,9 @@ struct SymmetryTests {
         var edited = Fractal.reference
         edited.planes[2].azimuth += 1
         #expect(Symmetry.matching(edited) == nil)
+        var offset = Fractal.reference
+        offset.planes[0].offset = 0.25
+        #expect(Symmetry.matching(offset) == nil)
         var icosahedral = Fractal.reference.withSymmetry(.icosahedral, centreAt: .face)
         #expect(Symmetry.matching(icosahedral) == .icosahedral)
         icosahedral.foldPasses = 1  // the planes, but not enough passes to complete them

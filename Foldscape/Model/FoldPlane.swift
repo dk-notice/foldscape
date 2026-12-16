@@ -1,7 +1,8 @@
 import simd
 
-/// One mirror of the kaleidoscope: a plane through the origin, given by the unit vector it
-/// faces. Each iteration reflects points behind the plane to its front (docs/math.md, "A fold").
+/// One mirror of the kaleidoscope: a plane given by the unit vector it faces and its signed
+/// distance (`offset`) from the origin. Each iteration reflects points behind the plane
+/// (`dot(p, normal) < offset`) to its front (docs/math.md, "A fold").
 ///
 /// Stored as the vector itself, not as angles, so the default planes are exact (an axis fold
 /// is exactly (1, 0, 0), where cos 90° would leave a stray 6·10⁻¹⁷) and saved files read plainly.
@@ -10,8 +11,20 @@ import simd
 nonisolated struct FoldPlane: Codable, Equatable {
     /// Unit length. `normalized()` repairs anything else (a typed or loaded vector).
     var normal: SIMD3<Double>
+    /// Signed distance along `normal` from the origin (`dot(p, normal) = offset`). 0 passes
+    /// through the origin; positive slides the mirror forward, negative slides it back.
+    var offset: Double = 0
 
-    init(normal: SIMD3<Double>) { self.normal = normal }
+    init(normal: SIMD3<Double>, offset: Double = 0) {
+        self.normal = normal
+        self.offset = offset
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        normal = try c.decode(SIMD3<Double>.self, forKey: .normal)
+        offset = try c.decodeIfPresent(Double.self, forKey: .offset) ?? 0
+    }
 
     private static let diagonal = (0.5 as Double).squareRoot()  // 1/√2
 
@@ -37,31 +50,36 @@ nonisolated struct FoldPlane: Codable, Equatable {
 
     static let azimuthRange: ClosedRange<Double> = -180...180
     static let elevationRange: ClosedRange<Double> = -90...90
+    /// Signed mirror distance from the origin: matches `Fractal.centreRange` and shift limits.
+    static let offsetRange: ClosedRange<Double> = -2...2
 
-    init(azimuth: Double, elevation: Double) {
+    init(azimuth: Double, elevation: Double, offset: Double = 0) {
         // No snapping of crumbs like cos 90° = 6·10⁻¹⁷: at elevation ±90° those crumbs are
         // what keeps the azimuth, so dragging elevation to the pole and back doesn't lose it.
         // (The default planes are stored as exact vectors, so they stay exact.)
         normal = SIMD3(azimuth: azimuth, elevation: elevation)
+        self.offset = offset
     }
 
     /// Straight up or down (elevation ±90°) every azimuth is the same plane; it reads back
     /// the azimuth the plane was given (or 0 for an exact (0, ±1, 0)).
     var azimuth: Double {
         get { normal.azimuth }
-        set { self = FoldPlane(azimuth: newValue, elevation: elevation) }
+        set { normal = SIMD3(azimuth: newValue, elevation: elevation) }
     }
 
     var elevation: Double {
         get { normal.elevation }
-        set { self = FoldPlane(azimuth: azimuth, elevation: newValue) }
+        set { normal = SIMD3(azimuth: azimuth, elevation: newValue) }
     }
 
-    /// The same plane with its normal rescaled to length 1; a zero or broken vector becomes +x.
+    /// The same plane with its normal rescaled to length 1 and its offset clamped to `offsetRange`;
+    /// a zero or broken vector becomes +x.
     func normalized() -> FoldPlane {
         let length = simd_length(normal)
         var plane = self
         plane.normal = length.isFinite && length > 1e-9 ? normal / length : [1, 0, 0]
+        plane.offset = offset.clamped(to: Self.offsetRange)
         return plane
     }
 }

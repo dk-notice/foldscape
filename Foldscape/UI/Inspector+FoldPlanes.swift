@@ -80,7 +80,7 @@ extension Inspector {
     private func planeRows(_ index: Int) -> some View {
         let name = "Plane \(index + 1)"
         return Group {
-            row(name, help: "The direction this mirror faces, as x, y and z. Set it with the two angles below.") {
+            row(name, help: "The direction this mirror faces, as x, y and z. Set it with the angles below, and slide it from the center with Offset.") {
                 HStack(spacing: 6) {
                     // Read-only: the direction the angles below give, for reference.
                     Text(vector(plane(index, in: state.scene.fractal).normal))
@@ -93,15 +93,18 @@ extension Inspector {
                         .help("Removes this mirror. At least 2 stay.")
                 }
             }
+            .marked("fractal.planes[\(index)]")
             planeAngleRow("Azimuth", \.azimuth, of: index, range: FoldPlane.azimuthRange,
                           actionName: "Change \(name) Azimuth",
                           help: "Swings this mirror around the up-down axis, like a door on its hinges. Moving any mirror changes the whole shape.")
+                .marked("fractal.planes[\(index)].normal")
             planeAngleRow("Elevation", \.elevation, of: index, range: FoldPlane.elevationRange,
                           actionName: "Change \(name) Elevation",
                           help: "Tilts which way this mirror faces: 0 stands it upright, 90 or −90 lays it flat.")
+                .marked("fractal.planes[\(index)].normal")
+            planeOffsetRow(of: index, actionName: "Change \(name) Offset")
+                .marked("fractal.planes[\(index)].offset")
         }
-        // The two angles are the saved normal's: each row of the plane is marked by it.
-        .marked("fractal.planes[\(index)]")
     }
 
     /// One angle of plane `index`. Not a key path into the list: a row can outlive its plane
@@ -117,6 +120,20 @@ extension Inspector {
                                      state.set(\.fractal, to: fractal, actionName: actionName)
                                  }),
                   bar: SliderTravel(range: range), unit: "°", actionName: actionName, help: help)
+    }
+
+    /// Signed distance of plane `index` from the origin.
+    private func planeOffsetRow(of index: Int, actionName: String) -> some View {
+        numberRow("Offset",
+                  value: Binding(get: { plane(index, in: state.scene.fractal).offset },
+                                 set: { newValue in
+                                     var fractal = state.scene.fractal
+                                     guard fractal.planes.indices.contains(index) else { return }
+                                     fractal.planes[index].offset = newValue.clamped(to: FoldPlane.offsetRange)
+                                     state.set(\.fractal, to: fractal, actionName: actionName)
+                                 }),
+                  bar: .planeOffset, actionName: actionName,
+                  help: "Slides this mirror forward or back from the center. Positive values hollow the shape into cages and webs; negative values push copies inward.")
     }
 
     /// The plane at `index`, or a stand-in while SwiftUI still shows a row for a plane

@@ -98,6 +98,7 @@ nonisolated extension Fractal {
         mix.planes = (0..<count).map {
             var plane = planesA[$0]
             plane.normal = Blend.direction(planesA[$0].normal, planesB[$0].normal, t)
+            plane.offset = Blend.value(planesA[$0].offset, planesB[$0].offset, t)
             return plane
         }
         // More passes only matter where a pass still mirrors something; fewer could leave

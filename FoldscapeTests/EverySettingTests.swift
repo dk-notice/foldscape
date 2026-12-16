@@ -18,7 +18,12 @@ struct EverySettingTests {
     static let changed: SceneModel = {
         var scene = SceneModelTests.edited
         scene.fractal.iterations = 7
-        scene.fractal.planes = [[0, 1, 0], [0.6, 0, 0.8], [0, -0.8, 0.6], [0.8, 0.6, 0]].map { FoldPlane(normal: $0) }
+        scene.fractal.planes = [
+            FoldPlane(normal: [0, 1, 0], offset: 0.2),
+            FoldPlane(normal: [0.6, 0, 0.8], offset: -0.15),
+            FoldPlane(normal: [0, -0.8, 0.6], offset: 0.35),
+            FoldPlane(normal: [0.8, 0.6, 0], offset: -0.25),
+        ]
         scene.fractal.foldPasses = 2
         scene.fractal.boxFold = true
         scene.fractal.boxFoldLimit = 0.8

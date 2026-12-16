@@ -199,7 +199,7 @@ typedef struct {
 // DistanceEstimate.h reads the fields, and Placement.h `placement`; everything else passes the
 // struct through unopened.
 typedef struct {
-    simd_float3 planes[MaxFoldPlanes];   // unit normals; only the first FoldPlaneCount are used
+    simd_float4 planes[MaxFoldPlanes];   // xyz: unit normal, w: signed offset; only the first FoldPlaneCount are used
     // Iteration i's pre-transform rotation: the pre-transform's angles + i × the rotation step,
     // built on the CPU so the GPU needs no sines. All equal when there's no step.
     simd_float3x3 preRotations[MaxIterations];

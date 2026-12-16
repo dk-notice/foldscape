@@ -237,6 +237,23 @@ struct SceneFileTests {
         #expect(fractal.clamped().planes == Array(FoldPlane.mengerStyle.prefix(2)))
     }
 
+    @Test func planeOffsetsLoadClampAndSurviveAngleEdits() throws {
+        // Older files have no `offset` key on a fold plane: it defaults to 0.
+        let older = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "planes": [ { "normal": [1, 0, 0] }, { "normal": [0, 1, 0] } ] } } }"#
+        let loadedOlder = try SceneFile.scene(from: Data(older.utf8)).fractal
+        #expect(loadedOlder.planes.map(\.offset) == [0, 0])
+
+        let outOfRange = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "planes": [ { "normal": [1, 0, 0], "offset": 9 }, { "normal": [0, 1, 0], "offset": -9 } ] } } }"#
+        let clamped = try SceneFile.scene(from: Data(outOfRange.utf8)).fractal
+        #expect(clamped.planes[0].offset == FoldPlane.offsetRange.upperBound)
+        #expect(clamped.planes[1].offset == FoldPlane.offsetRange.lowerBound)
+
+        var plane = FoldPlane(normal: [1, 0, 0], offset: 0.35)
+        plane.azimuth = 45
+        plane.elevation = 20
+        #expect(plane.offset == 0.35)
+    }
+
     @Test func defaultSceneIsAlreadyClamped() {
         #expect(SceneModel().clamped() == SceneModel())
     }

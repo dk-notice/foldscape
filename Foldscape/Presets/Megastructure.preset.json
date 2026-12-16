@@ -29,21 +29,24 @@
             1,
             0,
             0
-          ]
+          ],
+          "offset" : 0
         },
         {
           "normal" : [
             0,
             1,
             0
-          ]
+          ],
+          "offset" : 0
         },
         {
           "normal" : [
             0,
             0,
             1
-          ]
+          ],
+          "offset" : 0
         }
       ],
       "postTransform" : {

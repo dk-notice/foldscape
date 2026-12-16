@@ -76,6 +76,17 @@ static inline float boundingRadius(constant FractalUniforms& fractal)
     if (extendedStack && fractal.morphAmount > 0.0) reach = max(reach, baseShapeReach(fractal.morphShape));
     float shift = length(fractal.preShift) + length(fractal.postTransform.translation);
     if (extendedStack && fractal.foldsTwice != 0) shift += length(fractal.shiftBetweenFolds);
+    // A fold plane at signed distance d < 0 from the origin can pull a point closer to the
+    // origin by at most 2|d| per fold pass (a positive offset only ever pushes points outward).
+    // At offset 0 this adds nothing, keeping the bounding ball bit-identical.
+    float offsetShift = 0.0;
+    for (uint j = 0; j < foldPlaneCount; j++) {
+        offsetShift += 2.0 * max(0.0, -fractal.planes[j].w);
+    }
+    if (offsetShift > 0.0) {
+        const float passes = foldsRepeat ? float(fractal.foldPasses) : 1.0;
+        shift += offsetShift * passes * ((extendedStack && fractal.foldsTwice != 0) ? 2.0 : 1.0);
+    }
     // The box fold pulls each coordinate in by at most twice the limit (boxFold() below), so it
     // counts as a shift of up to 2√3 × limit. The sphere fold only ever pushes points outward
     // (sphereFold() below), which can't bring a far point back, so it needs nothing here.
@@ -153,11 +164,11 @@ static inline float baseShapeDistance(float3 p, constant BaseShapeUniforms& shap
     return d;
 }
 
-// Mirror p to the side the plane's unit normal n faces (plane through the origin).
-// docs/math.md, "A fold". With n = (1, 0, 0) this is exactly p.x = abs(p.x).
-static inline float3 fold(float3 p, float3 n)
+// Mirror p to the side the plane's unit normal n faces, across dot(p, n) = offset.
+// docs/math.md, "A fold". With n = (1, 0, 0) and offset = 0 this is exactly p.x = abs(p.x).
+static inline float3 fold(float3 p, float3 n, float offset)
 {
-    return p - 2.0 * min(0.0, dot(p, n)) * n;
+    return p - 2.0 * min(0.0, dot(p, n) - offset) * n;
 }
 
 // The box fold (Tom Lowe's Mandelbox, 2010; Syntopia, "Distance Estimated 3D Fractals VI"):
@@ -212,11 +223,12 @@ static inline bool foldOnce(thread float3& p, constant FractalUniforms& fractal,
 {
     bool mirrored = false;
     for (uint j = 0; j < foldPlaneCount; j++) {
-        if (dot(p, fractal.planes[j]) < 0.0) {
+        const float4 plane = fractal.planes[j];
+        if (dot(p, plane.xyz) - plane.w < 0.0) {
             history.reflections[j] += weight;
             mirrored = true;
         }
-        p = fold(p, fractal.planes[j]);
+        p = fold(p, plane.xyz, plane.w);
     }
     return mirrored;
 }

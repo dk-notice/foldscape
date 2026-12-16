@@ -31,7 +31,8 @@ struct SharedTypesTests {
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.output) == 100)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.grainSize) == 104)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.glowLight) == 112)
-        #expect(MemoryLayout<PresentUniforms>.stride == 128)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.glowJitterOffset) == 128)
+        #expect(MemoryLayout<PresentUniforms>.stride == 144)
     }
 }
 

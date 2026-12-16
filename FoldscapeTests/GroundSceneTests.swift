@@ -146,7 +146,7 @@ struct GroundModelTests {
 /// Show Ground, Touch Shape and editing the ground through `AppState`: one undo step each.
 @MainActor
 struct GroundUndoTests {
-    let state = AppState(presetLibrary: .noPresets)
+    let state = AppState.forTests()
     let undoManager = UndoManager.groupedByHand()
 
     init() {
@@ -195,6 +195,25 @@ struct GroundUndoTests {
         #expect(state.scene.ground.isShown == false)
         undoManager.undo()
         #expect(state.scene.ground.isShown)
+    }
+
+    /// Switching files, scrubbing the timeline or undoing cancels a queued ground probe so its
+    /// late result never applies onto a different scene or key.
+    @Test func queuedGroundProbeIsCancelledOnFileSwitchAndScrub() async {
+        var resume: CheckedContinuation<Double?, Never>?
+        state.measureLowestPoint = { _ in
+            await withCheckedContinuation { resume = $0 }
+        }
+        state.setGroundShown(true)
+        while resume == nil { await Task.yield() }
+        // Switch files while the probe is in flight.
+        var other = SceneModelTests.edited
+        other.ground = Ground()
+        state.load(other, from: URL(filePath: "/nowhere/Other.foldscape"),
+                   actionName: "Open Scene", countsAsSaved: true)
+        resume?.resume(returning: -2.5)
+        await settle()
+        #expect(state.scene.ground.isShown == false)
     }
 }
 

@@ -177,4 +177,28 @@ struct KeyChangesTests {
         after.material.gradientAmount = 0.6
         #expect(Self.changes(.surface, before, after) == ["Coloring Mixed 30% → Mixed 60%"])
     }
+
+    /// During a slider drag (`deferUpdates: true`), `KeyChangeCache` keeps returning the last
+    /// cached paths/lines without recomputing JSON diffs, and updates once the drag ends.
+    @Test func keyChangeCacheDefersUpdatesDuringSliderDrag() {
+        let cache = KeyChangeCache()
+        let before = Track.Key(time: 0, scene: SceneModel())
+        var edited = SceneModel()
+        edited.fractal.scale = 2
+        let key = Track.Key(time: 2, scene: edited)
+
+        let initialPaths = cache.changedPaths(.shape, before: before, key: key)
+        let initialLines = cache.changes(.shape, before: before, key: key)
+        #expect(initialPaths == ["fractal.scale"])
+        #expect(initialLines.isEmpty == false)
+
+        // While dragging: scene changes again, but cached results stay put until drag ends.
+        var dragged = key
+        dragged.scene.fractal.iterations = 6
+        #expect(cache.changedPaths(.shape, before: before, key: dragged, deferUpdates: true) == initialPaths)
+        #expect(cache.changes(.shape, before: before, key: dragged, deferUpdates: true) == initialLines)
+
+        // Once the drag ends (`deferUpdates: false`): cache recomputes and picks up the new change.
+        #expect(cache.changedPaths(.shape, before: before, key: dragged, deferUpdates: false) == ["fractal.iterations", "fractal.scale"])
+    }
 }

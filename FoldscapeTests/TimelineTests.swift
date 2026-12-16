@@ -219,11 +219,13 @@ struct TimelineTests {
     }
 
     @Test func playbackKeepsToTheClockAndLoopsOrStops() {
-        let start = Date(timeIntervalSinceReferenceDate: 1000)
-        let run = Playback(startTime: 1, startDate: start)
-        #expect(run.time(at: start.addingTimeInterval(2), length: 10, loops: true) == 3)
-        #expect(run.time(at: start.addingTimeInterval(11), length: 10, loops: true) == 2)  // 12 s wraps
-        #expect(run.time(at: start.addingTimeInterval(11), length: 10, loops: false) == 10)  // stops
+        let start = ContinuousClock.now
+        let run = Playback(startTime: 1, startInstant: start)
+        #expect(abs(run.time(at: start.advanced(by: .seconds(2)), length: 10, loops: true) - 3) < 1e-9)
+        #expect(abs(run.time(at: start.advanced(by: .seconds(11)), length: 10, loops: true) - 2) < 1e-9)  // 12 s wraps
+        #expect(run.time(at: start.advanced(by: .seconds(11)), length: 10, loops: false) == 10)  // stops
+        // Even an instant earlier than start never yields a negative timestamp.
+        #expect(run.time(at: start.advanced(by: .seconds(-5)), length: 10, loops: true) == 1)
     }
 
     @Test func savedBesideTheSceneAndReadBack() throws {

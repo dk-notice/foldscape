@@ -262,7 +262,9 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
     firstHit = FirstHit{false, ray.origin, -ray.direction, insideColour, 0.0, 1.0, 0.0};
     float3 light = 0.0;
     float3 throughput = 1.0;  // the share of light leaving the current surface that reaches the camera
-    float tolerance = 0.0;    // the camera ray's hit width, reused by every later ray
+    float tolerance = 0.0;    // the camera ray's hit width (updated by optical distance after a shiny ground)
+    float pathDistance = 0.0; // optical distance travelled before leaving a shiny ground hit
+    bool fromShinyGround = false;  // bounce leaving a shiny ground marches with the pixel cone
     // How blurred the path is so far, as a facet spread α: 0 from the camera, 1 once it has
     // made a matte bounce, otherwise the largest spread of its mirror bounces (their α, widened
     // by Glitter smoothing where the surface bends within the pixel). Lights' highlights met
@@ -270,7 +272,12 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
     float blur = 0.0;
     uint bounces = min(lighting.bounces, uint(MaxBounces));
     for (uint bounce = 0; bounce < bounces; bounce++) {
-        if (bounce > 0) marched = march(ray, fractal, 0.0, tolerance, maxBounceSteps);
+        if (bounce > 0) {
+            // Two statements on purpose (like `if (glossy)` below): a ternary changes fast-math
+            // scheduling on matte placed shapes (`state.md`).
+            if (fromShinyGround) marched = march(ray, fractal, pixelAngle, tolerance, maxBounceSteps);
+            else marched = march(ray, fractal, 0.0, tolerance, maxBounceSteps);
+        }
         if (marched.end == MarchEnd::startedInside) {
             // Tone mapped with the rest of the picture, so a little brighter than in the debug views.
             if (bounce == 0) return insideColour;
@@ -290,6 +297,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         float t = onGround ? tGround : marched.t;
         float3 p = ray.origin + t * ray.direction;
         if (bounce == 0) tolerance = normalOffset(t, p, pixelAngle);
+        else if (fromShinyGround && !onGround) tolerance = normalOffset(pathDistance + t, p, pixelAngle);
         float3 normal = onGround ? groundNormal : surfaceNormal(p, fractal, tolerance);
         float2 finish = float2(material.roughness, material.metal);
         float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, fractal, material, finish);
@@ -346,7 +354,18 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             firstHit.roughness = mix(1.0, firstHit.roughness, clearance);
         }
         // Start the next rays a few tolerances off the surface, so they don't hit it at once.
-        float3 origin = p + 4.0 * tolerance * normal;
+        // A shiny ground is an exact plane: cap its lift so distant hits don't shift reflections
+        // into midair, and widen its reflected march by the pixel cone. Matte paths keep their
+        // exact original statements (`state.md`).
+        bool shinyGround = onGround && glossy;
+        float3 origin;
+        if (shinyGround) {
+            origin = p + max(1e-5 * (1.0 + length(p)), min(4.0 * tolerance, 1e-3 * (1.0 + length(p)))) * normal;
+            pathDistance += t;
+        } else {
+            origin = p + 4.0 * tolerance * normal;
+        }
+        fromShinyGround = shinyGround;
         Gloss gloss, coat;
         float spread = 0.0, coatSpread = 0.0;
         // Glitter smoothing (step 31c): where the surface bends within the pixel, the pixel

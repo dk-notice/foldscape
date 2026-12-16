@@ -86,25 +86,39 @@ final class Renderer {
         buildInBackground(key.siblings)
     }
 
-    /// Builds the kernel for every combination the model allows, off the main thread, so
-    /// dragging the iterations slider or adding a plane doesn't stall on a new combination.
-    /// The current plane count goes first (that's what the iterations slider needs), then the
-    /// counts nearest it. A combination drawn before its turn is built on the spot as usual,
-    /// and the later copy is dropped.
-    func buildAllPipelinesInBackground(startingWithPlaneCount current: Int) {
-        let planeCounts = Fractal.planeCountRange.sorted { abs($0 - current) < abs($1 - current) }
-        buildInBackground(planeCounts.flatMap { planeCount in
-            Fractal.iterationRange.map { PipelineKey(iterations: $0, planeCount: planeCount) }
-        })
+    /// Builds the kernel for every plain combination the model allows, off the main thread,
+    /// starting with the launch scene's own sibling family (e.g. `foldsRepeat = true` for the
+    /// default icosahedral scene) ordered nearest to its iteration count, then the plain 1-pass
+    /// plane counts nearest to it. Already-compiled keys are skipped before compiling.
+    func buildAllPipelinesInBackground(startingWith current: PipelineKey) {
+        var keys: [PipelineKey] = []
+        if current.foldsRepeat || current.extendedStack || current.boxAndSphereFolds {
+            var family = current
+            family.iterations = 0
+            if builtSiblings.insert(family).inserted {
+                keys.append(contentsOf: current.siblings.sorted {
+                    abs($0.iterations - current.iterations) < abs($1.iterations - current.iterations)
+                })
+            }
+        }
+        let planeCounts = Fractal.planeCountRange.sorted { abs($0 - current.planeCount) < abs($1 - current.planeCount) }
+        for planeCount in planeCounts {
+            keys.append(contentsOf: Fractal.iterationRange.sorted {
+                abs($0 - current.iterations) < abs($1 - current.iterations)
+            }.map { PipelineKey(iterations: $0, planeCount: planeCount) })
+        }
+        buildInBackground(keys)
     }
 
-    /// Builds `keys` in order, each off the main thread; ones already in the cache by then are kept.
+    /// Builds `keys` in order, each off the main thread; skips any key already in the cache before
+    /// compiling so foreground and background work never compile the same pipeline twice.
     private func buildInBackground(_ keys: [PipelineKey]) {
         let library = library, device = device
         Task(priority: .utility) { [weak self] in
             for key in keys {
-                let built = await Self.makePipelineInBackground(key, library: library, device: device)
                 guard let self else { return }
+                if pipelines[key] != nil { continue }
+                let built = await Self.makePipelineInBackground(key, library: library, device: device)
                 if pipelines[key] == nil { pipelines[key] = built }
             }
         }
@@ -207,13 +221,13 @@ final class Renderer {
     func encodePresent(from accumulation: MTLTexture, sampleCount: Int, into output: MTLTexture,
                        on commandBuffer: MTLCommandBuffer, debugView: DebugView, post: Post, headroom: Float = 1,
                        denoised: MTLTexture? = nil, denoisedSampleCount: Int = 1, denoisedWeight: Float = 1,
-                       mode: PresentOutput = .picture) {
+                       mode: PresentOutput = .picture, glowJitterOffset: SIMD2<Float> = .zero) {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         // `SettingReachesGPUTests.sent` builds these uniforms the same way: a new one goes there too.
         var present = PresentUniforms(sampleCount: sampleCount, debugView: debugView,
                                       denoisedWeight: denoised == nil ? 0 : denoisedWeight,
                                       denoisedSampleCount: denoisedSampleCount, post: post, headroom: headroom,
-                                      output: mode, height: output.height)
+                                      output: mode, height: output.height, glowJitterOffset: glowJitterOffset)
         encoder.setComputePipelineState(presentPipeline)
         encoder.setTexture(accumulation, index: 0)
         encoder.setTexture(output, index: 1)

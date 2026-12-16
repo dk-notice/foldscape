@@ -7,7 +7,7 @@ import Testing
 @MainActor
 struct AutosaveTests {
     let folder = FileManager.default.temporaryDirectory.appending(path: "AutosaveTests-\(UUID().uuidString)")
-    let state = AppState(presetLibrary: .noPresets)
+    let state = AppState.forTests()
     let undoManager = UndoManager.groupedByHand()
 
     init() {
@@ -140,5 +140,17 @@ struct AutosaveTests {
         try Data("not json".utf8).write(to: folder.appending(path: Autosave.sceneFileName))
         #expect(autosave.exists)
         #expect(autosave.read() == nil)
+    }
+
+    /// Cancelling the autosave loop during a clean quit must not wake up and recreate the backup
+    /// right after `removeBackup()`.
+    @Test func cancellingAutosaveDoesNotRecreateBackup() async {
+        editScale()
+        state.startAutosaving(to: autosave, interval: .seconds(60))
+        await Task.yield()
+        state.autosaveTask?.cancel()
+        state.removeBackup()
+        await state.autosaveTask?.value
+        #expect(autosave.exists == false)
     }
 }

@@ -40,9 +40,34 @@ final class ViewportView: MTKView {
     // Take the keyboard when the window opens, so menu keys and typing aren't caught by the
     // first text box in the inspector (SwiftUI would otherwise focus it).
     override var acceptsFirstResponder: Bool { true }
+    nonisolated(unsafe) private var screenObservers: [NSObjectProtocol] = []
+
+    deinit {
+        for observer in screenObservers { NotificationCenter.default.removeObserver(observer) }
+    }
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        let center = NotificationCenter.default
+        for observer in screenObservers { center.removeObserver(observer) }
+        screenObservers = []
         window?.makeFirstResponder(self)
+        isPaused = false
+        guard let window else { return }
+        // Wake a converged, paused view if the display or its HDR headroom changes.
+        let wake: @Sendable (Notification) -> Void = { [weak self] _ in
+            Task { @MainActor in self?.isPaused = false }
+        }
+        screenObservers = [
+            center.addObserver(forName: NSWindow.didChangeScreenNotification, object: window, queue: .main, using: wake),
+            center.addObserver(forName: NSWindow.didChangeScreenProfileNotification, object: window, queue: .main, using: wake),
+            center.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main, using: wake),
+        ]
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        isPaused = false
     }
 
     // Let the first click in an inactive window start a drag straight away.

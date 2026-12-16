@@ -67,8 +67,11 @@ struct MovieTests {
         return max(abs(r - expected.0), abs(g - expected.1), abs(b - expected.2))
     }
 
-    static func makeMovie(_ codec: MovieWriter.Codec, name: String) async throws -> URL {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "FoldscapeMovieTests/\(name)")
+    static func makeFolder(_ name: String) -> URL {
+        FileManager.default.temporaryDirectory.appending(path: "FoldscapeMovieTests-\(name)-\(UUID().uuidString)")
+    }
+
+    static func makeMovie(_ codec: MovieWriter.Codec, in folder: URL) async throws -> URL {
         let frames = try writeFrames(bits: codec.bitsPerChannel, count: 4, in: folder)
         let movie = folder.appending(path: "movie.\(codec.fileExtension)")
         try await MovieWriter.write(frames: frames, to: movie, codec: codec, width: width, height: height, frameRate: rate)
@@ -77,7 +80,9 @@ struct MovieTests {
 
     @Test(arguments: [MovieWriter.Codec.h264, .hevc10, .prores])
     func movieHasEveryFrameOnTimeInThePNGsColours(codec: MovieWriter.Codec) async throws {
-        let movie = try await Self.makeMovie(codec, name: "\(codec)")
+        let folder = Self.makeFolder("\(codec)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let movie = try await Self.makeMovie(codec, in: folder)
         try await MovieWriter.check(movie, frames: 4, frameRate: Self.rate)
 
         // Tolerance: ProRes is nearly lossless; H.264/HEVC compress, but flat patches survive.
@@ -106,13 +111,16 @@ struct MovieTests {
     }
 
     @Test func checkCatchesAShortMovie() async throws {
-        let movie = try await Self.makeMovie(.h264, name: "short")
+        let folder = Self.makeFolder("short")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let movie = try await Self.makeMovie(.h264, in: folder)
         await #expect(throws: MovieWriter.Failure.self) { try await MovieWriter.check(movie, frames: 5, frameRate: Self.rate) }
     }
 
     /// A one-frame movie still lasts one frame (the session is ended at frames ÷ rate).
     @Test func aOneFrameMovieLastsOneFrame() async throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "FoldscapeMovieTests/one")
+        let folder = Self.makeFolder("one")
+        defer { try? FileManager.default.removeItem(at: folder) }
         let frames = try Self.writeFrames(bits: 16, count: 1, in: folder)
         let movie = folder.appending(path: "movie.mov")
         try await MovieWriter.write(frames: frames, to: movie, codec: .prores, width: Self.width, height: Self.height, frameRate: Self.rate)
@@ -123,7 +131,8 @@ struct MovieTests {
     /// Objective-C exception for it), and the dialog knows the limit.
     @Test func tooBigIsAnErrorNotACrash() async throws {
         #expect(VideoRenderSettings.Format.h264.movieMaxSide == 4096)
-        let folder = FileManager.default.temporaryDirectory.appending(path: "FoldscapeMovieTests/big")
+        let folder = Self.makeFolder("big")
+        defer { try? FileManager.default.removeItem(at: folder) }
         let frames = try Self.writeFrames(bits: 8, count: 1, in: folder)
         await #expect(throws: MovieWriter.Failure.self) {
             try await MovieWriter.write(frames: frames, to: folder.appending(path: "movie.mp4"), codec: .h264,
@@ -132,7 +141,8 @@ struct MovieTests {
     }
 
     @Test func cancellingLeavesNoMovie() async throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "FoldscapeMovieTests/cancel")
+        let folder = Self.makeFolder("cancel")
+        defer { try? FileManager.default.removeItem(at: folder) }
         let frames = try Self.writeFrames(bits: 8, count: 4, in: folder)
         let movie = folder.appending(path: "movie.mp4")
         let task = Task {
@@ -143,5 +153,16 @@ struct MovieTests {
         }
         await #expect(throws: CancellationError.self) { try await task.value }
         #expect(FileManager.default.fileExists(atPath: movie.path) == false)
+    }
+
+    @Test func checkHonoursCancellation() async throws {
+        let folder = Self.makeFolder("check-cancel")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let movie = try await Self.makeMovie(.h264, in: folder)
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            try await MovieWriter.check(movie, frames: 4, frameRate: Self.rate)
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
     }
 }

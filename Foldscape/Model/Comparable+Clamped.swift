@@ -1,7 +1,11 @@
 nonisolated extension Comparable {
-    /// The value, pulled back inside `range` if it lies outside.
+    /// The value, pulled back inside `range` if it lies outside (or `range.lowerBound` if
+    /// unordered, such as a floating-point `NaN`).
     func clamped(to range: ClosedRange<Self>) -> Self {
-        min(max(self, range.lowerBound), range.upperBound)
+        if self >= range.lowerBound {
+            return self <= range.upperBound ? self : range.upperBound
+        }
+        return range.lowerBound
     }
 }
 

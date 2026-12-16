@@ -230,7 +230,9 @@ final class VideoRender {
                                         if let encoded = self.framesEncoded { self.framesEncoded = max(encoded, done) }
                                     } })
         do {
+            try Task.checkCancellation()
             try await MovieWriter.check(partial, frames: frames.count, frameRate: frames.frameRate)
+            try Task.checkCancellation()
             let fileManager = FileManager.default
             if fileManager.fileExists(atPath: movie.path) {
                 _ = try fileManager.replaceItemAt(movie, withItemAt: partial)
@@ -243,6 +245,6 @@ final class VideoRender {
         }
         movieSaved = true
         // The movie is safe: a frame that can't be removed just stays.
-        if !keepFrames { try? folder.removeFrames(frames.range) }
+        if !keepFrames, !Task.isCancelled { try? folder.removeFrames(frames.range) }
     }
 }

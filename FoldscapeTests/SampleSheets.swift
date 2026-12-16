@@ -199,7 +199,7 @@ struct SampleSheets {
                 let texture = offscreenTexture()
                 renderer.encodePresent(from: accumulation, sampleCount: samples, into: texture, on: commandBuffer,
                                        debugView: .shaded, post: scene.post, denoised: denoiser.output,
-                                       denoisedSampleCount: samples, denoisedWeight: version.weight(samples: samples))
+                                       denoisedSampleCount: 1, denoisedWeight: version.weight(samples: samples))
                 outputs[version] = texture
             }
             commandBuffer.commit()

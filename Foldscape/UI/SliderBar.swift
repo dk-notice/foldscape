@@ -30,6 +30,11 @@ struct SliderBar: View {
 
     private final class Drag {
         var isActive = false
+        /// True while waiting one turn of the run loop for a focused `NumberField` to commit before
+        /// starting `onDrag(true)`, so the typed value lands before this drag's undo step.
+        var waitingForTyping = false
+        var endedWhileWaiting = false
+        var pendingFineKey = false
         /// The place on the bar, kept apart from the value: the value may snap to steps or be
         /// clamped by its owner, and the drag must not stall on that.
         var fraction = 0.0
@@ -84,15 +89,32 @@ struct SliderBar: View {
         DragGesture(minimumDistance: 0)
             .onChanged { gesture in
                 let fineKey = NSEvent.modifierFlags.contains(.option)
-                if !drag.isActive {
-                    drag.isActive = true
+                if !drag.isActive && !drag.waitingForTyping {
                     drag.lastX = gesture.startLocation.x
                     drag.fraction = fineKey || width <= 0
                         ? travel.fraction(of: value)
                         : (gesture.startLocation.x / width).clamped(to: 0...1)
-                    // A number half-typed in a box is sent first, inside this drag's undo step;
-                    // left in its box it would overwrite the drag when the box lost focus.
-                    FileMenu.endTyping()
+                    if FileMenu.isTyping {
+                        // Let the focused NumberField commit on the next SwiftUI pass before
+                        // `onDrag(true)` snapshots undo state or writes the dragged value.
+                        drag.waitingForTyping = true
+                        drag.endedWhileWaiting = false
+                        drag.pendingFineKey = fineKey
+                        FileMenu.afterEditing {
+                            guard drag.waitingForTyping else { return }
+                            drag.waitingForTyping = false
+                            drag.isActive = true
+                            if drag.pendingFineKey { drag.fraction = travel.fraction(of: value) }
+                            onDrag(true)
+                            if !drag.pendingFineKey { value = travel.value(at: drag.fraction) }
+                            if drag.endedWhileWaiting {
+                                drag.endedWhileWaiting = false
+                                endDrag()
+                            }
+                        }
+                        return
+                    }
+                    drag.isActive = true
                     onDrag(true)
                     if !fineKey { value = travel.value(at: drag.fraction) }
                 }
@@ -102,12 +124,20 @@ struct SliderBar: View {
                 drag.lastX = gesture.location.x
                 guard moved != drag.fraction else { return }
                 drag.fraction = moved
-                value = travel.value(at: moved)
+                if drag.isActive { value = travel.value(at: moved) }
             }
-            .onEnded { _ in endDrag() }
+            .onEnded { _ in
+                if drag.waitingForTyping {
+                    drag.endedWhileWaiting = true
+                } else {
+                    endDrag()
+                }
+            }
     }
 
     private func endDrag() {
+        drag.waitingForTyping = false
+        drag.endedWhileWaiting = false
         guard drag.isActive else { return }
         drag.isActive = false
         onDrag(false)

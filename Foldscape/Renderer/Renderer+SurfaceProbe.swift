@@ -19,7 +19,12 @@ extension Renderer {
         let camera = scene.camera
         let aspect = Double(pixelSize.x) / Double(max(pixelSize.y, 1))
         let direction = camera.rayDirection(throughImageX: x, y: y, aspect: aspect)
-        let right = normalize(cross(direction, SIMD3(0, 1, 0)))
+        // Use the camera's own up vector (with an axis fallback) so near-vertical edge rays at
+        // high pitch never produce a zero cross product and NaN probe camera axes.
+        let rawRight = cross(direction, camera.up)
+        let right = length_squared(rawRight) > 1e-12
+            ? normalize(rawRight)
+            : normalize(cross(direction, abs(direction.y) < 0.9 ? SIMD3(0, 1, 0) : SIMD3(1, 0, 0)))
         let probeCamera = CameraUniforms(
             position: simd_float3(camera.position),
             forward: simd_float3(direction),
@@ -42,13 +47,17 @@ extension Renderer {
                      debugView: .focusProbe, camera: probeCamera)
         let origin = camera.position
         nonisolated(unsafe) let result = accumulation  // only read after the GPU has finished with it
-        commandBuffer.addCompletedHandler { @Sendable _ in
+        commandBuffer.addCompletedHandler { @Sendable buffer in
+            guard buffer.status != .error else {
+                Task { @MainActor in completion(nil) }
+                return
+            }
             var pixel = SIMD4<Float>()
             result.getBytes(&pixel, bytesPerRow: MemoryLayout<SIMD4<Float>>.stride,
                             from: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0)
             let alongRay = Double(pixel.x)  // negative for the sky or the camera inside
             Task { @MainActor in
-                completion(alongRay > 0 ? origin + alongRay * direction : nil)
+                completion(alongRay > 0 && alongRay.isFinite ? origin + alongRay * direction : nil)
             }
         }
         commandBuffer.commit()

@@ -27,6 +27,7 @@ extension AppState {
         let render = makeFinalRender(shownScene, finalRenderPixelSize, settings.samples, 0)
         finalRender = render
         finalRenderOutcome = nil
+        unsavedFinalRender = nil
         Self.askToNotify()
         finalRenderTask = Task {
             let activity = ProcessInfo.processInfo.beginActivity(
@@ -76,12 +77,23 @@ extension AppState {
     /// After a failed save: asks where to put the kept render as a 16-bit PNG (the format with
     /// the fewest limits), and writes it.
     func saveUnsavedFinalRenderAsPNG() {
-        guard let render = unsavedFinalRender else { return }
+        guard !isSavingFinalRender, let render = unsavedFinalRender else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.png]
         panel.nameFieldStringValue = finalRenderName + ".png"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        Task { await save(render, as: .png16, to: url) }
+        retrySaveFinalRender(render, to: url)
+    }
+
+    /// Saves a previously unsaved render as 16-bit PNG, ignoring overlapping retry requests.
+    /// Internal (not private) for tests.
+    func retrySaveFinalRender(_ render: FinalRender, to url: URL) {
+        guard !isSavingFinalRender else { return }
+        isSavingFinalRender = true
+        retrySaveTask = Task {
+            defer { retrySaveTask = nil }
+            await save(render, as: .png16, to: url)
+        }
     }
 
     /// Finishes the sample under way, then saves what's done.

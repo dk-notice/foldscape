@@ -5,7 +5,7 @@ import Testing
 /// Step 21b: the light ball, which places the sun in the camera's terms (`Light.inView`).
 @MainActor
 struct LightBallTests {
-    let state = AppState(presetLibrary: .noPresets)
+    let state = AppState.forTests()
     let undoManager = UndoManager.groupedByHand()
 
     init() {

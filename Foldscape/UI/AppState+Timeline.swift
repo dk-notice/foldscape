@@ -63,10 +63,11 @@ extension AppState {
     /// and playing previews non-stop.
     var canPlay: Bool { !timeline.isEmpty && !isRendering }
 
-    /// The time on the timeline at `date`: the cursor when paused; while playing, the clock's
-    /// time since Play, wrapping round at the end when looping and stopping there otherwise.
-    func time(at date: Date) -> Double {
-        playback?.time(at: date, length: timeline.length, loops: loops) ?? currentTime
+    /// The time on the timeline at `instant`: the cursor when paused; while playing, the monotonic
+    /// clock's elapsed time since Play, wrapping round at the end when looping and stopping there
+    /// otherwise.
+    func time(at instant: ContinuousClock.Instant) -> Double {
+        playback?.time(at: instant, length: timeline.length, loops: loops) ?? currentTime
     }
 
     /// Turning Loop on or off while playing carries on from the same picture.
@@ -86,7 +87,7 @@ extension AppState {
         guard canPlay, !isPlaying else { return }
         FileMenu.endTyping()  // a box being typed in sends its value first
         if currentTime >= timeline.length - Timeline.minimumGap { currentTime = 0 }
-        let run = Playback(startTime: currentTime, startDate: .now)
+        let run = Playback(startTime: currentTime, startInstant: .now)
         playback = run
         guard !loops else { return }
         // Stop at the end. Only this run: a pause and a new Play make a different one.

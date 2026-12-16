@@ -11,7 +11,7 @@ import Testing
 struct FinalRenderTests {
     static let renderer = PostTests.renderer
     static let scene = ReferenceImageTests.scene
-    static let folder = FileManager.default.temporaryDirectory.appending(path: "FoldscapeFinalRenderTests")
+    let folder = FileManager.default.temporaryDirectory.appending(path: "FoldscapeFinalRenderTests-\(UUID().uuidString)")
 
     /// A GPU-only texture's contents, as floats (RGBA per pixel).
     static func floats(_ texture: MTLTexture) -> [Float] {
@@ -28,7 +28,7 @@ struct FinalRenderTests {
         return copy.rgbaFloats()
     }
 
-    static func file(_ name: String) throws -> URL {
+    func file(_ name: String) throws -> URL {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return folder.appending(path: name)
     }
@@ -49,7 +49,8 @@ struct FinalRenderTests {
         scene.post.vignette = 1
         let render = FinalRender(renderer: Self.renderer, scene: scene, width: 80, height: 60, samples: 4, tileSide: 48)
         try await render.run()
-        let url = try Self.file("match.png")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = try file("match.png")
         try await render.save(as: .png, to: url)
         let offscreen = PixelImage(texture: Self.renderer.renderOffscreen(width: 80, height: 60, samples: 4,
                                                                            scene: scene, debugView: .shaded))
@@ -76,23 +77,62 @@ struct FinalRenderTests {
     @Test func cancelWhilePausedThrows() async {
         let render = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 32, height: 32, samples: 4)
         let task = Task { try await render.run(shouldPause: { true }) }
-        try? await Task.sleep(for: .milliseconds(200))
+        while !render.isPaused { await Task.yield() }
         #expect(render.isPaused && render.samplesDone == 0)
         task.cancel()
         await #expect(throws: CancellationError.self) { try await task.value }
         #expect(render.accumulation == nil)
     }
 
+    /// Saving before `run()` completes must throw an explicit error rather than returning silently.
+    @Test func saveBeforeRunThrowsNotRendered() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let render = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 32, height: 32, samples: 1)
+        let url = try file("never-rendered.png")
+        await #expect(throws: FinalRender.RenderError.self) {
+            try await render.save(as: .png, to: url)
+        }
+    }
+
+    /// Starting a new final render clears any stale `unsavedFinalRender`, and retrying a save
+    /// ignores overlapping calls while one save is already running.
+    @Test func startFinalRenderClearsStaleUnsavedRenderAndRetryGuardsOverlap() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let state = AppState.forTests()
+        let prior = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 32, height: 32, samples: 1)
+        state.unsavedFinalRender = prior
+        state.isSavingFinalRender = true
+        #expect(state.isRendering)
+        state.retrySaveFinalRender(prior, to: try file("ignored-overlap.png"))
+        #expect(state.retrySaveTask == nil)
+        state.startFinalRender(to: try file("blocked-while-saving.png"))
+        #expect(state.finalRender == nil)
+        state.isSavingFinalRender = false
+
+        state.makeFinalRender = { scene, size, samples, offset in
+            FinalRender(renderer: Self.renderer, scene: scene, width: size.x, height: size.y,
+                        samples: samples, randomOffset: offset)
+        }
+        state.finalRenderSettings.size = .custom
+        state.finalRenderSettings.customWidth = 32
+        state.finalRenderSettings.customHeight = 32
+        state.finalRenderSettings.samples = 1
+        state.startFinalRender(to: try file("clears-stale.png"))
+        #expect(state.unsavedFinalRender == nil)
+        await state.finalRenderTask?.value
+    }
+
     /// Every format writes a readable file; PNG 16-bit and the HDR file's ordinary picture
     /// look like the PNG; HDR has a gain map; EXR keeps light above white and a scene beside it.
     @Test func everyFormatWritesItsFile() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
         var scene = Self.scene
         scene.post.exposure = 3  // so some light is well past white
         let render = FinalRender(renderer: Self.renderer, scene: scene, width: 80, height: 60, samples: 4)
         try await render.run()
         var urls: [FinalRenderSettings.Format: URL] = [:]
         for format in FinalRenderSettings.Format.allCases {
-            let url = try Self.file("formats.\(format.rawValue).\(format.contentType.preferredFilenameExtension!)")
+            let url = try file("formats.\(format.rawValue).\(format.contentType.preferredFilenameExtension!)")
             try? FileManager.default.removeItem(at: url)
             try await render.save(as: format, to: url)
             urls[format] = url
@@ -116,6 +156,17 @@ struct FinalRenderTests {
         #expect(exr > 1.5, "light past white is kept")
         let beside = FinalImage.sceneFileURL(besideImageAt: exrURL)
         #expect(try SceneFile.scene(from: Data(contentsOf: beside)) == scene)
+    }
+
+    /// `FinalImage.Picture.takeImage()` copies pixels to CPU and drops its GPU texture immediately
+    /// so textures aren't held resident across ImageIO compression.
+    @Test func finalImagePictureReleasesTextureAfterTakingImage() async throws {
+        let render = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 32, height: 32, samples: 1)
+        try await render.run()
+        let pictures = try #require(await render.present(as: .png))
+        #expect(pictures.count == 1)
+        #expect(pictures[0].takeImage() != nil)
+        #expect(pictures[0].takeImage() == nil)
     }
 
     static func largestDifference(_ a: PixelImage, _ b: PixelImage) -> Int {

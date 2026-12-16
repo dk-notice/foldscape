@@ -50,7 +50,7 @@ struct MaterialPresetTests {
     }
 
     @Test func applyingAPresetIsOneUndoStep() {
-        let state = AppState(presetLibrary: .noPresets)
+        let state = AppState.forTests()
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
         let before = state.scene.material

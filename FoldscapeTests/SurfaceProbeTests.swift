@@ -42,4 +42,17 @@ struct SurfaceProbeTests {
         wide.lens = Lens(aperture: 0.3, focus: 0.2)
         #expect(await Self.measure(wide, x: 0.5, y: 0.5) == (await Self.measure(Self.box, x: 0.5, y: 0.5)))
     }
+
+    /// At maximum pitch (89°), a ray near the top edge passes straight down along −y; the probe
+    /// must still build valid camera axes and return a finite point on the box's top face (y = 1).
+    @Test func verticalRayAtHighPitchReturnsFinitePoint() async throws {
+        var topDown = Self.box
+        topDown.camera.pitch = OrbitCamera.pitchLimit
+        topDown.camera.fieldOfView = 60
+        // Pick the image y whose ray points straight along (0, -1, 0): 1° above the camera's forward.
+        let y = 0.5 - tan(1 * Double.pi / 180) / (2 * topDown.camera.tanHalfFieldOfView)
+        let point = try #require(await Self.measure(topDown, x: 0.5, y: y))
+        #expect(point.x.isFinite && point.y.isFinite && point.z.isFinite, "non-finite probe \(point)")
+        #expect(abs(point.y - 1) < 0.05, "expected top face y = 1, got \(point)")
+    }
 }

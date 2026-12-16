@@ -7,7 +7,7 @@ import Testing
 /// changes. Grouping as in `UndoTests`.
 @MainActor
 struct TimelineUndoTests {
-    let state = AppState(presetLibrary: .noPresets)
+    let state = AppState.forTests()
     let undoManager = UndoManager.groupedByHand()
 
     init() {
@@ -255,11 +255,11 @@ struct TimelineUndoTests {
         state.currentTime = 1
         state.loops = true
         state.play()
-        let start = state.playback!.startDate
-        #expect(abs(state.time(at: start.addingTimeInterval(2)) - 3) < 1e-9)
-        #expect(abs(state.time(at: start.addingTimeInterval(11)) - 2) < 1e-9)  // 12 s wraps to 2 in a 10 s timeline
+        let start = state.playback!.startInstant
+        #expect(abs(state.time(at: start.advanced(by: .seconds(2))) - 3) < 1e-9)
+        #expect(abs(state.time(at: start.advanced(by: .seconds(11))) - 2) < 1e-9)  // 12 s wraps to 2 in a 10 s timeline
         state.setLoops(false)
-        #expect(state.time(at: .now.addingTimeInterval(60)) == state.timeline.length)
+        #expect(state.time(at: ContinuousClock.now.advanced(by: .seconds(60))) == state.timeline.length)
         state.pause()
         #expect(state.isPlaying == false && state.currentTime >= 1)
     }
@@ -346,12 +346,9 @@ struct TimelineUndoTests {
 
     // MARK: Track rows (step 40a)
 
-    /// Shows the lanes with `open` opened for the test, putting the owner's own choice back after
-    /// (the test host is the app, so it shares its preferences).
+    /// Shows the lanes with `open` opened for the test; `state` uses an isolated preferences suite
+    /// so real app preferences are never touched.
     private func withLanes(open: Set<Lane>, _ body: () throws -> Void) rethrows {
-        let defaults = UserDefaults.standard, keys = ["showsTimelineLanes", "openTimelineLanes"]
-        let saved = keys.map { defaults.object(forKey: $0) }
-        defer { for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) } }
         state.showsLanes = true
         state.openLanes = open
         try body()
@@ -386,6 +383,21 @@ struct TimelineUndoTests {
             state.showsLanes = false
             #expect(state.selectedKeyRow == .allKeys)
         }
+    }
+
+    /// Changing remembered layout choices on a test `AppState` writes only to its injected suite,
+    /// leaving `UserDefaults.standard` untouched.
+    @Test func testPreferencesStayIsolatedFromStandardUserDefaults() {
+        let beforeTab = UserDefaults.standard.object(forKey: "inspectorTab") as? String
+        let beforeLanes = UserDefaults.standard.object(forKey: "showsTimelineLanes") as? Bool
+        let injected = UserDefaults.ephemeral()
+        let isolated = AppState.forTests(userDefaults: injected)
+        isolated.inspectorTab = .camera
+        isolated.showsLanes = false
+        #expect(injected.string(forKey: "inspectorTab") == InspectorTab.camera.rawValue)
+        #expect(injected.object(forKey: "showsTimelineLanes") as? Bool == false)
+        #expect((UserDefaults.standard.object(forKey: "inspectorTab") as? String) == beforeTab)
+        #expect((UserDefaults.standard.object(forKey: "showsTimelineLanes") as? Bool) == beforeLanes)
     }
 
     @Test func aTracksPlusAndClearAreUndoable() {

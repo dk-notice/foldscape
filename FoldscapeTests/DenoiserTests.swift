@@ -66,4 +66,47 @@ struct DenoiserTests {
         #expect(weights[127...].allSatisfy { $0 == 0 })
         #expect(zip(weights, weights.dropFirst()).allSatisfy { $0 >= $1 })
     }
+
+    /// Extreme highlight sums above half-float max (65,504) must stay finite through both MetalFX
+    /// denoising (rgba16Float output) and OpenEXR scene-light presentation, never producing NaN or +INF.
+    @Test func brightHighlightsStayFiniteInDenoiserAndEXR() throws {
+        let width = 32, height = 32
+        let denoiser = try #require(Denoiser(device: Self.renderer.device, inputWidth: width, inputHeight: height,
+                                             outputWidth: width, outputHeight: height))
+        let accumulation = Self.renderer.makeAccumulation(width: width, height: height, storageMode: .shared)
+        // Simulate 64 accumulated samples of radiance 2,000 (sum 128,000 > half-float max 65,504),
+        // plus one pixel at 500,000 per sample.
+        var pixels = [SIMD4<Float>](repeating: SIMD4(128_000, 128_000, 128_000, 0), count: width * height)
+        pixels[0] = SIMD4(32_000_000, 32_000_000, 32_000_000, 0)
+        accumulation.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0,
+                             withBytes: pixels, bytesPerRow: width * MemoryLayout<SIMD4<Float>>.stride)
+
+        let exr = try #require(Self.renderer.device.makeTexture2D(
+            .rgba16Float, width: width, height: height, usage: .shaderWrite, storageMode: .shared))
+        let sdr = try #require(Self.renderer.device.makeTexture2D(
+            Renderer.pixelFormat, width: width, height: height, usage: .shaderWrite, storageMode: .shared))
+        let commandBuffer = try #require(Self.renderer.commandQueue.makeCommandBuffer())
+        // Write valid guides once before encoding the denoiser.
+        let guideSource = Self.renderer.makeAccumulation(width: width, height: height)
+        Self.renderer.encodeSample(into: guideSource, sampleIndex: 0, on: commandBuffer, scene: Self.scene,
+                                   debugView: .shaded, guides: denoiser.guides)
+        denoiser.encode(colour: accumulation, sampleCount: 64, camera: Self.scene.camera, jitter: SIMD2(0.5, 0.5),
+                        resetHistory: true, exposureScale: Float(Self.scene.post.exposureScale), on: commandBuffer)
+        Self.renderer.encodePresent(from: accumulation, sampleCount: 64, into: exr, on: commandBuffer,
+                                    debugView: .shaded, post: Self.scene.post, mode: .sceneLight)
+        Self.renderer.encodePresent(from: accumulation, sampleCount: 64, into: sdr, on: commandBuffer,
+                                    debugView: .shaded, post: Self.scene.post, denoised: denoiser.output,
+                                    denoisedSampleCount: 1, denoisedWeight: 1)
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+
+        var exrHalfs = [Float16](repeating: 0, count: width * height * 4)
+        exr.getBytes(&exrHalfs, bytesPerRow: width * 8, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        #expect(exrHalfs.allSatisfy { $0.isFinite }, "EXR output contained non-finite half-floats")
+
+        let sdrImage = PixelImage(texture: sdr)
+        // Bright highlights must tone-map bright (not black NaN).
+        let brightest = stride(from: 0, to: sdrImage.bytes.count, by: 4).map { sdrImage.bytes[$0] }.max() ?? 0
+        #expect(brightest > 200, "denoised bright highlight turned dark: max \(brightest)")
+    }
 }

@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Portable git pre-push hook for Foldscape.
+
+Blocks pushes to `main` unless `build/tests-passed` (written by a clean full
+`scripts/test.sh` run) matches the commit being pushed. Works identically in
+Antigravity, Claude Code, and plain terminal git pushes once enabled via:
+
+    git config core.hooksPath .githooks
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+ZERO_SHA = "0" * 40
+
+
+def main() -> int:
+    root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
+    marker = root / "build" / "tests-passed"
+    passed = marker.read_text(encoding="utf-8").strip() if marker.is_file() else ""
+
+    for line in sys.stdin:
+        parts = line.split()
+        if len(parts) < 4:
+            continue
+        _local_ref, local_sha, remote_ref, _remote_sha = parts[:4]
+        if remote_ref != "refs/heads/main" or local_sha == ZERO_SHA:
+            continue
+        if passed != local_sha:
+            print(
+                f"Blocked by .githooks/pre-push: pushing {local_sha[:12]} to main, "
+                f"but build/tests-passed holds {passed[:12] or 'nothing'}.\n"
+                "Run `scripts/test.sh` on a clean checkout of main as a command of its own, "
+                "confirm it passes, then push.",
+                file=sys.stderr,
+            )
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

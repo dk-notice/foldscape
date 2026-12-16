@@ -77,7 +77,7 @@ struct DamagedFileTests {
     /// original (with the damaged part a hand can still repair) isn't written over.
     @MainActor
     @Test func aDamagedFileOpensUntitled() throws {
-        let state = AppState(presetLibrary: .noPresets)
+        let state = AppState.forTests()
         let url = URL(filePath: "/nowhere/Spiral.foldscape")
         let damaged = try SceneFile.contents(from: Self.fileWithOneDamagedKey())
         state.load(damaged, from: url)

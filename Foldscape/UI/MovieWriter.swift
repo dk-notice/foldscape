@@ -116,11 +116,14 @@ nonisolated enum MovieWriter {
         do {
             for (index, frame) in frames.enumerated() {
                 try Task.checkCancellation()
-                let buffer = try pixelBuffer(from: frame, pool: adaptor.pixelBufferPool, codec: codec, width: width, height: height)
                 while !input.isReadyForMoreMediaData {
                     try Task.checkCancellation()
+                    guard writer.status == .writing else {
+                        throw Failure.encoder(writer.error?.localizedDescription ?? "the encoder stopped")
+                    }
                     try await Task.sleep(for: .milliseconds(5))
                 }
+                let buffer = try pixelBuffer(from: frame, pool: adaptor.pixelBufferPool, codec: codec, width: width, height: height)
                 guard adaptor.append(buffer, withPresentationTime: CMTime(value: Int64(index), timescale: CMTimeScale(frameRate))) else {
                     throw Failure.encoder(writer.error?.localizedDescription ?? "a frame was refused")
                 }
@@ -203,21 +206,31 @@ nonisolated enum MovieWriter {
     /// only after this passes.
     @concurrent
     static func check(_ url: URL, frames: Int, frameRate: Int) async throws {
+        try Task.checkCancellation()
         let asset = AVURLAsset(url: url)
         guard let track = try await asset.loadTracks(withMediaType: .video).first else {
             throw Failure.checkFailed("no video track")
         }
+        try Task.checkCancellation()
         let reader = try AVAssetReader(asset: asset)
         let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
         reader.add(output)
         guard reader.startReading() else { throw Failure.checkFailed(reader.error?.localizedDescription ?? "unreadable") }
         var count = 0
-        while let sample = output.copyNextSampleBuffer() {
-            count += CMSampleBufferGetNumSamples(sample)
+        do {
+            while let sample = output.copyNextSampleBuffer() {
+                try Task.checkCancellation()
+                count += CMSampleBufferGetNumSamples(sample)
+            }
+        } catch {
+            reader.cancelReading()
+            throw error
         }
+        try Task.checkCancellation()
         guard reader.status == .completed else { throw Failure.checkFailed(reader.error?.localizedDescription ?? "unreadable") }
         guard count == frames else { throw Failure.checkFailed("\(count) of \(frames) frames") }
         let duration = try await asset.load(.duration).seconds
+        try Task.checkCancellation()
         let expected = Double(frames) / Double(frameRate)
         guard abs(duration - expected) < 0.5 / Double(frameRate) else {
             throw Failure.checkFailed("\(duration) s instead of \(expected) s")

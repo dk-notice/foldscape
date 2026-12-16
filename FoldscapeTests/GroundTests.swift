@@ -379,4 +379,20 @@ struct GroundTests {
         #expect(Self.averages(scene, ground: Self.ground(shown: false), samples: 2)
                 == Self.averages(scene, ground: nil, samples: 2))
     }
+
+    /// A camera grazing right above a shiny foreground ground still reflects the distant box
+    /// cleanly (the reflected ray uses the pixel cone rather than the foreground ground's tiny hit width).
+    @Test func grazingForegroundMirrorGroundReflectsCleanly() {
+        var scene = Self.skyLitScene()
+        scene.lighting.bounces = 1  // reflected box is black, sky is white
+        scene.camera = OrbitCamera(target: [0, -1.5, 0], distance: 6, yaw: 0, pitch: 5, fieldOfView: 50)
+        // Put the mirror just under the camera's ray near the foreground.
+        var mirror = Self.mirror()
+        mirror.height = scene.camera.position.y - 0.05
+        let values = Self.averages(scene, ground: mirror, samples: 4)
+        #expect(values.allSatisfy { $0.isFinite })
+        let skyPixels = values.count { $0 > 0.9 }
+        let boxPixels = values.count { $0 < 0.05 }
+        #expect(skyPixels > 500 && boxPixels > 100, "sky \(skyPixels), box \(boxPixels)")
+    }
 }

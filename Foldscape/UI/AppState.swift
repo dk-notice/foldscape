@@ -44,7 +44,10 @@ final class AppState {
             commitMovingPlacement()
             let time = newValue.clamped(to: 0...timeline.length)
             // A lane's or track's key stays selected only while the cursor stays on it.
-            if !Timeline.isSameMoment(time, cursorTime) { selectedRow = .allKeys }
+            if !Timeline.isSameMoment(time, cursorTime) {
+                cancelGroundProbe()
+                selectedRow = .allKeys
+            }
             cursorTime = time
         }
     }
@@ -76,6 +79,7 @@ final class AppState {
     /// by `MetalViewport` like the two above: scene → world height, or nil when no shape is seen.
     @ObservationIgnored var measureLowestPoint: ((SceneModel) async -> Double?)?
     @ObservationIgnored var isMeasuringGround = false
+    @ObservationIgnored var groundProbeTask: Task<Void, Never>?
     /// The light while a drag in the picture swings a light (`AppState+LightMove`), unobserved
     /// like `movingCamera` and written into the scene, as one undo step, when the drag ends.
     @ObservationIgnored var movingLighting: Lighting?
@@ -182,28 +186,28 @@ final class AppState {
     /// whether the strip under the picture shows are remembered across launches (in the app's
     /// preferences, not in scene files).
     var showsInspector = true
-    var inspectorTab = InspectorTab(remembered: UserDefaults.standard.string(forKey: "inspectorTab")) {
-        didSet { UserDefaults.standard.set(inspectorTab.rawValue, forKey: "inspectorTab") }
+    var inspectorTab: InspectorTab {
+        didSet { userDefaults.set(inspectorTab.rawValue, forKey: "inspectorTab") }
     }
-    var showsMixer = UserDefaults.standard.object(forKey: "showsMixer") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(showsMixer, forKey: "showsMixer") }
+    var showsMixer: Bool {
+        didSet { userDefaults.set(showsMixer, forKey: "showsMixer") }
     }
     /// Whether the mixer shows its weight per track (step 39), remembered like `showsMixer`.
-    var showsMixerWeights = UserDefaults.standard.bool(forKey: "showsMixerWeights") {
-        didSet { UserDefaults.standard.set(showsMixerWeights, forKey: "showsMixerWeights") }
+    var showsMixerWeights: Bool {
+        didSet { userDefaults.set(showsMixerWeights, forKey: "showsMixerWeights") }
     }
     /// Whether the timeline shows its five lanes under the All keys row (step 38a), remembered
     /// like `showsMixer`.
-    var showsLanes = UserDefaults.standard.object(forKey: "showsTimelineLanes") as? Bool ?? true {
+    var showsLanes: Bool {
         didSet {
-            UserDefaults.standard.set(showsLanes, forKey: "showsTimelineLanes")
+            userDefaults.set(showsLanes, forKey: "showsTimelineLanes")
             if !showsLanes { selectedRow = .allKeys }  // a hidden row's key is never the one deleted
         }
     }
     /// The lanes opened into one row per track (step 40a), remembered like `showsLanes`.
-    var openLanes = Set((UserDefaults.standard.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:))) {
+    var openLanes: Set<Lane> {
         didSet {
-            UserDefaults.standard.set(openLanes.map(\.rawValue).sorted(), forKey: "openTimelineLanes")
+            userDefaults.set(openLanes.map(\.rawValue).sorted(), forKey: "openTimelineLanes")
             if !keyRows.contains(selectedRow) { selectedRow = .allKeys }
         }
     }
@@ -236,6 +240,7 @@ final class AppState {
     /// if it failed, was cancelled or had no scenes. Set by `MetalViewport`.
     @ObservationIgnored var measureExportCost: (([(SceneModel, randomOffset: Int)], _ aspect: Double) async -> Double?)?
     @ObservationIgnored var finalRenderTask: Task<Void, Never>?
+    @ObservationIgnored var retrySaveTask: Task<Void, Never>?
 
     // MARK: Video render (AppState+VideoRender)
 
@@ -248,14 +253,20 @@ final class AppState {
     var videoRenderOutcome: VideoRenderOutcome?
     @ObservationIgnored var videoRenderTask: Task<Void, Never>?
 
-    /// A final render or a video is running: one at a time, playback off, the window refines
-    /// only to 128 samples so the render gets the GPU.
-    var isRendering: Bool { finalRender != nil || videoRender != nil }
+    /// A final render, a retry save, or a video is running: one at a time, playback off, the
+    /// window refines only to 128 samples so the render gets the GPU.
+    var isRendering: Bool { finalRender != nil || videoRender != nil || isSavingFinalRender }
 
     /// The window's undo manager (behind Edit → Undo / Redo), handed over by `ContentView`.
     @ObservationIgnored var undoManager: UndoManager?
+    /// Wakes a converged, paused `MTKView` when an unobserved drag moves the camera, a light
+    /// or the fractal placement (`MetalViewport`).
+    @ObservationIgnored var onViewportNeedsRedraw: (() -> Void)?
     /// The undoable part as it was when a slider drag began; nil when no drag is under way.
     @ObservationIgnored private var beforeDrag: SceneDocument?
+    /// Observed mirror of `beforeDrag != nil` (flips only at drag start and end, never per tick),
+    /// so `Inspector` and `TimelineRuler` skip live JSON key-diffing mid-drag and refresh once on release.
+    private(set) var isEditingDrag = false
 
     /// The file the scene was last opened from or saved to; nil for a new or preset scene,
     /// so Save asks where to put it rather than overwriting something.
@@ -275,9 +286,16 @@ final class AppState {
     var builtInPresets: [Preset] = []
     var userPresets: [Preset] = []
     @ObservationIgnored let presetLibrary: PresetLibrary
+    @ObservationIgnored private let userDefaults: UserDefaults
 
-    init(presetLibrary: PresetLibrary = .standard) {
+    init(presetLibrary: PresetLibrary = .standard, userDefaults: UserDefaults = .standard) {
         self.presetLibrary = presetLibrary
+        self.userDefaults = userDefaults
+        inspectorTab = InspectorTab(remembered: userDefaults.string(forKey: "inspectorTab"))
+        showsMixer = userDefaults.object(forKey: "showsMixer") as? Bool ?? true
+        showsMixerWeights = userDefaults.bool(forKey: "showsMixerWeights")
+        showsLanes = userDefaults.object(forKey: "showsTimelineLanes") as? Bool ?? true
+        openLanes = Set((userDefaults.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:)))
         reloadPresets()
         reloadRecentFiles()
     }
@@ -298,6 +316,7 @@ final class AppState {
     func load(_ scene: SceneModel, mixer: Mixer? = nil, timeline: Timeline? = nil, from url: URL?,
               actionName: String, countsAsSaved: Bool = false) {
         pause()
+        cancelGroundProbe()
         movingCamera = nil  // the loaded scene brings its own camera
         movingLighting = nil
         movingPlacement = nil
@@ -542,11 +561,15 @@ final class AppState {
         if beforeDrag == nil { registerUndo(back: before, actionName: actionName) }
     }
 
-    func beginEditDrag() { beforeDrag = document.withoutLiveCamera }
+    func beginEditDrag() {
+        beforeDrag = document.withoutLiveCamera
+        isEditingDrag = true
+    }
 
     func endEditDrag(actionName: String) {
         guard let before = beforeDrag else { return }
         beforeDrag = nil
+        isEditingDrag = false
         registerUndo(back: before, actionName: actionName)
     }
 
@@ -556,6 +579,7 @@ final class AppState {
         guard before != document.withoutLiveCamera, let undoManager else { return }
         inUndoGroup {
             undoManager.registerUndo(withTarget: self) { state in
+                state.cancelGroundProbe()
                 state.set(before, actionName: actionName)
             }
             undoManager.setActionName(actionName)

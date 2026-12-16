@@ -15,9 +15,13 @@ extension UTType {
 /// around one window. So no version history; a crash backup instead (step 27b, `AppState+Autosave`).
 extension AppState {
     /// Anything that would be lost by quitting now: the scene (camera included: it's saved in the
-    /// file), the mixer or the timeline differs from what was last opened or saved. Not the cursor:
-    /// where it is is a viewing choice.
-    var hasUnsavedChanges: Bool { document != savedDocument }
+    /// file, plus any camera move waiting for its mouse-wheel commit), the mixer or the timeline
+    /// differs from what was last opened or saved. Not the cursor: where it is is a viewing choice.
+    var hasUnsavedChanges: Bool {
+        if document != savedDocument { return true }
+        if movingCamera != nil { return document.editing(scene, at: currentTime) != savedDocument }
+        return false
+    }
 
     func markSaved() {
         savedDocument = document
@@ -91,10 +95,12 @@ extension AppState {
 
     /// Writes to the current file, or asks where. False if nothing was saved (cancelled or failed).
     @discardableResult func save() -> Bool {
-        if let fileURL { write(to: fileURL) } else { saveAs() }
+        commitMovingCamera()
+        return if let fileURL { write(to: fileURL) } else { saveAs() }
     }
 
     @discardableResult func saveAs() -> Bool {
+        commitMovingCamera()
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.foldscapeScene]
         panel.nameFieldStringValue = displayName + ".foldscape"
@@ -122,6 +128,7 @@ extension AppState {
 
     /// The standard question, Save / Cancel / Don't Save; nil when there's nothing unsaved.
     func askAboutUnsavedChanges() -> UnsavedChoice? {
+        commitMovingCamera()
         guard hasUnsavedChanges else { return nil }
         let alert = NSAlert()
         alert.messageText = "Do you want to save the changes to “\(displayName)”?"

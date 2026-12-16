@@ -65,7 +65,7 @@ struct SectionKeysTests {
     }
 
     @Test func aJumpMovesTheCursorAndSelectsThatTracksKey() {
-        let state = AppState(presetLibrary: .noPresets)
+        let state = AppState.forTests()
         state.document = LaneTests.twoSchedules()
         state.currentTime = 2
         state.goToKey(of: .camera, forward: true)
@@ -81,7 +81,7 @@ struct SectionKeysTests {
     /// A closed lane of two tracks opens, so the jump selects the track's own key: on the
     /// closed lane's mark Delete Key would delete the other track's key there too.
     @Test func aJumpIntoATwoTrackLaneOpensItAndKeepsToTheTrack() {
-        let state = AppState(presetLibrary: .noPresets)
+        let state = AppState.forTests()
         // The test host shares the app's preferences: put the lanes back as they were.
         let (lanes, open) = (state.showsLanes, state.openLanes)
         defer { state.showsLanes = lanes; state.openLanes = open }
@@ -102,7 +102,7 @@ struct SectionKeysTests {
     // MARK: ◆
 
     @Test func theDiamondKeysOnlyItsTrack() {
-        let state = AppState(presetLibrary: .noPresets)
+        let state = AppState.forTests()
         state.undoManager = UndoManager.groupedByHand()
         state.document = LaneTests.twoSchedules()
         state.currentTime = 2
@@ -124,7 +124,7 @@ struct SectionKeysTests {
         #expect(!document.timeline.animatesAnything)
         #expect(LaneTests.twoSchedules().timeline.animatesAnything)
 
-        let state = AppState(presetLibrary: .noPresets)
+        let state = AppState.forTests()
         state.showsOnlyAnimated = true
         #expect(!state.filtersInspector)  // nothing changes: every row stays
         state.document = LaneTests.twoSchedules()

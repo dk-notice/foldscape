@@ -11,7 +11,7 @@ import Testing
 /// call that records a step by mistake fails the test loudly.
 @MainActor
 struct UndoTests {
-    let state = AppState(presetLibrary: .noPresets)
+    let state = AppState.forTests()
     let undoManager = UndoManager.groupedByHand()
 
     init() {

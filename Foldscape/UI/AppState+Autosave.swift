@@ -9,13 +9,18 @@ extension AppState {
     static let autosaveInterval: Duration = .seconds(15)
 
     /// Starts backing up to `autosave`, after offering back what an unclean quit left there.
-    func startAutosaving(to autosave: Autosave) {
+    func startAutosaving(to autosave: Autosave, interval: Duration = AppState.autosaveInterval) {
+        autosaveTask?.cancel()
         self.autosave = autosave
         offerBackup()
         autosaveTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: Self.autosaveInterval)
-                guard let self else { return }
+                do {
+                    try await Task.sleep(for: interval)
+                } catch {
+                    return
+                }
+                guard !Task.isCancelled, let self else { return }
                 backUpIfNeeded()
             }
         }

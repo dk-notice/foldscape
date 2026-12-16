@@ -141,7 +141,7 @@ struct ExtraLightTests {
     // MARK: Undo
 
     @Test func addingAndRemovingAreOneUndoStepEach() {
-        let state = AppState(presetLibrary: .noPresets)
+        let state = AppState.forTests()
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
 
@@ -358,7 +358,7 @@ struct ExtraLightTests {
     }
 
     @Test func theSwitchKeepsTheHeadlightsSettingsAndIsOneUndoStepEachWay() {
-        let state = AppState(presetLibrary: .noPresets)
+        let state = AppState.forTests()
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
 
@@ -394,7 +394,7 @@ struct ExtraLightTests {
     /// switch it on, but one that is on can always be switched off, and off takes the headlight
     /// (the shown one first), never another light.
     @Test func theSwitchSharesTheThreePlaces() {
-        let state = AppState(presetLibrary: .noPresets)
+        let state = AppState.forTests()
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
 

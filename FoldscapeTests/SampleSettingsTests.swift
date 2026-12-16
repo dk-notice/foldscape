@@ -6,8 +6,8 @@ import Testing
 @MainActor
 struct SampleSettingsTests {
     @Test func defaultsAreChoices() {
-        #expect(AppState.sampleTargetChoices.contains(AppState().sampleTarget))
-        #expect(AppState().sampleTarget == 256)
+        #expect(AppState.sampleTargetChoices.contains(AppState.forTests().sampleTarget))
+        #expect(AppState.forTests().sampleTarget == 256)
         #expect(FinalRenderSettings.sampleChoices.contains(FinalRenderSettings().samples))
         #expect(FinalRenderSettings().samples == 256)
         #expect(VideoRenderSettings.sampleChoices.contains(VideoRenderSettings().samples))

@@ -74,8 +74,9 @@ struct VideoRenderDialog: View {
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button("Render…") {
-                    dismiss()
                     FileMenu.afterEditing {
+                        guard tooBigForMovie == nil else { return }
+                        dismiss()
                         if state.videoRenderSettings.format.isMovie { chooseMovieAndRender() } else { chooseFolderAndRender() }
                     }
                 }

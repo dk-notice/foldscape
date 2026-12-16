@@ -17,6 +17,10 @@ final class Denoiser {
     let guides: GuideImages
     /// The clean picture, linear light like the input; `Renderer.encodePresent` runs the post stack on it.
     let output: MTLTexture
+    /// Finite, averaged copy of the accumulation texture handed to MetalFX so huge sums or
+    /// bright specular highlights never overflow its `rgba16Float` output into +INF/NaN.
+    private let input: MTLTexture
+    private let preparePipeline: MTLComputePipelineState
     private let scaler: any MTLFXTemporalDenoisedScaler
     /// Three 1×1 exposure textures, used in turn, so the CPU never rewrites one a frame still
     /// being drawn is reading: safe for up to three frames in flight (the window keeps one,
@@ -46,7 +50,12 @@ final class Denoiser {
         descriptor.outputHeight = outputHeight
         guard let scaler = descriptor.makeTemporalDenoisedScaler(device: device),
               let guides = GuideImages(device: device, scaler: scaler,
-                                       width: inputWidth, height: inputHeight)
+                                       width: inputWidth, height: inputHeight),
+              let library = device.makeDefaultLibrary(),
+              let prepareFunction = library.makeFunction(name: "prepareDenoiserInput"),
+              let preparePipeline = try? device.makeComputePipelineState(function: prepareFunction),
+              let input = device.makeTexture2D(Renderer.accumulationPixelFormat, width: inputWidth, height: inputHeight,
+                                               usage: scaler.colorTextureUsage.union([.shaderRead, .shaderWrite]))
         else { return nil }
 
         // The brightness the denoiser should judge the picture at: the post stack's exposure
@@ -64,6 +73,8 @@ final class Denoiser {
         self.inputHeight = inputHeight
         self.scaler = scaler
         self.guides = guides
+        self.input = input
+        self.preparePipeline = preparePipeline
         self.output = output
         self.exposures = exposures
         exposureValues = Array(repeating: nil, count: exposures.count)
@@ -71,9 +82,9 @@ final class Denoiser {
 
     /// Encodes one denoise of `colour` (an accumulation image at the input size, with the guide
     /// images written by the same scene and camera) into `output`.
-    /// - `sampleCount`: how many samples `colour` sums. Given to MetalFX as `preExposure` (meant
-    ///   for input scaled by a known factor), so frames with different counts compare correctly
-    ///   in its memory. The output stays scaled like the input: divide it by the count too.
+    /// - `sampleCount`: how many samples `colour` sums. `prepareDenoiserInput` divides by this
+    ///   and clamps RGB to finite half-float headroom (`65,000`) before MetalFX (`preExposure = 1`),
+    ///   so `output` is already averaged (`denoisedSampleCount = 1`) and never overflows `rgba16Float`.
     /// - `jitter`: where in each pixel the rays went (0…1, the value given to the kernel);
     ///   (0.5, 0.5) for an average of many samples spread over the pixel.
     /// - `resetHistory`: forget earlier frames, whenever they no longer show the same thing.
@@ -90,8 +101,22 @@ final class Denoiser {
             exposure.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: &value, bytesPerRow: 2)
             exposureValues[slot] = exposureScale
         }
+        // Average and clamp `colour` to finite half-float headroom before MetalFX so its
+        // rgba16Float output never overflows on bright highlights or large sample counts.
+        if let encoder = commandBuffer.makeComputeCommandEncoder() {
+            var count = UInt32(clamping: max(sampleCount, 1))
+            encoder.setComputePipelineState(preparePipeline)
+            encoder.setTexture(colour, index: 0)
+            encoder.setTexture(input, index: 1)
+            encoder.setBytes(&count, length: MemoryLayout<UInt32>.stride, index: 0)
+            let groupWidth = preparePipeline.threadExecutionWidth
+            let groupHeight = preparePipeline.maxTotalThreadsPerThreadgroup / groupWidth
+            encoder.dispatchThreads(MTLSize(width: inputWidth, height: inputHeight, depth: 1),
+                                    threadsPerThreadgroup: MTLSize(width: groupWidth, height: groupHeight, depth: 1))
+            encoder.endEncoding()
+        }
         let aspect = Double(inputWidth) / Double(inputHeight)
-        scaler.colorTexture = colour
+        scaler.colorTexture = input
         scaler.depthTexture = guides.depth
         scaler.motionTexture = guides.motion
         scaler.normalTexture = guides.normal
@@ -99,7 +124,7 @@ final class Denoiser {
         scaler.specularAlbedoTexture = guides.specularAlbedo
         scaler.roughnessTexture = guides.roughness
         scaler.exposureTexture = exposure
-        scaler.preExposure = Float(max(sampleCount, 1))
+        scaler.preExposure = 1
         scaler.outputTexture = output
         scaler.motionVectorScaleX = 1  // the motion guide is in input pixels
         scaler.motionVectorScaleY = 1

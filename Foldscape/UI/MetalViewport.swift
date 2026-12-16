@@ -18,10 +18,11 @@ struct MetalViewport: NSViewRepresentable {
         // The renderer pulls copies of the scene and viewing choices at the start of every
         // frame. All are values, so the copies can't be changed behind its back.
         let renderer = Renderer()
-        renderer.buildAllPipelinesInBackground(startingWithPlaneCount: state.scene.fractal.planes.count)
+        renderer.buildAllPipelinesInBackground(startingWith: PipelineKey(for: state.scene.fractal))
         view.probeSurface = { [renderer] scene, x, y, pixelSize, completion in
             renderer.probeSurface(scene: scene, imageX: x, y: y, pixelSize: pixelSize, completion: completion)
         }
+        state.onViewportNeedsRedraw = { [weak view] in view?.isPaused = false }
         context.coordinator.viewportRenderer = ViewportRenderer(
             view: view,
             renderer: renderer,
@@ -31,7 +32,8 @@ struct MetalViewport: NSViewRepresentable {
             sampleTargetSnapshot: { [state] in state.sampleTarget },
             denoiseSnapshot: { [state] in state.denoise },
             hdrSnapshot: { [state] in state.hdr },
-            finalRenderRunningSnapshot: { [state] in state.isRendering }
+            finalRenderRunningSnapshot: { [state] in state.isRendering },
+            isPlayingSnapshot: { [state] in state.isPlaying }
         )
         // Final renders share the window's renderer, so its compiled pipelines are reused.
         state.makeFinalRender = { [renderer] scene, size, samples, randomOffset in
@@ -47,5 +49,12 @@ struct MetalViewport: NSViewRepresentable {
         return view
     }
 
-    func updateNSView(_ view: ViewportView, context: Context) {}
+    func updateNSView(_ view: ViewportView, context: Context) {
+        // Read every observed property that affects the rendered picture so SwiftUI wakes the
+        // paused MTKView whenever any of them changes (unobserved drags wake via `onViewportNeedsRedraw`).
+        _ = (state.liveScene, state.mixer, state.timeline, state.currentTime, state.playback,
+             state.debugView, state.sampleTarget, state.denoise, state.hdr, state.isRendering,
+             state.solosLight, state.selectedLight)
+        view.isPaused = false
+    }
 }

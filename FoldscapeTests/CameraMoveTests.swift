@@ -7,7 +7,7 @@ import Testing
 /// every mouse event gave before.
 @MainActor
 struct CameraMoveTests {
-    let state = AppState(presetLibrary: .noPresets)
+    let state = AppState.forTests()
     let undoManager = UndoManager.groupedByHand()
 
     init() {
@@ -102,5 +102,17 @@ struct CameraMoveTests {
         try #require(state.timeline.moments.count == 2)
         #expect(state.timeline.sceneAtKey(1).camera.distance == OrbitCamera().distance * 4)
         #expect(state.movingCamera == nil)
+    }
+
+    /// Every unobserved drag path (camera, light, placement) wakes a paused viewport immediately.
+    @Test func unobservedMovesWakePausedViewport() {
+        var wakes = 0
+        state.onViewportNeedsRedraw = { wakes += 1 }
+        state.moveCamera { $0.orbit(yawBy: 5, pitchBy: 0) }
+        state.moveLight(.sun, right: 5, up: 0, fromBehind: false)
+        state.placeLight(.sun, inView: SIMD3(0, 0, 1))
+        state.turnFractal(right: 5, up: 0)
+        state.slideFractal(rightFraction: 0.1, upFraction: 0)
+        #expect(wakes == 5)
     }
 }

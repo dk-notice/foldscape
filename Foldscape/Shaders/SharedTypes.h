@@ -123,6 +123,9 @@ typedef struct {
     // Glow (step 25b): its strength × colour, added to the light × the pixel's average glow
     // (the accumulation's alpha ÷ samples). 0: no glow.
     simd_float3 glowLight;
+    // Sub-pixel un-jitter shift for the glow channel in accumulation texels (0.5 − jitter
+    // during denoised preview so glow stays locked to MetalFX's un-jittered RGB; 0 otherwise).
+    simd_float2 glowJitterOffset;
 } PresentUniforms;
 
 // The picture height, in pixels, at which grain is one pixel: about the window's height on

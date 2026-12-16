@@ -222,9 +222,25 @@ and final renders, and all existing presets stay unchanged.
 - **Pin Snapshot strip (`⌘B`) & Shuffle B:** one-keystroke visual breadcrumbs to bookmark happy
   accidents, jump back anytime, or drop any two snapshots into Mixer A/B or the Timeline; add a
   Shuffle B button beside the crossfader.
-- **UX smoothing & curated presets:** auto-pause playback when touching an inspector slider; add a
-  `?` shortcuts/gestures popover; ship curated matte mineral, macro coral, pentagonal lace,
-  cyclorama morph, and glowing-geode presets.
+- **UX smoothing:** auto-pause playback when touching an inspector slider; add a `?`
+  shortcuts/gestures popover.
+- **Curated preset overhaul (owner, 2026-12-15):**
+  - *Cut 6 weak/redundant presets:* Megastructure, Box Dust, Carved Cube, Twisted Tetrahedron,
+    Sierpinski Tetrahedron, Fractal Football.
+  - *Salvage & restage 5:* Coral → **Brain Coral** (macro), Lichen → **Mossy Tangle** (dark rim-lit
+    macro), Cathedral → **Cathedral Vault** (low dramatic angle), Sierpinski Icosahedron →
+    **Travertine** (mineral lighting), Sandstone → **Redrock Strata** (real ochre/terracotta mineral
+    gradient, drop primary colors).
+  - *Refine 2 geometric anchors:* **Fractal Dodecahedron** (toned-down mineral/ceramic palette +
+    studio backdrop) and **Sierpinski Octahedron** (pure black specimen lighting).
+  - *Add 7 new showcase presets (chosen from contact sheets, not guessed):* **Ivory Radiolarian**
+    (Step 49 plane offsets, chalk on black), **Obsidian Geode** (Step 49/50 offsets + ember emissive
+    core), **Kintsugi Basalt** (matte slate + per-color gold/copper crease veins), **Fossil
+    Reliquary** (Step 47a box/sphere folds), **Glazed Celadon** (Step 32 clear coat), **Tidal
+    Monolith** (Ground + rippled mirror water), and **Bioluminescent Cavern** (interior emissive
+    chamber).
+  - *Morph compatibility rule:* keep the 5–6 museum-specimen presets at matching centered framing,
+    scale, and studio backdrop so Mixer / Shuffle B crossfades stay smooth.
 
 **Done when:** you can discover new shapes, pin favorites, and assemble a smooth morph loop by eye
 without touching raw fold-plane math; every action is undoable and tests pass.

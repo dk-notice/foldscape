@@ -13,6 +13,7 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## From the latest changes
 
+- [ ] **Per-plane fold offsets & solid symmetry morphs (Step 49).** On the Shape tab, open Fold Planes and drag Plane 1's **Offset** bar negative (around −0.3) and positive (+0.2): *you should see* the dodecahedron expand into a wider cratered coral form on negative values, shrink inward on positive values, and the Symmetry label change to `Custom` (Reset Fold Planes puts it back). Then show the Mixer strip (⌥⌘M), pick `Sierpinski Octahedron` as B, and drag A → B slowly through 50 %: *you should see* a solid sculpted shape the whole way instead of vanishing at 50 %. → `docs/features/shape.md`, `docs/features/mixer.md`
 - [ ] **Idle power after convergence (Step 48).** Open Foldscape, wait until the bottom-left readout
   says `done`, then check Activity Monitor's CPU % / Idle Wake Ups for Foldscape. *You should see*
   near-zero CPU and idle wakeups; dragging the viewport, editing a post slider, resizing, or playing

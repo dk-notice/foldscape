@@ -291,10 +291,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - **Uneven scale per iteration** (2026-12-05, for organic shapes): scale slightly differently on each
   iteration (a small ramp or wobble around Scale), so copies stop being exact miniatures of each other.
   The DE needs the running product of the scales instead of `scale^n` → any time.
-- **Plane offsets** (Mandelbulber's `kaleidoscopic_ifs`; reading list): each fold plane gets a distance from
-  the centre (Mandelbulber also has a rotation and strength per plane). Off-centre mirrors are still mirrors,
-  so the DE stays safe (Hart, Appendix E); exact symmetry breaks, giving lopsided, more architectural forms.
-  Model + uniforms → **Planned: step 49.**
 - **Fold-and-cut base shapes** (Knighty, Fragmentarium "Knighty Collection"; reading list): cut the base shape
   with the same mirror planes the stack folds by, giving a polyhedron that matches the chosen symmetry (and,
   with the free centre, its truncations). Pairs with "free centre" and ray's roundness → with the symmetry

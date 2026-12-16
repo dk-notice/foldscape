@@ -18,6 +18,13 @@ brings Coral's colors and light but keeps A's shape:
 
 ![The default dodecahedron in Coral's pink colors and light](../images/feature-mixer-coral-colors.jpg)
 
+Crossfading between different symmetries pairs fold planes by nearest direction and keeps the
+scaling center inside the blended wedge, so intermediate shapes stay solid:
+
+| Default (Icosahedral) | 50 % towards Sierpinski Octahedron | Sierpinski Octahedron |
+|---|---|---|
+| ![The default dodecahedron](../images/feature-lights-sun.jpg) | ![Solid sculpted polyhedron halfway between dodecahedron and octahedron](../images/feature-mixer-octahedron-50.jpg) | ![Sierpinski Octahedron preset](../images/preset-sierpinski-octahedron.jpg) |
+
 ## How to use it
 
 View → Show Mixer and Timeline (⌥⌘M) shows the strip under the picture; the mixer is its first
@@ -88,11 +95,16 @@ in the setting's range. The rules:
   radius, halo) blend straight.
 - **Placement:** position straight, the turn as one rotation the shortest way (quaternions), size on
   a log scale.
-- **Fold planes:** the normals are averaged and rescaled to length 1. The shorter list repeats its
-  last plane, which changes nothing at that end (folding twice through one plane mirrors nothing),
-  then the normals blend. Fold passes take the larger. Fold twice is on if either end has it, the
-  other end's shift starting at 0 (no change for the symmetric presets, a small jump for hand-made
-  planes).
+- **Fold planes:** the two lists are paired by nearest normal (the one-to-one assignment maximizing
+  total normal alignment, instead of raw list index) so planes don't sweep across opposite
+  directions during a crossfade. When counts differ, each extra plane in the longer list pairs with
+  its nearest plane in the shorter list; normals are averaged and rescaled to length 1, and plane
+  offsets blend straight. The output keeps the longer list's order (or a canonical choice on equal
+  length) so Swap A and B gives the exact same planes. When both ends place their scaling center
+  inside their own folded wedge, the blended center is folded through the blended planes so linear
+  interpolation never drags it behind a tilted mirror. Fold passes take the larger. Fold twice is on
+  if either end has it, the other end's shift starting at 0 (no change for the symmetric presets, a
+  small jump for hand-made planes).
 - **Box and sphere folds:** Box fold is on if either end has it, at the limit of the end that has it
   (both on or both off: the limits blend), so it jumps on as soon as the mix leaves the end without it.
   Sphere fold is on if either end has it, the other end's radii starting at 0, which turns nothing inside
@@ -141,12 +153,18 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
 ## How it was checked
 
 - `MixerTests`: Empty or Mix 0 leaves the scene alone; at 100 % the shape and look are B's; angles
-  the short way; plane normals stay unit length; fewer planes repeat their last; the switches follow
-  the rules; different kinds morph, a cut on one end grows, different cut axes morph, a kept morph
-  blends on smoothly, three kinds keep the two heaviest; Swap at 50 % keeps the picture; blends stay
-  in range; the mixer is saved, an empty one isn't written, a bad one is clamped and a damaged one
-  keeps the scene. Three of them render on the GPU: repeating the last plane, and folding twice with
-  no shift, draw the same picture as before; swapping at 50 % keeps the picture.
+  the short way; plane normals stay unit length; fewer planes match extra planes to their nearest
+  partner in the shorter list (`fewerPlanesRepeatTheirLast`); reordered planes match by nearest
+  normal, blend offsets and stay Swap-symmetric (`planesMatchByNearestNormalAndBlendOffsets`); the
+  blended center stays inside the blended wedge (`blendedCentreStaysInsideWedgeAndSwapsCleanly`);
+  the switches follow the rules; different kinds morph, a cut on one end grows, different cut axes
+  morph, a kept morph blends on smoothly, three kinds keep the two heaviest; Swap at 50 % keeps the
+  picture; blends stay in range; the mixer is saved, an empty one isn't written, a bad one is
+  clamped and a damaged one keeps the scene. Four tests render on the GPU: repeating the last plane,
+  and folding twice with no shift, draw the same picture as before; swapping at 50 % keeps the
+  picture; morphing the default Icosahedral shape halfway to Sierpinski Octahedron, Cathedral,
+  Carved Cube and Sierpinski Tetrahedron stays solid (`morphBetweenSymmetriesStaysSolidAtHalf`).
+  `MorphSheets` renders 0–100 % crossfade strips across built-in symmetries and plane offsets.
 - `MixerWeightTests` (step 39): the weights' four tracks hold exactly what B carries; Shape at 0
   gives B's colors, light and ground with A's shape; each track at 0 keeps every one of its
   settings A's while the others mix as usual; a weight scales the amount; every weight at 0 isn't a
@@ -190,17 +208,13 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
   was wide enough for one line).
 - How long a mix with four different shares takes per frame (up to four blends on the CPU instead
   of one) was not timed; orbiting with uneven weights felt no different on screen.
-- No test renders a mix between two of the named symmetries, which can show nothing (below);
-  the gallery's "Mix halfway" blends Megastructure's three axis planes with icosahedral ones,
-  and does show a shape.
 
 ## Known limits
 
-- **A mix between unrelated fold-plane sets can show nothing.** Averaging the normals plane by plane
-  doesn't give a symmetry, and part-way the shape can disappear. Rendering the default scene towards
-  Sierpinski Octahedron showed nothing from about 25 % to 75 % (also from far away, so the camera
-  wasn't inside it); towards Cathedral and Carved Cube, nothing at 50 %. Towards Coral and Sierpinski
-  Icosahedron the halfway shape shows.
+- **Extreme scale or offset mismatches can still thin out a blend.** Nearest-normal plane matching
+  and wedge-safe center folding keep built-in symmetries and presets solid across crossfades, but
+  hand-edited scenes with very high scale or large positive plane offsets can still leave a sparse
+  mid-blend.
 - B is always seen from A's camera: a much bigger B (Megastructure from the default view) puts the
   camera inside it. Choose the bigger scene as A.
 - A blend that turns on megastructure options uses the slower extended shader, and the first such
@@ -214,6 +228,15 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
 
 ## Decisions
 
+- **Nearest-normal plane matching and wedge-safe scaling center** (step 49). Padding a shorter plane
+  list with its last plane paired Icosahedral's third mirror (−0.81, −0.50, 0.31) against
+  Octahedral's diagonal planes, creating nearly opposite mirrors whose wedge shrank to the origin.
+  Exact maximum-dot injective matching (at most 7 planes, so branch-and-bound finishes in
+  microseconds) plus matching extra planes to their nearest partner in the shorter list cured
+  Cathedral and Carved Cube. Sierpinski Octahedron still shrank to specks at 50 % because linear
+  interpolation dragged `centre` behind a tilted diagonal mirror; folding `mix.centre` through
+  `mix.planes` whenever both ends' centers sit inside their own wedges keeps it solid, continuous at
+  both ends, and Swap-symmetric (verified on `MorphSheets` and `MixerTests`).
 - **Every blend changes a copy of A (`var mix = a`) instead of building a new value.** (One
   exception: `Fractal.blendShapes` makes a `ShapeMorph` where neither end has one to copy.) Every setting has
   a default, so a value built with the memberwise initializer silently resets any setting left

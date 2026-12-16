@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-15 (Step 48 complete)
+Updated: 2026-12-15 (Step 49 complete)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -29,13 +29,15 @@ Keeping it short without losing anything:
   - **Step 48 (done)** — cleanup, Priority 1/2 bug fixes
     (`docs/bugs.md` clear), license hygiene (removed 4 third-party Shadertoy GLSL files), test
     isolation, idle `MTKView` pause / VRAM & texture release, and portable `.githooks/pre-push` hook.
-  - **Next: Step 49** — per-plane fold offsets + solid (non-vanishing) Mixer/Timeline plane matching
-    (plus 47b Mandelbox only if sheets show it adds distinct shapes).
-  - **Step 50** — emissive surface colors (glowing crevices/cores) + structural gradient sources
+  - **Step 49 (done)** — per-plane fold offsets (`simd_float4 planes`, −0.6…+0.6 slider bar,
+    byte-identical at offset 0) + solid (non-vanishing) Mixer/Timeline crossfades via nearest-normal
+    plane matching and wedge-safe scaling-center folding. Optional 47b true Mandelbox evaluated on a
+    sheet and skipped (owner, 2026-12-15).
+  - **Next: Step 50** — emissive surface colors (glowing crevices/cores) + structural gradient sources
     (cavity-to-tip trap, fold-plane crease veins).
   - **Step 51** — visual hunting studio (thumbnails, Preset/Symmetry browser, 3×3 Variations grid,
     Scoped Mutate, Pin Snapshot strip `⌘B`, Shuffle B, and curated mineral/macro/specimen presets).
-- Finished work on `main`: `v1.4` + step 47a (box and sphere folds) + step 48 (cleanup, bug fixes & license hygiene).
+- Finished work on `main`: `v1.4` + step 47a (box and sphere folds) + step 48 (cleanup, bug fixes & license hygiene) + step 49 (per-plane fold offsets & solid shape morphs).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` loads `CLAUDE.md` and `state.md` in
   Antigravity sessions; both tools share the same branch, test, and doc workflow.
 - **Hand checks waiting:** `docs/hand-checks.md` gathers everything only a person can check
@@ -172,7 +174,8 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   Not architectural-only.
 - **Visual discovery over fractal math (owner, 2026-12-15):** Owner is not a programmer and doesn't
   work from fractal equations; prioritize visual browsing, variations, snapshots, and mixer morphing.
-- **Dropped from the plan (owner, 2026-12-15):** Mandelbulb, Batch 8's 10⁻⁵⁰ perturbation math, and
+- **Dropped from the plan (owner, 2026-12-15):** Mandelbulb, true Mandelbox mode (`+ p₀` / negative
+  scale, 47b — evaluated on a sheet in Step 49 and skipped), Batch 8's 10⁻⁵⁰ perturbation math, and
   Batch 9's KIFS buildings. Double-float deep zoom (~10⁻¹², `docs/research/deep-zoom-precision.md`)
   stays in the optional backlog if the ~10⁻⁵ float limit ever gets in the way.
 - **Features first, layout when it's needed** (owner, 2026-12-01): no UI rework ahead of the

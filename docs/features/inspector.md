@@ -241,6 +241,7 @@ All in `Foldscape/UI/`:
   code comments and the commit history (looked up 2026-12-02):
   - Chosen on the ripple sheets (step 30c): the ground's Ripples (0–0.3 of 1) and Ripple size
     (0.02–5 of 0.01–10); [Ground](ground.md), Decisions.
+  - Chosen on `RangeSheets` (step 49): each fold plane's Offset (−0.6…+0.6 of −2…2); [Shape](shape.md), Decisions.
   - Chosen on step 28b's sheets (the entries above): a headlight's Brightness (4) and Grain
     (5 %). For the other lights' Brightness (8), Sky brightness (2) and Glow Strength (1) the
     sheets chose the curve and kept the end the bar already had.

@@ -53,5 +53,16 @@ extension MaterialUniforms {
             for (index, f) in material.gradientFinishes.prefix(finishes.count).enumerated() { finishes[index] = finish(f) }
         }
         topFinish = finish(material.topFinish)
+        hasEmission = material.hasActiveEmission ? 1 : 0
+        withUnsafeMutableBytes(of: &paletteEmission) { slots in
+            let emissions = slots.bindMemory(to: Float.self)
+            for (index, e) in material.planeEmissions.prefix(emissions.count).enumerated() { emissions[index] = Float(e) }
+        }
+        withUnsafeMutableBytes(of: &gradientEmission) { slots in
+            let emissions = slots.bindMemory(to: Float.self)
+            for (index, e) in material.gradientEmissions.prefix(emissions.count).enumerated() { emissions[index] = Float(e) }
+        }
+        foldBlend = Float(material.foldBlend)
+        gradientSourceWeights = simd_float3(material.gradientSourceWeights)
     }
 }

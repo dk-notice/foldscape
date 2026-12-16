@@ -20,6 +20,8 @@ struct ColourSwatch: View {
     var onDrag: (Bool) -> Void = { _ in }
     /// This color's own Roughness and Metal (step 33b), shown under the color when given.
     var finish: FinishEditing? = nil
+    /// This color's own Emission brightness (step 50), shown under the color when given.
+    var emission: EmissionEditing? = nil
     /// The swatch's tooltip; nil shows its label ("Plane 2 Color"), to tell apart the swatches
     /// of a row that has several.
     var help: String? = nil
@@ -30,6 +32,13 @@ struct ColourSwatch: View {
         let finish: Finish
         let set: (Finish, String) -> Void
         let onDrag: (String) -> (Bool) -> Void
+    }
+
+    /// A color's emission brightness and how to change it.
+    struct EmissionEditing {
+        let value: Double
+        let set: (Double) -> Void
+        let onDrag: (Bool) -> Void
     }
 
     @State private var isEditing = false
@@ -45,6 +54,13 @@ struct ColourSwatch: View {
                     // A color with a shine of its own carries a small sparkle.
                     if let finish, finish.finish != .matte {
                         Image(systemName: "sparkle").font(.system(size: 7, weight: .bold))
+                            .foregroundStyle(.white).shadow(radius: 1).padding(1)
+                    }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    // A color that emits light carries a small glow badge.
+                    if let emission, emission.value > 0 {
+                        Image(systemName: "sun.max.fill").font(.system(size: 7, weight: .bold))
                             .foregroundStyle(.white).shadow(radius: 1).padding(1)
                     }
                 }
@@ -73,6 +89,7 @@ struct ColourSwatch: View {
                 numberBox("S", "Saturation", \.saturation, scale: 100, unit: "%")
                 numberBox("B", "Brightness", \.brightness, scale: 100, unit: "%")
             }
+            if let emission { emissionRow(emission) }
             if let finish { finishRows(finish) }
         }
         .padding()
@@ -83,12 +100,24 @@ struct ColourSwatch: View {
         // no drag is under way (AppState ignores an end without a start).
         .onDisappear {
             onDrag(false)
+            emission?.onDrag(false)
             finish?.onDrag("Roughness")(false)
             finish?.onDrag("Metal")(false)
         }
         .onChange(of: colour) {
             if !Self.matches(hsb.linear, colour) { hsb = HSBColour(linear: colour) }
         }
+    }
+
+    /// This color's Emission brightness, shown under H/S/B in plane and gradient swatches.
+    @ViewBuilder private func emissionRow(_ editing: EmissionEditing) -> some View {
+        Divider()
+        SliderRow(label: "Emission", value: Binding(
+            get: { editing.value },
+            set: { editing.set($0.clamped(to: Material.emissionRange)) }),
+                  bar: .emission,
+                  help: Inspector.emissionHelp,
+                  onDrag: editing.onDrag)
     }
 
     /// This color's Roughness and Metal, as the Surface tab's own rows (same bars).

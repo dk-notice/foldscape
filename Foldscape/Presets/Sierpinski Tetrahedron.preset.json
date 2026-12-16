@@ -162,6 +162,7 @@
       ],
       "finishPerColour" : false,
       "foldAmount" : 1,
+      "foldBlend" : 0,
       "foldDetail" : 0.1,
       "glitterSmoothing" : 0,
       "gradientAmount" : 0,
@@ -193,6 +194,13 @@
         ]
       ],
       "gradientCount" : 4,
+      "gradientEmissions" : [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
       "gradientFinishes" : [
         {
           "metal" : 0,
@@ -217,6 +225,7 @@
       ],
       "gradientOffset" : 0,
       "gradientRepeat" : 2,
+      "gradientSource" : "orbit",
       "light" : [
         0.6382832153523972,
         0.44798841244188325,
@@ -259,6 +268,15 @@
           0.23302199930143813,
           0.07323895587840543
         ]
+      ],
+      "planeEmissions" : [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
       ],
       "planeFinishes" : [
         {

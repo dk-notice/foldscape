@@ -251,8 +251,10 @@ place of the first two):
    it actually mirrored the point (the point was behind it: p·n < 0). Iteration i counts falloff^i,
    falloff = 2^(2·detail − 1), so detail 0 lets the first, biggest folds decide (falloff ½: big
    patches) and detail 1 the last (falloff 2: fine veins). The plane with the largest count gives
-   its colour; a tie goes to the first plane. Example: a point behind the x plane only, after one
-   iteration, takes plane 1's colour. The colour is scaled by the banding's brightness over the
+   its colour at `foldBlend = 0`; a tie goes to the first plane. Above 0, planes that mirrored the
+   point share weights proportional to `exp((reflections[j] / most − 1) / (0.35 · foldBlend))`,
+   softening competing seams while suppressing weak distant planes. Example: a point behind the x
+   plane only, after one iteration, takes plane 1's colour. The colour is scaled by the banding's brightness over the
    banding's middle (Rec. 709 luminance), so the terraces still read through, then laid over the
    banding by `foldAmount`.
 3. **Slope.** `top` is blended in by `slopeAmount · smoothstep(cos a, cos 0.3a, n.y)`, where a is
@@ -261,17 +263,28 @@ place of the first two):
 The formula hands this over as a trap value and a weight per palette colour (`ColourSources`),
 so another formula could fill the same slots from its own history.
 
-**Gradient** (step 13b, `gradientColour()`; the Coloring switch). Replaces layers 1 and 2:
-- The formula also reports the **orbit**: the average of |p| over the iterations, iteration i
-  weighted ½^i (`orbitFalloff`), so the first, biggest copies set broad bands and later ones add
-  finer ripples. The trap (a minimum) was tried first: it sits on one value over whole surfaces
-  (the default scene's walls came out one flat colour). Weighting late iterations more made the
-  colour noisy, then flat.
-- The orbit is read at the hit point **moved onto the surface** (`onSurface()` in `Marcher.h`: three
-  steps of the distance estimate against the normal). The march stops up to a pixel short, and each
-  iteration multiplies that gap by the scale (×190 000 after 12 at scale 2.75), so read at the plain
-  hit point the last iterations measured the pixel size and colours changed with the render size.
-- u = orbit · repeat + offset. Each whole unit of u loops through the n colours and back to the
+**Gradient** (steps 13b, 50, `gradientColour()`; the Coloring switch). Replaces layers 1 and 2:
+- The formula reports three structural drivers in `ColourSources`:
+  - **Orbit** (default): the average of |p| over the iterations, iteration i weighted ½^i
+    (`orbitFalloff`), so the first, biggest copies set broad bands and later ones add ripples.
+  - **Cavity**: `log(1 + trap) · 0.85` from the orbit trap, placing deep cavities near 0 and outer
+    tips toward 1.
+  - **Creases**: `1 − exp(−20 · min_i(1.5^i · min_j |p · n_j − d_j|))`, measuring distance to the
+    nearest fold plane right after each iteration's folds sort `p` into the symmetry wedge (0 on
+    every symmetry seam, tapering on deeper iterations and rising toward 1 on open faces).
+  During a crossfade between different sources, `gradientSourceWeights` mixes their evaluated
+  outputs smoothly.
+- **Emissive surface light** (step 50): each plane color and gradient stop carries an emission
+  brightness (`0…100`, default `0`). Emitted radiance (`stop colour × emission`, masked by top
+  color) is added as `throughput · emission` after camera-ray fog and on every path bounce, casting
+  real indirect bounce light onto surrounding surfaces while keeping non-emissive scenes untouched
+  (`hasEmission == 0`).
+- The active gradient driver (Orbit, Cavity, or Creases) is read at the hit point **moved onto the
+  surface** (`onSurface()` in `Marcher.h`: three steps of the distance estimate against the
+  normal). The march stops up to a pixel short, and each iteration multiplies that gap by the scale
+  (×190 000 after 12 at scale 2.75), so read at the plain hit point the last iterations measured
+  the pixel size and colours changed with the render size.
+- u = driver · repeat + offset. Each whole unit of u loops through the n colours and back to the
   first: x = fract(u) · n, colour i to i+1 (mod n) eased by smoothstep. Example: 4 colours,
   u = 0.375 → x = 1.5, halfway between colours 2 and 3.
 - Blended in **Oklab** (Ottosson 2020), a space where equal steps look equal: teal to magenta stays

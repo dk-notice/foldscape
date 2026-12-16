@@ -114,9 +114,13 @@ in the setting's range. The rules:
   with matching shapes; with more than two shapes that don't blend with each other, the two heaviest
   are kept.
 - **Coloring:** Planes ↔ Gradient crossfades (the shader mixes the two finished colors, so a
-  part-way Keep Mix shows "Mixed"). Gradient colors blend one by one; with different counts the
-  shorter ramp is resampled at the longer one's steps, so no color pops in. Offset blends straight,
-  not the short way round: 0 to 1 runs the colors one whole loop.
+  part-way Keep Mix shows "Mixed"). Gradient colors and per-color emissions blend one by one; with
+  different counts the shorter ramp is resampled at the longer one's steps, so no color or glow
+  pops in. Different **Gradient sources** (Orbit, Cavity, Creases) crossfade smoothly by blending
+  their `(orbit, cavity, crease)` weights and keeping the two heaviest in canonical order (so Swap
+  A and B keeps the exact mix and morphs never pop at 50 %; a part-way Keep Mix shows "Mixed").
+  Plane blend and Offset blend straight (Offset is not wrapped: 0 to 1 runs the colors one whole
+  loop).
 - **Roughness and Metal per color** (step 33b) is on part-way if either end has it; an end
   without it counts each of its colors as its surface's Roughness and Metal, so it keeps its
   look. Each color's two numbers blend straight; the gradient's are resampled like its colors.

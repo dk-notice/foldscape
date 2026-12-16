@@ -177,6 +177,24 @@ struct RangeSheets {
             set: { scene, value in
                 for i in scene.fractal.planes.indices { scene.fractal.planes[i].offset = value }
             }),
+        // Emissive crevice/core glow in a dim studio setting so both direct glow and bounce light show.
+        Row(name: "Gradient emission", bar: .emission,
+            prepare: {
+                $0.lighting.sunBrightness = 0.25
+                $0.lighting.skyBrightness = 0.15
+                $0.material.gradientAmount = 1
+                $0.material.gradientSource = .cavity
+                $0.material.gradientRepeat = 0.7
+                $0.material.slopeAmount = 0
+                $0.material.gradientCount = 3
+                $0.material.gradientColours[0] = ScreenColour.linear([1.0, 0.36, 0.06])
+                $0.material.gradientColours[1] = ScreenColour.linear([0.14, 0.15, 0.18])
+                $0.material.gradientColours[2] = ScreenColour.linear([0.24, 0.25, 0.28])
+            },
+            set: { $0.material.gradientEmissions[0] = $1 }),
+        Row(name: "Plane blend", bar: .foldBlend,
+            prepare: { $0.material.gradientAmount = 0; $0.material.foldDetail = 0.5 },
+            set: { $0.material.foldBlend = $1 }),
     ]
 
     @Test func sheets() throws {

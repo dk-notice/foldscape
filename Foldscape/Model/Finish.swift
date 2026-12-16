@@ -135,14 +135,19 @@ nonisolated extension Material {
         light = other.light
         top = other.top
         planeColours = other.planeColours
+        planeEmissions = other.planeEmissions
         foldAmount = other.foldAmount
         foldDetail = other.foldDetail
+        foldBlend = other.foldBlend
         slopeAmount = other.slopeAmount
         slopeAngle = other.slopeAngle
         gradientAmount = other.gradientAmount
         gradientColours = other.gradientColours
+        gradientEmissions = other.gradientEmissions
         gradientCount = other.gradientCount
         gradientRepeat = other.gradientRepeat
         gradientOffset = other.gradientOffset
+        gradientSource = other.gradientSource
+        gradientSourceMorph = other.gradientSourceMorph
     }
 }

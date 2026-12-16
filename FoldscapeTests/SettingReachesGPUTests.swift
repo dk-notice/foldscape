@@ -39,6 +39,8 @@ struct SettingReachesGPUTests {
         scene.fractal.shapeMorph = ShapeMorph(
             shape: BaseShape(kind: .cylinder, size: 0.6, thickness: 0.4, rounding: 0.2, cutRadius: 0.3, cutAxis: .x),
             amount: 0.7)
+        scene.material.gradientSource = .cavity
+        scene.material.gradientSourceMorph = Material.GradientSourceMorph(source: .orbit, amount: 0.4)
         return scene
     }()
 

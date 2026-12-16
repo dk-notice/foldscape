@@ -87,7 +87,7 @@ static float luminance(float3 c)
 // With per-colour finishes (step 33b) `finish` (roughness, metal) is laid over the same way: the
 // banding's is the whole surface's, the palette colour's its own. Untouched otherwise.
 static float3 foldColour(thread const ColourSources& sources, constant MaterialUniforms& material,
-                         thread float2& finish)
+                         thread float2& finish, thread float3& emission)
 {
     float3 colour = mix(material.dark, material.light, sources.trap);
 
@@ -106,6 +106,13 @@ static float3 foldColour(thread const ColourSources& sources, constant MaterialU
         float2 paletteFinish = 0.0;
         for (uint j = 0; j < MaxPaletteColours; j++) paletteFinish += sources.weights[j] * material.paletteFinish[j];
         finish = mix(finish, paletteFinish / total, material.foldAmount);
+    }
+    if (material.hasEmission != 0 && total > 0.0) {
+        float3 paletteEmit = 0.0;
+        for (uint j = 0; j < MaxPaletteColours; j++) {
+            paletteEmit += sources.weights[j] * material.palette[j] * material.paletteEmission[j];
+        }
+        emission = (paletteEmit / total) * material.foldAmount;
     }
     return colour;
 }
@@ -129,42 +136,94 @@ static float3 linearFromOklab(float3 c)
 // unit of u runs colour 1 → 2 → … → last → back to 1, so repeats join without a seam, and each
 // step eases in and out (smoothstep). Model/GradientRamp.swift is the same on the CPU.
 // With per-colour finishes (step 33b) `finish` is eased between the same two stops.
-static float3 gradientColour(thread const ColourSources& sources, constant MaterialUniforms& material,
-                             thread float2& finish)
+// Samples the gradient ramp at scalar `driver` (u = driver · repeat + offset).
+// Model/GradientRamp.swift is the same colour ramp on the CPU.
+static float3 gradientSample(float driver, constant MaterialUniforms& material,
+                             thread float2& finish, thread float3& emission)
 {
     const int count = clamp(material.gradientCount, 2, MaxGradientColours);
-    const float u = sources.orbit * material.gradientRepeat + material.gradientOffset;
+    const float u = driver * material.gradientRepeat + material.gradientOffset;
     const float x = fract(u) * float(count);
     const int i = min(int(x), count - 1);
     const int j = (i + 1) % count;
     const float f = smoothstep(0.0, 1.0, x - float(i));
     if (material.finishPerColour != 0) finish = mix(material.gradientFinish[i], material.gradientFinish[j], f);
+    if (material.hasEmission != 0) {
+        const float eI = material.gradientEmission[i];
+        const float eJ = material.gradientEmission[j];
+        if (eI > 0.0 || eJ > 0.0) {
+            const float3 cI = eI > 0.0 ? saturate(linearFromOklab(material.gradient[i])) * eI : float3(0.0);
+            const float3 cJ = eJ > 0.0 ? saturate(linearFromOklab(material.gradient[j])) * eJ : float3(0.0);
+            emission = mix(cI, cJ, f);
+        }
+    }
     return saturate(linearFromOklab(mix(material.gradient[i], material.gradient[j], f)));
+}
+
+// The gradient (steps 13b, 50): evaluates the active structural driver(s) in `ColourSources`
+// (orbit, cavity-to-tip, or fold-plane creases) and crossfades smoothly during a blend.
+static float3 gradientColour(thread const ColourSources& sources, constant MaterialUniforms& material,
+                             thread float2& finish, thread float3& emission)
+{
+    const float3 w = material.gradientSourceWeights;
+    if (w.y <= 0.0 && w.z <= 0.0) return gradientSample(sources.orbit, material, finish, emission);
+    if (w.x <= 0.0 && w.z <= 0.0) return gradientSample(sources.cavity, material, finish, emission);
+    if (w.x <= 0.0 && w.y <= 0.0) return gradientSample(sources.crease, material, finish, emission);
+
+    float3 colour = 0.0;
+    float2 mixedFinish = 0.0;
+    float3 mixedEmission = 0.0;
+    const float drivers[3] = { sources.orbit, sources.cavity, sources.crease };
+    const float weights[3] = { w.x, w.y, w.z };
+    float total = 0.0;
+    for (int k = 0; k < 3; k++) {
+        if (weights[k] > 0.0) {
+            float2 f = finish;
+            float3 e = 0.0;
+            colour += weights[k] * gradientSample(drivers[k], material, f, e);
+            if (material.finishPerColour != 0) mixedFinish += weights[k] * f;
+            if (material.hasEmission != 0) mixedEmission += weights[k] * e;
+            total += weights[k];
+        }
+    }
+    if (total > 0.0) {
+        colour /= total;
+        if (material.finishPerColour != 0) finish = mixedFinish / total;
+        if (material.hasEmission != 0) emission = mixedEmission / total;
+    }
+    return colour;
 }
 
 // The surface's reflectance, 0…1 per channel: the fold colours or the gradient (crossfaded by
 // gradientAmount, which is only between 0 and 1 during a blend), then the top colour on surfaces
 // facing up, fading in between slopeStart and slopeFull.
 // `finish` comes in as the whole surface's (roughness, metal); with per-colour finishes (step
-// 33b) it goes out as this point's, from the same weights as the colour.
+// 33b) it goes out as this point's, from the same weights as the colour. `emission` goes out as
+// this point's emitted radiance (0 when non-emissive).
 static float3 surfaceColour(float3 p, float3 normal, constant FractalUniforms& fractal,
-                            constant MaterialUniforms& material, thread float2& finish)
+                            constant MaterialUniforms& material, thread float2& finish,
+                            thread float3& emission)
 {
     const float amount = material.gradientAmount;
     const float2 surfaceFinish = finish;
-    float3 colour = amount < 1.0 ? foldColour(placedColourSources(p, fractal, material.foldFalloff), material, finish) : 0.0;
+    emission = 0.0;
+    float3 colour = amount < 1.0 ? foldColour(placedColourSources(p, fractal, material.foldFalloff, material.foldBlend, false), material, finish, emission) : 0.0;
     if (amount > 0.0) {
-        // The orbit, unlike the fold colour, needs the point on the surface itself (onSurface()).
-        // Measured from the plain hit point it followed the pixel size: small renders came out
+        // The gradient drivers, unlike the fold colour, need the point on the surface itself (onSurface()).
+        // Measured from the plain hit point they followed the pixel size: small renders came out
         // in different colours from large ones.
-        ColourSources sources = placedColourSources(onSurface(p, normal, fractal), fractal, material.foldFalloff);
+        ColourSources sources = placedColourSources(onSurface(p, normal, fractal), fractal, material.foldFalloff,
+                                                    material.foldBlend, material.gradientSourceWeights.z > 0.0);
         float2 foldFinish = finish, gradientFinish = surfaceFinish;
-        colour = mix(colour, gradientColour(sources, material, gradientFinish), amount);
+        float3 foldEmit = emission, gradientEmit = 0.0;
+        colour = mix(colour, gradientColour(sources, material, gradientFinish, gradientEmit), amount);
         if (material.finishPerColour != 0) finish = mix(foldFinish, gradientFinish, amount);
+        if (material.hasEmission != 0) emission = mix(foldEmit, gradientEmit, amount);
     }
 
     float slope = smoothstep(material.slopeStart, material.slopeFull, normal.y);
     if (material.finishPerColour != 0) finish = mix(finish, material.topFinish, material.slopeAmount * slope);
+    if (material.hasEmission != 0) emission = mix(emission, float3(0.0), material.slopeAmount * slope);
     return mix(colour, material.top, material.slopeAmount * slope);
 }
 
@@ -300,7 +359,8 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         else if (fromShinyGround && !onGround) tolerance = normalOffset(pathDistance + t, p, pixelAngle);
         float3 normal = onGround ? groundNormal : surfaceNormal(p, fractal, tolerance);
         float2 finish = float2(material.roughness, material.metal);
-        float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, fractal, material, finish);
+        float3 emission = 0.0;
+        float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, fractal, material, finish, emission);
         // The shine (Gloss.h): the fractal's own, or the ground's (step 30b).
         bool glossy = onGround ? lighting.ground.mode == GroundModeShiny : hasGloss(material);
         float roughness = onGround ? lighting.ground.roughness : material.roughness;
@@ -352,6 +412,12 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             firstHit.gloss *= clearance;
             firstHit.metal *= clearance;
             firstHit.roughness = mix(1.0, firstHit.roughness, clearance);
+        }
+        // Emissive surfaces (step 50): added after camera-ray fog (so mist hides distant glow)
+        // and on every bounce, so glowing crevices cast real bounce light and reflections onto
+        // surrounding surfaces. Skipped completely when hasEmission == 0.
+        if (material.hasEmission != 0 && any(emission > 0.0)) {
+            light += throughput * emission;
         }
         // Start the next rays a few tolerances off the surface, so they don't hit it at once.
         // A shiny ground is an exact plane: cap its lift so distant hits don't shift reflections

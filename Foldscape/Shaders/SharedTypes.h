@@ -340,6 +340,16 @@ typedef struct {
     simd_float2 paletteFinish[MaxPaletteColours];
     simd_float2 gradientFinish[MaxGradientColours];
     simd_float2 topFinish;
+    // Emissive surface colours (step 50): brightness per palette / gradient colour. 0 is off.
+    // `hasEmission` is 0 when no active colour emits, so non-emissive scenes skip the emission
+    // path completely and stay byte-identical.
+    int hasEmission;
+    float paletteEmission[MaxPaletteColours];
+    float gradientEmission[MaxGradientColours];
+    // Soft fold-plane colour blending in Planes mode (step 50): 0 is exact winner-take-all.
+    float foldBlend;
+    // Structural gradient source weights (step 50): (orbit, cavity, crease), summing to 1.
+    simd_float3 gradientSourceWeights;
 } MaterialUniforms;
 
 #endif

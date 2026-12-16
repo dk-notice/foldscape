@@ -40,9 +40,12 @@ struct EverySettingTests {
         scene.material.planeColours = (1...Material.planeColourCount).map { SIMD3(repeating: Double($0) / 10) }
         scene.material.foldAmount = 0.6
         scene.material.foldDetail = 0.7
+        scene.material.foldBlend = 0.4
         scene.material.slopeAmount = 0.2
         scene.material.slopeAngle = 35
         scene.material.gradientAmount = 0.4
+        scene.material.gradientSource = .crease
+        scene.material.gradientSourceMorph = Material.GradientSourceMorph(source: .cavity, amount: 0.3)
         scene.material.roughness = 0.3
         scene.material.metal = 0.8
         scene.material.glitterSmoothing = 0.6
@@ -52,6 +55,8 @@ struct EverySettingTests {
         scene.material.planeFinishes = (1...Material.planeColourCount).map { Finish(roughness: Double($0) / 10, metal: 0.9) }
         scene.material.gradientFinishes = (1...Material.gradientColourCount).map { Finish(roughness: Double($0) / 8, metal: 0.4) }
         scene.material.topFinish = Finish(roughness: 0.25, metal: 0.6)
+        scene.material.planeEmissions = (1...Material.planeColourCount).map { Double($0) * 0.5 }
+        scene.material.gradientEmissions = (1...Material.gradientColourCount).map { Double($0) * 0.7 }
         scene.post.toneMap = .filmic
         scene.post.grade.red = .init(lift: 0.03, gamma: 1.2, gain: 1.03)
         scene.post.grade.green = .init(lift: -0.02, gamma: 0.95, gain: 1.1)

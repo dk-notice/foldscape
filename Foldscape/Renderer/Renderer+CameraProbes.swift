@@ -137,10 +137,13 @@ extension Renderer {
         let picture = makeAccumulation(width: width, height: height, storageMode: .shared)
         encodeSample(into: picture, sampleIndex: 0, on: commandBuffer, scene: scene, debugView: .focusProbe, camera: camera)
         // The completed handler runs exactly once after commit, so the continuation resumes once.
-        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-            commandBuffer.addCompletedHandler { _ in done.resume() }
+        let failed: Bool = await withCheckedContinuation { continuation in
+            commandBuffer.addCompletedHandler { @Sendable buffer in
+                continuation.resume(returning: buffer.status == .error)
+            }
             commandBuffer.commit()
         }
+        guard !failed else { return nil }
         var pixels = [SIMD4<Float>](repeating: .zero, count: width * height)
         picture.getBytes(&pixels, bytesPerRow: width * MemoryLayout<SIMD4<Float>>.stride,
                          from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)

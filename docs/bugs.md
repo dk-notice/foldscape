@@ -11,20 +11,6 @@ bugs: they are under "Known limits" on the feature's page in
 
 ## Step 48 checklist (from 2026-12-15 fresh-eyes review)
 
-### GPU & shader bugs
-- **Silent GPU error handling:**
-  - `Foldscape/Renderer/FinalRender.swift`: `save()` silently returns without error if
-    `accumulation` is `nil`.
-  - `Foldscape/Renderer/ViewportRenderer.swift`: completion handler ignores `buffer.status == .error`
-    and feeds `gpuEndTime - gpuStartTime` into `PreviewSize` even when `gpuEndTime == 0`.
-  - `Foldscape/Renderer/Renderer+CameraProbes.swift` and
-    `Foldscape/Renderer/Renderer+SurfaceProbe.swift`: read `.shared` probe textures via `getBytes()`
-    without checking `commandBuffer.status == .error`.
-- **First-job GPU watchdog risk in `FinalRender`** (`Foldscape/Renderer/FinalRender.swift`):
-  `jobPixels` starts at `4,000,000` (~16 tiles), which can trip the GPU watchdog on heavy scenes or
-  base Apple Silicon before adaptive sizing kicks in. Start at 1 tile (`262,144` px) and ramp via
-  the existing `×2` adaptation.
-
 ### Swift lifecycle, concurrency & model bugs
 - **Autosave cancellation race recreates backup on clean quit**
   (`Foldscape/UI/AppState+Autosave.swift`): `try? await Task.sleep(...)` swallows

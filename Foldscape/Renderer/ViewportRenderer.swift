@@ -324,10 +324,15 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         // done with it, and nothing else touches it.
         nonisolated(unsafe) let first = samplePass
         commandBuffer.addCompletedHandler { @Sendable [weak self, progress, benchmark] buffer in
-            let milliseconds = (buffer.gpuEndTime - (first?.gpuStartTime ?? buffer.gpuStartTime)) * 1000
-            let frameMilliseconds = (buffer.gpuEndTime - startedAt) * 1000
+            let failed = buffer.status == .error || first?.status == .error
+            let start = first?.gpuStartTime ?? buffer.gpuStartTime
+            let end = buffer.gpuEndTime
+            let validTiming = !failed && start > 0 && end >= start
+            let milliseconds = validTiming ? (end - start) * 1000 : 0
+            let frameMilliseconds = validTiming && startedAt > 0 ? max((end - startedAt) * 1000, 0) : 0
             Task { @MainActor in
                 self?.frameInFlight = false
+                guard validTiming else { return }
                 switch timed {
                 case .preview(let scale):
                     progress.recordGPUTime(milliseconds: milliseconds, isPreview: true)

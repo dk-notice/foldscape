@@ -47,13 +47,17 @@ extension Renderer {
                      debugView: .focusProbe, camera: probeCamera)
         let origin = camera.position
         nonisolated(unsafe) let result = accumulation  // only read after the GPU has finished with it
-        commandBuffer.addCompletedHandler { @Sendable _ in
+        commandBuffer.addCompletedHandler { @Sendable buffer in
+            guard buffer.status != .error else {
+                Task { @MainActor in completion(nil) }
+                return
+            }
             var pixel = SIMD4<Float>()
             result.getBytes(&pixel, bytesPerRow: MemoryLayout<SIMD4<Float>>.stride,
                             from: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0)
             let alongRay = Double(pixel.x)  // negative for the sky or the camera inside
             Task { @MainActor in
-                completion(alongRay > 0 ? origin + alongRay * direction : nil)
+                completion(alongRay > 0 && alongRay.isFinite ? origin + alongRay * direction : nil)
             }
         }
         commandBuffer.commit()

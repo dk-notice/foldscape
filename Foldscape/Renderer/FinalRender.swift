@@ -45,8 +45,9 @@ final class FinalRender {
     @ObservationIgnored private let renderer: Renderer
     @ObservationIgnored private let tiles: [MTLRegion]
     /// Pixel-samples per GPU job, adjusted after each job to keep it near `jobMilliseconds`.
-    /// Starts at about 50 ms of the default scene on the owner's Mac (44 ms per 4.1 Mpx sample).
-    @ObservationIgnored private var jobPixels = 4_000_000.0
+    /// Starts at one tile (512 × 512) so heavy scenes or base Apple Silicon never trip the GPU
+    /// watchdog on the first batch, then ramps up via the ×2 adaptation below.
+    @ObservationIgnored private var jobPixels = Double(FinalRender.tileSide * FinalRender.tileSide)
 
     /// Long enough that the gaps between jobs cost little; short enough that the window's next
     /// frame never waits long behind one.
@@ -85,10 +86,12 @@ final class FinalRender {
     enum RenderError: LocalizedError {
         case gpuFailed(String)
         case tooBig
+        case notRendered
         var errorDescription: String? {
             switch self {
             case .gpuFailed(let reason): "The GPU stopped the render: \(reason)"
             case .tooBig: "There isn't enough GPU memory for a picture this big. Try a smaller size."
+            case .notRendered: "The render hasn't finished yet."
             }
         }
     }
@@ -148,7 +151,7 @@ final class FinalRender {
 
     /// Writes the finished render to `url` (after `run`).
     func save(as format: FinalRenderSettings.Format, to url: URL) async throws {
-        guard let accumulation else { return }
+        guard let accumulation else { throw RenderError.notRendered }
         try await FinalImage.write(accumulation, samples: targetSamples, scene: scene, format: format,
                                    to: url, renderer: renderer)
     }

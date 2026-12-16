@@ -83,6 +83,15 @@ struct FinalRenderTests {
         #expect(render.accumulation == nil)
     }
 
+    /// Saving before `run()` completes must throw an explicit error rather than returning silently.
+    @Test func saveBeforeRunThrowsNotRendered() async throws {
+        let render = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 32, height: 32, samples: 1)
+        let url = try Self.file("never-rendered.png")
+        await #expect(throws: FinalRender.RenderError.self) {
+            try await render.save(as: .png, to: url)
+        }
+    }
+
     /// Every format writes a readable file; PNG 16-bit and the HDR file's ordinary picture
     /// look like the PNG; HDR has a gain map; EXR keeps light above white and a scene beside it.
     @Test func everyFormatWritesItsFile() async throws {

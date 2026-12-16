@@ -10,6 +10,12 @@ struct PresetsMenu: Commands {
 
     var body: some Commands {
         CommandMenu("Presets") {
+            let showsBrowser = state.showsStudioBrowser
+            Button(showsBrowser ? "Hide Preset & Symmetry Browser" : "Show Preset & Symmetry Browser") {
+                state.showsStudioBrowser.toggle()
+            }
+            .keyboardShortcut("b", modifiers: [.command, .option])
+            Divider()
             // Read here, in the body, so the menu rebuilds when the lists change.
             let builtIn = state.builtInPresets, user = state.userPresets
             ForEach(builtIn, id: \.name) { preset in
@@ -22,7 +28,9 @@ struct PresetsMenu: Commands {
                 }
             }
             Divider()
-            Button("Save as Preset…") { FileMenu.afterEditing { saveAsPreset() } }
+            Button("Save as Preset…") {
+                FileMenu.afterEditing { Self.saveAsPreset(state: state, scene: state.shownScene.clamped()) }
+            }
             Button("Show Presets Folder") { showFolder() }
         }
     }
@@ -32,20 +40,19 @@ struct PresetsMenu: Commands {
         state.load(preset.scene, from: nil, actionName: "Choose Preset")
     }
 
-    private func saveAsPreset() {
+    static func saveAsPreset(state: AppState, scene: SceneModel, suggestedName: String? = nil) {
         let alert = NSAlert()
         alert.messageText = "Save as Preset"
-        alert.informativeText = "The preset appears in the Presets menu."
+        alert.informativeText = "The preset appears in the Presets menu and Studio Browser."
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
-        field.stringValue = state.fileURL?.deletingPathExtension().lastPathComponent ?? "My Preset"
+        field.stringValue = suggestedName ?? state.fileURL?.deletingPathExtension().lastPathComponent ?? "My Preset"
         alert.accessoryView = field
         alert.addButton(withTitle: "Save")
         alert.addButton(withTitle: "Cancel")
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         do {
-            // A preset is one picture: while mixing, the one on screen.
-            try state.presetLibrary.saveUserPreset(state.shownScene.clamped(), named: field.stringValue)
+            try state.presetLibrary.saveUserPreset(scene.clamped(), named: field.stringValue)
             state.reloadPresets()
         } catch {
             FileMenu.showError("Couldn't save the preset.", error)

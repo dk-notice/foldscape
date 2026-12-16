@@ -190,6 +190,12 @@ final class AppState {
     /// whether the strip under the picture shows are remembered across launches (in the app's
     /// preferences, not in scene files).
     var showsInspector = true
+    /// Left-hand visual Preset & Symmetry browser (step 51a); starts hidden on first launch so the
+    /// viewport gets full width until opened, then remembered across launches.
+    var showsStudioBrowser: Bool {
+        didSet { userDefaults.set(showsStudioBrowser, forKey: "showsStudioBrowser") }
+    }
+    var studioBrowserTab = StudioBrowserTab.presets
     var inspectorTab: InspectorTab {
         didSet { userDefaults.set(inspectorTab.rawValue, forKey: "inspectorTab") }
     }
@@ -296,6 +302,7 @@ final class AppState {
         self.presetLibrary = presetLibrary
         self.userDefaults = userDefaults
         inspectorTab = InspectorTab(remembered: userDefaults.string(forKey: "inspectorTab"))
+        showsStudioBrowser = userDefaults.bool(forKey: "showsStudioBrowser")
         showsMixer = userDefaults.object(forKey: "showsMixer") as? Bool ?? true
         showsMixerWeights = userDefaults.bool(forKey: "showsMixerWeights")
         showsLanes = userDefaults.object(forKey: "showsTimelineLanes") as? Bool ?? true

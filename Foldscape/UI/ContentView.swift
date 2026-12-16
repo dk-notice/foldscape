@@ -9,21 +9,27 @@ struct ContentView: View {
     @Environment(\.undoManager) private var undoManager
 
     var body: some View {
-        VStack(spacing: 0) {
-            MetalViewport(state: state)
-                .overlay(alignment: .bottomLeading) { DebugViewKey(view: state.debugView, progress: state.renderProgress) }
-                .overlay(alignment: .bottomTrailing) { MixLabel(state: state) }
-                // At the top: the debug key fills the bottom-left corner, and a narrow window has no room for both.
-                .overlay(alignment: .top) {
-                    VStack(spacing: 0) {
-                        FinalRenderStrip(state: state)
-                        VideoRenderStrip(state: state)
-                    }
-                }
-            // Its own space under the picture rather than over it: nothing hides part of the image.
-            if state.showsMixer {
+        HStack(spacing: 0) {
+            if state.showsStudioBrowser {
+                StudioBrowser(state: state)
                 Divider()
-                MixerStrip(state: state)
+            }
+            VStack(spacing: 0) {
+                MetalViewport(state: state)
+                    .overlay(alignment: .bottomLeading) { DebugViewKey(view: state.debugView, progress: state.renderProgress) }
+                    .overlay(alignment: .bottomTrailing) { MixLabel(state: state) }
+                    // At the top: the debug key fills the bottom-left corner, and a narrow window has no room for both.
+                    .overlay(alignment: .top) {
+                        VStack(spacing: 0) {
+                            FinalRenderStrip(state: state)
+                            VideoRenderStrip(state: state)
+                        }
+                    }
+                // Its own space under the picture rather than over it: nothing hides part of the image.
+                if state.showsMixer {
+                    Divider()
+                    MixerStrip(state: state)
+                }
             }
         }
         .frame(minWidth: 400, minHeight: 300)
@@ -61,6 +67,13 @@ struct ContentView: View {
     /// Viewing choices for the picture (not part of the scene: not saved, not undone), then the
     /// final render, the mixer strip and the inspector.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem {
+            Toggle(isOn: $state.showsStudioBrowser) {
+                Label("Presets & Symmetries", systemImage: "square.grid.2x2")
+            }
+            .help("Show or hide the visual Preset & Symmetry browser (⌥⌘B)")
+        }
+        ToolbarSpacer(.fixed)
         ToolbarItem {
             Picker("Move", selection: $state.moveTarget) {
                 ForEach(MoveTarget.allCases, id: \.self) { target in

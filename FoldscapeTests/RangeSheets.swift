@@ -170,6 +170,13 @@ struct RangeSheets {
             prepare: bothFolds, set: { $0.fractal.sphereOuterRadius = $1 }),
         Row(name: "Sphere inner radius", bar: .sphereInnerRadius,
             prepare: bothFolds, set: { $0.fractal.sphereInnerRadius = $1 }),
+        // Plane offset on the first plane and on all planes together (to judge cages and webs).
+        Row(name: "Plane 1 offset", bar: .planeOffset,
+            set: { $0.fractal.planes[0].offset = $1 }),
+        Row(name: "All planes offset", bar: .planeOffset,
+            set: { scene, value in
+                for i in scene.fractal.planes.indices { scene.fractal.planes[i].offset = value }
+            }),
     ]
 
     @Test func sheets() throws {

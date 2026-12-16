@@ -34,8 +34,30 @@ struct SafeDistanceTests {
         tight.sphereInnerRadius = 0
         tight.sphereOuterRadius = 2
         tight.boxFoldLimit = 0.5
+        var positiveOffsets = Fractal()
+        for i in positiveOffsets.planes.indices { positiveOffsets.planes[i].offset = 0.25 }
+        var negativeOffsets = Fractal()
+        for i in negativeOffsets.planes.indices { negativeOffsets.planes[i].offset = -0.3 }
+        var mixedOffsets = Fractal.reference
+        for i in mixedOffsets.planes.indices { mixedOffsets.planes[i].offset = i % 2 == 0 ? 0.35 : -0.2 }
         return [("default", Fractal()), ("box", box), ("sphere", sphere), ("both", both),
-                ("mandelbox-like", mandelbox), ("tight", tight)]
+                ("mandelbox-like", mandelbox), ("tight", tight),
+                ("positive offsets", positiveOffsets), ("negative offsets", negativeOffsets), ("mixed offsets", mixedOffsets)]
+    }
+
+    /// Shifted fold planes are still exact mirrors, so without a sphere fold random offsets never overshoot.
+    @Test func randomPlaneOffsetsNeverOvershoot() throws {
+        let gpu = try BoundingBallTests.GPU()
+        var random = SplitMix64(seed: 49)
+        for trial in 0..<30 {
+            var fractal = BoundingBallTests.randomFractal(using: &random)
+            for i in fractal.planes.indices {
+                fractal.planes[i].offset = Double.random(in: FoldPlane.offsetRange, using: &random)
+            }
+            let nearest = try Self.nearestInside(for: fractal, gpu)
+            let overshoots = nearest.count { $0 < 1 }
+            #expect(overshoots == 0, "trial \(trial): \(overshoots) starts overshot (min \(nearest.min() ?? 1) ×), settings \(fractal)")
+        }
     }
 
     @Test func theEverydayShapesNeverOvershoot() throws {

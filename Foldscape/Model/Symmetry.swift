@@ -52,12 +52,12 @@ nonisolated enum Symmetry: CaseIterable {
         switch self {
         case .tetrahedral:
             let d = (0.5 as Double).squareRoot()
-            return [[d, d, 0], [d, 0, d], [0, d, d], [d, -d, 0], [d, 0, -d], [0, d, -d]].map(FoldPlane.init)
+            return [[d, d, 0], [d, 0, d], [0, d, d], [d, -d, 0], [d, 0, -d], [0, d, -d]].map { FoldPlane(normal: $0) }
         case .octahedral:
             return FoldPlane.mengerStyle
         case .icosahedral:
             let phi = Self.phi
-            return [[1, 0, 0], [0, 1, 0], [-phi / 2, -0.5, 1 / (2 * phi)]].map(FoldPlane.init)
+            return [[1, 0, 0], [0, 1, 0], [-phi / 2, -0.5, 1 / (2 * phi)]].map { FoldPlane(normal: $0) }
         }
     }
 
@@ -115,13 +115,15 @@ nonisolated enum Symmetry: CaseIterable {
         }
     }
 
-    /// The symmetry whose planes the fractal has (in order, to rounding) with enough fold
-    /// passes to complete it, or nil for anything else.
+    /// The symmetry whose planes the fractal has (in order, through the origin, to rounding)
+    /// with enough fold passes to complete it, or nil for anything else.
     static func matching(_ fractal: Fractal) -> Symmetry? {
         allCases.first { symmetry in
             let own = symmetry.planes
             return own.count == fractal.planes.count
-                && zip(own, fractal.planes).allSatisfy { simd_distance($0.normal, $1.normal) < 1e-6 }
+                && zip(own, fractal.planes).allSatisfy {
+                    simd_distance($0.normal, $1.normal) < 1e-6 && abs($0.offset - $1.offset) < 1e-6
+                }
                 && fractal.foldPasses >= symmetry.foldPasses
         }
     }

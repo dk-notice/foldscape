@@ -44,17 +44,97 @@ struct MixerTests {
         #expect(Blend.direction([1, 0, 0], [-1, 0, 0], 0.4) == [1, 0, 0])
     }
 
-    /// Six planes towards three: the three gain copies of their last plane, so every step has six.
+    /// Six planes towards three: every step has six, and each extra plane converges to its
+    /// nearest plane in the shorter list (not blindly the last one).
     @Test func fewerPlanesRepeatTheirLast() {
         let a = Fractal.reference
         var b = Fractal.reference
         b.planes = Array(FoldPlane.mengerStyle.prefix(3))
         let early = Fractal.blend(a, b, 0.01), late = Fractal.blend(a, b, 0.99)
         #expect(early.planes.count == 6 && late.planes.count == 6)
-        for i in 3..<6 {
-            #expect(simd_distance(late.planes[i].normal, b.planes[2].normal) < 0.03)
-        }
+        // Diagonal planes [d,-d,0], [d,0,-d], [0,d,-d] pair with their nearest axis planes: +x, +x, +y.
+        #expect(simd_distance(late.planes[3].normal, b.planes[0].normal) < 0.03)
+        #expect(simd_distance(late.planes[4].normal, b.planes[0].normal) < 0.03)
+        #expect(simd_distance(late.planes[5].normal, b.planes[1].normal) < 0.03)
         #expect(simd_distance(early.planes[4].normal, a.planes[4].normal) < 0.01)
+    }
+
+    /// Reordered planes match by nearest normal (not list index) and blend their offsets together,
+    /// staying symmetric under Swap A and B (`blend(a, b, t) == blend(b, a, 1 − t)`).
+    @Test func planesMatchByNearestNormalAndBlendOffsets() {
+        var a = Fractal.reference, b = Fractal.reference
+        a.planes = [
+            FoldPlane(normal: [1, 0, 0], offset: 0.2),
+            FoldPlane(normal: [0, 1, 0], offset: -0.4),
+            FoldPlane(normal: [0, 0, 1], offset: 0.6),
+        ]
+        // Same directions in reversed order, with different offsets.
+        b.planes = [
+            FoldPlane(normal: [0, 0, 1], offset: 0.0),
+            FoldPlane(normal: [0, 1, 0], offset: 0.4),
+            FoldPlane(normal: [1, 0, 0], offset: -0.2),
+        ]
+        let mid = Fractal.blend(a, b, 0.5)
+        // Matched normals stay exact axis directions (no 90° twist from list-order mismatch),
+        // and each offset blends to the midpoint of its matched pair.
+        for plane in mid.planes {
+            if simd_distance(plane.normal, [1, 0, 0]) < 1e-12 {
+                #expect(abs(plane.offset - 0.0) < 1e-12)
+            } else if simd_distance(plane.normal, [0, 1, 0]) < 1e-12 {
+                #expect(abs(plane.offset - 0.0) < 1e-12)
+            } else if simd_distance(plane.normal, [0, 0, 1]) < 1e-12 {
+                #expect(abs(plane.offset - 0.3) < 1e-12)
+            } else {
+                Issue.record("Unexpected blended normal: \(plane.normal)")
+            }
+        }
+        // Swap symmetry on equal-length reordered lists.
+        let forward = Fractal.blend(a, b, 0.25)
+        let backward = Fractal.blend(b, a, 0.75)
+        for (p, q) in zip(forward.planes, backward.planes) {
+            #expect(simd_distance(p.normal, q.normal) < 1e-12)
+            #expect(abs(p.offset - q.offset) < 1e-12)
+        }
+    }
+
+    /// When both ends place their scaling centre inside their own folded wedge (e.g. Default
+    /// Icosahedral → Sierpinski Octahedron), the blended centre stays inside the blended wedge,
+    /// remains continuous near both ends, and stays symmetric under Swap A and B.
+    @Test func blendedCentreStaysInsideWedgeAndSwapsCleanly() throws {
+        let a = Fractal(), b = try SceneModel.builtInPreset("Sierpinski Octahedron").fractal
+        for amount in [0.001, 0.25, 0.5, 0.75, 0.999] {
+            let mid = Fractal.blend(a, b, amount)
+            for plane in mid.planes {
+                #expect(simd_dot(mid.centre, plane.normal) - plane.offset >= -1e-6,
+                        "centre \(mid.centre) fell behind plane \(plane) at \(amount)")
+            }
+            let swapped = Fractal.blend(b, a, 1 - amount)
+            #expect(simd_distance(mid.centre, swapped.centre) < 1e-12)
+        }
+        #expect(simd_distance(Fractal.blend(a, b, 0.001).centre, a.centre) < 0.02)
+        #expect(simd_distance(Fractal.blend(a, b, 0.999).centre, b.centre) < 0.02)
+    }
+
+    /// Morphing between built-in symmetries (default Icosahedral towards Octahedral presets and
+    /// Tetrahedral) stays solid at 50 % instead of vanishing into empty sky.
+    @MainActor
+    @Test func morphBetweenSymmetriesStaysSolidAtHalf() throws {
+        let base = SceneModel()
+        let targets = ["Sierpinski Octahedron", "Cathedral", "Carved Cube", "Sierpinski Tetrahedron"]
+        for name in targets {
+            let target = try SceneModel.builtInPreset(name)
+            let mid = Self.mixer(towards: target, 0.5).applied(to: base)
+            let image = Self.render(mid)
+            // In the Normals debug view, sky pixels are pure black (0, 0, 0) and any hit has
+            // encoded normal RGB > 0.
+            let pixels = image.width * image.height
+            var hits = 0
+            for i in stride(from: 0, to: image.bytes.count, by: 4) {
+                if image.bytes[i] > 0 || image.bytes[i + 1] > 0 || image.bytes[i + 2] > 0 { hits += 1 }
+            }
+            let coverage = Double(hits) / Double(pixels)
+            #expect(coverage > 0.05, "\(name) at 50 % vanished (only \(Int(coverage * 100)) % hit pixels)")
+        }
     }
 
     @Test func switchesFollowTheRules() {
@@ -179,6 +259,7 @@ struct MixerTests {
                 // Rescaling unit normals can move the last bit; compare those with a tolerance.
                 for (p, q) in zip(mixed.fractal.planes, clamped.fractal.planes) {
                     #expect(simd_distance(p.normal, q.normal) < 1e-12)
+                    #expect(p.offset == q.offset)
                 }
                 clamped.fractal.planes = mixed.fractal.planes
                 #expect(clamped == mixed, "\(preset.name) at \(amount)")

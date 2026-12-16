@@ -26,9 +26,15 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   Icosahedral, then where the center sits: on a Vertex, Edge or Face of the solid, or Truncated. The
   menu names the polyhedron each gives ("Vertex: Dodecahedron"). Picking keeps the scale, so a high
   scale can give sparse dust: lower Scale after.
-- **Fold Planes, by hand:** each plane's Azimuth and Elevation (the direction it faces); Add Plane
-  (up to 7), the − button to remove one (at least 2). The Symmetry label then says Custom (also when Fold passes is below what the symmetry needs). **Fold
-  passes** (1–5) runs the planes again in each iteration; Icosahedral needs 5.
+- **Fold Planes, by hand:** each plane's Azimuth and Elevation (the direction it faces) and
+  **Offset** (bar −0.6…+0.6, typed −2…2: slides the mirror along its direction; negative values
+  widen the folded space into hollow cages, cratered mineral coral and open webs, positive values
+  tighten and carve the shape inward); Add Plane (up to 7), the − button to remove one (at least
+  2). The Symmetry label then says Custom (also when any plane has a non-zero offset, or when Fold
+  passes is below what the symmetry needs). **Fold passes** (1–5) runs the planes again in each
+  iteration; Icosahedral needs 5.
+
+  ![Default shape with Plane 1 offset −0.35 and Plane 2 offset −0.2, pulled back to fit the frame](../images/feature-shape-plane-offsets.jpg)
 - **Base Shape:** Box, Bevelled box, Cylinder, Ring or Slab, with Size, Thickness (Cylinder and Slab; Tube for the
   ring), Rounding (Bevel for the bevelled box; the ring has none) and a Cut radius that drills a cylinder through every
   copy, along x, y or z (Cut along shows once the radius is above 0). At 12 iterations the base shape is far too small to see; set Iterations to 2
@@ -60,7 +66,7 @@ The fractal is drawn by measuring, for any point in space, how far it is from th
 copies of the shape, the point is moved. In each iteration it is:
 
 1. turned and shifted (pre-transform; turned a further rotation step each time),
-2. folded through each mirror plane: a point behind a plane is reflected to its front,
+2. folded through each mirror plane: a point behind a plane (`dot(p, n) < offset`) is reflected to its front,
 3. optionally shifted and folded again (Fold twice),
 4. optionally box-folded, then sphere-folded,
 5. turned and shifted again (post-transform),
@@ -103,8 +109,10 @@ an unused repeat loop cost 6–19%, the megastructure options as plain settings 
 sphere folds, left off, 28% (below). 126 are built at launch (those with one fold pass and no other
 option), the rest when first needed (at most 1008). The default shape has five fold passes, so its own is built on the first frame.
 
-The bounding ball allows for the box fold, which can pull a point in by up to 2√3 × its limit, as for
-a shift. The sphere fold only pushes points outward, so it needs nothing.
+The bounding ball allows for negative plane offsets (each negative offset `d` can pull a point
+closer to the origin by up to 2|d| per fold pass, and twice that with Fold twice; positive offsets
+only push points outward) and for the box fold, which can pull a point in by up to 2√3 × its limit,
+as for a shift. The sphere fold only pushes points outward, so it needs nothing.
 
 Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distance estimate",
 "Base shapes", "The bounding ball").
@@ -132,12 +140,16 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   enough); the corners give the named polyhedra; the inspector names a symmetry only when the
   planes match; picking keeps everything but the planes, passes and the center's direction.
 - `BoundingBallTests` (on the GPU): random settings over every option, every shape at scale 1, every
-  pair of base shapes mid-morph, and random box and sphere folds stay inside the ball. Each was
-  checked by breaking the bound (for the folds: leaving the box fold out of it, one-off, step 47a).
+  pair of base shapes mid-morph, random box and sphere folds, and random per-plane fold offsets
+  (`planeOffsetsStayInsideTheBoundingBall`, including negative offsets with multiple passes and Fold
+  twice) stay inside the ball. Each was checked by breaking the bound (for the folds: leaving the
+  box fold out of it, one-off, step 47a).
 - `SafeDistanceTests` (on the GPU): from 2048 points spread through the cube around the ball, no point closer than the
-  estimate may be inside the shape. The default shape with each fold and two Mandelbox-like shapes:
-  none at all; 60 random shapes with the folds (8 iterations or more): none nearer than half the
-  estimate. Dropping the sphere fold's stretch from the derivative failed both (one-off, step 47a).
+  estimate may be inside the shape. The default shape with each fold, two Mandelbox-like shapes, and
+  positive, negative and mixed plane offsets: none at all; 30 random shapes with plane offsets
+  (`randomPlaneOffsetsNeverOvershoot`): none at all; 60 random shapes with the box/sphere folds
+  (8 iterations or more): none nearer than half the estimate. Dropping the sphere fold's stretch
+  from the derivative failed both (one-off, step 47a).
 - `ExtendedStackTests` (on the GPU): from the plain reference shape, each fractal setting changed
   alone gives the same distances (4096 points through the ball) in the kernel the renderer picks
   as in the one compiled with every megastructure option, so `Fractal.usesExtendedStack` misses
@@ -148,7 +160,9 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - Fold passes, the megastructure options, the morph and the box and sphere folds were timed against
   the build before them (numbers under Decisions).
 - With both folds off, the gallery's contact sheet was byte-identical to the build before step 47a
-  (one-off, step 47a).
+  (one-off, step 47a). With all plane offsets at 0, the gallery's contact sheet and all 73 existing
+  pictures from `scripts/docs-pictures.sh` were byte-identical to the build before step 49
+  (one-off, step 49).
 - On screen: each step was tried in the app; the Symmetry menu with full-screen computer use (it is a
   pop-up, which background control can't open).
 
@@ -159,7 +173,7 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - The formula boundary (that only `DistanceEstimate.h` knows the formula) has no test: there is no
   second formula yet.
 - Iteration speed beyond the default scene, the Sierpinski shapes and the Megastructure.
-- No preset uses the box or sphere fold yet, so the gallery doesn't render them (step 47b adds presets).
+- No preset uses the box fold, sphere fold or non-zero plane offsets yet, so the gallery doesn't render them.
 
 ## Known limits
 
@@ -254,6 +268,18 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - **Older files.** A file with `shapeSize` and no `shape` opens as a plain box of that size
   (step 11b). A file that lists planes but no fold passes reads 1 pass, not today's default of 5;
   a file with no planes takes today's planes and passes (step 17b).
+- **Per-plane fold offsets ride in `simd_float4 planes[MaxFoldPlanes]` (`w` component),** using
+  the 4-byte padding `simd_float3` already occupied in `FractalUniforms` (zero extra buffer size,
+  no extra memory load in `foldOnce()`, and no new function constant). At offset 0 every existing
+  preset and gallery picture renders byte-identical. The slider bar runs −0.6…+0.6 linear (typed
+  box −2…2), chosen on `RangeSheets` (`Plane 1 offset`, `All planes offset`): a wider ±1 bar left
+  the upper third of the default scene empty sky. Any non-zero plane offset makes `Symmetry.matching`
+  report Custom, since Platonic mirrors meet at the origin (step 49).
+- **True Mandelbox mode (`+ p₀` per iteration and negative scale, optional 47b) was skipped** after
+  a side-by-side render sheet against KIFS with plane offsets and box/sphere folds (owner,
+  2026-12-15): true Mandelbox leans cubic/mechanical with floating edge dust and adds a second
+  formula mode, whereas plane offsets already add rich hollow cages, craters and webs inside the
+  single KIFS formula (one-off sheet, step 49).
 - **Tests worked out on the first default shape keep it.** The default became the Fractal
   Dodecahedron's shape in step 17b; tests whose numbers come from the old one (six planes, scale 2,
   camera distance 2.3) start from `Fractal.reference`, `OrbitCamera.reference` and

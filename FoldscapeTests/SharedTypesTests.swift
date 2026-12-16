@@ -214,8 +214,13 @@ struct FractalUniformsLayoutTests {
                 #expect(abs(Double(actual[column][row]) - expected[column][row]) < 1e-6)
             }
         }
-        #expect(uniforms.planes.0 == simd_float3(1, 0, 0))
-        #expect(uniforms.planes.3 == simd_float3(Float(diagonal), -Float(diagonal), 0))
-        #expect(uniforms.planes.6 == simd_float3(0, 0, 0))
+        #expect(uniforms.planes.0 == simd_float4(1, 0, 0, 0))
+        #expect(uniforms.planes.3 == simd_float4(Float(diagonal), -Float(diagonal), 0, 0))
+        #expect(uniforms.planes.6 == simd_float4(0, 0, 0, 0))
+
+        var offsetFractal = Fractal.reference
+        offsetFractal.planes[0].offset = 0.25
+        let offsetUniforms = FractalUniforms(offsetFractal)
+        #expect(offsetUniforms.planes.0 == simd_float4(1, 0, 0, 0.25))
     }
 }

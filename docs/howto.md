@@ -258,6 +258,10 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
   and `TEST_RUNNER_RANGE_TILE=640` (tiles 640 pixels wide instead of 240, for a fine effect).
   Writes `FoldscapeRanges/<number>.png`, the number's name in lower case with hyphens and without
   its "(%)" (`fog-hug-ground.png`, `glow-size.png`).
+- `MorphSheets` (symmetry and plane-offset morph strips, step 49):
+  `TEST_RUNNER_MORPH_SHEETS=1 scripts/test.sh MorphSheets`. Writes
+  `FoldscapeMorphs/symmetry-morphs.png` (0 %, 25 %, 50 %, 75 %, 100 % across built-in symmetry and
+  offset pairs).
 - `HeadlightSheets` (a headlight's settings seen from inside hollows, steps 29 and 29b):
   `TEST_RUNNER_HEADLIGHT_SHEETS=1 scripts/test.sh HeadlightSheets`. Writes
   `FoldscapeHeadlight/<setting>.png` (`new-and-old.png`, `fall-off.png`, `brightness.png`,

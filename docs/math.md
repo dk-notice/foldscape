@@ -11,12 +11,13 @@ plus mirrors looks like a whole pattern.
 
 ## A fold
 
-For a plane through the origin with unit normal **n**:
+For a plane with unit normal **n** at signed distance d from the origin (`p·n = d`, with d = 0 passing through the origin):
 
-    p ← p − 2·min(0, p·n)·n
+    p ← p − 2·min(0, p·n − d)·n
 
-If the point is behind the plane, reflect it to the front. Otherwise leave it alone.
-`abs(p.x)` is the same fold across the x = 0 plane.
+If the point is behind the plane (`p·n < d`), reflect it to the front. Otherwise leave it alone.
+`abs(p.x)` is the same fold across the x = 0 plane (d = 0). Reflection across a shifted plane is
+still a rigid isometry, so it preserves all distances and leaves the distance estimate safe.
 
 Folding through the planes once lands the point in the wedge for the octahedral and tetrahedral lists,
 but not for the icosahedral mirrors, two of which meet at 36°. `foldPasses` repeats the run through the planes,
@@ -130,9 +131,9 @@ the same reason. Example: a cylinder of radius 1.4, thickness 0.14 with a cut of
 
 ## The bounding ball
 
-The marcher only looks inside a ball of radius R around the shape's middle: the origin in the fractal's own space (Placement moves the ball and scales it by its size). Folds and rotations keep |p|;
+The marcher only looks inside a ball of radius R around the shape's middle: the origin in the fractal's own space (Placement moves the ball and scales it by its size). Rotations and origin folds keep |p|; a fold plane at negative offset d < 0 can pull a point closer to the origin by at most 2|d| per fold pass (a positive offset only ever pushes points outward);
 the shifts in one iteration move it by at most T = |t₁| + |t_m| (Fold twice only) + |t₂| + 2√3·L (Box
-fold only: it pulls each coordinate in by at most 2L); the sphere fold only ever pushes points outward, so
+fold only: it pulls each coordinate in by at most 2L) + (passes × ∑ 2·max(0, −dⱼ), doubled with Fold twice); the sphere fold only ever pushes points outward, so
 it adds nothing; scaling gives
 |s·q − (s−1)c| ≥ s|q| − (s−1)|c|. So one iteration takes radius r to at least s(r − T) − (s−1)|c|.
 

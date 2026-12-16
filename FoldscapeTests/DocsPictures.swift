@@ -59,6 +59,13 @@ struct DocsPictures {
             scene.fractal.iterations = iterations
             scenes.append(("feature-shape-iterations-\(iterations)", scene))
         }
+        // Per-plane fold offsets (step 49): negative offsets widen the default dodecahedron into
+        // a hollow cratered mineral specimen, pulled back so it fits the frame.
+        var offsetPlanes = SceneModel()
+        offsetPlanes.fractal.planes[0].offset = -0.35
+        offsetPlanes.fractal.planes[1].offset = -0.2
+        offsetPlanes.camera.distance *= 2.0
+        scenes.append(("feature-shape-plane-offsets", offsetPlanes))
         // Box and sphere folds (step 47a): both on at their starting values on the default shape,
         // and the Mandelbox-like cube (Octahedral planes, scale 2.5, center (1, 1, 1)), pulled back
         // so it fits the frame.
@@ -135,13 +142,16 @@ struct DocsPictures {
     private func mixerTimelineScenes() throws -> [(name: String, scene: SceneModel)] {
         var scenes: [(name: String, scene: SceneModel)] = []
         // Mixer: the default scene as A, Coral as B, half way and all the way; A's camera stays.
-        // (Sierpinski Octahedron, Cathedral and Carved Cube were tried as B: their halfway mix
-        // shows nothing at all, a limit the Mixer page records.)
         let coral = try SceneModel.builtInPreset("Coral")
         for amount in [0.5, 1.0] {
             let mixer = Mixer(b: Mixer.Channel(name: "Coral", from: coral), amount: amount)
             scenes.append(("feature-mixer-coral-\(Int(amount * 100))", mixer.applied(to: SceneModel())))
         }
+        // Step 49: cross-symmetry mix (default Icosahedral halfway to Sierpinski Octahedron),
+        // staying solid through nearest-normal plane matching and wedge-safe centre folding.
+        let octahedron = try SceneModel.builtInPreset("Sierpinski Octahedron")
+        let octaMix = Mixer(b: Mixer.Channel(name: "Sierpinski Octahedron", from: octahedron), amount: 0.5)
+        scenes.append(("feature-mixer-octahedron-50", octaMix.applied(to: SceneModel())))
         // Step 39: Coral's colors and light on the default shape (Shape's weight at 0).
         var colorsOnly = Mixer(b: Mixer.Channel(name: "Coral", from: coral), amount: 1)
         colorsOnly.weights.shape = 0

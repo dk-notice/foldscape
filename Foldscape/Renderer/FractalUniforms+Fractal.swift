@@ -10,9 +10,9 @@ extension FractalUniforms {
     nonisolated init(_ fractal: Fractal, placement: Placement = Placement()) {
         self.init()
         withUnsafeMutableBytes(of: &planes) { slots in
-            let normals = slots.bindMemory(to: simd_float3.self)
-            for (index, plane) in fractal.planes.prefix(normals.count).enumerated() {
-                normals[index] = simd_float3(plane.normal)
+            let packed = slots.bindMemory(to: simd_float4.self)
+            for (index, plane) in fractal.planes.prefix(packed.count).enumerated() {
+                packed[index] = simd_float4(simd_float3(plane.normal), Float(plane.offset))
             }
         }
         withUnsafeMutableBytes(of: &preRotations) { slots in

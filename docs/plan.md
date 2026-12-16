@@ -6,7 +6,7 @@ checked and why it is built that way (its "Decisions") is on its page in `docs/f
 detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-02 each step also
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
-**Status:** Part 1 (steps 0–14) is `v1.0`; Batch 1 is `v1.1`, Batch 2 is `v1.2`, Batch 3 (Materials) is `v1.3`, Batch 4 (timeline lanes) is `v1.4`, and steps 47a and 48 are complete. On 2026-12-15 the roadmap was reset after a fresh-eyes review to focus on matte mineral/organic/architectural KIFS photography, solid shape-morph loops, and visual discovery (Steps 48–51 below).
+**Status:** Part 1 (steps 0–14) is `v1.0`; Batch 1 is `v1.1`, Batch 2 is `v1.2`, Batch 3 (Materials) is `v1.3`, Batch 4 (timeline lanes) is `v1.4`, and steps 47a, 48 and 49 are complete. On 2026-12-15 the roadmap was reset after a fresh-eyes review to focus on matte mineral/organic/architectural KIFS photography, solid shape-morph loops, and visual discovery (Steps 48–51 below).
 
 ## Finished steps
 
@@ -77,6 +77,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | Bug | A file with a damaged timeline key or mixer: only the damaged part is left out, an alert says what, and the window opens Untitled so Save can't write over the file without it (also for a restored crash backup); a test that a new document part is stored, saved and undone ([Files and presets](features/files-and-presets.md)) |
 | 47a | Box and sphere folds: two optional folds after the planes in every iteration (the Mandelbox's own), with Fold limit and Inner and Outer radius; the sphere fold's stretch tracked per point and stepped at 0.9; their own function constant, so shapes without them render byte-identical and no slower; Mandelbox starting values, bars chosen on range sheets; a test that the distance doesn't overshoot ([Shape](features/shape.md)) |
 | 48 | Cleanup, bug fixes & license hygiene: removed 4 third-party Shadertoy GLSL files; `sphereFold` overflow bailout, finite half-float clamp before MetalFX and OpenEXR, `NaN`/zero-length/vertical-ray guards, shiny-ground bounce tolerance, preview glow un-jitter, GPU error checks, 1-tile `FinalRender` start; autosave quit cancellation, `MovieWriter` backpressure/cancellation, final-render retry guard, `NumberField` commit races, wheel-move save race, `placeGround` cancellation, `NaN`-safe `clamped`, `SceneFile` `DecodingError`, monotonic `Playback`; test `UserDefaults`/temp-dir isolation and `SWIFT_DEFAULT_ACTOR_ISOLATION`; idle `MTKView` pause, launch prewarm fix, drag-rate `KeyChangeCache` deferral, denoiser VRAM & `FinalImage` texture release; portable `.githooks/pre-push` hook |
+| 49 | Per-plane fold offsets & solid shape morphs: signed `offset` per fold plane packed into `simd_float4 planes` (zero extra uniform bytes, byte-identical at offset 0), negative-offset bounding radius term, `Offset` row (−0.6…+0.6 bar from `RangeSheets`, typed −2…2) with per-row animation mark and `SettingName`; nearest-normal optimal fold-plane matching and wedge-safe scaling-center folding in `Blend.swift` so built-in symmetry morphs stay solid at 50 % while keeping Swap A/B symmetry (`MorphSheets`, `MixerTests`); optional 47b true Mandelbox evaluated on a sheet and skipped (owner, 2026-12-15) |
 
 ## Batch-end checks
 
@@ -241,6 +242,7 @@ without touching raw fold-plane math; every action is undoable and tests pass.
 
 ## Dropped from the plan (owner, 2026-12-15)
 - **Mandelbulb** (second formula family — narrow visual fit for the target aesthetic).
+- **True Mandelbox mode (`+ p₀` per iteration and negative scale, optional 47b)** — evaluated side-by-side on a render sheet in Step 49 and skipped; leans cubic/mechanical with floating edge dust and adds a second formula mode, whereas per-plane offsets already unlock rich organic craters, hollow cages, and webs inside KIFS.
 - **Batch 8 ("Zoom forever" / unpublished 3D perturbation to 10⁻⁵⁰)** — research-grade complexity
   that doesn't work with sphere folds or organic shapes and isn't needed for macro stills/clips.
 - **Batch 9 (KIFS buildings / architectural-only shape editor)** — shifted away from architectural-only

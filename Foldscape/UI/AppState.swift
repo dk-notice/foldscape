@@ -84,6 +84,11 @@ final class AppState {
     /// Renders a small thumbnail on a background GPU slot (`ThumbnailRenderer`), set by
     /// `MetalViewport`. Yields while the viewport orbits or plays.
     @ObservationIgnored var renderThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int) async -> CGImage?)?
+    /// Synchronous thumbnail cache lookup (`ThumbnailRenderer.cached`), set by `MetalViewport`.
+    @ObservationIgnored var cachedThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int) -> CGImage?)?
+    /// Flips to `true` once when `MetalViewport` wires `renderThumbnail`, so any `SceneThumbnail`
+    /// mounted earlier retries cleanly instead of waiting forever.
+    var isThumbnailRendererReady = false
     /// The light while a drag in the picture swings a light (`AppState+LightMove`), unobserved
     /// like `movingCamera` and written into the scene, as one undo step, when the drag ends.
     @ObservationIgnored var movingLighting: Lighting?

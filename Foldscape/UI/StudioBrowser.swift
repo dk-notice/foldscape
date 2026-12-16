@@ -188,8 +188,7 @@ struct StudioBrowser: View {
         return VStack(alignment: .leading, spacing: 4) {
             Button {
                 FileMenu.afterEditing {
-                    state.set(\.fractal, to: state.scene.fractal.withSymmetry(symmetry, centreAt: place),
-                              actionName: "Set \(symmetry.name) Symmetry")
+                    state.applySymmetry(symmetry, centreAt: place)
                 }
             } label: {
                 SceneThumbnail(state: state, scene: preview, debounce: .milliseconds(250))

@@ -51,6 +51,14 @@ final class ThumbnailRenderer {
         self.shouldYield = shouldYield
     }
 
+    /// Synchronous cache lookup so views can display already-rendered thumbnails immediately
+    /// without flickering, and clear stale images when a new uncached scene is queued.
+    func cached(scene: SceneModel, size: SIMD2<Int> = defaultSize,
+                samples: Int = defaultSamples) -> CGImage? {
+        let key = CacheKey(scene: scene, size: SIMD2(max(size.x, 1), max(size.y, 1)), samples: max(samples, 1))
+        return cachedImage(for: key)
+    }
+
     /// Returns a cached thumbnail immediately if available, or renders one asynchronously.
     /// Returns nil if cancelled or if the GPU failed.
     func render(scene: SceneModel, size: SIMD2<Int> = defaultSize,

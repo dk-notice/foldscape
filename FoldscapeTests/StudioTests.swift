@@ -140,4 +140,30 @@ struct StudioTests {
         undo.undo()
         #expect(state.scene.fractal.scale == beforeScale)
     }
+
+    @Test func studioActionsAutoPausePlaybackBeforeReadingScene() {
+        let state = AppState.forTests()
+        state.addKey()
+        state.currentTime = 2
+        state.set(\.fractal.scale, to: 2.2, actionName: "Key 2")
+        state.addKey()
+        state.currentTime = 0
+
+        state.play()
+        #expect(state.isPlaying)
+        state.openVariations(scope: .shape)
+        #expect(!state.isPlaying)
+        #expect(state.showsVariations)
+
+        state.play()
+        #expect(state.isPlaying)
+        state.mutate(.shape, strength: .gentle, seed: 7)
+        #expect(!state.isPlaying)
+
+        state.play()
+        #expect(state.isPlaying)
+        state.applySymmetry(.octahedral, centreAt: .face)
+        #expect(!state.isPlaying)
+        #expect(Symmetry.matching(state.scene.fractal) == .octahedral)
+    }
 }

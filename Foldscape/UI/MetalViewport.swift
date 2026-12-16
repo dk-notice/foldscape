@@ -54,6 +54,10 @@ struct MetalViewport: NSViewRepresentable {
         state.renderThumbnail = { [weak thumbnails] scene, size, samples in
             await thumbnails?.render(scene: scene, size: size, samples: samples)
         }
+        state.cachedThumbnail = { [weak thumbnails] scene, size, samples in
+            thumbnails?.cached(scene: scene, size: size, samples: samples)
+        }
+        state.isThumbnailRendererReady = true
         return view
     }
 

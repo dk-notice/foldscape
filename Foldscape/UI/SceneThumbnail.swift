@@ -29,7 +29,13 @@ struct SceneThumbnail: View {
         }
         .aspectRatio(CGFloat(size.x) / CGFloat(max(size.y, 1)), contentMode: .fit)
         .clipped()
-        .task(id: TaskKey(scene: scene, size: size, samples: samples)) {
+        .task(id: TaskKey(scene: scene, size: size, samples: samples, isReady: state.isThumbnailRendererReady)) {
+            if let cached = state.cachedThumbnail?(scene, size, samples) {
+                image = cached
+                return
+            }
+            // Clear any stale image when an uncached scene enters this slot (e.g. Variations reroll).
+            image = nil
             if debounce > .zero {
                 try? await Task.sleep(for: debounce)
                 guard !Task.isCancelled else { return }
@@ -45,5 +51,6 @@ struct SceneThumbnail: View {
         var scene: SceneModel
         var size: SIMD2<Int>
         var samples: Int
+        var isReady: Bool
     }
 }

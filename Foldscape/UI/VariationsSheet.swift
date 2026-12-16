@@ -16,6 +16,8 @@ struct VariationsSheet: View {
     ]
 
     var body: some View {
+        // Read `mixer` so the footer Undo button refreshes after sending a variant to Mixer B.
+        let _ = state.mixer
         let base = state.scene
         let variants = Mutation.variations(of: base, scope: state.variationsScope,
                                            strength: state.mutationStrength, baseSeed: state.variationsSeed, count: 8)

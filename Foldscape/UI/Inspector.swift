@@ -275,7 +275,7 @@ struct Inspector: View {
     private func mutateBar(for scope: Mutation.Scope) -> some View {
         HStack(spacing: 6) {
             Button("Mutate \(scope.name)", systemImage: "dice") { FileMenu.afterEditing { state.mutate(scope) } }
-                .help("Gently vary \(scope.name.lowercased()) settings while keeping the rest of the scene intact (one undo step).")
+                .help("Vary \(scope.name.lowercased()) settings at the chosen strength while keeping the rest of the scene intact (one undo step).")
             Picker("Strength", selection: Bindable(state).mutationStrength) {
                 ForEach(Mutation.Strength.allCases, id: \.self) { strength in
                     Text(strength.name).tag(strength)

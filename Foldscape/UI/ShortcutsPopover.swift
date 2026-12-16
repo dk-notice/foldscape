@@ -51,7 +51,7 @@ struct ShortcutsPopover: View {
                         group("Timeline & Export", items: [
                             ("Space / ⌥Space", "Play or pause timeline"),
                             ("⌥⌘K / ⌥⌘⌫", "Add Key / Delete Key"),
-                            ("[ / ]", "Previous / Next Key"),
+                            ("⌘[ / ⌘]", "Previous / Next Key"),
                             ("⌥⌘←", "Go to Start"),
                             ("⌘R / ⇧⌘R", "Render Final Image / Video"),
                         ])

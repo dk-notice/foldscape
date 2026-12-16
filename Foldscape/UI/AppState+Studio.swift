@@ -7,10 +7,19 @@ extension AppState {
 
     /// Mutates one scope (Shape, Surface, or Light) at the chosen strength as one undo step.
     func mutate(_ scope: Mutation.Scope, strength: Mutation.Strength? = nil, seed: UInt64? = nil) {
+        // Pause first so `scene` reads the frame currently shown on screen rather than the old cursor.
+        pause()
         let strength = strength ?? mutationStrength
         let nextSeed = seed ?? nextStudioSeed()
         let mutated = Mutation.apply(scope, strength: strength, to: scene, seed: nextSeed)
         applyMutatedScene(mutated, scope: scope, actionName: scope.actionName)
+    }
+
+    /// Applies a Platonic symmetry to the current fractal as one undo step, pausing playback first.
+    func applySymmetry(_ symmetry: Symmetry, centreAt place: Symmetry.CentrePlace) {
+        pause()
+        set(\.fractal, to: scene.fractal.withSymmetry(symmetry, centreAt: place),
+            actionName: "Set \(symmetry.name) Symmetry")
     }
 
     /// Applies a scene picked from the 3×3 Variations grid as one undo step, preserving the camera.
@@ -30,7 +39,9 @@ extension AppState {
     }
 
     /// Opens the 3×3 Variations grid scoped to `scope` (or the current tab's scope).
+    /// Pauses playback first so thumbnails render immediately from the paused frame instead of yielding.
     func openVariations(scope: Mutation.Scope? = nil) {
+        pause()
         if let scope {
             variationsScope = scope
         } else {

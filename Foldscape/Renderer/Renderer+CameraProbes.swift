@@ -53,11 +53,11 @@ extension Renderer {
         wide.fieldOfView = 60
         wide.distance = 8 * scene.placement.size
         let coarse = await wholeShape(scene: scene, seenBy: wide)
-        // Orbit about the shape's middle: every shape is centred there (the bounding ball's centre).
-        // The visible points' own middle sits in front of it (only the front shows).
-        guard let first = scene.camera.framing(coarse.hits, around: middle, aspect: aspect) else { return nil }
+        guard !Task.isCancelled,
+              let first = scene.camera.framing(coarse.hits, around: middle, aspect: aspect) else { return nil }
         let width = 160, height = max(Int((Double(width) / aspect).rounded()), 1)
         let sharp = await probePicture(scene: scene, camera: first, width: width, height: height)
+        guard !Task.isCancelled else { return nil }
         return scene.camera.framing(coarse.hits + sharp.hits, around: middle, aspect: aspect)
     }
 
@@ -136,42 +136,88 @@ extension Renderer {
     func isCameraInside(scene: SceneModel) async -> Bool {
         await ensurePipeline(for: scene.fractal)
         var uniforms = CameraUniforms(scene.camera, lens: scene.lens, aspect: 1)
-        let lensRadius = uniforms.lensRadius
         uniforms.lensRadius = 0
         if await probeStartedInside(scene: scene, camera: uniforms) { return true }
+        return await isLensRimInside(scene: scene)
+    }
+
+    /// True when depth of field is active and any cardinal point on the camera's thin-lens disc
+    /// starts inside the fractal solid (which would tint blurred pixels red).
+    private func isLensRimInside(scene: SceneModel) async -> Bool {
+        var uniforms = CameraUniforms(scene.camera, lens: scene.lens, aspect: 1)
+        let lensRadius = uniforms.lensRadius
         guard lensRadius > 0 else { return false }
+        uniforms.lensRadius = 0
         let origin = uniforms.position
-        let offsets = [
-            uniforms.right * lensRadius,
-            -uniforms.right * lensRadius,
-            uniforms.up * lensRadius,
-            -uniforms.up * lensRadius,
-        ]
-        for offset in offsets {
+        for offset in [uniforms.right * lensRadius, -uniforms.right * lensRadius,
+                       uniforms.up * lensRadius, -uniforms.up * lensRadius] {
             uniforms.position = origin + offset
             if await probeStartedInside(scene: scene, camera: uniforms) { return true }
         }
         return false
     }
 
-    /// Returns a shape mutation of `base` guaranteed not to leave the camera inside the fractal
-    /// (returning nil if cancelled):
+    /// Result of probing a candidate shape mutation from the scene's camera.
+    private enum ShapeCandidateState {
+        case usable        // camera (and DoF lens rim) outside, fractal clearly visible in view
+        case cameraInside  // camera or DoF lens rim starts inside the solid (would render red)
+        case notVisible    // camera outside, but fractal vanished or moved out of frame (blank/black)
+    }
+
+    /// Probes a 16 × 12 `.focusProbe` grid (plus up to 4 thin-lens rim passes when depth of field
+    /// is on) so a shape mutation is rejected both when it engulfs the camera (red) and when it
+    /// shrinks, shifts out of view, or vanishes into empty space (solid black on dark presets).
+    private func probeShapeCandidate(scene: SceneModel, minHits: Int) async -> ShapeCandidateState {
+        await ensurePipeline(for: scene.fractal)
+        let picture = await probePicture(scene: scene, camera: scene.camera, width: 16, height: 12)
+        if picture.startedInside { return .cameraInside }
+        if await isLensRimInside(scene: scene) { return .cameraInside }
+        return picture.hits.count >= minHits ? .usable : .notVisible
+    }
+
+    /// Minimum visible surface hits (out of the 16 × 12 = 192 probe rays) required for a shape
+    /// mutation of `base`: up to 12 (~6 % of the frame) on normal views, scaling down to 4 if the
+    /// user intentionally zoomed far out so mutations don't yank their camera in.
+    private func minimumVisibleHits(for base: SceneModel) async -> Int {
+        await ensurePipeline(for: base.fractal)
+        let basePicture = await probePicture(scene: base, camera: base.camera, width: 16, height: 12)
+        return min(12, max(4, basePicture.hits.count / 2))
+    }
+
+    /// Returns a shape mutation of `base` that keeps the camera outside the fractal AND keeps the
+    /// fractal visible in frame (returning nil if cancelled or if no visible shape could be found):
     /// 1. Up to 8 deterministic seeds at `strength` (keeps exact camera framing).
     /// 2. If `strength != .gentle`, up to 4 `.gentle` seeds (keeps exact framing in tight views).
-    /// 3. Last resort (e.g. camera already inside the solid): back the first candidate's camera out
-    ///    with `getOut(scene:)` so it never renders solid red.
+    /// 3. Last resort: if a candidate enclosed the camera, back it out with `getOut(scene:)` (or
+    ///    `frameShape` if backing out still leaves it off-screen); otherwise try `frameShape` on the
+    ///    first primary and gentle candidates in case the shape shifted out of view. Every fallback
+    ///    camera is verified with `probeShapeCandidate` before returning; returns nil rather than
+    ///    stranding the user in a dead, empty scene.
     func safeShapeMutation(of base: SceneModel, strength: Mutation.Strength, seed: UInt64) async -> SceneModel? {
+        let minHits = await minimumVisibleHits(for: base)
+        return await safeShapeMutation(of: base, strength: strength, seed: seed, minHits: minHits)
+    }
+
+    private func safeShapeMutation(of base: SceneModel, strength: Mutation.Strength,
+                                   seed: UInt64, minHits: Int) async -> SceneModel? {
         let primaryAttempts = 8
         let gentleFallbackAttempts = strength == .gentle ? 0 : 4
 
         var firstCandidate: SceneModel?
+        var firstGentleCandidate: SceneModel?
+        var firstInsideCandidate: SceneModel?
         for attempt in 0..<primaryAttempts {
             guard !Task.isCancelled else { return nil }
             let candidate = Mutation.apply(.shape, strength: strength, to: base,
                                            seed: Mutation.retrySeed(for: seed, attempt: attempt))
             if firstCandidate == nil { firstCandidate = candidate }
-            if !(await isCameraInside(scene: candidate)) {
+            switch await probeShapeCandidate(scene: candidate, minHits: minHits) {
+            case .usable:
                 return candidate
+            case .cameraInside:
+                if firstInsideCandidate == nil { firstInsideCandidate = candidate }
+            case .notVisible:
+                break
             }
         }
         for fallback in 0..<gentleFallbackAttempts {
@@ -179,33 +225,67 @@ extension Renderer {
             let attempt = primaryAttempts + fallback
             let candidate = Mutation.apply(.shape, strength: .gentle, to: base,
                                            seed: Mutation.retrySeed(for: seed, attempt: attempt))
-            if !(await isCameraInside(scene: candidate)) {
+            if firstGentleCandidate == nil { firstGentleCandidate = candidate }
+            switch await probeShapeCandidate(scene: candidate, minHits: minHits) {
+            case .usable:
                 return candidate
+            case .cameraInside:
+                if firstInsideCandidate == nil { firstInsideCandidate = candidate }
+            case .notVisible:
+                break
             }
         }
-        guard !Task.isCancelled, var candidate = firstCandidate else { return nil }
-        if let backedOut = await getOut(scene: candidate) {
-            candidate.camera = backedOut
-        }
         guard !Task.isCancelled else { return nil }
-        return candidate
+        if var inside = firstInsideCandidate {
+            if let backedOut = await getOut(scene: inside) {
+                inside.camera = backedOut
+                guard !Task.isCancelled else { return nil }
+                if await probeShapeCandidate(scene: inside, minHits: 4) == .usable {
+                    return inside
+                }
+            }
+            if let framed = await framedFallback(for: inside) { return framed }
+        }
+        // Try reframing unique remaining fallback candidates (primary, then gentle) in case the
+        // first candidate vanished while a gentler one is a solid shifted off-screen.
+        var tried: [SceneModel] = firstInsideCandidate.map { [$0] } ?? []
+        for candidate in [firstCandidate, firstGentleCandidate].compactMap(\.self) {
+            guard !Task.isCancelled else { return nil }
+            if tried.contains(candidate) { continue }
+            tried.append(candidate)
+            if let framed = await framedFallback(for: candidate) { return framed }
+        }
+        return nil
     }
 
-    /// Generates `count` camera-safe shape variations around `base`, preserving camera framing
-    /// whenever an outside candidate exists and returning nil if cancelled.
+    private func framedFallback(for candidate: SceneModel) async -> SceneModel? {
+        guard !Task.isCancelled, let framed = await frameShape(scene: candidate, aspect: 4.0 / 3.0),
+              !Task.isCancelled else { return nil }
+        var recovered = candidate
+        recovered.camera = framed
+        guard await probeShapeCandidate(scene: recovered, minHits: 4) == .usable,
+              !Task.isCancelled else { return nil }
+        return recovered
+    }
+
+    /// Generates `count` camera-safe, visible shape variations around `base`, preserving camera
+    /// framing whenever a usable candidate exists and returning nil only if cancelled.
     func safeShapeVariations(of base: SceneModel, strength: Mutation.Strength,
                              baseSeed: UInt64, count: Int = 8) async -> [SceneModel]? {
         guard count > 0 else { return [] }
-        await ensurePipeline(for: base.fractal)
+        let minHits = await minimumVisibleHits(for: base)
         var results: [SceneModel] = []
         results.reserveCapacity(count)
         for slot in 0..<count {
             guard !Task.isCancelled else { return nil }
             let slotSeed = Mutation.variationSeed(baseSeed: baseSeed, slot: slot)
-            guard let safe = await safeShapeMutation(of: base, strength: strength, seed: slotSeed) else {
-                return nil
+            if let safe = await safeShapeMutation(of: base, strength: strength, seed: slotSeed, minHits: minHits) {
+                results.append(safe)
+            } else {
+                guard !Task.isCancelled else { return nil }
+                // Base scene itself may already be empty; still populate the slot so the grid finishes.
+                results.append(Mutation.apply(.shape, strength: strength, to: base, seed: slotSeed))
             }
-            results.append(safe)
         }
         return results
     }

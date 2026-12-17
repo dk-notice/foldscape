@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (Variations camera-inside red-tile bug fixed; ready for Step 52 Darkroom UI overhaul)
+Updated: 2026-12-17 (Variations & Mutate Shape camera-safety + visibility fixed; ready for Step 52 Darkroom UI overhaul)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -27,9 +27,9 @@ Keeping it short without losing anything:
   (48), per-plane fold offsets & solid symmetry morphs (49), structural coloring & emissive surface
   light (50), visual hunting studio (51a), and the 14-preset macro/mineral/specimen overhaul +
   `v2.0` batch-end checks (51b).
-- **Variations camera-inside red-tile bug fixed** (branch `fix/variations-camera-inside`): 1×1 GPU
-  `isCameraInside` probe re-rolls colliding Shape Variations and **Mutate Shape** seeds before
-  falling back to `getOut` (`docs/features/studio.md`); `docs/bugs.md` is now empty.
+- **Variations & Mutate Shape camera-safety + visibility fixed:** 16 × 12 GPU `.focusProbe` check
+  rejects both inside-solid (red) and vanished/out-of-frame (blank/black) shape mutations before
+  falling back to `getOut` / `frameShape` (`docs/features/studio.md`); `docs/bugs.md` is empty.
 - **Next:** owner's choice of order — (1) plan & build the Darkroom UI overhaul (Step 52, starting
   with a short `/grill-me` layout interview + sub-step plan, replacing the fixed Variations `.sheet`
   modal), (2) cut the notarized `v2.0` GitHub Release (`scripts/release.sh`), and/or run `/triage`
@@ -37,8 +37,8 @@ Keeping it short without losing anything:
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
 - **Hand checks waiting:** `docs/hand-checks.md` has a quick live-window check for the camera-safe
-  Variations fix, the notarized `v2.0` GitHub Release download, and optional low-disk-space video
-  export.
+  & visible Variations / Mutate Shape fix, the notarized `v2.0` GitHub Release download, and
+  optional low-disk-space video export.
 
 ## Where things are
 

@@ -12,8 +12,9 @@ extension AppState {
     }
 
     /// Mutates one scope (Shape, Surface, or Light) at the chosen strength as one undo step.
-    /// For `.shape`, when the renderer's camera-safety probe is wired, probes and re-rolls so the
-    /// mutated fractal doesn't engulf the camera (backing the camera out only as a last resort).
+    /// For `.shape`, when the renderer's probe is wired, re-rolls so the mutated fractal neither
+    /// engulfs the camera nor vanishes out of view (falling back to `getOut` / `frameShape` only
+    /// as a last resort).
     func mutate(_ scope: Mutation.Scope, strength: Mutation.Strength? = nil, seed: UInt64? = nil) {
         // Pause first so `scene` reads the frame currently shown on screen rather than the old cursor.
         pause()
@@ -49,7 +50,7 @@ extension AppState {
     }
 
     /// Applies a scene picked from the 3×3 Variations grid as one undo step, preserving the camera
-    /// unless a last-resort `getOut` fallback had to back it out of the solid.
+    /// unless a last-resort `getOut` or `frameShape` fallback had to move it.
     func applyVariation(_ variant: SceneModel, scope: Mutation.Scope) {
         cancelShapeMutation()
         applyMutatedScene(variant, scope: scope, actionName: "Pick \(scope.name) Variation")

@@ -13,10 +13,11 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Visual hunting studio
 
-- [ ] **Camera-safe Shape Variations & Mutate Shape:** load `Bioluminescent Cavern`, open
-  Variations (`⌥⌘V`) → **Shape** at **Wild** strength, click **Roll Again** a few times, and try
-  **Mutate Shape** in the Shape tab. *You should see* no solid-red tiles and no red main viewport,
-  with your camera framing staying steady. → `docs/features/studio.md`
+- [ ] **Camera-safe & visible Shape Variations / Mutate Shape:** load `Bioluminescent Cavern`, open
+  Variations (`⌥⌘V`) → **Shape** at **Wild** strength, click **Roll Again** a few times, and click
+  **Mutate Shape** repeatedly in the Shape tab. *You should see* no solid-red tiles, no red
+  viewport, and no stranded totally-black frames, with your camera framing staying steady.
+  → `docs/features/studio.md`
 
 ## Timeline and video
 

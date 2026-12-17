@@ -22,6 +22,12 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Visual hunting studio
 
+- [ ] **Studio Drawer resize & Your Presets Rename/Delete (step 52b):** drag the trailing edge of
+  the left Studio Drawer wider and narrower, double-click the divider to reset width, switch to
+  **Vary** (`⌥⌘V`) to verify auto-widening beside the live canvas, save a test user preset (`+`),
+  right-click it under **Your Presets** to test **Rename…** (including refusing a colliding name),
+  and right-click **Delete** to confirm the alert and verify the file lands in Finder's Trash.
+  → `docs/features/studio.md`
 - [ ] **Camera-safe & visible Shape Variations / Mutate Shape:** load `Bioluminescent Cavern`, open
   Variations (`⌥⌘V`) → **Shape** at **Wild** strength, click **Roll Again** a few times, and click
   **Mutate Shape** repeatedly in the Shape tab. *You should see* no solid-red tiles, no red

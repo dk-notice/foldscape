@@ -2,57 +2,94 @@
 
 ## What it does
 
-Tools for discovering fractals, palettes and lighting by eye without editing fold-plane equations:
+Tools for discovering fractals, palettes and lighting by eye without editing fold-plane equations,
+docked beside the live canvas inside a unified, resizable 4-tab **Studio Drawer** (`⌥⌘B`):
 
-- **Preset & Symmetry browser** (⌥⌘B): a collapsible left sidebar that shows every built-in and saved preset and all twelve Platonic symmetries as rendered thumbnails.
-- **3×3 Variations grid** (⌥⌘V) and **Scoped Mutate**: shows eight mutations around the current scene (Shape, Surface or Light at Gentle, Medium or Wild strength) so you can steer step by step, plus one-click Mutate controls at the top of the Shape, Surface and Light inspector tabs.
-- **Pin Snapshot strip** (⌘B): session bookmarks with rendered thumbnails to jump back to happy accidents anytime, pair any two into Mixer A/B, append to the Timeline, or save as a user preset.
-- **Shortcuts & Gestures popover** (⌘/): a quick reference from the toolbar's `?` button or Help menu.
+- **Presets:** rendered thumbnails grouped into **Museum Specimens** (the six morph-ready centered
+  specimens), **Macros & Environments**, and **Your Presets** (with right-click **Rename…** and
+  **Delete**).
+- **Forms:** all twelve Platonic symmetries rendered with your current colors, light and camera.
+- **Vary** (`⌥⌘V`): a live, docked 3×3 Variations grid showing eight camera-safe mutations around
+  the current scene (Shape, Surface or Light at Gentle, Medium or Wild strength) without blocking
+  the canvas with a modal sheet, paired with one-click **Mutate** controls at the top of the Shape,
+  Surface and Light inspector tabs.
+- **Pins** (`⌘B`): session bookmarks with a live count badge on the tab to jump back to happy
+  accidents anytime, pair two into Mixer A/B, append to the Timeline, or save as a user preset.
+- **Shortcuts & Gestures popover** (`⌘/`): a quick reference from the toolbar's `?` button or Help menu.
 
 ## How to use it
 
 Every toolbar button, menu command and shortcut is listed in [controls.md](../controls.md).
 
-- **Preset & Symmetry browser (⌥⌘B):** toggle from the toolbar or Studio → Show Preset & Symmetry Browser.
-  - **Presets tab:** click any card to load that preset (one undo step), or click its **B** badge (or right-click → Put in Mixer B) to load it into Mixer B instead. The **+** button saves the current picture as a preset.
-  - **Symmetries tab:** renders all twelve Platonic symmetry × center-place shapes (Icosahedral, Octahedral, Tetrahedral) using your current colors, lighting and camera. Click any tile to apply that symmetry as one undo step without disturbing your colors, light or view.
-- **3×3 Variations grid (⌥⌘V):** click the 3×3 icon in the Studio browser header or at the top of the Shape, Surface or Light tab, or choose Studio → Variations Grid…. Your current scene sits in the center surrounded by eight variations.
-  - Pick **Shape**, **Surface** or **Light** and **Gentle**, **Medium** or **Wild**, or click **Roll Again** for eight fresh neighbors.
-  - Click any surrounding tile to adopt it as one undo step and re-center the grid around it so you can steer visually. Use each tile's **Pin** or **B** button (or right-click menu) to bookmark a variation or send it to Mixer B without leaving the grid.
-- **Scoped Mutate:** at the top of the Shape, Surface and Light inspector tabs, choose **Gentle**, **Medium** or **Wild** and click **Mutate Shape**, **Mutate Surface** or **Mutate Light**. Each click changes only that tab's part of the scene as one undo step, leaving other tabs untouched (and keeping framing unless a fallback had to back the camera out or re-frame a shifted shape).
-- **Pin Snapshot strip (⌘B):** press ⌘B (or click the floating **Pin** pill at the bottom right of the picture) to pin the current on-screen picture (mix included) into a strip above the bottom bars.
-  - Click a pinned thumbnail to jump back to it (scene and camera, one undo step, keeping the open file's path).
-  - Use **B**, **+Key**, **Mix Last 2**, or right-click (**Mix A/B With**, **Add as Timeline Key**, **Save as Preset…**, **Remove**) to build morphs and timeline loops from pinned snapshots.
-- **Shortcuts & Gestures (⌘/):** click `?` in the toolbar or choose Help → Shortcuts & Gestures to view all viewport gestures, slider tips and menu shortcuts.
+- **Studio Drawer (`⌥⌘B`):** toggle from the toolbar or **Studio → Show / Hide Studio Drawer**.
+  Drag its trailing divider (`220–480 pt`, default `256 pt`, remembered across launches) to resize,
+  or double-click the divider to reset width. Switching to **Vary** automatically widens the drawer
+  to `336 pt` (unless you already dragged wider; capped at `340 pt` on compact windows under
+  `1050 pt`) so the 3×3 grid sits comfortably beside the live canvas.
+  - **Presets tab:** click any card to load that preset (one undo step), or click its **B** badge
+    (or right-click → **Put in Mixer B**) to load it into Mixer B instead. Click **+** to save the
+    current picture as a user preset. Right-click any tile under **Your Presets** to **Rename…**
+    (refuses name collisions with an alert) or **Delete** (confirms, then moves the preset to the
+    Trash).
+  - **Forms tab:** renders all twelve Platonic symmetry × center-place shapes (Icosahedral,
+    Octahedral, Tetrahedral) using your current colors, lighting and camera. Click any tile to apply
+    that symmetry as one undo step without disturbing your colors, light or view.
+  - **Vary tab (`⌥⌘V`):** click **Vary** in the Studio Drawer, press `⌥⌘V`, choose **Studio →
+    Variations Grid**, or click the 3×3 icon at the top of the Shape, Surface or Light inspector
+    tab. Your current scene sits in the center surrounded by eight variations.
+    - Pick **Shape**, **Surface** or **Light** and **Gentle**, **Medium** or **Wild**, or click
+      **Roll Again** for eight fresh neighbors (and **Undo** to step back).
+    - Click any surrounding tile to adopt it as one undo step and re-center the grid around it so
+      you can steer visually. Use each tile's **Pin** or **B** button (or right-click menu) to
+      bookmark a variation or send it to Mixer B without leaving the grid.
+  - **Pins tab (`⌘B`):** press `⌘B` or click the floating **Pin** pill at the bottom right of the
+    picture to bookmark the current on-screen picture (mix included) without leaving your current
+    Studio tab; the **Pins** tab shows a live count badge.
+    - Click a pinned card to jump back to it (scene and camera, one undo step, keeping the open
+      file's path).
+    - Use **Mix Last 2**, **To Timeline** (appends every pin sequentially as Timeline keys in one
+      undo step), **+ Pin**, **Clear**, per-card **→ B** / **+Key** / **Save Preset** / **×**, or
+      right-click (**Mix A/B With**, **Add as Timeline Key**, **Save as Preset…**, **Remove**).
+- **Scoped Mutate:** at the top of the Shape, Surface and Light inspector tabs, choose **Gentle**,
+  **Medium** or **Wild** and click **Mutate Shape**, **Mutate Surface** or **Mutate Light**. Each
+  click changes only that tab's part of the scene as one undo step, leaving other tabs untouched
+  (and keeping framing unless a fallback had to back the camera out or re-frame a shifted shape).
+- **Shortcuts & Gestures (`⌘/`):** click `?` in the toolbar or choose **Help → Shortcuts & Gestures**
+  to view all viewport gestures, slider tips and menu shortcuts.
 
 ## How it works
 
-**Background thumbnail renderer (`ThumbnailRenderer`).** Created inside `MetalViewport` so it shares the window's `Renderer` and its compiled pipelines (keeping the rule that only `MetalViewport` owns renderer objects). Thumbnails default to `112 × 84` at 12 samples (`160 × 120` in the Variations grid, `84 × 63` in the Snapshot strip). Requests run one at a time in 4-sample GPU chunks, compile uncached pipelines off the main thread first (`Renderer.ensurePipeline`), yield automatically while the viewport is orbiting/previewing, playing the timeline or running a final or video render, cancel immediately when a view scrolls off-screen or closes, reuse a single pair of small scratch textures (~188 KB at default size), and cache up to 160 `CGImage` results in an LRU cache.
+**Background thumbnail renderer (`ThumbnailRenderer`).** Created inside `MetalViewport` so it shares the window's `Renderer` and its compiled pipelines (keeping the rule that only `MetalViewport` owns renderer objects). Thumbnails default to `112 × 84` at 12 samples (`160 × 120` in the docked 3×3 Vary grid). Requests run one at a time in 4-sample GPU chunks, compile uncached pipelines off the main thread first (`Renderer.ensurePipeline`), yield automatically while the viewport is orbiting/previewing, playing the timeline or running a final or video render, cancel immediately when a view scrolls off-screen or closes, reuse a single pair of small scratch textures (~188 KB at default size), and cache up to 160 `CGImage` results in an LRU cache.
 
 **Deterministic scoped mutations (`Mutation`).** Pure-Swift model logic (`nonisolated`, seeded SplitMix64 generator, no Metal or SwiftUI), paired with GPU camera-safety probing in `Renderer+CameraProbes.swift`:
 - **Shape:** nudges scale, fold-plane offsets (and plane angles on Medium/Wild), center (re-folded into the wedge when the starting center sat inside it, so shapes stay solid), pre/post-transform rotations, base-shape size, and active box/sphere fold radii. Never changes colors or light. Before presenting Shape variations or applying **Mutate Shape**, `Renderer+CameraProbes` probes each candidate with a 16 × 12 `.focusProbe` grid (plus up to 4 cardinal thin-lens rim passes when depth of field is on) so no tile or viewport either starts inside the solid (`MarchEnd::startedInside`, solid red) or vanishes/drifts out of view (blank/black on dark-sky presets; requires at least `min(12, max(4, baseHits / 2))` hits of 192 rays). `safeShapeMutation` / `safeShapeVariations` try up to 8 deterministic seeds at the chosen strength, then (on Medium/Wild) up to 4 Gentle seeds so camera framing stays untouched whenever a usable candidate exists; only if all attempts fail does it fall back to `Renderer.getOut(scene:)` (when trapped inside) or `Renderer.frameShape` (when shifted out of frame) and move the camera along with the picked tile or **Mutate Shape** result—or return `nil` rather than stranding **Mutate Shape** on an empty scene.
 - **Surface:** rotates palette hues coherently in Oklab (`Oklab.swift`) with subtle chroma and lightness variation, nudges gradient offset/repeat, fold detail/blend, roughness, active metal/coat, and active emission levels (and may switch structural gradient sources on Wild).
 - **Light:** nudges sun azimuth, elevation, size, brightness, sky brightness, coherent sun/sky color tint in Oklab, and any existing extra lights.
 
-**Ephemeral session snapshots (`Snapshot`).** Stored in `AppState.snapshots` for the current session only—not written into `.foldscape` files (`SceneDocument` stays unchanged)—so pinning never pollutes saved files or undo history. Loading a snapshot, pairing two snapshots into Mixer A/B (`sendSnapshotsToMixer`), or appending one to the Timeline (`addSnapshotToTimeline`) each commit as one undo step.
+**Ephemeral session snapshots (`Snapshot`).** Stored in `AppState.snapshots` for the current session only—not written into `.foldscape` files (`SceneDocument` stays unchanged)—so pinning never pollutes saved files or undo history. Loading a snapshot, pairing two snapshots into Mixer A/B (`sendSnapshotsToMixer`), appending one to the Timeline (`addSnapshotToTimeline`), or appending all pins sequentially (`addAllSnapshotsToTimeline`) each commit as one undo step.
+
+**Resizable drawer without frame-rate observation writes.** While dragging the drawer's trailing divider, `StudioBrowser` keeps the live drag width in local `@State` and commits to `AppState.studioDrawerWidth` (persisted in `UserDefaults`) only when the drag ends, so resizing never invalidates unrelated window views per pixel.
 
 ## Files
 
-- Model: `Foldscape/Model/Mutation.swift`, `Foldscape/Model/Snapshot.swift`.
+- Model: `Foldscape/Model/Mutation.swift`, `Foldscape/Model/Snapshot.swift`, `Foldscape/Model/PresetLibrary.swift` (`museumSpecimenNames`, `renameUserPreset`, `deleteUserPreset`).
 - Renderer: `Foldscape/Renderer/ThumbnailRenderer.swift`, `Renderer.swift` (`ensurePipeline(for:)`), `Renderer+CameraProbes.swift` (`isCameraInside(scene:)`, `safeShapeMutation`, `safeShapeVariations`).
-- Interface: `Foldscape/UI/SceneThumbnail.swift`, `StudioBrowser.swift`, `VariationsSheet.swift`, `SnapshotStrip.swift`, `ShortcutsPopover.swift`, `AppState+Studio.swift`, `MetalViewport.swift`, `ContentView.swift`, `Inspector.swift`, `FoldscapeApp.swift`.
+- Interface: `Foldscape/UI/SceneThumbnail.swift`, `StudioBrowser.swift`, `StudioVaryView.swift`, `StudioPinsView.swift`, `PresetsMenu.swift`, `ShortcutsPopover.swift`, `AppState+Studio.swift`, `MetalViewport.swift`, `ContentView.swift`, `Inspector.swift`, `FoldscapeApp.swift`.
 
 ## How it was checked
 
 - `ThumbnailRendererTests`: renders a `112 × 84` default thumbnail and hits the LRU cache on repeat; cancelled requests return nil without blocking subsequent renders; concurrent requests serialize and cancel cleanly mid-queue.
 - `MutationTests`: Shape, Surface and Light mutations stay strictly within their own part and keep every value clamped; gentle Shape mutations keep the scaling center inside its folded wedge; `Mutation.variations` returns 8 distinct deterministic scenes per seed; Mutate and Pick Variation are each one undo step. On the GPU: `safeShapeVariations` avoids a known `Bioluminescent Cavern` Wild collision and keeps every tile visible without moving the camera; chaining 25 consecutive Wild `safeShapeMutation` steps on `Bioluminescent Cavern` stays outside and visible (no empty black scenes); `safeShapeMutation` returns `nil` on a completely empty fractal rather than stranding **Mutate Shape**; `safeShapeMutation` falls back to `getOut` when the camera starts already trapped inside a solid (and `applyVariation` moves the camera with it while recording one undo step for the fractal change); wired `mutate(.shape)` avoids a colliding seed in one undo step; `isCameraInside` catches thin-lens rim overlap when depth of field is on.
-- `StudioTests`: Pin Snapshot captures the current mixed picture and reloads in one undo step without clearing `fileURL`; sending two snapshots to Mixer A/B and appending snapshots to the Timeline each take one undo step; Shuffle B nudges Mix from 0 % to 50 % and avoids repeating B; beginning a slider drag while playing auto-pauses playback and records one undo step.
+- `StudioTests`: Pin Snapshot captures the current mixed picture and reloads in one undo step without clearing `fileURL`; sending two snapshots to Mixer A/B, appending one snapshot to the Timeline, and appending every pinned snapshot sequentially (`addAllSnapshotsToTimeline`) each take one undo step; `openVariations` and `closeVariations` drive the docked `Vary` tab and restore prior drawer state (including compact-window Inspector exclusion); Shuffle B nudges Mix from 0 % to 50 % and avoids repeating B; beginning a slider drag while playing auto-pauses playback and records one undo step.
+- `WorkspaceModeTests`: drawer width defaults (`256 pt`), clamping (`220...480 pt`), persistence across launches, auto-widening to `336 pt` on `Vary`, preserving wider user widths, and compact-window `340 pt` cap.
+- `PresetLibraryTests`: curated museum-specimen grouping coverage, user-preset rename (including slash cleanup and case-only rename), collision refusal keeping both presets untouched, and Move to Trash deletion.
 - `InspectorCheckboxTests`, `InspectorHelpTests`: the inspector's Mutate and Variations buttons go through `FileMenu.afterEditing` and every row keeps its tooltip.
-- Checked by hand (`v2.0`, 2026-12-16): Preset & Symmetry browser thumbnails while orbiting, 3×3 Variations grid, Pin Snapshot strip (`⌘B`), `Mix Last 2`, `+Key`, and `?` Shortcuts popover (`⌘/`) all worked as described.
+- Verified live via `--control` + `scripts/control.sh capture-window` across all four Studio Drawer tabs (`Presets`, `Forms`, `Vary`, `Pins`), empty and populated Pins, GPU-probed Shape and Surface Variations, and window sizes `1440×930`, `1100×760`, and `900×650` (one-off, step 52b).
+- Checked by hand (`v2.0`, 2026-12-16): thumbnail browsing while orbiting, 3×3 Variations, Pin Snapshot (`⌘B`), `Mix Last 2`, `+Key`, and `?` Shortcuts popover (`⌘/`) worked as described.
 
 ## Not checked
 
-- Live-window spot-check of camera-safe Shape Variations and Mutate Shape after the fix (listed in [hand-checks.md](../hand-checks.md)).
+- Live-window spot-check of camera-safe Shape Variations and Mutate Shape, dragging the Studio Drawer resize handle, and right-clicking a user preset to test Rename… / Delete (listed in [hand-checks.md](../hand-checks.md)).
 
 ## Known limits
 
@@ -64,5 +101,6 @@ Every toolbar button, menu command and shortcut is listed in [controls.md](../co
 
 - **Background `ThumbnailRenderer` owned by `MetalViewport`, reusing one scratch texture pair** (step 51a). Sharing the window's `Renderer` reuses compiled Metal pipelines without breaking the architecture rule that only `MetalViewport` creates renderer objects; compiling uncached pipelines off the main thread (`ensurePipeline`) and yielding during viewport preview prevents orbiting hitches. Reusing one scratch pair keeps VRAM bounded (~188 KB) regardless of how many presets or variations are browsed.
 - **Snapshots are ephemeral session state in `AppState`, not a saved document part** (step 51a). Bookmarks are working breadcrumbs during exploration; keeping them out of `SceneDocument` avoids bloating `.foldscape` files and keeps Undo focused on scene edits. Anything worth keeping permanently can be promoted to a user preset or a Timeline key in one click.
-- **Left-hand collapsible browser, open by default in Explore mode** (step 51a, updated step 52a). Matches macOS's choose-on-the-left, edit-on-the-right convention (`docs/features/inspector.md`, Decisions); `Explore` mode opens it alongside the Mixer while `Edit` and `Animate` hide it for full viewport width, and narrow windows (`< 1050 pt`) auto-close the opposite side panel when opening Studio or Inspector.
+- **Unified, resizable 4-tab docked Studio Drawer instead of modal sheets or stacked bottom strips** (step 52b; owner, 2026-12-17). Consolidating Presets, Forms, Variations, and Pins on the left keeps every discovery workflow non-modal beside the live canvas—eliminating the fixed `.sheet` Variations modal that covered the picture and the bottom `SnapshotStrip` that stole vertical height above the Mixer/Timeline. Auto-widening to `336 pt` on `Vary` gives the 3×3 grid comfortable breathing room without crowding browsing tabs, while compact windows (`< 1050 pt`) auto-close the opposite side panel so the viewport stays unobstructed.
+- **In-app user-preset Rename refuses collisions and Delete confirms before Moving to Trash** (step 52b; owner, 2026-12-17). Refusing a colliding rename with an alert prevents silent overwrites of saved looks, and confirming before `FileManager.trashItem` gives double safety while keeping deleted presets recoverable from Finder's Trash.
 - **Re-roll colliding or vanished shape mutations via 16 × 12 GPU probes before falling back to `getOut` / `frameShape`** (bug fix after `v2.0`). Calling `Renderer.getOut(scene:)` on every collision costs ~240,000 rays per tile and pulls the camera outside the entire shape (1.1 × its measured reach), disrupting close-up and interior framing; checking only `startedInside` with a 1×1 ray still allowed mutations that vanished or left the camera view to turn dark-sky presets solid black. Probing a 16 × 12 `.focusProbe` grid (plus up to 4 cardinal lens-rim passes when aperture > 0) reuses the exact shader formula in under a millisecond, rejects both inside-solid and empty/off-screen candidates across up to 8 primary attempts (plus up to 4 Gentle retries on Medium/Wild), and reserves `getOut` / `frameShape` for last-resort recovery.

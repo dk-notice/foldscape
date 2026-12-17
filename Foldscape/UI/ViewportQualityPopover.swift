@@ -7,10 +7,11 @@ import SwiftUI
 struct ViewportQualityPopover: View {
     @Bindable var state: AppState
 
-    /// Compact summary label for the toolbar pill, e.g. "256 · Denoise" or "Normals · 256".
-    static func summary(view: DebugView, samples: Int, denoise: Bool, compact: Bool) -> String {
+    /// Compact summary label for the toolbar pill, e.g. "256 · Denoise", "1024 · Raw", or the
+    /// active debug view's name (debug views always render 1 sample).
+    static func summary(view: DebugView, samples: Int, denoise: Bool, compact: Bool = false) -> String {
         if view != .shaded {
-            return compact ? view.name : "\(view.name) · \(samples)"
+            return view.name
         }
         if compact { return "\(samples)" }
         return denoise ? "\(samples) · Denoise" : "\(samples) · Raw"

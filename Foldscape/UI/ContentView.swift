@@ -21,11 +21,16 @@ struct ContentView: View {
             }
             VStack(spacing: 0) {
                 MetalViewport(state: state)
-                    .overlay(alignment: .bottomLeading) { DebugViewKey(view: state.debugView, progress: state.renderProgress) }
-                    .overlay(alignment: .bottomTrailing) {
-                        HStack(spacing: 8) {
-                            MixLabel(state: state)
+                    // Single bottom HUD row prevents the status pill and Mix/Pin pills from ever
+                    // colliding on compact windows (e.g. 900×650).
+                    .overlay(alignment: .bottom) {
+                        HStack(alignment: .bottom, spacing: 8) {
+                            DebugViewKey(view: state.debugView, progress: state.renderProgress,
+                                         compact: state.isCompactWindow)
+                            Spacer(minLength: 4)
+                            MixLabel(state: state, compact: state.isCompactWindow)
                             PinSnapshotPill(state: state)
+                                .fixedSize()
                         }
                         .padding(10)
                     }
@@ -121,37 +126,41 @@ struct ContentView: View {
             .help("Switch workspace layout: Explore (Studio + Mixer), Edit (Inspector), or Animate (Inspector + Timeline). Shortcuts: ⌃⌘1–⌃⌘3.")
         }
 
-        ToolbarItemGroup(placement: .primaryAction) {
+        ToolbarItem(placement: .primaryAction) {
+            let qualityLabel = ViewportQualityPopover.summary(
+                view: state.debugView,
+                samples: state.sampleTarget,
+                denoise: state.denoise
+            )
             Button {
                 state.showsViewportQuality.toggle()
             } label: {
                 HStack(spacing: 4) {
-                    Text(ViewportQualityPopover.summary(
-                        view: state.debugView,
-                        samples: state.sampleTarget,
-                        denoise: state.denoise,
-                        compact: state.isCompactWindow
-                    ))
-                    .font(.system(.caption, design: .monospaced).weight(.medium))
+                    ZStack {
+                        // Reserve steady width so macOS NSToolbar never truncates or shifts the pill.
+                        Text("1024 · Denoise").hidden()
+                        Text(qualityLabel)
+                    }
+                    .font(.system(.callout, design: .monospaced).weight(.medium))
                     .monospacedDigit()
+                    .lineLimit(1)
                     Image(systemName: "chevron.down")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, 4)
+                .padding(.horizontal, 6)
             }
             .popover(isPresented: $state.showsViewportQuality, arrowEdge: .bottom) {
                 ViewportQualityPopover(state: state)
             }
             .help("Viewport Quality: debug view, sample target, MetalFX Denoise, and HDR Highlights.")
             .accessibilityLabel("Viewport Quality")
-            .accessibilityValue(ViewportQualityPopover.summary(
-                view: state.debugView,
-                samples: state.sampleTarget,
-                denoise: state.denoise,
-                compact: false
-            ))
+            .accessibilityValue(qualityLabel)
+        }
 
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+
+        ToolbarItemGroup(placement: .primaryAction) {
             Button { state.showsFinalRenderDialog = true } label: {
                 Label("Render…", systemImage: "camera.aperture")
             }

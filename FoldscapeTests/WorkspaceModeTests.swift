@@ -94,7 +94,7 @@ struct WorkspaceModeTests {
         #expect(ViewportQualityPopover.summary(view: .shaded, samples: 256, denoise: true, compact: false) == "256 · Denoise")
         #expect(ViewportQualityPopover.summary(view: .shaded, samples: 1024, denoise: false, compact: false) == "1024 · Raw")
         #expect(ViewportQualityPopover.summary(view: .shaded, samples: 256, denoise: true, compact: true) == "256")
-        #expect(ViewportQualityPopover.summary(view: .normals, samples: 256, denoise: true, compact: false) == "Normals · 256")
+        #expect(ViewportQualityPopover.summary(view: .normals, samples: 256, denoise: true, compact: false) == "Normals")
         #expect(ViewportQualityPopover.summary(view: .normals, samples: 256, denoise: true, compact: true) == "Normals")
     }
 }

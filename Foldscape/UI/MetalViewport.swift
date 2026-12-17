@@ -47,6 +47,12 @@ struct MetalViewport: NSViewRepresentable {
         state.measureFraming = { [renderer] scene, aspect in await renderer.frameShape(scene: scene, aspect: aspect) }
         state.measureGetOut = { [renderer] scene in await renderer.getOut(scene: scene) }
         state.measureLowestPoint = { [renderer] scene in await renderer.lowestPoint(scene: scene) }
+        state.resolveShapeMutation = { [renderer] scene, strength, seed in
+            await renderer.safeShapeMutation(of: scene, strength: strength, seed: seed)
+        }
+        state.resolveShapeVariations = { [renderer] scene, strength, baseSeed, count in
+            await renderer.safeShapeVariations(of: scene, strength: strength, baseSeed: baseSeed, count: count)
+        }
         let thumbnails = ThumbnailRenderer(renderer: renderer) { [state] in
             state.renderProgress.isFollowingTheMouse || state.isPlaying || state.isRendering
         }

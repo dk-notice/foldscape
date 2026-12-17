@@ -100,4 +100,148 @@ struct MutationTests {
         undo.undo()
         #expect(state.scene == original)
     }
+
+    /// Reproduces the v2.0 red-tile bug on a real preset: raw Wild shape variation slot 6 on
+    /// Bioluminescent Cavern expands past the camera (`startedInside`), while `safeShapeVariations`
+    /// re-rolls to 8 distinct outside shapes without moving the camera.
+    @MainActor
+    @Test func safeShapeVariationsAvoidsCameraInsideWithoutMovingCamera() async throws {
+        let renderer = ReferenceImageTests.renderer
+        let base = try SceneModel.builtInPreset("Bioluminescent Cavern")
+        try #require(await renderer.isCameraInside(scene: base) == false)
+
+        // Confirm the raw unprobed variation actually reproduces the inside-fractal condition.
+        let raw = Mutation.variations(of: base, scope: .shape, strength: .wild, baseSeed: 1)
+        try #require(await renderer.isCameraInside(scene: raw[6]) == true)
+
+        let safe = try #require(await renderer.safeShapeVariations(of: base, strength: .wild, baseSeed: 1, count: 8))
+        #expect(safe.count == 8)
+        for i in 0..<safe.count {
+            #expect(await renderer.isCameraInside(scene: safe[i]) == false, "slot \(i) landed inside fractal")
+            #expect(safe[i].camera == base.camera, "slot \(i) moved camera unnecessarily")
+            #expect(safe[i].fractal != base.fractal)
+            for j in (i + 1)..<safe.count {
+                #expect(safe[i].fractal != safe[j].fractal)
+            }
+        }
+    }
+
+    /// Last-resort fallback: when the camera is already deep inside the solid (every shape retry
+    /// still encloses it), `safeShapeMutation` backs the camera out via `getOut`, and adopting that
+    /// variation moves the camera with it while recording one undo step for the fractal change.
+    @MainActor
+    @Test func safeShapeMutationBacksOutCameraWhenAlreadyInsideSolid() async throws {
+        let renderer = ReferenceImageTests.renderer
+        let insideCamera = OrbitCamera(target: .zero, distance: 0.05, yaw: 30, pitch: 15, fieldOfView: 42)
+        let trapped = SceneModel(camera: insideCamera, fractal: FurnaceTests.box)
+        try #require(await renderer.isCameraInside(scene: trapped) == true)
+
+        let safe = try #require(await renderer.safeShapeMutation(of: trapped, strength: .gentle, seed: 17))
+        #expect(await renderer.isCameraInside(scene: safe) == false)
+        #expect(safe.camera != trapped.camera)
+        #expect(safe.camera.target == .zero)
+
+        let state = AppState.forTests()
+        let undo = UndoManager.groupedByHand()
+        state.undoManager = undo
+        state.load(trapped, from: nil, actionName: "Load Trapped", countsAsSaved: true)
+
+        undo.asOneEvent { state.applyVariation(safe, scope: .shape) }
+        #expect(state.scene.fractal == safe.fractal)
+        #expect(state.scene.camera == safe.camera)
+        #expect(undo.undoActionName == "Pick Shape Variation")
+
+        undo.undo()
+        #expect(state.scene.fractal == trapped.fractal)
+    }
+
+    /// Inspector "Mutate Shape" uses the same safe-shape resolver when wired by `MetalViewport`,
+    /// re-rolling away from a colliding seed without moving the camera in one undo step.
+    @MainActor
+    @Test func wiredMutateShapeAvoidsCameraInsideInOneUndoStep() async throws {
+        let renderer = ReferenceImageTests.renderer
+        let base = try SceneModel.builtInPreset("Bioluminescent Cavern")
+        let collidingSeed = Mutation.variationSeed(baseSeed: 1, slot: 6)
+        try #require(await renderer.isCameraInside(scene: Mutation.apply(.shape, strength: .wild, to: base, seed: collidingSeed)) == true)
+
+        let state = AppState.forTests()
+        let undo = UndoManager.groupedByHand()
+        state.undoManager = undo
+        state.load(base, from: nil, actionName: "Load Preset", countsAsSaved: true)
+        state.resolveShapeMutation = { scene, strength, seed in
+            await renderer.safeShapeMutation(of: scene, strength: strength, seed: seed)
+        }
+
+        state.mutate(.shape, strength: .wild, seed: collidingSeed)
+        await state.shapeMutationTask?.value
+
+        #expect(state.scene.fractal != base.fractal)
+        #expect(state.scene.camera == base.camera)
+        #expect(await renderer.isCameraInside(scene: state.scene) == false)
+        #expect(undo.undoActionName == "Mutate Shape")
+
+        undo.undo()
+        #expect(state.scene.fractal == base.fractal)
+    }
+
+    /// When depth of field is on, a camera barely outside a face whose lens disc clips into the
+    /// fractal is also caught as inside so DoF tiles don't tint red.
+    @MainActor
+    @Test func isCameraInsideDetectsDepthOfFieldLensOverlap() async throws {
+        let renderer = ReferenceImageTests.renderer
+        // Box spans [-1, 1]³; camera sits at x = 1.02 looking along -z, so `-right` reaches into x < 1.
+        let edgeCamera = OrbitCamera(target: [1.02, 0, -1], distance: 1.0, yaw: 0, pitch: 0, fieldOfView: 42)
+        var sharp = SceneModel(camera: edgeCamera, fractal: FurnaceTests.box)
+        sharp.lens.aperture = 0
+        #expect(await renderer.isCameraInside(scene: sharp) == false)
+
+        var shallowDoF = sharp
+        shallowDoF.lens.aperture = 0.05  // lensRadius = 0.05 > 0.02 gap to the box face
+        #expect(await renderer.isCameraInside(scene: shallowDoF) == true)
+    }
+
+    /// A shape variation with a `getOut` camera fallback between Camera timeline keys stays one
+    /// undo step with its own action name across Undo and Redo, and starting a slider drag cancels
+    /// an in-flight `mutate(.shape)` probe so it cannot leak into the drag's undo group.
+    @MainActor
+    @Test func shapeMutationHandlesTimelineCameraFallbackAndMidDragCancel() async {
+        let state = AppState.forTests()
+        let undo = UndoManager.groupedByHand()
+        state.undoManager = undo
+
+        // Build a two-key timeline and park the cursor between keys.
+        state.addKey()
+        state.currentTime = 2
+        state.set(\.fractal.scale, to: 2.2, actionName: "Key 2")
+        state.scene.camera.yaw = 45
+        state.addKey()
+        state.currentTime = 1
+
+        var fallbackVariant = state.scene
+        fallbackVariant.fractal.scale = 1.9
+        fallbackVariant.camera.distance = 8.0
+
+        undo.asOneEvent { state.applyVariation(fallbackVariant, scope: .shape) }
+        #expect(state.scene.fractal.scale == 1.9)
+        #expect(state.scene.camera.distance == 8.0)
+        #expect(undo.undoActionName == "Pick Shape Variation")
+
+        undo.undo()
+        #expect(state.scene.fractal.scale != 1.9)
+        undo.redo()
+        #expect(state.scene.fractal.scale == 1.9)
+        #expect(undo.undoActionName == "Pick Shape Variation")
+
+        // Starting a slider drag while `mutate(.shape)` is awaiting cancels the probe.
+        let beforeScale = state.scene.fractal.scale
+        state.resolveShapeMutation = { scene, strength, seed in
+            await Task.yield()
+            return Mutation.apply(.shape, strength: strength, to: scene, seed: seed)
+        }
+        state.mutate(.shape, strength: .wild, seed: 99)
+        state.beginEditDrag()
+        await state.shapeMutationTask?.value
+        state.endEditDrag(actionName: "Drag")
+        #expect(state.scene.fractal.scale == beforeScale)
+    }
 }

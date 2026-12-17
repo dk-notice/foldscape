@@ -5,12 +5,37 @@ import Foundation
 extension AppState {
     // MARK: Scoped Mutate & Variations
 
+    /// Cancels any in-flight camera-safe `Mutate Shape` probe so an older result can never land
+    /// after another edit, drag, undo, scrub, or scene load.
+    func cancelShapeMutation() {
+        shapeMutationTask?.cancel()
+    }
+
     /// Mutates one scope (Shape, Surface, or Light) at the chosen strength as one undo step.
+    /// For `.shape`, when the renderer's camera-safety probe is wired, probes and re-rolls so the
+    /// mutated fractal doesn't engulf the camera (backing the camera out only as a last resort).
     func mutate(_ scope: Mutation.Scope, strength: Mutation.Strength? = nil, seed: UInt64? = nil) {
         // Pause first so `scene` reads the frame currently shown on screen rather than the old cursor.
         pause()
         let strength = strength ?? mutationStrength
         let nextSeed = seed ?? nextStudioSeed()
+        if scope == .shape, let resolveShapeMutation {
+            cancelShapeMutation()
+            let base = scene
+            let baseTime = currentTime
+            let baseFile = fileURL
+            shapeMutationTask = Task {
+                guard let safe = await resolveShapeMutation(base, strength, nextSeed), !Task.isCancelled else {
+                    return
+                }
+                guard !isPlaying, !isEditingDrag, fileURL == baseFile,
+                      Timeline.isSameMoment(currentTime, baseTime),
+                      scene.fractal == base.fractal, scene.placement == base.placement,
+                      scene.camera == base.camera, scene.lens == base.lens else { return }
+                applyMutatedScene(safe, scope: .shape, actionName: scope.actionName)
+            }
+            return
+        }
         let mutated = Mutation.apply(scope, strength: strength, to: scene, seed: nextSeed)
         applyMutatedScene(mutated, scope: scope, actionName: scope.actionName)
     }
@@ -18,23 +43,39 @@ extension AppState {
     /// Applies a Platonic symmetry to the current fractal as one undo step, pausing playback first.
     func applySymmetry(_ symmetry: Symmetry, centreAt place: Symmetry.CentrePlace) {
         pause()
+        cancelShapeMutation()
         set(\.fractal, to: scene.fractal.withSymmetry(symmetry, centreAt: place),
             actionName: "Set \(symmetry.name) Symmetry")
     }
 
-    /// Applies a scene picked from the 3×3 Variations grid as one undo step, preserving the camera.
+    /// Applies a scene picked from the 3×3 Variations grid as one undo step, preserving the camera
+    /// unless a last-resort `getOut` fallback had to back it out of the solid.
     func applyVariation(_ variant: SceneModel, scope: Mutation.Scope) {
+        cancelShapeMutation()
         applyMutatedScene(variant, scope: scope, actionName: "Pick \(scope.name) Variation")
     }
 
     private func applyMutatedScene(_ mutated: SceneModel, scope: Mutation.Scope, actionName: String) {
+        pause()
+        var edited = scene
         switch scope {
         case .shape:
-            set(\.fractal, to: mutated.fractal, actionName: actionName)
+            edited.fractal = mutated.fractal
+            if mutated.camera != scene.camera { edited.camera = mutated.camera }
         case .surface:
-            set(\.material, to: mutated.material, actionName: actionName)
+            edited.material = mutated.material
         case .light:
-            set(\.lighting, to: mutated.lighting, actionName: actionName)
+            edited.lighting = mutated.lighting
+        }
+        guard edited != scene else { return }
+        let movesCamera = edited.camera != scene.camera
+        inUndoGroup {
+            applyDocument(document.editing(edited, at: currentTime), actionName: actionName)
+            if movesCamera {
+                // `document.editing` already created any needed Camera key inside the single undo
+                // step above, so writing `scene.camera` updates the live view without a second undo.
+                self.scene.camera = edited.camera
+            }
         }
     }
 
@@ -90,6 +131,7 @@ extension AppState {
     func loadSnapshot(_ snapshot: Snapshot) {
         pause()
         cancelGroundProbe()
+        cancelShapeMutation()
         movingCamera = nil
         movingLighting = nil
         movingPlacement = nil
@@ -106,6 +148,7 @@ extension AppState {
     func sendSnapshotsToMixer(a: Snapshot, b: Snapshot) {
         pause()
         cancelGroundProbe()
+        cancelShapeMutation()
         movingCamera = nil
         movingLighting = nil
         movingPlacement = nil

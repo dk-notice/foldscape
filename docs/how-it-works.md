@@ -126,7 +126,7 @@ post as the look older files had, `forOlderFiles`), so any file opens.
 | `FinalRender`, `FinalImage` | Final renders, tile by tile, and their file formats. |
 | `ThumbnailRenderer` | Background 112 × 84 (12-sample) thumbnails for the Preset & Symmetry browser, Variations grid and Snapshot strip; yields while the viewport orbits or plays. |
 | `Renderer+SurfaceProbe` | The surface point under the pointer (focus, ⌘-double-click, scrolling towards it). |
-| `Renderer+CameraProbes` | Small pictures of the shape alone: how big it looks from a direction and how far it reaches (Frame Shape, Get Out), its lowest point (the ground). |
+| `Renderer+CameraProbes` | Small pictures of the shape alone: how big it looks from a direction and how far it reaches (Frame Shape, Get Out), its lowest point (the ground), and whether the camera starts inside the fractal (camera-safe shape mutations and variations). |
 | `XUniforms+X` | Turn model parts into the structs the GPU reads. |
 | `MTLDevice+Texture2D`, `RenderProgress`, `OrbitBenchmark` | Textures; the progress it reports; a frame-rate benchmark ([howto.md](howto.md)). |
 
@@ -143,7 +143,7 @@ post as the look older files had, `forOlderFiles`), so any file opens.
 | `FinalRender*`, `VideoRender*`, `RenderStrip`, `RenderText`, `MovieWriter` | Render dialogs and progress strips; joining frames into a movie with AVFoundation. |
 
 `MetalViewport` feeds the window's renderer a snapshot each frame and hands out closures for one-off
-jobs: a final render (to `AppState`), background thumbnails (to `AppState`), the Frame Shape, Get Out and lowest-point measurements (to
+jobs: a final render (to `AppState`), background thumbnails (to `AppState`), the Frame Shape, Get Out, lowest-point, and camera-safe shape mutation probes (to
 `AppState`), and the surface probe (to `ViewportView`). Nothing else touches the renderer.
 
 ## Shaders

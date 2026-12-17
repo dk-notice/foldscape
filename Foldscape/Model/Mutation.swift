@@ -48,10 +48,25 @@ nonisolated enum Mutation {
     static func variations(of scene: SceneModel, scope: Scope, strength: Strength,
                            baseSeed: UInt64, count: Int = 8) -> [SceneModel] {
         (0..<max(count, 0)).map { index in
-            // Mix index with SplitMix64 golden-ratio constant so adjacent tiles explore independent axes.
-            let seed = baseSeed &+ UInt64(index + 1) &* 0x9E37_79B9_7F4A_7C15
+            let seed = variationSeed(baseSeed: baseSeed, slot: index)
             return apply(scope, strength: strength, to: scene, seed: seed)
         }
+    }
+
+    /// Deterministic seed for tile `slot` and retry `attempt`. `attempt == 0` is the primary slot
+    /// seed; retries mix in an independent SplitMix64 constant so slots explore disjoint candidates.
+    static func variationSeed(baseSeed: UInt64, slot: Int, attempt: Int = 0) -> UInt64 {
+        // Mix index with SplitMix64 golden-ratio constant so adjacent tiles explore independent axes.
+        let slotSeed = baseSeed &+ UInt64(slot + 1) &* 0x9E37_79B9_7F4A_7C15
+        return retrySeed(for: slotSeed, attempt: attempt)
+    }
+
+    /// Deterministic retry seed derived from `seed` for camera-safe shape re-rolls.
+    /// `attempt == 0` returns `seed` unchanged.
+    static func retrySeed(for seed: UInt64, attempt: Int) -> UInt64 {
+        guard attempt > 0 else { return seed }
+        let mixed = seed ^ (UInt64(attempt) &* 0xBF58_476D_1CE4_E5B9)
+        return mixed ^ (mixed >> 30)
     }
 
     /// Returns a mutated copy of `scene` modifying only `scope` at `strength`, using `seed`.

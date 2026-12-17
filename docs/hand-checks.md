@@ -11,6 +11,13 @@ the same commit.
 
 When a step leaves something that only a person can check, it adds an item here, under its area.
 
+## Visual hunting studio
+
+- [ ] **Camera-safe Shape Variations & Mutate Shape:** load `Bioluminescent Cavern`, open
+  Variations (`⌥⌘V`) → **Shape** at **Wild** strength, click **Roll Again** a few times, and try
+  **Mutate Shape** in the Shape tab. *You should see* no solid-red tiles and no red main viewport,
+  with your camera framing staying steady. → `docs/features/studio.md`
+
 ## Timeline and video
 
 - [ ] *(Optional, hard to set up)* **Low disk space**: rendering a video to a nearly full disk

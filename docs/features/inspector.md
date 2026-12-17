@@ -90,6 +90,7 @@ All in `Foldscape/UI/`:
   `Lighting.withDefaults(_:)` (`Lighting+Sections.swift`).
 - `InspectorTab.swift` (the four tabs and the remembered one), `InspectorSection.swift` (a heading
   with its Reset), `InspectorRow.swift` (the label column).
+- `WorkspaceMode.swift`, `ViewportQualityPopover.swift`, `ViewportHUD.swift`, `ContentView.swift`: workspace modes (`Explore | Edit | Animate`), Darkroom/System appearance, the collapsed Viewport Quality popover, floating Move and Pin HUD pills, and compact-window (`< 1050 pt`) side-panel mutual exclusion.
 - `SliderRow.swift`, `SliderBar.swift`, `SliderTravel.swift`: the number row, its bar, its
   arithmetic. `NumberField.swift`: the box for typing. `InspectorBars.swift`: the range and
   curve of each bar the range sheets render.
@@ -136,6 +137,8 @@ All in `Foldscape/UI/`:
 - Checked by hand (`v2.0`, 2026-12-16): touching an inspector slider (including Option-drag) during
   timeline playback paused cleanly at the shown frame, and color-swatch tooltips (Banding, Sky
   Horizon) showed the row's explanation.
+- `WorkspaceModeTests`: fresh-launch `Explore` + Darkroom defaults, mode switching (`Explore` / `Edit` / `Animate`) and persistence of manual overrides and appearance across launches, clean upgrade from pre-`workspaceMode` preferences, compact-window (`< 1050 pt`) side-panel mutual exclusion vs wide-window coexistence, and Viewport Quality pill summary formatting.
+- Verified live via `--control` + `scripts/control.sh capture-window` across `1440×930`, `1100×760`, and `900×650` in `Explore`, `Edit`, and `Animate` modes, Normals debug view, Mixer wrap, compact bottom HUD row, and `< 1050 pt` Studio↔Inspector auto-collapse (one-off, step 52a).
 
 ## Not checked
 
@@ -149,8 +152,7 @@ All in `Foldscape/UI/`:
   the app. Checked by hand (step 34c).
 - `InspectorHelpTests` misses a control placed in a section with no row around it (the Lights
   picker is one, with a tooltip per segment).
-- The toolbar's View and Samples menus opening downwards, and VoiceOver reading their current
-  choice: checked by eye only, not by VoiceOver (step 34a).
+- The Viewport Quality popover's child-window layout, `View → Follow System Appearance` in macOS Light mode, and VoiceOver reading of the toolbar quality pill (listed in [hand-checks.md](../hand-checks.md)).
 
 ## Known limits
 
@@ -168,6 +170,7 @@ All in `Foldscape/UI/`:
 
 ## Decisions
 
+- **Darkroom chrome, workspace modes, collapsed Viewport Quality popover, floating HUD, and decoupled bottom bars** (step 52a; owner, 2026-12-17). The window defaults to Darkroom dark chrome (`.preferredColorScheme(.dark)`, reversible via **View → Follow System Appearance**) so mineral colors and dark-backdrop specimens read accurately. `Explore | Edit | Animate` mode presets arrange panels for each task (fresh launch: `Explore`, with manual overrides remembered across launches), decoupling the standalone Mixer bar (`⌥⌘M`) from the standalone Timeline strip (`⌃⌘T`). Collapsing View, Samples, Denoise, and HDR into one Viewport Quality popover pill and moving Move (`Camera | Light | Fractal`) and Pin (`⌘B`) onto translucent canvas HUD pills trims the toolbar to six controls; below 1050 pt wide, opening Studio or Inspector auto-closes the opposite side panel so the viewport stays unobstructed.
 - **One inspector, on the right; sections before tabs.** By step 34a the Surface tab held one
   section of about twenty rows, colors and shine mixed. It fitted on one screen, so it became two
   sections (Color, Finish), each with its own Reset, not two tabs. A second settings panel on the

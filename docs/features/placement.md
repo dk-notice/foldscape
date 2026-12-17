@@ -15,7 +15,7 @@ This is different from the Shape tab's Center and transforms, which change the s
 
 ## How to use it
 
-- **By dragging:** toolbar **Move → Fractal**, then drag in the picture: the fractal turns about its
+- **By dragging:** switch the floating **Move** pill at the top center of the picture to **Fractal**, then drag in the picture: the fractal turns about its
   middle, the near side following the pointer. **Shift-drag** slides it across the picture at its
   own depth. Scrolling still moves the camera, Option-drag the picked light (with a headlight picked it orbits the camera) and right-drag pans. Each drag is one undo step ("Move Fractal").
 - **By typing:** Shape tab → **Placement** section (it starts closed): Position x, y, z (±5),

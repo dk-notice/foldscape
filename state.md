@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (`--control` UNIX socket control channel ready; next: Step 52 Darkroom UI overhaul)
+Updated: 2026-12-17 (Step 52a Darkroom shell, modes, popover, HUD & decoupled Mixer/Timeline ready; next: Step 52b unified Studio Drawer)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -37,17 +37,29 @@ Keeping it short without losing anything:
   `wait-samples`, permission-free viewport PNG `capture`, background-safe `window-id` / `window-size`
   / `capture-window`, and prompt-free `quit` with `Autosave/` skipped under `--control`
   (`docs/features/control-channel.md`).
+- **Step 52a built (Darkroom shell, modes, Viewport Quality popover, floating HUD & decoupled bottom bars):**
+  Darkroom default chrome (`View → Follow System Appearance` toggle), remembered `Explore | Edit | Animate`
+  workspace modes (fresh launch: `Explore`, manual panel overrides, clean upgrade from pre-`workspaceMode`
+  preferences), decluttered 6-item toolbar with collapsed **Viewport Quality** popover (`256 · Denoise` /
+  debug view pill), floating translucent **Move** (top-center, below render strips) and **Pin** (bottom-right)
+  canvas pills, unified compact bottom HUD row, decoupled standalone **Mixer** (`⌥⌘M`, 2-line wrap) and
+  **Timeline** (`⌃⌘T`) bars, `< 1050 pt` Studio↔Inspector mutual exclusion, and matching `--control` commands
+  (`mode`, `appearance`, `timeline`, `quality`). Live-verified via `--control` + `capture-window` at
+  `1440×930`, `1100×760`, and `900×650`.
 - **Next (owner, 2026-12-17):**
-  1. **Step 52: Darkroom UI overhaul** — start with a short `/grill-me` layout interview + sub-step
-     plan (`52a`/`52b`/`52c`), replacing the fixed Variations `.sheet` modal; drive and screenshot
-     the live window via `--control` + `scripts/control.sh`.
-  2. **Optional (whenever ready):** cut the notarized `v2.0` GitHub Release (`scripts/release.sh`)
+  1. **Step 52b: Unified 4-tab Studio Drawer** (`Presets | Forms | Vary | Pins`, resizable, auto-widening
+     comfortably for the live 3×3 `Vary` grid beside the canvas) replacing the fixed Variations `.sheet`
+     modal and stacked bottom `SnapshotStrip`.
+  2. **Step 52c: Live-lit `LightBall` + Darkroom Inspector polish** (live shading, explicit Front/Rim toggle,
+     collapsible Angles disclosure, darkroom section/tab polish, compact Material/Lighting quick chips, and
+     retaking `docs/images/window.jpg` once the final layout settles).
+  3. **Optional (whenever ready):** cut the notarized `v2.0` GitHub Release (`scripts/release.sh`)
      and/or run `/triage` on `docs/tweaks.md` and `docs/ideas.md`.
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` has quick live checks for camera-safe Variations /
-  Mutate Shape, the notarized `v2.0` GitHub Release download, and optional low-disk-space video
-  export.
+- **Hand checks waiting:** `docs/hand-checks.md` has quick live checks for the Step 52a Viewport
+  Quality popover & Follow System Appearance, camera-safe Variations / Mutate Shape, the notarized
+  `v2.0` GitHub Release download, and optional low-disk-space video export.
 
 ## Where things are
 
@@ -101,9 +113,10 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   (`docs/features/files-and-presets.md`).
 - **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
   they are written out again (`docs/howto.md`, "Adding a scene part").
-- **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, timeline cursor,
-  the selected key row, the open lanes, the inspector's "only animated" switch, the mixer's Tracks
-  line, the Move picker, the shown light, the remembered headlight, Solo, studio browser/variations/shortcuts
+- **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, workspace mode,
+  window appearance, Viewport Quality popover, decoupled Mixer/Timeline/Studio/Inspector visibility,
+  timeline cursor, the selected key row, the open lanes, the inspector's "only animated" switch, the mixer's Tracks
+  line, the Move picker, the shown light, the remembered headlight, Solo, variations/shortcuts
   visibility and ephemeral pinned snapshots) live in `AppState`: not saved in files, not undone (the
   ruler's zoom is the strip's own view state: a pinch changes it at gesture rate). Tests construct
   `AppState.forTests()` (injected ephemeral `UserDefaults` suite) so remembered preferences never
@@ -181,13 +194,16 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 ## Owner's direction
 
 - Visual target, backlog, and dropped ideas: `docs/plan.md`.
-- **UI overhaul ready now that `v2.0` is shipped** (owner, 2026-12-16): make the UI cleaner and
-  more enjoyable without losing depth of features or adding third-party UI libraries (keep it
-  100% native SwiftUI + AppKit bridges and small, ~7 MB release). Never use fixed, unmovable
-  small modals — replace the Variations `.sheet` modal with a docked Studio Drawer tab or movable
-  floating panel. Explored Darkroom layout direction (`Explore | Edit | Animate` modes, unified
-  Studio Drawer, collapsed Viewport Quality popover, live-lit `LightBall` with Front/Rim toggle
-  and collapsible Angles disclosure).
+- **UI overhaul in progress — Step 52** (owner, 2026-12-16 & 2026-12-17): 100 % native SwiftUI +
+  AppKit bridges, zero third-party UI libraries (~7 MB release). Settled Darkroom design (owner,
+  2026-12-17): Darkroom default chrome with View menu toggle to follow macOS; remembered
+  `Explore | Edit | Animate` mode presets with manual overrides (fresh launch: `Explore`); unified
+  4-tab resizable/adaptive docked Studio Drawer (`Presets | Forms | Vary | Pins`, replacing the fixed
+  Variations `.sheet` modal and stacked `SnapshotStrip` in `52b`); decoupled bottom bars (`Explore` →
+  Mixer, `Edit` → none, `Animate` → Timeline); collapsed Viewport Quality popover + floating canvas
+  HUD (`Move` top-center, `Pin` bottom-right); `< 1050 pt` compact-window Studio↔Inspector mutual
+  exclusion; and (`52c`) live-lit `LightBall` with Front/Rim toggle, collapsible Angles disclosure,
+  darkroom Inspector polish, and compact Material/Lighting quick chips.
 - **Everything moves independently** (owner, 2026-12-01): camera, fractal, sun and each extra light.
   Click the surface to light that spot stays parked (`docs/ideas.md`).
 - A 2D Fractint-style app is a separate project for later.

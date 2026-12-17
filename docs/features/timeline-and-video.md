@@ -16,8 +16,7 @@ colors) so the blend shows both.
 
 ## How to use it
 
-View → Show Mixer and Timeline (⌥⌘M) shows the strip under the picture; the timeline is its lower
-part, under the mixer (and the mixer's Tracks line when open). Every control: [controls.md, Mixer and timeline strip](../controls.md#mixer-and-timeline-strip)
+**Animate** mode (⌃⌘3) shows the standalone Timeline strip under the picture; View → Show / Hide Timeline (⌃⌘T) toggles it in any mode independently of the Mixer. Every control: [controls.md, Mixer and timeline strip](../controls.md#mixer-and-timeline-strip)
 and [Timeline menu](../controls.md#timeline).
 
 - **Add Key** (⌥⌘K) stores the scene as it is, camera included, at the cursor, as a key in every

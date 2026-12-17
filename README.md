@@ -86,16 +86,14 @@ Tests: `scripts/test.sh` builds the app and runs every test, printing a short su
 
 ## Using it
 
-The window has the picture in the middle, the **inspector** (the settings) on the right, a **toolbar**
-along the top, and an optional **mixer and timeline** strip under the picture (not shown here).
+The window opens in **Darkroom** chrome (with **View → Follow System Appearance** to follow macOS Light/Dark mode) and switches between three workspace modes: **Explore** (left visual Studio browser + bottom **Mixer** bar), **Edit** (right-hand **Inspector** and maximum canvas), and **Animate** (**Inspector** + standalone **Timeline** strip). Individual panels can be toggled manually in any mode.
 
 ![The window: the picture on the left, the inspector's Shape tab on the right, the toolbar along the top](docs/images/window.jpg)
 
-Toolbar, left to right: the visual **Presets & Symmetries** browser, **Variations**, **Pin Snapshot**, the **Move** picker (camera, light or fractal), the view (Shaded or a debug
-view), the sample target, Denoise, HDR highlights, Render Final Image, the mixer strip, **Shortcuts & Gestures (`?`)**, the inspector.
+Toolbar, left to right: the **Studio** browser toggle (`⌥⌘B`), **Explore / Edit / Animate** (`⌃⌘1–⌃⌘3`), the **Viewport Quality** popover pill (View, Samples, Denoise, HDR), **Render…** (`⌘R`), **Shortcuts & Gestures (`?`)** (`⌘/`), and the **Inspector** toggle (`⌃⌘I`). Over the picture sit a floating **Move** pill (Camera, Light, or Fractal) at top center, a status/debug key at bottom left, and a **Pin** pill (`⌘B`) at bottom right.
 
 The picture starts rough and sharpens over a second or two: it is path traced, so each pass adds one
-more light sample per pixel (256 by default; the toolbar's samples menu sets the target). While the
+more light sample per pixel (256 by default; the Viewport Quality popover sets the target). While the
 picture moves it is drawn at reduced size and, with Denoise on, cleaned up by Apple's MetalFX denoiser.
 
 ### Moving around
@@ -108,7 +106,7 @@ picture moves it is drawn at reduced size and, with Denoise on, cleaned up by Ap
 | Focus the lens on a spot (for depth of field) | Double-click it |
 | Frame the whole shape | View → Frame Shape (⌘9) |
 
-The toolbar's **Move** picker makes a drag move a light or the fractal instead. Every gesture:
+The floating **Move** pill at the top center of the picture makes a drag move a light or the fractal instead. Every gesture:
 [docs/controls.md](docs/controls.md#in-the-picture).
 
 ### The inspector

@@ -118,6 +118,16 @@ struct FoldscapeApp: App {
                 Toggle("Denoise", isOn: Binding(get: { denoise }, set: { state.denoise = $0 }))
                     .keyboardShortcut("d", modifiers: .command)
                 Divider()
+                // Workspace modes: Explore / Edit / Animate (⌃⌘1–3).
+                let currentMode = state.workspaceMode
+                ForEach(Array(WorkspaceMode.allCases.enumerated()), id: \.offset) { index, mode in
+                    Toggle(mode.name, isOn: Binding(
+                        get: { currentMode == mode },
+                        set: { _ in state.applyWorkspaceMode(mode) }
+                    ))
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .control])
+                }
+                Divider()
                 // ⌥⌘1–4 like Xcode's inspector tabs; they open the inspector if it's hidden.
                 let tab = state.inspectorTab
                 ForEach(Array(InspectorTab.allCases.enumerated()), id: \.offset) { index, choice in
@@ -136,8 +146,16 @@ struct FoldscapeApp: App {
                                                                     set: { on in FileMenu.afterEditing { state.showsOnlyAnimated = on } }))
                     .disabled(!state.timeline.animatesAnything)
                 Divider()
-                Button(state.showsMixer ? "Hide Mixer and Timeline" : "Show Mixer and Timeline") { state.showsMixer.toggle() }
+                Button(state.showsMixer ? "Hide Mixer" : "Show Mixer") { state.showsMixer.toggle() }
                     .keyboardShortcut("m", modifiers: [.command, .option])
+                Button(state.showsTimeline ? "Hide Timeline" : "Show Timeline") { state.showsTimeline.toggle() }
+                    .keyboardShortcut("t", modifiers: [.command, .control])
+                Divider()
+                let followSystem = state.windowAppearance == .system
+                Toggle("Follow System Appearance", isOn: Binding(
+                    get: { followSystem },
+                    set: { state.windowAppearance = $0 ? .system : .darkroom }
+                ))
                 Divider()
             }
             // View → Show/Hide Inspector (⌃⌘I), the system's standard command for .inspector.

@@ -42,6 +42,7 @@ struct ColourSwatch: View {
     }
 
     @State private var isEditing = false
+    @Environment(\.colorScheme) private var colorScheme
     @State private var hsb = HSBColour(hue: 0, saturation: 0, brightness: 0)
 
     var body: some View {
@@ -68,7 +69,9 @@ struct ColourSwatch: View {
         .buttonStyle(.plain)
         .help(help ?? label)
         .accessibilityLabel(label)
-        .popover(isPresented: $isEditing, arrowEdge: .leading) { editor }
+        .popover(isPresented: $isEditing, arrowEdge: .leading) {
+            editor.preferredColorScheme(colorScheme)
+        }
     }
 
     private var editor: some View {

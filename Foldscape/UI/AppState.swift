@@ -200,14 +200,34 @@ final class AppState {
     /// "EDR" in Apple's terms). A viewing choice like Denoise: not saved, not undone. Saved
     /// images and tests are always standard range.
     var hdr = true
-    /// Window layout (step 12c), viewing choices too. The inspector opens at launch; the tab and
-    /// whether the strip under the picture shows are remembered across launches (in the app's
-    /// preferences, not in scene files).
-    var showsInspector = true
-    /// Left-hand visual Preset & Symmetry browser (step 51a); starts hidden on first launch so the
-    /// viewport gets full width until opened, then remembered across launches.
+    /// High-level workspace mode (Explore / Edit / Animate), remembered across launches.
+    var workspaceMode: WorkspaceMode {
+        didSet { persistWorkspaceLayout() }
+    }
+    /// Window chrome appearance: Darkroom by default, or Follow System Appearance (View menu).
+    var windowAppearance: WindowAppearance {
+        didSet { userDefaults.set(windowAppearance.rawValue, forKey: "windowAppearance") }
+    }
+    /// True when the outer window width is below `WorkspaceMode.compactSidePanelThreshold`. Flips
+    /// only across that threshold, never per pixel during a resize drag.
+    private(set) var isCompactWindow = false
+    /// Window layout viewing choices, remembered across launches (not saved in scene files).
+    var showsInspector: Bool {
+        didSet {
+            if showsInspector && isCompactWindow && showsStudioBrowser {
+                showsStudioBrowser = false
+            }
+            persistWorkspaceLayout()
+        }
+    }
+    /// Left-hand visual Preset & Symmetry browser; remembered across launches.
     var showsStudioBrowser: Bool {
-        didSet { userDefaults.set(showsStudioBrowser, forKey: "showsStudioBrowser") }
+        didSet {
+            if showsStudioBrowser && isCompactWindow && showsInspector {
+                showsInspector = false
+            }
+            persistWorkspaceLayout()
+        }
     }
     var studioBrowserTab = StudioBrowserTab.presets
     /// 3×3 Variations sheet & Scoped Mutate viewing choices (step 51a; not saved in scene files).
@@ -219,13 +239,18 @@ final class AppState {
     var snapshots: [Snapshot] = []
     /// Toolbar `?` shortcuts & gestures popover (viewing choice; not saved).
     var showsShortcuts = false
+    /// Toolbar Viewport Quality popover (View, Samples, Denoise, HDR; viewing choice, not saved).
+    var showsViewportQuality = false
     @ObservationIgnored var nextSnapshotNumber = 1
     @ObservationIgnored var studioSeedCounter: UInt64 = UInt64(Date().timeIntervalSinceReferenceDate * 1000)
     var inspectorTab: InspectorTab {
         didSet { userDefaults.set(inspectorTab.rawValue, forKey: "inspectorTab") }
     }
     var showsMixer: Bool {
-        didSet { userDefaults.set(showsMixer, forKey: "showsMixer") }
+        didSet { persistWorkspaceLayout() }
+    }
+    var showsTimeline: Bool {
+        didSet { persistWorkspaceLayout() }
     }
     /// Whether the mixer shows its weight per track (step 39), remembered like `showsMixer`.
     var showsMixerWeights: Bool {
@@ -332,14 +357,63 @@ final class AppState {
     init(presetLibrary: PresetLibrary = .standard, userDefaults: UserDefaults = .standard) {
         self.presetLibrary = presetLibrary
         self.userDefaults = userDefaults
+        let hasSavedWorkspace = userDefaults.object(forKey: "workspaceMode") != nil
+        let mode = WorkspaceMode(remembered: userDefaults.string(forKey: "workspaceMode"))
+        workspaceMode = mode
+        windowAppearance = WindowAppearance(remembered: userDefaults.string(forKey: "windowAppearance"))
         inspectorTab = InspectorTab(remembered: userDefaults.string(forKey: "inspectorTab"))
-        showsStudioBrowser = userDefaults.bool(forKey: "showsStudioBrowser")
-        showsMixer = userDefaults.object(forKey: "showsMixer") as? Bool ?? true
+        showsStudioBrowser = hasSavedWorkspace
+            ? (userDefaults.object(forKey: "showsStudioBrowser") as? Bool ?? mode.defaultShowsStudioBrowser)
+            : mode.defaultShowsStudioBrowser
+        showsInspector = hasSavedWorkspace
+            ? (userDefaults.object(forKey: "showsInspector") as? Bool ?? mode.defaultShowsInspector)
+            : mode.defaultShowsInspector
+        showsMixer = hasSavedWorkspace
+            ? (userDefaults.object(forKey: "showsMixer") as? Bool ?? mode.defaultShowsMixer)
+            : mode.defaultShowsMixer
+        showsTimeline = hasSavedWorkspace
+            ? (userDefaults.object(forKey: "showsTimeline") as? Bool ?? mode.defaultShowsTimeline)
+            : mode.defaultShowsTimeline
         showsMixerWeights = userDefaults.bool(forKey: "showsMixerWeights")
         showsLanes = userDefaults.object(forKey: "showsTimelineLanes") as? Bool ?? true
         openLanes = Set((userDefaults.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:)))
         reloadPresets()
         reloadRecentFiles()
+    }
+
+    /// Writes all five workspace-layout keys together so toggling one panel after upgrading from
+    /// older preferences (without `workspaceMode`) never leaves stale panel flags behind on relaunch.
+    private func persistWorkspaceLayout() {
+        userDefaults.set(workspaceMode.rawValue, forKey: "workspaceMode")
+        userDefaults.set(showsStudioBrowser, forKey: "showsStudioBrowser")
+        userDefaults.set(showsInspector, forKey: "showsInspector")
+        userDefaults.set(showsMixer, forKey: "showsMixer")
+        userDefaults.set(showsTimeline, forKey: "showsTimeline")
+    }
+
+    /// Switches to `mode` and applies its panel preset (individual panels can still be toggled
+    /// manually afterward).
+    func applyWorkspaceMode(_ mode: WorkspaceMode) {
+        workspaceMode = mode
+        showsStudioBrowser = mode.defaultShowsStudioBrowser
+        showsInspector = mode.defaultShowsInspector
+        showsMixer = mode.defaultShowsMixer
+        showsTimeline = mode.defaultShowsTimeline
+    }
+
+    /// Updates compact-width state when crossing `WorkspaceMode.compactSidePanelThreshold`.
+    /// When shrinking into compact width with both side panels open, keeps the primary panel for
+    /// the active mode and hides the opposite one so the viewport stays unobstructed.
+    func setCompactWindow(_ compact: Bool) {
+        guard isCompactWindow != compact else { return }
+        isCompactWindow = compact
+        if compact && showsStudioBrowser && showsInspector {
+            if workspaceMode == .explore {
+                showsInspector = false
+            } else {
+                showsStudioBrowser = false
+            }
+        }
     }
 
     func resetCamera() { scene.camera = OrbitCamera() }

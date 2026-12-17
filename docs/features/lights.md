@@ -39,7 +39,7 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   light, drag it to move it, click elsewhere on the ball to move the shown light there,
   double-click a dot to flip it front ↔ behind. Under the ball, the light's name says where it
   shines from ("Light 1: right, in front", "Headlight 2: at the camera").
-- **In the picture:** toolbar **Move → Light**, then drag: the shown light swings (right → lit more
+- **In the picture:** switch the floating **Move** pill at the top center of the picture to **Light**, then drag: the shown light swings (right → lit more
   from the right, up → higher). **Option-drag** does the same whatever Move says. With a headlight
   shown, the drag orbits the camera, which carries it. Rows and gestures:
   [The Move picker](../controls.md#the-move-picker).

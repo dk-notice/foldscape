@@ -181,7 +181,7 @@ extension AppState {
             }
         }
         let landed = next.addKey(snapshot.scene.clamped(), at: targetTime, in: Track.Name.allCases)
-        showsMixer = true
+        showsTimeline = true
         applyDocument(next, actionName: "Add Snapshot to Timeline")
         currentTime = landed
     }

@@ -6,15 +6,18 @@ import SwiftUI
 /// even with the strip hidden; not while playing.
 struct MixLabel: View {
     let state: AppState
+    var compact = false
 
     var body: some View {
         if let text {
             Text(text)
                 .font(.system(size: 11))
-                .padding(.horizontal, 8)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(.ultraThinMaterial, in: .rect(cornerRadius: 6))
-                .padding(10)
+                .background(.regularMaterial, in: .capsule)
+                .overlay(Capsule().strokeBorder(.tint.opacity(0.35), lineWidth: 1))
                 .allowsHitTesting(false)
         }
     }
@@ -22,11 +25,18 @@ struct MixLabel: View {
     private var text: String? {
         if state.isPlaying { return nil }
         if state.isBetweenKeys {
-            return "Not on a key · editing an animated part adds a key at \(TimelineRuler.label(state.currentTime)) s"
+            let time = TimelineRuler.label(state.currentTime)
+            return compact
+                ? "Off key · edits add key at \(time) s"
+                : "Not on a key · editing an animated part adds a key at \(time) s"
         }
         let mixer = state.mixer
         guard mixer.isMixing, let b = mixer.b else { return nil }
-        return "Showing mix · \(Int((mixer.amount * 100).rounded())) % towards \(b.name)\(Self.weights(of: mixer)) · the inspector shows A"
+        let percent = Int((mixer.amount * 100).rounded())
+        if compact {
+            return "Mix · \(percent)% → \(b.name)"
+        }
+        return "Showing mix · \(percent) % towards \(b.name)\(Self.weights(of: mixer)) · the inspector shows A"
     }
 
     /// The tracks not taking the whole mix (step 39): " · Shape stays A, Sky 50 %", or nothing.

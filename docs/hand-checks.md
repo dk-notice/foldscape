@@ -11,6 +11,15 @@ the same commit.
 
 When a step leaves something that only a person can check, it adds an item here, under its area.
 
+## Darkroom shell & Inspector
+
+- [ ] **Viewport Quality popover & Follow System Appearance (step 52a):** click the `256 · Denoise`
+  toolbar pill and switch View, Samples, Denoise, and HDR; toggle **View → Follow System Appearance**
+  in macOS Light mode and back; press `⌃⌘1` / `⌃⌘2` / `⌃⌘3` (`Explore` / `Edit` / `Animate`), `⌥⌘M`
+  (Mixer), and `⌃⌘T` (Timeline). *You should see* a clean popover matching the window's theme,
+  instant mode/bar toggles, and the floating Move/Pin pills staying legible over both light and
+  dark chrome. → `docs/features/inspector.md`
+
 ## Visual hunting studio
 
 - [ ] **Camera-safe & visible Shape Variations / Mutate Shape:** load `Bioluminescent Cavern`, open

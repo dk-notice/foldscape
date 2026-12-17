@@ -24,8 +24,8 @@ and colors stay as saturated as they are; AgX rolls bright colors off towards wh
 
 ## How to use it
 
-Inspector → Camera tab, **Lens**, **Post** and **Glow** sections; the toolbar's **HDR
-highlights**. Every row: [controls.md, Camera tab](../controls.md#camera-tab).
+Inspector → Camera tab, **Lens**, **Post** and **Glow** sections; **HDR Highlights** in the
+toolbar's **Viewport Quality** popover. Every row: [controls.md, Camera tab](../controls.md#camera-tab).
 
 - **Lens:** **Aperture** (0 = everything sharp; slider 0–2 %, typed up to 50 %) and **Focus** (a
   multiple of the camera's distance to its target: 1 keeps the target sharp; log slider 0.1–10).

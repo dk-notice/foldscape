@@ -115,11 +115,11 @@ and `2` on bad invocation):
 - `ControlChannelSocketTests`: command round-trip, `0600` permissions, cleanup unlink, stale-socket replacement, active-listener refusal, non-socket refusal, inode-checked close, clean deallocation after `close()`, concurrent fast command while another client stalls, 4096-byte cap, unfinished-line deadline, trickling-byte whole-line deadline, and `--control` argument parsing.
 - `ControlCommandTests`: parsing of every command form (including spaces and quoted arguments) and rejection of malformed inputs.
 - `ControlDispatchTests`: UI/viewing state commands, `state` summary (including effective debug-view target and `sample-target`), presets/mixer/timeline/pin/mutate/undo/redo round-trips, async `mutate shape` probe success and nil failure, `shuffle-b`/`wait-samples`/`capture` dispatch, camera/reset/framing probes, save/open round-trips, `window-id`/`window-size` on an `NSWindow`, and `quit`.
-- Launched `build/Build/Products/Debug/Foldscape.app --args --control`, ran `state`, `window-id`, `window-size`, `preset`, `tab`, `mixer-b`, `mixer`, `pin`, `key add`, `wait-samples 32`, `capture`, `mutate shape gentle`, `undo`, `redo`, `view normals`, `wait-samples`, `capture`, and `quit` through `scripts/control.sh`; inspected both captured 1742 × 928 PNGs and verified clean exit with no leftover socket or `Autosave/` files (one-off, Control channel).
+- Launched `build/Build/Products/Debug/Foldscape.app --args --control`, ran `state`, `window-id`, `window-size`, `preset`, `tab`, `mixer-b`, `mixer`, `pin`, `key add`, `wait-samples 32`, `capture`, `capture-window`, `mutate shape gentle`, `undo`, `redo`, `view normals`, `wait-samples`, `capture`, and `quit` through `scripts/control.sh`; inspected the captured 1742 × 928 viewport PNGs and the full SwiftUI + Metal window PNG (toolbar, Studio Browser, viewport, Mixer/Timeline strip, and Inspector) and verified clean exit with no leftover socket or `Autosave/` files (one-off, Control channel).
 
 ## Not checked
 
-- `scripts/control.sh capture-window` (`screencapture -o -x -l`) from a terminal or app with Screen Recording permission granted (queued in `docs/hand-checks.md`).
+- `window-id sheet` and `scripts/control.sh capture-window <path> sheet` with a modal `.sheet` dialog open.
 
 ## Known limits
 

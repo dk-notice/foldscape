@@ -45,9 +45,9 @@ Keeping it short without losing anything:
      and/or run `/triage` on `docs/tweaks.md` and `docs/ideas.md`.
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` has quick live checks for `scripts/control.sh capture-window`
-  (needs Screen Recording permission for Antigravity), camera-safe Variations / Mutate Shape, the
-  notarized `v2.0` GitHub Release download, and optional low-disk-space video export.
+- **Hand checks waiting:** `docs/hand-checks.md` has quick live checks for camera-safe Variations /
+  Mutate Shape, the notarized `v2.0` GitHub Release download, and optional low-disk-space video
+  export.
 
 ## Where things are
 
@@ -214,6 +214,5 @@ Changes to how we work that aren't specific to this project, to copy back into
 
 - The `foldscape-notary` keychain profile for `scripts/release.sh` is set up on this Mac.
 - Xcode 27.2 at `/Applications/Xcode.app` (checked 2026-11-29), Metal Toolchain downloaded.
-- The Claude app has Screen Recording permission; Antigravity still needs Screen Recording
-  permission in macOS System Settings for `scripts/control.sh capture-window` (`screencapture -l`),
-  while in-app viewport `capture` works without it.
+- Both the Claude app and Antigravity have Screen Recording permission (verified live with
+  `scripts/control.sh capture-window`).

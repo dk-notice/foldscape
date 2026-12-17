@@ -11,15 +11,6 @@ the same commit.
 
 When a step leaves something that only a person can check, it adds an item here, under its area.
 
-## Control channel
-
-- [ ] **Full-window screenshot (`capture-window`):** grant Screen Recording permission to Antigravity
-  (or run from a terminal with Screen Recording permission), launch
-  `open -n build/Build/Products/Debug/Foldscape.app --args --control`, and run
-  `scripts/control.sh capture-window /tmp/foldscape-window.png` followed by
-  `scripts/control.sh quit`. *You should see* a full SwiftUI + Metal window PNG (toolbar, inspector,
-  and live viewport) and clean shutdown. → `docs/features/control-channel.md`
-
 ## Visual hunting studio
 
 - [ ] **Camera-safe & visible Shape Variations / Mutate Shape:** load `Bioluminescent Cavern`, open

@@ -288,7 +288,7 @@ struct Inspector: View {
             Spacer(minLength: 0)
             Button("Variations", systemImage: "square.grid.3x3") { FileMenu.afterEditing { state.openVariations(scope: scope) } }
                 .labelStyle(.iconOnly)
-                .help("Open 8 visual \(scope.name.lowercased()) variations in a 3×3 grid (⌥⌘V).")
+                .help("Open 8 visual \(scope.name.lowercased()) variations in the Studio Drawer (⌥⌘V).")
         }
         .controlSize(.small)
         .padding(.top, 8)

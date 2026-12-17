@@ -302,7 +302,10 @@ struct ControlCommandTests {
         #expect(try ControlCommand.parse("appearance system").get() == .appearance(.system))
         #expect(try ControlCommand.parse("tab camera").get() == .tab(.camera))
         #expect(try ControlCommand.parse("inspector off").get() == .inspector(false))
-        #expect(try ControlCommand.parse("browser on symmetries").get() == .browser(true, tab: .symmetries))
+        #expect(try ControlCommand.parse("browser on forms").get() == .browser(true, tab: .forms))
+        #expect(try ControlCommand.parse("browser on symmetries").get() == .browser(true, tab: .forms))
+        #expect(try ControlCommand.parse("browser on vary").get() == .browser(true, tab: .vary))
+        #expect(try ControlCommand.parse("browser on pins").get() == .browser(true, tab: .pins))
         #expect(try ControlCommand.parse("mixer on 0.5").get() == .mixer(true, amount: 0.5))
         #expect(try ControlCommand.parse("timeline on").get() == .timeline(true))
         #expect(try ControlCommand.parse("mixer-b Ivory Radiolarian").get() == .mixerB(presetName: "Ivory Radiolarian"))
@@ -398,8 +401,14 @@ struct ControlDispatchTests {
         #expect(await state.respondToControl("tab light") == "ok tab light")
         #expect(state.inspectorTab == .light && state.showsInspector)
 
-        #expect(await state.respondToControl("browser on symmetries") == "ok browser on symmetries")
-        #expect(state.showsStudioBrowser && state.studioBrowserTab == .symmetries)
+        #expect(await state.respondToControl("browser on symmetries") == "ok browser on forms")
+        #expect(state.showsStudioBrowser && state.studioBrowserTab == .forms)
+
+        #expect(await state.respondToControl("browser on pins") == "ok browser on pins")
+        #expect(state.showsStudioBrowser && state.studioBrowserTab == .pins)
+
+        #expect(await state.respondToControl("browser on forms") == "ok browser on forms")
+        #expect(state.showsStudioBrowser && state.studioBrowserTab == .forms)
 
         #expect(await state.respondToControl("view depth") == "ok view depth")
         #expect(state.debugView == .depth)
@@ -429,7 +438,7 @@ struct ControlDispatchTests {
         #expect(summary.contains("quality=on"))
         #expect(summary.contains("tab=light"))
         #expect(summary.contains("browser=on"))
-        #expect(summary.contains("browser-tab=symmetries"))
+        #expect(summary.contains("browser-tab=forms"))
         #expect(summary.contains("view=depth"))
         #expect(summary.contains("samples=0/1"))
         #expect(summary.contains("sample-target=64"))
@@ -477,7 +486,7 @@ struct ControlDispatchTests {
         #expect(!state.timeline.isEmpty)
 
         #expect(await state.respondToControl("variations open light") == "ok variations open light")
-        #expect(state.showsVariations && state.variationsScope == .light)
+        #expect(state.showsStudioBrowser && state.studioBrowserTab == .vary && state.showsVariations && state.variationsScope == .light)
         #expect(await state.respondToControl("variations close") == "ok variations close")
         #expect(!state.showsVariations)
     }

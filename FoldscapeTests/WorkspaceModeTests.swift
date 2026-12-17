@@ -106,4 +106,28 @@ struct WorkspaceModeTests {
         #expect(ViewportQualityPopover.summary(view: .normals, samples: 256, denoise: true, compact: false) == "Normals")
         #expect(ViewportQualityPopover.summary(view: .normals, samples: 256, denoise: true, compact: true) == "Normals")
     }
+
+    @Test func studioDrawerWidthClampsPersistsAndAutoWidensOnVary() {
+        let defaults = UserDefaults.ephemeral()
+        let state = AppState.forTests(userDefaults: defaults)
+        #expect(state.studioDrawerWidth == StudioBrowser.defaultWidth)
+
+        // Vary auto-widens from default width to comfortable 3×3 width on wide windows.
+        #expect(StudioBrowser.effectiveWidth(userWidth: 256, tab: .presets, isCompactWindow: false) == 256)
+        #expect(StudioBrowser.effectiveWidth(userWidth: 256, tab: .vary, isCompactWindow: false) == StudioBrowser.varyIdealWidth)
+
+        // A user width wider than Vary's ideal is respected, while compact windows cap at compactMaxWidth.
+        #expect(StudioBrowser.effectiveWidth(userWidth: 420, tab: .vary, isCompactWindow: false) == 420)
+        #expect(StudioBrowser.effectiveWidth(userWidth: 420, tab: .vary, isCompactWindow: true) == StudioBrowser.compactMaxWidth)
+
+        // Out-of-range widths clamp cleanly and persist across relaunches.
+        state.studioDrawerWidth = 900
+        #expect(state.studioDrawerWidth == StudioBrowser.widthRange.upperBound)
+        state.studioDrawerWidth = 100
+        #expect(state.studioDrawerWidth == StudioBrowser.widthRange.lowerBound)
+        state.studioDrawerWidth = 310
+
+        let relaunched = AppState.forTests(userDefaults: defaults)
+        #expect(relaunched.studioDrawerWidth == 310)
+    }
 }

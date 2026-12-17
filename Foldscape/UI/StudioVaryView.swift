@@ -1,0 +1,248 @@
+import SwiftUI
+
+/// Docked 3×3 visual exploration grid inside the Studio Drawer (`Vary` tab, `⌥⌘V`): shows the
+/// current scene in the center surrounded by 8 camera-safe mutations (Shape, Surface, or Light at
+/// Gentle / Medium / Wild strength) right beside the live canvas. Clicking any surrounding tile
+/// applies it as one undo step and rolls 8 fresh neighbors around the new center.
+struct StudioVaryView: View {
+    @Bindable var state: AppState
+
+    private let tileSize = SIMD2<Int>(160, 120)
+    private let columns = [
+        GridItem(.flexible(minimum: 72), spacing: 6),
+        GridItem(.flexible(minimum: 72), spacing: 6),
+        GridItem(.flexible(minimum: 72), spacing: 6),
+    ]
+
+    /// Camera-safe shape variations resolved asynchronously through the GPU probe so no tile starts
+    /// inside the mutated fractal or vanishes out of view. Surface and Light compute synchronously.
+    @State private var resolvedShapeVariants: [SceneModel]?
+    @State private var resolvedShapeKey: ShapeVariationsKey?
+
+    private struct ShapeVariationsKey: Equatable {
+        var scene: SceneModel
+        var strength: Mutation.Strength
+        var seed: UInt64
+        var isReady: Bool
+        var isEditingDrag: Bool
+    }
+
+    var body: some View {
+        // Read `mixer` so Undo availability refreshes after sending a variant to Mixer B.
+        let _ = state.mixer
+        let base = state.scene
+        let scope = state.variationsScope
+        let strength = state.mutationStrength
+        let seed = state.variationsSeed
+        let shapeKey: ShapeVariationsKey? = scope == .shape
+            ? ShapeVariationsKey(
+                scene: base,
+                strength: strength,
+                seed: seed,
+                isReady: state.isThumbnailRendererReady,
+                isEditingDrag: state.isEditingDrag
+            )
+            : nil
+        let variants: [SceneModel]? = {
+            if scope != .shape || state.resolveShapeVariations == nil {
+                return Mutation.variations(of: base, scope: scope, strength: strength, baseSeed: seed, count: 8)
+            }
+            if resolvedShapeKey == shapeKey {
+                return resolvedShapeVariants
+            }
+            // Keep showing the previous resolved set during an active slider drag so the grid
+            // doesn't flash spinners while scrubbing the Inspector.
+            if state.isEditingDrag {
+                return resolvedShapeVariants
+            }
+            return nil
+        }()
+
+        VStack(alignment: .leading, spacing: 10) {
+            controlsHeader
+
+            LazyVGrid(columns: columns, spacing: 6) {
+                ForEach(0..<9, id: \.self) { slot in
+                    if slot == 4 {
+                        centerTile(base)
+                    } else {
+                        let variantIndex = slot < 4 ? slot : slot - 1
+                        if let variants, variantIndex < variants.count {
+                            variantTile(variants[variantIndex], number: variantIndex + 1)
+                        } else {
+                            resolvingTile
+                        }
+                    }
+                }
+            }
+
+            Text("Click any neighbor to adopt it and roll 8 fresh variations. Undo (⌘Z) steps back.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .task(id: shapeKey) {
+            guard let shapeKey, !shapeKey.isEditingDrag,
+                  resolvedShapeKey != shapeKey,
+                  let resolve = state.resolveShapeVariations else { return }
+            // Coalesce rapid non-drag edits (e.g. stepping Iterations) while keeping Roll Again,
+            // Strength, and initial open instantaneous.
+            if let prev = resolvedShapeKey, prev.seed == shapeKey.seed, prev.strength == shapeKey.strength {
+                try? await Task.sleep(for: .milliseconds(200))
+                guard !Task.isCancelled else { return }
+            }
+            let resolved = await resolve(shapeKey.scene, shapeKey.strength, shapeKey.seed, 8)
+            guard !Task.isCancelled, let resolved else { return }
+            resolvedShapeVariants = resolved
+            resolvedShapeKey = shapeKey
+        }
+    }
+
+    private var controlsHeader: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Text("3×3 Variations")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Undo", systemImage: "arrow.uturn.backward") {
+                    FileMenu.afterEditing { state.undoManager?.undo() }
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(!(state.undoManager?.canUndo ?? false))
+                .help("Undo the last variation or scene change (⌘Z).")
+
+                Button("Roll Again", systemImage: "dice") {
+                    state.rerollVariations()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help("Generate 8 new variations around the current center scene.")
+            }
+
+            Picker("Scope", selection: $state.variationsScope) {
+                ForEach(Mutation.Scope.allCases, id: \.self) { scope in
+                    Text(scope.name).tag(scope)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.small)
+            .help("Which part of the scene to vary. Camera framing and untouched parts stay fixed.")
+
+            Picker("Strength", selection: $state.mutationStrength) {
+                ForEach(Mutation.Strength.allCases, id: \.self) { strength in
+                    Text(strength.name).tag(strength)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.small)
+            .help("How far each variation moves from the center scene.")
+        }
+    }
+
+    private var resolvingTile: some View {
+        ZStack {
+            Rectangle().fill(.black.opacity(0.28))
+            ProgressView()
+                .controlSize(.mini)
+                .opacity(0.5)
+        }
+        .aspectRatio(CGFloat(tileSize.x) / CGFloat(max(tileSize.y, 1)), contentMode: .fit)
+        .clipShape(.rect(cornerRadius: 6))
+        .overlay(
+            RoundedRectangle(cornerRadius: 6)
+                .strokeBorder(.primary.opacity(0.14), lineWidth: 1)
+        )
+    }
+
+    private func centerTile(_ scene: SceneModel) -> some View {
+        SceneThumbnail(state: state, scene: scene, size: tileSize, debounce: .milliseconds(180))
+            .clipShape(.rect(cornerRadius: 6))
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(.tint, lineWidth: 2)
+            )
+            .overlay(alignment: .bottomLeading) {
+                Text("Current")
+                    .font(.system(size: 9, weight: .semibold))
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1.5)
+                    .background(.ultraThinMaterial, in: .capsule)
+                    .padding(4)
+            }
+            .help("Your current scene. Click any surrounding tile to steer toward it.")
+    }
+
+    private func variantTile(_ variant: SceneModel, number: Int) -> some View {
+        Button {
+            FileMenu.afterEditing {
+                state.applyVariation(variant, scope: state.variationsScope)
+                state.rerollVariations()
+            }
+        } label: {
+            SceneThumbnail(state: state, scene: variant, size: tileSize)
+                .clipShape(.rect(cornerRadius: 6))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6)
+                        .strokeBorder(.primary.opacity(0.14), lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .topTrailing) {
+            HStack(spacing: 3) {
+                Button("Pin", systemImage: "pin") {
+                    state.pinSnapshot(variant)
+                }
+                .labelStyle(.iconOnly)
+                .font(.system(size: 9, weight: .semibold))
+                .padding(.horizontal, 4)
+                .padding(.vertical, 3)
+                .background(.ultraThinMaterial, in: .rect(cornerRadius: 4))
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.primary.opacity(0.18), lineWidth: 0.5))
+                .buttonStyle(.plain)
+                .help("Pin this variation to Studio → Pins without changing the canvas.")
+
+                Button("B") {
+                    FileMenu.afterEditing {
+                        state.fillMixerB(named: "\(state.variationsScope.name) Variant \(number)", from: variant,
+                                         actionName: "Put Variation in B")
+                        state.showsMixer = true
+                    }
+                }
+                .font(.system(size: 9, weight: .semibold))
+                .padding(.horizontal, 5)
+                .padding(.vertical, 2)
+                .background(.ultraThinMaterial, in: .rect(cornerRadius: 4))
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.primary.opacity(0.18), lineWidth: 0.5))
+                .buttonStyle(.plain)
+                .help("Send this variation to Mixer B without changing A.")
+                .accessibilityLabel("Put variation \(number) in Mixer B")
+            }
+            .padding(3)
+        }
+        .contextMenu {
+            Button("Apply Variation") {
+                FileMenu.afterEditing {
+                    state.applyVariation(variant, scope: state.variationsScope)
+                    state.rerollVariations()
+                }
+            }
+            Button("Pin Snapshot") {
+                state.pinSnapshot(variant)
+            }
+            Button("Put in Mixer B") {
+                FileMenu.afterEditing {
+                    state.fillMixerB(named: "\(state.variationsScope.name) Variant \(number)", from: variant,
+                                     actionName: "Put Variation in B")
+                    state.showsMixer = true
+                }
+            }
+        }
+        .help("Click to apply this \(state.variationsScope.name.lowercased()) variation (one undo step) and explore around it.")
+        .accessibilityLabel("\(state.variationsScope.name) variation \(number)")
+    }
+}

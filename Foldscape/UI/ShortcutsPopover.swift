@@ -34,9 +34,9 @@ struct ShortcutsPopover: View {
                     VStack(alignment: .leading, spacing: 14) {
                         group("Studio & Mixer", items: [
                             ("⌃⌘1 – ⌃⌘3", "Explore / Edit / Animate modes"),
-                            ("⌥⌘B", "Preset & Symmetry browser"),
-                            ("⌥⌘V", "3×3 Variations grid"),
-                            ("⌘B", "Pin visual snapshot"),
+                            ("⌥⌘B", "Show or hide Studio Drawer"),
+                            ("⌥⌘V", "Open 3×3 Variations in Studio Drawer"),
+                            ("⌘B", "Pin visual snapshot to Studio → Pins"),
                             ("⌘K", "Keep Mix into A"),
                             ("⇧⌘K", "Swap Mixer A and B"),
                             ("⇧⌘B", "Shuffle Mixer B"),

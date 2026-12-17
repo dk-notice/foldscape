@@ -230,8 +230,26 @@ final class AppState {
         }
     }
     var studioBrowserTab = StudioBrowserTab.presets
-    /// 3×3 Variations sheet & Scoped Mutate viewing choices (step 51a; not saved in scene files).
-    var showsVariations = false
+    /// Remembered left Studio Drawer width for non-Vary tabs (`220...480 pt`, default `256 pt`).
+    /// Computed over a private stored value so clamping never recurses inside `@Observable`.
+    private var storedStudioDrawerWidth: CGFloat
+    var studioDrawerWidth: CGFloat {
+        get { storedStudioDrawerWidth }
+        set {
+            let clamped = newValue.clamped(to: StudioBrowser.widthRange)
+            guard clamped != storedStudioDrawerWidth else { return }
+            storedStudioDrawerWidth = clamped
+            userDefaults.set(Double(clamped), forKey: "studioDrawerWidth")
+        }
+    }
+    /// True while the docked Studio Drawer is open on the 3×3 `Vary` tab.
+    var showsVariations: Bool {
+        showsStudioBrowser && studioBrowserTab == .vary
+    }
+    /// Remembers the drawer's prior open/tab state before `openVariations` switched it to `.vary`,
+    /// so `closeVariations()` restores it cleanly.
+    @ObservationIgnored var preVariationsDrawerState: (wasOpen: Bool, tab: StudioBrowserTab)?
+    /// 3×3 Variations & Scoped Mutate viewing choices (not saved in scene files).
     var variationsScope = Mutation.Scope.shape
     var mutationStrength = Mutation.Strength.gentle
     var variationsSeed: UInt64 = 1
@@ -365,6 +383,9 @@ final class AppState {
         showsStudioBrowser = hasSavedWorkspace
             ? (userDefaults.object(forKey: "showsStudioBrowser") as? Bool ?? mode.defaultShowsStudioBrowser)
             : mode.defaultShowsStudioBrowser
+        let savedDrawerWidth = userDefaults.object(forKey: "studioDrawerWidth") as? Double
+        storedStudioDrawerWidth = savedDrawerWidth.map { CGFloat($0).clamped(to: StudioBrowser.widthRange) }
+            ?? StudioBrowser.defaultWidth
         showsInspector = hasSavedWorkspace
             ? (userDefaults.object(forKey: "showsInspector") as? Bool ?? mode.defaultShowsInspector)
             : mode.defaultShowsInspector

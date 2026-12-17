@@ -163,8 +163,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         didSet {
             guard let state, oldValue == nil else { return }
             // A turn later: the question is an alert, not to be run inside a view update.
+            // Skip autosave recovery/writing under `--control` so scripted runs neither hang on
+            // a restore alert nor overwrite/delete a real session's crash backup.
             DispatchQueue.main.async { [self] in
-                state.startAutosaving(to: .standard)
+                if ControlChannel.launchSocketPath() == nil {
+                    state.startAutosaving(to: .standard)
+                }
                 isReady = true
                 openPendingFile()
                 startControlChannelIfRequested(for: state)

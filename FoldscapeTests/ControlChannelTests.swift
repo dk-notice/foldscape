@@ -211,6 +211,55 @@ struct ControlChannelSocketTests {
         #expect(ControlChannel.launchSocketPath(arguments: ["Foldscape", "--control", "-NSDocumentRevisionsDebugMode", "YES"])
                 == ControlChannel.defaultPath)
     }
+
+    @Test func closeReleasesChannelWithoutRetainCycle() throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let sock = dir.appendingPathComponent("dealloc.sock").path
+
+        weak var weakChannel: ControlChannel?
+        do {
+            let channel = try ControlChannel(path: sock) { _ in "ok" }
+            weakChannel = channel
+            #expect(try Self.sendRaw(Array("ping\n".utf8), to: sock) == "ok\n")
+            channel.close()
+        }
+        #expect(weakChannel == nil)
+        #expect(!FileManager.default.fileExists(atPath: sock))
+    }
+
+    @Test func stalledClientDoesNotBlockConcurrentFastCommand() throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let sock = dir.appendingPathComponent("concurrent.sock").path
+
+        let channel = try ControlChannel(path: sock, timeout: .seconds(2)) { line in "reply:\(line)" }
+        defer { channel.close() }
+
+        // Client 1 connects and stalls without sending a newline.
+        let stalledFD = socket(AF_UNIX, SOCK_STREAM, 0)
+        try #require(stalledFD >= 0)
+        defer { Darwin.close(stalledFD) }
+        var address = sockaddr_un()
+        address.sun_family = sa_family_t(AF_UNIX)
+        withUnsafeMutableBytes(of: &address.sun_path) { buffer in
+            buffer.copyBytes(from: sock.utf8)
+            buffer[sock.utf8.count] = 0
+        }
+        let connected = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                connect(stalledFD, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+            }
+        }
+        try #require(connected == 0)
+
+        // Client 2 must get its reply immediately without waiting for client 1's 2 s timeout.
+        let start = ContinuousClock.now
+        let fastReply = try Self.sendRaw(Array("fast\n".utf8), to: sock)
+        let elapsed = ContinuousClock.now - start
+        #expect(fastReply == "reply:fast\n")
+        #expect(elapsed < .seconds(1))
+    }
 }
 
 /// Command-line grammar parsing (`ControlCommand`).
@@ -358,7 +407,8 @@ struct ControlDispatchTests {
         #expect(summary.contains("browser=on"))
         #expect(summary.contains("browser-tab=symmetries"))
         #expect(summary.contains("view=depth"))
-        #expect(summary.contains("samples=0/64"))
+        #expect(summary.contains("samples=0/1"))
+        #expect(summary.contains("sample-target=64"))
         #expect(summary.contains("denoise=off"))
         #expect(summary.contains("hdr=off"))
         #expect(summary.contains("move=light"))
@@ -481,5 +531,46 @@ struct ControlDispatchTests {
         let setReply = await state.respondToControl("window-size 1024 768")
         #expect(setReply == "ok 1024x768")
         #expect(await state.respondToControl("window-size") == "1024x768")
+    }
+
+    @Test func mutateShapeAwaitsAsyncProbeAndErrorsWhenProbeReturnsNil() async {
+        let state = AppState.forTests()
+        state.resolveShapeMutation = { base, _, _ in
+            var mutated = base
+            mutated.fractal.scale = base.fractal.scale + 0.25
+            return mutated
+        }
+        let okReply = await state.respondToControl("mutate shape gentle")
+        #expect(okReply == "ok mutate shape gentle")
+        #expect(abs(state.scene.fractal.scale - (SceneModel().fractal.scale + 0.25)) < 1e-6)
+
+        state.resolveShapeMutation = { _, _, _ in nil }
+        let failReply = await state.respondToControl("mutate shape wild")
+        #expect(failReply.hasPrefix("error:"))
+    }
+
+    @Test func shuffleBWaitSamplesAndCaptureDispatchWork() async throws {
+        let (state, dir) = try Self.makeStateWithPresets()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let shuffleReply = await state.respondToControl("shuffle-b")
+        #expect(shuffleReply == "ok mixer-b Sample Specimen mix=0.50")
+        #expect(state.mixer.b?.name == "Sample Specimen")
+
+        state.waitForSamples = { requested, _ in
+            .success(ViewportRenderer.SampleWaitResult(
+                samples: requested ?? 256, target: 256, pixelSize: SIMD2(640, 480)
+            ))
+        }
+        let waitReply = await state.respondToControl("wait-samples 32")
+        #expect(waitReply == "ok samples=32/256 size=640x480")
+
+        state.captureViewport = { _ in SIMD2(640, 480) }
+        let capReply = await state.respondToControl("capture /tmp/test-shot.png")
+        #expect(capReply == "ok 640x480 /tmp/test-shot.png")
+
+        state.captureViewport = { _ in throw ViewportRenderer.ControlFailure("no frame drawn yet") }
+        let failCap = await state.respondToControl("capture /tmp/test-shot.png")
+        #expect(failCap == "error: no frame drawn yet")
     }
 }

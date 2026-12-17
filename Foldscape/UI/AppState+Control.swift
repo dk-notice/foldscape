@@ -152,9 +152,14 @@ extension AppState {
             }
 
         case .mutate(let scope, let strength):
+            let beforeFractal = scene.fractal
+            let beforeCamera = scene.camera
             mutate(scope, strength: strength)
             if scope == .shape, let task = shapeMutationTask {
                 await task.value
+                if scene.fractal == beforeFractal && scene.camera == beforeCamera {
+                    throw ControlError("shape mutation was cancelled or could not find a visible framing")
+                }
             }
             let effectiveStrength = strength ?? mutationStrength
             return "ok mutate \(scope.rawValue) \(effectiveStrength.rawValue)"
@@ -278,6 +283,9 @@ extension AppState {
         let gpuMs = renderProgress.millisecondsPerSample.map { format($0, digits: 1) } ?? "none"
         let keyCount = timeline.moments(in: Track.Name.allCases).count
         let size = renderProgress.pixelSize
+        let effectiveTarget = renderProgress.target > 0
+            ? renderProgress.target
+            : (debugView == .shaded ? sampleTarget : 1)
         let parts = [
             "file=\(quoteIfNeeded(displayName))",
             "unsaved=\(hasUnsavedChanges)",
@@ -296,7 +304,8 @@ extension AppState {
             "move=\(moveTarget.rawValue)",
             "shortcuts=\(showsShortcuts ? "on" : "off")",
             "view=\(ControlCommand.debugViewName(debugView))",
-            "samples=\(renderProgress.samples)/\(sampleTarget)",
+            "samples=\(renderProgress.samples)/\(effectiveTarget)",
+            "sample-target=\(sampleTarget)",
             "preview=\(renderProgress.isPreview)",
             "gpu-ms=\(gpuMs)",
             "size=\(size.x)x\(size.y)",

@@ -17,8 +17,9 @@
 #   scripts/control.sh --socket <path> <command>      talk to a window started with --control <path>
 #
 # Exit code 0 if the command succeeded; 1 if the window returned "error:", no window is listening,
-# or the connection dropped; 2 for bad invocation. Uses macOS's built-in `nc -U`.
+# the connection dropped, or screencapture failed; 2 for bad invocation. Uses macOS's built-in `nc -U`.
 
+IFS=' '
 folder=$(getconf DARWIN_USER_TEMP_DIR)
 socket="${folder%/}/foldscape.sock"
 
@@ -66,13 +67,16 @@ resolve_path() {
 # Convenience full-window screenshot using `window-id` + macOS `screencapture -l`, running in the
 # caller's shell so it uses the caller's Screen Recording permission rather than prompting Foldscape.
 if [ "$1" = capture-window ]; then
-    if [ -z "$2" ]; then
+    if [ -z "$2" ] || [ $# -gt 3 ]; then
         echo "usage: scripts/control.sh capture-window <path.png> [main|sheet]" >&2
         exit 2
     fi
     target_path=$(resolve_path "$2")
     window_target=${3:-main}
-    wid=$(send_command "window-id $window_target") || exit 1
+    if ! wid=$(send_command "window-id $window_target"); then
+        [ -n "$wid" ] && printf '%s\n' "$wid" >&2
+        exit 1
+    fi
     screencapture -o -x -l "$wid" "$target_path" || {
         echo "screencapture failed for window $wid (check Screen Recording permission)." >&2
         exit 1

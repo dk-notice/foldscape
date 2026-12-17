@@ -446,6 +446,14 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     }
     private var sampleWaiters: [SampleWaiter] = []
 
+    isolated deinit {
+        for waiter in sampleWaiters {
+            waiter.timeoutTask.cancel()
+            waiter.continuation.resume(returning: .failure(ControlFailure("viewport closed")))
+        }
+        sampleWaiters.removeAll()
+    }
+
     /// Wakes the viewport and waits until full-resolution accumulation reaches `requested` samples
     /// (or the current target when `requested` is nil) for the *current* scene and view settings.
     func waitForSamples(_ requested: Int?, timeout: Duration) async -> Result<SampleWaitResult, ControlFailure> {

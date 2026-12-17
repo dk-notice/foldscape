@@ -35,7 +35,8 @@ Keeping it short without losing anything:
   hardened POSIX `AF_UNIX` server (`ControlChannel.swift`, `ControlCommand.swift`,
   `AppState+Control.swift`, `scripts/control.sh`) drives `AppState` directly with stale-scene-safe
   `wait-samples`, permission-free viewport PNG `capture`, background-safe `window-id` / `window-size`
-  / `capture-window`, and clean `Autosave/`-clearing `quit` (`docs/features/control-channel.md`).
+  / `capture-window`, and prompt-free `quit` with `Autosave/` skipped under `--control`
+  (`docs/features/control-channel.md`).
 - **Next (owner, 2026-12-17):**
   1. **Step 52: Darkroom UI overhaul** — start with a short `/grill-me` layout interview + sub-step
      plan (`52a`/`52b`/`52c`), replacing the fixed Variations `.sheet` modal; drive and screenshot

@@ -92,7 +92,8 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       frame
       get-out
       mutate shape|surface|light [gentle|medium|wild]
-      variations open|close [shape|surface|light]
+      variations open [shape|surface|light]
+      variations close
       pin
       undo
       redo

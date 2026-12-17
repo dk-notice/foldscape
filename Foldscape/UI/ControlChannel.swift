@@ -1,4 +1,5 @@
 import Darwin
+import Dispatch
 import Foundation
 import Synchronization
 
@@ -7,8 +8,8 @@ import Synchronization
 /// per command, one line in, one reply out, then the connection closes.
 ///
 /// Only programs on this Mac running as the same user can open the socket file; nothing listens
-/// on the network, and normal launches without `--control` open no socket and start no thread.
-/// Ported from the owner's `dk-notice/antikythera` control channel.
+/// on the network, and normal launches without `--control` open no socket and start no queue.
+/// Design follows the owner's hardened `dk-notice/antikythera` and `dk-notice/lepine` channels.
 nonisolated final class ControlChannel: Sendable {
     /// Default socket path when `--control` is given without a path: inside macOS's per-user
     /// temporary folder (`/var/folders/.../T/`), not shared `/tmp`. `scripts/control.sh` finds
@@ -56,19 +57,19 @@ nonisolated final class ControlChannel: Sendable {
     }
 
     let path: String
-    private let listener: Int32
     /// Socket file inode, so `close()` unlinks only the file this channel created and never
     /// deletes a newer window's socket at the same path.
     private let inode: ino_t
-    /// Coordinates who closes `listener`: the accept thread once `close()` calls `shutdown`, or
-    /// `close()` itself if the accept thread has already exited. Prevents closing a descriptor
-    /// number after another socket has reused it.
-    private let lifecycle = Mutex((closing: false, threadGone: false))
+    /// GCD read source on the non-blocking listening socket; its cancel handler is the single
+    /// owner that calls `Darwin.close(listener)`, preventing fd reuse races and Darwin's
+    /// `shutdown()`-on-listening-AF_UNIX `ENOTCONN` leak.
+    private let acceptSource: any DispatchSourceRead
+    private let closed = Mutex(false)
 
     /// Starts listening at `path`, replacing a stale socket left by an earlier crashed run,
-    /// refusing to disturb an active listener or any non-socket file. Each complete line is
-    /// dispatched asynchronously to `respond` so slow commands (`wait-samples`, `capture`) never
-    /// block accepting subsequent connections.
+    /// refusing to disturb an active listener or any non-socket file. Accepted connections are
+    /// read and written on a concurrent background I/O queue so a stalled or trickling client
+    /// never blocks accepting new connections or ties up Swift's cooperative thread pool.
     init(path: String, timeout: Duration = defaultTimeout,
          respond: @escaping @Sendable (String) async -> String) throws {
         var address = sockaddr_un()
@@ -118,58 +119,78 @@ nonisolated final class ControlChannel: Sendable {
             throw ControlError("couldn't listen at \(path): \(error)")
         }
 
+        // Non-blocking listener so the GCD read source drains all ready connections cleanly and
+        // cancels immediately on `close()`.
+        let flags = fcntl(listener, F_GETFL, 0)
+        guard flags >= 0, fcntl(listener, F_SETFL, flags | O_NONBLOCK) == 0 else {
+            let error = Self.lastError
+            unlink(path)
+            Darwin.close(listener)
+            throw ControlError("couldn't configure socket: \(error)")
+        }
+
         var status = stat()
         lstat(path, &status)
         self.path = path
-        self.listener = listener
         self.inode = status.st_ino
 
-        let thread = Thread { [self] in
+        let acceptQueue = DispatchQueue(label: "io.github.dk-notice.Foldscape.control.accept", qos: .userInitiated)
+        let ioQueue = DispatchQueue(label: "io.github.dk-notice.Foldscape.control.io", qos: .userInitiated,
+                                    attributes: .concurrent)
+        let source = DispatchSource.makeReadSource(fileDescriptor: listener, queue: acceptQueue)
+        self.acceptSource = source
+
+        // Capture only values (never `self`) so `ControlChannel` has no retain cycle and cancels
+        // cleanly on `close()` or `deinit`.
+        source.setEventHandler {
             while true {
                 let connection = accept(listener, nil, nil)
                 if connection < 0 {
                     let error = errno
-                    let stop = lifecycle.withLock { state -> Bool in
-                        if state.closing {
-                            Darwin.close(listener)
-                        } else if error == EINTR || error == ECONNABORTED {
-                            return false
-                        }
-                        state.threadGone = true
-                        return true
-                    }
-                    if stop { return }
-                    continue
+                    if error == EAGAIN || error == EWOULDBLOCK { return }
+                    if error == EINTR || error == ECONNABORTED || error == ENOTCONN { continue }
+                    return
                 }
-                var sendTimeout = Self.socketTimeout(timeout)
-                setsockopt(connection, SOL_SOCKET, SO_SNDTIMEO, &sendTimeout, socklen_t(MemoryLayout<timeval>.size))
-                let line = Self.readLine(connection, until: .now + timeout)
-                Task {
-                    let reply = switch line {
-                    case .line(let text): await respond(text)
-                    case .tooLong: "error: a line is at most \(Self.maxLineLength) bytes; nothing was run"
-                    case .unfinished: "error: a line must end with a newline and arrive within \(timeout); nothing was run"
+                // Clear O_NONBLOCK on the accepted socket (Darwin may inherit it from listener)
+                // so per-connection SO_RCVTIMEO / SO_SNDTIMEO govern blocking reads and writes.
+                let connFlags = fcntl(connection, F_GETFL, 0)
+                if connFlags >= 0 && (connFlags & O_NONBLOCK) != 0 {
+                    _ = fcntl(connection, F_SETFL, connFlags & ~O_NONBLOCK)
+                }
+                ioQueue.async {
+                    var sendTimeout = Self.socketTimeout(timeout)
+                    setsockopt(connection, SOL_SOCKET, SO_SNDTIMEO, &sendTimeout, socklen_t(MemoryLayout<timeval>.size))
+                    let line = Self.readLine(connection, until: .now + timeout)
+                    Task {
+                        let reply = switch line {
+                        case .line(let text): await respond(text)
+                        case .tooLong: "error: a line is at most \(Self.maxLineLength) bytes; nothing was run"
+                        case .unfinished: "error: a line must end with a newline and arrive within \(timeout); nothing was run"
+                        }
+                        ioQueue.async {
+                            Self.write(reply + "\n", to: connection)
+                            Darwin.close(connection)
+                        }
                     }
-                    Self.write(reply + "\n", to: connection)
-                    Darwin.close(connection)
                 }
             }
         }
-        thread.name = "Foldscape Control Channel"
-        thread.start()
+        source.setCancelHandler {
+            Darwin.close(listener)
+        }
+        source.resume()
     }
 
-    /// Stops listening and removes the socket file if its inode still matches this channel's file.
+    /// Stops listening, closes the listener descriptor via the source's cancel handler, and
+    /// removes the socket file if its inode still matches this channel's file.
     func close() {
-        lifecycle.withLock { state in
-            guard !state.closing else { return }
-            state.closing = true
-            if state.threadGone {
-                Darwin.close(listener)
-            } else {
-                shutdown(listener, SHUT_RDWR)
-            }
+        let shouldClose = closed.withLock { isClosed -> Bool in
+            guard !isClosed else { return false }
+            isClosed = true
+            return true
         }
+        guard shouldClose else { return }
+        acceptSource.cancel()
         var status = stat()
         if lstat(path, &status) == 0 && status.st_ino == inode {
             unlink(path)

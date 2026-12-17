@@ -67,6 +67,7 @@ extension Renderer {
         var camera = camera
         var picture = ProbePicture()
         for _ in 0..<9 {  // 8 · 3⁸ ≈ 52 000: beyond the camera's reach (`OrbitCamera.targetRange`)
+            guard !Task.isCancelled else { return ProbePicture() }
             picture = await probePicture(scene: scene, camera: camera, width: 96, height: 96)
             if !picture.touchesEdge && !picture.startedInside { break }
             camera.distance *= 3
@@ -92,11 +93,12 @@ extension Renderer {
         let middle = scene.placement.position
         var reach = 0.0
         for var camera in OrbitCamera.aroundTheCentre {
+            guard !Task.isCancelled else { return nil }
             camera.target = middle
             camera.distance *= scene.placement.size
             for hit in await wholeShape(scene: scene, seenBy: camera).hits { reach = max(reach, length(hit - middle)) }
         }
-        guard reach > 0 else { return nil }
+        guard !Task.isCancelled, reach > 0 else { return nil }
         return scene.camera.backedOut(ofShapeReaching: reach, around: middle)
     }
 
@@ -126,6 +128,93 @@ extension Renderer {
             if let found = closer.hits.min(by: { $0.y < $1.y }) { lowest = found }
         }
         return lowest.y
+    }
+
+    /// True when `scene.camera.position` (or the rim of its thin lens when depth of field is active)
+    /// starts inside the fractal solid, which would render `insideColour` red. Uses a 1×1
+    /// `.focusProbe` (ground off, pinhole) so it matches the marcher exactly in well under a millisecond.
+    func isCameraInside(scene: SceneModel) async -> Bool {
+        await ensurePipeline(for: scene.fractal)
+        var uniforms = CameraUniforms(scene.camera, lens: scene.lens, aspect: 1)
+        let lensRadius = uniforms.lensRadius
+        uniforms.lensRadius = 0
+        if await probeStartedInside(scene: scene, camera: uniforms) { return true }
+        guard lensRadius > 0 else { return false }
+        let origin = uniforms.position
+        let offsets = [
+            uniforms.right * lensRadius,
+            -uniforms.right * lensRadius,
+            uniforms.up * lensRadius,
+            -uniforms.up * lensRadius,
+        ]
+        for offset in offsets {
+            uniforms.position = origin + offset
+            if await probeStartedInside(scene: scene, camera: uniforms) { return true }
+        }
+        return false
+    }
+
+    /// Returns a shape mutation of `base` guaranteed not to leave the camera inside the fractal
+    /// (returning nil if cancelled):
+    /// 1. Up to 8 deterministic seeds at `strength` (keeps exact camera framing).
+    /// 2. If `strength != .gentle`, up to 4 `.gentle` seeds (keeps exact framing in tight views).
+    /// 3. Last resort (e.g. camera already inside the solid): back the first candidate's camera out
+    ///    with `getOut(scene:)` so it never renders solid red.
+    func safeShapeMutation(of base: SceneModel, strength: Mutation.Strength, seed: UInt64) async -> SceneModel? {
+        let primaryAttempts = 8
+        let gentleFallbackAttempts = strength == .gentle ? 0 : 4
+
+        var firstCandidate: SceneModel?
+        for attempt in 0..<primaryAttempts {
+            guard !Task.isCancelled else { return nil }
+            let candidate = Mutation.apply(.shape, strength: strength, to: base,
+                                           seed: Mutation.retrySeed(for: seed, attempt: attempt))
+            if firstCandidate == nil { firstCandidate = candidate }
+            if !(await isCameraInside(scene: candidate)) {
+                return candidate
+            }
+        }
+        for fallback in 0..<gentleFallbackAttempts {
+            guard !Task.isCancelled else { return nil }
+            let attempt = primaryAttempts + fallback
+            let candidate = Mutation.apply(.shape, strength: .gentle, to: base,
+                                           seed: Mutation.retrySeed(for: seed, attempt: attempt))
+            if !(await isCameraInside(scene: candidate)) {
+                return candidate
+            }
+        }
+        guard !Task.isCancelled, var candidate = firstCandidate else { return nil }
+        if let backedOut = await getOut(scene: candidate) {
+            candidate.camera = backedOut
+        }
+        guard !Task.isCancelled else { return nil }
+        return candidate
+    }
+
+    /// Generates `count` camera-safe shape variations around `base`, preserving camera framing
+    /// whenever an outside candidate exists and returning nil if cancelled.
+    func safeShapeVariations(of base: SceneModel, strength: Mutation.Strength,
+                             baseSeed: UInt64, count: Int = 8) async -> [SceneModel]? {
+        guard count > 0 else { return [] }
+        await ensurePipeline(for: base.fractal)
+        var results: [SceneModel] = []
+        results.reserveCapacity(count)
+        for slot in 0..<count {
+            guard !Task.isCancelled else { return nil }
+            let slotSeed = Mutation.variationSeed(baseSeed: baseSeed, slot: slot)
+            guard let safe = await safeShapeMutation(of: base, strength: strength, seed: slotSeed) else {
+                return nil
+            }
+            results.append(safe)
+        }
+        return results
+    }
+
+    private func probeStartedInside(scene: SceneModel, camera: CameraUniforms) async -> Bool {
+        guard let distances = await probe(scene: scene, camera: camera, width: 1, height: 1) else {
+            return false
+        }
+        return distances.first == -2
     }
 
     /// Runs the `.focusProbe` mode through `camera` into a `width` × `height` picture and returns

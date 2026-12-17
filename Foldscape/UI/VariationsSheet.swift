@@ -15,12 +15,34 @@ struct VariationsSheet: View {
         GridItem(.flexible(minimum: 150), spacing: 10),
     ]
 
+    /// Camera-safe shape variations resolved asynchronously through the GPU probe so no tile starts
+    /// inside the mutated fractal. Surface and Light don't move geometry and compute synchronously.
+    @State private var resolvedShapeVariants: [SceneModel]?
+    @State private var resolvedShapeKey: ShapeVariationsKey?
+
+    private struct ShapeVariationsKey: Equatable {
+        var scene: SceneModel
+        var strength: Mutation.Strength
+        var seed: UInt64
+        var isReady: Bool
+    }
+
     var body: some View {
         // Read `mixer` so the footer Undo button refreshes after sending a variant to Mixer B.
         let _ = state.mixer
         let base = state.scene
-        let variants = Mutation.variations(of: base, scope: state.variationsScope,
-                                           strength: state.mutationStrength, baseSeed: state.variationsSeed, count: 8)
+        let scope = state.variationsScope
+        let strength = state.mutationStrength
+        let seed = state.variationsSeed
+        let shapeKey: ShapeVariationsKey? = scope == .shape
+            ? ShapeVariationsKey(scene: base, strength: strength, seed: seed, isReady: state.isThumbnailRendererReady)
+            : nil
+        let variants: [SceneModel]? = {
+            if scope != .shape || state.resolveShapeVariations == nil {
+                return Mutation.variations(of: base, scope: scope, strength: strength, baseSeed: seed, count: 8)
+            }
+            return resolvedShapeKey == shapeKey ? resolvedShapeVariants : nil
+        }()
         VStack(spacing: 12) {
             header
             Divider()
@@ -30,7 +52,11 @@ struct VariationsSheet: View {
                         centerTile(base)
                     } else {
                         let variantIndex = slot < 4 ? slot : slot - 1
-                        variantTile(variants[variantIndex], number: variantIndex + 1)
+                        if let variants, variantIndex < variants.count {
+                            variantTile(variants[variantIndex], number: variantIndex + 1)
+                        } else {
+                            resolvingTile
+                        }
                     }
                 }
             }
@@ -39,6 +65,28 @@ struct VariationsSheet: View {
         }
         .padding(16)
         .frame(minWidth: 560, minHeight: 520)
+        .task(id: shapeKey) {
+            guard let shapeKey, resolvedShapeKey != shapeKey, let resolve = state.resolveShapeVariations else { return }
+            let resolved = await resolve(shapeKey.scene, shapeKey.strength, shapeKey.seed, 8)
+            guard !Task.isCancelled, let resolved else { return }
+            resolvedShapeVariants = resolved
+            resolvedShapeKey = shapeKey
+        }
+    }
+
+    private var resolvingTile: some View {
+        ZStack {
+            Rectangle().fill(.black.opacity(0.28))
+            ProgressView()
+                .controlSize(.mini)
+                .opacity(0.5)
+        }
+        .aspectRatio(CGFloat(tileSize.x) / CGFloat(max(tileSize.y, 1)), contentMode: .fit)
+        .clipShape(.rect(cornerRadius: 8))
+        .overlay(
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(.primary.opacity(0.14), lineWidth: 1)
+        )
     }
 
     private var header: some View {

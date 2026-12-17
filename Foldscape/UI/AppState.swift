@@ -47,6 +47,7 @@ final class AppState {
             // A lane's or track's key stays selected only while the cursor stays on it.
             if !Timeline.isSameMoment(time, cursorTime) {
                 cancelGroundProbe()
+                cancelShapeMutation()
                 selectedRow = .allKeys
             }
             cursorTime = time
@@ -86,8 +87,15 @@ final class AppState {
     @ObservationIgnored var renderThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int) async -> CGImage?)?
     /// Synchronous thumbnail cache lookup (`ThumbnailRenderer.cached`), set by `MetalViewport`.
     @ObservationIgnored var cachedThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int) -> CGImage?)?
-    /// Flips to `true` once when `MetalViewport` wires `renderThumbnail`, so any `SceneThumbnail`
-    /// mounted earlier retries cleanly instead of waiting forever.
+    /// Resolves camera-safe shape mutations and 3×3 variations via a fast GPU `startedInside`
+    /// probe (re-rolling first, falling back to `getOut` only if all retries still land inside).
+    /// Set by `MetalViewport`, which holds the renderer.
+    @ObservationIgnored var resolveShapeMutation: ((SceneModel, Mutation.Strength, UInt64) async -> SceneModel?)?
+    @ObservationIgnored var resolveShapeVariations: ((SceneModel, Mutation.Strength, UInt64, Int) async -> [SceneModel]?)?
+    /// Tracks an in-flight async `mutate(.shape)` probe so rapid clicks cancel stale work.
+    @ObservationIgnored var shapeMutationTask: Task<Void, Never>?
+    /// Flips to `true` once when `MetalViewport` wires `renderThumbnail` and shape-variation probes,
+    /// so any view mounted earlier retries cleanly instead of waiting forever.
     var isThumbnailRendererReady = false
     /// The light while a drag in the picture swings a light (`AppState+LightMove`), unobserved
     /// like `movingCamera` and written into the scene, as one undo step, when the drag ends.
@@ -344,6 +352,7 @@ final class AppState {
               actionName: String, countsAsSaved: Bool = false) {
         pause()
         cancelGroundProbe()
+        cancelShapeMutation()
         movingCamera = nil  // the loaded scene brings its own camera
         movingLighting = nil
         movingPlacement = nil
@@ -594,6 +603,7 @@ final class AppState {
 
     func beginEditDrag() {
         pause()
+        cancelShapeMutation()
         beforeDrag = document.withoutLiveCamera
         isEditingDrag = true
     }
@@ -612,6 +622,7 @@ final class AppState {
         inUndoGroup {
             undoManager.registerUndo(withTarget: self) { state in
                 state.cancelGroundProbe()
+                state.cancelShapeMutation()
                 state.set(before, actionName: actionName)
             }
             undoManager.setActionName(actionName)

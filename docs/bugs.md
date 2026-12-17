@@ -9,8 +9,4 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
-- **Variations can leave the camera inside the mutated fractal (solid red tile).** Seen in `v2.0`
-  (owner, 2026-12-16) while browsing the 3×3 Variations grid (`⌥⌘V`). Shape mutations can expand
-  scale, negative plane offsets, or base-shape size past `camera.position`, so the tile starts
-  inside the surface and renders red. Likely fix: probe `startedInside` / `Renderer.getOut(scene:)`
-  (or re-roll / back the tile's camera out) before presenting a shape variation.
+None right now.

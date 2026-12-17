@@ -27,7 +27,7 @@ the sky.
 
 ### The Move picker
 
-The toolbar's **Move** picker chooses what a plain drag moves:
+The floating **Move** pill at the top center of the picture chooses what a plain drag moves:
 
 | Move | Drag | Shift-drag | Right-drag |
 |---|---|---|---|
@@ -40,31 +40,28 @@ sets the lens's focus. Option-drag swings the shown light under every setting (a
 orbits). A Light or Fractal drag and a focus double-click are one undo step each; camera moves are
 never undone (unless one adds a timeline Camera key).
 
-## Toolbar
+## Toolbar and viewport HUD
 
-Left to right:
+The window opens in **Darkroom** chrome (dark appearance so mineral colors and dark backdrops read accurately); choose **View → Follow System Appearance** to follow macOS Light/Dark mode instead. On narrow windows (`< 1050 pt` wide), opening the left Studio browser automatically closes the right Inspector (and vice versa) so the picture keeps room; wider windows allow both open side by side.
+
+**Toolbar**, left to right:
 
 | Item | What it does |
 |---|---|
-| **Presets & Symmetries** | Shows or hides the left-hand visual Preset & Symmetry thumbnail browser (⌥⌘B). |
-| **Variations** | Opens the 3×3 Variations grid to steer shape, surface or lighting visually (⌥⌘V). |
-| **Pin Snapshot** | Captures the current on-screen picture as a session bookmark in the Snapshot strip (⌘B). |
-| **Move** | Camera / Light / Fractal: what a drag in the picture moves (above). |
-| **View** | A menu: Shaded, or one of the debug views (View menu, ⌘1–⌘7). A key at the bottom left of the picture explains the colors (below). |
-| **Samples** | A menu: how many samples per pixel the window's picture refines to: 16, 32, 64, 128, 256 (default), 1024, 4096 or 16384. More is cleaner and slower. |
-| **Denoise** | Clean up the picture with Apple's MetalFX denoiser while it refines (⌘D). It fades out by 128 samples. |
-| **HDR Highlights** | On a screen that can show light brighter than white, the brightest highlights use it. Never restarts the picture. Off where no screen can show it. |
-| **Render Final Image** | Opens the Render Final Image dialog (⌘R). |
-| **Mixer and Timeline** | Shows or hides the strip under the picture (⌥⌘M). |
+| **Studio** | Shows or hides the left-hand visual Preset & Symmetry thumbnail browser (⌥⌘B). Its header also has a 3×3 **Variations** button (⌥⌘V). |
+| **Explore / Edit / Animate** | Workspace mode switcher (⌃⌘1–⌃⌘3): **Explore** (default on first launch) opens Studio and Mixer; **Edit** opens Inspector alone for maximum canvas space; **Animate** opens Inspector and Timeline. Individual panels can still be toggled manually in any mode, and the layout is remembered across launches. |
+| **Viewport Quality** | A summary pill (`256 · Denoise`, `256 · Raw`, or the active debug view's name) that opens a popover with four viewing-only controls: **View** (Shaded or a debug view, ⌘1–⌘7), **Samples** (16 to 16384; 256 default), **MetalFX Denoise** (⌘D; fades out by 128 samples), and **HDR Highlights** (on HDR displays; never restarts the picture). |
+| **Render…** | Opens the Render Final Image dialog (⌘R). |
 | **Shortcuts & Gestures (`?`)** | Opens a quick-reference popover of viewport gestures, slider tips and keyboard shortcuts (⌘/). |
-| **Inspector** | Shows or hides the inspector (⌃⌘I). |
+| **Inspector** | Shows or hides the right-hand inspector (⌃⌘I). |
 
 None of these are part of the scene: they aren't saved and aren't undone.
 
-The key at the bottom left of the picture names the view, explains its colors, and in the Shaded view ends with a
-progress line: `312 / 1024 samples · 18.4 ms per sample` while refining, `1024 samples · done · 18.4 ms per
-sample` once the Samples target is reached (while a final render or a video renders, the window stops at 128), and `preview (40 % size) · 12.5 ms per frame · 60 fps` while
-something moves (the preview's size along each side; [Rendering](features/rendering.md)).
+**Viewport HUD overlays:**
+
+- **Top center:** the floating **Move** pill (**Camera / Light / Fractal**), stacked neatly below any active final-render or video-render progress strip.
+- **Bottom left:** in the Shaded view, a compact progress pill (`312 / 1024 samples · 18.4 ms per sample` while refining, `1024 samples · done · 18.4 ms per sample` when finished, or `preview (40 % size) · 12.5 ms per frame · 60 fps` while moving; shortened on compact windows under 1050 pt). In any debug view, a color-key legend naming the view and explaining its colors ([Rendering](features/rendering.md)).
+- **Bottom right:** a **Mix / off-key note** when active, beside the translucent **Pin** pill (`⌘B`) to bookmark the current picture.
 
 ## Keys
 
@@ -148,10 +145,13 @@ While a number box is being typed in, Undo steps back through the typing instead
 | Frame Shape | ⌘9 | Keep the viewing direction, orbit the shape's middle and fit the whole shape in the picture. |
 | Get Out | ⇧⌘0 | Keep the direction, make the shape's middle the orbit target, and back out until no orbit can pass through the shape. |
 | Shaded, Normals, Steps, Depth, Distance Estimate, Albedo, Motion | ⌘1–⌘7 | What the picture shows ([debug views](how-it-works.md#debug-views)). |
-| Denoise | ⌘D | As the toolbar's Denoise. |
+| Denoise | ⌘D | As in the Viewport Quality popover. |
+| Explore / Edit / Animate | ⌃⌘1–⌃⌘3 | Switch workspace mode and apply its panel preset. |
 | Shape / Surface / Light / Camera | ⌥⌘1–⌥⌘4 | Show that inspector tab (and the inspector, if hidden). |
 | Show Only Animated Settings | | The inspector shows only the settings that change in the clip, as the filter button at the right of its tabs. Off while nothing changes. |
-| Show / Hide Mixer and Timeline | ⌥⌘M | The strip under the picture. |
+| Show / Hide Mixer | ⌥⌘M | The standalone A↔B Mixer bar under the picture. |
+| Show / Hide Timeline | ⌃⌘T | The standalone Timeline strip under the picture. |
+| Follow System Appearance | | Off (default) uses Darkroom dark chrome; on follows macOS Light/Dark mode. |
 | Show / Hide Inspector | ⌃⌘I | The panel on the right. |
 
 ### Help
@@ -257,9 +257,9 @@ Placement, Fold Planes and the transforms start closed.
 
 ## Mixer and timeline strip
 
-View → Show Mixer and Timeline (⌥⌘M) shows it under the picture.
+The **Mixer** and **Timeline** are decoupled bottom bars under the picture: **Explore** mode shows the Mixer (`View → Show / Hide Mixer`, `⌥⌘M`) and **Animate** mode shows the Timeline (`View → Show / Hide Timeline`, `⌃⌘T`), while **Edit** hides both for full canvas height. Either can also be toggled independently in any mode.
 
-**Mixer line:**
+**Mixer bar** (wraps onto two lines on compact windows):
 
 | Control | What it does |
 |---|---|
@@ -267,7 +267,7 @@ View → Show Mixer and Timeline (⌥⌘M) shows it under the picture.
 | **Shuffle B** | Loads a different preset or pinned snapshot into B (⇧⌘B), nudging Mix from 0 % to 50 % when Mix was at 0 %. |
 | **A ━●━ B** slider and % box | Off while B is empty. How far the picture blends from A to B: shape, colors, light (with fog) and ground. Camera, placement, lens and post stay A's, so mixing never moves the view. The inspector keeps editing A, and a note on the picture says it is showing a mix. |
 | **Keep Mix** | As Mixer → Keep Mix (⌘K). |
-| **Swap A and B** | As Mixer → Swap A and B (⇧⌘K). Greyed out while every track's weight is 0 %. |
+| **Swap** | As Mixer → Swap A and B (⇧⌘K). Greyed out while every track's weight is 0 %. |
 | **Tracks** | Shows or hides a second line with a weight for each part B carries: **Shape**, **Surface**, **Lights** (the sun and extra lights) and **Sky** (sky, halo, bounces, fog and ground), 0–100 %, all 100 % to start. A part moves its weight's share of the slider: Shape at 0 % gives B's colors and light on A's shape. Its bars are off while B is empty. Whether the line shows is remembered, not saved. |
 
 The mixer works with no keys or on a key: between keys and while playing, the picture is the timeline's alone.

@@ -27,8 +27,7 @@ scaling center inside the blended wedge, so intermediate shapes stay solid:
 
 ## How to use it
 
-View → Show Mixer and Timeline (⌥⌘M) shows the strip under the picture; the mixer is its first
-line. Every control: [controls.md, Mixer and timeline strip](../controls.md#mixer-and-timeline-strip).
+**Explore** mode (⌃⌘1) shows the Mixer bar under the picture; View → Show / Hide Mixer (⌥⌘M) toggles it in any mode independently of the Timeline. Every control: [controls.md, Mixer and timeline strip](../controls.md#mixer-and-timeline-strip).
 
 - **B** menu: Current Scene (a copy of A as it is now, named "Copy of A"), any built-in or saved
   preset, any pinned snapshot, or Empty.

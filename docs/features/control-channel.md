@@ -37,7 +37,7 @@ and `2` on bad invocation):
 | Category | Command | Reply / Effect |
 |---|---|---|
 | Inspection & capture | `help` | Lists every command and its syntax |
-| | `state` | Single-line `key=value` snapshot (file, unsaved flag, panel states, mixer, timeline lanes and keys, variations, pins, move target, shortcuts popover, view, effective samples/target and `sample-target`, preview flag, GPU ms, viewport pixels, denoise, HDR, camera) |
+| | `state` | Single-line `key=value` snapshot (file, unsaved flag, workspace mode, appearance, panel states, mixer, timeline, lanes and keys, variations, pins, move target, Viewport Quality popover, shortcuts popover, view, effective samples/target and `sample-target`, preview flag, GPU ms, viewport pixels, denoise, HDR, camera) |
 | | `window-id [main\|sheet]` | Main window's (or attached sheet's) `NSWindow.windowNumber` for `screencapture -o -x -l` |
 | | `window-size [<w> <h>]` | Reads or resizes the outer window frame in points (`400..4096` × `300..4096`) |
 | | `wait-samples [<1..16384> [<timeout-s>]]` | Wakes the viewport and waits until full-resolution refining reaches `<n>` samples (or the current effective target if omitted) for the *current* scene; errors immediately if `<n>` exceeds the active target (`sampleTarget`, `1` in debug views, or `128` during a final/video render); default timeout 60 s (`1..600`) |
@@ -55,13 +55,17 @@ and `2` on bad invocation):
 | | `variations open [shape\|surface\|light]` / `variations close` | Opens (optionally switching scope) or closes the 3×3 Variations grid |
 | | `pin` | Pins the current scene to the snapshot strip |
 | | `undo` / `redo` | Runs one undo or redo step (`error:` when empty) |
-| UI & viewing | `tab shape\|surface\|light\|camera` | Switches inspector tab and ensures the inspector is open |
+| UI & viewing | `mode explore\|edit\|animate` | Switches workspace mode and applies its panel preset |
+| | `appearance darkroom\|system` | Switches between Darkroom dark chrome and following macOS appearance |
+| | `tab shape\|surface\|light\|camera` | Switches inspector tab and ensures the inspector is open |
 | | `inspector on\|off` | Shows or hides the inspector |
 | | `browser on\|off [presets\|symmetries]` | Shows or hides the Preset & Symmetry browser (and optionally switches tab) |
-| | `mixer on\|off [<0..1>]` | Shows or hides the mixer/timeline strip (and optionally sets mix amount as an undo step) |
+| | `mixer on\|off [<0..1>]` | Shows or hides the standalone mixer bar (and optionally sets mix amount as an undo step) |
+| | `timeline on\|off` | Shows or hides the standalone timeline strip |
 | | `mixer-b <preset>` / `shuffle-b` | Loads a named preset into Mixer B, or runs Shuffle B |
 | | `key add` / `lanes on\|off` | Adds a timeline key at the cursor / shows or hides timeline lanes |
-| | `move camera\|light\|fractal` | Switches the toolbar Move picker |
+| | `move camera\|light\|fractal` | Switches the floating viewport Move pill |
+| | `quality on\|off` | Shows or hides the Viewport Quality popover |
 | | `shortcuts on\|off` | Shows or hides the `?` Shortcuts & Gestures popover |
 | | `view shaded\|normals\|steps\|depth\|distance\|albedo\|motion` | Switches the viewport debug view |
 | | `samples <1..16384>` | Sets the viewport sample target |

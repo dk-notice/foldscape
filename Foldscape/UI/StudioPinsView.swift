@@ -51,24 +51,28 @@ struct StudioPinsView: View {
 
     private var batchActions: some View {
         HStack(spacing: 6) {
-            Button("Mix Last 2") {
+            Button {
                 FileMenu.afterEditing {
                     let pair = state.snapshots.suffix(2)
                     if let first = pair.first, let last = pair.last {
                         state.sendSnapshotsToMixer(a: first, b: last)
                     }
                 }
+            } label: {
+                Text("Mix Last 2")
+                    .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity)
             .disabled(state.snapshots.count < 2)
             .help("Send your last two pinned snapshots to Mixer A and B at 50 %.")
 
-            Button("To Timeline") {
+            Button {
                 FileMenu.afterEditing {
                     state.addAllSnapshotsToTimeline()
                 }
+            } label: {
+                Text("To Timeline")
+                    .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity)
             .disabled(state.snapshots.isEmpty)
             .help("Append every pinned snapshot as sequential Timeline keys (one undo step).")
         }

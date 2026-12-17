@@ -122,26 +122,58 @@ struct StudioVaryView: View {
                 .help("Generate 8 new variations around the current center scene.")
             }
 
-            Picker("Scope", selection: $state.variationsScope) {
-                ForEach(Mutation.Scope.allCases, id: \.self) { scope in
-                    Text(scope.name).tag(scope)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .controlSize(.small)
-            .help("Which part of the scene to vary. Camera framing and untouched parts stay fixed.")
+            segmentedRow(
+                options: Mutation.Scope.allCases,
+                selection: state.variationsScope,
+                label: \.name,
+                help: "Which part of the scene to vary. Camera framing and untouched parts stay fixed."
+            ) { state.variationsScope = $0 }
 
-            Picker("Strength", selection: $state.mutationStrength) {
-                ForEach(Mutation.Strength.allCases, id: \.self) { strength in
-                    Text(strength.name).tag(strength)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .controlSize(.small)
-            .help("How far each variation moves from the center scene.")
+            segmentedRow(
+                options: Mutation.Strength.allCases,
+                selection: state.mutationStrength,
+                label: \.name,
+                help: "How far each variation moves from the center scene."
+            ) { state.mutationStrength = $0 }
         }
+    }
+
+    /// Full-width Darkroom segmented bar matching the drawer's tab bar so Scope and Strength align
+    /// flush with the 3×3 grid beneath them.
+    private func segmentedRow<Option: Hashable>(
+        options: [Option],
+        selection: Option,
+        label: KeyPath<Option, String>,
+        help: String,
+        onSelect: @escaping (Option) -> Void
+    ) -> some View {
+        HStack(spacing: 2) {
+            ForEach(options, id: \.self) { option in
+                let isSelected = option == selection
+                Button {
+                    onSelect(option)
+                } label: {
+                    Text(option[keyPath: label])
+                        .font(.caption.weight(isSelected ? .semibold : .medium))
+                        .foregroundStyle(isSelected ? .primary : .secondary)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                        .background {
+                            if isSelected {
+                                RoundedRectangle(cornerRadius: 5)
+                                    .fill(.primary.opacity(0.16))
+                            }
+                        }
+                        .contentShape(.rect(cornerRadius: 5))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(.primary.opacity(0.06), in: .rect(cornerRadius: 7))
+        .help(help)
     }
 
     private var resolvingTile: some View {

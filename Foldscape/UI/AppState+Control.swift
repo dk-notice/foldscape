@@ -51,7 +51,7 @@ extension AppState {
                 frame.origin.y += frame.size.height - CGFloat(height)
                 frame.size = NSSize(width: width, height: height)
                 window.setFrame(frame, display: true)
-                setCompactWindow(CGFloat(width) < WorkspaceMode.compactSidePanelThreshold)
+                setCompactWindow(window.frame.size.width < WorkspaceMode.compactSidePanelThreshold)
             }
             let size = window.frame.size
             let formatted = "\(Int(size.width.rounded()))x\(Int(size.height.rounded()))"

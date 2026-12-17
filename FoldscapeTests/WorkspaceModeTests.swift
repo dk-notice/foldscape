@@ -60,6 +60,15 @@ struct WorkspaceModeTests {
         #expect(!state.showsInspector)
         #expect(state.showsMixer)
         #expect(!state.showsTimeline)
+
+        // Toggling a single panel must persist the full migrated layout, not resurrect stale v2.0 false flags.
+        state.showsTimeline = true
+        let relaunched = AppState.forTests(userDefaults: defaults)
+        #expect(relaunched.workspaceMode == .explore)
+        #expect(relaunched.showsStudioBrowser)
+        #expect(!relaunched.showsInspector)
+        #expect(relaunched.showsMixer)
+        #expect(relaunched.showsTimeline)
     }
 
     @Test func compactWindowMutuallyExcludesOppositeSidePanelWhileWideAllowsBoth() {

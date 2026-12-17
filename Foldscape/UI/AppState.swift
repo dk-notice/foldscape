@@ -202,33 +202,31 @@ final class AppState {
     var hdr = true
     /// High-level workspace mode (Explore / Edit / Animate), remembered across launches.
     var workspaceMode: WorkspaceMode {
-        didSet { userDefaults.set(workspaceMode.rawValue, forKey: "workspaceMode") }
+        didSet { persistWorkspaceLayout() }
     }
     /// Window chrome appearance: Darkroom by default, or Follow System Appearance (View menu).
     var windowAppearance: WindowAppearance {
         didSet { userDefaults.set(windowAppearance.rawValue, forKey: "windowAppearance") }
     }
-    /// True when the window width is below `WorkspaceMode.compactSidePanelThreshold`. Flips only
-    /// across that threshold, never per pixel during a resize drag.
+    /// True when the outer window width is below `WorkspaceMode.compactSidePanelThreshold`. Flips
+    /// only across that threshold, never per pixel during a resize drag.
     private(set) var isCompactWindow = false
     /// Window layout viewing choices, remembered across launches (not saved in scene files).
     var showsInspector: Bool {
         didSet {
-            userDefaults.set(showsInspector, forKey: "showsInspector")
-            userDefaults.set(workspaceMode.rawValue, forKey: "workspaceMode")
             if showsInspector && isCompactWindow && showsStudioBrowser {
                 showsStudioBrowser = false
             }
+            persistWorkspaceLayout()
         }
     }
     /// Left-hand visual Preset & Symmetry browser; remembered across launches.
     var showsStudioBrowser: Bool {
         didSet {
-            userDefaults.set(showsStudioBrowser, forKey: "showsStudioBrowser")
-            userDefaults.set(workspaceMode.rawValue, forKey: "workspaceMode")
             if showsStudioBrowser && isCompactWindow && showsInspector {
                 showsInspector = false
             }
+            persistWorkspaceLayout()
         }
     }
     var studioBrowserTab = StudioBrowserTab.presets
@@ -249,16 +247,10 @@ final class AppState {
         didSet { userDefaults.set(inspectorTab.rawValue, forKey: "inspectorTab") }
     }
     var showsMixer: Bool {
-        didSet {
-            userDefaults.set(showsMixer, forKey: "showsMixer")
-            userDefaults.set(workspaceMode.rawValue, forKey: "workspaceMode")
-        }
+        didSet { persistWorkspaceLayout() }
     }
     var showsTimeline: Bool {
-        didSet {
-            userDefaults.set(showsTimeline, forKey: "showsTimeline")
-            userDefaults.set(workspaceMode.rawValue, forKey: "workspaceMode")
-        }
+        didSet { persistWorkspaceLayout() }
     }
     /// Whether the mixer shows its weight per track (step 39), remembered like `showsMixer`.
     var showsMixerWeights: Bool {
@@ -387,6 +379,16 @@ final class AppState {
         openLanes = Set((userDefaults.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:)))
         reloadPresets()
         reloadRecentFiles()
+    }
+
+    /// Writes all five workspace-layout keys together so toggling one panel after upgrading from
+    /// older preferences (without `workspaceMode`) never leaves stale panel flags behind on relaunch.
+    private func persistWorkspaceLayout() {
+        userDefaults.set(workspaceMode.rawValue, forKey: "workspaceMode")
+        userDefaults.set(showsStudioBrowser, forKey: "showsStudioBrowser")
+        userDefaults.set(showsInspector, forKey: "showsInspector")
+        userDefaults.set(showsMixer, forKey: "showsMixer")
+        userDefaults.set(showsTimeline, forKey: "showsTimeline")
     }
 
     /// Switches to `mode` and applies its panel preset (individual panels can still be toggled

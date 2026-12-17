@@ -21,7 +21,7 @@ Every gesture and row: [controls.md, In the picture](../controls.md#in-the-pictu
 
 - **Drag** orbits the target. **Right-drag** or **Shift-drag** pans: camera and target slide
   together, and the point under the pointer stays under it. Pitch stops at ±89°, so the view never
-  flips over the top. (With the toolbar's **Move** set to Light or Fractal, a plain drag moves that
+  flips over the top. (With the floating **Move** pill at the top center of the picture set to Light or Fractal, a plain drag moves that
   instead, and on Fractal Shift-drag slides the fractal; right-drag still pans; see [Lights](lights.md) and [Placement](placement.md).)
 - **Scroll** or **pinch** in: camera and target close in on the surface under the pointer together,
   so that spot stays where it is on screen and grows. Over the sky they close in on the target.

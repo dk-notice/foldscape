@@ -57,9 +57,9 @@ Keeping it short without losing anything:
      and/or run `/triage` on `docs/tweaks.md` and `docs/ideas.md`.
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` has quick live checks for camera-safe Variations /
-  Mutate Shape, the notarized `v2.0` GitHub Release download, and optional low-disk-space video
-  export.
+- **Hand checks waiting:** `docs/hand-checks.md` has quick live checks for the Step 52a Viewport
+  Quality popover & Follow System Appearance, camera-safe Variations / Mutate Shape, the notarized
+  `v2.0` GitHub Release download, and optional low-disk-space video export.
 
 ## Where things are
 

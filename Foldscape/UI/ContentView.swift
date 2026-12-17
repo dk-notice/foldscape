@@ -61,10 +61,6 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: 400, minHeight: 300)
-        // Only flips when crossing 1050 pt, never on every pixel of a resize drag.
-        .onGeometryChange(for: Bool.self, of: { $0.size.width < WorkspaceMode.compactSidePanelThreshold }) { compact in
-            state.setCompactWindow(compact)
-        }
         // The standard Mac side panel: it takes its width from the viewport rather than
         // covering it, and hiding it gives the viewport the whole window again.
         .inspector(isPresented: $state.showsInspector) {
@@ -137,8 +133,9 @@ struct ContentView: View {
             } label: {
                 HStack(spacing: 4) {
                     ZStack {
-                        // Reserve steady width so macOS NSToolbar never truncates or shifts the pill.
-                        Text("1024 · Denoise").hidden()
+                        // Reserve steady width across every sample/debug label so macOS NSToolbar
+                        // never truncates or shifts the pill.
+                        ForEach(Self.qualityPillTemplates, id: \.self) { Text($0).hidden() }
                         Text(qualityLabel)
                     }
                     .font(.system(.callout, design: .monospaced).weight(.medium))
@@ -182,17 +179,31 @@ struct ContentView: View {
             .help("Show or hide the inspector (⌃⌘I)")
         }
     }
+
+    /// Every possible width extreme for the Viewport Quality pill (all debug view names plus the
+    /// widest shaded summary), so `NSToolbar` allocates steady width from launch.
+    private static let qualityPillTemplates: [String] =
+        DebugView.allCases.map(\.name) + ["\(AppState.sampleTargetChoices.max() ?? 16384) · Denoise"]
 }
 
-/// The window's unsaved dot and file icon, read in this small view's own body: working out
-/// `hasUnsavedChanges` compares whole scenes and timelines, and read in `ContentView` every
-/// scene edit would rebuild the whole window's view.
+/// The window's unsaved dot, file icon, explicit Darkroom/System appearance, and outer-window
+/// compact-width tracking, read in this small view's own body: working out `hasUnsavedChanges`
+/// compares whole scenes and timelines, and read in `ContentView` every scene edit would rebuild
+/// the whole window's view.
 private struct DocumentWindowState: View {
     let state: AppState
 
     var body: some View {
-        DocumentWindow(isEdited: state.hasUnsavedChanges, url: state.fileURL) { window in
-            if state.mainWindow !== window { state.mainWindow = window }
-        }
+        DocumentWindow(
+            isEdited: state.hasUnsavedChanges,
+            url: state.fileURL,
+            appearance: state.windowAppearance,
+            onWidthChange: { width in
+                state.setCompactWindow(width < WorkspaceMode.compactSidePanelThreshold)
+            },
+            onWindow: { window in
+                if state.mainWindow !== window { state.mainWindow = window }
+            }
+        )
     }
 }

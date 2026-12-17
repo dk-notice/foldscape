@@ -14,7 +14,7 @@ render unless a caption says otherwise (`scripts/docs-pictures.sh`).
 
 ## How to use it
 
-- **File → Render Final Image… (⌘R)**, or the toolbar's Render Final Image button, opens the
+- **File → Render Final Image… (⌘R)**, or the toolbar's **Render…** button, opens the
   dialog. Its rows are in [controls.md, Render Final Image](../controls.md#render-final-image):
   **Size** (Window size and × 2 to × 4, HD, 4K, 8K, Custom), **Samples** (32 to 16384, default 256)
   and **Format**.

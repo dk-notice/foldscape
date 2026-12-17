@@ -18,9 +18,9 @@ raw average by 128 samples.
 
 ## How to use it
 
-- **Toolbar → Samples:** how far the window refines: 16, 32, 64, 128, 256 (default), 1024, 4096 or
+- **Viewport Quality popover → Samples:** how far the window refines: 16, 32, 64, 128, 256 (default), 1024, 4096 or
   16384 per pixel. More is cleaner and slower.
-- **Toolbar → Denoise** (View → Denoise, ⌘D): on by default. Off shows the raw samples.
+- **Viewport Quality popover → MetalFX Denoise** (View → Denoise, ⌘D): on by default. Off shows the raw samples.
 - **The line at the bottom left of the picture** (Shaded view) says what the window is doing: `312 / 1024
   samples · 18.4 ms per sample` while refining, `1024 samples · done · 18.4 ms per sample` when finished, and `preview
   (40 % size) · 12.5 ms per frame · 60 fps` while something moves.

@@ -304,5 +304,55 @@ struct PresetLibraryTests {
         for preset in presets {
             #expect(preset.scene == preset.scene.clamped(), "\(preset.name)")
         }
+        // Every curated museum specimen exists in the shipped built-in set.
+        let names = Set(presets.map(\.name))
+        #expect(PresetLibrary.museumSpecimenNames.isSubset(of: names))
+    }
+
+    @Test func renamingUserPresetUpdatesNameAndRefusesCollisions() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try library.saveUserPreset(SceneModelTests.edited, named: "First Look")
+        try library.saveUserPreset(SceneModel(), named: "Second Look")
+
+        // Colliding name (including case-insensitive collision) is refused without touching either file.
+        #expect(throws: PresetLibrary.LibraryError.alreadyExists("Second Look")) {
+            try library.renameUserPreset(named: "First Look", to: "Second Look")
+        }
+        #expect(throws: PresetLibrary.LibraryError.alreadyExists("second look")) {
+            try library.renameUserPreset(named: "First Look", to: "second look")
+        }
+        #expect(library.userPresets().map(\.name) == ["First Look", "Second Look"])
+
+        // Renaming to a fresh name (cleaning slashes) moves the file cleanly.
+        let renamed = try library.renameUserPreset(named: "First Look", to: "Amber / Core")
+        #expect(renamed == "Amber - Core")
+        let presets = library.userPresets()
+        #expect(presets.map(\.name) == ["Amber - Core", "Second Look"])
+        #expect(presets[0].scene == SceneModelTests.edited)
+
+        // Case-only rename of the same preset succeeds instead of colliding with itself.
+        let recased = try library.renameUserPreset(named: "Amber - Core", to: "amber - core")
+        #expect(recased == "amber - core")
+        #expect(library.userPresets().contains(where: { $0.name == "amber - core" }))
+    }
+
+    @Test func deletingUserPresetMovesFileToTrashAndRemovesItFromLibrary() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try library.saveUserPreset(SceneModelTests.edited, named: "Temp Preset")
+        #expect(library.userPresets().map(\.name) == ["Temp Preset"])
+
+        let trashedURL = try library.deleteUserPreset(named: "Temp Preset")
+        defer {
+            if let trashedURL { try? FileManager.default.removeItem(at: trashedURL) }
+        }
+        #expect(library.userPresets().isEmpty)
+        if let trashedURL {
+            #expect(FileManager.default.fileExists(atPath: trashedURL.path))
+        }
+
+        // Deleting a missing preset reports notFound cleanly.
+        #expect(throws: PresetLibrary.LibraryError.notFound("Missing")) {
+            try library.deleteUserPreset(named: "Missing")
+        }
     }
 }

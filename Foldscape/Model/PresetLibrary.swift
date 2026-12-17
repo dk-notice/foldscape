@@ -26,6 +26,32 @@ nonisolated struct PresetLibrary {
     /// from any other JSON in the app's resources.
     static let builtInSuffix = ".preset.json"
 
+    /// The six curated museum-specimen presets that share matched centered framing and a dark
+    /// studio backdrop for smooth Mixer and Shuffle B crossfades.
+    static let museumSpecimenNames: Set<String> = [
+        "Fractal Dodecahedron",
+        "Glazed Celadon",
+        "Ivory Radiolarian",
+        "Kintsugi Basalt",
+        "Obsidian Geode",
+        "Sierpinski Octahedron",
+    ]
+
+    /// User-preset rename/delete failures surfaced with a plain-language message.
+    enum LibraryError: LocalizedError, Equatable {
+        case notFound(String)
+        case alreadyExists(String)
+
+        var errorDescription: String? {
+            switch self {
+            case .notFound(let name):
+                "Preset “\(name)” could not be found."
+            case .alreadyExists(let name):
+                "A preset named “\(name)” already exists."
+            }
+        }
+    }
+
     func builtInPresets() -> [Preset] {
         presets(in: builtInFolder, suffix: Self.builtInSuffix)
     }
@@ -42,6 +68,46 @@ nonisolated struct PresetLibrary {
         let url = userFolder.appending(path: Self.fileName(for: name) + ".json")
         try SceneFile.data(for: scene).write(to: url, options: .atomic)
         return url
+    }
+
+    /// Renames a saved user preset file on disk, refusing to overwrite another existing preset.
+    /// Returns the cleaned file name (without `.json`).
+    @discardableResult
+    func renameUserPreset(named currentName: String, to proposedName: String) throws -> String {
+        let fm = FileManager.default
+        let oldSafe = Self.fileName(for: currentName)
+        let newSafe = Self.fileName(for: proposedName)
+        let oldURL = userFolder.appending(path: oldSafe + ".json")
+        guard fm.fileExists(atPath: oldURL.path) else {
+            throw LibraryError.notFound(currentName)
+        }
+        if oldSafe == newSafe { return newSafe }
+        let newURL = userFolder.appending(path: newSafe + ".json")
+        let isCaseOnlyRename = oldSafe.caseInsensitiveCompare(newSafe) == .orderedSame
+        if !isCaseOnlyRename {
+            let existingFiles = (try? fm.contentsOfDirectory(atPath: userFolder.path)) ?? []
+            let targetFile = newSafe + ".json"
+            if fm.fileExists(atPath: newURL.path)
+                || existingFiles.contains(where: { $0.caseInsensitiveCompare(targetFile) == .orderedSame }) {
+                throw LibraryError.alreadyExists(newSafe)
+            }
+        }
+        try fm.moveItem(at: oldURL, to: newURL)
+        return newSafe
+    }
+
+    /// Moves a saved user preset file to the macOS Trash so it remains recoverable from Finder.
+    /// Returns the trashed URL when macOS reports one.
+    @discardableResult
+    func deleteUserPreset(named name: String) throws -> URL? {
+        let fm = FileManager.default
+        let url = userFolder.appending(path: Self.fileName(for: name) + ".json")
+        guard fm.fileExists(atPath: url.path) else {
+            throw LibraryError.notFound(name)
+        }
+        var resultingURL: NSURL?
+        try fm.trashItem(at: url, resultingItemURL: &resultingURL)
+        return resultingURL as URL?
     }
 
     /// A name made safe as a file name: slashes and colons become dashes, and leading dots

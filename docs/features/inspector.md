@@ -133,6 +133,9 @@ All in `Foldscape/UI/`:
 - On screen (step 34a): Roughness and Slope amount dragged, then Finish's Reset put back
   Roughness only and Color's Reset Slope amount only, each one Undo; switching View from Shaded
   to Distance Estimate left every toolbar item where it was (one-off, step 34a).
+- Checked by hand (`v2.0`, 2026-12-16): touching an inspector slider (including Option-drag) during
+  timeline playback paused cleanly at the shown frame, and color-swatch tooltips (Banding, Sky
+  Horizon) showed the row's explanation.
 
 ## Not checked
 

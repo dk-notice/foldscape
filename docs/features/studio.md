@@ -48,10 +48,11 @@ Every toolbar button, menu command and shortcut is listed in [controls.md](../co
 - `MutationTests`: Shape, Surface and Light mutations stay strictly within their own part and keep every value clamped; gentle Shape mutations keep the scaling center inside its folded wedge; `Mutation.variations` returns 8 distinct deterministic scenes per seed; Mutate and Pick Variation are each one undo step.
 - `StudioTests`: Pin Snapshot captures the current mixed picture and reloads in one undo step without clearing `fileURL`; sending two snapshots to Mixer A/B and appending snapshots to the Timeline each take one undo step; Shuffle B nudges Mix from 0 % to 50 % and avoids repeating B; beginning a slider drag while playing auto-pauses playback and records one undo step.
 - `InspectorCheckboxTests`, `InspectorHelpTests`: the inspector's Mutate and Variations buttons go through `FileMenu.afterEditing` and every row keeps its tooltip.
+- Checked by hand (`v2.0`, 2026-12-16): Preset & Symmetry browser thumbnails while orbiting, 3×3 Variations grid (logged camera-inside-fractal red-tile edge case in [bugs.md](../bugs.md)), Pin Snapshot strip (`⌘B`), `Mix Last 2`, `+Key`, and `?` Shortcuts popover (`⌘/`) all worked as described.
 
 ## Not checked
 
-- Live window visual behavior of the Studio Browser thumbnails while orbiting, the 3×3 Variations sheet layout, the Pin Snapshot strip hover/context menus, and the `?` Shortcuts popover (queued in [hand-checks.md](../hand-checks.md)).
+- None beyond automated test coverage and the Variations camera-inside bug in [bugs.md](../bugs.md).
 
 ## Known limits
 

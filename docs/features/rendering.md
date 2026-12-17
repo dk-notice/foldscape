@@ -127,7 +127,9 @@ flight were measured and dropped: the numbers are under Decisions, below.
   18a's timings and `OrbitBenchmark` ([howto.md](../howto.md#timing-a-shader-change), "Window frame rate").
 - On screen: the progress line showed `preview (40 % size)` while orbiting (step 18b, computer
   use). The 60 fps comes from `OrbitBenchmark` and a drag by hand in a large window, which ran at
-  60 fps and looked fully rendered while moving (2026-12-01).
+  60 fps and looked fully rendered while moving (2026-12-01). Checked by hand (`v2.0`, 2026-12-16):
+  CPU and GPU both dropped to 0 % (full idle) once converged and woke immediately on interaction;
+  denoised preview glow stayed locked to edges while orbiting.
 
 ## Not checked
 

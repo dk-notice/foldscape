@@ -207,11 +207,13 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
   unchanged, Mix 50 %, Shape 100 %, the others 0 %, the inspector showing Coral's shape); Undo
   twice (the swap, then the drag in one step); Keep Mix (the picture kept, Mix back to 0 %, the
   weights kept).
+- Checked by hand (`v2.0`, 2026-12-16): Mixer B pop-up menu, Shuffle B (`⇧⌘B`, nudging 0 % Mix to
+  50 %), solid cross-symmetry morphs through 50 % (towards Sierpinski Octahedron), smooth gradient
+  source crossfades (`Mixed` after Keep Mix), and box/sphere folds blending cleanly through the
+  mixer.
 
 ## Not checked
 
-- The B menu is a pop-up, which background computer use can't open: no recorded on-screen check of
-  choosing B.
 - The Tracks line's two-by-two layout in a narrow window was not seen on screen (the test window
   was wide enough for one line).
 - How long a mix with four different shares takes per frame (up to four blends on the CPU instead

@@ -204,13 +204,14 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   sun's Brightness, the per-color finish checkbox) each undone from the Edit menu: Quit didn't ask.
   The checkbox, a swatch's popover closed by dragging on the picture, then Undo: Quit asked, and
   only the camera differed; the drag had turned the view.
+- Checked by hand (`v2.0`, 2026-12-16): loading built-in presets from the Presets menu, editing and
+  saving a user preset via Save as Preset, and reloading it from below the built-in presets.
 
 ## Not checked
 
 - Older files' looks are checked only for the two old scene files in the gallery, not for every
   version in between (the old timeline there has today's default shape, so it checks the
   conversion, not an old look).
-- No on-screen check of the Presets menu or Save as Preset is recorded.
 
 ## Known limits
 

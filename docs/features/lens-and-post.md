@@ -125,13 +125,13 @@ white it can show), capped at 4×, keeping its hue.
   finished 1024-sample picture kept it at 1024. Step 25b (computer use): Show glow made the edges
   glow orange; Strength 0.15 → 0.6 kept counting (183 → 195 samples), Size 2 → 4 % restarted. Step 8:
   double-click focus was checked by hand in the app, the blur with offscreen renders through the
-  same renderer and denoiser (no screenshots that step).
+  same renderer and denoiser (no screenshots that step). Checked by hand (`v2.0`, 2026-12-16): HDR
+  Highlights toggle on an HDR screen, Tone map pop-up menu, and glow color picker all worked as
+  described.
 
 ## Not checked
 
-- HDR brightness can't be seen in a screenshot; it is checked by eye on an HDR screen.
-- The Tone map menu and the glow's color picker can't be driven by background computer use; the
-  tone curves are covered by `PostTests`.
+- Automated tests don't measure HDR brightness on a physical display; verified visually by hand.
 
 ## Known limits
 

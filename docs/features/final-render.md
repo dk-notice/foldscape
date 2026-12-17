@@ -131,11 +131,12 @@ both are seen at the same size.
   cured (one-off, export timing a).
 - On screen (step 12c, computer use): quitting during a final render with unsaved edits, **Save
   What’s Done and Quit**, then Cancel at the next question: the app stayed and the render carried on.
+- Checked by hand (`v2.0`, 2026-12-16): typing a custom width without pressing Return and clicking
+  Render… committed the new width; progress strip, pause while orbiting, resume on release, and
+  HDR (HEIC) highlights in Preview all worked as described.
 
 ## Not checked
 
-- No recorded on-screen check of the strip, the pause while orbiting, or HDR (HEIC) files in
-  Preview on an HDR screen (sunlit edges should glow like the window with HDR highlights on).
 - How close the time estimate comes is not tested (timings on a busy test machine don't repeat):
   only the one-off comparison above, on one Mac and the default scene.
 - The Save panel's suggested name can't be driven from a test or background computer use.

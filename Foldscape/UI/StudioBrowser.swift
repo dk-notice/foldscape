@@ -56,6 +56,16 @@ struct StudioBrowser: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .controlSize(.small)
+
+            Button {
+                FileMenu.afterEditing { state.openVariations() }
+            } label: {
+                Image(systemName: "square.grid.3x3")
+            }
+            .buttonStyle(.borderless)
+            .controlSize(.small)
+            .help("Open the 3×3 Variations grid (⌥⌘V)")
+            .accessibilityLabel("Variations")
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)

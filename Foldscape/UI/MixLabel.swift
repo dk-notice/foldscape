@@ -11,10 +11,10 @@ struct MixLabel: View {
         if let text {
             Text(text)
                 .font(.system(size: 11))
-                .padding(.horizontal, 8)
+                .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(.ultraThinMaterial, in: .rect(cornerRadius: 6))
-                .padding(10)
+                .background(.regularMaterial, in: .capsule)
+                .overlay(Capsule().strokeBorder(.tint.opacity(0.35), lineWidth: 1))
                 .allowsHitTesting(false)
         }
     }

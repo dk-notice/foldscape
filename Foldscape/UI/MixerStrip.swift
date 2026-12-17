@@ -1,11 +1,10 @@
 import SwiftUI
 
-/// The strip under the picture (step 12c): the A↔B crossfader (step 12a, `Mixer`) on one line,
-/// A ━━●━━ B, with what B holds, the amount, Keep Mix and Swap; the timeline (step 12d,
-/// `TimelineRow`) on the second. View → Show/Hide Mixer and Timeline shows and hides it. Every
-/// change goes through `AppState.setMixer` (or its siblings), so it can be undone. The inspector
-/// keeps editing A, the current scene. Between keys and while playing the mixer rests: the
-/// picture is the timeline's alone.
+/// The standalone Mixer bar under the picture: the A↔B crossfader (`Mixer`) with what B holds,
+/// Shuffle B, the amount slider, Keep Mix, Swap, and optional per-track weights. View → Show/Hide
+/// Mixer (`⌥⌘M`) shows and hides it independently of the Timeline. Every change goes through
+/// `AppState.setMixer` (or its siblings), so it can be undone. The inspector keeps editing A.
+/// Between keys and while playing the mixer rests: the picture is the timeline's alone.
 struct MixerStrip: View {
     let state: AppState
 
@@ -19,52 +18,91 @@ struct MixerStrip: View {
             }
             .disabled(!state.mixerApplies)
             .help(state.mixerApplies ? "" : "The mixer works on a key: between keys and while playing the picture is the timeline's.")
-            Divider().padding(.horizontal, 12)
-            TimelineRow(state: state)
         }
         .background(.bar)
     }
 
+    /// One line when the window is wide enough; wraps onto two tidy lines on compact widths so no
+    /// control clips at 900×650.
     private var mixerRow: some View {
-        HStack(spacing: 10) {
-            Text("Mixer").font(.headline)
-            Menu("B: \(state.mixer.b?.name ?? "Empty")") { sourceMenu }
-                .fixedSize()
-                .help("What B holds: the current scene, a preset, a pinned snapshot, or nothing")
-            Button("Shuffle B", systemImage: "shuffle") { FileMenu.afterEditing { state.shuffleMixerB() } }
-                .disabled(!state.canShuffleMixerB)
-                .help("Load a different preset or pinned snapshot into B (⇧⌘B). If Mix is at 0 %, nudges it to 50 %.")
-            Text("A").foregroundStyle(.secondary)
-                .help("A is the current scene: what the inspector edits and Save writes.")
-            Slider(value: amount, in: 0...100) { Text("Mix") } onEditingChanged: { began in
-                began ? state.beginEditDrag() : state.endEditDrag(actionName: "Change Mix")
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                Text("Mix").font(.headline).fixedSize()
+                sourceControls
+                sliderControls
+                actionControls
             }
-            .labelsHidden()
-            .controlSize(.small)
-            .frame(minWidth: 120)
-            .disabled(state.mixer.b == nil)
-            Text("B").foregroundStyle(.secondary)
-            HStack(spacing: 2) {
-                NumberField(label: "Mix", value: amount, format: .number.precision(.fractionLength(0...1)))
-                    .frame(width: 50)
-                Text("%").foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 10) {
+                    Text("Mix").font(.headline).fixedSize()
+                    sliderControls
+                    tracksToggle
+                }
+                HStack(spacing: 8) {
+                    sourceControls
+                    Spacer(minLength: 0)
+                    keepAndSwapButtons
+                }
             }
-            .disabled(state.mixer.b == nil)
-            Button("Keep Mix") { FileMenu.afterEditing { state.keepMix() } }
-                .disabled(!state.canKeepMix)
-                .help("Make the picture as it is now the current scene, with the mix back at A (⌘K).")
-            Button("Swap A and B") { FileMenu.afterEditing { state.swapMixerEnds() } }
-                .disabled(!state.canSwapMixerEnds)
-                .help("Edit B: it becomes the current scene. The picture stays the same (⇧⌘K).")
-            Toggle(isOn: Bindable(state).showsMixerWeights) {
-                Label("Tracks", systemImage: "slider.horizontal.3")
-            }
-            .toggleStyle(.button)
-            .help("Show a weight per track: take some of B's parts and keep A's others, such as B's colors on A's shape.")
         }
         .controlSize(.small)
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
+    }
+
+    @ViewBuilder private var sourceControls: some View {
+        Menu("B: \(state.mixer.b?.name ?? "Empty")") { sourceMenu }
+            .fixedSize()
+            .help("What B holds: the current scene, a preset, a pinned snapshot, or nothing")
+        Button("Shuffle B", systemImage: "shuffle") { FileMenu.afterEditing { state.shuffleMixerB() } }
+            .fixedSize()
+            .disabled(!state.canShuffleMixerB)
+            .help("Load a different preset or pinned snapshot into B (⇧⌘B). If Mix is at 0 %, nudges it to 50 %.")
+    }
+
+    @ViewBuilder private var sliderControls: some View {
+        Text("A").foregroundStyle(.secondary).fixedSize()
+            .help("A is the current scene: what the inspector edits and Save writes.")
+        Slider(value: amount, in: 0...100) { Text("Mix") } onEditingChanged: { began in
+            began ? state.beginEditDrag() : state.endEditDrag(actionName: "Change Mix")
+        }
+        .labelsHidden()
+        .controlSize(.small)
+        .frame(minWidth: 110)
+        .disabled(state.mixer.b == nil)
+        Text("B").foregroundStyle(.secondary).fixedSize()
+        HStack(spacing: 2) {
+            NumberField(label: "Mix", value: amount, format: .number.precision(.fractionLength(0...1)))
+                .frame(width: 48)
+            Text("%").foregroundStyle(.secondary).fixedSize()
+        }
+        .disabled(state.mixer.b == nil)
+    }
+
+    @ViewBuilder private var actionControls: some View {
+        keepAndSwapButtons
+        tracksToggle
+    }
+
+    @ViewBuilder private var keepAndSwapButtons: some View {
+        Button("Keep Mix") { FileMenu.afterEditing { state.keepMix() } }
+            .fixedSize()
+            .disabled(!state.canKeepMix)
+            .help("Make the picture as it is now the current scene, with the mix back at A (⌘K).")
+        Button("Swap") { FileMenu.afterEditing { state.swapMixerEnds() } }
+            .fixedSize()
+            .disabled(!state.canSwapMixerEnds)
+            .help("Edit B: it becomes the current scene. The picture stays the same (⇧⌘K).")
+            .accessibilityLabel("Swap A and B")
+    }
+
+    private var tracksToggle: some View {
+        Toggle(isOn: Bindable(state).showsMixerWeights) {
+            Label("Tracks", systemImage: "slider.horizontal.3")
+        }
+        .toggleStyle(.button)
+        .fixedSize()
+        .help("Show a weight per track: take some of B's parts and keep A's others, such as B's colors on A's shape.")
     }
 
     /// The amount as a percentage, clamped, through `setMixer` so it can be undone.

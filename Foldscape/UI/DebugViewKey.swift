@@ -7,19 +7,30 @@ struct DebugViewKey: View {
     let progress: RenderProgress
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(view.name).bold()
-            Text(view.key).foregroundStyle(.secondary)
-            if let footnote = view.footnote {
-                Text(footnote).foregroundStyle(.secondary)
-            }
+        Group {
             if view == .shaded {
-                Text(progressLine).foregroundStyle(.secondary).monospacedDigit()
+                Text(progressLine)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .font(.system(size: 11, design: .monospaced))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(.regularMaterial, in: .capsule)
+                    .overlay(Capsule().strokeBorder(.primary.opacity(0.12), lineWidth: 1))
+            } else {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(view.name).bold()
+                    Text(view.key).foregroundStyle(.secondary)
+                    if let footnote = view.footnote {
+                        Text(footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .font(.system(size: 11, design: .monospaced))
+                .padding(8)
+                .background(.regularMaterial, in: .rect(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.12), lineWidth: 1))
             }
         }
-        .font(.system(size: 11, design: .monospaced))
-        .padding(8)
-        .background(.ultraThinMaterial, in: .rect(cornerRadius: 6))
         .padding(10)
         .allowsHitTesting(false)  // drags over the key still reach the viewport
     }

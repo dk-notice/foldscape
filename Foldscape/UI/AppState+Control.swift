@@ -51,6 +51,7 @@ extension AppState {
                 frame.origin.y += frame.size.height - CGFloat(height)
                 frame.size = NSSize(width: width, height: height)
                 window.setFrame(frame, display: true)
+                setCompactWindow(CGFloat(width) < WorkspaceMode.compactSidePanelThreshold)
             }
             let size = window.frame.size
             let formatted = "\(Int(size.width.rounded()))x\(Int(size.height.rounded()))"
@@ -192,6 +193,14 @@ extension AppState {
             undoManager.redo()
             return name.isEmpty ? "ok" : "ok redo \(name)"
 
+        case .mode(let mode):
+            applyWorkspaceMode(mode)
+            return "ok mode \(mode.rawValue)"
+
+        case .appearance(let appearance):
+            windowAppearance = appearance
+            return "ok appearance \(appearance.rawValue)"
+
         case .tab(let tab):
             inspectorTab = tab.inspectorTab
             showsInspector = true
@@ -214,6 +223,10 @@ extension AppState {
                 setMixer(next, actionName: "Change Mix")
             }
             return "ok mixer \(on ? "on" : "off") mix=\(format(mixer.amount, digits: 2))"
+
+        case .timeline(let on):
+            showsTimeline = on
+            return "ok timeline \(on ? "on" : "off")"
 
         case .mixerB(let presetName):
             let preset = try findPreset(named: presetName)
@@ -240,6 +253,10 @@ extension AppState {
         case .move(let mode):
             moveTarget = mode.moveTarget
             return "ok move \(mode.rawValue)"
+
+        case .quality(let on):
+            showsViewportQuality = on
+            return "ok quality \(on ? "on" : "off")"
 
         case .shortcuts(let on):
             showsShortcuts = on
@@ -289,6 +306,8 @@ extension AppState {
         let parts = [
             "file=\(quoteIfNeeded(displayName))",
             "unsaved=\(hasUnsavedChanges)",
+            "mode=\(workspaceMode.rawValue)",
+            "appearance=\(windowAppearance.rawValue)",
             "inspector=\(showsInspector ? "on" : "off")",
             "tab=\(inspectorTab.rawValue)",
             "browser=\(showsStudioBrowser ? "on" : "off")",
@@ -296,12 +315,14 @@ extension AppState {
             "mixer=\(showsMixer ? "on" : "off")",
             "mix=\(format(mixer.amount, digits: 2))",
             "mixer-b=\(quoteIfNeeded(mixer.b?.name ?? "none"))",
+            "timeline=\(showsTimeline ? "on" : "off")",
             "lanes=\(showsLanes ? "on" : "off")",
             "keys=\(keyCount)",
             "variations=\(showsVariations ? "on" : "off")",
             "variations-scope=\(variationsScope.rawValue)",
             "pins=\(snapshots.count)",
             "move=\(moveTarget.rawValue)",
+            "quality=\(showsViewportQuality ? "on" : "off")",
             "shortcuts=\(showsShortcuts ? "on" : "off")",
             "view=\(ControlCommand.debugViewName(debugView))",
             "samples=\(renderProgress.samples)/\(effectiveTarget)",

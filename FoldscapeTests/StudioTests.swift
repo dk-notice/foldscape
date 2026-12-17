@@ -65,6 +65,7 @@ struct StudioTests {
         #expect(state.mixer.amount == 0)
 
         undo.asOneEvent { state.addSnapshotToTimeline(pin1) }
+        #expect(state.showsTimeline)
         undo.asOneEvent { state.addSnapshotToTimeline(pin2) }
         let moments = state.timeline.moments(in: Track.Name.allCases)
         #expect(moments.count == 2)

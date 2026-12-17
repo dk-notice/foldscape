@@ -298,15 +298,19 @@ struct ControlCommandTests {
         #expect(try ControlCommand.parse("pin").get() == .pin)
         #expect(try ControlCommand.parse("undo").get() == .undo)
         #expect(try ControlCommand.parse("redo").get() == .redo)
+        #expect(try ControlCommand.parse("mode edit").get() == .mode(.edit))
+        #expect(try ControlCommand.parse("appearance system").get() == .appearance(.system))
         #expect(try ControlCommand.parse("tab camera").get() == .tab(.camera))
         #expect(try ControlCommand.parse("inspector off").get() == .inspector(false))
         #expect(try ControlCommand.parse("browser on symmetries").get() == .browser(true, tab: .symmetries))
         #expect(try ControlCommand.parse("mixer on 0.5").get() == .mixer(true, amount: 0.5))
+        #expect(try ControlCommand.parse("timeline on").get() == .timeline(true))
         #expect(try ControlCommand.parse("mixer-b Ivory Radiolarian").get() == .mixerB(presetName: "Ivory Radiolarian"))
         #expect(try ControlCommand.parse("shuffle-b").get() == .shuffleB)
         #expect(try ControlCommand.parse("key add").get() == .addKey)
         #expect(try ControlCommand.parse("lanes off").get() == .lanes(false))
         #expect(try ControlCommand.parse("move fractal").get() == .move(.fractal))
+        #expect(try ControlCommand.parse("quality on").get() == .quality(true))
         #expect(try ControlCommand.parse("shortcuts on").get() == .shortcuts(true))
         #expect(try ControlCommand.parse("view normals").get() == .view(.normals))
         #expect(try ControlCommand.parse("samples 128").get() == .samples(128))
@@ -332,12 +336,16 @@ struct ControlCommandTests {
         "mutate bogus",
         "mutate shape extreme",
         "variations close shape",
+        "mode bogus",
+        "appearance light",
         "tab bogus",
         "inspector maybe",
         "browser on bogus",
         "mixer on 1.5",
+        "timeline maybe",
         "key delete",
         "move bogus",
+        "quality maybe",
         "view focus-probe",
         "samples 0",
         "samples 99999",
@@ -372,6 +380,18 @@ struct ControlDispatchTests {
 
     @Test func uiAndViewingCommandsUpdateAppStateAndStateSummary() async {
         let state = AppState.forTests()
+        #expect(await state.respondToControl("mode animate") == "ok mode animate")
+        #expect(state.workspaceMode == .animate && state.showsInspector && state.showsTimeline && !state.showsMixer && !state.showsStudioBrowser)
+
+        #expect(await state.respondToControl("appearance system") == "ok appearance system")
+        #expect(state.windowAppearance == .system)
+
+        #expect(await state.respondToControl("timeline off") == "ok timeline off")
+        #expect(!state.showsTimeline)
+
+        #expect(await state.respondToControl("quality on") == "ok quality on")
+        #expect(state.showsViewportQuality)
+
         #expect(await state.respondToControl("inspector off") == "ok inspector off")
         #expect(!state.showsInspector)
 
@@ -403,6 +423,10 @@ struct ControlDispatchTests {
         #expect(!state.showsLanes)
 
         let summary = await state.respondToControl("state")
+        #expect(summary.contains("mode=animate"))
+        #expect(summary.contains("appearance=system"))
+        #expect(summary.contains("timeline=off"))
+        #expect(summary.contains("quality=on"))
         #expect(summary.contains("tab=light"))
         #expect(summary.contains("browser=on"))
         #expect(summary.contains("browser-tab=symmetries"))
@@ -531,6 +555,11 @@ struct ControlDispatchTests {
         let setReply = await state.respondToControl("window-size 1024 768")
         #expect(setReply == "ok 1024x768")
         #expect(await state.respondToControl("window-size") == "1024x768")
+        #expect(state.isCompactWindow)
+
+        let wideReply = await state.respondToControl("window-size 1440 930")
+        #expect(wideReply == "ok 1440x930")
+        #expect(!state.isCompactWindow)
     }
 
     @Test func mutateShapeAwaitsAsyncProbeAndErrorsWhenProbeReturnsNil() async {

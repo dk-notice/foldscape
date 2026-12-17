@@ -53,15 +53,19 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case redo
 
     // UI, mixer, timeline & viewing controls
+    case mode(WorkspaceMode)
+    case appearance(WindowAppearance)
     case tab(Tab)
     case inspector(Bool)
     case browser(Bool, tab: BrowserTab?)
     case mixer(Bool, amount: Double?)
+    case timeline(Bool)
     case mixerB(presetName: String)
     case shuffleB
     case addKey
     case lanes(Bool)
     case move(MoveMode)
+    case quality(Bool)
     case shortcuts(Bool)
     case view(DebugView)
     case samples(Int)
@@ -97,15 +101,19 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       pin
       undo
       redo
+      mode explore|edit|animate
+      appearance darkroom|system
       tab shape|surface|light|camera
       inspector on|off
       browser on|off [presets|symmetries]
       mixer on|off [<0..1>]
+      timeline on|off
       mixer-b <preset>
       shuffle-b
       key add
       lanes on|off
       move camera|light|fractal
+      quality on|off
       shortcuts on|off
       view shaded|normals|steps|depth|distance|albedo|motion
       samples <1..16384>
@@ -284,6 +292,18 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             guard words.isEmpty else { return .failure(ControlError("usage: redo")) }
             return .success(.redo)
 
+        case "mode":
+            guard words.count == 1, let mode = WorkspaceMode(rawValue: words[0]) else {
+                return .failure(ControlError("usage: mode explore|edit|animate"))
+            }
+            return .success(.mode(mode))
+
+        case "appearance":
+            guard words.count == 1, let appearance = WindowAppearance(rawValue: words[0]) else {
+                return .failure(ControlError("usage: appearance darkroom|system"))
+            }
+            return .success(.appearance(appearance))
+
         case "tab":
             guard words.count == 1, let tab = Tab(rawValue: words[0]) else {
                 return .failure(ControlError("usage: tab shape|surface|light|camera"))
@@ -322,6 +342,12 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             }
             return .success(.mixer(on, amount: amount))
 
+        case "timeline":
+            guard words.count == 1, let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: timeline on|off"))
+            }
+            return .success(.timeline(on))
+
         case "mixer-b":
             guard let name = parseTrailingArgument(remainder) else {
                 return .failure(ControlError("usage: mixer-b <preset>"))
@@ -349,6 +375,12 @@ nonisolated enum ControlCommand: Equatable, Sendable {
                 return .failure(ControlError("usage: move camera|light|fractal"))
             }
             return .success(.move(mode))
+
+        case "quality":
+            guard words.count == 1, let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: quality on|off"))
+            }
+            return .success(.quality(on))
 
         case "shortcuts":
             guard words.count == 1, let on = parseOnOff(words[0]) else {

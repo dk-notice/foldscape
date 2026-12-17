@@ -40,6 +40,7 @@ works" is in [math.md](../math.md), and the terms (KIFS, distance estimate, samp
 | [Files and presets](files-and-presets.md) | scene files, presets, undo, the crash backup |
 | [Releases](releases.md) | the notarized download: how a release is built, signed and published |
 | [Inspector](inspector.md) | the settings panel itself: its tabs, rows and slider, and why it is laid out as it is |
+| [Control channel](control-channel.md) | optional `--control` UNIX-domain socket and `scripts/control.sh` for driving a live window and capturing screenshots |
 
 The debug views (Normals, Steps, Depth, …) are described with pictures in
 [how-it-works.md](../how-it-works.md#debug-views).

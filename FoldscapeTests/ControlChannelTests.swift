@@ -1,3 +1,4 @@
+import AppKit
 import Darwin
 import Foundation
 import Synchronization
@@ -461,5 +462,24 @@ struct ControlDispatchTests {
         state.requestControlQuit = { quitRequested = true }
         #expect(await state.respondToControl("quit") == "ok")
         #expect(quitRequested)
+    }
+
+    @Test func windowIDAndWindowSizeWorkOnAttachedWindow() async {
+        let state = AppState.forTests()
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
+            styleMask: [.titled, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        state.mainWindow = window
+
+        let idReply = await state.respondToControl("window-id")
+        #expect(idReply == "\(window.windowNumber)")
+        #expect(await state.respondToControl("window-id sheet") == "error: no sheet is open")
+
+        let setReply = await state.respondToControl("window-size 1024 768")
+        #expect(setReply == "ok 1024x768")
+        #expect(await state.respondToControl("window-size") == "1024x768")
     }
 }

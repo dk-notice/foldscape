@@ -47,12 +47,14 @@ extension AppState {
                 throw ControlError("main window is not open")
             }
             if let width, let height {
-                window.setContentSize(NSSize(width: width, height: height))
-                let size = window.contentLayoutRect.size
-                return "ok \(Int(size.width.rounded()))x\(Int(size.height.rounded()))"
+                var frame = window.frame
+                frame.origin.y += frame.size.height - CGFloat(height)
+                frame.size = NSSize(width: width, height: height)
+                window.setFrame(frame, display: true)
             }
-            let size = window.contentLayoutRect.size
-            return "\(Int(size.width.rounded()))x\(Int(size.height.rounded()))"
+            let size = window.frame.size
+            let formatted = "\(Int(size.width.rounded()))x\(Int(size.height.rounded()))"
+            return width != nil ? "ok \(formatted)" : formatted
 
         case .waitSamples(let count, let timeoutSeconds):
             guard let waitForSamples else {

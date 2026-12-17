@@ -87,8 +87,8 @@ final class AppState {
     @ObservationIgnored var renderThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int) async -> CGImage?)?
     /// Synchronous thumbnail cache lookup (`ThumbnailRenderer.cached`), set by `MetalViewport`.
     @ObservationIgnored var cachedThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int) -> CGImage?)?
-    /// Resolves camera-safe shape mutations and 3×3 variations via a fast GPU `startedInside`
-    /// probe (re-rolling first, falling back to `getOut` only if all retries still land inside).
+    /// Resolves camera-safe, visible shape mutations and 3×3 variations via GPU `.focusProbe`
+    /// passes (re-rolling first, falling back to `getOut` / `frameShape` only if all retries fail).
     /// Set by `MetalViewport`, which holds the renderer.
     @ObservationIgnored var resolveShapeMutation: ((SceneModel, Mutation.Strength, UInt64) async -> SceneModel?)?
     @ObservationIgnored var resolveShapeVariations: ((SceneModel, Mutation.Strength, UInt64, Int) async -> [SceneModel]?)?

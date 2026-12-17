@@ -117,7 +117,9 @@ struct MutationTests {
         let safe = try #require(await renderer.safeShapeVariations(of: base, strength: .wild, baseSeed: 1, count: 8))
         #expect(safe.count == 8)
         for i in 0..<safe.count {
-            #expect(await renderer.isCameraInside(scene: safe[i]) == false, "slot \(i) landed inside fractal")
+            let probe = await renderer.probePicture(scene: safe[i], camera: safe[i].camera, width: 16, height: 12)
+            #expect(probe.startedInside == false, "slot \(i) landed inside fractal")
+            #expect(probe.hits.count >= 8, "slot \(i) had too few visible hits (\(probe.hits.count))")
             #expect(safe[i].camera == base.camera, "slot \(i) moved camera unnecessarily")
             #expect(safe[i].fractal != base.fractal)
             for j in (i + 1)..<safe.count {
@@ -243,5 +245,57 @@ struct MutationTests {
         await state.shapeMutationTask?.value
         state.endEditDrag(actionName: "Drag")
         #expect(state.scene.fractal.scale == beforeScale)
+    }
+
+    /// Chaining repeated Wild shape mutations on dark-sky `Bioluminescent Cavern` (which previously
+    /// drifted into an empty/black fractal by step 3) keeps every step both outside and visible.
+    @MainActor
+    @Test func repeatedWildShapeMutationsStayVisibleAndOutsideCamera() async throws {
+        let renderer = ReferenceImageTests.renderer
+        var current = try SceneModel.builtInPreset("Bioluminescent Cavern")
+        for step in 1...25 {
+            let next = try #require(
+                await renderer.safeShapeMutation(of: current, strength: .wild, seed: UInt64(step) &* 137),
+                "step \(step) failed to find a visible mutation"
+            )
+            let pic = await renderer.probePicture(scene: next, camera: next.camera, width: 16, height: 16)
+            #expect(pic.startedInside == false, "step \(step) landed inside fractal")
+            #expect(pic.hits.count >= 8, "step \(step) vanished/left view (\(pic.hits.count) hits)")
+            #expect(next.fractal != current.fractal)
+            current = next
+        }
+    }
+
+    /// When every candidate produces an empty fractal (no surface anywhere in space),
+    /// `safeShapeMutation` returns nil rather than stranding `Mutate Shape` on a blank scene.
+    @MainActor
+    @Test func safeShapeMutationReturnsNilWhenFractalHasNoVisibleSolid() async {
+        let renderer = ReferenceImageTests.renderer
+        var empty = SceneModel()
+        empty.fractal.scale = 3.0
+        empty.fractal.shape.size = 0.01
+        for i in empty.fractal.planes.indices {
+            empty.fractal.planes[i].offset = 2.0
+        }
+        let result = await renderer.safeShapeMutation(of: empty, strength: .gentle, seed: 42)
+        #expect(result == nil)
+    }
+
+    /// When a solid shape sits completely outside the camera's view (not inside, zero hits),
+    /// `safeShapeMutation` recovers by reframing the shape via `frameShape`.
+    @MainActor
+    @Test func safeShapeMutationFramesShapeWhenOffScreen() async throws {
+        let renderer = ReferenceImageTests.renderer
+        // Camera shifted +20 along x looking down -z, completely missing the box at the origin.
+        let away = OrbitCamera(target: [20, 0, 0], distance: 5, yaw: 0, pitch: 0, fieldOfView: 42)
+        let offscreen = SceneModel(camera: away, fractal: FurnaceTests.box)
+        let before = await renderer.probePicture(scene: offscreen, camera: offscreen.camera, width: 16, height: 12)
+        try #require(before.startedInside == false && before.hits.isEmpty)
+
+        let recovered = try #require(await renderer.safeShapeMutation(of: offscreen, strength: .gentle, seed: 11))
+        let after = await renderer.probePicture(scene: recovered, camera: recovered.camera, width: 16, height: 12)
+        #expect(after.startedInside == false)
+        #expect(after.hits.count >= 4)
+        #expect(recovered.camera != offscreen.camera)
     }
 }

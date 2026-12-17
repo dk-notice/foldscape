@@ -163,15 +163,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         didSet {
             guard let state, oldValue == nil else { return }
             // A turn later: the question is an alert, not to be run inside a view update.
+            // Skip autosave recovery/writing under `--control` so scripted runs neither hang on
+            // a restore alert nor overwrite/delete a real session's crash backup.
             DispatchQueue.main.async { [self] in
-                state.startAutosaving(to: .standard)
+                if ControlChannel.launchSocketPath() == nil {
+                    state.startAutosaving(to: .standard)
+                }
                 isReady = true
                 openPendingFile()
+                startControlChannelIfRequested(for: state)
             }
         }
     }
     private var isReady = false
     private var pendingFile: URL?
+    private var controlChannel: ControlChannel?
+    private var isControlQuit = false
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
@@ -212,11 +219,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Quitting cleanly: "Save changes?" has been answered, so the crash backup has no more use.
     func applicationWillTerminate(_ notification: Notification) {
+        controlChannel?.close()
+        controlChannel = nil
         state?.autosaveTask?.cancel()
         state?.removeBackup()
     }
 
+    /// Starts the optional `--control` UNIX socket listener if requested at launch.
+    private func startControlChannelIfRequested(for state: AppState) {
+        guard controlChannel == nil, let socketPath = ControlChannel.launchSocketPath() else { return }
+        state.requestControlQuit = { [weak self] in
+            guard let self else { return }
+            self.isControlQuit = true
+            // Wait briefly so ControlChannel finishes writing "ok\n" and closing the client socket.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                guard let self else { return }
+                self.state?.stopFinalRender()
+                self.state?.stopVideoRender()
+                self.state?.autosaveTask?.cancel()
+                self.state?.removeBackup()
+                self.controlChannel?.close()
+                self.controlChannel = nil
+                NSApp.terminate(nil)
+            }
+        }
+        do {
+            controlChannel = try ControlChannel(path: socketPath) { line in
+                await state.respondToControl(line)
+            }
+            FileHandle.standardError.write(Data("Foldscape control channel listening at \(socketPath)\n".utf8))
+        } catch {
+            FileHandle.standardError.write(Data("Foldscape control channel failed: \(error)\n".utf8))
+        }
+    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if isControlQuit { return .terminateNow }
         guard let state else { return .terminateNow }
         // A number box still being typed in sends its value only when it loses focus, during
         // SwiftUI's next update: end the typing, then quit again on the next turn, so the

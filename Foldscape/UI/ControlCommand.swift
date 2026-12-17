@@ -1,0 +1,449 @@
+import Foundation
+import simd
+
+/// Plain-text error returned over the control channel (`error: <description>`).
+nonisolated struct ControlError: Error, Equatable, CustomStringConvertible, Sendable {
+    let description: String
+    init(_ description: String) { self.description = description }
+}
+
+/// One action sent to a running Foldscape window over `--control` (`ControlChannel`).
+/// Every mutating command drives `AppState` through the same actions as the UI.
+nonisolated enum ControlCommand: Equatable, Sendable {
+    enum WindowTarget: String, Equatable, Sendable {
+        case main, sheet
+    }
+
+    enum Tab: String, CaseIterable, Equatable, Sendable {
+        case shape, surface, light, camera
+    }
+
+    enum BrowserTab: String, CaseIterable, Equatable, Sendable {
+        case presets, symmetries
+    }
+
+    enum MoveMode: String, CaseIterable, Equatable, Sendable {
+        case camera, light, fractal
+    }
+
+    // Inspection & capture
+    case help
+    case state
+    case windowID(WindowTarget)
+    case windowSize(width: Int?, height: Int?)
+    case waitSamples(count: Int?, timeoutSeconds: Double)
+    case capture(path: String)
+    case quit
+
+    // Navigation & studio
+    case presets
+    case preset(name: String)
+    case open(path: String)
+    case save(path: String)
+    case getCamera
+    case setCamera(yaw: Double, pitch: Double, distance: Double, target: SIMD3<Double>?)
+    case resetCamera
+    case frame
+    case getOut
+    case mutate(scope: Mutation.Scope, strength: Mutation.Strength?)
+    case openVariations(scope: Mutation.Scope?)
+    case closeVariations
+    case pin
+    case undo
+    case redo
+
+    // UI, mixer, timeline & viewing controls
+    case tab(Tab)
+    case inspector(Bool)
+    case browser(Bool, tab: BrowserTab?)
+    case mixer(Bool, amount: Double?)
+    case mixerB(presetName: String)
+    case shuffleB
+    case addKey
+    case lanes(Bool)
+    case move(MoveMode)
+    case shortcuts(Bool)
+    case view(DebugView)
+    case samples(Int)
+    case denoise(Bool)
+    case hdr(Bool)
+
+    static let defaultWaitTimeoutSeconds: Double = 60
+    static let waitTimeoutRange: ClosedRange<Double> = 1...600
+    static let sampleTargetRange: ClosedRange<Int> = 1...16384
+    static let windowWidthRange: ClosedRange<Int> = 400...4096
+    static let windowHeightRange: ClosedRange<Int> = 300...4096
+
+    static let helpText = """
+    commands:
+      help
+      state
+      window-id [main|sheet]
+      window-size [<width> <height>]
+      wait-samples [<n> [<timeout-s>]]
+      capture <path>
+      quit
+      presets
+      preset <name>
+      open <path>
+      save <path>
+      camera [<yaw> <pitch> <dist> [<x> <y> <z>]]
+      reset-camera
+      frame
+      get-out
+      mutate shape|surface|light [gentle|medium|wild]
+      variations open [shape|surface|light]
+      variations close
+      pin
+      undo
+      redo
+      tab shape|surface|light|camera
+      inspector on|off
+      browser on|off [presets|symmetries]
+      mixer on|off [<0..1>]
+      mixer-b <preset>
+      shuffle-b
+      key add
+      lanes on|off
+      move camera|light|fractal
+      shortcuts on|off
+      view shaded|normals|steps|depth|distance|albedo|motion
+      samples <1..16384>
+      denoise on|off
+      hdr on|off
+    """
+
+    /// Parses one control-channel line into a `ControlCommand` or a readable `ControlError`.
+    static func parse(_ line: String) -> Result<ControlCommand, ControlError> {
+        let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return .failure(ControlError("empty command (try 'help')"))
+        }
+
+        // Split the leading command verb from the raw remainder so paths and preset names with
+        // spaces work without fragile quoting.
+        let (verb, remainder) = splitLeadingWord(trimmed)
+        let words = remainder.split(whereSeparator: \.isWhitespace).map(String.init)
+
+        switch verb {
+        case "help":
+            guard words.isEmpty else { return .failure(ControlError("usage: help")) }
+            return .success(.help)
+
+        case "state":
+            guard words.isEmpty else { return .failure(ControlError("usage: state")) }
+            return .success(.state)
+
+        case "window-id":
+            if words.isEmpty { return .success(.windowID(.main)) }
+            guard words.count == 1, let target = WindowTarget(rawValue: words[0]) else {
+                return .failure(ControlError("usage: window-id [main|sheet]"))
+            }
+            return .success(.windowID(target))
+
+        case "window-size":
+            if words.isEmpty { return .success(.windowSize(width: nil, height: nil)) }
+            guard words.count == 2, let width = Int(words[0]), let height = Int(words[1]),
+                  windowWidthRange.contains(width), windowHeightRange.contains(height) else {
+                return .failure(ControlError("usage: window-size [<width 400..4096> <height 300..4096>]"))
+            }
+            return .success(.windowSize(width: width, height: height))
+
+        case "wait-samples":
+            if words.isEmpty {
+                return .success(.waitSamples(count: nil, timeoutSeconds: defaultWaitTimeoutSeconds))
+            }
+            guard words.count <= 2, let count = Int(words[0]), sampleTargetRange.contains(count) else {
+                return .failure(ControlError("usage: wait-samples [<1..16384> [<timeout-s 1..600>]]"))
+            }
+            var timeout = defaultWaitTimeoutSeconds
+            if words.count == 2 {
+                guard let seconds = parseFiniteDouble(words[1]), waitTimeoutRange.contains(seconds) else {
+                    return .failure(ControlError("wait-samples timeout must be 1 to 600 seconds"))
+                }
+                timeout = seconds
+            }
+            return .success(.waitSamples(count: count, timeoutSeconds: timeout))
+
+        case "capture":
+            guard let path = parseTrailingArgument(remainder) else {
+                return .failure(ControlError("usage: capture <path>"))
+            }
+            return .success(.capture(path: path))
+
+        case "quit":
+            guard words.isEmpty else { return .failure(ControlError("usage: quit")) }
+            return .success(.quit)
+
+        case "presets":
+            guard words.isEmpty else { return .failure(ControlError("usage: presets")) }
+            return .success(.presets)
+
+        case "preset":
+            guard let name = parseTrailingArgument(remainder) else {
+                return .failure(ControlError("usage: preset <name>"))
+            }
+            return .success(.preset(name: name))
+
+        case "open":
+            guard let path = parseTrailingArgument(remainder) else {
+                return .failure(ControlError("usage: open <path>"))
+            }
+            return .success(.open(path: path))
+
+        case "save":
+            guard let path = parseTrailingArgument(remainder) else {
+                return .failure(ControlError("usage: save <path>"))
+            }
+            return .success(.save(path: path))
+
+        case "camera":
+            if words.isEmpty { return .success(.getCamera) }
+            guard words.count == 3 || words.count == 6 else {
+                return .failure(ControlError("usage: camera [<yaw> <pitch> <dist> [<x> <y> <z>]]"))
+            }
+            guard let yaw = parseFiniteDouble(words[0]),
+                  let pitch = parseFiniteDouble(words[1]),
+                  let dist = parseFiniteDouble(words[2]) else {
+                return .failure(ControlError("camera arguments must be finite numbers"))
+            }
+            guard OrbitCamera.pitchRange.contains(pitch) else {
+                return .failure(ControlError("camera pitch must be between -89 and 89 degrees"))
+            }
+            guard dist > 0 else {
+                return .failure(ControlError("camera distance must be greater than 0"))
+            }
+            var target: SIMD3<Double>?
+            if words.count == 6 {
+                guard let x = parseFiniteDouble(words[3]),
+                      let y = parseFiniteDouble(words[4]),
+                      let z = parseFiniteDouble(words[5]) else {
+                    return .failure(ControlError("camera target coordinates must be finite numbers"))
+                }
+                target = SIMD3(x, y, z)
+            }
+            return .success(.setCamera(yaw: yaw, pitch: pitch, distance: dist, target: target))
+
+        case "reset-camera":
+            guard words.isEmpty else { return .failure(ControlError("usage: reset-camera")) }
+            return .success(.resetCamera)
+
+        case "frame":
+            guard words.isEmpty else { return .failure(ControlError("usage: frame")) }
+            return .success(.frame)
+
+        case "get-out":
+            guard words.isEmpty else { return .failure(ControlError("usage: get-out")) }
+            return .success(.getOut)
+
+        case "mutate":
+            guard (1...2).contains(words.count), let scope = Mutation.Scope(rawValue: words[0]) else {
+                return .failure(ControlError("usage: mutate shape|surface|light [gentle|medium|wild]"))
+            }
+            var strength: Mutation.Strength?
+            if words.count == 2 {
+                guard let parsed = Mutation.Strength(rawValue: words[1]) else {
+                    return .failure(ControlError("mutate strength must be gentle, medium, or wild"))
+                }
+                strength = parsed
+            }
+            return .success(.mutate(scope: scope, strength: strength))
+
+        case "variations":
+            guard (1...2).contains(words.count) else {
+                return .failure(ControlError("usage: variations open|close [shape|surface|light]"))
+            }
+            switch words[0] {
+            case "open":
+                var scope: Mutation.Scope?
+                if words.count == 2 {
+                    guard let parsed = Mutation.Scope(rawValue: words[1]) else {
+                        return .failure(ControlError("variations scope must be shape, surface, or light"))
+                    }
+                    scope = parsed
+                }
+                return .success(.openVariations(scope: scope))
+            case "close":
+                guard words.count == 1 else {
+                    return .failure(ControlError("usage: variations close"))
+                }
+                return .success(.closeVariations)
+            default:
+                return .failure(ControlError("usage: variations open|close [shape|surface|light]"))
+            }
+
+        case "pin":
+            guard words.isEmpty else { return .failure(ControlError("usage: pin")) }
+            return .success(.pin)
+
+        case "undo":
+            guard words.isEmpty else { return .failure(ControlError("usage: undo")) }
+            return .success(.undo)
+
+        case "redo":
+            guard words.isEmpty else { return .failure(ControlError("usage: redo")) }
+            return .success(.redo)
+
+        case "tab":
+            guard words.count == 1, let tab = Tab(rawValue: words[0]) else {
+                return .failure(ControlError("usage: tab shape|surface|light|camera"))
+            }
+            return .success(.tab(tab))
+
+        case "inspector":
+            guard words.count == 1, let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: inspector on|off"))
+            }
+            return .success(.inspector(on))
+
+        case "browser":
+            guard (1...2).contains(words.count), let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: browser on|off [presets|symmetries]"))
+            }
+            var tab: BrowserTab?
+            if words.count == 2 {
+                guard let parsed = BrowserTab(rawValue: words[1]) else {
+                    return .failure(ControlError("browser tab must be presets or symmetries"))
+                }
+                tab = parsed
+            }
+            return .success(.browser(on, tab: tab))
+
+        case "mixer":
+            guard (1...2).contains(words.count), let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: mixer on|off [<0..1>]"))
+            }
+            var amount: Double?
+            if words.count == 2 {
+                guard let parsed = parseFiniteDouble(words[1]), Mixer.amountRange.contains(parsed) else {
+                    return .failure(ControlError("mixer amount must be between 0 and 1"))
+                }
+                amount = parsed
+            }
+            return .success(.mixer(on, amount: amount))
+
+        case "mixer-b":
+            guard let name = parseTrailingArgument(remainder) else {
+                return .failure(ControlError("usage: mixer-b <preset>"))
+            }
+            return .success(.mixerB(presetName: name))
+
+        case "shuffle-b":
+            guard words.isEmpty else { return .failure(ControlError("usage: shuffle-b")) }
+            return .success(.shuffleB)
+
+        case "key":
+            guard words.count == 1, words[0] == "add" else {
+                return .failure(ControlError("usage: key add"))
+            }
+            return .success(.addKey)
+
+        case "lanes":
+            guard words.count == 1, let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: lanes on|off"))
+            }
+            return .success(.lanes(on))
+
+        case "move":
+            guard words.count == 1, let mode = MoveMode(rawValue: words[0]) else {
+                return .failure(ControlError("usage: move camera|light|fractal"))
+            }
+            return .success(.move(mode))
+
+        case "shortcuts":
+            guard words.count == 1, let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: shortcuts on|off"))
+            }
+            return .success(.shortcuts(on))
+
+        case "view":
+            guard words.count == 1, let debugView = parseDebugView(words[0]) else {
+                return .failure(ControlError("usage: view shaded|normals|steps|depth|distance|albedo|motion"))
+            }
+            return .success(.view(debugView))
+
+        case "samples":
+            guard words.count == 1, let count = Int(words[0]), sampleTargetRange.contains(count) else {
+                return .failure(ControlError("usage: samples <1..16384>"))
+            }
+            return .success(.samples(count))
+
+        case "denoise":
+            guard words.count == 1, let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: denoise on|off"))
+            }
+            return .success(.denoise(on))
+
+        case "hdr":
+            guard words.count == 1, let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: hdr on|off"))
+            }
+            return .success(.hdr(on))
+
+        default:
+            return .failure(ControlError("unknown command '\(verb)' (try 'help')"))
+        }
+    }
+
+    // MARK: Parsing helpers
+
+    private static func splitLeadingWord(_ text: String) -> (String, String) {
+        guard let space = text.firstIndex(where: \.isWhitespace) else {
+            return (text, "")
+        }
+        let verb = String(text[..<space])
+        let rest = String(text[space...]).trimmingCharacters(in: .whitespacesAndNewlines)
+        return (verb, rest)
+    }
+
+    /// Trims whitespace and optional matching surrounding single or double quotes.
+    private static func parseTrailingArgument(_ text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if trimmed.count >= 2,
+           (trimmed.first == "\"" && trimmed.last == "\"") || (trimmed.first == "'" && trimmed.last == "'") {
+            let unquoted = String(trimmed.dropFirst().dropLast())
+            return unquoted.isEmpty ? nil : unquoted
+        }
+        return trimmed
+    }
+
+    private static func parseOnOff(_ text: String) -> Bool? {
+        switch text {
+        case "on": true
+        case "off": false
+        default: nil
+        }
+    }
+
+    private static func parseFiniteDouble(_ text: String) -> Double? {
+        guard let value = Double(text), value.isFinite else { return nil }
+        return value
+    }
+
+    private static func parseDebugView(_ text: String) -> DebugView? {
+        switch text {
+        case "shaded": .shaded
+        case "normals": .normals
+        case "steps": .steps
+        case "depth": .depth
+        case "distance": .distance
+        case "albedo": .albedo
+        case "motion": .motion
+        default: nil
+        }
+    }
+
+    static func debugViewName(_ view: DebugView) -> String {
+        switch view {
+        case .shaded: "shaded"
+        case .normals: "normals"
+        case .steps: "steps"
+        case .depth: "depth"
+        case .distance: "distance"
+        case .albedo: "albedo"
+        case .motion: "motion"
+        case .focusProbe: "focus-probe"
+        }
+    }
+}

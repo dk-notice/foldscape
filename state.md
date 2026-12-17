@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (Variations & Mutate Shape fixes merged at `94f4e91`; next: `--control` UNIX socket control channel ahead of Step 52 Darkroom UI overhaul)
+Updated: 2026-12-17 (`--control` UNIX socket control channel ready; next: Step 52 Darkroom UI overhaul)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -31,20 +31,23 @@ Keeping it short without losing anything:
   `.focusProbe` check rejects both inside-solid (red) and vanished/out-of-frame (blank/black) shape
   mutations before falling back to `getOut` / `frameShape` (`docs/features/studio.md`); `docs/bugs.md`
   is empty.
+- **Control channel (`--control` UNIX socket + `scripts/control.sh`) built ahead of Step 52:**
+  hardened POSIX `AF_UNIX` server (`ControlChannel.swift`, `ControlCommand.swift`,
+  `AppState+Control.swift`, `scripts/control.sh`) drives `AppState` directly with stale-scene-safe
+  `wait-samples`, permission-free viewport PNG `capture`, background-safe `window-id` / `window-size`
+  / `capture-window`, and prompt-free `quit` with `Autosave/` skipped under `--control`
+  (`docs/features/control-channel.md`).
 - **Next (owner, 2026-12-17):**
-  1. **Control channel (`--control` UNIX socket + `scripts/control.sh`) ahead of Step 52** — port the
-     owner's proven `dk-notice/antikythera` / `dk-notice/lepine` pattern (`ControlChannel.swift`,
-     `ControlCommand.swift`, `scripts/control.sh`) so Antigravity and scripts can drive the running
-     window and capture full-window + viewport screenshots during Step 52 UI work.
-  2. **Step 52: Darkroom UI overhaul** — start with a short `/grill-me` layout interview + sub-step
-     plan (`52a`/`52b`/`52c`), replacing the fixed Variations `.sheet` modal.
-  3. **Optional (whenever ready):** cut the notarized `v2.0` GitHub Release (`scripts/release.sh`)
+  1. **Step 52: Darkroom UI overhaul** — start with a short `/grill-me` layout interview + sub-step
+     plan (`52a`/`52b`/`52c`), replacing the fixed Variations `.sheet` modal; drive and screenshot
+     the live window via `--control` + `scripts/control.sh`.
+  2. **Optional (whenever ready):** cut the notarized `v2.0` GitHub Release (`scripts/release.sh`)
      and/or run `/triage` on `docs/tweaks.md` and `docs/ideas.md`.
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` has a quick live-window check for the camera-safe
-  & visible Variations / Mutate Shape fix, the notarized `v2.0` GitHub Release download, and
-  optional low-disk-space video export.
+- **Hand checks waiting:** `docs/hand-checks.md` has quick live checks for camera-safe Variations /
+  Mutate Shape, the notarized `v2.0` GitHub Release download, and optional low-disk-space video
+  export.
 
 ## Where things are
 
@@ -211,4 +214,5 @@ Changes to how we work that aren't specific to this project, to copy back into
 
 - The `foldscape-notary` keychain profile for `scripts/release.sh` is set up on this Mac.
 - Xcode 27.2 at `/Applications/Xcode.app` (checked 2026-11-29), Metal Toolchain downloaded.
-- The Claude app has Screen Recording permission.
+- Both the Claude app and Antigravity have Screen Recording permission (verified live with
+  `scripts/control.sh capture-window`).

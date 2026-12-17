@@ -1,0 +1,576 @@
+import AppKit
+import Darwin
+import Foundation
+import Synchronization
+import Testing
+import simd
+@testable import Foldscape
+
+/// POSIX socket safety, timeouts, and `--control` launch argument parsing (`ControlChannel`).
+struct ControlChannelSocketTests {
+    /// Creates an isolated short socket path inside macOS's per-user temp directory (well under
+    /// the 103-byte `sun_path` limit).
+    private static func makeTempDir() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("fc-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    /// Connects to a UNIX-domain socket, optionally writes `payload`, and reads the full reply.
+    private static func sendRaw(_ payload: [UInt8], to path: String, chunkDelayMs: UInt64 = 0) throws -> String {
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        try #require(fd >= 0)
+        defer { Darwin.close(fd) }
+
+        var address = sockaddr_un()
+        address.sun_family = sa_family_t(AF_UNIX)
+        withUnsafeMutableBytes(of: &address.sun_path) { buffer in
+            buffer.copyBytes(from: path.utf8)
+            buffer[path.utf8.count] = 0
+        }
+        let connected = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+            }
+        }
+        try #require(connected == 0)
+
+        if chunkDelayMs > 0 {
+            for byte in payload {
+                var b = byte
+                _ = Darwin.write(fd, &b, 1)
+                usleep(useconds_t(chunkDelayMs * 1000))
+            }
+        } else if !payload.isEmpty {
+            payload.withUnsafeBytes { raw in
+                _ = Darwin.write(fd, raw.baseAddress, raw.count)
+            }
+        }
+
+        var response: [UInt8] = []
+        var buf = [UInt8](repeating: 0, count: 1024)
+        while true {
+            let n = read(fd, &buf, buf.count)
+            if n <= 0 { break }
+            response.append(contentsOf: buf[..<n])
+        }
+        return String(decoding: response, as: UTF8.self)
+    }
+
+    @Test func roundTripCommandAndCleanupRemovesSocket() throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let sock = dir.appendingPathComponent("a.sock").path
+
+        let channel = try ControlChannel(path: sock) { line in "echo:\(line)" }
+        let reply = try Self.sendRaw(Array("hello world\n".utf8), to: sock)
+        #expect(reply == "echo:hello world\n")
+
+        var st = stat()
+        #expect(lstat(sock, &st) == 0)
+        #expect((st.st_mode & 0o777) == 0o600)
+
+        channel.close()
+        #expect(!FileManager.default.fileExists(atPath: sock))
+    }
+
+    @Test func replacesStaleSocketLeftByEarlierRun() throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let sock = dir.appendingPathComponent("stale.sock").path
+
+        // Bind a socket and close it without unlinking to simulate a crashed process.
+        let stale = socket(AF_UNIX, SOCK_STREAM, 0)
+        try #require(stale >= 0)
+        var address = sockaddr_un()
+        address.sun_family = sa_family_t(AF_UNIX)
+        withUnsafeMutableBytes(of: &address.sun_path) { buffer in
+            buffer.copyBytes(from: sock.utf8)
+            buffer[sock.utf8.count] = 0
+        }
+        let bound = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(stale, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+            }
+        }
+        try #require(bound == 0)
+        Darwin.close(stale)
+
+        let channel = try ControlChannel(path: sock) { _ in "alive" }
+        defer { channel.close() }
+        let reply = try Self.sendRaw(Array("ping\n".utf8), to: sock)
+        #expect(reply == "alive\n")
+    }
+
+    @Test func refusesActiveListenerAtSamePath() throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let sock = dir.appendingPathComponent("busy.sock").path
+
+        let first = try ControlChannel(path: sock) { _ in "first" }
+        defer { first.close() }
+
+        #expect(throws: ControlError.self) {
+            _ = try ControlChannel(path: sock) { _ in "second" }
+        }
+        // First listener must stay alive and unaffected.
+        let reply = try Self.sendRaw(Array("check\n".utf8), to: sock)
+        #expect(reply == "first\n")
+    }
+
+    @Test func refusesToDeleteRegularFileAtSocketPath() throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("notes.txt")
+        try Data("important notes".utf8).write(to: file)
+
+        #expect(throws: ControlError.self) {
+            _ = try ControlChannel(path: file.path) { _ in "nope" }
+        }
+        let contents = try String(contentsOf: file, encoding: .utf8)
+        #expect(contents == "important notes")
+    }
+
+    @Test func inodeCheckPreventsDeletingReplacedFileOnClose() throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let sock = dir.appendingPathComponent("inode.sock").path
+
+        let channel = try ControlChannel(path: sock) { _ in "ok" }
+        // Simulate another process replacing the path with a new file (different inode).
+        unlink(sock)
+        let replacement = URL(fileURLWithPath: sock)
+        try Data("newer".utf8).write(to: replacement)
+
+        channel.close()
+        #expect(FileManager.default.fileExists(atPath: sock))
+        #expect(try String(contentsOf: replacement, encoding: .utf8) == "newer")
+    }
+
+    @Test func rejectsLineExceedingMaxLengthWithoutRunningHandler() throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let sock = dir.appendingPathComponent("long.sock").path
+
+        let called = Mutex(false)
+        let channel = try ControlChannel(path: sock) { _ in
+            called.withLock { $0 = true }
+            return "ran"
+        }
+        defer { channel.close() }
+
+        let oversized = Array(repeating: UInt8(ascii: "a"), count: ControlChannel.maxLineLength + 1)
+            + [UInt8(ascii: "\n")]
+        let reply = try Self.sendRaw(oversized, to: sock)
+        #expect(reply.hasPrefix("error:"))
+        #expect(!called.withLock { $0 })
+    }
+
+    @Test func rejectsUnfinishedLineAfterDeadlineWithoutRunningHandler() throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let sock = dir.appendingPathComponent("timeout.sock").path
+
+        let called = Mutex(false)
+        let channel = try ControlChannel(path: sock, timeout: .milliseconds(150)) { _ in
+            called.withLock { $0 = true }
+            return "ran"
+        }
+        defer { channel.close() }
+
+        // Send partial line with no trailing newline and wait for server deadline.
+        let reply = try Self.sendRaw(Array("help".utf8), to: sock)
+        #expect(reply.hasPrefix("error:"))
+        #expect(!called.withLock { $0 })
+    }
+
+    @Test func rejectsTricklingBytesExceedingWholeLineDeadline() throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let sock = dir.appendingPathComponent("trickle.sock").path
+
+        let called = Mutex(false)
+        let channel = try ControlChannel(path: sock, timeout: .milliseconds(180)) { _ in
+            called.withLock { $0 = true }
+            return "ran"
+        }
+        defer { channel.close() }
+
+        // 6 bytes × 50 ms = 300 ms > 180 ms whole-line deadline.
+        let reply = try Self.sendRaw(Array("state\n".utf8), to: sock, chunkDelayMs: 50)
+        #expect(reply.hasPrefix("error:"))
+        #expect(!called.withLock { $0 })
+    }
+
+    @Test func launchSocketPathParsesControlFlagVariants() {
+        #expect(ControlChannel.launchSocketPath(arguments: ["Foldscape"]) == nil)
+        #expect(ControlChannel.launchSocketPath(arguments: ["Foldscape", "--control"]) == ControlChannel.defaultPath)
+        #expect(ControlChannel.launchSocketPath(arguments: ["Foldscape", "--control", "/tmp/a.sock"]) == "/tmp/a.sock")
+        #expect(ControlChannel.launchSocketPath(arguments: ["Foldscape", "--control=/tmp/b.sock"]) == "/tmp/b.sock")
+        #expect(ControlChannel.launchSocketPath(arguments: ["Foldscape", "--control", "-NSDocumentRevisionsDebugMode", "YES"])
+                == ControlChannel.defaultPath)
+    }
+
+    @Test func closeReleasesChannelWithoutRetainCycle() throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let sock = dir.appendingPathComponent("dealloc.sock").path
+
+        weak var weakChannel: ControlChannel?
+        do {
+            let channel = try ControlChannel(path: sock) { _ in "ok" }
+            weakChannel = channel
+            #expect(try Self.sendRaw(Array("ping\n".utf8), to: sock) == "ok\n")
+            channel.close()
+        }
+        #expect(weakChannel == nil)
+        #expect(!FileManager.default.fileExists(atPath: sock))
+    }
+
+    @Test func stalledClientDoesNotBlockConcurrentFastCommand() throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let sock = dir.appendingPathComponent("concurrent.sock").path
+
+        let channel = try ControlChannel(path: sock, timeout: .seconds(2)) { line in "reply:\(line)" }
+        defer { channel.close() }
+
+        // Client 1 connects and stalls without sending a newline.
+        let stalledFD = socket(AF_UNIX, SOCK_STREAM, 0)
+        try #require(stalledFD >= 0)
+        defer { Darwin.close(stalledFD) }
+        var address = sockaddr_un()
+        address.sun_family = sa_family_t(AF_UNIX)
+        withUnsafeMutableBytes(of: &address.sun_path) { buffer in
+            buffer.copyBytes(from: sock.utf8)
+            buffer[sock.utf8.count] = 0
+        }
+        let connected = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                connect(stalledFD, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+            }
+        }
+        try #require(connected == 0)
+
+        // Client 2 must get its reply immediately without waiting for client 1's 2 s timeout.
+        let start = ContinuousClock.now
+        let fastReply = try Self.sendRaw(Array("fast\n".utf8), to: sock)
+        let elapsed = ContinuousClock.now - start
+        #expect(fastReply == "reply:fast\n")
+        #expect(elapsed < .seconds(1))
+    }
+}
+
+/// Command-line grammar parsing (`ControlCommand`).
+struct ControlCommandTests {
+    @Test func parsesEveryValidCommandShape() throws {
+        #expect(try ControlCommand.parse("help").get() == .help)
+        #expect(try ControlCommand.parse("state").get() == .state)
+        #expect(try ControlCommand.parse("window-id").get() == .windowID(.main))
+        #expect(try ControlCommand.parse("window-id sheet").get() == .windowID(.sheet))
+        #expect(try ControlCommand.parse("window-size").get() == .windowSize(width: nil, height: nil))
+        #expect(try ControlCommand.parse("window-size 1280 800").get() == .windowSize(width: 1280, height: 800))
+        #expect(try ControlCommand.parse("wait-samples").get() == .waitSamples(count: nil, timeoutSeconds: 60))
+        #expect(try ControlCommand.parse("wait-samples 64").get() == .waitSamples(count: 64, timeoutSeconds: 60))
+        #expect(try ControlCommand.parse("wait-samples 32 15").get() == .waitSamples(count: 32, timeoutSeconds: 15))
+        #expect(try ControlCommand.parse("capture /tmp/my shot.png").get() == .capture(path: "/tmp/my shot.png"))
+        #expect(try ControlCommand.parse("capture \"/tmp/quoted shot.png\"").get() == .capture(path: "/tmp/quoted shot.png"))
+        #expect(try ControlCommand.parse("quit").get() == .quit)
+        #expect(try ControlCommand.parse("presets").get() == .presets)
+        #expect(try ControlCommand.parse("preset Obsidian Geode").get() == .preset(name: "Obsidian Geode"))
+        #expect(try ControlCommand.parse("preset \"Obsidian Geode\"").get() == .preset(name: "Obsidian Geode"))
+        #expect(try ControlCommand.parse("open /tmp/a b.foldscape").get() == .open(path: "/tmp/a b.foldscape"))
+        #expect(try ControlCommand.parse("save /tmp/out.foldscape").get() == .save(path: "/tmp/out.foldscape"))
+        #expect(try ControlCommand.parse("camera").get() == .getCamera)
+        #expect(try ControlCommand.parse("camera 30 -15 4.5").get()
+                == .setCamera(yaw: 30, pitch: -15, distance: 4.5, target: nil))
+        #expect(try ControlCommand.parse("camera 30 -15 4.5 1 2 -3").get()
+                == .setCamera(yaw: 30, pitch: -15, distance: 4.5, target: SIMD3(1, 2, -3)))
+        #expect(try ControlCommand.parse("reset-camera").get() == .resetCamera)
+        #expect(try ControlCommand.parse("frame").get() == .frame)
+        #expect(try ControlCommand.parse("get-out").get() == .getOut)
+        #expect(try ControlCommand.parse("mutate shape").get() == .mutate(scope: .shape, strength: nil))
+        #expect(try ControlCommand.parse("mutate light wild").get() == .mutate(scope: .light, strength: .wild))
+        #expect(try ControlCommand.parse("variations open").get() == .openVariations(scope: nil))
+        #expect(try ControlCommand.parse("variations open surface").get() == .openVariations(scope: .surface))
+        #expect(try ControlCommand.parse("variations close").get() == .closeVariations)
+        #expect(try ControlCommand.parse("pin").get() == .pin)
+        #expect(try ControlCommand.parse("undo").get() == .undo)
+        #expect(try ControlCommand.parse("redo").get() == .redo)
+        #expect(try ControlCommand.parse("tab camera").get() == .tab(.camera))
+        #expect(try ControlCommand.parse("inspector off").get() == .inspector(false))
+        #expect(try ControlCommand.parse("browser on symmetries").get() == .browser(true, tab: .symmetries))
+        #expect(try ControlCommand.parse("mixer on 0.5").get() == .mixer(true, amount: 0.5))
+        #expect(try ControlCommand.parse("mixer-b Ivory Radiolarian").get() == .mixerB(presetName: "Ivory Radiolarian"))
+        #expect(try ControlCommand.parse("shuffle-b").get() == .shuffleB)
+        #expect(try ControlCommand.parse("key add").get() == .addKey)
+        #expect(try ControlCommand.parse("lanes off").get() == .lanes(false))
+        #expect(try ControlCommand.parse("move fractal").get() == .move(.fractal))
+        #expect(try ControlCommand.parse("shortcuts on").get() == .shortcuts(true))
+        #expect(try ControlCommand.parse("view normals").get() == .view(.normals))
+        #expect(try ControlCommand.parse("samples 128").get() == .samples(128))
+        #expect(try ControlCommand.parse("denoise off").get() == .denoise(false))
+        #expect(try ControlCommand.parse("hdr off").get() == .hdr(false))
+    }
+
+    @Test(arguments: [
+        "",
+        "   ",
+        "bogus",
+        "help extra",
+        "window-id bogus",
+        "window-size 100 100",
+        "wait-samples 0",
+        "wait-samples 32 0",
+        "capture",
+        "preset",
+        "camera 10 20",
+        "camera 0 95 5",
+        "camera 0 10 0",
+        "camera nan 10 5",
+        "mutate bogus",
+        "mutate shape extreme",
+        "variations close shape",
+        "tab bogus",
+        "inspector maybe",
+        "browser on bogus",
+        "mixer on 1.5",
+        "key delete",
+        "move bogus",
+        "view focus-probe",
+        "samples 0",
+        "samples 99999",
+        "denoise yes",
+        "hdr 1",
+    ])
+    func rejectsMalformedCommands(line: String) {
+        if case .success(let cmd) = ControlCommand.parse(line) {
+            Issue.record("Expected failure for '\(line)', parsed \(cmd)")
+        }
+    }
+}
+
+/// Dispatching control commands onto `AppState` drives the same actions and undo history as the UI.
+@MainActor
+struct ControlDispatchTests {
+    private static func makeStateWithPresets() throws -> (AppState, URL) {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("fc-state-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let library = PresetLibrary(builtInFolder: dir, userFolder: dir.appendingPathComponent("user"))
+        var alt = SceneModel()
+        alt.fractal.iterations = 12
+        alt.fractal.scale = 2.4
+        try SceneFile.data(for: SceneFile.Contents(scene: alt)).write(
+            to: dir.appendingPathComponent("Sample Specimen.preset.json")
+        )
+        let state = AppState(presetLibrary: library, userDefaults: .ephemeral())
+        state.undoManager = UndoManager.groupedByHand()
+        return (state, dir)
+    }
+
+    @Test func uiAndViewingCommandsUpdateAppStateAndStateSummary() async {
+        let state = AppState.forTests()
+        #expect(await state.respondToControl("inspector off") == "ok inspector off")
+        #expect(!state.showsInspector)
+
+        #expect(await state.respondToControl("tab light") == "ok tab light")
+        #expect(state.inspectorTab == .light && state.showsInspector)
+
+        #expect(await state.respondToControl("browser on symmetries") == "ok browser on symmetries")
+        #expect(state.showsStudioBrowser && state.studioBrowserTab == .symmetries)
+
+        #expect(await state.respondToControl("view depth") == "ok view depth")
+        #expect(state.debugView == .depth)
+
+        #expect(await state.respondToControl("samples 64") == "ok samples 64")
+        #expect(state.sampleTarget == 64)
+
+        #expect(await state.respondToControl("denoise off") == "ok denoise off")
+        #expect(!state.denoise)
+
+        #expect(await state.respondToControl("hdr off") == "ok hdr off")
+        #expect(!state.hdr)
+
+        #expect(await state.respondToControl("move light") == "ok move light")
+        #expect(state.moveTarget == .light)
+
+        #expect(await state.respondToControl("shortcuts on") == "ok shortcuts on")
+        #expect(state.showsShortcuts)
+
+        #expect(await state.respondToControl("lanes off") == "ok lanes off")
+        #expect(!state.showsLanes)
+
+        let summary = await state.respondToControl("state")
+        #expect(summary.contains("tab=light"))
+        #expect(summary.contains("browser=on"))
+        #expect(summary.contains("browser-tab=symmetries"))
+        #expect(summary.contains("view=depth"))
+        #expect(summary.contains("samples=0/1"))
+        #expect(summary.contains("sample-target=64"))
+        #expect(summary.contains("denoise=off"))
+        #expect(summary.contains("hdr=off"))
+        #expect(summary.contains("move=light"))
+        #expect(summary.contains("shortcuts=on"))
+        #expect(summary.contains("lanes=off"))
+    }
+
+    @Test func presetMixerKeyPinMutateAndUndoRoundTrip() async throws {
+        let (state, dir) = try Self.makeStateWithPresets()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let list = await state.respondToControl("presets")
+        #expect(list.contains("Sample Specimen"))
+
+        #expect(await state.respondToControl("preset sample specimen") == "ok Sample Specimen")
+        #expect(state.scene.fractal.iterations == 12)
+
+        let beforeMutate = state.scene.material
+        #expect(await state.respondToControl("mutate surface wild") == "ok mutate surface wild")
+        #expect(state.scene.material != beforeMutate)
+
+        let undoReply = await state.respondToControl("undo")
+        #expect(undoReply.hasPrefix("ok undo"))
+        #expect(state.scene.material == beforeMutate)
+
+        let redoReply = await state.respondToControl("redo")
+        #expect(redoReply.hasPrefix("ok redo"))
+        #expect(state.scene.material != beforeMutate)
+
+        #expect(await state.respondToControl("mixer-b Sample Specimen") == "ok mixer-b Sample Specimen")
+        #expect(state.mixer.b?.name == "Sample Specimen")
+
+        #expect(await state.respondToControl("mixer on 0.4") == "ok mixer on mix=0.40")
+        #expect(state.showsMixer && abs(state.mixer.amount - 0.4) < 1e-6)
+
+        let pinReply = await state.respondToControl("pin")
+        #expect(pinReply.contains("pins=1"))
+        #expect(state.snapshots.count == 1)
+
+        let keyReply = await state.respondToControl("key add")
+        #expect(keyReply.contains("keys=1"))
+        #expect(!state.timeline.isEmpty)
+
+        #expect(await state.respondToControl("variations open light") == "ok variations open light")
+        #expect(state.showsVariations && state.variationsScope == .light)
+        #expect(await state.respondToControl("variations close") == "ok variations close")
+        #expect(!state.showsVariations)
+    }
+
+    @Test func cameraSetResetAndFramingProbesWork() async {
+        let state = AppState.forTests()
+        let setReply = await state.respondToControl("camera 45 -20 3.5 1 2 3")
+        #expect(setReply.hasPrefix("ok yaw=45.00 pitch=-20.00 dist=3.500"))
+        #expect(state.scene.camera.target == SIMD3(1, 2, 3))
+
+        let resetReply = await state.respondToControl("reset-camera")
+        #expect(resetReply.hasPrefix("ok "))
+        #expect(state.scene.camera == OrbitCamera())
+
+        var framed = OrbitCamera()
+        framed.distance = 8.25
+        state.measureFraming = { _, _ in framed }
+        let frameReply = await state.respondToControl("frame")
+        #expect(frameReply.contains("dist=8.250"))
+        #expect(state.scene.camera.distance == 8.25)
+
+        state.measureGetOut = { _ in nil }
+        let getOutReply = await state.respondToControl("get-out")
+        #expect(getOutReply.hasPrefix("error:"))
+    }
+
+    @Test func saveAndOpenRoundTripOverControl() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("fc-io-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let state = AppState.forTests()
+        state.set(\.fractal.iterations, to: 14, actionName: "Change Iterations")
+        let file = dir.appendingPathComponent("saved.foldscape")
+        let saveReply = await state.respondToControl("save \(file.path)")
+        #expect(saveReply == "ok \(file.path)")
+        #expect(!state.hasUnsavedChanges)
+
+        state.set(\.fractal.iterations, to: 5, actionName: "Change Iterations")
+        #expect(state.scene.fractal.iterations == 5)
+
+        let openReply = await state.respondToControl("open \(file.path)")
+        #expect(openReply == "ok \(file.path)")
+        #expect(state.scene.fractal.iterations == 14)
+        #expect(!state.hasUnsavedChanges)
+    }
+
+    @Test func quitAndEmptyUndoReturnExpectedReplies() async {
+        let state = AppState.forTests()
+        state.undoManager = UndoManager.groupedByHand()
+        #expect(await state.respondToControl("undo") == "error: nothing to undo")
+        #expect(await state.respondToControl("redo") == "error: nothing to redo")
+
+        var quitRequested = false
+        state.requestControlQuit = { quitRequested = true }
+        #expect(await state.respondToControl("quit") == "ok")
+        #expect(quitRequested)
+    }
+
+    @Test func windowIDAndWindowSizeWorkOnAttachedWindow() async {
+        let state = AppState.forTests()
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
+            styleMask: [.titled, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        state.mainWindow = window
+
+        let idReply = await state.respondToControl("window-id")
+        #expect(idReply == "\(window.windowNumber)")
+        #expect(await state.respondToControl("window-id sheet") == "error: no sheet is open")
+
+        let setReply = await state.respondToControl("window-size 1024 768")
+        #expect(setReply == "ok 1024x768")
+        #expect(await state.respondToControl("window-size") == "1024x768")
+    }
+
+    @Test func mutateShapeAwaitsAsyncProbeAndErrorsWhenProbeReturnsNil() async {
+        let state = AppState.forTests()
+        state.resolveShapeMutation = { base, _, _ in
+            var mutated = base
+            mutated.fractal.scale = base.fractal.scale + 0.25
+            return mutated
+        }
+        let okReply = await state.respondToControl("mutate shape gentle")
+        #expect(okReply == "ok mutate shape gentle")
+        #expect(abs(state.scene.fractal.scale - (SceneModel().fractal.scale + 0.25)) < 1e-6)
+
+        state.resolveShapeMutation = { _, _, _ in nil }
+        let failReply = await state.respondToControl("mutate shape wild")
+        #expect(failReply.hasPrefix("error:"))
+    }
+
+    @Test func shuffleBWaitSamplesAndCaptureDispatchWork() async throws {
+        let (state, dir) = try Self.makeStateWithPresets()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let shuffleReply = await state.respondToControl("shuffle-b")
+        #expect(shuffleReply == "ok mixer-b Sample Specimen mix=0.50")
+        #expect(state.mixer.b?.name == "Sample Specimen")
+
+        state.waitForSamples = { requested, _ in
+            .success(ViewportRenderer.SampleWaitResult(
+                samples: requested ?? 256, target: 256, pixelSize: SIMD2(640, 480)
+            ))
+        }
+        let waitReply = await state.respondToControl("wait-samples 32")
+        #expect(waitReply == "ok samples=32/256 size=640x480")
+
+        state.captureViewport = { _ in SIMD2(640, 480) }
+        let capReply = await state.respondToControl("capture /tmp/test-shot.png")
+        #expect(capReply == "ok 640x480 /tmp/test-shot.png")
+
+        state.captureViewport = { _ in throw ViewportRenderer.ControlFailure("no frame drawn yet") }
+        let failCap = await state.respondToControl("capture /tmp/test-shot.png")
+        #expect(failCap == "error: no frame drawn yet")
+    }
+}

@@ -8,17 +8,20 @@ import SwiftUI
 struct DocumentWindow: NSViewRepresentable {
     let isEdited: Bool
     let url: URL?
+    var onWindow: ((NSWindow) -> Void)?
 
     func makeNSView(context: Context) -> NSView { NSView() }
 
     func updateNSView(_ view: NSView, context: Context) {
         let closeGuard = context.coordinator
+        let onWindow = self.onWindow
         // The view joins its window after the first update, so wait a turn of the run loop.
         DispatchQueue.main.async {
             guard let window = view.window else { return }
             window.isDocumentEdited = isEdited
             window.representedURL = url
             closeGuard.install(on: window)
+            onWindow?(window)
         }
     }
 

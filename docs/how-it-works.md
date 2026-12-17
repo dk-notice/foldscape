@@ -68,7 +68,7 @@ Foldscape/              the app
   Presets/              the built-in presets, one JSON file each
   Assets.xcassets/      the app icon
 FoldscapeTests/         the tests (Swift Testing); ReferenceImages/ holds approved pictures
-scripts/                test.sh (build and test), approve-references.sh, docs-pictures.sh, check-docs.py
+scripts/                test.sh (build and test), control.sh (--control socket client), approve-references.sh, docs-pictures.sh, check-docs.py
 reference/shadertoy/    the GLSL shaders Foldscape started from, kept for comparison
 docs/                   this documentation; images/ holds its pictures
 ```
@@ -141,10 +141,11 @@ post as the look older files had, `forOlderFiles`), so any file opens.
 | `StudioBrowser`, `VariationsSheet`, `SnapshotStrip`, `SceneThumbnail`, `ShortcutsPopover` | The visual Preset & Symmetry browser, 3×3 Variations grid, Pin Snapshot strip and `?` shortcuts popover. |
 | `FileMenu`, `PresetsMenu` (Studio, Mixer, Timeline, View and Help are in `FoldscapeApp`) | Menus. |
 | `FinalRender*`, `VideoRender*`, `RenderStrip`, `RenderText`, `MovieWriter` | Render dialogs and progress strips; joining frames into a movie with AVFoundation. |
+| `ControlChannel`, `ControlCommand`, `AppState+Control` | Optional `--control` local UNIX socket server and command dispatch onto `AppState` ([Control channel](features/control-channel.md)). |
 
 `MetalViewport` feeds the window's renderer a snapshot each frame and hands out closures for one-off
 jobs: a final render (to `AppState`), background thumbnails (to `AppState`), the Frame Shape, Get Out, lowest-point, and camera-safe shape mutation probes (to
-`AppState`), and the surface probe (to `ViewportView`). Nothing else touches the renderer.
+`AppState`), on-demand viewport capture and sample-wait hooks (to `AppState`), and the surface probe (to `ViewportView`). Nothing else touches the renderer.
 
 ## Shaders
 

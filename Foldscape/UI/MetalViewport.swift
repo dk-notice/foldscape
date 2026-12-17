@@ -24,7 +24,7 @@ struct MetalViewport: NSViewRepresentable {
             renderer.probeSurface(scene: scene, imageX: x, y: y, pixelSize: pixelSize, completion: completion)
         }
         state.onViewportNeedsRedraw = { [weak view] in view?.isPaused = false }
-        context.coordinator.viewportRenderer = ViewportRenderer(
+        let viewportRenderer = ViewportRenderer(
             view: view,
             renderer: renderer,
             progress: state.renderProgress,
@@ -36,6 +36,19 @@ struct MetalViewport: NSViewRepresentable {
             finalRenderRunningSnapshot: { [state] in state.isRendering },
             isPlayingSnapshot: { [state] in state.isPlaying }
         )
+        context.coordinator.viewportRenderer = viewportRenderer
+        state.waitForSamples = { [weak viewportRenderer] requested, timeout in
+            guard let viewportRenderer else {
+                return .failure(ViewportRenderer.ControlFailure("viewport is not ready"))
+            }
+            return await viewportRenderer.waitForSamples(requested, timeout: timeout)
+        }
+        state.captureViewport = { [weak viewportRenderer] url in
+            guard let viewportRenderer else {
+                throw ViewportRenderer.ControlFailure("viewport is not ready")
+            }
+            return try await viewportRenderer.captureViewport(to: url)
+        }
         // Final renders share the window's renderer, so its compiled pipelines are reused.
         state.makeFinalRender = { [renderer] scene, size, samples, randomOffset in
             FinalRender(renderer: renderer, scene: scene, width: size.x, height: size.y, samples: samples,

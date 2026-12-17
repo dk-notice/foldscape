@@ -1,3 +1,4 @@
+import AppKit
 import CoreGraphics
 import Foundation
 import Observation
@@ -296,6 +297,12 @@ final class AppState {
     /// Wakes a converged, paused `MTKView` when an unobserved drag moves the camera, a light
     /// or the fractal placement (`MetalViewport`).
     @ObservationIgnored var onViewportNeedsRedraw: (() -> Void)?
+    /// Control-channel hooks wired by `MetalViewport`, `DocumentWindow`, and `AppDelegate`.
+    /// All `@ObservationIgnored` so control inspection never touches SwiftUI observation.
+    @ObservationIgnored var waitForSamples: ((Int?, Duration) async -> Result<ViewportRenderer.SampleWaitResult, ViewportRenderer.ControlFailure>)?
+    @ObservationIgnored var captureViewport: ((URL) async throws -> SIMD2<Int>)?
+    @ObservationIgnored var requestControlQuit: (() -> Void)?
+    @ObservationIgnored weak var mainWindow: NSWindow?
     /// The undoable part as it was when a slider drag began; nil when no drag is under way.
     @ObservationIgnored private var beforeDrag: SceneDocument?
     /// Observed mirror of `beforeDrag != nil` (flips only at drag start and end, never per tick),

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (Variations & Mutate Shape camera-safety + visibility fixed; ready for Step 52 Darkroom UI overhaul)
+Updated: 2026-12-17 (Variations & Mutate Shape fixes merged at `94f4e91`; next: `--control` UNIX socket control channel ahead of Step 52 Darkroom UI overhaul)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -27,13 +27,19 @@ Keeping it short without losing anything:
   (48), per-plane fold offsets & solid symmetry morphs (49), structural coloring & emissive surface
   light (50), visual hunting studio (51a), and the 14-preset macro/mineral/specimen overhaul +
   `v2.0` batch-end checks (51b).
-- **Variations & Mutate Shape camera-safety + visibility fixed:** 16 × 12 GPU `.focusProbe` check
-  rejects both inside-solid (red) and vanished/out-of-frame (blank/black) shape mutations before
-  falling back to `getOut` / `frameShape` (`docs/features/studio.md`); `docs/bugs.md` is empty.
-- **Next:** owner's choice of order — (1) plan & build the Darkroom UI overhaul (Step 52, starting
-  with a short `/grill-me` layout interview + sub-step plan, replacing the fixed Variations `.sheet`
-  modal), (2) cut the notarized `v2.0` GitHub Release (`scripts/release.sh`), and/or run `/triage`
-  on `docs/tweaks.md` and `docs/ideas.md`.
+- **Variations & Mutate Shape camera-safety + visibility fixed** (`57bb1e0`, `94f4e91`): 16 × 12 GPU
+  `.focusProbe` check rejects both inside-solid (red) and vanished/out-of-frame (blank/black) shape
+  mutations before falling back to `getOut` / `frameShape` (`docs/features/studio.md`); `docs/bugs.md`
+  is empty.
+- **Next (owner, 2026-12-17):**
+  1. **Control channel (`--control` UNIX socket + `scripts/control.sh`) ahead of Step 52** — port the
+     owner's proven `dk-notice/antikythera` / `dk-notice/lepine` pattern (`ControlChannel.swift`,
+     `ControlCommand.swift`, `scripts/control.sh`) so Antigravity and scripts can drive the running
+     window and capture full-window + viewport screenshots during Step 52 UI work.
+  2. **Step 52: Darkroom UI overhaul** — start with a short `/grill-me` layout interview + sub-step
+     plan (`52a`/`52b`/`52c`), replacing the fixed Variations `.sheet` modal.
+  3. **Optional (whenever ready):** cut the notarized `v2.0` GitHub Release (`scripts/release.sh`)
+     and/or run `/triage` on `docs/tweaks.md` and `docs/ideas.md`.
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
 - **Hand checks waiting:** `docs/hand-checks.md` has a quick live-window check for the camera-safe

@@ -31,8 +31,9 @@ Keeping it short without losing anything:
   next batch.
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` gathers everything only a person can check in the
-  app (Steps 51a, 50, 49, 48, and 47a at the top).
+- **Hand checks waiting:** `docs/hand-checks.md` is nearly clear after the owner's `v2.0` live
+  pass (2026-12-16); only optional low-disk-space video export and a notarized `v2.0` GitHub
+  Release download remain.
 
 ## Where things are
 

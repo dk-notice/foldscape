@@ -528,16 +528,17 @@ lighter than the PNGs.
   2 turns and Undo put back 1; the Camera heading's ▶ went to the 4 s key; dragging the Surface
   key from 10.5 s snapped it to 9.5 s alone, and Undo put it back; Zoom In twice kept the cursor
   in view and Fit showed the whole clip; Tracks showed Shape 0 % and the others 100 %.
+- Checked by hand (`v2.0`, 2026-12-16): Only Animated with extra lights (switching to an animated
+  extra light and picking a newly added light), deleting a key mid-drag (`⌥⌘⌫`) without breaking
+  undo, Space playback and `⇧⌘R`, smooth default playback, video dialog pop-ups (Size, Frame rate,
+  Format), lane/key right-click menus (including Full Turns), marks cleared while playing and
+  dot/◀ ◆ ▶/filter tooltips, trackpad pinch and sideways scroll on the ruler, and Quit prompts
+  during a video render and movie assembly.
 
 ## Not checked
 
-- The dialog's pop-ups, ⇧⌘R, Space, right-click menus, the smoothness of playback, the low-disk and
-  too-big warnings, and the Quit questions during a video or while a movie is made can't be driven by
-  background computer use; steps 12d, 14a and 14b leave them to be checked by hand, and record no
-  result.
-- Step 38c's marks while playing (none tinted) and the dot's tooltip weren't looked at on screen.
-- Step 40b's arrows, ◆ and filter switch tooltips weren't looked at on screen, nor a jump that
-  opens a closed lane (tested), nor the filter on the Shape tab.
+- Low-disk-space warning before video export (hard to set up; remains in [hand-checks.md](../hand-checks.md))
+  and the too-big warning in the video dialog.
 - Step 40a's pinch zoom and sideways scrolling can't be sent by background computer use; the
   lanes' open state surviving a relaunch was seen once (Light reopened).
 - Step 38d's right-click Full Turns menu and the hover lines weren't looked at on screen (the

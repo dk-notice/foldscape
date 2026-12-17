@@ -195,12 +195,12 @@ about 25–28% per light.
   dragged to 0.21 darkened the lumps nearest the camera and gathered the light round the
   middle; the name changed to "ahead of the camera" and the Size row was no longer dimmed. Checked
   by hand, with the window in front: the switch is filled with the accent color while the
-  headlight is on, and Soft edge is dimmed at Beam width 360.
+  headlight is on, and Soft edge is dimmed at Beam width 360. Checked by hand (`v2.0`, 2026-12-16):
+  the sun's curved Size bar (middle ~3.75°, steady shadow softening) and colored light swatches all
+  worked as described.
 
 ## Not checked
 
-- No on-screen check of a colored light is recorded (the color popover was not driven); the GPU
-  test with a red and a blue light covers the maths.
 - No test presses the inspector's Reset, which also forgets the remembered headlight.
 - No test checks that a wider bulb softens a shadow: that was judged on `HeadlightSheets`
   (Size 0 to 45° at Distance 0.3).

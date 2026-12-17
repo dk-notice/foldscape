@@ -163,12 +163,12 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   pictures from `scripts/docs-pictures.sh` were byte-identical to the build before step 49
   (one-off, step 49).
 - On screen: each step was tried in the app; the Symmetry menu with full-screen computer use (it is a
-  pop-up, which background control can't open).
+  pop-up, which background control can't open). Checked by hand (`v2.0`, 2026-12-16): per-plane fold
+  offsets (negative cratered expansion, positive inward carving, Custom label and Reset) and the
+  Base Shape pop-up menu (Box, Bevelled box, Cylinder, Ring, Slab).
 
 ## Not checked
 
-- No on-screen check of the Shape pop-up (Box, Ring, …) is recorded; the morph and gallery tests
-  cover what it sets.
 - The formula boundary (that only `DistanceEstimate.h` knows the formula) has no test: there is no
   second formula yet.
 - Iteration speed beyond the default scene, the Sierpinski shapes and the Megastructure fixture.

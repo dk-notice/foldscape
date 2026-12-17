@@ -447,6 +447,9 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - Looks were chosen from render sheets: the fold-color rule, the default colors, the four featured
   gradient sets and the default (Deep Pastels at Repeat 1). Roughness against Metal was looked at
   on `MaterialSheets` (opt-in): five scenes, seven Roughness values across, three Metal values down.
+- Checked by hand (`v2.0`, 2026-12-16): structural gradient sources (`Orbit`, `Cavity`, `Creases`),
+  per-swatch Emission with real bounce illumination and sun badge (cleared by Color Reset, kept by
+  Material finish presets), and soft `Plane blend` in Planes mode all worked as described.
 
 ## Not checked
 

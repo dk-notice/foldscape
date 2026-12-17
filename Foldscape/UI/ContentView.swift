@@ -190,6 +190,8 @@ private struct DocumentWindowState: View {
     let state: AppState
 
     var body: some View {
-        DocumentWindow(isEdited: state.hasUnsavedChanges, url: state.fileURL)
+        DocumentWindow(isEdited: state.hasUnsavedChanges, url: state.fileURL) { window in
+            if state.mainWindow !== window { state.mainWindow = window }
+        }
     }
 }

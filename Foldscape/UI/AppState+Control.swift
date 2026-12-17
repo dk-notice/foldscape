@@ -1,0 +1,352 @@
+import AppKit
+import Foundation
+import simd
+
+/// Executes `--control` commands directly against `AppState`, driving the same actions as the UI.
+extension AppState {
+    /// Parses and runs one control-channel command line, always returning a plain-text reply
+    /// (`ok ...`, a data line, or `error: ...`).
+    func respondToControl(_ line: String) async -> String {
+        switch ControlCommand.parse(line) {
+        case .failure(let error):
+            return "error: \(error)"
+        case .success(let command):
+            do {
+                return try await performControl(command)
+            } catch {
+                return "error: \(error)"
+            }
+        }
+    }
+
+    /// Runs a parsed `ControlCommand` on `AppState`.
+    func performControl(_ command: ControlCommand) async throws -> String {
+        switch command {
+        case .help:
+            return ControlCommand.helpText
+
+        case .state:
+            return controlStateSummary
+
+        case .windowID(let target):
+            guard let window = mainWindow else {
+                throw ControlError("main window is not open")
+            }
+            switch target {
+            case .main:
+                return "\(window.windowNumber)"
+            case .sheet:
+                guard let sheet = window.attachedSheet else {
+                    throw ControlError("no sheet is open")
+                }
+                return "\(sheet.windowNumber)"
+            }
+
+        case .windowSize(let width, let height):
+            guard let window = mainWindow else {
+                throw ControlError("main window is not open")
+            }
+            if let width, let height {
+                window.setContentSize(NSSize(width: width, height: height))
+                let size = window.contentLayoutRect.size
+                return "ok \(Int(size.width.rounded()))x\(Int(size.height.rounded()))"
+            }
+            let size = window.contentLayoutRect.size
+            return "\(Int(size.width.rounded()))x\(Int(size.height.rounded()))"
+
+        case .waitSamples(let count, let timeoutSeconds):
+            guard let waitForSamples else {
+                throw ControlError("viewport is not ready")
+            }
+            let result = await waitForSamples(count, .milliseconds(Int64(timeoutSeconds * 1000)))
+            switch result {
+            case .success(let info):
+                return "ok samples=\(info.samples)/\(info.target) size=\(info.pixelSize.x)x\(info.pixelSize.y)"
+            case .failure(let failure):
+                throw ControlError(failure.description)
+            }
+
+        case .capture(let path):
+            guard let captureViewport else {
+                throw ControlError("viewport is not ready")
+            }
+            let url = URL(fileURLWithPath: path)
+            do {
+                let size = try await captureViewport(url)
+                return "ok \(size.x)x\(size.y) \(url.path)"
+            } catch {
+                throw ControlError("\(error)")
+            }
+
+        case .quit:
+            guard let requestControlQuit else {
+                throw ControlError("quit handler is not wired")
+            }
+            requestControlQuit()
+            return "ok"
+
+        case .presets:
+            reloadPresets()
+            let names = (builtInPresets + userPresets).map(\.name)
+            return names.isEmpty ? "(no presets)" : names.joined(separator: "\n")
+
+        case .preset(let name):
+            let preset = try findPreset(named: name)
+            load(preset.scene, from: nil, actionName: "Choose Preset")
+            return "ok \(preset.name)"
+
+        case .open(let path):
+            let url = URL(fileURLWithPath: path)
+            do {
+                let warning = try openFileFromControl(url)
+                if let warning { return "ok \(url.path) (warning: \(warning))" }
+                return "ok \(url.path)"
+            } catch {
+                throw ControlError("couldn't open \(url.path): \(error.localizedDescription)")
+            }
+
+        case .save(let path):
+            let url = URL(fileURLWithPath: path)
+            do {
+                try writeFile(to: url)
+                return "ok \(url.path)"
+            } catch {
+                throw ControlError("couldn't save \(url.path): \(error.localizedDescription)")
+            }
+
+        case .getCamera:
+            return formatCamera(shownScene.camera)
+
+        case .setCamera(let yaw, let pitch, let distance, let target):
+            pause()
+            var next = scene.camera
+            next.yaw = yaw
+            next.pitch = pitch
+            next.distance = distance
+            if let target { next.target = target }
+            let clamped = next.clamped()
+            moveCamera { $0 = clamped }
+            commitMovingCamera()
+            return "ok \(formatCamera(scene.camera))"
+
+        case .resetCamera:
+            resetCamera()
+            return "ok \(formatCamera(scene.camera))"
+
+        case .frame:
+            switch await frameShapeFromControl() {
+            case .success(let camera):
+                return "ok \(formatCamera(camera))"
+            case .failure(let error):
+                throw error
+            }
+
+        case .getOut:
+            switch await getOutFromControl() {
+            case .success(let camera):
+                return "ok \(formatCamera(camera))"
+            case .failure(let error):
+                throw error
+            }
+
+        case .mutate(let scope, let strength):
+            mutate(scope, strength: strength)
+            if scope == .shape, let task = shapeMutationTask {
+                await task.value
+            }
+            let effectiveStrength = strength ?? mutationStrength
+            return "ok mutate \(scope.rawValue) \(effectiveStrength.rawValue)"
+
+        case .openVariations(let scope):
+            openVariations(scope: scope)
+            return "ok variations open \(variationsScope.rawValue)"
+
+        case .closeVariations:
+            showsVariations = false
+            return "ok variations close"
+
+        case .pin:
+            let snapshot = pinSnapshot()
+            return "ok \(snapshot.name) (pins=\(snapshots.count))"
+
+        case .undo:
+            guard let undoManager, undoManager.canUndo else {
+                throw ControlError("nothing to undo")
+            }
+            let name = undoManager.undoActionName
+            undoManager.undo()
+            return name.isEmpty ? "ok" : "ok undo \(name)"
+
+        case .redo:
+            guard let undoManager, undoManager.canRedo else {
+                throw ControlError("nothing to redo")
+            }
+            let name = undoManager.redoActionName
+            undoManager.redo()
+            return name.isEmpty ? "ok" : "ok redo \(name)"
+
+        case .tab(let tab):
+            inspectorTab = tab.inspectorTab
+            showsInspector = true
+            return "ok tab \(tab.rawValue)"
+
+        case .inspector(let on):
+            showsInspector = on
+            return "ok inspector \(on ? "on" : "off")"
+
+        case .browser(let on, let tab):
+            if let tab { studioBrowserTab = tab.studioBrowserTab }
+            showsStudioBrowser = on
+            return "ok browser \(on ? "on" : "off") \(studioBrowserTab.rawValue)"
+
+        case .mixer(let on, let amount):
+            showsMixer = on
+            if let amount {
+                var next = mixer
+                next.amount = amount.clamped(to: Mixer.amountRange)
+                setMixer(next, actionName: "Change Mix")
+            }
+            return "ok mixer \(on ? "on" : "off") mix=\(format(mixer.amount, digits: 2))"
+
+        case .mixerB(let presetName):
+            let preset = try findPreset(named: presetName)
+            fillMixerB(named: preset.name, from: preset.scene, actionName: "Load into Mixer B")
+            return "ok mixer-b \(preset.name)"
+
+        case .shuffleB:
+            guard let picked = shuffleMixerB() else {
+                throw ControlError("cannot shuffle Mixer B right now")
+            }
+            return "ok mixer-b \(picked) mix=\(format(mixer.amount, digits: 2))"
+
+        case .addKey:
+            guard canAddKey else {
+                throw ControlError("cannot add key at \(format(currentTime, digits: 2))s")
+            }
+            addKey()
+            return "ok key at \(format(currentTime, digits: 2))s (keys=\(timeline.moments(in: Track.Name.allCases).count))"
+
+        case .lanes(let on):
+            showsLanes = on
+            return "ok lanes \(on ? "on" : "off")"
+
+        case .move(let mode):
+            moveTarget = mode.moveTarget
+            return "ok move \(mode.rawValue)"
+
+        case .shortcuts(let on):
+            showsShortcuts = on
+            return "ok shortcuts \(on ? "on" : "off")"
+
+        case .view(let debugView):
+            self.debugView = debugView
+            return "ok view \(ControlCommand.debugViewName(debugView))"
+
+        case .samples(let count):
+            sampleTarget = count
+            return "ok samples \(count)"
+
+        case .denoise(let on):
+            denoise = on
+            return "ok denoise \(on ? "on" : "off")"
+
+        case .hdr(let on):
+            hdr = on
+            return "ok hdr \(on ? "on" : "off")"
+        }
+    }
+
+    // MARK: Helpers
+
+    private func findPreset(named name: String) throws -> Preset {
+        let needle = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let all = builtInPresets + userPresets
+        if let match = all.first(where: { $0.name.lowercased() == needle }) {
+            return match
+        }
+        reloadPresets()
+        if let match = (builtInPresets + userPresets).first(where: { $0.name.lowercased() == needle }) {
+            return match
+        }
+        throw ControlError("unknown preset '\(name)' (run 'presets' to list)")
+    }
+
+    private var controlStateSummary: String {
+        let cam = shownScene.camera
+        let gpuMs = renderProgress.millisecondsPerSample.map { format($0, digits: 1) } ?? "none"
+        let keyCount = timeline.moments(in: Track.Name.allCases).count
+        let size = renderProgress.pixelSize
+        let parts = [
+            "file=\(quoteIfNeeded(displayName))",
+            "unsaved=\(hasUnsavedChanges)",
+            "inspector=\(showsInspector ? "on" : "off")",
+            "tab=\(inspectorTab.rawValue)",
+            "browser=\(showsStudioBrowser ? "on" : "off")",
+            "browser-tab=\(studioBrowserTab.rawValue)",
+            "mixer=\(showsMixer ? "on" : "off")",
+            "mix=\(format(mixer.amount, digits: 2))",
+            "mixer-b=\(quoteIfNeeded(mixer.b?.name ?? "none"))",
+            "lanes=\(showsLanes ? "on" : "off")",
+            "keys=\(keyCount)",
+            "variations=\(showsVariations ? "on" : "off")",
+            "variations-scope=\(variationsScope.rawValue)",
+            "pins=\(snapshots.count)",
+            "move=\(moveTarget.rawValue)",
+            "shortcuts=\(showsShortcuts ? "on" : "off")",
+            "view=\(ControlCommand.debugViewName(debugView))",
+            "samples=\(renderProgress.samples)/\(sampleTarget)",
+            "preview=\(renderProgress.isPreview)",
+            "gpu-ms=\(gpuMs)",
+            "size=\(size.x)x\(size.y)",
+            "denoise=\(denoise ? "on" : "off")",
+            "hdr=\(hdr ? "on" : "off")",
+            formatCamera(cam),
+        ]
+        return parts.joined(separator: " ")
+    }
+
+    private func formatCamera(_ camera: OrbitCamera) -> String {
+        "yaw=\(format(camera.yaw, digits: 2)) pitch=\(format(camera.pitch, digits: 2)) "
+            + "dist=\(format(camera.distance, digits: 3)) "
+            + "target=\(format(camera.target.x, digits: 3)),\(format(camera.target.y, digits: 3)),\(format(camera.target.z, digits: 3)) "
+            + "fov=\(format(camera.fieldOfView, digits: 1))"
+    }
+
+    private func format(_ value: Double, digits: Int) -> String {
+        String(format: "%.\(digits)f", value)
+    }
+
+    private func quoteIfNeeded(_ value: String) -> String {
+        value.contains(where: \.isWhitespace) ? "\"\(value)\"" : value
+    }
+}
+
+private extension ControlCommand.Tab {
+    var inspectorTab: InspectorTab {
+        switch self {
+        case .shape: .shape
+        case .surface: .surface
+        case .light: .light
+        case .camera: .camera
+        }
+    }
+}
+
+private extension ControlCommand.BrowserTab {
+    var studioBrowserTab: StudioBrowserTab {
+        switch self {
+        case .presets: .presets
+        case .symmetries: .symmetries
+        }
+    }
+}
+
+private extension ControlCommand.MoveMode {
+    var moveTarget: MoveTarget {
+        switch self {
+        case .camera: .camera
+        case .light: .light
+        case .fractal: .fractal
+        }
+    }
+}

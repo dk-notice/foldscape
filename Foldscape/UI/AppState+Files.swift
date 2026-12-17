@@ -110,15 +110,35 @@ extension AppState {
 
     private func write(to url: URL) -> Bool {
         do {
-            try SceneFile.data(for: fileContents).write(to: url, options: .atomic)
-            fileURL = url
-            markSaved()
-            noteRecentFile(url)
+            try writeFile(to: url)
             return true
         } catch {
             FileMenu.showError("Couldn't save “\(url.lastPathComponent)”.", error)
             return false
         }
+    }
+
+    /// Writes the current document to `url` without showing a modal alert on failure.
+    func writeFile(to url: URL) throws {
+        commitMovingCamera()
+        try SceneFile.data(for: fileContents).write(to: url, options: .atomic)
+        fileURL = url
+        markSaved()
+        noteRecentFile(url)
+    }
+
+    /// Opens a scene file or Foldscape picture without modal alerts (for the control channel).
+    /// Returns an optional warning sentence if damaged parts were left out.
+    func openFileFromControl(_ url: URL) throws -> String? {
+        if ["png", "heic"].contains(url.pathExtension.lowercased()) {
+            load(try SceneFile.scene(fromImageAt: url), from: nil, actionName: "Open Scene", countsAsSaved: true)
+            noteRecentFile(url)
+            return nil
+        }
+        let contents = try SceneFile.contents(from: Data(contentsOf: url))
+        load(contents, from: url)
+        noteRecentFile(url)
+        return contents.leftOut.isEmpty ? nil : contents.leftOut.sentence
     }
 
     // MARK: Save changes?

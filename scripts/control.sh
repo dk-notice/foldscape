@@ -1,0 +1,97 @@
+#!/bin/sh
+# Send one command to a running Foldscape window started with --control, and print its reply.
+#
+#   scripts/control.sh state
+#   scripts/control.sh preset "Obsidian Geode"
+#   scripts/control.sh wait-samples 64
+#   scripts/control.sh capture viewport.png           save the viewport PNG (permission-free)
+#   scripts/control.sh capture-window window.png      save the full SwiftUI+Metal window via screencapture
+#   scripts/control.sh window-id [main|sheet]
+#   scripts/control.sh window-size [1440 930]
+#   scripts/control.sh open scene.foldscape
+#   scripts/control.sh save copy.foldscape
+#   scripts/control.sh tab shape|surface|light|camera
+#   scripts/control.sh browser on|off [presets|symmetries]
+#   scripts/control.sh mutate shape|surface|light [gentle|medium|wild]
+#   scripts/control.sh quit
+#   scripts/control.sh --socket <path> <command>      talk to a window started with --control <path>
+#
+# Exit code 0 if the command succeeded; 1 if the window returned "error:", no window is listening,
+# or the connection dropped; 2 for bad invocation. Uses macOS's built-in `nc -U`.
+
+folder=$(getconf DARWIN_USER_TEMP_DIR)
+socket="${folder%/}/foldscape.sock"
+
+if [ "$1" = --socket ]; then
+    if [ -z "$2" ]; then
+        echo "usage: scripts/control.sh --socket <path> <command>: missing socket path" >&2
+        exit 2
+    fi
+    socket=$2
+    shift 2
+fi
+
+if [ $# -eq 0 ]; then
+    echo "usage: scripts/control.sh [--socket <path>] <command> (try: scripts/control.sh help)" >&2
+    exit 2
+fi
+
+if [ ! -S "$socket" ]; then
+    echo "No Foldscape window is listening at $socket: start one with --control." >&2
+    exit 1
+fi
+
+send_command() {
+    reply=$(printf '%s\n' "$1" | nc -U "$socket") || {
+        echo "Couldn't reach Foldscape at $socket." >&2
+        exit 1
+    }
+    if [ -z "$reply" ]; then
+        echo "No reply from Foldscape at $socket: the connection was dropped." >&2
+        exit 1
+    fi
+    printf '%s\n' "$reply"
+    case $reply in
+        error:*) exit 1 ;;
+    esac
+}
+
+resolve_path() {
+    case $1 in
+        /*) printf '%s\n' "$1" ;;
+        *) printf '%s/%s\n' "$(pwd)" "$1" ;;
+    esac
+}
+
+# Convenience full-window screenshot using `window-id` + macOS `screencapture -l`, running in the
+# caller's shell so it uses the caller's Screen Recording permission rather than prompting Foldscape.
+if [ "$1" = capture-window ]; then
+    if [ -z "$2" ]; then
+        echo "usage: scripts/control.sh capture-window <path.png> [main|sheet]" >&2
+        exit 2
+    fi
+    target_path=$(resolve_path "$2")
+    window_target=${3:-main}
+    wid=$(send_command "window-id $window_target") || exit 1
+    screencapture -o -x -l "$wid" "$target_path" || {
+        echo "screencapture failed for window $wid (check Screen Recording permission)." >&2
+        exit 1
+    }
+    echo "ok window $wid $target_path"
+    exit 0
+fi
+
+# Apps launched via `open` run with cwd `/`, so resolve relative paths for file commands here.
+case $1 in
+    capture|open|save)
+        if [ -n "$2" ]; then
+            cmd=$1
+            shift
+            file=$(resolve_path "$*")
+            send_command "$cmd $file"
+            exit 0
+        fi
+        ;;
+esac
+
+send_command "$*"

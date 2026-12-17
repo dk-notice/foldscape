@@ -1,3 +1,4 @@
+import CoreGraphics
 import MetalKit
 
 /// Draws into the window, refining the picture over time. Once per frame the view calls
@@ -28,6 +29,7 @@ import MetalKit
 ///   pixel centres, so they're free of noise and jitter.
 final class ViewportRenderer: NSObject, MTKViewDelegate {
     private let renderer: Renderer
+    private weak var view: MTKView?
     /// Hand the renderer a copy of the current scene each frame. The renderer only ever
     /// reads it; edits happen in the UI, so data flows one way.
     private let sceneSnapshot: () -> SceneModel
@@ -126,6 +128,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
          finalRenderRunningSnapshot: @escaping () -> Bool,
          isPlayingSnapshot: @escaping () -> Bool = { false }) {
         self.renderer = renderer
+        self.view = view
         self.progress = progress
         self.sceneSnapshot = sceneSnapshot
         self.debugViewSnapshot = debugViewSnapshot
@@ -196,10 +199,13 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                 // Only pause once the new look is actually presented; if a drawable was
                 // transiently unavailable, stay awake so the next tick presents it.
                 presentAgain(look, in: view)
-            } else if !isPlayingSnapshot(), benchmark == nil {
-                // Converged and nothing left to present: pause the display link so the main thread
-                // doesn't wake 120×/s while idle. Any scene, view, drag, resize or screen change wakes it.
-                view.isPaused = true
+            } else {
+                notifySampleWaitersIfReady()
+                if !isPlayingSnapshot(), benchmark == nil {
+                    // Converged and nothing left to present: pause the display link so the main thread
+                    // doesn't wake 120×/s while idle. Any scene, view, drag, resize or screen change wakes it.
+                    view.isPaused = true
+                }
             }
             return
         }
@@ -362,6 +368,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             let frameMilliseconds = validTiming && startedAt > 0 ? max((end - startedAt) * 1000, 0) : 0
             Task { @MainActor in
                 self?.frameInFlight = false
+                self?.notifySampleWaitersIfReady()
                 guard validTiming else { return }
                 switch timed {
                 case .preview(let scale):
@@ -416,5 +423,141 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         let texture = renderer.makeAccumulation(width: width, height: height)
         cached = texture
         return texture
+    }
+
+    // MARK: Control channel hooks (on-demand only; zero cost during normal frames)
+
+    nonisolated struct SampleWaitResult: Sendable {
+        var samples: Int
+        var target: Int
+        var pixelSize: SIMD2<Int>
+    }
+
+    nonisolated struct ControlFailure: Error, CustomStringConvertible, Sendable {
+        let description: String
+        init(_ description: String) { self.description = description }
+    }
+
+    private struct SampleWaiter {
+        let id: UUID
+        let requested: Int?
+        let timeoutTask: Task<Void, Never>
+        let continuation: CheckedContinuation<Result<SampleWaitResult, ControlFailure>, Never>
+    }
+    private var sampleWaiters: [SampleWaiter] = []
+
+    /// Wakes the viewport and waits until full-resolution accumulation reaches `requested` samples
+    /// (or the current target when `requested` is nil) for the *current* scene and view settings.
+    func waitForSamples(_ requested: Int?, timeout: Duration) async -> Result<SampleWaitResult, ControlFailure> {
+        guard let view else { return .failure(ControlFailure("viewport is not ready")) }
+        let target = effectiveTarget(for: debugViewSnapshot())
+        if let requested, requested > target {
+            return .failure(ControlFailure("requested \(requested) samples exceeds current target \(target) (raise samples first or omit count)"))
+        }
+        view.isPaused = false
+        let needed = requested ?? target
+        if !frameInFlight, let lastInputs, lastInputs == currentInputs(for: view), !isPreview, sampleCount >= needed {
+            return .success(SampleWaitResult(samples: sampleCount, target: target,
+                                             pixelSize: SIMD2(lastInputs.width, lastInputs.height)))
+        }
+        let id = UUID()
+        return await withCheckedContinuation { continuation in
+            let timeoutTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: timeout)
+                guard !Task.isCancelled, let self,
+                      let index = self.sampleWaiters.firstIndex(where: { $0.id == id }) else { return }
+                let waiter = self.sampleWaiters.remove(at: index)
+                let currentTarget = self.effectiveTarget(for: self.debugViewSnapshot())
+                waiter.continuation.resume(returning: .failure(
+                    ControlFailure("timed out after \(timeout) at \(self.sampleCount)/\(currentTarget) samples")
+                ))
+            }
+            sampleWaiters.append(SampleWaiter(id: id, requested: requested,
+                                              timeoutTask: timeoutTask, continuation: continuation))
+        }
+    }
+
+    private func notifySampleWaitersIfReady() {
+        guard !sampleWaiters.isEmpty, !frameInFlight, let view, let lastInputs else { return }
+        guard !isPreview, lastInputs == currentInputs(for: view) else { return }
+        let target = effectiveTarget(for: lastInputs.debugView)
+        var remaining: [SampleWaiter] = []
+        for waiter in sampleWaiters {
+            let needed = waiter.requested ?? target
+            if sampleCount >= needed {
+                waiter.timeoutTask.cancel()
+                waiter.continuation.resume(returning: .success(
+                    SampleWaitResult(samples: sampleCount, target: target,
+                                     pixelSize: SIMD2(lastInputs.width, lastInputs.height))
+                ))
+            } else if sampleCount >= target, let requested = waiter.requested, requested > target {
+                waiter.timeoutTask.cancel()
+                waiter.continuation.resume(returning: .failure(
+                    ControlFailure("target lowered to \(target) before reaching \(requested) samples")
+                ))
+            } else {
+                remaining.append(waiter)
+            }
+        }
+        sampleWaiters = remaining
+    }
+
+    private func currentInputs(for view: MTKView) -> Inputs {
+        var scene = sceneSnapshot()
+        scene.post = scene.post.forSamples
+        return Inputs(scene: scene, debugView: debugViewSnapshot(), denoise: denoiseSnapshot(),
+                      width: Int(view.drawableSize.width), height: Int(view.drawableSize.height))
+    }
+
+    private func effectiveTarget(for debugView: DebugView) -> Int {
+        var target = debugView == .shaded ? max(sampleTargetSnapshot(), 1) : 1
+        if finalRenderRunningSnapshot() { target = min(target, Self.samplesDuringFinalRender) }
+        return target
+    }
+
+    /// Runs the viewport's present pass once on demand into a shared 8-bit sRGB texture and writes
+    /// a standard-range PNG of what is currently on screen (including debug views, denoised blend,
+    /// and post-processing). Needs no Screen Recording permission and works while occluded.
+    func captureViewport(to url: URL) async throws -> SIMD2<Int> {
+        guard let presented = lastPresented, let inputs = lastInputs else {
+            throw ControlFailure("no frame drawn yet")
+        }
+        let folder = url.deletingLastPathComponent()
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDir), isDir.boolValue else {
+            throw ControlFailure("folder does not exist: \(folder.path)")
+        }
+        let width = inputs.width, height = inputs.height
+        guard let output = renderer.device.makeTexture2D(Renderer.pixelFormat, width: width, height: height,
+                                                         usage: [.shaderWrite], storageMode: .shared),
+              let commandBuffer = renderer.commandQueue.makeCommandBuffer() else {
+            throw ControlFailure("couldn't allocate capture texture")
+        }
+        let scene = sceneSnapshot()
+        renderer.encodePresent(from: presented.accumulation, sampleCount: presented.sampleCount,
+                               into: output, on: commandBuffer, debugView: presented.debugView,
+                               post: scene.post, headroom: 1, denoised: presented.denoised,
+                               denoisedSampleCount: presented.denoisedSampleCount,
+                               denoisedWeight: presented.denoisedWeight,
+                               glowJitterOffset: presented.glowJitterOffset)
+        let failed: Bool = await withCheckedContinuation { continuation in
+            commandBuffer.addCompletedHandler { @Sendable buffer in
+                continuation.resume(returning: buffer.status == .error)
+            }
+            commandBuffer.commit()
+        }
+        guard !failed else { throw ControlFailure("GPU present pass failed during capture") }
+        let layout = FinalImage.Layout(
+            width: width, height: height, bitsPerComponent: 8, bytesPerPixel: 4,
+            bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue,
+            colourSpace: CGColorSpace.sRGB
+        )
+        let picture = FinalImage.Picture(texture: output, layout: layout)
+        do {
+            try await FinalImage.encode([picture], scene: scene, format: .png, to: url)
+        } catch {
+            throw ControlFailure("couldn't write PNG to \(url.path): \(error.localizedDescription)")
+        }
+        return SIMD2(width, height)
     }
 }

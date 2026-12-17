@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-16 (Step 51b and `v2.0` batch-end checks complete)
+Updated: 2026-12-17 (`v2.0` shipped and hand-checked; ready for Step 52 / next batch)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -22,13 +22,16 @@ Keeping it short without losing anything:
 
 ## Now
 
-- **Steps 48–51 (`v2.0` arc) complete** (summary in `docs/plan.md`, "Finished steps"): cleanup &
-  bug fixes (48), per-plane fold offsets & solid symmetry morphs (49), structural coloring &
-  emissive surface light (50), visual hunting studio (51a), and the 14-preset macro/mineral/specimen
-  overhaul + `v2.0` batch-end checks (51b).
-- **Next:** merge Step 51b to `main`, decide on tagging `v2.0` (and optional notarized release),
-  then run `/triage` on `docs/bugs.md`, `docs/tweaks.md`, and `docs/ideas.md` before picking the
-  next batch.
+- **`v2.0` shipped & hand-checked** (`e654637`, tagged `v2.0`, pushed; live hand checks recorded at
+  `1f1138c`). Summary of Steps 48–51 is in `docs/plan.md`, "Finished steps": cleanup & bug fixes
+  (48), per-plane fold offsets & solid symmetry morphs (49), structural coloring & emissive surface
+  light (50), visual hunting studio (51a), and the 14-preset macro/mineral/specimen overhaul +
+  `v2.0` batch-end checks (51b).
+- **Next:** owner's choice of order — (1) fix the Variations camera-inside-fractal red-tile bug
+  (`docs/bugs.md`), (2) plan & build the Darkroom UI overhaul (Step 52, including replacing the
+  fixed Variations `.sheet` modal), (3) cut the notarized `v2.0` GitHub Release
+  (`scripts/release.sh`), and/or run `/triage` on `docs/bugs.md`, `docs/tweaks.md`, and
+  `docs/ideas.md`.
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
 - **Hand checks waiting:** `docs/hand-checks.md` is nearly clear after the owner's `v2.0` live
@@ -167,8 +170,13 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 ## Owner's direction
 
 - Visual target, backlog, and dropped ideas: `docs/plan.md`.
-- **Features first, layout when it's needed** (owner, 2026-12-01): no UI rework ahead of the
-  features.
+- **UI overhaul ready now that `v2.0` is shipped** (owner, 2026-12-16): make the UI cleaner and
+  more enjoyable without losing depth of features or adding third-party UI libraries (keep it
+  100% native SwiftUI + AppKit bridges and small, ~7 MB release). Never use fixed, unmovable
+  small modals — replace the Variations `.sheet` modal with a docked Studio Drawer tab or movable
+  floating panel. Explored Darkroom layout direction (`Explore | Edit | Animate` modes, unified
+  Studio Drawer, collapsed Viewport Quality popover, live-lit `LightBall` with Front/Rim toggle
+  and collapsible Angles disclosure).
 - **Everything moves independently** (owner, 2026-12-01): camera, fractal, sun and each extra light.
   Click the surface to light that spot stays parked (`docs/ideas.md`).
 - A 2D Fractint-style app is a separate project for later.

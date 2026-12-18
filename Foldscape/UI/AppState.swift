@@ -189,10 +189,18 @@ final class AppState {
     /// be saved with a scene or undone.
     var debugView = DebugView.shaded
     /// How many samples per pixel the shaded view refines to before the GPU rests. A viewing
-    /// choice like the debug view: not saved, not undone. (The final render has its own.)
-    /// 256 looks the same as 1024 by eye and lets the GPU rest sooner (step 15's sheets).
-    var sampleTarget = 256
-    static let sampleTargetChoices = [16, 32, 64, 128, 256, 1024, 4096, 16384]
+    /// choice remembered across launches (not saved in scene files, not undone).
+    /// 32 with MetalFX Denoise keeps direct-lit scenes clean and lets the GPU rest ~8× sooner
+    /// than 256; users who prefer another count pick it once and it persists.
+    static let defaultSampleTarget = 32
+    static let sampleTargetChoices = [16, 32, 64, 128, 256, 512, 1024]
+    var sampleTarget: Int {
+        didSet {
+            if Self.sampleTargetChoices.contains(sampleTarget) {
+                userDefaults.set(sampleTarget, forKey: "sampleTarget")
+            }
+        }
+    }
     /// Whether the window's picture goes through the MetalFX denoiser. A viewing choice like
     /// the debug view: not saved, not undone. Tests and saved renders always use the raw image.
     var denoise = true
@@ -384,6 +392,9 @@ final class AppState {
     init(presetLibrary: PresetLibrary = .standard, userDefaults: UserDefaults = .standard) {
         self.presetLibrary = presetLibrary
         self.userDefaults = userDefaults
+        let savedSamples = userDefaults.object(forKey: "sampleTarget") as? Int
+        sampleTarget = savedSamples.flatMap { Self.sampleTargetChoices.contains($0) ? $0 : nil }
+            ?? Self.defaultSampleTarget
         let hasSavedWorkspace = userDefaults.object(forKey: "workspaceMode") != nil
         let mode = WorkspaceMode(remembered: userDefaults.string(forKey: "workspaceMode"))
         workspaceMode = mode

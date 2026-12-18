@@ -61,6 +61,7 @@ done
 "$control" mixer off >/dev/null
 "$control" browser on presets >/dev/null
 "$control" tab shape >/dev/null
+"$control" samples 256 >/dev/null
 "$control" wait-samples 256 >/dev/null
 # Give Studio Drawer thumbnails a brief moment to settle alongside the converged viewport.
 sleep 1.5

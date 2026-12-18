@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Studio Drawer progressive 4 → 16 raw-sample thumbnails with draft-first priority queue)
+Updated: 2026-12-18 (Sane sample defaults & caps: viewport 32 remembered [16–1024], final image 128 [32–2048], video 32 [8–512])
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -30,6 +30,11 @@ Keeping it short without losing anything:
 - **Variations & Mutate Shape camera-safety + visibility fixed** (`57bb1e0`, `94f4e91`): 16 × 12 GPU
   `.focusProbe` check rejects both inside-solid (red) and vanished/out-of-frame (blank/black) shape
   mutations before falling back to `getOut` / `frameShape` (`docs/features/studio.md`).
+- **Sane sample defaults, caps & persisted viewport target (owner, 2026-12-18):** lowered the
+  viewport default from `256` to `32` (`UserDefaults`-remembered across launches, choices
+  `16…1024`), lowered final still renders from `256` to `128` (`32…2048`), and trimmed video choices
+  to `8…512` (default `32`), based on 1:1 `1280 × 800` comparisons (`docs/features/rendering.md`,
+  `docs/features/final-render.md`).
 - **Studio Drawer thumbnail fidelity & progressive 4 → 16 rendering (2026-12-17 & 2026-12-18):**
   added optional `FrameUniforms.detailHeight` (offset 44, stride unchanged at 48; default `0` keeps
   normal renders bit-identical) and updated `ThumbnailRenderer` + `SceneThumbnail` across all four
@@ -208,7 +213,9 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   built-in presets use Gradient coloring (10 Cavity, 3 Crease, 1 Orbit), and the 6 museum-specimen
   presets share a matched centered framing and dark studio backdrop for smooth Mixer/Shuffle B
   crossfades (51b, owner 2026-12-16).
-- Sample numbers, and final renders and video raw, never denoised (steps 15, 16; `rendering.md`).
+- Sample numbers (viewport default `32` remembered across launches, choices `16…1024`; final image
+  default `128`, choices `32…2048`; video default `32`, choices `8…512`; owner, 2026-12-18), and
+  final renders and video raw, never denoised (steps 15, 16; `rendering.md`).
 - Over-relaxed marching, frame interpolation and two frames in flight stay dropped (2026-12-01;
   `rendering.md`).
 - A reference or gallery picture is re-approved only after the owner has seen it.

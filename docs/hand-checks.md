@@ -22,7 +22,7 @@ When a step leaves something that only a person can check, it adds an item here,
   *You should see* smooth live sphere shading during drags with no UI stutter, crisp front vs rim
   illumination, active chip highlights, and one-step Undo (`⌘Z`) on every preset or side flip.
   → `docs/features/lights.md`, `docs/features/inspector.md`
-- [ ] **Viewport Quality popover & Follow System Appearance (step 52a):** click the `256 · Denoise`
+- [ ] **Viewport Quality popover & Follow System Appearance (step 52a):** click the `32 · Denoise`
   toolbar pill and switch View, Samples, Denoise, and HDR; toggle **View → Follow System Appearance**
   in macOS Light mode and back; press `⌃⌘1` / `⌃⌘2` / `⌃⌘3` (`Explore` / `Edit` / `Animate`), `⌥⌘M`
   (Mixer), and `⌃⌘T` (Timeline). *You should see* a clean popover matching the window's theme,

@@ -426,16 +426,14 @@ it. Build the app, quit any running Foldscape, then:
 scripts/window-picture.sh
 ```
 
-It shows the app as a first launch does, whatever the preferences say: the default scene, the
-window at its first-launch size, the Shape tab, the mixer strip hidden, the whole window with its
-toolbar, no crop. The app's preferences are put aside for the run and put back after; the app
-comes to the front and is quit at the end. It stops if a crash backup is waiting (the app would
-open with its "Restore?" question). The script
-waits 30 seconds for the picture to reach 256 samples, takes the window with `screencapture -l`
-(needs Screen Recording permission) and scales it to 1440 pixels wide (1440 × 855 when taken for
-step 28a's follow-up, 2026-12-02; the app asks for 1440 × 930 points, and why the window came out
-lower was not looked into, so another Mac may give another height). Look at the result before committing: the key at the bottom
-left must say "done".
+It launches the app with `--control` on fresh preferences (putting the user's preferences aside
+and restoring them on exit), sizes the window to 1440 × 930 in Darkroom mode, opens both the left
+Studio Drawer (`Presets`) and the right Inspector (`Shape` tab with fresh-launch section states),
+hides the Mixer strip, waits via `scripts/control.sh wait-samples 256` for the default scene to
+converge, captures the whole window with `scripts/control.sh capture-window` (`screencapture -o -x
+-l`, needs Screen Recording permission), quits cleanly via `scripts/control.sh quit`, and scales the
+result to 1440 pixels wide (1440 × 930). Look at the result before committing: the status pill at
+bottom left must say "done".
 
 ## The hero picture
 

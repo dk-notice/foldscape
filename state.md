@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (Step 52b unified resizable 4-tab Studio Drawer ready; next: Step 52c live-lit LightBall & Darkroom Inspector polish)
+Updated: 2026-12-17 (Step 52 Darkroom UI overhaul complete: 52a shell/modes, 52b Studio Drawer, 52c live-lit LightBall, Darkroom Inspector polish, quick chips & window.jpg retake)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -58,18 +58,27 @@ Keeping it short without losing anything:
   extended `--control` (`browser on|off [presets|forms|vary|pins]` with `symmetries` alias,
   `variations open|close`); and live-verified across all four tabs and `1440×930`, `1100×760`, and
   `900×650`.
+- **Step 52c built (Live-lit `LightBall`, Darkroom Inspector polish, quick chips & `window.jpg` retake):**
+  pure-Swift live spherical shading (`LightBall.Shading`, zero Metal/Renderer imports, zero drag-rate
+  `@Observable` writes, respects **Solo**) with explicit **Front | Rim** toggle (`AppState.setLightSide`,
+  keeping double-click-to-flip) and collapsible **Angles** disclosure (`LightAnglesDisclosure`, auto-opening
+  under animated angles or Show Only Animated Settings); Darkroom segmented pill Inspector tab bar
+  (`Shape | Surface | Light | Camera`), refined section headings, framed `Mutate` strip, and bordered
+  `SliderBar` tracks; 6 one-click **Material** finish chips (`Chalk`, `Satin`, `Stone`, `Glazed`, `Gold`,
+  `Copper` with `Material.matches(_:)`) beside **More finishes…**; 4 camera-relative **Lighting Mood**
+  chips (`Pure Black`, `Charcoal`, `Rim Lit`, `Golden Hour` in `LightingMood.swift`) above **Warm / Neutral /
+  Cool**; modernized `scripts/window-picture.sh` (`--control`) and retaken `1440 × 930` Darkroom
+  `docs/images/window.jpg`; live-verified across all four Inspector tabs, Darkroom/System appearance, and
+  `1440×930`, `1100×760`, and `900×650`.
 - **Next (owner, 2026-12-17):**
-  1. **Step 52c: Live-lit `LightBall` + Darkroom Inspector polish** (live shading, explicit Front/Rim toggle,
-     collapsible Angles disclosure, darkroom section/tab polish, compact Material/Lighting quick chips, and
-     retaking `docs/images/window.jpg` once the final layout settles).
-  2. **Optional (whenever ready):** cut the notarized `v2.0` GitHub Release (`scripts/release.sh`)
-     and/or run `/triage` on `docs/tweaks.md` and `docs/ideas.md`.
+  1. Complete Step 52 live hand checks (`docs/hand-checks.md`), then optionally tag & cut a notarized
+     GitHub Release (`scripts/release.sh`) and/or run `/triage` on `docs/tweaks.md` and `docs/ideas.md`.
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` has quick live checks for the Step 52a Viewport
-  Quality popover & Follow System Appearance, Step 52b Studio Drawer resize & Your Presets
-  Rename/Delete, camera-safe Variations / Mutate Shape, the notarized `v2.0` GitHub Release
-  download, and optional low-disk-space video export.
+- **Hand checks waiting:** `docs/hand-checks.md` has quick live checks for Step 52c live-lit
+  `LightBall` / Front-Rim / Angles / quick chips, Step 52a Viewport Quality popover & Follow System
+  Appearance, Step 52b Studio Drawer resize & Your Presets Rename/Delete, camera-safe Variations /
+  Mutate Shape, the notarized GitHub Release download, and optional low-disk-space video export.
 
 ## Where things are
 
@@ -205,7 +214,7 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 ## Owner's direction
 
 - Visual target, backlog, and dropped ideas: `docs/plan.md`.
-- **UI overhaul in progress — Step 52** (owner, 2026-12-16 & 2026-12-17): 100 % native SwiftUI +
+- **Darkroom UI overhaul — Step 52 complete** (owner, 2026-12-16 & 2026-12-17): 100 % native SwiftUI +
   AppKit bridges, zero third-party UI libraries (~7 MB release). Settled Darkroom design (owner,
   2026-12-17): Darkroom default chrome with View menu toggle to follow macOS; remembered
   `Explore | Edit | Animate` mode presets with manual overrides (fresh launch: `Explore`); unified
@@ -213,8 +222,8 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   Variations `.sheet` modal and stacked `SnapshotStrip`, with in-app user-preset Rename/Delete);
   decoupled bottom bars (`Explore` → Mixer, `Edit` → none, `Animate` → Timeline); collapsed Viewport
   Quality popover + floating canvas HUD (`Move` top-center, `Pin` bottom-right); `< 1050 pt`
-  compact-window Studio↔Inspector mutual exclusion; and (`52c`) live-lit `LightBall` with Front/Rim
-  toggle, collapsible Angles disclosure, darkroom Inspector polish, and compact Material/Lighting
+  compact-window Studio↔Inspector mutual exclusion; and live-lit `LightBall` with Front/Rim toggle,
+  collapsible Angles disclosure, Darkroom pill-tab Inspector polish, and compact Material/Lighting
   quick chips.
 - **Everything moves independently** (owner, 2026-12-01): camera, fractal, sun and each extra light.
   Click the surface to light that spot stays parked (`docs/ideas.md`).

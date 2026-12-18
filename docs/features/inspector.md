@@ -6,16 +6,21 @@ The inspector is the panel on the right of the window that holds the scene's set
 tabs: Shape, Surface, Light and Camera. This page is about the panel itself: its rows, its slider
 and why it is laid out as it is. What each setting does is on its feature's page.
 
-![The window: the inspector's Shape tab on the right](../images/window.jpg)
+![The window in Darkroom mode: left Studio Drawer on Presets, default Fractal Dodecahedron viewport with floating HUD, and right Inspector on the Shape tab](../images/window.jpg)
 
 ## How to use it
 
 Every tab, section and row is listed in [controls.md, Inspector](../controls.md#inspector), with
 how the number rows, color swatches and checkboxes behave. In short:
 
-- Click a tab's icon, or press ⌥⌘1–⌥⌘4. A section's heading opens and closes it; **Reset** puts its
-  own settings back and leaves the other sections'. While Show Only Animated Settings is on,
-  headings don't open or close and Reset is hidden (it would reset the hidden rows too).
+- Click a tab pill (**Shape**, **Surface**, **Light**, **Camera**), or press ⌥⌘1–⌥⌘4. A section's
+  heading opens and closes it; **Reset** puts its own settings back and leaves the other sections'.
+  While Show Only Animated Settings is on, headings don't open or close and Reset is hidden (it
+  would reset the hidden rows too).
+- On **Surface → Finish**, six one-click **Material** quick chips (**Chalk**, **Satin**, **Stone**,
+  **Glazed**, **Gold**, **Copper**) highlight when matched and sit above **More finishes…** (all
+  eleven presets). On **Light → Sky**, four camera-relative **Mood** chips (**Pure Black**,
+  **Charcoal**, **Rim Lit**, **Golden Hour**) sit above the **Warm / Neutral / Cool** color chips.
 - At the top of the **Shape**, **Surface** and **Light** tabs sits a **Mutate** bar (Gentle / Medium /
   Wild strength, plus a 3×3 Variations button) for exploring that tab's settings visually in one
   undo step ([Visual hunting studio](studio.md)).
@@ -138,7 +143,7 @@ All in `Foldscape/UI/`:
   timeline playback paused cleanly at the shown frame, and color-swatch tooltips (Banding, Sky
   Horizon) showed the row's explanation.
 - `WorkspaceModeTests`: fresh-launch `Explore` + Darkroom defaults, mode switching (`Explore` / `Edit` / `Animate`) and persistence of manual overrides and appearance across launches, clean upgrade from pre-`workspaceMode` preferences, compact-window (`< 1050 pt`) side-panel mutual exclusion vs wide-window coexistence, Viewport Quality pill summary formatting, and Studio Drawer width clamping, persistence, and `Vary` auto-widening.
-- Verified live via `--control` + `scripts/control.sh capture-window` across `1440×930`, `1100×760`, and `900×650` in `Explore`, `Edit`, and `Animate` modes, Normals debug view, Mixer wrap, compact bottom HUD row, and `< 1050 pt` Studio↔Inspector auto-collapse (one-off, step 52a).
+- Verified live via `--control` + `scripts/control.sh capture-window` across `1440×930`, `1100×760`, and `900×650` in `Explore`, `Edit`, and `Animate` modes, Normals debug view, Mixer wrap, compact bottom HUD row, and `< 1050 pt` Studio↔Inspector auto-collapse (one-off, step 52a), and across all four polished Darkroom Inspector tabs (text-pill tab bar, Material Finish and Lighting Mood quick chips, live-lit `LightBall` + Front/Rim + Angles disclosure, System appearance, and retaken `docs/images/window.jpg`; one-off, step 52c).
 
 ## Not checked
 
@@ -170,6 +175,7 @@ All in `Foldscape/UI/`:
 
 ## Decisions
 
+- **Darkroom Inspector tab pills, quick chips, and slider contrast** (step 52c). Replacing the icon-only tab strip with a Darkroom segmented pill bar (`Shape | Surface | Light | Camera`) matches the left Studio Drawer's visual language and removes icon guesswork while staying unclipped at the 280 pt minimum inspector width. Material Finish (`Chalk`, `Satin`, `Stone`, `Glazed`, `Gold`, `Copper`) and Lighting Mood (`Pure Black`, `Charcoal`, `Rim Lit`, `Golden Hour`) chips use plain `HStack` rows instead of `LazyVGrid` so `InspectorRow`'s `.firstTextBaseline` keeps row labels flush with the top row of chips, and subtle borders on `SliderBar` and the top `Mutate` strip keep contrast crisp in both Darkroom and System Light mode.
 - **Darkroom chrome, workspace modes, collapsed Viewport Quality popover, floating HUD, and decoupled bottom bars** (step 52a; owner, 2026-12-17). The window defaults to Darkroom dark chrome (`.preferredColorScheme(.dark)`, reversible via **View → Follow System Appearance**) so mineral colors and dark-backdrop specimens read accurately. `Explore | Edit | Animate` mode presets arrange panels for each task (fresh launch: `Explore`, with manual overrides remembered across launches), decoupling the standalone Mixer bar (`⌥⌘M`) from the standalone Timeline strip (`⌃⌘T`). Collapsing View, Samples, Denoise, and HDR into one Viewport Quality popover pill and moving Move (`Camera | Light | Fractal`) and Pin (`⌘B`) onto translucent canvas HUD pills trims the toolbar to six controls; below 1050 pt wide, opening Studio or Inspector auto-closes the opposite side panel so the viewport stays unobstructed.
 - **One inspector, on the right; sections before tabs.** By step 34a the Surface tab held one
   section of about twenty rows, colors and shine mixed. It fitted on one screen, so it became two

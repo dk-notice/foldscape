@@ -33,19 +33,30 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   last light in the list (also after **−** removed it), until another scene or preset is loaded
   or the section is Reset. A new headlight is a fill light: at the camera, all
   round, fall-off 0, brightness 0.25, size 30°.
-- **The light ball** is the scene as the camera sees it, with a dot per light in its color. A solid
-  dot lights the side you see; a hollow ring shines from behind, towards the camera (rim light). A
-  headlight is a diamond in the middle. The shown light has a white ring. Click a dot to show its
-  light, drag it to move it, click elsewhere on the ball to move the shown light there,
-  double-click a dot to flip it front ↔ behind. Under the ball, the light's name says where it
-  shines from ("Light 1: right, in front", "Headlight 2: at the camera").
+- **The light ball** is a live-lit sphere standing for the scene as the camera sees it, shaded in
+  real time by every active directional light (sun + extra lights), headlight fill, and sky tint
+  (and showing only the soloed light while **Solo** is held), with a dot per light in its color.
+  A solid dot lights the side you see; a hollow ring shines from behind, towards the camera (rim
+  light, tracing a grazing crescent along the sphere's edge). A headlight is a diamond in the
+  middle. The shown light has a white ring. Click a dot to show its light, drag it to move it,
+  click elsewhere on the ball to move the shown light there, click **Front** or **Rim** directly
+  under the ball (or double-click a dot) to flip it front ↔ behind. Under the ball, the light's
+  name says where it shines from ("Light 1: right, in front", "Headlight 2: at the camera").
 - **In the picture:** switch the floating **Move** pill at the top center of the picture to **Light**, then drag: the shown light swings (right → lit more
   from the right, up → higher). **Option-drag** does the same whatever Move says. With a headlight
   shown, the drag orbits the camera, which carries it. Rows and gestures:
   [The Move picker](../controls.md#the-move-picker).
-- **The rows:** Azimuth and Elevation (degrees, number boxes), **Follows camera**, Size (softer
-  shadows; its bar is curved, so the small sizes, where shadows change most, get half of it) for directional lights; Brightness and Color for every light. A typed Azimuth wraps
-  round: 270 becomes −90, the same direction.
+- **The rows:** a collapsible **Angles** disclosure (showing a compact `Azimuth° · Elevation°`
+  summary while closed, expanding into exact Azimuth and Elevation degree boxes, and auto-opening
+  whenever Azimuth or Elevation changes in the timeline or **Show Only Animated Settings** is
+  active), **Follows camera**, Size (softer shadows; its bar is curved, so the small sizes, where
+  shadows change most, get half of it) for directional lights; Brightness and Color for every light.
+  A typed Azimuth wraps round: 270 becomes −90, the same direction.
+- **Lighting Moods (Sky section):** four one-click camera-relative moods (**Pure Black**,
+  **Charcoal**, **Rim Lit**, **Golden Hour**) set the sun, extra lights, sky brightness/colors, and
+  halo together with `Follows camera` on so they light the subject consistently from any camera
+  angle while leaving Fog and Bounces untouched; **Warm**, **Neutral**, and **Cool** below them set
+  only the sun and sky colors. Each is one undo step.
 - **The headlight's rows:**
   - **Distance:** how far ahead of the camera the light is carried, along the view, as a share
     of the way to the point the camera orbits (0 at the camera, 1 at that point; the box takes
@@ -125,7 +136,8 @@ about 25–28% per light.
 
 - Model: `Foldscape/Model/Lighting.swift` (the sun, the list of lights, `sun` as a `Light`),
   `Light.swift` (kinds, the fill light, the headlight, clamping), `Light+View.swift` (the ball
-  maths, swinging, names), `LightChoice.swift`; blending in `Blend.swift`.
+  maths, swinging, names), `LightChoice.swift`, `LightingMood.swift` (camera-relative studio and
+  outdoor lighting moods); blending in `Blend.swift`.
 - Renderer: `LightingUniforms+Lighting.swift` (world directions, a headlight's place, bulb radius and the beam's two cones for the GPU).
 - Shaders: in `Foldscape/Shaders/PathTracer.h`, `radiance()` (the loop over the lights),
   `extraLight()` (one extra light's shadow ray), `towardsLight()` (a random point of a light's disc).
@@ -172,7 +184,20 @@ about 25–28% per light.
   without a jump (straight and smooth camera paths); drag directions; a drag is one undo step.
 - `LightBallTests`: a ball point comes back as the same point with the tilted default camera; the
   ball's directions mean what they show; a ball drag is one undo step; flipping mirrors front to back;
-  a drag past the rim and back stays on its side; a light let go past the rim keeps its side.
+  a drag past the rim and back stays on its side; a light let go past the rim keeps its side; live
+  spherical shading illuminates the front-lit hemisphere, traces a grazing rim edge for lights behind
+  the shape, reflects light color and sky tint, and rasterizes cleanly; `setLightSide` switches front
+  ↔ rim in one undo step, skips redundant clicks, and nudges exact side-on lights onto the chosen
+  side; `LightAnglesDisclosure.shouldExpand` auto-opens under animated angles or Show Only Animated
+  Settings.
+- `LightingMoodTests`: all four moods clamp identically, have unique names, enable `Follows camera`
+  on sun and extra lights, preserve Fog and Bounces, match via `Lighting.matches(_:)`, and apply in
+  one undo step.
+- Verified live via `--control` + `scripts/control.sh capture-window` on `Obsidian Geode`, `Redrock
+  Strata`, and `Ivory Radiolarian` at `1440×930` and `900×650` (and System appearance): live-lit
+  `LightBall` reflected active key/rim lights and sky tint, **Front / Rim** matched dot state,
+  collapsed **Angles** showed live degree readouts, and **Mood** / **Colors** quick chips aligned
+  cleanly without clipping (one-off, step 52c).
 - `LightHandlingTests`: an extra light goes where the ball says; names for each direction; the
   default sun's name matches its hollow dot; Solo keeps only the shown light and changes only the
   window's picture; a picture drag moves the picked extra light only; a picked headlight can't be
@@ -251,8 +276,24 @@ about 25–28% per light.
 - **The ball's dots follow the camera only when a camera move is written into the scene** (end of a
   drag or gesture, a mouse wheel's rest), never per frame, for the same reason. Measured with a
   temporary redraw log: one long orbit drag = one ball redraw, at mouse-up. (step 21b)
+- **Live-lit `LightBall` uses pure-Swift spherical shading (`LightBall.Shading`) instead of Metal
+  or layered radial gradients** (step 52c). A 96 × 96 CPU sphere rasterizer computes true view-space
+  normals with diffuse Lambert, soft specular, grazing back-rim glow for `z < 0` lights, sky
+  hemisphere ambient, and Reinhard tone mapping—keeping `LightBall` free of Renderer/Metal imports,
+  updating during drags via local `@State dragged` with zero `@Observable` writes, and making front
+  vs rim shading directly unit-testable.
+- **Explicit Front / Rim toggle beside the ball, and Angles tucked in a collapsible disclosure**
+  (step 52c). Double-click-to-flip stays, while the **Front | Rim** control makes switching sides
+  discoverable in one click (and handles exact side-on lights by nudging half a degree onto the
+  chosen side). Collapsing Azimuth/Elevation by default behind **Angles** (with a live degree
+  readout) lets Lights and Sky fit together on screen while auto-opening (without overwriting the
+  saved preference) whenever either angle is animated or Show Only Animated Settings is on.
+- **Camera-relative Lighting Moods (`LightingMood`) alongside Warm / Neutral / Cool** (step 52c).
+  Setting `followsCamera = true` on `Pure Black`, `Charcoal`, `Rim Lit`, and `Golden Hour` keeps key
+  and rim lighting predictable from any camera orbit angle while leaving Fog, Bounces, and the
+  tint-only Warm / Neutral / Cool buttons intact.
 - **Azimuth and Elevation are number boxes, without sliders.** The ball does the sliders' job;
-  the boxes stay for exact values. (step 21b)
+  the boxes stay inside the collapsible **Angles** disclosure for exact values. (steps 21b, 52c)
 - **Straight up or down keeps the old azimuth** (`Light.setInView`): azimuth means nothing there.
   Past the ball's rim a drag is held half a degree short of side-on, on the side it started
   (step 21b; `LightBall.Drag`). The side is decided once, at the press: read again from the

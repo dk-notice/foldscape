@@ -100,7 +100,12 @@ struct UnsavedChangesTests {
         state.setMixer(Mixer(b: state.mixer.b, amount: 0.5), actionName: "Mix")
         state.addKey()
         state.currentTime = 2
+        state.selectedRow = .lane(.shape)
+        state.addLight()
+        #expect(state.selectedLight != .sun)
         state.pinSnapshot()
+        state.openVariations()
+        #expect(state.showsVariations)
         state.moveTarget = .light
         state.debugView = .normals
         state.solosLight = true
@@ -116,17 +121,22 @@ struct UnsavedChangesTests {
         #expect(state.displayName == "Untitled")
         #expect(state.hasUnsavedChanges == false)
         #expect(state.snapshots.isEmpty)
+        #expect(state.showsVariations == false)
         #expect(state.moveTarget == .camera)
         #expect(state.debugView == .shaded)
         #expect(state.solosLight == false)
         #expect(state.showsOnlyAnimated == false)
         #expect(state.selectedLight == .sun)
         #expect(state.selectedRow == .allKeys)
+        #expect(undoManager.undoActionName == "New Scene")
+        // Pin numbering resets back to "Pin 1".
+        #expect(state.pinSnapshot().name == "Pin 1")
 
         // Accidental New Scene can still be undone back to the prior document and file URL.
         undoManager.undo()
         #expect(state.scene.fractal.scale == 2.5)
         #expect(state.fileURL == URL(filePath: "/tmp/Old.foldscape"))
         #expect(state.timeline.isEmpty == false)
+        #expect(state.hasUnsavedChanges)
     }
 }

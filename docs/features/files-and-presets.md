@@ -139,7 +139,7 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   (the scene inside a picture), `PresetLibrary.swift`, `Autosave.swift`, the `forOlderFiles` values
   in `Material.swift`, `Lighting.swift` and `Post.swift`, each model struct's `init(from:)` and
   `clamped()`.
-- Interface: `Foldscape/UI/AppState+Files.swift` (open, save, "Save changes?", Open Recent),
+- Interface: `Foldscape/UI/AppState+Files.swift` (new, open, save, "Save changes?", Open Recent),
   `AppState.swift` (`load`, undo, `reloadPresets`), `AppState+Autosave.swift`, `FileMenu.swift`,
   `PresetsMenu.swift`, `PresetFolderWatcher.swift` (live `O_EVTONLY` folder watcher for Finder edits),
   `DocumentWindow.swift` (closing the window quits through the same questions as Quit),
@@ -235,7 +235,7 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 - One window, one scene: no tabs or second window, and no version history (macOS's document apps
   need one window per file).
 - Undo history isn't kept across launches, nor restored with a crash backup.
-- Undoing an Open leaves the unsaved dot on.
+- Undoing a New Scene or Open leaves the unsaved dot on (and undoing New Scene restores the document and file link, not camera, pins, or transient viewing modes).
 - A drag on the picture that closes a popover (a color swatch's) also turns the view, as a click
   outside a popover does in other Mac apps. The view is saved and never undone, so after undoing
   every edit, Quit still asks "Save changes?" (see "How it was checked").

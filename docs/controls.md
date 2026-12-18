@@ -344,7 +344,7 @@ movie again to make it).
 
 | When | Choices |
 |---|---|
-| Open, Quit or closing the window with unsaved changes | **Save** (Return), Cancel (Escape), Don't Save |
+| New Scene, Open, Quit or closing the window with unsaved changes | **Save** (Return), Cancel (Escape), Don't Save |
 | Quit while a final render runs | **Keep Rendering**, Save What’s Done and Quit, Quit Without Saving |
 | Quit while a video renders | **Keep Rendering**, Finish This Frame and Quit, Quit Now |
 | Quit while a movie is being made | **Keep Making Movie**, Quit Now |

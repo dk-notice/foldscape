@@ -138,7 +138,7 @@ post as the look older files had, `forOlderFiles`), so any file opens.
 | `ContentView`, `ViewportView`, `MetalViewport` | The window: picture, strip, inspector, toolbar; the mouse in the picture; the bridge to the renderer. |
 | `Inspector`, `Inspector+*`, `InspectorSection`, `InspectorTab`, `SliderRow`, `SliderBar`, `SliderTravel`, `InspectorBars`, `NumberField`, `ColourSwatch`, `LightBall`, `SoloButton` | The inspector, one file per section, and its controls. |
 | `MixerStrip`, `TimelineRow`, `TimelineRuler`, `KeyMark`, `ClockLayerView`, `MixLabel` | The strip under the picture, and the note over the picture while it shows a mix. |
-| `StudioBrowser`, `StudioVaryView`, `StudioPinsView`, `SceneThumbnail`, `ShortcutsPopover` | The resizable 4-tab Studio Drawer (Presets, Forms, docked 3×3 Vary grid, Pins) and `?` shortcuts popover. |
+| `StudioBrowser`, `StudioVaryView`, `PinsStrip`, `SceneThumbnail`, `ShortcutsPopover` | The resizable 3-tab Studio Drawer (Presets, Forms, docked 3×3 Vary grid), collapsible bottom Pins filmstrip, and `?` shortcuts popover. |
 | `FileMenu`, `PresetsMenu` (Studio, Mixer, Timeline, View and Help are in `FoldscapeApp`) | Menus. |
 | `FinalRender*`, `VideoRender*`, `RenderStrip`, `RenderText`, `MovieWriter` | Render dialogs and progress strips; joining frames into a movie with AVFoundation. |
 | `ControlChannel`, `ControlCommand`, `AppState+Control` | Optional `--control` local UNIX socket server and command dispatch onto `AppState` ([Control channel](features/control-channel.md)). |

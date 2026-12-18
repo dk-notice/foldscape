@@ -128,22 +128,26 @@ extension AppState {
 
     // MARK: Pin Snapshots (⌘B)
 
-    /// Captures the current on-screen scene (mix included) as an ephemeral visual breadcrumb.
+    /// Captures the current on-screen scene (mix included) as an ephemeral visual breadcrumb and
+    /// opens the bottom Pins strip so the new thumbnail appears immediately.
     @discardableResult
     func pinSnapshot(_ customScene: SceneModel? = nil, name: String? = nil) -> Snapshot {
         let label = name ?? "Pin \(nextSnapshotNumber)"
         nextSnapshotNumber += 1
         let snapshot = Snapshot(name: label, scene: (customScene ?? shownScene).clamped())
         snapshots.append(snapshot)
+        showsPinsStrip = true
         return snapshot
     }
 
     func removeSnapshot(id: Snapshot.ID) {
         snapshots.removeAll { $0.id == id }
+        if snapshots.isEmpty { showsPinsStrip = false }
     }
 
     func clearSnapshots() {
         snapshots.removeAll()
+        showsPinsStrip = false
     }
 
     /// Jumps back to a pinned snapshot (scene + camera) as one undo step, keeping `fileURL` intact

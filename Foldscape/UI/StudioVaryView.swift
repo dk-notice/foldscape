@@ -242,7 +242,7 @@ struct StudioVaryView: View {
                 .background(.ultraThinMaterial, in: .rect(cornerRadius: 4))
                 .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.primary.opacity(0.18), lineWidth: 0.5))
                 .buttonStyle(.plain)
-                .help("Pin this variation to Studio → Pins without changing the canvas.")
+                .help("Pin this variation to the bottom Pins strip without changing the canvas.")
 
                 Button("B") {
                     FileMenu.afterEditing {

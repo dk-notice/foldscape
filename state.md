@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Added File → New Scene (⌘N) full workspace reset)
+Updated: 2026-12-18 (Independent `Studio | Mix | Edit | Animate` toolbar toggles + collapsible bottom Pins strip)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -30,6 +30,14 @@ Keeping it short without losing anything:
 - **Variations & Mutate Shape camera-safety + visibility fixed** (`57bb1e0`, `94f4e91`): 16 × 12 GPU
   `.focusProbe` check rejects both inside-solid (red) and vanished/out-of-frame (blank/black) shape
   mutations before falling back to `getOut` / `frameShape` (`docs/features/studio.md`).
+- **Independent 4-pill toolbar toggles & collapsible bottom Pins strip (owner, 2026-12-18):**
+  replaced the radio-style `Explore | Edit | Animate` toolbar picker and left/right sidebar icons
+  with one centered 4-pill independent toggle bar (**Studio | Mix | Edit | Animate**; `⌥⌘B`, `⌥⌘M`,
+  `⌃⌘I`, `⌃⌘T`) where each pill toggles only itself without closing other panels; moved session
+  bookmarks from the drawer into a collapsible bottom **Pins** filmstrip (`PinsStrip.swift`) that
+  auto-opens on `Pin` (`⌘B`), auto-hides when empty, and toggles via a companion count pill beside
+  **Pin** or `⌥⌘P`, simplifying the Studio Drawer to 3 tabs (`Presets | Forms | Vary`; `--control`
+  updated with `pins on|off`) (`docs/features/studio.md`, `docs/features/inspector.md`).
 - **File → New Scene (`⌘N`) added (2026-12-18):** resets scene, camera, mixer, timeline, file link,
   pinned snapshots, and transient viewing modes (`Move`, `Solo`, debug view, `Vary`) back to a clean
   `Untitled` default workspace without closing the window, asking "Save changes?" first when dirty

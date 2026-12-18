@@ -22,12 +22,15 @@ When a step leaves something that only a person can check, it adds an item here,
   *You should see* smooth live sphere shading during drags with no UI stutter, crisp front vs rim
   illumination, active chip highlights, and one-step Undo (`⌘Z`) on every preset or side flip.
   → `docs/features/lights.md`, `docs/features/inspector.md`
-- [ ] **Viewport Quality popover & Follow System Appearance (step 52a):** click the `32 · Denoise`
-  toolbar pill and switch View, Samples, Denoise, and HDR; toggle **View → Follow System Appearance**
-  in macOS Light mode and back; press `⌃⌘1` / `⌃⌘2` / `⌃⌘3` (`Explore` / `Edit` / `Animate`), `⌥⌘M`
-  (Mixer), and `⌃⌘T` (Timeline). *You should see* a clean popover matching the window's theme,
-  instant mode/bar toggles, and the floating Move/Pin pills staying legible over both light and
-  dark chrome. → `docs/features/inspector.md`
+- [ ] **Viewport Quality popover, panel toggles & Follow System Appearance (step 52a):** click the
+  `32 · Denoise` toolbar pill and switch View, Samples, Denoise, and HDR; click the independent
+  **Studio | Mix | Edit | Animate** toolbar pills (and press `⌥⌘B`, `⌥⌘M`, `⌃⌘I`, `⌃⌘T`) to verify
+  each toggles only itself; pin a snapshot (`⌘B`) to confirm the bottom **Pins** strip opens
+  automatically and hides/re-shows via the count pill or `⌥⌘P`; toggle **View → Follow System
+  Appearance** in macOS Light mode and back. *You should see* a clean popover matching the window's
+  theme, independent panel toggles, an immediately visible bottom Pins strip, and the floating
+  Move/Pin pills staying legible over both light and dark chrome. → `docs/features/inspector.md`,
+  `docs/features/studio.md`
 
 ## Visual hunting studio
 

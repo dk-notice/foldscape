@@ -23,8 +23,10 @@ struct StudioTests {
         state.setMixer(mixed, actionName: "Mix 50")
 
         let expectedShown = state.shownScene.clamped()
+        #expect(state.showsPinsStrip == false)
         let pin = state.pinSnapshot()
         #expect(state.snapshots.count == 1)
+        #expect(state.showsPinsStrip)
         #expect(pin.name == "Pin 1")
         #expect(pin.scene == expectedShown)
 
@@ -235,5 +237,33 @@ struct StudioTests {
 
         undo.undo()
         #expect(state.timeline.isEmpty)
+    }
+
+    @Test func pinsStripAutoOpensOnPinAndAutoHidesWhenEmpty() {
+        let state = AppState.forTests()
+        #expect(state.showsPinsStrip == false)
+
+        let p1 = state.pinSnapshot(SceneModel(), name: "Pin 1")
+        #expect(state.showsPinsStrip)
+
+        // Hiding the strip keeps the pins; pinning another snapshot re-opens it automatically.
+        state.showsPinsStrip = false
+        #expect(state.snapshots.count == 1)
+        let p2 = state.pinSnapshot(SceneModel(), name: "Pin 2")
+        #expect(state.showsPinsStrip)
+        #expect(state.snapshots.count == 2)
+
+        // Removing one pin keeps the strip open; removing the last pin auto-hides it.
+        state.removeSnapshot(id: p1.id)
+        #expect(state.showsPinsStrip)
+        state.removeSnapshot(id: p2.id)
+        #expect(state.snapshots.isEmpty)
+        #expect(state.showsPinsStrip == false)
+
+        // Clearing snapshots also auto-hides the strip.
+        state.pinSnapshot(SceneModel())
+        #expect(state.showsPinsStrip)
+        state.clearSnapshots()
+        #expect(state.showsPinsStrip == false)
     }
 }

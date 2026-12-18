@@ -42,7 +42,11 @@ struct ContentView: View {
                                 .padding(.top, hasTopRenderStrip ? 0 : 10)
                         }
                     }
-                // Decoupled bottom bars: Explore shows Mixer, Edit hides both, Animate shows Timeline.
+                // Collapsible bottom strips: Pins (auto-opens on Pin), Mixer, and Timeline.
+                if state.showsPinsStrip {
+                    Divider()
+                    PinsStrip(state: state)
+                }
                 if state.showsMixer {
                     Divider()
                     MixerStrip(state: state)
@@ -87,29 +91,23 @@ struct ContentView: View {
 
     // MARK: Toolbar
 
-    /// Decluttered Darkroom toolbar: Studio toggle, Explore/Edit/Animate switcher, collapsed
-    /// Viewport Quality popover, Render button, Shortcuts popover, and Inspector toggle.
+    /// Decluttered Darkroom toolbar: one 4-pill independent panel toggle bar (Studio | Mix | Edit
+    /// | Animate), collapsed Viewport Quality popover, Render button, and Shortcuts popover.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .navigation) {
-            Toggle(isOn: $state.showsStudioBrowser) {
-                Label("Studio", systemImage: "sidebar.leading")
-            }
-            .help("Show or hide the Studio Drawer (⌥⌘B)")
-        }
-
         ToolbarItem(placement: .principal) {
-            Picker("Workspace Mode", selection: Binding(
-                get: { state.workspaceMode },
-                set: { state.applyWorkspaceMode($0) }
-            )) {
-                ForEach(WorkspaceMode.allCases, id: \.self) { mode in
-                    Text(mode.name).tag(mode)
-                }
+            HStack(spacing: 2) {
+                toolbarPanelPill("Studio", isOn: $state.showsStudioBrowser,
+                                 help: "Show or hide the left Studio Drawer (Presets, Forms, Vary; ⌥⌘B).")
+                toolbarPanelPill("Mix", isOn: $state.showsMixer,
+                                 help: "Show or hide the A/B Mixer bar (⌥⌘M).")
+                toolbarPanelPill("Edit", isOn: $state.showsInspector,
+                                 help: "Show or hide the right-hand Inspector (⌃⌘I).")
+                toolbarPanelPill("Animate", isOn: $state.showsTimeline,
+                                 help: "Show or hide the Timeline strip (⌃⌘T).")
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(minWidth: 210)
-            .help("Switch workspace layout: Explore (Studio + Mixer), Edit (Inspector), or Animate (Inspector + Timeline). Shortcuts: ⌃⌘1–⌃⌘3.")
+            .padding(2)
+            .background(.primary.opacity(0.08), in: .capsule)
+            .overlay(Capsule().strokeBorder(.primary.opacity(0.12), lineWidth: 1))
         }
 
         ToolbarItem(placement: .primaryAction) {
@@ -162,12 +160,29 @@ struct ContentView: View {
                     .preferredColorScheme(state.windowAppearance.colorScheme)
             }
             .help("Show keyboard shortcuts and viewport gestures (⌘/)")
-
-            Toggle(isOn: $state.showsInspector) {
-                Label("Inspector", systemImage: "sidebar.trailing")
-            }
-            .help("Show or hide the inspector (⌃⌘I)")
         }
+    }
+
+    private func toolbarPanelPill(_ title: String, isOn: Binding<Bool>, help: String) -> some View {
+        Button {
+            isOn.wrappedValue.toggle()
+        } label: {
+            Text(title)
+                .font(.callout.weight(isOn.wrappedValue ? .semibold : .medium))
+                .foregroundStyle(isOn.wrappedValue ? .primary : .secondary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background {
+                    if isOn.wrappedValue {
+                        Capsule().fill(.primary.opacity(0.18))
+                    }
+                }
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isOn.wrappedValue ? .isSelected : [])
+        .help(help)
     }
 
     /// Every possible width extreme for the Viewport Quality pill (all debug view names plus the

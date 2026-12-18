@@ -35,11 +35,11 @@ renders from older versions keep opening.
 - **Camera:** orbit, zoom towards whatever is under the pointer, frame the shape in one keystroke; a
   thin lens for depth of field; a post stack (exposure, tone curve, color grade, vignette, grain) and
   HDR highlights on screens that can show them.
-- **Visual hunting studio:** a resizable 4-tab left **Studio Drawer** (`⌥⌘B`) with **Presets**
+- **Visual hunting studio:** a resizable 3-tab left **Studio Drawer** (`⌥⌘B`) with **Presets**
   (Museum Specimens, Macros & Environments, and Your Presets), **Forms** (all twelve Platonic
-  symmetries), **Vary** (live docked 3×3 Variations grid, `⌥⌘V`, beside the canvas, paired with
-  per-tab Mutate controls), and **Pins** (`⌘B`, session bookmarks with count badge, `Mix Last 2`,
-  and `To Timeline`), plus one-click **Shuffle B** (`⇧⌘B`).
+  symmetries), and **Vary** (live docked 3×3 Variations grid, `⌥⌘V`, beside the canvas, paired with
+  per-tab Mutate controls), plus a collapsible bottom **Pins** filmstrip (`⌘B` to pin, `⌥⌘P` to
+  toggle, with `Mix Last 2` and `To Timeline`) and one-click **Shuffle B** (`⇧⌘B`).
 - **Mixer and timeline:** blend any two scenes with a crossfader (even different shapes), or put
   scenes on a timeline as keys, on eight tracks that each play on their own (shown as five lanes that open into their tracks, on a ruler that zooms), and play the blend.
 - **Output:** final images at window size, HD, 4K, 8K or a custom size (PNG, 16-bit PNG, HDR HEIC, OpenEXR) and videos (PNG sequences,
@@ -87,11 +87,11 @@ Tests: `scripts/test.sh` builds the app and runs every test, printing a short su
 
 ## Using it
 
-The window opens in **Darkroom** chrome (with **View → Follow System Appearance** to follow macOS Light/Dark mode) and switches between three workspace modes: **Explore** (left 4-tab **Studio Drawer** + bottom **Mixer** bar), **Edit** (right-hand **Inspector** and maximum canvas), and **Animate** (**Inspector** + standalone **Timeline** strip). Individual panels can be toggled manually in any mode.
+The window opens in **Darkroom** chrome (with **View → Follow System Appearance** to follow macOS Light/Dark mode). Four independent toolbar pills (**Studio**, **Mix**, **Edit**, **Animate**) toggle the left 3-tab **Studio Drawer**, bottom **Mixer**, right **Inspector**, and bottom **Timeline** individually without closing other panels, and the layout is remembered across launches.
 
 ![The Darkroom window: left Studio Drawer on Presets, default Fractal Dodecahedron viewport with floating HUD, right Inspector on Shape, and the 6-item toolbar along the top](docs/images/window.jpg)
 
-Toolbar, left to right: the **Studio** drawer toggle (`⌥⌘B`), **Explore / Edit / Animate** (`⌃⌘1–⌃⌘3`), the **Viewport Quality** popover pill (View, Samples, Denoise, HDR), **Render…** (`⌘R`), **Shortcuts & Gestures (`?`)** (`⌘/`), and the **Inspector** toggle (`⌃⌘I`). Over the picture sit a floating **Move** pill (Camera, Light, or Fractal) at top center, a status/debug key at bottom left, and a **Pin** pill (`⌘B`) at bottom right.
+Toolbar, left to right: the **Studio | Mix | Edit | Animate** independent panel toggles (`⌥⌘B`, `⌥⌘M`, `⌃⌘I`, `⌃⌘T`), the **Viewport Quality** popover pill (View, Samples, Denoise, HDR), **Render…** (`⌘R`), and **Shortcuts & Gestures (`?`)** (`⌘/`). Over the picture sit a floating **Move** pill (Camera, Light, or Fractal) at top center, a status/debug key at bottom left, and a **Pin** pill (`⌘B`, plus a one-click `Pins` strip toggle once pins exist) at bottom right.
 
 The picture starts rough and sharpens over a second or two: it is path traced, so each pass adds one
 more light sample per pixel (32 by default; the Viewport Quality popover sets and remembers the target). While the

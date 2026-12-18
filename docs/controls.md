@@ -48,12 +48,10 @@ The window opens in **Darkroom** chrome (dark appearance so mineral colors and d
 
 | Item | What it does |
 |---|---|
-| **Studio** | Shows or hides the resizable 4-tab left Studio Drawer (Presets, Forms, Vary, Pins; ⌥⌘B). |
-| **Explore / Edit / Animate** | Workspace mode switcher (⌃⌘1–⌃⌘3): **Explore** (default on first launch) opens Studio and Mixer; **Edit** opens Inspector alone for maximum canvas space; **Animate** opens Inspector and Timeline. Individual panels can still be toggled manually in any mode, and the layout is remembered across launches. |
+| **Studio \| Mix \| Edit \| Animate** | Independent panel toggle pills: **Studio** (left 3-tab Studio Drawer, `⌥⌘B`), **Mix** (bottom A↔B Mixer bar, `⌥⌘M`), **Edit** (right-hand Inspector, `⌃⌘I`), and **Animate** (bottom Timeline strip, `⌃⌘T`). Each pill lights up when open, toggles only itself without closing other panels, and is remembered across launches. |
 | **Viewport Quality** | A summary pill (`32 · Denoise`, `32 · Raw`, or the active debug view's name) that opens a popover with four viewing-only controls: **View** (Shaded or a debug view, ⌘1–⌘7), **Samples** (16 to 1024; 32 default, remembered across launches), **MetalFX Denoise** (⌘D; fades out by 128 samples), and **HDR Highlights** (on HDR displays; never restarts the picture). |
 | **Render…** | Opens the Render Final Image dialog (⌘R). |
 | **Shortcuts & Gestures (`?`)** | Opens a quick-reference popover of viewport gestures, slider tips and keyboard shortcuts (⌘/). |
-| **Inspector** | Shows or hides the right-hand inspector (⌃⌘I). |
 
 None of these are part of the scene: they aren't saved and aren't undone.
 
@@ -61,7 +59,7 @@ None of these are part of the scene: they aren't saved and aren't undone.
 
 - **Top center:** the floating **Move** pill (**Camera / Light / Fractal**), stacked neatly below any active final-render or video-render progress strip.
 - **Bottom left:** in the Shaded view, a compact progress pill (`312 / 1024 samples · 18.4 ms per sample` while refining, `1024 samples · done · 18.4 ms per sample` when finished, or `preview (40 % size) · 12.5 ms per frame · 60 fps` while moving; shortened on compact windows under 1050 pt). In any debug view, a color-key legend naming the view and explaining its colors ([Rendering](features/rendering.md)).
-- **Bottom right:** a **Mix / off-key note** when active, beside the translucent **Pin** pill (`⌘B`) to bookmark the current picture.
+- **Bottom right:** a **Mix / off-key note** when active, beside the translucent **Pin** pill (`⌘B`), which adds a snapshot and opens the collapsible bottom **Pins** filmstrip (once pins exist, a count toggle beside **Pin** shows or hides the strip in one click, or `⌥⌘P`).
 
 ## Keys
 
@@ -113,9 +111,10 @@ While a number box is being typed in, Undo steps back through the typing instead
 
 | Command | Key | What it does |
 |---|---|---|
-| Show / Hide Studio Drawer | ⌥⌘B | Resizable left drawer with four tabs: **Presets** (Museum Specimens, Macros & Environments, and Your Presets with right-click Rename… and Delete), **Forms** (all twelve Platonic symmetries), **Vary** (docked 3×3 Variations grid), and **Pins** (session snapshot bookmarks with live count badge). |
+| Show / Hide Studio Drawer | ⌥⌘B | Resizable left drawer with three tabs: **Presets** (Museum Specimens, Macros & Environments, and Your Presets with right-click Rename… and Delete), **Forms** (all twelve Platonic symmetries), and **Vary** (docked 3×3 Variations grid). |
 | Variations Grid | ⌥⌘V | Opens the Studio Drawer straight to the docked 3×3 **Vary** tab around the current scene (Shape, Surface or Light; Gentle, Medium or Wild), auto-widening comfortably beside the canvas. |
-| Pin Snapshot | ⌘B | Pins the current on-screen picture (mix included) into Studio → **Pins** for this session. |
+| Pin Snapshot | ⌘B | Pins the current on-screen picture (mix included) to the collapsible bottom **Pins** strip for this session (opening the strip automatically). |
+| Show / Hide Pins Strip | ⌥⌘P | Shows or hides the collapsible bottom **Pins** filmstrip without losing pinned snapshots. |
 | Mutate Shape / Surface / Light | | Applies one scoped mutation at the current Mutate strength, as one undo step. |
 
 ### Mixer
@@ -147,13 +146,12 @@ While a number box is being typed in, Undo steps back through the typing instead
 | Get Out | ⇧⌘0 | Keep the direction, make the shape's middle the orbit target, and back out until no orbit can pass through the shape. |
 | Shaded, Normals, Steps, Depth, Distance Estimate, Albedo, Motion | ⌘1–⌘7 | What the picture shows ([debug views](how-it-works.md#debug-views)). |
 | Denoise | ⌘D | As in the Viewport Quality popover. |
-| Explore / Edit / Animate | ⌃⌘1–⌃⌘3 | Switch workspace mode and apply its panel preset. |
+| Show / Hide Inspector | ⌃⌘I | The panel on the right (also the toolbar's **Edit** pill). |
+| Show / Hide Mixer | ⌥⌘M | The standalone A↔B Mixer bar under the picture (also the toolbar's **Mix** pill). |
+| Show / Hide Timeline | ⌃⌘T | The standalone Timeline strip under the picture (also the toolbar's **Animate** pill). |
 | Shape / Surface / Light / Camera | ⌥⌘1–⌥⌘4 | Show that inspector tab (and the inspector, if hidden). |
 | Show Only Animated Settings | | The inspector shows only the settings that change in the clip, as the filter button at the right of its tabs. Off while nothing changes. |
-| Show / Hide Mixer | ⌥⌘M | The standalone A↔B Mixer bar under the picture. |
-| Show / Hide Timeline | ⌃⌘T | The standalone Timeline strip under the picture. |
 | Follow System Appearance | | Off (default) uses Darkroom dark chrome; on follows macOS Light/Dark mode. |
-| Show / Hide Inspector | ⌃⌘I | The panel on the right. |
 
 ### Help
 
@@ -258,7 +256,7 @@ Placement, Fold Planes and the transforms start closed.
 
 ## Mixer and timeline strip
 
-The **Mixer** and **Timeline** are decoupled bottom bars under the picture: **Explore** mode shows the Mixer (`View → Show / Hide Mixer`, `⌥⌘M`) and **Animate** mode shows the Timeline (`View → Show / Hide Timeline`, `⌃⌘T`), while **Edit** hides both for full canvas height. Either can also be toggled independently in any mode.
+The **Mixer** (`⌥⌘M`, **Mix** pill) and **Timeline** (`⌃⌘T`, **Animate** pill) are independent bottom bars under the picture (below the collapsible **Pins** strip when pins are open). Either can be toggled on or off independently without affecting other panels.
 
 **Mixer bar** (wraps onto two lines on compact windows):
 

@@ -305,7 +305,8 @@ struct ControlCommandTests {
         #expect(try ControlCommand.parse("browser on forms").get() == .browser(true, tab: .forms))
         #expect(try ControlCommand.parse("browser on symmetries").get() == .browser(true, tab: .forms))
         #expect(try ControlCommand.parse("browser on vary").get() == .browser(true, tab: .vary))
-        #expect(try ControlCommand.parse("browser on pins").get() == .browser(true, tab: .pins))
+        #expect(try ControlCommand.parse("pins on").get() == .pins(true))
+        #expect(try ControlCommand.parse("pins off").get() == .pins(false))
         #expect(try ControlCommand.parse("mixer on 0.5").get() == .mixer(true, amount: 0.5))
         #expect(try ControlCommand.parse("timeline on").get() == .timeline(true))
         #expect(try ControlCommand.parse("mixer-b Ivory Radiolarian").get() == .mixerB(presetName: "Ivory Radiolarian"))
@@ -404,8 +405,10 @@ struct ControlDispatchTests {
         #expect(await state.respondToControl("browser on symmetries") == "ok browser on forms")
         #expect(state.showsStudioBrowser && state.studioBrowserTab == .forms)
 
-        #expect(await state.respondToControl("browser on pins") == "ok browser on pins")
-        #expect(state.showsStudioBrowser && state.studioBrowserTab == .pins)
+        #expect(await state.respondToControl("pins on") == "ok pins on")
+        #expect(state.showsPinsStrip)
+        #expect(await state.respondToControl("pins off") == "ok pins off")
+        #expect(state.showsPinsStrip == false)
 
         #expect(await state.respondToControl("browser on forms") == "ok browser on forms")
         #expect(state.showsStudioBrowser && state.studioBrowserTab == .forms)

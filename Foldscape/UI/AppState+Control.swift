@@ -215,6 +215,10 @@ extension AppState {
             showsStudioBrowser = on
             return "ok browser \(on ? "on" : "off") \(studioBrowserTab.rawValue)"
 
+        case .pins(let on):
+            showsPinsStrip = on
+            return "ok pins \(on ? "on" : "off")"
+
         case .mixer(let on, let amount):
             showsMixer = on
             if let amount {
@@ -321,6 +325,7 @@ extension AppState {
             "variations=\(showsVariations ? "on" : "off")",
             "variations-scope=\(variationsScope.rawValue)",
             "pins=\(snapshots.count)",
+            "pins-strip=\(showsPinsStrip ? "on" : "off")",
             "move=\(moveTarget.rawValue)",
             "quality=\(showsViewportQuality ? "on" : "off")",
             "shortcuts=\(showsShortcuts ? "on" : "off")",
@@ -370,7 +375,6 @@ private extension ControlCommand.BrowserTab {
         case .presets: .presets
         case .forms: .forms
         case .vary: .vary
-        case .pins: .pins
         }
     }
 }

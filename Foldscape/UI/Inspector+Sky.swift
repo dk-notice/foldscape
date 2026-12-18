@@ -6,8 +6,15 @@ extension Inspector {
     var skySection: some View {
         InspectorSection(title: "Sky", isExpanded: $showsSky, reset: resetSky,
                          marks: ["skyBrightness", "skyHorizon", "skyZenith", "haloStrength", "haloSize", "bounces"]) {
-            row("Colors", help: "Quick moods: each sets the sun's and the sky's colors together.") {
-                HStack(spacing: 6) {
+            row("Mood", help: "Ready-made studio and outdoor lighting moods: each sets sun, extra lights and sky together, following the camera.") {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 60), spacing: 4), count: 2), spacing: 4) {
+                    ForEach(LightingMood.all, id: \.name) { mood in
+                        lightingMoodButton(mood, isSelected: state.scene.lighting.matches(mood))
+                    }
+                }
+            }
+            row("Colors", help: "Quick color tints: each sets the sun's and the sky's colors together while keeping light directions and sky brightness.") {
+                HStack(spacing: 4) {
                     lightColoursButton("Warm", .warm)
                     lightColoursButton("Neutral", .neutral)
                     lightColoursButton("Cool", .cool)
@@ -50,11 +57,27 @@ extension Inspector {
         state.set(\.lighting, to: state.scene.lighting.withDefaults(.sky), actionName: "Reset Sky")
     }
 
+    /// Sets a full studio or outdoor lighting mood in one undo step.
+    private func lightingMoodButton(_ mood: LightingMood, isSelected: Bool) -> some View {
+        Button { FileMenu.afterEditing { state.set(\.lighting, to: state.scene.lighting.applying(mood), actionName: "\(mood.name) Mood") } } label: {
+            quickChipLabel(mood.name, isSelected: isSelected)
+        }
+        .buttonStyle(.plain)
+        .help(mood.help)
+        .accessibilityLabel(mood.name)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
     /// Sets the sun and sky colours in one undo step.
     private func lightColoursButton(_ name: String, _ colours: Lighting.Colours) -> some View {
-        Button(name) {
-            FileMenu.afterEditing { state.set(\.lighting.colours, to: colours, actionName: "\(name) Light") }
+        let isSelected = state.scene.lighting.colours == colours
+        return Button { FileMenu.afterEditing { state.set(\.lighting.colours, to: colours, actionName: "\(name) Light") } } label: {
+            quickChipLabel(name, isSelected: isSelected)
         }
+        .buttonStyle(.plain)
+        .help("Apply \(name.lowercased()) sun and sky colors.")
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var bounces: Binding<Int> {

@@ -48,7 +48,7 @@ struct SliderBar: View {
             let start = travel.fillStart
             ZStack(alignment: .leading) {
                 Rectangle().fill(.quaternary)
-                Rectangle().fill(.tint.opacity(0.4))
+                Rectangle().fill(.tint.opacity(0.45))
                     .frame(width: abs(at - start) * width)
                     .offset(x: min(at, start) * width)
                 // The value's line; kept inside the bar at both ends.
@@ -56,7 +56,8 @@ struct SliderBar: View {
                     .frame(width: 2)
                     .offset(x: (at * width - 1).clamped(to: 0...max(0, width - 2)))
             }
-            .clipShape(.rect(cornerRadius: 4))
+            .clipShape(.rect(cornerRadius: 5))
+            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.primary.opacity(0.10), lineWidth: 0.75))
             .contentShape(.rect)
             .gesture(dragGesture(width: width))
         }

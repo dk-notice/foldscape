@@ -29,8 +29,10 @@ Keeping it short without losing anything:
   `v2.0` batch-end checks (51b).
 - **Variations & Mutate Shape camera-safety + visibility fixed** (`57bb1e0`, `94f4e91`): 16 × 12 GPU
   `.focusProbe` check rejects both inside-solid (red) and vanished/out-of-frame (blank/black) shape
-  mutations before falling back to `getOut` / `frameShape` (`docs/features/studio.md`); `docs/bugs.md`
-  is empty.
+  mutations before falling back to `getOut` / `frameShape` (`docs/features/studio.md`).
+- **Known bug logged (`docs/bugs.md`, 2026-12-17):** Studio Drawer thumbnails (`112 × 84`, `12` raw
+  samples) look different from the real Retina viewport scene when chosen (coarser `pixelRadius`
+  stopping + under-sampled emissive/glossy bounces); queued for the next session.
 - **Control channel (`--control` UNIX socket + `scripts/control.sh`) built ahead of Step 52:**
   hardened POSIX `AF_UNIX` server (`ControlChannel.swift`, `ControlCommand.swift`,
   `AppState+Control.swift`, `scripts/control.sh`) drives `AppState` directly with stale-scene-safe

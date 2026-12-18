@@ -44,6 +44,36 @@ extension AppState {
         set(\.lighting, to: lighting, actionName: "\(choice.name) \(inView.z < 0 ? "Behind" : "in Front")")
     }
 
+    /// Places a directional light on the front (`behind == false`) or rim/behind (`behind == true`)
+    /// hemisphere in camera view space. No-op when already on that side (with non-zero depth);
+    /// nudges an exact side-on light half a degree onto the requested side so the Front / Rim
+    /// toggle always responds cleanly. One undo step.
+    func setLightSide(_ choice: LightChoice, behind: Bool) {
+        let scene = scene
+        guard let light = scene.lighting.light(choice), light.kind == .directional else { return }
+        var inView = light.inView(of: scene.camera)
+        if abs(inView.z) > 1e-9 {
+            let currentlyBehind = inView.z < 0
+            guard currentlyBehind != behind else { return }
+            inView.z = behind ? -abs(inView.z) : abs(inView.z)
+        } else {
+            let rimHold = LightBall.Drag.rimHold
+            let xyLength = hypot(inView.x, inView.y)
+            if xyLength > 1e-9 {
+                inView.x *= rimHold / xyLength
+                inView.y *= rimHold / xyLength
+            } else {
+                inView.x = 0
+                inView.y = 0
+            }
+            let zMag = max(0, 1 - inView.x * inView.x - inView.y * inView.y).squareRoot()
+            inView.z = behind ? -zMag : zMag
+        }
+        var lighting = scene.lighting
+        lighting.changeLight(choice) { $0.setInView(inView, of: scene.camera) }
+        set(\.lighting, to: lighting, actionName: "\(choice.name) \(behind ? "Behind" : "in Front")")
+    }
+
     /// Writes the moving light into the scene the inspector edits: one undo step, "Move Sun" or
     /// "Move Light".
     func commitMovingLight() {

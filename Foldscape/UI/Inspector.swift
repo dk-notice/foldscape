@@ -20,6 +20,7 @@ struct Inspector: View {
     @AppStorage("section.material") var showsColour = true  // the key from before step 34a split it
     @AppStorage("section.finish") var showsFinish = true
     @AppStorage("section.lighting") var showsLighting = true
+    @AppStorage("section.lightAngles") var showsLightAngles = false
     @AppStorage("section.sky") var showsSky = true
     @AppStorage("section.fog") var showsFog = true
     @AppStorage("section.ground") var showsGround = true

@@ -20,6 +20,7 @@ struct Inspector: View {
     @AppStorage("section.material") var showsColour = true  // the key from before step 34a split it
     @AppStorage("section.finish") var showsFinish = true
     @AppStorage("section.lighting") var showsLighting = true
+    @AppStorage("section.lightAngles") var showsLightAngles = false
     @AppStorage("section.sky") var showsSky = true
     @AppStorage("section.fog") var showsFog = true
     @AppStorage("section.ground") var showsGround = true
@@ -88,36 +89,52 @@ struct Inspector: View {
         }
     }
 
-    /// Icon tabs, as at the top of Xcode's inspector; ⌘⌥1–4 in the View menu do the same. A
-    /// red dot on a tab whose settings change in the clip, like the rows' own (step 40b), and
-    /// on the right the switch for only those settings.
+    /// Segmented Darkroom pill tab bar matching the left Studio Drawer (step 52c); ⌥⌘1–4 in the
+    /// View menu do the same. A red dot marks tabs whose settings change in the clip (step 40b),
+    /// with the "Only Animated" filter toggle beside the pill track.
     private func tabBar(animatedTracks: Set<Track.Name>) -> some View {
-        HStack(spacing: 20) {
-            ForEach(InspectorTab.allCases, id: \.self) { tab in
-                let animated = !animatedTracks.isDisjoint(with: tab.tracks)
-                Button { state.inspectorTab = tab } label: {
-                    Image(systemName: tab.symbol)
-                        .symbolVariant(state.inspectorTab == tab ? .fill : .none)
-                        .foregroundStyle(state.inspectorTab == tab ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                        .frame(width: 24, height: 20)
-                        .overlay(alignment: .topTrailing) {
-                            if animated {
-                                Circle().fill(.red).frame(width: 5, height: 5)
+        HStack(spacing: 6) {
+            HStack(spacing: 2) {
+                ForEach(InspectorTab.allCases, id: \.self) { tab in
+                    let isSelected = state.inspectorTab == tab
+                    let animated = !animatedTracks.isDisjoint(with: tab.tracks)
+                    Button { state.inspectorTab = tab } label: {
+                        Text(tab.name)
+                            .lineLimit(1)
+                            .font(.caption.weight(isSelected ? .semibold : .medium))
+                            .foregroundStyle(isSelected ? .primary : .secondary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 5)
+                            .background {
+                                if isSelected {
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .fill(.primary.opacity(0.16))
+                                }
                             }
-                        }
-                        .contentShape(.rect)
+                            .overlay(alignment: .topTrailing) {
+                                if animated {
+                                    Circle()
+                                        .fill(.red)
+                                        .frame(width: 5, height: 5)
+                                        .padding(.top, 3)
+                                        .padding(.trailing, 3)
+                                }
+                            }
+                            .contentShape(.rect(cornerRadius: 6))
+                    }
+                    .buttonStyle(.plain)
+                    .help("\(tab.name): \(tab.contents.lowercased())" + (animated ? ". Some of it changes in the clip." : ""))
+                    .accessibilityLabel(tab.name)
+                    .accessibilityValue(animated ? "Animated" : "")
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
-                .buttonStyle(.plain)
-                .help("\(tab.name): \(tab.contents.lowercased())" + (animated ? ". Some of it changes in the clip." : ""))
-                .accessibilityLabel(tab.name)
-                .accessibilityValue(animated ? "Animated" : "")
-                .accessibilityAddTraits(state.inspectorTab == tab ? .isSelected : [])
             }
+            .padding(3)
+            .background(.primary.opacity(0.06), in: .rect(cornerRadius: 8))
+            animatedSwitch
         }
-        .font(.system(size: 14))
-        .frame(maxWidth: .infinity)
-        .overlay(alignment: .trailing) { animatedSwitch }
-        .padding(.vertical, 6)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
     }
 
     /// "Only animated" (step 40b, After Effects' U): only the rows that change in the clip.
@@ -129,16 +146,21 @@ struct Inspector: View {
         return Button { FileMenu.afterEditing { state.showsOnlyAnimated = !on } } label: {
             Image(systemName: "line.3.horizontal.decrease.circle")
                 .symbolVariant(on ? .fill : .none)
+                .font(.system(size: 14))
                 .foregroundStyle(on ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                .frame(width: 24, height: 20)
-                .contentShape(.rect)
+                .frame(width: 24, height: 24)
+                .background {
+                    if on {
+                        RoundedRectangle(cornerRadius: 6).fill(.tint.opacity(0.16))
+                    }
+                }
+                .contentShape(.rect(cornerRadius: 6))
         }
         .buttonStyle(.plain)
         .disabled(!state.timeline.animatesAnything)
         .help(on ? "Show every setting again." : "Show only the settings that change in the clip.")
         .accessibilityLabel("Only Animated Settings")
         .accessibilityValue(on ? "On" : "Off")
-        .padding(.trailing, 8)
     }
 
     /// What the rows mark (step 38c): what the selected key changes (none while playing), and
@@ -291,7 +313,32 @@ struct Inspector: View {
                 .help("Open 8 visual \(scope.name.lowercased()) variations in the Studio Drawer (⌥⌘V).")
         }
         .controlSize(.small)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(.primary.opacity(0.05), in: .rect(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.08), lineWidth: 1))
         .padding(.top, 8)
+    }
+
+    /// Shared Darkroom quick-chip label used by Finish presets and Sky moods/colors.
+    func quickChipLabel(_ title: String, isSelected: Bool) -> some View {
+        Text(title)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .font(.caption.weight(isSelected ? .semibold : .medium))
+            .foregroundStyle(isSelected ? .primary : .secondary)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(isSelected ? AnyShapeStyle(.tint.opacity(0.24)) : AnyShapeStyle(.primary.opacity(0.06)))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(isSelected ? AnyShapeStyle(.tint.opacity(0.65)) : AnyShapeStyle(.primary.opacity(0.10)), lineWidth: 1)
+            )
+            .contentShape(.rect(cornerRadius: 6))
     }
 
     // MARK: Shared pieces

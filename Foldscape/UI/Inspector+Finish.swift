@@ -12,7 +12,21 @@ extension Inspector {
         }, marks: ["material.finishPerColour", "material.roughness", "material.metal", "material.glitterSmoothing",
                    "material.coat", "material.coatRoughness"]) {
             row("Material", help: "Ready-made finishes, from chalk to car paint: each sets Roughness, Metal and the coat for the whole surface. Metals under the line also paint the shape one color.") {
-                materialPresetMenu
+                VStack(alignment: .leading, spacing: 5) {
+                    // Plain HStacks (rather than LazyVGrid) keep firstTextBaseline on the top row
+                    // so the "Material" label aligns with the first row of chips like Sets does.
+                    HStack(spacing: 4) {
+                        ForEach(MaterialPreset.quickChips.prefix(3), id: \.name) { preset in
+                            materialChipButton(preset, isSelected: material.matches(preset))
+                        }
+                    }
+                    HStack(spacing: 4) {
+                        ForEach(MaterialPreset.quickChips.dropFirst(3), id: \.name) { preset in
+                            materialChipButton(preset, isSelected: material.matches(preset))
+                        }
+                    }
+                    materialPresetMenu
+                }
             }
             toggleRow("Roughness and Metal per color", isOn: material.finishPerColour,
                       help: "Gives each color its own Roughness and Metal, set in its swatch: gold veins in matte stone. The coat stays one for the whole surface.") { on in
@@ -52,7 +66,7 @@ extension Inspector {
     /// The named materials (`MaterialPreset`): finishes, which keep the colors, then metals,
     /// which also set one plain color. Each is one undo step.
     private var materialPresetMenu: some View {
-        Menu("Choose") {
+        Menu("More finishes…") {
             ForEach(MaterialPreset.finishes, id: \.name) { materialPresetButton($0) }
             Divider()
             ForEach(MaterialPreset.metals, id: \.name) { materialPresetButton($0) }
@@ -61,11 +75,26 @@ extension Inspector {
         .controlSize(.small)
     }
 
+    private func materialChipButton(_ preset: MaterialPreset, isSelected: Bool) -> some View {
+        Button { FileMenu.afterEditing { applyMaterialPreset(preset) } } label: {
+            quickChipLabel(preset.chipName, isSelected: isSelected)
+        }
+        .buttonStyle(.plain)
+        .help(preset.colour == nil
+              ? "Apply the \(preset.name) finish (sets Roughness, Metal and Coat while keeping your colors)."
+              : "Apply \(preset.name) (sets metallic shine and paints the shape in plain \(preset.name.lowercased())).")
+        .accessibilityLabel(preset.name)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
     private func materialPresetButton(_ preset: MaterialPreset) -> some View {
         Button(preset.name) {
-            FileMenu.afterEditing {
-                state.set(\.material, to: state.scene.material.applying(preset), actionName: "\(preset.name) Material")
-            }
+            FileMenu.afterEditing { applyMaterialPreset(preset) }
         }
+    }
+
+    private func applyMaterialPreset(_ preset: MaterialPreset) {
+        state.pause()
+        state.set(\.material, to: state.scene.material.applying(preset), actionName: "\(preset.name) Material")
     }
 }

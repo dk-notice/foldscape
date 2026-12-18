@@ -1,7 +1,10 @@
+import CoreGraphics
+import simd
 import SwiftUI
 
 /// The light ball (step 21b, after the one in gpucaster-mac's `LightControls.mm`; every light from
-/// step 23b): a ball standing for the scene as the camera sees it, one dot per light in its colour.
+/// step 23b; live-lit spherical shading in step 52c): a ball standing for the scene as the camera
+/// sees it, shaded live by every active light and the sky tint, with one dot per light in its color.
 /// A solid dot lights the side we see; a hollow ring shines from behind the scene, towards the
 /// camera. A headlight is a small diamond in the middle: it travels with the camera and can't be dragged.
 /// The light the Light tab shows has a white ring around its dot.
@@ -16,7 +19,7 @@ import SwiftUI
 /// it lasts, and it's one undo step ("Move Sun", "Move Light") when it ends.
 struct LightBall: View {
     /// The tooltip of the ball's row (Lights section), which covers the ball too.
-    static let help = "Where each light shines from, as the camera sees the scene. Drag a dot to move its light; double-click it to flip it front to back."
+    static let help = "Where each light shines from, as the camera sees the scene. Drag a dot to move its light; click Front or Rim (or double-click a dot) to flip it front to back."
     let state: AppState
     var diameter: CGFloat = 132
 
@@ -45,6 +48,149 @@ struct LightBall: View {
     /// How near a dot a press must be to grab it.
     private static let grabDistance: CGFloat = 13
 
+    /// Pure-Swift spherical shading for the light ball: evaluates Lambert diffuse, soft specular,
+    /// grazing back-rim glow for rim lights (`inView.z < 0`), and sky hemisphere ambient in camera
+    /// view space. Keeps `LightBall` free of Metal/Renderer imports and directly unit-testable.
+    nonisolated struct Shading: Equatable {
+        struct LightInput: Equatable {
+            var inView: SIMD3<Double>
+            var colour: SIMD3<Double>
+            var brightness: Double
+            var isHeadlight: Bool
+        }
+
+        var lights: [LightInput]
+        var skyHorizon: SIMD3<Double>
+        var skyZenith: SIMD3<Double>
+        var skyBrightness: Double
+
+        /// Evaluates sRGB `(r, g, b)` in `0...1` at normalized sphere point `(x, y)` (`x² + y² <= 1`),
+        /// where `+x` is right, `+y` is up, and `+z` faces the camera.
+        func srgbColour(atX x: Double, y: Double) -> SIMD3<Double> {
+            let r2 = x * x + y * y
+            let clampedR2 = min(1.0, r2)
+            let nx: Double
+            let ny: Double
+            if r2 > 1.0 {
+                let inv = 1.0 / r2.squareRoot()
+                nx = x * inv
+                ny = y * inv
+            } else {
+                nx = x
+                ny = y
+            }
+            let nz = max(0.0, 1.0 - clampedR2).squareRoot()
+            let normal = SIMD3<Double>(nx, ny, nz)
+
+            // Sky hemisphere ambient (horizon near equator/below, zenith overhead) plus a faint
+            // darkroom floor so the sphere outline stays legible even on Pure Black with lights off.
+            let upT = (ny * 0.5 + 0.5).clamped(to: 0...1)
+            let skyTint = (skyHorizon * (1.0 - upT) + skyZenith * upT).clampedComponents(to: 0...1)
+            let skyFactor = min(max(0.0, skyBrightness), 4.0) * 0.42
+            let darkFloor = 0.008 * (0.55 + 0.45 * nz)
+            var radiance = skyTint * skyFactor + SIMD3<Double>(repeating: darkFloor)
+
+            let albedo = 0.58
+            let fresnel = pow(max(0.0, 1.0 - nz), 3.0)
+
+            for light in lights {
+                guard light.brightness > 0 else { continue }
+                let colour = light.colour.clampedComponents(to: 0...1)
+                guard colour.max() >= 0.001 else { continue }
+                let strength = min(light.brightness, 8.0) / 2.2
+
+                if light.isHeadlight {
+                    let diffuse = albedo * nz
+                    let spec = 0.14 * pow(nz, 12.0)
+                    radiance += colour * (strength * 0.75 * (diffuse + spec))
+                } else {
+                    let len = (light.inView * light.inView).sum().squareRoot()
+                    guard len > 1e-9 else { continue }
+                    let dir = light.inView / len
+
+                    let ndotl = max(0.0, (normal * dir).sum())
+                    let diffuse = albedo * ndotl
+
+                    // Blinn-Phong soft highlight toward camera (0, 0, 1).
+                    var spec = 0.0
+                    if ndotl > 0 {
+                        let halfVec = dir + SIMD3<Double>(0, 0, 1)
+                        let halfLen = (halfVec * halfVec).sum().squareRoot()
+                        if halfLen > 1e-9 {
+                            let ndoth = max(0.0, (normal * (halfVec / halfLen)).sum())
+                            spec = 0.22 * pow(ndoth, 22.0)
+                        }
+                    }
+
+                    // Grazing back-rim glow so lights behind the shape (including directly behind)
+                    // clearly trace a rim crescent along the sphere silhouette.
+                    var rim = 0.0
+                    if dir.z < 0 {
+                        let behindness = -dir.z
+                        let xyLen = hypot(dir.x, dir.y)
+                        let sideBias: Double
+                        if xyLen > 0.05 {
+                            let align = max(0.0, (nx * dir.x + ny * dir.y) / xyLen)
+                            sideBias = 0.35 + 0.65 * align
+                        } else {
+                            sideBias = 1.0
+                        }
+                        rim = 0.55 * behindness * fresnel * sideBias
+                    }
+
+                    radiance += colour * (strength * (diffuse + spec + rim))
+                }
+            }
+
+            // Soft Reinhard tone map and sRGB gamma transfer so bright lights keep their hue.
+            let mapped = SIMD3<Double>(
+                radiance.x / (0.85 + radiance.x),
+                radiance.y / (0.85 + radiance.y),
+                radiance.z / (0.85 + radiance.z)
+            ).clampedComponents(to: 0...1)
+            return SIMD3<Double>(
+                pow(mapped.x, 1.0 / 2.2),
+                pow(mapped.y, 1.0 / 2.2),
+                pow(mapped.z, 1.0 / 2.2)
+            ).clampedComponents(to: 0...1)
+        }
+
+        /// Rasterizes the shaded sphere into a compact sRGB `CGImage` (clipped to a circle by the view).
+        func makeImage(size: Int = 96) -> CGImage? {
+            guard size > 0 else { return nil }
+            var pixels = [UInt8](repeating: 0, count: size * size * 4)
+            let inv = 2.0 / Double(size)
+            for row in 0..<size {
+                let y = 1.0 - (Double(row) + 0.5) * inv
+                for col in 0..<size {
+                    let x = (Double(col) + 0.5) * inv - 1.0
+                    let rgb = srgbColour(atX: x, y: y)
+                    let idx = (row * size + col) * 4
+                    pixels[idx] = UInt8((rgb.x * 255.0).rounded().clamped(to: 0...255))
+                    pixels[idx + 1] = UInt8((rgb.y * 255.0).rounded().clamped(to: 0...255))
+                    pixels[idx + 2] = UInt8((rgb.z * 255.0).rounded().clamped(to: 0...255))
+                    pixels[idx + 3] = 255
+                }
+            }
+            let data = Data(pixels)
+            guard let provider = CGDataProvider(data: data as CFData),
+                  let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+            return CGImage(
+                width: size,
+                height: size,
+                bitsPerComponent: 8,
+                bitsPerPixel: 32,
+                bytesPerRow: size * 4,
+                space: colorSpace,
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                provider: provider,
+                decode: nil,
+                shouldInterpolate: true,
+                intent: .defaultIntent
+            )
+        }
+    }
+
     /// One light as the ball draws it.
     private struct Dot {
         let light: LightChoice
@@ -65,6 +211,32 @@ struct LightBall: View {
                        isHeadlight: light.kind == .headlight)
         }
         return dots.filter { $0.light != shown } + dots.filter { $0.light == shown }
+    }
+
+    /// Shading inputs from the current scene (plus local drag override and Solo state), with zero
+    /// `@Observable` writes during drags.
+    private var shading: Shading {
+        let lighting = state.scene.lighting
+        let camera = state.scene.camera
+        let shown = state.shownLight
+        let soloing = state.solosLight
+        let inputs: [Shading.LightInput] = lighting.choices.compactMap { choice in
+            if soloing && choice != shown { return nil }
+            guard let light = lighting.light(choice) else { return nil }
+            let inView = dragged?.light == choice ? dragged!.inView : light.inView(of: camera)
+            return Shading.LightInput(
+                inView: inView,
+                colour: light.colour,
+                brightness: light.brightness,
+                isHeadlight: light.kind == .headlight
+            )
+        }
+        return Shading(
+            lights: inputs,
+            skyHorizon: lighting.skyHorizon,
+            skyZenith: lighting.skyZenith,
+            skyBrightness: soloing ? 0 : lighting.skyBrightness
+        )
     }
 
     /// The light's colour at full strength (brightness is a separate number); nil when it's off.
@@ -125,13 +297,43 @@ struct LightBall: View {
         .accessibilityValue(accessibilityText)
     }
 
-    /// A grey ball, lit from the upper left so it reads as a sphere.
+    /// Live-lit sphere shaded by the active lights and sky tint, with subtle optical guide hairlines.
+    /// `ShadedSphere` is `Equatable` over `Shading`, so dragging unrelated Light-tab sliders (Fog,
+    /// Ground, Halo, Bounces) skips re-rasterizing the sphere image.
     private var ball: some View {
-        Circle()
-            .fill(RadialGradient(colors: [Color(white: 0.42), Color(white: 0.13)],
-                                 center: UnitPoint(x: 0.32, y: 0.3), startRadius: 0, endRadius: radius * 1.4))
-            .overlay { Circle().strokeBorder(.white.opacity(0.25)) }
+        ShadedSphere(shading: shading)
+            .equatable()
             .frame(width: 2 * radius, height: 2 * radius)
+            .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
+    }
+
+    private struct ShadedSphere: View, Equatable {
+        let shading: Shading
+
+        var body: some View {
+            ZStack {
+                if let image = shading.makeImage() {
+                    Image(decorative: image, scale: 1)
+                        .resizable()
+                        .interpolation(.high)
+                        .clipShape(.circle)
+                } else {
+                    Circle().fill(Color(white: 0.14))
+                }
+                Canvas { context, size in
+                    let center = CGPoint(x: size.width / 2, y: size.height / 2)
+                    var guides = Path()
+                    guides.move(to: CGPoint(x: 0, y: center.y))
+                    guides.addLine(to: CGPoint(x: size.width, y: center.y))
+                    guides.move(to: CGPoint(x: center.x, y: 0))
+                    guides.addLine(to: CGPoint(x: center.x, y: size.height))
+                    context.stroke(guides, with: .color(.white.opacity(0.08)), lineWidth: 0.75)
+                }
+                .clipShape(.circle)
+                .allowsHitTesting(false)
+                Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1)
+            }
+        }
     }
 
     /// A light's dot; grey and smaller when the light is off.

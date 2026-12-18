@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import Foldscape
 
@@ -97,5 +98,116 @@ struct LightBallTests {
             #expect(back.z * side > 0.005)
             #expect(LightBall.Drag(.sun, from: back).side == side)
         }
+    }
+
+    // MARK: Live-lit shading, Front / Rim toggle, and Angles disclosure (step 52c)
+
+    @Test func liveShadingLightsTheSideFacingAFrontLight() {
+        let shading = LightBall.Shading(
+            lights: [LightBall.Shading.LightInput(
+                inView: normalize([0.75, 0.25, 0.61]),
+                colour: [1, 1, 1],
+                brightness: 2.6,
+                isHeadlight: false
+            )],
+            skyHorizon: [0, 0, 0],
+            skyZenith: [0, 0, 0],
+            skyBrightness: 0
+        )
+        let lit = shading.srgbColour(atX: 0.6, y: 0.2)
+        let shadow = shading.srgbColour(atX: -0.6, y: -0.2)
+        #expect(lit.x > shadow.x + 0.3)
+        #expect(lit.x <= 1 && shadow.x >= 0)
+    }
+
+    @Test func liveShadingTracesARimEdgeForALightBehindTheShape() {
+        let shading = LightBall.Shading(
+            lights: [LightBall.Shading.LightInput(
+                inView: [0, 0, -1],
+                colour: [1, 0.9, 0.7],
+                brightness: 3.0,
+                isHeadlight: false
+            )],
+            skyHorizon: [0, 0, 0],
+            skyZenith: [0, 0, 0],
+            skyBrightness: 0
+        )
+        let center = shading.srgbColour(atX: 0, y: 0)
+        let rim = shading.srgbColour(atX: 0.95, y: 0)
+        #expect(rim.x > center.x + 0.2)
+    }
+
+    @Test func liveShadingReflectsLightColourAndSkyTint() throws {
+        let warm = LightBall.Shading(
+            lights: [LightBall.Shading.LightInput(
+                inView: [0, 0, 1],
+                colour: [1.0, 0.5, 0.1],
+                brightness: 2.5,
+                isHeadlight: false
+            )],
+            skyHorizon: [0, 0, 0],
+            skyZenith: [0, 0, 0],
+            skyBrightness: 0
+        )
+        let warmCenter = warm.srgbColour(atX: 0, y: 0)
+        #expect(warmCenter.x > warmCenter.z + 0.3)
+
+        let coolSky = LightBall.Shading(
+            lights: [],
+            skyHorizon: [0.2, 0.4, 0.9],
+            skyZenith: [0.1, 0.3, 0.9],
+            skyBrightness: 1.0
+        )
+        let darkSky = LightBall.Shading(
+            lights: [],
+            skyHorizon: [0.2, 0.4, 0.9],
+            skyZenith: [0.1, 0.3, 0.9],
+            skyBrightness: 0
+        )
+        let skySample = coolSky.srgbColour(atX: 0, y: 0)
+        let darkSample = darkSky.srgbColour(atX: 0, y: 0)
+        #expect(skySample.z > skySample.x + 0.15)
+        #expect(skySample.z > darkSample.z + 0.2)
+
+        let image = try #require(coolSky.makeImage(size: 32))
+        #expect(image.width == 32 && image.height == 32)
+    }
+
+    @Test func setLightSideSwitchesBetweenFrontAndRimAndHandlesSideOn() {
+        let camera = state.scene.camera
+        // Start explicitly on the front hemisphere.
+        var lighting = state.scene.lighting
+        lighting.sun.setInView(normalize([0.4, 0.3, 0.85]), of: camera)
+        state.scene.lighting = lighting
+
+        // Asking for Front again is a no-op with no undo entry.
+        state.setLightSide(.sun, behind: false)
+        #expect(undoManager.canUndo == false)
+
+        // Switching to Rim mirrors depth in one undo step.
+        undoManager.asOneEvent { state.setLightSide(.sun, behind: true) }
+        #expect(state.scene.lighting.sun.inView(of: camera).z < -0.5)
+        #expect(undoManager.undoActionName == "Sun Behind")
+        undoManager.undo()
+        #expect(state.scene.lighting.sun.inView(of: camera).z > 0.5)
+
+        // Exact side-on light (z == 0) still responds to both Rim and Front cleanly.
+        var sideOn = state.scene.lighting
+        sideOn.sun.setInView([1, 0, 0], of: camera)
+        state.scene.lighting = sideOn
+        undoManager.asOneEvent { state.setLightSide(.sun, behind: true) }
+        #expect(state.scene.lighting.sun.inView(of: camera).z < -0.005)
+        undoManager.asOneEvent { state.setLightSide(.sun, behind: false) }
+        #expect(state.scene.lighting.sun.inView(of: camera).z > 0.005)
+    }
+
+    @Test func anglesDisclosureAutoOpensWhenFilteredOrAnimated() {
+        typealias Disclosure = LightAnglesDisclosure<EmptyView>
+        #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: false, anglesAnimated: false) == false)
+        #expect(Disclosure.shouldExpand(userExpanded: true, filtersInspector: false, anglesAnimated: false) == true)
+        #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: false, anglesAnimated: true) == true)
+        #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: true, anglesAnimated: false) == false)
+        #expect(Disclosure.shouldExpand(userExpanded: true, filtersInspector: true, anglesAnimated: false) == false)
+        #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: true, anglesAnimated: true) == true)
     }
 }

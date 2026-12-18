@@ -26,8 +26,8 @@ renders from older versions keep opening.
   set up the mirrors in one click; a base shape (box, bevelled box, cylinder, ring, slab) is what gets copied. Options from a "folded megastructure" shader turn
   the same formula into architecture-like structures. The whole fractal can be moved, turned and sized.
 - **Surface:** colors by fold plane, or a gradient read from the fractal's own structure; matte
-  like chalk, or with a shine, from satin to polished stone and metal, and a clear coat like lacquer or glaze; a menu of
-  named materials (chalk, satin, glazed ceramic, car paint, gold, copper, …) sets them in one click;
+  like chalk, or with a shine, from satin to polished stone and metal, and a clear coat like lacquer or glaze;
+  **Material** quick chips (Chalk, Satin, Stone, Glazed, Gold, Copper) plus **More finishes…** set them in one click;
   each color can have its own roughness and metal, for gold veins in matte stone.
 - **Light:** a sun with soft shadows, up to three extra lights (directional, or a headlight at the
   camera: a gentle fill light, a narrowed beam, or a lantern carried ahead), a sky with a halo around the sun, up to 8 bounces of light, an optional ground (matte, or shiny up to a mirror, flat or rippled like water), height fog
@@ -89,7 +89,7 @@ Tests: `scripts/test.sh` builds the app and runs every test, printing a short su
 
 The window opens in **Darkroom** chrome (with **View → Follow System Appearance** to follow macOS Light/Dark mode) and switches between three workspace modes: **Explore** (left 4-tab **Studio Drawer** + bottom **Mixer** bar), **Edit** (right-hand **Inspector** and maximum canvas), and **Animate** (**Inspector** + standalone **Timeline** strip). Individual panels can be toggled manually in any mode.
 
-![The window: the picture on the left, the inspector's Shape tab on the right, the toolbar along the top](docs/images/window.jpg)
+![The Darkroom window: left Studio Drawer on Presets, default Fractal Dodecahedron viewport with floating HUD, right Inspector on Shape, and the 6-item toolbar along the top](docs/images/window.jpg)
 
 Toolbar, left to right: the **Studio** drawer toggle (`⌥⌘B`), **Explore / Edit / Animate** (`⌃⌘1–⌃⌘3`), the **Viewport Quality** popover pill (View, Samples, Denoise, HDR), **Render…** (`⌘R`), **Shortcuts & Gestures (`?`)** (`⌘/`), and the **Inspector** toggle (`⌃⌘I`). Over the picture sit a floating **Move** pill (Camera, Light, or Fractal) at top center, a status/debug key at bottom left, and a **Pin** pill (`⌘B`) at bottom right.
 
@@ -116,11 +116,12 @@ Four tabs (View menu, ⌥⌘1–4):
 
 - **Shape:** Placement (where the fractal stands), Fractal (iterations, scale), Base Shape,
   Fold Planes (symmetry), Pre- and Post-transform.
-- **Surface:** Color (coloring by planes or gradient, colors, top color and slope) and Finish (a menu
-  of material presets, Roughness, Metal (for the whole surface or per color), Glitter smoothing and
-  a clear coat).
-- **Light:** Lights (the sun and up to 3 more, a ball showing where each shines from, Solo to see one
-  alone), Sky, Fog, Ground.
+- **Surface:** Color (coloring by planes or gradient, colors, top color and slope) and Finish
+  (Material quick chips and **More finishes…**, Roughness, Metal (for the whole surface or per
+  color), Glitter smoothing and a clear coat).
+- **Light:** Lights (the sun and up to 3 more, a live-lit light ball with **Front / Rim** toggle and
+  collapsible **Angles**, Solo to see one alone), Sky (camera-relative **Mood** chips, Warm /
+  Neutral / Cool colors, halo and bounces), Fog, Ground.
 - **Camera:** Camera, Lens (aperture and focus), Post (exposure, tone, grade), Glow.
 
 Every section has a Reset button. Every change can be undone (⌘Z) except camera moves (one that adds a timeline Camera key can be); one drag,

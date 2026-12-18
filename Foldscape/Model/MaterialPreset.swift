@@ -48,6 +48,18 @@ nonisolated struct MaterialPreset: Equatable {
     static let finishes = [chalk, satin, polishedStone, glazedCeramic, lacquer, brushedMetal, polishedMetal, carPaint]
     static let metals = [gold, copper, brushedSteel]
     static let all = finishes + metals
+
+    /// Six everyday presets surfaced as one-click quick chips in the Finish section (step 52c).
+    static let quickChips: [MaterialPreset] = [chalk, satin, polishedStone, glazedCeramic, gold, copper]
+
+    /// Compact label for the quick-chip grid so all six stay unclipped at minimum inspector width.
+    var chipName: String {
+        switch name {
+        case "Polished Stone": "Stone"
+        case "Glazed Ceramic": "Glazed"
+        default: name
+        }
+    }
 }
 
 nonisolated extension Material {
@@ -69,5 +81,22 @@ nonisolated extension Material {
             material.dark = colour * 0.7
         }
         return material
+    }
+
+    /// Whether this material matches `preset`'s values closely enough to highlight its quick chip.
+    func matches(_ preset: MaterialPreset) -> Bool {
+        guard !finishPerColour,
+              abs(roughness - preset.roughness) < 1e-4,
+              abs(metal - preset.metal) < 1e-4,
+              abs(coat - preset.coat) < 1e-4,
+              preset.coat == 0 || abs(coatRoughness - preset.coatRoughness) < 1e-4 else {
+            return false
+        }
+        guard let colour = preset.colour else { return true }
+        return gradientAmount == 0
+            && foldAmount == 0
+            && slopeAmount == 0
+            && simd_distance(light, colour) < 1e-3
+            && simd_distance(dark, colour * 0.7) < 1e-3
     }
 }

@@ -74,4 +74,15 @@ struct MaterialPresetTests {
         #expect(mixed.gradientAmount == 0.5)
         #expect(isClose(mixed.light, (a.material.light + b.material.light) / 2))
     }
+
+    @Test(arguments: MaterialPreset.quickChips)
+    func matchesDetectsAppliedQuickChipsAndRejectsEdits(_ preset: MaterialPreset) {
+        let applied = SceneModelTests.edited.material.applying(preset)
+        #expect(applied.matches(preset) == true)
+        #expect(applied.withFinishPerColour(true).matches(preset) == false)
+
+        var roughened = applied
+        roughened.roughness = (applied.roughness > 0.5) ? 0.1 : 0.9
+        #expect(roughened.matches(preset) == false)
+    }
 }

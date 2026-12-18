@@ -34,17 +34,21 @@ struct InspectorSection<Content: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 6) {
                 Divider()
-                HStack {
+                    .opacity(0.55)
+                HStack(spacing: 6) {
                     Button { isExpanded.toggle() } label: {
-                        HStack(spacing: 4) {
+                        HStack(spacing: 5) {
                             Image(systemName: "chevron.right")
-                                .font(.caption.weight(.semibold))
+                                .font(.caption2.weight(.semibold))
                                 .foregroundStyle(.secondary)
                                 .rotationEffect(.degrees(open ? 90 : 0))
                                 .frame(width: 10)
                                 .accessibilityHidden(true)
-                            Text(title).font(.headline)
+                            Text(title)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(open ? .primary : .secondary)
                         }
+                        .padding(.vertical, 1)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
@@ -58,8 +62,10 @@ struct InspectorSection<Content: View>: View {
                         // Like every inspector button: a half-typed number is sent first, so it
                         // can't land on top of the reset (`FileMenu.afterEditing`).
                         Button("Reset") { FileMenu.afterEditing { reset() } }
-                            .buttonStyle(.link)
-                            .font(.callout)
+                            .buttonStyle(.plain)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .help("Reset \(title) settings to defaults.")
                     }
                 }
                 .marked(marks)

@@ -1,6 +1,6 @@
-/// The inspector's four tabs, Xcode-style icons at the top of the panel (step 12c; four since
-/// step 22c, ordered from the object out to the viewer). Which one is showing is a viewing
-/// choice, remembered across launches (`AppState.inspectorTab`).
+/// The inspector's four tabs, rendered as Darkroom pills at the top of the panel (step 12c; four
+/// since step 22c, ordered from the object out to the viewer; text pills since step 52c). Which
+/// one is showing is a viewing choice, remembered across launches (`AppState.inspectorTab`).
 enum InspectorTab: String, CaseIterable {
     case shape, surface, light, camera
 
@@ -23,16 +23,6 @@ enum InspectorTab: String, CaseIterable {
     /// Post are on Camera.
     var tracks: [Track.Name] {
         Track.Name.allCases.filter { Lane.showing($0).inspectorTab == self }
-    }
-
-    /// The SF Symbol on the tab.
-    var symbol: String {
-        switch self {
-        case .shape: "cube"
-        case .surface: "paintpalette"
-        case .light: "sun.max"
-        case .camera: "camera"
-        }
     }
 
     /// What the tab holds, for its tooltip.

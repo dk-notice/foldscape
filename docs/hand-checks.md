@@ -13,6 +13,15 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Darkroom shell & Inspector
 
+- [ ] **Live-lit `LightBall`, Front/Rim, Angles & quick chips (step 52c):** open the **Light** tab,
+  drag a light dot across the live-lit `LightBall` and hold **Solo**, click **Front** and **Rim**
+  under the ball (and double-click a dot), expand and collapse **Angles** (and add two keys with
+  different sun azimuths to confirm **Angles** auto-opens), click **Pure Black**, **Charcoal**,
+  **Rim Lit**, and **Golden Hour** in Sky and **Chalk** / **Glazed** / **Gold** in Surface →
+  Finish, and check contrast in both Darkroom and **View → Follow System Appearance** (Light mode).
+  *You should see* smooth live sphere shading during drags with no UI stutter, crisp front vs rim
+  illumination, active chip highlights, and one-step Undo (`⌘Z`) on every preset or side flip.
+  → `docs/features/lights.md`, `docs/features/inspector.md`
 - [ ] **Viewport Quality popover & Follow System Appearance (step 52a):** click the `256 · Denoise`
   toolbar pill and switch View, Samples, Denoise, and HDR; toggle **View → Follow System Appearance**
   in macOS Light mode and back; press `⌃⌘1` / `⌃⌘2` / `⌃⌘3` (`Explore` / `Edit` / `Animate`), `⌥⌘M`

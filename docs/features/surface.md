@@ -54,7 +54,8 @@ new scene has none (Coat 0):
 (The pictures are the default scene with the camera at 0.45 of its distance; the third has the
 gold coloring above.)
 
-The **Material** menu sets all four in one click, from a list of named materials:
+The **Material** quick chips (**Chalk**, **Satin**, **Stone**, **Glazed**, **Gold**, **Copper**)
+and **More finishes…** menu set all four in one click, from a list of named materials:
 
 - **Finishes** keep the scene's colors and set only how it reflects: Chalk, Satin, Polished
   Stone, Glazed Ceramic, Lacquer, Brushed Metal, Polished Metal, Car Paint.
@@ -74,7 +75,7 @@ color is gold with Roughness 0.2 and Metal 1, every other color matte.)
 ## How to use it
 
 Inspector → Surface tab (⌥⌘2): the **Color** section (Coloring down to Slope angle) and the
-**Finish** section (the Material menu down to Coat roughness). Each section's **Reset** puts back
+**Finish** section (the Material quick chips and More finishes… menu down to Coat roughness). Each section's **Reset** puts back
 only its own settings. Every row: [controls.md, Surface tab](../controls.md#surface-tab).
 
 - **Coloring:** Planes or Gradient. A third choice, Mixed, shows when the scene is part-way between
@@ -103,10 +104,13 @@ only its own settings. Every row: [controls.md, Surface tab](../controls.md#surf
   the stored values).
 - **Both:** **Top color**, **Slope amount** (how much of it covers surfaces facing straight up) and
   **Slope angle** (the tilt from straight up where it starts).
-- **Material → Choose:** a preset, as one undo step. A preset fills in the numbers and the file
-  stores the numbers, so they can be changed afterwards. Finishes set Roughness, Metal, Coat and
-  Coat roughness. A metal also sets Coloring to Planes with Fold color 0 and Slope amount 0, and
-  Banding from 0.7 of its color to its color. Glitter smoothing is never changed.
+- **Material quick chips & More finishes…:** click one of the six everyday chips (**Chalk**,
+  **Satin**, **Stone**, **Glazed**, **Gold**, **Copper**; the active chip highlights when your
+  settings match) or open **More finishes…** for all eight finishes and three metals, as one undo
+  step. A preset fills in the numbers and the file stores the numbers, so they can be changed
+  afterwards. Finishes set Roughness, Metal, Coat and Coat roughness. A metal also sets Coloring to
+  Planes with Fold color 0 and Slope amount 0, and Banding from 0.7 of its color to its color.
+  Glitter smoothing is never changed.
 - **Roughness** (0–1; 1 is matte) and **Metal** (0–1). Gold, copper or steel is Metal 1 with that
   metal's color as the surface color. A metal takes about three to four times the samples of a matte surface to settle; a non-metal's shine costs almost nothing.
   The [ground](ground.md) has its own Roughness and Metal (Light tab).
@@ -130,7 +134,7 @@ close with a low sun.
 A color swatch opens a color wheel with hue, saturation and brightness. One drag, one typed value or
 one set button is one undo step.
 
-**Roughness and Metal per color** (checkbox under the Material menu, default off):
+**Roughness and Metal per color** (checkbox under Material, default off):
 
 - Switched on, every color starts at the surface's Roughness and Metal, so the picture doesn't
   change. Each plane, gradient and top color swatch's pop-up then has its own **Roughness** and
@@ -278,7 +282,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 
 - Model: `Foldscape/Model/Material.swift` (settings, ranges, defaults), `Finish.swift` (one
   color's Roughness and Metal, switching per color on, the finishes each color uses, what counts as shiny), `GradientSet.swift` (the
-  named sets), `MaterialPreset.swift` (the Material menu's presets and `Material.applying(_:)`), `GradientRamp.swift` (the ramp on the CPU, for the strip and tests), `Oklab.swift`,
+  named sets), `MaterialPreset.swift` (the named materials, `quickChips`/`chipName`, `Material.applying(_:)` and `Material.matches(_:)`), `GradientRamp.swift` (the ramp on the CPU, for the strip and tests), `Oklab.swift`,
   `ScreenColour.swift`; blending in `Blend.swift`.
 - Renderer: `MaterialUniforms+Material.swift` (sends the gradient colors in Oklab, per-color
   finishes, emissions, `foldBlend`, and `gradientSourceWeights`).
@@ -424,9 +428,10 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   defaults, and setting one tops it up without changing the colors before it.
 - `MaterialPresetTests`: every preset's values are inside their ranges and the names are
   unique; a finish changes only Roughness, Metal, Coat and Coat roughness, and switches per-color
-  finishes off; a metal gives one
-  plain color (Planes, Fold color 0, Slope amount 0); applying one is one undo step; the mixer
-  half-way between the matte default and a gold lacquer gives half-way numbers and colors.
+  finishes off; a metal gives one plain color (Planes, Fold color 0, Slope amount 0); applying one
+  is one undo step; the mixer half-way between the matte default and a gold lacquer gives half-way
+  numbers and colors; `Material.matches(_:)` highlights applied quick chips and clears when values
+  diverge or per-color finishes turn on.
 - The presets were chosen on `MaterialSheets.presets` (every preset across; a sphere, a rounded
   cube and the default seen close down). The metal colors were chosen on a one-off sheet of
   three depths per metal (one-off, step 33a).

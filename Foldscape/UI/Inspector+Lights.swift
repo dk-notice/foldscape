@@ -15,8 +15,14 @@ extension Inspector {
             lightPicker
                 .modifier(ShowsAnimatedLight(state: state))
             row("Direction", help: LightBall.help) {
+                VStack(alignment: .center, spacing: 6) {
+                    LightBall(state: state)
+                    if let light = state.scene.lighting.light(state.shownLight), light.kind == .directional {
+                        lightSidePicker(for: state.shownLight, isBehind: light.isBehindScene(seenFrom: state.scene.camera))
+                    }
+                }
                 // The ball has no text, so without this the label would sit at its bottom edge.
-                LightBall(state: state).alignmentGuide(.firstTextBaseline) { $0.height / 2 + 4 }
+                .alignmentGuide(.firstTextBaseline) { $0.height / 2 - 4 }
             }
             row("", help: "The light the rows below set, and where it shines from.") {
                 VStack(alignment: .leading, spacing: 4) {
@@ -26,8 +32,7 @@ extension Inspector {
                         Spacer(minLength: 4)
                         SoloButton(state: state)
                     }
-                    // The ball's hidden meanings, said once on screen (owner asked, step 21b).
-                    Text("Solid dot: in front. Hollow: behind the shape. Click a dot to pick its light, double-click to flip it.")
+                    Text("Drag to aim · Double-click dot to flip.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -90,6 +95,52 @@ extension Inspector {
         state.scene.lighting.describe(state.shownLight, seenFrom: state.scene.camera)
     }
 
+    /// Explicit Front / Rim toggle directly under the light ball for directional lights.
+    /// Solid vs hollow circle mirrors the ball's dot legend; each press is one undo step.
+    private func lightSidePicker(for choice: LightChoice, isBehind: Bool) -> some View {
+        HStack(spacing: 2) {
+            Button { FileMenu.afterEditing { state.setLightSide(choice, behind: false) } } label: {
+                Label("Front", systemImage: "circle.fill")
+                    .labelStyle(.titleAndIcon)
+                    .font(.caption.weight(!isBehind ? .semibold : .medium))
+                    .foregroundStyle(!isBehind ? .primary : .secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 3)
+                    .background {
+                        if !isBehind {
+                            RoundedRectangle(cornerRadius: 5).fill(.primary.opacity(0.16))
+                        }
+                    }
+                    .contentShape(.rect(cornerRadius: 5))
+            }
+            .buttonStyle(.plain)
+            .help("Shine this light from the front, lighting the side the camera sees (solid dot).")
+            .accessibilityAddTraits(!isBehind ? .isSelected : [])
+
+            Button { FileMenu.afterEditing { state.setLightSide(choice, behind: true) } } label: {
+                Label("Rim", systemImage: "circle")
+                    .labelStyle(.titleAndIcon)
+                    .font(.caption.weight(isBehind ? .semibold : .medium))
+                    .foregroundStyle(isBehind ? .primary : .secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 3)
+                    .background {
+                        if isBehind {
+                            RoundedRectangle(cornerRadius: 5).fill(.primary.opacity(0.16))
+                        }
+                    }
+                    .contentShape(.rect(cornerRadius: 5))
+            }
+            .buttonStyle(.plain)
+            .help("Shine this light from behind the shape towards the camera for a rim silhouette (hollow ring).")
+            .accessibilityAddTraits(isBehind ? .isSelected : [])
+        }
+        .imageScale(.small)
+        .padding(2)
+        .background(.primary.opacity(0.06), in: .rect(cornerRadius: 7))
+        .frame(width: 132)
+    }
+
     /// The sun back to its default; the extra lights go. The sky stays (its own section).
     private func resetLights() {
         state.set(\.lighting, to: state.scene.lighting.withDefaults(.lights), actionName: "Reset Lights")
@@ -110,12 +161,22 @@ extension Inspector {
                 .marked(lightMark(choice, extra: "lights[#].kind"))
             }
             if light.kind == .directional {
-                angleRow("Azimuth", value: lightValue(choice, \.azimuth, actionName: "Change \(noun) Azimuth"),
-                         help: "Which way round the light comes from, like a compass bearing. With Follows camera on, 0 is from behind the camera.")
-                    .marked(lightMark(choice, "sunAzimuth", "lights[#].azimuth"))
-                angleRow("Elevation", value: lightValue(choice, \.elevation, actionName: "Change \(noun) Elevation"),
-                         help: "How high the light is: 90 is straight overhead, 0 level with the horizon, below 0 from underneath. Low light gives long shadows.")
-                    .marked(lightMark(choice, "sunElevation", "lights[#].elevation"))
+                LightAnglesDisclosure(
+                    azimuth: light.azimuth,
+                    elevation: light.elevation,
+                    anglePaths: [
+                        lightMark(choice, "sunAzimuth", "lights[#].azimuth"),
+                        lightMark(choice, "sunElevation", "lights[#].elevation"),
+                    ],
+                    isExpanded: $showsLightAngles
+                ) {
+                    angleRow("Azimuth", value: lightValue(choice, \.azimuth, actionName: "Change \(noun) Azimuth"),
+                             help: "Which way round the light comes from, like a compass bearing. With Follows camera on, 0 is from behind the camera.")
+                        .marked(lightMark(choice, "sunAzimuth", "lights[#].azimuth"))
+                    angleRow("Elevation", value: lightValue(choice, \.elevation, actionName: "Change \(noun) Elevation"),
+                             help: "How high the light is: 90 is straight overhead, 0 level with the horizon, below 0 from underneath. Low light gives long shadows.")
+                        .marked(lightMark(choice, "sunElevation", "lights[#].elevation"))
+                }
                 // After a half-typed azimuth is sent, so the switch keeps the typed light.
                 toggleRow("Follows camera", isOn: light.followsCamera,
                           help: "Turns this light with the camera as you orbit, so the same side stays lit. Azimuth 0 is then behind the camera.") {
@@ -244,6 +305,73 @@ private struct ShowsAnimatedLight: ViewModifier {
             guard let animated,
                   let light = state.scene.lighting.animatedLight(insteadOf: state.shownLight, animated: animated) else { return }
             state.selectedLight = light
+        }
+    }
+}
+
+/// Collapsible container for a directional light's Azimuth and Elevation number boxes: collapsed by
+/// default (showing a compact degree readout) so the live-lit light ball stays primary, and
+/// auto-opened whenever Show Only Animated Settings is active or Azimuth / Elevation changes in
+/// the clip—without overwriting the user's saved open/closed preference.
+struct LightAnglesDisclosure<Content: View>: View {
+    let azimuth: Double
+    let elevation: Double
+    let anglePaths: [String]
+    @Binding var isExpanded: Bool
+    @ViewBuilder let content: () -> Content
+
+    @Environment(\.settingMarks) private var marks
+    @Environment(\.filtersInspector) private var filters
+
+    static func shouldExpand(userExpanded: Bool, filtersInspector: Bool, anglesAnimated: Bool) -> Bool {
+        anglesAnimated || (!filtersInspector && userExpanded)
+    }
+
+    private static func formatWholeDegrees(_ angle: Double) -> String {
+        let normalized = abs(angle) < 0.5 ? 0.0 : angle
+        return "\(normalized.formatted(.number.precision(.fractionLength(0))))°"
+    }
+
+    var body: some View {
+        let anglesAnimated = SettingMarks.covers(marks.animated, any: anglePaths)
+        let open = Self.shouldExpand(userExpanded: isExpanded, filtersInspector: filters, anglesAnimated: anglesAnimated)
+        if filters {
+            if open {
+                content()
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                Button { FileMenu.afterEditing { isExpanded.toggle() } } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .rotationEffect(.degrees(open ? 90 : 0))
+                            .frame(width: 10)
+                            .accessibilityHidden(true)
+                        Text("Angles")
+                            .font(.callout.weight(.medium))
+                            .foregroundStyle(.secondary)
+                        Spacer(minLength: 4)
+                        Text("\(Self.formatWholeDegrees(azimuth)) · \(Self.formatWholeDegrees(elevation))")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.tertiary)
+                    }
+                    .padding(.vertical, 2)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .disabled(anglesAnimated)
+                .help(anglesAnimated
+                      ? "Angles stay open while Azimuth or Elevation changes in the clip."
+                      : open ? "Hide exact Azimuth and Elevation number boxes."
+                             : "Show exact Azimuth and Elevation number boxes.")
+                .accessibilityValue(open ? "Expanded" : "Collapsed")
+
+                if open {
+                    content()
+                }
+            }
         }
     }
 }

@@ -70,8 +70,8 @@ struct MetalViewport: NSViewRepresentable {
             state.renderProgress.isFollowingTheMouse || state.isPlaying || state.isRendering
         }
         context.coordinator.thumbnailRenderer = thumbnails
-        state.renderThumbnail = { [weak thumbnails] scene, size, samples in
-            await thumbnails?.render(scene: scene, size: size, samples: samples)
+        state.renderThumbnail = { [weak thumbnails] scene, size, samples, priority in
+            await thumbnails?.render(scene: scene, size: size, samples: samples, priority: priority)
         }
         state.cachedThumbnail = { [weak thumbnails] scene, size, samples in
             thumbnails?.cached(scene: scene, size: size, samples: samples)

@@ -85,7 +85,7 @@ final class AppState {
     @ObservationIgnored var groundProbeTask: Task<Void, Never>?
     /// Renders a small thumbnail on a background GPU slot (`ThumbnailRenderer`), set by
     /// `MetalViewport`. Yields while the viewport orbits or plays.
-    @ObservationIgnored var renderThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int) async -> CGImage?)?
+    @ObservationIgnored var renderThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int, _ priority: ThumbnailRenderer.Priority) async -> CGImage?)?
     /// Synchronous thumbnail cache lookup (`ThumbnailRenderer.cached`), set by `MetalViewport`.
     @ObservationIgnored var cachedThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int) -> CGImage?)?
     /// Resolves camera-safe, visible shape mutations and 3×3 variations via GPU `.focusProbe`

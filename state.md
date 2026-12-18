@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (Studio thumbnail fidelity bug fixed: Retina `detailHeight = 1440`, unified `224 × 168`, `24` raw samples, live-verified, `docs/images/window.jpg` retaken)
+Updated: 2026-12-18 (Studio Drawer progressive 4 → 16 raw-sample thumbnails with draft-first priority queue)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -30,13 +30,13 @@ Keeping it short without losing anything:
 - **Variations & Mutate Shape camera-safety + visibility fixed** (`57bb1e0`, `94f4e91`): 16 × 12 GPU
   `.focusProbe` check rejects both inside-solid (red) and vanished/out-of-frame (blank/black) shape
   mutations before falling back to `getOut` / `frameShape` (`docs/features/studio.md`).
-- **Studio Drawer thumbnail fidelity fixed (2026-12-17, `docs/bugs.md` cleared):** added optional
-  `FrameUniforms.detailHeight` (offset 44, stride unchanged at 48; default `0` keeps normal renders
-  bit-identical) and updated `ThumbnailRenderer` + all four Studio Drawer tabs (`Presets`, `Forms`,
-  `Vary`, `Pins`) to unified `224 × 168`, `24` raw samples, `detailHeight = 1440` (~753 KB shared
-  scratch textures, ~0.77 s for all 14 built-in presets on M4 Max, live-only; owner, 2026-12-17).
-  Live-verified side-by-side against converged Retina viewports and retaken `docs/images/window.jpg`
-  (`docs/features/studio.md`).
+- **Studio Drawer thumbnail fidelity & progressive 4 → 16 rendering (2026-12-17 & 2026-12-18):**
+  added optional `FrameUniforms.detailHeight` (offset 44, stride unchanged at 48; default `0` keeps
+  normal renders bit-identical) and updated `ThumbnailRenderer` + `SceneThumbnail` across all four
+  Studio Drawer tabs (`Presets`, `Forms`, `Vary`, `Pins`) to unified `224 × 168`, `detailHeight =
+  1440`, progressive `4 → 16` raw samples with a draft-first priority queue (~0.34 s for all 14
+  built-in presets' 4-sample drafts, quiet background refinement to 16 samples, ~753 KB shared
+  scratch textures, live-only; owner, 2026-12-18; `docs/features/studio.md`).
 - **Control channel (`--control` UNIX socket + `scripts/control.sh`) built ahead of Step 52:**
   hardened POSIX `AF_UNIX` server (`ControlChannel.swift`, `ControlCommand.swift`,
   `AppState+Control.swift`, `scripts/control.sh`) drives `AppState` directly with stale-scene-safe

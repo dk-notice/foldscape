@@ -54,8 +54,9 @@ struct PresetsMenu: Commands {
         }
     }
 
-    /// Prompts for a new name for a saved user preset and reloads presets on success.
-    /// Refuses collisions cleanly with an alert, leaving both presets untouched.
+    /// Prompts for a new name for a saved user preset and reloads presets (including on failure,
+    /// so externally deleted presets disappear). Refuses collisions cleanly with an alert, leaving
+    /// both presets untouched.
     static func renameUserPreset(state: AppState, named currentName: String) {
         let alert = NSAlert()
         alert.messageText = "Rename Preset"

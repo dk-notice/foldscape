@@ -429,7 +429,8 @@ struct PresetLibraryTests {
 
         // External deletion in Finder should clear `userPresets` automatically.
         try FileManager.default.removeItem(at: library.userFolder.appending(component: "Live Look.json"))
-        for _ in 0..<50 where !state.userPresets.isEmpty {
+        for _ in 0..<50 {
+            if state.userPresets.isEmpty { break }
             try await Task.sleep(for: .milliseconds(20))
         }
         #expect(state.userPresets.isEmpty)
@@ -437,7 +438,8 @@ struct PresetLibraryTests {
         // External addition in Finder should appear automatically.
         let addedURL = library.userFolder.appending(component: "Finder Added.json")
         try SceneFile.data(for: SceneModel()).write(to: addedURL, options: .atomic)
-        for _ in 0..<50 where state.userPresets.map(\.name) != ["Finder Added"] {
+        for _ in 0..<50 {
+            if state.userPresets.map(\.name) == ["Finder Added"] { break }
             try await Task.sleep(for: .milliseconds(20))
         }
         #expect(state.userPresets.map(\.name) == ["Finder Added"])

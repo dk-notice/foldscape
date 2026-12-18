@@ -16,13 +16,13 @@ final class PresetFolderWatcher {
         self.onChange = onChange
     }
 
-    var isWatching: Bool { source != nil }
-
     /// Attaches to `folder` if it exists and isn't already being watched. Safe to call repeatedly
     /// (for example after creating the folder on first preset save).
     func start() {
         guard source == nil else { return }
-        let fd = Darwin.open(folder.path, O_EVTONLY)
+        let fd = folder.withUnsafeFileSystemRepresentation { path in
+            path.map { Darwin.open($0, O_EVTONLY) } ?? -1
+        }
         guard fd >= 0 else { return }
 
         let dispatchSource = DispatchSource.makeFileSystemObjectSource(

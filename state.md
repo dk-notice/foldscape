@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Studio Drawer progressive 4 → 16 raw-sample thumbnails with draft-first priority queue on branch `studio-progressive-thumbnails`)
+Updated: 2026-12-18 (Studio Drawer progressive 4 → 16 raw-sample thumbnails with draft-first priority queue)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->

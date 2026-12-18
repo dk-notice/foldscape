@@ -144,6 +144,9 @@ final class ThumbnailRenderer {
     /// Number of entries currently in the LRU cache (for tests).
     var cachedCount: Int { cache.count }
 
+    /// Number of callers currently queued behind an active render (for tests).
+    var queuedCount: Int { waiters.count }
+
     // MARK: Serialization & yielding
 
     private func acquireSlot(priority: Priority) async -> Bool {

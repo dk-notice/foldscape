@@ -196,6 +196,7 @@ struct ThumbnailRendererTests {
             return image
         }
         await Task.yield()
+        #expect(thumbs.queuedCount == 2)
 
         busy = false
         let resultA = await taskA.value

@@ -55,6 +55,10 @@ struct SceneThumbnail: View {
             if !hasDraft, debounce > .zero {
                 try? await Task.sleep(for: debounce)
                 guard !Task.isCancelled else { return }
+                if let cached = state.cachedThumbnail?(scene, size, samples) {
+                    image = cached
+                    return
+                }
             }
             guard let render = state.renderThumbnail else { return }
 

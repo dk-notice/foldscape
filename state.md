@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Fixed stale user presets after Finder deletion via live `PresetFolderWatcher` + resilient Delete/Rename)
+Updated: 2026-12-18 (Roadmap updated in `docs/plan.md`: `v2.1` release → Step 53 Smooth folding → Step 54 Geode cutout → Step 55 4D KIFS slices)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -86,9 +86,9 @@ Keeping it short without losing anything:
   Cool**; modernized `scripts/window-picture.sh` (`--control`) and retaken `1440 × 930` Darkroom
   `docs/images/window.jpg`; live-verified across all four Inspector tabs, Darkroom/System appearance, and
   `1440×930`, `1100×760`, and `900×650`.
-- **Next (owner, 2026-12-17):**
-  1. Complete Step 52 live hand checks (`docs/hand-checks.md`), then optionally tag & cut a notarized
-     GitHub Release (`scripts/release.sh`) and/or run `/triage` on `docs/tweaks.md` and `docs/ideas.md`.
+- **Next (owner, 2026-12-18, `docs/plan.md`):**
+  1. Complete Step 52 live hand checks (`docs/hand-checks.md`) and cut notarized GitHub Release **`v2.1`** (`scripts/release.sh`, optional `ENABLE_HARDENED_RUNTIME` + test-host autosave skip first).
+  2. **`v2.2` creative arc:** Step 53 (**Smooth folding**) → Step 54 (**Geode cutout: Slice & Sphere Cut**) → Step 55 (**4D KIFS slice animations**).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
 - **Hand checks waiting:** `docs/hand-checks.md` has quick live checks for Step 52c live-lit

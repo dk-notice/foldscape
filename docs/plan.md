@@ -6,7 +6,7 @@ checked and why it is built that way (its "Decisions") is on its page in `docs/f
 detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-02 each step also
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
-**Status:** Part 1 (steps 0–14) is `v1.0`; Batch 1 is `v1.1`, Batch 2 is `v1.2`, Batch 3 (Materials) is `v1.3`, Batch 4 (timeline lanes) is `v1.4`, and step 47a plus the `v2.0` creative arc (steps 48, 49, 50, 51a and 51b) are complete. On 2026-12-15 the roadmap was reset after a fresh-eyes review to focus on matte mineral/organic/architectural KIFS photography, solid shape-morph loops, and visual discovery (Steps 48–51 below).
+**Status:** Part 1 (steps 0–14) is `v1.0`; Batch 1 is `v1.1`, Batch 2 is `v1.2`, Batch 3 (Materials) is `v1.3`, Batch 4 (timeline lanes) is `v1.4`, Steps 47a and 48–51 shipped as `v2.0`, and Step 52 (52a–52c Darkroom UI overhaul) plus Studio progressive thumbnails, sane sample defaults, and live Finder preset sync are complete on `main`. On 2026-12-18 the roadmap below was updated in priority order: ship **`v2.1`** first, then build the **`v2.2`** creative arc (Smooth Folding, Geode Cutout, and 4D KIFS slices).
 
 ## Finished steps
 
@@ -86,6 +86,9 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | 52a | Darkroom shell, workspace modes & decoupled bottom bars: Darkroom default chrome with View → Follow System Appearance toggle; remembered `Explore | Edit | Animate` workspace modes (fresh launch: `Explore`, with manual panel overrides and clean upgrade migration); decluttered 6-item toolbar with collapsed **Viewport Quality** popover (`256 · Denoise` / debug view summary pill holding View, Samples, Denoise, HDR); floating translucent canvas HUD (**Move** pill top-center stacking below render strips, compact bottom-left status pill, unified bottom-right **Mix** + **Pin** row); decoupled standalone **Mixer** (`⌥⌘M`, responsive 2-line wrap) and **Timeline** (`⌃⌘T`) bars; compact-window (`< 1050 pt`) Studio↔Inspector mutual exclusion; matching `--control` commands (`mode`, `appearance`, `timeline`, `quality`) and `WorkspaceModeTests`; live-verified across `1440×930`, `1100×760`, and `900×650` ([Inspector](features/inspector.md), [Control channel](features/control-channel.md)) |
 | 52b | Unified resizable 4-tab Studio Drawer: replaced the 2-tab browser, fixed Variations `.sheet` modal (`VariationsSheet`), and stacked bottom `SnapshotStrip` with one drag-resizable left **Studio Drawer** (Presets, Forms, Vary, Pins; `220–480 pt`, remembered width, double-click reset, auto-widening to `336 pt` on `Vary`); grouped built-in presets into **Museum Specimens** and **Macros & Environments**, added right-click **Rename…** (collision-refusing) and **Delete** (confirmation alert + Move to Trash) under **Your Presets** (`PresetLibrary` + `PresetsMenu`), moved the live camera-safe 3×3 Variations grid (`StudioVaryView`) and session bookmarks (`StudioPinsView`, count badge, `Mix Last 2`, `To Timeline`) beside the canvas, extended `--control` (`browser on\|off [presets\|forms\|vary\|pins]` with `symmetries` alias, `variations open\|close`), added unit tests, and live-verified across all four tabs and `1440×930`, `1100×760`, and `900×650` ([Visual hunting studio](features/studio.md), [Files and presets](features/files-and-presets.md), [Control channel](features/control-channel.md)) |
 | 52c | Live-lit `LightBall`, Darkroom Inspector polish, quick chips & `window.jpg` retake: pure-Swift live spherical shading (`LightBall.Shading`) reflecting active directional lights, headlight fill, sky tint, and **Solo** with zero Metal imports or drag-rate `@Observable` writes; explicit **Front \| Rim** toggle (`setLightSide`) under the ball keeping double-click-to-flip; collapsible **Angles** disclosure (`LightAnglesDisclosure`) with compact degree readout in its header that auto-opens whenever either angle is animated (and reveals animated angle rows directly under Show Only Animated Settings); Darkroom segmented pill tab bar (`Shape \| Surface \| Light \| Camera`), refined section headings, framed `Mutate` strip, and bordered `SliderBar` tracks; 6 one-click **Material** quick chips (`Chalk`, `Satin`, `Stone`, `Glazed`, `Gold`, `Copper`, with `Material.matches(_:)`) beside **More finishes…**; 4 camera-relative **Lighting Mood** chips (`Pure Black`, `Charcoal`, `Rim Lit`, `Golden Hour` in `LightingMood.swift`) above **Warm / Neutral / Cool**; modernized `scripts/window-picture.sh` (`--control`) and retaken `1440 × 930` Darkroom `docs/images/window.jpg`; added `LightBallTests`, `MaterialPresetTests`, and `LightingMoodTests` cases and live-verified across all four tabs, Darkroom/System appearance, and `1440×930`, `1100×760`, and `900×650` ([Lights](features/lights.md), [Surface](features/surface.md), [Inspector](features/inspector.md)) |
+| Studio thumbnails | Retina thumbnail fidelity & progressive `4 → 16` rendering: optional `FrameUniforms.detailHeight` (offset 44, stride 48; default `0` keeps normal renders bit-identical) with unified `224 × 168`, `detailHeight = 1440`, and draft-first `4 → 16` raw-sample progressive rendering across all four Studio Drawer tabs (~0.34 s for all 14 preset drafts on M4 Max, quiet background refinement to `16`, ~753 KB shared scratch textures, LRU draft eviction) ([Visual hunting studio](features/studio.md)) |
+| Sample defaults | Sane sample defaults, caps & persisted viewport target: lowered viewport default to `32` (`UserDefaults`-remembered across launches, choices `16…1024`), lowered final still default to `128` (`32…2048`), trimmed video choices to `8…512` (default `32`), based on 1:1 `1280 × 800` crop comparisons ([Rendering](features/rendering.md), [Final render](features/final-render.md)) |
+| Bug | Live user-presets Finder sync & resilient Delete/Rename: added `PresetFolderWatcher` (`O_EVTONLY` `DispatchSource` on `PresetLibrary.userFolder`, zero polling) so presets added, renamed, or deleted in Finder update the Studio Drawer and Presets menu immediately; `deleteUserPreset` refreshes silently on `.notFound` and `renameUserPreset` refreshes on error so ghost tiles never linger ([Files and presets](features/files-and-presets.md), [Visual hunting studio](features/studio.md)) |
 
 ## Batch-end checks
 
@@ -194,111 +197,50 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 ---
 
-## Upcoming steps (Steps 48–51 → `v2.0`)
+## Upcoming steps (owner, 2026-12-18)
 
-### Step 48 — Cleanup, bug fixes & license hygiene
-Clear every real Priority 1 bug and top responsiveness/power win from the 2026-12-15 review (full
-checklist in `docs/bugs.md`):
-- **License hygiene:** remove the 4 third-party Shadertoy GLSL files from `reference/shadertoy/`
-  and keep only the URL and notes in `reference/shadertoy/README.md`.
-- **Shader & GPU safety:** `sphereFold` float32 overflow bailout (`DistanceEstimate.h`); finite
-  half-float clamp before MetalFX and OpenEXR (`Denoiser.swift`, `Present.metal`, `FinalImage.swift`);
-  `NaN`/divide-by-zero guards in `surfaceNormal()`, `Guides.h`, and `Renderer+SurfaceProbe.swift`;
-  check `commandBuffer.status == .error` in `ViewportRenderer` and probes; start `FinalRender`
-  `jobPixels` at 1 tile to avoid first-job GPU watchdog timeouts.
-- **Swift lifecycle & test isolation:** autosave quit-cancellation race (`AppState+Autosave.swift`);
-  `MovieWriter` async-failure hang & Stop-during-check/cleanup (`MovieWriter.swift`, `VideoRender.swift`);
-  `AppState+FinalRender.swift` retry-save race & stale `unsavedFinalRender`; `NumberField` commit
-  races on Render dialogs & slider drags; `Comparable.clamped(to:)` `NaN` handling; inject
-  `UserDefaults` into `AppState` so tests don't leak real macOS preferences; remove `Task.sleep`
-  and fixed temp dirs in tests.
-- **Responsiveness & idle power:** pause `MTKView` when converged (stop 120 Hz idle wakeup); fix
-  launch pipeline prewarm mismatch and duplicate background compile (`Renderer.swift`); defer
-  `KeyChangeCache` JSON diffing during slider drags.
-- **Portable push guard (optional):** move the `build/tests-passed` push check into a standard git
-  `pre-push` hook so it enforces itself in both Antigravity and Claude Code.
+### 1. Release `v2.1` — Ship Darkroom UI (Step 52) & Studio polish
+Lock in the completed Step 52 Darkroom shell, unified 4-tab Studio Drawer, live-lit `LightBall`, progressive `4 → 16` Retina thumbnails, sane sample defaults (`32` remembered viewport / `128` final), and live Finder preset sync before starting new shader work:
+- **Live hand checks:** finish and record the remaining Step 52 and Studio checks in `docs/hand-checks.md` onto their feature pages (`docs/features/lights.md`, `docs/features/inspector.md`, `docs/features/studio.md`).
+- **Optional pre-release housekeeping:** set `ENABLE_HARDENED_RUNTIME = YES` directly in the Release build configuration (`docs/tweaks.md`) and skip `startAutosaving` under Xcode test-host runs (`XCTestConfigurationFilePath`) so long test runs never leave a crash-backup alert for the next run.
+- **Verify, tag & publish:** run `scripts/test.sh`, `python3 scripts/check-tests.py`, `python3 scripts/check-docs.py`, and an optional Metal validation run (`docs/howto.md`), tag `main` as `v2.1`, and build/notarize/upload via `scripts/release.sh` (`docs/features/releases.md`).
 
-**Done when:** all `docs/bugs.md` Step 48 items are fixed with regression tests, `scripts/test.sh`
-and `scripts/check-docs.py` pass, and existing reference/gallery renders are unchanged.
-
-### Step 49 — Per-plane fold offsets & solid shape morphs
-- **Per-plane fold offsets:** add a distance offset per fold plane in `DistanceEstimate.h` and the
-  model/inspector (`p -= 2 * min(0, dot(p, n) - offset) * n`), unlocking wide hollow symmetrical
-  frames, wispy outer filigree webs, skeletal cages, and radiating coral/crater fields.
-- **Non-vanishing shape morphs:** fix Mixer and Timeline crossfades between different fold-plane
-  sets (match planes by nearest normal rather than list order, and blend plane offsets cleanly) so
-  morph loops stay solid instead of collapsing at 50%.
-- **Optional 47b wrap-up:** true Mandelbox mode (`+ c` per iteration) and negative scale only if
-  quick sheets show they add shapes that plane offsets + box/sphere folds don't already cover.
-
-**Done when:** fold planes offset cleanly with safe distance estimates (`SafeDistanceTests`),
-existing scenes/presets render identically at offset 0, and morphing between built-in symmetries
-stays solid throughout the crossfade.
-
-### Step 50 — Structural coloring & emissive surface light
-- **Emissive surface colors:** add an Emission brightness control per fold-plane color and gradient
-  stop so crevices and cores emit real path-traced light onto surrounding matte surfaces—and animate
-  smoothly across Mixer/Timeline morphs.
-- **Structural gradient sources:** expose additional gradient drivers beyond `history.orbit`—at
-  minimum **cavity-to-tip** (`history.trap`) and **crease / fold-plane proximity** (for crisp
-  symmetry veins), plus optional soft blending between fold-plane colors.
-
-**Done when:** glowing cavities cast real bounce light without breaking energy conservation on
-non-emissive scenes (`FurnaceTests`), crease-vein and tip gradients work cleanly in both viewport
-and final renders, and all existing presets stay unchanged.
-
-### Step 51 — Visual hunting studio & macro/mineral presets
-- **Background thumbnail renderer:** ~112 px, ~12 samples on a background queue, never stalling
-  viewport orbiting.
-- **Visual Preset & Symmetry browser:** pick shapes and presets by rendered picture instead of math
-  names.
-- **3×3 Variations grid + Scoped Mutate:** click once to see 8 gentle mutations around the current
-  scene (keeping lighting & framing intact) and steer visually; add per-tab Mutate buttons (Shape /
-  Surface / Light) with Gentle/Medium/Wild strength.
-- **Pin Snapshot strip (`⌘B`) & Shuffle B:** one-keystroke visual breadcrumbs to bookmark happy
-  accidents, jump back anytime, or drop any two snapshots into Mixer A/B or the Timeline; add a
-  Shuffle B button beside the crossfader.
-- **UX smoothing:** auto-pause playback when touching an inspector slider; add a `?`
-  shortcuts/gestures popover.
-- **Curated preset overhaul (owner, 2026-12-15):**
-  - *Cut 6 weak/redundant presets:* Megastructure, Box Dust, Carved Cube, Twisted Tetrahedron,
-    Sierpinski Tetrahedron, Fractal Football.
-  - *Salvage & restage 5:* Coral → **Brain Coral** (macro), Lichen → **Mossy Tangle** (dark rim-lit
-    macro), Cathedral → **Cathedral Vault** (low dramatic angle), Sierpinski Icosahedron →
-    **Travertine** (mineral lighting), Sandstone → **Redrock Strata** (real ochre/terracotta mineral
-    gradient, drop primary colors).
-  - *Refine 2 geometric anchors:* **Fractal Dodecahedron** (toned-down mineral/ceramic palette +
-    studio backdrop) and **Sierpinski Octahedron** (pure black specimen lighting).
-  - *Add 7 new showcase presets (chosen from contact sheets, not guessed):* **Ivory Radiolarian**
-    (Step 49 plane offsets, chalk on black), **Obsidian Geode** (Step 49/50 offsets + ember emissive
-    core), **Kintsugi Basalt** (matte slate + per-color gold/copper crease veins), **Fossil
-    Reliquary** (Step 47a box/sphere folds), **Glazed Celadon** (Step 32 clear coat), **Tidal
-    Monolith** (Ground + rippled mirror water), and **Bioluminescent Cavern** (interior emissive
-    chamber).
-  - *Morph compatibility rule:* keep the 5–6 museum-specimen presets at matching centered framing,
-    scale, and studio backdrop so Mixer / Shuffle B crossfades stay smooth.
-
-**Done when:** you can discover new shapes, pin favorites, and assemble a smooth morph loop by eye
-without touching raw fold-plane math; every action is undoable and tests pass.
-
-### Step 52 — Darkroom UI overhaul (`52a`–`52c` done)
-100 % native SwiftUI + AppKit bridges, zero third-party packages:
-- **52a (done):** Darkroom default chrome (with View → Follow System Appearance), `Explore | Edit | Animate` workspace modes, collapsed Viewport Quality popover, floating canvas HUD (`Move` + `Pin` + compact status), decoupled responsive Mixer (`⌥⌘M`) and Timeline (`⌃⌘T`) bars, compact-window (`< 1050 pt`) Studio↔Inspector mutual exclusion, and `--control` extensions.
-- **52b (done):** Unified, resizable 4-tab docked left **Studio Drawer** (`Presets | Forms | Vary | Pins`) replacing the fixed Variations `.sheet` modal and stacked bottom `SnapshotStrip`, auto-widening comfortably (`336 pt`) for the live 3×3 `Vary` grid beside the canvas, with Museum Specimens / Macros & Environments grouping and right-click **Rename…** (collision-refusing) and **Delete** (confirmation + Move to Trash) under **Your Presets** (owner, 2026-12-17).
-- **52c (done):** Live-lit `LightBall` reflecting active lights + explicit **Front / Rim** toggle (keeping double-click-to-flip) + collapsible **Angles** disclosure (auto-opened whenever either angle is animated, and revealing animated angle rows directly under "Show Only Animated Settings"), Darkroom Inspector pill tabs/headings/sliders, compact Material Finish / Lighting Mood quick chips, modernized `scripts/window-picture.sh`, and retaken `docs/images/window.jpg`.
-
-**Done when:** every studio workflow runs non-modally beside the live canvas, default and compact windows (`1440×930`, `1100×760`, `900×650`) stay clean and unclipped, and all tests and live `--control` captures pass.
+**Done when:** `v2.1` is tagged, notarized, published on GitHub Releases, and spot-checked as a quarantined download.
 
 ---
 
-## Optional backlog (only if missed later)
-- **Smooth folding** (1 slider rounding sharp mirror creases into soft organic stone/coral).
-- **Slice & Sphere Cutout** (flat cutting plane or spherical cavity to open hollow geodes on demand).
-- **4D KIFS slice animations** (smooth continuous morphs via 4D rotation).
-- **2D XY exploration pad** (drag two linked parameters simultaneously).
-- **Fly camera (WASD)** (for flying inside crevices and caverns).
-- **Double-float deep zoom (~10⁻¹²)** (old Batch 7 — only if the ~10⁻⁵ float zoom wall gets in the
-  way of making pictures; research stays in `docs/research/deep-zoom-precision.md`).
+### 2. Step 53 — Smooth folding (`v2.2` part 1)
+Unlock soft, organic bone, coral, melted mineral, and eroded-stone forms across every existing preset without changing the formula family:
+- **Smooth mirror creases (`DistanceEstimate.h`):** add a single **Smoothness** slider (`ε` in a smooth fold such as `sqrt(x² + ε²)` or smooth-max mirror, default `0`) so sharp planar mirror folds round smoothly into organic curves while `0` keeps every existing render bit-identical.
+- **Model, Inspector & animation:** add to `Fractal`, `Fractal.Section`, `TrackSetting`, `SettingName`, `Blend` (smooth Mixer/Timeline morphs), and `InspectorBars` (range/curve chosen on `RangeSheets`), with `SafeDistanceTests`, `SettingReachesGPUTests`, `EverySettingTests`, and `BuiltInPresetTests` green.
+
+**Done when:** Smoothness rounds fold creases smoothly without marching holes (`SafeDistanceTests`), `0` leaves every reference/gallery picture bit-identical, and Mixer/Timeline morphs blend cleanly between sharp and smooth shapes.
+
+---
+
+### 3. Step 54 — Geode cutout: Slice & Sphere Cut (`v2.2` part 2)
+Crack open any solid fractal on demand to reveal glowing emissive interior chambers:
+- **Distance-field cutout (`DistanceEstimate.h` / `Placement.h`):** add an optional flat cutting plane (**Slice**) or spherical cavity scoop (**Sphere Cutout**) applied to the final distance estimate (`max(d, cut)`), keeping the fold stack and shading untouched and `off` bit-identical with zero overhead.
+- **Model, Inspector & presets:** clean undoable controls on the Shape tab, smooth Mixer/Timeline transitions, safe distance and framing/probe behavior (`SafeDistanceTests`, `CameraProbeTests`), and optional 1–2 showcase geode presets chosen on render sheets.
+
+**Done when:** any specimen can be sliced open cleanly to expose lit/emissive interiors with safe ray marching, full undo/blend/file support, and zero regressions to existing presets.
+
+---
+
+### 4. Step 55 — 4D KIFS slice animations (`v2.2` part 3 or `v2.3`)
+Add continuous, non-collapsing inside-out morph loops for video and animation:
+- **4th coordinate & 4D rotation (`DistanceEstimate.h`):** extend the KIFS fold stack with a 4th coordinate (`w`) and 4D rotation plane(s) taking a 3D slice, so animating one angle unfolds structures continuously without losing symmetry.
+- **Zero cost when unused:** keep 3D scenes bit-identical and measure whether 4D warrants a function constant (`docs/howto.md`, "Adding a function constant") before adding one.
+
+**Done when:** animating the 4D slice angle produces smooth, hole-free morph loops on GPU and video export while standard 3D scenes stay bit-identical and equally fast.
+
+---
+
+## Optional / lower-priority backlog (only if missed later)
+- **Fly camera (WASD):** only if deep interior presets like `Bioluminescent Cavern` feel cramped with orbit, Shift-pan, scroll-toward-pointer, and `Get Out`.
+- **2D XY exploration pad:** drag two linked parameters simultaneously (lower priority now that the docked 3×3 **Vary** grid paints fast progressively).
+- **Double-float deep zoom (~10⁻¹²):** only if the ~10⁻⁵ float zoom wall gets in the way of making pictures (research stays in `docs/research/deep-zoom-precision.md`).
+- **Low-urgency housekeeping (`docs/tweaks.md`):** Swift Testing hygiene (`#require`, `== false`, `.model`/`.gpu` `@Tag`s), framing/probe/Mixer tooltip UX nits, and safe `DebugViewAlbedo`/`DebugViewMotion`/`strongestPlane` shader cleanups.
 
 ## Dropped from the plan (owner, 2026-12-15)
 - **Mandelbulb** (second formula family — narrow visual fit for the target aesthetic).

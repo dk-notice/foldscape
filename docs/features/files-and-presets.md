@@ -39,10 +39,11 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   without asking. Saved presets are listed below the built-in ones in the Presets menu and under
   **Your Presets** in the Studio Drawer, where right-clicking a user preset offers **Rename…**
   (refuses name collisions with an alert, leaving both presets untouched) and **Delete** (asks to
-  confirm, then moves the file to the Trash). **Show Presets Folder** shows
-  `~/Library/Application Support/Foldscape/Presets/` selected in Finder, making it if needed; presets
-  added, renamed, or deleted there in Finder sync live (via `PresetFolderWatcher`, plus on app
-  activation), and deleting an already-removed preset refreshes cleanly without error.
+  confirm, then moves the file to the Trash). **Show Presets Folder** opens
+  `~/Library/Application Support/Foldscape/Presets/` directly in Finder (making it if needed) so
+  your `.json` preset files are visible right away; presets added, renamed, or deleted there in
+  Finder sync live (via `PresetFolderWatcher`, plus on app activation), and deleting an
+  already-removed preset refreshes cleanly without error.
 - **Edit → Undo (⌘Z) / Redo (⇧⌘Z)** name what they undo ("Undo Change Scale"). One slider drag, one
   typed value, one click, one Reset, one preset or one Open is one step. The camera is never undone:
   not its moves in the picture, its rows in the Camera tab, or its Reset. The one exception is
@@ -179,8 +180,9 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   renaming a user preset cleans slashes, allows case-only renames, handles Finder-created trailing-dot
   names, and refuses collisions without touching either file; deleting a user preset moves the file
   to the Trash and removes it from the library; externally added or removed presets sync live via
-  `PresetFolderWatcher`, and deleting or renaming an already-removed preset refreshes `userPresets`
-  cleanly so no stale tile lingers.
+  `PresetFolderWatcher`, deleting or renaming an already-removed preset refreshes `userPresets`
+  cleanly so no stale tile lingers, and rename/delete work even when `userFolder` has no trailing
+  slash.
 - `UndoTests`: a whole slider drag, a symmetry pick, a color drag, a light drag, a gradient set, a lens
   or post drag is one step; each typed value is its own; undo leaves the camera alone; a drag that
   ends where it started adds no step; loading a scene undoes shape and file, also outside an event.

@@ -444,4 +444,25 @@ struct PresetLibraryTests {
         }
         #expect(state.userPresets.map(\.name) == ["Finder Added"])
     }
+
+    /// Regression test (2026-12-18): `URL.deletingLastPathComponent()` appends a trailing slash,
+    /// so `existingUserPresetURL` must still match when `userFolder` was created without one
+    /// (as `PresetLibrary.standard` was before setting `.isDirectory`).
+    @Test func renameAndDeleteWorkWhenUserFolderURLHasNoTrailingSlash() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let userPath = folder.appending(path: "user").path
+        let noSlashFolder = URL(filePath: userPath, directoryHint: .notDirectory)
+        #expect(!noSlashFolder.absoluteString.hasSuffix("/"))
+        let fixedLibrary = PresetLibrary(builtInFolder: folder.appending(path: "builtIn"), userFolder: noSlashFolder)
+
+        try fixedLibrary.saveUserPreset(SceneModelTests.edited, named: "Test Look")
+        let renamed = try fixedLibrary.renameUserPreset(named: "Test Look", to: "Renamed Look")
+        #expect(renamed == "Renamed Look")
+        #expect(fixedLibrary.userPresets().map(\.name) == ["Renamed Look"])
+
+        let trashed = try fixedLibrary.deleteUserPreset(named: "Renamed Look")
+        defer { if let trashed { try? FileManager.default.removeItem(at: trashed) } }
+        #expect(fixedLibrary.userPresets().isEmpty)
+        #expect(PresetLibrary.standard.userFolder.hasDirectoryPath)
+    }
 }

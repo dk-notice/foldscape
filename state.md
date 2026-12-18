@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Roadmap updated in `docs/plan.md`: `v2.1` release → Step 53 Smooth folding → Step 54 Geode cutout → Step 55 4D KIFS slices)
+Updated: 2026-12-18 (Fixed user-preset Rename/Delete URL trailing-slash bug, Show Presets Folder opening inside Presets/, and full-tile context menu)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -30,11 +30,14 @@ Keeping it short without losing anything:
 - **Variations & Mutate Shape camera-safety + visibility fixed** (`57bb1e0`, `94f4e91`): 16 × 12 GPU
   `.focusProbe` check rejects both inside-solid (red) and vanished/out-of-frame (blank/black) shape
   mutations before falling back to `getOut` / `frameShape` (`docs/features/studio.md`).
-- **Live user-presets sync & stale-preset Delete/Rename fix (2026-12-18):** added
-  `PresetFolderWatcher` (`O_EVTONLY` `DispatchSource` on `PresetLibrary.userFolder`, zero polling)
-  so presets added, renamed, or deleted in Finder update the Studio Drawer and Presets menu live;
-  made `AppState.deleteUserPreset` refresh silently on `.notFound` and `renameUserPreset` refresh on
-  error so ghost tiles never linger (`docs/features/files-and-presets.md`, `docs/features/studio.md`).
+- **User presets Rename/Delete, Show Folder & live Finder sync fixed (2026-12-18):** fixed
+  `PresetLibrary.existingUserPresetURL` comparing `.standardizedFileURL.path` (instead of trailing-slash-sensitive
+  `URL == URL` that blocked all live Rename/Delete on `PresetLibrary.standard`), changed
+  `PresetsMenu.showFolder()` to `NSWorkspace.shared.open(folder)` so Finder opens inside `Presets/`,
+  moved `.contextMenu` onto the full preset tile, added `PresetFolderWatcher` (`O_EVTONLY`
+  `DispatchSource` on `PresetLibrary.userFolder`, zero polling) for live Finder sync, and made
+  `AppState.deleteUserPreset` / `renameUserPreset` refresh cleanly on missing files
+  (`docs/features/files-and-presets.md`, `docs/features/studio.md`).
 - **Sane sample defaults, caps & persisted viewport target (owner, 2026-12-18):** lowered the
   viewport default from `256` to `32` (`UserDefaults`-remembered across launches, choices
   `16…1024`), lowered final still renders from `256` to `128` (`32…2048`), and trimmed video choices

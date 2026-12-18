@@ -20,7 +20,7 @@ nonisolated struct PresetLibrary {
 
     static let standard = PresetLibrary(
         builtInFolder: Bundle.main.resourceURL!,
-        userFolder: URL.applicationSupportDirectory.appending(path: "Foldscape/Presets"))
+        userFolder: URL.applicationSupportDirectory.appending(path: "Foldscape/Presets", directoryHint: .isDirectory))
 
     /// Built-in presets carry this suffix (`Sandstone.preset.json`), which keeps them apart
     /// from any other JSON in the app's resources.
@@ -119,7 +119,7 @@ nonisolated struct PresetLibrary {
             throw LibraryError.notFound(name)
         }
         let url = userFolder.appending(component: name + ".json")
-        guard url.deletingLastPathComponent().standardizedFileURL == userFolder.standardizedFileURL,
+        guard url.deletingLastPathComponent().standardizedFileURL.path == userFolder.standardizedFileURL.path,
               FileManager.default.fileExists(atPath: url.path) else {
             throw LibraryError.notFound(name)
         }

@@ -32,7 +32,29 @@ extension AppState {
     /// The file's name for the window title and questions: "Untitled" before it's saved.
     var displayName: String { fileURL?.deletingPathExtension().lastPathComponent ?? "Untitled" }
 
-    // MARK: Open
+    // MARK: New & Open
+
+    /// Resets the workspace to a fresh default scene; asks "Save changes?" first. File → New Scene (⌘N).
+    func newSceneAfterAsking() {
+        guard confirmDiscardingChanges() else { return }
+        resetToNewScene()
+    }
+
+    /// Resets the scene, camera, mixer, timeline, file link, pinned snapshots, and transient
+    /// viewing modes back to a clean default `Untitled` workspace without closing the window.
+    func resetToNewScene() {
+        load(SceneModel(), mixer: Mixer(), timeline: Timeline(), from: nil,
+             actionName: "New Scene", countsAsSaved: true)
+        snapshots = []
+        nextSnapshotNumber = 1
+        selectedRow = .allKeys
+        showsOnlyAnimated = false
+        moveTarget = .camera
+        selectedLight = .sun
+        solosLight = false
+        debugView = .shaded
+        closeVariations()
+    }
 
     /// Asks where, then opens; "Save changes?" first. File → Open….
     func openWithPanel() {

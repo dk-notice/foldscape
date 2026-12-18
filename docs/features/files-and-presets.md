@@ -19,13 +19,16 @@ Four of the built-in presets, each as it opens (its own camera). All 14 are in t
 Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#edit) and
 [Presets](../controls.md#presets).
 
+- **File → New Scene (⌘N)** resets the entire workspace (scene, camera, mixer, timeline, pinned
+  snapshots, and transient modes such as Move, Solo, and debug view) back to a clean default
+  `Untitled` scene without closing the window, asking "Save changes?" first if needed.
 - **File → Save (⌘S) / Save As… (⇧⌘S)** writes the scene, camera included, with the mixer and the
   timeline. **Open… (⌘O)** opens a `.foldscape` file, an older `.json` scene, or a PNG or HEIC
   [final render](final-render.md) made by Foldscape: a picture's scene replaces A as a preset does,
   keeping the mixer's B and the timeline, and Save then asks where to save. **Open Recent** lists
   recent scenes, also in the Dock icon's menu. Double-clicking a `.foldscape` file in Finder opens it
   in Foldscape's one window.
-- **Unsaved changes** put a dot in the window's close button. Open, Open Recent, a Finder open,
+- **Unsaved changes** put a dot in the window's close button. New Scene, Open, Open Recent, a Finder open,
   closing the window and Quit then ask `Do you want to save the changes to “Name”?` with **Save**,
   Cancel and Don't Save. (While a final render or video runs, the window can't be closed; Quit asks
   about the render first.) Undoing back to the saved scene clears the dot. Moving the timeline's
@@ -188,7 +191,9 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   ends where it started adds no step; loading a scene undoes shape and file, also outside an event.
 - `UnsavedChangesTests`: starts saved; edit then undo is saved again; a camera move (including a
   pending mouse-wheel move, which commits before saving) and the mixer
-  count; saving and opening a file mark it saved; a preset counts as saved only over a saved scene.
+  count; saving and opening a file mark it saved; a preset counts as saved only over a saved scene;
+  `File → New Scene` resets the document, camera, pins, and transient viewing modes back to a clean
+  `Untitled` state while remaining undoable.
 - `AutosaveTests`: nothing written with nothing unsaved; unsaved changes written, an unchanged scene
   not again; saving removes the backup at once, undoing back to the file at the next tick; cancelling
   the autosave loop during a clean quit doesn't recreate a removed backup; restore

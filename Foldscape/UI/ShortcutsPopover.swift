@@ -54,6 +54,7 @@ struct ShortcutsPopover: View {
                             ("⌥⌘K / ⌥⌘⌫", "Add Key / Delete Key"),
                             ("⌘[ / ⌘]", "Previous / Next Key"),
                             ("⌥⌘←", "Go to Start"),
+                            ("⌘N", "New scene (reset workspace)"),
                             ("⌘R / ⇧⌘R", "Render Final Image / Video"),
                         ])
                     }

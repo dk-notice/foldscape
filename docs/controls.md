@@ -82,6 +82,7 @@ close button while there are unsaved changes.
 
 | Command | Key | What it does |
 |---|---|---|
+| New Scene | ⌘N | Reset the entire workspace (scene, camera, mixer, timeline, pins, and transient modes like Move/Solo/debug view) back to a clean Untitled default scene without closing the window. Asks to save unsaved changes first; Undo still steps back if pressed by mistake. |
 | Open… | ⌘O | Open a `.foldscape` scene (or an older `.json` one), or a PNG or HEIC final render made by Foldscape (its scene is inside). Asks to save unsaved changes first. A render's scene loads like a preset: it replaces A (or, with a timeline, goes where an edit at the cursor goes), keeps B and the timeline, and Save then asks where to save. |
 | Open Recent | | Recent scenes; Clear Menu empties the list. |
 | (in Finder or the Dock) | | Double-clicking a `.foldscape` file, dropping one on the Dock icon or picking one from the Dock's recent list opens it in the window, after "Save changes?". |

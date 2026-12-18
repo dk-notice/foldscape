@@ -1,16 +1,19 @@
 import AppKit
 import SwiftUI
 
-/// File → Open… (⌘O), Open Recent, Save (⌘S), Save As… (⇧⌘S), Render Final Image… (⌘R), with the
-/// standard Mac dialogs. The work is in `AppState+Files`: scenes are `.foldscape` files (JSON,
-/// `SceneFile`); Open also takes older `.json` scenes and Foldscape PNG or HEIC pictures. Save writes
-/// to the file the scene came from, or asks where (a new scene, one from a preset or a picture).
-/// Opening over unsaved changes asks "Save changes?" first.
+/// File → New Scene (⌘N), Open… (⌘O), Open Recent, Save (⌘S), Save As… (⇧⌘S), Render Final
+/// Image… (⌘R), with the standard Mac dialogs. The work is in `AppState+Files`: scenes are
+/// `.foldscape` files (JSON, `SceneFile`); Open also takes older `.json` scenes and Foldscape PNG
+/// or HEIC pictures. Save writes to the file the scene came from, or asks where (a new scene, one
+/// from a preset or a picture). New Scene and Opening over unsaved changes ask "Save changes?" first.
 struct FileMenu: Commands {
     let state: AppState
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
+            Button("New Scene") { Self.afterEditing { state.newSceneAfterAsking() } }
+                .keyboardShortcut("n")
+            Divider()
             Button("Open…") { Self.afterEditing { state.openWithPanel() } }
                 .keyboardShortcut("o")
             // Read here, so the menu rebuilds when the list changes.

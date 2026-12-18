@@ -88,4 +88,45 @@ struct UnsavedChangesTests {
         let saved = try SceneFile.scene(from: Data(contentsOf: file))
         #expect(saved.camera.distance == OrbitCamera().distance * 0.5)
     }
+
+    /// File → New Scene resets the scene, camera, mixer, timeline, file link, pinned snapshots,
+    /// and transient viewing modes back to a clean default Untitled state (and stays undoable).
+    @Test func newSceneResetsDocumentWorkspaceAndMarksClean() {
+        state.fileURL = URL(filePath: "/tmp/Old.foldscape")
+        state.markSaved()
+        editScale()
+        state.scene.camera.yaw = 90
+        state.fillMixerB(named: "Other", from: SceneModelTests.edited, actionName: "Fill B")
+        state.setMixer(Mixer(b: state.mixer.b, amount: 0.5), actionName: "Mix")
+        state.addKey()
+        state.currentTime = 2
+        state.pinSnapshot()
+        state.moveTarget = .light
+        state.debugView = .normals
+        state.solosLight = true
+        state.showsOnlyAnimated = true
+
+        state.resetToNewScene()
+
+        #expect(state.scene == SceneModel())
+        #expect(state.mixer == Mixer())
+        #expect(state.timeline == Timeline())
+        #expect(state.currentTime == 0)
+        #expect(state.fileURL == nil)
+        #expect(state.displayName == "Untitled")
+        #expect(state.hasUnsavedChanges == false)
+        #expect(state.snapshots.isEmpty)
+        #expect(state.moveTarget == .camera)
+        #expect(state.debugView == .shaded)
+        #expect(state.solosLight == false)
+        #expect(state.showsOnlyAnimated == false)
+        #expect(state.selectedLight == .sun)
+        #expect(state.selectedRow == .allKeys)
+
+        // Accidental New Scene can still be undone back to the prior document and file URL.
+        undoManager.undo()
+        #expect(state.scene.fractal.scale == 2.5)
+        #expect(state.fileURL == URL(filePath: "/tmp/Old.foldscape"))
+        #expect(state.timeline.isEmpty == false)
+    }
 }

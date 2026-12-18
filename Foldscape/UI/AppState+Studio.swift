@@ -12,31 +12,48 @@ extension AppState {
     }
 
     /// Mutates one scope (Shape, Surface, or Light) at the chosen strength as one undo step.
-    /// For `.shape`, when the renderer's probe is wired, re-rolls so the mutated fractal neither
-    /// engulfs the camera nor vanishes out of view (falling back to `getOut` / `frameShape` only
-    /// as a last resort).
+    /// When the renderer's GPU probe is wired, re-rolls candidates that engulf the camera (red),
+    /// vanish at Retina detail, or extinguish the rendered frame to near-black (falling back to
+    /// `getOut` / `frameShape` on Shape only as a last resort).
     func mutate(_ scope: Mutation.Scope, strength: Mutation.Strength? = nil, seed: UInt64? = nil) {
         // Pause first so `scene` reads the frame currently shown on screen rather than the old cursor.
         pause()
         let strength = strength ?? mutationStrength
         let nextSeed = seed ?? nextStudioSeed()
-        if scope == .shape, let resolveShapeMutation {
+        let base = scene
+        let resolver: (() async -> SceneModel?)? = {
+            if scope == .shape, let resolveShapeMutation {
+                return { await resolveShapeMutation(base, strength, nextSeed) }
+            }
+            if let resolveMutation {
+                return { await resolveMutation(scope, base, strength, nextSeed) }
+            }
+            return nil
+        }()
+        if let resolver {
             cancelShapeMutation()
-            let base = scene
             let baseTime = currentTime
             let baseFile = fileURL
             shapeMutationTask = Task {
-                guard let safe = await resolveShapeMutation(base, strength, nextSeed), !Task.isCancelled else {
+                guard let safe = await resolver(), !Task.isCancelled else {
                     return
                 }
                 guard !isPlaying, !isEditingDrag, fileURL == baseFile,
-                      Timeline.isSameMoment(currentTime, baseTime),
-                      scene.fractal == base.fractal, scene.placement == base.placement,
-                      scene.camera == base.camera, scene.lens == base.lens else { return }
-                applyMutatedScene(safe, scope: .shape, actionName: scope.actionName)
+                      Timeline.isSameMoment(currentTime, baseTime) else { return }
+                switch scope {
+                case .shape:
+                    guard scene.fractal == base.fractal, scene.placement == base.placement,
+                          scene.camera == base.camera, scene.lens == base.lens else { return }
+                case .surface:
+                    guard scene.material == base.material, scene.fractal == base.fractal else { return }
+                case .light:
+                    guard scene.lighting == base.lighting, scene.fractal == base.fractal else { return }
+                }
+                applyMutatedScene(safe, scope: scope, actionName: scope.actionName)
             }
             return
         }
+        cancelShapeMutation()
         let mutated = Mutation.apply(scope, strength: strength, to: scene, seed: nextSeed)
         applyMutatedScene(mutated, scope: scope, actionName: scope.actionName)
     }

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Independent `Studio | Mix | Edit | Animate` toolbar toggles + collapsible bottom Pins strip)
+Updated: 2026-12-18 (Retina-detail & shaded-brightness probing for Mutate & Vary across all scopes)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -27,9 +27,13 @@ Keeping it short without losing anything:
   (48), per-plane fold offsets & solid symmetry morphs (49), structural coloring & emissive surface
   light (50), visual hunting studio (51a), and the 14-preset macro/mineral/specimen overhaul +
   `v2.0` batch-end checks (51b).
-- **Variations & Mutate Shape camera-safety + visibility fixed** (`57bb1e0`, `94f4e91`): 16 × 12 GPU
-  `.focusProbe` check rejects both inside-solid (red) and vanished/out-of-frame (blank/black) shape
-  mutations before falling back to `getOut` / `frameShape` (`docs/features/studio.md`).
+- **Mutate & Vary black/red-screen prevention across Shape, Surface, and Light (2026-12-18):**
+  upgraded `Renderer+CameraProbes` so shape probes run at Retina detail (`detailHeight = 1440`),
+  expanded DoF lens-disc probing to 12 points (cardinal + diagonal + mid-disc), added a fast
+  16 × 12 4-sample presented shaded-brightness probe (`probeShadedBrightness`) guarding Shape,
+  Surface, and Light mutations and 3×3 Variations (`safeMutation` / `safeVariations`), kept
+  dark-sky sole-sun elevations above `5°` in `Mutation.mutateLighting`, and eliminated the
+  unprobed `startedInside` fallback in `safeShapeVariations` (`docs/features/studio.md`).
 - **Independent 4-pill toolbar toggles & collapsible bottom Pins strip (owner, 2026-12-18):**
   replaced the radio-style `Explore | Edit | Animate` toolbar picker and left/right sidebar icons
   with one centered 4-pill independent toggle bar (**Studio | Mix | Edit | Animate**; `⌥⌘B`, `⌥⌘M`,

@@ -388,4 +388,58 @@ struct PresetLibraryTests {
         defer { if let trashed { try? FileManager.default.removeItem(at: trashed) } }
         #expect(library.userPresets().map(\.name) == ["Finder Saved", "Look 1"])
     }
+
+    /// Deleting a preset already removed in Finder refreshes cleanly without throwing, and a failed
+    /// rename on an externally removed preset still drops the ghost tile from `userPresets`.
+    @MainActor
+    @Test func deletingOrRenamingExternallyRemovedPresetRefreshesUserPresets() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try library.saveUserPreset(SceneModelTests.edited, named: "Ghost")
+        let state = AppState(presetLibrary: library, userDefaults: .ephemeral())
+        #expect(state.userPresets.map(\.name) == ["Ghost"])
+
+        // Simulate Finder removing the file while the stale preset is still displayed.
+        try FileManager.default.removeItem(at: library.userFolder.appending(component: "Ghost.json"))
+        try state.deleteUserPreset(named: "Ghost")
+        #expect(state.userPresets.isEmpty)
+
+        // Same scenario for Rename: throws notFound, and clears the stale entry so no ghost remains.
+        try library.saveUserPreset(SceneModel(), named: "Ghost Rename")
+        state.reloadPresets()
+        #expect(state.userPresets.map(\.name) == ["Ghost Rename"])
+        try FileManager.default.removeItem(at: library.userFolder.appending(component: "Ghost Rename.json"))
+        #expect(throws: PresetLibrary.LibraryError.notFound("Ghost Rename")) {
+            try state.renameUserPreset(named: "Ghost Rename", to: "Renamed")
+        }
+        #expect(state.userPresets.isEmpty)
+    }
+
+    /// External Finder edits in the user presets folder update `AppState.userPresets` live via
+    /// `PresetFolderWatcher` without needing to deactivate/reactivate Foldscape.
+    @MainActor
+    @Test func folderWatcherSyncsExternalAdditionsAndDeletionsLive() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let state = AppState(presetLibrary: library, userDefaults: .ephemeral())
+        #expect(state.userPresets.isEmpty)
+
+        // Saving the first preset creates the folder and `reloadPresets()` attaches the watcher.
+        try library.saveUserPreset(SceneModelTests.edited, named: "Live Look")
+        state.reloadPresets()
+        #expect(state.userPresets.map(\.name) == ["Live Look"])
+
+        // External deletion in Finder should clear `userPresets` automatically.
+        try FileManager.default.removeItem(at: library.userFolder.appending(component: "Live Look.json"))
+        for _ in 0..<50 where !state.userPresets.isEmpty {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(state.userPresets.isEmpty)
+
+        // External addition in Finder should appear automatically.
+        let addedURL = library.userFolder.appending(component: "Finder Added.json")
+        try SceneFile.data(for: SceneModel()).write(to: addedURL, options: .atomic)
+        for _ in 0..<50 where state.userPresets.map(\.name) != ["Finder Added"] {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(state.userPresets.map(\.name) == ["Finder Added"])
+    }
 }

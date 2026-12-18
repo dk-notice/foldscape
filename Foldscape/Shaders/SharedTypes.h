@@ -73,6 +73,12 @@ typedef struct {
     // Glow (Model/Glow, step 25b): how far from the shape the glow reaches, as a share of the
     // shape's bounding radius. 0: off, the camera ray adds nothing up (accumulation alpha 0).
     float glowSize;
+    // Reference vertical pixel count for marcher stopping, normals, bounce lift-off, glitter
+    // smoothing, and water-ripple filtering (`pixelAngle`). 0 (every normal render): uses
+    // `resolution.y` untouched so viewport, offscreen, and final renders stay bit-identical.
+    // Above 0 (thumbnails): uses `max(resolution.y, detailHeight)` so small thumbnails march
+    // into fine cavities and creases just like a Retina viewport.
+    float detailHeight;
 } FrameUniforms;
 
 // The tone curves of the post stack (Model/Post.ToneMap, Present.metal).

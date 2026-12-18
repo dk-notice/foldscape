@@ -2,17 +2,20 @@ import CoreGraphics
 import Testing
 @testable import Foldscape
 
-/// Background thumbnail rendering (`ThumbnailRenderer`): produces small non-blank images, caches
-/// repeated requests, cancels queued callers cleanly, and yields while the viewport is busy.
+/// Background thumbnail rendering (`ThumbnailRenderer`): produces Retina-sharp thumbnails that
+/// agree with full-resolution renders on fine/emissive presets, caches repeated requests, cancels
+/// queued callers cleanly, and yields while the viewport is busy.
 @MainActor
 struct ThumbnailRendererTests {
     @Test func rendersDefaultThumbnailAndCachesIt() async throws {
         let thumbs = ThumbnailRenderer(renderer: ReferenceImageTests.renderer)
         let scene = SceneModel()
+        #expect(thumbs.cached(scene: scene) == nil)
         let first = try #require(await thumbs.render(scene: scene))
         #expect(first.width == ThumbnailRenderer.defaultSize.x)
         #expect(first.height == ThumbnailRenderer.defaultSize.y)
         #expect(thumbs.cachedCount == 1)
+        #expect(thumbs.cached(scene: scene) != nil)
 
         // Second identical request hits the cache immediately.
         let second = try #require(await thumbs.render(scene: scene))
@@ -25,6 +28,97 @@ struct ThumbnailRendererTests {
         let third = try #require(await thumbs.render(scene: other))
         #expect(third.width == ThumbnailRenderer.defaultSize.x)
         #expect(thumbs.cachedCount == 2)
+
+        thumbs.clearCache()
+        #expect(thumbs.cachedCount == 0)
+        #expect(thumbs.cached(scene: scene) == nil)
+    }
+
+    /// Bug fix (2026-12-17): thumbnails must march with Retina-scale `detailHeight` so fine
+    /// cavities, filigree, and emissive bounce match a high-resolution render instead of stopping
+    /// early on an inflated outer shell. Compares `ThumbnailRenderer`'s output directly against an
+    /// untouched standard high-resolution render (`896 × 672`, `detailHeight = 0`, shrunk 4×) and
+    /// verifies that it stays far closer than a coarse thumbnail without `detailHeight`.
+    @Test func thumbnailMatchesHighResReferenceOnFineAndEmissivePresets() async throws {
+        let renderer = ReferenceImageTests.renderer
+        let thumbs = ThumbnailRenderer(renderer: renderer)
+        let size = ThumbnailRenderer.defaultSize
+
+        // Obsidian Geode: coarse marching stops outside its glowing ember cavities and turns the
+        // specimen cool grey-blue; Retina detailHeight keeps the warm copper-brown ember look.
+        let geode = try SceneModel.builtInPreset("Obsidian Geode")
+        let geodeThumbImage = try #require(await thumbs.render(scene: geode))
+        let geodeThumb = try #require(PixelImage(image: geodeThumbImage))
+        let geodeHighRes = PixelImage(texture: renderer.renderOffscreen(
+            width: size.x * 4, height: size.y * 4, samples: 64, scene: geode, debugView: .shaded
+        )).shrunk(by: 4)
+        let geodeCoarse = PixelImage(texture: renderer.renderOffscreen(
+            width: size.x, height: size.y, samples: ThumbnailRenderer.defaultSamples,
+            scene: geode, debugView: .shaded, detailHeight: 0
+        ))
+
+        let geodeThumbWarmth = Self.shapeRedMinusBlue(geodeThumb)
+        let geodeRefWarmth = Self.shapeRedMinusBlue(geodeHighRes)
+        let geodeCoarseWarmth = Self.shapeRedMinusBlue(geodeCoarse)
+        #expect(geodeRefWarmth > 15, "High-res Obsidian Geode reference should read warm (R−B = \(geodeRefWarmth))")
+        #expect(geodeThumbWarmth > 15, "Obsidian Geode thumbnail should preserve warm ember glow (R−B = \(geodeThumbWarmth), coarse was \(geodeCoarseWarmth))")
+        #expect(abs(geodeThumbWarmth - geodeRefWarmth) < abs(geodeCoarseWarmth - geodeRefWarmth),
+                "Retina-detail thumbnail warmth (\(geodeThumbWarmth)) should beat coarse marching (\(geodeCoarseWarmth)) vs reference (\(geodeRefWarmth))")
+
+        // Ivory Radiolarian: 13-iteration filigree shifts strongly in brightness/structure when
+        // rays stop at thumbnail pixel width instead of Retina scale.
+        let radiolarian = try SceneModel.builtInPreset("Ivory Radiolarian")
+        let radThumbImage = try #require(await thumbs.render(scene: radiolarian))
+        let radThumb = try #require(PixelImage(image: radThumbImage))
+        let radHighRes = PixelImage(texture: renderer.renderOffscreen(
+            width: size.x * 4, height: size.y * 4, samples: 48, scene: radiolarian, debugView: .shaded
+        )).shrunk(by: 4)
+        let radCoarse = PixelImage(texture: renderer.renderOffscreen(
+            width: size.x, height: size.y, samples: ThumbnailRenderer.defaultSamples,
+            scene: radiolarian, debugView: .shaded, detailHeight: 0
+        ))
+
+        let radThumbError = ImageComparison(radThumb, radHighRes).meanDifference
+        let radCoarseError = ImageComparison(radCoarse, radHighRes).meanDifference
+        #expect(radThumbError < 6.0, "Ivory Radiolarian thumbnail should closely match high-res reference (mean diff \(radThumbError))")
+        #expect(radThumbError < radCoarseError * 0.6,
+                "Retina-detail thumbnail error (\(radThumbError)) should be much lower than coarse marching (\(radCoarseError))")
+    }
+
+    @Test func yieldsWhileViewportIsBusyAndResumesOnceIdle() async throws {
+        var busy = true
+        var yieldChecks = 0
+        let thumbs = ThumbnailRenderer(renderer: ReferenceImageTests.renderer, shouldYield: {
+            yieldChecks += 1
+            return busy
+        })
+        let scene = SceneModel()
+
+        let task = Task { await thumbs.render(scene: scene) }
+        try await Task.sleep(for: .milliseconds(80))
+        #expect(yieldChecks > 0, "ThumbnailRenderer should poll shouldYield while busy")
+        #expect(thumbs.cachedCount == 0, "Thumbnail must stay yielded while viewport is busy")
+
+        busy = false
+        let image = try #require(await task.value)
+        #expect(image.width == ThumbnailRenderer.defaultSize.x)
+        #expect(thumbs.cachedCount == 1)
+    }
+
+    /// Average (R − B) across non-background pixels (0…255 scale; positive = warm, negative = cool).
+    private static func shapeRedMinusBlue(_ image: PixelImage) -> Double {
+        var diffSum = 0.0
+        var count = 0
+        for pixel in 0..<(image.width * image.height) {
+            let b = Double(image.bytes[pixel * 4])
+            let g = Double(image.bytes[pixel * 4 + 1])
+            let r = Double(image.bytes[pixel * 4 + 2])
+            if r + g + b > 18 {
+                diffSum += r - b
+                count += 1
+            }
+        }
+        return diffSum / Double(max(count, 1))
     }
 
     @Test func cancelledRequestReturnsNilWithoutBlockingQueue() async throws {

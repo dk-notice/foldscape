@@ -5,7 +5,8 @@ import Testing
 
 /// Metal lays out FrameUniforms as: resolution (uint2, 8 bytes) at offset 0, sampleIndex and
 /// randomOffset (uint) at 8 and 12, jitter (float2, 8-byte aligned) at 16, debugView (a 4-byte
-/// enum) at 24, writesGuides at 28, tileOrigin (uint2) at 32, glowSize at 40, 48 bytes in all (uint2 alignment); PresentUniforms as nine 4-byte values, then three float3 (16-byte aligned) from 48, the headroom, output and grain size at 96–104, glowLight (float3) at 112, 128 in all. If Swift ever disagrees, the GPU reads garbage.
+/// enum) at 24, writesGuides at 28, tileOrigin (uint2) at 32, glowSize at 40, detailHeight at 44,
+/// 48 bytes in all (uint2 alignment); PresentUniforms as nine 4-byte values, then three float3 (16-byte aligned) from 48, the headroom, output and grain size at 96–104, glowLight (float3) at 112, 128 in all. If Swift ever disagrees, the GPU reads garbage.
 struct SharedTypesTests {
     @Test func frameUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.resolution) == 0)
@@ -17,6 +18,7 @@ struct SharedTypesTests {
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.writesGuides) == 28)
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.tileOrigin) == 32)
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.glowSize) == 40)
+        #expect(MemoryLayout<FrameUniforms>.offset(of: \.detailHeight) == 44)
         #expect(MemoryLayout<FrameUniforms>.stride == 48)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.debugView) == 4)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.denoisedWeight) == 8)

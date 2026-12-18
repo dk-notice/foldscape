@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (Step 52 Darkroom UI overhaul complete: 52a shell/modes, 52b Studio Drawer, 52c live-lit LightBall, Darkroom Inspector polish, quick chips & window.jpg retake)
+Updated: 2026-12-17 (Studio thumbnail fidelity bug fixed: Retina `detailHeight = 1440`, unified `224 × 168`, `24` raw samples, live-verified, `docs/images/window.jpg` retaken)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -30,9 +30,13 @@ Keeping it short without losing anything:
 - **Variations & Mutate Shape camera-safety + visibility fixed** (`57bb1e0`, `94f4e91`): 16 × 12 GPU
   `.focusProbe` check rejects both inside-solid (red) and vanished/out-of-frame (blank/black) shape
   mutations before falling back to `getOut` / `frameShape` (`docs/features/studio.md`).
-- **Known bug logged (`docs/bugs.md`, 2026-12-17):** Studio Drawer thumbnails (`112 × 84`, `12` raw
-  samples) look different from the real Retina viewport scene when chosen (coarser `pixelRadius`
-  stopping + under-sampled emissive/glossy bounces); queued for the next session.
+- **Studio Drawer thumbnail fidelity fixed (2026-12-17, `docs/bugs.md` cleared):** added optional
+  `FrameUniforms.detailHeight` (offset 44, stride unchanged at 48; default `0` keeps normal renders
+  bit-identical) and updated `ThumbnailRenderer` + all four Studio Drawer tabs (`Presets`, `Forms`,
+  `Vary`, `Pins`) to unified `224 × 168`, `24` raw samples, `detailHeight = 1440` (~753 KB shared
+  scratch textures, ~0.77 s for all 14 built-in presets on M4 Max, live-only; owner, 2026-12-17).
+  Live-verified side-by-side against converged Retina viewports and retaken `docs/images/window.jpg`
+  (`docs/features/studio.md`).
 - **Control channel (`--control` UNIX socket + `scripts/control.sh`) built ahead of Step 52:**
   hardened POSIX `AF_UNIX` server (`ControlChannel.swift`, `ControlCommand.swift`,
   `AppState+Control.swift`, `scripts/control.sh`) drives `AppState` directly with stale-scene-safe
@@ -73,11 +77,7 @@ Keeping it short without losing anything:
   `docs/images/window.jpg`; live-verified across all four Inspector tabs, Darkroom/System appearance, and
   `1440×930`, `1100×760`, and `900×650`.
 - **Next (owner, 2026-12-17):**
-  1. **Bug fix (`docs/bugs.md`):** Fix Studio Drawer thumbnails looking noticeably different from
-     the real Retina viewport scene when chosen (coarser `pixelRadius` stopping at `112 × 84` +
-     under-sampled `12` raw samples on emissive/glossy presets like `Obsidian Geode`, `Kintsugi
-     Basalt`, `Tidal Monolith`).
-  2. Complete Step 52 live hand checks (`docs/hand-checks.md`), then optionally tag & cut a notarized
+  1. Complete Step 52 live hand checks (`docs/hand-checks.md`), then optionally tag & cut a notarized
      GitHub Release (`scripts/release.sh`) and/or run `/triage` on `docs/tweaks.md` and `docs/ideas.md`.
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.

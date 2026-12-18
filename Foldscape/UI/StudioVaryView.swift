@@ -7,7 +7,7 @@ import SwiftUI
 struct StudioVaryView: View {
     @Bindable var state: AppState
 
-    private let tileSize = SIMD2<Int>(160, 120)
+    private let tileSize = ThumbnailRenderer.defaultSize
     private let columns = [
         GridItem(.flexible(minimum: 72), spacing: 6),
         GridItem(.flexible(minimum: 72), spacing: 6),

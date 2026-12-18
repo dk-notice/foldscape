@@ -330,6 +330,7 @@ struct StudioBrowser: View {
                 .truncationMode(.tail)
                 .foregroundStyle(.primary)
         }
+        .contentShape(.rect)
         .contextMenu {
             Button("Load Preset") {
                 FileMenu.afterEditing {

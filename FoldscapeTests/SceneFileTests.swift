@@ -452,13 +452,22 @@ struct PresetLibraryTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let userPath = folder.appending(path: "user").path
         let noSlashFolder = URL(filePath: userPath, directoryHint: .notDirectory)
-        #expect(!noSlashFolder.absoluteString.hasSuffix("/"))
+        #expect(noSlashFolder.absoluteString.hasSuffix("/") == false)
         let fixedLibrary = PresetLibrary(builtInFolder: folder.appending(path: "builtIn"), userFolder: noSlashFolder)
 
         try fixedLibrary.saveUserPreset(SceneModelTests.edited, named: "Test Look")
         let renamed = try fixedLibrary.renameUserPreset(named: "Test Look", to: "Renamed Look")
         #expect(renamed == "Renamed Look")
         #expect(fixedLibrary.userPresets().map(\.name) == ["Renamed Look"])
+
+        // Path traversal attempts stay rejected even with `.path` comparison.
+        try SceneFile.data(for: SceneModel()).write(to: folder.appending(component: "sibling.json"), options: .atomic)
+        #expect(throws: PresetLibrary.LibraryError.notFound("../sibling")) {
+            try fixedLibrary.deleteUserPreset(named: "../sibling")
+        }
+        #expect(throws: PresetLibrary.LibraryError.notFound("../sibling")) {
+            try fixedLibrary.renameUserPreset(named: "../sibling", to: "Escaped")
+        }
 
         let trashed = try fixedLibrary.deleteUserPreset(named: "Renamed Look")
         defer { if let trashed { try? FileManager.default.removeItem(at: trashed) } }

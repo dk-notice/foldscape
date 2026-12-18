@@ -324,37 +324,38 @@ struct StudioBrowser: View {
                 .help("Put \(preset.name) into Mixer B.")
                 .accessibilityLabel("Put \(preset.name) in Mixer B")
             }
-            .contextMenu {
-                Button("Load Preset") {
-                    FileMenu.afterEditing {
-                        state.load(preset.scene, from: nil, actionName: "Choose Preset")
-                    }
-                }
-                Button("Put in Mixer B") {
-                    FileMenu.afterEditing {
-                        state.fillMixerB(named: preset.name, from: preset.scene, actionName: "Put Preset in B")
-                        state.showsMixer = true
-                    }
-                }
-                if isUserPreset {
-                    Divider()
-                    Button("Rename…") {
-                        FileMenu.afterEditing {
-                            PresetsMenu.renameUserPreset(state: state, named: preset.name)
-                        }
-                    }
-                    Button("Delete", role: .destructive) {
-                        FileMenu.afterEditing {
-                            PresetsMenu.deleteUserPreset(state: state, named: preset.name)
-                        }
-                    }
-                }
-            }
             Text(preset.name)
                 .font(.caption)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .foregroundStyle(.primary)
+        }
+        .contentShape(.rect)
+        .contextMenu {
+            Button("Load Preset") {
+                FileMenu.afterEditing {
+                    state.load(preset.scene, from: nil, actionName: "Choose Preset")
+                }
+            }
+            Button("Put in Mixer B") {
+                FileMenu.afterEditing {
+                    state.fillMixerB(named: preset.name, from: preset.scene, actionName: "Put Preset in B")
+                    state.showsMixer = true
+                }
+            }
+            if isUserPreset {
+                Divider()
+                Button("Rename…") {
+                    FileMenu.afterEditing {
+                        PresetsMenu.renameUserPreset(state: state, named: preset.name)
+                    }
+                }
+                Button("Delete", role: .destructive) {
+                    FileMenu.afterEditing {
+                        PresetsMenu.deleteUserPreset(state: state, named: preset.name)
+                    }
+                }
+            }
         }
         .help(isUserPreset
               ? "Load \(preset.name). Click B to load it into Mixer B, or right-click to rename or delete."

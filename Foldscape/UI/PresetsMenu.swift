@@ -101,6 +101,6 @@ struct PresetsMenu: Commands {
             FileMenu.showError("Couldn't create the presets folder.", error)
             return
         }
-        NSWorkspace.shared.activateFileViewerSelecting([folder])
+        NSWorkspace.shared.open(folder)
     }
 }

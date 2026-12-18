@@ -3,8 +3,8 @@ import Foundation
 import Metal
 import simd
 
-/// Renders small preview thumbnails (~112 px, ~12 samples) for the visual Preset & Symmetry
-/// browser, the 3×3 Variations grid, and the Pin Snapshot strip.
+/// Renders Retina preview thumbnails (224 × 168, 24 samples, Retina-scale marcher detail) for the
+/// Studio Drawer (`Presets`, `Forms`, 3×3 `Vary` grid, and `Pins`).
 ///
 /// Shares the window's `Renderer` (so compiled pipelines are reused) and is created only by
 /// `MetalViewport` (`CLAUDE.md`, Architecture).
@@ -16,12 +16,16 @@ import simd
 ///   (viewport orbiting/previewing, timeline playing, or final render running).
 /// - **Background pipeline compile:** compiles uncached pipelines off the main thread before
 ///   encoding (`Renderer.ensurePipeline`).
-/// - **Bounded resources:** reuses a single pair of small scratch textures (~188 KB at 112 × 84)
+/// - **Bounded resources:** reuses a single pair of small scratch textures (~753 KB at 224 × 168)
 ///   and caps its in-memory `CGImage` LRU cache at `maxCacheEntries`.
 final class ThumbnailRenderer {
-    static let defaultSize = SIMD2<Int>(112, 84)
-    static let defaultSamples = 12
-    /// Samples per command buffer: 4 samples at 112 × 84 finishes in under a millisecond on Apple
+    static let defaultSize = SIMD2<Int>(224, 168)
+    static let defaultSamples = 24
+    /// Reference vertical pixel count passed as `FrameUniforms.detailHeight` so rays march into
+    /// fine cavities/creases, compute crisp normals, launch bounces at Retina lift-off, and preserve
+    /// glitter smoothing and water ripples just like the live Retina viewport.
+    static let detailHeight: Float = 1440
+    /// Samples per command buffer: 4 samples at 224 × 168 finishes in a few milliseconds on Apple
     /// Silicon, leaving plenty of room for viewport frames to slot in between chunks.
     private static let samplesPerChunk = 4
     private static let maxCacheEntries = 160
@@ -92,7 +96,7 @@ final class ThumbnailRenderer {
             let end = min(first + Self.samplesPerChunk, clampedSamples)
             for sampleIndex in first..<end {
                 renderer.encodeSample(into: accum, sampleIndex: sampleIndex, on: commandBuffer,
-                                      scene: scene, debugView: .shaded)
+                                      scene: scene, debugView: .shaded, detailHeight: Self.detailHeight)
             }
             if end == clampedSamples {
                 renderer.encodePresent(from: accum, sampleCount: clampedSamples, into: out,
@@ -102,8 +106,8 @@ final class ThumbnailRenderer {
             guard succeeded, !Task.isCancelled else { return nil }
         }
 
-        // Copy the 37 KB pixel buffer out synchronously before releasing the shared output texture
-        // to the next waiter, then wrap into a CGImage off the main thread.
+        // Copy the ~150 KB pixel buffer out synchronously before releasing the shared output
+        // texture to the next waiter, then wrap into a CGImage off the main thread.
         let bytesPerRow = clampedSize.x * 4
         var pixels = Data(count: bytesPerRow * clampedSize.y)
         pixels.withUnsafeMutableBytes { buffer in

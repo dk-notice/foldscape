@@ -6,7 +6,7 @@ import SwiftUI
 struct StudioPinsView: View {
     let state: AppState
 
-    private let tileSize = SIMD2<Int>(112, 84)
+    private let tileSize = ThumbnailRenderer.defaultSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {

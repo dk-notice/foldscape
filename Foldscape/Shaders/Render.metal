@@ -85,6 +85,9 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
     float2 lens = lensOffset(frame, camera, random);
     Ray ray = generateRay(pixel, subpixel, lens, frame.resolution, camera);
     float pixelAngle = 2.0 * camera.tanHalfFieldOfView / float(frame.resolution.y);
+    if (frame.detailHeight > 0.0) {
+        pixelAngle = 2.0 * camera.tanHalfFieldOfView / max(float(frame.resolution.y), frame.detailHeight);
+    }
 
     float3 colour;
     float glow = 0.0;

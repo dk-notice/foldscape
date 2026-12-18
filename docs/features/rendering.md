@@ -29,8 +29,9 @@ raw average by 128 samples.
 - Light bounces (Light tab → Sky → Bounces) set how many surfaces a light path may touch (1 is
   direct light only): [Sky and fog](sky-and-fog.md).
 
-These are viewing choices: not saved, not undone. Final renders and videos choose their own sample
-counts and are never denoised ([controls.md, Render dialogs](../controls.md#render-dialogs)).
+These are viewing choices: not saved in scene files, not undone (Samples is remembered across
+launches in preferences). Final renders and videos choose their own sample counts and are never
+denoised ([controls.md, Render dialogs](../controls.md#render-dialogs)).
 
 ## How it works
 
@@ -108,8 +109,9 @@ flight were measured and dropped: the numbers are under Decisions, below.
   the matrices given to MetalFX reproduce them.
 - `PreviewSizeTests`: stays at half size when fast, shrinks just enough, never below a third, waits
   for 8 frames, ignores frames from before a change, grows back only with room to spare.
-- `SampleSettingsTests`: each default is one of its choices; the final render's draft note starts
-  where the window stops denoising (128).
+- `SampleSettingsTests`: each default is one of its menu choices and menu caps match; the viewport's
+  sample target persists across launches while ignoring off-menu values and falling back cleanly from
+  stale preferences; the final render's draft note starts where the window stops denoising (128).
 - `CameraMoveTests`: the moving camera reaches the picture at once and the scene on release.
 - `SettingReachesGPUTests`: every saved setting, changed alone, changes the uniforms or the
   compiled kernel, so no slider silently does nothing; `ExtendedStackTests` and

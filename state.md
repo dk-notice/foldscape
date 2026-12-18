@@ -51,7 +51,7 @@ Keeping it short without losing anything:
 - **Step 52a built (Darkroom shell, modes, Viewport Quality popover, floating HUD & decoupled bottom bars):**
   Darkroom default chrome (`View → Follow System Appearance` toggle), remembered `Explore | Edit | Animate`
   workspace modes (fresh launch: `Explore`, manual panel overrides, clean upgrade from pre-`workspaceMode`
-  preferences), decluttered 6-item toolbar with collapsed **Viewport Quality** popover (`256 · Denoise` /
+  preferences), decluttered 6-item toolbar with collapsed **Viewport Quality** popover (`32 · Denoise` /
   debug view pill), floating translucent **Move** (top-center, below render strips) and **Pin** (bottom-right)
   canvas pills, unified compact bottom HUD row, decoupled standalone **Mixer** (`⌥⌘M`, 2-line wrap) and
   **Timeline** (`⌃⌘T`) bars, `< 1050 pt` Studio↔Inspector mutual exclusion, and matching `--control` commands

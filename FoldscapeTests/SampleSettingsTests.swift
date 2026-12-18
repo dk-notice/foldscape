@@ -29,8 +29,9 @@ struct SampleSettingsTests {
         let relaunched = AppState.forTests(userDefaults: defaults)
         #expect(relaunched.sampleTarget == 128)
 
-        // Setting an off-menu count (e.g. via `--control`) does not overwrite the saved choice.
+        // Setting an off-menu count (e.g. via `--control`) applies in-memory without overwriting the saved choice.
         relaunched.sampleTarget = 42
+        #expect(relaunched.sampleTarget == 42)
         #expect(AppState.forTests(userDefaults: defaults).sampleTarget == 128)
 
         // A stale preference outside the current menu (e.g. 16384 from an older build) falls back.

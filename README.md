@@ -94,7 +94,7 @@ The window opens in **Darkroom** chrome (with **View → Follow System Appearanc
 Toolbar, left to right: the **Studio** drawer toggle (`⌥⌘B`), **Explore / Edit / Animate** (`⌃⌘1–⌃⌘3`), the **Viewport Quality** popover pill (View, Samples, Denoise, HDR), **Render…** (`⌘R`), **Shortcuts & Gestures (`?`)** (`⌘/`), and the **Inspector** toggle (`⌃⌘I`). Over the picture sit a floating **Move** pill (Camera, Light, or Fractal) at top center, a status/debug key at bottom left, and a **Pin** pill (`⌘B`) at bottom right.
 
 The picture starts rough and sharpens over a second or two: it is path traced, so each pass adds one
-more light sample per pixel (256 by default; the Viewport Quality popover sets the target). While the
+more light sample per pixel (32 by default; the Viewport Quality popover sets and remembers the target). While the
 picture moves it is drawn at reduced size and, with Denoise on, cleaned up by Apple's MetalFX denoiser.
 
 ### Moving around

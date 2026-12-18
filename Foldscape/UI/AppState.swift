@@ -387,6 +387,7 @@ final class AppState {
     var builtInPresets: [Preset] = []
     var userPresets: [Preset] = []
     @ObservationIgnored let presetLibrary: PresetLibrary
+    @ObservationIgnored private var presetFolderWatcher: PresetFolderWatcher?
     @ObservationIgnored private let userDefaults: UserDefaults
 
     init(presetLibrary: PresetLibrary = .standard, userDefaults: UserDefaults = .standard) {
@@ -419,6 +420,10 @@ final class AppState {
         showsLanes = userDefaults.object(forKey: "showsTimelineLanes") as? Bool ?? true
         openLanes = Set((userDefaults.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:)))
         reloadPresets()
+        presetFolderWatcher = PresetFolderWatcher(folder: presetLibrary.userFolder) { [weak self] in
+            self?.reloadPresets()
+        }
+        presetFolderWatcher?.start()
         reloadRecentFiles()
     }
 
@@ -516,8 +521,39 @@ final class AppState {
     }
 
     func reloadPresets() {
-        builtInPresets = presetLibrary.builtInPresets()
-        userPresets = presetLibrary.userPresets()
+        let nextBuiltIn = presetLibrary.builtInPresets()
+        if builtInPresets != nextBuiltIn { builtInPresets = nextBuiltIn }
+        let nextUser = presetLibrary.userPresets()
+        if userPresets != nextUser { userPresets = nextUser }
+        presetFolderWatcher?.start()
+    }
+
+    /// Renames a saved user preset and refreshes `userPresets` (even on error, so externally
+    /// deleted presets disappear instead of lingering as ghosts).
+    @discardableResult
+    func renameUserPreset(named currentName: String, to proposedName: String) throws -> String {
+        do {
+            let renamed = try presetLibrary.renameUserPreset(named: currentName, to: proposedName)
+            reloadPresets()
+            return renamed
+        } catch {
+            reloadPresets()
+            throw error
+        }
+    }
+
+    /// Moves a saved user preset to the Trash and refreshes `userPresets`. If the file was already
+    /// removed externally (e.g. in Finder), refreshes cleanly without reporting an error.
+    func deleteUserPreset(named name: String) throws {
+        do {
+            try presetLibrary.deleteUserPreset(named: name)
+            reloadPresets()
+        } catch PresetLibrary.LibraryError.notFound {
+            reloadPresets()
+        } catch {
+            reloadPresets()
+            throw error
+        }
     }
 
     // MARK: Edits, with undo

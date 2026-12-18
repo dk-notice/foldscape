@@ -40,8 +40,9 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   **Your Presets** in the Studio Drawer, where right-clicking a user preset offers **Rename…**
   (refuses name collisions with an alert, leaving both presets untouched) and **Delete** (asks to
   confirm, then moves the file to the Trash). **Show Presets Folder** shows
-  `~/Library/Application Support/Foldscape/Presets/` selected in Finder, making it if needed; presets added or deleted there in Finder show up
-  when Foldscape comes to the front.
+  `~/Library/Application Support/Foldscape/Presets/` selected in Finder, making it if needed; presets
+  added, renamed, or deleted there in Finder sync live (via `PresetFolderWatcher`, plus on app
+  activation), and deleting an already-removed preset refreshes cleanly without error.
 - **Edit → Undo (⌘Z) / Redo (⇧⌘Z)** name what they undo ("Undo Change Scale"). One slider drag, one
   typed value, one click, one Reset, one preset or one Open is one step. The camera is never undone:
   not its moves in the picture, its rows in the Camera tab, or its Reset. The one exception is
@@ -135,7 +136,8 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   in `Material.swift`, `Lighting.swift` and `Post.swift`, each model struct's `init(from:)` and
   `clamped()`.
 - Interface: `Foldscape/UI/AppState+Files.swift` (open, save, "Save changes?", Open Recent),
-  `AppState.swift` (`load`, undo), `AppState+Autosave.swift`, `FileMenu.swift`, `PresetsMenu.swift`,
+  `AppState.swift` (`load`, undo, `reloadPresets`), `AppState+Autosave.swift`, `FileMenu.swift`,
+  `PresetsMenu.swift`, `PresetFolderWatcher.swift` (live `O_EVTONLY` folder watcher for Finder edits),
   `DocumentWindow.swift` (closing the window quits through the same questions as Quit),
   `NumberField.swift`.
 - Presets: `Foldscape/Presets/`. The file type: `Foldscape-Info.plist`. It holds only the file-type
@@ -174,9 +176,11 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   a value, then failed the storing and the saving checks (one-off, 2026-12-05).
 - `PresetLibraryTests`: a saved preset comes back by name; unreadable files are skipped; a missing
   folder means no presets; every built-in preset loads (and all six curated museum specimens exist);
-  renaming a user preset cleans slashes, allows case-only renames, and refuses collisions without
-  touching either file; deleting a user preset moves the file to the Trash and removes it from the
-  library.
+  renaming a user preset cleans slashes, allows case-only renames, handles Finder-created trailing-dot
+  names, and refuses collisions without touching either file; deleting a user preset moves the file
+  to the Trash and removes it from the library; externally added or removed presets sync live via
+  `PresetFolderWatcher`, and deleting or renaming an already-removed preset refreshes `userPresets`
+  cleanly so no stale tile lingers.
 - `UndoTests`: a whole slider drag, a symmetry pick, a color drag, a light drag, a gradient set, a lens
   or post drag is one step; each typed value is its own; undo leaves the camera alone; a drag that
   ends where it started adds no step; loading a scene undoes shape and file, also outside an event.

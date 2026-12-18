@@ -3,8 +3,9 @@ import SwiftUI
 
 /// The Presets menu: the built-in presets, the user's own, Save as Preset… and Show Presets
 /// Folder. Choosing one loads it like opening a file (one undo step for the shape). Where
-/// presets live: `PresetLibrary`. The lists are reread whenever the app comes to the front
-/// (`ContentView`), so presets added or deleted in Finder show up.
+/// presets live: `PresetLibrary`. `PresetFolderWatcher` watches the user presets folder live
+/// (and `ContentView` also reloads on activation), so presets added, renamed, or deleted in
+/// Finder update immediately.
 struct PresetsMenu: Commands {
     let state: AppState
 
@@ -53,8 +54,9 @@ struct PresetsMenu: Commands {
         }
     }
 
-    /// Prompts for a new name for a saved user preset and reloads presets on success.
-    /// Refuses collisions cleanly with an alert, leaving both presets untouched.
+    /// Prompts for a new name for a saved user preset and reloads presets (including on failure,
+    /// so externally deleted presets disappear). Refuses collisions cleanly with an alert, leaving
+    /// both presets untouched.
     static func renameUserPreset(state: AppState, named currentName: String) {
         let alert = NSAlert()
         alert.messageText = "Rename Preset"
@@ -67,8 +69,7 @@ struct PresetsMenu: Commands {
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         do {
-            try state.presetLibrary.renameUserPreset(named: currentName, to: field.stringValue)
-            state.reloadPresets()
+            try state.renameUserPreset(named: currentName, to: field.stringValue)
         } catch {
             FileMenu.showError("Couldn't rename the preset.", error)
         }
@@ -85,8 +86,7 @@ struct PresetsMenu: Commands {
         alert.buttons[0].hasDestructiveAction = true
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         do {
-            try state.presetLibrary.deleteUserPreset(named: name)
-            state.reloadPresets()
+            try state.deleteUserPreset(named: name)
         } catch {
             FileMenu.showError("Couldn't delete the preset.", error)
         }
@@ -96,6 +96,7 @@ struct PresetsMenu: Commands {
         let folder = state.presetLibrary.userFolder
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            state.reloadPresets()
         } catch {
             FileMenu.showError("Couldn't create the presets folder.", error)
             return

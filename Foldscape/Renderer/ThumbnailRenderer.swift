@@ -3,24 +3,34 @@ import Foundation
 import Metal
 import simd
 
-/// Renders Retina preview thumbnails (224 × 168, 24 samples, Retina-scale marcher detail) for the
-/// Studio Drawer (`Presets`, `Forms`, 3×3 `Vary` grid, and `Pins`).
+/// Renders Retina preview thumbnails (224 × 168, progressive 4 → 16 raw samples, Retina-scale
+/// marcher detail) for the Studio Drawer (`Presets`, `Forms`, 3×3 `Vary` grid, and `Pins`).
 ///
 /// Shares the window's `Renderer` (so compiled pipelines are reused) and is created only by
 /// `MetalViewport` (`CLAUDE.md`, Architecture).
 ///
 /// Designed never to stall viewport orbiting or leak GPU memory:
-/// - **Serialized:** one thumbnail renders at a time; queued callers suspend cleanly and drop out
-///   immediately if their SwiftUI task is cancelled.
+/// - **Serialized & draft-first:** one thumbnail renders at a time; queued `.draft` requests jump
+///   ahead of `.refined` requests so every visible tile paints fast at 4 samples before quiet
+///   background refinement to 16 samples, and cancelled SwiftUI tasks drop out immediately.
 /// - **Yields to interaction:** pauses before each GPU chunk while `shouldYield()` is true
 ///   (viewport orbiting/previewing, timeline playing, or final render running).
 /// - **Background pipeline compile:** compiles uncached pipelines off the main thread before
 ///   encoding (`Renderer.ensurePipeline`).
 /// - **Bounded resources:** reuses a single pair of small scratch textures (~753 KB at 224 × 168)
-///   and caps its in-memory `CGImage` LRU cache at `maxCacheEntries`.
+///   and caps its in-memory `CGImage` LRU cache at `maxCacheEntries`, evicting superseded drafts
+///   once a refined thumbnail lands.
 final class ThumbnailRenderer {
+    enum Priority: Equatable {
+        /// Fast initial pass so every visible tile paints immediately.
+        case draft
+        /// Background refinement pass that yields to any waiting `.draft` request.
+        case refined
+    }
+
     static let defaultSize = SIMD2<Int>(224, 168)
-    static let defaultSamples = 24
+    static let draftSamples = 4
+    static let defaultSamples = 16
     /// Reference vertical pixel count passed as `FrameUniforms.detailHeight` so rays march into
     /// fine cavities/creases, compute crisp normals, launch bounces at Retina lift-off, and preserve
     /// glitter smoothing and water ripples just like the live Retina viewport.
@@ -38,9 +48,9 @@ final class ThumbnailRenderer {
     private var output: MTLTexture?
     private var scratchSize = SIMD2<Int>.zero
 
-    /// Serial queue of callers waiting for the single render slot.
+    /// Serial queue of callers waiting for the single render slot (`.draft` runs ahead of `.refined`).
     private var isBusy = false
-    private var waiters: [(id: UUID, continuation: CheckedContinuation<Bool, Never>)] = []
+    private var waiters: [(id: UUID, priority: Priority, continuation: CheckedContinuation<Bool, Never>)] = []
 
     /// Bounded LRU cache of rendered thumbnails (most recently used at the end).
     private struct CacheKey: Equatable {
@@ -66,14 +76,14 @@ final class ThumbnailRenderer {
     /// Returns a cached thumbnail immediately if available, or renders one asynchronously.
     /// Returns nil if cancelled or if the GPU failed.
     func render(scene: SceneModel, size: SIMD2<Int> = defaultSize,
-                samples: Int = defaultSamples) async -> CGImage? {
+                samples: Int = defaultSamples, priority: Priority = .refined) async -> CGImage? {
         let clampedSize = SIMD2(max(size.x, 1), max(size.y, 1))
         let clampedSamples = max(samples, 1)
         let key = CacheKey(scene: scene, size: clampedSize, samples: clampedSamples)
         if let cached = cachedImage(for: key) { return cached }
         guard !Task.isCancelled else { return nil }
 
-        guard await acquireSlot() else { return nil }
+        guard await acquireSlot(priority: priority) else { return nil }
         defer { releaseSlot() }
 
         // Check cache again in case an identical request finished while we waited.
@@ -136,7 +146,7 @@ final class ThumbnailRenderer {
 
     // MARK: Serialization & yielding
 
-    private func acquireSlot() async -> Bool {
+    private func acquireSlot(priority: Priority) async -> Bool {
         guard !Task.isCancelled else { return false }
         if !isBusy {
             isBusy = true
@@ -149,7 +159,7 @@ final class ThumbnailRenderer {
                     continuation.resume(returning: false)
                     return
                 }
-                waiters.append((id, continuation))
+                waiters.append((id, priority, continuation))
             }
         } onCancel: {
             Task { @MainActor [weak self] in
@@ -166,7 +176,8 @@ final class ThumbnailRenderer {
 
     private func releaseSlot() {
         if !waiters.isEmpty {
-            let next = waiters.removeFirst()
+            let nextIndex = waiters.firstIndex(where: { $0.priority == .draft }) ?? 0
+            let next = waiters.remove(at: nextIndex)
             next.continuation.resume(returning: true)
         } else {
             isBusy = false
@@ -234,8 +245,15 @@ final class ThumbnailRenderer {
     }
 
     private func storeInCache(_ image: CGImage, for key: CacheKey) {
-        if let index = cache.firstIndex(where: { $0.key == key }) {
-            cache.remove(at: index)
+        // Don't let an older lower-sample draft crowd out an already-cached refined render.
+        if cache.contains(where: {
+            $0.key.scene == key.scene && $0.key.size == key.size && $0.key.samples > key.samples
+        }) {
+            return
+        }
+        // Remove any exact match and any superseded lower-sample draft for the same scene and size.
+        cache.removeAll {
+            $0.key.scene == key.scene && $0.key.size == key.size && $0.key.samples <= key.samples
         }
         cache.append((key, image))
         if cache.count > Self.maxCacheEntries {

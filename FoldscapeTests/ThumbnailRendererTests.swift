@@ -164,4 +164,78 @@ struct ThumbnailRendererTests {
         #expect(resultB == nil)
         #expect(resultC != nil)
     }
+
+    @Test func draftRequestsPreemptQueuedRefinements() async throws {
+        var busy = true
+        let thumbs = ThumbnailRenderer(renderer: ReferenceImageTests.renderer, shouldYield: { busy })
+
+        var sceneA = SceneModel(); sceneA.camera.yaw = 12
+        var sceneB = SceneModel(); sceneB.camera.yaw = 24
+        var sceneC = SceneModel(); sceneC.camera.yaw = 36
+
+        var completionOrder: [String] = []
+        // A acquires the slot and pauses on `shouldYield`.
+        let taskA = Task {
+            let image = await thumbs.render(scene: sceneA, samples: ThumbnailRenderer.draftSamples, priority: .draft)
+            if image != nil { completionOrder.append("A") }
+            return image
+        }
+        await Task.yield()
+
+        // Queue a refined request (B) first, then a draft request (C) behind it.
+        let taskB = Task {
+            let image = await thumbs.render(scene: sceneB, samples: ThumbnailRenderer.defaultSamples, priority: .refined)
+            if image != nil { completionOrder.append("B") }
+            return image
+        }
+        await Task.yield()
+
+        let taskC = Task {
+            let image = await thumbs.render(scene: sceneC, samples: ThumbnailRenderer.draftSamples, priority: .draft)
+            if image != nil { completionOrder.append("C") }
+            return image
+        }
+        await Task.yield()
+
+        busy = false
+        let resultA = await taskA.value
+        let resultB = await taskB.value
+        let resultC = await taskC.value
+        #expect(resultA != nil)
+        #expect(resultB != nil)
+        #expect(resultC != nil)
+        #expect(completionOrder == ["A", "C", "B"],
+                "Queued .draft request should run ahead of earlier .refined request, got \(completionOrder)")
+    }
+
+    @Test func refinedRenderEvictsSupersededDraftFromCache() async throws {
+        let thumbs = ThumbnailRenderer(renderer: ReferenceImageTests.renderer)
+        let scene = SceneModel()
+
+        let draft = try #require(await thumbs.render(
+            scene: scene, samples: ThumbnailRenderer.draftSamples, priority: .draft
+        ))
+        #expect(draft.width == ThumbnailRenderer.defaultSize.x)
+        #expect(thumbs.cached(scene: scene, samples: ThumbnailRenderer.draftSamples) != nil)
+        #expect(thumbs.cached(scene: scene, samples: ThumbnailRenderer.defaultSamples) == nil)
+        #expect(thumbs.cachedCount == 1)
+
+        // Refining the same scene replaces its 4-sample draft in the LRU cache.
+        let refined = try #require(await thumbs.render(
+            scene: scene, samples: ThumbnailRenderer.defaultSamples, priority: .refined
+        ))
+        #expect(refined.width == ThumbnailRenderer.defaultSize.x)
+        #expect(thumbs.cached(scene: scene, samples: ThumbnailRenderer.defaultSamples) != nil)
+        #expect(thumbs.cached(scene: scene, samples: ThumbnailRenderer.draftSamples) == nil)
+        #expect(thumbs.cachedCount == 1)
+
+        // A late lower-sample draft does not evict or crowd out an already-cached refined render.
+        let lateDraft = try #require(await thumbs.render(
+            scene: scene, samples: ThumbnailRenderer.draftSamples, priority: .draft
+        ))
+        #expect(lateDraft.width == ThumbnailRenderer.defaultSize.x)
+        #expect(thumbs.cached(scene: scene, samples: ThumbnailRenderer.defaultSamples) != nil)
+        #expect(thumbs.cached(scene: scene, samples: ThumbnailRenderer.draftSamples) == nil)
+        #expect(thumbs.cachedCount == 1)
+    }
 }

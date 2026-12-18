@@ -4,7 +4,7 @@ import Metal
 import simd
 
 /// Renders Retina preview thumbnails (224 × 168, progressive 4 → 16 raw samples, Retina-scale
-/// marcher detail) for the Studio Drawer (`Presets`, `Forms`, 3×3 `Vary` grid, and `Pins`).
+/// marcher detail) for the Studio Drawer (`Presets`, `Forms`, 3×3 `Vary` grid) and bottom `Pins` strip.
 ///
 /// Shares the window's `Renderer` (so compiled pipelines are reused) and is created only by
 /// `MetalViewport` (`CLAUDE.md`, Architecture).

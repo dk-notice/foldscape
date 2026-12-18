@@ -18,13 +18,22 @@ struct PinsStrip: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 8) {
-                        ForEach(state.snapshots) { snapshot in
-                            snapshotCard(snapshot)
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        LazyHStack(spacing: 8) {
+                            ForEach(state.snapshots) { snapshot in
+                                snapshotCard(snapshot)
+                                    .id(snapshot.id)
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                    .onChange(of: state.snapshots.last?.id) { _, newest in
+                        guard let newest else { return }
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            proxy.scrollTo(newest, anchor: .trailing)
                         }
                     }
-                    .padding(.vertical, 2)
                 }
             }
         }
@@ -55,9 +64,8 @@ struct PinsStrip: View {
                 Button("Mix Last 2") {
                     FileMenu.afterEditing {
                         let pair = state.snapshots.suffix(2)
-                        if let first = pair.first, let last = pair.last {
-                            state.sendSnapshotsToMixer(a: first, b: last)
-                        }
+                        guard pair.count == 2, let first = pair.first, let last = pair.last else { return }
+                        state.sendSnapshotsToMixer(a: first, b: last)
                     }
                 }
                 .disabled(state.snapshots.count < 2)

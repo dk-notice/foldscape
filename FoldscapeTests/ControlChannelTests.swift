@@ -345,6 +345,8 @@ struct ControlCommandTests {
         "tab bogus",
         "inspector maybe",
         "browser on bogus",
+        "browser on pins",
+        "pins maybe",
         "mixer on 1.5",
         "timeline maybe",
         "key delete",
@@ -442,6 +444,7 @@ struct ControlDispatchTests {
         #expect(summary.contains("tab=light"))
         #expect(summary.contains("browser=on"))
         #expect(summary.contains("browser-tab=forms"))
+        #expect(summary.contains("pins-strip=off"))
         #expect(summary.contains("view=depth"))
         #expect(summary.contains("samples=0/1"))
         #expect(summary.contains("sample-target=64"))

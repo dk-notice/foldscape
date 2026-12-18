@@ -124,7 +124,7 @@ post as the look older files had, `forOlderFiles`), so any file opens.
 | `PreviewSize` | The moving preview's size: half, or down to a third when frames take too long. |
 | `Denoiser`, `GuideImages` | MetalFX and the guide images it needs. |
 | `FinalRender`, `FinalImage` | Final renders, tile by tile, and their file formats. |
-| `ThumbnailRenderer` | Background 224 × 168 (progressive 4 → 16-sample, Retina `detailHeight`, draft-first) thumbnails for the Studio Drawer (Presets, Forms, 3×3 Vary grid and Pins); yields while the viewport orbits or plays. |
+| `ThumbnailRenderer` | Background 224 × 168 (progressive 4 → 16-sample, Retina `detailHeight`, draft-first) thumbnails for the Studio Drawer (Presets, Forms, 3×3 Vary grid) and bottom Pins strip; yields while the viewport orbits or plays. |
 | `Renderer+SurfaceProbe` | The surface point under the pointer (focus, ⌘-double-click, scrolling towards it). |
 | `Renderer+CameraProbes` | Small pictures of the shape alone: how big it looks from a direction and how far it reaches (Frame Shape, Get Out), its lowest point (the ground), and whether the camera starts inside the fractal (camera-safe shape mutations and variations). |
 | `XUniforms+X` | Turn model parts into the structs the GPU reads. |

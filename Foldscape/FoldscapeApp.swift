@@ -157,8 +157,6 @@ struct FoldscapeApp: App {
                 ))
                 Divider()
             }
-            // View → Show/Hide Inspector (⌃⌘I), the system's standard command for .inspector.
-            InspectorCommands()
             CommandGroup(replacing: .help) {
                 Button("Shortcuts & Gestures") { state.showsShortcuts.toggle() }
                     .keyboardShortcut("/")

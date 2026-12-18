@@ -1,9 +1,9 @@
 import AppKit
 import SwiftUI
 
-/// Everything inside the main window: the left Studio panel, the Metal viewport with its floating
-/// HUD overlays, the decoupled Mixer and Timeline bars below it, the right-hand Inspector, and the
-/// decluttered Darkroom toolbar.
+/// Everything inside the main window: the left Studio Drawer, the Metal viewport with its floating
+/// HUD overlays, the collapsible bottom Pins, Mixer, and Timeline bars, the right-hand Inspector,
+/// and the decluttered Darkroom toolbar.
 struct ContentView: View {
     @Bindable var state: AppState
     @Environment(\.undoManager) private var undoManager
@@ -106,6 +106,7 @@ struct ContentView: View {
                                  help: "Show or hide the Timeline strip (⌃⌘T).")
             }
             .padding(2)
+            .fixedSize()
             .background(.primary.opacity(0.08), in: .capsule)
             .overlay(Capsule().strokeBorder(.primary.opacity(0.12), lineWidth: 1))
         }
@@ -169,6 +170,8 @@ struct ContentView: View {
         } label: {
             Text(title)
                 .font(.callout.weight(isOn.wrappedValue ? .semibold : .medium))
+                .lineLimit(1)
+                .fixedSize()
                 .foregroundStyle(isOn.wrappedValue ? .primary : .secondary)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)

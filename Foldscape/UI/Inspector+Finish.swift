@@ -12,9 +12,16 @@ extension Inspector {
         }, marks: ["material.finishPerColour", "material.roughness", "material.metal", "material.glitterSmoothing",
                    "material.coat", "material.coatRoughness"]) {
             row("Material", help: "Ready-made finishes, from chalk to car paint: each sets Roughness, Metal and the coat for the whole surface. Metals under the line also paint the shape one color.") {
-                VStack(alignment: .leading, spacing: 6) {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 40), spacing: 4), count: 3), spacing: 4) {
-                        ForEach(MaterialPreset.quickChips, id: \.name) { preset in
+                VStack(alignment: .leading, spacing: 5) {
+                    // Plain HStacks (rather than LazyVGrid) keep firstTextBaseline on the top row
+                    // so the "Material" label aligns with the first row of chips like Sets does.
+                    HStack(spacing: 4) {
+                        ForEach(MaterialPreset.quickChips.prefix(3), id: \.name) { preset in
+                            materialChipButton(preset, isSelected: material.matches(preset))
+                        }
+                    }
+                    HStack(spacing: 4) {
+                        ForEach(MaterialPreset.quickChips.dropFirst(3), id: \.name) { preset in
                             materialChipButton(preset, isSelected: material.matches(preset))
                         }
                     }

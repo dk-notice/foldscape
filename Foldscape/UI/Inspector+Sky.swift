@@ -7,9 +7,17 @@ extension Inspector {
         InspectorSection(title: "Sky", isExpanded: $showsSky, reset: resetSky,
                          marks: ["skyBrightness", "skyHorizon", "skyZenith", "haloStrength", "haloSize", "bounces"]) {
             row("Mood", help: "Ready-made studio and outdoor lighting moods: each sets sun, extra lights and sky together, following the camera.") {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 60), spacing: 4), count: 2), spacing: 4) {
-                    ForEach(LightingMood.all, id: \.name) { mood in
-                        lightingMoodButton(mood, isSelected: state.scene.lighting.matches(mood))
+                VStack(alignment: .leading, spacing: 4) {
+                    // Plain HStacks keep firstTextBaseline on the top row so "Mood" aligns cleanly.
+                    HStack(spacing: 4) {
+                        ForEach(LightingMood.all.prefix(2), id: \.name) { mood in
+                            lightingMoodButton(mood, isSelected: state.scene.lighting.matches(mood))
+                        }
+                    }
+                    HStack(spacing: 4) {
+                        ForEach(LightingMood.all.dropFirst(2), id: \.name) { mood in
+                            lightingMoodButton(mood, isSelected: state.scene.lighting.matches(mood))
+                        }
                     }
                 }
             }

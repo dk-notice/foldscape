@@ -202,6 +202,16 @@ struct StudioTests {
         state.openVariations(scope: .shape)
         #expect(state.showsStudioBrowser && state.studioBrowserTab == .vary)
         #expect(!state.showsInspector)
+
+        // Switching workspace mode or tabs manually clears stale pre-Variations drawer state so
+        // a later closeVariations() returns to Presets instead of unexpectedly closing the drawer.
+        state.setCompactWindow(false)
+        state.applyWorkspaceMode(.edit)
+        state.openVariations(scope: .shape)
+        state.applyWorkspaceMode(.explore)
+        state.studioBrowserTab = .vary
+        state.closeVariations()
+        #expect(state.showsStudioBrowser && state.studioBrowserTab == .presets)
     }
 
     @Test func addAllSnapshotsToTimelineAppendsAllPinsInOneUndoStep() throws {

@@ -355,4 +355,37 @@ struct PresetLibraryTests {
             try library.deleteUserPreset(named: "Missing")
         }
     }
+
+    @Test func renameAndDeleteHandleFinderCreatedNamesAndRejectBlankOrMissingNames() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try library.saveUserPreset(SceneModel(), named: "Look 1")
+        // Simulate a Finder-renamed preset with a trailing dot sitting beside "Look 1.json".
+        let trailingDotURL = library.userFolder.appending(component: "Look 1..json")
+        try SceneFile.data(for: SceneModelTests.edited).write(to: trailingDotURL, options: .atomic)
+
+        // Blank, whitespace, and dot-only renames are refused instead of silently becoming "Untitled".
+        #expect(throws: PresetLibrary.LibraryError.emptyName) {
+            try library.renameUserPreset(named: "Look 1", to: "")
+        }
+        #expect(throws: PresetLibrary.LibraryError.emptyName) {
+            try library.renameUserPreset(named: "Look 1", to: "   ...  ")
+        }
+        #expect(throws: PresetLibrary.LibraryError.notFound("No Such Preset")) {
+            try library.renameUserPreset(named: "No Such Preset", to: "New Name")
+        }
+
+        // Renaming "Look 1." must rename that exact file and leave "Look 1" untouched.
+        let renamed = try library.renameUserPreset(named: "Look 1.", to: "Finder Saved")
+        #expect(renamed == "Finder Saved")
+        let presets = library.userPresets()
+        #expect(presets.map(\.name) == ["Finder Saved", "Look 1"])
+        #expect(presets[0].scene == SceneModelTests.edited)
+        #expect(presets[1].scene == SceneModel())
+
+        // Recreate "Look 1." beside "Look 1" and verify Delete trashes only "Look 1.".
+        try SceneFile.data(for: SceneModelTests.edited).write(to: trailingDotURL, options: .atomic)
+        let trashed = try library.deleteUserPreset(named: "Look 1.")
+        defer { if let trashed { try? FileManager.default.removeItem(at: trashed) } }
+        #expect(library.userPresets().map(\.name) == ["Finder Saved", "Look 1"])
+    }
 }

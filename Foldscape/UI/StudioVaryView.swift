@@ -18,6 +18,9 @@ struct StudioVaryView: View {
     /// inside the mutated fractal or vanishes out of view. Surface and Light compute synchronously.
     @State private var resolvedShapeVariants: [SceneModel]?
     @State private var resolvedShapeKey: ShapeVariationsKey?
+    /// Snapshot of `state.scene` captured when an Inspector slider drag starts, keeping all nine
+    /// tiles steady across Shape, Surface, and Light scopes until the drag finishes.
+    @State private var frozenDragBase: SceneModel?
 
     private struct ShapeVariationsKey: Equatable {
         var scene: SceneModel
@@ -30,7 +33,7 @@ struct StudioVaryView: View {
     var body: some View {
         // Read `mixer` so Undo availability refreshes after sending a variant to Mixer B.
         let _ = state.mixer
-        let base = state.scene
+        let base = state.isEditingDrag ? (frozenDragBase ?? state.scene) : state.scene
         let scope = state.variationsScope
         let strength = state.mutationStrength
         let seed = state.variationsSeed
@@ -80,6 +83,9 @@ struct StudioVaryView: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+        .onChange(of: state.isEditingDrag) { _, dragging in
+            frozenDragBase = dragging ? state.scene : nil
         }
         .task(id: shapeKey) {
             guard let shapeKey, !shapeKey.isEditingDrag,

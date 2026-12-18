@@ -48,7 +48,7 @@ The window opens in **Darkroom** chrome (dark appearance so mineral colors and d
 
 | Item | What it does |
 |---|---|
-| **Studio** | Shows or hides the resizable 4-tab left Studio Drawer (`Presets | Forms | Vary | Pins`, ⌥⌘B). |
+| **Studio** | Shows or hides the resizable 4-tab left Studio Drawer (Presets, Forms, Vary, Pins; ⌥⌘B). |
 | **Explore / Edit / Animate** | Workspace mode switcher (⌃⌘1–⌃⌘3): **Explore** (default on first launch) opens Studio and Mixer; **Edit** opens Inspector alone for maximum canvas space; **Animate** opens Inspector and Timeline. Individual panels can still be toggled manually in any mode, and the layout is remembered across launches. |
 | **Viewport Quality** | A summary pill (`256 · Denoise`, `256 · Raw`, or the active debug view's name) that opens a popover with four viewing-only controls: **View** (Shaded or a debug view, ⌘1–⌘7), **Samples** (16 to 16384; 256 default), **MetalFX Denoise** (⌘D; fades out by 128 samples), and **HDR Highlights** (on HDR displays; never restarts the picture). |
 | **Render…** | Opens the Render Final Image dialog (⌘R). |

@@ -220,16 +220,25 @@ final class AppState {
             persistWorkspaceLayout()
         }
     }
-    /// Left-hand visual Preset & Symmetry browser; remembered across launches.
+    /// Left-hand unified Studio Drawer; remembered across launches.
     var showsStudioBrowser: Bool {
         didSet {
             if showsStudioBrowser && isCompactWindow && showsInspector {
                 showsInspector = false
             }
+            if !showsStudioBrowser {
+                preVariationsDrawerState = nil
+            }
             persistWorkspaceLayout()
         }
     }
-    var studioBrowserTab = StudioBrowserTab.presets
+    var studioBrowserTab = StudioBrowserTab.presets {
+        didSet {
+            if studioBrowserTab != .vary {
+                preVariationsDrawerState = nil
+            }
+        }
+    }
     /// Remembered left Studio Drawer width for non-Vary tabs (`220...480 pt`, default `256 pt`).
     /// Computed over a private stored value so clamping never recurses inside `@Observable`.
     private var storedStudioDrawerWidth: CGFloat
@@ -415,6 +424,7 @@ final class AppState {
     /// Switches to `mode` and applies its panel preset (individual panels can still be toggled
     /// manually afterward).
     func applyWorkspaceMode(_ mode: WorkspaceMode) {
+        preVariationsDrawerState = nil
         workspaceMode = mode
         showsStudioBrowser = mode.defaultShowsStudioBrowser
         showsInspector = mode.defaultShowsInspector

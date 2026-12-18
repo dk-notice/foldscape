@@ -119,6 +119,11 @@ struct WorkspaceModeTests {
         // A user width wider than Vary's ideal is respected, while compact windows cap at compactMaxWidth.
         #expect(StudioBrowser.effectiveWidth(userWidth: 420, tab: .vary, isCompactWindow: false) == 420)
         #expect(StudioBrowser.effectiveWidth(userWidth: 420, tab: .vary, isCompactWindow: true) == StudioBrowser.compactMaxWidth)
+        #expect(StudioBrowser.dragWidthRange(tab: .presets, isCompactWindow: false) == StudioBrowser.widthRange)
+        #expect(StudioBrowser.dragWidthRange(tab: .vary, isCompactWindow: false)
+                == StudioBrowser.varyIdealWidth...StudioBrowser.widthRange.upperBound)
+        #expect(StudioBrowser.dragWidthRange(tab: .vary, isCompactWindow: true)
+                == StudioBrowser.varyIdealWidth...StudioBrowser.compactMaxWidth)
 
         // Out-of-range widths clamp cleanly and persist across relaunches.
         state.studioDrawerWidth = 900

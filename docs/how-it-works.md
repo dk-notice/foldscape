@@ -124,7 +124,7 @@ post as the look older files had, `forOlderFiles`), so any file opens.
 | `PreviewSize` | The moving preview's size: half, or down to a third when frames take too long. |
 | `Denoiser`, `GuideImages` | MetalFX and the guide images it needs. |
 | `FinalRender`, `FinalImage` | Final renders, tile by tile, and their file formats. |
-| `ThumbnailRenderer` | Background 112 × 84 (12-sample) thumbnails for the Preset & Symmetry browser, Variations grid and Snapshot strip; yields while the viewport orbits or plays. |
+| `ThumbnailRenderer` | Background 112 × 84 (12-sample) thumbnails for the Studio Drawer (Presets, Forms, 3×3 Vary grid and Pins); yields while the viewport orbits or plays. |
 | `Renderer+SurfaceProbe` | The surface point under the pointer (focus, ⌘-double-click, scrolling towards it). |
 | `Renderer+CameraProbes` | Small pictures of the shape alone: how big it looks from a direction and how far it reaches (Frame Shape, Get Out), its lowest point (the ground), and whether the camera starts inside the fractal (camera-safe shape mutations and variations). |
 | `XUniforms+X` | Turn model parts into the structs the GPU reads. |
@@ -138,7 +138,7 @@ post as the look older files had, `forOlderFiles`), so any file opens.
 | `ContentView`, `ViewportView`, `MetalViewport` | The window: picture, strip, inspector, toolbar; the mouse in the picture; the bridge to the renderer. |
 | `Inspector`, `Inspector+*`, `InspectorSection`, `InspectorTab`, `SliderRow`, `SliderBar`, `SliderTravel`, `InspectorBars`, `NumberField`, `ColourSwatch`, `LightBall`, `SoloButton` | The inspector, one file per section, and its controls. |
 | `MixerStrip`, `TimelineRow`, `TimelineRuler`, `KeyMark`, `ClockLayerView`, `MixLabel` | The strip under the picture, and the note over the picture while it shows a mix. |
-| `StudioBrowser`, `VariationsSheet`, `SnapshotStrip`, `SceneThumbnail`, `ShortcutsPopover` | The visual Preset & Symmetry browser, 3×3 Variations grid, Pin Snapshot strip and `?` shortcuts popover. |
+| `StudioBrowser`, `StudioVaryView`, `StudioPinsView`, `SceneThumbnail`, `ShortcutsPopover` | The resizable 4-tab Studio Drawer (Presets, Forms, docked 3×3 Vary grid, Pins) and `?` shortcuts popover. |
 | `FileMenu`, `PresetsMenu` (Studio, Mixer, Timeline, View and Help are in `FoldscapeApp`) | Menus. |
 | `FinalRender*`, `VideoRender*`, `RenderStrip`, `RenderText`, `MovieWriter` | Render dialogs and progress strips; joining frames into a movie with AVFoundation. |
 | `ControlChannel`, `ControlCommand`, `AppState+Control` | Optional `--control` local UNIX socket server and command dispatch onto `AppState` ([Control channel](features/control-channel.md)). |

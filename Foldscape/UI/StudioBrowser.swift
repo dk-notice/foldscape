@@ -31,11 +31,12 @@ struct StudioBrowser: View {
     static let compactMaxWidth: CGFloat = 340
     static let widthRange: ClosedRange<CGFloat> = 220...480
 
-    /// Local drag width kept out of `@Observable` `AppState` so resizing never triggers
-    /// window-wide SwiftUI invalidations per pixel. Committed to `state.studioDrawerWidth` on end.
+    /// Live drag state kept out of `@Observable` `AppState` so resizing never triggers window-wide
+    /// invalidations per pixel. Using `@GestureState` guarantees cancelled drags reset cleanly.
+    @GestureState private var dragTranslationWidth: CGFloat?
     @State private var dragStartWidth: CGFloat?
-    @State private var draggingWidth: CGFloat?
     @State private var isHoveringResizeHandle = false
+    @State private var isShowingResizeCursor = false
 
     /// Effective drawer width for a given remembered user width, active tab, and compact state.
     /// Automatically widens comfortably on `Vary` unless the user already dragged wider.
@@ -45,12 +46,24 @@ struct StudioBrowser: View {
         return isCompactWindow ? min(desired, compactMaxWidth) : desired
     }
 
+    /// Allowed width range for an interactive resize drag on the current tab and window size.
+    /// On `Vary`, prevents dragging below the `varyIdealWidth` floor so release never snaps back.
+    static func dragWidthRange(tab: StudioBrowserTab, isCompactWindow: Bool) -> ClosedRange<CGFloat> {
+        let upper = isCompactWindow ? compactMaxWidth : widthRange.upperBound
+        let lower = tab == .vary ? min(varyIdealWidth, upper) : widthRange.lowerBound
+        return lower...upper
+    }
+
     private var shownWidth: CGFloat {
-        draggingWidth ?? Self.effectiveWidth(
+        let settled = Self.effectiveWidth(
             userWidth: state.studioDrawerWidth,
             tab: state.studioBrowserTab,
             isCompactWindow: state.isCompactWindow
         )
+        guard let delta = dragTranslationWidth else { return settled }
+        let start = dragStartWidth ?? settled
+        let allowed = Self.dragWidthRange(tab: state.studioBrowserTab, isCompactWindow: state.isCompactWindow)
+        return (start + delta).clamped(to: allowed)
     }
 
     private var thumbnailColumns: [GridItem] {
@@ -84,11 +97,24 @@ struct StudioBrowser: View {
 
             resizeHandle
         }
+        .onChange(of: dragTranslationWidth == nil) { _, ended in
+            if ended { dragStartWidth = nil }
+            syncResizeCursor()
+        }
         .onDisappear {
-            if isHoveringResizeHandle {
-                isHoveringResizeHandle = false
-                NSCursor.pop()
-            }
+            isHoveringResizeHandle = false
+            syncResizeCursor()
+        }
+    }
+
+    private func syncResizeCursor() {
+        let wantsCursor = isHoveringResizeHandle || dragTranslationWidth != nil
+        guard wantsCursor != isShowingResizeCursor else { return }
+        isShowingResizeCursor = wantsCursor
+        if wantsCursor {
+            NSCursor.resizeLeftRight.push()
+        } else {
+            NSCursor.pop()
         }
     }
 
@@ -159,31 +185,37 @@ struct StudioBrowser: View {
                     .frame(width: 7)
                     .contentShape(.rect)
                     .onHover { hovering in
-                        guard hovering != isHoveringResizeHandle else { return }
                         isHoveringResizeHandle = hovering
-                        if hovering {
-                            NSCursor.resizeLeftRight.push()
-                        } else {
-                            NSCursor.pop()
-                        }
+                        syncResizeCursor()
                     }
                     .gesture(
                         DragGesture(minimumDistance: 1, coordinateSpace: .global)
-                            .onChanged { value in
-                                let start = dragStartWidth ?? shownWidth
-                                if dragStartWidth == nil { dragStartWidth = start }
-                                let maxAllowed = state.isCompactWindow ? Self.compactMaxWidth : Self.widthRange.upperBound
-                                draggingWidth = (start + value.translation.width)
-                                    .clamped(to: Self.widthRange.lowerBound...maxAllowed)
+                            .updating($dragTranslationWidth) { value, state, _ in
+                                state = value.translation.width
+                            }
+                            .onChanged { _ in
+                                if dragStartWidth == nil {
+                                    dragStartWidth = Self.effectiveWidth(
+                                        userWidth: state.studioDrawerWidth,
+                                        tab: state.studioBrowserTab,
+                                        isCompactWindow: state.isCompactWindow
+                                    )
+                                }
+                                syncResizeCursor()
                             }
                             .onEnded { value in
-                                let start = dragStartWidth ?? shownWidth
-                                let maxAllowed = state.isCompactWindow ? Self.compactMaxWidth : Self.widthRange.upperBound
-                                let finalWidth = (start + value.translation.width)
-                                    .clamped(to: Self.widthRange.lowerBound...maxAllowed)
-                                state.studioDrawerWidth = finalWidth
+                                let start = dragStartWidth ?? Self.effectiveWidth(
+                                    userWidth: state.studioDrawerWidth,
+                                    tab: state.studioBrowserTab,
+                                    isCompactWindow: state.isCompactWindow
+                                )
+                                let allowed = Self.dragWidthRange(
+                                    tab: state.studioBrowserTab,
+                                    isCompactWindow: state.isCompactWindow
+                                )
+                                state.studioDrawerWidth = (start + value.translation.width).clamped(to: allowed)
                                 dragStartWidth = nil
-                                draggingWidth = nil
+                                syncResizeCursor()
                             }
                     )
                     .onTapGesture(count: 2) {

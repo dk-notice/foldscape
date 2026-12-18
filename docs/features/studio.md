@@ -48,7 +48,7 @@ Every toolbar button, menu command and shortcut is listed in [controls.md](../co
     - Click a pinned card to jump back to it (scene and camera, one undo step, keeping the open
       file's path).
     - Use **Mix Last 2**, **To Timeline** (appends every pin sequentially as Timeline keys in one
-      undo step), **+ Pin**, **Clear**, per-card **→ B** / **+Key** / **Save Preset** / **×**, or
+      undo step), **Pin**, **Clear**, per-card **→ B** / **+Key** / **Save Preset** / **×**, or
       right-click (**Mix A/B With**, **Add as Timeline Key**, **Save as Preset…**, **Remove**).
 - **Scoped Mutate:** at the top of the Shape, Surface and Light inspector tabs, choose **Gentle**,
   **Medium** or **Wild** and click **Mutate Shape**, **Mutate Surface** or **Mutate Light**. Each

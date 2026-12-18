@@ -6,8 +6,6 @@ import SwiftUI
 struct StudioPinsView: View {
     let state: AppState
 
-    private let tileSize = ThumbnailRenderer.defaultSize
-
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
@@ -104,7 +102,7 @@ struct StudioPinsView: View {
             Button {
                 FileMenu.afterEditing { state.loadSnapshot(snapshot) }
             } label: {
-                SceneThumbnail(state: state, scene: snapshot.scene, size: tileSize)
+                SceneThumbnail(state: state, scene: snapshot.scene)
                     .frame(width: 76, height: 57)
                     .clipShape(.rect(cornerRadius: 5))
                     .overlay(

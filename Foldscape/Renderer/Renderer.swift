@@ -191,7 +191,7 @@ final class Renderer {
             writesGuides: guides == nil ? 0 : 1,
             tileOrigin: simd_uint2(UInt32(tile.origin.x), UInt32(tile.origin.y)),
             glowSize: Float(scene.post.glow.sampledSize),
-            detailHeight: detailHeight
+            detailHeight: detailHeight.isFinite && detailHeight > 0 ? detailHeight : 0
         )
         // `SettingReachesGPUTests.sent` builds these uniforms the same way: a new one goes there too.
         let aspect = Double(accumulation.width) / Double(accumulation.height)

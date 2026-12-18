@@ -87,11 +87,16 @@ struct ThumbnailRendererTests {
 
     @Test func yieldsWhileViewportIsBusyAndResumesOnceIdle() async throws {
         var busy = true
-        let thumbs = ThumbnailRenderer(renderer: ReferenceImageTests.renderer, shouldYield: { busy })
+        var yieldChecks = 0
+        let thumbs = ThumbnailRenderer(renderer: ReferenceImageTests.renderer, shouldYield: {
+            yieldChecks += 1
+            return busy
+        })
         let scene = SceneModel()
 
         let task = Task { await thumbs.render(scene: scene) }
         try await Task.sleep(for: .milliseconds(80))
+        #expect(yieldChecks > 0, "ThumbnailRenderer should poll shouldYield while busy")
         #expect(thumbs.cachedCount == 0, "Thumbnail must stay yielded while viewport is busy")
 
         busy = false

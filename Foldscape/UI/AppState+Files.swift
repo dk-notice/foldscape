@@ -46,6 +46,7 @@ extension AppState {
         load(SceneModel(), mixer: Mixer(), timeline: Timeline(), from: nil,
              actionName: "New Scene", countsAsSaved: true)
         snapshots = []
+        showsPinsStrip = false
         nextSnapshotNumber = 1
         selectedRow = .allKeys
         showsOnlyAnimated = false

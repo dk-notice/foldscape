@@ -34,7 +34,7 @@ works" is in [math.md](../math.md), and the terms (KIFS, distance estimate, samp
 | [Lens and post](lens-and-post.md) | depth of field, exposure and tone mapping, glow, HDR |
 | [Rendering](rendering.md) | how the window picture builds up: samples, the denoiser, the smaller preview while moving |
 | [Final render](final-render.md) | saving a still image |
-| [Visual hunting studio](studio.md) | Resizable 4-tab Studio Drawer (Presets, Forms, docked 3×3 Vary grid, Pins), Scoped Mutate, shortcuts popover |
+| [Visual hunting studio](studio.md) | Resizable 3-tab Studio Drawer (Presets, Forms, docked 3×3 Vary grid), collapsible bottom Pins strip, Scoped Mutate, shortcuts popover |
 | [Mixer](mixer.md) | blending two scenes |
 | [Timeline and video](timeline-and-video.md) | keyframes and making movies |
 | [Files and presets](files-and-presets.md) | scene files, presets, undo, the crash backup |

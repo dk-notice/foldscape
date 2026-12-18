@@ -1,104 +1,99 @@
 import SwiftUI
 
-/// Docked session bookmarks shelf inside the Studio Drawer (`Pins` tab, `⌘B`). Keeps pinned
-/// snapshots out of the viewport's vertical space while making it one click to jump back, pair
-/// two pins into Mixer A/B, send pins to the Timeline, or promote one to a saved user preset.
-struct StudioPinsView: View {
+/// Collapsible bottom filmstrip of session-pinned snapshots (`⌘B`, toggle with `⌥⌘P`).
+/// Appears automatically the moment a snapshot is pinned so users immediately see where their
+/// pin landed, and hides cleanly when dismissed or when the last pin is removed.
+struct PinsStrip: View {
     let state: AppState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            header
-            batchActions
+        HStack(spacing: 10) {
+            controlsColumn
+            Divider()
+                .frame(height: 62)
 
             if state.snapshots.isEmpty {
-                emptyState
+                Text("No pins yet. Click Pin on the canvas or press ⌘B to bookmark the current picture.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                LazyVStack(spacing: 8) {
-                    ForEach(state.snapshots) { snapshot in
-                        snapshotRow(snapshot)
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        LazyHStack(spacing: 8) {
+                            ForEach(state.snapshots) { snapshot in
+                                snapshotCard(snapshot)
+                                    .id(snapshot.id)
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                    .onChange(of: state.snapshots.last?.id) { _, newest in
+                        guard let newest else { return }
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            proxy.scrollTo(newest, anchor: .trailing)
+                        }
                     }
                 }
             }
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .frame(height: 86)
+        .background(.bar)
     }
 
-    private var header: some View {
-        HStack(spacing: 6) {
-            Text("Pinned Snapshots")
-                .font(.caption.weight(.semibold))
+    private var controlsColumn: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text(state.snapshots.isEmpty ? "Pins" : "Pins (\(state.snapshots.count))")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                Button("Hide Pins", systemImage: "xmark") {
+                    state.showsPinsStrip = false
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(.secondary)
-            Spacer()
-            Button("Pin", systemImage: "pin") {
-                FileMenu.afterEditing { state.pinSnapshot() }
+                .help("Hide the Pins strip (⌥⌘P). Your pinned snapshots stay saved for this session.")
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .help("Pin the current picture as a visual snapshot bookmark (⌘B).")
 
-            Button("Clear", systemImage: "trash") {
-                state.clearSnapshots()
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .disabled(state.snapshots.isEmpty)
-            .help("Clear all pinned snapshots from this session.")
-        }
-    }
-
-    private var batchActions: some View {
-        HStack(spacing: 6) {
-            Button {
-                FileMenu.afterEditing {
-                    let pair = state.snapshots.suffix(2)
-                    if let first = pair.first, let last = pair.last {
+            HStack(spacing: 5) {
+                Button("Mix Last 2") {
+                    FileMenu.afterEditing {
+                        let pair = state.snapshots.suffix(2)
+                        guard pair.count == 2, let first = pair.first, let last = pair.last else { return }
                         state.sendSnapshotsToMixer(a: first, b: last)
                     }
                 }
-            } label: {
-                Text("Mix Last 2")
-                    .frame(maxWidth: .infinity)
-            }
-            .disabled(state.snapshots.count < 2)
-            .help("Send your last two pinned snapshots to Mixer A and B at 50 %.")
+                .disabled(state.snapshots.count < 2)
+                .help("Send your last two pinned snapshots to Mixer A and B at 50 %.")
 
-            Button {
-                FileMenu.afterEditing {
-                    state.addAllSnapshotsToTimeline()
+                Button("To Timeline") {
+                    FileMenu.afterEditing {
+                        state.addAllSnapshotsToTimeline()
+                    }
                 }
-            } label: {
-                Text("To Timeline")
-                    .frame(maxWidth: .infinity)
+                .disabled(state.snapshots.isEmpty)
+                .help("Append every pinned snapshot as sequential Timeline keys (one undo step).")
+
+                Button("Clear", systemImage: "trash") {
+                    state.clearSnapshots()
+                }
+                .labelStyle(.iconOnly)
+                .disabled(state.snapshots.isEmpty)
+                .help("Clear all pinned snapshots from this session.")
             }
-            .disabled(state.snapshots.isEmpty)
-            .help("Append every pinned snapshot as sequential Timeline keys (one undo step).")
+            .buttonStyle(.bordered)
+            .controlSize(.mini)
         }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
     }
 
-    private var emptyState: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("No pins yet")
-                .font(.callout.weight(.medium))
-                .foregroundStyle(.primary)
-            Text("Press ⌘B or click Pin on the canvas to bookmark happy accidents for this session. Pins can be mixed A↔B, added to the Timeline, or saved as presets.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.primary.opacity(0.05), in: .rect(cornerRadius: 8))
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(.primary.opacity(0.08), lineWidth: 1)
-        )
-    }
-
-    private func snapshotRow(_ snapshot: Snapshot) -> some View {
-        HStack(alignment: .center, spacing: 8) {
+    private func snapshotCard(_ snapshot: Snapshot) -> some View {
+        HStack(spacing: 7) {
             Button {
                 FileMenu.afterEditing { state.loadSnapshot(snapshot) }
             } label: {
@@ -112,7 +107,7 @@ struct StudioPinsView: View {
             }
             .buttonStyle(.plain)
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 4) {
                     Button {
                         FileMenu.afterEditing { state.loadSnapshot(snapshot) }
@@ -120,24 +115,23 @@ struct StudioPinsView: View {
                         Text(snapshot.name)
                             .font(.caption.weight(.medium))
                             .lineLimit(1)
-                            .truncationMode(.tail)
                             .foregroundStyle(.primary)
                     }
                     .buttonStyle(.plain)
 
-                    Spacer(minLength: 0)
+                    Spacer(minLength: 2)
 
                     Button("Remove \(snapshot.name)", systemImage: "xmark") {
                         state.removeSnapshot(id: snapshot.id)
                     }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .help("Remove \(snapshot.name).")
                 }
 
-                HStack(spacing: 6) {
+                HStack(spacing: 4) {
                     Button("→ B") {
                         FileMenu.afterEditing {
                             state.fillMixerB(named: snapshot.name, from: snapshot.scene, actionName: "Put Snapshot in B")
@@ -153,8 +147,6 @@ struct StudioPinsView: View {
                     .help("Append \(snapshot.name) as a new key on the Timeline.")
                     .accessibilityLabel("Add \(snapshot.name) to Timeline")
 
-                    Spacer(minLength: 0)
-
                     Button("Save Preset", systemImage: "square.and.arrow.down") {
                         FileMenu.afterEditing {
                             PresetsMenu.saveAsPreset(state: state, scene: snapshot.scene, suggestedName: snapshot.name)
@@ -168,12 +160,13 @@ struct StudioPinsView: View {
                 .controlSize(.mini)
             }
         }
-        .padding(6)
-        .background(.primary.opacity(0.05), in: .rect(cornerRadius: 8))
+        .padding(5)
+        .background(.primary.opacity(0.05), in: .rect(cornerRadius: 7))
         .overlay(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: 7)
                 .strokeBorder(.primary.opacity(0.1), lineWidth: 1)
         )
+        .contentShape(.rect(cornerRadius: 7))
         .contextMenu {
             Button("Jump to Snapshot") {
                 FileMenu.afterEditing { state.loadSnapshot(snapshot) }

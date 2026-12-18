@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Added File → New Scene (⌘N) full workspace reset)
+Updated: 2026-12-18 (Independent `Studio | Mix | Edit | Animate` toolbar toggles + collapsible bottom Pins strip)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -30,6 +30,14 @@ Keeping it short without losing anything:
 - **Variations & Mutate Shape camera-safety + visibility fixed** (`57bb1e0`, `94f4e91`): 16 × 12 GPU
   `.focusProbe` check rejects both inside-solid (red) and vanished/out-of-frame (blank/black) shape
   mutations before falling back to `getOut` / `frameShape` (`docs/features/studio.md`).
+- **Independent 4-pill toolbar toggles & collapsible bottom Pins strip (owner, 2026-12-18):**
+  replaced the radio-style `Explore | Edit | Animate` toolbar picker and left/right sidebar icons
+  with one centered 4-pill independent toggle bar (**Studio | Mix | Edit | Animate**; `⌥⌘B`, `⌥⌘M`,
+  `⌃⌘I`, `⌃⌘T`) where each pill toggles only itself without closing other panels; moved session
+  bookmarks from the drawer into a collapsible bottom **Pins** filmstrip (`PinsStrip.swift`) that
+  auto-opens on `Pin` (`⌘B`), auto-hides when empty, and toggles via a companion count pill beside
+  **Pin** or `⌥⌘P`, simplifying the Studio Drawer to 3 tabs (`Presets | Forms | Vary`; `--control`
+  updated with `pins on|off`) (`docs/features/studio.md`, `docs/features/inspector.md`).
 - **File → New Scene (`⌘N`) added (2026-12-18):** resets scene, camera, mixer, timeline, file link,
   pinned snapshots, and transient viewing modes (`Move`, `Solo`, debug view, `Vary`) back to a clean
   `Untitled` default workspace without closing the window, asking "Save changes?" first when dirty
@@ -49,8 +57,8 @@ Keeping it short without losing anything:
   `docs/features/final-render.md`).
 - **Studio Drawer thumbnail fidelity & progressive 4 → 16 rendering (2026-12-17 & 2026-12-18):**
   added optional `FrameUniforms.detailHeight` (offset 44, stride unchanged at 48; default `0` keeps
-  normal renders bit-identical) and updated `ThumbnailRenderer` + `SceneThumbnail` across all four
-  Studio Drawer tabs (`Presets`, `Forms`, `Vary`, `Pins`) to unified `224 × 168`, `detailHeight =
+  normal renders bit-identical) and updated `ThumbnailRenderer` + `SceneThumbnail` across all Studio
+  thumbnail views (`Presets`, `Forms`, `Vary`, and the bottom `Pins` strip) to unified `224 × 168`, `detailHeight =
   1440`, progressive `4 → 16` raw samples with a draft-first priority queue (~0.34 s for all 14
   built-in presets' 4-sample drafts, quiet background refinement to 16 samples, ~753 KB shared
   scratch textures, live-only; owner, 2026-12-18; `docs/features/studio.md`).
@@ -239,17 +247,18 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 ## Owner's direction
 
 - Visual target, backlog, and dropped ideas: `docs/plan.md`.
-- **Darkroom UI overhaul — Step 52 complete** (owner, 2026-12-16 & 2026-12-17): 100 % native SwiftUI +
-  AppKit bridges, zero third-party UI libraries (~7 MB release). Settled Darkroom design (owner,
-  2026-12-17): Darkroom default chrome with View menu toggle to follow macOS; remembered
-  `Explore | Edit | Animate` mode presets with manual overrides (fresh launch: `Explore`); unified
-  4-tab resizable/adaptive docked Studio Drawer (`Presets | Forms | Vary | Pins`, replacing the fixed
-  Variations `.sheet` modal and stacked `SnapshotStrip`, with in-app user-preset Rename/Delete);
-  decoupled bottom bars (`Explore` → Mixer, `Edit` → none, `Animate` → Timeline); collapsed Viewport
-  Quality popover + floating canvas HUD (`Move` top-center, `Pin` bottom-right); `< 1050 pt`
-  compact-window Studio↔Inspector mutual exclusion; and live-lit `LightBall` with Front/Rim toggle,
-  collapsible Angles disclosure, Darkroom pill-tab Inspector polish, and compact Material/Lighting
-  quick chips.
+- **Darkroom UI overhaul — Step 52 complete & refined** (owner, 2026-12-16, 2026-12-17 & 2026-12-18):
+  100 % native SwiftUI + AppKit bridges, zero third-party UI libraries (~7 MB release). Settled
+  Darkroom design (owner, 2026-12-18): Darkroom default chrome with View menu toggle to follow macOS;
+  one centered 4-pill independent toolbar toggle bar (**Studio | Mix | Edit | Animate**; `⌥⌘B`, `⌥⌘M`,
+  `⌃⌘I`, `⌃⌘T`, remembered across launches, zero separate left/right sidebar icons); resizable 3-tab
+  docked Studio Drawer (`Presets | Forms | Vary`, auto-widening to `336 pt` on `Vary`, with in-app
+  user-preset Rename/Delete and live Finder sync); collapsible bottom `PinsStrip` (auto-opening on
+  `Pin` `⌘B`, auto-hiding when empty, one-click count pill toggle beside `Pin` and `⌥⌘P`); collapsed
+  Viewport Quality popover (`32` remembered default) + floating canvas HUD (`Move` top-center, `Pin`
+  bottom-right); `< 1050 pt` compact-window Studio↔Inspector mutual exclusion; and live-lit `LightBall`
+  with Front/Rim toggle, collapsible Angles disclosure, Darkroom pill-tab Inspector polish, and compact
+  Material/Lighting quick chips.
 - **Everything moves independently** (owner, 2026-12-01): camera, fractal, sun and each extra light.
   Click the surface to light that spot stays parked (`docs/ideas.md`).
 - A 2D Fractint-style app is a separate project for later.

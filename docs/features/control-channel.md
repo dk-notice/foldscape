@@ -53,13 +53,14 @@ and `2` on bad invocation):
 | | `frame` / `get-out` | Runs Frame Shape or Get Out and awaits the GPU probe result |
 | | `mutate shape\|surface\|light [gentle\|medium\|wild]` | Runs scoped mutation (awaits the GPU camera-safety probe for `shape`, returning an error if cancelled or unresolved) |
 | | `variations open [shape\|surface\|light]` / `variations close` | Opens the docked 3×3 `Vary` tab in the Studio Drawer (optionally switching scope) or leaves `Vary` (restoring the drawer's previous open state and tab) |
-| | `pin` | Pins the current scene to Studio → `Pins` |
+| | `pin` | Pins the current scene to the bottom `Pins` strip (auto-opening it) |
 | | `undo` / `redo` | Runs one undo or redo step (`error:` when empty) |
 | UI & viewing | `mode explore\|edit\|animate` | Switches workspace mode and applies its panel preset |
 | | `appearance darkroom\|system` | Switches between Darkroom dark chrome and following macOS appearance |
 | | `tab shape\|surface\|light\|camera` | Switches inspector tab and ensures the inspector is open |
 | | `inspector on\|off` | Shows or hides the inspector |
-| | `browser on\|off [presets\|forms\|vary\|pins]` | Shows or hides the Studio Drawer (and optionally switches tab; `symmetries` is accepted as an alias for `forms`) |
+| | `browser on\|off [presets\|forms\|vary]` | Shows or hides the Studio Drawer (and optionally switches tab; `symmetries` is accepted as an alias for `forms`) |
+| | `pins on\|off` | Shows or hides the collapsible bottom Pins filmstrip |
 | | `mixer on\|off [<0..1>]` | Shows or hides the standalone mixer bar (and optionally sets mix amount as an undo step) |
 | | `timeline on\|off` | Shows or hides the standalone timeline strip |
 | | `mixer-b <preset>` / `shuffle-b` | Loads a named preset into Mixer B, or runs Shuffle B |

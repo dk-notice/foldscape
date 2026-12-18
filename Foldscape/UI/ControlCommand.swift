@@ -19,7 +19,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     }
 
     enum BrowserTab: String, CaseIterable, Equatable, Sendable {
-        case presets, forms, vary, pins
+        case presets, forms, vary
 
         static func parse(_ token: String) -> BrowserTab? {
             if token == "symmetries" { return .forms }
@@ -63,6 +63,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case tab(Tab)
     case inspector(Bool)
     case browser(Bool, tab: BrowserTab?)
+    case pins(Bool)
     case mixer(Bool, amount: Double?)
     case timeline(Bool)
     case mixerB(presetName: String)
@@ -110,7 +111,8 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       appearance darkroom|system
       tab shape|surface|light|camera
       inspector on|off
-      browser on|off [presets|forms|vary|pins]
+      browser on|off [presets|forms|vary]
+      pins on|off
       mixer on|off [<0..1>]
       timeline on|off
       mixer-b <preset>
@@ -323,16 +325,22 @@ nonisolated enum ControlCommand: Equatable, Sendable {
 
         case "browser":
             guard (1...2).contains(words.count), let on = parseOnOff(words[0]) else {
-                return .failure(ControlError("usage: browser on|off [presets|forms|vary|pins]"))
+                return .failure(ControlError("usage: browser on|off [presets|forms|vary]"))
             }
             var tab: BrowserTab?
             if words.count == 2 {
                 guard let parsed = BrowserTab.parse(words[1]) else {
-                    return .failure(ControlError("browser tab must be presets, forms, vary, or pins"))
+                    return .failure(ControlError("browser tab must be presets, forms, or vary"))
                 }
                 tab = parsed
             }
             return .success(.browser(on, tab: tab))
+
+        case "pins":
+            guard words.count == 1, let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: pins on|off"))
+            }
+            return .success(.pins(on))
 
         case "mixer":
             guard (1...2).contains(words.count), let on = parseOnOff(words[0]) else {

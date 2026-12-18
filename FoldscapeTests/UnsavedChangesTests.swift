@@ -121,6 +121,7 @@ struct UnsavedChangesTests {
         #expect(state.displayName == "Untitled")
         #expect(state.hasUnsavedChanges == false)
         #expect(state.snapshots.isEmpty)
+        #expect(state.showsPinsStrip == false)
         #expect(state.showsVariations == false)
         #expect(state.moveTarget == .camera)
         #expect(state.debugView == .shaded)

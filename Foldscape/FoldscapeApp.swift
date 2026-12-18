@@ -38,6 +38,11 @@ struct FoldscapeApp: App {
                     .keyboardShortcut("v", modifiers: [.command, .option])
                 Button("Pin Snapshot") { FileMenu.afterEditing { state.pinSnapshot() } }
                     .keyboardShortcut("b")
+                let showsPins = state.showsPinsStrip
+                Button(showsPins ? "Hide Pins Strip" : "Show Pins Strip") {
+                    state.showsPinsStrip.toggle()
+                }
+                .keyboardShortcut("p", modifiers: [.command, .option])
                 Divider()
                 ForEach(Mutation.Scope.allCases, id: \.self) { scope in
                     Button("Mutate \(scope.name)") { FileMenu.afterEditing { state.mutate(scope) } }
@@ -118,15 +123,14 @@ struct FoldscapeApp: App {
                 Toggle("Denoise", isOn: Binding(get: { denoise }, set: { state.denoise = $0 }))
                     .keyboardShortcut("d", modifiers: .command)
                 Divider()
-                // Workspace modes: Explore / Edit / Animate (⌃⌘1–3).
-                let currentMode = state.workspaceMode
-                ForEach(Array(WorkspaceMode.allCases.enumerated()), id: \.offset) { index, mode in
-                    Toggle(mode.name, isOn: Binding(
-                        get: { currentMode == mode },
-                        set: { _ in state.applyWorkspaceMode(mode) }
-                    ))
-                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .control])
-                }
+                // Independent panel toggles matching the toolbar's Studio | Mix | Edit | Animate pills.
+                let showsInspector = state.showsInspector
+                Button(showsInspector ? "Hide Inspector" : "Show Inspector") { state.showsInspector.toggle() }
+                    .keyboardShortcut("i", modifiers: [.command, .control])
+                Button(state.showsMixer ? "Hide Mixer" : "Show Mixer") { state.showsMixer.toggle() }
+                    .keyboardShortcut("m", modifiers: [.command, .option])
+                Button(state.showsTimeline ? "Hide Timeline" : "Show Timeline") { state.showsTimeline.toggle() }
+                    .keyboardShortcut("t", modifiers: [.command, .control])
                 Divider()
                 // ⌥⌘1–4 like Xcode's inspector tabs; they open the inspector if it's hidden.
                 let tab = state.inspectorTab
@@ -146,11 +150,6 @@ struct FoldscapeApp: App {
                                                                     set: { on in FileMenu.afterEditing { state.showsOnlyAnimated = on } }))
                     .disabled(!state.timeline.animatesAnything)
                 Divider()
-                Button(state.showsMixer ? "Hide Mixer" : "Show Mixer") { state.showsMixer.toggle() }
-                    .keyboardShortcut("m", modifiers: [.command, .option])
-                Button(state.showsTimeline ? "Hide Timeline" : "Show Timeline") { state.showsTimeline.toggle() }
-                    .keyboardShortcut("t", modifiers: [.command, .control])
-                Divider()
                 let followSystem = state.windowAppearance == .system
                 Toggle("Follow System Appearance", isOn: Binding(
                     get: { followSystem },
@@ -158,8 +157,6 @@ struct FoldscapeApp: App {
                 ))
                 Divider()
             }
-            // View → Show/Hide Inspector (⌃⌘I), the system's standard command for .inspector.
-            InspectorCommands()
             CommandGroup(replacing: .help) {
                 Button("Shortcuts & Gestures") { state.showsShortcuts.toggle() }
                     .keyboardShortcut("/")

@@ -7,22 +7,19 @@ enum StudioBrowserTab: String, CaseIterable {
     case presets
     case forms
     case vary
-    case pins
 
     var name: String {
         switch self {
         case .presets: "Presets"
         case .forms: "Forms"
         case .vary: "Vary"
-        case .pins: "Pins"
         }
     }
 }
 
-/// Unified, resizable left-hand Studio Drawer combining all visual discovery tools beside the
-/// live canvas: **Presets** (Museum Specimens, Macros & Environments, and Your Presets),
-/// **Forms** (all 12 Platonic symmetries), **Vary** (live docked 3×3 Variations grid), and
-/// **Pins** (session snapshot bookmarks).
+/// Unified, resizable left-hand Studio Drawer combining visual discovery tools beside the live
+/// canvas: **Presets** (Museum Specimens, Macros & Environments, and Your Presets), **Forms**
+/// (all 12 Platonic symmetries), and **Vary** (live docked 3×3 Variations grid).
 struct StudioBrowser: View {
     @Bindable var state: AppState
 
@@ -85,8 +82,6 @@ struct StudioBrowser: View {
                             formsContent
                         case .vary:
                             StudioVaryView(state: state)
-                        case .pins:
-                            StudioPinsView(state: state)
                         }
                     }
                     .padding(10)
@@ -127,36 +122,22 @@ struct StudioBrowser: View {
                 Button {
                     state.studioBrowserTab = tab
                 } label: {
-                    HStack(spacing: 3) {
-                        Text(tab.name)
-                            .lineLimit(1)
-                        if tab == .pins, !state.snapshots.isEmpty {
-                            Text("\(state.snapshots.count)")
-                                .font(.system(size: 10, weight: .semibold).monospacedDigit())
-                                .padding(.horizontal, 4)
-                                .padding(.vertical, 0.5)
-                                .background(
-                                    isSelected ? AnyShapeStyle(.tint.opacity(0.32)) : AnyShapeStyle(.primary.opacity(0.12)),
-                                    in: .capsule
-                                )
+                    Text(tab.name)
+                        .lineLimit(1)
+                        .font(.caption.weight(isSelected ? .semibold : .medium))
+                        .foregroundStyle(isSelected ? .primary : .secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 5)
+                        .background {
+                            if isSelected {
+                                RoundedRectangle(cornerRadius: 6)
+                                    .fill(.primary.opacity(0.16))
+                            }
                         }
-                    }
-                    .font(.caption.weight(isSelected ? .semibold : .medium))
-                    .foregroundStyle(isSelected ? .primary : .secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 5)
-                    .background {
-                        if isSelected {
-                            RoundedRectangle(cornerRadius: 6)
-                                .fill(.primary.opacity(0.16))
-                        }
-                    }
-                    .contentShape(.rect(cornerRadius: 6))
+                        .contentShape(.rect(cornerRadius: 6))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(tab == .pins && !state.snapshots.isEmpty
-                                    ? "\(tab.name) (\(state.snapshots.count))"
-                                    : tab.name)
+                .accessibilityLabel(tab.name)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .help(tabHelp(tab))
             }
@@ -172,7 +153,6 @@ struct StudioBrowser: View {
         case .presets: "Browse built-in and saved presets."
         case .forms: "Switch between all 12 Platonic symmetries while keeping colors, light, and camera."
         case .vary: "Explore a live 3×3 Variations grid beside the canvas (⌥⌘V)."
-        case .pins: "View and reuse session-pinned visual snapshots (⌘B)."
         }
     }
 

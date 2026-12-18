@@ -272,6 +272,9 @@ final class AppState {
     var variationsSeed: UInt64 = 1
     /// Ephemeral pinned visual snapshots (`⌘B`) for this session (step 51a; not saved in files).
     var snapshots: [Snapshot] = []
+    /// Whether the collapsible bottom Pins filmstrip is shown. Opens automatically on the first
+    /// pin so pinned snapshots are immediately visible, and hides automatically when cleared.
+    var showsPinsStrip = false
     /// Toolbar `?` shortcuts & gestures popover (viewing choice; not saved).
     var showsShortcuts = false
     /// Toolbar Viewport Quality popover (View, Samples, Denoise, HDR; viewing choice, not saved).

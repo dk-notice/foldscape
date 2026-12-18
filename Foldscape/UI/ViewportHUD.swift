@@ -37,26 +37,57 @@ struct MoveTargetPill: View {
     }
 }
 
-/// Translucent bottom-right canvas HUD pill to bookmark the current picture into the session's
-/// pinned snapshots (`⌘B`).
+/// Translucent bottom-right canvas HUD pill to bookmark the current picture (`⌘B`) and, once
+/// pins exist, toggle the bottom Pins strip (`⌥⌘P`) in one click.
 struct PinSnapshotPill: View {
     let state: AppState
 
     var body: some View {
-        Button {
-            FileMenu.afterEditing { state.pinSnapshot() }
-        } label: {
-            Label("Pin", systemImage: "pin")
-                .font(.caption.weight(.medium))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .contentShape(.capsule)
+        HStack(spacing: 0) {
+            Button {
+                FileMenu.afterEditing { state.pinSnapshot() }
+            } label: {
+                Label("Pin", systemImage: "pin")
+                    .font(.caption.weight(.medium))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            .help("Pin the current picture as a visual snapshot bookmark (⌘B).")
+            .accessibilityLabel("Pin Snapshot")
+
+            if !state.snapshots.isEmpty {
+                Divider()
+                    .frame(height: 14)
+                Button {
+                    state.showsPinsStrip.toggle()
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("\(state.snapshots.count)")
+                            .font(.caption.weight(.semibold).monospacedDigit())
+                        Image(systemName: state.showsPinsStrip ? "chevron.down" : "chevron.up")
+                            .font(.system(size: 8.5, weight: .semibold))
+                    }
+                    .foregroundStyle(state.showsPinsStrip ? .primary : .secondary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background {
+                        if state.showsPinsStrip {
+                            Capsule().fill(.primary.opacity(0.14))
+                        }
+                    }
+                    .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .help(state.showsPinsStrip
+                      ? "Hide the bottom Pins strip (⌥⌘P)."
+                      : "Show \(state.snapshots.count) pinned snapshot\(state.snapshots.count == 1 ? "" : "s") along the bottom (⌥⌘P).")
+                .accessibilityLabel(state.showsPinsStrip ? "Hide Pins Strip" : "Show Pins Strip (\(state.snapshots.count))")
+            }
         }
-        .buttonStyle(.plain)
         .background(.regularMaterial, in: .capsule)
         .overlay(Capsule().strokeBorder(.primary.opacity(0.14), lineWidth: 1))
         .shadow(color: .black.opacity(0.24), radius: 6, y: 2)
-        .help("Pin the current picture as a visual snapshot bookmark (⌘B).")
-        .accessibilityLabel("Pin Snapshot")
     }
 }

@@ -136,7 +136,7 @@ white it can show), capped at 4×, keeping its hue.
 ## Known limits
 
 - With a wide aperture the window's denoiser keeps some grain at first, and the picture is clean
-  only after many samples (about 1024; 256 is the final render default, [Rendering](rendering.md)):
+  only after many samples (about 1024; 128 is the final render default, [Rendering](rendering.md)):
   the denoiser's guide images are a single ray per pixel while the picture is the blurred average of many.
 - Opening a preset or older file sets its own lens (a pinhole for files from before it existed).
 - Turning glow Strength from 0 to above restarts once (at 0 nothing is gathered).

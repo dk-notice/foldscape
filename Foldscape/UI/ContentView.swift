@@ -173,7 +173,7 @@ struct ContentView: View {
     /// Every possible width extreme for the Viewport Quality pill (all debug view names plus the
     /// widest shaded summary), so `NSToolbar` allocates steady width from launch.
     private static let qualityPillTemplates: [String] =
-        DebugView.allCases.map(\.name) + ["\(AppState.sampleTargetChoices.max() ?? 16384) · Denoise"]
+        DebugView.allCases.map(\.name) + ["\(AppState.sampleTargetChoices.max() ?? 1024) · Denoise"]
 }
 
 /// The window's unsaved dot, file icon, explicit Darkroom/System appearance, and outer-window

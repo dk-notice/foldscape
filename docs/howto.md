@@ -429,7 +429,7 @@ scripts/window-picture.sh
 It launches the app with `--control` on fresh preferences (putting the user's preferences aside
 and restoring them on exit), sizes the window to 1440 × 930 in Darkroom mode, opens both the left
 Studio Drawer (`Presets`) and the right Inspector (`Shape` tab with fresh-launch section states),
-hides the Mixer strip, waits via `scripts/control.sh wait-samples 256` for the default scene to
+hides the Mixer strip, sets `scripts/control.sh samples 256` and waits via `scripts/control.sh wait-samples 256` for the default scene to
 converge, captures the whole window with `scripts/control.sh capture-window` (`screencapture -o -x
 -l`, needs Screen Recording permission), quits cleanly via `scripts/control.sh quit`, and scales the
 result to 1440 pixels wide (1440 × 930). Look at the result before committing: the status pill at

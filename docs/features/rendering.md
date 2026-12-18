@@ -7,7 +7,7 @@ The window's picture is path traced: each pixel's color is an average of random 
 **Samples** target and the GPU rests. While anything moves, the window shows a quick, smaller
 **preview** instead, cleaned up by Apple's MetalFX **denoiser**, so orbiting stays smooth.
 
-| 1 sample, raw | 1 sample, denoised | 16 samples, raw | 256 samples (the default target) |
+| 1 sample, raw | 1 sample, denoised | 16 samples, raw | 256 samples, raw |
 |---|---|---|---|
 | ![One raw sample: heavy grain in the crevices](../images/feature-rendering-samples-1.jpg) | ![One denoised sample: smooth but soft](../images/feature-rendering-denoised-1.jpg) | ![Sixteen raw samples: fine grain](../images/feature-rendering-samples-16.jpg) | ![The default scene, clean](../images/feature-lights-sun.jpg) |
 
@@ -18,8 +18,8 @@ raw average by 128 samples.
 
 ## How to use it
 
-- **Viewport Quality popover → Samples:** how far the window refines: 16, 32, 64, 128, 256 (default), 1024, 4096 or
-  16384 per pixel. More is cleaner and slower.
+- **Viewport Quality popover → Samples:** how far the window refines: 16, 32 (default), 64, 128,
+  256, 512 or 1024 per pixel. More is cleaner and slower; your choice is remembered across launches.
 - **Viewport Quality popover → MetalFX Denoise** (View → Denoise, ⌘D): on by default. Off shows the raw samples.
 - **The line at the bottom left of the picture** (Shaded view) says what the window is doing: `312 / 1024
   samples · 18.4 ms per sample` while refining, `1024 samples · done · 18.4 ms per sample` when finished, and `preview
@@ -29,8 +29,9 @@ raw average by 128 samples.
 - Light bounces (Light tab → Sky → Bounces) set how many surfaces a light path may touch (1 is
   direct light only): [Sky and fog](sky-and-fog.md).
 
-These are viewing choices: not saved, not undone. Final renders and videos choose their own sample
-counts and are never denoised ([controls.md, Render dialogs](../controls.md#render-dialogs)).
+These are viewing choices: not saved in scene files, not undone (Samples is remembered across
+launches in preferences). Final renders and videos choose their own sample counts and are never
+denoised ([controls.md, Render dialogs](../controls.md#render-dialogs)).
 
 ## How it works
 
@@ -108,8 +109,9 @@ flight were measured and dropped: the numbers are under Decisions, below.
   the matrices given to MetalFX reproduce them.
 - `PreviewSizeTests`: stays at half size when fast, shrinks just enough, never below a third, waits
   for 8 frames, ignores frames from before a change, grows back only with room to spare.
-- `SampleSettingsTests`: each default is one of its choices; the final render's draft note starts
-  where the window stops denoising (128).
+- `SampleSettingsTests`: each default is one of its menu choices and menu caps match; the viewport's
+  sample target persists across launches while ignoring off-menu values and falling back cleanly from
+  stale preferences; the final render's draft note starts where the window stops denoising (128).
 - `CameraMoveTests`: the moving camera reaches the picture at once and the scene on release.
 - `SettingReachesGPUTests`: every saved setting, changed alone, changes the uniforms or the
   compiled kernel, so no slider silently does nothing; `ExtendedStackTests` and
@@ -214,17 +216,24 @@ flight were measured and dropped: the numbers are under Decisions, below.
 
 ### Sample numbers
 
-- **The window's default target is 256** (it was 1024). On the default scene at 1600 × 1000, raw
-  error against a 4096-sample render is 1.6 of 255 at 128 samples (0.5 % of pixels off by more than
-  8) and 0.6 at 1024, and in the window the eye saw no difference between 12 and 128. So 256 is on
-  the cautious side, for pictures that get zoomed or printed. A
-  wide aperture is the hard case: raw 4.1 (8.5 % over 8) at 128 with aperture 0.04, clean only by
-  about 1024. Measured with `SampleSheets` (M4 Max, macOS 26, 2026-11-30). (steps 15, 16)
+- **The window's default target is 32, remembered across launches, and capped at 1024** (it was
+  1024, then 256 in step 16; updated 2026-12-18). On 1:1 native-pixel `1280 × 800` crops across
+  direct-lit scenes (`Fractal Dodecahedron`, `Tidal Monolith`), raw renders already match `256` by
+  `32–64` samples (`Tidal Monolith` Δ1.6 at 32s, `Fractal Dodecahedron` Δ2.0 at 32s vs. `1024`s),
+  and with MetalFX Denoise on by default, stopping at `32` lets the GPU go quiet ~8× sooner than
+  `256`. Emissive indirect-bounce scenes (`Obsidian Geode`, `Bioluminescent Cavern`) and wide
+  apertures still benefit from `64–256` (or up to `1024` for inspection), and persisting the chosen
+  count in `UserDefaults` lets anyone keep a higher or lower personal default with no extra UI.
+  Multi-minute interactive targets (`4096`, `16384`) were removed from the viewport menu. Earlier
+  `SampleSheets` measurements (M4 Max, macOS 26, 2026-11-30): on the default scene at 1600 × 1000,
+  raw error against 4096 samples is 1.6 of 255 at 128 samples (0.5 % over 8) and 0.6 at 1024; wide
+  aperture (0.04) is 4.1 (8.5 % over 8) at 128 and clean by about 1024. (steps 15, 16; owner,
+  2026-12-18)
 - **Denoised alone is never the final answer:** on the default scene its error stays near 4.3
   from 32 to 1024 samples (15 % of pixels over 8). It was worse than raw from about 32 samples on
   in all four scenes measured. This is why final renders and videos are raw. (step 15)
 
-- **A shine doesn't change the window's 256.** Raw error against a 4096-sample render, the
+- **A shine doesn't require raising the viewport's default.** Raw error against a 4096-sample render, the
   default shape (and Megastructure in steel) at 1600 × 1000, as mean steps of 255 and the share of pixels off by more than 8, at 128
   and 1024 samples (`SampleSheets/shinySheets`, M4 Max, 2026-12-03, after step 31b):
 

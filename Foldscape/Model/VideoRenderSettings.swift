@@ -33,7 +33,7 @@ nonisolated struct VideoRenderSettings: Equatable {
     ]
     static let frameRateChoices = [24, 25, 30, 60]
     /// 8, 12 and 16 are drafts (`isDraft`): grainy, but enough to judge the motion.
-    static let sampleChoices = [8, 12, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
+    static let sampleChoices = [8, 12, 16, 32, 64, 128, 256, 512]
 
     /// A quick look at the motion before a long render: few samples or half size.
     var isDraft: Bool { samples < 32 || halfSize }

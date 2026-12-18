@@ -50,7 +50,7 @@ The window opens in **Darkroom** chrome (dark appearance so mineral colors and d
 |---|---|
 | **Studio** | Shows or hides the resizable 4-tab left Studio Drawer (Presets, Forms, Vary, Pins; ⌥⌘B). |
 | **Explore / Edit / Animate** | Workspace mode switcher (⌃⌘1–⌃⌘3): **Explore** (default on first launch) opens Studio and Mixer; **Edit** opens Inspector alone for maximum canvas space; **Animate** opens Inspector and Timeline. Individual panels can still be toggled manually in any mode, and the layout is remembered across launches. |
-| **Viewport Quality** | A summary pill (`256 · Denoise`, `256 · Raw`, or the active debug view's name) that opens a popover with four viewing-only controls: **View** (Shaded or a debug view, ⌘1–⌘7), **Samples** (16 to 16384; 256 default), **MetalFX Denoise** (⌘D; fades out by 128 samples), and **HDR Highlights** (on HDR displays; never restarts the picture). |
+| **Viewport Quality** | A summary pill (`32 · Denoise`, `32 · Raw`, or the active debug view's name) that opens a popover with four viewing-only controls: **View** (Shaded or a debug view, ⌘1–⌘7), **Samples** (16 to 1024; 32 default, remembered across launches), **MetalFX Denoise** (⌘D; fades out by 128 samples), and **HDR Highlights** (on HDR displays; never restarts the picture). |
 | **Render…** | Opens the Render Final Image dialog (⌘R). |
 | **Shortcuts & Gestures (`?`)** | Opens a quick-reference popover of viewport gestures, slider tips and keyboard shortcuts (⌘/). |
 | **Inspector** | Shows or hides the right-hand inspector (⌃⌘I). |
@@ -309,7 +309,7 @@ trial render: "measuring time…" for a moment) and the memory it needs.
 | Setting | Choices |
 |---|---|
 | Size | Window size, Window × 2, × 3, × 4, HD (1920 × 1080), 4K (3840 × 2160), 8K (7680 × 4320), Custom (width × height, 16 to 16384 pixels a side) |
-| Samples | 32 to 16384 (default 256; 1024 looks cleaner with a wide-open lens). Below 128 it notes the result will be a little grainy: final renders are never denoised. |
+| Samples | 32 to 2048 (default 128; 256–1024 looks cleaner on emissive cavities or a wide-open lens). Below 128 it notes the result will be a little grainy: final renders are never denoised. |
 | Format | PNG, PNG 16-bit, HDR (HEIC), OpenEXR |
 
 **Render…** asks where to save, suggesting a dated name (the scene file's name, or "Foldscape 2026-12-01 at 19.42.07.png" before the scene is saved). The
@@ -327,7 +327,7 @@ short trial render of frames spread over the chosen seconds ([Timeline and video
 |---|---|
 | Size | Window size, Window × 2, 720p (1280 × 720), HD (1920 × 1080, the default), 4K, Custom; **Draft: half size** for a quick look |
 | Frame rate | 24, 25, 30 (default) or 60 fps |
-| Samples | 8 to 4096 (default 32; 8, 12 and 16 are drafts) |
+| Samples | 8 to 512 (default 32; 8, 12 and 16 are drafts) |
 | Seconds | From … to … (typing the timeline's length means "to the end") |
 | Format | PNG sequence, PNG 16-bit sequence, H.264 movie, HEVC 10-bit movie, ProRes 422 HQ movie; for movies, **Keep frames** keeps the PNG frames after the movie is made. Render… is off when a side is over 4096 pixels for H.264 or 8192 for HEVC |
 

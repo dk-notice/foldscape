@@ -7,7 +7,7 @@ import SwiftUI
 struct ViewportQualityPopover: View {
     @Bindable var state: AppState
 
-    /// Compact summary label for the toolbar pill, e.g. "256 · Denoise", "1024 · Raw", or the
+    /// Compact summary label for the toolbar pill, e.g. "32 · Denoise", "128 · Raw", or the
     /// active debug view's name (debug views always render 1 sample).
     static func summary(view: DebugView, samples: Int, denoise: Bool, compact: Bool = false) -> String {
         if view != .shaded {
@@ -55,7 +55,7 @@ struct ViewportQualityPopover: View {
                     .labelsHidden()
                     .frame(width: 146)
                 }
-                .help("How many samples per pixel the viewport refines to before resting.")
+                .help("How many samples per pixel the viewport refines to before resting. Remembered across launches.")
 
                 Divider()
 

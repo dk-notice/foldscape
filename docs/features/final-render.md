@@ -16,7 +16,7 @@ render unless a caption says otherwise (`scripts/docs-pictures.sh`).
 
 - **File → Render Final Image… (⌘R)**, or the toolbar's **Render…** button, opens the
   dialog. Its rows are in [controls.md, Render Final Image](../controls.md#render-final-image):
-  **Size** (Window size and × 2 to × 4, HD, 4K, 8K, Custom), **Samples** (32 to 16384, default 256)
+  **Size** (Window size and × 2 to × 4, HD, 4K, 8K, Custom), **Samples** (32 to 2048, default 128)
   and **Format**.
 - Below the choices, an estimate: `5760 × 3600 · about 4 min · 0.5 GB of memory`
   (for a PNG; 16-bit formats need more). While the dialog opens it times a short trial render, so
@@ -157,9 +157,12 @@ both are seen at the same size.
   at 32, 1.6 at 128): denoised is worse than raw from about 32 samples, where the choices start.
   Raw also makes the file equal the window's picture from 128 samples; `FinalRenderTests` checks
   a PNG against the offscreen picture, exactly. (steps 10, 15)
-- **Samples start at 32 and default to 256** (they were 128 and 1024). 32 and 64 are drafts; 256
-  is where the default scene is clean, and a wide aperture wants about 1024 (the measurements are
-  in [Rendering](rendering.md), Decisions). (steps 15, 16)
+- **Samples run from 32 to 2048 and default to 128** (they were 128–16384 defaulting to 1024, then
+  32–16384 defaulting to 256 in step 16; updated 2026-12-18). 32 and 64 are drafts; 128 is where
+  direct-lit scenes are spotless raw and where the window's denoiser fade reaches 0 (`isDraft`
+  turns off); emissive indirect-bounce scenes (`Obsidian Geode`, `Bioluminescent Cavern`) and wide
+  apertures can step up to `256–2048` while dropping multi-hour `4096–16384` stops (measurements in
+  [Rendering](rendering.md), Decisions). (steps 15, 16; owner, 2026-12-18)
 - **The draft note's 128 is the window's number, kept in two places.** The model can't import the
   renderer, so `FinalRenderSettings.windowRawFromSamples` repeats where
   `ViewportRenderer.denoisedWeight` reaches 0; `SampleSettingsTests` fails if they drift apart.

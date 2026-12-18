@@ -368,7 +368,7 @@ struct MutationTests {
             #expect(b.litPixels >= 4, "light variation \(index) went dark (\(b.litPixels) lit pixels)")
         }
 
-        // Verify wired `AppState.mutate(.light)` uses `resolveMutation` in one undo step.
+        // Verify wired `AppState.mutate(.light)` and `.surface` use `resolveMutation` in one undo step.
         let state = AppState.forTests()
         let undo = UndoManager.groupedByHand()
         state.undoManager = undo
@@ -384,6 +384,15 @@ struct MutationTests {
         #expect(undo.undoActionName == "Mutate Light")
         undo.undo()
         #expect(state.scene.lighting == darkSky.lighting)
+
+        state.mutate(.surface, strength: .wild, seed: 31)
+        await state.shapeMutationTask?.value
+        #expect(state.scene.material != darkSky.material)
+        let surfaceBrightness = try #require(await renderer.probeShadedBrightness(scene: state.scene))
+        #expect(surfaceBrightness.litPixels >= 4)
+        #expect(undo.undoActionName == "Mutate Surface")
+        undo.undo()
+        #expect(state.scene.material == darkSky.material)
     }
 
     /// Diagonal thin-lens disc sampling catches a DoF camera parked just off a box corner where all

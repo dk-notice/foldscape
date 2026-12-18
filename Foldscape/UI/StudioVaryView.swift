@@ -38,6 +38,9 @@ struct StudioVaryView: View {
         let scope = state.variationsScope
         let strength = state.mutationStrength
         let seed = state.variationsSeed
+        // Read unconditionally so SwiftUI registers an observation dependency before `MetalViewport`
+        // wires the `@ObservationIgnored` resolver closures.
+        let isReady = state.isThumbnailRendererReady
         let hasResolver = (scope == .shape && state.resolveShapeVariations != nil) || state.resolveVariations != nil
         let key: VariationsKey? = hasResolver
             ? VariationsKey(
@@ -45,7 +48,7 @@ struct StudioVaryView: View {
                 scene: base,
                 strength: strength,
                 seed: seed,
-                isReady: state.isThumbnailRendererReady,
+                isReady: isReady,
                 isEditingDrag: state.isEditingDrag
             )
             : nil

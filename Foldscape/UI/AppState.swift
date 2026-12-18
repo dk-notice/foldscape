@@ -97,8 +97,8 @@ final class AppState {
     @ObservationIgnored var resolveShapeVariations: ((SceneModel, Mutation.Strength, UInt64, Int) async -> [SceneModel]?)?
     /// Tracks an in-flight async `mutate(...)` probe so rapid clicks cancel stale work.
     @ObservationIgnored var shapeMutationTask: Task<Void, Never>?
-    /// Flips to `true` once when `MetalViewport` wires `renderThumbnail` and shape-variation probes,
-    /// so any view mounted earlier retries cleanly instead of waiting forever.
+    /// Flips to `true` once when `MetalViewport` wires `renderThumbnail` and safe mutation/variation
+    /// probes, so any view mounted earlier retries cleanly instead of waiting forever.
     var isThumbnailRendererReady = false
     /// The light while a drag in the picture swings a light (`AppState+LightMove`), unobserved
     /// like `movingCamera` and written into the scene, as one undo step, when the drag ends.

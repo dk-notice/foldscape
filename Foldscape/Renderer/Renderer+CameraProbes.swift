@@ -175,7 +175,7 @@ extension Renderer {
     struct ShadedBrightness {
         /// Pixels with `max(r, g, b) >= 20` on the 0–255 sRGB scale (clearly visible above black).
         var litPixels: Int
-        /// Mean sRGB relative luminance across all pixels, in 0...1.
+        /// Mean Rec. 709 luma (`Y'`) computed over the encoded sRGB bytes, in 0...1.
         var meanLuma: Double
     }
 
@@ -275,16 +275,19 @@ extension Renderer {
         case .surface, .light:
             let floor = await brightnessFloor(for: base)
             var results: [SceneModel] = []
+            var firstVerified: SceneModel?
             results.reserveCapacity(count)
             for slot in 0..<count {
                 guard !Task.isCancelled else { return nil }
                 let slotSeed = Mutation.variationSeed(baseSeed: baseSeed, slot: slot)
                 if let safe = await safeLookMutation(scope: scope, of: base, strength: strength,
                                                      seed: slotSeed, brightnessFloor: floor) {
+                    if firstVerified == nil { firstVerified = safe }
                     results.append(safe)
                 } else {
                     guard !Task.isCancelled else { return nil }
-                    results.append(Mutation.apply(scope, strength: strength, to: base, seed: slotSeed))
+                    // Avoid emitting a rejected dark candidate when a lit variant or `base` is available.
+                    results.append(firstVerified ?? base)
                 }
             }
             return results
@@ -433,6 +436,7 @@ extension Renderer {
         guard count > 0 else { return [] }
         let baseline = await shapeProbeBaseline(for: base)
         var results: [SceneModel] = []
+        var firstVerified: SceneModel?
         results.reserveCapacity(count)
         for slot in 0..<count {
             guard !Task.isCancelled else { return nil }
@@ -440,6 +444,7 @@ extension Renderer {
             if let safe = await safeShapeMutation(of: base, strength: strength, seed: slotSeed,
                                                   minHits: baseline.minHits,
                                                   brightnessFloor: baseline.brightnessFloor) {
+                if firstVerified == nil { firstVerified = safe }
                 results.append(safe)
                 continue
             }
@@ -457,12 +462,13 @@ extension Renderer {
                 }
             }
             if let rescued {
+                if firstVerified == nil { firstVerified = rescued }
                 results.append(rescued)
                 continue
             }
-            // Never emit a red `startedInside` tile: reuse an already-verified variation if one exists,
-            // otherwise keep `base` when it is outside, or a verified outside raw candidate.
-            if let fallback = results.first {
+            // Prefer an already-verified usable variation, otherwise a verified-outside gentle candidate
+            // or `base` (avoiding emitting an unprobed `startedInside` tile).
+            if let fallback = firstVerified {
                 results.append(fallback)
             } else {
                 let raw = Mutation.apply(.shape, strength: .gentle, to: base, seed: slotSeed)
@@ -480,6 +486,7 @@ extension Renderer {
     /// through `encodePresent` on a single command buffer and measures how many pixels are visibly lit.
     func probeShadedBrightness(scene: SceneModel, width: Int = 16, height: Int = 12,
                                samples: Int = 4) async -> ShadedBrightness? {
+        await ensurePipeline(for: scene.fractal)
         let samples = max(samples, 1)
         guard let accumulation = makeAccumulationIfPossible(width: width, height: height, storageMode: .private),
               let output = device.makeTexture2D(Self.pixelFormat, width: width, height: height,

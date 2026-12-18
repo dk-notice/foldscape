@@ -32,7 +32,7 @@ Keeping it short without losing anything:
   expanded DoF lens-disc probing to 12 points (cardinal + diagonal + mid-disc), added a fast
   16 × 12 4-sample presented shaded-brightness probe (`probeShadedBrightness`) guarding Shape,
   Surface, and Light mutations and 3×3 Variations (`safeMutation` / `safeVariations`), kept
-  dark-sky sole-sun elevations above `5°` in `Mutation.mutateLighting`, and eliminated the
+  dark-sky sole-sun elevations at or above `5°` (unless already lower) in `Mutation.mutateLighting`, and eliminated the
   unprobed `startedInside` fallback in `safeShapeVariations` (`docs/features/studio.md`).
 - **Independent 4-pill toolbar toggles & collapsible bottom Pins strip (owner, 2026-12-18):**
   replaced the radio-style `Explore | Edit | Animate` toolbar picker and left/right sidebar icons

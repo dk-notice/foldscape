@@ -49,6 +49,7 @@ extension AppState {
     /// nudges an exact side-on light half a degree onto the requested side so the Front / Rim
     /// toggle always responds cleanly. One undo step.
     func setLightSide(_ choice: LightChoice, behind: Bool) {
+        pause()
         let scene = scene
         guard let light = scene.lighting.light(choice), light.kind == .directional else { return }
         var inView = light.inView(of: scene.camera)

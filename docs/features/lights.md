@@ -47,9 +47,9 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   shown, the drag orbits the camera, which carries it. Rows and gestures:
   [The Move picker](../controls.md#the-move-picker).
 - **The rows:** a collapsible **Angles** disclosure (showing a compact `Azimuth° · Elevation°`
-  summary while closed, expanding into exact Azimuth and Elevation degree boxes, and auto-opening
-  whenever Azimuth or Elevation changes in the timeline or **Show Only Animated Settings** is
-  active), **Follows camera**, Size (softer shadows; its bar is curved, so the small sizes, where
+  summary in its header, expanding into exact Azimuth and Elevation degree boxes, auto-opening
+  whenever Azimuth or Elevation changes in the timeline, and showing animated angle rows directly
+  under **Show Only Animated Settings**), **Follows camera**, Size (softer shadows; its bar is curved, so the small sizes, where
   shadows change most, get half of it) for directional lights; Brightness and Color for every light.
   A typed Azimuth wraps round: 270 becomes −90, the same direction.
 - **Lighting Moods (Sky section):** four one-click camera-relative moods (**Pure Black**,
@@ -282,12 +282,13 @@ about 25–28% per light.
   hemisphere ambient, and Reinhard tone mapping—keeping `LightBall` free of Renderer/Metal imports,
   updating during drags via local `@State dragged` with zero `@Observable` writes, and making front
   vs rim shading directly unit-testable.
-- **Explicit Front / Rim toggle beside the ball, and Angles tucked in a collapsible disclosure**
+- **Explicit Front / Rim toggle under the ball, and Angles tucked in a collapsible disclosure**
   (step 52c). Double-click-to-flip stays, while the **Front | Rim** control makes switching sides
   discoverable in one click (and handles exact side-on lights by nudging half a degree onto the
   chosen side). Collapsing Azimuth/Elevation by default behind **Angles** (with a live degree
-  readout) lets Lights and Sky fit together on screen while auto-opening (without overwriting the
-  saved preference) whenever either angle is animated or Show Only Animated Settings is on.
+  readout in its header) lets Lights and Sky fit together on screen while auto-opening (without
+  overwriting the saved preference) whenever either angle is animated, and revealing animated angle
+  rows directly under Show Only Animated Settings.
 - **Camera-relative Lighting Moods (`LightingMood`) alongside Warm / Neutral / Cool** (step 52c).
   Setting `followsCamera = true` on `Pure Black`, `Charcoal`, `Rim Lit`, and `Golden Hour` keeps key
   and rim lighting predictable from any camera orbit angle while leaving Fog, Bounces, and the

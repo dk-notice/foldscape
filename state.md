@@ -62,7 +62,7 @@ Keeping it short without losing anything:
   pure-Swift live spherical shading (`LightBall.Shading`, zero Metal/Renderer imports, zero drag-rate
   `@Observable` writes, respects **Solo**) with explicit **Front | Rim** toggle (`AppState.setLightSide`,
   keeping double-click-to-flip) and collapsible **Angles** disclosure (`LightAnglesDisclosure`, auto-opening
-  under animated angles or Show Only Animated Settings); Darkroom segmented pill Inspector tab bar
+  when either angle is animated and showing animated angle rows directly under Show Only Animated Settings); Darkroom segmented pill Inspector tab bar
   (`Shape | Surface | Light | Camera`), refined section headings, framed `Mutate` strip, and bordered
   `SliderBar` tracks; 6 one-click **Material** finish chips (`Chalk`, `Satin`, `Stone`, `Glazed`, `Gold`,
   `Copper` with `Material.matches(_:)`) beside **More finishes…**; 4 camera-relative **Lighting Mood**

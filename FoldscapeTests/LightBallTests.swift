@@ -206,7 +206,8 @@ struct LightBallTests {
         #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: false, anglesAnimated: false) == false)
         #expect(Disclosure.shouldExpand(userExpanded: true, filtersInspector: false, anglesAnimated: false) == true)
         #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: false, anglesAnimated: true) == true)
-        #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: true, anglesAnimated: false) == true)
+        #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: true, anglesAnimated: false) == false)
+        #expect(Disclosure.shouldExpand(userExpanded: true, filtersInspector: true, anglesAnimated: false) == false)
         #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: true, anglesAnimated: true) == true)
     }
 }

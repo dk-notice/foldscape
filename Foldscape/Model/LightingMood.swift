@@ -1,3 +1,4 @@
+import Foundation
 import simd
 
 /// Named studio and outdoor lighting moods (step 52c): the Light tab's quick mood chips.
@@ -104,7 +105,7 @@ nonisolated extension Lighting {
         func lightMatches(_ a: Light, _ b: Light) -> Bool {
             a.kind == b.kind
                 && a.followsCamera == b.followsCamera
-                && abs(a.azimuth - b.azimuth) < 1e-3
+                && abs(remainder(a.azimuth - b.azimuth, 360)) < 1e-3
                 && abs(a.elevation - b.elevation) < 1e-3
                 && abs(a.size - b.size) < 1e-3
                 && abs(a.brightness - b.brightness) < 1e-3

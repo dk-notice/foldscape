@@ -75,7 +75,7 @@ color is gold with Roughness 0.2 and Metal 1, every other color matte.)
 ## How to use it
 
 Inspector → Surface tab (⌥⌘2): the **Color** section (Coloring down to Slope angle) and the
-**Finish** section (the Material menu down to Coat roughness). Each section's **Reset** puts back
+**Finish** section (the Material quick chips and More finishes… menu down to Coat roughness). Each section's **Reset** puts back
 only its own settings. Every row: [controls.md, Surface tab](../controls.md#surface-tab).
 
 - **Coloring:** Planes or Gradient. A third choice, Mixed, shows when the scene is part-way between
@@ -134,7 +134,7 @@ close with a low sun.
 A color swatch opens a color wheel with hue, saturation and brightness. One drag, one typed value or
 one set button is one undo step.
 
-**Roughness and Metal per color** (checkbox under the Material menu, default off):
+**Roughness and Metal per color** (checkbox under Material, default off):
 
 - Switched on, every color starts at the surface's Roughness and Metal, so the picture doesn't
   change. Each plane, gradient and top color swatch's pop-up then has its own **Roughness** and
@@ -282,7 +282,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 
 - Model: `Foldscape/Model/Material.swift` (settings, ranges, defaults), `Finish.swift` (one
   color's Roughness and Metal, switching per color on, the finishes each color uses, what counts as shiny), `GradientSet.swift` (the
-  named sets), `MaterialPreset.swift` (the Material menu's presets and `Material.applying(_:)`), `GradientRamp.swift` (the ramp on the CPU, for the strip and tests), `Oklab.swift`,
+  named sets), `MaterialPreset.swift` (the named materials, `quickChips`/`chipName`, `Material.applying(_:)` and `Material.matches(_:)`), `GradientRamp.swift` (the ramp on the CPU, for the strip and tests), `Oklab.swift`,
   `ScreenColour.swift`; blending in `Blend.swift`.
 - Renderer: `MaterialUniforms+Material.swift` (sends the gradient colors in Oklab, per-color
   finishes, emissions, `foldBlend`, and `gradientSourceWeights`).

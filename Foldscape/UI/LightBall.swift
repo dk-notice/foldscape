@@ -85,7 +85,7 @@ struct LightBall: View {
             // Sky hemisphere ambient (horizon near equator/below, zenith overhead) plus a faint
             // darkroom floor so the sphere outline stays legible even on Pure Black with lights off.
             let upT = (ny * 0.5 + 0.5).clamped(to: 0...1)
-            let skyTint = skyHorizon * (1.0 - upT) + skyZenith * upT
+            let skyTint = (skyHorizon * (1.0 - upT) + skyZenith * upT).clampedComponents(to: 0...1)
             let skyFactor = min(max(0.0, skyBrightness), 4.0) * 0.42
             let darkFloor = 0.008 * (0.55 + 0.45 * nz)
             var radiance = skyTint * skyFactor + SIMD3<Double>(repeating: darkFloor)
@@ -298,31 +298,42 @@ struct LightBall: View {
     }
 
     /// Live-lit sphere shaded by the active lights and sky tint, with subtle optical guide hairlines.
+    /// `ShadedSphere` is `Equatable` over `Shading`, so dragging unrelated Light-tab sliders (Fog,
+    /// Ground, Halo, Bounces) skips re-rasterizing the sphere image.
     private var ball: some View {
-        ZStack {
-            if let image = shading.makeImage() {
-                Image(decorative: image, scale: 1)
-                    .resizable()
-                    .interpolation(.high)
-                    .clipShape(.circle)
-            } else {
-                Circle().fill(Color(white: 0.14))
+        ShadedSphere(shading: shading)
+            .equatable()
+            .frame(width: 2 * radius, height: 2 * radius)
+            .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
+    }
+
+    private struct ShadedSphere: View, Equatable {
+        let shading: Shading
+
+        var body: some View {
+            ZStack {
+                if let image = shading.makeImage() {
+                    Image(decorative: image, scale: 1)
+                        .resizable()
+                        .interpolation(.high)
+                        .clipShape(.circle)
+                } else {
+                    Circle().fill(Color(white: 0.14))
+                }
+                Canvas { context, size in
+                    let center = CGPoint(x: size.width / 2, y: size.height / 2)
+                    var guides = Path()
+                    guides.move(to: CGPoint(x: 0, y: center.y))
+                    guides.addLine(to: CGPoint(x: size.width, y: center.y))
+                    guides.move(to: CGPoint(x: center.x, y: 0))
+                    guides.addLine(to: CGPoint(x: center.x, y: size.height))
+                    context.stroke(guides, with: .color(.white.opacity(0.08)), lineWidth: 0.75)
+                }
+                .clipShape(.circle)
+                .allowsHitTesting(false)
+                Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1)
             }
-            Canvas { context, size in
-                let center = CGPoint(x: size.width / 2, y: size.height / 2)
-                var guides = Path()
-                guides.move(to: CGPoint(x: 0, y: center.y))
-                guides.addLine(to: CGPoint(x: size.width, y: center.y))
-                guides.move(to: CGPoint(x: center.x, y: 0))
-                guides.addLine(to: CGPoint(x: center.x, y: size.height))
-                context.stroke(guides, with: .color(.white.opacity(0.08)), lineWidth: 0.75)
-            }
-            .clipShape(.circle)
-            .allowsHitTesting(false)
-            Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1)
         }
-        .frame(width: 2 * radius, height: 2 * radius)
-        .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
     }
 
     /// A light's dot; grey and smaller when the light is off.

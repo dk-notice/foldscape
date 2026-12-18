@@ -324,14 +324,19 @@ struct LightAnglesDisclosure<Content: View>: View {
     @Environment(\.filtersInspector) private var filters
 
     static func shouldExpand(userExpanded: Bool, filtersInspector: Bool, anglesAnimated: Bool) -> Bool {
-        filtersInspector || anglesAnimated || userExpanded
+        anglesAnimated || (!filtersInspector && userExpanded)
+    }
+
+    private static func formatWholeDegrees(_ angle: Double) -> String {
+        let normalized = abs(angle) < 0.5 ? 0.0 : angle
+        return "\(normalized.formatted(.number.precision(.fractionLength(0))))°"
     }
 
     var body: some View {
         let anglesAnimated = SettingMarks.covers(marks.animated, any: anglePaths)
         let open = Self.shouldExpand(userExpanded: isExpanded, filtersInspector: filters, anglesAnimated: anglesAnimated)
         if filters {
-            if anglesAnimated {
+            if open {
                 content()
             }
         } else {
@@ -348,7 +353,7 @@ struct LightAnglesDisclosure<Content: View>: View {
                             .font(.callout.weight(.medium))
                             .foregroundStyle(.secondary)
                         Spacer(minLength: 4)
-                        Text("\(azimuth.formatted(.number.precision(.fractionLength(0))))° · \(elevation.formatted(.number.precision(.fractionLength(0))))°")
+                        Text("\(Self.formatWholeDegrees(azimuth)) · \(Self.formatWholeDegrees(elevation))")
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.tertiary)
                     }

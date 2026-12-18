@@ -76,7 +76,7 @@ extension Inspector {
     }
 
     private func materialChipButton(_ preset: MaterialPreset, isSelected: Bool) -> some View {
-        Button { FileMenu.afterEditing { state.set(\.material, to: state.scene.material.applying(preset), actionName: "\(preset.name) Material") } } label: {
+        Button { FileMenu.afterEditing { applyMaterialPreset(preset) } } label: {
             quickChipLabel(preset.chipName, isSelected: isSelected)
         }
         .buttonStyle(.plain)
@@ -89,9 +89,12 @@ extension Inspector {
 
     private func materialPresetButton(_ preset: MaterialPreset) -> some View {
         Button(preset.name) {
-            FileMenu.afterEditing {
-                state.set(\.material, to: state.scene.material.applying(preset), actionName: "\(preset.name) Material")
-            }
+            FileMenu.afterEditing { applyMaterialPreset(preset) }
         }
+    }
+
+    private func applyMaterialPreset(_ preset: MaterialPreset) {
+        state.pause()
+        state.set(\.material, to: state.scene.material.applying(preset), actionName: "\(preset.name) Material")
     }
 }

@@ -26,7 +26,7 @@ renders from older versions keep opening.
   set up the mirrors in one click; a base shape (box, bevelled box, cylinder, ring, slab) is what gets copied. Options from a "folded megastructure" shader turn
   the same formula into architecture-like structures. The whole fractal can be moved, turned and sized.
 - **Surface:** colors by fold plane, or a gradient read from the fractal's own structure; matte
-  like chalk, or with a shine, from satin to polished stone and metal, and a clear coat like lacquer or glaze; one-click
+  like chalk, or with a shine, from satin to polished stone and metal, and a clear coat like lacquer or glaze;
   **Material** quick chips (Chalk, Satin, Stone, Glazed, Gold, Copper) plus **More finishes…** set them in one click;
   each color can have its own roughness and metal, for gold veins in matte stone.
 - **Light:** a sun with soft shadows, up to three extra lights (directional, or a headlight at the

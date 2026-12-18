@@ -73,7 +73,11 @@ Keeping it short without losing anything:
   `docs/images/window.jpg`; live-verified across all four Inspector tabs, Darkroom/System appearance, and
   `1440×930`, `1100×760`, and `900×650`.
 - **Next (owner, 2026-12-17):**
-  1. Complete Step 52 live hand checks (`docs/hand-checks.md`), then optionally tag & cut a notarized
+  1. **Bug fix (`docs/bugs.md`):** Fix Studio Drawer thumbnails looking noticeably different from
+     the real Retina viewport scene when chosen (coarser `pixelRadius` stopping at `112 × 84` +
+     under-sampled `12` raw samples on emissive/glossy presets like `Obsidian Geode`, `Kintsugi
+     Basalt`, `Tidal Monolith`).
+  2. Complete Step 52 live hand checks (`docs/hand-checks.md`), then optionally tag & cut a notarized
      GitHub Release (`scripts/release.sh`) and/or run `/triage` on `docs/tweaks.md` and `docs/ideas.md`.
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.

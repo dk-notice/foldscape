@@ -27,14 +27,14 @@ struct FoldscapeApp: App {
             // Open/Save (and no New Window: every window would share the one scene above).
             FileMenu(state: state)
             PresetsMenu(state: state)
-            // Visual hunting tools (step 51a).
+            // Visual hunting tools (Studio Drawer, Variations, Pins, Scoped Mutate).
             CommandMenu("Studio") {
                 let showsBrowser = state.showsStudioBrowser
-                Button(showsBrowser ? "Hide Preset & Symmetry Browser" : "Show Preset & Symmetry Browser") {
+                Button(showsBrowser ? "Hide Studio Drawer" : "Show Studio Drawer") {
                     state.showsStudioBrowser.toggle()
                 }
                 .keyboardShortcut("b", modifiers: [.command, .option])
-                Button("Variations Grid…") { FileMenu.afterEditing { state.openVariations() } }
+                Button("Variations Grid") { FileMenu.afterEditing { state.openVariations() } }
                     .keyboardShortcut("v", modifiers: [.command, .option])
                 Button("Pin Snapshot") { FileMenu.afterEditing { state.pinSnapshot() } }
                     .keyboardShortcut("b")

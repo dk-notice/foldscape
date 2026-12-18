@@ -167,4 +167,73 @@ struct StudioTests {
         #expect(!state.isPlaying)
         #expect(Symmetry.matching(state.scene.fractal) == .octahedral)
     }
+
+    @Test func openAndCloseVariationsDriveDockedVaryTabAndRestorePriorDrawerState() {
+        let state = AppState.forTests()
+        state.setCompactWindow(false)
+
+        // When the drawer is closed (Edit mode), openVariations opens it to Vary and closeVariations closes it again.
+        state.applyWorkspaceMode(.edit)
+        #expect(!state.showsStudioBrowser)
+        #expect(!state.showsVariations)
+
+        state.openVariations(scope: .surface)
+        #expect(state.showsStudioBrowser)
+        #expect(state.studioBrowserTab == .vary)
+        #expect(state.showsVariations)
+        #expect(state.variationsScope == .surface)
+
+        state.closeVariations()
+        #expect(!state.showsVariations)
+        #expect(!state.showsStudioBrowser)
+
+        // When the drawer is already open on Forms, closeVariations returns to Forms while staying open.
+        state.showsStudioBrowser = true
+        state.studioBrowserTab = .forms
+        state.openVariations(scope: .light)
+        #expect(state.showsStudioBrowser && state.studioBrowserTab == .vary)
+        state.closeVariations()
+        #expect(state.showsStudioBrowser && state.studioBrowserTab == .forms && !state.showsVariations)
+
+        // On compact windows (< 1050 pt), opening Variations closes Inspector so the canvas keeps room.
+        state.setCompactWindow(true)
+        state.showsInspector = true
+        #expect(!state.showsStudioBrowser)
+        state.openVariations(scope: .shape)
+        #expect(state.showsStudioBrowser && state.studioBrowserTab == .vary)
+        #expect(!state.showsInspector)
+
+        // Switching workspace mode or tabs manually clears stale pre-Variations drawer state so
+        // a later closeVariations() returns to Presets instead of unexpectedly closing the drawer.
+        state.setCompactWindow(false)
+        state.applyWorkspaceMode(.edit)
+        state.openVariations(scope: .shape)
+        state.applyWorkspaceMode(.explore)
+        state.studioBrowserTab = .vary
+        state.closeVariations()
+        #expect(state.showsStudioBrowser && state.studioBrowserTab == .presets)
+    }
+
+    @Test func addAllSnapshotsToTimelineAppendsAllPinsInOneUndoStep() throws {
+        let state = AppState.forTests()
+        let undo = UndoManager.groupedByHand()
+        state.undoManager = undo
+
+        var s1 = SceneModel(); s1.fractal.scale = 1.7
+        var s2 = SceneModel(); s2.fractal.scale = 2.1
+        var s3 = SceneModel(); s3.fractal.scale = 2.5
+        state.pinSnapshot(s1)
+        state.pinSnapshot(s2)
+        state.pinSnapshot(s3)
+
+        undo.asOneEvent { state.addAllSnapshotsToTimeline() }
+        #expect(state.showsTimeline)
+        let moments = state.timeline.moments(in: Track.Name.allCases)
+        #expect(moments.count == 3)
+        #expect(moments.map(\.time) == [0, 2, 4])
+        #expect(undo.undoActionName == "Add Snapshots to Timeline")
+
+        undo.undo()
+        #expect(state.timeline.isEmpty)
+    }
 }

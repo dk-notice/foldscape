@@ -170,7 +170,7 @@ extension AppState {
             return "ok variations open \(variationsScope.rawValue)"
 
         case .closeVariations:
-            showsVariations = false
+            closeVariations()
             return "ok variations close"
 
         case .pin:
@@ -368,7 +368,9 @@ private extension ControlCommand.BrowserTab {
     var studioBrowserTab: StudioBrowserTab {
         switch self {
         case .presets: .presets
-        case .symmetries: .symmetries
+        case .forms: .forms
+        case .vary: .vary
+        case .pins: .pins
         }
     }
 }

@@ -37,7 +37,7 @@ struct PresetsMenu: Commands {
     static func saveAsPreset(state: AppState, scene: SceneModel, suggestedName: String? = nil) {
         let alert = NSAlert()
         alert.messageText = "Save as Preset"
-        alert.informativeText = "The preset appears in the Presets menu and Studio Browser."
+        alert.informativeText = "The preset appears in the Presets menu and Studio Drawer."
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
         field.stringValue = suggestedName ?? state.fileURL?.deletingPathExtension().lastPathComponent ?? "My Preset"
         alert.accessoryView = field
@@ -50,6 +50,45 @@ struct PresetsMenu: Commands {
             state.reloadPresets()
         } catch {
             FileMenu.showError("Couldn't save the preset.", error)
+        }
+    }
+
+    /// Prompts for a new name for a saved user preset and reloads presets on success.
+    /// Refuses collisions cleanly with an alert, leaving both presets untouched.
+    static func renameUserPreset(state: AppState, named currentName: String) {
+        let alert = NSAlert()
+        alert.messageText = "Rename Preset"
+        alert.informativeText = "Enter a new name for “\(currentName)”."
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
+        field.stringValue = currentName
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Rename")
+        alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            try state.presetLibrary.renameUserPreset(named: currentName, to: field.stringValue)
+            state.reloadPresets()
+        } catch {
+            FileMenu.showError("Couldn't rename the preset.", error)
+        }
+    }
+
+    /// Asks to confirm before moving a saved user preset to the macOS Trash.
+    static func deleteUserPreset(state: AppState, named name: String) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "Move “\(name)” to the Trash?"
+        alert.informativeText = "You can put the preset back from the Trash in Finder."
+        alert.addButton(withTitle: "Move to Trash")
+        alert.addButton(withTitle: "Cancel")
+        alert.buttons[0].hasDestructiveAction = true
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            try state.presetLibrary.deleteUserPreset(named: name)
+            state.reloadPresets()
+        } catch {
+            FileMenu.showError("Couldn't delete the preset.", error)
         }
     }
 

@@ -80,8 +80,9 @@ extension AppState {
         }
     }
 
-    /// Opens the 3×3 Variations grid scoped to `scope` (or the current tab's scope).
-    /// Pauses playback first so thumbnails render immediately from the paused frame instead of yielding.
+    /// Opens the docked 3×3 Variations grid inside the Studio Drawer (`Vary` tab), scoped to
+    /// `scope` (or the current inspector tab's scope). Pauses playback first so thumbnails render
+    /// immediately from the paused frame instead of yielding.
     func openVariations(scope: Mutation.Scope? = nil) {
         pause()
         if let scope {
@@ -94,8 +95,26 @@ extension AppState {
             case .camera: break
             }
         }
+        if !showsVariations {
+            let fallbackTab: StudioBrowserTab = studioBrowserTab == .vary ? .presets : studioBrowserTab
+            preVariationsDrawerState = (wasOpen: showsStudioBrowser, tab: fallbackTab)
+        }
         rerollVariations()
-        showsVariations = true
+        studioBrowserTab = .vary
+        showsStudioBrowser = true
+    }
+
+    /// Leaves the docked `Vary` tab, restoring the Studio Drawer's prior open state and tab if
+    /// `openVariations` opened it, or switching back to `Presets` otherwise.
+    func closeVariations() {
+        guard showsVariations else { return }
+        if let previous = preVariationsDrawerState {
+            preVariationsDrawerState = nil
+            studioBrowserTab = previous.tab
+            showsStudioBrowser = previous.wasOpen
+        } else {
+            studioBrowserTab = .presets
+        }
     }
 
     func rerollVariations() {
@@ -183,6 +202,33 @@ extension AppState {
         let landed = next.addKey(snapshot.scene.clamped(), at: targetTime, in: Track.Name.allCases)
         showsTimeline = true
         applyDocument(next, actionName: "Add Snapshot to Timeline")
+        currentTime = landed
+    }
+
+    /// Appends every pinned snapshot sequentially to the Timeline (2 s apart, starting at 0 s if
+    /// empty or 2 s after the last existing key) as one undo step.
+    func addAllSnapshotsToTimeline() {
+        guard !snapshots.isEmpty else { return }
+        pause()
+        var next = document
+        var nextTime: Double
+        if next.timeline.isEmpty {
+            nextTime = 0
+        } else {
+            let lastTime = next.timeline.moments(in: Track.Name.allCases).last?.time ?? 0
+            nextTime = lastTime + 2
+        }
+        var landed = currentTime
+        for snapshot in snapshots {
+            if nextTime > next.timeline.length {
+                next.timeline.length = nextTime
+            }
+            landed = next.addKey(snapshot.scene.clamped(), at: nextTime, in: Track.Name.allCases)
+            nextTime = landed + 2
+        }
+        showsTimeline = true
+        let actionName = snapshots.count == 1 ? "Add Snapshot to Timeline" : "Add Snapshots to Timeline"
+        applyDocument(next, actionName: actionName)
         currentTime = landed
     }
 

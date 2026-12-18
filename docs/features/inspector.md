@@ -137,7 +137,7 @@ All in `Foldscape/UI/`:
 - Checked by hand (`v2.0`, 2026-12-16): touching an inspector slider (including Option-drag) during
   timeline playback paused cleanly at the shown frame, and color-swatch tooltips (Banding, Sky
   Horizon) showed the row's explanation.
-- `WorkspaceModeTests`: fresh-launch `Explore` + Darkroom defaults, mode switching (`Explore` / `Edit` / `Animate`) and persistence of manual overrides and appearance across launches, clean upgrade from pre-`workspaceMode` preferences, compact-window (`< 1050 pt`) side-panel mutual exclusion vs wide-window coexistence, and Viewport Quality pill summary formatting.
+- `WorkspaceModeTests`: fresh-launch `Explore` + Darkroom defaults, mode switching (`Explore` / `Edit` / `Animate`) and persistence of manual overrides and appearance across launches, clean upgrade from pre-`workspaceMode` preferences, compact-window (`< 1050 pt`) side-panel mutual exclusion vs wide-window coexistence, Viewport Quality pill summary formatting, and Studio Drawer width clamping, persistence, and `Vary` auto-widening.
 - Verified live via `--control` + `scripts/control.sh capture-window` across `1440×930`, `1100×760`, and `900×650` in `Explore`, `Edit`, and `Animate` modes, Normals debug view, Mixer wrap, compact bottom HUD row, and `< 1050 pt` Studio↔Inspector auto-collapse (one-off, step 52a).
 
 ## Not checked

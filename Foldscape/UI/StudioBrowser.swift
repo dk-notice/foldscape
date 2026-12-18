@@ -1,117 +1,301 @@
+import AppKit
 import simd
 import SwiftUI
 
-/// Which visual shelf is open in `StudioBrowser`. Viewing choice: not saved in scene files.
+/// Which shelf is open in the left-hand Studio Drawer. Viewing choice: not saved in scene files.
 enum StudioBrowserTab: String, CaseIterable {
     case presets
-    case symmetries
+    case forms
+    case vary
+    case pins
 
     var name: String {
         switch self {
         case .presets: "Presets"
-        case .symmetries: "Symmetries"
+        case .forms: "Forms"
+        case .vary: "Vary"
+        case .pins: "Pins"
         }
     }
 }
 
-/// Left-hand visual browser for picking presets and Platonic symmetries by rendered thumbnail
-/// instead of math names. Clicking a preset loads it (one undo step); the subtle "→ B" action
-/// sends it straight to Mixer B. Clicking a symmetry replaces the current fractal's symmetry
-/// while keeping colors, light, and camera intact (one undo step).
+/// Unified, resizable left-hand Studio Drawer combining all visual discovery tools beside the
+/// live canvas: **Presets** (Museum Specimens, Macros & Environments, and Your Presets),
+/// **Forms** (all 12 Platonic symmetries), **Vary** (live docked 3×3 Variations grid), and
+/// **Pins** (session snapshot bookmarks).
 struct StudioBrowser: View {
     @Bindable var state: AppState
 
-    private let columns = [
-        GridItem(.flexible(minimum: 90), spacing: 8),
-        GridItem(.flexible(minimum: 90), spacing: 8),
-    ]
+    static let defaultWidth: CGFloat = 256
+    static let varyIdealWidth: CGFloat = 336
+    static let compactMaxWidth: CGFloat = 340
+    static let widthRange: ClosedRange<CGFloat> = 220...480
 
-    var body: some View {
-        VStack(spacing: 0) {
-            header
-            Divider()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    switch state.studioBrowserTab {
-                    case .presets:
-                        presetsContent
-                    case .symmetries:
-                        symmetriesContent
-                    }
-                }
-                .padding(10)
-            }
-        }
-        .frame(width: 248)
-        .background(.bar)
+    /// Live drag state kept out of `@Observable` `AppState` so resizing never triggers window-wide
+    /// invalidations per pixel. Using `@GestureState` guarantees cancelled drags reset cleanly.
+    @GestureState private var dragTranslationWidth: CGFloat?
+    @State private var dragStartWidth: CGFloat?
+    @State private var isHoveringResizeHandle = false
+    @State private var isShowingResizeCursor = false
+
+    /// Effective drawer width for a given remembered user width, active tab, and compact state.
+    /// Automatically widens comfortably on `Vary` unless the user already dragged wider.
+    static func effectiveWidth(userWidth: CGFloat, tab: StudioBrowserTab, isCompactWindow: Bool) -> CGFloat {
+        let base = userWidth.clamped(to: widthRange)
+        let desired = tab == .vary ? max(base, varyIdealWidth) : base
+        return isCompactWindow ? min(desired, compactMaxWidth) : desired
     }
 
-    private var header: some View {
-        HStack(spacing: 6) {
-            Picker("Browse", selection: $state.studioBrowserTab) {
-                ForEach(StudioBrowserTab.allCases, id: \.self) { tab in
-                    Text(tab.name).tag(tab)
+    /// Allowed width range for an interactive resize drag on the current tab and window size.
+    /// On `Vary`, prevents dragging below the `varyIdealWidth` floor so release never snaps back.
+    static func dragWidthRange(tab: StudioBrowserTab, isCompactWindow: Bool) -> ClosedRange<CGFloat> {
+        let upper = isCompactWindow ? compactMaxWidth : widthRange.upperBound
+        let lower = tab == .vary ? min(varyIdealWidth, upper) : widthRange.lowerBound
+        return lower...upper
+    }
+
+    private var shownWidth: CGFloat {
+        let settled = Self.effectiveWidth(
+            userWidth: state.studioDrawerWidth,
+            tab: state.studioBrowserTab,
+            isCompactWindow: state.isCompactWindow
+        )
+        guard let delta = dragTranslationWidth else { return settled }
+        let start = dragStartWidth ?? settled
+        let allowed = Self.dragWidthRange(tab: state.studioBrowserTab, isCompactWindow: state.isCompactWindow)
+        return (start + delta).clamped(to: allowed)
+    }
+
+    private var thumbnailColumns: [GridItem] {
+        let count = shownWidth >= 360 ? 3 : 2
+        return Array(repeating: GridItem(.flexible(minimum: 84), spacing: 8), count: count)
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                tabBar
+                Divider()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        switch state.studioBrowserTab {
+                        case .presets:
+                            presetsContent
+                        case .forms:
+                            formsContent
+                        case .vary:
+                            StudioVaryView(state: state)
+                        case .pins:
+                            StudioPinsView(state: state)
+                        }
+                    }
+                    .padding(10)
                 }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .controlSize(.small)
+            .frame(width: shownWidth)
+            .background(.bar)
 
-            Button {
-                FileMenu.afterEditing { state.openVariations() }
-            } label: {
-                Image(systemName: "square.grid.3x3")
-            }
-            .buttonStyle(.borderless)
-            .controlSize(.small)
-            .help("Open the 3×3 Variations grid (⌥⌘V)")
-            .accessibilityLabel("Variations")
+            resizeHandle
         }
+        .onChange(of: dragTranslationWidth == nil) { _, ended in
+            if ended { dragStartWidth = nil }
+            syncResizeCursor()
+        }
+        .onDisappear {
+            isHoveringResizeHandle = false
+            syncResizeCursor()
+        }
+    }
+
+    private func syncResizeCursor() {
+        let wantsCursor = isHoveringResizeHandle || dragTranslationWidth != nil
+        guard wantsCursor != isShowingResizeCursor else { return }
+        isShowingResizeCursor = wantsCursor
+        if wantsCursor {
+            NSCursor.resizeLeftRight.push()
+        } else {
+            NSCursor.pop()
+        }
+    }
+
+    // MARK: Tab bar
+
+    private var tabBar: some View {
+        HStack(spacing: 2) {
+            ForEach(StudioBrowserTab.allCases, id: \.self) { tab in
+                let isSelected = state.studioBrowserTab == tab
+                Button {
+                    state.studioBrowserTab = tab
+                } label: {
+                    HStack(spacing: 3) {
+                        Text(tab.name)
+                            .lineLimit(1)
+                        if tab == .pins, !state.snapshots.isEmpty {
+                            Text("\(state.snapshots.count)")
+                                .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                                .padding(.horizontal, 4)
+                                .padding(.vertical, 0.5)
+                                .background(
+                                    isSelected ? AnyShapeStyle(.tint.opacity(0.32)) : AnyShapeStyle(.primary.opacity(0.12)),
+                                    in: .capsule
+                                )
+                        }
+                    }
+                    .font(.caption.weight(isSelected ? .semibold : .medium))
+                    .foregroundStyle(isSelected ? .primary : .secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 5)
+                    .background {
+                        if isSelected {
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(.primary.opacity(0.16))
+                        }
+                    }
+                    .contentShape(.rect(cornerRadius: 6))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tab == .pins && !state.snapshots.isEmpty
+                                    ? "\(tab.name) (\(state.snapshots.count))"
+                                    : tab.name)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .help(tabHelp(tab))
+            }
+        }
+        .padding(3)
+        .background(.primary.opacity(0.06), in: .rect(cornerRadius: 8))
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
+    }
+
+    private func tabHelp(_ tab: StudioBrowserTab) -> String {
+        switch tab {
+        case .presets: "Browse built-in and saved presets."
+        case .forms: "Switch between all 12 Platonic symmetries while keeping colors, light, and camera."
+        case .vary: "Explore a live 3×3 Variations grid beside the canvas (⌥⌘V)."
+        case .pins: "View and reuse session-pinned visual snapshots (⌘B)."
+        }
+    }
+
+    // MARK: Resize handle
+
+    private var resizeHandle: some View {
+        Divider()
+            .overlay {
+                Color.clear
+                    .frame(width: 7)
+                    .contentShape(.rect)
+                    .onHover { hovering in
+                        isHoveringResizeHandle = hovering
+                        syncResizeCursor()
+                    }
+                    .gesture(
+                        DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                            .updating($dragTranslationWidth) { value, state, _ in
+                                state = value.translation.width
+                            }
+                            .onChanged { _ in
+                                if dragStartWidth == nil {
+                                    dragStartWidth = Self.effectiveWidth(
+                                        userWidth: state.studioDrawerWidth,
+                                        tab: state.studioBrowserTab,
+                                        isCompactWindow: state.isCompactWindow
+                                    )
+                                }
+                                syncResizeCursor()
+                            }
+                            .onEnded { value in
+                                let start = dragStartWidth ?? Self.effectiveWidth(
+                                    userWidth: state.studioDrawerWidth,
+                                    tab: state.studioBrowserTab,
+                                    isCompactWindow: state.isCompactWindow
+                                )
+                                let allowed = Self.dragWidthRange(
+                                    tab: state.studioBrowserTab,
+                                    isCompactWindow: state.isCompactWindow
+                                )
+                                state.studioDrawerWidth = (start + value.translation.width).clamped(to: allowed)
+                                dragStartWidth = nil
+                                syncResizeCursor()
+                            }
+                    )
+                    .onTapGesture(count: 2) {
+                        state.studioDrawerWidth = Self.defaultWidth
+                    }
+                    .help("Drag to resize the Studio Drawer. Double-click to reset width.")
+            }
     }
 
     // MARK: Presets
 
     @ViewBuilder private var presetsContent: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("Built-in")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button("Save Current…", systemImage: "plus") {
-                    FileMenu.afterEditing {
-                        PresetsMenu.saveAsPreset(state: state, scene: state.shownScene.clamped())
+        let specimens = state.builtInPresets.filter { PresetLibrary.museumSpecimenNames.contains($0.name) }
+        let environments = state.builtInPresets.filter { !PresetLibrary.museumSpecimenNames.contains($0.name) }
+
+        if !specimens.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Museum Specimens")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    saveCurrentPresetButton
+                }
+                LazyVGrid(columns: thumbnailColumns, spacing: 8) {
+                    ForEach(specimens, id: \.name) { preset in
+                        presetTile(preset, isUserPreset: false)
                     }
                 }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .controlSize(.small)
-                .help("Save the current picture as a preset.")
             }
-            LazyVGrid(columns: columns, spacing: 8) {
-                ForEach(state.builtInPresets, id: \.name) { preset in
-                    presetTile(preset)
+        }
+
+        if !environments.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Macros & Environments")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    if specimens.isEmpty { saveCurrentPresetButton }
+                }
+                LazyVGrid(columns: thumbnailColumns, spacing: 8) {
+                    ForEach(environments, id: \.name) { preset in
+                        presetTile(preset, isUserPreset: false)
+                    }
                 }
             }
         }
 
         if !state.userPresets.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Your Presets")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                LazyVGrid(columns: columns, spacing: 8) {
+                HStack {
+                    Text("Your Presets")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    if specimens.isEmpty && environments.isEmpty { saveCurrentPresetButton }
+                }
+                LazyVGrid(columns: thumbnailColumns, spacing: 8) {
                     ForEach(state.userPresets, id: \.name) { preset in
-                        presetTile(preset)
+                        presetTile(preset, isUserPreset: true)
                     }
                 }
             }
         }
     }
 
-    private func presetTile(_ preset: Preset) -> some View {
+    private var saveCurrentPresetButton: some View {
+        Button("Save Current…", systemImage: "plus") {
+            FileMenu.afterEditing {
+                PresetsMenu.saveAsPreset(state: state, scene: state.shownScene.clamped())
+            }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+        .controlSize(.small)
+        .help("Save the current picture as a preset.")
+    }
+
+    private func presetTile(_ preset: Preset, isUserPreset: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Button {
                 FileMenu.afterEditing {
@@ -152,6 +336,19 @@ struct StudioBrowser: View {
                         state.showsMixer = true
                     }
                 }
+                if isUserPreset {
+                    Divider()
+                    Button("Rename…") {
+                        FileMenu.afterEditing {
+                            PresetsMenu.renameUserPreset(state: state, named: preset.name)
+                        }
+                    }
+                    Button("Delete", role: .destructive) {
+                        FileMenu.afterEditing {
+                            PresetsMenu.deleteUserPreset(state: state, named: preset.name)
+                        }
+                    }
+                }
             }
             Text(preset.name)
                 .font(.caption)
@@ -159,24 +356,30 @@ struct StudioBrowser: View {
                 .truncationMode(.tail)
                 .foregroundStyle(.primary)
         }
-        .help("Load \(preset.name). Click B to load it into Mixer B instead.")
+        .help(isUserPreset
+              ? "Load \(preset.name). Click B to load it into Mixer B, or right-click to rename or delete."
+              : "Load \(preset.name). Click B to load it into Mixer B instead.")
     }
 
-    // MARK: Symmetries
+    // MARK: Forms (Platonic symmetries)
 
     /// Renders all 12 Platonic symmetry × center-place shapes using the current scene's colors,
     /// lighting, and camera, debounced so inspector slider drags never churn thumbnails.
-    @ViewBuilder private var symmetriesContent: some View {
+    @ViewBuilder private var formsContent: some View {
         let baseScene = state.scene
         let activeSymmetry = Symmetry.matching(baseScene.fractal)
         // Order: Icosahedral, Octahedral, Tetrahedral (most sculptural first).
         let families: [Symmetry] = [.icosahedral, .octahedral, .tetrahedral]
+        Text("Apply a Platonic symmetry while keeping your current colors, light, and camera.")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         ForEach(families, id: \.self) { symmetry in
             VStack(alignment: .leading, spacing: 6) {
                 Text(symmetry.name)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
-                LazyVGrid(columns: columns, spacing: 8) {
+                LazyVGrid(columns: thumbnailColumns, spacing: 8) {
                     ForEach(Symmetry.CentrePlace.allCases, id: \.self) { place in
                         symmetryTile(symmetry: symmetry, place: place, baseScene: baseScene,
                                      isActiveFamily: activeSymmetry == symmetry)

@@ -17,7 +17,6 @@ struct ContentView: View {
         HStack(spacing: 0) {
             if state.showsStudioBrowser {
                 StudioBrowser(state: state)
-                Divider()
             }
             VStack(spacing: 0) {
                 MetalViewport(state: state)
@@ -43,11 +42,6 @@ struct ContentView: View {
                                 .padding(.top, hasTopRenderStrip ? 0 : 10)
                         }
                     }
-                // Pinned visual snapshots sit above the bottom bars once any are pinned.
-                if !state.snapshots.isEmpty {
-                    Divider()
-                    SnapshotStrip(state: state)
-                }
                 // Decoupled bottom bars: Explore shows Mixer, Edit hides both, Animate shows Timeline.
                 if state.showsMixer {
                     Divider()
@@ -85,10 +79,6 @@ struct ContentView: View {
             VideoRenderDialog(state: state)
                 .preferredColorScheme(state.windowAppearance.colorScheme)
         }
-        .sheet(isPresented: $state.showsVariations) {
-            VariationsSheet(state: state)
-                .preferredColorScheme(state.windowAppearance.colorScheme)
-        }
         // While a final render or video runs the close button is greyed out (⌘W too); quitting asks
         // instead (AppDelegate). Otherwise a close goes through Quit (`CloseGuard`).
         .windowDismissBehavior(state.isRendering ? .disabled : .automatic)
@@ -104,7 +94,7 @@ struct ContentView: View {
             Toggle(isOn: $state.showsStudioBrowser) {
                 Label("Studio", systemImage: "sidebar.leading")
             }
-            .help("Show or hide the visual Preset & Symmetry browser (⌥⌘B)")
+            .help("Show or hide the Studio Drawer (⌥⌘B)")
         }
 
         ToolbarItem(placement: .principal) {

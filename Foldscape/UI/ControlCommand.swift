@@ -19,7 +19,12 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     }
 
     enum BrowserTab: String, CaseIterable, Equatable, Sendable {
-        case presets, symmetries
+        case presets, forms, vary, pins
+
+        static func parse(_ token: String) -> BrowserTab? {
+            if token == "symmetries" { return .forms }
+            return BrowserTab(rawValue: token)
+        }
     }
 
     enum MoveMode: String, CaseIterable, Equatable, Sendable {
@@ -105,7 +110,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       appearance darkroom|system
       tab shape|surface|light|camera
       inspector on|off
-      browser on|off [presets|symmetries]
+      browser on|off [presets|forms|vary|pins]
       mixer on|off [<0..1>]
       timeline on|off
       mixer-b <preset>
@@ -318,12 +323,12 @@ nonisolated enum ControlCommand: Equatable, Sendable {
 
         case "browser":
             guard (1...2).contains(words.count), let on = parseOnOff(words[0]) else {
-                return .failure(ControlError("usage: browser on|off [presets|symmetries]"))
+                return .failure(ControlError("usage: browser on|off [presets|forms|vary|pins]"))
             }
             var tab: BrowserTab?
             if words.count == 2 {
-                guard let parsed = BrowserTab(rawValue: words[1]) else {
-                    return .failure(ControlError("browser tab must be presets or symmetries"))
+                guard let parsed = BrowserTab.parse(words[1]) else {
+                    return .failure(ControlError("browser tab must be presets, forms, vary, or pins"))
                 }
                 tab = parsed
             }

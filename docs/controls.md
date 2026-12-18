@@ -48,7 +48,7 @@ The window opens in **Darkroom** chrome (dark appearance so mineral colors and d
 
 | Item | What it does |
 |---|---|
-| **Studio** | Shows or hides the left-hand visual Preset & Symmetry thumbnail browser (⌥⌘B). Its header also has a 3×3 **Variations** button (⌥⌘V). |
+| **Studio** | Shows or hides the resizable 4-tab left Studio Drawer (Presets, Forms, Vary, Pins; ⌥⌘B). |
 | **Explore / Edit / Animate** | Workspace mode switcher (⌃⌘1–⌃⌘3): **Explore** (default on first launch) opens Studio and Mixer; **Edit** opens Inspector alone for maximum canvas space; **Animate** opens Inspector and Timeline. Individual panels can still be toggled manually in any mode, and the layout is remembered across launches. |
 | **Viewport Quality** | A summary pill (`256 · Denoise`, `256 · Raw`, or the active debug view's name) that opens a popover with four viewing-only controls: **View** (Shaded or a debug view, ⌘1–⌘7), **Samples** (16 to 16384; 256 default), **MetalFX Denoise** (⌘D; fades out by 128 samples), and **HDR Highlights** (on HDR displays; never restarts the picture). |
 | **Render…** | Opens the Render Final Image dialog (⌘R). |
@@ -112,9 +112,9 @@ While a number box is being typed in, Undo steps back through the typing instead
 
 | Command | Key | What it does |
 |---|---|---|
-| Show / Hide Preset & Symmetry Browser | ⌥⌘B | Collapsible left panel showing presets and all twelve Platonic symmetries as rendered thumbnails. |
-| Variations Grid… | ⌥⌘V | Opens the 3×3 Variations sheet around the current scene (Shape, Surface or Light; Gentle, Medium or Wild). |
-| Pin Snapshot | ⌘B | Pins the current on-screen picture (mix included) to the Snapshot strip for this session. |
+| Show / Hide Studio Drawer | ⌥⌘B | Resizable left drawer with four tabs: **Presets** (Museum Specimens, Macros & Environments, and Your Presets with right-click Rename… and Delete), **Forms** (all twelve Platonic symmetries), **Vary** (docked 3×3 Variations grid), and **Pins** (session snapshot bookmarks with live count badge). |
+| Variations Grid | ⌥⌘V | Opens the Studio Drawer straight to the docked 3×3 **Vary** tab around the current scene (Shape, Surface or Light; Gentle, Medium or Wild), auto-widening comfortably beside the canvas. |
+| Pin Snapshot | ⌘B | Pins the current on-screen picture (mix included) into Studio → **Pins** for this session. |
 | Mutate Shape / Surface / Light | | Applies one scoped mutation at the current Mutate strength, as one undo step. |
 
 ### Mixer
@@ -349,5 +349,6 @@ movie again to make it).
 | Quit while a movie is being made | **Keep Making Movie**, Quit Now |
 | Quit when the last final render's file couldn't be written | **Cancel** (then save it from the strip), Quit Without Saving |
 | Launch after a crash, when unsaved changes were backed up | **Restore**, Don't Restore |
+| Delete a user preset under Your Presets | **Move to Trash**, Cancel |
 
 The bold choice is the default (Return).

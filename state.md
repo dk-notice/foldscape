@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Fixed user-preset Rename/Delete URL trailing-slash bug, Show Presets Folder opening inside Presets/, and full-tile context menu)
+Updated: 2026-12-18 (Added File → New Scene (⌘N) full workspace reset)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -30,6 +30,10 @@ Keeping it short without losing anything:
 - **Variations & Mutate Shape camera-safety + visibility fixed** (`57bb1e0`, `94f4e91`): 16 × 12 GPU
   `.focusProbe` check rejects both inside-solid (red) and vanished/out-of-frame (blank/black) shape
   mutations before falling back to `getOut` / `frameShape` (`docs/features/studio.md`).
+- **File → New Scene (`⌘N`) added (2026-12-18):** resets scene, camera, mixer, timeline, file link,
+  pinned snapshots, and transient viewing modes (`Move`, `Solo`, debug view, `Vary`) back to a clean
+  `Untitled` default workspace without closing the window, asking "Save changes?" first when dirty
+  and staying undoable (`docs/features/files-and-presets.md`, `docs/controls.md`).
 - **User presets Rename/Delete, Show Folder & live Finder sync fixed (2026-12-18):** fixed
   `PresetLibrary.existingUserPresetURL` comparing `.standardizedFileURL.path` (instead of trailing-slash-sensitive
   `URL == URL` that blocked all live Rename/Delete on `PresetLibrary.standard`), changed

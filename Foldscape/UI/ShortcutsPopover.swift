@@ -49,11 +49,12 @@ struct ShortcutsPopover: View {
                             ("⌘1 – ⌘7", "Shaded and Debug views"),
                             ("⌘D", "Toggle Denoise"),
                         ])
-                        group("Timeline & Export", items: [
+                        group("File, Timeline & Export", items: [
                             ("Space / ⌥Space", "Play or pause timeline"),
                             ("⌥⌘K / ⌥⌘⌫", "Add Key / Delete Key"),
                             ("⌘[ / ⌘]", "Previous / Next Key"),
                             ("⌥⌘←", "Go to Start"),
+                            ("⌘N", "New Scene (reset workspace)"),
                             ("⌘R / ⇧⌘R", "Render Final Image / Video"),
                         ])
                     }

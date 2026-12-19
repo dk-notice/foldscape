@@ -196,7 +196,8 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   `Untitled` state while remaining undoable.
 - `AutosaveTests`: nothing written with nothing unsaved; unsaved changes written, an unchanged scene
   not again; saving removes the backup at once, undoing back to the file at the next tick; cancelling
-  the autosave loop during a clean quit doesn't recreate a removed backup; restore
+  the autosave loop during a clean quit doesn't recreate a removed backup; automated `--control` and
+  Xcode test-host launches (`XCTestConfigurationFilePath`) skip starting autosave; restore
   brings changes back unsaved and undoable to the file; without a file it is Untitled; for a deleted
   file, or one or a backup with a damaged part, it forgets the file; a damaged backup reads as none.
 - `GalleryTests`: an old step 4 file, the v1.0 default file and a timeline from before step 37a

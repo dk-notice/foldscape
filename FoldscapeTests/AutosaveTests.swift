@@ -153,4 +153,15 @@ struct AutosaveTests {
         await state.autosaveTask?.value
         #expect(autosave.exists == false)
     }
+
+    /// Automated launches (`--control` or Xcode's test host) must skip crash-backup recovery and
+    /// writing so they neither stall on a modal `NSAlert` nor touch a real session's backup.
+    @Test func autosaveIsSkippedUnderControlAndTestHost() {
+        #expect(AppDelegate.shouldStartAutosaving(controlSocketPath: nil, environment: [:]))
+        #expect(AppDelegate.shouldStartAutosaving(controlSocketPath: "/tmp/foldscape.sock", environment: [:]) == false)
+        #expect(AppDelegate.shouldStartAutosaving(
+            controlSocketPath: nil,
+            environment: ["XCTestConfigurationFilePath": "/tmp/Foldscape.xctestconfiguration"]
+        ) == false)
+    }
 }

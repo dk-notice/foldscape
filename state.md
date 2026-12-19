@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Docked resizable right Inspector fixing 30 pt color-brightness width jump)
+Updated: 2026-12-18 (`v2.1` pre-release housekeeping, Metal validation & `window.jpg` retake)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -116,13 +116,16 @@ Keeping it short without losing anything:
   Cool**; modernized `scripts/window-picture.sh` (`--control`) and retaken `1440 × 930` Darkroom
   `docs/images/window.jpg`; live-verified across all four Inspector tabs, Darkroom/System appearance, and
   `1440×930`, `1100×760`, and `900×650`.
+- **`v2.1` pre-release housekeeping built (2026-12-18):** skipped `startAutosaving` under Xcode
+  test-host runs (`XCTestConfigurationFilePath`) in `FoldscapeApp.swift` (`AutosaveTests`), set
+  `ENABLE_HARDENED_RUNTIME = YES` directly in the Release build configuration and bumped
+  `MARKETING_VERSION` to `2.1` in `Foldscape.xcodeproj`, retook `docs/images/window.jpg` via
+  `scripts/window-picture.sh` (showing the 4-pill toolbar, 3-tab Studio Drawer, and docked right
+  Inspector), and ran full Metal API & Shader validation cleanly (`docs/plan.md`).
 - **Next (owner, 2026-12-18, `docs/plan.md`):**
-  1. Record completed live hand checks from `docs/hand-checks.md` onto their feature pages, do the
-     optional small pre-release housekeeping (skip `startAutosaving` under `XCTestConfigurationFilePath`
-     in `FoldscapeApp.swift`, set `ENABLE_HARDENED_RUNTIME = YES` in Release config, retake
-     `docs/images/window.jpg` via `scripts/window-picture.sh` to show the 4-pill toolbar and docked
-     Inspector), run pre-release checks (Metal validation, `scripts/test.sh`, guards), and cut
-     notarized GitHub Release **`v2.1`** via `scripts/release.sh`.
+  1. Record completed live hand checks from `docs/hand-checks.md` onto their feature pages, merge
+     `v2.1-prep`, tag `v2.1` on `main`, and cut notarized GitHub Release **`v2.1`** via
+     `scripts/release.sh`.
   2. **`v2.2` creative arc:** Step 53 (**Smooth folding**) → Step 54 (**Geode cutout: Slice & Sphere Cut**) → Step 55 (**4D KIFS slice animations**).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
@@ -309,8 +312,4 @@ Changes to how we work that aren't specific to this project, to copy back into
 - Both the Claude app and Antigravity have Screen Recording permission (verified live with
   `scripts/control.sh capture-window`), and Antigravity also has macOS Accessibility permission
   (used for live UI verification via `AXUIElement` / `CGEvent`).
-- Note on test-host `Autosave/`: until `FoldscapeApp.swift` skips `startAutosaving` under
-  `XCTestConfigurationFilePath`, a long `scripts/test.sh` run can leave `~/Library/Application Support/Foldscape/Autosave/`
-  behind and trigger a modal `NSAlert` (`offerBackup()`) on the next test run; clear that folder if
-  tests ever stall at launch. Owner also granted permission to quit Foldscape automatically before
-  running `scripts/test.sh`.
+- Owner granted standing permission to quit Foldscape automatically before running `scripts/test.sh`.

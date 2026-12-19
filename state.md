@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Step 53 Smooth folding built on `step-53-smooth-folding`)
+Updated: 2026-12-18 (Step 53 Smooth folding merged to `main`; ready for Step 54 Geode cutout)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -28,9 +28,8 @@ Keeping it short without losing anything:
   remembered viewport / `128` final), live Finder preset sync, `File → New Scene`, camera-safe/lit
   Mutate & Vary, docked resizable right Inspector, and `v2.1` housekeeping + Metal validation is in
   `docs/plan.md` ("Finished steps" and "Batch-end checks") and on each feature page in `docs/features/`.
-  All 755 tests passing (726 passed, 0 failed, 29 skipped); all Step 52, Studio, and GitHub download
-  hand checks recorded.
-- **Step 53 built (Smooth folding, `v2.2` part 1):** added optional C² compact cubic smooth mirror
+  All Step 52, Studio, and GitHub download hand checks recorded.
+- **Step 53 merged (`fefd83f`, Smooth folding, `v2.2` part 1, 762 tests: 733 passed, 0 failed, 29 skipped):** added optional C² compact cubic smooth mirror
   creases (`Fractal.foldSmoothness`, default `0`, curved `0…0.6` bar chosen on `RangeSheets`, typed
   `0…2`, placed in Shape → Fractal and `Reset Fractal`), gated by `FunctionConstantSmoothFolds`
   (sixth function constant; avoiding a 5.5–35 % uniform-branch slowdown and keeping `0` bit-identical), with exact `k/3` per-plane bounding-ball margin

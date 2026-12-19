@@ -392,7 +392,7 @@ Not verified:
 - Step 38d's right-click Full Turns menu and the hover lines weren't looked at on screen (the
   lines are tested). A played spin was checked by hand and works; nothing more was recorded.
 - The size estimates aren't tested, nor how close the time estimate comes (only its arithmetic and
-  the trial's frames, `ExportEstimateTests`; the comparison under How it was checked was one-off).
+  the trial's frames, `ExportEstimateTests`; the comparison in Decisions was one-off).
 
 ## Decisions
 

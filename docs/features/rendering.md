@@ -178,7 +178,7 @@ Not verified:
 - **Guide images come from the same kernel, behind a uniform** (`writesGuides`), not a function
   constant: writing them costs nothing measurable (43.9 against 44.3 ms). (step 6)
 - **Offscreen renders never denoise,** so the furnace and reference tests compare exact raw
-  samples. See Not checked for why no denoised picture is stored. (step 6)
+  samples. See Known limits for why no denoised picture is stored. (step 6)
 - **When timing the denoiser, warm it up first.** A new one is quick to make but slow for its
   first frames while it compiles in the background. (step 6)
 

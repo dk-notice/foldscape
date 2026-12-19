@@ -112,8 +112,8 @@ and `2` on bad invocation):
 - `Foldscape/FoldscapeApp.swift` — `--control` startup (isolated `UserDefaults` suite, no Open Recent recording, skipping `Autosave/`), shutdown, and prompt-free control-channel `quit`.
 - `Foldscape/UI/AppState.swift`, `Foldscape/UI/AppState+Files.swift`, `Foldscape/UI/AppState+Framing.swift`, `Foldscape/UI/DocumentWindow.swift`, `Foldscape/UI/ContentView.swift`, `Foldscape/UI/MetalViewport.swift`, `Foldscape/Renderer/ViewportRenderer.swift` — `@ObservationIgnored` hooks, non-blocking file helpers, async framing helpers, weak window reference, on-demand viewport PNG capture, and sample waiter.
 - `scripts/control.sh` — `nc -U` shell client with path resolution and `capture-window`.
-- `FoldscapeTests/ControlChannelTests.swift` — `ControlChannelSocketTests`, `ControlCommandTests`, and `ControlDispatchTests`.
-- Tests: `ControlChannelSocketTests` (the socket: permissions, cleanup, stale and active sockets, size and time limits, `--control` parsing), `ControlCommandTests` (the command parser), `ControlDispatchTests` (commands run against the app state).
+- `FoldscapeTests/ControlChannelTests.swift` — `ControlChannelSocketTests`, `ControlCommandTests`, `ControlDispatchTests`, and `ViewportRendererControlTests`.
+- Tests: `ControlChannelSocketTests` (the socket: permissions, cleanup, stale and active sockets, size and time limits, `--control` parsing), `ControlCommandTests` (the command parser), `ControlDispatchTests` (commands run against `AppState` with stubbed viewport hooks, plus launch isolation and stale-frame capture rejection), and `ViewportRendererControlTests` (real `ViewportRenderer` `waitForSamples` and PNG `captureViewport` behavior).
 
 ## Known limits
 

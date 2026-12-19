@@ -12,6 +12,11 @@ EXTRA_EXTENSIONS = set()
 # Names the docs mention that aren't repository files (inside a user's document, on another machine).
 IGNORE = {"Source.json", "video-render.json"}   # inside a scene package
 
+# state.md's size limit in bytes: every session reads all of it. It was 20,378 bytes before the
+# trim of 2026-12-19 and 15,831 after; over the limit means trim it (docs/howto.md, "Trimming
+# `state.md` and `docs/plan.md`"), not raise the number.
+STATE_LIMIT = 18000
+
 # template:start main
 """Mechanical checks on the docs: things a script can settle exactly, so readers needn't.
 

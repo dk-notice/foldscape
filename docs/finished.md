@@ -191,3 +191,9 @@ One line per check: when, what it covered, how many points came back and where e
   active tests; 725/726 passed, with the same 4 glossy/metallic/emissive `GalleryTests` presets
   (`Bioluminescent Cavern`, `Fossil Reliquary`, `Kintsugi Basalt`, `Obsidian Geode`, 0.15–0.90 /
   255) showing shader-validation FMA rounding diffs (normal and API-validation runs pass cleanly).
+- 2026-12-19, trimming `state.md` and `docs/plan.md` (after the template update to `4af11a6`):
+  `state.md` 253 lines before, 211 after; "Now" cut to one line per `v2.2` step, the Darkroom
+  paragraph replaced by a pointer to `features/studio.md` and `features/inspector.md`. `plan.md`
+  230 lines before, 58 after: its history moved here. `STATE_LIMIT` set to 18,000 bytes in
+  `scripts/check-docs.py`. The rules in `state.md` that name the test enforcing them were left
+  in place.

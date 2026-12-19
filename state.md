@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (Step 55 4D KIFS slices merged & live-verified; template updated to `4af11a6`; ready for `v2.2` batch-end checks and release)
+Updated: 2026-12-19 (`v2.2` steps 53–55 merged and hand checked; template at `4af11a6`; docs tidied; next: `v2.2` batch-end checks and release)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -26,47 +26,15 @@ Keeping it short without losing anything:
 
 ## Now
 
-- **`v2.1` shipped, notarized & live-verified (`8dfa4b3`, tagged `v2.1`, GitHub Release `Foldscape-2.1.zip`, 7.3 MB):**
-  Summary of Step 52 (52a–52c Darkroom UI overhaul), independent 4-pill `Studio | Mix | Edit | Animate`
-  toolbar + bottom `PinsStrip`, progressive `4 → 16` Retina thumbnails, sane sample defaults (`32`
-  remembered viewport / `128` final), live Finder preset sync, `File → New Scene`, camera-safe/lit
-  Mutate & Vary, docked resizable right Inspector, and `v2.1` housekeeping + Metal validation is in
-  `docs/finished.md` ("Finished steps" and "Batch-end checks") and on each feature page in `docs/features/`.
-  All Step 52, Studio, and GitHub download hand checks recorded.
-- **Step 53 merged (`fefd83f`, Smooth folding, `v2.2` part 1, 762 tests: 733 passed, 0 failed, 29 skipped):** added optional C² compact cubic smooth mirror
-  creases (`Fractal.foldSmoothness`, default `0`, curved `0…0.6` bar chosen on `RangeSheets`, typed
-  `0…2`, placed in Shape → Fractal and `Reset Fractal`), gated by `FunctionConstantSmoothFolds`
-  (sixth function constant; avoiding a 5.5–35 % uniform-branch slowdown and keeping `0` bit-identical), with exact `k/3` per-plane bounding-ball margin
-  (`BoundingBallTests`), zero ray-marching overshoots (`SafeDistanceTests`), smooth Mixer/Timeline
-  blending, `SettingName`, `Mutation`, built-in presets, `SmoothFoldingTests`, and
-  `docs/images/feature-shape-smooth-folding.jpg` (`docs/features/shape.md`, `docs/math.md`).
-- **Step 54 merged (Geode cutout: Slice & Sphere, `v2.2` part 2, 778 tests: 749 passed, 0 failed, 29 skipped):**
-  added optional post-iteration flat **Slice** (`p·n ≤ offset`) and concave **Sphere** cavity scoop
-  (`|p − c| ≥ r`) in fractal space (`Cutout` in `Fractal`, dedicated Shape → **Cutout** section
-  expanded by default with 1 row when off + `Reset Cutout`, Offset −2…2 / Radius 0…2.5 / Center −2…2
-  bars chosen on `RangeSheets`, typed ±20 / 30, plus `Face Camera` / `Flip` / `Scoop Front` /
-  `Center` actions), gated by `FunctionConstantCutout` (seventh function constant; avoiding a
-  5.6–7.5 % Megastructure register-pressure slowdown and keeping `Off` bit-identical with 126 launch
-  pipelines unchanged), pop-free Swap-symmetric Mixer/Timeline retraction blends, `Mutation`
-  preservation, all 14 presets updated with default `cutout`, `CutoutTests` + extended
-  `SafeDistanceTests` / `BoundingBallTests` / `CameraProbeTests`, and
-  `docs/images/feature-shape-cutout-slice.jpg` / `feature-shape-cutout-sphere.jpg`.
-- **Step 55 merged & live-verified (`ed37913`, 4D KIFS slice animations, `v2.2` part 3, 792 tests: 763 passed, 0 failed, 29 skipped):**
-  added optional 4D KIFS extension (`Slice4D` in `Fractal`, dedicated Shape → **4D Slice** section
-  expanded by default with 1 row when off + `Reset 4D Slice`) with two 4D mirrors (`w ≥ 0` and
-  `p·u ≥ w`, supporting C² smooth folding), symmetric `(u, w)` **Unfold** (`0°…360°`), **Slice W**
-  (`−1.5…1.5`), **Center w** (`0…2`, default `0.5`, dimmed at Scale 1), and **Slice XW / YW / ZW**
-  (`0°…360°`) tuned on `RangeSheets`, gated by `FunctionConstantSlice4D` (eighth function constant;
-  avoiding a 5.2–5.6 % Megastructure slowdown and keeping 3D scenes bit-identical with 126 launch
-  pipelines unchanged), straight 0° → 360° seamless 2-key Timeline loop blending and Swap-symmetric
-  3D ↔ 4D blends, `Mutation` preservation, all 14 presets updated with default `slice4D`,
-  `Slice4DTests` + extended `SafeDistanceTests` / `BoundingBallTests`, and
-  `docs/images/feature-shape-4d-unfold-60.jpg` / `feature-shape-4d-unfold-240.jpg`.
-- **Next (owner, 2026-12-19, `docs/plan.md`):**
-  - Run `v2.2` batch-end checks (fresh-eyes review, Metal API + Shader validation, mechanical scripts) and publish notarized `v2.2` GitHub Release.
-- **Template update (2026-12-19, `4af11a6`):** steps now end with `python3 scripts/land.py`
-  (`/next-step`, step 5). The batch-end trim should cut the step 53–55 lines above to one line each
-  (the rule at the top of this file).
+The `v2.2` batch (earlier batches: `docs/finished.md`; the last release is `v2.1`, `8dfa4b3`):
+
+- **Step 53, Smooth folding:** merged (`fefd83f`). Nothing open.
+- **Step 54, Geode cutout (Slice and Sphere):** merged. Nothing open.
+- **Step 55, 4D KIFS slices:** merged (`ed37913`) and hand checked. Nothing open.
+- **Next (owner, 2026-12-19; `docs/plan.md`, "Upcoming steps"):** the `v2.2` batch-end checks,
+  then the notarized `v2.2` GitHub Release, then `/triage`.
+- **Steps end with `python3 scripts/land.py`** since the template update of 2026-12-19
+  (`/next-step`, step 5).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
 - **Hand checks waiting:** `docs/hand-checks.md` holds only the optional low-disk-space video export
@@ -179,9 +147,8 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 - No third-party packages (2026-11-30).
 - Older files must still open, but needn't keep their look (2026-11-30).
 - Each batch's tag becomes a notarized download on GitHub Releases (2026-12-04; `releases.md`).
-- `v2.0` is the end of Steps 48–51 (owner, 2026-12-15; replaces the old Batch 8 deep-zoom gate).
-  Batch-end checks keep fresh-eyes code review, Metal validation, and mechanical scripts, without
-  the 7-agent doc-polish ceremony (owner, 2026-12-15).
+- Batch ends skip the multi-agent read of the docs against the code (2026-12-15; `CLAUDE.md`,
+  "Owner's decisions on the shared rules").
 - One window, not a document app; a crash backup every 15 s (27b; `files-and-presets.md`).
 - The Move picker, with no click-to-select (`lights.md`).
 - Zooming out keeps the orbit centre; Frame Shape and Get Out turn the shape about its placed
@@ -209,18 +176,9 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 ## Owner's direction
 
 - Visual target, backlog, and dropped ideas: `docs/plan.md`.
-- **Darkroom UI overhaul — Step 52 complete & refined** (owner, 2026-12-16, 2026-12-17 & 2026-12-18):
-  100 % native SwiftUI + AppKit bridges, zero third-party UI libraries (~7 MB release). Settled
-  Darkroom design (owner, 2026-12-18): Darkroom default chrome with View menu toggle to follow macOS;
-  one centered 4-pill independent toolbar toggle bar (**Studio | Mix | Edit | Animate**; `⌥⌘B`, `⌥⌘M`,
-  `⌃⌘I`, `⌃⌘T`, remembered across launches, zero separate left/right sidebar icons); resizable 3-tab
-  docked Studio Drawer (`Presets | Forms | Vary`, auto-widening to `336 pt` on `Vary`, with in-app
-  user-preset Rename/Delete and live Finder sync); collapsible bottom `PinsStrip` (auto-opening on
-  `Pin` `⌘B`, auto-hiding when empty, one-click count pill toggle beside `Pin` and `⌥⌘P`); collapsed
-  Viewport Quality popover (`32` remembered default) + floating canvas HUD (`Move` top-center, `Pin`
-  bottom-right); `< 1050 pt` compact-window Studio↔Inspector mutual exclusion; and live-lit `LightBall`
-  with Front/Rim toggle, collapsible Angles disclosure, Darkroom pill-tab Inspector polish, and compact
-  Material/Lighting quick chips.
+- **The Darkroom window is settled** (owner, 2026-12-18): native SwiftUI with AppKit bridges and
+  no third-party UI libraries; the layout and its reasons are in `docs/features/studio.md` and
+  `docs/features/inspector.md`, Decisions.
 - **Everything moves independently** (owner, 2026-12-01): camera, fractal, sun and each extra light.
   Click the surface to light that spot stays parked (`docs/ideas.md`).
 - A 2D Fractint-style app is a separate project for later.

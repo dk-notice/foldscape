@@ -150,94 +150,11 @@ denoiser's guides have it.
   `Render.metal`.
 - Interface: `Foldscape/UI/Inspector+Ground.swift`, `AppState+Ground.swift` (Show ground, Touch
   Shape).
-
-## How it was checked
-
-- `GroundTests` (a bare box over a grey 0.5 ground, so expected values are arithmetic): far ground
-  under a white sky shows its color (0.5); the box's shadow is black and the lit ground is albedo ×
-  sun × sin 45°; a white ground lights the box's sides more than a black one; a disc ends at its
-  radius; from below, the picture's corners (rays that miss the box) are exactly as without a ground; an off ground changes
-  nothing.
-- `GroundTests`, with a shine (a white polished metal ground, so a mirror):
-  - the ground shows the sky's brightness from the mirrored direction, within 0.02 (a sky that
-    brightens with height, seen from a camera 30° up, at four pixels near the picture's sides);
-  - the picture in the ground is the picture a camera mirrored below the ground takes with no
-    ground, upside down: at most 1 ground pixel in 50 differs (pixels on the outline);
-  - with two bounces the reflected grey box is lit, not black: the mirror used up no bounce;
-  - at Roughness 0.5 the reflection is blurred: pixels a mirror shows as pure sky darken, pixels
-    it shows as pure box lighten;
-  - a metal ground at Roughness 0.2: its brightest pixel is within 3 pixels of where a mirror
-    would show the sun, and over 10 times brighter than a matte ground there;
-  - on the grey ground, Roughness 0.5 changes the picture, but a roughness too near 1 for the
-    shader to tell from 1 gives the matte picture, value for value.
-- `GroundTests`, with ripples:
-  - Ripples 0 gives the flat picture value for value, whatever size and pattern say (matte and
-    mirror);
-  - each pattern on a white mirror changes more than 1 pixel in 20 under a sky that brightens
-    with height, and under an even white sky no ground pixel is brighter than the sky and the
-    ground's mean stays above 0.9;
-  - ripples of the smallest size (too small for a pixel) blur the box's reflection, as a rough
-    ground does;
-  - on a matte ground in a low sun, ripples make some points over 10 % brighter than the flat
-    ground and some over 10 % darker.
-- `GroundModelTests`: round trip, older files (no ground; a ground with no shine stays matte and
-  flat), clamping, blends (both ends, one end, neither; the ripples' rules, and a flat end
-  taking the other's size and pattern), the mixer and timeline carry it, the GPU values
-  (off when hidden or dissolved, the disc under the placement, shiny only with a shine the shader
-  can see, the ripples passed on with a size that is never 0).
-- `GroundUndoTests`: Show ground measures and sets the height in one undo step; Touch Shape moves
-  only the height (and keeps it when nothing is measured); showing again makes a half-dissolved
-  ground whole.
-- `GroundRenderTests`: the lowest point of a lifted, enlarged box and of a box tilted 20° on an edge,
-  both within 0.003; the surface probe finds the ground but Frame Shape gives the same camera with or
-  without it; Normals and Depth show it; the furnace with a white box on a white ground and with a
-  white ground far below (exact); the same with a shine on the ground, six pairs of Roughness and
-  Metal from a rough metal to a mirror (far below: exact; touching the box: no pixel brighter
-  than the sky and a mean of at least 0.995); the same with ripples of 0.3 in each pattern, matte,
-  satin and a mirror; the Normals view shows each pattern's tilts (leaning both ways alike) and
-  none once the ripples are too small for a pixel; a half-dissolved ground averages halfway and repeats exactly.
-- `EverySettingTests`: the ground's Roughness, Metal and ripples survive a save and load,
-  clamping, undo and Swap, and move with a blend.
-- The opt-in `GroundSheets` renders the option sheet the look was chosen from (matte, endless, with
-  an optional disc), the shine sheets (the ground's Roughness across, its Metal and color
-  down, on the default scene and Megastructure), and the ripple sheets the patterns and bars
-  were chosen from (the three patterns down; steepness or size across; on a mirror and on dark
-  water).
-- Gallery and reference pictures unchanged with the ground off.
-- A matte ground was compared before and after the shine was added: the gallery's contact sheet
-  and every earlier picture of these docs (six of them with a ground) came out byte for byte the
-  same (one-off, step 30b).
-- Speed, default scene with a ground at 1600 × 1000 (M4 Max): a matte ground took 13.2 ms per
-  sample before and 12.9 to 13.4 after; a mirror ground 11.2, a metal ground at Roughness 0.5
-  13.4 (one-off, step 30b).
-- On screen: the two bars were dragged in the app (Metal to 1, Roughness to 0: the shape stood on
-  a mirror) and Undo put Roughness back in one step (step 30b). The ground's shine was then
-  checked by hand in the app (2026-12-02); it works.
-- Flat grounds were compared before and after the ripples were added: the gallery's contact
-  sheet and all 61 pictures of these docs came out byte for byte the same (one-off, step 30c).
-- Speed, default scene with a ground at 1600 × 1000 (M4 Max), before and after the ripples: a
-  flat matte ground 13.3 and 13.4 ms per sample, a flat mirror 12.2 and 12.4; a rippled mirror
-  12.4 (Rings) to 12.8 (Choppy), rippled matte 13.6 to 14.1 (one-off, step 30c).
-- The test for ripples too small to see was run with the added roughness switched off: it
-  failed, as it should (one-off, step 30c).
-- On screen: both ripple bars were dragged and each pattern clicked on a mirror ground, the
-  Normals view showed the tilts, and Undo put Ripple size back in one step (step 30c). The ripples
-  were then checked by hand in the app (2026-12-03); they work.
-- How many samples a shiny ground needs was measured with the opt-in `SampleSheets` (a mirror, a
-  brushed metal ground and rippled water beside a matte ground): [Rendering](rendering.md),
-  Decisions, "Sample numbers". The speckles a shiny ground showed, and their cure:
-  [Surface](surface.md), Decisions.
-- On screen: the Ground section's controls (Show ground, Height, Touch Shape, Color, Endless / Disc,
-  Radius) were checked by hand in the app after step 24b (2026-12-02); they work.
-
-## Not checked
-
-- A highlight from the headlight or an extra light on the ground has no test of its own: they go
-  through the same code as the sun's.
-- The bars of the ground's Roughness and Metal are rows of `RangeSheets`; those sheets were not
-  looked at (the shine sheets were). The same goes for the two ripple bars (the ripple sheets
-  were).
-- How ripples blend in the mixer and on the timeline was checked on numbers only, not looked at.
+- Tests: `GroundTests` (the ground, its shine and ripples against sums worked out by hand),
+  `GroundModelTests` (file, clamping, blends, the GPU values), `GroundUndoTests`,
+  `GroundRenderTests` (lowest point, furnace, debug views), `EverySettingTests` (save, load,
+  undo); `GroundSheets` (option, shine and ripple sheets; opt-in) and `SampleSheets`
+  (samples a shiny ground needs; opt-in); the gallery and reference pictures with the ground off.
 
 ## Known limits
 
@@ -273,6 +190,15 @@ denoiser's guides have it.
 - Show ground and Touch Shape measure the picture shown: while mixing towards another shape, that is
   the mixed shape's lowest point, set into end A's ground.
 
+Not verified:
+
+- A highlight from the headlight or an extra light on the ground has no test of its own: they go
+  through the same code as the sun's.
+- The bars of the ground's Roughness and Metal are rows of `RangeSheets`; those sheets were not
+  looked at (the shine sheets were). The same goes for the two ripple bars (the ripple sheets
+  were).
+- How ripples blend in the mixer and on the timeline was checked on numbers only, not looked at.
+
 ## Decisions
 
 - **A plane met exactly, not a second shape for the marcher.** The worry was that an endless ground
@@ -301,7 +227,9 @@ denoiser's guides have it.
   (step 30b).
 - **Ripples tilt the flat plane; they are not a raised surface.** A raised surface would have to
   be marched like the fractal, giving up the exact, cheap plane, to show waves far smaller than
-  the scene. The price is no shadows between waves (step 30c).
+  the scene. The price is no shadows between waves (step 30c). Speed, default scene at 1600 × 1000
+  (M4 Max), ms per sample: flat matte 13.3, flat mirror 12.2, rippled mirror 12.4 (Rings) to 12.8
+  (Choppy), rippled matte 13.6 to 14.1.
 - **Waves too small for a pixel fade out and roughen the ground instead** (the idea of Toksvig's
   "Mipmapping Normal Maps", 2005, and LEAN mapping, 2010). Left in, they are glitter noise that
   never settles; simply faded, far water would be a perfect mirror (step 30c).

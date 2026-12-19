@@ -106,40 +106,9 @@ both are seen at the same size.
   `Foldscape/Shaders/Present.metal`.
 - Interface: `Foldscape/UI/FinalRenderDialog.swift`, `AppState+FinalRender.swift` (start, stop,
   save, notifications), `FinalRenderStrip.swift`, `DockProgress.swift`.
-
-## How it was checked
-
-- `FinalRenderTests`: a tiled render with ragged edge tiles equals one untiled pass; a PNG equals
-  the offscreen picture (with grain and vignette) and carries its scene; Stop keeps whole samples;
-  Cancel while paused throws and keeps nothing; saving before `run()` throws `notRendered`;
-  `startFinalRender` clears stale `unsavedFinalRender` and retry-save guards overlapping calls;
-  `FinalImage.Picture.takeImage()` drops its GPU texture after copying; every format writes its file (PNG 16-bit within
-  1/255 of the PNG, HEIC within 2/255 on average with a gain map present, EXR values past white and
-  its scene beside it).
-- `GrainSizeTests`: grain is one pixel up to 1800 pixels tall (a short picture matches the top of a
-  tall one); in a picture 4 × taller neighbouring pixels share their grain, with the same spread.
-- `FinalRenderSettingsTests`: a size too big for 16384 shrinks both sides alike.
-- `SampleSettingsTests`: the draft note starts where the window stops denoising (128).
-- `RenderFileNameTests`: the name's format, and a second later is another name.
-- `ExportEstimateTests`: the estimate's arithmetic (pixels, samples, frames, 16-bit saves,
-  movies); the trial picture keeps the export's shape at about 640 × 360's pixel count; a video's
-  trial takes up to eight frames, first and last included; the trial costs more
-  for a close view than a far one; no scenes gives no estimate; a video's saves overlap the next frame, and where saves outlast renders, three at once set the pace, while a still is always render plus save.
-- Guess against actual, in the app on an M4 Max (default scene, window idle): the old guess was
-  0.67 × the real time for HD at 64 samples and 4K at 32. The trial (without the 1.1) gave
-  0.84–0.88 × for stills, and the first trial after the GPU had idled 1.7 ×, which the warm-up
-  cured (one-off, export timing a).
-- On screen (step 12c, computer use): quitting during a final render with unsaved edits, **Save
-  What’s Done and Quit**, then Cancel at the next question: the app stayed and the render carried on.
-- Checked by hand (`v2.0`, 2026-12-16): typing a custom width without pressing Return and clicking
-  Render… committed the new width; progress strip, pause while orbiting, resume on release, and
-  HDR (HEIC) highlights in Preview all worked as described.
-
-## Not checked
-
-- How close the time estimate comes is not tested (timings on a busy test machine don't repeat):
-  only the one-off comparison above, on one Mac and the default scene.
-- The Save panel's suggested name can't be driven from a test or background computer use.
+- Tests: `FinalRenderTests` (tiling, formats, Stop, Cancel, saving), `GrainSizeTests`,
+  `FinalRenderSettingsTests` (the size cap), `SampleSettingsTests` (the draft note),
+  `RenderFileNameTests`, `ExportEstimateTests` (the estimate's arithmetic and trial).
 
 ## Known limits
 
@@ -149,6 +118,12 @@ both are seen at the same size.
 - If the file can't be written, the render is kept and the strip offers **Save as PNG 16-bit…**;
   closing the strip gives it up. That dated name uses the time of the retry, not of the render.
 - Above about 8K the memory adds up quickly: the dialog's estimate says how much.
+
+Not verified:
+
+- How close the time estimate comes is not tested (timings on a busy test machine don't repeat):
+  only the one-off comparison in Decisions, on one Mac and the default scene.
+- The Save panel's suggested name can't be driven from a test or background computer use.
 
 ## Decisions
 
@@ -193,7 +168,9 @@ both are seen at the same size.
   about 1.4 × faster per pixel than the tiled export, so the old guess was 0.67 × the real time
   once the window had settled, and right only by chance while it was still denoising. The trial is timed in GPU time, because the
   window's frames run between its jobs; 0.23 megapixels, because 240 × 135 measured twice the time
-  per pixel of HD. (export timing a)
+  per pixel of HD. Measured on an M4 Max (default scene, window idle): the trial without the 1.1
+  gave 0.84–0.88 × the real time for stills; the first trial after the GPU had idled gave 1.7 ×,
+  which the warm-up cured. (export timing a)
 - **Grain's reference height is 1800 pixels** (`GrainReferenceHeight`), so the window's grain looks
   as it did before final renders existed. (step 10)
 - **Final renders get a dated name; videos keep the scene's name.** The date (macOS screenshot

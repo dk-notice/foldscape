@@ -97,41 +97,11 @@ white it can show), capped at 4×, keeping its hue.
   `glowAlong` in `Marcher.h`.
 - Interface: `Foldscape/UI/Inspector+Lens.swift`, `Inspector+Post.swift`, `Inspector+Glow.swift`;
   double-click focus in `ViewportView.swift` (the arithmetic in `Model/Lens.swift`); the HDR toggle in `ContentView.swift`.
-
-## How it was checked
-
-- `LensTests` (GPU): a pixel's lens rays all meet on the plane of focus; Aperture 0 ignores Focus
-  bit for bit; a wide aperture repeats exactly; the debug views ignore the lens; the first shaded
-  sample already uses it. On the CPU, `LensTests.focusingAtADistance`: a double-click's distance
-  becomes a Focus multiple within its range.
-- `SurfaceProbeTests`: the lens doesn't change the point a double-click measures.
-- `PostTests`: showing again leaves the samples alone; exposure brightens and darkens; every tone
-  curve gives a plausible, distinct picture; grain repeats; vignette darkens only the corners;
-  chromatic aberration moves red and blue, not green; the grade moves the right things, and All
-  combines with each channel; HDR stretches only highlights and stays within the headroom; debug
-  views ignore post.
-- The opt-in `GlowSheets` renders the size sheet the glow's defaults were chosen from.
-- `GlowModelTests`: older files have no glow, clamping, save and load, blends, only showing and the
-  size reach the samples (and the window gathers the glow as a final render does, at any strength), the GPU values. `GlowRenderTests` (a box in the dark): the light gathered
-  is the same with glow on or off; glow is near zero far away, and on a face seen head-on under ⅕
-  of its brightest; a bigger size reaches further; none through a ground; the debug
-  views gather none; the present pass adds exactly the glow's color.
-- `SceneFileTests`: a file without lens or post opens with a pinhole and the old look (ACES at
-  ×1.1); bad lens values are clamped. `UndoTests`: a lens or post drag is one undo step, and the lens
-  undo leaves the camera alone.
-- Gallery and reference pictures cover the tone curves and exposures the presets use (and the
-  gallery a depth-of-field scene).
-- On screen: step 9, dragging Exposure at 523 samples kept counting to 614, and changing post on a
-  finished 1024-sample picture kept it at 1024. Step 25b (computer use): Show glow made the edges
-  glow orange; Strength 0.15 → 0.6 kept counting (183 → 195 samples), Size 2 → 4 % restarted. Step 8:
-  double-click focus was checked by hand in the app, the blur with offscreen renders through the
-  same renderer and denoiser (no screenshots that step). Checked by hand (`v2.0`, 2026-12-16): HDR
-  Highlights toggle on an HDR screen, Tone map pop-up menu, and glow color picker all worked as
-  described.
-
-## Not checked
-
-- Automated tests don't measure HDR brightness on a physical display; verified visually by hand.
+- Tests: `LensTests` (rays meet on the plane of focus; Aperture 0), `SurfaceProbeTests` (the lens
+  leaves a double-click's measure alone), `PostTests` (exposure, tone maps, effects, grade, HDR),
+  `GlowModelTests` and `GlowRenderTests` (glow's file, blends and light), `SceneFileTests` (files
+  without lens or post), `UndoTests` (one step per drag); `GlowSheets` (the glow's size sheet;
+  opt-in); gallery and reference pictures (tone curves, exposures, a depth-of-field scene).
 
 ## Known limits
 
@@ -143,6 +113,10 @@ white it can show), capped at 4×, keeping its hue.
 - Fog doesn't veil the glow, and while moving the denoised preview gets a one-sample glow that may
   shimmer a little.
 - During a blend that dissolves a ground in, the glow is cut by the ground only from halfway.
+
+Not verified:
+
+- Automated tests don't measure HDR brightness on a physical display; verified visually by hand.
 
 ## Decisions
 

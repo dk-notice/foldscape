@@ -100,40 +100,10 @@ numbers change when you let go.
 - Shaders: `Foldscape/Shaders/CameraRay.h` (each pixel's ray).
 - Interface: `Foldscape/UI/ViewportView.swift` (gestures), `AppState+CameraMove.swift` (the moving
   camera), `AppState+Framing.swift` (Frame Shape, Get Out), the Camera section in `Inspector+Camera.swift`.
-
-## How it was checked
-
-- `OrbitCameraTests`: position and axes, pitch stops short of ±90°, yaw wraps (typed too), the dolly multiplies
-  and never reaches the target, the field of view is clamped, pan moves by the visible height;
-  dollying towards a point keeps it on its pixel, dollying out keeps the orbit centre, towards the
-  target it equals the plain dolly; look(at:) keeps the position and centres the point; save and
-  load.
-- `SurfaceProbeTests` (GPU): clicks on a box face give a point on the face and on the clicked
-  pixel's ray; the sky gives nothing; the lens doesn't change the answer.
-- `CameraFramingTests`: the fit keeps every point inside the margin with one on it, for three
-  picture shapes, orbits the given centre and is settled; a needle's tip stays ahead; Get Out's
-  camera orbits the middle 1.1 × the reach away and keeps a further distance; the 26 directions
-  cover every way.
-- `CameraProbeTests` (GPU): Frame Shape from far, close and off to the side fits a box and orbits
-  its middle, and finds a shape behind the camera; Get Out backs out of a box (also with a tiny
-  target distance); scrolled into Fractal Dodecahedron and Sierpinski Octahedron, Get Out, then 60
-  orbit positions: none inside; outside, Get Out does nothing or only re-centres the orbit; both work
-  on a placed box.
-- `CameraMoveTests`: the picture follows the move at once and the scene is written on release; a
-  move between timeline keys adds one key; an edit mid-move keeps the moved camera; Open drops a move
-  in progress; trackpad gestures end when the trackpad says; a wheel spin is written once it stops.
-- `UndoTests.undoLeavesTheCameraAlone`; `TimelineTests`: distance blends on a log scale, yaw the short
-  way round, the smooth path passes through the keys and never overshoots.
-- On screen (step 22a): three wheel clicks over a pink hole kept it under the pointer, and the Camera
-  tab took the new target and distance once the wheel stopped; ⌘-double-click and pinch were checked
-  by hand. Step 22b: in Fractal Dodecahedron, scrolled in to distance 0.011, Get Out gave target
-  (0, 0, 0), distance 1.96, same direction; drags then turned the shape about its middle with the
-  camera outside. The ⌘9 and ⇧⌘0 shortcuts were checked by hand.
-
-## Not checked
-
-- Option-scroll (field of view) and pan have no test through the gestures; only the model's maths
-  is tested.
+- Tests: `OrbitCameraTests` (the camera's maths, save and load), `SurfaceProbeTests` (GPU: the point
+  under the pointer), `CameraFramingTests` (Frame Shape and Get Out's maths), `CameraProbeTests` (GPU:
+  Frame Shape and Get Out on real shapes), `CameraMoveTests` (the moving camera and gestures),
+  `UndoTests` (undo leaves the camera alone), `TimelineTests` (camera blending and the smooth path).
 
 ## Known limits
 
@@ -148,6 +118,11 @@ numbers change when you let go.
 - ⌘-double-clicking an endless ground near the horizon makes a far point the target ([Ground](ground.md)).
 - Moves are instant; there is no glide.
 - Smooth camera path: a looping clip whose last key repeats the first turns slightly at the seam.
+
+Not verified:
+
+- Option-scroll (field of view) and pan have no test through the gestures; only the model's maths
+  is tested.
 
 ## Decisions
 

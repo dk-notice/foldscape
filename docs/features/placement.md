@@ -65,27 +65,9 @@ reference picture stayed the same. Cost: about 0.5% on the default scene, 4% on 
   `placedBoundingRadius()`, `placedColourSources()`).
 - Interface: `Foldscape/UI/Inspector+Placement.swift`, `AppState+PlacementMove.swift` (the drag),
   `MoveTarget.swift` (the Move picker).
-
-## How it was checked
-
-- `PlacementTests`: angles survive the round trip to a matrix; a file without placement stands at the
-  origin; bad values are clamped; blends turn the short way round (one turn between two turns is
-  70.5°, not the 62.8° that blending angle by angle gives), size on a log scale, equal ends stay
-  exact; turning and sliding follow the pointer; a Fractal drag is one undo step.
-- `PlacementPictureTests`: a placed shape's depth picture matches the unplaced shape seen from the
-  camera taken into the fractal's space (with a sign flipped the mean difference is 21.5, against
-  a limit of 0.5); unplaced uniforms are exactly the identity.
-- `CameraProbeTests`: Frame Shape fits a moved, turned, doubled box and orbits its middle; Get Out
-  backs out of it.
-- All reference and gallery pictures unchanged.
-- On screen: Move → Fractal and a drag turned the shape while the sun's numbers stayed the same; one
-  Undo put it back; typed Position and Size moved it aside at half size; Frame Shape found it.
-  Shift-drag was checked by hand.
-
-## Not checked
-
-- Sizes and positions at the ends of their ranges together (for example size 4 at position 5) were
-  not looked at on screen.
+- Tests: `PlacementTests` (angles, clamping, blending, the drag maths, undo), `PlacementPictureTests`
+  (GPU: a placed shape matches the unplaced one seen from the moved camera), `CameraProbeTests` (Frame
+  Shape and Get Out on a placed box).
 
 ## Known limits
 
@@ -93,6 +75,11 @@ reference picture stayed the same. Cost: about 0.5% on the default scene, 4% on 
   ±90°, so a typed y of 120 can come back as x 180, y 60, z 180 (the same turn).
 - While mixing, a Fractal drag edits end A's placement through end A's camera.
 - Float precision drops a little far from the origin; that is why position stops at ±5.
+
+Not verified:
+
+- Sizes and positions at the ends of their ranges together (for example size 4 at position 5) were
+  not looked at on screen.
 
 ## Decisions
 
@@ -111,3 +98,5 @@ reference picture stayed the same. Cost: about 0.5% on the default scene, 4% on 
   ([Camera](camera.md), "Smooth while moving") (step 23c).
 - **Frame Shape and Get Out drop their answer if the placement changed while they measured**, as
   they do for the camera, so a slow measurement can't frame where the shape used to be (step 23c).
+- **Blending turns by quaternion, not angle by angle.** One turn between two turns is 70.5°; blending the
+  angles separately gives 62.8°.

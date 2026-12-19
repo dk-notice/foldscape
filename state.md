@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (`v2.1` pre-release housekeeping, Metal validation & `window.jpg` retake)
+Updated: 2026-12-18 (`v2.1` notarized GitHub Release shipped)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -22,115 +22,21 @@ Keeping it short without losing anything:
 
 ## Now
 
-- **`v2.0` shipped & hand-checked** (`e654637`, tagged `v2.0`, pushed; live hand checks recorded at
-  `1f1138c`). Summary of Steps 48–51 is in `docs/plan.md`, "Finished steps": cleanup & bug fixes
-  (48), per-plane fold offsets & solid symmetry morphs (49), structural coloring & emissive surface
-  light (50), visual hunting studio (51a), and the 14-preset macro/mineral/specimen overhaul +
-  `v2.0` batch-end checks (51b).
-- **Right Inspector width-jump bug fixed (2026-12-18):** root-caused live (`314 ↔ 344 pt`, 30 pt
-  oscillation during `ColourSwatch` Brightness drags) to `Inspector+Colour`'s `gradientSourcePicker`
-  missing `.controlSize(.small)` (overflowing the `310 pt` Inspector at `344 pt`) combined with
-  unconstrained `ScrollView` / SwiftUI `.inspector(isPresented:)` width negotiation. Added
-  `.controlSize(.small)` to `colouringPicker` and `gradientSourcePicker`, locked `ScrollView` and
-  content widths to `shownWidth` (with `.clipped()`) in both `Inspector` and `StudioBrowser`,
-  replaced `.inspector(isPresented:)` with a docked, drag-resizable trailing `Inspector` pane in
-  `ContentView` (`280–420 pt`, default `310 pt`, capped at `340 pt` on compact windows, remembered in
-  `UserDefaults`, leading 7 pt divider with double-click reset, zero per-pixel `@Observable` writes),
-  and guarded redundant `NSWindow.isDocumentEdited` / `representedURL` writes in `DocumentWindow`
-  (`docs/features/inspector.md`).
-- **Mutate & Vary black/red-screen prevention across Shape, Surface, and Light (2026-12-18):**
-  upgraded `Renderer+CameraProbes` so shape probes run at Retina detail (`detailHeight = 1440`),
-  expanded DoF lens-disc probing to 12 points (cardinal + diagonal + mid-disc), added a fast
-  16 × 12 4-sample presented shaded-brightness probe (`probeShadedBrightness`) guarding Shape,
-  Surface, and Light mutations and 3×3 Variations (`safeMutation` / `safeVariations`), kept
-  dark-sky sole-sun elevations at or above `5°` (unless already lower) in `Mutation.mutateLighting`, and eliminated the
-  unprobed `startedInside` fallback in `safeShapeVariations` (`docs/features/studio.md`).
-- **Independent 4-pill toolbar toggles & collapsible bottom Pins strip (owner, 2026-12-18):**
-  replaced the radio-style `Explore | Edit | Animate` toolbar picker and left/right sidebar icons
-  with one centered 4-pill independent toggle bar (**Studio | Mix | Edit | Animate**; `⌥⌘B`, `⌥⌘M`,
-  `⌃⌘I`, `⌃⌘T`) where each pill toggles only itself without closing other panels; moved session
-  bookmarks from the drawer into a collapsible bottom **Pins** filmstrip (`PinsStrip.swift`) that
-  auto-opens on `Pin` (`⌘B`), auto-hides when empty, and toggles via a companion count pill beside
-  **Pin** or `⌥⌘P`, simplifying the Studio Drawer to 3 tabs (`Presets | Forms | Vary`; `--control`
-  updated with `pins on|off`) (`docs/features/studio.md`, `docs/features/inspector.md`).
-- **File → New Scene (`⌘N`) added (2026-12-18):** resets scene, camera, mixer, timeline, file link,
-  pinned snapshots, and transient viewing modes (`Move`, `Solo`, debug view, `Vary`) back to a clean
-  `Untitled` default workspace without closing the window, asking "Save changes?" first when dirty
-  and staying undoable (`docs/features/files-and-presets.md`, `docs/controls.md`).
-- **User presets Rename/Delete, Show Folder & live Finder sync fixed (2026-12-18):** fixed
-  `PresetLibrary.existingUserPresetURL` comparing `.standardizedFileURL.path` (instead of trailing-slash-sensitive
-  `URL == URL` that blocked all live Rename/Delete on `PresetLibrary.standard`), changed
-  `PresetsMenu.showFolder()` to `NSWorkspace.shared.open(folder)` so Finder opens inside `Presets/`,
-  moved `.contextMenu` onto the full preset tile, added `PresetFolderWatcher` (`O_EVTONLY`
-  `DispatchSource` on `PresetLibrary.userFolder`, zero polling) for live Finder sync, and made
-  `AppState.deleteUserPreset` / `renameUserPreset` refresh cleanly on missing files
-  (`docs/features/files-and-presets.md`, `docs/features/studio.md`).
-- **Sane sample defaults, caps & persisted viewport target (owner, 2026-12-18):** lowered the
-  viewport default from `256` to `32` (`UserDefaults`-remembered across launches, choices
-  `16…1024`), lowered final still renders from `256` to `128` (`32…2048`), and trimmed video choices
-  to `8…512` (default `32`), based on 1:1 `1280 × 800` comparisons (`docs/features/rendering.md`,
-  `docs/features/final-render.md`).
-- **Studio Drawer thumbnail fidelity & progressive 4 → 16 rendering (2026-12-17 & 2026-12-18):**
-  added optional `FrameUniforms.detailHeight` (offset 44, stride unchanged at 48; default `0` keeps
-  normal renders bit-identical) and updated `ThumbnailRenderer` + `SceneThumbnail` across all Studio
-  thumbnail views (`Presets`, `Forms`, `Vary`, and the bottom `Pins` strip) to unified `224 × 168`, `detailHeight =
-  1440`, progressive `4 → 16` raw samples with a draft-first priority queue (~0.34 s for all 14
-  built-in presets' 4-sample drafts, quiet background refinement to 16 samples, ~753 KB shared
-  scratch textures, live-only; owner, 2026-12-18; `docs/features/studio.md`).
-- **Control channel (`--control` UNIX socket + `scripts/control.sh`) built ahead of Step 52:**
-  hardened POSIX `AF_UNIX` server (`ControlChannel.swift`, `ControlCommand.swift`,
-  `AppState+Control.swift`, `scripts/control.sh`) drives `AppState` directly with stale-scene-safe
-  `wait-samples`, permission-free viewport PNG `capture`, background-safe `window-id` / `window-size`
-  / `capture-window`, and prompt-free `quit` with `Autosave/` skipped under `--control`
-  (`docs/features/control-channel.md`).
-- **Step 52a built (Darkroom shell, modes, Viewport Quality popover, floating HUD & decoupled bottom bars):**
-  Darkroom default chrome (`View → Follow System Appearance` toggle), remembered `Explore | Edit | Animate`
-  workspace modes (fresh launch: `Explore`, manual panel overrides, clean upgrade from pre-`workspaceMode`
-  preferences), decluttered 6-item toolbar with collapsed **Viewport Quality** popover (`32 · Denoise` /
-  debug view pill), floating translucent **Move** (top-center, below render strips) and **Pin** (bottom-right)
-  canvas pills, unified compact bottom HUD row, decoupled standalone **Mixer** (`⌥⌘M`, 2-line wrap) and
-  **Timeline** (`⌃⌘T`) bars, `< 1050 pt` Studio↔Inspector mutual exclusion, and matching `--control` commands
-  (`mode`, `appearance`, `timeline`, `quality`). Live-verified via `--control` + `capture-window` at
-  `1440×930`, `1100×760`, and `900×650`.
-- **Step 52b built (Unified resizable 4-tab Studio Drawer):**
-  replaced the 2-tab browser, fixed Variations `.sheet` modal (`VariationsSheet`), and stacked bottom
-  `SnapshotStrip` with one drag-resizable left **Studio Drawer** (`Presets | Forms | Vary | Pins`,
-  `220–480 pt`, default `256 pt`, remembered width, double-click reset, auto-widening to `336 pt` on
-  `Vary`, capped at `340 pt` on compact windows `< 1050 pt`); grouped built-in presets into **Museum
-  Specimens** and **Macros & Environments**; added right-click **Rename…** (collision-refusing) and
-  **Delete** (confirmation alert + Move to Trash) under **Your Presets** (`PresetLibrary` +
-  `PresetsMenu`, owner 2026-12-17); docked the camera-safe 3×3 Variations grid (`StudioVaryView`) and
-  session bookmarks (`StudioPinsView`, count badge, `Mix Last 2`, `To Timeline`) beside the canvas;
-  extended `--control` (`browser on|off [presets|forms|vary|pins]` with `symmetries` alias,
-  `variations open|close`); and live-verified across all four tabs and `1440×930`, `1100×760`, and
-  `900×650`.
-- **Step 52c built (Live-lit `LightBall`, Darkroom Inspector polish, quick chips & `window.jpg` retake):**
-  pure-Swift live spherical shading (`LightBall.Shading`, zero Metal/Renderer imports, zero drag-rate
-  `@Observable` writes, respects **Solo**) with explicit **Front | Rim** toggle (`AppState.setLightSide`,
-  keeping double-click-to-flip) and collapsible **Angles** disclosure (`LightAnglesDisclosure`, auto-opening
-  when either angle is animated and showing animated angle rows directly under Show Only Animated Settings); Darkroom segmented pill Inspector tab bar
-  (`Shape | Surface | Light | Camera`), refined section headings, framed `Mutate` strip, and bordered
-  `SliderBar` tracks; 6 one-click **Material** finish chips (`Chalk`, `Satin`, `Stone`, `Glazed`, `Gold`,
-  `Copper` with `Material.matches(_:)`) beside **More finishes…**; 4 camera-relative **Lighting Mood**
-  chips (`Pure Black`, `Charcoal`, `Rim Lit`, `Golden Hour` in `LightingMood.swift`) above **Warm / Neutral /
-  Cool**; modernized `scripts/window-picture.sh` (`--control`) and retaken `1440 × 930` Darkroom
-  `docs/images/window.jpg`; live-verified across all four Inspector tabs, Darkroom/System appearance, and
-  `1440×930`, `1100×760`, and `900×650`.
-- **`v2.1` pre-release housekeeping built (2026-12-18):** skipped `startAutosaving` under Xcode
-  test-host runs (`XCTestConfigurationFilePath`) in `FoldscapeApp.swift` (`AutosaveTests`), set
-  `ENABLE_HARDENED_RUNTIME = YES` directly in the Release build configuration and bumped
-  `MARKETING_VERSION` to `2.1` in `Foldscape.xcodeproj`, retook `docs/images/window.jpg` via
-  `scripts/window-picture.sh` (showing the 4-pill toolbar, 3-tab Studio Drawer, and docked right
-  Inspector), and ran full Metal API & Shader validation cleanly (`docs/plan.md`).
+- **`v2.1` shipped & notarized (`8dfa4b3`, tagged `v2.1`, published on GitHub Releases as `Foldscape-2.1.zip`, 7.3 MB):**
+  Summary of Step 52 (52a–52c Darkroom UI overhaul), independent 4-pill `Studio | Mix | Edit | Animate`
+  toolbar + bottom `PinsStrip`, progressive `4 → 16` Retina thumbnails, sane sample defaults (`32`
+  remembered viewport / `128` final), live Finder preset sync, `File → New Scene`, camera-safe/lit
+  Mutate & Vary, docked resizable right Inspector, and `v2.1` housekeeping + Metal validation is in
+  `docs/plan.md` ("Finished steps" and "Batch-end checks") and on each feature page in `docs/features/`.
+  All 755 tests passing (726 passed, 0 failed, 29 skipped); all Step 52 & Studio live hand checks
+  recorded.
 - **Next (owner, 2026-12-18, `docs/plan.md`):**
-  1. Merge `v2.1-prep` to `main`, run `scripts/test.sh` on `main`, tag `v2.1`, and cut notarized
-     GitHub Release **`v2.1`** via `scripts/release.sh`.
-  2. **`v2.2` creative arc:** Step 53 (**Smooth folding**) → Step 54 (**Geode cutout: Slice & Sphere Cut**) → Step 55 (**4D KIFS slice animations**).
+  1. Spot-check the downloaded `v2.1` release zip from GitHub (`docs/hand-checks.md`, "A real download").
+  2. **`v2.2` creative arc** (ask before starting): Step 53 (**Smooth folding**) → Step 54 (**Geode cutout: Slice & Sphere Cut**) → Step 55 (**4D KIFS slice animations**).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
-- **Hand checks waiting:** all Step 52 & Studio live checks recorded (`v2.1`, 2026-12-18);
-  `docs/hand-checks.md` now holds only the notarized GitHub Release download check and the optional
-  low-disk-space video export check.
+- **Hand checks waiting:** `docs/hand-checks.md` holds only the notarized GitHub Release download
+  check and the optional low-disk-space video export check.
 
 ## Where things are
 

@@ -86,6 +86,13 @@ scene file type in `Foldscape-Info.plist`; the icon in `Foldscape/Assets.xcasset
   "Version 1.4 (1)" (one-off, release 1.4). It opened without macOS's "downloaded from the
   Internet" question: the flag `ditto` gave the unzipped app read `0081;00000000;;`, which macOS (a guess, not looked up)
   treats as already approved, so the question itself was not seen this time.
+- 2.1: notarized on the first submission (54 s total build + notarization, submission
+  `179272c9-b084-4216-a9a2-5f5420c56df5`, commit `8dfa4b3`); `Foldscape-2.1.zip` is 7.3 MB
+  (SHA-256 `a957dcbb1ca368f514c39094885c6b6905940008646c795ecb8fa79ef95e8e2c`). Built arm64 only,
+  version 2.1 (build 1), Developer ID signed with hardened runtime and secure timestamp, stapled
+  (`stapler validate`), accepted by Gatekeeper (`spctl --assess` → "Notarized Developer ID"), and
+  published as GitHub Release `v2.1` (one-off, release 2.1; real-download check queued in
+  [hand-checks.md](../hand-checks.md)).
 - The icon showed in the Dock with rounded corners after relaunching the Debug build (one-off,
   housekeeping 2026-12-04). The Dock had kept the blank icon of the build before until the app was
   registered again (`docs/howto.md`, "Checking it works").

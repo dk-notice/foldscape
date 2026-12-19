@@ -6,7 +6,7 @@ checked and why it is built that way (its "Decisions") is on its page in `docs/f
 detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-02 each step also
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
-**Status:** Part 1 (steps 0–14) is `v1.0`; Batch 1 is `v1.1`, Batch 2 is `v1.2`, Batch 3 (Materials) is `v1.3`, Batch 4 (timeline lanes) is `v1.4`, Steps 47a and 48–51 shipped as `v2.0`, and Step 52 (52a–52c Darkroom UI overhaul) plus Studio progressive thumbnails, sane sample defaults, and live Finder preset sync are complete on `main`. On 2026-12-18 the roadmap below was updated in priority order: ship **`v2.1`** first, then build the **`v2.2`** creative arc (Smooth Folding, Geode Cutout, and 4D KIFS slices).
+**Status:** Part 1 (steps 0–14) is `v1.0`; Batch 1 is `v1.1`, Batch 2 is `v1.2`, Batch 3 (Materials) is `v1.3`, Batch 4 (timeline lanes) is `v1.4`, Steps 47a and 48–51 were tagged `v2.0`, and Step 52 (52a–52c Darkroom UI overhaul) plus Studio progressive thumbnails, sane sample defaults, live Finder preset sync, camera-safe/lit Mutate & Vary, docked resizable right Inspector, and pre-release housekeeping shipped as notarized GitHub Release **`v2.1`** (`8dfa4b3`). Next up: the **`v2.2`** creative arc (Step 53 Smooth Folding → Step 54 Geode Cutout → Step 55 4D KIFS slices).
 
 ## Finished steps
 
@@ -89,6 +89,8 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | Studio thumbnails | Retina thumbnail fidelity & progressive `4 → 16` rendering: optional `FrameUniforms.detailHeight` (offset 44, stride 48; default `0` keeps normal renders bit-identical) with unified `224 × 168`, `detailHeight = 1440`, and draft-first `4 → 16` raw-sample progressive rendering across all four Studio Drawer tabs (~0.34 s for all 14 preset drafts on M4 Max, quiet background refinement to `16`, ~753 KB shared scratch textures, LRU draft eviction) ([Visual hunting studio](features/studio.md)) |
 | Sample defaults | Sane sample defaults, caps & persisted viewport target: lowered viewport default to `32` (`UserDefaults`-remembered across launches, choices `16…1024`), lowered final still default to `128` (`32…2048`), trimmed video choices to `8…512` (default `32`), based on 1:1 `1280 × 800` crop comparisons ([Rendering](features/rendering.md), [Final render](features/final-render.md)) |
 | Bug | Live user-presets Finder sync & resilient Delete/Rename: added `PresetFolderWatcher` (`O_EVTONLY` `DispatchSource` on `PresetLibrary.userFolder`, zero polling) so presets added, renamed, or deleted in Finder update the Studio Drawer and Presets menu immediately; `deleteUserPreset` refreshes silently on `.notFound` and `renameUserPreset` refreshes on error so ghost tiles never linger ([Files and presets](features/files-and-presets.md), [Visual hunting studio](features/studio.md)) |
+| Bug & polish | Independent 4-pill `Studio \| Mix \| Edit \| Animate` toolbar + collapsible bottom `PinsStrip` + 3-tab Studio Drawer, `File → New Scene` (`⌘N`), Retina-detail + 12-point DoF + shaded-brightness Mutate/Vary guards across Shape/Surface/Light, and docked resizable right Inspector (`280–420 pt`, `.controlSize(.small)` pickers, locked `ScrollView` width) fixing the 30 pt color-brightness width jump ([Inspector](features/inspector.md), [Visual hunting studio](features/studio.md), [Files and presets](features/files-and-presets.md)) |
+| Release 2.1 | Notarized GitHub Release `v2.1` (`8dfa4b3`, `Foldscape-2.1.zip`, 7.3 MB): skipped `startAutosaving` under `XCTestConfigurationFilePath` (`AutosaveTests`), set `ENABLE_HARDENED_RUNTIME = YES` in Release config, bumped `MARKETING_VERSION` to `2.1`, retook `docs/images/window.jpg`, ran Metal API + Shader validation, recorded all Step 52 & Studio live hand checks, and published via `scripts/release.sh` ([Releases](features/releases.md)) |
 
 ## Batch-end checks
 
@@ -206,17 +208,7 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 ## Upcoming steps (owner, 2026-12-18)
 
-### 1. Release `v2.1` — Ship Darkroom UI (Step 52) & Studio polish
-Lock in the completed Step 52 Darkroom shell (with independent `Studio | Mix | Edit | Animate` toolbar toggles), 3-tab Studio Drawer + collapsible bottom Pins strip, live-lit `LightBall`, `File → New Scene`, progressive `4 → 16` Retina thumbnails, sane sample defaults (`32` remembered viewport / `128` final), and live Finder preset sync before starting new shader work:
-- **Live hand checks (done, 2026-12-18):** recorded all Step 52 and Studio hand-check results onto their feature pages (`docs/features/lights.md`, `docs/features/inspector.md`, `docs/features/studio.md`, `docs/features/files-and-presets.md`) and cleared them from `docs/hand-checks.md`.
-- **Pre-release housekeeping (done on `v2.1-prep`):** set `ENABLE_HARDENED_RUNTIME = YES` in the Release build configuration, bumped `MARKETING_VERSION` to `2.1`, skipped `startAutosaving` under Xcode test-host runs (`XCTestConfigurationFilePath`), retook `docs/images/window.jpg`, and ran Metal API + Shader validation.
-- **Verify, tag & publish:** run `scripts/test.sh`, `python3 scripts/check-tests.py`, `python3 scripts/check-docs.py`, tag `main` as `v2.1`, and build/notarize/upload via `scripts/release.sh` (`docs/features/releases.md`).
-
-**Done when:** `v2.1` is tagged, notarized, published on GitHub Releases, and spot-checked as a quarantined download.
-
----
-
-### 2. Step 53 — Smooth folding (`v2.2` part 1)
+### 1. Step 53 — Smooth folding (`v2.2` part 1)
 Unlock soft, organic bone, coral, melted mineral, and eroded-stone forms across every existing preset without changing the formula family:
 - **Smooth mirror creases (`DistanceEstimate.h`):** add a single **Smoothness** slider (`ε` in a smooth fold such as `sqrt(x² + ε²)` or smooth-max mirror, default `0`) so sharp planar mirror folds round smoothly into organic curves while `0` keeps every existing render bit-identical.
 - **Model, Inspector & animation:** add to `Fractal`, `Fractal.Section`, `TrackSetting`, `SettingName`, `Blend` (smooth Mixer/Timeline morphs), and `InspectorBars` (range/curve chosen on `RangeSheets`), with `SafeDistanceTests`, `SettingReachesGPUTests`, `EverySettingTests`, and `BuiltInPresetTests` green.
@@ -225,7 +217,7 @@ Unlock soft, organic bone, coral, melted mineral, and eroded-stone forms across 
 
 ---
 
-### 3. Step 54 — Geode cutout: Slice & Sphere Cut (`v2.2` part 2)
+### 2. Step 54 — Geode cutout: Slice & Sphere Cut (`v2.2` part 2)
 Crack open any solid fractal on demand to reveal glowing emissive interior chambers:
 - **Distance-field cutout (`DistanceEstimate.h` / `Placement.h`):** add an optional flat cutting plane (**Slice**) or spherical cavity scoop (**Sphere Cutout**) applied to the final distance estimate (`max(d, cut)`), keeping the fold stack and shading untouched and `off` bit-identical with zero overhead.
 - **Model, Inspector & presets:** clean undoable controls on the Shape tab, smooth Mixer/Timeline transitions, safe distance and framing/probe behavior (`SafeDistanceTests`, `CameraProbeTests`), and optional 1–2 showcase geode presets chosen on render sheets.
@@ -234,7 +226,7 @@ Crack open any solid fractal on demand to reveal glowing emissive interior chamb
 
 ---
 
-### 4. Step 55 — 4D KIFS slice animations (`v2.2` part 3 or `v2.3`)
+### 3. Step 55 — 4D KIFS slice animations (`v2.2` part 3 or `v2.3`)
 Add continuous, non-collapsing inside-out morph loops for video and animation:
 - **4th coordinate & 4D rotation (`DistanceEstimate.h`):** extend the KIFS fold stack with a 4th coordinate (`w`) and 4D rotation plane(s) taking a 3D slice, so animating one angle unfolds structures continuously without losing symmetry.
 - **Zero cost when unused:** keep 3D scenes bit-identical and measure whether 4D warrants a function constant (`docs/howto.md`, "Adding a function constant") before adding one.

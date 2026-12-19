@@ -298,9 +298,9 @@ struct PresetLibraryTests {
         #expect(library.userPresets().map(\.name) == ["Pin 1"])
         #expect(library.userPresets().first?.scene == SceneModelTests.edited)
 
-        // Passing `replace: true` overwrites the existing preset cleanly.
-        try library.saveUserPreset(SceneModel(), named: "Pin 1", replace: true)
-        #expect(library.userPresets().map(\.name) == ["Pin 1"])
+        // Passing `replace: true` overwrites the existing preset cleanly (including case variants).
+        try library.saveUserPreset(SceneModel(), named: "pin 1", replace: true)
+        #expect(library.userPresets().count == 1)
         #expect(library.userPresets().first?.scene == SceneModel())
     }
 

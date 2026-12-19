@@ -1,4 +1,3 @@
-import AppKit
 import Foundation
 
 /// Visual hunting studio actions on `AppState`: Scoped Mutate, 3×3 Variations grid, Pin Snapshot
@@ -39,10 +38,6 @@ extension AppState {
             shapeMutationTask = Task {
                 let safe = await resolver()
                 guard !Task.isCancelled else { return }
-                guard let safe else {
-                    if beepOnFailure { onBeep() }
-                    return
-                }
                 guard !isPlaying, !isEditingDrag, fileURL == baseFile,
                       Timeline.isSameMoment(currentTime, baseTime) else { return }
                 switch scope {
@@ -53,6 +48,10 @@ extension AppState {
                     guard scene.material == base.material, scene.fractal == base.fractal else { return }
                 case .light:
                     guard scene.lighting == base.lighting, scene.fractal == base.fractal else { return }
+                }
+                guard let safe else {
+                    if beepOnFailure { onBeep() }
+                    return
                 }
                 applyMutatedScene(safe, scope: scope, actionName: scope.actionName)
             }
@@ -94,13 +93,13 @@ extension AppState {
         let movesCamera = edited.camera != scene.camera
         let next = document.editing(edited, at: currentTime)
         let existingCameraKeyID: UUID? = {
-            guard movesCamera, !document.timeline.track(.camera).keys.isEmpty,
-                  next.timeline.track(.camera).keys.count == document.timeline.track(.camera).keys.count else {
-                return nil
-            }
-            let momentTime = document.timeline.moment(at: currentTime)?.time ?? currentTime
-            return document.timeline.track(.camera).keyIndex(at: momentTime)
-                .map { document.timeline.track(.camera).keys[$0].id }
+            guard movesCamera else { return nil }
+            let oldKeys = document.timeline.track(.camera).keys
+            let newKeys = next.timeline.track(.camera).keys
+            guard newKeys.count == oldKeys.count else { return nil }
+            return oldKeys.first { old in
+                newKeys.contains { $0.id == old.id && $0.scene.camera != old.scene.camera }
+            }?.id
         }()
         let needsCameraUndo = movesCamera
             && (document.timeline.track(.camera).keys.isEmpty || existingCameraKeyID != nil)
@@ -108,7 +107,7 @@ extension AppState {
         inUndoGroup {
             applyDocument(next, actionName: actionName)
             if needsCameraUndo {
-                setMutatedCamera(edited.camera, cameraKeyID: existingCameraKeyID)
+                setMutatedCamera(edited.camera, cameraKeyID: existingCameraKeyID, actionName: actionName)
             }
         }
     }

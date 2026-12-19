@@ -544,5 +544,15 @@ struct MutationTests {
         state.cancelShapeMutation()
         await state.shapeMutationTask?.value
         #expect(beeps == 1)
+
+        // Moving on (e.g. orbiting the camera while a shape probe is in flight) also stays silent.
+        state.resolveMutation = { _, _, _, _ in
+            await Task.yield()
+            return nil
+        }
+        state.mutate(.shape, strength: .wild, seed: 13)
+        state.scene.camera.yaw += 15
+        await state.shapeMutationTask?.value
+        #expect(beeps == 1)
     }
 }

@@ -524,10 +524,10 @@ extension Renderer {
         } else {
             distances = await probe(scene: scene, camera: camera, width: 1, height: 1)
         }
-        guard let distances else {
+        guard let first = distances?.first else {
             return nil
         }
-        return distances.first == -2
+        return first == -2
     }
 
     /// Runs the `.focusProbe` mode through `camera` into a `width` × `height` picture and returns

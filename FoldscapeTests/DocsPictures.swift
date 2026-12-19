@@ -70,6 +70,13 @@ struct DocsPictures {
         var smoothFolded = SceneModel()
         smoothFolded.fractal.foldSmoothness = 0.2
         scenes.append(("feature-shape-smooth-folding", smoothFolded))
+        // Geode cutout (step 54): flat Slice and concave Sphere cavity on the default dodecahedron.
+        var sliced = SceneModel()
+        sliced.fractal.cutout.kind = .slice
+        scenes.append(("feature-shape-cutout-slice", sliced))
+        var scooped = SceneModel()
+        scooped.fractal.cutout.kind = .sphere
+        scenes.append(("feature-shape-cutout-sphere", scooped))
         // Box and sphere folds (step 47a): both on at their starting values on the default shape,
         // and the Mandelbox-like cube (Octahedral planes, scale 2.5, center (1, 1, 1)), pulled back
         // so it fits the frame.

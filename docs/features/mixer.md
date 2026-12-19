@@ -116,6 +116,12 @@ in the setting's range. The rules:
   otherwise the shape morphs from A's towards B's (below). An end that is already a morph merges
   with matching shapes; with more than two shapes that don't blend with each other, the two heaviest
   are kept.
+- **Cutout:** both ends on the same kind (including both off) blend all fields smoothly (azimuth the
+  short way round). **Off ↔ Sphere** stays Sphere and grows the radius smoothly from 0 to the active
+  end's radius. **Off ↔ Slice** stays Slice and sweeps the offset smoothly in from just outside the
+  two ends' bounding ball to the active end's offset. **Slice ↔ Sphere** retracts the first cutout
+  smoothly to the intact shape at 50 %, then opens the second from 50 % to 100 %. Every case is
+  symmetric under Swap A and B.
 - **Coloring:** Planes ↔ Gradient crossfades (the shader mixes the two finished colors, so a
   part-way Keep Mix shows "Mixed"). Gradient colors and per-color emissions blend one by one; with
   different counts the shorter ramp is resampled at the longer one's steps, so no color or glow

@@ -94,10 +94,11 @@ Every toolbar button, menu command and shortcut is listed in [controls.md](../co
 - `InspectorCheckboxTests`, `InspectorHelpTests`: the inspector's Mutate and Variations buttons go through `FileMenu.afterEditing` and every row keeps its tooltip.
 - Verified live via `--control` + `scripts/control.sh capture-window` across all four Studio Drawer tabs (`Presets`, `Forms`, `Vary`, `Pins`), empty and populated Pins, GPU-probed Shape and Surface Variations, and window sizes `1440×930`, `1100×760`, and `900×650` (one-off, step 52b).
 - Checked by hand (`v2.0`, 2026-12-16): thumbnail browsing while orbiting, 3×3 Variations, Pin Snapshot (`⌘B`), `Mix Last 2`, `+Key`, and `?` Shortcuts popover (`⌘/`) worked as described.
+- Checked by hand (`v2.1`, 2026-12-18): Studio Drawer resize and double-click width reset, **Vary** (`⌥⌘V`) auto-widening beside the live canvas, bottom **Pins** strip auto-opening on `⌘B` and toggling via the count pill / `⌥⌘P`, right-click **Your Presets** Rename (including duplicate-name refusal) and Delete to Trash, and repeated Wild Shape Variations (`Roll Again`) and **Mutate Shape** on `Bioluminescent Cavern` with zero solid-red or stranded black frames and steady framing all worked as described.
 
 ## Not checked
 
-- Live-window spot-check of camera-safe Shape Variations and Mutate Shape, dragging the Studio Drawer resize handle, and right-clicking a user preset to test Rename… / Delete (listed in [hand-checks.md](../hand-checks.md)).
+- No automated UI test drives the Studio Drawer divider drag gesture itself (its clamping, persistence, and `Vary` auto-widening rules are covered in `WorkspaceModeTests`).
 
 ## Known limits
 

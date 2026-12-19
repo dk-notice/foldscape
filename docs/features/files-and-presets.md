@@ -196,7 +196,8 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   `Untitled` state while remaining undoable.
 - `AutosaveTests`: nothing written with nothing unsaved; unsaved changes written, an unchanged scene
   not again; saving removes the backup at once, undoing back to the file at the next tick; cancelling
-  the autosave loop during a clean quit doesn't recreate a removed backup; restore
+  the autosave loop during a clean quit doesn't recreate a removed backup; automated `--control` and
+  Xcode test-host launches (`XCTestConfigurationFilePath`) skip starting autosave; restore
   brings changes back unsaved and undoable to the file; without a file it is Untitled; for a deleted
   file, or one or a backup with a damaged part, it forgets the file; a damaged backup reads as none.
 - `GalleryTests`: an old step 4 file, the v1.0 default file and a timeline from before step 37a
@@ -223,6 +224,9 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   only the camera differed; the drag had turned the view.
 - Checked by hand (`v2.0`, 2026-12-16): loading built-in presets from the Presets menu, editing and
   saving a user preset via Save as Preset, and reloading it from below the built-in presets.
+- Checked by hand (`v2.1`, 2026-12-18): saving a user preset (`+`) in the Studio Drawer, right-clicking
+  **Rename…** (including duplicate-name refusal), and right-clicking **Delete** (confirmation alert
+  moving the file to Finder's Trash) all worked as described.
 
 ## Not checked
 

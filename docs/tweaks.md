@@ -15,9 +15,6 @@ From the 2026-12-15 fresh-eyes review (low-urgency polish for any light session)
   `Foldscape/UI/ViewportView.swift`, `Foldscape/UI/MixerStrip.swift`): show brief visual feedback on
   framing/probe misses (instead of only a beep or no-op), and attach the disabled-Mixer tooltip
   outside the disabled `Group` so macOS doesn't suppress it.
-- **Release hardened-runtime build setting** (`Foldscape.xcodeproj/project.pbxproj`): set
-  `ENABLE_HARDENED_RUNTIME = YES` directly in the Release build configuration instead of relying
-  solely on the CLI flag in `scripts/release.sh`.
 - **Safe shader cleanups** (`Foldscape/Shaders/Render.metal`,
   `Foldscape/Shaders/DistanceEstimate.h`): skip the full multi-bounce path trace in
   `DebugViewAlbedo` and `DebugViewMotion`, and replace one-hot `ColourSources.weights` with an

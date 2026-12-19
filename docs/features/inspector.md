@@ -146,6 +146,7 @@ All in `Foldscape/UI/`:
   Horizon) showed the row's explanation.
 - `WorkspaceModeTests`: fresh-launch `Explore` + Darkroom defaults, mode switching (`Explore` / `Edit` / `Animate`) and persistence of manual overrides and appearance across launches, clean upgrade from pre-`workspaceMode` preferences, compact-window (`< 1050 pt`) side-panel mutual exclusion vs wide-window coexistence, Viewport Quality pill summary formatting, Studio Drawer width clamping, persistence, and `Vary` auto-widening, and right Inspector width clamping, persistence, and leading-edge drag arithmetic.
 - Verified live via `--control` + `scripts/control.sh capture-window` across `1440×930`, `1100×760`, and `900×650` in `Explore`, `Edit`, and `Animate` modes, Normals debug view, Mixer wrap, compact bottom HUD row, and `< 1050 pt` Studio↔Inspector auto-collapse (one-off, step 52a), and across all four polished Darkroom Inspector tabs (text-pill tab bar, Material Finish and Lighting Mood quick chips, live-lit `LightBall` + Front/Rim + Angles disclosure, System appearance, and retaken `docs/images/window.jpg`; one-off, step 52c).
+- Checked by hand (`v2.1`, 2026-12-18): the Viewport Quality popover (`32 · Denoise`, switching View, Samples, Denoise, and HDR), independent **Studio | Mix | Edit | Animate** toolbar pills and shortcuts (`⌥⌘B`, `⌥⌘M`, `⌃⌘I`, `⌃⌘T`), **View → Follow System Appearance** in macOS Light mode and back, Surface finish quick chips (`Chalk`, `Glazed`, `Gold`) with one-step Undo, and the docked resizable right Inspector (smooth divider resize, double-click reset, and rock-steady width during color-swatch Brightness drags) all worked as described.
 
 ## Not checked
 
@@ -159,7 +160,7 @@ All in `Foldscape/UI/`:
   the app. Checked by hand (step 34c).
 - `InspectorHelpTests` misses a control placed in a section with no row around it (the Lights
   picker is one, with a tooltip per segment).
-- The Viewport Quality popover's child-window layout, `View → Follow System Appearance` in macOS Light mode, and VoiceOver reading of the toolbar quality pill (listed in [hand-checks.md](../hand-checks.md)).
+- VoiceOver reading of the toolbar quality pill.
 
 ## Known limits
 

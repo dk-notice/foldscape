@@ -178,10 +178,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         didSet {
             guard let state, oldValue == nil else { return }
             // A turn later: the question is an alert, not to be run inside a view update.
-            // Skip autosave recovery/writing under `--control` so scripted runs neither hang on
-            // a restore alert nor overwrite/delete a real session's crash backup.
+            // Skip autosave recovery/writing under `--control` or Xcode test-host runs so
+            // automated runs neither hang on a restore alert nor overwrite/delete a real
+            // session's crash backup.
             DispatchQueue.main.async { [self] in
-                if ControlChannel.launchSocketPath() == nil {
+                if Self.shouldStartAutosaving(
+                    controlSocketPath: ControlChannel.launchSocketPath(),
+                    environment: ProcessInfo.processInfo.environment
+                ) {
                     state.startAutosaving(to: .standard)
                 }
                 isReady = true
@@ -189,6 +193,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 startControlChannelIfRequested(for: state)
             }
         }
+    }
+
+    /// True for interactive launches; false under `--control` or Xcode's test host so automated
+    /// runs never stall on a crash-backup `NSAlert` or touch a real session's `Autosave/` folder.
+    nonisolated static func shouldStartAutosaving(
+        controlSocketPath: String?,
+        environment: [String: String]
+    ) -> Bool {
+        controlSocketPath == nil && environment["XCTestConfigurationFilePath"] == nil
     }
     private var isReady = false
     private var pendingFile: URL?

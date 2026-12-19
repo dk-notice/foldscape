@@ -44,9 +44,10 @@ when a batch is tagged.
    `build/release-build/` and `build/Release/`, so an earlier zip there is deleted.
 2. Builds the Release configuration into `build/release-build/`, arm64 only, signed with
    "Developer ID Application" (manual signing, team `T2XFMRXG55`), with the **hardened runtime**
-   (macOS's stricter mode for signed apps, which notarization requires), a secure timestamp, and
-   no `get-task-allow` (the debugging entitlement notarization refuses). These are build-time
-   settings passed to `xcodebuild`; the project's own Debug and Release settings are unchanged.
+   (macOS's stricter mode for signed apps, which notarization requires—also enabled directly in the
+   project's Release build configuration), a secure timestamp, and no `get-task-allow` (the
+   debugging entitlement notarization refuses). The signing and architecture overrides are
+   build-time settings passed to `xcodebuild`; day-to-day Debug builds remain unchanged.
 3. Checks the signature (`codesign --verify --strict --deep`) and the entitlements.
 4. Zips the app (`ditto`) and sends it to Apple with `xcrun notarytool submit --wait`. On a
    refusal it saves Apple's report as `build/Release/notary-log.json`.
@@ -115,5 +116,7 @@ scene file type in `Foldscape-Info.plist`; the icon in `Foldscape/Assets.xcasset
   renders (`http://local.foldscape/1.0/`) stays, so renders made before still open their scene.
 - **arm64 only**, though the project's Release setting builds Intel too: the app is made and tested
   on Apple silicon only (`CLAUDE.md`, Platform), and Intel code no one has run shouldn't ship.
-- **Signing settings live in the script**, not the project: day-to-day builds keep the Apple
-  Development certificate, and only a release needs the Developer ID and the hardened runtime.
+- **Signing settings live in the script, hardened runtime in Release too:** day-to-day Debug builds
+  keep the Apple Development certificate, while the Release build configuration enables
+  `ENABLE_HARDENED_RUNTIME = YES` directly and `scripts/release.sh` adds Developer ID signing,
+  timestamps, and arm64-only distribution settings.

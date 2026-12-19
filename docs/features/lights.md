@@ -223,6 +223,10 @@ about 25–28% per light.
   headlight is on, and Soft edge is dimmed at Beam width 360. Checked by hand (`v2.0`, 2026-12-16):
   the sun's curved Size bar (middle ~3.75°, steady shadow softening) and colored light swatches all
   worked as described.
+- Checked by hand (`v2.1`, 2026-12-18): live-lit `LightBall` drags and holding Solo, **Front** /
+  **Rim** toggle and double-click flip, collapsing/expanding **Angles** (including auto-open when
+  animated across keys), **Pure Black / Charcoal / Rim Lit / Golden Hour** Sky mood chips,
+  Darkroom and Light-mode contrast, and one-step Undo (`⌘Z`) all worked as described.
 
 ## Not checked
 

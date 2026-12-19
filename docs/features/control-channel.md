@@ -114,17 +114,7 @@ and `2` on bad invocation):
 - `Foldscape/UI/AppState.swift`, `Foldscape/UI/AppState+Files.swift`, `Foldscape/UI/AppState+Framing.swift`, `Foldscape/UI/DocumentWindow.swift`, `Foldscape/UI/ContentView.swift`, `Foldscape/UI/MetalViewport.swift`, `Foldscape/Renderer/ViewportRenderer.swift` — `@ObservationIgnored` hooks, non-blocking file helpers, async framing helpers, weak window reference, on-demand viewport PNG capture, and sample waiter.
 - `scripts/control.sh` — `nc -U` shell client with path resolution and `capture-window`.
 - `FoldscapeTests/ControlChannelTests.swift` — `ControlChannelSocketTests`, `ControlCommandTests`, and `ControlDispatchTests`.
-
-## How it was checked
-
-- `ControlChannelSocketTests`: command round-trip, `0600` permissions, cleanup unlink, stale-socket replacement, active-listener refusal, non-socket refusal, inode-checked close, clean deallocation after `close()`, concurrent fast command while another client stalls, 4096-byte cap, unfinished-line deadline, trickling-byte whole-line deadline, and `--control` argument parsing.
-- `ControlCommandTests`: parsing of every command form (including spaces and quoted arguments) and rejection of malformed inputs.
-- `ControlDispatchTests`: UI/viewing state commands, `state` summary (including effective debug-view target and `sample-target`), presets/mixer/timeline/pin/mutate/undo/redo round-trips, async `mutate shape` probe success and nil failure, `shuffle-b`/`wait-samples`/`capture` dispatch, camera/reset/framing probes, save/open round-trips, `window-id`/`window-size` on an `NSWindow`, and `quit`.
-- Launched `build/Build/Products/Debug/Foldscape.app --args --control`, ran `state`, `window-id`, `window-size`, `preset`, `tab`, `mixer-b`, `mixer`, `pin`, `key add`, `wait-samples 32`, `capture`, `capture-window`, `mutate shape gentle`, `undo`, `redo`, `view normals`, `wait-samples`, `capture`, and `quit` through `scripts/control.sh`; inspected the captured 1742 × 928 viewport PNGs and the full SwiftUI + Metal window PNG (toolbar, Studio Browser, viewport, Mixer/Timeline strip, and Inspector) and verified clean exit with no leftover socket or `Autosave/` files (one-off, Control channel).
-
-## Not checked
-
-- `window-id sheet` and `scripts/control.sh capture-window <path> sheet` with a modal `.sheet` dialog open.
+- Tests: `ControlChannelSocketTests` (the socket: permissions, cleanup, stale and active sockets, size and time limits, `--control` parsing), `ControlCommandTests` (the command parser), `ControlDispatchTests` (commands run against the app state).
 
 ## Known limits
 
@@ -133,6 +123,10 @@ and `2` on bad invocation):
 - SwiftUI `.sheet` dialogs render in a child window (`window-id sheet`), separate from the main window (`window-id main`).
 - UNIX socket paths on macOS are limited to 103 UTF-8 bytes (`sockaddr_un.sun_path`).
 - `wait-samples` times out if the window is minimized or hidden on another Space where macOS stops ticking `MTKView`.
+
+Not verified:
+
+- `window-id sheet` and `scripts/control.sh capture-window <path> sheet` with a modal `.sheet` dialog open.
 
 ## Decisions
 

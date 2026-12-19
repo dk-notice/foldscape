@@ -346,204 +346,15 @@ lighter than the PNGs.
   `Foldscape/Renderer/ExportTrial.swift` (the trial render).
 - Example clip: `docs/clips/fly-around.foldscape` (five keys, a quarter turn each, 8 s, the older
   box shape).
-
-## How it was checked
-
-- `FullTurnsTests`: two equal Camera keys orbit evenly (+1, −1 and +3 turns), and the keys stay
-  exact; turns add to the short way; the smooth path spins one way, a turn per stretch, and never
-  turns back; a tilted shape spins about the up axis (its rotation matrix compared at a quarter,
-  half and three quarters); only Camera and Placement keys, and never a last key, take turns; a
-  key added anywhere inside a 3-turn spin, holding the picture there, leaves the motion unchanged
-  (Camera and Placement); one added between differently tilted keys keeps the spin's direction;
-  deleting a key passes its turns on; the end of a spin is solid and the hover lines read as
-  above; the inspector marks Yaw, Turn about y, or all three angles when tilted; turns are saved
-  only on keys that have them, read back, kept in range and off a last key.
-- On screen, step 38d (background computer use, the default scene): Camera and Shape keys at 0 s
-  and 4 s were drawn hollow at 4 s; with the Camera key at 0 s selected the Turns box came on,
-  and its up arrow set 1; at 1 s Yaw read −36° (the start's −126° plus a quarter turn) with a red
-  dot, and the 4 s Camera key was drawn solid. Turns 1 on the Shape key: at 1 s Turn about y read
-  90°, the only Placement row with a red dot. Playback ran and paused at 5.91 s on the start's
-  picture.
-- With the Placement split put back to sharing the turns in proportion to time, the tilted-keys
-  test still passed: it guards the spin's direction but didn't separate the two rules (one-off,
-  step 38d).
-
-- `TimelineTests`: no keys give no picture; keys are exact and the ends hold; halfway is the half
-  blend; Hold waits; easing shapes; camera distance on a log scale and yaw the short way; the tone
-  map switches halfway; blends stay clamped; adding at a key replaces its scene; adding with no room a gap
-  from a key (at the clip's very end or start) joins that key; keys stay in order and never pass
-  each other; the length never cuts off the last key; the smooth path passes exactly
-  through keys, never overshoots, has no corner at a key and turns the short way; keys at one time
-  are pushed apart; the timeline is saved and read back, an empty one isn't written, a bad one is
-  clamped or dropped; Previous and Next Key skip the key under the cursor; the playing clock loops
-  or stops.
-- `SceneDocumentTests`: an edit with no keys, on a key and between keys (it adds a key from the
-  blend there); between keys an edit keys only the tracks it changes, and orbiting only Camera; an
-  edit in a track with no keys changes the live scene while other tracks have keys; the camera
-  and the colors built on two schedules by editing at the cursor play each on its own; a new key's
-  easing (the track's key before it, Steady before the first, the mark's on a mark); Add Key fills
-  a mark only some tracks key; clearing a track keeps its value at the cursor; deleting the last key keeps its scene and camera, deleting another (every track keeping a
-  key) leaves the live scene; undo ignores the live camera but sees a key's; a state that comes back keeps today's
-  cameras, except a key that comes back; a cursor a hair (0.005 s) off a key shows that key and an
-  edit there changes only the edited value in it; on a mark, a Camera key 0.005 s off it (after a
-  Hold) is shown and edited, not the held camera; an edit 0.015 s from a key lands 0.02 s from it
-  and the cursor then shows it; playback beside a key shows the exact blend.
-- `TimelineUndoTests.movingTheCursorWritesADraggedLightAndPlacementWhereTheyWereMoved`: a light
-  and the fractal still being dragged go into the key at the old cursor when the cursor moves.
-  `InspectorCheckboxTests.everyCursorMoveAndRulerKeyEditWaitsForTyping`: key commands, Play, the
-  ruler and a key's right-click menu send a half-typed number first
-  ([Files and presets](files-and-presets.md)).
-- `LaneTests`: every track is in exactly one lane; a lane shows its tracks' keys merged; moving a
-  lane's key moves only its tracks, passes other lanes' keys and stops short of its own; within a
-  gap of another key it joins that moment; easing and Delete act on one lane; deleting a lane's
-  last key keeps its settings; a lane's + keys only its tracks; clearing a lane keeps the picture;
-  a key equal to the one before is marked as changing nothing; only a two-track lane opens, its
-  tracks listed right under it.
-- `RulerZoomTests`: the zoom stays between the whole clip and 1000 points a second; zooming keeps
-  the anchored time in place; the scroll offset never passes either end.
-- `KeyChangesTests`: every value a key saves has a name, and every name is of a saved value; a
-  Camera key lists distance and yaw; a color says changed, a turn lists its axis; lights are
-  numbered and counted; tone map and grain use the inspector's words; a morph is one line; a
-  change too small to show is left out; a mark's lines on one track and on several, an unchanged
-  key listing nothing, first keys on one line; the cut-off, never ending on a heading; two mixed colorings tell apart.
-- `TimelineUndoTests`: what the inspector edits with no keys, on a key and between keys (an edit adds
-  a key); the mixer acts only on a key; undoing Add Key removes its camera, other undos leave cameras
-  alone; retime, easing, delete and camera path undo; a key drag is one step; deleting the last key
-  keeps the picture; keys count as unsaved but the cursor doesn't; opening a file brings its
-  timeline, and reopening the open file after orbiting on a key brings that key's saved camera (undoing the
-  reopen brings back a discarded edit, not the orbit); an orbit that adds a Camera key on a mark where only Shape has one is an undo step;
-  the playback time follows the clock; editing pauses playback, and a camera set while
-  playing only pauses; nothing plays without keys; Delete Key removes only the selected lane's key
-  and the selection goes with it; a dragged lane key stays selected; a lane's + and Clear Lane are
-  undoable, and clearing the Camera lane keeps the view; a track row's key is deleted alone,
-  closing its lane or folding the lanes drops its selection, a track's + and Clear Track are
-  undoable, and a Placement row's key takes turns while a Shape row's can't.
-- `VideoRenderTests`: frames evenly spaced and stopping before the end; a stretch keeps the
-  timeline's frame numbers; even sizes and half-size drafts; the folder recognises its own video and
-  sees frames without a record as another; every frame a PNG with its scene; the noise changes every
-  frame; **resume renders only the missing frames and their pixels are identical**; Stop finishes the
-  frame under way; Cancel keeps finished frames, including the ones still being written; a save
-  that fails stops the video before another frame renders; a movie is saved and its frames removed, Keep frames
-  keeps them; finished frames go straight to the movie; removing frames touches only Foldscape's files.
-- `MovieTests`: every codec writes every frame at `n ÷ rate`; read back color-managed, as QuickTime
-  does, greys and colors match the PNGs within 3 (ProRes) or 5 (H.264, HEVC), and the movie is tagged with the sRGB
-  curve (tagging the Rec. 709 curve instead failed this while it was built); a short movie fails the check; a one-frame movie lasts one frame; too big
-  is an error, not a crash; cancelling leaves no movie.
-- `TrackTests`: every setting is in exactly one track; each track plays on its own and a track
-  without keys shows the live scene; deleting a track's only key keeps its settings; an edit on a
-  key adds keys only to tracks it changes, with the moment's easing; a key is saved with only its
-  track's settings, and a file without keys stays version 1; an old clip (easings, a hold, a light
-  that starts following the camera, still stretches) converts and every frame at 24 fps matches
-  the old playback (kept in the test as `OldTimeline`) on both camera paths, and so does the
-  gallery's fly-around clip; converting twice gives the same ids, so an old video folder resumes.
-- `GalleryTests`: a frozen copy of the fly-around clip (a file from before step 37a), between two
-  keys, matches its stored picture.
-- `CameraMoveTests.aMouseWheelSpinIsWrittenOnceItStops`: a wheel spin is one camera write, so
-  between keys it adds one key.
-- On screen (computer use): step 12d checked Add Key, a ruler click, a key added by orbiting, easing,
-  a key drag with snapping, undo, Play and Pause, the smooth switch and "Save changes?" after a key
-  edit. Step 14a: the dialog, a 60-frame draft into a folder, Stop Now (25 of 60 kept), and Resume
-  after deleting a frame (the re-rendered frame was byte-identical). Step 14b: a 60-frame H.264
-  draft, frames folder removed, played in QuickTime with the window's colors (the owner clicked the
-  Save panel). Step 37a: the fly-around clip opened converted with its five marks; between keys,
-  an edit added a key and undo removed it; Delete Key and its undo brought the same view back; Play
-  ran; quitting asked nothing. Step 37b: a key at 0 s, a zoom at 4 s (a Camera key), Repeat
-  changed at 2 s (a mark appeared, the view unchanged); at 4 s the colors were still the new ones,
-  and after deleting the 4 s mark the view at 2 s went back to the 0 s framing with the new colors
-  kept, so neither edit had pinned the other's track. Step 38a: a key at 0 s, a zoom at 4 s and
-  a Scale change at 2 s landed in the Camera and Shape lanes only; the Shape key selected, set to
-  Hold, dragged to 3 s and on past the Camera key to 5 s (the Camera key stayed); a Look + there
-  drew a hollow mark; Delete Key removed only the Shape key, and Undo brought it back; the lanes
-  folded away and back. In a window tiled to half the screen (the strip about 700 points wide)
-  the controls took two lines with nothing cut off; before the two-line layout, "Timeline" wrapped
-  and Add Key and Delete Key were cut short. Step 40a (background computer use, the fly-around
-  clip): Shape and Light opened into Placement and Shape, Lights and Sky; at 2 s the Sky row's +
-  added a hollow Sky key and nothing on Lights; clicking it selected it alone (label `Sky key`,
-  the Light tab opened) and Delete Key removed only it, the Camera key at 2 s staying; three
-  zoom-ins showed 0 to about 1.6 s with labels every 0.05 s and a scroller; zoomed in at 2 s, the
-  cursor stayed in place, and playing from there the ruler turned the page (showing 4.2–6.1 s at
-  5.4 s); Fit showed the whole clip again. The first cap, 200 points a second, barely zoomed an
-  8 s clip in a wide window and was raised to 1000.
-- With `camera.pitch`'s name removed from `SettingName.all`,
-  `KeyChangesTests.everySavedValueHasAName` failed and named it (one-off, step 38b).
-- Working out the tooltips of a ten-key clip with every track keyed (60 marks) took 15 ms per
-  redraw uncached and 1.1 ms with `KeyChangeCache`, debug build (one-off, step 38b).
-- On screen, step 38b: with a pointer hover (full-screen control), the Camera key at 4 s listed
-  distance and yaw, the All keys mark at 3 s `Shape:` and its Scale, the Surface key at 2 s
-  Gradient repeat and Roughness, the first Shape mark `First key: Placement, Shape` and the first
-  All keys mark `First key of every track`.
-- `SettingMarksTests`: changed paths per axis, a path covering only what is under it, an added
-  light marking its rows, a key's marks (none for a first key, a lane limiting them), and what a
-  clip animates. `InspectorMarkTests` reads the `Inspector+…` files: every tag names a saved
-  value, and every saved value but the two fades and the light count has a tagged row. With
-  `camera.yaw`'s tag misspelled and `post.glow.size`'s tag moved to another path, both tests
-  failed and named them (one-off, step 38c).
-- On screen, step 38c (background computer use, the fly-around clip): clicking the Camera key at
-  2 s opened the Camera tab and showed red dots on the Camera heading, Distance, Yaw and Pitch,
-  none on Field of view, the same rows tinted; on the Surface tab with the All keys key at 4 s
-  selected, dragging Metal added a Surface key, and Metal and the Finish heading got the dot and the
-  tint, Color none; an All keys key at 2 s left the Shape tab showing; the Surface key at 4 s
-  opened Surface; the Look key at 0 s opened Camera, with nothing tinted.
-- With the old undo rule put back (a camera set undoable only between marks),
-  `TimelineUndoTests.orbitingThatAddsACameraKeyIsUndoable` failed (one-off, step 37b).
-- With the Lights track's camera turn left out, `TrackTests.aConvertedClipPlaysAsBefore` failed on
-  the sun's and a light's azimuth (one-off, step 37a).
-- Time estimate against actual (export timing a, M4 Max, in the app): a clip flying in from twice
-  to a quarter of the default distance cost 0.18 s per HD frame at 32 samples at its start and
-  1.99 s at its end. Over 32 frames the old guess, from the view at the cursor, would have been
-  0.37 × the real time; the trial predicted 1.03 ×. On screen, the fly-around clip's first 2 s
-  (60 HD frames, 32 samples, PNG) were estimated at 51 s and took about 55 s (one-off, export
-  timing a).
-- Saving while the next frame renders, against saving in between (export timing b, M4 Max,
-  default shape turning 30°): 30 HD frames at 32 samples 20.5 → 19.0 s; at 8 samples
-  6.8 → 5.1 s; 20 4K PNG 16-bit frames at 4 samples 18.1 → 10.7 s with one save at a time, 7.1 s
-  with two, 6.9 s with three. Every frame byte-identical before and after. On screen, 30 HD frames
-  at 32 samples were estimated at 15 s and took about 16 s (one-off, export timing b).
-- `cancelKeepsFinishedFrames` and `aFailedSaveStopsTheNextFrame` each failed with a fault planted
-  (a save abandoned on cancel; a failed save noticed only when three are queued) (one-off, export
-  timing b).
-
-- `SectionKeysTests`: a path's track and a section's; every track on one tab; ◀ ▶ step
-  through one track's keys and skip the one under the cursor; a jump selects the track's shown
-  row, and one into a closed Shape lane opens it so Delete Key removes only the Placement key; ◆
-  keys only its track (`Add Surface Key`); the switch does nothing while nothing changes.
-- On screen, step 40b (background computer use, the fly-around clip): the Light tab's headings
-  showed a filled ◆ at 0 s with both arrows greyed; on the Camera tab ▶ moved the cursor to 2 s,
-  selected the Camera lane's key and tinted Distance, Yaw and Pitch, while Lens and Post showed a
-  hollow ◆; the filter left only those three rows, the Light tab said `Nothing on this tab changes
-  in the clip.`, and only the Camera tab had a dot; the Sky heading's ◆ added a Sky key at 2 s,
-  which Undo removed; View → Show Only Animated Settings toggled the filter. After a Lights key
-  (Brightness) and a Surface key (Fold color) at 4 s, the filter showed only Fold color on Surface
-  and the Lights heading, the light picker and Brightness on Light, with dots on three tabs.
-- The step 40c-2 cleanup changed no result: a throwaway test wrote the timeline's and mixer's
-  results to JSON (the scene sampled every 0.31 s over 12 s, every row's moments, hover lines and
-  changed paths, the edits, mixer weights, swap, export estimates; key ids renumbered) before and
-  after, byte-identical; the gallery sheet byte-identical; `scripts/docs-pictures.sh` changed none
-  of the 71 pictures; `OrbitBenchmark` GPU median 11.7–12.0 ms on both builds, with frame rates
-  varying as much on `main` as on the branch (one-off, step 40c-2).
-- On screen after the cleanup, step 40c-2 (background computer use, a scene with keys on
-  different schedules, turns and a mixer with Shape at 0 %): clicking the Camera lane's key at
-  2 s selected it, opened the Camera tab and tinted Yaw, with Turns 1 (split from a spin); typing
-  2 turns and Undo put back 1; the Camera heading's ▶ went to the 4 s key; dragging the Surface
-  key from 10.5 s snapped it to 9.5 s alone, and Undo put it back; Zoom In twice kept the cursor
-  in view and Fit showed the whole clip; Tracks showed Shape 0 % and the others 100 %.
-- Checked by hand (`v2.0`, 2026-12-16): Only Animated with extra lights (switching to an animated
-  extra light and picking a newly added light), deleting a key mid-drag (`⌥⌘⌫`) without breaking
-  undo, Space playback and `⇧⌘R`, smooth default playback, video dialog pop-ups (Size, Frame rate,
-  Format), lane/key right-click menus (including Full Turns), marks cleared while playing and
-  dot/◀ ◆ ▶/filter tooltips, trackpad pinch and sideways scroll on the ruler, and Quit prompts
-  during a video render and movie assembly.
-
-## Not checked
-
-- Low-disk-space warning before video export (hard to set up; remains in [hand-checks.md](../hand-checks.md))
-  and the too-big warning in the video dialog.
-- Step 40a's pinch zoom and sideways scrolling can't be sent by background computer use; the
-  lanes' open state surviving a relaunch was seen once (Light reopened).
-- Step 38d's right-click Full Turns menu and the hover lines weren't looked at on screen (the
-  lines are tested). A played spin was checked by hand and works; nothing more was recorded.
-- The size estimates aren't tested, nor how close the time estimate comes (only its arithmetic and
-  the trial's frames, `ExportEstimateTests`; the comparison under How it was checked was one-off).
+- Tests: `TimelineTests` (blending, easing, the smooth path, the file form, the playing clock),
+  `SceneDocumentTests` (where an edit goes), `TimelineUndoTests` (undo, selection, opening a file),
+  `TrackTests` (the tracks, and old clips converting), `LaneTests`, `FullTurnsTests`,
+  `RulerZoomTests`, `KeyChangesTests` (a key's tooltip lines and names), `SettingMarksTests` and
+  `InspectorMarkTests` (what the inspector marks), `SectionKeysTests` (◀ ◆ ▶ on a tab),
+  `InspectorCheckboxTests` (typing finishes before a cursor move), `VideoRenderTests` (frames, resume,
+  stop and cancel, the folder), `MovieTests` (every codec, colors, timing), `ExportEstimateTests` (the
+  time estimate's arithmetic), `GalleryTests` (the fly-around clip), `CameraMoveTests` (a wheel spin
+  adds one key).
 
 ## Known limits
 
@@ -571,6 +382,17 @@ lighter than the PNGs.
 - With the inspector filtered and the cursor at a time before an extra light is added (on a key
   that doesn't have it), the Lights section is left as its heading and the light picker: the
   light that changes isn't in the scene there.
+
+Not verified:
+
+- Low-disk-space warning before video export (hard to set up; remains in [hand-checks.md](../hand-checks.md))
+  and the too-big warning in the video dialog.
+- Step 40a's pinch zoom and sideways scrolling can't be sent by background computer use; the
+  lanes' open state surviving a relaunch was seen once (Light reopened).
+- Step 38d's right-click Full Turns menu and the hover lines weren't looked at on screen (the
+  lines are tested). A played spin was checked by hand and works; nothing more was recorded.
+- The size estimates aren't tested, nor how close the time estimate comes (only its arithmetic and
+  the trial's frames, `ExportEstimateTests`; the comparison in Decisions was one-off).
 
 ## Decisions
 
@@ -747,3 +569,9 @@ lighter than the PNGs.
   while filtering without changing their remembered open state; Reset is hidden then, since it
   would also reset the rows hidden. The switch is a viewing choice, off at launch so the inspector
   never opens looking half empty, and has no effect while nothing changes.
+- **Movies are tagged with the sRGB curve, not Rec. 709.** Read back color-managed, as QuickTime
+  does, greys and colors match the PNGs within 3 (ProRes) or 5 (H.264, HEVC); tagging Rec. 709
+  failed that check.
+- **The trial's time estimate beat the view at the cursor.** On a clip flying in from twice to a
+  quarter of the default distance (0.18 s per HD frame at the start, 1.99 s at the end, 32 samples),
+  the old guess would have been 0.37 × the real time; the trial predicted 1.03 ×.

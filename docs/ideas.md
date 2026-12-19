@@ -310,11 +310,6 @@ as proposals to show the owner. Owner agreed to park these, 2026-11-30. The ligh
 
 ## Working on Foldscape
 
-- **A control channel for Claude** (ray's MCP server, 2026-11-30): a small local socket or MCP server through
-  which Claude sets values, runs menu commands and takes screenshots of the running app. Would cover what
-  background computer use can't (pop-up menus, ⌘-shortcuts, slider drags; `docs/howto.md`), so fewer
-  checks fall to the owner. Bigger job; testing benefit only → when on-screen checks get painful.
-
 - **Profile the GPU, not only time it** (2026-12-02): so far speed work (18a) timed whole frames.
   Apple's command-line tools, installed with Xcode, show where the time goes: `metalperftrace`
   (performance traces and summaries), `gpucapture` (capture a running app's frame) and `gpudebug`
@@ -350,35 +345,22 @@ checked against the code the same day). Claude's view on each is in brackets.
   layer. `VideoRender` stays in `UI/` because it holds the timeline, which the renderer must never see.
   Left in step 40c-1 (Claude's view): the three layer folders are fixed, and neither Model (no
   frameworks) nor Renderer (the Metal objects) fits a video encoder better.
-- **Not taken** (Claude disagrees; kept so they aren't raised again without new reasons):
-  - Drop the older-file fallbacks and add a format version: the file already has `"version": 1` and
-    refuses newer files, and there are three fallbacks (`forOlderFiles` on material, lighting, post),
-    not 25; the owner decided 2026-11-30 that those stay.
-  - A protocol for the renderer closures `MetalViewport` hands to `AppState`: that is the fixed
-    architecture in `CLAUDE.md`; tests that need them supply their own.
-  - Deep zoom before more features: placed after the formula settles (Batches 7–8), so the precision
-    work is done once.
-- **Looked at in the cleanup steps and left** (steps 20, 26), so they aren't raised again without a
-  new reason:
-  - A decode helper for the many `decodeIfPresent … ?? d.x` lines in the model: churn for little gain.
-  - Moving the 128-sample cap during a final render out of `ViewportRenderer` into `MetalViewport`:
-    stopping there to share the GPU is a renderer decision.
-  - Removing `MovieWriter.Codec.fileType` / `fileExtension` now that
-    `VideoRenderSettings.Format.movieContentType` picks mov or mp4 for the save panel: the writer
-    needs its own answer for AVFoundation.
-  - Batching Get Out's 26 probe directions into one GPU job: each direction backs off on its own,
-    and it is a one-off action.
-  - Renaming `DebugViewFocusProbe` and `ExtraLightUniforms.direction` (which holds a headlight's
-    position): churn in a CPU/GPU struct; both are explained in comments.
-  - Moving the file type (`contentType`, a `UTType`) and the GPU bytes per pixel off
-    `FinalRenderSettings.Format` and `VideoRenderSettings.Format`: the Model rule forbids Metal and
-    SwiftUI, and `UniformTypeIdentifiers` is neither; they are facts about the format, used by both
-    other layers.
-  - Replacing three concurrency patterns a review found sound: the GPU completion handler's hop to
-    the main actor each frame (that hop is how "one frame in flight" is cleared), `MovieWriter`'s
-    5 ms polling of `isReadyForMoreMediaData`, and its progress call per encoded frame.
-  - Moving `onSurface()` out of `Marcher.h`: it only calls the distance estimate, so it doesn't
-    break the formula boundary.
+
+## Not taken
+
+Points from code reviews and cleanups that were looked at and left; kept so they aren't raised
+again without a new reason. One line each.
+
+- Drop the older-file fallbacks and add a format version: files already carry `"version": 1`, and the three `forOlderFiles` stay (owner, 2026-11-30).
+- A protocol for the renderer closures `MetalViewport` hands to `AppState`: that is the fixed architecture in `CLAUDE.md` (outside review, 2026-12-02).
+- A decode helper for the many `decodeIfPresent … ?? d.x` lines in the model: churn for little gain (steps 20, 26).
+- Moving the 128-sample cap during a final render out of `ViewportRenderer`: sharing the GPU is a renderer decision (steps 20, 26).
+- Removing `MovieWriter.Codec.fileType` / `fileExtension`: the writer needs its own answer for AVFoundation (steps 20, 26).
+- Batching Get Out's 26 probe directions into one GPU job: each backs off on its own, and it is a one-off action (steps 20, 26).
+- Renaming `DebugViewFocusProbe` and `ExtraLightUniforms.direction`: churn in a CPU/GPU struct; both are explained in comments (steps 20, 26).
+- Moving `contentType` and bytes per pixel off the render `Format` types: `UniformTypeIdentifiers` is neither Metal nor SwiftUI, and both other layers use them (steps 20, 26).
+- Replacing the per-frame main-actor hop, `MovieWriter`'s 5 ms polling and its per-frame progress call: a review found all three sound (steps 20, 26).
+- Moving `onSurface()` out of `Marcher.h`: it only calls the distance estimate, so the formula boundary holds (steps 20, 26).
 
 ## Not wanted
 

@@ -9,6 +9,13 @@ in `docs/plan.md`.
 
 | Batch | Version | Steps | What it gave the owner |
 |---|---|---|---|
+| Part 1 | `v1.0` | 0–14 | The app itself: a path-traced KIFS explorer with presets, a mixer, a timeline, final renders and video |
+| Batch 1 | `v1.1` | 15–20 | New sample numbers and default look, orbiting at 60 fps, a cleanup |
+| Batch 2 | `v1.2` | 21–26 | Lights and camera moved at the pointer, extra lights, placement, the ground, fog and glow |
+| Batch 3 (Materials) | `v1.3` | 27–34 | Shiny surfaces (roughness, metal, clear coat, ripples, material presets), the inspector's own slider, tooltips |
+| Batch 4 (Timeline lanes) | `v1.4` | 35–40 | Timeline tracks and lanes, the hover list, inspector marks, mixer weights per track |
+| Creative arc | `v2.0` | 47a, 48–51 | Box and sphere folds, per-plane offsets, structural color and emission, the Studio, 14 curated presets |
+| Darkroom | `v2.1` | 52 | The Darkroom window: four-pill toolbar, Studio Drawer, Pins strip, docked Inspector |
 
 ## Finished steps
 
@@ -184,3 +191,9 @@ One line per check: when, what it covered, how many points came back and where e
   active tests; 725/726 passed, with the same 4 glossy/metallic/emissive `GalleryTests` presets
   (`Bioluminescent Cavern`, `Fossil Reliquary`, `Kintsugi Basalt`, `Obsidian Geode`, 0.15–0.90 /
   255) showing shader-validation FMA rounding diffs (normal and API-validation runs pass cleanly).
+- 2026-12-19, trimming `state.md` and `docs/plan.md` (after the template update to `4af11a6`):
+  `state.md` 253 lines before, 211 after; "Now" cut to one line per `v2.2` step, the Darkroom
+  paragraph replaced by a pointer to `features/studio.md` and `features/inspector.md`. `plan.md`
+  230 lines before, 58 after: its history moved here. `STATE_LIMIT` set to 18,000 bytes in
+  `scripts/check-docs.py`. The rules in `state.md` that name the test enforcing them were left
+  in place.

@@ -101,66 +101,12 @@ All in `Foldscape/UI/`:
 - `SliderRow.swift`, `SliderBar.swift`, `SliderTravel.swift`: the number row, its bar, its
   arithmetic. `NumberField.swift`: the box for typing. `InspectorBars.swift`: the range and
   curve of each bar the range sheets render.
-
-## How it was checked
-
-- `SliderTravelTests`: value and place on linear, logarithmic, curved and stepped bars; the
-  fill's start; the slow-down by distance and by the fine key; the bar's ends.
-- The opt-in `RangeSheets` renders, for each number listed in it, seven tiles at places evenly spaced
-  along its bar, on the default scene and on Megastructure
-  (`TEST_RUNNER_RANGE_SHEETS=1 scripts/test.sh RangeSheets`). Its bars are the inspector's own:
-  each is defined once, in `InspectorBars.swift`, and read by the row and by the sheet
-  (Position's three rows read its range only). `TEST_RUNNER_RANGE_TILE=640` makes the tiles
-  640 pixels wide (two-thirds as tall) for an effect too fine for 240 × 160: a lens's blur, a soft shadow.
-- Step 28b's ranges were chosen on those sheets, each bar beside the one it replaced; on screen,
-  a headlight's 0.5 sat about a third of the way along its bar, a drag to the middle gave
-  0.991, one Undo took it back, and a typed 6 pinned the bar at its end (one-off, step 28b).
-- `UndoTests.wholeSliderDragIsOneUndoStep`.
-- `InspectorTabTests`: each tab's stored name opens that tab; a stored "look" opens Surface;
-  nothing or an unknown name opens Shape.
-- `InspectorCheckboxTests`: every checkbox in the `Inspector*` files goes through `toggleRow`, and
-  every button there calls `FileMenu.afterEditing` first, except the tab buttons and a section's
-  fold arrow, which change only the view (it reads the source, since a click can't be driven from
-  a test).
-- `InspectorHelpTests`: no `Inspector+…` file builds a bare `LabeledContent`; the rest is held by
-  the compiler, since `help:` has no default and can't be nil. A bare `LabeledContent` put back on
-  Base Shape's Cut along made it fail, naming the file and line, and `help: nil` there no longer
-  compiled (one-off, step 34c-2).
-- Every tooltip was read against the model, renderer and shaders by a separate agent, for truth
-  (directions, what greys a row out, "+1 lets in twice the light") and for the style below;
-  its corrections were made (one-off, step 34c). The same for the Shape tab's: one was wrong (a
-  drag with Move: Fractal turns the shape; Shift-drag slides it) and was fixed (one-off, step 34c-2).
-- `EverySettingTests.theShapeResetsSplitEveryFractalSetting` and
-  `theLightResetsSplitEveryLightingSetting`: every fractal setting is put back by exactly one
-  Shape tab section, every lighting setting by exactly one Light tab section (whether the fog
-  shows by none). Fractal's Reset also taking the base shape made the first fail (one-off, step 34d).
-- On screen (step 34d): Scale and Base Shape's Size typed, Fractal's Reset put back Scale only,
-  Base Shape's Reset Size only (to 0.45), and one Undo brought the Size back (one-off, step 34d).
-- On screen (step 28a): a drag on a bar, one Undo taking the whole drag back, typing a number,
-  whole-number Iterations, all four tabs.
-- On screen (step 34a): Roughness and Slope amount dragged, then Finish's Reset put back
-  Roughness only and Color's Reset Slope amount only, each one Undo; switching View from Shaded
-  to Distance Estimate left every toolbar item where it was (one-off, step 34a).
-- Checked by hand (`v2.0`, 2026-12-16): touching an inspector slider (including Option-drag) during
-  timeline playback paused cleanly at the shown frame, and color-swatch tooltips (Banding, Sky
-  Horizon) showed the row's explanation.
-- `WorkspaceModeTests`: fresh-launch `Explore` + Darkroom defaults, mode switching (`Explore` / `Edit` / `Animate`) and persistence of manual overrides and appearance across launches, clean upgrade from pre-`workspaceMode` preferences, compact-window (`< 1050 pt`) side-panel mutual exclusion vs wide-window coexistence, Viewport Quality pill summary formatting, Studio Drawer width clamping, persistence, and `Vary` auto-widening, and right Inspector width clamping, persistence, and leading-edge drag arithmetic.
-- Verified live via `--control` + `scripts/control.sh capture-window` across `1440×930`, `1100×760`, and `900×650` in `Explore`, `Edit`, and `Animate` modes, Normals debug view, Mixer wrap, compact bottom HUD row, and `< 1050 pt` Studio↔Inspector auto-collapse (one-off, step 52a), and across all four polished Darkroom Inspector tabs (text-pill tab bar, Material Finish and Lighting Mood quick chips, live-lit `LightBall` + Front/Rim + Angles disclosure, System appearance, and retaken `docs/images/window.jpg`; one-off, step 52c).
-- Checked by hand (`v2.1`, 2026-12-18): the Viewport Quality popover (`32 · Denoise`, switching View, Samples, Denoise, and HDR), independent **Studio | Mix | Edit | Animate** toolbar pills and shortcuts (`⌥⌘B`, `⌥⌘M`, `⌃⌘I`, `⌃⌘T`), **View → Follow System Appearance** in macOS Light mode and back, Surface finish quick chips (`Chalk`, `Glazed`, `Gold`) with one-step Undo, and the docked resizable right Inspector (smooth divider resize, double-click reset, and rock-steady width during color-swatch Brightness drags) all worked as described.
-
-## Not checked
-
-- No test covers the slider's view itself: the gesture, reading the Option key, the drawing,
-  sending a half-typed number at a press, and closing the undo step when a row goes away mid-drag.
-- `InspectorCheckboxTests` reads only the `Inspector*` files: a checkbox or button in another file
-  (such as `SoloButton.swift`) escapes it.
-- Writing the shown tab and the open sections to the preferences.
-- That the tooltips pop up. Automated screen control couldn't show one, not even an older one:
-  its simulated pointer moves bring up none, and SwiftUI builds no accessibility tree for a test that reads it from inside
-  the app. Checked by hand (step 34c).
-- `InspectorHelpTests` misses a control placed in a section with no row around it (the Lights
-  picker is one, with a tooltip per segment).
-- VoiceOver reading of the toolbar quality pill.
+- Tests: `SliderTravelTests` (the bar's arithmetic), `UndoTests` (a drag is one step),
+  `InspectorTabTests`, `InspectorCheckboxTests`, `InspectorHelpTests` (tooltips), `InspectorMarkTests`
+  (row marks), `EverySettingTests` (each Reset puts back exactly its own settings),
+  `WorkspaceModeTests` (panel modes, appearance, widths), `RangeSheets` (opt-in: seven tiles along
+  each bar, `TEST_RUNNER_RANGE_SHEETS=1 scripts/test.sh RangeSheets`; `TEST_RUNNER_RANGE_TILE=640`
+  makes the tiles 640 pixels wide for an effect too fine for 240 × 160).
 
 ## Known limits
 
@@ -175,6 +121,20 @@ All in `Foldscape/UI/`:
   fog's Distance depend on how big the scene is, so on a much bigger or smaller one part of
   their bars does nothing.
 - Number rows don't line up with the label column of the menus and checkboxes.
+
+Not verified:
+
+- No test covers the slider's view itself: the gesture, reading the Option key, the drawing,
+  sending a half-typed number at a press, and closing the undo step when a row goes away mid-drag.
+- `InspectorCheckboxTests` reads only the `Inspector*` files: a checkbox or button in another file
+  (such as `SoloButton.swift`) escapes it.
+- Writing the shown tab and the open sections to the preferences.
+- That the tooltips pop up. Automated screen control couldn't show one, not even an older one:
+  its simulated pointer moves bring up none, and SwiftUI builds no accessibility tree for a test that reads it from inside
+  the app. Checked by hand (step 34c).
+- `InspectorHelpTests` misses a control placed in a section with no row around it (the Lights
+  picker is one, with a tooltip per segment).
+- VoiceOver reading of the toolbar quality pill.
 
 ## Decisions
 

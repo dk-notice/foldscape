@@ -774,8 +774,7 @@ Foldscape's own steps for the shared procedures above.
   its environment variable is set, listed in `docs/testing.md` ("Opt-in sheets and pictures")
   and above ("Choosing a look from render sheets"): the next new row's bar on `RangeSheets`, the
   next preset's coloring on `PresetColoringSheets`. A sheet made to settle one choice that won't
-  come up again is deleted like any other one-off. Lines from before step 27d say "checked by
-  breaking it" or "planted" without the "(one-off, step NN)" mark; they are the same thing.
+  come up again is deleted like any other one-off.
 - Fact-check: `scripts/check-docs.py` here also checks that every test suite and test the docs
   name exists, and that the number of tests in `docs/testing.md` is the number in the code.
 
@@ -797,7 +796,7 @@ every one)
 and writes each result as JSON with `JSONEncoder`'s `.sortedKeys` to a file in the temp folder.
 Run it on the old commit (a second checkout, as in "Timing a shader change", or before starting),
 move the file aside, run it on the new code and `cmp` the two: they must be byte-identical.
-Delete the test; record the check as a one-off ("Docs for a step", 6). Step 27d compared blend
+Delete the test; note the check in the merge commit ("Docs for a step", 6). Step 27d compared blend
 and clamp results this way.
 
 For that reason a cleanup leaves alone any tidy-up that could change the last bit of a float, even
@@ -820,10 +819,8 @@ above).
 
 ### Code-only read of the docs
 
-The first read (27c-4b)
-found real points in every group; most were a sentence that was right for the common case
-and wrong at an edge. After fixing, one more agent checks the corrections themselves: in the first
-read, three of the corrections were wrong and four were loose. Not taken by that read, so not to be
+Not run in this project since 2026-12-15 (`CLAUDE.md`, "Owner's decisions on the shared rules").
+Not taken by that read, so not to be
 raised again: the feature pages don't list every bar's range or every row hidden while a section
 is off (`controls.md` lists every row but only some ranges; a bar's range and curve are in its row
 in `Foldscape/UI/Inspector*.swift`, its typing limit in the `…Range` constants in
@@ -832,7 +829,7 @@ are left out of `how-it-works.md`'s folder tree.
 
 ### Fresh-eyes code review
 
-- "Not taken" points go under "From an outside code review" in `docs/ideas.md`.
+- "Not taken" points go in `docs/ideas.md`, "Not taken" (one line each).
 - Why it exists: the "missed field silently resets" fault was found this way after 25 step reviews
   had passed it (an outside review, 2026-12-02; it became step 27d).
 

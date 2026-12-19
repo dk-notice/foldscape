@@ -15,7 +15,7 @@ final class Renderer {
     private let presentPipeline: MTLComputePipelineState
     /// One compiled kernel per (iteration count, plane count), because both are function
     /// constants: 21 × 6 = 126 of them, and as many again for each of fold repeats, the
-    /// megastructure options, box/sphere folds, and smooth folding, built only once used. Built the first time a combination is drawn (a short
+    /// megastructure options, box/sphere folds, smooth folding, and cutout, built only once used. Built the first time a combination is drawn (a short
     /// pause), or ahead of time by `buildAllPipelinesInBackground`, then reused.
     private var pipelines: [PipelineKey: MTLComputePipelineState] = [:]
 

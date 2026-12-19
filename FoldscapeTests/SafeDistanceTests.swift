@@ -93,7 +93,7 @@ struct SafeDistanceTests {
     }
 
     /// Post-iteration Slice and Sphere cutouts (`max(d, cut)`) are exact unit-gradient SDFs, so
-    /// without a sphere fold random cutouts across the full range never overshoot.
+    /// without a sphere fold random cutouts across the interactive slider ranges never overshoot.
     @Test func randomCutoutsNeverOvershoot() throws {
         let gpu = try BoundingBallTests.GPU()
         var random = SplitMix64(seed: 54)

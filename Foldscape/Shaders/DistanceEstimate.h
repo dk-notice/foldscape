@@ -76,6 +76,7 @@ static inline float baseShapeReach(constant BaseShapeUniforms& shape)
 // At scale 1 that is ρ + n·T: n iterations of shifts can carry a point at most n·T.
 // (It is also valid above 1.1 and never larger, but switching there would move the default
 // scene's ball and with it the reference images.)
+// Keep `Fractal.estimatedBoundingRadius` in `Model/Fractal.swift` in step if this bound changes.
 static inline float boundingRadius(constant FractalUniforms& fractal)
 {
     const float s = fractal.scale;

@@ -198,12 +198,13 @@ nonisolated extension Fractal {
         }
         if boxFold { shift += 2 * 3.0.squareRoot() * boxFoldLimit }
         let c = simd_length(centre)
-        if scale >= 1.1 {
-            let spread = c + shift * scale / (scale - 1)
+        let s = max(scale, 1)
+        if s >= 1.1 {
+            let spread = c + shift * s / (s - 1)
             return max(reach, 1.03 * spread)
         }
         var r = reach
-        for _ in 0..<iterations { r = (r + (scale - 1) * c) / scale + shift }
+        for _ in 0..<max(iterations, 0) { r = (r + (s - 1) * c) / s + shift }
         return 1.03 * r
     }
 }

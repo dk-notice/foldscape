@@ -57,6 +57,9 @@ nonisolated struct Fractal: Codable, Equatable {
     /// Rounds the sharp V-creases where mirror fold planes meet (step 53). 0 keeps exact hard
     /// mirror folds; higher values soften creases into organic curves.
     var foldSmoothness: Double = 0
+    /// Optional post-iteration Slice or Sphere cavity cutout in fractal space (step 54). Off by
+    /// default so uncut shapes stay bit-identical.
+    var cutout = Cutout()
 
     /// 0 is the bare final shape. Past 20 the detail is far below a pixel at any useful distance.
     static let iterationRange: ClosedRange<Int> = 0...20
@@ -117,6 +120,7 @@ nonisolated extension Fractal {
         sphereInnerRadius = try c.decodeIfPresent(Double.self, forKey: .sphereInnerRadius) ?? d.sphereInnerRadius
         sphereOuterRadius = try c.decodeIfPresent(Double.self, forKey: .sphereOuterRadius) ?? d.sphereOuterRadius
         foldSmoothness = try c.decodeIfPresent(Double.self, forKey: .foldSmoothness) ?? d.foldSmoothness
+        cutout = try c.decodeIfPresent(Cutout.self, forKey: .cutout) ?? d.cutout
     }
 
     private enum LegacyKeys: String, CodingKey {
@@ -147,6 +151,7 @@ nonisolated extension Fractal {
         fractal.sphereOuterRadius = sphereOuterRadius.clamped(to: Self.sphereRadiusRange)
         fractal.sphereInnerRadius = min(sphereInnerRadius.clamped(to: Self.sphereRadiusRange), fractal.sphereOuterRadius)
         fractal.foldSmoothness = foldSmoothness.clamped(to: Self.foldSmoothnessRange)
+        fractal.cutout = cutout.clamped()
         // A morph exists only strictly between its ends: at 0 it is just the shape, at 1 the other.
         if let morph = shapeMorph {
             fractal.shapeMorph = nil
@@ -159,5 +164,46 @@ nonisolated extension Fractal {
             }
         }
         return fractal
+    }
+
+    /// Conservative bounding-ball radius around the origin in fractal space, matching
+    /// `boundingRadius()` in `Shaders/DistanceEstimate.h`. Used by `Cutout` blending and
+    /// Scoop Front so the CPU stays in step with the shader without a GPU round trip.
+    var estimatedBoundingRadius: Double {
+        func baseReach(_ s: BaseShape) -> Double {
+            let a = s.size, h = s.thickness
+            switch s.kind {
+            case .box, .bevelledBox: return 1.8 * a
+            case .cylinder: return 1.04 * (a * a + h * h).squareRoot()
+            case .ring: return 1.04 * (a + h)
+            case .slab: return 1.04 * (2 * a * a + h * h).squareRoot()
+            }
+        }
+        var reach = baseReach(shape)
+        if let morph = shapeMorph, morph.amount > 0 {
+            reach = max(reach, baseReach(morph.shape))
+        }
+        var shift = simd_length(preTransform.translation) + simd_length(postTransform.translation)
+        if foldsTwice { shift += simd_length(shiftBetweenFolds) }
+        var foldShift = 0.0
+        for plane in planes {
+            foldShift += 2 * max(0, -plane.offset)
+        }
+        if foldSmoothness > 0 {
+            foldShift += Double(planes.count) * (foldSmoothness / 3)
+        }
+        if foldShift > 0 {
+            let passes = Double(max(foldPasses, 1))
+            shift += foldShift * passes * (foldsTwice ? 2 : 1)
+        }
+        if boxFold { shift += 2 * 3.0.squareRoot() * boxFoldLimit }
+        let c = simd_length(centre)
+        if scale >= 1.1 {
+            let spread = c + shift * scale / (scale - 1)
+            return max(reach, 1.03 * spread)
+        }
+        var r = reach
+        for _ in 0..<iterations { r = (r + (scale - 1) * c) / scale + shift }
+        return 1.03 * r
     }
 }

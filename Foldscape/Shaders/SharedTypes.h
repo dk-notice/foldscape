@@ -38,6 +38,7 @@ typedef enum : uint32_t {
     FunctionConstantExtendedStack = 3,   // the megastructure options are in use (bool; unset = no)
     FunctionConstantBoxAndSphereFolds = 4,  // the box or sphere fold is on (bool; unset = no)
     FunctionConstantSmoothFolds = 5,     // smooth mirror creases are on (bool; unset = no)
+    FunctionConstantCutout = 6,          // post-iteration slice or sphere cutout is on (bool; unset = no)
 } FunctionConstant;
 
 // The most fold planes a fractal can have (Fractal.planeCountRange must agree).
@@ -179,6 +180,13 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     BaseShapeSlab,
 } BaseShapeKind;
 
+// Post-iteration cutout kinds (Model/Cutout.Kind, step 54), in the same order.
+typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
+    CutoutOff = 0,
+    CutoutSlice,
+    CutoutSphere,
+} CutoutKind;
+
 // The solid the folded point is measured against (Model/BaseShape, baseShapeDistance()).
 // Only read with the extendedStack function constant on; without it the shader measures a
 // plain box of `size`, exactly as before step 11b.
@@ -232,8 +240,13 @@ typedef struct {
     float sphereInnerRadius;      // inside this the sphere fold scales by a constant instead
     float sphereOuterRadius;
     // Smooth mirror crease radius (Model/Fractal, step 53). 0 keeps exact hard mirror folds;
-    // sits at offset 1348 in the 12-byte trailing padding so FractalUniforms stride stays 1360.
+    // sits at offset 1348.
     float foldSmoothness;
+    // Optional post-iteration cutout in fractal space (Model/Cutout, step 54): CutoutOff leaves
+    // distanceEstimate() untouched. Always populated so every Cutout setting reaches the GPU.
+    CutoutKind cutoutKind;
+    simd_float4 cutoutPlane;   // xyz: unit normal (kept: dot(p, n) <= w), w: offset
+    simd_float4 cutoutSphere;  // xyz: centre, w: radius (kept: |p - c| >= w)
 } FractalUniforms;
 
 // The most extra lights beside the sun (step 23a). Lighting.maxExtraLights must agree. A plain

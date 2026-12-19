@@ -45,6 +45,19 @@ extension FractalUniforms {
         sphereInnerRadius = Float(fractal.sphereInnerRadius)
         sphereOuterRadius = Float(fractal.sphereOuterRadius)
         foldSmoothness = Float(fractal.foldSmoothness)
+        cutoutKind = CutoutKind(fractal.cutout.kind)
+        cutoutPlane = simd_float4(simd_float3(fractal.cutout.normal), Float(fractal.cutout.offset))
+        cutoutSphere = simd_float4(simd_float3(fractal.cutout.center), Float(fractal.cutout.radius))
+    }
+}
+
+extension CutoutKind {
+    nonisolated init(_ kind: Cutout.Kind) {
+        switch kind {
+        case .off: self = .off
+        case .slice: self = .slice
+        case .sphere: self = .sphere
+        }
     }
 }
 
@@ -79,4 +92,8 @@ nonisolated extension Fractal {
     /// Whether smooth folding is on (step 53): pipelines compiled with the smooth fillet so
     /// sharp scenes (`foldSmoothness == 0`) compile to the exact untouched fold loop.
     var usesSmoothFolds: Bool { foldSmoothness > 0 }
+
+    /// Whether a post-iteration cutout is on (step 54): pipelines compiled with `applyCutout()`
+    /// so uncut scenes don't keep `p` live across `iterate()` (5.6–7.5% faster on Megastructure).
+    var usesCutout: Bool { cutout.kind != .off }
 }

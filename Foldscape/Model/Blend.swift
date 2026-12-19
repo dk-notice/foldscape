@@ -132,6 +132,8 @@ nonisolated extension Fractal {
                 .clampedComponents(to: Fractal.centreRange)
         }
         (mix.shape, mix.shapeMorph) = blendShapes(a, b, t)
+        mix.cutout = Cutout.blend(a.cutout, b.cutout, t,
+                                  boundingRadius: max(a.estimatedBoundingRadius, b.estimatedBoundingRadius))
         return mix
     }
 
@@ -321,6 +323,49 @@ nonisolated extension FractalTransform {
         mix.rotation = Blend.angles(a.rotation, b.rotation, t)
         mix.translation = Blend.vector(a.translation, b.translation, t)
         return mix
+    }
+}
+
+nonisolated extension Cutout {
+    /// Blends two cutouts without popping (step 54) while staying symmetric under Swap A and B:
+    /// - Both the same kind (including both off): every field blends smoothly.
+    /// - Off ↔ Sphere: stays `.sphere` and grows `radius` from 0 to the active end's radius.
+    /// - Off ↔ Slice: stays `.slice` and sweeps `offset` from just outside the fractal's bounding
+    ///   ball to the active end's offset.
+    /// - Slice ↔ Sphere: retracts A smoothly to intact at t = 0.5, then opens B from t = 0.5 to 1.
+    static func blend(_ a: Cutout, _ b: Cutout, _ t: Double, boundingRadius: Double) -> Cutout {
+        func blendAllFields() -> Cutout {
+            var mix = a
+            mix.azimuth = Blend.angle(a.azimuth, b.azimuth, t)
+            mix.elevation = Blend.value(a.elevation, b.elevation, t)
+            mix.offset = Blend.value(a.offset, b.offset, t)
+            mix.center = Blend.vector(a.center, b.center, t)
+            mix.radius = Blend.value(a.radius, b.radius, t)
+            return mix
+        }
+        func retracted(_ cutout: Cutout, fraction: Double) -> Cutout {
+            var mix = cutout
+            switch cutout.kind {
+            case .off:
+                break
+            case .slice:
+                let clear = max(cutout.offset, min(boundingRadius + 0.05, Cutout.offsetRange.upperBound))
+                mix.offset = Blend.value(cutout.offset, clear, fraction)
+            case .sphere:
+                mix.radius = Blend.value(cutout.radius, 0, fraction)
+            }
+            return mix
+        }
+        switch (a.kind, b.kind) {
+        case (.off, .off), (.slice, .slice), (.sphere, .sphere):
+            return blendAllFields()
+        case (_, .off):
+            return retracted(a, fraction: t)
+        case (.off, _):
+            return retracted(b, fraction: 1 - t)
+        case (.slice, .sphere), (.sphere, .slice):
+            return t < 0.5 ? retracted(a, fraction: 2 * t) : retracted(b, fraction: 2 * (1 - t))
+        }
     }
 }
 

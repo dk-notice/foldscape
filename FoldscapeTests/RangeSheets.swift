@@ -179,6 +179,13 @@ struct RangeSheets {
             }),
         Row(name: "Smoothness", bar: .foldSmoothness,
             set: { $0.fractal.foldSmoothness = $1 }),
+        // Geode cutout (step 54): flat slice sweep and spherical cavity scoop on both scenes.
+        Row(name: "Cutout offset", bar: .cutoutOffset,
+            prepare: { $0.fractal.cutout.kind = .slice },
+            set: { $0.fractal.cutout.offset = $1 }),
+        Row(name: "Cutout radius", bar: .cutoutRadius,
+            prepare: { $0.fractal.cutout.kind = .sphere },
+            set: { $0.fractal.cutout.radius = $1 }),
         // Emissive crevice/core glow in a dim studio setting so both direct glow and bounce light show.
         Row(name: "Gradient emission", bar: .emission,
             prepare: {

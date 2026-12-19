@@ -96,47 +96,10 @@ flight were measured and dropped: the numbers are under Decisions, below.
 - Interface: `Foldscape/UI/MetalViewport.swift` (feeds the renderer a snapshot each frame),
   `DebugViewKey.swift` (the line at the bottom left), the toolbar in `ContentView.swift`,
   `AppState+CameraMove.swift` and `ClockLayerView.swift` (kept out of SwiftUI).
-
-## How it was checked
-
-- `ReferenceImageTests` and `GalleryTests`: fixed scenes at a fixed size and sample count match
-  stored pictures (the gallery: every preset, older files, a blend, a gradient, depth of field).
-- `FurnaceTests`: a white shape under a uniform white sky disappears; a grey one reflects half.
-- `DenoiserTests`: one denoised sample is much closer to a 256-sample render than one raw sample
-  (measured 6.2 against 10.2; the test allows up to 0.75 ×); the fade goes from all denoised at 1
-  sample to raw from 128; extreme highlight sums stay finite through both MetalFX and OpenEXR.
-- `GuideImageTests`: the motion and depth guides match camera maths done in `Double` on the CPU, and
-  the matrices given to MetalFX reproduce them.
-- `PreviewSizeTests`: stays at half size when fast, shrinks just enough, never below a third, waits
-  for 8 frames, ignores frames from before a change, grows back only with room to spare.
-- `SampleSettingsTests`: each default is one of its menu choices and menu caps match; the viewport's
-  sample target persists across launches while ignoring off-menu values and falling back cleanly from
-  stale preferences; the final render's draft note starts where the window stops denoising (128).
-- `CameraMoveTests`: the moving camera reaches the picture at once and the scene on release.
-- `SettingReachesGPUTests`: every saved setting, changed alone, changes the uniforms or the
-  compiled kernel, so no slider silently does nothing; `ExtendedStackTests` and
-  `GradientAgreementTests` check the megastructure list and the gradient
-  ([Shape](shape.md), [Surface](surface.md)).
-- Each of those three caught a planted fault: the halo line taken out of `LightingUniforms`
-  (named "lighting.haloSize"), the rotation step taken off `usesExtendedStack`, the shader's
-  gradient easing removed (192 of 201 points off) (one-off, step 40c-1).
-- Moving the kernel choice into `PipelineKey` left the gallery sheet byte-identical, every
-  `docs/images/` picture unchanged, and `OrbitBenchmark` at 60 fps beside `main`'s build, run
-  alternately (one-off, step 40c-1).
-- Measurements: the sample numbers were chosen from sheets comparing raw, window and denoised
-  pictures with a 4096-sample render (step 15, opt-in `SampleSheets`; shiny surfaces and
-  grounds beside their matte twins in step 31); the speed-ups from step
-  18a's timings and `OrbitBenchmark` ([howto.md](../howto.md#timing-a-shader-change), "Window frame rate").
-- On screen: the progress line showed `preview (40 % size)` while orbiting (step 18b, computer
-  use). The 60 fps comes from `OrbitBenchmark` and a drag by hand in a large window, which ran at
-  60 fps and looked fully rendered while moving (2026-12-01). Checked by hand (`v2.0`, 2026-12-16):
-  CPU and GPU both dropped to 0 % (full idle) once converged and woke immediately on interaction;
-  denoised preview glow stayed locked to edges while orbiting.
-
-## Not checked
-
-- No stored picture of the denoiser's output: MetalFX is Apple's code and may change with macOS, so
-  the tests only check that it beats raw.
+- Tests: `ReferenceImageTests` and `GalleryTests` (stored pictures), `FurnaceTests` (energy),
+  `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`,
+  `CameraMoveTests`, `SettingReachesGPUTests` (every setting reaches the GPU),
+  `ExtendedStackTests` and `GradientAgreementTests`, `SampleSheets` (opt-in).
 
 ## Known limits
 
@@ -149,6 +112,11 @@ flight were measured and dropped: the numbers are under Decisions, below.
 - In a window behind others, macOS shows frames irregularly, so frame rates measured there are low.
 - During a final render or a video render the window stops refining at 128 samples, leaving the GPU to the render.
 - Turning Denoise on or off restarts the picture even past 128 samples, where it changes nothing.
+
+Not verified:
+
+- No stored picture of the denoiser's output: MetalFX is Apple's code and may change with macOS, so
+  the tests only check that it beats raw.
 
 ## Decisions
 
@@ -371,3 +339,5 @@ What was measured and rejected. Don't try these again without a new reason:
 - **Benchmarks run with the window in front.** Behind other windows macOS showed frames
   irregularly: 35–53 fps for a build that gives a steady 60 in front. So start `OrbitBenchmark`
   without `open -g`. (step 18b)
+- **The denoiser's test bar.** One denoised sample measured 6.2 error against 10.2 for one raw
+  sample (against a 256-sample render); `DenoiserTests` allows up to 0.75 × the raw error.

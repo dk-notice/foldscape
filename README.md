@@ -21,7 +21,7 @@ renders from older versions keep opening.
 
 ## What it can do
 
-- **Shape:** a stack of fold planes (mirrors), a scale and a few turns, repeated up to 20 times, make
+- **Shape:** a stack of fold planes (mirrors), a scale, smooth crease rounding (**Smoothness**), and a few turns, repeated up to 20 times, make
   the fractal. Symmetry choices (tetrahedral, octahedral or icosahedral; cube, dodecahedron, football and others)
   set up the mirrors in one click; a base shape (box, bevelled box, cylinder, ring, slab) is what gets copied. Options from a "folded megastructure" shader turn
   the same formula into architecture-like structures. The whole fractal can be moved, turned and sized.

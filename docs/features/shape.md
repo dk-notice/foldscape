@@ -21,7 +21,11 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
 - **Fractal:** Iterations (0–20) adds detail. Scale (1–3) is how much each copy shrinks: about 2–3
   gives a fractal, 1.5 a nearly solid polyhedron, 1 no shrinking at all. Center x, y, z is the point
   each copy shrinks towards; it is what makes the shape uneven (greyed out at scale 1, where it does
-  nothing).
+  nothing). **Smoothness** (curved bar 0…0.6, typed 0…2, default 0) rounds the sharp V-creases where
+  mirror fold planes meet into soft, organic coral, bone and eroded-stone curves; 0 keeps razor-sharp
+  edges.
+
+  ![Default shape with Smoothness 0.2](../images/feature-shape-smooth-folding.jpg)
 - **Fold Planes → Symmetry:** the quickest way to a new shape. Pick Tetrahedral, Octahedral or
   Icosahedral, then where the center sits: on a Vertex, Edge or Face of the solid, or Truncated. The
   menu names the polyhedron each gives ("Vertex: Dodecahedron"). Picking keeps the scale, so a high
@@ -65,7 +69,7 @@ The fractal is drawn by measuring, for any point in space, how far it is from th
 copies of the shape, the point is moved. In each iteration it is:
 
 1. turned and shifted (pre-transform; turned a further rotation step each time),
-2. folded through each mirror plane: a point behind a plane (`dot(p, n) < offset`) is reflected to its front,
+2. folded through each mirror plane: a point behind a plane (`dot(p, n) < offset`) is reflected to its front (when **Smoothness** is above 0, points within `Smoothness` of the plane follow a C² cubic fillet instead of a sharp V-bend),
 3. optionally shifted and folded again (Fold twice),
 4. optionally box-folded, then sphere-folded,
 5. turned and shifted again (post-transform),
@@ -102,15 +106,16 @@ center, the shifts and the scale (below scale 1.1 by running the bound backwards
 iterations), so no setting can clip the shape.
 
 The iteration count, the plane count, whether folds repeat, whether any megastructure option is
-on (which also counts any base shape but a plain box, and a morph) and whether the box or sphere fold is on are **function constants**: each combination is its own compiled shader. A fixed iteration count
+on (which also counts any base shape but a plain box, and a morph), whether the box or sphere fold is on and whether smooth folding is on are **function constants**: each combination is its own compiled shader. A fixed iteration count
 lets the compiler unroll the loop; zeroed spare planes made 2–3-plane shapes almost twice as slow;
-an unused repeat loop cost 6–19%, the megastructure options as plain settings 25%, and the box and
-sphere folds, left off, 28% (below). 126 are built at launch (those with one fold pass and no other
-option), the rest when first needed (at most 1008). The default shape has five fold passes, so its own is built on the first frame.
+an unused repeat loop cost 6–19%, the megastructure options as plain settings 25%, the box and
+sphere folds, left off, 28%, and smooth folding, left off, 5.5–35% (below). 126 are built at launch (those with one fold pass and no other
+option), the rest when first needed (at most 2016). The default shape has five fold passes, so its own is built on the first frame.
 
 The bounding ball allows for negative plane offsets (each negative offset `d` can pull a point
 closer to the origin by up to 2|d| per fold pass, and twice that with Fold twice; positive offsets
-only push points outward) and for the box fold, which can pull a point in by up to 2√3 × its limit,
+only push points outward), for smooth folding (each plane's C² fillet adds up to `k/3` per fold
+pass, twice that with Fold twice), and for the box fold, which can pull a point in by up to 2√3 × its limit,
 as for a shift. The sphere fold only pushes points outward, so it needs nothing.
 
 Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distance estimate",
@@ -139,16 +144,21 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   enough); the corners give the named polyhedra; the inspector names a symmetry only when the
   planes match; picking keeps everything but the planes, passes and the center's direction.
 - `BoundingBallTests` (on the GPU): random settings over every option, every shape at scale 1, every
-  pair of base shapes mid-morph, random box and sphere folds, and random per-plane fold offsets
+  pair of base shapes mid-morph, random box and sphere folds, random per-plane fold offsets
   (`planeOffsetsStayInsideTheBoundingBall`, including negative offsets with multiple passes and Fold
-  twice) stay inside the ball. Each was checked by breaking the bound (for the folds: leaving the
+  twice), and random smooth folding (`smoothFoldingStaysInsideTheBoundingBall`, across the full
+  0…2 range with scale 1, Fold twice and plane offsets) stay inside the ball. Each was checked by breaking the bound (for the folds: leaving the
   box fold out of it, one-off, step 47a).
 - `SafeDistanceTests` (on the GPU): from 2048 points spread through the cube around the ball, no point closer than the
-  estimate may be inside the shape. The default shape with each fold, two Mandelbox-like shapes, and
-  positive, negative and mixed plane offsets: none at all; 30 random shapes with plane offsets
-  (`randomPlaneOffsetsNeverOvershoot`): none at all; 60 random shapes with the box/sphere folds
+  estimate may be inside the shape. The default shape with each fold, two Mandelbox-like shapes,
+  positive, negative and mixed plane offsets, and smooth-folded shapes: none at all; 30 random shapes with plane offsets
+  (`randomPlaneOffsetsNeverOvershoot`) and 30 random shapes with smooth folding (`randomSmoothFoldingNeverOvershoots`): none at all; 60 random shapes with the box/sphere folds
   (8 iterations or more): none nearer than half the estimate. Dropping the sphere fold's stretch
   from the derivative failed both (one-off, step 47a).
+- `SmoothFoldingTests`: older files without `foldSmoothness` load with 0; negative, `NaN` and
+  over-range values clamp to `0…2`; Mixer/Timeline blending interpolates smoothly; `Reset Fractal`
+  restores 0 without touching Box/Sphere Folds; on the GPU, Smoothness 0.2 visibly rounds the
+  default shape and Smoothness 2 renders finite pixels with zero `NaN`s.
 - `ExtendedStackTests` (on the GPU): from the plain reference shape, each fractal setting changed
   alone gives the same distances (4096 points through the ball) in the kernel the renderer picks
   as in the one compiled with every megastructure option, so `Fractal.usesExtendedStack` misses
@@ -274,6 +284,20 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   box −2…2), chosen on `RangeSheets` (`Plane 1 offset`, `All planes offset`): a wider ±1 bar left
   the upper third of the default scene empty sky. Any non-zero plane offset makes `Symmetry.matching`
   report Custom, since Platonic mirrors meet at the origin (step 49).
+- **Smooth folding uses a C² compact cubic fillet, its own function constant, and a 0…0.6 curved
+  bar** (step 53). Replacing `|d|` inside `|d| < k` with `|d| + (k/3)·(1 − |d|/k)³` (and exact `|d|`
+  outside) keeps both slope and curvature continuous at `d = 0` and `|d| = k` for clean glossy
+  highlights, stays strictly contractive (`|dd'/dd| ≤ 1`, so ray marching never overshoots and needs
+  no step factor), avoids global swelling far from creases, keeps multi-pass early exit exact
+  (`d < k`), and needs no `sqrt` (unlike hyperbolic `sqrt(d² + ε²)`, which pushes points on every
+  pass and breaks early exit). `foldSmoothness` sits in `FractalUniforms`'s trailing padding at
+  offset 1348 (stride unchanged at 1360) and is gated by `FunctionConstantSmoothFolds`: at
+  1600 × 1000, 64 samples, best of 5 on M4 Max, an un-gated uniform branch slowed the default scene
+  by 19 % (`10.82 → 12.89 ms/sample`), `Brain Coral` by 5.5 % (`26.52 → 27.97 ms`), and the
+  Megastructure fixture by 35 % (`8.46 → 11.44 ms`); with the constant off, `foldSmoothness == 0`
+  runs at full speed and renders bit-identical (one-off, step 53). The curved 0…0.6 bar (typed 0…2)
+  was chosen on `RangeSheets` (`Smoothness`): 0.07–0.15 carves bone/coral, 0.27–0.42 erodes stone,
+  and 0.6 rounds into a smooth orb.
 - **True Mandelbox mode (`+ p₀` per iteration and negative scale, optional 47b) was skipped** after
   a side-by-side render sheet against KIFS with plane offsets and box/sphere folds (owner,
   2026-12-15): true Mandelbox leans cubic/mechanical with floating edge dust and adds a second

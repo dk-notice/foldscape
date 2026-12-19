@@ -405,7 +405,7 @@ computed property over a private stored one (`currentTime`).
 
 ## Adding a function constant
 
-Only with a measured speed reason (`CLAUDE.md`). Today there are five (`docs/how-it-works.md`).
+Only with a measured speed reason (`CLAUDE.md`). Today there are six (`docs/how-it-works.md`).
 1. An index in the `FunctionConstant` enum in `SharedTypes.h`.
 2. In the shader: `constant bool xValue [[function_constant(...)]]` plus
    `constant bool x = is_function_constant_defined(xValue) && xValue;` so unset (test kernels that don't call `distanceEstimate()`, e.g. `GradientCheck`) is off.
@@ -414,7 +414,7 @@ Only with a measured speed reason (`CLAUDE.md`). Today there are five (`docs/how
    `ExtendedStackTests` checks that list misses no setting the constant guards), and in the
    non-default check in `Renderer.pipeline`. Non-default keys build their 21 iteration counts in the background
    on first use (`siblings`).
-4. Each bool doubles the possible pipelines (1008 today; 126 built at launch).
+4. Each bool doubles the possible pipelines (2016 today; 126 built at launch).
 
 ## The window picture
 

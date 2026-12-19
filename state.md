@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (`v2.1` GitHub download verified; ready for `v2.2` Step 53 Smooth folding)
+Updated: 2026-12-18 (Step 53 Smooth folding built on `step-53-smooth-folding`)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -30,8 +30,15 @@ Keeping it short without losing anything:
   `docs/plan.md` ("Finished steps" and "Batch-end checks") and on each feature page in `docs/features/`.
   All 755 tests passing (726 passed, 0 failed, 29 skipped); all Step 52, Studio, and GitHub download
   hand checks recorded.
+- **Step 53 built (Smooth folding, `v2.2` part 1):** added optional C² compact cubic smooth mirror
+  creases (`Fractal.foldSmoothness`, default `0`, curved `0…0.6` bar chosen on `RangeSheets`, typed
+  `0…2`, placed in Shape → Fractal and `Reset Fractal`), gated by `FunctionConstantSmoothFolds`
+  (sixth function constant; avoiding a 5.5–35 % uniform-branch slowdown and keeping `0` bit-identical), with exact `k/3` per-plane bounding-ball margin
+  (`BoundingBallTests`), zero ray-marching overshoots (`SafeDistanceTests`), smooth Mixer/Timeline
+  blending, `SettingName`, `Mutation`, built-in presets, `SmoothFoldingTests`, and
+  `docs/images/feature-shape-smooth-folding.jpg` (`docs/features/shape.md`, `docs/math.md`).
 - **Next (owner, 2026-12-18, `docs/plan.md`):**
-  - **`v2.2` creative arc:** Step 53 (**Smooth folding**) → Step 54 (**Geode cutout: Slice & Sphere Cut**) → Step 55 (**4D KIFS slice animations**).
+  - **`v2.2` creative arc:** Step 54 (**Geode cutout: Slice & Sphere Cut**) → Step 55 (**4D KIFS slice animations**).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
 - **Hand checks waiting:** `docs/hand-checks.md` holds only the optional low-disk-space video export
@@ -126,7 +133,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **No sample may carry on more light than a white surface would** (`GlossTests`, `FurnaceTests`):
   a new material layer splits the light of one sampled facet, as the clear coat does (`coatAt()`,
   step 32); it doesn't add a lobe on top (`docs/features/surface.md`, Decisions).
-- **Function constants** only with a measured speed reason; five today (`docs/how-it-works.md`).
+- **Function constants** only with a measured speed reason; six today (`docs/how-it-works.md`).
 - **A new fold that stretches space unevenly** (like the sphere fold) multiplies the running
   `stretch` in `iterate()` and gets a case in `SafeDistanceTests`; one read under its own constant
   goes in `PipelineKey` like `boxAndSphereFolds` (`docs/features/shape.md`, Decisions).

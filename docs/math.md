@@ -23,6 +23,20 @@ Folding through the planes once lands the point in the wedge for the octahedral 
 but not for the icosahedral mirrors, two of which meet at 36°. `foldPasses` repeats the run through the planes,
 stopping early once a pass mirrors nothing (see "Symmetry").
 
+**Smooth folding.** When `foldSmoothness` k > 0 (step 53), the hard mirror `|d|` (where `d = p·n − offset`)
+is replaced inside `|d| < k` by a C² compact cubic fillet:
+
+    u = max(1 − |d|/k, 0)
+    p ← p + ((k/3)·u³ − 2·min(0, d))·n
+
+For `|d| ≥ k` this is the exact hard mirror (and leaves `d ≥ k` untouched, so multi-pass early exit
+stays exact). Inside `|d| < k`, the signed distance becomes `d' = |d| + (k/3)·(1 − |d|/k)³`, whose
+first derivative `dd'/d|d| = 1 − (1 − |d|/k)²` lies in `[0, 1]` everywhere and vanishes at `d = 0`,
+while its second derivative is continuous at both `d = 0` and `|d| = k`. Because `|dd'/dd| ≤ 1`
+everywhere, smooth folding is strictly contractive: the distance estimate never overshoots and needs
+no step-size reduction. Each plane shifts a point by at most `k/3` relative to the hard mirror, so
+`boundingRadius()` adds `k/3` per plane per fold pass.
+
 ## Symmetry
 
 The Platonic solids have three mirror symmetries. Each one's mirrors cut the sphere into identical
@@ -133,7 +147,7 @@ the same reason. Example: a cylinder of radius 1.4, thickness 0.14 with a cut of
 
 The marcher only looks inside a ball of radius R around the shape's middle: the origin in the fractal's own space (Placement moves the ball and scales it by its size). Rotations and origin folds keep |p|; a fold plane at negative offset d < 0 can pull a point closer to the origin by at most 2|d| per fold pass (a positive offset only ever pushes points outward);
 the shifts in one iteration move it by at most T = |t₁| + |t_m| (Fold twice only) + |t₂| + 2√3·L (Box
-fold only: it pulls each coordinate in by at most 2L) + (passes × ∑ 2·max(0, −dⱼ), doubled with Fold twice); the sphere fold only ever pushes points outward, so
+fold only: it pulls each coordinate in by at most 2L) + (passes × (∑ 2·max(0, −dⱼ) + planes × k/3 when Smoothness k > 0), doubled with Fold twice); the sphere fold only ever pushes points outward, so
 it adds nothing; scaling gives
 |s·q − (s−1)c| ≥ s|q| − (s−1)|c|. So one iteration takes radius r to at least s(r − T) − (s−1)|c|.
 

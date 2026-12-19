@@ -80,7 +80,7 @@ close button while there are unsaved changes.
 
 | Command | Key | What it does |
 |---|---|---|
-| New Scene | ⌘N | Reset the entire workspace (scene, camera, mixer, timeline, pins, and transient modes like Move/Solo/debug view) back to a clean Untitled default scene without closing the window. Asks to save unsaved changes first; Undo still steps back if pressed by mistake. |
+| New Scene | ⌘N | Reset the workspace (scene, camera, mixer, timeline, and transient modes like Move/Solo/debug view) back to a clean Untitled default scene without closing the window, keeping session pins saved (and collapsing the Pins strip). Asks to save unsaved changes first; Undo still steps back if pressed by mistake. |
 | Open… | ⌘O | Open a `.foldscape` scene (or an older `.json` one), or a PNG or HEIC final render made by Foldscape (its scene is inside). Asks to save unsaved changes first. A render's scene loads like a preset: it replaces A (or, with a timeline, goes where an edit at the cursor goes), keeps B and the timeline, and Save then asks where to save. |
 | Open Recent | | Recent scenes; Clear Menu empties the list. |
 | (in Finder or the Dock) | | Double-clicking a `.foldscape` file, dropping one on the Dock icon or picking one from the Dock's recent list opens it in the window, after "Save changes?". |
@@ -94,8 +94,9 @@ close button while there are unsaved changes.
 
 Undo and Redo, with the name of what they undo ("Undo Change Scale"). One drag, one typed value,
 one click, one Reset, one preset or one Open is one undo step. The camera is never undone: not its
-moves in the picture, its rows in the Camera tab, or its Reset. The exception is a camera change
-that adds a Camera key on the timeline: Undo takes it back with the key.
+moves in the picture, its rows in the Camera tab, or its Reset. The exceptions are a camera change
+that adds a Camera key on the timeline (Undo takes it back with the key) and a Mutate Shape or
+Pick Shape Variation fallback that moved the camera (Undo restores shape and camera together).
 While a number box is being typed in, Undo steps back through the typing instead.
 
 ### Presets
@@ -350,6 +351,7 @@ movie again to make it).
 | Quit while a movie is being made | **Keep Making Movie**, Quit Now |
 | Quit when the last final render's file couldn't be written | **Cancel** (then save it from the strip), Quit Without Saving |
 | Launch after a crash, when unsaved changes were backed up | **Restore**, Don't Restore |
+| Save as Preset… under an existing user preset's name | **Cancel**, Replace |
 | Delete a user preset under Your Presets | **Move to Trash**, Cancel |
 
 The bold choice is the default (Return).

@@ -70,10 +70,13 @@ extension AppState {
             }
 
         case .capture(let path):
+            let url = URL(fileURLWithPath: path)
+            guard url.pathExtension.lowercased() == "png" else {
+                throw ControlError("capture path must end with .png")
+            }
             guard let captureViewport else {
                 throw ControlError("viewport is not ready")
             }
-            let url = URL(fileURLWithPath: path)
             do {
                 let size = try await captureViewport(url)
                 return "ok \(size.x)x\(size.y) \(url.path)"
@@ -110,6 +113,9 @@ extension AppState {
 
         case .save(let path):
             let url = URL(fileURLWithPath: path)
+            guard url.pathExtension.lowercased() == "foldscape" else {
+                throw ControlError("save path must end with .foldscape")
+            }
             do {
                 try writeFile(to: url)
                 return "ok \(url.path)"
@@ -155,7 +161,7 @@ extension AppState {
         case .mutate(let scope, let strength):
             let beforeScene = scene
             let previousTask = shapeMutationTask
-            mutate(scope, strength: strength)
+            mutate(scope, strength: strength, beepOnFailure: false)
             if let task = shapeMutationTask, task != previousTask {
                 await task.value
                 if scene == beforeScene {

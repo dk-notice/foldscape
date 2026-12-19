@@ -15,7 +15,8 @@ extension AppState {
     /// When the renderer's GPU probe is wired, re-rolls candidates that engulf the camera (red),
     /// vanish at Retina detail, or extinguish the rendered frame to near-black (falling back to
     /// `getOut` / `frameShape` on Shape only as a last resort).
-    func mutate(_ scope: Mutation.Scope, strength: Mutation.Strength? = nil, seed: UInt64? = nil) {
+    func mutate(_ scope: Mutation.Scope, strength: Mutation.Strength? = nil, seed: UInt64? = nil,
+                beepOnFailure: Bool = true) {
         // Pause first so `scene` reads the frame currently shown on screen rather than the old cursor.
         pause()
         let strength = strength ?? mutationStrength
@@ -35,9 +36,8 @@ extension AppState {
             let baseTime = currentTime
             let baseFile = fileURL
             shapeMutationTask = Task {
-                guard let safe = await resolver(), !Task.isCancelled else {
-                    return
-                }
+                let safe = await resolver()
+                guard !Task.isCancelled else { return }
                 guard !isPlaying, !isEditingDrag, fileURL == baseFile,
                       Timeline.isSameMoment(currentTime, baseTime) else { return }
                 switch scope {
@@ -48,6 +48,10 @@ extension AppState {
                     guard scene.material == base.material, scene.fractal == base.fractal else { return }
                 case .light:
                     guard scene.lighting == base.lighting, scene.fractal == base.fractal else { return }
+                }
+                guard let safe else {
+                    if beepOnFailure { onBeep() }
+                    return
                 }
                 applyMutatedScene(safe, scope: scope, actionName: scope.actionName)
             }
@@ -87,12 +91,23 @@ extension AppState {
         }
         guard edited != scene else { return }
         let movesCamera = edited.camera != scene.camera
+        let next = document.editing(edited, at: currentTime)
+        let existingCameraKeyID: UUID? = {
+            guard movesCamera else { return nil }
+            let oldKeys = document.timeline.track(.camera).keys
+            let newKeys = next.timeline.track(.camera).keys
+            guard newKeys.count == oldKeys.count else { return nil }
+            return oldKeys.first { old in
+                newKeys.contains { $0.id == old.id && $0.scene.camera != old.scene.camera }
+            }?.id
+        }()
+        let needsCameraUndo = movesCamera
+            && (document.timeline.track(.camera).keys.isEmpty || existingCameraKeyID != nil)
+        if movesCamera { movingCamera = nil }
         inUndoGroup {
-            applyDocument(document.editing(edited, at: currentTime), actionName: actionName)
-            if movesCamera {
-                // `document.editing` already created any needed Camera key inside the single undo
-                // step above, so writing `scene.camera` updates the live view without a second undo.
-                self.scene.camera = edited.camera
+            applyDocument(next, actionName: actionName)
+            if needsCameraUndo {
+                setMutatedCamera(edited.camera, cameraKeyID: existingCameraKeyID, actionName: actionName)
             }
         }
     }

@@ -114,8 +114,11 @@ struct MutationTests {
         let raw = Mutation.variations(of: base, scope: .shape, strength: .wild, baseSeed: 1)
         try #require(await renderer.isCameraInside(scene: raw[6]) == true)
 
-        let safe = try #require(await renderer.safeShapeVariations(of: base, strength: .wild, baseSeed: 1, count: 8))
-        #expect(safe.count == 8)
+        let safeSlots = try #require(await renderer.safeShapeVariations(of: base, strength: .wild, baseSeed: 1, count: 8))
+        #expect(safeSlots.count == 8)
+        let safe = try safeSlots.enumerated().map { index, tile in
+            try #require(tile, "slot \(index) unexpectedly returned nil")
+        }
         for i in 0..<safe.count {
             let probe = await renderer.probePicture(scene: safe[i], camera: safe[i].camera, width: 16, height: 12)
             #expect(probe.startedInside == false, "slot \(i) landed inside fractal")
@@ -155,6 +158,11 @@ struct MutationTests {
 
         undo.undo()
         #expect(state.scene.fractal == trapped.fractal)
+        #expect(state.scene.camera == trapped.camera)
+
+        undo.redo()
+        #expect(state.scene.fractal == safe.fractal)
+        #expect(state.scene.camera == safe.camera)
     }
 
     /// Inspector "Mutate Shape" uses the same safe-shape resolver when wired by `MetalViewport`,
@@ -219,6 +227,7 @@ struct MutationTests {
         state.addKey()
         state.currentTime = 1
 
+        let beforeFallbackCamera = state.scene.camera
         var fallbackVariant = state.scene
         fallbackVariant.fractal.scale = 1.9
         fallbackVariant.camera.distance = 8.0
@@ -230,9 +239,27 @@ struct MutationTests {
 
         undo.undo()
         #expect(state.scene.fractal.scale != 1.9)
+        #expect(state.scene.camera == beforeFallbackCamera)
         undo.redo()
         #expect(state.scene.fractal.scale == 1.9)
+        #expect(state.scene.camera.distance == 8.0)
         #expect(undo.undoActionName == "Pick Shape Variation")
+
+        // Also when parked directly on an existing Camera key, Undo/Redo restores and reapplies its camera.
+        state.currentTime = 2
+        let keyCameraBefore = state.scene.camera
+        var keyFallback = state.scene
+        keyFallback.fractal.scale = 2.6
+        keyFallback.camera.distance = 9.5
+        undo.asOneEvent { state.applyVariation(keyFallback, scope: .shape) }
+        #expect(state.scene.fractal.scale == 2.6)
+        #expect(state.scene.camera.distance == 9.5)
+        undo.undo()
+        #expect(state.scene.fractal.scale == 2.2)
+        #expect(state.scene.camera == keyCameraBefore)
+        undo.redo()
+        #expect(state.scene.fractal.scale == 2.6)
+        #expect(state.scene.camera.distance == 9.5)
 
         // Starting a slider drag while `mutate(.shape)` is awaiting cancels the probe.
         let beforeScale = state.scene.fractal.scale
@@ -341,11 +368,14 @@ struct MutationTests {
         darkSky.lighting.sunElevation = 25
         darkSky.lighting.sunBrightness = 3.5
 
-        // Find a raw Wild light seed that swings the sun behind the box and turns the frame dark.
+        let floor = await renderer.brightnessFloor(for: darkSky)
+        try #require(floor.isActive)
+
+        // Find a raw Wild light seed that swings the sun behind the box and fails the brightness floor.
         var darkSeed: UInt64?
         for seed: UInt64 in 1...64 {
             let raw = Mutation.apply(.light, strength: .wild, to: darkSky, seed: seed)
-            if let b = await renderer.probeShadedBrightness(scene: raw), b.litPixels < 4 {
+            if let b = await renderer.probeShadedBrightness(scene: raw), floor.passes(b) == false {
                 darkSeed = seed
                 break
             }
@@ -356,16 +386,16 @@ struct MutationTests {
             await renderer.safeMutation(scope: .light, of: darkSky, strength: .wild, seed: failingSeed)
         )
         let safeBrightness = try #require(await renderer.probeShadedBrightness(scene: safe))
-        #expect(safeBrightness.litPixels >= 4)
-        #expect(safeBrightness.meanLuma >= 0.01)
+        #expect(floor.passes(safeBrightness))
 
         let grid = try #require(
             await renderer.safeVariations(scope: .light, of: darkSky, strength: .wild, baseSeed: failingSeed, count: 8)
         )
         #expect(grid.count == 8)
-        for (index, tile) in grid.enumerated() {
+        for (index, slot) in grid.enumerated() {
+            let tile = try #require(slot, "light variation \(index) unexpectedly returned nil")
             let b = try #require(await renderer.probeShadedBrightness(scene: tile))
-            #expect(b.litPixels >= 4, "light variation \(index) went dark (\(b.litPixels) lit pixels)")
+            #expect(floor.passes(b), "light variation \(index) failed floor (\(b.litPixels) lit, luma \(b.meanLuma))")
         }
 
         // Verify wired `AppState.mutate(.light)` and `.surface` use `resolveMutation` in one undo step.
@@ -380,7 +410,7 @@ struct MutationTests {
         await state.shapeMutationTask?.value
         #expect(state.scene.lighting != darkSky.lighting)
         let appliedBrightness = try #require(await renderer.probeShadedBrightness(scene: state.scene))
-        #expect(appliedBrightness.litPixels >= 4)
+        #expect(floor.passes(appliedBrightness))
         #expect(undo.undoActionName == "Mutate Light")
         undo.undo()
         #expect(state.scene.lighting == darkSky.lighting)
@@ -389,7 +419,7 @@ struct MutationTests {
         await state.shapeMutationTask?.value
         #expect(state.scene.material != darkSky.material)
         let surfaceBrightness = try #require(await renderer.probeShadedBrightness(scene: state.scene))
-        #expect(surfaceBrightness.litPixels >= 4)
+        #expect(floor.passes(surfaceBrightness))
         #expect(undo.undoActionName == "Mutate Surface")
         undo.undo()
         #expect(state.scene.material == darkSky.material)
@@ -413,8 +443,8 @@ struct MutationTests {
         #expect(await renderer.isCameraInside(scene: shallowDoF) == true)
     }
 
-    /// Even when a base scene has almost no reachable solid and fallback slots trigger,
-    /// `safeShapeVariations` never emits an unprobed `startedInside` (red) tile.
+    /// When a base scene has no reachable solid, `safeShapeVariations` leaves failed slots as `nil`
+    /// (never emitting an unprobed `startedInside` tile, duplicate, or unchanged `base`).
     @MainActor
     @Test func safeShapeVariationsNeverEmitsStartedInsideFallback() async throws {
         let renderer = ReferenceImageTests.renderer
@@ -428,8 +458,101 @@ struct MutationTests {
             await renderer.safeShapeVariations(of: empty, strength: .wild, baseSeed: 7, count: 8)
         )
         #expect(tiles.count == 8)
-        for (index, tile) in tiles.enumerated() {
-            #expect(await renderer.isCameraInside(scene: tile) == false, "fallback slot \(index) landed inside")
+        #expect(tiles.allSatisfy { $0 == nil })
+    }
+
+    /// Item 5(b): `safeVariations` leaves failed Light/Surface slots as `nil` rather than filling
+    /// them with duplicates or the unchanged base scene.
+    @MainActor
+    @Test func safeLookVariationsLeavesFailedSlotsNil() async throws {
+        let renderer = ReferenceImageTests.renderer
+        let base = SceneModel()
+        let impossibleFloor = Renderer.BrightnessFloor(minLitPixels: 192, minMeanLuma: 0.99)
+        let slots = try #require(
+            await renderer.safeVariations(
+                scope: .light, of: base, strength: .wild, baseSeed: 9, count: 4,
+                brightnessFloorOverride: impossibleFloor
+            )
+        )
+        #expect(slots.count == 4)
+        #expect(slots.allSatisfy { $0 == nil })
+    }
+
+    /// Item 4: `safeLookMutation` must return nil when no candidate meets `brightnessFloor`,
+    /// rather than falling back to a sub-floor candidate just because it has >= 4 lit pixels.
+    @MainActor
+    @Test func safeLookMutationReturnsNilWhenNoCandidateMeetsBrightnessFloor() async {
+        let renderer = ReferenceImageTests.renderer
+        let base = SceneModel()
+        let impossibleFloor = Renderer.BrightnessFloor(minLitPixels: 192, minMeanLuma: 0.99)
+        let result = await renderer.safeLookMutation(
+            scope: .light, of: base, strength: .wild, seed: 7, brightnessFloor: impossibleFloor
+        )
+        #expect(result == nil)
+    }
+
+    /// Item 5(a): a nil GPU probe is unverified and must reject the candidate across
+    /// `safeLookMutation`, `probeShapeCandidate`, and `isCameraInside`.
+    @MainActor
+    @Test func nilProbesAreRejectedAsUnverified() async {
+        let renderer = ReferenceImageTests.renderer
+        let base = SceneModel()
+
+        let lookResult = await renderer.safeLookMutation(
+            scope: .light, of: base, strength: .gentle, seed: 3,
+            brightnessFloor: .recovery,
+            brightnessProbe: { _ in nil }
+        )
+        #expect(lookResult == nil)
+
+        let shapeState = await renderer.probeShapeCandidate(
+            scene: base, minHits: 4, brightnessFloor: .recovery,
+            brightnessProbe: { _ in nil }
+        )
+        #expect(shapeState == .notVisible)
+
+        let insideResult = await renderer.isCameraInside(scene: base, distanceProbe: { _, _ in nil })
+        #expect(insideResult == true)
+
+        var dofScene = base
+        dofScene.lens.aperture = 0.05
+        let dofShapeState = await renderer.probeShapeCandidate(
+            scene: dofScene, minHits: 4, brightnessFloor: .none,
+            distanceProbe: { _, _ in nil }
+        )
+        #expect(dofShapeState == .notVisible)
+    }
+
+    /// Item 6: when a mutation resolver returns nil without cancellation, `mutate` beeps;
+    /// when cancelled mid-flight, it stays silent.
+    @MainActor
+    @Test func mutateBeepsWhenResolverFindsNothingAndStaysSilentOnCancel() async {
+        let state = AppState.forTests()
+        var beeps = 0
+        state.onBeep = { beeps += 1 }
+        state.resolveMutation = { _, _, _, _ in nil }
+
+        state.mutate(.light, strength: .wild, seed: 11)
+        await state.shapeMutationTask?.value
+        #expect(beeps == 1)
+
+        state.resolveMutation = { _, _, _, _ in
+            await Task.yield()
+            return nil
         }
+        state.mutate(.shape, strength: .wild, seed: 12)
+        state.cancelShapeMutation()
+        await state.shapeMutationTask?.value
+        #expect(beeps == 1)
+
+        // Moving on (e.g. orbiting the camera while a shape probe is in flight) also stays silent.
+        state.resolveMutation = { _, _, _, _ in
+            await Task.yield()
+            return nil
+        }
+        state.mutate(.shape, strength: .wild, seed: 13)
+        state.scene.camera.yaw += 15
+        await state.shapeMutationTask?.value
+        #expect(beeps == 1)
     }
 }

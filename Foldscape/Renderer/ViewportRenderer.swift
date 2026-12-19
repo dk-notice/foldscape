@@ -510,8 +510,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         sampleWaiters = remaining
     }
 
-    private func currentInputs(for view: MTKView) -> Inputs {
-        var scene = sceneSnapshot()
+    private func currentInputs(for view: MTKView, scene: SceneModel? = nil) -> Inputs {
+        var scene = scene ?? sceneSnapshot()
         scene.post = scene.post.forSamples
         return Inputs(scene: scene, debugView: debugViewSnapshot(), denoise: denoiseSnapshot(),
                       width: Int(view.drawableSize.width), height: Int(view.drawableSize.height))
@@ -525,10 +525,18 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
 
     /// Runs the viewport's present pass once on demand into a shared 8-bit sRGB texture and writes
     /// a standard-range PNG of what is currently on screen (including debug views, denoised blend,
-    /// and post-processing). Needs no Screen Recording permission and works while occluded.
+    /// and post-processing). Needs no Screen Recording permission and excludes overlapping windows,
+    /// but requires the viewport to have drawn the current scene.
     func captureViewport(to url: URL) async throws -> SIMD2<Int> {
+        guard let view else {
+            throw ControlFailure("viewport is not ready")
+        }
         guard let presented = lastPresented, let inputs = lastInputs else {
             throw ControlFailure("no frame drawn yet")
+        }
+        let scene = sceneSnapshot()
+        guard inputs == currentInputs(for: view, scene: scene) else {
+            throw ControlFailure("viewport hasn't drawn the current scene yet")
         }
         let folder = url.deletingLastPathComponent()
         var isDir: ObjCBool = false
@@ -541,7 +549,6 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
               let commandBuffer = renderer.commandQueue.makeCommandBuffer() else {
             throw ControlFailure("couldn't allocate capture texture")
         }
-        let scene = sceneSnapshot()
         renderer.encodePresent(from: presented.accumulation, sampleCount: presented.sampleCount,
                                into: output, on: commandBuffer, debugView: presented.debugView,
                                post: scene.post, headroom: 1, denoised: presented.denoised,

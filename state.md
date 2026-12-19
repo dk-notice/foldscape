@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (Roadmap rewritten in `docs/plan.md` into Batches A–C, Steps 56–64; skip per-batch version bumps/releases; template at `4af11a6`; next: fixes from the 2026-12-19 fresh-eyes review, Steps 53–55 batch-end checks, then Batch A Step 56)
+Updated: 2026-12-19 (2026-12-19 fresh-eyes review Batch 1 fixed, items 1–8 + lower-priority items logged; next: review Batches 2–4, Steps 53–55 batch-end checks, then Batch A Step 56)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -35,18 +35,13 @@ The `v2.2` batch (earlier batches: `docs/finished.md`; the last release is `v2.1
   batch-end checks (no public `v2.2` release), then Batch A (Step 56: Viewport navigation, timeline
   camera path & camera slots), Batch B (3D color, materials & look), and Batch C (Tactile instrument
   UI & play).
-- **Fresh-eyes review of `e654637..81c8533`** (Claude, read-only, 2026-12-19; full `scripts/test.sh`
-  pass, 792 tests): no crash, data-corruption or security fault; about 26 smaller findings
-  (preset overwrite, camera not undone after a Mutate fallback, Mutate reporting success after
-  giving up, new tests for Steps 53–55 that check less than their names say). They were handed to
-  the owner as a four-batch fix prompt for Antigravity and are **not yet logged** in
-  `docs/bugs.md`, `docs/tweaks.md` or `docs/finished.md`: the session that fixes them does that.
+- **Fresh-eyes review of `e654637..81c8533`** (Claude, read-only, 2026-12-19): Batch 1 (items 1–8: preset overwrite guard, camera fallback undo/redo, New Scene keeping session pins while collapsing the strip [recommended, owner OK'd, 2026-12-19], strict brightness floor, nil-probe rejection & empty failed variation tiles, Mutate failure beep, stale viewport capture guard, control `.foldscape`/`.png` extension checks) fixed, and the 11 lower-priority items logged in `docs/bugs.md` and `docs/tweaks.md`. Batches 2–4 remain.
 - **Steps end with `python3 scripts/land.py`** since the template update of 2026-12-19
   (`/next-step`, step 5).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` holds only the optional low-disk-space video export
-  check.
+- **Hand checks waiting:** `docs/hand-checks.md` holds the Batch 1 duplicate-preset alert and
+  empty-variation/beep checks, plus the optional low-disk-space video export check.
 
 ## Where things are
 

@@ -326,6 +326,15 @@ nonisolated struct Timeline: Equatable {
         }
     }
 
+    /// Replaces the camera stored in the Camera key with `id`, returning its previous camera if found.
+    mutating func setCamera(_ camera: OrbitCamera, ofKeyID id: UUID) -> OrbitCamera? {
+        let c = Self.place(of: .camera)
+        guard let index = tracks[c].keys.firstIndex(where: { $0.id == id }) else { return nil }
+        let previous = tracks[c].keys[index].scene.camera
+        tracks[c].keys[index].scene.camera = camera
+        return previous
+    }
+
     /// The settings of `live` in the tracks with no keys (every other setting at its default):
     /// the part of the live scene this timeline shows.
     func untracked(_ live: SceneModel) -> SceneModel {

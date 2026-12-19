@@ -15,8 +15,9 @@ struct StudioVaryView: View {
     ]
 
     /// Safe variations resolved asynchronously through the GPU probes so no tile starts inside the
-    /// fractal (red), thins out into nothing at Retina detail, or renders pitch black.
-    @State private var resolvedVariants: [SceneModel]?
+    /// fractal (red), thins out into nothing at Retina detail, or renders pitch black. Failed slots
+    /// stay `nil` and render as empty, non-clickable tiles.
+    @State private var resolvedVariants: [SceneModel?]?
     @State private var resolvedKey: VariationsKey?
     /// Snapshot of `state.scene` captured when an Inspector slider drag starts, keeping all nine
     /// tiles steady across Shape, Surface, and Light scopes until the drag finishes.
@@ -52,9 +53,10 @@ struct StudioVaryView: View {
                 isEditingDrag: state.isEditingDrag
             )
             : nil
-        let variants: [SceneModel]? = {
+        let variants: [SceneModel?]? = {
             guard let key else {
                 return Mutation.variations(of: base, scope: scope, strength: strength, baseSeed: seed, count: 8)
+                    .map(Optional.some)
             }
             if resolvedKey == key {
                 return resolvedVariants
@@ -77,7 +79,11 @@ struct StudioVaryView: View {
                     } else {
                         let variantIndex = slot < 4 ? slot : slot - 1
                         if let variants, variantIndex < variants.count {
-                            variantTile(variants[variantIndex], number: variantIndex + 1)
+                            if let variant = variants[variantIndex] {
+                                variantTile(variant, number: variantIndex + 1)
+                            } else {
+                                emptyVariantTile
+                            }
                         } else {
                             resolvingTile
                         }
@@ -101,7 +107,7 @@ struct StudioVaryView: View {
                 try? await Task.sleep(for: .milliseconds(200))
                 guard !Task.isCancelled else { return }
             }
-            let resolved: [SceneModel]?
+            let resolved: [SceneModel?]?
             if key.scope == .shape, let resolveShape = state.resolveShapeVariations {
                 resolved = await resolveShape(key.scene, key.strength, key.seed, 8)
             } else if let resolveAll = state.resolveVariations {
@@ -206,6 +212,19 @@ struct StudioVaryView: View {
             RoundedRectangle(cornerRadius: 6)
                 .strokeBorder(.primary.opacity(0.14), lineWidth: 1)
         )
+    }
+
+    private var emptyVariantTile: some View {
+        Rectangle()
+            .fill(.primary.opacity(0.04))
+            .aspectRatio(CGFloat(tileSize.x) / CGFloat(max(tileSize.y, 1)), contentMode: .fit)
+            .clipShape(.rect(cornerRadius: 6))
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(.primary.opacity(0.1), lineWidth: 1)
+            )
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private func centerTile(_ scene: SceneModel) -> some View {

@@ -46,9 +46,25 @@ struct PresetsMenu: Commands {
         alert.addButton(withTitle: "Cancel")
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let clamped = scene.clamped()
         do {
-            try state.presetLibrary.saveUserPreset(scene.clamped(), named: field.stringValue)
+            try state.presetLibrary.saveUserPreset(clamped, named: field.stringValue)
             state.reloadPresets()
+        } catch PresetLibrary.LibraryError.alreadyExists(let existingName) {
+            let confirm = NSAlert()
+            confirm.alertStyle = .warning
+            confirm.messageText = "Replace “\(existingName)”?"
+            confirm.informativeText = "A preset named “\(existingName)” already exists. Replacing it overwrites the saved preset."
+            confirm.addButton(withTitle: "Cancel")
+            confirm.addButton(withTitle: "Replace")
+            confirm.buttons[1].hasDestructiveAction = true
+            guard confirm.runModal() == .alertSecondButtonReturn else { return }
+            do {
+                try state.presetLibrary.saveUserPreset(clamped, named: field.stringValue, replace: true)
+                state.reloadPresets()
+            } catch {
+                FileMenu.showError("Couldn't save the preset.", error)
+            }
         } catch {
             FileMenu.showError("Couldn't save the preset.", error)
         }

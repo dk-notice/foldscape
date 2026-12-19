@@ -92,11 +92,13 @@ final class AppState {
     /// brightness passes across Shape, Surface, and Light scopes. Set by `MetalViewport`, which
     /// holds the renderer; the shape-only hooks remain available for targeted tests.
     @ObservationIgnored var resolveMutation: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64) async -> SceneModel?)?
-    @ObservationIgnored var resolveVariations: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64, Int) async -> [SceneModel]?)?
+    @ObservationIgnored var resolveVariations: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64, Int) async -> [SceneModel?]?)?
     @ObservationIgnored var resolveShapeMutation: ((SceneModel, Mutation.Strength, UInt64) async -> SceneModel?)?
-    @ObservationIgnored var resolveShapeVariations: ((SceneModel, Mutation.Strength, UInt64, Int) async -> [SceneModel]?)?
+    @ObservationIgnored var resolveShapeVariations: ((SceneModel, Mutation.Strength, UInt64, Int) async -> [SceneModel?]?)?
     /// Tracks an in-flight async `mutate(...)` probe so rapid clicks cancel stale work.
     @ObservationIgnored var shapeMutationTask: Task<Void, Never>?
+    /// Plays the system alert beep when an interactive action finds nothing to do (override in tests).
+    @ObservationIgnored var onBeep: () -> Void = { NSSound.beep() }
     /// Flips to `true` once when `MetalViewport` wires `renderThumbnail` and safe mutation/variation
     /// probes, so any view mounted earlier retries cleanly instead of waiting forever.
     var isThumbnailRendererReady = false
@@ -769,6 +771,29 @@ final class AppState {
     /// new brings its own.
     func applyDocument(_ changed: SceneDocument, actionName: String) {
         set(changed, actionName: actionName)
+    }
+
+    /// Sets the live camera (when `cameraKeyID` is nil) or an existing Camera key's camera inside
+    /// an open undo group, registering the previous camera so Undo restores both shape and camera
+    /// together and Redo reapplies both (used when a shape mutation fallback moves the camera).
+    func setMutatedCamera(_ camera: OrbitCamera, cameraKeyID: UUID?, actionName: String) {
+        movingCamera = nil
+        let previous: OrbitCamera
+        if let cameraKeyID {
+            var nextTimeline = timeline
+            guard let old = nextTimeline.setCamera(camera, ofKeyID: cameraKeyID), old != camera else { return }
+            previous = old
+            timeline = nextTimeline
+        } else {
+            previous = liveScene.camera
+            guard previous != camera else { return }
+            liveScene.camera = camera
+        }
+        guard let undoManager, undoManager.groupingLevel > 0 else { return }
+        undoManager.registerUndo(withTarget: self) { state in
+            state.setMutatedCamera(previous, cameraKeyID: cameraKeyID, actionName: actionName)
+        }
+        undoManager.setActionName(actionName)
     }
 
     private func set(_ changed: SceneDocument, actionName: String) {

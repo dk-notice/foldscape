@@ -9,11 +9,13 @@ import simd
 /// the shape alone: the ground (step 24b) is switched off for them.
 extension Renderer {
     /// What a probe picture saw: the surface points it hit, whether any hit lies on the picture's
-    /// border (so the shape may go on past it), and whether the camera was inside the shape.
+    /// border (so the shape may go on past it), whether the camera was inside the shape, and
+    /// whether the GPU probe itself failed.
     struct ProbePicture {
         var hits: [SIMD3<Double>] = []
         var touchesEdge = false
         var startedInside = false
+        var probeFailed = false
     }
 
     /// Probes `width` × `height` pixels through `camera`'s pinhole, one ray through each pixel's centre.
@@ -26,7 +28,7 @@ extension Renderer {
         uniforms.lensRadius = 0
         guard let distances = await probe(scene: scene, camera: uniforms, width: width, height: height,
                                           detailHeight: detailHeight) else {
-            return ProbePicture()
+            return ProbePicture(probeFailed: true)
         }
         var picture = ProbePicture()
         let origin = camera.position
@@ -135,20 +137,29 @@ extension Renderer {
     }
 
     /// True when `scene.camera.position` (or the rim of its thin lens when depth of field is active)
-    /// starts inside the fractal solid, which would render `insideColour` red. Uses a 1×1
-    /// `.focusProbe` (ground off, pinhole) so it matches the marcher exactly in well under a millisecond.
-    func isCameraInside(scene: SceneModel) async -> Bool {
-        await ensurePipeline(for: scene.fractal)
+    /// starts inside the fractal solid, which would render `insideColour` red, or when the probe
+    /// fails and cannot verify the camera is outside. Uses a 1×1 `.focusProbe` (ground off, pinhole)
+    /// so it matches the marcher exactly in well under a millisecond.
+    func isCameraInside(scene: SceneModel,
+                        distanceProbe: ((SceneModel, CameraUniforms) async -> [Float]?)? = nil) async -> Bool {
+        if distanceProbe == nil { await ensurePipeline(for: scene.fractal) }
         var uniforms = CameraUniforms(scene.camera, lens: scene.lens, aspect: 1)
         uniforms.lensRadius = 0
-        if await probeStartedInside(scene: scene, camera: uniforms) { return true }
-        return await isLensRimInside(scene: scene)
+        guard let centerInside = await probeStartedInside(scene: scene, camera: uniforms, distanceProbe: distanceProbe) else {
+            return true
+        }
+        if centerInside { return true }
+        guard let rimInside = await isLensRimInside(scene: scene, distanceProbe: distanceProbe) else {
+            return true
+        }
+        return rimInside
     }
 
     /// True when depth of field is active and any sampled point on the camera's thin-lens disc
     /// (8 rim points + 4 mid-disc diagonal points) starts inside the fractal solid, which would
-    /// tint blurred pixels `insideColour` red.
-    private func isLensRimInside(scene: SceneModel) async -> Bool {
+    /// tint blurred pixels `insideColour` red. Returns `nil` if any probe failed.
+    private func isLensRimInside(scene: SceneModel,
+                                 distanceProbe: ((SceneModel, CameraUniforms) async -> [Float]?)? = nil) async -> Bool? {
         var uniforms = CameraUniforms(scene.camera, lens: scene.lens, aspect: 1)
         let lensRadius = uniforms.lensRadius
         guard lensRadius > 0 else { return false }
@@ -165,7 +176,10 @@ extension Renderer {
         ]
         for offset in offsets {
             uniforms.position = origin + offset
-            if await probeStartedInside(scene: scene, camera: uniforms) { return true }
+            guard let inside = await probeStartedInside(scene: scene, camera: uniforms, distanceProbe: distanceProbe) else {
+                return nil
+            }
+            if inside { return true }
         }
         return false
     }
@@ -181,7 +195,7 @@ extension Renderer {
 
     /// Minimum shaded brightness required so a mutation neither extinguishes the scene to pitch
     /// black nor collapses an emissive/lit specimen into an unlit wall.
-    private struct BrightnessFloor {
+    struct BrightnessFloor {
         var minLitPixels: Int
         var minMeanLuma: Double
 
@@ -196,7 +210,7 @@ extension Renderer {
     }
 
     /// Result of probing a candidate shape mutation from the scene's camera.
-    private enum ShapeCandidateState {
+    enum ShapeCandidateState {
         case usable        // camera (and DoF lens disc) outside, fractal clearly visible and lit
         case cameraInside  // camera or DoF lens disc starts inside the solid (would render red)
         case notVisible    // fractal vanished, shifted out of frame, or rendered pitch black
@@ -206,16 +220,26 @@ extension Renderer {
     /// checks the thin-lens disc when depth of field is on, and checks a fast 16 × 12 4-sample shaded
     /// render so shape mutations are rejected when they engulf the camera (red), thin out into nothing
     /// at Retina detail, or drop an unlit wall right in front of the lens (black).
-    private func probeShapeCandidate(scene: SceneModel, minHits: Int,
-                                     brightnessFloor: BrightnessFloor) async -> ShapeCandidateState {
+    func probeShapeCandidate(scene: SceneModel, minHits: Int,
+                             brightnessFloor: BrightnessFloor,
+                             brightnessProbe: ((SceneModel) async -> ShadedBrightness?)? = nil,
+                             distanceProbe: ((SceneModel, CameraUniforms) async -> [Float]?)? = nil) async -> ShapeCandidateState {
         await ensurePipeline(for: scene.fractal)
         let picture = await probePicture(scene: scene, camera: scene.camera, width: 16, height: 12,
                                          detailHeight: ThumbnailRenderer.detailHeight)
+        if picture.probeFailed { return .notVisible }
         if picture.startedInside { return .cameraInside }
-        if await isLensRimInside(scene: scene) { return .cameraInside }
+        switch await isLensRimInside(scene: scene, distanceProbe: distanceProbe) {
+        case true: return .cameraInside
+        case nil: return .notVisible
+        case false: break
+        }
         guard picture.hits.count >= minHits else { return .notVisible }
-        if brightnessFloor.isActive, let brightness = await probeShadedBrightness(scene: scene) {
-            guard brightnessFloor.passes(brightness) else { return .notVisible }
+        if brightnessFloor.isActive {
+            guard let brightness = await (brightnessProbe ?? { await self.probeShadedBrightness(scene: $0) })(scene),
+                  brightnessFloor.passes(brightness) else {
+                return .notVisible
+            }
         }
         return .usable
     }
@@ -231,16 +255,16 @@ extension Renderer {
         if basePicture.startedInside {
             baseInside = true
         } else {
-            baseInside = await isLensRimInside(scene: base)
+            baseInside = (await isLensRimInside(scene: base)) == true
         }
         let floor = await brightnessFloor(for: base, baseInside: baseInside)
         return (minHits, floor, baseInside)
     }
 
-    private func brightnessFloor(for base: SceneModel, baseInside: Bool = false) async -> BrightnessFloor {
+    func brightnessFloor(for base: SceneModel, baseInside: Bool = false) async -> BrightnessFloor {
         if baseInside { return .recovery }
         await ensurePipeline(for: base.fractal)
-        guard let baseBrightness = await probeShadedBrightness(scene: base) else { return .none }
+        guard let baseBrightness = await probeShadedBrightness(scene: base) else { return .recovery }
         // If the user's current view is already pitch black, don't block mutations from recovering it.
         guard baseBrightness.litPixels >= 4 else { return .none }
         return BrightnessFloor(
@@ -265,30 +289,31 @@ extension Renderer {
     }
 
     /// Generates `count` safe variations around `base` for any scope (`Shape`, `Surface`, or `Light`),
-    /// returning nil only if cancelled.
+    /// leaving failed slots as `nil` instead of duplicating another slot or repeating `base`.
+    /// Returns `nil` only if cancelled.
     func safeVariations(scope: Mutation.Scope, of base: SceneModel, strength: Mutation.Strength,
-                        baseSeed: UInt64, count: Int = 8) async -> [SceneModel]? {
+                        baseSeed: UInt64, count: Int = 8,
+                        brightnessFloorOverride: BrightnessFloor? = nil) async -> [SceneModel?]? {
         guard count > 0 else { return [] }
         switch scope {
         case .shape:
             return await safeShapeVariations(of: base, strength: strength, baseSeed: baseSeed, count: count)
         case .surface, .light:
-            let floor = await brightnessFloor(for: base)
-            var results: [SceneModel] = []
-            var firstVerified: SceneModel?
+            let floor: BrightnessFloor
+            if let brightnessFloorOverride {
+                floor = brightnessFloorOverride
+            } else {
+                floor = await brightnessFloor(for: base)
+            }
+            var results: [SceneModel?] = []
             results.reserveCapacity(count)
             for slot in 0..<count {
                 guard !Task.isCancelled else { return nil }
                 let slotSeed = Mutation.variationSeed(baseSeed: baseSeed, slot: slot)
-                if let safe = await safeLookMutation(scope: scope, of: base, strength: strength,
-                                                     seed: slotSeed, brightnessFloor: floor) {
-                    if firstVerified == nil { firstVerified = safe }
-                    results.append(safe)
-                } else {
-                    guard !Task.isCancelled else { return nil }
-                    // Avoid emitting a rejected dark candidate when a lit variant or `base` is available.
-                    results.append(firstVerified ?? base)
-                }
+                let safe = await safeLookMutation(scope: scope, of: base, strength: strength,
+                                                  seed: slotSeed, brightnessFloor: floor)
+                guard !Task.isCancelled else { return nil }
+                results.append(safe)
             }
             return results
         }
@@ -296,28 +321,19 @@ extension Renderer {
 
     /// Re-rolls `.surface` or `.light` mutations if a candidate extinguishes the scene to black
     /// (e.g. swinging the sun behind a dark-sky fractal or dropping elevation below the horizon).
-    private func safeLookMutation(scope: Mutation.Scope, of base: SceneModel, strength: Mutation.Strength,
-                                  seed: UInt64, brightnessFloor: BrightnessFloor) async -> SceneModel? {
+    func safeLookMutation(scope: Mutation.Scope, of base: SceneModel, strength: Mutation.Strength,
+                          seed: UInt64, brightnessFloor: BrightnessFloor,
+                          brightnessProbe: ((SceneModel) async -> ShadedBrightness?)? = nil) async -> SceneModel? {
         let primary = Mutation.apply(scope, strength: strength, to: base, seed: seed)
         guard brightnessFloor.isActive else { return primary }
-        await ensurePipeline(for: base.fractal)
+        if brightnessProbe == nil { await ensurePipeline(for: base.fractal) }
 
         let primaryAttempts = 8
         let gentleFallbackAttempts = strength == .gentle ? 0 : 4
-        var brightest: (scene: SceneModel, brightness: ShadedBrightness)?
 
         func consider(_ candidate: SceneModel) async -> SceneModel? {
-            guard let brightness = await probeShadedBrightness(scene: candidate) else { return candidate }
-            if brightnessFloor.passes(brightness) { return candidate }
-            if let best = brightest {
-                if brightness.litPixels > best.brightness.litPixels
-                    || (brightness.litPixels == best.brightness.litPixels && brightness.meanLuma > best.brightness.meanLuma) {
-                    brightest = (candidate, brightness)
-                }
-            } else {
-                brightest = (candidate, brightness)
-            }
-            return nil
+            guard let brightness = await (brightnessProbe ?? { await self.probeShadedBrightness(scene: $0) })(candidate) else { return nil }
+            return brightnessFloor.passes(brightness) ? candidate : nil
         }
 
         for attempt in 0..<primaryAttempts {
@@ -334,10 +350,6 @@ extension Renderer {
             let candidate = Mutation.apply(scope, strength: .gentle, to: base,
                                            seed: Mutation.retrySeed(for: seed, attempt: attempt))
             if let accepted = await consider(candidate) { return accepted }
-        }
-        guard !Task.isCancelled else { return nil }
-        if let best = brightest, best.brightness.litPixels >= 4 {
-            return best.scene
         }
         return nil
     }
@@ -429,14 +441,13 @@ extension Renderer {
     }
 
     /// Generates `count` camera-safe, visible, lit shape variations around `base`, preserving camera
-    /// framing whenever a usable candidate exists and returning nil only if cancelled.
-    /// Never emits an unprobed `startedInside` (red) tile into the grid.
+    /// framing whenever a usable candidate exists and leaving failed slots as `nil` instead of
+    /// duplicating another tile or repeating `base`. Returns `nil` only if cancelled.
     func safeShapeVariations(of base: SceneModel, strength: Mutation.Strength,
-                             baseSeed: UInt64, count: Int = 8) async -> [SceneModel]? {
+                             baseSeed: UInt64, count: Int = 8) async -> [SceneModel?]? {
         guard count > 0 else { return [] }
         let baseline = await shapeProbeBaseline(for: base)
-        var results: [SceneModel] = []
-        var firstVerified: SceneModel?
+        var results: [SceneModel?] = []
         results.reserveCapacity(count)
         for slot in 0..<count {
             guard !Task.isCancelled else { return nil }
@@ -444,12 +455,11 @@ extension Renderer {
             if let safe = await safeShapeMutation(of: base, strength: strength, seed: slotSeed,
                                                   minHits: baseline.minHits,
                                                   brightnessFloor: baseline.brightnessFloor) {
-                if firstVerified == nil { firstVerified = safe }
                 results.append(safe)
                 continue
             }
             guard !Task.isCancelled else { return nil }
-            // Extra gentle rescue wave before falling back, so tight scenes rarely lose a slot.
+            // Extra gentle rescue wave before leaving the slot empty, so tight scenes rarely lose a slot.
             var rescued: SceneModel?
             for extra in 20..<28 {
                 guard !Task.isCancelled else { return nil }
@@ -461,23 +471,8 @@ extension Renderer {
                     break
                 }
             }
-            if let rescued {
-                if firstVerified == nil { firstVerified = rescued }
-                results.append(rescued)
-                continue
-            }
-            // Prefer an already-verified usable variation, otherwise a verified-outside gentle candidate
-            // or `base` (avoiding emitting an unprobed `startedInside` tile).
-            if let fallback = firstVerified {
-                results.append(fallback)
-            } else {
-                let raw = Mutation.apply(.shape, strength: .gentle, to: base, seed: slotSeed)
-                if await isCameraInside(scene: raw) == false {
-                    results.append(raw)
-                } else {
-                    results.append(base)
-                }
-            }
+            guard !Task.isCancelled else { return nil }
+            results.append(rescued)
         }
         return results
     }
@@ -521,11 +516,18 @@ extension Renderer {
         return ShadedBrightness(litPixels: litPixels, meanLuma: lumaSum / Double(width * height))
     }
 
-    private func probeStartedInside(scene: SceneModel, camera: CameraUniforms) async -> Bool {
-        guard let distances = await probe(scene: scene, camera: camera, width: 1, height: 1) else {
-            return false
+    private func probeStartedInside(scene: SceneModel, camera: CameraUniforms,
+                                    distanceProbe: ((SceneModel, CameraUniforms) async -> [Float]?)? = nil) async -> Bool? {
+        let distances: [Float]?
+        if let distanceProbe {
+            distances = await distanceProbe(scene, camera)
+        } else {
+            distances = await probe(scene: scene, camera: camera, width: 1, height: 1)
         }
-        return distances.first == -2
+        guard let first = distances?.first else {
+            return nil
+        }
+        return first == -2
     }
 
     /// Runs the `.focusProbe` mode through `camera` into a `width` × `height` picture and returns

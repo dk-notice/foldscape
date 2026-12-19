@@ -15,3 +15,17 @@ When a step leaves something that only a person can check, it adds an item here,
 
 - [ ] *(Optional, hard to set up)* **Low disk space**: rendering a video to a nearly full disk
   asks before Render Anyway. → `docs/features/timeline-and-video.md`
+
+## Files and presets
+
+- [ ] **Duplicate preset Replace confirmation**: save a user preset (e.g. from a Pin as `Pin 1`),
+  then save another preset with the same name (`Pin 1` or `pin 1`). You should see a warning alert
+  asking `Replace “…”?` with **Cancel** as the default (pressing Return cancels without overwriting;
+  clicking **Replace** overwrites the preset and updates the list). → `docs/features/files-and-presets.md`
+
+## Visual hunting studio
+
+- [ ] **Empty variation tile & Mutate beep**: on an extreme/empty scene where `Mutate` cannot find
+  a visible candidate, clicking **Mutate Shape** or **Mutate Light** should play the system beep
+  and leave the scene unchanged; opening the **Vary** tab should draw empty, non-clickable tiles
+  for unresolved slots instead of duplicating another tile or the base scene. → `docs/features/studio.md`

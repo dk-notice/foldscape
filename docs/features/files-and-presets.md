@@ -19,9 +19,10 @@ Four of the built-in presets, each as it opens (its own camera). All 14 are in t
 Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#edit) and
 [Presets](../controls.md#presets).
 
-- **File → New Scene (⌘N)** resets the entire workspace (scene, camera, mixer, timeline, pinned
-  snapshots, and transient modes such as Move, Solo, and debug view) back to a clean default
-  `Untitled` scene without closing the window, asking "Save changes?" first if needed.
+- **File → New Scene (⌘N)** resets the workspace (scene, camera, mixer, timeline, and transient
+  modes such as Move, Solo, and debug view) back to a clean default `Untitled` scene without
+  closing the window, asking "Save changes?" first if needed. Pinned snapshots stay saved for the
+  session (as with Open); the Pins strip collapses out of the way until you reopen it.
 - **File → Save (⌘S) / Save As… (⇧⌘S)** writes the scene, camera included, with the mixer and the
   timeline. **Open… (⌘O)** opens a `.foldscape` file, an older `.json` scene, or a PNG or HEIC
   [final render](final-render.md) made by Foldscape: a picture's scene replaces A as a preset does,
@@ -38,8 +39,8 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   and post. It replaces A (with a timeline, it keys the tracks it changes at the cursor, as any edit
   does), and keeps the mixer's B. One undo step.
 - **Presets → Save as Preset…** saves the picture as it is on screen (a mix included) under a name you
-  type (slashes and colons in it become dashes); a saved preset of the same name is replaced
-  without asking. Saved presets are listed below the built-in ones in the Presets menu and under
+  type (slashes and colons in it become dashes); if a saved preset of the same name already exists
+  (case-insensitively), it asks before replacing it with **Cancel** as the default. Saved presets are listed below the built-in ones in the Presets menu and under
   **Your Presets** in the Studio Drawer, where right-clicking a user preset offers **Rename…**
   (refuses name collisions with an alert, leaving both presets untouched) and **Delete** (asks to
   confirm, then moves the file to the Trash). **Show Presets Folder** opens
@@ -49,9 +50,11 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   already-removed preset refreshes cleanly without error.
 - **Edit → Undo (⌘Z) / Redo (⇧⌘Z)** name what they undo ("Undo Change Scale"). One slider drag, one
   typed value, one click, one Reset, one preset or one Open is one step. The camera is never undone:
-  not its moves in the picture, its rows in the Camera tab, or its Reset. The one exception is
-  a timeline's: a camera move that adds a Camera key is undoable, and undoing it removes the key
-  with its camera ([Timeline and video](timeline-and-video.md)). So undoing a shape change
+  not its moves in the picture, its rows in the Camera tab, or its Reset. The two exceptions are
+  a timeline's Camera key (a camera move that adds a Camera key is undoable, and undoing it removes
+  the key with its camera; [Timeline and video](timeline-and-video.md)) and a **Mutate Shape** or
+  **Pick Shape Variation** fallback that had to back out or re-frame the camera (one Undo restores
+  both shape and camera together, and Redo reapplies both). So undoing a shape change
   after orbiting keeps the view you have. Undoing an Open also puts back which file Save writes to.
 - **After a crash, Force Quit or power cut**, the next launch asks `Foldscape quit unexpectedly.
   Restore your unsaved changes to “Name”?` (or `…your unsaved scene?` if it had no file), with
@@ -159,7 +162,7 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 - One window, one scene: no tabs or second window, and no version history (macOS's document apps
   need one window per file).
 - Undo history isn't kept across launches, nor restored with a crash backup.
-- Undoing a New Scene or Open leaves the unsaved dot on (and undoing New Scene restores the document and file link, not camera, pins, or transient viewing modes).
+- Undoing a New Scene or Open leaves the unsaved dot on (and undoing New Scene restores the document and file link, not camera or transient viewing modes; pinned snapshots stay untouched across New Scene).
 - A drag on the picture that closes a popover (a color swatch's) also turns the view, as a click
   outside a popover does in other Mac apps. The view is saved and never undone, so after undoing
   every edit, Quit still asks "Save changes?".

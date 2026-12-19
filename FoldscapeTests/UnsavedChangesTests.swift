@@ -89,8 +89,8 @@ struct UnsavedChangesTests {
         #expect(saved.camera.distance == OrbitCamera().distance * 0.5)
     }
 
-    /// File → New Scene resets the scene, camera, mixer, timeline, file link, pinned snapshots,
-    /// and transient viewing modes back to a clean default Untitled state (and stays undoable).
+    /// File → New Scene resets the scene, camera, mixer, timeline, file link, and transient
+    /// viewing modes back to a clean default Untitled state while keeping session pins intact.
     @Test func newSceneResetsDocumentWorkspaceAndMarksClean() {
         state.fileURL = URL(filePath: "/tmp/Old.foldscape")
         state.markSaved()
@@ -103,7 +103,7 @@ struct UnsavedChangesTests {
         state.selectedRow = .lane(.shape)
         state.addLight()
         #expect(state.selectedLight != .sun)
-        state.pinSnapshot()
+        let keptPin = state.pinSnapshot()
         state.openVariations()
         #expect(state.showsVariations)
         state.moveTarget = .light
@@ -120,7 +120,7 @@ struct UnsavedChangesTests {
         #expect(state.fileURL == nil)
         #expect(state.displayName == "Untitled")
         #expect(state.hasUnsavedChanges == false)
-        #expect(state.snapshots.isEmpty)
+        #expect(state.snapshots == [keptPin])
         #expect(state.showsPinsStrip == false)
         #expect(state.showsVariations == false)
         #expect(state.moveTarget == .camera)
@@ -130,8 +130,8 @@ struct UnsavedChangesTests {
         #expect(state.selectedLight == .sun)
         #expect(state.selectedRow == .allKeys)
         #expect(undoManager.undoActionName == "New Scene")
-        // Pin numbering resets back to "Pin 1".
-        #expect(state.pinSnapshot().name == "Pin 1")
+        // Pin numbering continues across New Scene rather than resetting to "Pin 1".
+        #expect(state.pinSnapshot().name == "Pin 2")
 
         // Accidental New Scene can still be undone back to the prior document and file URL.
         undoManager.undo()

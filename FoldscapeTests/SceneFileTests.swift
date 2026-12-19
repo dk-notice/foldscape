@@ -284,6 +284,26 @@ struct PresetLibraryTests {
         #expect(presets[1].scene == SceneModelTests.edited)
     }
 
+    @Test func savingDuplicatePresetRefusesOverwriteUnlessReplacing() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try library.saveUserPreset(SceneModelTests.edited, named: "Pin 1")
+
+        // Exact and case-insensitive collisions are refused without overwriting the saved preset.
+        #expect(throws: PresetLibrary.LibraryError.alreadyExists("Pin 1")) {
+            try library.saveUserPreset(SceneModel(), named: "Pin 1")
+        }
+        #expect(throws: PresetLibrary.LibraryError.alreadyExists("pin 1")) {
+            try library.saveUserPreset(SceneModel(), named: "pin 1")
+        }
+        #expect(library.userPresets().map(\.name) == ["Pin 1"])
+        #expect(library.userPresets().first?.scene == SceneModelTests.edited)
+
+        // Passing `replace: true` overwrites the existing preset cleanly (including case variants).
+        try library.saveUserPreset(SceneModel(), named: "pin 1", replace: true)
+        #expect(library.userPresets().count == 1)
+        #expect(library.userPresets().first?.scene == SceneModel())
+    }
+
     @Test func unreadableFilesAreSkipped() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try library.saveUserPreset(SceneModel(), named: "Good")

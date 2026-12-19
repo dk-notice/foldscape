@@ -788,3 +788,174 @@ struct ControlDispatchTests {
         #expect(interactiveNoted == [file])
     }
 }
+
+/// Renderer-level control channel tests against a real `ViewportRenderer` and offscreen `MTKView`
+/// (`waitForSamples` met, timed out, and scene changed mid-wait; `captureViewport` PNG size and
+/// embedded scene metadata).
+@MainActor
+struct ViewportRendererControlTests {
+    private struct Harness {
+        let view: MTKView
+        let window: NSWindow
+        let viewportRenderer: ViewportRenderer
+        let setScene: (SceneModel) -> Void
+
+        func close() {
+            window.close()
+        }
+    }
+
+    private static func makeHarness(
+        width: Int = 64,
+        height: Int = 48,
+        initialScene: SceneModel = SceneModel(),
+        debugView: DebugView = .normals,
+        sampleTarget: Int = 1
+    ) -> Harness {
+        let renderer = ReferenceImageTests.renderer
+        let view = MTKView(frame: NSRect(x: 0, y: 0, width: width, height: height), device: renderer.device)
+        view.isPaused = true
+        view.enableSetNeedsDisplay = false
+        view.autoResizeDrawable = false
+        view.drawableSize = CGSize(width: width, height: height)
+        let window = NSWindow(
+            contentRect: NSRect(x: -2000, y: -2000, width: width, height: height),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.contentView = view
+
+        var liveScene = initialScene
+        let viewportRenderer = ViewportRenderer(
+            view: view,
+            renderer: renderer,
+            progress: RenderProgress(),
+            sceneSnapshot: { liveScene },
+            debugViewSnapshot: { debugView },
+            sampleTargetSnapshot: { sampleTarget },
+            denoiseSnapshot: { false },
+            hdrSnapshot: { false },
+            finalRenderRunningSnapshot: { false }
+        )
+        return Harness(view: view, window: window, viewportRenderer: viewportRenderer,
+                       setScene: { liveScene = $0 })
+    }
+
+    /// Commits an empty fence buffer on the shared serial command queue so every earlier GPU frame
+    /// has completed before continuing (avoids fixed sleeps).
+    private static func flushCommandQueue() async throws {
+        let fence = try #require(ReferenceImageTests.renderer.commandQueue.makeCommandBuffer())
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            fence.addCompletedHandler { @Sendable _ in
+                continuation.resume()
+            }
+            fence.commit()
+        }
+        // Let the MainActor completion tasks posted by earlier frames run.
+        await Task.yield()
+        await Task.yield()
+    }
+
+    @Test func waitForSamplesResolvesAsyncAndImmediateWhenMet() async throws {
+        let harness = Self.makeHarness(width: 64, height: 48)
+        defer { harness.close() }
+
+        // Async path: start waiting before any frame is drawn, then draw one frame.
+        let waitTask = Task { await harness.viewportRenderer.waitForSamples(1, timeout: .seconds(5)) }
+        await Task.yield()
+        harness.viewportRenderer.draw(in: harness.view)
+
+        let asyncResult = try await waitTask.value.get()
+        harness.view.isPaused = true
+        #expect(asyncResult.samples == 1)
+        #expect(asyncResult.target == 1)
+        #expect(asyncResult.pixelSize == SIMD2(64, 48))
+
+        // Immediate fast path: calling waitForSamples again once converged succeeds without redrawing.
+        let immediateResult = try await harness.viewportRenderer.waitForSamples(nil, timeout: .seconds(5)).get()
+        harness.view.isPaused = true
+        #expect(immediateResult.samples == 1)
+        #expect(immediateResult.target == 1)
+        #expect(immediateResult.pixelSize == SIMD2(64, 48))
+    }
+
+    @Test func waitForSamplesTimesOutWhenTargetNotReached() async {
+        let harness = Self.makeHarness(width: 64, height: 48, debugView: .shaded, sampleTarget: 32)
+        defer { harness.close() }
+
+        // No frames are driven on the offscreen view, so waiting for 16 samples must time out.
+        let result = await harness.viewportRenderer.waitForSamples(16, timeout: .milliseconds(40))
+        harness.view.isPaused = true
+        switch result {
+        case .success(let met):
+            Issue.record("Expected timeout, got success with \(met.samples)/\(met.target) samples")
+        case .failure(let failure):
+            #expect(failure.description.contains("timed out"),
+                    "unexpected error message: \(failure.description)")
+        }
+    }
+
+    @Test func waitForSamplesWaitsForNewSceneWhenSceneChangesMidWait() async throws {
+        let harness = Self.makeHarness(width: 64, height: 48)
+        defer { harness.close() }
+
+        var finished = false
+        let waitTask = Task {
+            let res = await harness.viewportRenderer.waitForSamples(1, timeout: .seconds(5))
+            finished = true
+            return res
+        }
+        await Task.yield()
+
+        // Submit a frame for the initial scene, then mutate the scene immediately before the GPU
+        // finishes: completing the stale scene's frame must NOT satisfy waitForSamples.
+        harness.viewportRenderer.draw(in: harness.view)
+        var updated = SceneModel()
+        updated.fractal.scale = 2.15
+        harness.setScene(updated)
+
+        try await Self.flushCommandQueue()
+        #expect(finished == false, "waitForSamples resolved on a stale frame after the scene changed")
+
+        // Drawing the updated scene now satisfies the pending waiter.
+        harness.viewportRenderer.draw(in: harness.view)
+        let result = try await waitTask.value.get()
+        harness.view.isPaused = true
+        #expect(finished == true)
+        #expect(result.samples == 1)
+        #expect(result.pixelSize == SIMD2(64, 48))
+    }
+
+    @Test func captureViewportWritesPNGWithExactSizeAndEmbeddedScene() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("fc-vrcap-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        var scene = SceneModel()
+        scene.fractal.scale = 2.25
+        scene.lighting.sunAzimuth = 73
+        scene.post.exposure = 0.4
+
+        let harness = Self.makeHarness(width: 80, height: 56, initialScene: scene)
+        defer { harness.close() }
+
+        harness.viewportRenderer.draw(in: harness.view)
+        _ = try await harness.viewportRenderer.waitForSamples(1, timeout: .seconds(5)).get()
+        harness.view.isPaused = true
+
+        let outputURL = dir.appendingPathComponent("viewport.png")
+        let reportedSize = try await harness.viewportRenderer.captureViewport(to: outputURL)
+        #expect(reportedSize == SIMD2(80, 56))
+
+        let decodedImage = try #require(PixelImage(contentsOf: outputURL))
+        #expect(decodedImage.width == 80)
+        #expect(decodedImage.height == 56)
+
+        let embedded = try SceneFile.scene(fromImageAt: outputURL)
+        #expect(embedded.fractal.scale == scene.fractal.scale)
+        #expect(embedded.lighting.sunAzimuth == scene.lighting.sunAzimuth)
+        #expect(embedded.post.exposure == scene.post.exposure)
+    }
+}

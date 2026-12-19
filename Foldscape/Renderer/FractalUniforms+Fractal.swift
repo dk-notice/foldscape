@@ -48,6 +48,12 @@ extension FractalUniforms {
         cutoutKind = CutoutKind(fractal.cutout.kind)
         cutoutPlane = simd_float4(simd_float3(fractal.cutout.normal), Float(fractal.cutout.offset))
         cutoutSphere = simd_float4(simd_float3(fractal.cutout.center), Float(fractal.cutout.radius))
+        sliceRotation4D = simd_float4x4(fractal.slice4D.sliceRotationMatrix)
+        foldAxis4D = simd_float4(simd_float3(Slice4D.foldAxis(for: fractal.centre)), Float(fractal.slice4D.centreW))
+        let reducedAngle = fractal.slice4D.foldAngle.truncatingRemainder(dividingBy: 360)
+        let cosFold: Float = reducedAngle == 0 ? 1 : Float(cos(reducedAngle * .pi / 180))
+        let sinFold: Float = reducedAngle == 0 ? 0 : Float(sin(reducedAngle * .pi / 180))
+        sliceParams4D = simd_float4(Float(fractal.slice4D.sliceW), cosFold, sinFold, fractal.slice4D.isEnabled ? 1 : 0)
     }
 }
 
@@ -75,6 +81,14 @@ extension simd_float3x3 {
     }
 }
 
+extension simd_float4x4 {
+    /// A Double 4×4 matrix rounded to float, column by column.
+    nonisolated init(_ m: simd_double4x4) {
+        self.init(columns: (simd_float4(m.columns.0), simd_float4(m.columns.1),
+                            simd_float4(m.columns.2), simd_float4(m.columns.3)))
+    }
+}
+
 nonisolated extension Fractal {
     /// Whether any megastructure option is in use: a base shape other than the plain box, a
     /// shape morph, a rotation step or the second fold. The renderer then picks pipelines compiled with them
@@ -96,4 +110,8 @@ nonisolated extension Fractal {
     /// Whether a post-iteration cutout is on (step 54): pipelines compiled with `applyCutout()`
     /// so uncut scenes don't keep `p` live across `iterate()` (5.6–7.5% faster on Megastructure).
     var usesCutout: Bool { cutout.kind != .off }
+
+    /// Whether 4D KIFS iteration and slicing are on (step 55): pipelines compiled with `iterate4D()`
+    /// so 3D scenes don't pay the 5.2–5.6% Megastructure register-pressure cost and stay bit-identical.
+    var usesSlice4D: Bool { slice4D.isEnabled }
 }

@@ -77,4 +77,8 @@ nonisolated extension SliderTravel {
     static let cutoutOffset = SliderTravel(range: -2...2)
     static let cutoutRadius = SliderTravel(range: 0...2.5)
     static let cutoutCenter = SliderTravel(range: -2...2)
+    // Shape tab, 4D Slice: 0…360° seamless loop angles, slice W offset, and 4th-axis center (step 55; checked on RangeSheets).
+    static let slice4DAngle = SliderTravel(range: 0...360)
+    static let slice4DW = SliderTravel(range: -1.5...1.5)
+    static let slice4DCentreW = SliderTravel(range: Slice4D.centreWRange)
 }

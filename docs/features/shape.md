@@ -39,6 +39,22 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   | Default shape, Slice (offset 0) | Default shape, Sphere cutout (radius 1.15) |
   |---|---|
   | ![Default shape sliced flat through its central chamber](../images/feature-shape-cutout-slice.jpg) | ![Default shape with a concave spherical bowl scooped into its front](../images/feature-shape-cutout-sphere.jpg) |
+- **4D Slice:** extends the fractal into a fourth dimension (`w`) and shows a 3D slice through it,
+  so animating a single angle unfolds structures continuously inside-out without losing symmetry or
+  collapsing. Switch **Enable 4D slice** on (off by default, keeping 3D scenes untouched), then adjust:
+  - **Unfold** (bar 0°…360°, typed −3600°…3600°): rotates inside the 4D symmetry wedge so the shape
+    blooms and turns inside-out while keeping full 3D Platonic symmetry. Keying 0° to 360° on the
+    Timeline makes a seamless loop in two keys.
+  - **Slice W** (bar −1.5…1.5, typed −4…4): slides the 3D slice along the fourth dimension, changing
+    the cross-section while keeping full 3D symmetry.
+  - **Center w** (bar 0…2, typed 0…2, default 0.5; dimmed at Scale 1): sets the 4th coordinate of
+    the scaling center, giving the 4D fractal solid thickness along `w`.
+  - **Slice XW**, **Slice YW**, **Slice ZW** (bars 0°…360°, typed −3600°…3600°): tilt the 3D slice
+    hyperplane across the three 4D rotation planes for classic 4D tumbling loops.
+
+  | Default shape, 4D Unfold 60° | Default shape, 4D Unfold 240° |
+  |---|---|
+  | ![Default dodecahedron unfolded to 60 degrees in 4D, blooming into a pink icosahedral rosette](../images/feature-shape-4d-unfold-60.jpg) | ![Default dodecahedron unfolded to 240 degrees in 4D, opening recessed pentagonal geodes on every face](../images/feature-shape-4d-unfold-240.jpg) |
 - **Fold Planes → Symmetry:** the quickest way to a new shape. Pick Tetrahedral, Octahedral or
   Icosahedral, then where the center sits: on a Vertex, Edge or Face of the solid, or Truncated. The
   menu names the polyhedron each gives ("Vertex: Dodecahedron"). Picking keeps the scale, so a high
@@ -116,6 +132,18 @@ unit gradient, `max(d, cut)` never overshoots and never expands the bounding bal
 same distance, so a camera placed inside a scooped bowl or on the cut-away side of a slice counts as
 outside the solid.
 
+**4D Slice** (`iterate4D()` in `DistanceEstimate.h`) lifts each 3D point into 4D as
+`R₄(xw, yw, zw) · (p, sliceW)` before iterating. In every iteration, after the 3D pre-transform and
+3D mirror folds sort `p` into the symmetry wedge, **Unfold** rotates `(p·u, w)` in the 2D plane
+linking the 3D symmetry axis `u = normalize(centre)` with `w`, then two 4D mirrors (`w ≥ 0` and
+`p·u ≥ w`, using the same C² cubic fillet when Smoothness is above 0) fold `w` back into the 4D
+wedge so presets stay solid across every angle instead of escaping at scales above 2. Box and sphere
+folds (when on) and scaling about `(centre, centreW)` operate in 4D, and `extrude4D()` extrudes any
+base shape (or morph) along `[-size, +size]` in `w` (a plain Box becomes an exact 4D hypercube).
+Every 4D rotation and reflection preserves Euclidean length, and a 3D slice distance never exceeds
+the 4D distance, so the estimate stays strictly safe (`|∇d| ≤ 1`). Post-iteration Cutout still runs
+on the 3D slice point, so 4D slices can be cut open like geodes too.
+
 **Mixer and timeline.** Both blend the shape setting by setting (fold passes take the larger end's,
 and Fold twice is on if either end has it). When the two ends have different
 base shapes (another kind, or cuts along different axes when both ends have a cut), the distance is the weighted average
@@ -128,17 +156,18 @@ center, the shifts and the scale (below scale 1.1 by running the bound backwards
 iterations), so no setting can clip the shape.
 
 The iteration count, the plane count, whether folds repeat, whether any megastructure option is
-on (which also counts any base shape but a plain box, and a morph), whether the box or sphere fold is on, whether smooth folding is on and whether a cutout is on are **function constants**: each combination is its own compiled shader. A fixed iteration count
+on (which also counts any base shape but a plain box, and a morph), whether the box or sphere fold is on, whether smooth folding is on, whether a cutout is on, and whether 4D Slice is on are **function constants**: each combination is its own compiled shader. A fixed iteration count
 lets the compiler unroll the loop; zeroed spare planes made 2–3-plane shapes almost twice as slow;
 an unused repeat loop cost 6–19%, the megastructure options as plain settings 25%, the box and
-sphere folds, left off, 28%, smooth folding, left off, 5.5–35%, and an un-gated cutout uniform branch 5.6–7.5% on Megastructure (below). 126 are built at launch (those with one fold pass and no other
-option), the rest when first needed (at most 4032). The default shape has five fold passes, so its own is built on the first frame.
+sphere folds, left off, 28%, smooth folding, left off, 5.5–35%, an un-gated cutout uniform branch 5.6–7.5% on Megastructure, and an un-gated 4D uniform branch 5.2–5.6% on Megastructure (below). 126 are built at launch (those with one fold pass and no other
+option), the rest when first needed (at most 8064). The default shape has five fold passes, so its own is built on the first frame.
 
 The bounding ball allows for negative plane offsets (each negative offset `d` can pull a point
 closer to the origin by up to 2|d| per fold pass, and twice that with Fold twice; positive offsets
 only push points outward), for smooth folding (each plane's C² fillet adds up to `k/3` per fold
-pass, twice that with Fold twice), and for the box fold, which can pull a point in by up to 2√3 × its limit,
-as for a shift. The sphere fold only pushes points outward, so it needs nothing.
+pass, twice that with Fold twice), for the box fold, which can pull a point in by up to 2√3 × its limit
+(4 × its limit in 4D), as for a shift, and in 4D mode for the 4D base-shape reach, 4D center length,
+and worst-case 4D fold/smoothness shifts. The sphere fold only pushes points outward, so it needs nothing.
 
 Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distance estimate",
 "Base shapes", "The bounding ball").
@@ -147,14 +176,14 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 
 - Model: `Foldscape/Model/Fractal.swift` (the settings and their ranges), `FoldPlane.swift`,
   `Symmetry.swift` (the planes and centers of the 12 menu entries), `BaseShape.swift`, `Cutout.swift`,
-  `FractalTransform.swift`, `ShapeMorph.swift`; blending in `Blend.swift`.
+  `Slice4D.swift`, `FractalTransform.swift`, `ShapeMorph.swift`; blending in `Blend.swift`.
 - Renderer: `FractalUniforms+Fractal.swift` (rotations built as matrices on the CPU, one per
   iteration), `BaseShapeUniforms+BaseShape.swift`; the pipelines in `Renderer.swift`.
-- Shader: `Foldscape/Shaders/DistanceEstimate.h`: `iterate()`, `foldThroughPlanes()`,
-  `baseShapeDistance()`, `applyCutout()`, `boundingRadius()`, `distanceEstimate()`. This is the only file that knows
+- Shader: `Foldscape/Shaders/DistanceEstimate.h`: `iterate()`, `iterate4D()`, `foldThroughPlanes()`,
+  `baseShapeDistance()`, `extrude4D()`, `applyCutout()`, `boundingRadius()`, `distanceEstimate()`. This is the only file that knows
   the formula.
 - Interface: `Foldscape/UI/Inspector+Fractal.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`,
-  `Inspector+FoldPlanes.swift`, `Inspector+BoxAndSphereFolds.swift`, `Inspector+Transforms.swift`.
+  `Inspector+Slice4D.swift`, `Inspector+FoldPlanes.swift`, `Inspector+BoxAndSphereFolds.swift`, `Inspector+Transforms.swift`.
 
 ## How it was checked
 
@@ -169,13 +198,15 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   pair of base shapes mid-morph, random box and sphere folds, random per-plane fold offsets
   (`planeOffsetsStayInsideTheBoundingBall`, including negative offsets with multiple passes and Fold
   twice), random smooth folding (`smoothFoldingStaysInsideTheBoundingBall`, across the full
-  0…2 range with scale 1, Fold twice and plane offsets), and random cutouts
-  (`cutoutsStayInsideTheBoundingBall`, Slice and Sphere across random settings) stay inside the ball. Each was checked by breaking the bound (for the folds: leaving the
+  0…2 range with scale 1, Fold twice and plane offsets), random cutouts
+  (`cutoutsStayInsideTheBoundingBall`, Slice and Sphere across random settings), and random 4D slices
+  (`slice4DStaysInsideTheBoundingBall`, across full 4D ranges with scale 1, Fold twice, negative
+  plane offsets, smooth folding, and box/sphere folds) stay inside the ball. Each was checked by breaking the bound (for the folds: leaving the
   box fold out of it, one-off, step 47a).
 - `SafeDistanceTests` (on the GPU): from 2048 points spread through the cube around the ball, no point closer than the
   estimate may be inside the shape. The default shape with each fold, two Mandelbox-like shapes,
-  positive, negative and mixed plane offsets, smooth-folded shapes, and Slice/Sphere cutouts: none at all; 30 random shapes with plane offsets
-  (`randomPlaneOffsetsNeverOvershoot`), 30 random shapes with smooth folding (`randomSmoothFoldingNeverOvershoots`), and 30 random shapes with Slice/Sphere cutouts (`randomCutoutsNeverOvershoot`): none at all; 60 random shapes with the box/sphere folds
+  positive, negative and mixed plane offsets, smooth-folded shapes, Slice/Sphere cutouts, and 4D slices: none at all; 30 random shapes with plane offsets
+  (`randomPlaneOffsetsNeverOvershoot`), 30 random shapes with smooth folding (`randomSmoothFoldingNeverOvershoots`), 30 random shapes with Slice/Sphere cutouts (`randomCutoutsNeverOvershoot`), and 30 random shapes with 4D slices (`random4DSlicesNeverOvershoot`, including smooth folding and plane offsets): none at all; 60 random shapes with the box/sphere folds
   (8 iterations or more): none nearer than half the estimate. Dropping the sphere fold's stretch
   from the derivative failed both (one-off, step 47a).
 - `SmoothFoldingTests`: older files without `foldSmoothness` load with 0; negative, `NaN` and
@@ -191,6 +222,14 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   exposes emissive interior light with finite pixels. `CameraProbeTests.probesAndFramingRespectCutouts`
   checks `isCameraInside`, `frameShape` (including a fully sliced-away shape returning `nil`) and `getOut`
   with Slice and Sphere cutouts.
+- `Slice4DTests`: missing `slice4D` decodes as off with `centreW = 0.5`; clamping bounds ranges and
+  handles `NaN`/negative `centreW`; multiples of 360° produce exact identity matrices and matching
+  uniforms for bit-identical loop closure; `Reset 4D Slice` restores defaults without touching other
+  sections; `Mutation` leaves 3D scenes untouched and nudges active 4D slices; straight angle blending
+  sweeps 0° → 360° through 180° and stays Swap-symmetric, and 3D ↔ 4D blends smoothly from 0; `Off`
+  uses the 3D pipeline and renders bit-identical to default; on the GPU, an Unfold 0° → 360° loop
+  closes bit-identically while staying solid across 60°/180°/240°, and 4D + Smoothness + Cutout on
+  `Obsidian Geode` renders finite pixels.
 - `ExtendedStackTests` (on the GPU): from the plain reference shape, each fractal setting changed
   alone gives the same distances (4096 points through the ball) in the kernel the renderer picks
   as in the one compiled with every megastructure option, so `Fractal.usesExtendedStack` misses
@@ -347,6 +386,23 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   scale-1 megastructures) were chosen on `RangeSheets` (`Cutout offset`, `Cutout radius`). Flip is an
   action button (reversing normal and offset) rather than a boolean so blends rotate smoothly instead
   of popping.
+- **4D Slice uses two 4D mirrors (`w ≥ 0` and `p·u ≥ w`), straight 0°…360° angle blending, a 0…2
+  Center w bar, and `FunctionConstantSlice4D`** (step 55). Mirroring only `w ≥ 0` lets `w` escape at
+  scales above 2 whenever `centreW > 0` (collapsing presets to empty sky at 0°/180°); adding the
+  diagonal mirror `p·u ≥ w` along `u = normalize(centre)` extends every Platonic and custom 3D
+  symmetry into a bounded 4D wedge so all presets stay solid across the entire 360° loop. Putting
+  **Unfold** in the `(u, w)` plane after the 3D mirrors preserves full 3D Platonic symmetry at every
+  frame while unfolding radially inside-out, and **Slice XW/YW/ZW** + **Slice W** add classic 4D
+  hyperplane tumbling and slicing. Angles blend straight (`Blend.value`, matching `Gradient offset`,
+  with exact identity at multiples of 360°) so keying 0° → 360° in two Timeline keys makes a
+  bit-identical seamless loop instead of standing still under short-way wrapping. `RangeSheets`
+  (`4D unfold`, `Slice W`, `Center w`, `Slice XW`) confirmed `Slice W` (−1.5…1.5) and showed that
+  negative `Center w` values empty the slice under `w ≥ 0`, narrowing `Center w` to `0…2` (default
+  0.5). Leaving `iterate4D()` compiled behind a uniform branch slowed the Megastructure fixture by
+  5.2–5.6 % (`6.84–6.90 → 7.22–7.26 ms/sample` at 1600 × 1000, 64 samples, best of 5 on M4 Max);
+  gating it behind `FunctionConstantSlice4D` (eighth function constant; launch prewarm stays 126
+  plain pipelines, lazy ceiling 8064) restored Megastructure to `6.86 ms/sample` and kept all 79
+  existing `docs-pictures.sh` renders byte-identical (one-off, step 55).
 - **True Mandelbox mode (`+ p₀` per iteration and negative scale, optional 47b) was skipped** after
   a side-by-side render sheet against KIFS with plane offsets and box/sphere folds (owner,
   2026-12-15): true Mandelbox leans cubic/mechanical with floating edge dust and adds a second

@@ -18,9 +18,12 @@ nonisolated struct PipelineKey: Hashable {
     var smoothFolds = false
     /// Post-iteration Slice or Sphere cutout (`Fractal.usesCutout`, a seventh function constant, step 54).
     var cutout = false
+    /// 4D KIFS extension and 3D slice (`Fractal.usesSlice4D`, an eighth function constant, step 55).
+    var slice4D = false
 
     init(iterations: Int, planeCount: Int, foldsRepeat: Bool = false, extendedStack: Bool = false,
-         boxAndSphereFolds: Bool = false, smoothFolds: Bool = false, cutout: Bool = false) {
+         boxAndSphereFolds: Bool = false, smoothFolds: Bool = false, cutout: Bool = false,
+         slice4D: Bool = false) {
         self.iterations = iterations
         self.planeCount = planeCount
         self.foldsRepeat = foldsRepeat
@@ -28,6 +31,7 @@ nonisolated struct PipelineKey: Hashable {
         self.boxAndSphereFolds = boxAndSphereFolds
         self.smoothFolds = smoothFolds
         self.cutout = cutout
+        self.slice4D = slice4D
     }
 
     /// The version that draws `fractal`. Never more than the uniforms hold, whatever the model
@@ -39,7 +43,8 @@ nonisolated struct PipelineKey: Hashable {
                   extendedStack: fractal.usesExtendedStack,
                   boxAndSphereFolds: fractal.usesBoxAndSphereFolds,
                   smoothFolds: fractal.usesSmoothFolds,
-                  cutout: fractal.usesCutout)
+                  cutout: fractal.usesCutout,
+                  slice4D: fractal.usesSlice4D)
     }
 
     /// Every iteration count for the same planes and options: built together in the
@@ -47,7 +52,8 @@ nonisolated struct PipelineKey: Hashable {
     var siblings: [PipelineKey] {
         Fractal.iterationRange.map {
             PipelineKey(iterations: $0, planeCount: planeCount, foldsRepeat: foldsRepeat, extendedStack: extendedStack,
-                        boxAndSphereFolds: boxAndSphereFolds, smoothFolds: smoothFolds, cutout: cutout)
+                        boxAndSphereFolds: boxAndSphereFolds, smoothFolds: smoothFolds, cutout: cutout,
+                        slice4D: slice4D)
         }
     }
 
@@ -61,6 +67,7 @@ nonisolated struct PipelineKey: Hashable {
         var boxAndSphereFolds = boxAndSphereFolds
         var smoothFolds = smoothFolds
         var cutout = cutout
+        var slice4D = slice4D
         constants.setConstantValue(&iterations, type: .uint, index: Int(FunctionConstantIterations.rawValue))
         constants.setConstantValue(&planeCount, type: .uint, index: Int(FunctionConstantFoldPlaneCount.rawValue))
         constants.setConstantValue(&foldsRepeat, type: .bool, index: Int(FunctionConstantFoldsRepeat.rawValue))
@@ -68,6 +75,7 @@ nonisolated struct PipelineKey: Hashable {
         constants.setConstantValue(&boxAndSphereFolds, type: .bool, index: Int(FunctionConstantBoxAndSphereFolds.rawValue))
         constants.setConstantValue(&smoothFolds, type: .bool, index: Int(FunctionConstantSmoothFolds.rawValue))
         constants.setConstantValue(&cutout, type: .bool, index: Int(FunctionConstantCutout.rawValue))
+        constants.setConstantValue(&slice4D, type: .bool, index: Int(FunctionConstantSlice4D.rawValue))
         return constants
     }
 }

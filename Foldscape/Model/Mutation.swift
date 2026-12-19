@@ -183,6 +183,18 @@ nonisolated enum Mutation {
                 rng.signed() * centerStep, rng.signed() * centerStep, rng.signed() * centerStep
             )).clampedComponents(to: -2.0...2.0)
         }
+        // Keep 3D scenes 3D; when 4D slice is already on, explore unfold, slice W, center w and 4D tilt.
+        if f.slice4D.isEnabled {
+            f.slice4D.foldAngle = (f.slice4D.foldAngle + rng.signed() * 45 * k).clamped(to: Slice4D.angleRange)
+            f.slice4D.sliceW = (f.slice4D.sliceW + rng.signed() * 0.35 * k).clamped(to: -1.5...1.5)
+            f.slice4D.centreW = (f.slice4D.centreW + rng.signed() * 0.25 * k).clamped(to: 0...1.5)
+            if strength != .gentle {
+                let tiltStep = 25 * k
+                f.slice4D.xw = (f.slice4D.xw + rng.signed() * tiltStep).clamped(to: Slice4D.angleRange)
+                f.slice4D.yw = (f.slice4D.yw + rng.signed() * tiltStep).clamped(to: Slice4D.angleRange)
+                f.slice4D.zw = (f.slice4D.zw + rng.signed() * tiltStep).clamped(to: Slice4D.angleRange)
+            }
+        }
 
         return f.clamped()
     }

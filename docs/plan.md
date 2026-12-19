@@ -6,7 +6,7 @@ checked and why it is built that way (its "Decisions") is on its page in `docs/f
 detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-02 each step also
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
-**Status:** Part 1 (steps 0–14) is `v1.0`; Batch 1 is `v1.1`, Batch 2 is `v1.2`, Batch 3 (Materials) is `v1.3`, Batch 4 (timeline lanes) is `v1.4`, Steps 47a and 48–51 were tagged `v2.0`, and Step 52 (52a–52c Darkroom UI overhaul) plus Studio polish shipped as notarized GitHub Release **`v2.1`** (`8dfa4b3`). In the **`v2.2`** creative arc, Step 53 (**Smooth folding**) and Step 54 (**Geode cutout**) are complete; next up: Step 55 (**4D KIFS slices**).
+**Status:** Part 1 (steps 0–14) is `v1.0`; Batch 1 is `v1.1`, Batch 2 is `v1.2`, Batch 3 (Materials) is `v1.3`, Batch 4 (timeline lanes) is `v1.4`, Steps 47a and 48–51 were tagged `v2.0`, and Step 52 (52a–52c Darkroom UI overhaul) plus Studio polish shipped as notarized GitHub Release **`v2.1`** (`8dfa4b3`). In the **`v2.2`** creative arc, Steps 53 (**Smooth folding**), 54 (**Geode cutout**), and 55 (**4D KIFS slices**) are complete; batch-end checks and notarized `v2.2` release come next.
 
 ## Finished steps
 
@@ -93,6 +93,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | Release 2.1 | Notarized GitHub Release `v2.1` (`8dfa4b3`, `Foldscape-2.1.zip`, 7.3 MB): skipped `startAutosaving` under `XCTestConfigurationFilePath` (`AutosaveTests`), set `ENABLE_HARDENED_RUNTIME = YES` in Release config, bumped `MARKETING_VERSION` to `2.1`, retook `docs/images/window.jpg`, ran Metal API + Shader validation, recorded all Step 52 & Studio live hand checks, and published via `scripts/release.sh` ([Releases](features/releases.md)) |
 | 53 | Smooth folding (`v2.2` part 1): optional C² compact cubic mirror fillet (`foldSmoothness` in `Fractal`, default `0`, curved `0…0.6` bar from `RangeSheets`, typed `0…2`, in Shape → Fractal + `Reset Fractal`) that rounds sharp V-creases into organic bone, coral, and eroded-stone forms while staying strictly contractive (`SafeDistanceTests` zero overshoots) with an exact `k/3` per-plane bounding-ball margin (`BoundingBallTests`), gated by `FunctionConstantSmoothFolds` (avoiding a 5.5–35 % uniform-branch slowdown and keeping `0` bit-identical); full Mixer/Timeline blending, `SettingName`, `Mutation`, built-in presets, `SmoothFoldingTests`, and `feature-shape-smooth-folding.jpg` ([Shape](features/shape.md), [Math](math.md)) |
 | 54 | Geode cutout (`v2.2` part 2): optional post-iteration flat **Slice** (`p·n ≤ offset`) or concave **Sphere** cavity scoop (`|p − c| ≥ r`) in fractal space (`Cutout` in `Fractal`, dedicated Shape → **Cutout** section + `Reset Cutout`, Offset −2…2 / Radius 0…2.5 / Center −2…2 bars from `RangeSheets`, Face Camera / Flip / Scoop Front / Center actions), gated by `FunctionConstantCutout` (seventh function constant; avoiding a 5.6–7.5 % register-pressure slowdown on Megastructure and keeping `Off` bit-identical); pop-free Swap-symmetric Mixer/Timeline retraction blends, `Mutation` preservation, `CutoutTests`, `SafeDistanceTests`, `BoundingBallTests`, `CameraProbeTests`, and `feature-shape-cutout-slice.jpg` / `feature-shape-cutout-sphere.jpg` ([Shape](features/shape.md), [Math](math.md)) |
+| 55 | 4D KIFS slice animations (`v2.2` part 3): optional 4th coordinate `w`, two 4D mirrors (`w ≥ 0` and `p·u ≥ w`, with C² smooth folding), symmetric `(u, w)` **Unfold** rotation, **Slice W** offset, 4D **Center w**, and **Slice XW / YW / ZW** hyperplane rotation (`Slice4D` in `Fractal`, dedicated Shape → **4D Slice** section + `Reset 4D Slice`, bars tuned on `RangeSheets`), gated by `FunctionConstantSlice4D` (eighth function constant; avoiding a 5.2–5.6 % Megastructure slowdown and keeping 3D scenes bit-identical with 126 launch pipelines unchanged); straight 0° → 360° seamless loop blending and Swap-symmetric 3D ↔ 4D blends, `Mutation` preservation, `Slice4DTests`, `SafeDistanceTests`, `BoundingBallTests`, and `feature-shape-4d-unfold-60.jpg` / `feature-shape-4d-unfold-240.jpg` ([Shape](features/shape.md), [Math](math.md)) |
 
 ## Batch-end checks
 
@@ -210,12 +211,7 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 ## Upcoming steps (owner, 2026-12-18)
 
-### 1. Step 55 — 4D KIFS slice animations (`v2.2` part 3 or `v2.3`)
-Add continuous, non-collapsing inside-out morph loops for video and animation:
-- **4th coordinate & 4D rotation (`DistanceEstimate.h`):** extend the KIFS fold stack with a 4th coordinate (`w`) and 4D rotation plane(s) taking a 3D slice, so animating one angle unfolds structures continuously without losing symmetry.
-- **Zero cost when unused:** keep 3D scenes bit-identical and measure whether 4D warrants a function constant (`docs/howto.md`, "Adding a function constant") before adding one.
-
-**Done when:** animating the 4D slice angle produces smooth, hole-free morph loops on GPU and video export while standard 3D scenes stay bit-identical and equally fast.
+All three planned `v2.2` creative-arc steps (53 Smooth folding, 54 Geode cutout, 55 4D KIFS slices) are implemented. Next: live hand check of Step 55, `v2.2` batch-end checks (fresh-eyes review, Metal validation, mechanical scripts), and notarized `v2.2` GitHub Release.
 
 ---
 

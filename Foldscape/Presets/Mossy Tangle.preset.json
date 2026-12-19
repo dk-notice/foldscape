@@ -97,6 +97,15 @@
         0,
         0
       ],
+      "slice4D" : {
+        "centreW" : 0.5,
+        "foldAngle" : 0,
+        "isEnabled" : false,
+        "sliceW" : 0,
+        "xw" : 0,
+        "yw" : 0,
+        "zw" : 0
+      },
       "sphereFold" : false,
       "sphereInnerRadius" : 0.5,
       "sphereOuterRadius" : 1

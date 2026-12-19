@@ -77,6 +77,13 @@ struct DocsPictures {
         var scooped = SceneModel()
         scooped.fractal.cutout.kind = .sphere
         scenes.append(("feature-shape-cutout-sphere", scooped))
+        // 4D Slice (step 55): two stages of a symmetric 0° → 360° Unfold loop on the default dodecahedron.
+        var unfold60 = SceneModel()
+        unfold60.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 60)
+        scenes.append(("feature-shape-4d-unfold-60", unfold60))
+        var unfold240 = SceneModel()
+        unfold240.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 240)
+        scenes.append(("feature-shape-4d-unfold-240", unfold240))
         // Box and sphere folds (step 47a): both on at their starting values on the default shape,
         // and the Mandelbox-like cube (Octahedral planes, scale 2.5, center (1, 1, 1)), pulled back
         // so it fits the frame.

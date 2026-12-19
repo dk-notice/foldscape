@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Step 54 Geode cutout merged to `main`; ready for Step 55 4D KIFS slices)
+Updated: 2026-12-18 (Step 55 4D KIFS slices merged to `main`; ready for `v2.2` batch-end checks and release)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -47,11 +47,22 @@ Keeping it short without losing anything:
   preservation, all 14 presets updated with default `cutout`, `CutoutTests` + extended
   `SafeDistanceTests` / `BoundingBallTests` / `CameraProbeTests`, and
   `docs/images/feature-shape-cutout-slice.jpg` / `feature-shape-cutout-sphere.jpg`.
+- **Step 55 merged (4D KIFS slice animations, `v2.2` part 3, 792 tests: 763 passed, 0 failed, 29 skipped):**
+  added optional 4D KIFS extension (`Slice4D` in `Fractal`, dedicated Shape → **4D Slice** section
+  expanded by default with 1 row when off + `Reset 4D Slice`) with two 4D mirrors (`w ≥ 0` and
+  `p·u ≥ w`, supporting C² smooth folding), symmetric `(u, w)` **Unfold** (`0°…360°`), **Slice W**
+  (`−1.5…1.5`), **Center w** (`0…2`, default `0.5`, dimmed at Scale 1), and **Slice XW / YW / ZW**
+  (`0°…360°`) tuned on `RangeSheets`, gated by `FunctionConstantSlice4D` (eighth function constant;
+  avoiding a 5.2–5.6 % Megastructure slowdown and keeping 3D scenes bit-identical with 126 launch
+  pipelines unchanged), straight 0° → 360° seamless 2-key Timeline loop blending and Swap-symmetric
+  3D ↔ 4D blends, `Mutation` preservation, all 14 presets updated with default `slice4D`,
+  `Slice4DTests` + extended `SafeDistanceTests` / `BoundingBallTests`, and
+  `docs/images/feature-shape-4d-unfold-60.jpg` / `feature-shape-4d-unfold-240.jpg`.
 - **Next (owner, 2026-12-18, `docs/plan.md`):**
-  - **`v2.2` creative arc:** Step 55 (**4D KIFS slice animations**).
+  - Live-verify Step 55 (**4D Slice**), then run `v2.2` batch-end checks (fresh-eyes review, Metal validation, mechanical scripts) and publish notarized `v2.2` GitHub Release.
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` holds only the optional low-disk-space video export
+- **Hand checks waiting:** `docs/hand-checks.md` holds Step 55 (**4D Slice**) and the optional low-disk-space video export
   check.
 
 ## Where things are
@@ -143,7 +154,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **No sample may carry on more light than a white surface would** (`GlossTests`, `FurnaceTests`):
   a new material layer splits the light of one sampled facet, as the clear coat does (`coatAt()`,
   step 32); it doesn't add a lobe on top (`docs/features/surface.md`, Decisions).
-- **Function constants** only with a measured speed reason; seven today (`docs/how-it-works.md`).
+- **Function constants** only with a measured speed reason; eight today (`docs/how-it-works.md`).
 - **A new fold that stretches space unevenly** (like the sphere fold) multiplies the running
   `stretch` in `iterate()` and gets a case in `SafeDistanceTests`; one read under its own constant
   goes in `PipelineKey` like `boxAndSphereFolds` (`docs/features/shape.md`, Decisions).

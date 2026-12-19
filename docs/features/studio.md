@@ -57,7 +57,8 @@ Every toolbar button, menu command and shortcut is listed in [controls.md](../co
 - **Scoped Mutate:** at the top of the Shape, Surface and Light inspector tabs, choose **Gentle**,
   **Medium** or **Wild** and click **Mutate Shape**, **Mutate Surface** or **Mutate Light**. Each
   click changes only that tab's part of the scene as one undo step, leaving other tabs untouched
-  (and keeping framing unless a fallback had to back the camera out or re-frame a shifted shape).
+  (and keeping framing unless a fallback had to back the camera out or re-frame a shifted shape,
+  in which case Undo restores both shape and camera together).
 - **Shortcuts & Gestures (`⌘/`):** click `?` in the toolbar or choose **Help → Shortcuts & Gestures**
   to view all viewport gestures, slider tips and menu shortcuts.
 

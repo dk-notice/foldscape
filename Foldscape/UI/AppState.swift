@@ -771,6 +771,28 @@ final class AppState {
         set(changed, actionName: actionName)
     }
 
+    /// Sets the live camera (when `cameraKeyID` is nil) or an existing Camera key's camera inside
+    /// an open undo group, registering the previous camera so Undo restores both shape and camera
+    /// together and Redo reapplies both (used when a shape mutation fallback moves the camera).
+    func setMutatedCamera(_ camera: OrbitCamera, cameraKeyID: UUID?) {
+        movingCamera = nil
+        let previous: OrbitCamera
+        if let cameraKeyID {
+            var nextTimeline = timeline
+            guard let old = nextTimeline.setCamera(camera, ofKeyID: cameraKeyID), old != camera else { return }
+            previous = old
+            timeline = nextTimeline
+        } else {
+            previous = liveScene.camera
+            guard previous != camera else { return }
+            liveScene.camera = camera
+        }
+        guard let undoManager, undoManager.groupingLevel > 0 else { return }
+        undoManager.registerUndo(withTarget: self) { state in
+            state.setMutatedCamera(previous, cameraKeyID: cameraKeyID)
+        }
+    }
+
     private func set(_ changed: SceneDocument, actionName: String) {
         let before = document.withoutLiveCamera
         document = changed.keepingCameras(of: document)

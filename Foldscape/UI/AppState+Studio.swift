@@ -87,12 +87,23 @@ extension AppState {
         }
         guard edited != scene else { return }
         let movesCamera = edited.camera != scene.camera
+        let next = document.editing(edited, at: currentTime)
+        let existingCameraKeyID: UUID? = {
+            guard movesCamera, !document.timeline.track(.camera).keys.isEmpty,
+                  next.timeline.track(.camera).keys.count == document.timeline.track(.camera).keys.count else {
+                return nil
+            }
+            let momentTime = document.timeline.moment(at: currentTime)?.time ?? currentTime
+            return document.timeline.track(.camera).keyIndex(at: momentTime)
+                .map { document.timeline.track(.camera).keys[$0].id }
+        }()
+        let needsCameraUndo = movesCamera
+            && (document.timeline.track(.camera).keys.isEmpty || existingCameraKeyID != nil)
+        if movesCamera { movingCamera = nil }
         inUndoGroup {
-            applyDocument(document.editing(edited, at: currentTime), actionName: actionName)
-            if movesCamera {
-                // `document.editing` already created any needed Camera key inside the single undo
-                // step above, so writing `scene.camera` updates the live view without a second undo.
-                self.scene.camera = edited.camera
+            applyDocument(next, actionName: actionName)
+            if needsCameraUndo {
+                setMutatedCamera(edited.camera, cameraKeyID: existingCameraKeyID)
             }
         }
     }

@@ -49,9 +49,11 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   already-removed preset refreshes cleanly without error.
 - **Edit → Undo (⌘Z) / Redo (⇧⌘Z)** name what they undo ("Undo Change Scale"). One slider drag, one
   typed value, one click, one Reset, one preset or one Open is one step. The camera is never undone:
-  not its moves in the picture, its rows in the Camera tab, or its Reset. The one exception is
-  a timeline's: a camera move that adds a Camera key is undoable, and undoing it removes the key
-  with its camera ([Timeline and video](timeline-and-video.md)). So undoing a shape change
+  not its moves in the picture, its rows in the Camera tab, or its Reset. The two exceptions are
+  a timeline's Camera key (a camera move that adds a Camera key is undoable, and undoing it removes
+  the key with its camera; [Timeline and video](timeline-and-video.md)) and a **Mutate Shape** or
+  **Pick Shape Variation** fallback that had to back out or re-frame the camera (one Undo restores
+  both shape and camera together, and Redo reapplies both). So undoing a shape change
   after orbiting keeps the view you have. Undoing an Open also puts back which file Save writes to.
 - **After a crash, Force Quit or power cut**, the next launch asks `Foldscape quit unexpectedly.
   Restore your unsaved changes to “Name”?` (or `…your unsaved scene?` if it had no file), with

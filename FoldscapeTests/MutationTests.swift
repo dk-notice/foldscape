@@ -155,6 +155,11 @@ struct MutationTests {
 
         undo.undo()
         #expect(state.scene.fractal == trapped.fractal)
+        #expect(state.scene.camera == trapped.camera)
+
+        undo.redo()
+        #expect(state.scene.fractal == safe.fractal)
+        #expect(state.scene.camera == safe.camera)
     }
 
     /// Inspector "Mutate Shape" uses the same safe-shape resolver when wired by `MetalViewport`,
@@ -219,6 +224,7 @@ struct MutationTests {
         state.addKey()
         state.currentTime = 1
 
+        let beforeFallbackCamera = state.scene.camera
         var fallbackVariant = state.scene
         fallbackVariant.fractal.scale = 1.9
         fallbackVariant.camera.distance = 8.0
@@ -230,9 +236,27 @@ struct MutationTests {
 
         undo.undo()
         #expect(state.scene.fractal.scale != 1.9)
+        #expect(state.scene.camera == beforeFallbackCamera)
         undo.redo()
         #expect(state.scene.fractal.scale == 1.9)
+        #expect(state.scene.camera.distance == 8.0)
         #expect(undo.undoActionName == "Pick Shape Variation")
+
+        // Also when parked directly on an existing Camera key, Undo/Redo restores and reapplies its camera.
+        state.currentTime = 2
+        let keyCameraBefore = state.scene.camera
+        var keyFallback = state.scene
+        keyFallback.fractal.scale = 2.6
+        keyFallback.camera.distance = 9.5
+        undo.asOneEvent { state.applyVariation(keyFallback, scope: .shape) }
+        #expect(state.scene.fractal.scale == 2.6)
+        #expect(state.scene.camera.distance == 9.5)
+        undo.undo()
+        #expect(state.scene.fractal.scale == 2.2)
+        #expect(state.scene.camera == keyCameraBefore)
+        undo.redo()
+        #expect(state.scene.fractal.scale == 2.6)
+        #expect(state.scene.camera.distance == 9.5)
 
         // Starting a slider drag while `mutate(.shape)` is awaiting cancels the probe.
         let beforeScale = state.scene.fractal.scale

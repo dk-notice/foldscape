@@ -51,11 +51,23 @@ struct SafeDistanceTests {
         var slicedSmooth = smoothOffsets
         slicedSmooth.cutout.kind = .slice
         slicedSmooth.cutout.offset = 0.2
+        var slice4DUnfold = Fractal()
+        slice4DUnfold.slice4D = Slice4D(isEnabled: true, foldAngle: 60)
+        var slice4DTilt = Fractal()
+        slice4DTilt.slice4D = Slice4D(isEnabled: true, sliceW: 0.3, xw: 45, yw: 30, zw: 15)
+        var slice4DSmooth = Fractal()
+        slice4DSmooth.foldSmoothness = 0.25
+        slice4DSmooth.slice4D = Slice4D(isEnabled: true, foldAngle: 120)
+        var slice4DCutout = Fractal()
+        slice4DCutout.slice4D = Slice4D(isEnabled: true, foldAngle: 240)
+        slice4DCutout.cutout.kind = .slice
         return [("default", Fractal()), ("box", box), ("sphere", sphere), ("both", both),
                 ("mandelbox-like", mandelbox), ("tight", tight),
                 ("positive offsets", positiveOffsets), ("negative offsets", negativeOffsets), ("mixed offsets", mixedOffsets),
                 ("smooth", smooth), ("smooth + offsets", smoothOffsets),
-                ("slice", sliced), ("sphere cutout", scooped), ("slice + smooth", slicedSmooth)]
+                ("slice", sliced), ("sphere cutout", scooped), ("slice + smooth", slicedSmooth),
+                ("4D unfold", slice4DUnfold), ("4D tilt", slice4DTilt),
+                ("4D smooth", slice4DSmooth), ("4D cutout", slice4DCutout)]
     }
 
     /// Shifted fold planes are still exact mirrors, so without a sphere fold random offsets never overshoot.
@@ -109,6 +121,37 @@ struct SafeDistanceTests {
                 Double.random(in: -2...2, using: &random),
             ]
             fractal.cutout.radius = Double.random(in: 0...2.5, using: &random)
+            let nearest = try Self.nearestInside(for: fractal, gpu)
+            let overshoots = nearest.count { $0 < 1 }
+            #expect(overshoots == 0, "trial \(trial): \(overshoots) starts overshot (min \(nearest.min() ?? 1) ×), settings \(fractal)")
+        }
+    }
+
+    /// 4D KIFS rotations and mirrors are exact 4D isometries (and smooth 4D mirrors stay strictly
+    /// contractive), and a 3D slice distance is a lower bound on the 4D distance, so without a sphere
+    /// fold random 4D slices never overshoot.
+    @Test func random4DSlicesNeverOvershoot() throws {
+        let gpu = try BoundingBallTests.GPU()
+        var random = SplitMix64(seed: 55)
+        for trial in 0..<30 {
+            var fractal = BoundingBallTests.randomFractal(using: &random)
+            fractal.slice4D = Slice4D(
+                isEnabled: true,
+                foldAngle: Double.random(in: 0...360, using: &random),
+                sliceW: Double.random(in: -1.5...1.5, using: &random),
+                centreW: Double.random(in: Slice4D.centreWRange, using: &random),
+                xw: Double.random(in: 0...360, using: &random),
+                yw: Double.random(in: 0...360, using: &random),
+                zw: Double.random(in: 0...360, using: &random)
+            )
+            if trial % 2 == 0 {
+                fractal.foldSmoothness = Double.random(in: 0...0.6, using: &random)
+            }
+            if trial % 3 == 0 {
+                for i in fractal.planes.indices {
+                    fractal.planes[i].offset = Double.random(in: -0.6...0.6, using: &random)
+                }
+            }
             let nearest = try Self.nearestInside(for: fractal, gpu)
             let overshoots = nearest.count { $0 < 1 }
             #expect(overshoots == 0, "trial \(trial): \(overshoots) starts overshot (min \(nearest.min() ?? 1) ×), settings \(fractal)")

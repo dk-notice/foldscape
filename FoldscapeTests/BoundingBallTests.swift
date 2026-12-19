@@ -112,6 +112,41 @@ struct BoundingBallTests {
         }
     }
 
+    /// 4D KIFS slices (step 55): 4D base-shape reach, 4D centre length, 4D box fold (`4 × limit`),
+    /// and worst-case 4D fold/smoothness shifts keep every 3D slice inside the bounding ball across
+    /// all options (including scale 1, Fold twice, negative plane offsets, smooth folding, box/sphere folds).
+    @Test func slice4DStaysInsideTheBoundingBall() throws {
+        let gpu = try GPU()
+        var random = SplitMix64(seed: 55)
+        for trial in 0..<45 {
+            var fractal = Self.randomFractal(using: &random)
+            fractal.slice4D = Slice4D(
+                isEnabled: true,
+                foldAngle: Double.random(in: 0...360, using: &random),
+                sliceW: Double.random(in: -2...2, using: &random),
+                centreW: Double.random(in: Slice4D.centreWRange, using: &random),
+                xw: Double.random(in: 0...360, using: &random),
+                yw: Double.random(in: 0...360, using: &random),
+                zw: Double.random(in: 0...360, using: &random)
+            )
+            if trial % 2 == 0 {
+                fractal.foldSmoothness = Double.random(in: Fractal.foldSmoothnessRange, using: &random)
+            }
+            if trial % 3 == 0 {
+                for i in fractal.planes.indices {
+                    fractal.planes[i].offset = Double.random(in: FoldPlane.offsetRange, using: &random)
+                }
+            }
+            if trial % 4 == 0 { fractal.scale = 1 }
+            if trial % 5 == 0 {
+                fractal.boxFold = true
+                fractal.boxFoldLimit = Double.random(in: Fractal.boxFoldLimitRange, using: &random)
+            }
+            let smallest = try Self.smallestEstimate(for: fractal, gpu)
+            #expect(smallest > 0, "trial \(trial): an estimate of \(smallest) on or outside the ball, settings \(fractal)")
+        }
+    }
+
     /// A morph (step 12b) from each shape kind to every kind, at several amounts. Tight on
     /// purpose: no shifts and a small centre, so the ball is the shapes' reach, and one shape small,
     /// the other big (either end), so dropping the second shape's reach fails the test. Half at

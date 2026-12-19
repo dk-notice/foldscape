@@ -186,6 +186,19 @@ struct RangeSheets {
         Row(name: "Cutout radius", bar: .cutoutRadius,
             prepare: { $0.fractal.cutout.kind = .sphere },
             set: { $0.fractal.cutout.radius = $1 }),
+        // 4D Slice (step 55): symmetric unfold loop, W-slice sweep, 4th-axis center, and XW plane tilt.
+        Row(name: "4D unfold", bar: .slice4DAngle,
+            prepare: { $0.fractal.slice4D.isEnabled = true },
+            set: { $0.fractal.slice4D.foldAngle = $1 }),
+        Row(name: "Slice W", bar: .slice4DW,
+            prepare: { $0.fractal.slice4D.isEnabled = true },
+            set: { $0.fractal.slice4D.sliceW = $1 }),
+        Row(name: "Center w", bar: .slice4DCentreW,
+            prepare: { $0.fractal.slice4D.isEnabled = true; $0.fractal.slice4D.foldAngle = 45 },
+            set: { $0.fractal.slice4D.centreW = $1 }),
+        Row(name: "Slice XW", bar: .slice4DAngle,
+            prepare: { $0.fractal.slice4D.isEnabled = true },
+            set: { $0.fractal.slice4D.xw = $1 }),
         // Emissive crevice/core glow in a dim studio setting so both direct glow and bounce light show.
         Row(name: "Gradient emission", bar: .emission,
             prepare: {

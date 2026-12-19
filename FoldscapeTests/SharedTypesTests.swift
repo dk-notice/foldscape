@@ -183,7 +183,10 @@ struct FractalUniformsLayoutTests {
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.cutoutKind) == 1352)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.cutoutPlane) == 1360)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.cutoutSphere) == 1376)
-        #expect(MemoryLayout<FractalUniforms>.stride == 1392)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.sliceRotation4D) == 1392)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.foldAxis4D) == 1456)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.sliceParams4D) == 1472)
+        #expect(MemoryLayout<FractalUniforms>.stride == 1488)
     }
 
     /// The model's plane limit and the GPU struct's slots must agree.

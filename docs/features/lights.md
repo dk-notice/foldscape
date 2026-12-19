@@ -146,93 +146,11 @@ about 25–28% per light.
   (the drags), `MoveTarget.swift`.
 - Sheets: `FoldscapeTests/HeadlightSheets.swift` (the headlight's settings in five views from
   inside hollows).
-
-## How it was checked
-
-- `ExtraLightTests`: saved and older files (no extra lights); at most three, clamped; missing fields
-  keep their defaults; the fill light faces away from the sun; blends (fade in, kinds swapping in the
-  dark, same kinds setting by setting, mixer ends exact); adding and removing are one undo step each;
-  a typed azimuth wraps round; with Show Only Animated Settings on, a light that changes in the clip
-  is shown when the picked one doesn't.
-  On the GPU: an extra directional light draws the same picture as the sun (within 1e-4); a headlight
-  with fall-off 1 alone gives 0.5 × brightness × (5 / d)² in the middle of a box face; a red and a blue light show at
-  once.
-- `ExtraLightTests`, the headlight's beam, fall-off and switch: a headlight from an older file
-  stays an all-round real lamp; the three settings are clamped and blend; on the GPU, a beam
-  against the same lamp all round matches the cone formula
-  at every pixel of the face's middle row and column (16° hard, 30° half-soft, 40° fully soft;
-  within 0.04, bar the pixels a hard edge crosses); fall-off 0, 0.5 and 1 give 0.5 × brightness ×
-  1, 5 / d and (5 / d)² (within 1 %). The cones sent to the GPU: all round has no beam, and a
-  359° beam at Soft edge 1 starts to fade more than 170° off the view, behind any lens. The switch: on, off
-  and on again brings the same settings back, one undo step each way; another scene starts from
-  a new headlight; with three other lights it can't be switched on; off takes the shown
-  headlight first and leaves the shown light shown.
-- `ExtraLightTests`, the carried headlight: an older file loads with Distance 0; Distance is clamped,
-  blended and named ("ahead of the camera"; saving it is covered by `EverySettingTests`); the light sent to the GPU sits on the view, at the orbit point for
-  Distance 1, with a bulb of no width at the camera and a radius of orbit distance ×
-  Distance × tan(Size / 2) ahead of it; on the GPU, a real lamp carried half-way to the
-  box's middle (2.5 of 5 units) lights its face as 0.5 × brightness × (5 / (d − 2.5))² (within 1 %), a Size changes no
-  pixel while the light is at the camera, and a light inside the box lights nothing.
-- The opt-in `HeadlightSheets` renders each headlight setting across five views from inside
-  hollows of sunlit presets. The new headlight was chosen on them (Decisions).
-- The beam costs nothing measurable: with an all-round real-lamp headlight, 11.30 ms per sample
-  before the step and 11.34–11.39 after on the default scene, 8.27 and 8.23–8.30 on
-  Megastructure (M4 Max, 1600 × 1000, 64 samples, best of 5, old and new builds run in turn;
-  one-off, step 29).
-- `SunControlTests`: Follows camera is saved; switching it never moves the sun; a following sun stays
-  put in the picture while orbiting; azimuth 0 lights from behind the camera; mixed switches blend
-  without a jump (straight and smooth camera paths); drag directions; a drag is one undo step.
-- `LightBallTests`: a ball point comes back as the same point with the tilted default camera; the
-  ball's directions mean what they show; a ball drag is one undo step; flipping mirrors front to back;
-  a drag past the rim and back stays on its side; a light let go past the rim keeps its side; live
-  spherical shading illuminates the front-lit hemisphere, traces a grazing rim edge for lights behind
-  the shape, reflects light color and sky tint, and rasterizes cleanly; `setLightSide` switches front
-  ↔ rim in one undo step, skips redundant clicks, and nudges exact side-on lights onto the chosen
-  side; `LightAnglesDisclosure.shouldExpand` auto-opens under animated angles or Show Only Animated
-  Settings.
-- `LightingMoodTests`: all four moods clamp identically, have unique names, enable `Follows camera`
-  on sun and extra lights, preserve Fog and Bounces, match via `Lighting.matches(_:)`, and apply in
-  one undo step.
-- Verified live via `--control` + `scripts/control.sh capture-window` on `Obsidian Geode`, `Redrock
-  Strata`, and `Ivory Radiolarian` at `1440×930` and `900×650` (and System appearance): live-lit
-  `LightBall` reflected active key/rim lights and sky tint, **Front / Rim** matched dot state,
-  collapsed **Angles** showed live degree readouts, and **Mood** / **Colors** quick chips aligned
-  cleanly without clipping (one-off, step 52c).
-- `LightHandlingTests`: an extra light goes where the ball says; names for each direction; the
-  default sun's name matches its hollow dot; Solo keeps only the shown light and changes only the
-  window's picture; a picture drag moves the picked extra light only; a picked headlight can't be
-  dragged; a headlight is called "Headlight 1: at the camera"; the shown light falls back when its
-  light goes.
-- The gallery and reference pictures cover the sun and sky in warm, neutral and orange colors. No stored
-  picture uses the default (Cool) colors.
-- On screen (steps 21a, 21b, 23a, 23b): a sun drag moved the light with the camera still, one Undo put
-  it back; Follows camera on caused no jump and kept the lit side while orbiting; ball drags, clicks
-  and double-clicks; + lifted the default shape's shadow side; a headlight at 1.5 washed the default
-  shape nearly white, at 0.5 it opened the crevices; inside Megastructure a headlight lit the dark
-  slabs; Move → Light dragged light 1 only; a picked headlight's drag
-  orbited. Checked by hand: Option-drag, holding Solo, and the picker's hover names.
-- On screen (step 29): the switch added a headlight with its rows and lifted the default shape's
-  hollows; Beam width dragged to 18° with a hard edge drew a sharp circle of light in the middle
-  of the picture; off and on brought back 18.11°, the edge and the brightness; with three extra
-  lights, the headlight among them, + was dimmed and the switch still switched it off; one Undo brought a switched-off headlight
-  back; the rows stayed in place between the Sun and lights 1 to 3.
-- On screen (step 29b), in a scene from inside a dark hollow with a 57° soft beam: Distance
-  dragged to 0.21 darkened the lumps nearest the camera and gathered the light round the
-  middle; the name changed to "ahead of the camera" and the Size row was no longer dimmed. Checked
-  by hand, with the window in front: the switch is filled with the accent color while the
-  headlight is on, and Soft edge is dimmed at Beam width 360. Checked by hand (`v2.0`, 2026-12-16):
-  the sun's curved Size bar (middle ~3.75°, steady shadow softening) and colored light swatches all
-  worked as described.
-- Checked by hand (`v2.1`, 2026-12-18): live-lit `LightBall` drags and holding Solo, **Front** /
-  **Rim** toggle and double-click flip, collapsing/expanding **Angles** (including auto-open when
-  animated across keys), **Pure Black / Charcoal / Rim Lit / Golden Hour** Sky mood chips,
-  Darkroom and Light-mode contrast, and one-step Undo (`⌘Z`) all worked as described.
-
-## Not checked
-
-- No test presses the inspector's Reset, which also forgets the remembered headlight.
-- No test checks that a wider bulb softens a shadow: that was judged on `HeadlightSheets`
-  (Size 0 to 45° at Distance 0.3).
+- Tests: `ExtraLightTests` (extra lights, the headlight's beam, fall-off, switch and carried
+  distance, on the GPU too), `SunControlTests` (Follows camera, sun drags), `LightBallTests` (the
+  ball, its sides, live shading), `LightingMoodTests` (the four moods), `LightHandlingTests`
+  (Move → Light, Solo, names), `HeadlightSheets` (opt-in sheet); `GalleryTests` and
+  `ReferenceImageTests` cover the sun and sky in warm, neutral and orange colors.
 
 ## Known limits
 
@@ -259,6 +177,13 @@ about 25–28% per light.
   whose headlights sit in different places in the list). They all stay; the switch shows on
   until the last is switched off, and never adds a second.
 - VoiceOver reads every light's name from the ball but can't move them; the number boxes can.
+
+Not verified:
+
+- No test presses the inspector's Reset, which also forgets the remembered headlight.
+- No test checks that a wider bulb softens a shadow: that was judged on `HeadlightSheets`
+  (Size 0 to 45° at Distance 0.3).
+- No stored picture uses the default (Cool) colors.
 
 ## Decisions
 
@@ -382,3 +307,6 @@ about 25–28% per light.
 - **"In front" / "behind" in a name follow the ball's solid or hollow dot,** except within about 3°
   of side-on, where the name says neither. The shown light's white ring has a dark gap so it stays
   apart from a white dot. (step 23b)
+- **The beam costs nothing measurable.** With an all-round real-lamp headlight: 11.30 ms per
+  sample before step 29 and 11.34–11.39 after on the default scene, 8.27 and 8.23–8.30 on
+  Megastructure (M4 Max, 1600 × 1000, 64 samples, best of 5, old and new builds run in turn).

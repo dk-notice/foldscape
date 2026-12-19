@@ -167,67 +167,10 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
 - Interface: `Foldscape/UI/MixerStrip.swift`, `MixerWeightsRow.swift` (the Tracks line),
   `MixLabel.swift` (the note on the picture),
   `AppState.swift` (`shownScene`, `keepMix`, `swapMixerEnds`).
-
-## How it was checked
-
-- `MixerTests`: Empty or Mix 0 leaves the scene alone; at 100 % the shape and look are B's; angles
-  the short way; plane normals stay unit length; fewer planes match extra planes to their nearest
-  partner in the shorter list (`fewerPlanesRepeatTheirLast`); reordered planes match by nearest
-  normal, blend offsets and stay Swap-symmetric (`planesMatchByNearestNormalAndBlendOffsets`); the
-  blended center stays inside the blended wedge (`blendedCentreStaysInsideWedgeAndSwapsCleanly`);
-  the switches follow the rules; different kinds morph, a cut on one end grows, different cut axes
-  morph, a kept morph blends on smoothly, three kinds keep the two heaviest; Swap at 50 % keeps the
-  picture; blends stay in range; the mixer is saved, an empty one isn't written, a bad one is
-  clamped and a damaged one keeps the scene. Four tests render on the GPU: repeating the last plane,
-  and folding twice with no shift, draw the same picture as before; swapping at 50 % keeps the
-  picture; morphing the default Icosahedral shape halfway to Sierpinski Octahedron, Cathedral Vault,
-  Kintsugi Basalt, Ivory Radiolarian and Tetrahedral symmetry stays solid (`morphBetweenSymmetriesStaysSolidAtHalf`).
-  `MorphSheets` renders 0–100 % crossfade strips across built-in symmetries and plane offsets.
-- `MixerWeightTests` (step 39): the weights' four tracks hold exactly what B carries; Shape at 0
-  gives B's colors, light and ground with A's shape; each track at 0 keeps every one of its
-  settings A's while the others mix as usual; a weight scales the amount; every weight at 0 isn't a
-  mix and can't be swapped; full weights mix exactly as without weights, and Swap gives them back
-  at exactly 1; Swap leaves B's own part in B for a track at 0; weights save, aren't written when
-  all are 1, are clamped on loading (a missing one is 1); a weight change is one undo step.
-  `EverySettingTests.swappingWithWeightsKeepsTheMixedScene`: Swap with uneven weights (one at 0)
-  keeps the mixed scene at 25, 40, 75 and 100 %; the file and clamping tests use a mixer with every
-  weight changed.
-- `UndoTests`: one Mix drag is one undo step; Keep Mix and Swap keep the picture; a preset keeps B,
-  a file replaces it. `UnsavedChangesTests`: a mixer change counts as unsaved.
-- `EverySettingTests`: between two scenes that differ in every setting except the switches and kinds
-  that must match for their neighbours to blend, no setting is still at A's value both a quarter
-  and three quarters of the way through a timeline blend, nor through the mixer if B carries its
-  part (except fold passes and the gradient's count, which take the larger end); the mixer
-  changes nothing else; at 100 % the carried parts are exactly B's;
-  Swap exchanges exactly those parts, and at 25, 40 and 75 % the mixed scene is the same after
-  it (`swappingTheEndsKeepsTheMixedScene`); every scene part is either carried by B or on the test's
-  list of parts that stay A's. The settings are read from the scene's saved JSON, so a new one is
-  checked without being added to a list. Checked by breaking it: a dummy part and a dummy
-  material setting with no blend line failed the blend tests by name (one-off, step 27d).
-- `BoundingBallTests.morphStaysInsideTheBoundingBall`: every pair of shape kinds at 25, 50 and 75 %
-  stays inside the bounding ball (checked by breaking it: dropping the second shape's reach fails).
-- `GalleryTests`: "Mix halfway" (Megastructure halfway to Fractal Dodecahedron, a morph) matches its
-  stored picture.
-- On screen (step 12b): Swap A and B at exactly 50 % leaves the picture unchanged. Step 12c: the
-  strip, the note on the picture (from a scene file with a 40 % mix), and Keep Mix from the menu.
-  Step 27d: Swap at 40 % from the menu (the picture settles to the same one, B becomes
-  "Previous A" at 60 %), and undoing it. Step 39, from a scene file with Coral in B, Mix 100 % and
-  Shape at 0 %: Coral's colors on the default shape with the note "Shape stays A"; the Tracks
-  line; dragging Shape to 50 % (an in-between shape, note "Shape 50 %"); Swap there (the picture
-  unchanged, Mix 50 %, Shape 100 %, the others 0 %, the inspector showing Coral's shape); Undo
-  twice (the swap, then the drag in one step); Keep Mix (the picture kept, Mix back to 0 %, the
-  weights kept).
-- Checked by hand (`v2.0`, 2026-12-16): Mixer B pop-up menu, Shuffle B (`⇧⌘B`, nudging 0 % Mix to
-  50 %), solid cross-symmetry morphs through 50 % (towards Sierpinski Octahedron), smooth gradient
-  source crossfades (`Mixed` after Keep Mix), and box/sphere folds blending cleanly through the
-  mixer.
-
-## Not checked
-
-- The Tracks line's two-by-two layout in a narrow window was not seen on screen (the test window
-  was wide enough for one line).
-- How long a mix with four different shares takes per frame (up to four blends on the CPU instead
-  of one) was not timed; orbiting with uneven weights felt no different on screen.
+- Tests: `MixerTests` (the blend rules, saving, morphs on the GPU), `MixerWeightTests` (the four
+  tracks), `EverySettingTests` (no setting skipped by a blend or a Swap), `UndoTests`,
+  `UnsavedChangesTests`, `BoundingBallTests` (a morph stays inside the ball), `GalleryTests` (Mix
+  halfway), `MorphSheets` (opt-in).
 
 ## Known limits
 
@@ -245,6 +188,13 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
 - Only two ends: no third scene.
 - Weights go by track, so the sun and the extra lights move together (both Lights), and so do the
   sky and the ground (both Sky).
+
+Not verified:
+
+- The Tracks line's two-by-two layout in a narrow window was not seen on screen (the test window
+  was wide enough for one line).
+- How long a mix with four different shares takes per frame (up to four blends on the CPU instead
+  of one) was not timed; orbiting with uneven weights felt no different on screen.
 
 ## Decisions
 

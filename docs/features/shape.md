@@ -184,80 +184,10 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   the formula.
 - Interface: `Foldscape/UI/Inspector+Fractal.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`,
   `Inspector+Slice4D.swift`, `Inspector+FoldPlanes.swift`, `Inspector+BoxAndSphereFolds.swift`, `Inspector+Transforms.swift`.
-
-## How it was checked
-
-- `ReferenceImageTests`: the reference shader's shape (written out in the test) in the Normals and
-  Shaded views, compared with stored pictures.
-- `GalleryTests`: every built-in preset and six scene files (two of them older files), rendered and compared with stored
-  pictures, so a change to any shape setting shows up.
-- `SymmetryTests`: the planes sort 5000 random points into the wedge (one icosahedral pass is not
-  enough); the corners give the named polyhedra; the inspector names a symmetry only when the
-  planes match; picking keeps everything but the planes, passes and the center's direction.
-- `BoundingBallTests` (on the GPU): random settings over every option, every shape at scale 1, every
-  pair of base shapes mid-morph, random box and sphere folds, random per-plane fold offsets
-  (`planeOffsetsStayInsideTheBoundingBall`, including negative offsets with multiple passes and Fold
-  twice), random smooth folding (`smoothFoldingStaysInsideTheBoundingBall`, across the full
-  0…2 range with scale 1, Fold twice and plane offsets), random cutouts
-  (`cutoutsStayInsideTheBoundingBall`, Slice and Sphere across random settings), and random 4D slices
-  (`slice4DStaysInsideTheBoundingBall`, across full 4D ranges with scale 1, Fold twice, negative
-  plane offsets, smooth folding, and box/sphere folds) stay inside the ball. Each was checked by breaking the bound (for the folds: leaving the
-  box fold out of it, one-off, step 47a).
-- `SafeDistanceTests` (on the GPU): from 2048 points spread through the cube around the ball, no point closer than the
-  estimate may be inside the shape. The default shape with each fold, two Mandelbox-like shapes,
-  positive, negative and mixed plane offsets, smooth-folded shapes, Slice/Sphere cutouts, and 4D slices: none at all; 30 random shapes with plane offsets
-  (`randomPlaneOffsetsNeverOvershoot`), 30 random shapes with smooth folding (`randomSmoothFoldingNeverOvershoots`), 30 random shapes with Slice/Sphere cutouts (`randomCutoutsNeverOvershoot`), and 30 random shapes with 4D slices (`random4DSlicesNeverOvershoot`, including smooth folding and plane offsets): none at all; 60 random shapes with the box/sphere folds
-  (8 iterations or more): none nearer than half the estimate. Dropping the sphere fold's stretch
-  from the derivative failed both (one-off, step 47a).
-- `SmoothFoldingTests`: older files without `foldSmoothness` load with 0; negative, `NaN` and
-  over-range values clamp to `0…2`; Mixer/Timeline blending interpolates smoothly; `Reset Fractal`
-  restores 0 without touching Box/Sphere Folds; on the GPU, Smoothness 0.2 visibly rounds the
-  default shape and Smoothness 2 renders finite pixels with zero `NaN`s.
-- `CutoutTests`: missing or unknown cutout fields decode as `.off`; clamping wraps azimuth and bounds
-  ranges; `Flip`, `Face Camera` and `Scoop Front` handle Placement rotations; `Mutation` leaves uncut
-  scenes intact and gently nudges active cutouts; Mixer/Timeline blends (`Off ↔ Sphere`, `Off ↔ Slice`,
-  `Slice ↔ Sphere`) transition without popping and stay symmetric under Swap A and B; `Off` picks the
-  uncut pipeline and renders byte-identical to default; Slice removes the front half and exposes an exact
-  flat normal; Sphere scoops a concave bowl and matches uncut at radius 0; slicing `Obsidian Geode`
-  exposes emissive interior light with finite pixels. `CameraProbeTests.probesAndFramingRespectCutouts`
-  checks `isCameraInside`, `frameShape` (including a fully sliced-away shape returning `nil`) and `getOut`
-  with Slice and Sphere cutouts.
-- `Slice4DTests`: missing `slice4D` decodes as off with `centreW = 0.5`; clamping bounds ranges and
-  handles `NaN`/negative `centreW`; multiples of 360° produce exact identity matrices and matching
-  uniforms for bit-identical loop closure; `Reset 4D Slice` restores defaults without touching other
-  sections; `Mutation` leaves 3D scenes untouched and nudges active 4D slices; straight angle blending
-  sweeps 0° → 360° through 180° and stays Swap-symmetric, and 3D ↔ 4D blends smoothly from 0; `Off`
-  uses the 3D pipeline and renders bit-identical to default; on the GPU, an Unfold 0° → 360° loop
-  closes bit-identically while staying solid across 60°/180°/240°, and 4D + Smoothness + Cutout on
-  `Obsidian Geode` renders finite pixels.
-- `ExtendedStackTests` (on the GPU): from the plain reference shape, each fractal setting changed
-  alone gives the same distances (4096 points through the ball) in the kernel the renderer picks
-  as in the one compiled with every megastructure option, so `Fractal.usesExtendedStack` misses
-  none. Taking the rotation step off the list made it fail (one-off, step 40c-1).
-- `IterationDetailTests`: zoomed in to 10⁻⁴ from the default shape, iterations 13 and 14 still add
-  detail.
-- `MixerTests` (morph rules), `SceneFileTests` (loading, clamping, older files), `UndoTests`.
-- Fold passes, the megastructure options, the morph and the box and sphere folds were timed against
-  the build before them (numbers under Decisions).
-- With both folds off, the gallery's contact sheet was byte-identical to the build before step 47a
-  (one-off, step 47a). With all plane offsets at 0, the gallery's contact sheet and all 73 existing
-  pictures from `scripts/docs-pictures.sh` were byte-identical to the build before step 49
-  (one-off, step 49).
-- On screen: each step was tried in the app; the Symmetry menu with full-screen computer use (it is a
-  pop-up, which background control can't open). Checked by hand (`v2.0`, 2026-12-16): per-plane fold
-  offsets (negative cratered expansion, positive inward carving, Custom label and Reset) and the
-  Base Shape pop-up menu (Box, Bevelled box, Cylinder, Ring, Slab). Checked by hand (step 54,
-  2026-12-18): Shape → Cutout (`Off | Slice | Sphere`), Offset / Azimuth / Elevation / Radius /
-  Center controls, Face Camera / Flip / Scoop Front / Center actions, and smooth Mixer/Timeline
-  cutout transitions. Checked by hand (step 55, 2026-12-19): Shape → 4D Slice (`Enable 4D slice`,
-  Unfold 0° → 360°, Slice W, Center w dimming at Scale 1, Slice XW / YW / ZW, Reset 4D Slice in one
-  Undo, 2-key 0° → 360° Timeline morph loop, and 3D ↔ 4D Mixer blending).
-
-## Not checked
-
-- The formula boundary (that only `DistanceEstimate.h` knows the formula) has no test: there is no
-  second formula yet.
-- Iteration speed beyond the default scene, the Sierpinski shapes and the Megastructure fixture.
+- Tests: `ReferenceImageTests` and `GalleryTests` (stored pictures), `SymmetryTests`,
+  `BoundingBallTests` and `SafeDistanceTests` (GPU: the bounding ball and the distance estimate),
+  `SmoothFoldingTests`, `CutoutTests`, `Slice4DTests`, `ExtendedStackTests` (the megastructure
+  list), `IterationDetailTests`, `MixerTests` (morph rules), `SceneFileTests`, `UndoTests`.
 
 ## Known limits
 
@@ -274,6 +204,12 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   0.6 × the estimate, mostly at scales below 1.6; at 2 to 6 iterations down to 0.5 × (one-off, with
   `SafeDistanceTests`' kernel, step 47a). The everyday shapes tried showed none.
 - Picking a symmetry keeps the scale, so the new shape can come out as sparse dust.
+
+Not verified:
+
+- The formula boundary (that only `DistanceEstimate.h` knows the formula) has no test: there is no
+  second formula yet.
+- Iteration speed beyond the default scene, the Sierpinski shapes and the Megastructure fixture.
 
 ## Decisions
 

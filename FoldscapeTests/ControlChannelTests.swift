@@ -1,6 +1,7 @@
 import AppKit
 import Darwin
 import Foundation
+import MetalKit
 import Synchronization
 import Testing
 import simd
@@ -616,5 +617,118 @@ struct ControlDispatchTests {
         state.captureViewport = { _ in throw ViewportRenderer.ControlFailure("no frame drawn yet") }
         let failCap = await state.respondToControl("capture /tmp/test-shot.png")
         #expect(failCap == "error: no frame drawn yet")
+    }
+
+    /// Item 8: `save` requires `.foldscape` and `capture` requires `.png`, naming the expected
+    /// extension in the error reply without touching the filesystem or viewport.
+    @Test func saveAndCaptureRejectWrongFileExtensions() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("fc-ext-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let state = AppState.forTests()
+        var captureCalled = false
+        state.captureViewport = { _ in
+            captureCalled = true
+            return SIMD2(64, 64)
+        }
+
+        let badSaveTxt = dir.appendingPathComponent("scene.txt")
+        let saveTxtReply = await state.respondToControl("save \(badSaveTxt.path)")
+        #expect(saveTxtReply.hasPrefix("error:"))
+        #expect(saveTxtReply.contains(".foldscape"))
+        #expect(FileManager.default.fileExists(atPath: badSaveTxt.path) == false)
+
+        let badSaveNone = dir.appendingPathComponent("scene")
+        let saveNoneReply = await state.respondToControl("save \(badSaveNone.path)")
+        #expect(saveNoneReply.hasPrefix("error:"))
+        #expect(saveNoneReply.contains(".foldscape"))
+        #expect(FileManager.default.fileExists(atPath: badSaveNone.path) == false)
+
+        let badCapJpg = dir.appendingPathComponent("shot.jpg")
+        let capJpgReply = await state.respondToControl("capture \(badCapJpg.path)")
+        #expect(capJpgReply.hasPrefix("error:"))
+        #expect(capJpgReply.contains(".png"))
+        #expect(captureCalled == false)
+
+        let badCapNone = dir.appendingPathComponent("shot")
+        let capNoneReply = await state.respondToControl("capture \(badCapNone.path)")
+        #expect(capNoneReply.hasPrefix("error:"))
+        #expect(capNoneReply.contains(".png"))
+        #expect(captureCalled == false)
+
+        // Case-insensitive matching still accepts uppercase extensions.
+        let upperSave = dir.appendingPathComponent("SCENE.FOLDSCAPE")
+        #expect(await state.respondToControl("save \(upperSave.path)") == "ok \(upperSave.path)")
+        let upperCap = dir.appendingPathComponent("SHOT.PNG")
+        #expect(await state.respondToControl("capture \(upperCap.path)") == "ok 64x64 \(upperCap.path)")
+        #expect(captureCalled)
+    }
+
+    /// Item 7: `captureViewport` refuses to write a PNG when the scene has changed since the last
+    /// frame drawn into the viewport, so pixels and embedded scene metadata never disagree.
+    @Test func captureViewportRefusesStaleFrameAfterSceneChange() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("fc-cap-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let renderer = ReferenceImageTests.renderer
+        let view = MTKView(frame: NSRect(x: 0, y: 0, width: 64, height: 64), device: renderer.device)
+        view.isPaused = true
+        view.enableSetNeedsDisplay = false
+        view.autoResizeDrawable = false
+        view.drawableSize = CGSize(width: 64, height: 64)
+        let window = NSWindow(
+            contentRect: NSRect(x: -2000, y: -2000, width: 64, height: 64),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.contentView = view
+        defer { window.close() }
+
+        var liveScene = SceneModel()
+        let viewportRenderer = ViewportRenderer(
+            view: view,
+            renderer: renderer,
+            progress: RenderProgress(),
+            sceneSnapshot: { liveScene },
+            debugViewSnapshot: { .normals },
+            sampleTargetSnapshot: { 1 },
+            denoiseSnapshot: { false },
+            hdrSnapshot: { false },
+            finalRenderRunningSnapshot: { false }
+        )
+
+        // Draw one frame for the initial scene and wait for the GPU command buffer to finish.
+        viewportRenderer.draw(in: view)
+        let firstWait = await viewportRenderer.waitForSamples(1, timeout: .seconds(5))
+        view.isPaused = true
+        _ = try firstWait.get()
+
+        // Mutate the scene without drawing a new frame: capture must refuse the stale buffer.
+        liveScene.fractal.scale = 2.0
+        let staleURL = dir.appendingPathComponent("stale.png")
+        do {
+            _ = try await viewportRenderer.captureViewport(to: staleURL)
+            Issue.record("Expected captureViewport to reject stale frame after scene change")
+        } catch let failure as ViewportRenderer.ControlFailure {
+            #expect(failure.description == "viewport hasn't drawn the current scene yet")
+        }
+        #expect(FileManager.default.fileExists(atPath: staleURL.path) == false)
+
+        // Draw the updated scene and wait for it to finish; capture now succeeds with matching metadata.
+        viewportRenderer.draw(in: view)
+        let secondWait = await viewportRenderer.waitForSamples(1, timeout: .seconds(5))
+        view.isPaused = true
+        _ = try secondWait.get()
+
+        let freshURL = dir.appendingPathComponent("fresh.png")
+        let size = try await viewportRenderer.captureViewport(to: freshURL)
+        #expect(size == SIMD2(64, 64))
+        let embedded = try SceneFile.scene(fromImageAt: freshURL)
+        #expect(embedded.fractal.scale == 2.0)
     }
 }

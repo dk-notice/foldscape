@@ -41,13 +41,13 @@ and `2` on bad invocation):
 | | `window-id [main\|sheet]` | Main window's (or attached sheet's) `NSWindow.windowNumber` for `screencapture -o -x -l` |
 | | `window-size [<w> <h>]` | Reads or resizes the outer window frame in points (`400..4096` × `300..4096`) |
 | | `wait-samples [<1..16384> [<timeout-s>]]` | Wakes the viewport and waits until full-resolution refining reaches `<n>` samples (or the current effective target if omitted) for the *current* scene; errors immediately if `<n>` exceeds the active target (`sampleTarget`, `1` in debug views, or `128` during a final/video render); default timeout 60 s (`1..600`) |
-| | `capture <path>` | Writes the current viewport image (denoised blend, post-processing, and debug views included) to an 8-bit sRGB PNG (`ok <w>x<h> <path>`) |
+| | `capture <path>` | Writes the current viewport image (denoised blend, post-processing, and debug views included) to an 8-bit sRGB `.png` file (`ok <w>x<h> <path>`); refuses other extensions and refuses stale frames when the scene changed since the last draw |
 | | `capture-window <path> [main\|sheet]` | `scripts/control.sh` convenience: queries `window-id` and runs `screencapture -o -x -l` from the caller's shell |
 | | `quit` | Replies `ok`, stops active renders, closes the socket, and quits without blocking on save alerts |
 | Navigation & studio | `presets` | Lists built-in and user preset names, one per line |
 | | `preset <name>` | Loads a preset (case-insensitive match) as one undo step |
 | | `open <path>` | Opens `.foldscape`, `.json`, `.png`, or `.heic` via `SceneFile` without modal alerts |
-| | `save <path>` | Writes `.foldscape`, updates `fileURL`, marks saved, and records recent files |
+| | `save <path>` | Writes `.foldscape` (refuses other extensions), updates `fileURL`, marks saved, and records recent files |
 | | `camera [<yaw> <pitch> <dist> [<x> <y> <z>]]` | Prints camera if no args; sets orbit and optional target (rejects non-finite numbers, pitch outside `-89...89`, or `dist <= 0`; wraps yaw and clamps remaining values via `OrbitCamera.clamped()`) |
 | | `reset-camera` | Resets camera to `OrbitCamera()` |
 | | `frame` / `get-out` | Runs Frame Shape or Get Out and awaits the GPU probe result |
@@ -98,10 +98,7 @@ and `2` on bad invocation):
   writes nothing SwiftUI observes. `waitForSamples` verifies `lastInputs == currentInputs(for:)`
   before fulfilling, preventing a stale-scene race immediately after a preset or camera change, and
   `ViewportRenderer.deinit` cancels and fails any pending waiters so continuations never leak.
-- **Viewport vs full-window capture:** `capture <path>` runs `Renderer.encodePresent` once on
-  demand from `ViewportRenderer.lastPresented` into a temporary shared 8-bit sRGB texture
-  (`headroom: 1`) and writes a PNG via `FinalImage.encode` off the main thread—needing no Screen
-  Recording permission and working even when occluded. Full SwiftUI + Metal window screenshots use
+- **Viewport vs full-window capture:** `capture <path>` verifies `lastInputs == currentInputs(for: view)` so the pixels and embedded scene metadata always match, then runs `Renderer.encodePresent` once on demand from `ViewportRenderer.lastPresented` into a temporary shared 8-bit sRGB texture (`headroom: 1`) and writes a PNG via `FinalImage.encode` off the main thread—needing no Screen Recording permission and excluding overlapping windows (though the viewport must have drawn the current scene first; macOS pauses `MTKView` when minimized or on another Space). Full SwiftUI + Metal window screenshots use
   `window-id` paired with `screencapture -o -x -l` from the caller's shell
   (`scripts/control.sh capture-window`), which uses the caller's Screen Recording permission.
 
@@ -118,7 +115,7 @@ and `2` on bad invocation):
 
 ## Known limits
 
-- `capture <path>` writes the Metal viewport only (no SwiftUI toolbar, inspector, or overlays) and returns `error: no frame drawn yet` before the first frame is encoded or immediately after a restart before the next draw.
+- `capture <path>` writes the Metal viewport only (no SwiftUI toolbar, inspector, or overlays), returns `error: no frame drawn yet` before the first frame is encoded or immediately after a restart before the next draw, and returns `error: viewport hasn't drawn the current scene yet` if the scene changed since the last rendered frame (run `wait-samples` first).
 - `capture-window` requires macOS Screen Recording permission for the calling terminal or app.
 - SwiftUI `.sheet` dialogs render in a child window (`window-id sheet`), separate from the main window (`window-id main`).
 - UNIX socket paths on macOS are limited to 103 UTF-8 bytes (`sockaddr_un.sun_path`).
@@ -131,6 +128,6 @@ Not verified:
 ## Decisions
 
 - **Off-by-default UNIX socket with POSIX sockets + `DispatchSourceRead` + `Synchronization.Mutex`:** local per-user access only, zero third-party packages; using a non-blocking `DispatchSourceRead` (with a concurrent I/O queue) instead of a blocking `Thread` + `shutdown(listener, SHUT_RDWR)` avoids Darwin's `ENOTCONN` accept-thread leak and keeps stalled clients from blocking concurrent commands. (Control channel; owner, 2026-12-17.)
-- **Separate in-app viewport `capture` and shell `capture-window`:** running `Renderer.encodePresent` into a shared texture gives exact, permission-free, occlusion-proof viewport PNGs without adding ScreenCaptureKit to the app, while `window-id` + `screencapture -l` captures full SwiftUI + Metal chrome using the caller's existing Screen Recording permission. (Control channel; owner, 2026-12-17.)
+- **Separate in-app viewport `capture` and shell `capture-window`:** running `Renderer.encodePresent` into a shared texture gives exact, permission-free viewport PNGs free of overlapping windows without adding ScreenCaptureKit to the app, while `window-id` + `screencapture -l` captures full SwiftUI + Metal chrome using the caller's existing Screen Recording permission. (Control channel; owner, 2026-12-17.)
 - **Stale-scene check in `wait-samples` and awaited GPU actions:** checking `lastInputs == currentInputs(for:)` and awaiting `frame`, `get-out`, and `mutate shape` prevents sequential scripts from racing ahead of a scene change or probe without adding any `@Observable` writes to the frame loop. (Control channel; owner, 2026-12-17.)
 - **Skip `Autosave/` and save prompts under `--control`:** skipping `startAutosaving(to: .standard)` when `--control` is active prevents scripted launches from blocking on crash-recovery alerts or overwriting/deleting an interactive session's backup, while control-channel `quit` exits cleanly without save modals. (Control channel; owner, 2026-12-17.)

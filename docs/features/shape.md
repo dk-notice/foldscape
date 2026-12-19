@@ -249,7 +249,9 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   Base Shape pop-up menu (Box, Bevelled box, Cylinder, Ring, Slab). Checked by hand (step 54,
   2026-12-18): Shape → Cutout (`Off | Slice | Sphere`), Offset / Azimuth / Elevation / Radius /
   Center controls, Face Camera / Flip / Scoop Front / Center actions, and smooth Mixer/Timeline
-  cutout transitions.
+  cutout transitions. Checked by hand (step 55, 2026-12-19): Shape → 4D Slice (`Enable 4D slice`,
+  Unfold 0° → 360°, Slice W, Center w dimming at Scale 1, Slice XW / YW / ZW, Reset 4D Slice in one
+  Undo, 2-key 0° → 360° Timeline morph loop, and 3D ↔ 4D Mixer blending).
 
 ## Not checked
 

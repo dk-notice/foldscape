@@ -190,6 +190,19 @@ Three layers that never mix. Code lives in `Foldscape/`:
 - Claude pushes `main` to GitHub after a merge whose tests passed (owner, 2026-11-30).
 - Secret scanning and push protection are on (2026-12-02).
 
+## Exposure
+
+Where Foldscape meets the outside world (recommended, owner OK'd, 2026-12-19):
+
+- **Scene files and presets other people made** (`.foldscape`, `.json`, and a scene stored in a PNG
+  or HEIC's metadata): decoded by Apple's `JSONDecoder` and ImageIO, never a parser of our own;
+  every loaded value is clamped (`SceneFile`).
+- **Control channel:** a local UNIX-domain socket, opened only when launched with `--control`,
+  readable and writable by this user only (mode `0600`). No network listener
+  (`docs/features/control-channel.md`).
+- **No network access, no stored secrets, no outside code.** The notarization credential is in the
+  macOS keychain (`foldscape-notary`), never in the repository.
+
 ## Code style for this project
 
 - **Spelling:** anything shown on screen (labels, menus, tooltips, alerts, undo names) uses US

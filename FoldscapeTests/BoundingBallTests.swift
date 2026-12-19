@@ -142,6 +142,11 @@ struct BoundingBallTests {
                 fractal.boxFold = true
                 fractal.boxFoldLimit = Double.random(in: Fractal.boxFoldLimitRange, using: &random)
             }
+            if trial % 6 == 0 {
+                fractal.sphereFold = true
+                fractal.sphereOuterRadius = Double.random(in: Fractal.sphereRadiusRange, using: &random)
+                fractal.sphereInnerRadius = Double.random(in: 0...fractal.sphereOuterRadius, using: &random)
+            }
             let smallest = try Self.smallestEstimate(for: fractal, gpu)
             #expect(smallest > 0, "trial \(trial): an estimate of \(smallest) on or outside the ball, settings \(fractal)")
         }

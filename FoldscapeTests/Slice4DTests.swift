@@ -191,6 +191,29 @@ struct Slice4DTests {
     }
 
     @MainActor
+    @Test func smoothUnfoldLoopHasNoSeamAtZeroOr360() {
+        // Normals view is deterministic (zero Monte Carlo noise), so any discontinuity at 0°/360°
+        // shows up immediately while continuous motion over 0.001° stays near zero.
+        func render(angle: Double) -> PixelImage {
+            var scene = SceneModel()
+            scene.fractal.foldSmoothness = 0.25
+            scene.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: angle)
+            return PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
+                width: 64, height: 48, samples: 1, scene: scene, debugView: .normals))
+        }
+        let img0 = render(angle: 0)
+        let imgTiny = render(angle: 0.001)
+        let imgNearEnd = render(angle: 359.999)
+        let img360 = render(angle: 360)
+
+        #expect(img0.bytes == img360.bytes)
+        #expect(ImageComparison(img0, imgTiny).meanDifference < 0.25,
+                "smooth 4D Unfold should not jump at 0° → 0.001°")
+        #expect(ImageComparison(img360, imgNearEnd).meanDifference < 0.25,
+                "smooth 4D Unfold should not jump at 359.999° → 360°")
+    }
+
+    @MainActor
     @Test func slice4DCombinesCleanlyWithSmoothnessCutoutAndEmissiveGeode() throws {
         var geode = try SceneModel.builtInPreset("Obsidian Geode")
         let baseImg = PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(

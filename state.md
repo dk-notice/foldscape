@@ -47,7 +47,7 @@ Keeping it short without losing anything:
   preservation, all 14 presets updated with default `cutout`, `CutoutTests` + extended
   `SafeDistanceTests` / `BoundingBallTests` / `CameraProbeTests`, and
   `docs/images/feature-shape-cutout-slice.jpg` / `feature-shape-cutout-sphere.jpg`.
-- **Step 55 complete on `step-55-4d-kifs` (4D KIFS slice animations, `v2.2` part 3, 791 tests: 762 passed, 0 failed, 29 skipped):**
+- **Step 55 complete on `step-55-4d-kifs` (4D KIFS slice animations, `v2.2` part 3, 792 tests: 763 passed, 0 failed, 29 skipped):**
   added optional 4D KIFS extension (`Slice4D` in `Fractal`, dedicated Shape → **4D Slice** section
   expanded by default with 1 row when off + `Reset 4D Slice`) with two 4D mirrors (`w ≥ 0` and
   `p·u ≥ w`, supporting C² smooth folding), symmetric `(u, w)` **Unfold** (`0°…360°`), **Slice W**

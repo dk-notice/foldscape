@@ -454,8 +454,9 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
             const float wRot = pu * sinA + w * cosA;
             p += (puRot - pu) * u;
             w = wRot;
-            foldThroughPlanes(p, fractal, weight, history);
         }
+        // Unconditional so smooth folds (which aren't idempotent) never jump at foldAngle = 0°/360°.
+        foldThroughPlanes(p, fractal, weight, history);
         if (smoothFolds && fractal.foldSmoothness > 0.0) {
             const float smoothness = fractal.foldSmoothness;
             if (w < smoothness) {
@@ -468,7 +469,6 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
                 const float s4 = ((smoothness * (1.0 / 3.0)) * uf * uf * uf - 2.0 * min(0.0, d4)) * M_SQRT1_2_F;
                 p += s4 * u;
                 w -= s4;
-                foldThroughPlanes(p, fractal, weight, history);
             }
         } else {
             w = abs(w);
@@ -476,9 +476,10 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
             if (diff < 0.0) {
                 p -= diff * u;
                 w += diff;
-                foldThroughPlanes(p, fractal, weight, history);
             }
         }
+        // Unconditional so smooth folds never jump across d4 = smoothness (nor under-passed hard folds across diff = 0).
+        foldThroughPlanes(p, fractal, weight, history);
         if (trackCrease) {
             for (uint j = 0; j < foldPlaneCount; j++) {
                 const float4 plane = fractal.planes[j];

@@ -143,7 +143,7 @@ In each iteration, after the 3D pre-transform and 3D mirror planes sort `p.xyz` 
 wedge, **Unfold** rotates `(p·u, w)` in the 2D plane spanned by `(u, 0)` and `(0, 1)` where
 `u = normalize(c)` (falling back to `(0, 0, 1)` near the origin), then re-folds `p.xyz` through the
 3D planes. Two 4D mirror hyperplanes follow: `w ≥ 0` (normal `(0, 0, 0, 1)`) and
-`(p·u − w)/√2 ≥ 0` (unit normal `(u, −1)/√2`, re-folding `p.xyz` when triggered); when Smoothness
+`(p·u − w)/√2 ≥ 0` (unit normal `(u, −1)/√2`), then re-folding `p.xyz`; when Smoothness
 `k > 0`, both use the same strictly contractive C² cubic fillet. Box fold (`clamp(p₄, −L, L)·2 − p₄`),
 sphere fold (`r² = |p₄|²`), and scaling `p₄ ← s·p₄ − (s − 1)·(c, c_w)` all run in 4D. After the last
 iteration, `extrude4D()` extrudes the 3D base-shape distance `d₃` along `[−a, a]` in `w`:

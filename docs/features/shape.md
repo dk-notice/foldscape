@@ -201,7 +201,7 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   0…2 range with scale 1, Fold twice and plane offsets), random cutouts
   (`cutoutsStayInsideTheBoundingBall`, Slice and Sphere across random settings), and random 4D slices
   (`slice4DStaysInsideTheBoundingBall`, across full 4D ranges with scale 1, Fold twice, negative
-  plane offsets, smooth folding and box folds) stay inside the ball. Each was checked by breaking the bound (for the folds: leaving the
+  plane offsets, smooth folding, and box/sphere folds) stay inside the ball. Each was checked by breaking the bound (for the folds: leaving the
   box fold out of it, one-off, step 47a).
 - `SafeDistanceTests` (on the GPU): from 2048 points spread through the cube around the ball, no point closer than the
   estimate may be inside the shape. The default shape with each fold, two Mandelbox-like shapes,

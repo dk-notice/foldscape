@@ -149,7 +149,8 @@ struct LightingUniformsLayoutTests {
 /// second shape at 1220 and its amount at 1244, then the placement (step 23c) at its 16-byte
 /// alignment, 1248: its matrix (48), position (16) and size, 80 bytes with padding. Then the box and
 /// sphere folds (step 47a), fold smoothness (step 53), and cutout kind (step 54) at 1328–1352,
-/// followed by cutoutPlane (1360) and cutoutSphere (1376), padded to 1392 in all.
+/// followed by cutoutPlane (1360) and cutoutSphere (1376), then 4D slice (step 55)
+/// sliceRotation4D (1392), foldAxis4D (1456), and sliceParams4D (1472), stride 1488 in all.
 struct FractalUniformsLayoutTests {
     @Test func fractalUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<FractalTransformUniforms>.offset(of: \.translation) == 48)

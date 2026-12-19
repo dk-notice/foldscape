@@ -162,6 +162,10 @@ nonisolated enum Mutation {
             f.sphereOuterRadius = (f.sphereOuterRadius * exp(rng.signed() * 0.18 * k)).clamped(to: 0.4...2.5)
             f.sphereInnerRadius = (f.sphereInnerRadius * exp(rng.signed() * 0.2 * k)).clamped(to: 0.1...f.sphereOuterRadius)
         }
+        // Nudge active smooth folding cleanly while keeping sharp shapes crisp by default.
+        if f.foldSmoothness > 0 {
+            f.foldSmoothness = (f.foldSmoothness + rng.signed() * 0.12 * k).clamped(to: 0.01...0.6)
+        }
 
         return f.clamped()
     }

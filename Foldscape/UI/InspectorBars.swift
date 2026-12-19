@@ -71,4 +71,6 @@ nonisolated extension SliderTravel {
     static let sphereInnerRadius = SliderTravel(range: 0...1)
     // Shape tab, Fold Planes: per-plane offset (range and curve checked on RangeSheets).
     static let planeOffset = SliderTravel(range: -0.6...0.6)
+    // Shape tab, Fractal: smooth mirror creases (range and curve checked on RangeSheets).
+    static let foldSmoothness = SliderTravel(range: 0...0.6, scale: .curved)
 }

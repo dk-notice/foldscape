@@ -177,6 +177,8 @@ struct RangeSheets {
             set: { scene, value in
                 for i in scene.fractal.planes.indices { scene.fractal.planes[i].offset = value }
             }),
+        Row(name: "Smoothness", bar: .foldSmoothness,
+            set: { $0.fractal.foldSmoothness = $1 }),
         // Emissive crevice/core glow in a dim studio setting so both direct glow and bounce light show.
         Row(name: "Gradient emission", bar: .emission,
             prepare: {

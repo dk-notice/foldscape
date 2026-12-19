@@ -14,14 +14,17 @@ nonisolated struct PipelineKey: Hashable {
     var extendedStack = false
     /// The box or sphere fold (`Fractal.usesBoxAndSphereFolds`, a fifth function constant, step 47a).
     var boxAndSphereFolds = false
+    /// Smooth mirror creases (`Fractal.usesSmoothFolds`, a sixth function constant, step 53).
+    var smoothFolds = false
 
     init(iterations: Int, planeCount: Int, foldsRepeat: Bool = false, extendedStack: Bool = false,
-         boxAndSphereFolds: Bool = false) {
+         boxAndSphereFolds: Bool = false, smoothFolds: Bool = false) {
         self.iterations = iterations
         self.planeCount = planeCount
         self.foldsRepeat = foldsRepeat
         self.extendedStack = extendedStack
         self.boxAndSphereFolds = boxAndSphereFolds
+        self.smoothFolds = smoothFolds
     }
 
     /// The version that draws `fractal`. Never more than the uniforms hold, whatever the model
@@ -31,7 +34,8 @@ nonisolated struct PipelineKey: Hashable {
                   planeCount: min(fractal.planes.count, Int(MaxFoldPlanes)),
                   foldsRepeat: fractal.foldPasses > 1,
                   extendedStack: fractal.usesExtendedStack,
-                  boxAndSphereFolds: fractal.usesBoxAndSphereFolds)
+                  boxAndSphereFolds: fractal.usesBoxAndSphereFolds,
+                  smoothFolds: fractal.usesSmoothFolds)
     }
 
     /// Every iteration count for the same planes and options: built together in the
@@ -39,7 +43,7 @@ nonisolated struct PipelineKey: Hashable {
     var siblings: [PipelineKey] {
         Fractal.iterationRange.map {
             PipelineKey(iterations: $0, planeCount: planeCount, foldsRepeat: foldsRepeat, extendedStack: extendedStack,
-                        boxAndSphereFolds: boxAndSphereFolds)
+                        boxAndSphereFolds: boxAndSphereFolds, smoothFolds: smoothFolds)
         }
     }
 
@@ -51,11 +55,13 @@ nonisolated struct PipelineKey: Hashable {
         var foldsRepeat = foldsRepeat
         var extendedStack = extendedStack
         var boxAndSphereFolds = boxAndSphereFolds
+        var smoothFolds = smoothFolds
         constants.setConstantValue(&iterations, type: .uint, index: Int(FunctionConstantIterations.rawValue))
         constants.setConstantValue(&planeCount, type: .uint, index: Int(FunctionConstantFoldPlaneCount.rawValue))
         constants.setConstantValue(&foldsRepeat, type: .bool, index: Int(FunctionConstantFoldsRepeat.rawValue))
         constants.setConstantValue(&extendedStack, type: .bool, index: Int(FunctionConstantExtendedStack.rawValue))
         constants.setConstantValue(&boxAndSphereFolds, type: .bool, index: Int(FunctionConstantBoxAndSphereFolds.rawValue))
+        constants.setConstantValue(&smoothFolds, type: .bool, index: Int(FunctionConstantSmoothFolds.rawValue))
         return constants
     }
 }

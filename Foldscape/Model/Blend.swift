@@ -120,6 +120,7 @@ nonisolated extension Fractal {
                                             b.sphereFold || !usesSphere ? b.sphereOuterRadius : 0, t)
         mix.postTransform = .blend(a.postTransform, b.postTransform, t)
         mix.scale = Blend.value(a.scale, b.scale, t)
+        mix.foldSmoothness = Blend.value(a.foldSmoothness, b.foldSmoothness, t)
         mix.centre = Blend.vector(a.centre, b.centre, t)
         // When both ends place their scaling centre inside their own folded wedge, linear
         // interpolation can drag it behind a blended plane (collapsing the attractor at 50 %,

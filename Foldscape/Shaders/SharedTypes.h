@@ -37,6 +37,7 @@ typedef enum : uint32_t {
     FunctionConstantFoldsRepeat = 2,     // FractalUniforms.foldPasses can be above 1 (bool; unset = no)
     FunctionConstantExtendedStack = 3,   // the megastructure options are in use (bool; unset = no)
     FunctionConstantBoxAndSphereFolds = 4,  // the box or sphere fold is on (bool; unset = no)
+    FunctionConstantSmoothFolds = 5,     // smooth mirror creases are on (bool; unset = no)
 } FunctionConstant;
 
 // The most fold planes a fractal can have (Fractal.planeCountRange must agree).
@@ -230,6 +231,9 @@ typedef struct {
     uint32_t sphereFold;          // 1: turn space inside out within sphereOuterRadius
     float sphereInnerRadius;      // inside this the sphere fold scales by a constant instead
     float sphereOuterRadius;
+    // Smooth mirror crease radius (Model/Fractal, step 53). 0 keeps exact hard mirror folds;
+    // sits at offset 1348 in the 12-byte trailing padding so FractalUniforms stride stays 1360.
+    float foldSmoothness;
 } FractalUniforms;
 
 // The most extra lights beside the sun (step 23a). Lighting.maxExtraLights must agree. A plain

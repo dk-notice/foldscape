@@ -66,6 +66,10 @@ struct DocsPictures {
         offsetPlanes.fractal.planes[1].offset = -0.2
         offsetPlanes.camera.distance *= 2.0
         scenes.append(("feature-shape-plane-offsets", offsetPlanes))
+        // Smooth folding (step 53): rounds sharp polyhedral mirror creases into organic coral/mineral curves.
+        var smoothFolded = SceneModel()
+        smoothFolded.fractal.foldSmoothness = 0.2
+        scenes.append(("feature-shape-smooth-folding", smoothFolded))
         // Box and sphere folds (step 47a): both on at their starting values on the default shape,
         // and the Mandelbox-like cube (Octahedral planes, scale 2.5, center (1, 1, 1)), pulled back
         // so it fits the frame.

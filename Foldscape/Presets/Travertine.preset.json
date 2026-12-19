@@ -21,6 +21,7 @@
         1.473370419565269
       ],
       "foldPasses" : 5,
+      "foldSmoothness" : 0,
       "foldsTwice" : false,
       "iterations" : 12,
       "planes" : [

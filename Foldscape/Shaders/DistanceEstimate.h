@@ -32,6 +32,10 @@ constant bool extendedStack = is_function_constant_defined(extendedStackValue) &
 // sample). With it off the iteration is exactly the one before. Unset counts as off.
 constant bool boxAndSphereFoldsValue [[function_constant(FunctionConstantBoxAndSphereFolds)]];
 constant bool boxAndSphereFolds = is_function_constant_defined(boxAndSphereFoldsValue) && boxAndSphereFoldsValue;
+// Whether smooth folding is on (step 53). A function constant so foldSmoothness == 0 compiles
+// to the exact pre-step-53 foldOnce() code with zero slowdown and bit-identical renders. Unset counts as off.
+constant bool smoothFoldsValue [[function_constant(FunctionConstantSmoothFolds)]];
+constant bool smoothFolds = is_function_constant_defined(smoothFoldsValue) && smoothFoldsValue;
 
 // How far the base shape reaches from the origin, with a margin. Rounding and the cut only
 // take material away, so they never make it bigger. The box keeps step 2's 1.8 (√3 + 4%).
@@ -78,14 +82,18 @@ static inline float boundingRadius(constant FractalUniforms& fractal)
     if (extendedStack && fractal.foldsTwice != 0) shift += length(fractal.shiftBetweenFolds);
     // A fold plane at signed distance d < 0 from the origin can pull a point closer to the
     // origin by at most 2|d| per fold pass (a positive offset only ever pushes points outward).
-    // At offset 0 this adds nothing, keeping the bounding ball bit-identical.
-    float offsetShift = 0.0;
+    // Smooth folding adds at most k/3 per plane per pass (smoothFold() below). At offset 0 and
+    // smoothness 0 this adds nothing, keeping the bounding ball bit-identical.
+    float foldShift = 0.0;
     for (uint j = 0; j < foldPlaneCount; j++) {
-        offsetShift += 2.0 * max(0.0, -fractal.planes[j].w);
+        foldShift += 2.0 * max(0.0, -fractal.planes[j].w);
     }
-    if (offsetShift > 0.0) {
+    if (smoothFolds && fractal.foldSmoothness > 0.0) {
+        foldShift += float(foldPlaneCount) * (fractal.foldSmoothness * (1.0 / 3.0));
+    }
+    if (foldShift > 0.0) {
         const float passes = foldsRepeat ? float(fractal.foldPasses) : 1.0;
-        shift += offsetShift * passes * ((extendedStack && fractal.foldsTwice != 0) ? 2.0 : 1.0);
+        shift += foldShift * passes * ((extendedStack && fractal.foldsTwice != 0) ? 2.0 : 1.0);
     }
     // The box fold pulls each coordinate in by at most twice the limit (boxFold() below), so it
     // counts as a shift of up to 2√3 × limit. The sphere fold only ever pushes points outward
@@ -171,6 +179,18 @@ static inline float3 fold(float3 p, float3 n, float offset)
     return p - 2.0 * min(0.0, dot(p, n) - offset) * n;
 }
 
+// C² compact smooth mirror fold (step 53): replaces |d| with |d| + (k/3)·(1 − |d|/k)³ inside
+// |d| < k, and exact |d| outside. Slope and curvature stay continuous at d = 0 and |d| = k
+// (smooth specular highlights on shiny surfaces), |dd'/dd| = 1 − (1 − |d|/k)² ≤ 1 everywhere
+// (strictly contractive, so the distance estimate never overshoots), and d ≥ k leaves p
+// untouched so multi-pass early exit stays exact and continuous.
+static inline float3 smoothFold(float3 p, float3 n, float d, float k)
+{
+    const float u = max(1.0 - abs(d) / k, 0.0);
+    const float fillet = (k * (1.0 / 3.0)) * u * u * u;
+    return p + (fillet - 2.0 * min(0.0, d)) * n;
+}
+
 // The box fold (Tom Lowe's Mandelbox, 2010; Syntopia, "Distance Estimated 3D Fractals VI"):
 // mirror every coordinate beyond ±limit back inside, as if the cube of half-side `limit` had
 // mirrors for faces. A coordinate in [limit, 3·limit] lands in [−limit, limit]; beyond that it
@@ -220,20 +240,38 @@ struct FoldHistory {
 // from renders (step 13b); weighting later iterations more made the colour noisy, then flat.
 constant float orbitFalloff = 0.5;
 
-// One pass through the planes, in order. True if any plane mirrored p.
+// One pass through the planes, in order. True if any plane moved p (mirrored it, or smoothed it
+// inside |d| < foldSmoothness). When foldSmoothness == 0 this takes the exact original fold() path.
 static inline bool foldOnce(thread float3& p, constant FractalUniforms& fractal, float weight,
                             thread FoldHistory& history)
 {
-    bool mirrored = false;
+    bool moved = false;
+    if (smoothFolds) {
+        const float smoothness = fractal.foldSmoothness;
+        if (smoothness > 0.0) {
+            for (uint j = 0; j < foldPlaneCount; j++) {
+                const float4 plane = fractal.planes[j];
+                const float d = dot(p, plane.xyz) - plane.w;
+                if (d < 0.0) {
+                    history.reflections[j] += weight;
+                }
+                if (d < smoothness) {
+                    p = smoothFold(p, plane.xyz, d, smoothness);
+                    moved = true;
+                }
+            }
+            return moved;
+        }
+    }
     for (uint j = 0; j < foldPlaneCount; j++) {
         const float4 plane = fractal.planes[j];
         if (dot(p, plane.xyz) - plane.w < 0.0) {
             history.reflections[j] += weight;
-            mirrored = true;
+            moved = true;
         }
         p = fold(p, plane.xyz, plane.w);
     }
-    return mirrored;
+    return moved;
 }
 
 // One iteration's folds: through the planes, then again, up to foldPasses times, until a

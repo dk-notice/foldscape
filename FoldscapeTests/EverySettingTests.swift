@@ -30,6 +30,7 @@ struct EverySettingTests {
         scene.fractal.sphereFold = true
         scene.fractal.sphereInnerRadius = 0.3
         scene.fractal.sphereOuterRadius = 1.3
+        scene.fractal.foldSmoothness = 0.15
         scene.lighting.sunFollowsCamera = true
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: 20, elevation: 10, size: 3, brightness: 0.7, colour: [1, 0.8, 0.6],
@@ -210,7 +211,7 @@ struct EverySettingTests {
         }
         Self.expectEachResetByExactlyOne(all: Set(all.keys), reset: reset, where: "Fractal.take(_:from:)")
         #expect(Fractal.Section.allCases.reduce(fractal) { $0.withDefaults($1) } == Fractal())
-        #expect(reset[0] == ["iterations", "scale", "centre"])
+        #expect(reset[0] == ["iterations", "scale", "centre", "foldSmoothness"])
     }
 
     /// The Light tab's Lights, Sky and Fog sections (step 34d) each put back their own part of

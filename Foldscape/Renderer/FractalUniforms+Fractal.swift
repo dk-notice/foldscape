@@ -44,6 +44,7 @@ extension FractalUniforms {
         sphereFold = fractal.sphereFold ? 1 : 0
         sphereInnerRadius = Float(fractal.sphereInnerRadius)
         sphereOuterRadius = Float(fractal.sphereOuterRadius)
+        foldSmoothness = Float(fractal.foldSmoothness)
     }
 }
 
@@ -74,4 +75,8 @@ nonisolated extension Fractal {
     /// Whether the box or sphere fold is on (step 47a): pipelines compiled with them (a function
     /// constant of its own: under the megastructure's, they made the Megastructure 28% slower).
     var usesBoxAndSphereFolds: Bool { boxFold || sphereFold }
+
+    /// Whether smooth folding is on (step 53): pipelines compiled with the smooth fillet so
+    /// sharp scenes (`foldSmoothness == 0`) compile to the exact untouched fold loop.
+    var usesSmoothFolds: Bool { foldSmoothness > 0 }
 }

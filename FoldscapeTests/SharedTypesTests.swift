@@ -148,7 +148,7 @@ struct LightingUniformsLayoutTests {
 /// scale, fold passes and folds-twice at 1184–1192, the 24-byte base shape at 1196, the morph's
 /// second shape at 1220 and its amount at 1244, then the placement (step 23c) at its 16-byte
 /// alignment, 1248: its matrix (48), position (16) and size, 80 bytes with padding. Then the box and
-/// sphere folds (step 47a) at 1328–1344, five 4-byte values, padded to 1360 in all.
+/// sphere folds (step 47a) and fold smoothness (step 53) at 1328–1348, six 4-byte values, padded to 1360 in all.
 struct FractalUniformsLayoutTests {
     @Test func fractalUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<FractalTransformUniforms>.offset(of: \.translation) == 48)
@@ -177,6 +177,7 @@ struct FractalUniformsLayoutTests {
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.sphereFold) == 1336)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.sphereInnerRadius) == 1340)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.sphereOuterRadius) == 1344)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.foldSmoothness) == 1348)
         #expect(MemoryLayout<FractalUniforms>.stride == 1360)
     }
 

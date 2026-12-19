@@ -34,3 +34,8 @@ From the 2026-12-19 independent code review (low-urgency polish):
   `Foldscape/UI/ControlChannel.swift` line 12 with plain hardening descriptions, and align the
   `LightAnglesDisclosure` doc comment in `Foldscape/UI/Inspector+Lights.swift` line 314 with
   `shouldExpand` (collapses static angles when filtered).
+- **Thumbnail test's time limit under Metal validation** (`FoldscapeTests/ThumbnailRendererTests.swift`
+  line 119, seen 2026-12-19 in both validation runs): `yieldsWhileViewportIsBusyAndResumesOnceIdle`
+  gives up after 30 s, too short when validation slows the GPU tests it shares the main thread with.
+  It passes in a normal run and alone under validation. Give it a longer limit, or one that doesn't
+  count time spent waiting for the main thread, and confirm with both full validation runs.

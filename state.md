@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (2026-12-19 fresh-eyes review Batches 1–4 finished, items 1–26 + lower-priority items logged; next: Steps 53–55 batch-end checks, queued hand checks, optional /triage, then Batch A Step 56)
+Updated: 2026-12-19 (batch-end checks for Steps 53–55 done; next: optional /triage, then Step 56)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -26,18 +26,14 @@ Keeping it short without losing anything:
 
 ## Now
 
-The `v2.2` batch (earlier batches: `docs/finished.md`; the last release is `v2.1`, `8dfa4b3`):
+Steps 53–55 (Smooth folding, Geode cutout, 4D slices) are finished and their batch-end checks are
+done (`docs/finished.md`, "Batch-end checks"). The last release is `v2.1` (`8dfa4b3`).
 
-- **Step 53, Smooth folding:** merged (`fefd83f`); on-screen check queued in `docs/hand-checks.md`.
-- **Step 54, Geode cutout (Slice and Sphere):** merged (`82f6342`); hand-check attribution not recorded at the time.
-- **Step 55, 4D KIFS slices:** merged (`ed37913`); hand-check attribution not recorded at the time.
-- **Next (recommended, owner OK'd, 2026-12-19; `docs/plan.md`, "Upcoming steps"):** Steps 53–55
-  batch-end checks (no public `v2.2` release), then Batch A (Step 56: Viewport navigation, timeline
-  camera path & camera slots), Batch B (3D color, materials & look), and Batch C (Tactile instrument
-  UI & play).
-- **Fresh-eyes review of `e654637..81c8533`** (Claude, read-only, 2026-12-19): all 4 batches finished (items 1–26) and the 11 lower-priority items logged in `docs/bugs.md` and `docs/tweaks.md` — Batch 1 (items 1–8, `d0b889e`), Batch 2 (items 9–14, `4ca5765`, including 3D↔4D boundary verification/docs [owner, 2026-12-19]), Batch 3 (items 15–21, `a755530`, including 30° 4D unfold solidity across all built-in presets with interior-camera framing [recommended, owner OK'd, 2026-12-19]), and Batch 4 (items 22–26: Step 53 hand check, attribution & Accessibility reconciliation, strengthened `.agents/rules/foldscape.md`, retaken `docs/images/window.jpg`, and 4 stale doc/script lines).
-- **Steps end with `python3 scripts/land.py`** since the template update of 2026-12-19
-  (`/next-step`, step 5).
+- **Next (recommended, owner OK'd, 2026-12-19; `docs/plan.md`, "Upcoming steps"):** optional
+  `/triage`, then Batch A, starting with Step 56 (viewport navigation, timeline camera path, camera
+  slots).
+- **Fresh-eyes review of Steps 52–55** (2026-12-19): 26 points fixed; the 11 lower-priority ones
+  wait in `docs/bugs.md` and `docs/tweaks.md`.
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch, review,
   doc, landing, UI-verification, and hand-check attribution rules for Antigravity sessions.
 - **Hand checks waiting:** `docs/hand-checks.md` holds the Step 53 Smoothness check, the Batch 1

@@ -16,6 +16,7 @@ in `docs/plan.md`.
 | Batch 4 (Timeline lanes) | `v1.4` | 35–40 | Timeline tracks and lanes, the hover list, inspector marks, mixer weights per track |
 | Creative arc | `v2.0` | 47a, 48–51 | Box and sphere folds, per-plane offsets, structural color and emission, the Studio, 14 curated presets |
 | Darkroom | `v2.1` | 52 | The Darkroom window: four-pill toolbar, Studio Drawer, Pins strip, docked Inspector |
+| Smooth, cut and 4D shapes | none (no release) | 53–55 | Smooth folding, the geode cutout (Slice and Sphere), 4D slices with a looping Unfold |
 
 ## Finished steps
 
@@ -197,3 +198,25 @@ One line per check: when, what it covered, how many points came back and where e
   230 lines before, 58 after: its history moved here. `STATE_LIMIT` set to 18,000 bytes in
   `scripts/check-docs.py`. The rules in `state.md` that name the test enforcing them were left
   in place.
+- 2026-12-19, "Is the part done?" check (Steps 53–55): Step 53 `SmoothFoldingTests`, Step 54
+  `CutoutTests`, Step 55 `Slice4DTests`, with `SafeDistanceTests`, `BoundingBallTests`,
+  `CameraProbeTests`, `MixerTests`, `MutationTests` and `BuiltInPresetTests` over all three: green in
+  the normal run and both validation runs. Step 53's on-screen check is still in
+  `docs/hand-checks.md`; who did the on-screen checks of Steps 54 and 55 was not recorded.
+- 2026-12-19, fresh-eyes code review: the independent review of Steps 52–55 (`e654637..81c8533`)
+  made the same day stands as this batch's; no second whole-code review was run. 26 points fixed
+  (`d0b889e`, `4ca5765`, `a755530`, `0c1e62e`), 11 lower-priority ones put in `docs/bugs.md` and
+  `docs/tweaks.md`.
+- 2026-12-19, Metal validation run (811 tests, 782 active): no Metal fault in either run. API
+  validation (160 s; 55 s at `v2.1`): 781 passed, 1 failed. Shader validation (597 s; 305 s at
+  `v2.1`): 780 passed, 2 failed. The failure in both is
+  `ThumbnailRendererTests/yieldsWhileViewportIsBusyAndResumesOnceIdle`, whose 30 s limit ran out; its
+  suite passes alone under either validation (6 s, 15 s), so the likely cause is waiting for the
+  main thread behind the other GPU tests (`docs/tweaks.md`). The other is `GalleryTests`, on the same
+  4 presets and with the same size of rounding difference as at `v2.1` (0.15–0.90 of 255).
+- 2026-12-19, test time (measured only, no pruning pass): 811 tests in 23 s including the build,
+  755 at `v2.1`; inside the 15–33 s accepted on 2026-12-06. Longest to finish: `MutationTests` and
+  `CameraProbeTests` (about 18 s each, waiting included).
+- 2026-12-19, trimming `state.md` and `docs/plan.md` (no helper: only "Now" and the plan's
+  finished-batch paragraph were stale): `state.md` 219 lines before, 215 after; `plan.md` 154
+  before, 148 after. The note on who checked Steps 54 and 55 moved here.

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (`v2.1` notarized GitHub Release shipped)
+Updated: 2026-12-18 (`v2.1` GitHub download verified; ready for `v2.2` Step 53 Smooth folding)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -22,21 +22,20 @@ Keeping it short without losing anything:
 
 ## Now
 
-- **`v2.1` shipped & notarized (`8dfa4b3`, tagged `v2.1`, published on GitHub Releases as `Foldscape-2.1.zip`, 7.3 MB):**
+- **`v2.1` shipped, notarized & live-verified (`8dfa4b3`, tagged `v2.1`, GitHub Release `Foldscape-2.1.zip`, 7.3 MB):**
   Summary of Step 52 (52a–52c Darkroom UI overhaul), independent 4-pill `Studio | Mix | Edit | Animate`
   toolbar + bottom `PinsStrip`, progressive `4 → 16` Retina thumbnails, sane sample defaults (`32`
   remembered viewport / `128` final), live Finder preset sync, `File → New Scene`, camera-safe/lit
   Mutate & Vary, docked resizable right Inspector, and `v2.1` housekeeping + Metal validation is in
   `docs/plan.md` ("Finished steps" and "Batch-end checks") and on each feature page in `docs/features/`.
-  All 755 tests passing (726 passed, 0 failed, 29 skipped); all Step 52 & Studio live hand checks
-  recorded.
+  All 755 tests passing (726 passed, 0 failed, 29 skipped); all Step 52, Studio, and GitHub download
+  hand checks recorded.
 - **Next (owner, 2026-12-18, `docs/plan.md`):**
-  1. Spot-check the downloaded `v2.1` release zip from GitHub (`docs/hand-checks.md`, "A real download").
-  2. **`v2.2` creative arc** (ask before starting): Step 53 (**Smooth folding**) → Step 54 (**Geode cutout: Slice & Sphere Cut**) → Step 55 (**4D KIFS slice animations**).
+  - **`v2.2` creative arc:** Step 53 (**Smooth folding**) → Step 54 (**Geode cutout: Slice & Sphere Cut**) → Step 55 (**4D KIFS slice animations**).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` holds only the notarized GitHub Release download
-  check and the optional low-disk-space video export check.
+- **Hand checks waiting:** `docs/hand-checks.md` holds only the optional low-disk-space video export
+  check.
 
 ## Where things are
 

@@ -91,8 +91,9 @@ scene file type in `Foldscape-Info.plist`; the icon in `Foldscape/Assets.xcasset
   (SHA-256 `a957dcbb1ca368f514c39094885c6b6905940008646c795ecb8fa79ef95e8e2c`). Built arm64 only,
   version 2.1 (build 1), Developer ID signed with hardened runtime and secure timestamp, stapled
   (`stapler validate`), accepted by Gatekeeper (`spctl --assess` → "Notarized Developer ID"), and
-  published as GitHub Release `v2.1` (one-off, release 2.1; real-download check queued in
-  [hand-checks.md](../hand-checks.md)).
+  published as GitHub Release `v2.1` (one-off, release 2.1). Checked by hand (`v2.1`, 2026-12-18):
+  downloaded `Foldscape-2.1.zip` from GitHub Releases, moved Foldscape to Applications, and opened
+  it cleanly with no unverified-developer warning.
 - The icon showed in the Dock with rounded corners after relaunching the Debug build (one-off,
   housekeeping 2026-12-04). The Dock had kept the blank icon of the build before until the app was
   registered again (`docs/howto.md`, "Checking it works").
@@ -103,8 +104,6 @@ scene file type in `Foldscape-Info.plist`; the icon in `Foldscape/Assets.xcasset
 
 - No test runs the Release build: a difference that only the optimiser brings out would show only
   on screen.
-- Downloading from GitHub itself and opening from Applications (the check above simulated the
-  download with a quarantine flag on a local copy).
 
 ## Known limits
 

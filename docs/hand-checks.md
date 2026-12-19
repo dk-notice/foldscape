@@ -15,9 +15,3 @@ When a step leaves something that only a person can check, it adds an item here,
 
 - [ ] *(Optional, hard to set up)* **Low disk space**: rendering a video to a nearly full disk
   asks before Render Anyway. → `docs/features/timeline-and-video.md`
-
-## Release
-
-- [ ] **A real download.** From the latest GitHub release, download the app, move it to
-  Applications and open it. *You should see* it open normally, with no warning that it can't be
-  checked. → `docs/features/releases.md`

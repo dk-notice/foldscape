@@ -261,6 +261,18 @@ final class AppState {
             userDefaults.set(Double(clamped), forKey: "studioDrawerWidth")
         }
     }
+    /// Remembered right Inspector width (`280...420 pt`, default `310 pt`).
+    /// Computed over a private stored value so clamping never recurses inside `@Observable`.
+    private var storedInspectorWidth: CGFloat
+    var inspectorWidth: CGFloat {
+        get { storedInspectorWidth }
+        set {
+            let clamped = newValue.clamped(to: Inspector.widthRange)
+            guard clamped != storedInspectorWidth else { return }
+            storedInspectorWidth = clamped
+            userDefaults.set(Double(clamped), forKey: "inspectorWidth")
+        }
+    }
     /// True while the docked Studio Drawer is open on the 3×3 `Vary` tab.
     var showsVariations: Bool {
         showsStudioBrowser && studioBrowserTab == .vary
@@ -412,6 +424,9 @@ final class AppState {
         let savedDrawerWidth = userDefaults.object(forKey: "studioDrawerWidth") as? Double
         storedStudioDrawerWidth = savedDrawerWidth.map { CGFloat($0).clamped(to: StudioBrowser.widthRange) }
             ?? StudioBrowser.defaultWidth
+        let savedInspectorWidth = userDefaults.object(forKey: "inspectorWidth") as? Double
+        storedInspectorWidth = savedInspectorWidth.map { CGFloat($0).clamped(to: Inspector.widthRange) }
+            ?? Inspector.defaultWidth
         showsInspector = hasSavedWorkspace
             ? (userDefaults.object(forKey: "showsInspector") as? Bool ?? mode.defaultShowsInspector)
             : mode.defaultShowsInspector

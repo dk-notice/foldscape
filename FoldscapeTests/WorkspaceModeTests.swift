@@ -135,4 +135,25 @@ struct WorkspaceModeTests {
         let relaunched = AppState.forTests(userDefaults: defaults)
         #expect(relaunched.studioDrawerWidth == 310)
     }
+
+    @Test func inspectorWidthClampsPersistsAndDragsLeftToWiden() {
+        let defaults = UserDefaults.ephemeral()
+        let state = AppState.forTests(userDefaults: defaults)
+        #expect(state.inspectorWidth == Inspector.defaultWidth)
+
+        // Pulling the leading divider left (negative translation) widens the right-hand Inspector.
+        #expect(Inspector.draggedWidth(from: 310, translation: -40) == 350)
+        #expect(Inspector.draggedWidth(from: 310, translation: 20) == 290)
+        #expect(Inspector.draggedWidth(from: 310, translation: -500) == Inspector.widthRange.upperBound)
+        #expect(Inspector.draggedWidth(from: 310, translation: 500) == Inspector.widthRange.lowerBound)
+
+        state.inspectorWidth = 900
+        #expect(state.inspectorWidth == Inspector.widthRange.upperBound)
+        state.inspectorWidth = 100
+        #expect(state.inspectorWidth == Inspector.widthRange.lowerBound)
+        state.inspectorWidth = 345
+
+        let relaunched = AppState.forTests(userDefaults: defaults)
+        #expect(relaunched.inspectorWidth == 345)
+    }
 }

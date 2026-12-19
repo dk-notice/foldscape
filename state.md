@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Retina-detail & shaded-brightness probing for Mutate & Vary across all scopes)
+Updated: 2026-12-18 (Docked resizable right Inspector fixing 30 px color-brightness width jump)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -27,6 +27,17 @@ Keeping it short without losing anything:
   (48), per-plane fold offsets & solid symmetry morphs (49), structural coloring & emissive surface
   light (50), visual hunting studio (51a), and the 14-preset macro/mineral/specimen overhaul +
   `v2.0` batch-end checks (51b).
+- **Right Inspector width-jump bug fixed (2026-12-18):** root-caused live (`314 ↔ 344 px`, 30 px
+  oscillation during `ColourSwatch` Brightness drags) to `Inspector+Colour`'s `gradientSourcePicker`
+  missing `.controlSize(.small)` (overflowing the `310 pt` Inspector at `344 pt`) combined with
+  unconstrained `ScrollView` / SwiftUI `.inspector(isPresented:)` width negotiation. Added
+  `.controlSize(.small)` to `colouringPicker` and `gradientSourcePicker`, locked `ScrollView` and
+  content widths to `shownWidth` (with `.clipped()`) in both `Inspector` and `StudioBrowser`,
+  replaced `.inspector(isPresented:)` with a docked, drag-resizable trailing `Inspector` pane in
+  `ContentView` (`280–420 pt`, default `310 pt`, remembered in `UserDefaults`, leading 7 pt divider
+  with double-click reset, zero per-pixel `@Observable` writes), and guarded redundant
+  `NSWindow.isDocumentEdited` / `representedURL` writes in `DocumentWindow`
+  (`docs/features/inspector.md`).
 - **Mutate & Vary black/red-screen prevention across Shape, Surface, and Light (2026-12-18):**
   upgraded `Renderer+CameraProbes` so shape probes run at Retina detail (`detailHeight = 1440`),
   expanded DoF lens-disc probing to 12 points (cardinal + diagonal + mid-disc), added a fast

@@ -85,9 +85,12 @@ struct StudioBrowser: View {
                         }
                     }
                     .padding(10)
+                    .frame(width: shownWidth, alignment: .leading)
                 }
+                .frame(width: shownWidth)
             }
             .frame(width: shownWidth)
+            .clipped()
             .background(.bar)
 
             resizeHandle

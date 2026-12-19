@@ -1,12 +1,35 @@
+import AppKit
 import SwiftUI
 
-/// The panel on the right of the window, in four tabs (`InspectorTab`): every fractal, look and
-/// camera value, editable. Scene edits go through `AppState.set` (via `sceneValue` / `numberRow`
-/// below), so they can be undone; camera edits write the camera directly (the camera isn't
-/// undoable, see `AppState`). Each section is in its own `Inspector+Name.swift`; this file
-/// holds the tabs and the row functions every section uses. The mixer is in the strip under the picture (`MixerStrip`).
+/// The docked, drag-resizable panel on the right of the window, in four tabs (`InspectorTab`):
+/// every fractal, look and camera value, editable. Scene edits go through `AppState.set` (via
+/// `sceneValue` / `numberRow` below), so they can be undone; camera edits write the camera directly
+/// (the camera isn't undoable, see `AppState`). Each section is in its own `Inspector+Name.swift`;
+/// this file holds the tabs, resize handle and row functions every section uses. The mixer is in
+/// the strip under the picture (`MixerStrip`).
 struct Inspector: View {
     let state: AppState
+
+    static let defaultWidth: CGFloat = 310
+    static let widthRange: ClosedRange<CGFloat> = 280...420
+
+    /// Live drag state kept out of `@Observable` `AppState` so resizing never triggers window-wide
+    /// invalidations per pixel. Using `@GestureState` guarantees cancelled drags reset cleanly.
+    @GestureState private var dragTranslationWidth: CGFloat?
+    @State private var dragStartWidth: CGFloat?
+    @State private var isHoveringResizeHandle = false
+    @State private var isShowingResizeCursor = false
+
+    /// Leading-edge drag: pulling left (`translation < 0`) widens the right-hand Inspector.
+    static func draggedWidth(from start: CGFloat, translation: CGFloat) -> CGFloat {
+        (start - translation).clamped(to: widthRange)
+    }
+
+    private var shownWidth: CGFloat {
+        let settled = state.inspectorWidth.clamped(to: Self.widthRange)
+        guard let delta = dragTranslationWidth else { return settled }
+        return Self.draggedWidth(from: dragStartWidth ?? settled, translation: delta)
+    }
 
     // Which sections are open: a viewing choice, remembered across launches, not in scene files.
     // The busy ones (placement, fold planes, transforms) start closed.
@@ -38,55 +61,117 @@ struct Inspector: View {
         let marks = marks, filters = state.filtersInspector
         // The tracks something changes in, for the tabs' dots and an empty tab's line.
         let animatedTracks = Set(marks.animated.compactMap(TrackSetting.track(of:)))
-        VStack(spacing: 0) {
-            tabBar(animatedTracks: animatedTracks)
-            Divider()
-            ScrollView {
-                // Xcode's inspector look: labels right-aligned in a left column, controls on the right.
-                VStack(alignment: .leading, spacing: 8) {
-                    if filters, animatedTracks.isDisjoint(with: state.inspectorTab.tracks) {
-                        Text("Nothing on this tab changes in the clip.")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                            .padding(.top, 8)
+        HStack(spacing: 0) {
+            resizeHandle
+            VStack(spacing: 0) {
+                tabBar(animatedTracks: animatedTracks)
+                Divider()
+                ScrollView {
+                    // Xcode's inspector look: labels right-aligned in a left column, controls on the right.
+                    VStack(alignment: .leading, spacing: 8) {
+                        if filters, animatedTracks.isDisjoint(with: state.inspectorTab.tracks) {
+                            Text("Nothing on this tab changes in the clip.")
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                                .padding(.top, 8)
+                        }
+                        switch state.inspectorTab {
+                        case .shape:
+                            if !filters { mutateBar(for: .shape) }
+                            placementSection
+                            fractalSection
+                            baseShapeSection
+                            foldPlanesSection
+                            boxAndSphereFoldsSection
+                            transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)
+                            transformSection("Post-transform", \.postTransform, isExpanded: $showsPostTransform)
+                        case .surface:
+                            if !filters { mutateBar(for: .surface) }
+                            colourSection
+                            finishSection
+                        case .light:
+                            if !filters { mutateBar(for: .light) }
+                            lightsSection
+                            skySection
+                            fogSection
+                            groundSection
+                        case .camera:
+                            cameraSection
+                            lensSection
+                            // Exposure, vignette, grain and fringes are camera and film effects.
+                            postSection
+                            glowSection
+                        }
                     }
-                    switch state.inspectorTab {
-                    case .shape:
-                        if !filters { mutateBar(for: .shape) }
-                        placementSection
-                        fractalSection
-                        baseShapeSection
-                        foldPlanesSection
-                        boxAndSphereFoldsSection
-                        transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)
-                        transformSection("Post-transform", \.postTransform, isExpanded: $showsPostTransform)
-                    case .surface:
-                        if !filters { mutateBar(for: .surface) }
-                        colourSection
-                        finishSection
-                    case .light:
-                        if !filters { mutateBar(for: .light) }
-                        lightsSection
-                        skySection
-                        fogSection
-                        groundSection
-                    case .camera:
-                        cameraSection
-                        lensSection
-                        // Exposure, vignette, grain and fringes are camera and film effects.
-                        postSection
-                        glowSection
-                    }
+                    .labeledContentStyle(InspectorRow())
+                    .environment(\.settingMarks, marks)
+                    .environment(\.filtersInspector, filters)
+                    .environment(\.hidesUnmarkedRows, filters)
+                    .environment(state)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 12)
+                    .frame(width: shownWidth, alignment: .leading)
                 }
-                .labeledContentStyle(InspectorRow())
-                .environment(\.settingMarks, marks)
-                .environment(\.filtersInspector, filters)
-                .environment(\.hidesUnmarkedRows, filters)
-                .environment(state)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 12)
+                .frame(width: shownWidth)
             }
+            .frame(width: shownWidth)
+            .clipped()
+            .background(.bar)
         }
+        .onChange(of: dragTranslationWidth == nil) { _, ended in
+            if ended { dragStartWidth = nil }
+            syncResizeCursor()
+        }
+        .onDisappear {
+            isHoveringResizeHandle = false
+            syncResizeCursor()
+        }
+    }
+
+    private func syncResizeCursor() {
+        let wantsCursor = isHoveringResizeHandle || dragTranslationWidth != nil
+        guard wantsCursor != isShowingResizeCursor else { return }
+        isShowingResizeCursor = wantsCursor
+        if wantsCursor {
+            NSCursor.resizeLeftRight.push()
+        } else {
+            NSCursor.pop()
+        }
+    }
+
+    private var resizeHandle: some View {
+        Divider()
+            .overlay {
+                Color.clear
+                    .frame(width: 7)
+                    .contentShape(.rect)
+                    .onHover { hovering in
+                        isHoveringResizeHandle = hovering
+                        syncResizeCursor()
+                    }
+                    .gesture(
+                        DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                            .updating($dragTranslationWidth) { value, translation, _ in
+                                translation = value.translation.width
+                            }
+                            .onChanged { _ in
+                                if dragStartWidth == nil {
+                                    dragStartWidth = state.inspectorWidth.clamped(to: Self.widthRange)
+                                }
+                                syncResizeCursor()
+                            }
+                            .onEnded { value in
+                                let start = dragStartWidth ?? state.inspectorWidth.clamped(to: Self.widthRange)
+                                state.inspectorWidth = Self.draggedWidth(from: start, translation: value.translation.width)
+                                dragStartWidth = nil
+                                syncResizeCursor()
+                            }
+                    )
+                    .onTapGesture(count: 2) {
+                        state.inspectorWidth = Self.defaultWidth
+                    }
+                    .help("Drag to resize the Inspector. Double-click to reset width.")
+            }
     }
 
     /// Segmented Darkroom pill tab bar matching the left Studio Drawer (step 52c); ⌥⌘1–4 in the

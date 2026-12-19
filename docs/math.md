@@ -120,6 +120,19 @@ This is an approximation, not a bound: the stretch at one point says nothing exa
 next to it. `SafeDistanceTests` measured it on random shapes; the 0.9 trims most of the overshoot
 ([Shape](features/shape.md), Known limits).
 
+**Post-iteration cutout** (step 54). When `cutout.kind` is on, `distanceEstimate()` intersects the
+finished fractal distance d with a unit-gradient cutting volume in fractal space (`applyCutout()`):
+
+- **Slice** (flat cutting plane with unit normal **n** and signed offset w, keeping `p·n ≤ w`):
+  `d ← max(d, p·n − w)`. On the exposed cross-section face (`p·n = w`), the gradient points along `+n`.
+- **Sphere** (spherical cavity of radius r around **c**, keeping `|p − c| ≥ r`):
+  `d ← max(d, r − |p − c|)` (skipped when r ≤ 0). Inside the scooped bowl wall (`|p − c| = r`), the
+  gradient points inward toward **c** (outward from the remaining solid).
+
+Because both cut functions are exact signed distances (`|∇cut| = 1`), `max(d, cut)` is always a safe
+lower bound on the true distance to the cut solid (`SafeDistanceTests.randomCutoutsNeverOvershoot`)
+and never enlarges the bounding ball (`BoundingBallTests.cutoutsStayInsideTheBoundingBall`).
+
 ## Base shapes
 
 After the last iteration p is measured against the base shape (`baseShapeDistance()`); a is the size,

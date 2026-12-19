@@ -6,7 +6,7 @@ checked and why it is built that way (its "Decisions") is on its page in `docs/f
 detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-02 each step also
 had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
 
-**Status:** Part 1 (steps 0–14) is `v1.0`; Batch 1 is `v1.1`, Batch 2 is `v1.2`, Batch 3 (Materials) is `v1.3`, Batch 4 (timeline lanes) is `v1.4`, Steps 47a and 48–51 were tagged `v2.0`, and Step 52 (52a–52c Darkroom UI overhaul) plus Studio polish shipped as notarized GitHub Release **`v2.1`** (`8dfa4b3`). In the **`v2.2`** creative arc, Step 53 (**Smooth folding**) is complete; next up: Step 54 (**Geode cutout**) → Step 55 (**4D KIFS slices**).
+**Status:** Part 1 (steps 0–14) is `v1.0`; Batch 1 is `v1.1`, Batch 2 is `v1.2`, Batch 3 (Materials) is `v1.3`, Batch 4 (timeline lanes) is `v1.4`, Steps 47a and 48–51 were tagged `v2.0`, and Step 52 (52a–52c Darkroom UI overhaul) plus Studio polish shipped as notarized GitHub Release **`v2.1`** (`8dfa4b3`). In the **`v2.2`** creative arc, Step 53 (**Smooth folding**) and Step 54 (**Geode cutout**) are complete; next up: Step 55 (**4D KIFS slices**).
 
 ## Finished steps
 
@@ -92,6 +92,7 @@ had a note in `docs/steps/`; the last commit that has them is tagged `step-notes
 | Bug & polish | Independent 4-pill `Studio \| Mix \| Edit \| Animate` toolbar + collapsible bottom `PinsStrip` + 3-tab Studio Drawer, `File → New Scene` (`⌘N`), Retina-detail + 12-point DoF + shaded-brightness Mutate/Vary guards across Shape/Surface/Light, and docked resizable right Inspector (`280–420 pt`, `.controlSize(.small)` pickers, locked `ScrollView` width) fixing the 30 pt color-brightness width jump ([Inspector](features/inspector.md), [Visual hunting studio](features/studio.md), [Files and presets](features/files-and-presets.md)) |
 | Release 2.1 | Notarized GitHub Release `v2.1` (`8dfa4b3`, `Foldscape-2.1.zip`, 7.3 MB): skipped `startAutosaving` under `XCTestConfigurationFilePath` (`AutosaveTests`), set `ENABLE_HARDENED_RUNTIME = YES` in Release config, bumped `MARKETING_VERSION` to `2.1`, retook `docs/images/window.jpg`, ran Metal API + Shader validation, recorded all Step 52 & Studio live hand checks, and published via `scripts/release.sh` ([Releases](features/releases.md)) |
 | 53 | Smooth folding (`v2.2` part 1): optional C² compact cubic mirror fillet (`foldSmoothness` in `Fractal`, default `0`, curved `0…0.6` bar from `RangeSheets`, typed `0…2`, in Shape → Fractal + `Reset Fractal`) that rounds sharp V-creases into organic bone, coral, and eroded-stone forms while staying strictly contractive (`SafeDistanceTests` zero overshoots) with an exact `k/3` per-plane bounding-ball margin (`BoundingBallTests`), gated by `FunctionConstantSmoothFolds` (avoiding a 5.5–35 % uniform-branch slowdown and keeping `0` bit-identical); full Mixer/Timeline blending, `SettingName`, `Mutation`, built-in presets, `SmoothFoldingTests`, and `feature-shape-smooth-folding.jpg` ([Shape](features/shape.md), [Math](math.md)) |
+| 54 | Geode cutout (`v2.2` part 2): optional post-iteration flat **Slice** (`p·n ≤ offset`) or concave **Sphere** cavity scoop (`|p − c| ≥ r`) in fractal space (`Cutout` in `Fractal`, dedicated Shape → **Cutout** section + `Reset Cutout`, Offset −2…2 / Radius 0…2.5 / Center −2…2 bars from `RangeSheets`, Face Camera / Flip / Scoop Front / Center actions), gated by `FunctionConstantCutout` (seventh function constant; avoiding a 5.6–7.5 % register-pressure slowdown on Megastructure and keeping `Off` bit-identical); pop-free Swap-symmetric Mixer/Timeline retraction blends, `Mutation` preservation, `CutoutTests`, `SafeDistanceTests`, `BoundingBallTests`, `CameraProbeTests`, and `feature-shape-cutout-slice.jpg` / `feature-shape-cutout-sphere.jpg` ([Shape](features/shape.md), [Math](math.md)) |
 
 ## Batch-end checks
 
@@ -209,16 +210,7 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 ## Upcoming steps (owner, 2026-12-18)
 
-### 1. Step 54 — Geode cutout: Slice & Sphere Cut (`v2.2` part 2)
-Crack open any solid fractal on demand to reveal glowing emissive interior chambers:
-- **Distance-field cutout (`DistanceEstimate.h` / `Placement.h`):** add an optional flat cutting plane (**Slice**) or spherical cavity scoop (**Sphere Cutout**) applied to the final distance estimate (`max(d, cut)`), keeping the fold stack and shading untouched and `off` bit-identical with zero overhead.
-- **Model, Inspector & presets:** clean undoable controls on the Shape tab, smooth Mixer/Timeline transitions, safe distance and framing/probe behavior (`SafeDistanceTests`, `CameraProbeTests`), and optional 1–2 showcase geode presets chosen on render sheets.
-
-**Done when:** any specimen can be sliced open cleanly to expose lit/emissive interiors with safe ray marching, full undo/blend/file support, and zero regressions to existing presets.
-
----
-
-### 2. Step 55 — 4D KIFS slice animations (`v2.2` part 3 or `v2.3`)
+### 1. Step 55 — 4D KIFS slice animations (`v2.2` part 3 or `v2.3`)
 Add continuous, non-collapsing inside-out morph loops for video and animation:
 - **4th coordinate & 4D rotation (`DistanceEstimate.h`):** extend the KIFS fold stack with a 4th coordinate (`w`) and 4D rotation plane(s) taking a 3D slice, so animating one angle unfolds structures continuously without losing symmetry.
 - **Zero cost when unused:** keep 3D scenes bit-identical and measure whether 4D warrants a function constant (`docs/howto.md`, "Adding a function constant") before adding one.

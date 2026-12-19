@@ -73,4 +73,8 @@ nonisolated extension SliderTravel {
     static let planeOffset = SliderTravel(range: -0.6...0.6)
     // Shape tab, Fractal: smooth mirror creases (range and curve checked on RangeSheets).
     static let foldSmoothness = SliderTravel(range: 0...0.6, scale: .curved)
+    // Shape tab, Cutout: flat slice offset and spherical cavity radius/center (step 54; checked on RangeSheets).
+    static let cutoutOffset = SliderTravel(range: -2...2)
+    static let cutoutRadius = SliderTravel(range: 0...2.5)
+    static let cutoutCenter = SliderTravel(range: -2...2)
 }

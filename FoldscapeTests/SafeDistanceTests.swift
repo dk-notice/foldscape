@@ -44,10 +44,18 @@ struct SafeDistanceTests {
         smooth.foldSmoothness = 0.2
         var smoothOffsets = mixedOffsets
         smoothOffsets.foldSmoothness = 0.35
+        var sliced = Fractal()
+        sliced.cutout.kind = .slice
+        var scooped = Fractal()
+        scooped.cutout.kind = .sphere
+        var slicedSmooth = smoothOffsets
+        slicedSmooth.cutout.kind = .slice
+        slicedSmooth.cutout.offset = 0.2
         return [("default", Fractal()), ("box", box), ("sphere", sphere), ("both", both),
                 ("mandelbox-like", mandelbox), ("tight", tight),
                 ("positive offsets", positiveOffsets), ("negative offsets", negativeOffsets), ("mixed offsets", mixedOffsets),
-                ("smooth", smooth), ("smooth + offsets", smoothOffsets)]
+                ("smooth", smooth), ("smooth + offsets", smoothOffsets),
+                ("slice", sliced), ("sphere cutout", scooped), ("slice + smooth", slicedSmooth)]
     }
 
     /// Shifted fold planes are still exact mirrors, so without a sphere fold random offsets never overshoot.
@@ -78,6 +86,29 @@ struct SafeDistanceTests {
                     fractal.planes[i].offset = Double.random(in: FoldPlane.offsetRange, using: &random)
                 }
             }
+            let nearest = try Self.nearestInside(for: fractal, gpu)
+            let overshoots = nearest.count { $0 < 1 }
+            #expect(overshoots == 0, "trial \(trial): \(overshoots) starts overshot (min \(nearest.min() ?? 1) ×), settings \(fractal)")
+        }
+    }
+
+    /// Post-iteration Slice and Sphere cutouts (`max(d, cut)`) are exact unit-gradient SDFs, so
+    /// without a sphere fold random cutouts across the interactive slider ranges never overshoot.
+    @Test func randomCutoutsNeverOvershoot() throws {
+        let gpu = try BoundingBallTests.GPU()
+        var random = SplitMix64(seed: 54)
+        for trial in 0..<30 {
+            var fractal = BoundingBallTests.randomFractal(using: &random)
+            fractal.cutout.kind = trial % 2 == 0 ? .slice : .sphere
+            fractal.cutout.azimuth = Double.random(in: Cutout.azimuthRange, using: &random)
+            fractal.cutout.elevation = Double.random(in: Cutout.elevationRange, using: &random)
+            fractal.cutout.offset = Double.random(in: -2...2, using: &random)
+            fractal.cutout.center = [
+                Double.random(in: -2...2, using: &random),
+                Double.random(in: -2...2, using: &random),
+                Double.random(in: -2...2, using: &random),
+            ]
+            fractal.cutout.radius = Double.random(in: 0...2.5, using: &random)
             let nearest = try Self.nearestInside(for: fractal, gpu)
             let overshoots = nearest.count { $0 < 1 }
             #expect(overshoots == 0, "trial \(trial): \(overshoots) starts overshot (min \(nearest.min() ?? 1) ×), settings \(fractal)")

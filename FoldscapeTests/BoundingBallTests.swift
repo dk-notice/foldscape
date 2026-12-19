@@ -89,6 +89,29 @@ struct BoundingBallTests {
         }
     }
 
+    /// Post-iteration cutouts only remove material (`max(d, cut) >= d`), so the existing bounding
+    /// ball stays strictly positive on and outside its shells for random Slice and Sphere cutouts.
+    @Test func cutoutsStayInsideTheBoundingBall() throws {
+        let gpu = try GPU()
+        var random = SplitMix64(seed: 54)
+        for trial in 0..<30 {
+            var fractal = Self.randomFractal(using: &random)
+            fractal.cutout.kind = trial % 2 == 0 ? .slice : .sphere
+            fractal.cutout.azimuth = Double.random(in: Cutout.azimuthRange, using: &random)
+            fractal.cutout.elevation = Double.random(in: Cutout.elevationRange, using: &random)
+            fractal.cutout.offset = Double.random(in: -2...2, using: &random)
+            fractal.cutout.center = [
+                Double.random(in: -2...2, using: &random),
+                Double.random(in: -2...2, using: &random),
+                Double.random(in: -2...2, using: &random),
+            ]
+            fractal.cutout.radius = Double.random(in: 0...2.5, using: &random)
+            if trial % 4 == 0 { fractal.scale = 1 }
+            let smallest = try Self.smallestEstimate(for: fractal, gpu)
+            #expect(smallest > 0, "trial \(trial): an estimate of \(smallest) on or outside the ball, settings \(fractal)")
+        }
+    }
+
     /// A morph (step 12b) from each shape kind to every kind, at several amounts. Tight on
     /// purpose: no shifts and a small centre, so the ball is the shapes' reach, and one shape small,
     /// the other big (either end), so dropping the second shape's reach fails the test. Half at

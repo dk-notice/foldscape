@@ -26,6 +26,19 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   edges.
 
   ![Default shape with Smoothness 0.2](../images/feature-shape-smooth-folding.jpg)
+- **Cutout:** cracks the finished fractal open without altering its folds or shading. **Mode** picks
+  **Off**, **Slice** (a flat cutting plane), or **Sphere** (a concave spherical cavity scoop).
+  **Slice** sets **Offset** (bar −2…2, typed −20…20; 0 cuts through the middle) and the plane's
+  **Azimuth** and **Elevation**, with **Face Camera** (aims the cut at your view in fractal space)
+  and **Flip** (swaps which half is kept). **Sphere** sets **Radius** (bar 0…2.5, typed 0…30) and
+  **Center x, y, z** (bar −2…2, typed −20…20), with **Scoop Front** (places the bowl on the
+  camera-facing side) and **Center** (moves it to the origin). Because color sources evaluate right
+  on the exposed cut face, slicing open a solid specimen reveals its banded mineral layers and
+  emissive interior chambers automatically.
+
+  | Default shape, Slice (offset 0) | Default shape, Sphere cutout (radius 1.15) |
+  |---|---|
+  | ![Default shape sliced flat through its central chamber](../images/feature-shape-cutout-slice.jpg) | ![Default shape with a concave spherical bowl scooped into its front](../images/feature-shape-cutout-sphere.jpg) |
 - **Fold Planes → Symmetry:** the quickest way to a new shape. Pick Tetrahedral, Octahedral or
   Icosahedral, then where the center sits: on a Vertex, Edge or Face of the solid, or Truncated. The
   menu names the polyhedron each gives ("Vertex: Dodecahedron"). Picking keeps the scale, so a high
@@ -94,6 +107,15 @@ mirrors nothing stops the loop early.
 **Base shapes** have their own distance functions (rounded box, bevelled box, cylinder, ring, slab;
 the cut is a `max` with a cylinder).
 
+**Cutout** runs once after `iterate()` in fractal space (`applyCutout()` in `DistanceEstimate.h`),
+intersecting the finished fractal distance with either a flat half-space (`max(d, dot(p, n) − offset)`)
+or the exterior of a sphere (`max(d, radius − |p − center|)`). Because it sits in fractal space,
+rotating or moving the specimen with Placement turns the cut with it; because both cut distances have
+unit gradient, `max(d, cut)` never overshoots and never expands the bounding ball. Camera probes
+(`isCameraInside`, `Frame Shape`, `Get Out`, surface probe and `Touch Shape`) all march through the
+same distance, so a camera placed inside a scooped bowl or on the cut-away side of a slice counts as
+outside the solid.
+
 **Mixer and timeline.** Both blend the shape setting by setting (fold passes take the larger end's,
 and Fold twice is on if either end has it). When the two ends have different
 base shapes (another kind, or cuts along different axes when both ends have a cut), the distance is the weighted average
@@ -106,11 +128,11 @@ center, the shifts and the scale (below scale 1.1 by running the bound backwards
 iterations), so no setting can clip the shape.
 
 The iteration count, the plane count, whether folds repeat, whether any megastructure option is
-on (which also counts any base shape but a plain box, and a morph), whether the box or sphere fold is on and whether smooth folding is on are **function constants**: each combination is its own compiled shader. A fixed iteration count
+on (which also counts any base shape but a plain box, and a morph), whether the box or sphere fold is on, whether smooth folding is on and whether a cutout is on are **function constants**: each combination is its own compiled shader. A fixed iteration count
 lets the compiler unroll the loop; zeroed spare planes made 2–3-plane shapes almost twice as slow;
 an unused repeat loop cost 6–19%, the megastructure options as plain settings 25%, the box and
-sphere folds, left off, 28%, and smooth folding, left off, 5.5–35% (below). 126 are built at launch (those with one fold pass and no other
-option), the rest when first needed (at most 2016). The default shape has five fold passes, so its own is built on the first frame.
+sphere folds, left off, 28%, smooth folding, left off, 5.5–35%, and an un-gated cutout uniform branch 5.6–7.5% on Megastructure (below). 126 are built at launch (those with one fold pass and no other
+option), the rest when first needed (at most 4032). The default shape has five fold passes, so its own is built on the first frame.
 
 The bounding ball allows for negative plane offsets (each negative offset `d` can pull a point
 closer to the origin by up to 2|d| per fold pass, and twice that with Fold twice; positive offsets
@@ -124,14 +146,14 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 ## Files
 
 - Model: `Foldscape/Model/Fractal.swift` (the settings and their ranges), `FoldPlane.swift`,
-  `Symmetry.swift` (the planes and centers of the 12 menu entries), `BaseShape.swift`,
+  `Symmetry.swift` (the planes and centers of the 12 menu entries), `BaseShape.swift`, `Cutout.swift`,
   `FractalTransform.swift`, `ShapeMorph.swift`; blending in `Blend.swift`.
 - Renderer: `FractalUniforms+Fractal.swift` (rotations built as matrices on the CPU, one per
   iteration), `BaseShapeUniforms+BaseShape.swift`; the pipelines in `Renderer.swift`.
 - Shader: `Foldscape/Shaders/DistanceEstimate.h`: `iterate()`, `foldThroughPlanes()`,
-  `baseShapeDistance()`, `boundingRadius()`, `distanceEstimate()`. This is the only file that knows
+  `baseShapeDistance()`, `applyCutout()`, `boundingRadius()`, `distanceEstimate()`. This is the only file that knows
   the formula.
-- Interface: `Foldscape/UI/Inspector+Fractal.swift`, `Inspector+BaseShape.swift`,
+- Interface: `Foldscape/UI/Inspector+Fractal.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`,
   `Inspector+FoldPlanes.swift`, `Inspector+BoxAndSphereFolds.swift`, `Inspector+Transforms.swift`.
 
 ## How it was checked
@@ -146,19 +168,29 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - `BoundingBallTests` (on the GPU): random settings over every option, every shape at scale 1, every
   pair of base shapes mid-morph, random box and sphere folds, random per-plane fold offsets
   (`planeOffsetsStayInsideTheBoundingBall`, including negative offsets with multiple passes and Fold
-  twice), and random smooth folding (`smoothFoldingStaysInsideTheBoundingBall`, across the full
-  0…2 range with scale 1, Fold twice and plane offsets) stay inside the ball. Each was checked by breaking the bound (for the folds: leaving the
+  twice), random smooth folding (`smoothFoldingStaysInsideTheBoundingBall`, across the full
+  0…2 range with scale 1, Fold twice and plane offsets), and random cutouts
+  (`cutoutsStayInsideTheBoundingBall`, Slice and Sphere across random settings) stay inside the ball. Each was checked by breaking the bound (for the folds: leaving the
   box fold out of it, one-off, step 47a).
 - `SafeDistanceTests` (on the GPU): from 2048 points spread through the cube around the ball, no point closer than the
   estimate may be inside the shape. The default shape with each fold, two Mandelbox-like shapes,
-  positive, negative and mixed plane offsets, and smooth-folded shapes: none at all; 30 random shapes with plane offsets
-  (`randomPlaneOffsetsNeverOvershoot`) and 30 random shapes with smooth folding (`randomSmoothFoldingNeverOvershoots`): none at all; 60 random shapes with the box/sphere folds
+  positive, negative and mixed plane offsets, smooth-folded shapes, and Slice/Sphere cutouts: none at all; 30 random shapes with plane offsets
+  (`randomPlaneOffsetsNeverOvershoot`), 30 random shapes with smooth folding (`randomSmoothFoldingNeverOvershoots`), and 30 random shapes with Slice/Sphere cutouts (`randomCutoutsNeverOvershoot`): none at all; 60 random shapes with the box/sphere folds
   (8 iterations or more): none nearer than half the estimate. Dropping the sphere fold's stretch
   from the derivative failed both (one-off, step 47a).
 - `SmoothFoldingTests`: older files without `foldSmoothness` load with 0; negative, `NaN` and
   over-range values clamp to `0…2`; Mixer/Timeline blending interpolates smoothly; `Reset Fractal`
   restores 0 without touching Box/Sphere Folds; on the GPU, Smoothness 0.2 visibly rounds the
   default shape and Smoothness 2 renders finite pixels with zero `NaN`s.
+- `CutoutTests`: missing or unknown cutout fields decode as `.off`; clamping wraps azimuth and bounds
+  ranges; `Flip`, `Face Camera` and `Scoop Front` handle Placement rotations; `Mutation` leaves uncut
+  scenes intact and gently nudges active cutouts; Mixer/Timeline blends (`Off ↔ Sphere`, `Off ↔ Slice`,
+  `Slice ↔ Sphere`) transition without popping and stay symmetric under Swap A and B; `Off` picks the
+  uncut pipeline and renders byte-identical to default; Slice removes the front half and exposes an exact
+  flat normal; Sphere scoops a concave bowl and matches uncut at radius 0; slicing `Obsidian Geode`
+  exposes emissive interior light with finite pixels. `CameraProbeTests.probesAndFramingRespectCutouts`
+  checks `isCameraInside`, `frameShape` (including a fully sliced-away shape returning `nil`) and `getOut`
+  with Slice and Sphere cutouts.
 - `ExtendedStackTests` (on the GPU): from the plain reference shape, each fractal setting changed
   alone gives the same distances (4096 points through the ball) in the kernel the renderer picks
   as in the one compiled with every megastructure option, so `Fractal.usesExtendedStack` misses
@@ -298,6 +330,20 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   runs at full speed and renders bit-identical (one-off, step 53). The curved 0…0.6 bar (typed 0…2)
   was chosen on `RangeSheets` (`Smoothness`): 0.07–0.15 carves bone/coral, 0.27–0.42 erodes stone,
   and 0.6 rounds into a smooth orb.
+- **Geode cutout lives in fractal space, uses `FunctionConstantCutout`, and retracts smoothly in
+  blends** (step 54). Applying `max(d, cut)` once after `iterate()` in `DistanceEstimate.h` keeps
+  cuts locked to the specimen under Placement rotations/moves, lets `onSurface()` + `colourSources()`
+  paint the cross-section automatically without touching shading, and stays strictly safe (`|∇cut| = 1`,
+  no bounding-ball growth). Even though `applyCutout()` runs outside the fold loop, keeping `p` live
+  across `iterate()` for an un-gated uniform branch added register pressure on `extendedStack` shapes
+  and slowed the Megastructure fixture by 5.6–7.5 % (`6.84–6.86 → 7.25–7.35 ms/sample` at 1600 × 1000,
+  64 samples, best of 5 on M4 Max); gating it with `FunctionConstantCutout` (seventh function constant;
+  launch prewarm stays 126 plain pipelines, lazy ceiling 4032) restored Megastructure to `6.88 ms/sample`
+  and kept `Off` bit-identical across all 77 existing `docs-pictures.sh` renders (one-off, step 54).
+  The slider bars (`Offset` −2…2, `Radius` 0…2.5, `Center` −2…2; typed up to ±20 / 30 for large
+  scale-1 megastructures) were chosen on `RangeSheets` (`Cutout offset`, `Cutout radius`). Flip is an
+  action button (reversing normal and offset) rather than a boolean so blends rotate smoothly instead
+  of popping.
 - **True Mandelbox mode (`+ p₀` per iteration and negative scale, optional 47b) was skipped** after
   a side-by-side render sheet against KIFS with plane offsets and box/sphere folds (owner,
   2026-12-15): true Mandelbox leans cubic/mechanical with floating edge dust and adds a second

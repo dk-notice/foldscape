@@ -130,4 +130,45 @@ struct CameraProbeTests {
         #expect(out.target == Self.placement.position)
         #expect(out.distance > 3.6 && out.distance < 4.2, "\(out.distance)")
     }
+
+    // MARK: Cutouts (step 54)
+
+    /// A camera placed inside a scooped cavity or on the cut-away side of a Slice counts as
+    /// outside (`isCameraInside == false`); Frame Shape and Get Out work cleanly on sliced shapes,
+    /// and Frame Shape returns nil when a Slice cuts away the entire shape.
+    @Test func probesAndFramingRespectCutouts() async throws {
+        // Camera at (0, 0, 0.3) is strictly inside the uncut unit box.
+        let innerCamera = OrbitCamera(target: [0, 0, -1], distance: 1.3, yaw: 0, pitch: 0, fieldOfView: 42)
+        let uncut = Self.scene(innerCamera)
+        #expect(await Self.renderer.isCameraInside(scene: uncut) == true)
+
+        // Scooping a sphere of radius 0.6 at the origin puts (0, 0, 0.3) outside the solid.
+        var scooped = uncut
+        scooped.fractal.cutout = Cutout(kind: .sphere, center: .zero, radius: 0.6)
+        #expect(await Self.renderer.isCameraInside(scene: scooped) == false)
+
+        // Slicing at z <= 0 puts (0, 0, 0.3) on the cut-away side (outside the solid).
+        var sliced = uncut
+        sliced.fractal.cutout = Cutout(kind: .slice, azimuth: 0, elevation: 0, offset: 0)
+        #expect(await Self.renderer.isCameraInside(scene: sliced) == false)
+
+        // Frame Shape still frames the remaining half of the sliced box cleanly.
+        let view = OrbitCamera(target: .zero, distance: 6, yaw: 20, pitch: 15, fieldOfView: 42)
+        var slicedView = Self.scene(view)
+        slicedView.fractal.cutout = Cutout(kind: .slice, azimuth: 0, elevation: 0, offset: 0)
+        let framed = try #require(await Self.renderer.frameShape(scene: slicedView, aspect: 1.5))
+        #expect(framed.target == .zero && framed.distance > 2.0 && framed.distance < 6.0)
+
+        // Get Out from inside the remaining solid half still backs out past the shape.
+        let insideBackHalf = OrbitCamera(target: [0, 0, -0.4], distance: 0.2, yaw: 0, pitch: 0, fieldOfView: 42)
+        var insideSliced = Self.scene(insideBackHalf)
+        insideSliced.fractal.cutout = Cutout(kind: .slice, azimuth: 0, elevation: 0, offset: 0)
+        let backedOut = try #require(await Self.renderer.getOut(scene: insideSliced))
+        #expect(backedOut.target == .zero && backedOut.distance > 1.75)
+
+        // Slicing completely past the box leaves nothing to frame (returns nil cleanly).
+        var empty = slicedView
+        empty.fractal.cutout.offset = -2
+        #expect(await Self.renderer.frameShape(scene: empty, aspect: 1.5) == nil)
+    }
 }

@@ -16,15 +16,18 @@ nonisolated struct PipelineKey: Hashable {
     var boxAndSphereFolds = false
     /// Smooth mirror creases (`Fractal.usesSmoothFolds`, a sixth function constant, step 53).
     var smoothFolds = false
+    /// Post-iteration Slice or Sphere cutout (`Fractal.usesCutout`, a seventh function constant, step 54).
+    var cutout = false
 
     init(iterations: Int, planeCount: Int, foldsRepeat: Bool = false, extendedStack: Bool = false,
-         boxAndSphereFolds: Bool = false, smoothFolds: Bool = false) {
+         boxAndSphereFolds: Bool = false, smoothFolds: Bool = false, cutout: Bool = false) {
         self.iterations = iterations
         self.planeCount = planeCount
         self.foldsRepeat = foldsRepeat
         self.extendedStack = extendedStack
         self.boxAndSphereFolds = boxAndSphereFolds
         self.smoothFolds = smoothFolds
+        self.cutout = cutout
     }
 
     /// The version that draws `fractal`. Never more than the uniforms hold, whatever the model
@@ -35,7 +38,8 @@ nonisolated struct PipelineKey: Hashable {
                   foldsRepeat: fractal.foldPasses > 1,
                   extendedStack: fractal.usesExtendedStack,
                   boxAndSphereFolds: fractal.usesBoxAndSphereFolds,
-                  smoothFolds: fractal.usesSmoothFolds)
+                  smoothFolds: fractal.usesSmoothFolds,
+                  cutout: fractal.usesCutout)
     }
 
     /// Every iteration count for the same planes and options: built together in the
@@ -43,7 +47,7 @@ nonisolated struct PipelineKey: Hashable {
     var siblings: [PipelineKey] {
         Fractal.iterationRange.map {
             PipelineKey(iterations: $0, planeCount: planeCount, foldsRepeat: foldsRepeat, extendedStack: extendedStack,
-                        boxAndSphereFolds: boxAndSphereFolds, smoothFolds: smoothFolds)
+                        boxAndSphereFolds: boxAndSphereFolds, smoothFolds: smoothFolds, cutout: cutout)
         }
     }
 
@@ -56,12 +60,14 @@ nonisolated struct PipelineKey: Hashable {
         var extendedStack = extendedStack
         var boxAndSphereFolds = boxAndSphereFolds
         var smoothFolds = smoothFolds
+        var cutout = cutout
         constants.setConstantValue(&iterations, type: .uint, index: Int(FunctionConstantIterations.rawValue))
         constants.setConstantValue(&planeCount, type: .uint, index: Int(FunctionConstantFoldPlaneCount.rawValue))
         constants.setConstantValue(&foldsRepeat, type: .bool, index: Int(FunctionConstantFoldsRepeat.rawValue))
         constants.setConstantValue(&extendedStack, type: .bool, index: Int(FunctionConstantExtendedStack.rawValue))
         constants.setConstantValue(&boxAndSphereFolds, type: .bool, index: Int(FunctionConstantBoxAndSphereFolds.rawValue))
         constants.setConstantValue(&smoothFolds, type: .bool, index: Int(FunctionConstantSmoothFolds.rawValue))
+        constants.setConstantValue(&cutout, type: .bool, index: Int(FunctionConstantCutout.rawValue))
         return constants
     }
 }

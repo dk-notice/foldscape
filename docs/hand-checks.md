@@ -11,6 +11,10 @@ the same commit.
 
 When a step leaves something that only a person can check, it adds an item here, under its area.
 
+## Shape
+
+- [ ] **Geode cutout (Slice & Sphere)**: on Shape → Cutout, switch Mode between Off, Slice, and Sphere on `Fractal Dodecahedron` and `Obsidian Geode`; drag Offset, Azimuth, Elevation, Radius, and Center; click Face Camera, Flip, Scoop Front, and Center after orbiting; mix an uncut scene with a sliced or scooped one in the Mixer or Timeline and check that the cut sweeps/grows smoothly without popping and undoes cleanly. → `docs/features/shape.md`
+
 ## Timeline and video
 
 - [ ] *(Optional, hard to set up)* **Low disk space**: rendering a video to a nearly full disk

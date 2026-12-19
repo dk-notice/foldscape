@@ -31,6 +31,8 @@ struct EverySettingTests {
         scene.fractal.sphereInnerRadius = 0.3
         scene.fractal.sphereOuterRadius = 1.3
         scene.fractal.foldSmoothness = 0.15
+        scene.fractal.cutout = Cutout(kind: .slice, azimuth: 35, elevation: -20, offset: 0.4,
+                                      center: [0.3, -0.4, 0.5], radius: 0.8)
         scene.lighting.sunFollowsCamera = true
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: 20, elevation: 10, size: 3, brightness: 0.7, colour: [1, 0.8, 0.6],
@@ -72,6 +74,8 @@ struct EverySettingTests {
     /// `sameAtBothEnds`.
     static let other: SceneModel = {
         var scene = SceneModel()
+        scene.fractal.cutout = Cutout(kind: .slice, azimuth: -70, elevation: 15, offset: -0.25,
+                                      center: [-0.2, 0.6, -0.3], radius: 1.4)
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: -60, elevation: 40, size: 1, brightness: 1.5, colour: [0.9, 1, 0.7],
                   beamWidth: 40, beamEdge: 0.7, falloff: 0.8, distanceAhead: 0.2),
@@ -106,7 +110,7 @@ struct EverySettingTests {
 
     /// Settings that must be alike at both ends for the ones beside them to blend.
     static let sameAtBothEnds: Set<String> = [
-        "fractal.shape.kind", "ground.isShown", "lighting.fog.isShown", "post.glow.isShown",
+        "fractal.shape.kind", "fractal.cutout.kind", "ground.isShown", "lighting.fog.isShown", "post.glow.isShown",
         "lighting.lights.0.kind", "lighting.lights.1.kind",
     ]
 

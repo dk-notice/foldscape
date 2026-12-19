@@ -148,12 +148,14 @@ struct LightingUniformsLayoutTests {
 /// scale, fold passes and folds-twice at 1184–1192, the 24-byte base shape at 1196, the morph's
 /// second shape at 1220 and its amount at 1244, then the placement (step 23c) at its 16-byte
 /// alignment, 1248: its matrix (48), position (16) and size, 80 bytes with padding. Then the box and
-/// sphere folds (step 47a) and fold smoothness (step 53) at 1328–1348, six 4-byte values, padded to 1360 in all.
+/// sphere folds (step 47a), fold smoothness (step 53), and cutout kind (step 54) at 1328–1352,
+/// followed by cutoutPlane (1360) and cutoutSphere (1376), padded to 1392 in all.
 struct FractalUniformsLayoutTests {
     @Test func fractalUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<FractalTransformUniforms>.offset(of: \.translation) == 48)
         #expect(MemoryLayout<FractalTransformUniforms>.stride == 64)
         #expect(MemoryLayout<BaseShapeKind>.size == 4)
+        #expect(MemoryLayout<CutoutKind>.size == 4)
         #expect(MemoryLayout<BaseShapeUniforms>.offset(of: \.cutAxis) == 20)
         #expect(MemoryLayout<BaseShapeUniforms>.stride == 24)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.planes) == 0)
@@ -178,7 +180,10 @@ struct FractalUniformsLayoutTests {
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.sphereInnerRadius) == 1340)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.sphereOuterRadius) == 1344)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.foldSmoothness) == 1348)
-        #expect(MemoryLayout<FractalUniforms>.stride == 1360)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.cutoutKind) == 1352)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.cutoutPlane) == 1360)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.cutoutSphere) == 1376)
+        #expect(MemoryLayout<FractalUniforms>.stride == 1392)
     }
 
     /// The model's plane limit and the GPU struct's slots must agree.
@@ -192,6 +197,12 @@ struct FractalUniformsLayoutTests {
     @Test func shapeKindsMatchSharedTypes() {
         let kinds = BaseShape.Kind.allCases.map { BaseShapeUniforms(BaseShape(kind: $0)).kind.rawValue }
         #expect(kinds == Array(0..<UInt32(BaseShape.Kind.allCases.count)))
+    }
+
+    /// The model's cutout kinds reach the GPU as the matching enum values, in order.
+    @Test func cutoutKindsMatchSharedTypes() {
+        let kinds = Cutout.Kind.allCases.map { CutoutKind($0).rawValue }
+        #expect(kinds == Array(0..<UInt32(Cutout.Kind.allCases.count)))
     }
 
     /// Without a rotation step every iteration gets the pre-transform's own matrix; with one,

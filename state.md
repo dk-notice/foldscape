@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Step 53 Smooth folding merged to `main`; ready for Step 54 Geode cutout)
+Updated: 2026-12-18 (Step 54 Geode cutout merged to `main`; ready for Step 55 4D KIFS slices)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -36,12 +36,22 @@ Keeping it short without losing anything:
   (`BoundingBallTests`), zero ray-marching overshoots (`SafeDistanceTests`), smooth Mixer/Timeline
   blending, `SettingName`, `Mutation`, built-in presets, `SmoothFoldingTests`, and
   `docs/images/feature-shape-smooth-folding.jpg` (`docs/features/shape.md`, `docs/math.md`).
+- **Step 54 merged (Geode cutout: Slice & Sphere, `v2.2` part 2, 778 tests: 749 passed, 0 failed, 29 skipped):**
+  added optional post-iteration flat **Slice** (`p·n ≤ offset`) and concave **Sphere** cavity scoop
+  (`|p − c| ≥ r`) in fractal space (`Cutout` in `Fractal`, dedicated Shape → **Cutout** section
+  expanded by default with 1 row when off + `Reset Cutout`, Offset −2…2 / Radius 0…2.5 / Center −2…2
+  bars chosen on `RangeSheets`, typed ±20 / 30, plus `Face Camera` / `Flip` / `Scoop Front` /
+  `Center` actions), gated by `FunctionConstantCutout` (seventh function constant; avoiding a
+  5.6–7.5 % Megastructure register-pressure slowdown and keeping `Off` bit-identical with 126 launch
+  pipelines unchanged), pop-free Swap-symmetric Mixer/Timeline retraction blends, `Mutation`
+  preservation, all 14 presets updated with default `cutout`, `CutoutTests` + extended
+  `SafeDistanceTests` / `BoundingBallTests` / `CameraProbeTests`, and
+  `docs/images/feature-shape-cutout-slice.jpg` / `feature-shape-cutout-sphere.jpg`.
 - **Next (owner, 2026-12-18, `docs/plan.md`):**
-  - **`v2.2` creative arc:** Step 54 (**Geode cutout: Slice & Sphere Cut**) → Step 55 (**4D KIFS slice animations**).
+  - **`v2.2` creative arc:** Step 55 (**4D KIFS slice animations**).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` holds only the optional low-disk-space video export
-  check.
+- **Hand checks waiting:** `docs/hand-checks.md` holds Step 54's live-window Cutout check plus the optional low-disk-space video export check.
 
 ## Where things are
 
@@ -132,7 +142,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **No sample may carry on more light than a white surface would** (`GlossTests`, `FurnaceTests`):
   a new material layer splits the light of one sampled facet, as the clear coat does (`coatAt()`,
   step 32); it doesn't add a lobe on top (`docs/features/surface.md`, Decisions).
-- **Function constants** only with a measured speed reason; six today (`docs/how-it-works.md`).
+- **Function constants** only with a measured speed reason; seven today (`docs/how-it-works.md`).
 - **A new fold that stretches space unevenly** (like the sphere fold) multiplies the running
   `stretch` in `iterate()` and gets a case in `SafeDistanceTests`; one read under its own constant
   goes in `PipelineKey` like `boxAndSphereFolds` (`docs/features/shape.md`, Decisions).

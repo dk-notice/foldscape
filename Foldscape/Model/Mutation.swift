@@ -166,6 +166,23 @@ nonisolated enum Mutation {
         if f.foldSmoothness > 0 {
             f.foldSmoothness = (f.foldSmoothness + rng.signed() * 0.12 * k).clamped(to: 0.01...0.6)
         }
+        // Keep uncut scenes intact; when a cutout is already active, nudge its depth or cavity gently.
+        switch f.cutout.kind {
+        case .off:
+            break
+        case .slice:
+            f.cutout.offset = (f.cutout.offset + rng.signed() * 0.35 * k).clamped(to: -1.5...1.5)
+            if strength != .gentle {
+                f.cutout.azimuth = Cutout.wrappedAzimuth(f.cutout.azimuth + rng.signed() * 18 * k)
+                f.cutout.elevation = (f.cutout.elevation + rng.signed() * 12 * k).clamped(to: Cutout.elevationRange)
+            }
+        case .sphere:
+            f.cutout.radius = (f.cutout.radius * exp(rng.signed() * 0.18 * k)).clamped(to: 0.25...2.2)
+            let centerStep = 0.2 * k
+            f.cutout.center = (f.cutout.center + SIMD3(
+                rng.signed() * centerStep, rng.signed() * centerStep, rng.signed() * centerStep
+            )).clampedComponents(to: -2.0...2.0)
+        }
 
         return f.clamped()
     }

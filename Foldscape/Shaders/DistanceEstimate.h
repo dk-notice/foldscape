@@ -36,6 +36,11 @@ constant bool boxAndSphereFolds = is_function_constant_defined(boxAndSphereFolds
 // to the exact pre-step-53 foldOnce() code with zero slowdown and bit-identical renders. Unset counts as off.
 constant bool smoothFoldsValue [[function_constant(FunctionConstantSmoothFolds)]];
 constant bool smoothFolds = is_function_constant_defined(smoothFoldsValue) && smoothFoldsValue;
+// Whether a post-iteration cutout is on (step 54). A function constant because keeping `p` live
+// across `iterate()` for an unused uniform branch cost Megastructure 5.6–7.5% (6.84 → 7.35 ms/sample).
+// With it off, `distanceEstimate()` compiles identically to pre-step-54 code. Unset counts as off.
+constant bool hasCutoutValue [[function_constant(FunctionConstantCutout)]];
+constant bool hasCutout = is_function_constant_defined(hasCutoutValue) && hasCutoutValue;
 
 // How far the base shape reaches from the origin, with a margin. Rounding and the cut only
 // take material away, so they never make it bigger. The box keeps step 2's 1.8 (√3 + 4%).
@@ -71,6 +76,7 @@ static inline float baseShapeReach(constant BaseShapeUniforms& shape)
 // At scale 1 that is ρ + n·T: n iterations of shifts can carry a point at most n·T.
 // (It is also valid above 1.1 and never larger, but switching there would move the default
 // scene's ball and with it the reference images.)
+// Keep `Fractal.estimatedBoundingRadius` in `Model/Fractal.swift` in step if this bound changes.
 static inline float boundingRadius(constant FractalUniforms& fractal)
 {
     const float s = fractal.scale;
@@ -378,10 +384,31 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
     return d / stretch;
 }
 
+// Post-iteration cutout in fractal space (step 54): intersects the finished fractal with a
+// half-space (Slice: dot(p, n) <= offset) or the exterior of a sphere (Sphere: |p - c| >= r).
+// Both cut distances have unit gradient (exact SDFs), so max(d, cut) never overshoots.
+static inline float applyCutout(float3 p, float d, constant FractalUniforms& fractal)
+{
+    if (fractal.cutoutKind == CutoutSlice) {
+        const float cut = dot(p, fractal.cutoutPlane.xyz) - fractal.cutoutPlane.w;
+        return max(d, cut);
+    }
+    if (fractal.cutoutSphere.w <= 0.0) return d;
+    const float cut = fractal.cutoutSphere.w - length(p - fractal.cutoutSphere.xyz);
+    return max(d, cut);
+}
+
 // How far the nearest surface is from p (never more than the true distance).
 static inline float distanceEstimate(float3 p, constant FractalUniforms& fractal)
 {
     FoldHistory unused;
+    if (hasCutout) {
+        float d = iterate<false>(p, fractal, 1.0, unused);
+        if (fractal.cutoutKind != CutoutOff) {
+            d = applyCutout(p, d, fractal);
+        }
+        return d;
+    }
     return iterate<false>(p, fractal, 1.0, unused);
 }
 

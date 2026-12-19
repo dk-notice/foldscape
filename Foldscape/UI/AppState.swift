@@ -417,6 +417,8 @@ final class AppState {
     var userPresets: [Preset] = []
     @ObservationIgnored let presetLibrary: PresetLibrary
     @ObservationIgnored private var presetFolderWatcher: PresetFolderWatcher?
+    /// Test hook invoked right after `presetFolderWatcher` reloads presets on a folder event.
+    @ObservationIgnored var onPresetFolderChange: (() -> Void)?
     @ObservationIgnored private let userDefaults: UserDefaults
 
     init(presetLibrary: PresetLibrary = .standard, userDefaults: UserDefaults = .standard,
@@ -457,6 +459,7 @@ final class AppState {
         reloadPresets()
         presetFolderWatcher = PresetFolderWatcher(folder: presetLibrary.userFolder) { [weak self] in
             self?.reloadPresets()
+            self?.onPresetFolderChange?()
         }
         presetFolderWatcher?.start()
         if recordsRecentFiles {

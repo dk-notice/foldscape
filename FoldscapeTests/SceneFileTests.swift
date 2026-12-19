@@ -442,6 +442,27 @@ struct PresetLibraryTests {
         let state = AppState(presetLibrary: library, userDefaults: .ephemeral())
         #expect(state.userPresets.isEmpty)
 
+        func waitForFolderEvent(matching predicate: @escaping @MainActor ([Preset]) -> Bool) async -> Bool {
+            if predicate(state.userPresets) { return true }
+            return await withCheckedContinuation { continuation in
+                var resumed = false
+                let timeout = DispatchWorkItem {
+                    guard !resumed else { return }
+                    resumed = true
+                    state.onPresetFolderChange = nil
+                    continuation.resume(returning: false)
+                }
+                state.onPresetFolderChange = {
+                    guard !resumed, predicate(state.userPresets) else { return }
+                    resumed = true
+                    timeout.cancel()
+                    state.onPresetFolderChange = nil
+                    continuation.resume(returning: true)
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(5), execute: timeout)
+            }
+        }
+
         // Saving the first preset creates the folder and `reloadPresets()` attaches the watcher.
         try library.saveUserPreset(SceneModelTests.edited, named: "Live Look")
         state.reloadPresets()
@@ -449,19 +470,13 @@ struct PresetLibraryTests {
 
         // External deletion in Finder should clear `userPresets` automatically.
         try FileManager.default.removeItem(at: library.userFolder.appending(component: "Live Look.json"))
-        for _ in 0..<50 {
-            if state.userPresets.isEmpty { break }
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        #expect(await waitForFolderEvent { $0.isEmpty })
         #expect(state.userPresets.isEmpty)
 
         // External addition in Finder should appear automatically.
         let addedURL = library.userFolder.appending(component: "Finder Added.json")
         try SceneFile.data(for: SceneModel()).write(to: addedURL, options: .atomic)
-        for _ in 0..<50 {
-            if state.userPresets.map(\.name) == ["Finder Added"] { break }
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        #expect(await waitForFolderEvent { $0.map(\.name) == ["Finder Added"] })
         #expect(state.userPresets.map(\.name) == ["Finder Added"])
     }
 

@@ -38,8 +38,8 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   and post. It replaces A (with a timeline, it keys the tracks it changes at the cursor, as any edit
   does), and keeps the mixer's B. One undo step.
 - **Presets → Save as Preset…** saves the picture as it is on screen (a mix included) under a name you
-  type (slashes and colons in it become dashes); a saved preset of the same name is replaced
-  without asking. Saved presets are listed below the built-in ones in the Presets menu and under
+  type (slashes and colons in it become dashes); if a saved preset of the same name already exists
+  (case-insensitively), it asks before replacing it with **Cancel** as the default. Saved presets are listed below the built-in ones in the Presets menu and under
   **Your Presets** in the Studio Drawer, where right-clicking a user preset offers **Rename…**
   (refuses name collisions with an alert, leaving both presets untouched) and **Delete** (asks to
   confirm, then moves the file to the Trash). **Show Presets Folder** opens

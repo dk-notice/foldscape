@@ -63,14 +63,35 @@ nonisolated struct PresetLibrary {
         presets(in: userFolder, suffix: ".json")
     }
 
-    /// Saves `scene` as a user preset called `name`, replacing one of the same name.
-    /// Returns the file it wrote.
+    /// Saves `scene` as a user preset called `name`. Refuses to overwrite an existing preset of
+    /// the same name (case-insensitively) unless `replace` is true. Returns the file it wrote.
     @discardableResult
-    func saveUserPreset(_ scene: SceneModel, named name: String) throws -> URL {
-        try FileManager.default.createDirectory(at: userFolder, withIntermediateDirectories: true)
-        let url = userFolder.appending(path: Self.fileName(for: name) + ".json")
+    func saveUserPreset(_ scene: SceneModel, named name: String, replace: Bool = false) throws -> URL {
+        let fm = FileManager.default
+        try fm.createDirectory(at: userFolder, withIntermediateDirectories: true)
+        let safeName = Self.fileName(for: name)
+        let targetFile = safeName + ".json"
+        let url = userFolder.appending(component: targetFile)
+        let existingMatch = Self.existingCaseInsensitiveMatch(for: targetFile, in: userFolder)
+        if fm.fileExists(atPath: url.path) || existingMatch != nil {
+            guard replace else {
+                throw LibraryError.alreadyExists(safeName)
+            }
+        }
         try SceneFile.data(for: scene).write(to: url, options: .atomic)
+        // On a case-sensitive volume, replacing "Pin 1" with "pin 1" would otherwise leave both files.
+        if let existingMatch, existingMatch != targetFile {
+            let oldURL = userFolder.appending(component: existingMatch)
+            if !Self.isSameFile(oldURL, url) {
+                try? fm.removeItem(at: oldURL)
+            }
+        }
         return url
+    }
+
+    private static func existingCaseInsensitiveMatch(for targetFile: String, in folder: URL) -> String? {
+        let existingFiles = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return existingFiles.first { $0.caseInsensitiveCompare(targetFile) == .orderedSame }
     }
 
     /// Renames a saved user preset file on disk, refusing blank names or overwriting another

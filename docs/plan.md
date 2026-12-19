@@ -1,12 +1,11 @@
 # Build plan
 
-What gets built, in order. Each step ends with something visible on screen (or a measured result),
-committed. Finished steps are listed in [finished.md](finished.md). How each feature works now, how it was
-checked and why it is built that way (its "Decisions") is on its page in `docs/features/`; the
-detail of a step is in its commits (`git log --grep "Step 22d"`). Until 2026-12-02 each step also
-had a note in `docs/steps/`; the last commit that has them is tagged `step-notes-archive`.
-
-**Status:** Part 1 (steps 0–14) is `v1.0`; Batch 1 is `v1.1`, Batch 2 is `v1.2`, Batch 3 (Materials) is `v1.3`, Batch 4 (timeline lanes) is `v1.4`, Steps 47a and 48–51 were tagged `v2.0`, and Step 52 (52a–52c Darkroom UI overhaul) plus Studio polish shipped as notarized GitHub Release **`v2.1`** (`8dfa4b3`). In the **`v2.2`** creative arc, Steps 53 (**Smooth folding**), 54 (**Geode cutout**), and 55 (**4D KIFS slices**) are complete; batch-end checks and notarized `v2.2` release come next.
+The work ahead, in order. Each step ends with something visible on screen (or a measured result),
+committed. What is already built, batch by batch and step by step, is in
+[finished.md](finished.md); how each feature works now and why it is built that way (its
+"Decisions") is on its page in `docs/features/`; the detail of a step is in its commits
+(`git log --grep "Step 22d"`). Until 2026-12-02 each step also had a note in `docs/steps/`; the
+last commit that has them is tagged `step-notes-archive`.
 
 # Part 2 — improving a working app
 
@@ -17,9 +16,9 @@ How it works (revised with the owner, 2026-12-15):
 - **Cleanup & review:** run `scripts/test.sh`, `scripts/check-tests.py`, and `scripts/check-docs.py`,
   plus a fresh-eyes code review on the branch diff before merging. Keep Metal validation at batch
   ends; drop the heavy 7-agent code-only doc-polish ceremony (owner, 2026-12-15).
-- **Versions:** tag `main` at the end of each major milestone (`v1.5`, …). `v2.0` is when the
-  creative arc below (Steps 48–51) is complete and checked, replacing the old Batch 8 deep-zoom
-  gate (owner, 2026-12-15).
+- **Versions:** tag `main` at the end of each batch; each tag becomes a notarized download
+  (`docs/features/releases.md`). `v2.0` was the creative arc of Steps 48–51, replacing the old
+  Batch 8 deep-zoom gate (owner, 2026-12-15).
 
 ## Visual target (owner, 2026-12-15)
 
@@ -36,7 +35,12 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 ## Upcoming steps (owner, 2026-12-18)
 
-All three planned `v2.2` creative-arc steps (53 Smooth folding, 54 Geode cutout, 55 4D KIFS slices) are implemented. Next: live hand check of Step 55, `v2.2` batch-end checks (fresh-eyes review, Metal validation, mechanical scripts), and notarized `v2.2` GitHub Release.
+The three `v2.2` steps (53 Smooth folding, 54 Geode cutout, 55 4D KIFS slices) are built and hand
+checked. Next:
+
+1. `v2.2` batch-end checks (`docs/howto.md`, "Batch-end checks").
+2. The notarized `v2.2` GitHub Release (`docs/features/releases.md`).
+3. `/triage` of the bugs, tweaks and ideas, then the next batch is picked.
 
 ---
 
@@ -44,7 +48,6 @@ All three planned `v2.2` creative-arc steps (53 Smooth folding, 54 Geode cutout,
 - **Fly camera (WASD):** only if deep interior presets like `Bioluminescent Cavern` feel cramped with orbit, Shift-pan, scroll-toward-pointer, and `Get Out`.
 - **2D XY exploration pad:** drag two linked parameters simultaneously (lower priority now that the docked 3×3 **Vary** grid paints fast progressively).
 - **Double-float deep zoom (~10⁻¹²):** only if the ~10⁻⁵ float zoom wall gets in the way of making pictures (research stays in `docs/research/deep-zoom-precision.md`).
-- **Low-urgency housekeeping (`docs/tweaks.md`):** Swift Testing hygiene (`#require`, `== false`, `.model`/`.gpu` `@Tag`s), framing/probe/Mixer tooltip UX nits, and safe `DebugViewAlbedo`/`DebugViewMotion`/`strongestPlane` shader cleanups.
 
 ## Dropped from the plan (owner, 2026-12-15)
 - **Mandelbulb** (second formula family — narrow visual fit for the target aesthetic).

@@ -189,6 +189,8 @@ Three layers that never mix. Code lives in `Foldscape/`:
 - Worktrees only for parallel work (owner, 2026-12-02).
 - Claude pushes `main` to GitHub after a merge whose tests passed (owner, 2026-11-30).
 - Secret scanning and push protection are on (2026-12-02).
+- Batch ends skip the "Code-only read of the docs" by agents (`docs/howto.md`, "Batch-end checks").
+  The fresh-eyes code review, the Metal validation run and the scripts stay (owner, 2026-12-15).
 
 ## Exposure
 

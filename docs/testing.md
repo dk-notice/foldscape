@@ -2,7 +2,7 @@
 
 What Foldscape's tests check, how, and what they don't. The recipes (running one test, approving
 pictures, timing) are in [howto.md](howto.md); each feature page in [features/](features/) lists its
-own tests under "How it was checked" and its gaps under "Not checked".
+own test suites under "Files" and what isn't verified under "Known limits".
 
 ## Running them
 

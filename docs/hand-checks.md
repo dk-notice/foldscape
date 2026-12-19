@@ -5,9 +5,9 @@ keyboard shortcuts, gestures, HDR brightness, and a real download. Each one has 
 app by a person. They are gathered here so they can be done in one sitting.
 
 How to use it: open the app (`docs/howto.md`, "Build and run"), do an item, and compare with
-"You should see". Then tell a Claude session the result. It writes the result under "How it was
-checked" on the page named (or files a bug in `docs/bugs.md`) and deletes the item from here, in
-the same commit.
+"You should see". Then tell a Claude session the result. It notes the result in the commit that
+deletes the item from here (or files a bug in `docs/bugs.md`); a limit the check found goes under
+"Known limits" on the page named.
 
 When a step leaves something that only a person can check, it adds an item here, under its area.
 

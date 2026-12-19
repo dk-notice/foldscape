@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Step 55 4D KIFS slices ready to merge on `step-55-4d-kifs`)
+Updated: 2026-12-18 (Step 55 4D KIFS slices merged to `main`; ready for `v2.2` batch-end checks and release)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -47,7 +47,7 @@ Keeping it short without losing anything:
   preservation, all 14 presets updated with default `cutout`, `CutoutTests` + extended
   `SafeDistanceTests` / `BoundingBallTests` / `CameraProbeTests`, and
   `docs/images/feature-shape-cutout-slice.jpg` / `feature-shape-cutout-sphere.jpg`.
-- **Step 55 complete on `step-55-4d-kifs` (4D KIFS slice animations, `v2.2` part 3, 792 tests: 763 passed, 0 failed, 29 skipped):**
+- **Step 55 merged (4D KIFS slice animations, `v2.2` part 3, 792 tests: 763 passed, 0 failed, 29 skipped):**
   added optional 4D KIFS extension (`Slice4D` in `Fractal`, dedicated Shape → **4D Slice** section
   expanded by default with 1 row when off + `Reset 4D Slice`) with two 4D mirrors (`w ≥ 0` and
   `p·u ≥ w`, supporting C² smooth folding), symmetric `(u, w)` **Unfold** (`0°…360°`), **Slice W**
@@ -59,7 +59,7 @@ Keeping it short without losing anything:
   `Slice4DTests` + extended `SafeDistanceTests` / `BoundingBallTests`, and
   `docs/images/feature-shape-4d-unfold-60.jpg` / `feature-shape-4d-unfold-240.jpg`.
 - **Next (owner, 2026-12-18, `docs/plan.md`):**
-  - Merge Step 55, live-verify **4D Slice**, then run `v2.2` batch-end checks and notarized `v2.2` release.
+  - Live-verify Step 55 (**4D Slice**), then run `v2.2` batch-end checks (fresh-eyes review, Metal validation, mechanical scripts) and publish notarized `v2.2` GitHub Release.
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
 - **Hand checks waiting:** `docs/hand-checks.md` holds Step 55 (**4D Slice**) and the optional low-disk-space video export

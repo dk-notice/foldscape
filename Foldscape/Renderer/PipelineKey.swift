@@ -47,6 +47,12 @@ nonisolated struct PipelineKey: Hashable {
                   slice4D: fractal.usesSlice4D)
     }
 
+    /// True when any optional function constant is active (its 21 iteration counts are not prebuilt
+    /// at launch and are warmed on demand as a family when first drawn in the viewport).
+    var hasOptions: Bool {
+        foldsRepeat || extendedStack || boxAndSphereFolds || smoothFolds || cutout || slice4D
+    }
+
     /// Every iteration count for the same planes and options: built together in the
     /// background, so dragging the iterations slider doesn't stall.
     var siblings: [PipelineKey] {

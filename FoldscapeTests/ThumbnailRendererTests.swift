@@ -282,4 +282,30 @@ struct ThumbnailRendererTests {
         ) { immediateUpdates.append($0 != nil) }
         #expect(immediateUpdates == [false, true, true])
     }
+
+    /// Review item 10: drawing a preset as a thumbnail caches only its single kernel without
+    /// warming unused iteration counts, and subsequently drawing it in the viewport warms its
+    /// sibling iteration family in the background even though its exact kernel was already cached.
+    @Test func viewportDrawAfterThumbnailWarmsSiblingIterationPipelines() async throws {
+        let renderer = Renderer()
+        let thumbs = ThumbnailRenderer(renderer: renderer)
+        let preset = try SceneModel.builtInPreset("Fossil Reliquary")
+        try #require(PipelineKey(for: preset.fractal).hasOptions)
+
+        // Thumbnail pre-caches only the preset's exact iteration count, leaving sibling builds off.
+        let thumb = await thumbs.render(scene: preset, size: SIMD2(32, 24), samples: 1, priority: .draft)
+        try #require(thumb != nil)
+        #expect(renderer.hasCachedPipeline(for: preset.fractal))
+        #expect(renderer.hasStartedSiblings(for: preset.fractal) == false)
+
+        // Loading the preset into the viewport encodes a sample with default `warmSiblings: true`.
+        _ = renderer.renderOffscreen(width: 16, height: 16, samples: 1, scene: preset, debugView: .normals)
+
+        #expect(renderer.hasStartedSiblings(for: preset.fractal))
+        await renderer.waitForBackgroundPipelines()
+
+        var neighbor = preset.fractal
+        neighbor.iterations = preset.fractal.iterations - 1
+        #expect(renderer.hasCachedPipeline(for: neighbor))
+    }
 }

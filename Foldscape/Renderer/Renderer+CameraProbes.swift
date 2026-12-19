@@ -490,7 +490,8 @@ extension Renderer {
         else { return nil }
         for index in 0..<samples {
             encodeSample(into: accumulation, sampleIndex: index, on: commandBuffer, scene: scene,
-                         debugView: .shaded, detailHeight: ThumbnailRenderer.detailHeight)
+                         debugView: .shaded, detailHeight: ThumbnailRenderer.detailHeight,
+                         warmSiblings: false)
         }
         encodePresent(from: accumulation, sampleCount: samples, into: output,
                       on: commandBuffer, debugView: .shaded, post: scene.post)
@@ -539,7 +540,7 @@ extension Renderer {
         guard let commandBuffer = commandQueue.makeCommandBuffer() else { return nil }
         let picture = makeAccumulation(width: width, height: height, storageMode: .shared)
         encodeSample(into: picture, sampleIndex: 0, on: commandBuffer, scene: scene, debugView: .focusProbe,
-                     camera: camera, detailHeight: detailHeight)
+                     camera: camera, detailHeight: detailHeight, warmSiblings: false)
         // The completed handler runs exactly once after commit, so the continuation resumes once.
         let failed: Bool = await withCheckedContinuation { continuation in
             commandBuffer.addCompletedHandler { @Sendable buffer in

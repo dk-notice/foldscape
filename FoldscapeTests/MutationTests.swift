@@ -555,4 +555,57 @@ struct MutationTests {
         await state.shapeMutationTask?.value
         #expect(beeps == 1)
     }
+
+    /// Review item 12: Gentle mutation must never snap a setting inward when the scene starts
+    /// outside the narrower default mutation band (e.g. smoothness 1.5, pre-rotation 90°,
+    /// wide cutout offset/radius, scale near range edge, large shape size).
+    @Test func gentleMutationDoesNotSnapOutOfBandSettingsInward() {
+        var sliceScene = SceneModel()
+        sliceScene.fractal.scale = 1.20
+        sliceScene.fractal.planes[0].offset = 1.4
+        sliceScene.fractal.preTransform.rotation = SIMD3(90, -120, 75)
+        sliceScene.fractal.shape.size = 1.9
+        sliceScene.fractal.boxFold = true
+        sliceScene.fractal.boxFoldLimit = 3.5
+        sliceScene.fractal.sphereFold = true
+        sliceScene.fractal.sphereOuterRadius = 3.5
+        sliceScene.fractal.sphereInnerRadius = 0.05
+        sliceScene.fractal.foldSmoothness = 1.5
+        sliceScene.fractal.cutout = Cutout(kind: .slice, azimuth: -120, elevation: 20, offset: 8.0)
+        sliceScene.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 0, sliceW: 3.2, centreW: 1.9)
+
+        var sphereScene = sliceScene
+        sphereScene.fractal.scale = 2.96
+        sphereScene.fractal.shape.size = 0.11
+        sphereScene.fractal.cutout = Cutout(kind: .sphere, center: SIMD3(8, -9, 6), radius: 12.0)
+
+        let k = 0.35  // Mutation.Strength.gentle.factor
+        for seed: UInt64 in 1...24 {
+            let m = Mutation.apply(.shape, strength: .gentle, to: sliceScene, seed: seed).fractal
+            #expect(abs(m.foldSmoothness - 1.5) <= 0.12 * k + 1e-9, "seed \(seed) snapped smoothness to \(m.foldSmoothness)")
+            for axis in 0..<3 {
+                #expect(abs(m.preTransform.rotation[axis] - sliceScene.fractal.preTransform.rotation[axis]) <= 16.0 * k + 1e-9,
+                        "seed \(seed) snapped pre-rotation[\(axis)] to \(m.preTransform.rotation[axis])")
+            }
+            #expect(abs(m.scale - 1.20) <= 0.24 * k + 1e-9, "seed \(seed) snapped scale to \(m.scale)")
+            #expect(abs(m.planes[0].offset - 1.4) <= 0.18 * k + 1e-9, "seed \(seed) snapped plane offset to \(m.planes[0].offset)")
+            #expect(m.shape.size >= 1.9 * exp(-0.14 * k) - 1e-9 && m.shape.size <= BaseShape.sizeRange.upperBound,
+                    "seed \(seed) snapped shape size to \(m.shape.size)")
+            #expect(m.boxFoldLimit >= 3.5 * exp(-0.2 * k) - 1e-9, "seed \(seed) snapped boxFoldLimit to \(m.boxFoldLimit)")
+            #expect(m.sphereOuterRadius >= 3.5 * exp(-0.18 * k) - 1e-9, "seed \(seed) snapped sphereOuterRadius to \(m.sphereOuterRadius)")
+            #expect(m.sphereInnerRadius <= 0.05 * exp(0.2 * k) + 1e-9, "seed \(seed) snapped sphereInnerRadius to \(m.sphereInnerRadius)")
+            #expect(abs(m.cutout.offset - 8.0) <= 0.35 * k + 1e-9, "seed \(seed) snapped cutout offset to \(m.cutout.offset)")
+            #expect(abs(m.slice4D.sliceW - 3.2) <= 0.35 * k + 1e-9, "seed \(seed) snapped sliceW to \(m.slice4D.sliceW)")
+            #expect(abs(m.slice4D.centreW - 1.9) <= 0.25 * k + 1e-9, "seed \(seed) snapped centreW to \(m.slice4D.centreW)")
+
+            let s = Mutation.apply(.shape, strength: .gentle, to: sphereScene, seed: seed).fractal
+            #expect(abs(s.scale - 2.96) <= 0.24 * k + 1e-9, "seed \(seed) snapped high scale to \(s.scale)")
+            #expect(s.shape.size <= 0.11 * exp(0.14 * k) + 1e-9, "seed \(seed) snapped small shape size to \(s.shape.size)")
+            #expect(s.cutout.radius >= 12.0 * exp(-0.18 * k) - 1e-9, "seed \(seed) snapped sphere cutout radius to \(s.cutout.radius)")
+            for axis in 0..<3 {
+                #expect(abs(s.cutout.center[axis] - sphereScene.fractal.cutout.center[axis]) <= 0.2 * k + 1e-9,
+                        "seed \(seed) snapped sphere cutout center[\(axis)] to \(s.cutout.center[axis])")
+            }
+        }
+    }
 }

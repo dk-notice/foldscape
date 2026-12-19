@@ -84,6 +84,23 @@ nonisolated enum Mutation {
         return result.clamped()
     }
 
+    /// Clamps `proposed` to `band` widened to include `current`, so a mutation never snaps an
+    /// existing value inward when the scene starts outside the typical mutation band.
+    /// The enclosing `.clamped()` still enforces the model's hard limits.
+    private static func clampNudge(_ proposed: Double, from current: Double,
+                                   band: ClosedRange<Double>) -> Double {
+        proposed.clamped(to: min(band.lowerBound, current)...max(band.upperBound, current))
+    }
+
+    private static func clampNudge(_ proposed: SIMD3<Double>, from current: SIMD3<Double>,
+                                   band: ClosedRange<Double>) -> SIMD3<Double> {
+        SIMD3(
+            clampNudge(proposed.x, from: current.x, band: band),
+            clampNudge(proposed.y, from: current.y, band: band),
+            clampNudge(proposed.z, from: current.z, band: band)
+        )
+    }
+
     // MARK: Shape
 
     private static func mutateFractal(_ fractal: Fractal, strength: Strength, rng: inout SplitMix64) -> Fractal {
@@ -93,7 +110,7 @@ nonisolated enum Mutation {
         // Keep scale in a solid, readable band unless the source is already near 1 (megastructure-style).
         if f.scale > 1.15 {
             let delta = rng.signed() * 0.24 * k
-            f.scale = (f.scale + delta).clamped(to: 1.35...2.92)
+            f.scale = clampNudge(f.scale + delta, from: f.scale, band: 1.35...2.92)
         } else {
             f.scale = (f.scale + rng.signed() * 0.08 * k).clamped(to: Fractal.scaleRange)
         }
@@ -107,7 +124,8 @@ nonisolated enum Mutation {
             for _ in 0..<offsetCount {
                 let index = rng.int(in: 0..<f.planes.count)
                 let delta = rng.signed() * 0.18 * k
-                f.planes[index].offset = (f.planes[index].offset + delta).clamped(to: -0.6...0.6)
+                f.planes[index].offset = clampNudge(f.planes[index].offset + delta,
+                                                    from: f.planes[index].offset, band: -0.6...0.6)
             }
             // Medium and Wild also tilt a fold plane slightly; Gentle keeps mirror normals crisp.
             if strength != .gentle {
@@ -140,54 +158,66 @@ nonisolated enum Mutation {
 
         // Subtle pre/post rotation twists create dramatic sculptural families without moving the camera.
         let rotStep = 16.0 * k
-        f.preTransform.rotation = (f.preTransform.rotation + SIMD3(
-            rng.signed() * rotStep, rng.signed() * rotStep, rng.signed() * rotStep
-        )).clampedComponents(to: -45...45)
+        f.preTransform.rotation = clampNudge(
+            f.preTransform.rotation + SIMD3(rng.signed() * rotStep, rng.signed() * rotStep, rng.signed() * rotStep),
+            from: f.preTransform.rotation, band: -45...45
+        )
         if strength != .gentle {
             let postStep = 12.0 * k
-            f.postTransform.rotation = (f.postTransform.rotation + SIMD3(
-                rng.signed() * postStep, rng.signed() * postStep, rng.signed() * postStep
-            )).clampedComponents(to: -45...45)
+            f.postTransform.rotation = clampNudge(
+                f.postTransform.rotation + SIMD3(rng.signed() * postStep, rng.signed() * postStep, rng.signed() * postStep),
+                from: f.postTransform.rotation, band: -45...45
+            )
         }
 
         // Subtle base-shape size nudge.
         let sizeFactor = exp(rng.signed() * 0.14 * k)
-        f.shape.size = (f.shape.size * sizeFactor).clamped(to: 0.15...1.6)
+        f.shape.size = clampNudge(f.shape.size * sizeFactor, from: f.shape.size, band: 0.15...1.6)
 
         // If box or sphere folds are already enabled, nudge their parameters cleanly too.
         if f.boxFold {
-            f.boxFoldLimit = (f.boxFoldLimit * exp(rng.signed() * 0.2 * k)).clamped(to: 0.35...2.5)
+            f.boxFoldLimit = clampNudge(f.boxFoldLimit * exp(rng.signed() * 0.2 * k),
+                                        from: f.boxFoldLimit, band: 0.35...2.5)
         }
         if f.sphereFold {
-            f.sphereOuterRadius = (f.sphereOuterRadius * exp(rng.signed() * 0.18 * k)).clamped(to: 0.4...2.5)
-            f.sphereInnerRadius = (f.sphereInnerRadius * exp(rng.signed() * 0.2 * k)).clamped(to: 0.1...f.sphereOuterRadius)
+            f.sphereOuterRadius = clampNudge(f.sphereOuterRadius * exp(rng.signed() * 0.18 * k),
+                                             from: f.sphereOuterRadius, band: 0.4...2.5)
+            let innerUpper = f.sphereOuterRadius.clamped(to: Fractal.sphereRadiusRange)
+            let innerLower = min(0.1, min(f.sphereInnerRadius, innerUpper))
+            f.sphereInnerRadius = (f.sphereInnerRadius * exp(rng.signed() * 0.2 * k)).clamped(to: innerLower...innerUpper)
         }
         // Nudge active smooth folding cleanly while keeping sharp shapes crisp by default.
         if f.foldSmoothness > 0 {
-            f.foldSmoothness = (f.foldSmoothness + rng.signed() * 0.12 * k).clamped(to: 0.01...0.6)
+            f.foldSmoothness = clampNudge(f.foldSmoothness + rng.signed() * 0.12 * k,
+                                          from: f.foldSmoothness, band: 0.01...0.6)
         }
         // Keep uncut scenes intact; when a cutout is already active, nudge its depth or cavity gently.
         switch f.cutout.kind {
         case .off:
             break
         case .slice:
-            f.cutout.offset = (f.cutout.offset + rng.signed() * 0.35 * k).clamped(to: -1.5...1.5)
+            f.cutout.offset = clampNudge(f.cutout.offset + rng.signed() * 0.35 * k,
+                                         from: f.cutout.offset, band: -1.5...1.5)
             if strength != .gentle {
                 f.cutout.azimuth = Cutout.wrappedAzimuth(f.cutout.azimuth + rng.signed() * 18 * k)
                 f.cutout.elevation = (f.cutout.elevation + rng.signed() * 12 * k).clamped(to: Cutout.elevationRange)
             }
         case .sphere:
-            f.cutout.radius = (f.cutout.radius * exp(rng.signed() * 0.18 * k)).clamped(to: 0.25...2.2)
+            f.cutout.radius = clampNudge(f.cutout.radius * exp(rng.signed() * 0.18 * k),
+                                         from: f.cutout.radius, band: 0.25...2.2)
             let centerStep = 0.2 * k
-            f.cutout.center = (f.cutout.center + SIMD3(
-                rng.signed() * centerStep, rng.signed() * centerStep, rng.signed() * centerStep
-            )).clampedComponents(to: -2.0...2.0)
+            f.cutout.center = clampNudge(
+                f.cutout.center + SIMD3(rng.signed() * centerStep, rng.signed() * centerStep, rng.signed() * centerStep),
+                from: f.cutout.center, band: -2.0...2.0
+            )
         }
         // Keep 3D scenes 3D; when 4D slice is already on, explore unfold, slice W, center w and 4D tilt.
         if f.slice4D.isEnabled {
             f.slice4D.foldAngle = (f.slice4D.foldAngle + rng.signed() * 45 * k).clamped(to: Slice4D.angleRange)
-            f.slice4D.sliceW = (f.slice4D.sliceW + rng.signed() * 0.35 * k).clamped(to: -1.5...1.5)
-            f.slice4D.centreW = (f.slice4D.centreW + rng.signed() * 0.25 * k).clamped(to: 0...1.5)
+            f.slice4D.sliceW = clampNudge(f.slice4D.sliceW + rng.signed() * 0.35 * k,
+                                          from: f.slice4D.sliceW, band: -1.5...1.5)
+            f.slice4D.centreW = clampNudge(f.slice4D.centreW + rng.signed() * 0.25 * k,
+                                           from: f.slice4D.centreW, band: 0...1.5)
             if strength != .gentle {
                 let tiltStep = 25 * k
                 f.slice4D.xw = (f.slice4D.xw + rng.signed() * tiltStep).clamped(to: Slice4D.angleRange)
@@ -234,14 +264,15 @@ nonisolated enum Mutation {
         let offsetShift = rng.signed() * 0.28 * k
         m.gradientOffset = (m.gradientOffset + offsetShift).truncatingRemainder(dividingBy: 1)
         if m.gradientOffset < 0 { m.gradientOffset += 1 }
-        m.gradientRepeat = (m.gradientRepeat * exp(rng.signed() * 0.45 * k)).clamped(to: 0.25...6)
+        m.gradientRepeat = clampNudge(m.gradientRepeat * exp(rng.signed() * 0.45 * k),
+                                      from: m.gradientRepeat, band: 0.25...6)
 
         // Planes detail & soft blending.
         m.foldDetail = (m.foldDetail + rng.signed() * 0.22 * k).clamped(to: Material.amountRange)
         m.foldBlend = (m.foldBlend + rng.signed() * 0.22 * k).clamped(to: Material.amountRange)
 
         // Finish nudges (keep matte scenes mostly matte on Gentle, open up more on Medium/Wild).
-        m.roughness = (m.roughness + rng.signed() * 0.22 * k).clamped(to: 0.08...1.0)
+        m.roughness = clampNudge(m.roughness + rng.signed() * 0.22 * k, from: m.roughness, band: 0.08...1.0)
         if m.metal > 0.01 || strength == .wild {
             m.metal = (m.metal + rng.signed() * 0.25 * k).clamped(to: Material.amountRange)
         }
@@ -252,8 +283,8 @@ nonisolated enum Mutation {
         // Preserve emissive scenes' glow character by gently scaling active emissions.
         if m.hasActiveEmission {
             let factor = exp(rng.signed() * 0.35 * k)
-            m.gradientEmissions = m.gradientEmissions.map { $0 > 0 ? ($0 * factor).clamped(to: 0.2...24) : 0 }
-            m.planeEmissions = m.planeEmissions.map { $0 > 0 ? ($0 * factor).clamped(to: 0.2...24) : 0 }
+            m.gradientEmissions = m.gradientEmissions.map { $0 > 0 ? clampNudge($0 * factor, from: $0, band: 0.2...24) : 0 }
+            m.planeEmissions = m.planeEmissions.map { $0 > 0 ? clampNudge($0 * factor, from: $0, band: 0.2...24) : 0 }
         }
 
         // Wild surface mutations may also explore another structural gradient driver.
@@ -279,10 +310,14 @@ nonisolated enum Mutation {
         let minElevation = (l.skyBrightness < 0.08 && l.lights.isEmpty)
             ? min(l.sunElevation, 5)
             : min(l.sunElevation, -5)
-        l.sunElevation = (l.sunElevation + rng.signed() * elStep).clamped(to: minElevation...85)
-        l.sunSize = (max(l.sunSize, 0.5) * exp(rng.signed() * 0.65 * k)).clamped(to: 0.2...25)
-        l.sunBrightness = (l.sunBrightness * exp(rng.signed() * 0.4 * k)).clamped(to: 0.2...10)
-        l.skyBrightness = (l.skyBrightness * exp(rng.signed() * 0.45 * k)).clamped(to: 0.0...4)
+        l.sunElevation = clampNudge(l.sunElevation + rng.signed() * elStep,
+                                    from: l.sunElevation, band: minElevation...85)
+        l.sunSize = clampNudge(max(l.sunSize, 0.5) * exp(rng.signed() * 0.65 * k),
+                               from: l.sunSize, band: 0.2...25)
+        l.sunBrightness = clampNudge(l.sunBrightness * exp(rng.signed() * 0.4 * k),
+                                     from: l.sunBrightness, band: 0.2...10)
+        l.skyBrightness = clampNudge(l.skyBrightness * exp(rng.signed() * 0.45 * k),
+                                     from: l.skyBrightness, band: 0.0...4)
 
         // Coherent color-temperature / tint shift on sun and sky.
         let hueAngle = rng.signed() * (strength == .gentle ? 0.25 : strength == .medium ? 0.7 : 1.8)
@@ -303,10 +338,11 @@ nonisolated enum Mutation {
         for i in l.lights.indices {
             if l.lights[i].kind == .directional {
                 l.lights[i].azimuth += rng.signed() * azStep * 0.8
-                l.lights[i].elevation = (l.lights[i].elevation + rng.signed() * elStep * 0.8).clamped(to: -45...85)
+                l.lights[i].elevation = clampNudge(l.lights[i].elevation + rng.signed() * elStep * 0.8,
+                                                   from: l.lights[i].elevation, band: -45...85)
             }
-            l.lights[i].brightness = (l.lights[i].brightness * exp(rng.signed() * 0.35 * k))
-                .clamped(to: 0.05...8)
+            l.lights[i].brightness = clampNudge(l.lights[i].brightness * exp(rng.signed() * 0.35 * k),
+                                                from: l.lights[i].brightness, band: 0.05...8)
         }
 
         return l.clamped()

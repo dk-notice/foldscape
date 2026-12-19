@@ -25,9 +25,11 @@ scripts/control.sh quit
 
 Start Foldscape with `--control` (uses the default per-user socket
 `$(getconf DARWIN_USER_TEMP_DIR)foldscape.sock`) or `--control <path>` / `--control=<path>` for a
-custom socket path. The app prints the listening path to standard error, skips `Autosave/` recovery
-and background backup writes so scripted runs neither block on restore alerts nor disturb a user's
-crash backup, and removes the socket file on exit.
+custom socket path. The app prints the listening path to standard error, isolates `AppState`
+preferences in a temporary `UserDefaults` suite (cleaned up on exit), skips `NSDocumentController`
+Open Recent recording, skips `Autosave/` recovery and background backup writes so scripted runs
+neither block on restore alerts nor disturb interactive preferences, recent files, or crash
+backups, and removes the socket file on exit.
 
 Send commands with `scripts/control.sh [--socket <path>] <command>` (a thin wrapper around macOS's
 `nc -U` that resolves relative file paths against the caller's working directory and exits `0` on
@@ -47,7 +49,7 @@ and `2` on bad invocation):
 | Navigation & studio | `presets` | Lists built-in and user preset names, one per line |
 | | `preset <name>` | Loads a preset (case-insensitive match) as one undo step |
 | | `open <path>` | Opens `.foldscape`, `.json`, `.png`, or `.heic` via `SceneFile` without modal alerts |
-| | `save <path>` | Writes `.foldscape` (refuses other extensions), updates `fileURL`, marks saved, and records recent files |
+| | `save <path>` | Writes `.foldscape` (refuses other extensions), updates `fileURL`, and marks saved (skips Open Recent under `--control`) |
 | | `camera [<yaw> <pitch> <dist> [<x> <y> <z>]]` | Prints camera if no args; sets orbit and optional target (rejects non-finite numbers, pitch outside `-89...89`, or `dist <= 0`; wraps yaw and clamps remaining values via `OrbitCamera.clamped()`) |
 | | `reset-camera` | Resets camera to `OrbitCamera()` |
 | | `frame` / `get-out` | Runs Frame Shape or Get Out and awaits the GPU probe result |
@@ -107,7 +109,7 @@ and `2` on bad invocation):
 - `Foldscape/UI/ControlChannel.swift` — POSIX `AF_UNIX` listener (`DispatchSourceRead`), safety guards, framing, and `--control` argument parser.
 - `Foldscape/UI/ControlCommand.swift` — command enum, line parser, `ControlError`, and `help` text.
 - `Foldscape/UI/AppState+Control.swift` — `@MainActor` command execution and `state` formatter.
-- `Foldscape/FoldscapeApp.swift` — `--control` startup (skipping `Autosave/`), shutdown, and prompt-free control-channel `quit`.
+- `Foldscape/FoldscapeApp.swift` — `--control` startup (isolated `UserDefaults` suite, no Open Recent recording, skipping `Autosave/`), shutdown, and prompt-free control-channel `quit`.
 - `Foldscape/UI/AppState.swift`, `Foldscape/UI/AppState+Files.swift`, `Foldscape/UI/AppState+Framing.swift`, `Foldscape/UI/DocumentWindow.swift`, `Foldscape/UI/ContentView.swift`, `Foldscape/UI/MetalViewport.swift`, `Foldscape/Renderer/ViewportRenderer.swift` — `@ObservationIgnored` hooks, non-blocking file helpers, async framing helpers, weak window reference, on-demand viewport PNG capture, and sample waiter.
 - `scripts/control.sh` — `nc -U` shell client with path resolution and `capture-window`.
 - `FoldscapeTests/ControlChannelTests.swift` — `ControlChannelSocketTests`, `ControlCommandTests`, and `ControlDispatchTests`.
@@ -130,4 +132,4 @@ Not verified:
 - **Off-by-default UNIX socket with POSIX sockets + `DispatchSourceRead` + `Synchronization.Mutex`:** local per-user access only, zero third-party packages; using a non-blocking `DispatchSourceRead` (with a concurrent I/O queue) instead of a blocking `Thread` + `shutdown(listener, SHUT_RDWR)` avoids Darwin's `ENOTCONN` accept-thread leak and keeps stalled clients from blocking concurrent commands. (Control channel; owner, 2026-12-17.)
 - **Separate in-app viewport `capture` and shell `capture-window`:** running `Renderer.encodePresent` into a shared texture gives exact, permission-free viewport PNGs free of overlapping windows without adding ScreenCaptureKit to the app, while `window-id` + `screencapture -l` captures full SwiftUI + Metal chrome using the caller's existing Screen Recording permission. (Control channel; owner, 2026-12-17.)
 - **Stale-scene check in `wait-samples` and awaited GPU actions:** checking `lastInputs == currentInputs(for:)` and awaiting `frame`, `get-out`, and `mutate shape` prevents sequential scripts from racing ahead of a scene change or probe without adding any `@Observable` writes to the frame loop. (Control channel; owner, 2026-12-17.)
-- **Skip `Autosave/` and save prompts under `--control`:** skipping `startAutosaving(to: .standard)` when `--control` is active prevents scripted launches from blocking on crash-recovery alerts or overwriting/deleting an interactive session's backup, while control-channel `quit` exits cleanly without save modals. (Control channel; owner, 2026-12-17.)
+- **Isolate preferences, Open Recent, and `Autosave/` under `--control`:** launching `AppState.forLaunch()` on an ephemeral `UserDefaults` suite with `recordsRecentFiles = false` and skipping `startAutosaving(to: .standard)` keeps scripted runs from overwriting interactive preferences, polluting File → Open Recent, blocking on crash-recovery alerts, or disturbing a real session's backup, while control-channel `quit` exits cleanly without save modals. (Control channel; owner, 2026-12-17, preference and Open Recent isolation added 2026-12-19.)

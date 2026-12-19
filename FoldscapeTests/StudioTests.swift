@@ -266,4 +266,47 @@ struct StudioTests {
         state.clearSnapshots()
         #expect(state.showsPinsStrip == false)
     }
+
+    /// Review item 9: `beginEditDrag()` synchronously captures `dragStartScene` before the first
+    /// slider tick mutates `state.scene`, and `formsBaseScene` returns that frozen pre-drag scene
+    /// without evaluating `live` until `endEditDrag(actionName:)` finishes the drag.
+    @Test func formsBaseSceneFreezesDuringInspectorSliderDrag() {
+        let state = AppState.forTests()
+        let initial = state.scene
+        #expect(state.dragStartScene == nil)
+
+        // Mirrors SliderBar's synchronous first drag tick: beginEditDrag(), then immediate mutation.
+        state.beginEditDrag()
+        state.scene.fractal.scale = 2.0
+        #expect(state.isEditingDrag == true)
+        #expect(state.dragStartScene == initial)
+
+        var evaluatedLive = false
+        let duringDrag = StudioBrowser.formsBaseScene(
+            live: {
+                evaluatedLive = true
+                return state.scene
+            }(),
+            frozen: state.dragStartScene,
+            isEditingDrag: state.isEditingDrag
+        )
+        #expect(duringDrag == initial)
+        #expect(evaluatedLive == false, "Forms must not read state.scene while an Inspector drag is active")
+
+        state.endEditDrag(actionName: "Scale")
+        #expect(state.isEditingDrag == false)
+        #expect(state.dragStartScene == nil)
+
+        let afterDrag = StudioBrowser.formsBaseScene(
+            live: {
+                evaluatedLive = true
+                return state.scene
+            }(),
+            frozen: state.dragStartScene,
+            isEditingDrag: state.isEditingDrag
+        )
+        #expect(afterDrag == state.scene)
+        #expect(afterDrag.fractal.scale == 2.0)
+        #expect(evaluatedLive == true)
+    }
 }

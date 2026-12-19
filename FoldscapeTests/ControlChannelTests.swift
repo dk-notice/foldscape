@@ -731,4 +731,60 @@ struct ControlDispatchTests {
         let embedded = try SceneFile.scene(fromImageAt: freshURL)
         #expect(embedded.fractal.scale == 2.0)
     }
+
+    /// Review item 11: a `--control` launch uses an isolated `UserDefaults` suite and skips
+    /// recording Open Recent entries so scripted runs never modify the owner's real preferences
+    /// or Open Recent list.
+    @Test func controlLaunchIsolatesUserDefaultsAndSkipsOpenRecent() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("fc-iso-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let standardDefaults = UserDefaults.ephemeral()
+        standardDefaults.set(64, forKey: "sampleTarget")
+        standardDefaults.set(WorkspaceMode.edit.rawValue, forKey: "workspaceMode")
+        standardDefaults.set(false, forKey: "showsStudioBrowser")
+
+        let controlState = AppState.forLaunch(
+            controlSocketPath: "/tmp/foldscape-control-test.sock",
+            presetLibrary: .noPresets,
+            standardDefaults: standardDefaults
+        )
+        defer { controlState.cleanupEphemeralDefaults() }
+
+        var notedURLs: [URL] = []
+        controlState.onNoteRecentFile = { notedURLs.append($0) }
+
+        #expect(controlState.recordsRecentFiles == false)
+        // Control state starts on fresh defaults and writes do not leak into standardDefaults.
+        #expect(await controlState.respondToControl("samples 256") == "ok samples 256")
+        #expect(await controlState.respondToControl("mode animate") == "ok mode animate")
+        #expect(await controlState.respondToControl("appearance system") == "ok appearance system")
+        #expect(standardDefaults.integer(forKey: "sampleTarget") == 64)
+        #expect(standardDefaults.string(forKey: "workspaceMode") == WorkspaceMode.edit.rawValue)
+        #expect(standardDefaults.bool(forKey: "showsStudioBrowser") == false)
+        #expect(standardDefaults.string(forKey: "windowAppearance") == nil)
+
+        // Saving and opening over --control must never touch Open Recent.
+        let file = dir.appendingPathComponent("scripted.foldscape")
+        #expect(await controlState.respondToControl("save \(file.path)") == "ok \(file.path)")
+        #expect(await controlState.respondToControl("open \(file.path)") == "ok \(file.path)")
+        #expect(notedURLs.isEmpty)
+
+        // Interactive launches (no --control) still use standardDefaults and record Open Recent.
+        let interactiveState = AppState.forLaunch(
+            controlSocketPath: nil,
+            presetLibrary: .noPresets,
+            standardDefaults: standardDefaults
+        )
+        var interactiveNoted: [URL] = []
+        interactiveState.onNoteRecentFile = { interactiveNoted.append($0) }
+        #expect(interactiveState.recordsRecentFiles == true)
+        #expect(interactiveState.sampleTarget == 64)
+        interactiveState.sampleTarget = 128
+        #expect(standardDefaults.integer(forKey: "sampleTarget") == 128)
+        try interactiveState.writeFile(to: file)
+        #expect(interactiveNoted == [file])
+    }
 }

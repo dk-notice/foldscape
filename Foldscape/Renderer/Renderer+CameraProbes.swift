@@ -250,7 +250,18 @@ extension Renderer {
         await ensurePipeline(for: base.fractal)
         let basePicture = await probePicture(scene: base, camera: base.camera, width: 16, height: 12,
                                              detailHeight: ThumbnailRenderer.detailHeight)
-        let minHits = min(12, max(4, basePicture.hits.count / 2))
+        let baseHits = basePicture.hits.count
+        // Scale the hit floor to small/distant shapes (1…7 hits on the 16×12 grid) so valid
+        // in-frame mutations aren't all rejected, while keeping 4 when `baseHits == 0`
+        // (off-screen or empty base) so recovery still reframes onto a clearly visible solid.
+        let minHits: Int
+        if baseHits == 0 {
+            minHits = 4
+        } else if baseHits < 8 {
+            minHits = max(1, baseHits / 2)
+        } else {
+            minHits = min(12, baseHits / 2)
+        }
         let baseInside: Bool
         if basePicture.startedInside {
             baseInside = true
@@ -465,7 +476,7 @@ extension Renderer {
                 guard !Task.isCancelled else { return nil }
                 let candidate = Mutation.apply(.shape, strength: .gentle, to: base,
                                                seed: Mutation.retrySeed(for: slotSeed, attempt: extra))
-                if await probeShapeCandidate(scene: candidate, minHits: 4,
+                if await probeShapeCandidate(scene: candidate, minHits: min(4, baseline.minHits),
                                              brightnessFloor: baseline.brightnessFloor) == .usable {
                     rescued = candidate
                     break
@@ -490,7 +501,8 @@ extension Renderer {
         else { return nil }
         for index in 0..<samples {
             encodeSample(into: accumulation, sampleIndex: index, on: commandBuffer, scene: scene,
-                         debugView: .shaded, detailHeight: ThumbnailRenderer.detailHeight)
+                         debugView: .shaded, detailHeight: ThumbnailRenderer.detailHeight,
+                         warmSiblings: false)
         }
         encodePresent(from: accumulation, sampleCount: samples, into: output,
                       on: commandBuffer, debugView: .shaded, post: scene.post)
@@ -539,7 +551,7 @@ extension Renderer {
         guard let commandBuffer = commandQueue.makeCommandBuffer() else { return nil }
         let picture = makeAccumulation(width: width, height: height, storageMode: .shared)
         encodeSample(into: picture, sampleIndex: 0, on: commandBuffer, scene: scene, debugView: .focusProbe,
-                     camera: camera, detailHeight: detailHeight)
+                     camera: camera, detailHeight: detailHeight, warmSiblings: false)
         // The completed handler runs exactly once after commit, so the continuation resumes once.
         let failed: Bool = await withCheckedContinuation { continuation in
             commandBuffer.addCompletedHandler { @Sendable buffer in

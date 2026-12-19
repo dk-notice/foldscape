@@ -32,53 +32,73 @@ struct SceneThumbnail: View {
         .aspectRatio(CGFloat(size.x) / CGFloat(max(size.y, 1)), contentMode: .fit)
         .clipped()
         .task(id: TaskKey(scene: scene, size: size, samples: samples, isReady: state.isThumbnailRendererReady)) {
-            // Fast path: refined thumbnail is already cached.
-            if let cached = state.cachedThumbnail?(scene, size, samples) {
-                image = cached
+            await Self.loadImage(
+                scene: scene,
+                size: size,
+                samples: samples,
+                debounce: debounce,
+                cachedThumbnail: state.cachedThumbnail,
+                renderThumbnail: state.renderThumbnail
+            ) { image = $0 }
+        }
+    }
+
+    static func loadImage(
+        scene: SceneModel,
+        size: SIMD2<Int>,
+        samples: Int,
+        debounce: Duration,
+        cachedThumbnail: ((SceneModel, SIMD2<Int>, Int) -> CGImage?)?,
+        renderThumbnail: ((SceneModel, SIMD2<Int>, Int, ThumbnailRenderer.Priority) async -> CGImage?)?,
+        setImage: (CGImage?) -> Void
+    ) async {
+        // Fast path: refined thumbnail is already cached.
+        if let cached = cachedThumbnail?(scene, size, samples) {
+            setImage(cached)
+            return
+        }
+
+        let draftSamples = ThumbnailRenderer.draftSamples
+        let needsTwoPasses = samples > draftSamples
+
+        // If a 4-sample draft is already cached, show it immediately without flashing a spinner
+        // and jump straight to background refinement.
+        var hasDraft = false
+        if needsTwoPasses, let cachedDraft = cachedThumbnail?(scene, size, draftSamples) {
+            setImage(cachedDraft)
+            hasDraft = true
+        } else if debounce <= .zero {
+            // Clear any stale image when an uncached scene enters this slot immediately (e.g. Variations reroll).
+            // Debounced live-scene slots keep showing their previous image until the replacement arrives.
+            setImage(nil)
+        }
+
+        if !hasDraft, debounce > .zero {
+            try? await Task.sleep(for: debounce)
+            guard !Task.isCancelled else { return }
+            if let cached = cachedThumbnail?(scene, size, samples) {
+                setImage(cached)
                 return
             }
+        }
+        guard let render = renderThumbnail else { return }
 
-            let draftSamples = ThumbnailRenderer.draftSamples
-            let needsTwoPasses = samples > draftSamples
-
-            // If a 4-sample draft is already cached, show it immediately without flashing a spinner
-            // and jump straight to background refinement.
-            var hasDraft = false
-            if needsTwoPasses, let cachedDraft = state.cachedThumbnail?(scene, size, draftSamples) {
-                image = cachedDraft
-                hasDraft = true
-            } else {
-                // Clear any stale image when an uncached scene enters this slot (e.g. Variations reroll).
-                image = nil
-            }
-
-            if !hasDraft, debounce > .zero {
-                try? await Task.sleep(for: debounce)
-                guard !Task.isCancelled else { return }
-                if let cached = state.cachedThumbnail?(scene, size, samples) {
-                    image = cached
+        if needsTwoPasses {
+            if !hasDraft {
+                guard let draft = await render(scene, size, draftSamples, .draft), !Task.isCancelled else {
                     return
                 }
+                setImage(draft)
             }
-            guard let render = state.renderThumbnail else { return }
-
-            if needsTwoPasses {
-                if !hasDraft {
-                    guard let draft = await render(scene, size, draftSamples, .draft), !Task.isCancelled else {
-                        return
-                    }
-                    image = draft
-                }
-                guard let refined = await render(scene, size, samples, .refined), !Task.isCancelled else {
-                    return
-                }
-                image = refined
-            } else {
-                guard let rendered = await render(scene, size, samples, .draft), !Task.isCancelled else {
-                    return
-                }
-                image = rendered
+            guard let refined = await render(scene, size, samples, .refined), !Task.isCancelled else {
+                return
             }
+            setImage(refined)
+        } else {
+            guard let rendered = await render(scene, size, samples, .draft), !Task.isCancelled else {
+                return
+            }
+            setImage(rendered)
         }
     }
 

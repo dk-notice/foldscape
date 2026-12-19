@@ -375,7 +375,11 @@ nonisolated extension Slice4D {
     /// - Angles (`foldAngle`, `xw`, `yw`, `zw`) blend straight rather than short-way wrapped, so
     ///   keying 0° → 360° on the timeline runs one complete seamless loop (matching `gradientOffset`).
     /// - When one end is 3D (`isEnabled == false`) and the other is 4D, stays enabled in between
-    ///   and blends the active end's parameters smoothly from `(0°, 0, 0, 0°)` at the 3D end.
+    ///   and blends the active end's parameters from `(0°, 0, 0, 0°)` at the 3D end. That transition
+    ///   is seamless on sharp-fold scenes whose `foldPasses` cover the symmetry and whose `centre`
+    ///   lies inside the folded wedge (including the default scene); scenes with under-passed folds,
+    ///   an outside-wedge `centre`, or `foldSmoothness > 0` step at the 3D boundary because `iterate4D`
+    ///   applies extra 4D folds (documented in `docs/features/shape.md`, Known limits).
     /// - When both are off, stays off and blends stored values so Keep Mix preserves them.
     static func blend(_ a: Slice4D, _ b: Slice4D, _ t: Double) -> Slice4D {
         if t <= 0 { return a }

@@ -232,4 +232,37 @@ struct Slice4DTests {
             width: 80, height: 60, samples: 8, scene: geode, debugView: .shaded))
         #expect(ImageComparison(baseImg, img).meanDifference > 4.0)
     }
+
+    /// Guards the documented 3D↔4D boundary on the default scene (sharp folds covering the full
+    /// symmetry with `centre` inside the folded wedge): 4D at all zeros matches 3D in Normals view,
+    /// and a tiny step into a 4D blend (`t = 1e-4`) stays continuous with no 3D-end jump.
+    /// (Scenes with under-passed `foldPasses`, an outside-wedge `centre`, or `foldSmoothness > 0`
+    /// intentionally step at the 3D boundary — documented in `docs/features/shape.md`.)
+    @MainActor
+    @Test func threeDAndZeroedFourDMatchOnDefaultScene() {
+        func renderNormals(_ scene: SceneModel) -> PixelImage {
+            PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
+                width: 96, height: 72, samples: 1, scene: scene, debugView: .normals))
+        }
+
+        let threeD = SceneModel()
+        var fourDZero = threeD
+        fourDZero.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 0, sliceW: 0, centreW: 0,
+                                            xw: 0, yw: 0, zw: 0)
+        var fourDActive = threeD
+        fourDActive.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 90, sliceW: 0.15,
+                                              centreW: 0.5, xw: 25, yw: 0, zw: 0)
+
+        let img3D = renderNormals(threeD)
+        let img4DZero = renderNormals(fourDZero)
+        let imgNear0 = renderNormals(SceneModel.blend(threeD, fourDActive, 1e-4))
+
+        let zeroDiff = ImageComparison(img3D, img4DZero)
+        #expect(zeroDiff.meanDifference == 0,
+                "Default scene 3D vs 4D-at-all-zeros differed (meanDiff=\(zeroDiff.meanDifference))")
+
+        let startStep = ImageComparison(img3D, imgNear0)
+        #expect(startStep.meanDifference < 0.5,
+                "Default scene jumped at 3D end (t=0→1e-4: meanDiff=\(startStep.meanDifference))")
+    }
 }

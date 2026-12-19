@@ -99,6 +99,14 @@ final class AppState {
     @ObservationIgnored var shapeMutationTask: Task<Void, Never>?
     /// Plays the system alert beep when an interactive action finds nothing to do (override in tests).
     @ObservationIgnored var onBeep: () -> Void = { NSSound.beep() }
+    /// Records an opened or saved file in macOS's Open Recent list (override in tests).
+    @ObservationIgnored var onNoteRecentFile: (URL) -> Void = { url in
+        NSDocumentController.shared.noteNewRecentDocumentURL(url)
+    }
+    /// False under `--control` and in tests so automated runs never alter macOS's Open Recent list.
+    @ObservationIgnored let recordsRecentFiles: Bool
+    /// Name of a temporary `UserDefaults` domain created for `--control` launches, cleared on exit.
+    @ObservationIgnored private let ephemeralDefaultsSuiteName: String?
     /// Flips to `true` once when `MetalViewport` wires `renderThumbnail` and safe mutation/variation
     /// probes, so any view mounted earlier retries cleanly instead of waiting forever.
     var isThumbnailRendererReady = false
@@ -384,8 +392,12 @@ final class AppState {
     @ObservationIgnored weak var mainWindow: NSWindow?
     /// The undoable part as it was when a slider drag began; nil when no drag is under way.
     @ObservationIgnored private var beforeDrag: SceneDocument?
+    /// Snapshot of `scene` captured synchronously in `beginEditDrag()` before the first drag tick
+    /// mutates `scene`, so live-scene thumbnail grids (`StudioBrowser` Forms) stay frozen on the
+    /// pre-drag scene without observing `scene` at drag rate. Nil when no drag is under way.
+    @ObservationIgnored private(set) var dragStartScene: SceneModel?
     /// Observed mirror of `beforeDrag != nil` (flips only at drag start and end, never per tick),
-    /// so `Inspector` and `TimelineRuler` skip live JSON key-diffing mid-drag and refresh once on release.
+    /// so `Inspector`, `TimelineRuler`, and `StudioBrowser` skip live work mid-drag and refresh once on release.
     private(set) var isEditingDrag = false
 
     /// The file the scene was last opened from or saved to; nil for a new or preset scene,
@@ -409,9 +421,12 @@ final class AppState {
     @ObservationIgnored private var presetFolderWatcher: PresetFolderWatcher?
     @ObservationIgnored private let userDefaults: UserDefaults
 
-    init(presetLibrary: PresetLibrary = .standard, userDefaults: UserDefaults = .standard) {
+    init(presetLibrary: PresetLibrary = .standard, userDefaults: UserDefaults = .standard,
+         recordsRecentFiles: Bool = true, ephemeralDefaultsSuiteName: String? = nil) {
         self.presetLibrary = presetLibrary
         self.userDefaults = userDefaults
+        self.recordsRecentFiles = recordsRecentFiles
+        self.ephemeralDefaultsSuiteName = ephemeralDefaultsSuiteName
         let savedSamples = userDefaults.object(forKey: "sampleTarget") as? Int
         sampleTarget = savedSamples.flatMap { Self.sampleTargetChoices.contains($0) ? $0 : nil }
             ?? Self.defaultSampleTarget
@@ -446,7 +461,35 @@ final class AppState {
             self?.reloadPresets()
         }
         presetFolderWatcher?.start()
-        reloadRecentFiles()
+        if recordsRecentFiles {
+            reloadRecentFiles()
+        }
+    }
+
+    /// Builds the launch `AppState` (normal launches use `standardDefaults` and Open Recent;
+    /// `--control` launches isolate preferences in an ephemeral suite and skip Open Recent).
+    static func forLaunch(controlSocketPath: String? = ControlChannel.launchSocketPath(),
+                          presetLibrary: PresetLibrary = .standard,
+                          standardDefaults: UserDefaults = .standard) -> AppState {
+        guard controlSocketPath != nil else {
+            return AppState(presetLibrary: presetLibrary, userDefaults: standardDefaults)
+        }
+        let suiteName = "io.github.dk-notice.Foldscape.control.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName) ?? UserDefaults()
+        defaults.removePersistentDomain(forName: suiteName)
+        return AppState(
+            presetLibrary: presetLibrary,
+            userDefaults: defaults,
+            recordsRecentFiles: false,
+            ephemeralDefaultsSuiteName: suiteName
+        )
+    }
+
+    /// Removes the temporary `UserDefaults` domain created for a `--control` launch, if any.
+    func cleanupEphemeralDefaults() {
+        if let suiteName = ephemeralDefaultsSuiteName {
+            userDefaults.removePersistentDomain(forName: suiteName)
+        }
     }
 
     /// Writes all five workspace-layout keys together so toggling one panel after upgrading from
@@ -809,12 +852,14 @@ final class AppState {
         pause()
         cancelShapeMutation()
         beforeDrag = document.withoutLiveCamera
+        dragStartScene = scene
         isEditingDrag = true
     }
 
     func endEditDrag(actionName: String) {
         guard let before = beforeDrag else { return }
         beforeDrag = nil
+        dragStartScene = nil
         isEditingDrag = false
         registerUndo(back: before, actionName: actionName)
     }

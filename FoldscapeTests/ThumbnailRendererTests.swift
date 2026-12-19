@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Testing
 @testable import Foldscape
 
@@ -238,5 +239,73 @@ struct ThumbnailRendererTests {
         #expect(thumbs.cached(scene: scene, samples: ThumbnailRenderer.defaultSamples) != nil)
         #expect(thumbs.cached(scene: scene, samples: ThumbnailRenderer.draftSamples) == nil)
         #expect(thumbs.cachedCount == 1)
+    }
+
+    /// Review item 9: debounced live-scene thumbnails keep showing their previous image while
+    /// waiting for a new uncached render, whereas immediate tiles (`debounce == .zero`, such as
+    /// Variations rerolls) clear stale images right away.
+    @Test func debouncedThumbnailKeepsPreviousImageUntilReplacementArrives() async throws {
+        let provider = try #require(CGDataProvider(data: Data(repeating: 255, count: 16) as CFData))
+        let placeholder = try #require(
+            CGImage(
+                width: 2, height: 2, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 8,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                provider: provider,
+                decode: nil, shouldInterpolate: false, intent: .defaultIntent
+            )
+        )
+        var scene = SceneModel()
+        scene.fractal.scale = 2.1
+
+        // Debounced slot: must not push `nil` before rendering draft/refined replacements.
+        var debouncedUpdates: [Bool] = []
+        await SceneThumbnail.loadImage(
+            scene: scene,
+            size: SIMD2(2, 2),
+            samples: ThumbnailRenderer.defaultSamples,
+            debounce: .milliseconds(10),
+            cachedThumbnail: { _, _, _ in nil },
+            renderThumbnail: { _, _, _, _ in placeholder }
+        ) { debouncedUpdates.append($0 != nil) }
+        #expect(debouncedUpdates == [true, true], "debounced slot cleared image to nil: \(debouncedUpdates)")
+
+        // Immediate slot: clears stale image to nil first, then populates draft and refined.
+        var immediateUpdates: [Bool] = []
+        await SceneThumbnail.loadImage(
+            scene: scene,
+            size: SIMD2(2, 2),
+            samples: ThumbnailRenderer.defaultSamples,
+            debounce: .zero,
+            cachedThumbnail: { _, _, _ in nil },
+            renderThumbnail: { _, _, _, _ in placeholder }
+        ) { immediateUpdates.append($0 != nil) }
+        #expect(immediateUpdates == [false, true, true])
+    }
+
+    /// Review item 10: drawing a preset as a thumbnail caches only its single kernel without
+    /// warming unused iteration counts, and subsequently drawing it in the viewport warms its
+    /// sibling iteration family in the background even though its exact kernel was already cached.
+    @Test func viewportDrawAfterThumbnailWarmsSiblingIterationPipelines() async throws {
+        let renderer = Renderer()
+        let thumbs = ThumbnailRenderer(renderer: renderer)
+        let preset = try SceneModel.builtInPreset("Fossil Reliquary")
+        try #require(PipelineKey(for: preset.fractal).hasOptions)
+
+        // Thumbnail pre-caches only the preset's exact iteration count, leaving sibling builds off.
+        let thumb = await thumbs.render(scene: preset, size: SIMD2(32, 24), samples: 1, priority: .draft)
+        try #require(thumb != nil)
+        #expect(renderer.hasCachedPipeline(for: preset.fractal))
+        #expect(renderer.hasStartedSiblings(for: preset.fractal) == false)
+
+        // Loading the preset into the viewport encodes a sample with default `warmSiblings: true`.
+        _ = renderer.renderOffscreen(width: 16, height: 16, samples: 1, scene: preset, debugView: .normals)
+
+        #expect(renderer.hasStartedSiblings(for: preset.fractal))
+        await renderer.waitForBackgroundPipelines()
+
+        var neighbor = preset.fractal
+        neighbor.iterations = preset.fractal.iterations - 1
+        #expect(renderer.hasCachedPipeline(for: neighbor))
     }
 }

@@ -555,4 +555,122 @@ struct MutationTests {
         await state.shapeMutationTask?.value
         #expect(beeps == 1)
     }
+
+    /// Review item 12: Gentle mutation must never snap a setting inward when the scene starts
+    /// outside the narrower default mutation band (e.g. smoothness 1.5, pre-rotation 90°,
+    /// wide cutout offset/radius, scale near range edge, large shape size).
+    @Test func gentleMutationDoesNotSnapOutOfBandSettingsInward() {
+        var sliceScene = SceneModel()
+        sliceScene.fractal.scale = 1.20
+        sliceScene.fractal.planes[0].offset = 1.4
+        sliceScene.fractal.preTransform.rotation = SIMD3(90, -120, 75)
+        sliceScene.fractal.shape.size = 1.9
+        sliceScene.fractal.boxFold = true
+        sliceScene.fractal.boxFoldLimit = 3.5
+        sliceScene.fractal.sphereFold = true
+        sliceScene.fractal.sphereOuterRadius = 3.5
+        sliceScene.fractal.sphereInnerRadius = 0.05
+        sliceScene.fractal.foldSmoothness = 1.5
+        sliceScene.fractal.cutout = Cutout(kind: .slice, azimuth: -120, elevation: 20, offset: 8.0)
+        sliceScene.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 0, sliceW: 3.2, centreW: 1.9)
+
+        var sphereScene = sliceScene
+        sphereScene.fractal.scale = 2.96
+        sphereScene.fractal.shape.size = 0.11
+        sphereScene.fractal.cutout = Cutout(kind: .sphere, center: SIMD3(8, -9, 6), radius: 12.0)
+
+        let k = 0.35  // Mutation.Strength.gentle.factor
+        for seed: UInt64 in 1...24 {
+            let m = Mutation.apply(.shape, strength: .gentle, to: sliceScene, seed: seed).fractal
+            #expect(abs(m.foldSmoothness - 1.5) <= 0.12 * k + 1e-9, "seed \(seed) snapped smoothness to \(m.foldSmoothness)")
+            for axis in 0..<3 {
+                #expect(abs(m.preTransform.rotation[axis] - sliceScene.fractal.preTransform.rotation[axis]) <= 16.0 * k + 1e-9,
+                        "seed \(seed) snapped pre-rotation[\(axis)] to \(m.preTransform.rotation[axis])")
+            }
+            #expect(abs(m.scale - 1.20) <= 0.24 * k + 1e-9, "seed \(seed) snapped scale to \(m.scale)")
+            #expect(abs(m.planes[0].offset - 1.4) <= 0.18 * k + 1e-9, "seed \(seed) snapped plane offset to \(m.planes[0].offset)")
+            #expect(m.shape.size >= 1.9 * exp(-0.14 * k) - 1e-9 && m.shape.size <= BaseShape.sizeRange.upperBound,
+                    "seed \(seed) snapped shape size to \(m.shape.size)")
+            #expect(m.boxFoldLimit >= 3.5 * exp(-0.2 * k) - 1e-9, "seed \(seed) snapped boxFoldLimit to \(m.boxFoldLimit)")
+            #expect(m.sphereOuterRadius >= 3.5 * exp(-0.18 * k) - 1e-9, "seed \(seed) snapped sphereOuterRadius to \(m.sphereOuterRadius)")
+            #expect(m.sphereInnerRadius <= 0.05 * exp(0.2 * k) + 1e-9, "seed \(seed) snapped sphereInnerRadius to \(m.sphereInnerRadius)")
+            #expect(abs(m.cutout.offset - 8.0) <= 0.35 * k + 1e-9, "seed \(seed) snapped cutout offset to \(m.cutout.offset)")
+            #expect(abs(m.slice4D.sliceW - 3.2) <= 0.35 * k + 1e-9, "seed \(seed) snapped sliceW to \(m.slice4D.sliceW)")
+            #expect(abs(m.slice4D.centreW - 1.9) <= 0.25 * k + 1e-9, "seed \(seed) snapped centreW to \(m.slice4D.centreW)")
+
+            let s = Mutation.apply(.shape, strength: .gentle, to: sphereScene, seed: seed).fractal
+            #expect(abs(s.scale - 2.96) <= 0.24 * k + 1e-9, "seed \(seed) snapped high scale to \(s.scale)")
+            #expect(s.shape.size <= 0.11 * exp(0.14 * k) + 1e-9, "seed \(seed) snapped small shape size to \(s.shape.size)")
+            #expect(s.cutout.radius >= 12.0 * exp(-0.18 * k) - 1e-9, "seed \(seed) snapped sphere cutout radius to \(s.cutout.radius)")
+            for axis in 0..<3 {
+                #expect(abs(s.cutout.center[axis] - sphereScene.fractal.cutout.center[axis]) <= 0.2 * k + 1e-9,
+                        "seed \(seed) snapped sphere cutout center[\(axis)] to \(s.cutout.center[axis])")
+            }
+
+            // Surface and Light out-of-band values also stay near their starting values under Gentle.
+            var surfaceScene = SceneModel()
+            surfaceScene.material.roughness = 0.02
+            surfaceScene.material.gradientRepeat = 8.5
+            surfaceScene.material.gradientEmissions[0] = 60.0
+            let mat = Mutation.apply(.surface, strength: .gentle, to: surfaceScene, seed: seed).material
+            #expect(abs(mat.roughness - 0.02) <= 0.22 * k + 1e-9, "seed \(seed) snapped roughness to \(mat.roughness)")
+            #expect(mat.gradientRepeat >= 8.5 * exp(-0.45 * k) - 1e-9, "seed \(seed) snapped gradientRepeat to \(mat.gradientRepeat)")
+            #expect(mat.gradientEmissions[0] >= 60.0 * exp(-0.35 * k) - 1e-9, "seed \(seed) snapped emission to \(mat.gradientEmissions[0])")
+
+            var lightScene = SceneModel()
+            lightScene.lighting.sunElevation = 89.0
+            lightScene.lighting.sunSize = 40.0
+            lightScene.lighting.sunBrightness = 16.0
+            lightScene.lighting.skyBrightness = 8.0
+            let lit = Mutation.apply(.light, strength: .gentle, to: lightScene, seed: seed).lighting
+            #expect(abs(lit.sunElevation - 89.0) <= 28.0 * k + 1e-9, "seed \(seed) snapped sunElevation to \(lit.sunElevation)")
+            #expect(lit.sunSize >= 40.0 * exp(-0.65 * k) - 1e-9, "seed \(seed) snapped sunSize to \(lit.sunSize)")
+            #expect(lit.sunBrightness >= 16.0 * exp(-0.4 * k) - 1e-9, "seed \(seed) snapped sunBrightness to \(lit.sunBrightness)")
+            #expect(lit.skyBrightness >= 8.0 * exp(-0.45 * k) - 1e-9, "seed \(seed) snapped skyBrightness to \(lit.skyBrightness)")
+        }
+    }
+
+    /// Review item 13: a small or distant shape with 1–3 hits on the 16×12 probe grid must still
+    /// accept valid Gentle shape mutations without rejecting every candidate or jumping the camera.
+    @MainActor
+    @Test func safeShapeMutationKeepsFramingForSmallDistantShape() async throws {
+        let renderer = ReferenceImageTests.renderer
+        var distant = SceneModel()
+        distant.camera.target = [0.4, 0.2, 0]
+        // Find a camera distance where the default shape sits cleanly in view with 1–2 grid hits.
+        var foundDistance: Double?
+        var baseHits = 0
+        for distance in stride(from: 24.0, through: 90.0, by: 2.0) {
+            distant.camera.distance = distance
+            let pic = await renderer.probePicture(
+                scene: distant, camera: distant.camera, width: 16, height: 12,
+                detailHeight: ThumbnailRenderer.detailHeight
+            )
+            if (1...2).contains(pic.hits.count) && !pic.startedInside {
+                foundDistance = distance
+                baseHits = pic.hits.count
+                break
+            }
+        }
+        let distance = try #require(foundDistance, "expected a distance producing 1–2 probe hits")
+        distant.camera.distance = distance
+
+        let mutated = try #require(
+            await renderer.safeShapeMutation(of: distant, strength: .gentle, seed: 42),
+            "distant shape (\(baseHits) hits at dist \(distance)) returned nil"
+        )
+        #expect(mutated.camera == distant.camera,
+                "distant shape (\(baseHits) hits at dist \(distance)) rejected every in-frame candidate and jumped camera to dist \(mutated.camera.distance)")
+        #expect(mutated.fractal != distant.fractal)
+
+        // Check an 8-tile Vary grid too: all 8 slots should keep the user's framing.
+        let grid = try #require(
+            await renderer.safeShapeVariations(of: distant, strength: .gentle, baseSeed: 1, count: 8)
+        )
+        for (index, slot) in grid.enumerated() {
+            let tile = try #require(slot, "distant slot \(index) returned nil")
+            #expect(tile.camera == distant.camera,
+                    "distant slot \(index) (\(baseHits) hits at dist \(distance)) jumped camera to dist \(tile.camera.distance)")
+        }
+    }
 }

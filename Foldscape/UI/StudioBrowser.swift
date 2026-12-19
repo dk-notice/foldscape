@@ -35,6 +35,16 @@ struct StudioBrowser: View {
     @State private var isHoveringResizeHandle = false
     @State private var isShowingResizeCursor = false
 
+    /// Scene used as the Forms tab's preview base while an Inspector slider drag is active.
+    /// `live` is an autoclosure so reading `state.scene` is skipped completely while dragging,
+    /// avoiding 60–120 Hz SwiftUI invalidation of all 12 Forms tiles.
+    static func formsBaseScene(live: @autoclosure () -> SceneModel,
+                               frozen: SceneModel?,
+                               isEditingDrag: Bool) -> SceneModel {
+        if isEditingDrag, let frozen { return frozen }
+        return live()
+    }
+
     /// Effective drawer width for a given remembered user width, active tab, and compact state.
     /// Automatically widens comfortably on `Vary` unless the user already dragged wider.
     static func effectiveWidth(userWidth: CGFloat, tab: StudioBrowserTab, isCompactWindow: Bool) -> CGFloat {
@@ -354,7 +364,8 @@ struct StudioBrowser: View {
     /// Renders all 12 Platonic symmetry × center-place shapes using the current scene's colors,
     /// lighting, and camera, debounced so inspector slider drags never churn thumbnails.
     @ViewBuilder private var formsContent: some View {
-        let baseScene = state.scene
+        let baseScene = Self.formsBaseScene(live: state.scene, frozen: state.dragStartScene,
+                                            isEditingDrag: state.isEditingDrag)
         let activeSymmetry = Symmetry.matching(baseScene.fractal)
         // Order: Icosahedral, Octahedral, Tetrahedral (most sculptural first).
         let families: [Symmetry] = [.icosahedral, .octahedral, .tetrahedral]

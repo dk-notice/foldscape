@@ -29,3 +29,9 @@ When a step leaves something that only a person can check, it adds an item here,
   a visible candidate, clicking **Mutate Shape** or **Mutate Light** should play the system beep
   and leave the scene unchanged; opening the **Vary** tab should draw empty, non-clickable tiles
   for unresolved slots instead of duplicating another tile or the base scene. → `docs/features/studio.md`
+- [ ] **Forms tab thumbnails during Inspector drag & smooth Iterations after Presets**: open the
+  Studio Drawer's **Forms** tab and drag any Inspector slider (e.g. Scale or Exposure) — all 12
+  symmetry tiles should stay visible throughout the drag and refresh smoothly on release without
+  blanking to spinners. Switch to **Presets**, let **Fossil Reliquary** or **Glazed Celadon**
+  render its thumbnail, load it, wait a moment, and drag **Iterations** — the slider should track
+  smoothly without main-thread compile hitches. → `docs/features/studio.md`

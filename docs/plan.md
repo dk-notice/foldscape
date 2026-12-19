@@ -36,7 +36,8 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 ## Upcoming steps (recommended, owner OK'd, 2026-12-19)
 
-Steps 53–55 (Smooth folding, Geode cutout, 4D KIFS slices) are merged and hand checked. Before
+Steps 53–55 (Smooth folding, Geode cutout, 4D KIFS slices) are merged (Step 53's on-screen check is
+queued in `docs/hand-checks.md`). Before
 starting Batch A, run their batch-end checks (`docs/howto.md`, "Batch-end checks": fresh-eyes code
 review, Metal API + Shader validation, mechanical scripts; skipping a public `v2.2` release per
 owner, 2026-12-19) and optional `/triage`.

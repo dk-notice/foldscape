@@ -77,7 +77,7 @@ and `2` on bad invocation):
 ## How it works
 
 `ControlChannel` opens a non-blocking POSIX `AF_UNIX` `SOCK_STREAM` listener driven by a
-`DispatchSourceRead` source, combining the hardening rules from `antikythera` and `lepine`:
+`DispatchSourceRead` source, hardened against socket hijacking, descriptor leaks, and stalled clients:
 
 - **Per-user default path:** `confstr(_CS_DARWIN_USER_TEMP_DIR)` resolves macOS's private
   `/var/folders/.../T/` directory rather than shared `/tmp` or `$TMPDIR` (which apps launched via

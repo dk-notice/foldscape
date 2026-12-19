@@ -147,92 +147,12 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 - Presets: `Foldscape/Presets/`. The file type: `Foldscape-Info.plist`. It holds only the file-type
   declarations; Xcode merges it into the Info.plist it generates (`GENERATE_INFOPLIST_FILE` and
   `INFOPLIST_FILE` are both set on purpose).
-
-## How it was checked
-
-- `SceneFileTests`: a round trip keeps every value; the file starts with the format and version; a
-  newer version is refused; corrupted scene data with a valid Foldscape header throws `DecodingError`;
-  missing fields keep their defaults; files from before base shapes, lens,
-  post or the gradient open as they used to; bad values and `NaN` are clamped on load; too few planes are
-  topped up.
-- `DamagedFileTests`: a file with one damaged key out of three opens with the other two and
-  reports one left out (this failed before the fix: no keys, no report); the same for an old
-  whole-scene key; a timeline or mixer that won't decode is reported; an undamaged file reports
-  nothing; the alert's wording; a damaged file opens Untitled and counts as saved, a whole one
-  keeps its name.
-- `BuiltInPresetTests`: each built-in preset file is exactly what saving its own scene writes, so
-  none lacks a setting or holds a value out of range; a failure names the settings that differ.
-  When the files were first written out in full, every value already in them was checked to be
-  unchanged (one-off, housekeeping 2026-12-04).
-- `EverySettingTests`: a scene with every setting changed from its default comes back from a save
-  and load with every setting as it was, also as the mixer's end B and in a timeline key;
-  clamping changes none of them; loading it is undone and redone in every setting but the camera.
-  The settings are read from the saved JSON, and a setting still at its default in the test's
-  scene fails the test, so a new setting can't be left out. A setting that is nil by default (not
-  in the JSON) is found by reflection. Checked by breaking it: a dummy part and a dummy material
-  setting, each without a loading line, failed the save-and-load test by name, and both survived
-  clamping and undo with no line of their own (one-off, step 27d).
-- `EveryDocumentPartTests`: a document with every part (live scene, mixer, timeline) changed, and
-  a check that no part is left at its default, is kept by `AppState`, comes back through the bytes
-  Save writes (`AppState.fileContents`, which the crash backup writes too) and the path Open takes,
-  and is undone and redone. So a part added to `SceneDocument` and never stored, saved or undone
-  fails a test. Checked by breaking it: a dummy part failed the first check until the test gave it
-  a value, then failed the storing and the saving checks (one-off, 2026-12-05).
-- `PresetLibraryTests`: a saved preset comes back by name; unreadable files are skipped; a missing
-  folder means no presets; every built-in preset loads (and all six curated museum specimens exist);
-  renaming a user preset cleans slashes, allows case-only renames, handles Finder-created trailing-dot
-  names, and refuses collisions without touching either file; deleting a user preset moves the file
-  to the Trash and removes it from the library; externally added or removed presets sync live via
-  `PresetFolderWatcher`, deleting or renaming an already-removed preset refreshes `userPresets`
-  cleanly so no stale tile lingers, and rename/delete work even when `userFolder` has no trailing
-  slash.
-- `UndoTests`: a whole slider drag, a symmetry pick, a color drag, a light drag, a gradient set, a lens
-  or post drag is one step; each typed value is its own; undo leaves the camera alone; a drag that
-  ends where it started adds no step; loading a scene undoes shape and file, also outside an event.
-- `UnsavedChangesTests`: starts saved; edit then undo is saved again; a camera move (including a
-  pending mouse-wheel move, which commits before saving) and the mixer
-  count; saving and opening a file mark it saved; a preset counts as saved only over a saved scene;
-  `File → New Scene` resets the document, camera, pins, and transient viewing modes back to a clean
-  `Untitled` state while remaining undoable.
-- `AutosaveTests`: nothing written with nothing unsaved; unsaved changes written, an unchanged scene
-  not again; saving removes the backup at once, undoing back to the file at the next tick; cancelling
-  the autosave loop during a clean quit doesn't recreate a removed backup; automated `--control` and
-  Xcode test-host launches (`XCTestConfigurationFilePath`) skip starting autosave; restore
-  brings changes back unsaved and undoable to the file; without a file it is Untitled; for a deleted
-  file, or one or a backup with a damaged part, it forgets the file; a damaged backup reads as none.
-- `GalleryTests`: an old step 4 file, the v1.0 default file and a timeline from before step 37a
-  (whole-scene keys), stored in the tests, still render as approved, and so does every preset.
-- `InspectorCheckboxTests`: every inspector checkbox, and every button that changes the scene, sends half-typed numbers first; so does everything outside `AppState` that moves the timeline's cursor, plays, or edits a key from the ruler (it reads the source, since a click can't be driven from a test).
-- On screen (computer use): step 12c checked the dot, Save to a new file, Open Recent, "Save changes?"
-  on Close, Quit and a Finder open (each button), and a Finder open with the app closed and running
-  (one window). Step 27b: an edit, the backup within 15 s, `pkill -9`, relaunch, Restore brought the
-  edit back, and Don't Save at Quit removed the backup. Step 20d: a half-typed number followed by
-  Remove Plane and by a Reset. Bug fix 2026-12-05: a file with three Camera keys, the middle one's
-  camera edited to text, opened from Finder (`open -g`): the alert read "Part of “Damaged Spiral”
-  couldn't be read. 1 timeline key was damaged and left out. …", the window was Untitled with no
-  unsaved dot, and the timeline showed the keys at 0 s and 4 s.
-- Title-bar double-click (macOS 27.0, double-click action set to Fill): Foldscape's window ignored
-  it, while TextEdit filled the screen. Foldscape with its toolbar removed filled the screen; with
-  only a gray view and a one-button toolbar it didn't. A small separate SwiftUI app with a one-button
-  toolbar ignored it too (unified and compact toolbar styles), and so did a plain AppKit window with
-  a unified toolbar; the expanded style, with the title on its own row, filled the screen. So it is
-  a macOS fault, not Foldscape's. Window → Fill filled Foldscape's window (one-off, 2026-12-04).
-- "Save changes?" after every edit was undone (one-off, 2026-12-04): a build that logged which
-  part of the scene differed when Quit asked. Four edits (Iterations, a fold plane's Azimuth, the
-  sun's Brightness, the per-color finish checkbox) each undone from the Edit menu: Quit didn't ask.
-  The checkbox, a swatch's popover closed by dragging on the picture, then Undo: Quit asked, and
-  only the camera differed; the drag had turned the view.
-- Checked by hand (`v2.0`, 2026-12-16): loading built-in presets from the Presets menu, editing and
-  saving a user preset via Save as Preset, and reloading it from below the built-in presets.
-- Checked by hand (`v2.1`, 2026-12-18): saving a user preset (`+`) in the Studio Drawer, right-clicking
-  **Rename…** (including duplicate-name refusal), and right-clicking **Delete** (confirmation alert
-  moving the file to Finder's Trash) all worked as described.
-
-## Not checked
-
-- Older files' looks are checked only for the two old scene files in the gallery, not for every
-  version in between (the old timeline there has today's default shape, so it checks the
-  conversion, not an old look).
+- Tests: `SceneFileTests` (round trip, versions, defaults, clamping), `DamagedFileTests` (a
+  damaged file opens and reports what was left out), `BuiltInPresetTests`, `EverySettingTests` and
+  `EveryDocumentPartTests` (no setting or document part can be left out of save, load, clamping or
+  undo), `PresetLibraryTests` (save, rename, delete, folder watcher), `UndoTests`,
+  `UnsavedChangesTests`, `AutosaveTests`, `GalleryTests` (old files and every preset still render
+  as approved), `InspectorCheckboxTests` (half-typed numbers are sent first).
 
 ## Known limits
 
@@ -242,13 +162,22 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 - Undoing a New Scene or Open leaves the unsaved dot on (and undoing New Scene restores the document and file link, not camera, pins, or transient viewing modes).
 - A drag on the picture that closes a popover (a color swatch's) also turns the view, as a click
   outside a popover does in other Mac apps. The view is saved and never undone, so after undoing
-  every edit, Quit still asks "Save changes?" (see "How it was checked").
+  every edit, Quit still asks "Save changes?".
 - A file saved by a later Foldscape with a higher version number won't open. Foldscape 1.3 and
   older refuse version 2 files (timelines with keys).
 - On macOS 27.0, double-clicking the title bar often doesn't fill the window, though sometimes
   it does (checked with the Mac's double-click action set to Fill; Zoom not tried). It is a macOS fault: other windows whose title
-  shares a row with the toolbar do the same (see "How it was checked"). Window → Fill still
+  shares a row with the toolbar do the same. Window → Fill still
   works. Check again after a macOS update.
+  Tried on macOS 27.0: Foldscape with its toolbar removed fills; a plain AppKit window and a small
+  SwiftUI app with a unified or compact toolbar ignore it; the expanded toolbar style (title on its
+  own row) fills.
+
+Not verified:
+
+- Older files' looks are checked only for the two old scene files in the gallery, not for every
+  version in between (the old timeline there has today's default shape, so it checks the
+  conversion, not an old look).
 
 ## Decisions
 

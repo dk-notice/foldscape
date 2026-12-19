@@ -71,16 +71,47 @@ struct Slice4DTests {
             }
         }
 
+        let strengthFactors: [(Mutation.Strength, Double)] = [(.gentle, 0.35), (.medium, 0.75), (.wild, 1.5)]
         var fourD = SceneModel()
-        fourD.fractal.slice4D.isEnabled = true
-        let mutatedGentle = Mutation.apply(.shape, strength: .gentle, to: fourD, seed: 42)
-        #expect(mutatedGentle.fractal.slice4D.isEnabled == true)
-        #expect(mutatedGentle.fractal.slice4D != fourD.fractal.slice4D)
-        #expect(mutatedGentle.fractal.slice4D.xw == 0 && mutatedGentle.fractal.slice4D.yw == 0 && mutatedGentle.fractal.slice4D.zw == 0)
+        fourD.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 90, sliceW: 0.2, centreW: 0.6,
+                                        xw: 15, yw: -10, zw: 20)
+        let base = fourD.fractal.slice4D
+        for (strength, k) in strengthFactors {
+            var foldChanged = false, sliceWChanged = false, centreWChanged = false
+            var xwChanged = false, ywChanged = false, zwChanged = false
+            for seed: UInt64 in 1...16 {
+                let s = Mutation.apply(.shape, strength: strength, to: fourD, seed: seed).fractal.slice4D
+                #expect(s.isEnabled == true)
+                #expect(Slice4D.angleRange.contains(s.foldAngle))
+                #expect(abs(s.foldAngle - base.foldAngle) <= 45 * k + 1e-9,
+                        "\(strength) seed \(seed): foldAngle moved by \(abs(s.foldAngle - base.foldAngle))")
+                #expect((-1.5...1.5).contains(s.sliceW), "\(strength) seed \(seed): sliceW \(s.sliceW) outside band")
+                #expect(abs(s.sliceW - base.sliceW) <= 0.35 * k + 1e-9)
+                #expect((0...1.5).contains(s.centreW), "\(strength) seed \(seed): centreW \(s.centreW) outside band")
+                #expect(abs(s.centreW - base.centreW) <= 0.25 * k + 1e-9)
+                if s.foldAngle != base.foldAngle { foldChanged = true }
+                if s.sliceW != base.sliceW { sliceWChanged = true }
+                if s.centreW != base.centreW { centreWChanged = true }
 
-        let mutatedMedium = Mutation.apply(.shape, strength: .medium, to: fourD, seed: 42)
-        #expect(mutatedMedium.fractal.slice4D.isEnabled == true)
-        #expect(mutatedMedium.fractal.slice4D.xw != 0 || mutatedMedium.fractal.slice4D.yw != 0 || mutatedMedium.fractal.slice4D.zw != 0)
+                if strength == .gentle {
+                    #expect(s.xw == base.xw && s.yw == base.yw && s.zw == base.zw)
+                } else {
+                    for (got, orig) in [(s.xw, base.xw), (s.yw, base.yw), (s.zw, base.zw)] {
+                        #expect(Slice4D.angleRange.contains(got))
+                        #expect(abs(got - orig) <= 25 * k + 1e-9)
+                    }
+                    if s.xw != base.xw { xwChanged = true }
+                    if s.yw != base.yw { ywChanged = true }
+                    if s.zw != base.zw { zwChanged = true }
+                }
+            }
+            #expect(foldChanged && sliceWChanged && centreWChanged,
+                    "\(strength): expected foldAngle, sliceW, and centreW to vary across 16 seeds")
+            if strength != .gentle {
+                #expect(xwChanged && ywChanged && zwChanged,
+                        "\(strength): expected 4D tilt angles to vary across 16 seeds")
+            }
+        }
     }
 
     // MARK: Blending & Swap symmetry
@@ -274,22 +305,67 @@ struct Slice4DTests {
 
     @MainActor
     @Test func slice4DCombinesCleanlyWithSmoothnessCutoutAndEmissiveGeode() throws {
-        var geode = try SceneModel.builtInPreset("Obsidian Geode")
-        let baseImg = PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
-            width: 80, height: 60, samples: 8, scene: geode, debugView: .shaded))
+        let base = try SceneModel.builtInPreset("Obsidian Geode")
+        try #require(base.material.hasActiveEmission)
+        var combined = base
+        combined.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 120, sliceW: 0.15, centreW: 0.7, xw: 25)
+        combined.fractal.foldSmoothness = 0.15
+        combined.fractal.cutout = Cutout(kind: .slice, azimuth: -126, elevation: 22, offset: 0.1)
 
-        geode.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 120, sliceW: 0.15, centreW: 0.7, xw: 25)
-        geode.fractal.foldSmoothness = 0.15
-        geode.fractal.cutout = Cutout(kind: .slice, azimuth: -126, elevation: 22, offset: 0.1)
+        // All three optional pipeline constants must be active together.
+        let key = PipelineKey(for: combined.fractal)
+        #expect(key.slice4D == true && key.smoothFolds == true && key.cutout == true)
 
         let accum = ReferenceImageTests.renderer.renderAccumulation(
-            width: 80, height: 60, samples: 8, scene: geode, debugView: .shaded)
+            width: 80, height: 60, samples: 8, scene: combined, debugView: .shaded)
         let nonFinite = accum.rgbaFloats().count { !$0.isFinite }
         #expect(nonFinite == 0, "\(nonFinite) non-finite floats in 4D + smooth + cutout geode render")
 
-        let img = PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
-            width: 80, height: 60, samples: 8, scene: geode, debugView: .shaded))
-        #expect(ImageComparison(baseImg, img).meanDifference > 4.0)
+        func renderShaded(_ scene: SceneModel) -> PixelImage {
+            PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
+                width: 80, height: 60, samples: 8, scene: scene, debugView: .shaded))
+        }
+        let baseImg = renderShaded(base)
+        let combinedImg = renderShaded(combined)
+        var without4D = combined; without4D.fractal.slice4D.isEnabled = false
+        var withoutSmooth = combined; withoutSmooth.fractal.foldSmoothness = 0
+        var withoutCutout = combined; withoutCutout.fractal.cutout.kind = .off
+
+        // Removing any one of the three features must visibly change the render, proving all three
+        // actively combine rather than overriding or cancelling one another.
+        #expect(ImageComparison(baseImg, combinedImg).meanDifference > 4.0)
+        #expect(ImageComparison(combinedImg, renderShaded(without4D)).meanDifference > 2.0,
+                "4D slice had no visible effect when combined with smoothness and cutout")
+        #expect(ImageComparison(combinedImg, renderShaded(withoutSmooth)).meanDifference > 1.0,
+                "smooth folding had no visible effect when combined with 4D slice and cutout")
+        #expect(ImageComparison(combinedImg, renderShaded(withoutCutout)).meanDifference > 2.0,
+                "cutout had no visible effect when combined with 4D slice and smoothness")
+
+        // The combined geode remains solid (not empty sky or camera-inside) and preserves emissive glow.
+        var noGround = combined
+        noGround.ground.isShown = false
+        let normals = ReferenceImageTests.renderer.renderAccumulation(
+            width: 48, height: 36, samples: 1, scene: noGround, debugView: .normals
+        ).rgbaFloats()
+        var hits = 0, inside = 0
+        for pixel in 0..<(48 * 36) {
+            let r = normals[pixel * 4], g = normals[pixel * 4 + 1], b = normals[pixel * 4 + 2]
+            if abs(r - 0.02) < 1e-4 && abs(g - 0.02) < 1e-4 && abs(b - 0.03) < 1e-4 { continue }
+            if abs(r - 0.25) < 1e-4 && abs(g) < 1e-4 && abs(b) < 1e-4 { inside += 1; continue }
+            hits += 1
+        }
+        #expect(inside == 0 && Double(hits) / Double(48 * 36) >= 0.05,
+                "combined geode lost solidity (hits=\(hits), inside=\(inside))")
+
+        var darkCombined = combined
+        darkCombined.lighting.sunBrightness = 0
+        darkCombined.lighting.skyBrightness = 0
+        darkCombined.lighting.lights = []
+        let darkBrightness = ReferenceImageTests.renderer.renderAccumulation(
+            width: 80, height: 60, samples: 8, scene: darkCombined, debugView: .shaded
+        ).averageBrightness(samples: 8)
+        let brightEmissive = darkBrightness.count { $0 > 0.1 }
+        #expect(brightEmissive > 10, "expected emissive glow to survive 4D + smooth + cutout (got \(brightEmissive) bright pixels)")
     }
 
     /// Guards the documented 3D↔4D boundary on the default scene (sharp folds covering the full

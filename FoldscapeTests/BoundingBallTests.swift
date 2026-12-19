@@ -89,27 +89,41 @@ struct BoundingBallTests {
         }
     }
 
-    /// Post-iteration cutouts only remove material (`max(d, cut) >= d`), so the existing bounding
-    /// ball stays strictly positive on and outside its shells for random Slice and Sphere cutouts.
+    /// Post-iteration cutouts only remove material (`max(d, cut) >= d`), so every shell distance
+    /// stays both strictly positive and at least as large as the uncut fractal's distance, while
+    /// actually carving space on the shells (confirming the cutout pipeline ran).
     @Test func cutoutsStayInsideTheBoundingBall() throws {
         let gpu = try GPU()
         var random = SplitMix64(seed: 54)
+        var alteredShellPoints = 0
         for trial in 0..<30 {
-            var fractal = Self.randomFractal(using: &random)
-            fractal.cutout.kind = trial % 2 == 0 ? .slice : .sphere
-            fractal.cutout.azimuth = Double.random(in: Cutout.azimuthRange, using: &random)
-            fractal.cutout.elevation = Double.random(in: Cutout.elevationRange, using: &random)
-            fractal.cutout.offset = Double.random(in: -2...2, using: &random)
-            fractal.cutout.center = [
+            var uncut = Self.randomFractal(using: &random)
+            if trial % 4 == 0 { uncut.scale = 1 }
+            var cut = uncut
+            cut.cutout.kind = trial % 2 == 0 ? .slice : .sphere
+            cut.cutout.azimuth = Double.random(in: Cutout.azimuthRange, using: &random)
+            cut.cutout.elevation = Double.random(in: Cutout.elevationRange, using: &random)
+            cut.cutout.offset = Double.random(in: -2...2, using: &random)
+            cut.cutout.center = [
                 Double.random(in: -2...2, using: &random),
                 Double.random(in: -2...2, using: &random),
                 Double.random(in: -2...2, using: &random),
             ]
-            fractal.cutout.radius = Double.random(in: 0...2.5, using: &random)
-            if trial % 4 == 0 { fractal.scale = 1 }
-            let smallest = try Self.smallestEstimate(for: fractal, gpu)
-            #expect(smallest > 0, "trial \(trial): an estimate of \(smallest) on or outside the ball, settings \(fractal)")
+            cut.cutout.radius = Double.random(in: 0...2.5, using: &random)
+
+            let uncutEstimates = try Self.estimates(for: uncut, library: gpu.library, device: gpu.device, queue: gpu.queue)
+            let cutEstimates = try Self.estimates(for: cut, library: gpu.library, device: gpu.device, queue: gpu.queue)
+            let smallest = cutEstimates.min() ?? 0
+            #expect(smallest > 0, "trial \(trial): an estimate of \(smallest) on or outside the ball, settings \(cut)")
+
+            var shrankCount = 0
+            for i in cutEstimates.indices {
+                if cutEstimates[i] < uncutEstimates[i] - 1e-5 { shrankCount += 1 }
+                if cutEstimates[i] > uncutEstimates[i] + 1e-4 { alteredShellPoints += 1 }
+            }
+            #expect(shrankCount == 0, "trial \(trial): cutout shrank bounding-shell distance at \(shrankCount) points")
         }
+        #expect(alteredShellPoints > 0, "expected cutouts to alter at least some shell distances across 30 trials")
     }
 
     /// 4D KIFS slices (step 55): 4D base-shape reach, 4D centre length, 4D box fold (`4 × limit`),

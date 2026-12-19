@@ -298,4 +298,138 @@ struct MutationTests {
         #expect(after.hits.count >= 4)
         #expect(recovered.camera != offscreen.camera)
     }
+
+    /// Chaining Wild shape mutations on dark-sky and fine-detail presets keeps every step outside,
+    /// visible at Retina marcher detail (`detailHeight = 1440`), and visibly lit (never pitch black).
+    @MainActor
+    @Test func repeatedWildShapeMutationsStayVisiblyLitAtRetinaDetail() async throws {
+        let renderer = ReferenceImageTests.renderer
+        for presetName in ["Obsidian Geode", "Ivory Radiolarian", "Kintsugi Basalt"] {
+            var current = try SceneModel.builtInPreset(presetName)
+            for step in 1...8 {
+                let next = try #require(
+                    await renderer.safeShapeMutation(of: current, strength: .wild, seed: UInt64(step) &* 251),
+                    "\(presetName) step \(step) failed to find a usable mutation"
+                )
+                let pic = await renderer.probePicture(
+                    scene: next, camera: next.camera, width: 16, height: 12,
+                    detailHeight: ThumbnailRenderer.detailHeight
+                )
+                #expect(pic.startedInside == false, "\(presetName) step \(step) landed inside fractal")
+                #expect(pic.hits.count >= 4, "\(presetName) step \(step) vanished at Retina detail (\(pic.hits.count) hits)")
+                let brightness = try #require(await renderer.probeShadedBrightness(scene: next))
+                #expect(brightness.litPixels >= 4, "\(presetName) step \(step) rendered dark (\(brightness.litPixels) lit pixels)")
+                #expect(brightness.meanLuma >= 0.01, "\(presetName) step \(step) mean luma too low (\(brightness.meanLuma))")
+                current = next
+            }
+        }
+    }
+
+    /// Wild Light mutations on a dark-sky scene can swing the sun behind the solid and render pitch
+    /// black when unprobed; `safeMutation` / `safeVariations` re-roll to visibly lit lighting, and
+    /// wired `AppState.mutate(.light)` commits the resolved result as one undo step.
+    @MainActor
+    @Test func safeLightMutationAvoidsPitchBlackOnDarkSkyScene() async throws {
+        let renderer = ReferenceImageTests.renderer
+        var darkSky = SceneModel(
+            camera: OrbitCamera(target: .zero, distance: 3.8, yaw: 0, pitch: 10, fieldOfView: 42),
+            fractal: FurnaceTests.box
+        )
+        darkSky.lighting.skyBrightness = 0
+        darkSky.lighting.lights = []
+        darkSky.lighting.sunAzimuth = 10
+        darkSky.lighting.sunElevation = 25
+        darkSky.lighting.sunBrightness = 3.5
+
+        // Find a raw Wild light seed that swings the sun behind the box and turns the frame dark.
+        var darkSeed: UInt64?
+        for seed: UInt64 in 1...64 {
+            let raw = Mutation.apply(.light, strength: .wild, to: darkSky, seed: seed)
+            if let b = await renderer.probeShadedBrightness(scene: raw), b.litPixels < 4 {
+                darkSeed = seed
+                break
+            }
+        }
+        let failingSeed = try #require(darkSeed, "expected a raw Wild light seed to darken the black-sky box")
+
+        let safe = try #require(
+            await renderer.safeMutation(scope: .light, of: darkSky, strength: .wild, seed: failingSeed)
+        )
+        let safeBrightness = try #require(await renderer.probeShadedBrightness(scene: safe))
+        #expect(safeBrightness.litPixels >= 4)
+        #expect(safeBrightness.meanLuma >= 0.01)
+
+        let grid = try #require(
+            await renderer.safeVariations(scope: .light, of: darkSky, strength: .wild, baseSeed: failingSeed, count: 8)
+        )
+        #expect(grid.count == 8)
+        for (index, tile) in grid.enumerated() {
+            let b = try #require(await renderer.probeShadedBrightness(scene: tile))
+            #expect(b.litPixels >= 4, "light variation \(index) went dark (\(b.litPixels) lit pixels)")
+        }
+
+        // Verify wired `AppState.mutate(.light)` and `.surface` use `resolveMutation` in one undo step.
+        let state = AppState.forTests()
+        let undo = UndoManager.groupedByHand()
+        state.undoManager = undo
+        state.load(darkSky, from: nil, actionName: "Load Dark Sky", countsAsSaved: true)
+        state.resolveMutation = { scope, scene, strength, seed in
+            await renderer.safeMutation(scope: scope, of: scene, strength: strength, seed: seed)
+        }
+        state.mutate(.light, strength: .wild, seed: failingSeed)
+        await state.shapeMutationTask?.value
+        #expect(state.scene.lighting != darkSky.lighting)
+        let appliedBrightness = try #require(await renderer.probeShadedBrightness(scene: state.scene))
+        #expect(appliedBrightness.litPixels >= 4)
+        #expect(undo.undoActionName == "Mutate Light")
+        undo.undo()
+        #expect(state.scene.lighting == darkSky.lighting)
+
+        state.mutate(.surface, strength: .wild, seed: 31)
+        await state.shapeMutationTask?.value
+        #expect(state.scene.material != darkSky.material)
+        let surfaceBrightness = try #require(await renderer.probeShadedBrightness(scene: state.scene))
+        #expect(surfaceBrightness.litPixels >= 4)
+        #expect(undo.undoActionName == "Mutate Surface")
+        undo.undo()
+        #expect(state.scene.material == darkSky.material)
+    }
+
+    /// Diagonal thin-lens disc sampling catches a DoF camera parked just off a box corner where all
+    /// four cardinal rim points stay outside the solid while the diagonal rim clips inside.
+    @MainActor
+    @Test func isCameraInsideDetectsDiagonalDepthOfFieldLensOverlap() async {
+        let renderer = ReferenceImageTests.renderer
+        // Box spans [-1, 1]³; camera sits at (1.02, 1.02, 0) looking along -z.
+        // Cardinal offsets (±0.05, 0) and (0, ±0.05) keep x > 1 or y > 1, staying outside;
+        // diagonal offset (-0.035, -0.035) enters (0.985, 0.985, 0) inside the box.
+        let cornerCamera = OrbitCamera(target: [1.02, 1.02, -1], distance: 1.0, yaw: 0, pitch: 0, fieldOfView: 42)
+        var sharp = SceneModel(camera: cornerCamera, fractal: FurnaceTests.box)
+        sharp.lens.aperture = 0
+        #expect(await renderer.isCameraInside(scene: sharp) == false)
+
+        var shallowDoF = sharp
+        shallowDoF.lens.aperture = 0.05
+        #expect(await renderer.isCameraInside(scene: shallowDoF) == true)
+    }
+
+    /// Even when a base scene has almost no reachable solid and fallback slots trigger,
+    /// `safeShapeVariations` never emits an unprobed `startedInside` (red) tile.
+    @MainActor
+    @Test func safeShapeVariationsNeverEmitsStartedInsideFallback() async throws {
+        let renderer = ReferenceImageTests.renderer
+        var empty = SceneModel()
+        empty.fractal.scale = 3.0
+        empty.fractal.shape.size = 0.01
+        for i in empty.fractal.planes.indices {
+            empty.fractal.planes[i].offset = 2.0
+        }
+        let tiles = try #require(
+            await renderer.safeShapeVariations(of: empty, strength: .wild, baseSeed: 7, count: 8)
+        )
+        #expect(tiles.count == 8)
+        for (index, tile) in tiles.enumerated() {
+            #expect(await renderer.isCameraInside(scene: tile) == false, "fallback slot \(index) landed inside")
+        }
+    }
 }

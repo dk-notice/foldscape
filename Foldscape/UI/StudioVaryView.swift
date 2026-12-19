@@ -14,15 +14,16 @@ struct StudioVaryView: View {
         GridItem(.flexible(minimum: 72), spacing: 6),
     ]
 
-    /// Camera-safe shape variations resolved asynchronously through the GPU probe so no tile starts
-    /// inside the mutated fractal or vanishes out of view. Surface and Light compute synchronously.
-    @State private var resolvedShapeVariants: [SceneModel]?
-    @State private var resolvedShapeKey: ShapeVariationsKey?
+    /// Safe variations resolved asynchronously through the GPU probes so no tile starts inside the
+    /// fractal (red), thins out into nothing at Retina detail, or renders pitch black.
+    @State private var resolvedVariants: [SceneModel]?
+    @State private var resolvedKey: VariationsKey?
     /// Snapshot of `state.scene` captured when an Inspector slider drag starts, keeping all nine
     /// tiles steady across Shape, Surface, and Light scopes until the drag finishes.
     @State private var frozenDragBase: SceneModel?
 
-    private struct ShapeVariationsKey: Equatable {
+    private struct VariationsKey: Equatable {
+        var scope: Mutation.Scope
         var scene: SceneModel
         var strength: Mutation.Strength
         var seed: UInt64
@@ -37,26 +38,31 @@ struct StudioVaryView: View {
         let scope = state.variationsScope
         let strength = state.mutationStrength
         let seed = state.variationsSeed
-        let shapeKey: ShapeVariationsKey? = scope == .shape
-            ? ShapeVariationsKey(
+        // Read unconditionally so SwiftUI registers an observation dependency before `MetalViewport`
+        // wires the `@ObservationIgnored` resolver closures.
+        let isReady = state.isThumbnailRendererReady
+        let hasResolver = (scope == .shape && state.resolveShapeVariations != nil) || state.resolveVariations != nil
+        let key: VariationsKey? = hasResolver
+            ? VariationsKey(
+                scope: scope,
                 scene: base,
                 strength: strength,
                 seed: seed,
-                isReady: state.isThumbnailRendererReady,
+                isReady: isReady,
                 isEditingDrag: state.isEditingDrag
             )
             : nil
         let variants: [SceneModel]? = {
-            if scope != .shape || state.resolveShapeVariations == nil {
+            guard let key else {
                 return Mutation.variations(of: base, scope: scope, strength: strength, baseSeed: seed, count: 8)
             }
-            if resolvedShapeKey == shapeKey {
-                return resolvedShapeVariants
+            if resolvedKey == key {
+                return resolvedVariants
             }
             // Keep showing the previous resolved set during an active slider drag so the grid
             // doesn't flash spinners while scrubbing the Inspector.
             if state.isEditingDrag {
-                return resolvedShapeVariants
+                return resolvedVariants
             }
             return nil
         }()
@@ -87,20 +93,25 @@ struct StudioVaryView: View {
         .onChange(of: state.isEditingDrag) { _, dragging in
             frozenDragBase = dragging ? state.scene : nil
         }
-        .task(id: shapeKey) {
-            guard let shapeKey, !shapeKey.isEditingDrag,
-                  resolvedShapeKey != shapeKey,
-                  let resolve = state.resolveShapeVariations else { return }
+        .task(id: key) {
+            guard let key, !key.isEditingDrag, resolvedKey != key else { return }
             // Coalesce rapid non-drag edits (e.g. stepping Iterations) while keeping Roll Again,
-            // Strength, and initial open instantaneous.
-            if let prev = resolvedShapeKey, prev.seed == shapeKey.seed, prev.strength == shapeKey.strength {
+            // Scope/Strength switches, and initial open instantaneous.
+            if let prev = resolvedKey, prev.scope == key.scope, prev.seed == key.seed, prev.strength == key.strength {
                 try? await Task.sleep(for: .milliseconds(200))
                 guard !Task.isCancelled else { return }
             }
-            let resolved = await resolve(shapeKey.scene, shapeKey.strength, shapeKey.seed, 8)
+            let resolved: [SceneModel]?
+            if key.scope == .shape, let resolveShape = state.resolveShapeVariations {
+                resolved = await resolveShape(key.scene, key.strength, key.seed, 8)
+            } else if let resolveAll = state.resolveVariations {
+                resolved = await resolveAll(key.scope, key.scene, key.strength, key.seed, 8)
+            } else {
+                resolved = nil
+            }
             guard !Task.isCancelled, let resolved else { return }
-            resolvedShapeVariants = resolved
-            resolvedShapeKey = shapeKey
+            resolvedVariants = resolved
+            resolvedKey = key
         }
     }
 

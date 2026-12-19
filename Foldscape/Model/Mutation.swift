@@ -243,7 +243,9 @@ nonisolated enum Mutation {
         let azStep = 65.0 * k
         let elStep = 28.0 * k
         l.sunAzimuth += rng.signed() * azStep
-        let minElevation = min(l.sunElevation, -5)
+        let minElevation = (l.skyBrightness < 0.08 && l.lights.isEmpty)
+            ? min(l.sunElevation, 5)
+            : min(l.sunElevation, -5)
         l.sunElevation = (l.sunElevation + rng.signed() * elStep).clamped(to: minElevation...85)
         l.sunSize = (max(l.sunSize, 0.5) * exp(rng.signed() * 0.65 * k)).clamped(to: 0.2...25)
         l.sunBrightness = (l.sunBrightness * exp(rng.signed() * 0.4 * k)).clamped(to: 0.2...10)

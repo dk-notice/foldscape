@@ -153,13 +153,13 @@ extension AppState {
             }
 
         case .mutate(let scope, let strength):
-            let beforeFractal = scene.fractal
-            let beforeCamera = scene.camera
+            let beforeScene = scene
+            let previousTask = shapeMutationTask
             mutate(scope, strength: strength)
-            if scope == .shape, let task = shapeMutationTask {
+            if let task = shapeMutationTask, task != previousTask {
                 await task.value
-                if scene.fractal == beforeFractal && scene.camera == beforeCamera {
-                    throw ControlError("shape mutation was cancelled or could not find a visible framing")
+                if scene == beforeScene {
+                    throw ControlError("\(scope.rawValue) mutation was cancelled or could not find a visible result")
                 }
             }
             let effectiveStrength = strength ?? mutationStrength

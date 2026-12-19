@@ -88,15 +88,17 @@ final class AppState {
     @ObservationIgnored var renderThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int, _ priority: ThumbnailRenderer.Priority) async -> CGImage?)?
     /// Synchronous thumbnail cache lookup (`ThumbnailRenderer.cached`), set by `MetalViewport`.
     @ObservationIgnored var cachedThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int) -> CGImage?)?
-    /// Resolves camera-safe, visible shape mutations and 3×3 variations via GPU `.focusProbe`
-    /// passes (re-rolling first, falling back to `getOut` / `frameShape` only if all retries fail).
-    /// Set by `MetalViewport`, which holds the renderer.
+    /// Resolves camera-safe, lit mutations and 3×3 variations via GPU `.focusProbe` + shaded
+    /// brightness passes across Shape, Surface, and Light scopes. Set by `MetalViewport`, which
+    /// holds the renderer; the shape-only hooks remain available for targeted tests.
+    @ObservationIgnored var resolveMutation: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64) async -> SceneModel?)?
+    @ObservationIgnored var resolveVariations: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64, Int) async -> [SceneModel]?)?
     @ObservationIgnored var resolveShapeMutation: ((SceneModel, Mutation.Strength, UInt64) async -> SceneModel?)?
     @ObservationIgnored var resolveShapeVariations: ((SceneModel, Mutation.Strength, UInt64, Int) async -> [SceneModel]?)?
-    /// Tracks an in-flight async `mutate(.shape)` probe so rapid clicks cancel stale work.
+    /// Tracks an in-flight async `mutate(...)` probe so rapid clicks cancel stale work.
     @ObservationIgnored var shapeMutationTask: Task<Void, Never>?
-    /// Flips to `true` once when `MetalViewport` wires `renderThumbnail` and shape-variation probes,
-    /// so any view mounted earlier retries cleanly instead of waiting forever.
+    /// Flips to `true` once when `MetalViewport` wires `renderThumbnail` and safe mutation/variation
+    /// probes, so any view mounted earlier retries cleanly instead of waiting forever.
     var isThumbnailRendererReady = false
     /// The light while a drag in the picture swings a light (`AppState+LightMove`), unobserved
     /// like `movingCamera` and written into the scene, as one undo step, when the drag ends.

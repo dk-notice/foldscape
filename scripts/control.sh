@@ -11,7 +11,7 @@
 #   scripts/control.sh open scene.foldscape
 #   scripts/control.sh save copy.foldscape
 #   scripts/control.sh tab shape|surface|light|camera
-#   scripts/control.sh browser on|off [presets|symmetries]
+#   scripts/control.sh browser on|off [presets|forms|vary]
 #   scripts/control.sh mutate shape|surface|light [gentle|medium|wild]
 #   scripts/control.sh quit
 #   scripts/control.sh --socket <path> <command>      talk to a window started with --control <path>

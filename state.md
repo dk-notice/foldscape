@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (2026-12-19 fresh-eyes review Batches 1–3 fixed, items 1–21 + lower-priority items logged; next: review Batch 4, Steps 53–55 batch-end checks, then Batch A Step 56)
+Updated: 2026-12-19 (2026-12-19 fresh-eyes review Batches 1–4 finished, items 1–26 + lower-priority items logged; next: Steps 53–55 batch-end checks, queued hand checks, optional /triage, then Batch A Step 56)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -28,21 +28,21 @@ Keeping it short without losing anything:
 
 The `v2.2` batch (earlier batches: `docs/finished.md`; the last release is `v2.1`, `8dfa4b3`):
 
-- **Step 53, Smooth folding:** merged (`fefd83f`). Nothing open.
-- **Step 54, Geode cutout (Slice and Sphere):** merged. Nothing open.
-- **Step 55, 4D KIFS slices:** merged (`ed37913`) and hand checked. Nothing open.
+- **Step 53, Smooth folding:** merged (`fefd83f`); on-screen check queued in `docs/hand-checks.md`.
+- **Step 54, Geode cutout (Slice and Sphere):** merged (`82f6342`); hand-check attribution not recorded at the time.
+- **Step 55, 4D KIFS slices:** merged (`ed37913`); hand-check attribution not recorded at the time.
 - **Next (recommended, owner OK'd, 2026-12-19; `docs/plan.md`, "Upcoming steps"):** Steps 53–55
   batch-end checks (no public `v2.2` release), then Batch A (Step 56: Viewport navigation, timeline
   camera path & camera slots), Batch B (3D color, materials & look), and Batch C (Tactile instrument
   UI & play).
-- **Fresh-eyes review of `e654637..81c8533`** (Claude, read-only, 2026-12-19): Batch 1 (items 1–8), Batch 2 (items 9–14: Forms drag-freeze & debounced thumbnail retention, sibling shader warming after thumbnail pre-cache, `--control` `UserDefaults`/Open Recent isolation, widened mutation clamp bands, scaled distant-shape mutation hit floor, and 3D↔4D boundary verification + documentation [owner, 2026-12-19]), and Batch 3 (items 15–21: hardened `SmoothFoldingTests` + GPU `SmoothFoldCheck.metal`, 30° 4D unfold solidity across all built-in presets with interior-camera framing [recommended, owner OK'd, 2026-12-19], full-range 4D safe-distance trials, real `ViewportRendererControlTests`, dead `resolveShapeMutation`/`resolveShapeVariations` removal, strengthened cutout/4D/bounding-ball/mutation-nudge tests, and replaced polling/timing sleeps in `FoldscapeTests` with event-driven waits) finished, and the 11 lower-priority items logged in `docs/bugs.md` and `docs/tweaks.md`. Batch 4 (items 22–26) remains.
+- **Fresh-eyes review of `e654637..81c8533`** (Claude, read-only, 2026-12-19): all 4 batches finished (items 1–26) and the 11 lower-priority items logged in `docs/bugs.md` and `docs/tweaks.md` — Batch 1 (items 1–8, `d0b889e`), Batch 2 (items 9–14, `4ca5765`, including 3D↔4D boundary verification/docs [owner, 2026-12-19]), Batch 3 (items 15–21, `a755530`, including 30° 4D unfold solidity across all built-in presets with interior-camera framing [recommended, owner OK'd, 2026-12-19]), and Batch 4 (items 22–26: Step 53 hand check, attribution & Accessibility reconciliation, strengthened `.agents/rules/foldscape.md`, retaken `docs/images/window.jpg`, and 4 stale doc/script lines).
 - **Steps end with `python3 scripts/land.py`** since the template update of 2026-12-19
   (`/next-step`, step 5).
-- **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
-  workflow for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` holds the Batch 1 duplicate-preset alert and
-  empty-variation/beep checks, the Batch 2 Forms-drag/Iterations-scrub check, plus the optional
-  low-disk-space video export check.
+- **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch, review,
+  doc, landing, UI-verification, and hand-check attribution rules for Antigravity sessions.
+- **Hand checks waiting:** `docs/hand-checks.md` holds the Step 53 Smoothness check, the Batch 1
+  duplicate-preset alert and empty-variation/beep checks, the Batch 2 Forms-drag/Iterations-scrub
+  check, plus the optional low-disk-space video export check.
 
 ## Where things are
 
@@ -211,7 +211,9 @@ Changes to how we work that aren't specific to this project, to copy back into
 
 - The `foldscape-notary` keychain profile for `scripts/release.sh` is set up on this Mac.
 - Xcode 27.2 at `/Applications/Xcode.app` (checked 2026-11-29), Metal Toolchain downloaded.
-- Both the Claude app and Antigravity have Screen Recording permission (verified live with
-  `scripts/control.sh capture-window`), and Antigravity also has macOS Accessibility permission
-  (used for live UI verification via `AXUIElement` / `CGEvent`).
+- Both the Claude app and Antigravity have macOS Screen Recording permission (verified live with
+  `scripts/control.sh capture-window`). Antigravity lacks Claude Code's `app_click`/`app_ax_find`
+  MCP tools, but has macOS Accessibility permission so live UI checks can use `--control` /
+  `scripts/control.sh` (plus `AXUIElement` / `CGEvent` where available) alongside automated tests
+  and owner checks in `docs/hand-checks.md`.
 - Owner granted standing permission to quit Foldscape automatically before running `scripts/test.sh`.

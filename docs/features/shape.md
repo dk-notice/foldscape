@@ -312,8 +312,9 @@ Not verified:
   highlights, stays strictly contractive (`|dd'/dd| ≤ 1`, so ray marching never overshoots and needs
   no step factor), avoids global swelling far from creases, keeps multi-pass early exit exact
   (`d < k`), and needs no `sqrt` (unlike hyperbolic `sqrt(d² + ε²)`, which pushes points on every
-  pass and breaks early exit). `foldSmoothness` sits in `FractalUniforms`'s trailing padding at
-  offset 1348 (stride unchanged at 1360) and is gated by `FunctionConstantSmoothFolds`: at
+  pass and breaks early exit). `foldSmoothness` sits at offset 1348 in `FractalUniforms`
+  (using trailing padding in Step 53 so the stride stayed 1360 before Steps 54–55 grew it to 1488)
+  and is gated by `FunctionConstantSmoothFolds`: at
   1600 × 1000, 64 samples, best of 5 on M4 Max, an un-gated uniform branch slowed the default scene
   by 19 % (`10.82 → 12.89 ms/sample`), `Brain Coral` by 5.5 % (`26.52 → 27.97 ms`), and the
   Megastructure fixture by 35 % (`8.46 → 11.44 ms`); with the constant off, `foldSmoothness == 0`

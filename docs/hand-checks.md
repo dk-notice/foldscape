@@ -6,10 +6,20 @@ app by a person. They are gathered here so they can be done in one sitting.
 
 How to use it: open the app (`docs/howto.md`, "Build and run"), do an item, and compare with
 "You should see". Then tell a Claude session the result. It notes the result in the commit that
-deletes the item from here (or files a bug in `docs/bugs.md`); a limit the check found goes under
-"Known limits" on the page named.
+deletes the item from here (or files a bug in `docs/bugs.md`), naming **who** checked (`owner`,
+`agent via --control`, or `agent via AXUIElement`) and **what** was exercised—never an unattributed
+"checked by hand"; a limit the check found goes under "Known limits" on the page named.
 
 When a step leaves something that only a person can check, it adds an item here, under its area.
+
+## Shape
+
+- [ ] **Step 53 — Smoothness slider, Mixer & Timeline**: in `Inspector → Shape → Fractal`, drag
+  the **Smoothness** bar (`0…0.6`), type a value above `0.6` (up to `2`), and click Fractal's
+  **Reset** — sharp V-creases should round cleanly into organic curves without artifacts and reset
+  to `0`. Load a second preset into Mixer B and sweep the Mix slider between a smooth shape and a
+  sharp one (smooth transition with no jump), then key two **Smoothness** values on the Timeline
+  and play back (red dot on the row, smooth interpolation). → `docs/features/shape.md`
 
 ## Timeline and video
 

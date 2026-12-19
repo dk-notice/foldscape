@@ -42,7 +42,7 @@ struct StudioVaryView: View {
         // Read unconditionally so SwiftUI registers an observation dependency before `MetalViewport`
         // wires the `@ObservationIgnored` resolver closures.
         let isReady = state.isThumbnailRendererReady
-        let hasResolver = (scope == .shape && state.resolveShapeVariations != nil) || state.resolveVariations != nil
+        let hasResolver = state.resolveVariations != nil
         let key: VariationsKey? = hasResolver
             ? VariationsKey(
                 scope: scope,
@@ -107,14 +107,8 @@ struct StudioVaryView: View {
                 try? await Task.sleep(for: .milliseconds(200))
                 guard !Task.isCancelled else { return }
             }
-            let resolved: [SceneModel?]?
-            if key.scope == .shape, let resolveShape = state.resolveShapeVariations {
-                resolved = await resolveShape(key.scene, key.strength, key.seed, 8)
-            } else if let resolveAll = state.resolveVariations {
-                resolved = await resolveAll(key.scope, key.scene, key.strength, key.seed, 8)
-            } else {
-                resolved = nil
-            }
+            guard let resolveVariations = state.resolveVariations else { return }
+            let resolved = await resolveVariations(key.scope, key.scene, key.strength, key.seed, 8)
             guard !Task.isCancelled, let resolved else { return }
             resolvedVariants = resolved
             resolvedKey = key

@@ -580,7 +580,8 @@ struct ControlDispatchTests {
 
     @Test func mutateShapeAwaitsAsyncProbeAndErrorsWhenProbeReturnsNil() async {
         let state = AppState.forTests()
-        state.resolveShapeMutation = { base, _, _ in
+        state.resolveMutation = { scope, base, _, _ in
+            #expect(scope == .shape)
             var mutated = base
             mutated.fractal.scale = base.fractal.scale + 0.25
             return mutated
@@ -589,7 +590,10 @@ struct ControlDispatchTests {
         #expect(okReply == "ok mutate shape gentle")
         #expect(abs(state.scene.fractal.scale - (SceneModel().fractal.scale + 0.25)) < 1e-6)
 
-        state.resolveShapeMutation = { _, _, _ in nil }
+        state.resolveMutation = { scope, _, _, _ in
+            #expect(scope == .shape)
+            return nil
+        }
         let failReply = await state.respondToControl("mutate shape wild")
         #expect(failReply.hasPrefix("error:"))
     }

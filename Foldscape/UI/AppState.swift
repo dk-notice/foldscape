@@ -90,11 +90,9 @@ final class AppState {
     @ObservationIgnored var cachedThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int) -> CGImage?)?
     /// Resolves camera-safe, lit mutations and 3×3 variations via GPU `.focusProbe` + shaded
     /// brightness passes across Shape, Surface, and Light scopes. Set by `MetalViewport`, which
-    /// holds the renderer; the shape-only hooks remain available for targeted tests.
+    /// holds the renderer.
     @ObservationIgnored var resolveMutation: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64) async -> SceneModel?)?
     @ObservationIgnored var resolveVariations: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64, Int) async -> [SceneModel?]?)?
-    @ObservationIgnored var resolveShapeMutation: ((SceneModel, Mutation.Strength, UInt64) async -> SceneModel?)?
-    @ObservationIgnored var resolveShapeVariations: ((SceneModel, Mutation.Strength, UInt64, Int) async -> [SceneModel?]?)?
     /// Tracks an in-flight async `mutate(...)` probe so rapid clicks cancel stale work.
     @ObservationIgnored var shapeMutationTask: Task<Void, Never>?
     /// Plays the system alert beep when an interactive action finds nothing to do (override in tests).

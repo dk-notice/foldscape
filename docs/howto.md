@@ -742,7 +742,8 @@ Nothing is removed without the owner's OK.
 
 - A Metal validation run of the whole test suite: "Metal validation run" above.
 - **Portable git `pre-push` hook (`.githooks/pre-push`):** blocks pushing `main` unless
-  `build/tests-passed` matches the commit being pushed, so the rule holds in Antigravity, Claude
+  the last full pass in `build/tests-passed` covers the commit being pushed (the guard's own rule,
+  loaded from `scripts/guard.py`: "A pass covers" above), so the rule holds in Antigravity, Claude
   Code, and plain terminal pushes alike. Enable once per clone with
   `git config core.hooksPath .githooks`.
 

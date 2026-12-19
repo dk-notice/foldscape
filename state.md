@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (Step 55 4D KIFS slices merged & live-verified; ready for `v2.2` batch-end checks and release)
+Updated: 2026-12-19 (Step 55 4D KIFS slices merged & live-verified; template updated to `4af11a6`; ready for `v2.2` batch-end checks and release)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -64,6 +64,9 @@ Keeping it short without losing anything:
   `docs/images/feature-shape-4d-unfold-60.jpg` / `feature-shape-4d-unfold-240.jpg`.
 - **Next (owner, 2026-12-19, `docs/plan.md`):**
   - Run `v2.2` batch-end checks (fresh-eyes review, Metal API + Shader validation, mechanical scripts) and publish notarized `v2.2` GitHub Release.
+- **Template update (2026-12-19, `4af11a6`):** steps now end with `python3 scripts/land.py`
+  (`/next-step`, step 5). The batch-end trim should cut the step 53–55 lines above to one line each
+  (the rule at the top of this file).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
 - **Hand checks waiting:** `docs/hand-checks.md` holds only the optional low-disk-space video export

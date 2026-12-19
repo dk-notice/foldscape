@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Portable git pre-push hook for Foldscape.
 
-Blocks pushes to `main` unless `build/tests-passed` (written by a clean full
-`scripts/test.sh` run) matches the commit being pushed. Works identically in
-Antigravity, Claude Code, and plain terminal git pushes once enabled via:
+Blocks pushes to `main` unless the last full `scripts/test.sh` pass
+(`build/tests-passed`) covers the commit being pushed: the same commit, or a
+later one that changed only files no test reads. The rule is the guard's own
+(`untested_change` in `scripts/guard.py`; docs/howto.md, "Guards"), loaded from
+there so the two never differ. Works identically in Antigravity, Claude Code,
+and plain terminal git pushes once enabled via:
 
     git config core.hooksPath .githooks
 """
+import importlib.util
 import subprocess
 import sys
 from pathlib import Path
@@ -18,6 +22,10 @@ def main() -> int:
     root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
     marker = root / "build" / "tests-passed"
     passed = marker.read_text(encoding="utf-8").strip() if marker.is_file() else ""
+    sys.dont_write_bytecode = True   # no __pycache__ left behind as an untracked file
+    spec = importlib.util.spec_from_file_location("guard", root / "scripts" / "guard.py")
+    guard = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(guard)
 
     for line in sys.stdin:
         parts = line.split()
@@ -26,10 +34,11 @@ def main() -> int:
         _local_ref, local_sha, remote_ref, _remote_sha = parts[:4]
         if remote_ref != "refs/heads/main" or local_sha == ZERO_SHA:
             continue
-        if passed != local_sha:
+        why = guard.untested_change(root, passed, local_sha)
+        if why:
             print(
                 f"Blocked by .githooks/pre-push: pushing {local_sha[:12]} to main, "
-                f"but build/tests-passed holds {passed[:12] or 'nothing'}.\n"
+                f"but build/tests-passed holds {passed[:12] or 'nothing'} ({why}).\n"
                 "Run `scripts/test.sh` on a clean checkout of main as a command of its own, "
                 "confirm it passes, then push.",
                 file=sys.stderr,

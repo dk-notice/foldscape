@@ -19,3 +19,7 @@ From the 2026-12-15 fresh-eyes review (low-urgency polish for any light session)
   `Foldscape/Shaders/DistanceEstimate.h`): skip the full multi-bounce path trace in
   `DebugViewAlbedo` and `DebugViewMotion`, and replace one-hot `ColourSources.weights` with an
   `int strongestPlane` index (keep `RandomStream` unchanged so reference renders stay bit-identical).
+- **Feature pages to the new layout** (`docs/features/`, template update 2026-12-19): 18 pages still
+  have "How it was checked" and "Not checked" sections. The layout is now "Files" (the code and the
+  tests that guard it) and "Known limits" (what it doesn't do and what isn't verified), as in
+  `docs/features/_template.md`; one-off check lines go, since the merge commits hold them.

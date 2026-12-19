@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (Step 55 4D KIFS slices merged & live-verified; ready for `v2.2` batch-end checks and release)
+Updated: 2026-12-19 (Step 55 4D KIFS slices merged & live-verified; template updated to `4af11a6`; ready for `v2.2` batch-end checks and release)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -9,15 +9,19 @@ belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` and `d
 Don't repeat those here: point to them.
 
 Keeping it short without losing anything:
-- **"Now" covers the current batch only.** Finished batches are in `docs/plan.md`'s table; a
-  finished step's detail is on its feature page and in its merge commit.
+- **"Now" covers the current batch only**, and says where it stands and what's next: a finished
+  step gets one line at most (its number, its name, anything still open). Its detail (sizes,
+  sources, what was tried) is on its feature page and in its merge commit, not here. Finished
+  batches and steps are in `docs/finished.md`.
 - **Nothing here repeats another doc.** A line that would is a pointer instead.
 - **Rules are never cut to save space.** A rule leaves this file only to a place every session
   reads, or when a test enforces it (then name the test).
 - **Before deleting a line, give it a home** if it holds anything not written elsewhere (a feature
-  page, `docs/plan.md`, `docs/ideas.md`, `docs/tweaks.md`).
+  page, `docs/plan.md`, `docs/finished.md`, `docs/ideas.md`, `docs/tweaks.md`).
 - At each batch end, a fresh agent lists stale or repeated lines (`docs/howto.md`, "Batch-end
   checks").
+- **"Workflow changes to upstream" holds only what the owner changed or agreed**, tagged as
+  decisions are: never a session's own lessons (those are for `/workflow-retro`).
 <!-- template:end state-rules -->
 
 ## Now
@@ -27,7 +31,7 @@ Keeping it short without losing anything:
   toolbar + bottom `PinsStrip`, progressive `4 → 16` Retina thumbnails, sane sample defaults (`32`
   remembered viewport / `128` final), live Finder preset sync, `File → New Scene`, camera-safe/lit
   Mutate & Vary, docked resizable right Inspector, and `v2.1` housekeeping + Metal validation is in
-  `docs/plan.md` ("Finished steps" and "Batch-end checks") and on each feature page in `docs/features/`.
+  `docs/finished.md` ("Finished steps" and "Batch-end checks") and on each feature page in `docs/features/`.
   All Step 52, Studio, and GitHub download hand checks recorded.
 - **Step 53 merged (`fefd83f`, Smooth folding, `v2.2` part 1, 762 tests: 733 passed, 0 failed, 29 skipped):** added optional C² compact cubic smooth mirror
   creases (`Fractal.foldSmoothness`, default `0`, curved `0…0.6` bar chosen on `RangeSheets`, typed
@@ -60,6 +64,9 @@ Keeping it short without losing anything:
   `docs/images/feature-shape-4d-unfold-60.jpg` / `feature-shape-4d-unfold-240.jpg`.
 - **Next (owner, 2026-12-19, `docs/plan.md`):**
   - Run `v2.2` batch-end checks (fresh-eyes review, Metal API + Shader validation, mechanical scripts) and publish notarized `v2.2` GitHub Release.
+- **Template update (2026-12-19, `4af11a6`):** steps now end with `python3 scripts/land.py`
+  (`/next-step`, step 5). The batch-end trim should cut the step 53–55 lines above to one line each
+  (the rule at the top of this file).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
 - **Hand checks waiting:** `docs/hand-checks.md` holds only the optional low-disk-space video export
@@ -67,8 +74,8 @@ Keeping it short without losing anything:
 
 ## Where things are
 
-- Rules: `CLAUDE.md`. The plan, visual target, finished steps, backlog and dropped list:
-  `docs/plan.md`. How each feature works now and why: `docs/features/`. Terms, layers and one frame:
+- Rules: `CLAUDE.md`. The plan, visual target, backlog and dropped list: `docs/plan.md`. Finished
+  steps (the key to "step N") and batch-end checks: `docs/finished.md`. How each feature works now and why: `docs/features/`. Terms, layers and one frame:
   `docs/how-it-works.md`. Every control: `docs/controls.md`. What is tested: `docs/testing.md`.
   Maths: `docs/math.md`; sources: `docs/references.md`; research write-ups: `docs/research/`.
 - Recipes and checklists: `docs/howto.md` ("Docs for a step", "Choosing a look from render sheets",

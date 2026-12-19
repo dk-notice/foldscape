@@ -3,14 +3,14 @@
 <!-- template:start intro -->
 One line each, with what it relates to. Not part of the plan until promoted into `plan.md`
 (`CLAUDE.md`, "How we work"). Bugs are in [bugs.md](bugs.md) and tiny changes in [tweaks.md](tweaks.md), not here.
-Ideas promoted into the plan are marked **Planned: step N**; built ideas are deleted from here
-(the feature page says what was built).
+An idea promoted into the plan moves there: its details (measurements, sources, the owner's
+words) go into the step's section of `plan.md`, and its line here is deleted. "Not taken" and
+"Not wanted" hold one line each: what, a few words why, and the decision's tag. Longer reasoning
+worth keeping goes in the feature page's "Decisions".
 <!-- template:end intro -->
 
 ## Exploring
 
-- Randomize and Mutate buttons, within sensible parameter ranges → pairs well with the step 12a mixer
-  ("fill B with a variation of A"). **Planned: step 51.**
 - **Timeline lanes, later** (from step 36's research, [research/timeline-lanes.md](research/timeline-lanes.md),
   where each has its source; not part of Batch 4):
   - Behaviors on a lane: Spin, Sway, Breathe as bars with a speed and an amount, added on top of the
@@ -57,10 +57,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   function constant → any step, if needed. Not built in 18; would go with the parked quality modes (Rendering speed).
 - Morph slider in Base Shape: fine-tune or remove a morph that Keep Mix left (today only a note) → with
   the shape editor.
-- Small rendered thumbnails in the Symmetry menu (the renderer can draw offscreen) → any time. **Planned: step 51.**
-- Preset browser with small rendered thumbnails instead of the text menu, also for filling mixer B → any time (12c settled the layout).
-  Pattern from ray (`docs/references.md`): render them on a background queue, small (~112 px, ~12 samples),
-  the one being edited first, kept by key. **Planned: step 51.**
 - **A one-line description under each section heading** of the inspector (ray, 2026-11-30). Not
   planned. (The same idea's hover text on every row was built in steps 34c and 34c-2.)
 - **More for the inspector's slider** (built in step 28a: the one-strip bar with fine control and fill from
@@ -308,10 +304,6 @@ them with the owner (owner, 2026-11-30). So they are Claude's suggestions, not o
 as proposals to show the owner. Owner agreed to park these, 2026-11-30. The light ball and the lights named in plain words are built
 (steps 21b and 23b).
 
-- **Random lighting with a history strip**: one key (L) makes a random lighting; the last twelve stay as
-  small pictures (4 × 3) in the sidebar, click one to go back, "Keep current" pins it. Makes randomizing
-  safe, since a good result is never lost. Same pattern for Randomize / Mutate of the whole scene; the
-  pictures need step 51's thumbnail renderer → **Planned: step 51.**
 - **Speed number beside the speed switches**: its Experimental section shows passes per second right next
   to the toggles, so each one's gain is visible. Foldscape's corner key already shows ms per sample →
   with the parked quality modes (Rendering speed), shown beside the choice.
@@ -392,23 +384,18 @@ checked against the code the same day). Claude's view on each is in brackets.
 
 Kept so they aren't suggested again; the owner decided against them.
 
-- Over-relaxed sphere tracing (Keinert et al. 2014) and MetalFX frame interpolation (dropped in 18b,
-  owner agreed 2026-12-01): measured in 18a, relaxation gave ≤ 10 % and nothing at 1.5 (fractal crevices
-  make the big steps fail); interpolation costs 2.4 ms plus a frame of lag for what the adaptive preview
-  size already gives. Two frames in flight: an extra frame of lag, no gain on Megastructure.
+- Over-relaxed sphere tracing, MetalFX frame interpolation and two frames in flight: measured in
+  18a, little or no gain for a frame of lag (owner, 2026-12-01; `features/rendering.md`, Decisions).
 
 - Motion blur (dropped as 14c, owner 2026-11-30: dislikes it in games, renders mostly at 60 fps): each
   sample at a moment within the shutter, per-sample scene on the CPU, no shader change. Only if a fast
   clip at 24/30 fps ever strobes → video.
-- Denoised video drafts (dropped as 14d, owner 2026-11-30): MetalFX on each draft frame at 2–4 samples,
-  ~4× quicker drafts, but smears detail and can flicker; raw 12–16 samples already look finished. Step 15
-  measured it: 4 denoised ≈ 8–12 raw on stills, detail smeared; stays not wanted (owner, 2026-11-30).
-- Thermal / Low Power governor (owner, 2026-12-01): lowering resolution or capping samples when the Mac
-  is hot or in Low Power Mode. The window already idles at its sample target, `PreviewSize` already
-  shrinks the moving picture when frames slow, macOS throttles the chip itself, and a silent sample cap
-  would look like a bug.
-- Dropped in the ideas cleanup (owner, 2026-12-06):
-  - A mixer with more than two channels (two-way since 12a: averaging several fractals tends to
-    mush; step 39 added a weight per track).
-  - Floating tool windows (left out of 12c's one-window layout).
-  - A patterned headlight beam (a stencil or "gobo" in front of the light, as stage lights have).
+- Denoised video drafts (dropped as 14d): quicker but smeared and can flicker; raw 12–16 samples
+  already look finished (owner, 2026-11-30; `features/rendering.md`, Decisions).
+- Thermal / Low Power governor: the window already idles and shrinks its moving picture, and a
+  silent sample cap would look like a bug (owner, 2026-12-01; `features/rendering.md`, Decisions).
+- A mixer with more than two channels: averaging several fractals tends to mush; step 39 added a
+  weight per track (owner, 2026-12-06).
+- Floating tool windows: left out of 12c's one-window layout (owner, 2026-12-06).
+- A patterned headlight beam (a stencil or "gobo" in front of the light, as stage lights have)
+  (owner, 2026-12-06).

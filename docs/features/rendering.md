@@ -349,6 +349,14 @@ What was measured and rejected. Don't try these again without a new reason:
   the sample pass first gets that without the lag. (steps 18a, 18b)
 - **MetalFX frame interpolation:** 2.4 ms per invented frame plus a frame of lag, for a gain the
   adaptive preview size already gives. (step 18a)
+- **Denoised video drafts** (MetalFX on each draft frame at 2–4 samples): about 4× quicker, but
+  detail smears and frames can flicker. On stills, 4 denoised samples matched 8–12 raw ones with
+  the detail smeared, and raw 12–16 samples already look finished. (dropped as 14d, measured in
+  step 15; owner, 2026-11-30)
+- **A thermal or Low Power governor** (lower resolution or a sample cap when the Mac is hot or in
+  Low Power Mode): the window already idles at its sample target, `PreviewSize` already shrinks
+  the moving picture when frames slow, macOS throttles the chip itself, and a silent sample cap
+  would look like a bug. (owner, 2026-12-01)
 - **1 bounce while moving:** every shadow turns black (error 38.9 against 5.9). (step 18a)
 - **2 bounces while moving:** about 20 % faster, but crevices are slightly darker while moving and
   brighten on release. Not built; it is part of the parked quality modes in

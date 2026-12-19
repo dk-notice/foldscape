@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (2026-12-19 fresh-eyes review Batches 1–2 fixed, items 1–14 + lower-priority items logged; next: review Batches 3–4, Steps 53–55 batch-end checks, then Batch A Step 56)
+Updated: 2026-12-19 (2026-12-19 fresh-eyes review Batches 1–3 fixed, items 1–21 + lower-priority items logged; next: review Batch 4, Steps 53–55 batch-end checks, then Batch A Step 56)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -35,7 +35,7 @@ The `v2.2` batch (earlier batches: `docs/finished.md`; the last release is `v2.1
   batch-end checks (no public `v2.2` release), then Batch A (Step 56: Viewport navigation, timeline
   camera path & camera slots), Batch B (3D color, materials & look), and Batch C (Tactile instrument
   UI & play).
-- **Fresh-eyes review of `e654637..81c8533`** (Claude, read-only, 2026-12-19): Batch 1 (items 1–8) and Batch 2 (items 9–14: Forms drag-freeze & debounced thumbnail retention, sibling shader warming after thumbnail pre-cache, `--control` `UserDefaults`/Open Recent isolation, widened mutation clamp bands, scaled distant-shape mutation hit floor, and 3D↔4D boundary verification + documentation [owner, 2026-12-19]) finished, and the 11 lower-priority items logged in `docs/bugs.md` and `docs/tweaks.md`. Batches 3–4 remain.
+- **Fresh-eyes review of `e654637..81c8533`** (Claude, read-only, 2026-12-19): Batch 1 (items 1–8), Batch 2 (items 9–14: Forms drag-freeze & debounced thumbnail retention, sibling shader warming after thumbnail pre-cache, `--control` `UserDefaults`/Open Recent isolation, widened mutation clamp bands, scaled distant-shape mutation hit floor, and 3D↔4D boundary verification + documentation [owner, 2026-12-19]), and Batch 3 (items 15–21: hardened `SmoothFoldingTests` + GPU `SmoothFoldCheck.metal`, 30° 4D unfold solidity across all built-in presets with interior-camera framing [recommended, owner OK'd, 2026-12-19], full-range 4D safe-distance trials, real `ViewportRendererControlTests`, dead `resolveShapeMutation`/`resolveShapeVariations` removal, strengthened cutout/4D/bounding-ball/mutation-nudge tests, and replaced polling/timing sleeps in `FoldscapeTests` with event-driven waits) finished, and the 11 lower-priority items logged in `docs/bugs.md` and `docs/tweaks.md`. Batch 4 (items 22–26) remains.
 - **Steps end with `python3 scripts/land.py`** since the template update of 2026-12-19
   (`/next-step`, step 5).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc

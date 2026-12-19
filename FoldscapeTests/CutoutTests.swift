@@ -69,17 +69,61 @@ struct CutoutTests {
             }
         }
 
+        let strengthFactors: [(Mutation.Strength, Double)] = [(.gentle, 0.35), (.medium, 0.75), (.wild, 1.5)]
+
         var sliced = SceneModel()
-        sliced.fractal.cutout.kind = .slice
-        let mutatedSlice = Mutation.apply(.shape, strength: .medium, to: sliced, seed: 42)
-        #expect(mutatedSlice.fractal.cutout.kind == .slice)
-        #expect(mutatedSlice.fractal.cutout != sliced.fractal.cutout)
+        sliced.fractal.cutout = Cutout(kind: .slice, azimuth: 10, elevation: 15, offset: 0)
+        for (strength, k) in strengthFactors {
+            var offsetChanged = false, azimuthChanged = false, elevationChanged = false
+            for seed: UInt64 in 1...16 {
+                let c = Mutation.apply(.shape, strength: strength, to: sliced, seed: seed).fractal.cutout
+                #expect(c.kind == .slice)
+                #expect((-1.5...1.5).contains(c.offset), "\(strength) seed \(seed): offset \(c.offset) outside band")
+                #expect(abs(c.offset - sliced.fractal.cutout.offset) <= 0.35 * k + 1e-9)
+                if c.offset != sliced.fractal.cutout.offset { offsetChanged = true }
+                if strength == .gentle {
+                    #expect(c.azimuth == sliced.fractal.cutout.azimuth)
+                    #expect(c.elevation == sliced.fractal.cutout.elevation)
+                } else {
+                    #expect(Cutout.azimuthRange.contains(c.azimuth))
+                    #expect(Cutout.elevationRange.contains(c.elevation))
+                    let azDelta = abs(Cutout.wrappedAzimuth(c.azimuth - sliced.fractal.cutout.azimuth))
+                    #expect(azDelta <= 18 * k + 1e-9, "\(strength) seed \(seed): azimuth moved by \(azDelta)")
+                    #expect(abs(c.elevation - sliced.fractal.cutout.elevation) <= 12 * k + 1e-9)
+                    if c.azimuth != sliced.fractal.cutout.azimuth { azimuthChanged = true }
+                    if c.elevation != sliced.fractal.cutout.elevation { elevationChanged = true }
+                }
+            }
+            #expect(offsetChanged, "\(strength): slice offset never moved across 16 seeds")
+            if strength != .gentle {
+                #expect(azimuthChanged && elevationChanged, "\(strength): slice angles never moved across 16 seeds")
+            }
+        }
 
         var scooped = SceneModel()
-        scooped.fractal.cutout.kind = .sphere
-        let mutatedSphere = Mutation.apply(.shape, strength: .medium, to: scooped, seed: 42)
-        #expect(mutatedSphere.fractal.cutout.kind == .sphere)
-        #expect(mutatedSphere.fractal.cutout != scooped.fractal.cutout)
+        scooped.fractal.cutout = Cutout(kind: .sphere, center: [0.2, -0.3, 0.1], radius: 1.0)
+        for (strength, k) in strengthFactors {
+            var radiusChanged = false, centerChanged = false
+            let minRatio = exp(-0.18 * k) - 1e-9
+            let maxRatio = exp(0.18 * k) + 1e-9
+            for seed: UInt64 in 1...16 {
+                let c = Mutation.apply(.shape, strength: strength, to: scooped, seed: seed).fractal.cutout
+                #expect(c.kind == .sphere)
+                #expect((0.25...2.2).contains(c.radius), "\(strength) seed \(seed): radius \(c.radius) outside band")
+                let ratio = c.radius / scooped.fractal.cutout.radius
+                #expect(ratio >= minRatio && ratio <= maxRatio, "\(strength) seed \(seed): radius ratio \(ratio) exceeded step")
+                if c.radius != scooped.fractal.cutout.radius { radiusChanged = true }
+                let delta = c.center - scooped.fractal.cutout.center
+                for coord in [c.center.x, c.center.y, c.center.z] {
+                    #expect((-2.0...2.0).contains(coord))
+                }
+                for step in [abs(delta.x), abs(delta.y), abs(delta.z)] {
+                    #expect(step <= 0.2 * k + 1e-9, "\(strength) seed \(seed): center moved by \(step)")
+                }
+                if c.center != scooped.fractal.cutout.center { centerChanged = true }
+            }
+            #expect(radiusChanged && centerChanged, "\(strength): sphere cutout never moved across 16 seeds")
+        }
     }
 
     // MARK: Blending & Swap symmetry
@@ -212,6 +256,7 @@ struct CutoutTests {
     @MainActor
     @Test func sliceExposesEmissiveInteriorLightAndStaysFinite() throws {
         var geode = try SceneModel.builtInPreset("Obsidian Geode")
+        try #require(geode.material.hasActiveEmission)
         let uncutImage = PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
             width: 96, height: 64, samples: 16, scene: geode, debugView: .shaded))
 
@@ -225,5 +270,28 @@ struct CutoutTests {
             width: 96, height: 64, samples: 16, scene: geode, debugView: .shaded))
         let diff = ImageComparison(uncutImage, slicedImage)
         #expect(diff.meanDifference > 4.0, "expected slicing Obsidian Geode to visibly expose its interior (mean diff \(diff.meanDifference))")
+
+        // Turn off external light (sun, sky, extra lights) so only emissive interior light remains:
+        // slicing the geode open must expose brighter emissive interior glow than the closed shell.
+        var darkUncut = try SceneModel.builtInPreset("Obsidian Geode")
+        darkUncut.lighting.sunBrightness = 0
+        darkUncut.lighting.skyBrightness = 0
+        darkUncut.lighting.lights = []
+        var darkSliced = darkUncut
+        darkSliced.fractal.cutout = geode.fractal.cutout
+
+        let uncutEmission = ReferenceImageTests.renderer.renderAccumulation(
+            width: 96, height: 64, samples: 16, scene: darkUncut, debugView: .shaded
+        ).averageBrightness(samples: 16)
+        let slicedEmission = ReferenceImageTests.renderer.renderAccumulation(
+            width: 96, height: 64, samples: 16, scene: darkSliced, debugView: .shaded
+        ).averageBrightness(samples: 16)
+
+        let uncutMean = uncutEmission.reduce(0, +) / Float(uncutEmission.count)
+        let slicedMean = slicedEmission.reduce(0, +) / Float(slicedEmission.count)
+        let slicedBrightPixels = slicedEmission.count { $0 > 0.1 }
+        #expect(slicedBrightPixels > 20, "expected visible emissive interior glow after slicing (got \(slicedBrightPixels) bright pixels)")
+        #expect(slicedMean > uncutMean * 1.15,
+                "expected slicing Obsidian Geode to expose more emissive interior light (sliced mean \(slicedMean) vs uncut \(uncutMean))")
     }
 }

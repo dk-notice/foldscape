@@ -178,8 +178,8 @@ struct MutationTests {
         let undo = UndoManager.groupedByHand()
         state.undoManager = undo
         state.load(base, from: nil, actionName: "Load Preset", countsAsSaved: true)
-        state.resolveShapeMutation = { scene, strength, seed in
-            await renderer.safeShapeMutation(of: scene, strength: strength, seed: seed)
+        state.resolveMutation = { scope, scene, strength, seed in
+            await renderer.safeMutation(scope: scope, of: scene, strength: strength, seed: seed)
         }
 
         state.mutate(.shape, strength: .wild, seed: collidingSeed)
@@ -263,9 +263,9 @@ struct MutationTests {
 
         // Starting a slider drag while `mutate(.shape)` is awaiting cancels the probe.
         let beforeScale = state.scene.fractal.scale
-        state.resolveShapeMutation = { scene, strength, seed in
+        state.resolveMutation = { scope, scene, strength, seed in
             await Task.yield()
-            return Mutation.apply(.shape, strength: strength, to: scene, seed: seed)
+            return Mutation.apply(scope, strength: strength, to: scene, seed: seed)
         }
         state.mutate(.shape, strength: .wild, seed: 99)
         state.beginEditDrag()

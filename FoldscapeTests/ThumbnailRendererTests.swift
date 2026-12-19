@@ -89,15 +89,38 @@ struct ThumbnailRendererTests {
     @Test func yieldsWhileViewportIsBusyAndResumesOnceIdle() async throws {
         var busy = true
         var yieldChecks = 0
+        var secondYieldContinuation: CheckedContinuation<Bool, Never>?
+        var timeout: DispatchWorkItem?
+        func resumeWaiter(_ ok: Bool) {
+            guard let continuation = secondYieldContinuation else { return }
+            secondYieldContinuation = nil
+            timeout?.cancel()
+            timeout = nil
+            continuation.resume(returning: ok)
+        }
         let thumbs = ThumbnailRenderer(renderer: ReferenceImageTests.renderer, shouldYield: {
             yieldChecks += 1
+            if yieldChecks >= 2 { resumeWaiter(true) }
             return busy
         })
         let scene = SceneModel()
 
-        let task = Task { await thumbs.render(scene: scene) }
-        try await Task.sleep(for: .milliseconds(80))
-        #expect(yieldChecks > 0, "ThumbnailRenderer should poll shouldYield while busy")
+        let task = Task {
+            defer { resumeWaiter(false) }
+            return await thumbs.render(scene: scene)
+        }
+        let sawMultiplePolls = await withCheckedContinuation { continuation in
+            if yieldChecks >= 2 {
+                continuation.resume(returning: true)
+            } else {
+                secondYieldContinuation = continuation
+                let work = DispatchWorkItem { resumeWaiter(false) }
+                timeout = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(30), execute: work)
+            }
+        }
+        #expect(sawMultiplePolls, "timed out or exited before ThumbnailRenderer polled shouldYield twice")
+        #expect(yieldChecks >= 2, "ThumbnailRenderer should keep polling shouldYield while busy")
         #expect(thumbs.cachedCount == 0, "Thumbnail must stay yielded while viewport is busy")
 
         busy = false

@@ -303,7 +303,8 @@ final class Renderer {
     /// for the GPU. The furnace tests read it directly; `renderOffscreen` presents it.
     /// The same scene and sample count always give the same values.
     func renderAccumulation(width: Int, height: Int, samples: Int,
-                            scene: SceneModel, debugView: DebugView, detailHeight: Float = 0) -> MTLTexture {
+                            scene: SceneModel, debugView: DebugView, detailHeight: Float = 0,
+                            warmSiblings: Bool = true) -> MTLTexture {
         let samples = max(samples, 1)  // zero would return a texture nothing ever wrote
         let accumulation = makeAccumulation(width: width, height: height, storageMode: .shared)
         // A few samples per command buffer, so no single GPU job runs long enough to trip
@@ -316,7 +317,8 @@ final class Renderer {
             }
             for index in first..<min(first + samplesPerBuffer, samples) {
                 encodeSample(into: accumulation, sampleIndex: index, on: commandBuffer,
-                             scene: scene, debugView: debugView, detailHeight: detailHeight)
+                             scene: scene, debugView: debugView, detailHeight: detailHeight,
+                             warmSiblings: warmSiblings)
             }
             commandBuffer.commit()
             lastBuffer = commandBuffer
@@ -330,10 +332,12 @@ final class Renderer {
     /// GPU to finish. The result is in `pixelFormat` (8-bit BGRA, sRGB-encoded) and readable
     /// by the CPU. The same scene and sample count always give the same image.
     func renderOffscreen(width: Int, height: Int, samples: Int = 1,
-                         scene: SceneModel, debugView: DebugView, detailHeight: Float = 0) -> MTLTexture {
+                         scene: SceneModel, debugView: DebugView, detailHeight: Float = 0,
+                         warmSiblings: Bool = true) -> MTLTexture {
         let samples = max(samples, 1)
         let accumulation = renderAccumulation(width: width, height: height, samples: samples,
-                                              scene: scene, debugView: debugView, detailHeight: detailHeight)
+                                              scene: scene, debugView: debugView, detailHeight: detailHeight,
+                                              warmSiblings: warmSiblings)
         // Shared: Apple Silicon shares memory, so the CPU can read it back.
         guard let output = device.makeTexture2D(Self.pixelFormat, width: width, height: height,
                                                 usage: [.shaderWrite], storageMode: .shared),

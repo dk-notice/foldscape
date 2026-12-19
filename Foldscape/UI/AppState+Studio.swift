@@ -22,21 +22,12 @@ extension AppState {
         let strength = strength ?? mutationStrength
         let nextSeed = seed ?? nextStudioSeed()
         let base = scene
-        let resolver: (() async -> SceneModel?)? = {
-            if scope == .shape, let resolveShapeMutation {
-                return { await resolveShapeMutation(base, strength, nextSeed) }
-            }
-            if let resolveMutation {
-                return { await resolveMutation(scope, base, strength, nextSeed) }
-            }
-            return nil
-        }()
-        if let resolver {
+        if let resolveMutation {
             cancelShapeMutation()
             let baseTime = currentTime
             let baseFile = fileURL
             shapeMutationTask = Task {
-                let safe = await resolver()
+                let safe = await resolveMutation(scope, base, strength, nextSeed)
                 guard !Task.isCancelled else { return }
                 guard !isPlaying, !isEditingDrag, fileURL == baseFile,
                       Timeline.isSameMoment(currentTime, baseTime) else { return }

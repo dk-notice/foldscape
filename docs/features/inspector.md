@@ -88,7 +88,7 @@ All in `Foldscape/UI/`:
   `toggleRow` and `drag`, and the timeline marks it passes to the rows.
 - `SettingMark.swift`: `.marked(…)`, a row's tint and red dot (step 38c). Every row that shows a
   saved value is tagged with its `SettingName` path (`InspectorMarkTests`).
-- `Inspector+Camera.swift`, `Inspector+Fractal.swift`, `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`, `Inspector+FoldPlanes.swift`,
+- `Inspector+Camera.swift`, `Inspector+Fractal.swift`, `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`, `Inspector+Slice4D.swift`, `Inspector+FoldPlanes.swift`,
   `Inspector+Transforms.swift`, `Inspector+Colour.swift`, `Inspector+Finish.swift`, `Inspector+Lights.swift`,
   `Inspector+Sky.swift`, `Inspector+Fog.swift`, `Inspector+Ground.swift`, `Inspector+Lens.swift`,
   `Inspector+Post.swift`, `Inspector+Glow.swift`: the other sections.

@@ -92,7 +92,8 @@ in the setting's range. The rules:
   rounded.
 - **Angles** that are orientations (rotations, the sun's azimuth, the camera's yaw) go the short way
   round, so 170° to −170° passes 180°. The rotation step is a rate (degrees per iteration), so it
-  blends straight.
+  blends straight. The 4D Slice angles (**Unfold**, **Slice XW/YW/ZW**) also blend straight so
+  keying 0° to 360° on the timeline sweeps one complete seamless loop instead of standing still.
 - **Five sizes and distances on a log scale**, so ½ to 2 passes 1 halfway: the camera's distance,
   the placement's size, the fog's distance, the glow's size, the ground's ripple size. Other sizes (base shape, light, ground
   radius, halo) blend straight.
@@ -122,6 +123,10 @@ in the setting's range. The rules:
   two ends' bounding ball to the active end's offset. **Slice ↔ Sphere** retracts the first cutout
   smoothly to the intact shape at 50 %, then opens the second from 50 % to 100 %. Every case is
   symmetric under Swap A and B.
+- **4D Slice:** both ends on blend every field straight (so 0° → 360° loops seamlessly); both ends
+  off keep 4D off while blending stored values so Keep Mix preserves them. **3D ↔ 4D** (one end off,
+  one on) stays enabled strictly between the ends and blends the active end's parameters smoothly
+  from 0 at the 3D end. Every case is exact at the ends and symmetric under Swap A and B.
 - **Coloring:** Planes ↔ Gradient crossfades (the shader mixes the two finished colors, so a
   part-way Keep Mix shows "Mixed"). Gradient colors and per-color emissions blend one by one; with
   different counts the shorter ramp is resampled at the longer one's steps, so no color or glow
@@ -189,8 +194,8 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
   weight changed.
 - `UndoTests`: one Mix drag is one undo step; Keep Mix and Swap keep the picture; a preset keeps B,
   a file replaces it. `UnsavedChangesTests`: a mixer change counts as unsaved.
-- `EverySettingTests`: between two scenes that differ in every setting but six (switches and kinds
-  that must match for their neighbours to blend), no setting is still at A's value both a quarter
+- `EverySettingTests`: between two scenes that differ in every setting except the switches and kinds
+  that must match for their neighbours to blend, no setting is still at A's value both a quarter
   and three quarters of the way through a timeline blend, nor through the mixer if B carries its
   part (except fold passes and the gradient's count, which take the larger end); the mixer
   changes nothing else; at 100 % the carried parts are exactly B's;

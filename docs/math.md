@@ -133,6 +133,28 @@ Because both cut functions are exact signed distances (`|∇cut| = 1`), `max(d, 
 lower bound on the true distance to the cut solid (`SafeDistanceTests.randomCutoutsNeverOvershoot`)
 and never enlarges the bounding ball (`BoundingBallTests.cutoutsStayInsideTheBoundingBall`).
 
+**4D KIFS slice** (step 55). When `slice4D.isEnabled` is on (`iterate4D()` in `DistanceEstimate.h`),
+a 3D sample point **p** enters the 4D fractal through an orthogonal 4×4 slice rotation
+`R₄ = R_zw · R_yw · R_xw` at signed offset `w₀ = sliceW`:
+
+    p₄ = R₄ · (pₓ, p_y, p_z, w₀)
+
+In each iteration, after the 3D pre-transform and 3D mirror planes sort `p.xyz` into the symmetry
+wedge, **Unfold** rotates `(p·u, w)` in the 2D plane spanned by `(u, 0)` and `(0, 1)` where
+`u = normalize(c)` (falling back to `(0, 0, 1)` near the origin), then re-folds `p.xyz` through the
+3D planes. Two 4D mirror hyperplanes follow: `w ≥ 0` (normal `(0, 0, 0, 1)`) and
+`(p·u − w)/√2 ≥ 0` (unit normal `(u, −1)/√2`, re-folding `p.xyz` when triggered); when Smoothness
+`k > 0`, both use the same strictly contractive C² cubic fillet. Box fold (`clamp(p₄, −L, L)·2 − p₄`),
+sphere fold (`r² = |p₄|²`), and scaling `p₄ ← s·p₄ − (s − 1)·(c, c_w)` all run in 4D. After the last
+iteration, `extrude4D()` extrudes the 3D base-shape distance `d₃` along `[−a, a]` in `w`:
+
+    q = (d₃, |w| − a),   d₄ = |max(q, 0)| + min(max(qₓ, q_y), 0)
+
+For a box of half-side `a`, `d₄` is the exact 4D hypercube SDF; for any unit-gradient `d₃`,
+`|∇d₄| ≤ 1` everywhere. Because every 4D rotation and mirror is an exact 4D isometry and moving
+along a 3D ray changes `p₄` at unit speed, the 3D distance to the sliced surface is always at least
+the 4D distance estimate (`SafeDistanceTests.random4DSlicesNeverOvershoot`).
+
 ## Base shapes
 
 After the last iteration p is measured against the base shape (`baseShapeDistance()`); a is the size,
@@ -160,9 +182,9 @@ the same reason. Example: a cylinder of radius 1.4, thickness 0.14 with a cut of
 
 The marcher only looks inside a ball of radius R around the shape's middle: the origin in the fractal's own space (Placement moves the ball and scales it by its size). Rotations and origin folds keep |p|; a fold plane at negative offset d < 0 can pull a point closer to the origin by at most 2|d| per fold pass (a positive offset only ever pushes points outward);
 the shifts in one iteration move it by at most T = |t₁| + |t_m| (Fold twice only) + |t₂| + 2√3·L (Box
-fold only: it pulls each coordinate in by at most 2L) + (passes × (∑ 2·max(0, −dⱼ) + planes × k/3 when Smoothness k > 0), doubled with Fold twice); the sphere fold only ever pushes points outward, so
+fold only in 3D, or 4·L in 4D: it pulls each coordinate in by at most 2L) + (passes × (∑ 2·max(0, −dⱼ) + planes × k/3 when Smoothness k > 0), multiplied by the worst-case fold calls per iteration: 1 or 2 in 3D, 3 or 4 in 4D, plus 2k/3 for the two 4D mirrors when Smoothness k > 0); the sphere fold only ever pushes points outward, so
 it adds nothing; scaling gives
-|s·q − (s−1)c| ≥ s|q| − (s−1)|c|. So one iteration takes radius r to at least s(r − T) − (s−1)|c|.
+|s·q − (s−1)c| ≥ s|q| − (s−1)|c| (using `|(c, c_w)|` and 4D base-shape reach `√(ρ₃² + (1.04·a)²)` in 4D, where `|p₄(0)| = √(|p|² + w₀²) ≥ |p|` guarantees the 3D ball contains every 3D slice). So one iteration takes radius r to at least s(r − T) − (s−1)|c|.
 
 - **s ≥ 1.1:** that exceeds r whenever r > |c| + T·s/(s−1), so `R = max(ρ, 1.03·(|c| + T·s/(s−1)))`.
   The default shape: 1.03 · √3 ≈ 1.78; the reference shape: exactly 1.8. Unchanged since step 4, so

@@ -207,7 +207,10 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 - On screen: each step was tried in the app; the Symmetry menu with full-screen computer use (it is a
   pop-up, which background control can't open). Checked by hand (`v2.0`, 2026-12-16): per-plane fold
   offsets (negative cratered expansion, positive inward carving, Custom label and Reset) and the
-  Base Shape pop-up menu (Box, Bevelled box, Cylinder, Ring, Slab).
+  Base Shape pop-up menu (Box, Bevelled box, Cylinder, Ring, Slab). Checked by hand (step 54,
+  2026-12-18): Shape → Cutout (`Off | Slice | Sphere`), Offset / Azimuth / Elevation / Radius /
+  Center controls, Face Camera / Flip / Scoop Front / Center actions, and smooth Mixer/Timeline
+  cutout transitions.
 
 ## Not checked
 

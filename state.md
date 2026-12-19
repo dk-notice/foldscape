@@ -51,7 +51,8 @@ Keeping it short without losing anything:
   - **`v2.2` creative arc:** Step 55 (**4D KIFS slice animations**).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` holds Step 54's live-window Cutout check plus the optional low-disk-space video export check.
+- **Hand checks waiting:** `docs/hand-checks.md` holds only the optional low-disk-space video export
+  check.
 
 ## Where things are
 

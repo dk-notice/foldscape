@@ -84,11 +84,12 @@ static inline float baseShapeReach(constant BaseShapeUniforms& shape)
 // Keep `Fractal.estimatedBoundingRadius` in `Model/Fractal.swift` in step if this bound changes.
 static inline float boundingRadius(constant FractalUniforms& fractal)
 {
-    const bool is4D = hasSlice4D && fractal.sliceParams4D.w != 0.0;
+    const float w4D = hasSlice4D ? clamp(fractal.sliceParams4D.w, 0.0, 1.0) : 0.0;
+    const bool is4D = w4D > 0.0;
     const float s = fractal.scale;
     float reach = extendedStack ? baseShapeReach(fractal.shape) : 1.8 * fractal.shape.size;
     if (is4D) {
-        const float wReach = 1.04 * fractal.shape.size;
+        const float wReach = 1.04 * fractal.shape.size * w4D;
         reach = sqrt(reach * reach + wReach * wReach);
     }
     // A morph's solid lies inside the two shapes together: where both distances are positive,
@@ -96,7 +97,7 @@ static inline float boundingRadius(constant FractalUniforms& fractal)
     if (extendedStack && fractal.morphAmount > 0.0) {
         float morphReach = baseShapeReach(fractal.morphShape);
         if (is4D) {
-            const float wMorph = 1.04 * fractal.morphShape.size;
+            const float wMorph = 1.04 * fractal.morphShape.size * w4D;
             morphReach = sqrt(morphReach * morphReach + wMorph * wMorph);
         }
         reach = max(reach, morphReach);
@@ -117,12 +118,13 @@ static inline float boundingRadius(constant FractalUniforms& fractal)
     if (foldShift > 0.0) {
         const float passes = foldsRepeat ? float(fractal.foldPasses) : 1.0;
         const bool twice = extendedStack && fractal.foldsTwice != 0;
-        const float foldCalls = is4D ? (twice ? 4.0 : 3.0) : (twice ? 2.0 : 1.0);
+        const float foldCalls = (twice ? 2.0 : 1.0) + 2.0 * w4D;
         shift += foldShift * passes * foldCalls;
     }
     if (is4D && smoothFolds && fractal.foldSmoothness > 0.0) {
-        // The two 4D mirrors (w >= 0 and p·u >= w) each add at most k/3 when smooth folding is on.
-        shift += 2.0 * (fractal.foldSmoothness * (1.0 / 3.0));
+        // The two 4D mirrors (w >= 0 and p·u >= w) each add at most k/3 when smooth folding is on,
+        // scaled by w4D during a 3D ↔ 4D crossfade.
+        shift += 2.0 * w4D * (fractal.foldSmoothness * (1.0 / 3.0));
     }
     // The box fold pulls each coordinate in by at most twice the limit (boxFold() below), so it
     // counts as a shift of up to 2√3 × limit in 3D (4 × limit in 4D). The sphere fold only ever
@@ -435,6 +437,8 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
     const float centreW = fractal.foldAxis4D.w;
     const float cosA = fractal.sliceParams4D.y;
     const float sinA = fractal.sliceParams4D.z;
+    const float w4D = clamp(fractal.sliceParams4D.w, 0.0, 1.0);
+    const bool isBlending = (w4D < 1.0);
     const bool hasFoldRot = (sinA != 0.0 || cosA != 1.0);
 
     float stretch = 1.0;
@@ -448,6 +452,8 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
     for (uint i = 0; i < iterations; i++) {
         p = fractal.preRotations[extendedStack ? i : 0] * p + fractal.preShift;
         foldThroughPlanes(p, fractal, weight, history);
+        const float3 pAfterFirstFold = p;
+        const float extraWeight = isBlending ? (weight * w4D) : weight;
         if (hasFoldRot) {
             const float pu = dot(p, u);
             const float puRot = pu * cosA - w * sinA;
@@ -456,7 +462,7 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
             w = wRot;
         }
         // Unconditional so smooth folds (which aren't idempotent) never jump at foldAngle = 0°/360°.
-        foldThroughPlanes(p, fractal, weight, history);
+        foldThroughPlanes(p, fractal, extraWeight, history);
         if (smoothFolds && fractal.foldSmoothness > 0.0) {
             const float smoothness = fractal.foldSmoothness;
             if (w < smoothness) {
@@ -479,7 +485,15 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
             }
         }
         // Unconditional so smooth folds never jump across d4 = smoothness (nor under-passed hard folds across diff = 0).
-        foldThroughPlanes(p, fractal, weight, history);
+        foldThroughPlanes(p, fractal, extraWeight, history);
+        // During a 3D ↔ 4D crossfade (0 < w4D < 1), convex-blend (p, w) between the 3D folded point
+        // (pAfterFirstFold, 0) and the 4D folded point (p, w). Both maps are 1-Lipschitz in 4D, so
+        // their convex combination stays 1-Lipschitz and converges smoothly to 3D iterate() as w4D → 0
+        // even for under-passed folds, outside-wedge centres, and smooth folding.
+        if (isBlending) {
+            p = mix(pAfterFirstFold, p, w4D);
+            w *= w4D;
+        }
         if (trackCrease) {
             for (uint j = 0; j < foldPlaneCount; j++) {
                 const float4 plane = fractal.planes[j];
@@ -559,7 +573,7 @@ static inline float applyCutout(float3 p, float d, constant FractalUniforms& fra
 static inline float distanceEstimate(float3 p, constant FractalUniforms& fractal)
 {
     FoldHistory unused;
-    float d = (hasSlice4D && fractal.sliceParams4D.w != 0.0)
+    float d = (hasSlice4D && fractal.sliceParams4D.w > 0.0)
         ? iterate4D<false>(p, fractal, 1.0, unused)
         : iterate<false>(p, fractal, 1.0, unused);
     if (hasCutout && fractal.cutoutKind != CutoutOff) {
@@ -583,22 +597,9 @@ struct ColourSources {
 
 static_assert(MaxFoldPlanes <= MaxPaletteColours, "one palette colour per fold plane");
 
-// The palette weight goes all to the plane that mirrored the point most (by weighted count) when
-// `foldBlend == 0`, so each surface patch takes one plane's colour and the patches have crisp
-// edges. Above 0, competing planes near the winner blend smoothly without weak planes muddying
-// the colour.
-static inline ColourSources colourSources(float3 p, constant FractalUniforms& fractal,
-                                          float falloff, float foldBlend = 0.0, bool trackCrease = true)
+static inline ColourSources colourSourcesFromHistory(thread const FoldHistory& history,
+                                                     float foldBlend, bool trackCrease)
 {
-    FoldHistory history;
-    if (hasSlice4D && fractal.sliceParams4D.w != 0.0) {
-        if (trackCrease) iterate4D<true>(p, fractal, falloff, history);
-        else iterate4D<false>(p, fractal, falloff, history);
-    } else {
-        if (trackCrease) iterate<true>(p, fractal, falloff, history);
-        else iterate<false>(p, fractal, falloff, history);
-    }
-
     ColourSources sources;
     sources.trap = saturate(log(1.0 + history.trap) * 0.11);  // the reference's log scale
     sources.orbit = history.orbit;
@@ -631,6 +632,24 @@ static inline ColourSources colourSources(float3 p, constant FractalUniforms& fr
         }
     }
     return sources;
+}
+
+// The palette weight goes all to the plane that mirrored the point most (by weighted count) when
+// `foldBlend == 0`, so each surface patch takes one plane's colour and the patches have crisp
+// edges. Above 0, competing planes near the winner blend smoothly without weak planes muddying
+// the colour.
+static inline ColourSources colourSources(float3 p, constant FractalUniforms& fractal,
+                                          float falloff, float foldBlend = 0.0, bool trackCrease = true)
+{
+    FoldHistory history;
+    if (hasSlice4D && fractal.sliceParams4D.w > 0.0) {
+        if (trackCrease) iterate4D<true>(p, fractal, falloff, history);
+        else iterate4D<false>(p, fractal, falloff, history);
+    } else {
+        if (trackCrease) iterate<true>(p, fractal, falloff, history);
+        else iterate<false>(p, fractal, falloff, history);
+    }
+    return colourSourcesFromHistory(history, foldBlend, trackCrease);
 }
 
 #endif

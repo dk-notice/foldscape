@@ -33,7 +33,7 @@ struct EverySettingTests {
         scene.fractal.foldSmoothness = 0.15
         scene.fractal.cutout = Cutout(kind: .slice, azimuth: 35, elevation: -20, offset: 0.4,
                                       center: [0.3, -0.4, 0.5], radius: 0.8)
-        scene.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 45, sliceW: 0.3, centreW: 0.85,
+        scene.fractal.slice4D = Slice4D(isEnabled: true, blendAmount: 0.4, foldAngle: 45, sliceW: 0.3, centreW: 0.85,
                                         xw: 25, yw: -40, zw: 75)
         scene.lighting.sunFollowsCamera = true
         scene.lighting.lights = [
@@ -78,7 +78,7 @@ struct EverySettingTests {
         var scene = SceneModel()
         scene.fractal.cutout = Cutout(kind: .slice, azimuth: -70, elevation: 15, offset: -0.25,
                                       center: [-0.2, 0.6, -0.3], radius: 1.4)
-        scene.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 135, sliceW: -0.25, centreW: 1.25,
+        scene.fractal.slice4D = Slice4D(isEnabled: true, blendAmount: 0.7, foldAngle: 135, sliceW: -0.25, centreW: 1.25,
                                         xw: 110, yw: 55, zw: -30)
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: -60, elevation: 40, size: 1, brightness: 1.5, colour: [0.9, 1, 0.7],

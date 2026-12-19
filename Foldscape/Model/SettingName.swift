@@ -86,6 +86,7 @@ nonisolated struct SettingName: Sendable {
         SettingName("fractal.cutout.radius", "Cutout radius"),
         SettingName("fractal.cutout.center", "Cutout center", .xyz()),
         SettingName("fractal.slice4D.isEnabled", "4D slice", .onOff),
+        SettingName("fractal.slice4D.blendAmount", "4D slice mix", percent),
         SettingName("fractal.slice4D.foldAngle", "4D unfold", degrees),
         SettingName("fractal.slice4D.sliceW", "Slice W"),
         SettingName("fractal.slice4D.centreW", "Center w"),

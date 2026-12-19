@@ -9,9 +9,18 @@ extension Inspector {
         return InspectorSection(title: "4D Slice", isExpanded: $showsSlice4D, reset: {
             resetFractal(.slice4D, actionName: "Reset 4D Slice")
         }, marks: ["fractal.slice4D"]) {
+            if let amount = slice.blendAmount {
+                // Left by Keep Mix part-way through a 3D ↔ 4D crossfade; toggling Enable 4D slice
+                // (or Reset) finishes the mix.
+                note("Mixing \(Int((amount * 100).rounded())) % towards 4D")
+                    .marked("fractal.slice4D.blendAmount")
+            }
             toggleRow("Enable 4D slice", isOn: slice.isEnabled,
                       help: "Extends the fractal into a fourth dimension and shows a 3D slice through it, so animating one angle unfolds the shape inside-out.") { on in
-                state.set(\.fractal.slice4D.isEnabled, to: on,
+                var updated = state.scene.fractal.slice4D
+                updated.isEnabled = on
+                updated.blendAmount = nil
+                state.set(\.fractal.slice4D, to: updated,
                           actionName: on ? "Enable 4D Slice" : "Disable 4D Slice")
             }
             .marked("fractal.slice4D.isEnabled")

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (2026-12-19 fresh-eyes review Batch 1 fixed, items 1–8 + lower-priority items logged; next: review Batches 2–4, Steps 53–55 batch-end checks, then Batch A Step 56)
+Updated: 2026-12-19 (2026-12-19 fresh-eyes review Batches 1–2 fixed, items 1–14 + lower-priority items logged; next: review Batches 3–4, Steps 53–55 batch-end checks, then Batch A Step 56)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -35,13 +35,14 @@ The `v2.2` batch (earlier batches: `docs/finished.md`; the last release is `v2.1
   batch-end checks (no public `v2.2` release), then Batch A (Step 56: Viewport navigation, timeline
   camera path & camera slots), Batch B (3D color, materials & look), and Batch C (Tactile instrument
   UI & play).
-- **Fresh-eyes review of `e654637..81c8533`** (Claude, read-only, 2026-12-19): Batch 1 (items 1–8: preset overwrite guard, camera fallback undo/redo, New Scene keeping session pins while collapsing the strip [recommended, owner OK'd, 2026-12-19], strict brightness floor, nil-probe rejection & empty failed variation tiles, Mutate failure beep, stale viewport capture guard, control `.foldscape`/`.png` extension checks) fixed, and the 11 lower-priority items logged in `docs/bugs.md` and `docs/tweaks.md`. Batches 2–4 remain.
+- **Fresh-eyes review of `e654637..81c8533`** (Claude, read-only, 2026-12-19): Batch 1 (items 1–8) and Batch 2 (items 9–14: Forms drag-freeze & debounced thumbnail retention, sibling shader warming after thumbnail pre-cache, `--control` `UserDefaults`/Open Recent isolation, widened mutation clamp bands, scaled distant-shape mutation hit floor, and inside-iteration 1-Lipschitz 3D↔4D crossfade [owner, 2026-12-19]) fixed, and the 11 lower-priority items logged in `docs/bugs.md` and `docs/tweaks.md`. Batches 3–4 remain.
 - **Steps end with `python3 scripts/land.py`** since the template update of 2026-12-19
   (`/next-step`, step 5).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
 - **Hand checks waiting:** `docs/hand-checks.md` holds the Batch 1 duplicate-preset alert and
-  empty-variation/beep checks, plus the optional low-disk-space video export check.
+  empty-variation/beep checks, the Batch 2 Forms-drag/Iterations-scrub check, plus the optional
+  low-disk-space video export check.
 
 ## Where things are
 

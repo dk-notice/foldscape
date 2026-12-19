@@ -61,13 +61,16 @@ struct SafeDistanceTests {
         var slice4DCutout = Fractal()
         slice4DCutout.slice4D = Slice4D(isEnabled: true, foldAngle: 240)
         slice4DCutout.cutout.kind = .slice
+        var slice4DCrossfade = Fractal()
+        slice4DCrossfade.foldSmoothness = 0.25
+        slice4DCrossfade.slice4D = Slice4D(isEnabled: true, blendAmount: 0.5, foldAngle: 90, sliceW: 0.2, centreW: 0.6, xw: 30)
         return [("default", Fractal()), ("box", box), ("sphere", sphere), ("both", both),
                 ("mandelbox-like", mandelbox), ("tight", tight),
                 ("positive offsets", positiveOffsets), ("negative offsets", negativeOffsets), ("mixed offsets", mixedOffsets),
                 ("smooth", smooth), ("smooth + offsets", smoothOffsets),
                 ("slice", sliced), ("sphere cutout", scooped), ("slice + smooth", slicedSmooth),
                 ("4D unfold", slice4DUnfold), ("4D tilt", slice4DTilt),
-                ("4D smooth", slice4DSmooth), ("4D cutout", slice4DCutout)]
+                ("4D smooth", slice4DSmooth), ("4D cutout", slice4DCutout), ("4D crossfade", slice4DCrossfade)]
     }
 
     /// Shifted fold planes are still exact mirrors, so without a sphere fold random offsets never overshoot.

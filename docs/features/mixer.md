@@ -125,8 +125,12 @@ in the setting's range. The rules:
   symmetric under Swap A and B.
 - **4D Slice:** both ends on blend every field straight (so 0° → 360° loops seamlessly); both ends
   off keep 4D off while blending stored values so Keep Mix preserves them. **3D ↔ 4D** (one end off,
-  one on) stays enabled strictly between the ends and blends the active end's parameters smoothly
-  from 0 at the 3D end. Every case is exact at the ends and symmetric under Swap A and B.
+  one on, or a part-way Keep Mix) stays enabled strictly between the ends, blends the active end's
+  parameters from 0 at the 3D end, and sets `blendAmount` to the 4D share so the shader
+  convex-blends each iteration's folded point between 3D and 4D with zero jump at either end (even
+  for under-passed folds, outside-wedge centers, and smooth folding). Keep Mix part-way shows
+  "Mixing N % towards 4D" in the 4D Slice section; toggling **Enable 4D slice** or Reset ends it.
+  Every case is exact at the ends and symmetric under Swap A and B.
 - **Coloring:** Planes ↔ Gradient crossfades (the shader mixes the two finished colors, so a
   part-way Keep Mix shows "Mixed"). Gradient colors and per-color emissions blend one by one; with
   different counts the shorter ramp is resampled at the longer one's steps, so no color or glow

@@ -184,10 +184,12 @@ nonisolated extension Fractal {
             case .slab: return 1.04 * (2 * a * a + h * h).squareRoot()
             }
         }
+        let w4D = slice4D.effectiveBlend
+        let is4D = w4D > 0
         func reachOf(_ s: BaseShape) -> Double {
             let r3 = baseReach(s)
-            guard slice4D.isEnabled else { return r3 }
-            let w = 1.04 * s.size
+            guard is4D else { return r3 }
+            let w = 1.04 * s.size * w4D
             return (r3 * r3 + w * w).squareRoot()
         }
         var reach = reachOf(shape)
@@ -205,16 +207,16 @@ nonisolated extension Fractal {
         }
         if foldShift > 0 {
             let passes = Double(max(foldPasses, 1))
-            let foldCalls: Double = slice4D.isEnabled ? (foldsTwice ? 4 : 3) : (foldsTwice ? 2 : 1)
+            let foldCalls: Double = (foldsTwice ? 2 : 1) + 2 * w4D
             shift += foldShift * passes * foldCalls
         }
-        if slice4D.isEnabled, foldSmoothness > 0 {
-            shift += 2 * (foldSmoothness / 3)
+        if is4D, foldSmoothness > 0 {
+            shift += 2 * w4D * (foldSmoothness / 3)
         }
         if boxFold {
-            shift += (slice4D.isEnabled ? 4.0 : 2 * 3.0.squareRoot()) * boxFoldLimit
+            shift += (is4D ? 4.0 : 2 * 3.0.squareRoot()) * boxFoldLimit
         }
-        let c = slice4D.isEnabled
+        let c = is4D
             ? simd_length(SIMD4(centre.x, centre.y, centre.z, slice4D.centreW))
             : simd_length(centre)
         let s = max(scale, 1)

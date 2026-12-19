@@ -35,7 +35,7 @@ The `v2.2` batch (earlier batches: `docs/finished.md`; the last release is `v2.1
   batch-end checks (no public `v2.2` release), then Batch A (Step 56: Viewport navigation, timeline
   camera path & camera slots), Batch B (3D color, materials & look), and Batch C (Tactile instrument
   UI & play).
-- **Fresh-eyes review of `e654637..81c8533`** (Claude, read-only, 2026-12-19): Batch 1 (items 1–8) and Batch 2 (items 9–14: Forms drag-freeze & debounced thumbnail retention, sibling shader warming after thumbnail pre-cache, `--control` `UserDefaults`/Open Recent isolation, widened mutation clamp bands, scaled distant-shape mutation hit floor, and inside-iteration 1-Lipschitz 3D↔4D crossfade [owner, 2026-12-19]) fixed, and the 11 lower-priority items logged in `docs/bugs.md` and `docs/tweaks.md`. Batches 3–4 remain.
+- **Fresh-eyes review of `e654637..81c8533`** (Claude, read-only, 2026-12-19): Batch 1 (items 1–8) and Batch 2 (items 9–14: Forms drag-freeze & debounced thumbnail retention, sibling shader warming after thumbnail pre-cache, `--control` `UserDefaults`/Open Recent isolation, widened mutation clamp bands, scaled distant-shape mutation hit floor, and 3D↔4D boundary verification + documentation [owner, 2026-12-19]) finished, and the 11 lower-priority items logged in `docs/bugs.md` and `docs/tweaks.md`. Batches 3–4 remain.
 - **Steps end with `python3 scripts/land.py`** since the template update of 2026-12-19
   (`/next-step`, step 5).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc

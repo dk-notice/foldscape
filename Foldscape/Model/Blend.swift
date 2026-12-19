@@ -371,23 +371,22 @@ nonisolated extension Cutout {
 }
 
 nonisolated extension Slice4D {
-    /// Blends two 4D slices symmetrically under Swap A and B (step 55; 3D↔4D crossfade added
-    /// 2026-12-19):
+    /// Blends two 4D slices symmetrically under Swap A and B (step 55):
     /// - Angles (`foldAngle`, `xw`, `yw`, `zw`) blend straight rather than short-way wrapped, so
     ///   keying 0° → 360° on the timeline runs one complete seamless loop (matching `gradientOffset`).
-    /// - When one end is 3D (`effectiveBlend == 0`) and the other is 4D (or mid-crossfade), stays
-    ///   enabled in between, blends the 4D parameters from `(0°, 0, 0, 0°)` at the 3D end, and
-    ///   interpolates `blendAmount` so the shader crossfades the 3D and 4D distance fields and
-    ///   color sources smoothly with zero jump at either end.
+    /// - When one end is 3D (`isEnabled == false`) and the other is 4D, stays enabled in between
+    ///   and blends the active end's parameters from `(0°, 0, 0, 0°)` at the 3D end. That transition
+    ///   is seamless on sharp-fold scenes whose `foldPasses` cover the symmetry and whose `centre`
+    ///   lies inside the folded wedge (including the default scene); scenes with under-passed folds,
+    ///   an outside-wedge `centre`, or `foldSmoothness > 0` step at the 3D boundary because `iterate4D`
+    ///   applies extra 4D folds (documented in `docs/features/shape.md`, Known limits).
     /// - When both are off, stays off and blends stored values so Keep Mix preserves them.
     static func blend(_ a: Slice4D, _ b: Slice4D, _ t: Double) -> Slice4D {
         if t <= 0 { return a }
         if t >= 1 { return b }
-        let w = Blend.value(a.effectiveBlend, b.effectiveBlend, t)
         var mix = a
-        let uses4D = w > 0
-        mix.isEnabled = uses4D
-        mix.blendAmount = (uses4D && w < 1) ? w : nil
+        mix.isEnabled = a.isEnabled || b.isEnabled
+        let uses4D = mix.isEnabled
         mix.foldAngle = Blend.value(a.isEnabled || !uses4D ? a.foldAngle : 0,
                                     b.isEnabled || !uses4D ? b.foldAngle : 0, t)
         mix.sliceW = Blend.value(a.isEnabled || !uses4D ? a.sliceW : 0,

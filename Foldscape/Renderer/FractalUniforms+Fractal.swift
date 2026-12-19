@@ -53,7 +53,7 @@ extension FractalUniforms {
         let reducedAngle = fractal.slice4D.foldAngle.truncatingRemainder(dividingBy: 360)
         let cosFold: Float = reducedAngle == 0 ? 1 : Float(cos(reducedAngle * .pi / 180))
         let sinFold: Float = reducedAngle == 0 ? 0 : Float(sin(reducedAngle * .pi / 180))
-        sliceParams4D = simd_float4(Float(fractal.slice4D.sliceW), cosFold, sinFold, Float(fractal.slice4D.effectiveBlend))
+        sliceParams4D = simd_float4(Float(fractal.slice4D.sliceW), cosFold, sinFold, fractal.slice4D.isEnabled ? 1 : 0)
     }
 }
 
@@ -113,5 +113,5 @@ nonisolated extension Fractal {
 
     /// Whether 4D KIFS iteration and slicing are on (step 55): pipelines compiled with `iterate4D()`
     /// so 3D scenes don't pay the 5.2–5.6% Megastructure register-pressure cost and stay bit-identical.
-    var usesSlice4D: Bool { slice4D.effectiveBlend > 0 }
+    var usesSlice4D: Bool { slice4D.isEnabled }
 }

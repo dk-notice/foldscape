@@ -606,6 +606,27 @@ struct MutationTests {
                 #expect(abs(s.cutout.center[axis] - sphereScene.fractal.cutout.center[axis]) <= 0.2 * k + 1e-9,
                         "seed \(seed) snapped sphere cutout center[\(axis)] to \(s.cutout.center[axis])")
             }
+
+            // Surface and Light out-of-band values also stay near their starting values under Gentle.
+            var surfaceScene = SceneModel()
+            surfaceScene.material.roughness = 0.02
+            surfaceScene.material.gradientRepeat = 8.5
+            surfaceScene.material.gradientEmissions[0] = 60.0
+            let mat = Mutation.apply(.surface, strength: .gentle, to: surfaceScene, seed: seed).material
+            #expect(abs(mat.roughness - 0.02) <= 0.22 * k + 1e-9, "seed \(seed) snapped roughness to \(mat.roughness)")
+            #expect(mat.gradientRepeat >= 8.5 * exp(-0.45 * k) - 1e-9, "seed \(seed) snapped gradientRepeat to \(mat.gradientRepeat)")
+            #expect(mat.gradientEmissions[0] >= 60.0 * exp(-0.35 * k) - 1e-9, "seed \(seed) snapped emission to \(mat.gradientEmissions[0])")
+
+            var lightScene = SceneModel()
+            lightScene.lighting.sunElevation = 89.0
+            lightScene.lighting.sunSize = 40.0
+            lightScene.lighting.sunBrightness = 16.0
+            lightScene.lighting.skyBrightness = 8.0
+            let lit = Mutation.apply(.light, strength: .gentle, to: lightScene, seed: seed).lighting
+            #expect(abs(lit.sunElevation - 89.0) <= 28.0 * k + 1e-9, "seed \(seed) snapped sunElevation to \(lit.sunElevation)")
+            #expect(lit.sunSize >= 40.0 * exp(-0.65 * k) - 1e-9, "seed \(seed) snapped sunSize to \(lit.sunSize)")
+            #expect(lit.sunBrightness >= 16.0 * exp(-0.4 * k) - 1e-9, "seed \(seed) snapped sunBrightness to \(lit.sunBrightness)")
+            #expect(lit.skyBrightness >= 8.0 * exp(-0.45 * k) - 1e-9, "seed \(seed) snapped skyBrightness to \(lit.skyBrightness)")
         }
     }
 

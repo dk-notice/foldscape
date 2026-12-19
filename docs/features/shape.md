@@ -141,12 +141,7 @@ wedge so presets stay solid across every angle instead of escaping at scales abo
 folds (when on) and scaling about `(centre, centreW)` operate in 4D, and `extrude4D()` extrudes any
 base shape (or morph) along `[-size, +size]` in `w` (a plain Box becomes an exact 4D hypercube).
 Every 4D rotation and reflection preserves Euclidean length, and a 3D slice distance never exceeds
-the 4D distance, so the estimate stays strictly safe (`|∇d| ≤ 1`). During a 3D ↔ 4D crossfade
-(`0 < blendAmount < 1`), `iterate4D()` convex-blends each iteration's folded `(p, w)` between the
-3D fold `(pAfterFirstFold, 0)` and the 4D fold `(p, w)` by `blendAmount` (with `boundingRadius()`
-scaling the extra 4D terms by `blendAmount` too): because the convex combination of two 1-Lipschitz
-maps is still 1-Lipschitz, the estimate never overshoots and converges smoothly to 3D `iterate()`
-as `blendAmount → 0` even for under-passed folds, outside-wedge centers, and smooth folding.
+the 4D distance, so the estimate stays strictly safe (`|∇d| ≤ 1`).
 Post-iteration Cutout still runs on the 3D slice point, so 4D slices can be cut open like geodes too.
 
 **Mixer and timeline.** Both blend the shape setting by setting (fold passes take the larger end's,
@@ -209,6 +204,12 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   0.6 × the estimate, mostly at scales below 1.6; at 2 to 6 iterations down to 0.5 × (one-off, with
   `SafeDistanceTests`' kernel, step 47a). The everyday shapes tried showed none.
 - Picking a symmetry keeps the scale, so the new shape can come out as sparse dust.
+- **3D ↔ 4D blend boundary:** mixing a 3D scene (`slice4D` off) with a 4D scene starts 4D at all
+  zeros (`foldAngle = 0`, `sliceW = 0`, `centreW = 0`, slice tilts `0°`). That matches the 3D
+  shape with no jump on sharp-fold scenes whose `foldPasses` cover the symmetry and whose `centre`
+  lies inside the folded wedge (such as the default scene). Scenes with `foldPasses` below what
+  their planes need, a `centre` outside the folded wedge, or `foldSmoothness > 0` step visibly
+  when leaving the 3D end because `iterate4D()` runs extra 4D folds per iteration.
 
 Not verified:
 
@@ -346,18 +347,16 @@ Not verified:
   gating it behind `FunctionConstantSlice4D` (eighth function constant; launch prewarm stays 126
   plain pipelines, lazy ceiling 8064) restored Megastructure to `6.86 ms/sample` and kept all 79
   existing `docs-pictures.sh` renders byte-identical (one-off, step 55).
-- **3D ↔ 4D crossfades blend inside `iterate4D()` via optional `Slice4D.blendAmount`** (owner,
-  2026-12-19). Testing 3D vs 4D at all zeros showed jumps for under-passed folds (`foldPasses` below
-  what the planes need, since `iterate4D` runs three `foldThroughPlanes` calls per iteration),
-  outside-wedge centers (`dot(p, u) < 0` fires the 4D diagonal mirror at `w = 0`), and smooth
-  folding (non-idempotent smooth folds and smooth 4D mirrors). Blending the final divided SDFs
-  `mix(d3, d4, w)` also failed for smooth folding because interior KIFS distances sit near
-  `−size / scale^n` (`−2.4e−6`) while exterior 4D distances are `~0.5`. Convex-blending `(p, w)`
-  between `(pAfterFirstFold, 0)` and `(p, w)` inside each iteration by `w4D = sliceParams4D.w`
-  (omitted from JSON unless strictly between 0 and 1, with `boundingRadius()` scaling the 4D terms
-  by `w4D`) stays 1-Lipschitz, runs in a single pass, leaves pure 3D (`w4D == 0`) and pure 4D
-  (`w4D == 1`) untouched, and eliminates the jump across all four cases (`Slice4DTests`,
-  `SafeDistanceTests`).
+- **3D ↔ 4D blending stays parameter-based (no extra `blendAmount` or dual-pass SDF crossfade)**
+  (owner, 2026-12-19). Testing 3D vs 4D at all zeros confirmed exact match on the default scene
+  (`Slice4DTests.threeDAndZeroedFourDMatchOnDefaultScene`), and steps for under-passed `foldPasses`,
+  outside-wedge `centre`, and `foldSmoothness > 0`. Two crossfade prototypes were tried and rejected:
+  blending `(p, w)` inside `iterate4D()` shrinks vector norms (`|mix(a, b, w)| < |a|`), violating
+  `boundingRadius()` (a reflection cannot deform continuously into identity while preserving norm),
+  and linearly mixing two-pass distances `mix(d3, d4, w)` broke 4D-end continuity even on the default
+  scene because KIFS interior distances sit around `−10⁻⁶` while exterior distances are `+0.5`,
+  erasing non-overlapping 4D parts until `w = 1`. Leaving `iterate4D()` single-pass and documenting
+  the exact 3D-end boundary keeps the shader, model, and bounding ball clean.
 - **True Mandelbox mode (`+ p₀` per iteration and negative scale, optional 47b) was skipped** after
   a side-by-side render sheet against KIFS with plane offsets and box/sphere folds (owner,
   2026-12-15): true Mandelbox leans cubic/mechanical with floating edge dust and adds a second

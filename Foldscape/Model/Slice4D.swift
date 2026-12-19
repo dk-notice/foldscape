@@ -15,10 +15,6 @@ import simd
 nonisolated struct Slice4D: Codable, Equatable {
     /// Turns 4D KIFS iteration and slicing on. Off leaves the fractal purely 3D.
     var isEnabled = false
-    /// Share of 4D vs 3D strictly during a 3D ↔ 4D crossfade (`0 < blendAmount < 1`), left by
-    /// `Slice4D.blend` or Keep Mix. `nil` means full 4D when `isEnabled` is true (or pure 3D
-    /// when `isEnabled` is false), so ordinary scenes and presets omit it.
-    var blendAmount: Double? = nil
     /// Symmetric 4D fold rotation angle in the `(u, w)` plane (degrees). Animating 0° → 360°
     /// unfolds the fractal continuously inside-out while keeping full 3D Platonic symmetry.
     var foldAngle: Double = 0
@@ -39,13 +35,6 @@ nonisolated struct Slice4D: Codable, Equatable {
     /// Non-negative because the `w >= 0` mirror folds every point into the positive w half-space:
     /// negative values push points outward every iteration and empty the slice.
     static let centreWRange: ClosedRange<Double> = 0...2
-
-    /// Effective 4D crossfade weight in `0...1`: `0` when off, `1` for ordinary 4D scenes, or
-    /// `blendAmount` while crossfading between a 3D end and a 4D end.
-    var effectiveBlend: Double {
-        guard isEnabled else { return 0 }
-        return (blendAmount ?? 1).clamped(to: 0...1)
-    }
 
     /// Unit 3D symmetry axis along `centre` used for the 4D diagonal mirror `(u, -1)/√2` and the
     /// symmetric `(u, w)` unfold plane. Falls back to `+z` when `centre` is near the origin.
@@ -87,7 +76,6 @@ nonisolated extension Slice4D {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = Slice4D()
         isEnabled = try c.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? d.isEnabled
-        blendAmount = try c.decodeIfPresent(Double.self, forKey: .blendAmount)
         foldAngle = try c.decodeIfPresent(Double.self, forKey: .foldAngle) ?? d.foldAngle
         sliceW = try c.decodeIfPresent(Double.self, forKey: .sliceW) ?? d.sliceW
         centreW = try c.decodeIfPresent(Double.self, forKey: .centreW) ?? d.centreW
@@ -104,18 +92,6 @@ nonisolated extension Slice4D {
         copy.xw = xw.isFinite ? xw.clamped(to: Self.angleRange) : 0
         copy.yw = yw.isFinite ? yw.clamped(to: Self.angleRange) : 0
         copy.zw = zw.isFinite ? zw.clamped(to: Self.angleRange) : 0
-        if !copy.isEnabled {
-            copy.blendAmount = nil
-        } else if let amount = blendAmount {
-            if !amount.isFinite || amount >= 1 {
-                copy.blendAmount = nil
-            } else if amount <= 0 {
-                copy.isEnabled = false
-                copy.blendAmount = nil
-            } else {
-                copy.blendAmount = amount
-            }
-        }
         return copy
     }
 }

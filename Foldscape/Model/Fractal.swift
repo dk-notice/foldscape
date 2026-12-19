@@ -60,6 +60,9 @@ nonisolated struct Fractal: Codable, Equatable {
     /// Optional post-iteration Slice or Sphere cavity cutout in fractal space (step 54). Off by
     /// default so uncut shapes stay bit-identical.
     var cutout = Cutout()
+    /// Optional 4D KIFS extension and 3D hyperplane slice (step 55). Off by default so 3D scenes
+    /// stay bit-identical and compile without 4D code.
+    var slice4D = Slice4D()
 
     /// 0 is the bare final shape. Past 20 the detail is far below a pixel at any useful distance.
     static let iterationRange: ClosedRange<Int> = 0...20
@@ -121,6 +124,7 @@ nonisolated extension Fractal {
         sphereOuterRadius = try c.decodeIfPresent(Double.self, forKey: .sphereOuterRadius) ?? d.sphereOuterRadius
         foldSmoothness = try c.decodeIfPresent(Double.self, forKey: .foldSmoothness) ?? d.foldSmoothness
         cutout = try c.decodeIfPresent(Cutout.self, forKey: .cutout) ?? d.cutout
+        slice4D = try c.decodeIfPresent(Slice4D.self, forKey: .slice4D) ?? d.slice4D
     }
 
     private enum LegacyKeys: String, CodingKey {
@@ -152,6 +156,7 @@ nonisolated extension Fractal {
         fractal.sphereInnerRadius = min(sphereInnerRadius.clamped(to: Self.sphereRadiusRange), fractal.sphereOuterRadius)
         fractal.foldSmoothness = foldSmoothness.clamped(to: Self.foldSmoothnessRange)
         fractal.cutout = cutout.clamped()
+        fractal.slice4D = slice4D.clamped()
         // A morph exists only strictly between its ends: at 0 it is just the shape, at 1 the other.
         if let morph = shapeMorph {
             fractal.shapeMorph = nil
@@ -179,9 +184,15 @@ nonisolated extension Fractal {
             case .slab: return 1.04 * (2 * a * a + h * h).squareRoot()
             }
         }
-        var reach = baseReach(shape)
+        func reachOf(_ s: BaseShape) -> Double {
+            let r3 = baseReach(s)
+            guard slice4D.isEnabled else { return r3 }
+            let w = 1.04 * s.size
+            return (r3 * r3 + w * w).squareRoot()
+        }
+        var reach = reachOf(shape)
         if let morph = shapeMorph, morph.amount > 0 {
-            reach = max(reach, baseReach(morph.shape))
+            reach = max(reach, reachOf(morph.shape))
         }
         var shift = simd_length(preTransform.translation) + simd_length(postTransform.translation)
         if foldsTwice { shift += simd_length(shiftBetweenFolds) }
@@ -194,10 +205,18 @@ nonisolated extension Fractal {
         }
         if foldShift > 0 {
             let passes = Double(max(foldPasses, 1))
-            shift += foldShift * passes * (foldsTwice ? 2 : 1)
+            let foldCalls: Double = slice4D.isEnabled ? (foldsTwice ? 4 : 3) : (foldsTwice ? 2 : 1)
+            shift += foldShift * passes * foldCalls
         }
-        if boxFold { shift += 2 * 3.0.squareRoot() * boxFoldLimit }
-        let c = simd_length(centre)
+        if slice4D.isEnabled, foldSmoothness > 0 {
+            shift += 2 * (foldSmoothness / 3)
+        }
+        if boxFold {
+            shift += (slice4D.isEnabled ? 4.0 : 2 * 3.0.squareRoot()) * boxFoldLimit
+        }
+        let c = slice4D.isEnabled
+            ? simd_length(SIMD4(centre.x, centre.y, centre.z, slice4D.centreW))
+            : simd_length(centre)
         let s = max(scale, 1)
         if s >= 1.1 {
             let spread = c + shift * s / (s - 1)

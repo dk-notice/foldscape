@@ -47,6 +47,7 @@ struct Inspector: View {
     @AppStorage("section.fractal") var showsFractal = true
     @AppStorage("section.baseShape") var showsBaseShape = true
     @AppStorage("section.cutout") var showsCutout = true
+    @AppStorage("section.slice4D") var showsSlice4D = true
     @AppStorage("section.foldPlanes") var showsFoldPlanes = false
     @AppStorage("section.boxAndSphereFolds") var showsBoxAndSphereFolds = false
     @AppStorage("section.preTransform") var showsPreTransform = false
@@ -94,6 +95,7 @@ struct Inspector: View {
                             fractalSection
                             baseShapeSection
                             cutoutSection
+                            slice4DSection
                             foldPlanesSection
                             boxAndSphereFoldsSection
                             transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)

@@ -39,6 +39,7 @@ typedef enum : uint32_t {
     FunctionConstantBoxAndSphereFolds = 4,  // the box or sphere fold is on (bool; unset = no)
     FunctionConstantSmoothFolds = 5,     // smooth mirror creases are on (bool; unset = no)
     FunctionConstantCutout = 6,          // post-iteration slice or sphere cutout is on (bool; unset = no)
+    FunctionConstantSlice4D = 7,         // 4D KIFS extension and 3D slice are on (bool; unset = no)
 } FunctionConstant;
 
 // The most fold planes a fractal can have (Fractal.planeCountRange must agree).
@@ -247,6 +248,11 @@ typedef struct {
     CutoutKind cutoutKind;
     simd_float4 cutoutPlane;   // xyz: unit normal (kept: dot(p, n) <= w), w: offset
     simd_float4 cutoutSphere;  // xyz: centre, w: radius (kept: |p - c| >= w)
+    // Optional 4D KIFS extension and 3D slice (Model/Slice4D, step 55). Always populated so every
+    // Slice4D setting reaches the GPU; sliceParams4D.w == 0 keeps 3D scenes untouched.
+    simd_float4x4 sliceRotation4D;  // orthogonal 4x4 matrix R_zw * R_yw * R_xw
+    simd_float4 foldAxis4D;         // xyz: unit axis normalize(centre), w: centreW
+    simd_float4 sliceParams4D;      // x: sliceW, y: cos(foldAngle), z: sin(foldAngle), w: enabled (0 or 1)
 } FractalUniforms;
 
 // The most extra lights beside the sun (step 23a). Lighting.maxExtraLights must agree. A plain

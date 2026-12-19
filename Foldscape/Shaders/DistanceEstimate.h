@@ -41,6 +41,11 @@ constant bool smoothFolds = is_function_constant_defined(smoothFoldsValue) && sm
 // With it off, `distanceEstimate()` compiles identically to pre-step-54 code. Unset counts as off.
 constant bool hasCutoutValue [[function_constant(FunctionConstantCutout)]];
 constant bool hasCutout = is_function_constant_defined(hasCutoutValue) && hasCutoutValue;
+// Whether 4D KIFS iteration and slicing are on (step 55). A function constant because leaving the
+// 4D path compiled behind a uniform branch slowed Megastructure by 5.2–5.6% (6.84–6.90 → 7.22–7.26 ms/sample).
+// With it off, `boundingRadius()`, `distanceEstimate()`, and `colourSources()` compile identically to pre-step-55 3D code. Unset counts as off.
+constant bool hasSlice4DValue [[function_constant(FunctionConstantSlice4D)]];
+constant bool hasSlice4D = is_function_constant_defined(hasSlice4DValue) && hasSlice4DValue;
 
 // How far the base shape reaches from the origin, with a margin. Rounding and the cut only
 // take material away, so they never make it bigger. The box keeps step 2's 1.8 (√3 + 4%).
@@ -79,11 +84,23 @@ static inline float baseShapeReach(constant BaseShapeUniforms& shape)
 // Keep `Fractal.estimatedBoundingRadius` in `Model/Fractal.swift` in step if this bound changes.
 static inline float boundingRadius(constant FractalUniforms& fractal)
 {
+    const bool is4D = hasSlice4D && fractal.sliceParams4D.w != 0.0;
     const float s = fractal.scale;
     float reach = extendedStack ? baseShapeReach(fractal.shape) : 1.8 * fractal.shape.size;
+    if (is4D) {
+        const float wReach = 1.04 * fractal.shape.size;
+        reach = sqrt(reach * reach + wReach * wReach);
+    }
     // A morph's solid lies inside the two shapes together: where both distances are positive,
     // so is any blend of them.
-    if (extendedStack && fractal.morphAmount > 0.0) reach = max(reach, baseShapeReach(fractal.morphShape));
+    if (extendedStack && fractal.morphAmount > 0.0) {
+        float morphReach = baseShapeReach(fractal.morphShape);
+        if (is4D) {
+            const float wMorph = 1.04 * fractal.morphShape.size;
+            morphReach = sqrt(morphReach * morphReach + wMorph * wMorph);
+        }
+        reach = max(reach, morphReach);
+    }
     float shift = length(fractal.preShift) + length(fractal.postTransform.translation);
     if (extendedStack && fractal.foldsTwice != 0) shift += length(fractal.shiftBetweenFolds);
     // A fold plane at signed distance d < 0 from the origin can pull a point closer to the
@@ -99,13 +116,21 @@ static inline float boundingRadius(constant FractalUniforms& fractal)
     }
     if (foldShift > 0.0) {
         const float passes = foldsRepeat ? float(fractal.foldPasses) : 1.0;
-        shift += foldShift * passes * ((extendedStack && fractal.foldsTwice != 0) ? 2.0 : 1.0);
+        const bool twice = extendedStack && fractal.foldsTwice != 0;
+        const float foldCalls = is4D ? (twice ? 4.0 : 3.0) : (twice ? 2.0 : 1.0);
+        shift += foldShift * passes * foldCalls;
+    }
+    if (is4D && smoothFolds && fractal.foldSmoothness > 0.0) {
+        // The two 4D mirrors (w >= 0 and p·u >= w) each add at most k/3 when smooth folding is on.
+        shift += 2.0 * (fractal.foldSmoothness * (1.0 / 3.0));
     }
     // The box fold pulls each coordinate in by at most twice the limit (boxFold() below), so it
-    // counts as a shift of up to 2√3 × limit. The sphere fold only ever pushes points outward
-    // (sphereFold() below), which can't bring a far point back, so it needs nothing here.
-    if (boxAndSphereFolds && fractal.boxFold != 0) shift += 2.0 * 1.7320508 * fractal.boxFoldLimit;
-    const float c = length(fractal.centre);
+    // counts as a shift of up to 2√3 × limit in 3D (4 × limit in 4D). The sphere fold only ever
+    // pushes points outward, which can't bring a far point back, so it needs nothing here.
+    if (boxAndSphereFolds && fractal.boxFold != 0) {
+        shift += (is4D ? 4.0 : 2.0 * 1.7320508) * fractal.boxFoldLimit;
+    }
+    const float c = is4D ? length(float4(fractal.centre, fractal.foldAxis4D.w)) : length(fractal.centre);
     if (s >= 1.1) {
         const float spread = c + shift * s / (s - 1.0);
         return max(reach, 1.03 * spread);
@@ -384,6 +409,137 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
     return d / stretch;
 }
 
+// Extrudes any 3D unit-gradient base-shape distance along the 4th axis [-halfExtent, +halfExtent]
+// (step 55). For a plain box of half-side `a`, this is the exact 4D hypercube SDF; for any other
+// base shape it is the exact 1-Lipschitz 4D prism SDF (|∇d| <= 1 everywhere).
+static inline float extrude4D(float d3, float w, float halfExtent)
+{
+    const float2 q = float2(d3, abs(w) - halfExtent);
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+}
+
+// 4D KIFS iteration (step 55): lifts the 3D slice point (p, sliceW) through the 4D slice rotation,
+// folds through the 3D planes plus the two 4D mirrors (w >= 0 and p·u >= w, with optional symmetric
+// (u, w) unfold rotation before the 4D mirrors), scales about (centre, centreW), and measures the
+// 4D extruded base shape. Every rotation and reflection is a 4D isometry, so the 3D slice distance
+// never overshoots (|∇d| <= 1).
+template <bool trackCrease>
+static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, float falloff,
+                              thread FoldHistory& history)
+{
+    const float scale = fractal.scale;
+    const float4 start4 = fractal.sliceRotation4D * float4(p3, fractal.sliceParams4D.x);
+    float3 p = start4.xyz;
+    float w = start4.w;
+    const float3 u = fractal.foldAxis4D.xyz;
+    const float centreW = fractal.foldAxis4D.w;
+    const float cosA = fractal.sliceParams4D.y;
+    const float sinA = fractal.sliceParams4D.z;
+    const bool hasFoldRot = (sinA != 0.0 || cosA != 1.0);
+
+    float stretch = 1.0;
+    float weight = 1.0;
+    float orbitWeight = 1.0, orbitWeights = 0.0;
+    float creaseWeight = 1.0;
+    history.trap = 1e9;
+    history.orbit = 0.0;
+    history.crease = 1e9;
+    for (uint j = 0; j < MaxFoldPlanes; j++) history.reflections[j] = 0.0;
+    for (uint i = 0; i < iterations; i++) {
+        p = fractal.preRotations[extendedStack ? i : 0] * p + fractal.preShift;
+        foldThroughPlanes(p, fractal, weight, history);
+        if (hasFoldRot) {
+            const float pu = dot(p, u);
+            const float puRot = pu * cosA - w * sinA;
+            const float wRot = pu * sinA + w * cosA;
+            p += (puRot - pu) * u;
+            w = wRot;
+            foldThroughPlanes(p, fractal, weight, history);
+        }
+        if (smoothFolds && fractal.foldSmoothness > 0.0) {
+            const float smoothness = fractal.foldSmoothness;
+            if (w < smoothness) {
+                const float uf = max(1.0 - abs(w) / smoothness, 0.0);
+                w += (smoothness * (1.0 / 3.0)) * uf * uf * uf - 2.0 * min(0.0, w);
+            }
+            const float d4 = (dot(p, u) - w) * M_SQRT1_2_F;
+            if (d4 < smoothness) {
+                const float uf = max(1.0 - abs(d4) / smoothness, 0.0);
+                const float s4 = ((smoothness * (1.0 / 3.0)) * uf * uf * uf - 2.0 * min(0.0, d4)) * M_SQRT1_2_F;
+                p += s4 * u;
+                w -= s4;
+                foldThroughPlanes(p, fractal, weight, history);
+            }
+        } else {
+            w = abs(w);
+            const float diff = dot(p, u) - w;
+            if (diff < 0.0) {
+                p -= diff * u;
+                w += diff;
+                foldThroughPlanes(p, fractal, weight, history);
+            }
+        }
+        if (trackCrease) {
+            for (uint j = 0; j < foldPlaneCount; j++) {
+                const float4 plane = fractal.planes[j];
+                history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
+            }
+        }
+        if (extendedStack && fractal.foldsTwice != 0) {
+            p += fractal.shiftBetweenFolds;
+            foldThroughPlanes(p, fractal, weight, history);
+            if (trackCrease) {
+                for (uint j = 0; j < foldPlaneCount; j++) {
+                    const float4 plane = fractal.planes[j];
+                    history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
+                }
+            }
+        }
+        if (boxAndSphereFolds && fractal.boxFold != 0) {
+            const float limit = fractal.boxFoldLimit;
+            p = clamp(p, -limit, limit) * 2.0 - p;
+            w = clamp(w, -limit, limit) * 2.0 - w;
+        }
+        if (boxAndSphereFolds && fractal.sphereFold != 0) {
+            const float r2 = dot(p, p) + w * w;
+            const float outer2 = fractal.sphereOuterRadius * fractal.sphereOuterRadius;
+            if (r2 < outer2) {
+                const float inner = fractal.sphereInnerRadius;
+                const float k = outer2 / max(r2, max(inner * inner, 1e-12));
+                stretch *= k;
+                p *= k;
+                w *= k;
+            }
+        }
+        p = fractal.postTransform.rotation * p + fractal.postTransform.translation;
+        p = scale * p - (scale - 1.0) * fractal.centre;
+        w = scale * w - (scale - 1.0) * centreW;
+        stretch *= scale;
+        weight *= falloff;
+        const float r2 = dot(p, p) + w * w;
+        history.trap = min(history.trap, r2);
+        history.orbit += orbitWeight * sqrt(r2);
+        orbitWeights += orbitWeight;
+        orbitWeight *= orbitFalloff;
+        if (trackCrease) creaseWeight *= 1.5;
+        if (boxAndSphereFolds && (stretch > 1e20 || r2 > 1e18)) break;
+    }
+    history.orbit /= max(orbitWeights, 1e-6);
+    float d;
+    if (extendedStack) {
+        d = extrude4D(baseShapeDistance(p, fractal.shape), w, fractal.shape.size);
+        if (fractal.morphAmount > 0.0) {
+            const float dMorph = extrude4D(baseShapeDistance(p, fractal.morphShape), w, fractal.morphShape.size);
+            d = mix(d, dMorph, fractal.morphAmount);
+        }
+    } else {
+        d = extrude4D(boxDistance(p, float3(fractal.shape.size)), w, fractal.shape.size);
+    }
+    if (boxAndSphereFolds && fractal.sphereFold != 0 && fractal.sphereInnerRadius < fractal.sphereOuterRadius)
+        d *= sphereFoldStepShare;
+    return d / stretch;
+}
+
 // Post-iteration cutout in fractal space (step 54): intersects the finished fractal with a
 // half-space (Slice: dot(p, n) <= offset) or the exterior of a sphere (Sphere: |p - c| >= r).
 // Both cut distances have unit gradient (exact SDFs), so max(d, cut) never overshoots.
@@ -402,14 +558,13 @@ static inline float applyCutout(float3 p, float d, constant FractalUniforms& fra
 static inline float distanceEstimate(float3 p, constant FractalUniforms& fractal)
 {
     FoldHistory unused;
-    if (hasCutout) {
-        float d = iterate<false>(p, fractal, 1.0, unused);
-        if (fractal.cutoutKind != CutoutOff) {
-            d = applyCutout(p, d, fractal);
-        }
-        return d;
+    float d = (hasSlice4D && fractal.sliceParams4D.w != 0.0)
+        ? iterate4D<false>(p, fractal, 1.0, unused)
+        : iterate<false>(p, fractal, 1.0, unused);
+    if (hasCutout && fractal.cutoutKind != CutoutOff) {
+        d = applyCutout(p, d, fractal);
     }
-    return iterate<false>(p, fractal, 1.0, unused);
+    return d;
 }
 
 // What the shading needs to colour a point, in a form that doesn't depend on the formula:
@@ -435,8 +590,13 @@ static inline ColourSources colourSources(float3 p, constant FractalUniforms& fr
                                           float falloff, float foldBlend = 0.0, bool trackCrease = true)
 {
     FoldHistory history;
-    if (trackCrease) iterate<true>(p, fractal, falloff, history);
-    else iterate<false>(p, fractal, falloff, history);
+    if (hasSlice4D && fractal.sliceParams4D.w != 0.0) {
+        if (trackCrease) iterate4D<true>(p, fractal, falloff, history);
+        else iterate4D<false>(p, fractal, falloff, history);
+    } else {
+        if (trackCrease) iterate<true>(p, fractal, falloff, history);
+        else iterate<false>(p, fractal, falloff, history);
+    }
 
     ColourSources sources;
     sources.trap = saturate(log(1.0 + history.trap) * 0.11);  // the reference's log scale

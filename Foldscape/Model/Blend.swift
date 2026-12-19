@@ -134,6 +134,7 @@ nonisolated extension Fractal {
         (mix.shape, mix.shapeMorph) = blendShapes(a, b, t)
         mix.cutout = Cutout.blend(a.cutout, b.cutout, t,
                                   boundingRadius: max(a.estimatedBoundingRadius, b.estimatedBoundingRadius))
+        mix.slice4D = Slice4D.blend(a.slice4D, b.slice4D, t)
         return mix
     }
 
@@ -366,6 +367,35 @@ nonisolated extension Cutout {
         case (.slice, .sphere), (.sphere, .slice):
             return t < 0.5 ? retracted(a, fraction: 2 * t) : retracted(b, fraction: 2 * (1 - t))
         }
+    }
+}
+
+nonisolated extension Slice4D {
+    /// Blends two 4D slices symmetrically under Swap A and B (step 55):
+    /// - Angles (`foldAngle`, `xw`, `yw`, `zw`) blend straight rather than short-way wrapped, so
+    ///   keying 0° → 360° on the timeline runs one complete seamless loop (matching `gradientOffset`).
+    /// - When one end is 3D (`isEnabled == false`) and the other is 4D, stays enabled in between
+    ///   and blends the active end's parameters smoothly from `(0°, 0, 0, 0°)` at the 3D end.
+    /// - When both are off, stays off and blends stored values so Keep Mix preserves them.
+    static func blend(_ a: Slice4D, _ b: Slice4D, _ t: Double) -> Slice4D {
+        if t <= 0 { return a }
+        if t >= 1 { return b }
+        var mix = a
+        mix.isEnabled = a.isEnabled || b.isEnabled
+        let uses4D = mix.isEnabled
+        mix.foldAngle = Blend.value(a.isEnabled || !uses4D ? a.foldAngle : 0,
+                                    b.isEnabled || !uses4D ? b.foldAngle : 0, t)
+        mix.sliceW = Blend.value(a.isEnabled || !uses4D ? a.sliceW : 0,
+                                 b.isEnabled || !uses4D ? b.sliceW : 0, t)
+        mix.centreW = Blend.value(a.isEnabled || !uses4D ? a.centreW : 0,
+                                  b.isEnabled || !uses4D ? b.centreW : 0, t)
+        mix.xw = Blend.value(a.isEnabled || !uses4D ? a.xw : 0,
+                             b.isEnabled || !uses4D ? b.xw : 0, t)
+        mix.yw = Blend.value(a.isEnabled || !uses4D ? a.yw : 0,
+                             b.isEnabled || !uses4D ? b.yw : 0, t)
+        mix.zw = Blend.value(a.isEnabled || !uses4D ? a.zw : 0,
+                             b.isEnabled || !uses4D ? b.zw : 0, t)
+        return mix
     }
 }
 

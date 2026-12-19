@@ -81,6 +81,7 @@ extension Inspector {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+        .controlSize(.small)
     }
 
     /// Which structural value drives the gradient: Orbit, Cavity, or Creases (or Mixed part-way
@@ -104,6 +105,7 @@ extension Inspector {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+        .controlSize(.small)
     }
 
     /// The gradient: a preview of the ramp, its colours and how many, the named sets, repeat and offset.

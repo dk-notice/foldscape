@@ -23,8 +23,12 @@ struct DocumentWindow: NSViewRepresentable {
         // The view joins its window after the first update, so wait a turn of the run loop.
         DispatchQueue.main.async {
             guard let window = view.window else { return }
-            window.isDocumentEdited = isEdited
-            window.representedURL = url
+            if window.isDocumentEdited != isEdited {
+                window.isDocumentEdited = isEdited
+            }
+            if window.representedURL != url {
+                window.representedURL = url
+            }
             // Explicitly set or clear NSWindow.appearance so switching back to System appearance
             // never leaves the window pinned to darkAqua.
             let desiredAppearance = appearance == .darkroom ? NSAppearance(named: .darkAqua) : nil

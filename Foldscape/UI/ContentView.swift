@@ -57,14 +57,11 @@ struct ContentView: View {
                         .background(.bar)
                 }
             }
+            if state.showsInspector {
+                Inspector(state: state)
+            }
         }
         .frame(minWidth: 400, minHeight: 300)
-        // The standard Mac side panel: it takes its width from the viewport rather than
-        // covering it, and hiding it gives the viewport the whole window again.
-        .inspector(isPresented: $state.showsInspector) {
-            Inspector(state: state)
-                .inspectorColumnWidth(min: 280, ideal: 310, max: 420)
-        }
         .toolbar { toolbar }
         // The open file's name ("Untitled" until saved), its icon and the unsaved-changes dot,
         // like any Mac document window.

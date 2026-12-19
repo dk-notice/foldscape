@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Retina-detail & shaded-brightness probing for Mutate & Vary across all scopes)
+Updated: 2026-12-18 (Docked resizable right Inspector fixing 30 pt color-brightness width jump)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -27,6 +27,17 @@ Keeping it short without losing anything:
   (48), per-plane fold offsets & solid symmetry morphs (49), structural coloring & emissive surface
   light (50), visual hunting studio (51a), and the 14-preset macro/mineral/specimen overhaul +
   `v2.0` batch-end checks (51b).
+- **Right Inspector width-jump bug fixed (2026-12-18):** root-caused live (`314 ↔ 344 pt`, 30 pt
+  oscillation during `ColourSwatch` Brightness drags) to `Inspector+Colour`'s `gradientSourcePicker`
+  missing `.controlSize(.small)` (overflowing the `310 pt` Inspector at `344 pt`) combined with
+  unconstrained `ScrollView` / SwiftUI `.inspector(isPresented:)` width negotiation. Added
+  `.controlSize(.small)` to `colouringPicker` and `gradientSourcePicker`, locked `ScrollView` and
+  content widths to `shownWidth` (with `.clipped()`) in both `Inspector` and `StudioBrowser`,
+  replaced `.inspector(isPresented:)` with a docked, drag-resizable trailing `Inspector` pane in
+  `ContentView` (`280–420 pt`, default `310 pt`, capped at `340 pt` on compact windows, remembered in
+  `UserDefaults`, leading 7 pt divider with double-click reset, zero per-pixel `@Observable` writes),
+  and guarded redundant `NSWindow.isDocumentEdited` / `representedURL` writes in `DocumentWindow`
+  (`docs/features/inspector.md`).
 - **Mutate & Vary black/red-screen prevention across Shape, Surface, and Light (2026-12-18):**
   upgraded `Renderer+CameraProbes` so shape probes run at Retina detail (`detailHeight = 1440`),
   expanded DoF lens-disc probing to 12 points (cardinal + diagonal + mid-disc), added a fast
@@ -168,12 +179,13 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
   they are written out again (`docs/howto.md`, "Adding a scene part").
 - **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, workspace mode,
-  window appearance, Viewport Quality popover, Studio Drawer width and active tab, decoupled
-  Mixer/Timeline/Studio/Inspector visibility, timeline cursor, the selected key row, the open lanes,
-  the inspector's "only animated" switch, the mixer's Tracks line, the Move picker, the shown light,
-  the remembered headlight, Solo, variations/shortcuts visibility and ephemeral pinned snapshots) live
-  in `AppState`: not saved in files, not undone (the ruler's zoom and active drawer drag width are
-  each view's own local state: a pinch or divider drag changes them at gesture rate). Tests construct
+  window appearance, Viewport Quality popover, Studio Drawer width and active tab, Inspector width,
+  decoupled Mixer/Timeline/Studio/Inspector visibility, timeline cursor, the selected key row, the
+  open lanes, the inspector's "only animated" switch, the mixer's Tracks line, the Move picker, the
+  shown light, the remembered headlight, Solo, variations/shortcuts visibility and ephemeral pinned
+  snapshots) live in `AppState`: not saved in files, not undone (the ruler's zoom and active
+  drawer/Inspector drag widths are each view's own local state: a pinch or divider drag changes them
+  at gesture rate). Tests construct
   `AppState.forTests()` (injected ephemeral `UserDefaults` suite) so remembered preferences never
   touch real macOS preferences. Undo covers everything in the scene but the camera (except a camera
   change that adds a timeline Camera key); one user action is one undo step. Where an edit at the

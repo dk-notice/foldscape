@@ -85,9 +85,12 @@ struct StudioBrowser: View {
                         }
                     }
                     .padding(10)
+                    .frame(width: shownWidth, alignment: .leading)
                 }
+                .frame(width: shownWidth)
             }
             .frame(width: shownWidth)
+            .clipped()
             .background(.bar)
 
             resizeHandle
@@ -98,7 +101,11 @@ struct StudioBrowser: View {
         }
         .onDisappear {
             isHoveringResizeHandle = false
-            syncResizeCursor()
+            dragStartWidth = nil
+            if isShowingResizeCursor {
+                isShowingResizeCursor = false
+                NSCursor.pop()
+            }
         }
     }
 

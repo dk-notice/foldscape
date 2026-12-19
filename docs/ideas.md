@@ -162,12 +162,8 @@ worth keeping goes in the feature page's "Decisions".
 ## Look
 
 - Soft fold-colour edges (blend the top two planes near a tie) if the hard patch edges ever look harsh → materials pass.
-- Textures that follow the folds (triplanar on folded coordinates, a 2D pattern as colour/bump) → materials pass.
 - A football with dark pentagons (colour by which face a point lands on, not by fold plane) → materials pass.
-- Spectral chromatic aberration (Kaleo-style) instead of the simple RGB version → post.
 - Curve editor with draggable points per channel (Photoshop-style) instead of / beside lift, gamma, gain → post.
-- Bokeh shapes: polygonal aperture (blade count, rotation) instead of a perfect disc, maybe cat's-eye toward the edges → lens.
-- Focus aid: a debug view or overlay that tints the plane of sharp focus, for setting focus by slider → lens.
 - Guide images averaged over many lens samples (they're one lens sample today), if wide-aperture grain in
   the denoised still ever bothers → lens. Step 15: with aperture 0.04 the denoised error rises from 4 to
   8 samples, likely because sharp guides meet a blurred picture; and the window's fade is ~4 % worse than
@@ -180,33 +176,10 @@ worth keeping goes in the feature page's "Decisions".
 - **Click to light a spot** (product renderers such as KeyShot; Claude suggested, owner parked
   2026-12-01): click the surface and the selected light swings so that spot is lit (or its shadow falls
   there). The focus probe already finds the clicked point. Left out of step 23 (owner agreed 2026-12-01): a later option for 23b's selected light.
-- **Slice** (ray, 2026-11-30): a cutting plane (normal, offset, optional slab thickness) through the whole
-  fractal, to see inside. A `max()` on the final distance, so a uniform; the marcher and colours don't change
-  → any time (optional backlog in `docs/plan.md`).
-- **More orbit-trap shapes** (tried in 13b as plane/axis traps: soft, gentle blends of the plane colours; not built) (iq "3D orbit traps", Syntopia part VIII; reading list): today one point trap
-  drives the banding. Add plane, cylinder and sine traps (closest approach to each along the orbit), chosen per
-  scene → materials pass.
-- **Kaliset colour and bump texture** (Kali, Fractal Forums 2011; reading list): run Kali's tiny formula
-  (`p = abs(p)/dot(p,p) + c`) at the hit point for a fine colour and bump pattern over the surface. Pairs with
-  "textures that follow the folds" → materials pass.
-- **Colour by level** (13b sheet, column D/E): the iteration where the point came nearest the centre
-  picks a plane colour (cycling) or a place on a ramp. Nested, enamel-like bands; busy. A second
-  colouring method if the gradient ever isn't enough → materials pass.
-- **Coloured crevice tint** (13b, from video 1's teal holes): two outside distance probes along the
-  normal tint creases a colour. Darkening alone did little; untried as a colour → materials pass.
 - **Finer gradient bands**: weighting later iterations more in the orbit average turned the colour
   noisy, then flat (13b); understand why before offering a "band size" slider → materials pass.
-- **Moving ripples** (step 30c): the ground's ripples stand still. A Drift setting (a phase the
-  timeline blends) would move them in a video; a Wind direction would turn the Waves pattern,
-  which always runs along x. Both are small → if wanted.
 - **Light shafts** (step 25a): fog that the sun lights and the shape shadows (god rays), and sunlight
   dimmed by the fog. Needs volume path tracing (scattering inside the fog): slow and noisy → after Batch 3.
-- **Translucent materials** (owner asked about materials, 2026-11-30): jade, wax, marble; light enters
-  and comes back out (subsurface scattering). Slow and noisy → after the materials batch (Batch 3).
-- **Sheen** (2026-12-05, for organic shapes): the soft glow velvet and peach skin show at grazing
-  angles, a cheap hint of fuzz without simulating fibres. A new layer must split one facet's light
-  (`GlossTests`, `FurnaceTests`) → with the next materials work. Real fur (a hazy volume near the
-  surface) was weighed and not parked: slow and noisy for what it adds.
 - **Glass and crystal**: light passes through and bends; rays would travel inside the fractal, which the
   marcher doesn't do today. Large → after the materials batch.
 
@@ -240,19 +213,9 @@ worth keeping goes in the feature page's "Decisions".
   optional Julia mode). Own settings panel; only `distanceEstimate()` changes. The first real test of the
   formula boundary → after the planned steps.
 - Hybrid formulas: alternate KIFS and Mandelbulb (or Mandelbox) iterations, as Mandelbulber does → after a second formula family exists.
-- 4D KIFS: fold in 4D (hyperoctahedral symmetry), render a 3D slice, animate the slice → after the planned batches.
-  Sources: Syntopia "Distance Estimated Polychora" (2012), Knighty's `polychora*.frag` (reading list).
-- **Free centre in the symmetry wedge** (ray's `polyhedral`, 2026-11-30): today the centre goes to one of four
-  places (vertex, edge, face, truncated). Instead, weights on the wedge's three corners put it anywhere,
-  giving every in-between truncation; UI: a small triangle with a draggable dot. ray adds a roundness
-  (each copy's polyhedron blended towards a ball) and a twist about the centre's axis. Best fit for the
-  Leys direction → any time (Symmetry is model + UI; roundness touches the base shape). **Candidate for step 44b.**
 - **Detail that grows as you zoom** (ray, 2026-11-30): add iterations where pixels can resolve them (up to
   ~24), larger copies unchanged. Iterations are a function constant here, so this needs a uniform loop or a
   per-distance choice: measure first. **Planned: Batch 7.**
-- **Twist and bend the whole fractal** (ray's modifier library, 2026-11-30): a domain warp before the fold
-  stack (twist about an axis, bend). Not an isometry: needs a step factor in the marcher (measure for holes),
-  like the KIFS buildings' polar wrap → any time.
 - **Architectural formulas** (ray's "originals", 2026-11-30): Octet Truss of Trusses (a space frame whose
   struts are finer space frames), Quasicrystal Rooms (icosahedral rooms, five-fold rose-window walls),
   Möbius Cathedral, Labyrinth Sponge, Screw Sponge, Nil Staircase. Each is its own formula with a derived
@@ -266,16 +229,6 @@ worth keeping goes in the feature page's "Decisions".
 - **Per-iteration fold recipes** (dom767's hybrid KIFS 2015, Syntopia part VIII; reading list): choose which fold
   set (our planes, Menger, tetrahedral, later box/sphere) runs on which iterations, e.g. "CTT". Model: a short
   list of iteration ranges. KIFS-only hybrids need nothing new in the DE → parked.
-- **Smooth folding** (2026-12-01): replace each fold's sharp mirror with a smooth one (fold by
-  `sqrt(x² + ε)` instead of `abs(x)`, or Quilez's smooth min/max), so every crease rounds off: a melted,
-  organic look, ε as a slider (0 = today's sharp folds). Cheap; the DE stays nearly safe (check for holes).
-  An organic look, so an option beside today's sharp folds, not a new default → any time. **Candidate for step 44b.**
-- **Surface patterns** (2026-12-01): after the loop, carve a small 3D pattern into the surface (gyroid,
-  cells, layered noise): `d − amplitude × pattern(p × frequency)`. Keeps the shape, adds texture or greebles.
-  Small amplitudes only, or the DE overshoots (needs a step factor, measure for holes) → with materials.
-- **Orbit-trap grooves** (2026-12-01): feed the orbit trap the colouring already records back into the
-  distance (`d −= strength × trap`), carving grooves and ridges that follow the fractal's own structure.
-  Same DE caveat as surface patterns → any time, after smooth folding.
 - **Twist that grows per iteration** (2026-12-05, for organic shapes): add a small extra turn on each
   iteration (iteration n turns n × angle), or one that depends on the distance from the centre, so
   straight struts curl like vines. A turn per iteration is still a rotation, so the DE stays safe; a

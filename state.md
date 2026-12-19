@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (`v2.2` steps 53–55 merged and hand checked; template at `4af11a6`; docs tidied; next: `v2.2` batch-end checks and release)
+Updated: 2026-12-19 (Roadmap rewritten in `docs/plan.md` into Batches A–C, Steps 56–64; skip per-batch version bumps/releases; template at `4af11a6`; next: Steps 53–55 batch-end checks, then Batch A Step 56)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -31,8 +31,10 @@ The `v2.2` batch (earlier batches: `docs/finished.md`; the last release is `v2.1
 - **Step 53, Smooth folding:** merged (`fefd83f`). Nothing open.
 - **Step 54, Geode cutout (Slice and Sphere):** merged. Nothing open.
 - **Step 55, 4D KIFS slices:** merged (`ed37913`) and hand checked. Nothing open.
-- **Next (owner, 2026-12-19; `docs/plan.md`, "Upcoming steps"):** the `v2.2` batch-end checks,
-  then the notarized `v2.2` GitHub Release, then `/triage`.
+- **Next (recommended, owner OK'd, 2026-12-19; `docs/plan.md`, "Upcoming steps"):** Steps 53–55
+  batch-end checks (no public `v2.2` release), then Batch A (Step 56: Viewport navigation, timeline
+  camera path & camera slots), Batch B (3D color, materials & look), and Batch C (Tactile instrument
+  UI & play).
 - **Steps end with `python3 scripts/land.py`** since the template update of 2026-12-19
   (`/next-step`, step 5).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
@@ -146,7 +148,9 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   in files, not GitHub issues (2026-12-02). Open source, MIT, public (2026-12-01).
 - No third-party packages (2026-11-30).
 - Older files must still open, but needn't keep their look (2026-11-30).
-- Each batch's tag becomes a notarized download on GitHub Releases (2026-12-04; `releases.md`).
+- Skip per-batch version bumps and GitHub Releases while only the owner uses the app (owner,
+  2026-12-19; supersedes 2026-12-04's per-batch release rule): keep batch-end checks, and tag /
+  notarize a release only when ready for a public milestone (`releases.md`).
 - Batch ends skip the multi-agent read of the docs against the code (2026-12-15; `CLAUDE.md`,
   "Owner's decisions on the shared rules").
 - One window, not a document app; a crash backup every 15 s (27b; `files-and-presets.md`).

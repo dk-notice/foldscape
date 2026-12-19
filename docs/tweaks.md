@@ -30,3 +30,7 @@ From the 2026-12-19 independent code review (low-urgency polish):
 - **Cross-reference `iterate()` and `iterate4D()`** (`Foldscape/Shaders/DistanceEstimate.h`): the two
   ~110-line copies are kept in step by hand; add a comment on each naming the other (don't merge them
   without a timing run).
+- **Stale Swift doc comments** (noticed 2026-12-19): replace internal repo names in
+  `Foldscape/UI/ControlChannel.swift` line 12 with plain hardening descriptions, and align the
+  `LightAnglesDisclosure` doc comment in `Foldscape/UI/Inspector+Lights.swift` line 314 with
+  `shouldExpand` (collapses static angles when filtered).

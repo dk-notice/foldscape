@@ -15,8 +15,8 @@ When a step leaves something that only a person can check, it adds an item here,
 ## Shape
 
 - [ ] **Step 53 — Smoothness slider, Mixer & Timeline**: in `Inspector → Shape → Fractal`, drag
-  the **Smoothness** bar (`0…0.6`), type a value above `0.6` (up to `2`), and click **Reset
-  Fractal** — sharp V-creases should round cleanly into organic curves without artifacts and reset
+  the **Smoothness** bar (`0…0.6`), type a value above `0.6` (up to `2`), and click Fractal's
+  **Reset** — sharp V-creases should round cleanly into organic curves without artifacts and reset
   to `0`. Load a second preset into Mixer B and sweep the Mix slider between a smooth shape and a
   sharp one (smooth transition with no jump), then key two **Smoothness** values on the Timeline
   and play back (red dot on the row, smooth interpolation). → `docs/features/shape.md`

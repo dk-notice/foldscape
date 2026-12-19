@@ -163,7 +163,6 @@ worth keeping goes in the feature page's "Decisions".
 
 - Soft fold-colour edges (blend the top two planes near a tie) if the hard patch edges ever look harsh → materials pass.
 - A football with dark pentagons (colour by which face a point lands on, not by fold plane) → materials pass.
-- Curve editor with draggable points per channel (Photoshop-style) instead of / beside lift, gamma, gain → post.
 - Guide images averaged over many lens samples (they're one lens sample today), if wide-aperture grain in
   the denoised still ever bothers → lens. Step 15: with aperture 0.04 the denoised error rises from 4 to
   8 samples, likely because sharp guides meet a blurred picture; and the window's fade is ~4 % worse than
@@ -178,10 +177,6 @@ worth keeping goes in the feature page's "Decisions".
   there). The focus probe already finds the clicked point. Left out of step 23 (owner agreed 2026-12-01): a later option for 23b's selected light.
 - **Finer gradient bands**: weighting later iterations more in the orbit average turned the colour
   noisy, then flat (13b); understand why before offering a "band size" slider → materials pass.
-- **Light shafts** (step 25a): fog that the sun lights and the shape shadows (god rays), and sunlight
-  dimmed by the fog. Needs volume path tracing (scattering inside the fog): slow and noisy → after Batch 3.
-- **Glass and crystal**: light passes through and bends; rays would travel inside the fractal, which the
-  marcher doesn't do today. Large → after the materials batch.
 
 ## Shapes and formulas
 
@@ -192,8 +187,6 @@ worth keeping goes in the feature page's "Decisions".
   fixed maximum part count read from uniforms (a loop, not a function constant, unless measured otherwise);
   the bounding radius from the parts' extents. Gives the megastructure's two-part tiles (slab + ring).
   Reference: Inigo Quilez's 3D distance functions and operators. **Batch 9 candidate** (Architecture).
-- Endless repetition (`mod` on x/z, the megastructure's endless city): conflicts with the bounding ball,
-  needs a different ray limit → any time. The building idea below solves this by clipping to an outline.
 - **KIFS buildings** (owner asked, 2026-11-30; McGraw 2015, `docs/references.md`): wrap a slice of the fold
   stack onto a building outline. Before the folds, map building coordinates into fractal coordinates:
   floors = a horizontal slab repeated upward (`mod`, sawtooth); façade bays = mirrored repeats sideways
@@ -206,9 +199,6 @@ worth keeping goes in the feature page's "Decisions".
   ground floor or entrances, floating blocks possible. ~13 settings (+4 curved), its own inspector section.
   Pairs with the shape editor (outlines are joined/cut boxes); a fractal-city fly-through suits step 14.
   **Batch 9 candidate** (Architecture).
-- Leys's conditional-z Menger (scale about the centre only where z > 1: a formula change, not a preset)
-  and a rotated "strange object" preset → any time. It's Knighty's original "Menger3" (first post of the KIFS
-  thread, reading list).
 - Formula families: Mandelbox, pseudo-Kleinian (porous, sponge-like) and Mandelbulb (power q, default 8;
   optional Julia mode). Own settings panel; only `distanceEstimate()` changes. The first real test of the
   formula boundary → after the planned steps.
@@ -226,9 +216,6 @@ worth keeping goes in the feature page's "Decisions".
   Kali-like and pseudo-Kleinian shapes as **options on the one formula** (as 11b did for the megastructure), so
   the mixer blends into them: a cheaper first step than separate formula families. Likely a function-constant
   question: measure. (47a done; 47b optional in step 49.)
-- **Per-iteration fold recipes** (dom767's hybrid KIFS 2015, Syntopia part VIII; reading list): choose which fold
-  set (our planes, Menger, tetrahedral, later box/sphere) runs on which iterations, e.g. "CTT". Model: a short
-  list of iteration ranges. KIFS-only hybrids need nothing new in the DE → parked.
 - **Twist that grows per iteration** (2026-12-05, for organic shapes): add a small extra turn on each
   iteration (iteration n turns n × angle), or one that depends on the distance from the centre, so
   straight struts curl like vines. A turn per iteration is still a rotation, so the DE stays safe; a
@@ -237,9 +224,6 @@ worth keeping goes in the feature page's "Decisions".
   noise before the fold stack, so the symmetry bends gently and the shape looks grown, not machined.
   Unlike "twist and bend" it has no axis. Not an isometry: a step factor, slower renders (measure)
   → after smooth folding.
-- **Uneven scale per iteration** (2026-12-05, for organic shapes): scale slightly differently on each
-  iteration (a small ramp or wobble around Scale), so copies stop being exact miniatures of each other.
-  The DE needs the running product of the scales instead of `scale^n` → any time.
 - **Fold-and-cut base shapes** (Knighty, Fragmentarium "Knighty Collection"; reading list): cut the base shape
   with the same mirror planes the stack folds by, giving a polyhedron that matches the chosen symmetry (and,
   with the free centre, its truncations). Pairs with "free centre" and ray's roundness → with the symmetry

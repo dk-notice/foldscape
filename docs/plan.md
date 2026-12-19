@@ -34,10 +34,11 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 ---
 
-## Upcoming steps (recommended, owner OK'd, 2026-12-19)
+## Upcoming steps (owner, 2026-12-19)
 
-Three themed batches, in order: fix navigation and darkroom flow first, settle the 3D color/material
-engine second, and wrap the stabilized controls in tactile instruments last.
+Four themed batches, in order: fix navigation and darkroom flow first, expand the KIFS fractal
+geometry second, settle the 3D color/material/lighting/optics engine third, and wrap the stabilized
+controls in tactile instruments last.
 
 ### Batch A — Feel, Flow & Darkroom Calm
 
@@ -59,7 +60,7 @@ engine second, and wrap the stabilized controls in tactile instruments last.
     `Move: Light` instead of silently orbiting the camera, give `Move: Light / Fractal` clearer
     visual cues, and add **Camera Memory Slots (`[1–4]`)** to bounce between saved angles without
     touching the fractal.
-- **Step 57: Timeline usability overhaul**
+- **Step 57: Timeline usability overhaul & spline curve editor**
   - Standard transport cluster on the bar (`⏮ ◀ ▶/❚❚ ▶ ⏭` + direct `Export Video…` button).
   - Show selected-key controls (`Time`, `Easing`, `Turns`, `Delete`) contextually instead of keeping
     a dozen greyed-out controls permanently on the bar.
@@ -67,6 +68,9 @@ engine second, and wrap the stabilized controls in tactile instruments last.
     **Close Loop** action that copies Key 1 to the end.
   - Hide empty lanes by default (taller active rows), add **Duplicate Key** and **Stretch Keys to
     Length**, hover key thumbnail previews, and an explicit Auto-Key indicator/toggle.
+  - **Free-camera preview override** (`Custom Camera` toggle to orbit and inspect a playing
+    keyframed animation without overwriting the animated Camera track) and a **Spline Curve Editor**
+    (graph view of animated parameters with `Smooth Tangents` and `Init Keys [0,1]`).
 - **Step 58: Inspector darkroom calm, settings pruning & chrome polish**
   - Neutral graphite resting slider fills (accent tint on hover/drag only), double-click any slider
     to reset that single parameter, and subtle modified dots on non-default sliders.
@@ -77,12 +81,34 @@ engine second, and wrap the stabilized controls in tactile instruments last.
     move `Field of view` into `Lens`; collapse `Camera` coordinates and move `Placement` to the
     bottom; tuck `Glitter smoothing` and raw mirror-plane normals neatly into disclosures/advanced.
   - Chrome polish: hover-only `B` and `Pin` badges on Studio Drawer & `Vary` thumbnails, highlight
-    the active preset, de-segment the `Studio | Mix | Edit | Animate` toolbar toggles, and add a
-    one-key Clean Canvas / Zen toggle (`Tab`).
+    the active preset, de-segment the `Studio | Mix | Edit | Animate` toolbar toggles, add a one-key
+    Clean Canvas / Zen toggle (`Tab`), optional **Preview resolution presets (`180p–720p`) & UI
+    frame-rate floor** in the Viewport Quality popover, and a collapsible **Undo History list** to
+    jump back to any state in one click.
 
-### Batch B — 3D Color, Materials & Look
+### Batch B — Expanded Fractal Geometry
 
-- **Step 59: 3D-native palettes & gradient tools** *(owner, 2026-12-19)*
+- **Step 59: Menger fold, interleaved transforms & per-iteration schedules** *(owner, 2026-12-19)*
+  - **Conditional-Z Menger fold** (Knighty's Menger3) for clean cross-cut cube, bone, and lattice
+    structures inside the KIFS loop (`SafeDistanceTests`, function constant if measured faster).
+  - **Interleaved mid-fold transforms:** extend the fold stack (e.g., `Rotate between` alongside
+    `Shift between`, or ordered transform/plane blocks) so rotations and translations can sit
+    between subsets of fold planes rather than only before/after the full plane list.
+  - **Per-iteration fold & scale schedules (hybrid KIFS):** let early macro iterations run one
+    fold/scale recipe (setting the silhouette) and deeper iterations run another (setting fine
+    surface filigree), tracking the running product of scales in `DistanceEstimate.h`.
+- **Step 60: Space warps & infinite spatial mirroring** *(owner, 2026-12-19)*
+  - **Off-center sphere inversion** (Möbius / stereographic curl around a movable center and
+    radius) to bend rigid KIFS/Menger lattices into sweeping ribs, arches, shells, and coral spires
+    with running-derivative tracking in `DistanceEstimate.h` (`SafeDistanceTests`).
+  - **Global Twist & Bend** (pre-fold space warp with conservative step factor checked in
+    `SafeDistanceTests`).
+  - **Infinite spatial mirroring / tiling** (`mod` / triangle-wave domain repeat along x/y/z for
+    wall-to-wall mirrored fractal landscapes, with a max march distance alongside `boundingRadius()`).
+
+### Batch C — 3D Color, Materials, Studio Lighting & Optics
+
+- **Step 61: 3D-native palettes & gradient tools** *(owner, 2026-12-19)*
   - Replace the 2D FractalSet ramps in `GradientSet` with ~20 curated 3D-native Oklab palettes
     grouped by mood (*Mineral & Stone*, *Ceramic & Patina*, *Organic & Reef*, *Luminous / Emissive*,
     *Vivid*) with restrained reflectance, smooth cyclic wraps, live mini color ramps in the UI, and
@@ -90,7 +116,7 @@ engine second, and wrap the stabilized controls in tactile instruments last.
   - Add **Reverse**, palette-wide Hue/Saturation/Lightness nudge, and **Photo Palette Drop**
     (extract an Oklab-balanced 3D palette from a dropped image via Apple's ImageIO; confirm Exposure
     note in `CLAUDE.md` before building).
-- **Step 60: Expanded 3D coloring drivers & true Geode Cutout** *(owner, 2026-12-19)*
+- **Step 62: Expanded 3D coloring drivers, clamped range, decoupled finish masks & true Geode Cutout** *(owner, 2026-12-19)*
   - **Cutout Interior / Cut Face** color, finish, and emission override whenever the ray hits the
     cutout surface (`dCutout > dFractal` in `DistanceEstimate.h`), turning Step 54's Cutout into
     true geodes and banded agates.
@@ -99,36 +125,59 @@ engine second, and wrap the stabilized controls in tactile instruments last.
     Strata** (3D height + subtle noise warp), **Radial (Core→Tip)**, **Iteration Level & Alternate
     Orbit Traps** (plane/axis/ring), and **Fine Surface Speckle / Veining** (3D noise / cellular /
     Kaliset in folded or object space).
-- **Step 61: Physical surface realism, optical post & organic motion**
+  - **Clamped Min/Max gradient windowing** (`Wrap` vs. `Clamp` mode with `Min` / `Max` range remap,
+    like Kaleo's `DiffSMin`/`DiffSMax`) so outer faces can hold pure chalk-white while color bands
+    concentrate tightly in crevices or ridges without wrapping around.
+  - **Decoupled material drivers:** allow Roughness, Metal, Coat, and Emission to read an
+    independent structural driver from base Color (e.g., Orbit/Strata driving color while
+    Curvature/Creases separately drive worn edges or metallic dust).
+- **Step 63: Studio lighting, decoupled background & HDRI environment** *(owner, 2026-12-19)*
+  - **Decoupled background vs. sky illumination** (`Affect Background` / independent backdrop color
+    and brightness so bright ambient fill never forces a washed-out backdrop, and luminous bokeh
+    backdrops don't tint the subject) plus a global **Emissive Multiplier** master control.
+  - **HDRI environment map lighting** (importance-sampled `.hdr`/`.exr` loaded via Apple ImageIO;
+    confirm Exposure note in `CLAUDE.md` before building).
+  - **Free-standing local lights (studio area softboxes & 3D sphere/point lights):** positioned
+    independently of the camera for controlled specimen wrap, crisp specular reflections, and
+    cleanly path-traced internal lights dropped inside fractal hollows.
+- **Step 64: Physical surface realism, optical post & water motion** *(owner, 2026-12-19)*
   - **Optical Bloom** in `Present.metal` (separable pass, zero extra path-tracing samples) for
-    emissive cavities and metallic glints, **Spectral Chromatic Aberration** (multi-tap dispersion),
-    and **Polygonal Bokeh** (blade count/rotation in `CameraRay.h`).
+    emissive cavities and metallic glints, **Spectral & Depth-Coupled Chromatic Aberration**
+    (`CA Rad` + `CA Depth` multi-tap dispersion), **Lens Distortion**, and **Polygonal Bokeh**
+    (blade count/rotation in `CameraRay.h`).
+  - **Per-channel RGB + Luminance Tone Curve spline** and **Uchimura** tone mapper alongside
+    AgX/ACES in Post.
   - **Procedural Micro-Surface Bump** (normal perturbation — stone grain, coral pores, carved
     strata, orbit-trap grooves — zero ray-marching overshoot) and energy-conserving **Velvet /
     Mineral Sheen** (`GlossTests`, `FurnaceTests`).
-  - **Thin-Edge Translucency** (fast 2-probe DE thickness backlighting for jade, wax, and coral).
-  - **Global Twist & Bend** (pre-fold space warp with conservative step factor checked in
-    `SafeDistanceTests`) and **Ground Water Drift & Wind Direction** for animated ripples.
+  - **Thin-Edge Translucency** (fast 2-probe DE thickness backlighting for jade, wax, and coral)
+    and **Ground Water Drift & Wind Direction** for animated ripples.
+- **Step 65: Volumetric atmosphere & refractive glass / SSS** *(owner, 2026-12-19)*
+  - **True volumetric fog & light shafts** (scattering along rays so sunlight and crevices cast
+    real god rays and backlit haze planes).
+  - **Refractive glass / crystal** (internal ray marching with Snell/Fresnel refraction) and
+    **multi-bounce volumetric subsurface scattering** (isolated after core materials so it never
+    disturbs matte/GGX renders when off).
 
-### Batch C — Tactile Instrument UI & Play
+### Batch D — Tactile Instrument UI & Play
 
 One quiet monochrome hero instrument per Inspector tab, with exact numbers tucked into collapsible
 disclosures (following `LightBall`'s pattern) so zero numeric precision or Timeline marking is lost:
 
-- **Step 62: Shape & Cutout tactile instruments**
+- **Step 66: Shape & Cutout tactile instruments**
   - **Symmetry Triangle** (Wythoff wedge pad + `Reach`, collapsible exact `Center x, y, z`) for
     continuous morphing across all Platonic, Archimedean, and intermediate solids.
   - **4D Unfold continuous `0°–360°` rotary dial + `XW × YW` Tilt Pad**, **Cutout Orientation
     Sphere** (reusing `LightBall`'s interaction), and optional on-canvas ghost Cutout plane +
     ViewCube.
-- **Step 63: Surface, Light & Camera tactile instruments**
+- **Step 67: Surface, Light & Camera tactile instruments**
   - **2.5D Neutral Material Pad** (`Roughness × Metal` + scroll `Coat`) and **direct-drag
     Interactive Gradient Strip** (drag on the ramp for `Offset`, scroll/handles for `Repeat`).
   - **Kelvin Temperature Strip** (`2600K–9500K`) for Lights.
   - **Optical Focus & Depth-of-Field Scale** (with brief focus-peaking while dragging Focus),
     **3-Zone Color Grading Wheel** (`Shadows / Mids / Highs`, replacing 12 R/G/B Lift/Gamma/Gain
     bars), and a live mini **Histogram** over Exposure.
-- **Step 64 (Optional): Exploration sandbox & physical play**
+- **Step 68 (Optional): Exploration sandbox & physical play**
   - **Latch & Experiment** wet/dry sandbox (built on the existing Mixer blend engine),
     **Hold-to-Bypass** module auditioning, full-window **Darkroom Light Table** contact sheet for
     Pins and `Vary`, and native macOS **USB MIDI / Gamepad** (`CoreMIDI` / `GCController`) control.

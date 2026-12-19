@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Testing
 @testable import Foldscape
 
@@ -238,5 +239,47 @@ struct ThumbnailRendererTests {
         #expect(thumbs.cached(scene: scene, samples: ThumbnailRenderer.defaultSamples) != nil)
         #expect(thumbs.cached(scene: scene, samples: ThumbnailRenderer.draftSamples) == nil)
         #expect(thumbs.cachedCount == 1)
+    }
+
+    /// Review item 9: debounced live-scene thumbnails keep showing their previous image while
+    /// waiting for a new uncached render, whereas immediate tiles (`debounce == .zero`, such as
+    /// Variations rerolls) clear stale images right away.
+    @Test func debouncedThumbnailKeepsPreviousImageUntilReplacementArrives() async throws {
+        let provider = try #require(CGDataProvider(data: Data(repeating: 255, count: 16) as CFData))
+        let placeholder = try #require(
+            CGImage(
+                width: 2, height: 2, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 8,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                provider: provider,
+                decode: nil, shouldInterpolate: false, intent: .defaultIntent
+            )
+        )
+        var scene = SceneModel()
+        scene.fractal.scale = 2.1
+
+        // Debounced slot: must not push `nil` before rendering draft/refined replacements.
+        var debouncedUpdates: [Bool] = []
+        await SceneThumbnail.loadImage(
+            scene: scene,
+            size: SIMD2(2, 2),
+            samples: ThumbnailRenderer.defaultSamples,
+            debounce: .milliseconds(10),
+            cachedThumbnail: { _, _, _ in nil },
+            renderThumbnail: { _, _, _, _ in placeholder }
+        ) { debouncedUpdates.append($0 != nil) }
+        #expect(debouncedUpdates == [true, true], "debounced slot cleared image to nil: \(debouncedUpdates)")
+
+        // Immediate slot: clears stale image to nil first, then populates draft and refined.
+        var immediateUpdates: [Bool] = []
+        await SceneThumbnail.loadImage(
+            scene: scene,
+            size: SIMD2(2, 2),
+            samples: ThumbnailRenderer.defaultSamples,
+            debounce: .zero,
+            cachedThumbnail: { _, _, _ in nil },
+            renderThumbnail: { _, _, _, _ in placeholder }
+        ) { immediateUpdates.append($0 != nil) }
+        #expect(immediateUpdates == [false, true, true])
     }
 }

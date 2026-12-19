@@ -266,4 +266,16 @@ struct StudioTests {
         state.clearSnapshots()
         #expect(state.showsPinsStrip == false)
     }
+
+    /// Review item 9: Forms tab freezes its base scene on the drag-start snapshot while an
+    /// Inspector slider drag is in progress, then switches to the live scene once the drag ends.
+    @Test func formsBaseSceneFreezesDuringInspectorSliderDrag() {
+        let initial = SceneModel()
+        var dragged = initial
+        dragged.fractal.scale = 2.0
+
+        #expect(StudioBrowser.formsBaseScene(live: dragged, frozen: initial, isEditingDrag: true) == initial)
+        #expect(StudioBrowser.formsBaseScene(live: dragged, frozen: nil, isEditingDrag: true) == dragged)
+        #expect(StudioBrowser.formsBaseScene(live: dragged, frozen: initial, isEditingDrag: false) == dragged)
+    }
 }

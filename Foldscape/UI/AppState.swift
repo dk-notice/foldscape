@@ -92,11 +92,13 @@ final class AppState {
     /// brightness passes across Shape, Surface, and Light scopes. Set by `MetalViewport`, which
     /// holds the renderer; the shape-only hooks remain available for targeted tests.
     @ObservationIgnored var resolveMutation: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64) async -> SceneModel?)?
-    @ObservationIgnored var resolveVariations: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64, Int) async -> [SceneModel]?)?
+    @ObservationIgnored var resolveVariations: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64, Int) async -> [SceneModel?]?)?
     @ObservationIgnored var resolveShapeMutation: ((SceneModel, Mutation.Strength, UInt64) async -> SceneModel?)?
-    @ObservationIgnored var resolveShapeVariations: ((SceneModel, Mutation.Strength, UInt64, Int) async -> [SceneModel]?)?
+    @ObservationIgnored var resolveShapeVariations: ((SceneModel, Mutation.Strength, UInt64, Int) async -> [SceneModel?]?)?
     /// Tracks an in-flight async `mutate(...)` probe so rapid clicks cancel stale work.
     @ObservationIgnored var shapeMutationTask: Task<Void, Never>?
+    /// Plays the system alert beep when an interactive action finds nothing to do (override in tests).
+    @ObservationIgnored var onBeep: () -> Void = { NSSound.beep() }
     /// Flips to `true` once when `MetalViewport` wires `renderThumbnail` and safe mutation/variation
     /// probes, so any view mounted earlier retries cleanly instead of waiting forever.
     var isThumbnailRendererReady = false

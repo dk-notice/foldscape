@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 /// Visual hunting studio actions on `AppState`: Scoped Mutate, 3×3 Variations grid, Pin Snapshot
@@ -15,7 +16,8 @@ extension AppState {
     /// When the renderer's GPU probe is wired, re-rolls candidates that engulf the camera (red),
     /// vanish at Retina detail, or extinguish the rendered frame to near-black (falling back to
     /// `getOut` / `frameShape` on Shape only as a last resort).
-    func mutate(_ scope: Mutation.Scope, strength: Mutation.Strength? = nil, seed: UInt64? = nil) {
+    func mutate(_ scope: Mutation.Scope, strength: Mutation.Strength? = nil, seed: UInt64? = nil,
+                beepOnFailure: Bool = true) {
         // Pause first so `scene` reads the frame currently shown on screen rather than the old cursor.
         pause()
         let strength = strength ?? mutationStrength
@@ -35,7 +37,10 @@ extension AppState {
             let baseTime = currentTime
             let baseFile = fileURL
             shapeMutationTask = Task {
-                guard let safe = await resolver(), !Task.isCancelled else {
+                let safe = await resolver()
+                guard !Task.isCancelled else { return }
+                guard let safe else {
+                    if beepOnFailure { onBeep() }
                     return
                 }
                 guard !isPlaying, !isEditingDrag, fileURL == baseFile,

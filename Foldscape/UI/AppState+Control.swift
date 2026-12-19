@@ -155,7 +155,7 @@ extension AppState {
         case .mutate(let scope, let strength):
             let beforeScene = scene
             let previousTask = shapeMutationTask
-            mutate(scope, strength: strength)
+            mutate(scope, strength: strength, beepOnFailure: false)
             if let task = shapeMutationTask, task != previousTask {
                 await task.value
                 if scene == beforeScene {

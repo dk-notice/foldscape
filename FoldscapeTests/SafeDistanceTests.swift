@@ -138,18 +138,18 @@ struct SafeDistanceTests {
             fractal.slice4D = Slice4D(
                 isEnabled: true,
                 foldAngle: Double.random(in: 0...360, using: &random),
-                sliceW: Double.random(in: -1.5...1.5, using: &random),
+                sliceW: Double.random(in: Slice4D.sliceWRange, using: &random),
                 centreW: Double.random(in: Slice4D.centreWRange, using: &random),
                 xw: Double.random(in: 0...360, using: &random),
                 yw: Double.random(in: 0...360, using: &random),
                 zw: Double.random(in: 0...360, using: &random)
             )
             if trial % 2 == 0 {
-                fractal.foldSmoothness = Double.random(in: 0...0.6, using: &random)
+                fractal.foldSmoothness = Double.random(in: Fractal.foldSmoothnessRange, using: &random)
             }
             if trial % 3 == 0 {
                 for i in fractal.planes.indices {
-                    fractal.planes[i].offset = Double.random(in: -0.6...0.6, using: &random)
+                    fractal.planes[i].offset = Double.random(in: FoldPlane.offsetRange, using: &random)
                 }
             }
             let nearest = try Self.nearestInside(for: fractal, gpu)

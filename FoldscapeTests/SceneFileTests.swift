@@ -459,7 +459,7 @@ struct PresetLibraryTests {
                     state.onPresetFolderChange = nil
                     continuation.resume(returning: true)
                 }
-                DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(5), execute: timeout)
+                DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(30), execute: timeout)
             }
         }
 

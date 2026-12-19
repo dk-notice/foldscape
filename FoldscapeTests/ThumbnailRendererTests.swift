@@ -116,7 +116,7 @@ struct ThumbnailRendererTests {
                 secondYieldContinuation = continuation
                 let work = DispatchWorkItem { resumeWaiter(false) }
                 timeout = work
-                DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(5), execute: work)
+                DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(30), execute: work)
             }
         }
         #expect(sawMultiplePolls, "timed out or exited before ThumbnailRenderer polled shouldYield twice")

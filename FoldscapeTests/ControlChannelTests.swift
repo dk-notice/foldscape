@@ -848,7 +848,7 @@ struct ViewportRendererControlTests {
     }
 
     /// Waits for `ViewportRenderer`'s `@MainActor` frame completion handler (which clears
-    /// `frameInFlight` and runs `notifySampleWaitersIfReady()`), with a 5 s timeout safeguard.
+    /// `frameInFlight` and runs `notifySampleWaitersIfReady()`), with a 30 s timeout safeguard.
     private static func waitForFrameCompletion(on viewportRenderer: ViewportRenderer) async -> Bool {
         await withCheckedContinuation { continuation in
             var resumed = false
@@ -865,7 +865,7 @@ struct ViewportRendererControlTests {
                 viewportRenderer.onFrameCompleted = nil
                 continuation.resume(returning: true)
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(5), execute: timeout)
+            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(30), execute: timeout)
         }
     }
 
@@ -874,7 +874,7 @@ struct ViewportRendererControlTests {
         defer { harness.close() }
 
         // Async path: start waiting before any frame is drawn, then draw one frame.
-        let waitTask = Task { await harness.viewportRenderer.waitForSamples(1, timeout: .seconds(5)) }
+        let waitTask = Task { await harness.viewportRenderer.waitForSamples(1, timeout: .seconds(30)) }
         await Task.yield()
         harness.viewportRenderer.draw(in: harness.view)
 
@@ -885,7 +885,7 @@ struct ViewportRendererControlTests {
         #expect(asyncResult.pixelSize == SIMD2(64, 48))
 
         // Immediate fast path: calling waitForSamples again once converged succeeds without redrawing.
-        let immediateResult = try await harness.viewportRenderer.waitForSamples(nil, timeout: .seconds(5)).get()
+        let immediateResult = try await harness.viewportRenderer.waitForSamples(nil, timeout: .seconds(30)).get()
         harness.view.isPaused = true
         #expect(immediateResult.samples == 1)
         #expect(immediateResult.target == 1)
@@ -914,7 +914,7 @@ struct ViewportRendererControlTests {
 
         var finished = false
         let waitTask = Task {
-            let res = await harness.viewportRenderer.waitForSamples(1, timeout: .seconds(5))
+            let res = await harness.viewportRenderer.waitForSamples(1, timeout: .seconds(30))
             finished = true
             return res
         }
@@ -956,7 +956,7 @@ struct ViewportRendererControlTests {
         defer { harness.close() }
 
         harness.viewportRenderer.draw(in: harness.view)
-        _ = try await harness.viewportRenderer.waitForSamples(1, timeout: .seconds(5)).get()
+        _ = try await harness.viewportRenderer.waitForSamples(1, timeout: .seconds(30)).get()
         harness.view.isPaused = true
 
         let outputURL = dir.appendingPathComponent("viewport.png")

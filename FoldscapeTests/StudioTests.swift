@@ -267,15 +267,46 @@ struct StudioTests {
         #expect(state.showsPinsStrip == false)
     }
 
-    /// Review item 9: Forms tab freezes its base scene on the drag-start snapshot while an
-    /// Inspector slider drag is in progress, then switches to the live scene once the drag ends.
+    /// Review item 9: `beginEditDrag()` synchronously captures `dragStartScene` before the first
+    /// slider tick mutates `state.scene`, and `formsBaseScene` returns that frozen pre-drag scene
+    /// without evaluating `live` until `endEditDrag(actionName:)` finishes the drag.
     @Test func formsBaseSceneFreezesDuringInspectorSliderDrag() {
-        let initial = SceneModel()
-        var dragged = initial
-        dragged.fractal.scale = 2.0
+        let state = AppState.forTests()
+        let initial = state.scene
+        #expect(state.dragStartScene == nil)
 
-        #expect(StudioBrowser.formsBaseScene(live: dragged, frozen: initial, isEditingDrag: true) == initial)
-        #expect(StudioBrowser.formsBaseScene(live: dragged, frozen: nil, isEditingDrag: true) == dragged)
-        #expect(StudioBrowser.formsBaseScene(live: dragged, frozen: initial, isEditingDrag: false) == dragged)
+        // Mirrors SliderBar's synchronous first drag tick: beginEditDrag(), then immediate mutation.
+        state.beginEditDrag()
+        state.scene.fractal.scale = 2.0
+        #expect(state.isEditingDrag == true)
+        #expect(state.dragStartScene == initial)
+
+        var evaluatedLive = false
+        let duringDrag = StudioBrowser.formsBaseScene(
+            live: {
+                evaluatedLive = true
+                return state.scene
+            }(),
+            frozen: state.dragStartScene,
+            isEditingDrag: state.isEditingDrag
+        )
+        #expect(duringDrag == initial)
+        #expect(evaluatedLive == false, "Forms must not read state.scene while an Inspector drag is active")
+
+        state.endEditDrag(actionName: "Scale")
+        #expect(state.isEditingDrag == false)
+        #expect(state.dragStartScene == nil)
+
+        let afterDrag = StudioBrowser.formsBaseScene(
+            live: {
+                evaluatedLive = true
+                return state.scene
+            }(),
+            frozen: state.dragStartScene,
+            isEditingDrag: state.isEditingDrag
+        )
+        #expect(afterDrag == state.scene)
+        #expect(afterDrag.fractal.scale == 2.0)
+        #expect(evaluatedLive == true)
     }
 }

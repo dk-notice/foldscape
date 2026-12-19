@@ -67,7 +67,7 @@ struct SceneThumbnail: View {
         if needsTwoPasses, let cachedDraft = cachedThumbnail?(scene, size, draftSamples) {
             setImage(cachedDraft)
             hasDraft = true
-        } else if debounce == .zero {
+        } else if debounce <= .zero {
             // Clear any stale image when an uncached scene enters this slot immediately (e.g. Variations reroll).
             // Debounced live-scene slots keep showing their previous image until the replacement arrives.
             setImage(nil)

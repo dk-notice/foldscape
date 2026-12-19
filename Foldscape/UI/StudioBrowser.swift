@@ -34,13 +34,15 @@ struct StudioBrowser: View {
     @State private var dragStartWidth: CGFloat?
     @State private var isHoveringResizeHandle = false
     @State private var isShowingResizeCursor = false
-    /// Snapshot of `state.scene` captured when an Inspector slider drag starts, keeping the Forms
-    /// tab's 12 symmetry thumbnails steady until the drag ends.
-    @State private var frozenDragBase: SceneModel?
 
     /// Scene used as the Forms tab's preview base while an Inspector slider drag is active.
-    static func formsBaseScene(live: SceneModel, frozen: SceneModel?, isEditingDrag: Bool) -> SceneModel {
-        isEditingDrag ? (frozen ?? live) : live
+    /// `live` is an autoclosure so reading `state.scene` is skipped completely while dragging,
+    /// avoiding 60–120 Hz SwiftUI invalidation of all 12 Forms tiles.
+    static func formsBaseScene(live: @autoclosure () -> SceneModel,
+                               frozen: SceneModel?,
+                               isEditingDrag: Bool) -> SceneModel {
+        if isEditingDrag, let frozen { return frozen }
+        return live()
     }
 
     /// Effective drawer width for a given remembered user width, active tab, and compact state.
@@ -103,9 +105,6 @@ struct StudioBrowser: View {
 
             resizeHandle
         }
-        .onChange(of: state.isEditingDrag) { _, dragging in
-            frozenDragBase = dragging ? state.scene : nil
-        }
         .onChange(of: dragTranslationWidth == nil) { _, ended in
             if ended { dragStartWidth = nil }
             syncResizeCursor()
@@ -113,7 +112,6 @@ struct StudioBrowser: View {
         .onDisappear {
             isHoveringResizeHandle = false
             dragStartWidth = nil
-            frozenDragBase = nil
             if isShowingResizeCursor {
                 isShowingResizeCursor = false
                 NSCursor.pop()
@@ -366,7 +364,7 @@ struct StudioBrowser: View {
     /// Renders all 12 Platonic symmetry × center-place shapes using the current scene's colors,
     /// lighting, and camera, debounced so inspector slider drags never churn thumbnails.
     @ViewBuilder private var formsContent: some View {
-        let baseScene = Self.formsBaseScene(live: state.scene, frozen: frozenDragBase,
+        let baseScene = Self.formsBaseScene(live: state.scene, frozen: state.dragStartScene,
                                             isEditingDrag: state.isEditingDrag)
         let activeSymmetry = Symmetry.matching(baseScene.fractal)
         // Order: Icosahedral, Octahedral, Tetrahedral (most sculptural first).

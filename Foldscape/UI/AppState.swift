@@ -392,8 +392,12 @@ final class AppState {
     @ObservationIgnored weak var mainWindow: NSWindow?
     /// The undoable part as it was when a slider drag began; nil when no drag is under way.
     @ObservationIgnored private var beforeDrag: SceneDocument?
+    /// Snapshot of `scene` captured synchronously in `beginEditDrag()` before the first drag tick
+    /// mutates `scene`, so live-scene thumbnail grids (`StudioBrowser` Forms) stay frozen on the
+    /// pre-drag scene without observing `scene` at drag rate. Nil when no drag is under way.
+    @ObservationIgnored private(set) var dragStartScene: SceneModel?
     /// Observed mirror of `beforeDrag != nil` (flips only at drag start and end, never per tick),
-    /// so `Inspector` and `TimelineRuler` skip live JSON key-diffing mid-drag and refresh once on release.
+    /// so `Inspector`, `TimelineRuler`, and `StudioBrowser` skip live work mid-drag and refresh once on release.
     private(set) var isEditingDrag = false
 
     /// The file the scene was last opened from or saved to; nil for a new or preset scene,
@@ -848,12 +852,14 @@ final class AppState {
         pause()
         cancelShapeMutation()
         beforeDrag = document.withoutLiveCamera
+        dragStartScene = scene
         isEditingDrag = true
     }
 
     func endEditDrag(actionName: String) {
         guard let before = beforeDrag else { return }
         beforeDrag = nil
+        dragStartScene = nil
         isEditingDrag = false
         registerUndo(back: before, actionName: actionName)
     }

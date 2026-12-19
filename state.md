@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Step 54 Geode cutout complete on branch `step-54-geode-cutout`; ready for review & merge)
+Updated: 2026-12-18 (Step 54 Geode cutout merged to `main`; ready for Step 55 4D KIFS slices)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -36,7 +36,7 @@ Keeping it short without losing anything:
   (`BoundingBallTests`), zero ray-marching overshoots (`SafeDistanceTests`), smooth Mixer/Timeline
   blending, `SettingName`, `Mutation`, built-in presets, `SmoothFoldingTests`, and
   `docs/images/feature-shape-smooth-folding.jpg` (`docs/features/shape.md`, `docs/math.md`).
-- **Step 54 implemented on `step-54-geode-cutout` (Geode cutout: Slice & Sphere, `v2.2` part 2):**
+- **Step 54 merged (Geode cutout: Slice & Sphere, `v2.2` part 2, 778 tests: 749 passed, 0 failed, 29 skipped):**
   added optional post-iteration flat **Slice** (`p·n ≤ offset`) and concave **Sphere** cavity scoop
   (`|p − c| ≥ r`) in fractal space (`Cutout` in `Fractal`, dedicated Shape → **Cutout** section
   expanded by default with 1 row when off + `Reset Cutout`, Offset −2…2 / Radius 0…2.5 / Center −2…2

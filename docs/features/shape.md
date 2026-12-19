@@ -210,6 +210,10 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   lies inside the folded wedge (such as the default scene). Scenes with `foldPasses` below what
   their planes need, a `centre` outside the folded wedge, or `foldSmoothness > 0` step visibly
   when leaving the 3D end because `iterate4D()` runs extra 4D folds per iteration.
+- **Interior viewpoints during 4D Unfold:** every built-in preset stays solid across the full 360°
+  Unfold loop, but a preset whose camera starts inside an interior hollow (such as `Bioluminescent
+  Cavern`) can have the unfolding wall sweep across the camera at intermediate angles (e.g. 90° and
+  270°), showing the red inside-shape screen until you pull back with **Get Out** or **Frame Shape**.
 
 Not verified:
 

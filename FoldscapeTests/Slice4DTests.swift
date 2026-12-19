@@ -188,6 +188,65 @@ struct Slice4DTests {
         #expect(ImageComparison(img60, img180).meanDifference > 3.0)
         #expect(ImageComparison(img180, img240).meanDifference > 3.0)
         #expect(ImageComparison(img0, img240).meanDifference > 3.0)
+
+        // Solidity across every 30° of the 360° loop for the default scene and every built-in preset
+        // (docs/features/shape.md). Ground is hidden so only fractal surface hits count; interior
+        // cameras parked inside the bounding ball (like Bioluminescent Cavern) are pulled outside
+        // the ball so the solidity check measures the shape rather than a wall sweeping past an
+        // interior viewpoint.
+        let scenes: [(String, SceneModel)] = [("Default", SceneModel())]
+            + PresetLibrary.standard.builtInPresets().map { ($0.name, $0.scene) }
+        #expect(scenes.count > 1, "expected built-in presets to load")
+
+        let width = 48, height = 36
+        let pixelCount = width * height
+        let minHitShare = 0.05
+        func measureHits(_ scene: SceneModel) -> (hits: Int, inside: Int) {
+            let rgba = ReferenceImageTests.renderer.renderAccumulation(
+                width: width, height: height, samples: 1, scene: scene, debugView: .normals
+            ).rgbaFloats()
+            var hits = 0
+            var inside = 0
+            for pixel in 0..<pixelCount {
+                let r = rgba[pixel * 4]
+                let g = rgba[pixel * 4 + 1]
+                let b = rgba[pixel * 4 + 2]
+                if abs(r - 0.02) < 1e-4 && abs(g - 0.02) < 1e-4 && abs(b - 0.03) < 1e-4 {
+                    continue
+                }
+                if abs(r - 0.25) < 1e-4 && abs(g) < 1e-4 && abs(b) < 1e-4 {
+                    inside += 1
+                    continue
+                }
+                hits += 1
+            }
+            return (hits, inside)
+        }
+
+        var failures: [String] = []
+        for (name, base) in scenes {
+            for step in 0..<12 {
+                let angle = Double(step * 30)
+                var scene = base
+                scene.ground.isShown = false
+                scene.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: angle)
+                var measured = measureHits(scene)
+                // If an interior camera (like Bioluminescent Cavern) is engulfed by the unfolding
+                // wall at this angle, pull outside the bounding ball to verify the shape itself
+                // stayed solid rather than collapsing to empty sky.
+                if measured.inside > 0 {
+                    let placedRadius = scene.fractal.estimatedBoundingRadius * scene.placement.size
+                    scene.camera.target = scene.placement.position
+                    scene.camera.distance = max(scene.camera.distance, placedRadius * 1.5)
+                    measured = measureHits(scene)
+                }
+                let hitShare = Double(measured.hits) / Double(pixelCount)
+                if hitShare < minHitShare || measured.inside > 0 {
+                    failures.append("\(name) @ \(Int(angle))°: hitShare=\(String(format: "%.3f", hitShare)) (hits=\(measured.hits), inside=\(measured.inside))")
+                }
+            }
+        }
+        #expect(failures.isEmpty, "4D unfold lost solidity:\n\(failures.joined(separator: "\n"))")
     }
 
     @MainActor

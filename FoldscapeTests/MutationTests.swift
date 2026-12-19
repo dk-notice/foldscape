@@ -608,4 +608,48 @@ struct MutationTests {
             }
         }
     }
+
+    /// Review item 13: a small or distant shape with 1–3 hits on the 16×12 probe grid must still
+    /// accept valid Gentle shape mutations without rejecting every candidate or jumping the camera.
+    @MainActor
+    @Test func safeShapeMutationKeepsFramingForSmallDistantShape() async throws {
+        let renderer = ReferenceImageTests.renderer
+        var distant = SceneModel()
+        distant.camera.target = [0.4, 0.2, 0]
+        // Find a camera distance where the default shape sits cleanly in view with 1–2 grid hits.
+        var foundDistance: Double?
+        var baseHits = 0
+        for distance in stride(from: 24.0, through: 90.0, by: 2.0) {
+            distant.camera.distance = distance
+            let pic = await renderer.probePicture(
+                scene: distant, camera: distant.camera, width: 16, height: 12,
+                detailHeight: ThumbnailRenderer.detailHeight
+            )
+            if (1...2).contains(pic.hits.count) && !pic.startedInside {
+                foundDistance = distance
+                baseHits = pic.hits.count
+                break
+            }
+        }
+        let distance = try #require(foundDistance, "expected a distance producing 1–2 probe hits")
+        distant.camera.distance = distance
+
+        let mutated = try #require(
+            await renderer.safeShapeMutation(of: distant, strength: .gentle, seed: 42),
+            "distant shape (\(baseHits) hits at dist \(distance)) returned nil"
+        )
+        #expect(mutated.camera == distant.camera,
+                "distant shape (\(baseHits) hits at dist \(distance)) rejected every in-frame candidate and jumped camera to dist \(mutated.camera.distance)")
+        #expect(mutated.fractal != distant.fractal)
+
+        // Check an 8-tile Vary grid too: all 8 slots should keep the user's framing.
+        let grid = try #require(
+            await renderer.safeShapeVariations(of: distant, strength: .gentle, baseSeed: 1, count: 8)
+        )
+        for (index, slot) in grid.enumerated() {
+            let tile = try #require(slot, "distant slot \(index) returned nil")
+            #expect(tile.camera == distant.camera,
+                    "distant slot \(index) (\(baseHits) hits at dist \(distance)) jumped camera to dist \(tile.camera.distance)")
+        }
+    }
 }

@@ -250,7 +250,18 @@ extension Renderer {
         await ensurePipeline(for: base.fractal)
         let basePicture = await probePicture(scene: base, camera: base.camera, width: 16, height: 12,
                                              detailHeight: ThumbnailRenderer.detailHeight)
-        let minHits = min(12, max(4, basePicture.hits.count / 2))
+        let baseHits = basePicture.hits.count
+        // Scale the hit floor to small/distant shapes (1…7 hits on the 16×12 grid) so valid
+        // in-frame mutations aren't all rejected, while keeping 4 when `baseHits == 0`
+        // (off-screen or empty base) so recovery still reframes onto a clearly visible solid.
+        let minHits: Int
+        if baseHits == 0 {
+            minHits = 4
+        } else if baseHits < 8 {
+            minHits = max(1, baseHits / 2)
+        } else {
+            minHits = min(12, baseHits / 2)
+        }
         let baseInside: Bool
         if basePicture.startedInside {
             baseInside = true
@@ -465,7 +476,7 @@ extension Renderer {
                 guard !Task.isCancelled else { return nil }
                 let candidate = Mutation.apply(.shape, strength: .gentle, to: base,
                                                seed: Mutation.retrySeed(for: slotSeed, attempt: extra))
-                if await probeShapeCandidate(scene: candidate, minHits: 4,
+                if await probeShapeCandidate(scene: candidate, minHits: min(4, baseline.minHits),
                                              brightnessFloor: baseline.brightnessFloor) == .usable {
                     rescued = candidate
                     break

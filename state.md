@@ -123,16 +123,14 @@ Keeping it short without losing anything:
   `scripts/window-picture.sh` (showing the 4-pill toolbar, 3-tab Studio Drawer, and docked right
   Inspector), and ran full Metal API & Shader validation cleanly (`docs/plan.md`).
 - **Next (owner, 2026-12-18, `docs/plan.md`):**
-  1. Record completed live hand checks from `docs/hand-checks.md` onto their feature pages, merge
-     `v2.1-prep`, tag `v2.1` on `main`, and cut notarized GitHub Release **`v2.1`** via
-     `scripts/release.sh`.
+  1. Merge `v2.1-prep` to `main`, run `scripts/test.sh` on `main`, tag `v2.1`, and cut notarized
+     GitHub Release **`v2.1`** via `scripts/release.sh`.
   2. **`v2.2` creative arc:** Step 53 (**Smooth folding**) → Step 54 (**Geode cutout: Slice & Sphere Cut**) → Step 55 (**4D KIFS slice animations**).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch/test/doc
   workflow for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` has quick live checks for Step 52c live-lit
-  `LightBall` / Front-Rim / Angles / quick chips, Step 52a Viewport Quality popover & Follow System
-  Appearance, Step 52b Studio Drawer resize & Your Presets Rename/Delete, camera-safe Variations /
-  Mutate Shape, the notarized GitHub Release download, and optional low-disk-space video export.
+- **Hand checks waiting:** all Step 52 & Studio live checks recorded (`v2.1`, 2026-12-18);
+  `docs/hand-checks.md` now holds only the notarized GitHub Release download check and the optional
+  low-disk-space video export check.
 
 ## Where things are
 

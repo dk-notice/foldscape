@@ -208,7 +208,7 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 ### 1. Release `v2.1` — Ship Darkroom UI (Step 52) & Studio polish
 Lock in the completed Step 52 Darkroom shell (with independent `Studio | Mix | Edit | Animate` toolbar toggles), 3-tab Studio Drawer + collapsible bottom Pins strip, live-lit `LightBall`, `File → New Scene`, progressive `4 → 16` Retina thumbnails, sane sample defaults (`32` remembered viewport / `128` final), and live Finder preset sync before starting new shader work:
-- **Live hand checks:** finish and record the remaining Step 52 and Studio checks in `docs/hand-checks.md` onto their feature pages (`docs/features/lights.md`, `docs/features/inspector.md`, `docs/features/studio.md`).
+- **Live hand checks (done, 2026-12-18):** recorded all Step 52 and Studio hand-check results onto their feature pages (`docs/features/lights.md`, `docs/features/inspector.md`, `docs/features/studio.md`, `docs/features/files-and-presets.md`) and cleared them from `docs/hand-checks.md`.
 - **Pre-release housekeeping (done on `v2.1-prep`):** set `ENABLE_HARDENED_RUNTIME = YES` in the Release build configuration, bumped `MARKETING_VERSION` to `2.1`, skipped `startAutosaving` under Xcode test-host runs (`XCTestConfigurationFilePath`), retook `docs/images/window.jpg`, and ran Metal API + Shader validation.
 - **Verify, tag & publish:** run `scripts/test.sh`, `python3 scripts/check-tests.py`, `python3 scripts/check-docs.py`, tag `main` as `v2.1`, and build/notarize/upload via `scripts/release.sh` (`docs/features/releases.md`).
 

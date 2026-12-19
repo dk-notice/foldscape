@@ -224,6 +224,9 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   only the camera differed; the drag had turned the view.
 - Checked by hand (`v2.0`, 2026-12-16): loading built-in presets from the Presets menu, editing and
   saving a user preset via Save as Preset, and reloading it from below the built-in presets.
+- Checked by hand (`v2.1`, 2026-12-18): saving a user preset (`+`) in the Studio Drawer, right-clicking
+  **Rename…** (including duplicate-name refusal), and right-clicking **Delete** (confirmation alert
+  moving the file to Finder's Trash) all worked as described.
 
 ## Not checked
 

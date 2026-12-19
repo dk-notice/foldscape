@@ -11,6 +11,7 @@ struct Inspector: View {
     let state: AppState
 
     static let defaultWidth: CGFloat = 310
+    static let compactMaxWidth: CGFloat = 340
     static let widthRange: ClosedRange<CGFloat> = 280...420
 
     /// Live drag state kept out of `@Observable` `AppState` so resizing never triggers window-wide
@@ -20,15 +21,24 @@ struct Inspector: View {
     @State private var isHoveringResizeHandle = false
     @State private var isShowingResizeCursor = false
 
+    /// Effective Inspector width for a remembered user width and compact-window state.
+    static func effectiveWidth(userWidth: CGFloat, isCompactWindow: Bool) -> CGFloat {
+        let base = userWidth.clamped(to: widthRange)
+        return isCompactWindow ? min(base, compactMaxWidth) : base
+    }
+
     /// Leading-edge drag: pulling left (`translation < 0`) widens the right-hand Inspector.
-    static func draggedWidth(from start: CGFloat, translation: CGFloat) -> CGFloat {
-        (start - translation).clamped(to: widthRange)
+    static func draggedWidth(from start: CGFloat, translation: CGFloat,
+                             isCompactWindow: Bool = false) -> CGFloat {
+        let upper = isCompactWindow ? compactMaxWidth : widthRange.upperBound
+        return (start - translation).clamped(to: widthRange.lowerBound...upper)
     }
 
     private var shownWidth: CGFloat {
-        let settled = state.inspectorWidth.clamped(to: Self.widthRange)
+        let settled = Self.effectiveWidth(userWidth: state.inspectorWidth, isCompactWindow: state.isCompactWindow)
         guard let delta = dragTranslationWidth else { return settled }
-        return Self.draggedWidth(from: dragStartWidth ?? settled, translation: delta)
+        return Self.draggedWidth(from: dragStartWidth ?? settled, translation: delta,
+                                 isCompactWindow: state.isCompactWindow)
     }
 
     // Which sections are open: a viewing choice, remembered across launches, not in scene files.
@@ -63,6 +73,7 @@ struct Inspector: View {
         let animatedTracks = Set(marks.animated.compactMap(TrackSetting.track(of:)))
         HStack(spacing: 0) {
             resizeHandle
+                .zIndex(1)
             VStack(spacing: 0) {
                 tabBar(animatedTracks: animatedTracks)
                 Divider()
@@ -124,7 +135,11 @@ struct Inspector: View {
         }
         .onDisappear {
             isHoveringResizeHandle = false
-            syncResizeCursor()
+            dragStartWidth = nil
+            if isShowingResizeCursor {
+                isShowingResizeCursor = false
+                NSCursor.pop()
+            }
         }
     }
 
@@ -156,13 +171,23 @@ struct Inspector: View {
                             }
                             .onChanged { _ in
                                 if dragStartWidth == nil {
-                                    dragStartWidth = state.inspectorWidth.clamped(to: Self.widthRange)
+                                    dragStartWidth = Self.effectiveWidth(
+                                        userWidth: state.inspectorWidth,
+                                        isCompactWindow: state.isCompactWindow
+                                    )
                                 }
                                 syncResizeCursor()
                             }
                             .onEnded { value in
-                                let start = dragStartWidth ?? state.inspectorWidth.clamped(to: Self.widthRange)
-                                state.inspectorWidth = Self.draggedWidth(from: start, translation: value.translation.width)
+                                let start = dragStartWidth ?? Self.effectiveWidth(
+                                    userWidth: state.inspectorWidth,
+                                    isCompactWindow: state.isCompactWindow
+                                )
+                                state.inspectorWidth = Self.draggedWidth(
+                                    from: start,
+                                    translation: value.translation.width,
+                                    isCompactWindow: state.isCompactWindow
+                                )
                                 dragStartWidth = nil
                                 syncResizeCursor()
                             }

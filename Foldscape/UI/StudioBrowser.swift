@@ -101,7 +101,11 @@ struct StudioBrowser: View {
         }
         .onDisappear {
             isHoveringResizeHandle = false
-            syncResizeCursor()
+            dragStartWidth = nil
+            if isShowingResizeCursor {
+                isShowingResizeCursor = false
+                NSCursor.pop()
+            }
         }
     }
 

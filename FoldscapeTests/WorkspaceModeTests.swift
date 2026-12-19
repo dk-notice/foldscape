@@ -3,8 +3,8 @@ import Testing
 @testable import Foldscape
 
 /// Workspace modes (`Explore | Edit | Animate`), Darkroom appearance preference, decoupled
-/// Mixer/Timeline persistence, compact-window side-panel mutual exclusion, and Viewport Quality
-/// summary labels (step 52a).
+/// Mixer/Timeline persistence, compact-window side-panel mutual exclusion, Viewport Quality
+/// summary labels, and Studio Drawer / Inspector width clamping and persistence.
 @MainActor
 struct WorkspaceModeTests {
     @Test func freshLaunchStartsInExploreDarkroomWithDecoupledMixerOnly() {
@@ -141,11 +141,14 @@ struct WorkspaceModeTests {
         let state = AppState.forTests(userDefaults: defaults)
         #expect(state.inspectorWidth == Inspector.defaultWidth)
 
-        // Pulling the leading divider left (negative translation) widens the right-hand Inspector.
+        // Pulling the leading divider left (negative translation) widens the right-hand Inspector,
+        // while compact windows cap at compactMaxWidth.
         #expect(Inspector.draggedWidth(from: 310, translation: -40) == 350)
         #expect(Inspector.draggedWidth(from: 310, translation: 20) == 290)
         #expect(Inspector.draggedWidth(from: 310, translation: -500) == Inspector.widthRange.upperBound)
         #expect(Inspector.draggedWidth(from: 310, translation: 500) == Inspector.widthRange.lowerBound)
+        #expect(Inspector.draggedWidth(from: 310, translation: -500, isCompactWindow: true) == Inspector.compactMaxWidth)
+        #expect(Inspector.effectiveWidth(userWidth: 420, isCompactWindow: true) == Inspector.compactMaxWidth)
 
         state.inspectorWidth = 900
         #expect(state.inspectorWidth == Inspector.widthRange.upperBound)
@@ -155,5 +158,11 @@ struct WorkspaceModeTests {
 
         let relaunched = AppState.forTests(userDefaults: defaults)
         #expect(relaunched.inspectorWidth == 345)
+
+        // Pre-existing out-of-range stored values clamp cleanly on launch.
+        defaults.set(999.0, forKey: "inspectorWidth")
+        #expect(AppState.forTests(userDefaults: defaults).inspectorWidth == Inspector.widthRange.upperBound)
+        defaults.set(50.0, forKey: "inspectorWidth")
+        #expect(AppState.forTests(userDefaults: defaults).inspectorWidth == Inspector.widthRange.lowerBound)
     }
 }

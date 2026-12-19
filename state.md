@@ -31,7 +31,7 @@ Keeping it short without losing anything:
   toolbar + bottom `PinsStrip`, progressive `4 → 16` Retina thumbnails, sane sample defaults (`32`
   remembered viewport / `128` final), live Finder preset sync, `File → New Scene`, camera-safe/lit
   Mutate & Vary, docked resizable right Inspector, and `v2.1` housekeeping + Metal validation is in
-  `docs/plan.md` ("Finished steps" and "Batch-end checks") and on each feature page in `docs/features/`.
+  `docs/finished.md` ("Finished steps" and "Batch-end checks") and on each feature page in `docs/features/`.
   All Step 52, Studio, and GitHub download hand checks recorded.
 - **Step 53 merged (`fefd83f`, Smooth folding, `v2.2` part 1, 762 tests: 733 passed, 0 failed, 29 skipped):** added optional C² compact cubic smooth mirror
   creases (`Fractal.foldSmoothness`, default `0`, curved `0…0.6` bar chosen on `RangeSheets`, typed
@@ -71,8 +71,8 @@ Keeping it short without losing anything:
 
 ## Where things are
 
-- Rules: `CLAUDE.md`. The plan, visual target, finished steps, backlog and dropped list:
-  `docs/plan.md`. How each feature works now and why: `docs/features/`. Terms, layers and one frame:
+- Rules: `CLAUDE.md`. The plan, visual target, backlog and dropped list: `docs/plan.md`. Finished
+  steps (the key to "step N") and batch-end checks: `docs/finished.md`. How each feature works now and why: `docs/features/`. Terms, layers and one frame:
   `docs/how-it-works.md`. Every control: `docs/controls.md`. What is tested: `docs/testing.md`.
   Maths: `docs/math.md`; sources: `docs/references.md`; research write-ups: `docs/research/`.
 - Recipes and checklists: `docs/howto.md` ("Docs for a step", "Choosing a look from render sheets",

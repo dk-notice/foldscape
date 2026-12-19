@@ -40,14 +40,13 @@ extension AppState {
         resetToNewScene()
     }
 
-    /// Resets the scene, camera, mixer, timeline, file link, pinned snapshots, and transient
-    /// viewing modes back to a clean default `Untitled` workspace without closing the window.
+    /// Resets the scene, camera, mixer, timeline, file link, and transient viewing modes back to a
+    /// clean default `Untitled` workspace without closing the window. Pinned snapshots stay saved
+    /// for the session (the strip simply collapses out of the way).
     func resetToNewScene() {
         load(SceneModel(), mixer: Mixer(), timeline: Timeline(), from: nil,
              actionName: "New Scene", countsAsSaved: true)
-        snapshots = []
         showsPinsStrip = false
-        nextSnapshotNumber = 1
         selectedRow = .allKeys
         showsOnlyAnimated = false
         moveTarget = .camera

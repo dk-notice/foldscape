@@ -19,9 +19,10 @@ Four of the built-in presets, each as it opens (its own camera). All 14 are in t
 Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#edit) and
 [Presets](../controls.md#presets).
 
-- **File → New Scene (⌘N)** resets the entire workspace (scene, camera, mixer, timeline, pinned
-  snapshots, and transient modes such as Move, Solo, and debug view) back to a clean default
-  `Untitled` scene without closing the window, asking "Save changes?" first if needed.
+- **File → New Scene (⌘N)** resets the workspace (scene, camera, mixer, timeline, and transient
+  modes such as Move, Solo, and debug view) back to a clean default `Untitled` scene without
+  closing the window, asking "Save changes?" first if needed. Pinned snapshots stay saved for the
+  session (as with Open); the Pins strip collapses out of the way until you reopen it.
 - **File → Save (⌘S) / Save As… (⇧⌘S)** writes the scene, camera included, with the mixer and the
   timeline. **Open… (⌘O)** opens a `.foldscape` file, an older `.json` scene, or a PNG or HEIC
   [final render](final-render.md) made by Foldscape: a picture's scene replaces A as a preset does,
@@ -161,7 +162,7 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 - One window, one scene: no tabs or second window, and no version history (macOS's document apps
   need one window per file).
 - Undo history isn't kept across launches, nor restored with a crash backup.
-- Undoing a New Scene or Open leaves the unsaved dot on (and undoing New Scene restores the document and file link, not camera, pins, or transient viewing modes).
+- Undoing a New Scene or Open leaves the unsaved dot on (and undoing New Scene restores the document and file link, not camera or transient viewing modes; pinned snapshots stay untouched across New Scene).
 - A drag on the picture that closes a popover (a color swatch's) also turns the view, as a click
   outside a popover does in other Mac apps. The view is saved and never undone, so after undoing
   every edit, Quit still asks "Save changes?".

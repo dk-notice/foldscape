@@ -294,202 +294,14 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - Interface: `Foldscape/UI/Inspector+Colour.swift` (the Color section, Source picker, Plane blend,
   and the swatches' own Emission, Roughness and Metal), `Inspector+Finish.swift` (the Finish section), `GradientStrip.swift`, `ColourSwatch.swift`,
   `ColourWheel.swift`, `HSBColour.swift`.
-
-## How it was checked
-
-- `ColourSourcesTests` (on the GPU): a point behind one plane gets that plane's weight; an unmirrored
-  point gets none; a tie goes to the first plane; crease proximity is 0 on a fold plane and rises
-  away from it; `foldBlend > 0` splits an equal-reflection tie evenly.
-- `EmissionTests` (on the GPU + model): emissive plane colors and gradient stops glow in total
-  darkness while non-emissive twins stay black; a glowing box casts real multi-bounce illumination
-  onto a matte white ground (black at 1 bounce, brightly lit at 4 bounces); older files default to
-  non-emissive Orbit with `foldBlend = 0`; clamping, padding, gradient stop resampling, and Color
-  vs Finish reset separation hold; Orbit, Cavity and Creases render distinctly on the GPU and
-  crossfade symmetrically under Swap A and B.
-- `GradientTests`: Oklab round trip; the ramp passes through every color and loops; lightness stays
-  between neighbouring colors; the sets are valid; From planes uses the planes in use; ramps of
-  different lengths blend without colors popping; a blend crossfades the two colorings.
-- `GradientAgreementTests` (on the GPU): the shader's `gradientColour()` and `GradientRamp` (the
-  inspector's strip) agree within 10⁻⁴ at 201 points from −0.5 to 1.5 (the ramp wraps; the strip's color
-  clamped to 0…1 as the shader's is), for every named set at 2 to 5 colors and for every gradient
-  source (Orbit, Cavity, Creases). Removing the shader's easing made it fail (one-off, step 40c-1).
-- Emission bar (`0…12`, curved), structural gradient sources (Orbit, Cavity, Creases), showcase
-  target previews (Obsidian Geode, Kintsugi Basalt, Bioluminescent Cavern + smooth Cavity → Creases
-  morph), and `Plane blend` (`0…1`) were judged on `RangeSheets` and `StructuralColorSheets`
-  (step 50). With Emission 0, Orbit source, and Plane blend 0, `gallery-contact-sheet.png` and
-  73 of 75 pictures of `scripts/docs-pictures.sh` stayed byte for byte identical (the other 2,
-  `feature-placement-placed.jpg` and `feature-mixer-octahedron-50.jpg`, stayed within 1–2 of 255
-  in a single 8×8 block from Metal fast-math scheduling; one-off, step 50).
-- `GradientSizeTests`: the same scene at 240 × 150 and 960 × 600 gives the same average colors.
-- `HSBColourTests`: screen ↔ linear round trips; the defaults show as written.
-- `FurnaceTests`: an all-white surface (and a grey gradient) in a white sky reflects what it should;
-  a white box with a shine (five pairs of Roughness and Metal, from a matte metal to a mirror)
-  still disappears (no pixel brighter; at most 1 in 200, at edges, darker), and a polished white
-  metal fractal creates no light.
-- `EverySettingTests.theColorAndFinishResetsSplitEveryMaterialSetting`: every material setting
-  is put back by exactly one of the two Resets, Color's or Finish's (`Material.withDefaultColours()`,
-  `withDefaultFinish()`). Leaving Glitter smoothing out of both lists made it fail (one-off,
-  step 34a).
-- `EverySettingTests`: Glitter smoothing survives a save and load, clamping, undo and Swap,
-  and blends straight. `EverySettingTests` and `SceneFileTests`: Roughness and Metal survive a save and load, clamping,
-  undo and Swap, blend in the mixer and timeline (straight, like the other amounts), clamp to
-  0–1, and read as matte from an older file.
-- `GlossTests` (on the GPU, no picture): a white surface never multiplies a path's light by more
-  than 1 and on average by exactly 1; a white sky reaches the viewer in the same amount by
-  bouncing as when summed as a light from every direction (within 0.01, at Roughness 0.5 to 1).
-  A metal reflecting 0.4 head on reflects within 0.02 of reference values at Roughness 1
-  (three angles) and 0.71.
-- `GlossRenderTests`: a polished metal face shows a small sun within 2 pixels of where a mirror
-  would, over 20 times brighter than the matte face there; a rougher face gives a dimmer, wider
-  highlight; at Roughness 0.99 the reference scene is within 2 % of the matte picture's brightness.
-- `GlossRenderTests.aShortRenderOfAShinyGroundHasFewSpeckles`: the default shape on a brushed
-  metal ground (Roughness 0.2, Metal 1) at 32 samples has under 0.2 % of its pixels far above
-  what they settle to at 1024 (measured: 1 pixel of 19 200; 135 with the widening switched off).
-- The widening was chosen on a sheet of four scenes (brushed metal ground, mirror ground,
-  rippled water, gold) at strengths 0, 0.1, 0.2 and 0.4, at 64, 256 and 4096 samples. At 256
-  samples the share of pixels off by more than 8 of 255 from the 4096-sample picture fell from
-  4.9 to 0.6 % (brushed metal), 3.9 to 0.5 % (mirror) and 1.1 to 0.2 % (water); gold stayed at
-  3.0 % (one-off, step 31b).
-- Before and after the widening, all 55 matte pictures of these docs came out byte for byte the
-  same; the nine with a shine changed (one-off, step 31b).
-- On screen: the default shape on a ground dragged to Roughness 0.2 and Metal 1 showed no
-  speckles round its foot or in its reflection at 53 and at 120 samples (step 31b).
-- `GlossRenderTests.glitterSmoothingCalmsAPolishedShape`: a polished metal shape on a mirror
-  ground, seen close with a low sun, at 32 samples against 1024: with the slider at 0.5 fewer
-  than a third as many pixels stand far above what they settle to (measured: 11 of 19 200,
-  against 374 at 0). `glitterSmoothingLeavesAFlatFaceAlone`: the sun's highlight on a flat
-  metal face (Roughness 0.2) differs by under 0.1 % of its peak between 0 and 1 (measured: not at all).
-- Glitter smoothing was tried at four strengths (slider 0, 0.27, 0.5 and 0.87) on three scenes at
-  1000 × 700: the share of pixels off by more than 8 of 255 at 256 samples, against 4096,
-  fell from 16.6 to 6.6, 3.2 and 1.5 % (the glittering view above), from 2.9 to 1.0, 0.8 and
-  0.7 % (gold at Roughness 0.3) and from 1.9 to 0.4, 0.3 and 0.2 % (the default shape at
-  Roughness 0, Metal 1) (one-off, step 31c).
-- The same three scenes were rendered at 2, 4 and 8 times the size and shrunk back, to see
-  what a pixel should hold once its detail is resolved. Without smoothing the glittering view
-  is 9, 18 and 25 % darker than at window size, so part of the glitter's brightness comes
-  from the pixel size. The slider at 0.27 gives the brightness of the 4× render within 6 %,
-  at 0.5 that of the 8× render within 2 % (the glittering view; within 4 % for the other
-  two). A matte scene at 4× differs by 3 % (one-off, step 31c).
-- With the slider at 0, renders of those three scenes at 256 and 4096 samples came out byte
-  for byte the same before and after, and so did every picture of these docs (one-off, step 31c).
-- Speed at 1600 × 1000, best of 5, old and new shader run in turn: with the slider at 0 the
-  default scene, gold and the glittering view took the same time per sample as before
-  (within 0.5 %); at 0.5 gold took 15 % longer (7.8 to 9.0 ms) and the glittering view 11 %
-  (28.4 to 31.5 ms) (one-off, step 31c).
-- On screen: in the glittering view, dragging Glitter smoothing to 0.53 restarted the picture
-  and it settled visibly calmer; Undo put the slider back to 0; with Roughness 1 and Metal 0
-  the row was greyed out (step 31c).
-- `GlossTests.aCoatSplitsTheLightAndAddsNone` (on the GPU, no picture): a white surface under
-  a coat (over matte, satin and a rough metal) never multiplies a path's light by more than 1
-  and on average by exactly 1, and lights and bounces agree within 0.01 for coats of
-  Roughness 0.5 and 0.8. `aGreyUnderACoatIsDarker`: a grey of 0.5 under a full coat shows as
-  0.314 head on (the coat's 4 % plus 0.96 × 0.286).
-- Lights and bounces were compared once for a polished coat (Coat roughness 0.2, nine cases,
-  8 million samples each): within 0.008 (one-off, step 32).
-- `FurnaceTests.aWhiteBoxUnderACoatDisappears`: a white box under a full coat (over matte,
-  satin and a rough metal) in a white sky still disappears.
-- `GlossRenderTests.aCoatAddsASharpHighlightOverAWideOne`: on a rough metal face (Roughness
-  0.6) a coat of Roughness 0.2 more than doubles the brightness where a mirror would show the
-  sun, and adds under a fifth 20 pixels aside. `coatRoughnessDoesNothingWithoutACoat`: at
-  Coat 0, changing Coat roughness changes no bit of the picture.
-- `GuideImageTests.aCoatIsWrittenForTheDenoiser`: a coated matte surface is written with the
-  coat's 4 % as its mirror color and the coat's roughness (0.7 for a duller coat).
-- `EverySettingTests` and `SceneFileTests`: Coat and Coat roughness survive a save and load,
-  clamping, undo and Swap, move with a blend (straight: `Blend.swift`), clamp to 0–1, and read as no coat from an older file.
-- With Coat at 0, every picture of these docs came out byte for byte the same before and
-  after the coat was added (one-off, step 32).
-- Speed at 1600 × 1000, best of 5, old and new shader run in turn: at Coat 0 the default
-  scene and a gold one took the same time per sample as before (within 1 %); a full coat cost
-  2 to 3 % on the matte default scene (9.0 to 9.2–9.3 ms) and 1 to 2 % on gold (one-off, step 32).
-- The starting Coat roughness was chosen on `MaterialSheets.coatRoughness` (six surfaces
-  down; Coat roughness 0, 0.1, 0.2, 0.4 and 0.7 across under a full coat);
-  `MaterialSheets.coat` shows Coat 0, 0.5 and 1. The darkening was chosen on a third sheet
-  of the same six surfaces, a full coat with none, half and all of the darkening across
-  (one-off, step 32).
-- On screen: dragging Coat to 0.9 restarted the picture, which came out darker and glossier,
-  and un-greyed Coat roughness and Glitter smoothing; dragging Coat roughness changed it
-  again; Undo twice put both back (step 32).
-- `FinishTests`: one finish on every color renders the same as that finish on the whole
-  surface (Planes and Gradient); one metal color changes the picture from both all-matte and
-  all-metal; the top color has its own; switching on starts every color at the surface's
-  values; what counts as shiny for Glitter smoothing; the switch and a color's finish are one
-  undo step each. `EverySettingTests` covers loading, clamping and blending of the new settings.
-- With per-color finishes off, all 69 pictures of these docs came out byte for byte the same,
-  and the default scene took the same time per sample as before (8.76 against 8.74 ms at
-  1600 × 1000, best of 5, three runs alternating); switched on, about 1 % more (one-off, step 33b).
-- Chosen to build from `FinishSheets.trial` (gold rims and bands on the default shape; a gold
-  tracery on Cathedral, gold wedges on Fractal Football, metal parts on Megastructure);
-  `FinishSheets.planeCoverage` showed which plane colors each preset shows (step 33b).
-- On screen: switching it on left the picture as it was and greyed out Roughness and Metal (a
-  Gradient scene); in the green gradient swatch, a gold color with Roughness 0.2 and Metal 1
-  turned the rims into gold metal and put a sparkle on the swatch; Undo took back each edit
-  in turn, then the switch (step 33b).
-- `SceneModelTests.settingAPlaneColourTopsUpAShortList`: a short plane color list shows the
-  defaults, and setting one tops it up without changing the colors before it.
-- `MaterialPresetTests`: every preset's values are inside their ranges and the names are
-  unique; a finish changes only Roughness, Metal, Coat and Coat roughness, and switches per-color
-  finishes off; a metal gives one plain color (Planes, Fold color 0, Slope amount 0); applying one
-  is one undo step; the mixer half-way between the matte default and a gold lacquer gives half-way
-  numbers and colors; `Material.matches(_:)` highlights applied quick chips and clears when values
-  diverge or per-color finishes turn on.
-- The presets were chosen on `MaterialSheets.presets` (every preset across; a sphere, a rounded
-  cube and the default seen close down). The metal colors were chosen on a one-off sheet of
-  three depths per metal (one-off, step 33a).
-- On screen: Material → Choose → Gold turned the default shape gold (Planes, Roughness 0.2,
-  Metal 1) and restarted the picture; one Undo put every row back (step 33a).
-- How many samples a shine needs was measured with the opt-in `SampleSheets`
-  ([Rendering](rendering.md), Decisions, "Sample numbers").
-- `GuideImageTests`: the denoiser's guides carry a metal's mirror color and roughness, none for a
-  matte surface or the sky, and none where fog hides the surface.
-- Matte scenes were compared before and after the shine was added: the gallery's contact sheet
-  and all 55 pictures of these docs came out byte for byte the same, and the default and reference
-  scenes rendered within 2 % of their earlier speed (one-off, step 30a).
-- On screen: dragging Roughness and Metal changed the picture, and Undo put each back.
-- `GalleryTests` and `ReferenceImageTests` cover every preset's colors and one gradient scene;
-  `UndoTests` a color drag and a set button; `SceneFileTests` older files and clamping.
-- Speed: Planes, Gradient and a crossfade measured within 0.1 ms of each other before `onSurface()`
-  was added; with it, Gradient is about 1 ms per sample slower.
-- Looks were chosen from render sheets: the fold-color rule, the default colors, the four featured
-  gradient sets and the default (Deep Pastels at Repeat 1). Roughness against Metal was looked at
-  on `MaterialSheets` (opt-in): five scenes, seven Roughness values across, three Metal values down.
-- Checked by hand (`v2.0`, 2026-12-16): structural gradient sources (`Orbit`, `Cavity`, `Creases`),
-  per-swatch Emission with real bounce illumination and sun badge (cleared by Color Reset, kept by
-  Material finish presets), and soft `Plane blend` in Planes mode all worked as described.
-
-## Not checked
-
-- No test checks that the Fold detail slider's looks (patches → veins) stay as described; only the
-  gallery pictures would catch a change.
-- The twelve sets adapted from FractalSet (under More sets) were made by a recipe (lightness and
-  color limits in Oklab, in the comment on `GradientSet.aurora`), not chosen from pictures.
-- The shine is not compared with another renderer's pictures. The tests hold its energy, where a
-  highlight falls and that lights and bounces agree; that a given Roughness looks like the same
-  number elsewhere (Blender, say) is not checked.
-- What MetalFX expects in its roughness image (the slider's value, as written, or its square)
-  is not documented in its header; the slider's value is a guess.
-- The widened highlight was not looked at on a scene where a shiny surface throws a sharp patch
-  of sunlight onto a matte one (a caustic); there it must be blurred.
-- Glitter smoothing has no physical calibration: the bend is a measure of disagreement, not
-  a measured spread of facet angles, and the strength per unit of bend was set by eye and by
-  the brightness of larger renders (above). The numbers are from the default shape; Megastructure was only
-  looked at on the slider's range sheet (it hardly changes: its faces are flat). Not tried
-  with fog or the extra lights, or in the deepest zooms, where rounding in the readings
-  is allowed for but was not looked at.
-- A bounce ray's normal is measured at the camera ray's pixel width, not at the width the
-  path has spread to by then, so glitter seen in a reflection is smoothed by less than the
-  same glitter seen directly.
-- A highlight from the headlight or an extra light has no test of its own: they go through the
-  same `reflected()` as the sun's.
-- The presets were judged by eye at 256 samples under the default light and sky only; no
-  other preset scene or lighting was looked at.
-- Per-color finishes were looked at on one sheet at 512 samples: the default scene under its
-  own light, three presets under theirs, without fog or extra lights, and a coat on one tile; how many samples a mix of metal and
-  matte needs was not measured (a guess: as many as its metal parts alone).
-- The coat is not compared with another renderer's pictures, and how many samples a coated
-  surface needs was not measured on `SampleSheets` (a non-metal's shine, which a coat is, cost
-  almost nothing there). The darkening's two numbers (0.6 and 0.09) are worked out for a coat
-  like glass or lacquer, not measured. Coat below 1 was looked at only at 0.5, on a sheet.
-- The Coat roughness bar's steps could not be told apart on its range sheet's 240 × 160-pixel tiles.
+- Tests: `ColourSourcesTests` (plane weights, creases), `EmissionTests` (glow and bounce light),
+  `GradientTests`, `GradientAgreementTests` (shader and strip ramp agree), `GradientSizeTests`
+  (same colors at any size), `HSBColourTests`, `FurnaceTests` (energy), `EverySettingTests`,
+  `SceneFileTests`, `SceneModelTests`, `UndoTests`, `GlossTests` and `GlossRenderTests` (shine energy,
+  highlights, speckles, Glitter smoothing, coat), `GuideImageTests` (denoiser guides), `FinishTests`
+  (per-color finishes), `MaterialPresetTests`, `GalleryTests` and `ReferenceImageTests` (every preset's
+  colors). Opt-in sheets: `RangeSheets`, `StructuralColorSheets`, `MaterialSheets`, `FinishSheets`,
+  `SampleSheets` (opt-in).
 
 ## Known limits
 
@@ -545,6 +357,42 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   matte bounce is widened, above), and a little is lost: measured in linear light, the lower
   part of a picture of the shape on a mirror or brushed metal ground came out 3 % darker
   (2 % on rippled water).
+- Gradient coloring costs about 1 ms more per sample than Planes (`onSurface()` at every hit); before it was added, Planes, Gradient and a crossfade measured within 0.1 ms of each other.
+
+Not verified:
+
+- No test checks that the Fold detail slider's looks (patches → veins) stay as described; only the
+  gallery pictures would catch a change.
+- The twelve sets adapted from FractalSet (under More sets) were made by a recipe (lightness and
+  color limits in Oklab, in the comment on `GradientSet.aurora`), not chosen from pictures.
+- The shine is not compared with another renderer's pictures. The tests hold its energy, where a
+  highlight falls and that lights and bounces agree; that a given Roughness looks like the same
+  number elsewhere (Blender, say) is not checked.
+- What MetalFX expects in its roughness image (the slider's value, as written, or its square)
+  is not documented in its header; the slider's value is a guess.
+- The widened highlight was not looked at on a scene where a shiny surface throws a sharp patch
+  of sunlight onto a matte one (a caustic); there it must be blurred.
+- Glitter smoothing has no physical calibration: the bend is a measure of disagreement, not
+  a measured spread of facet angles, and the strength per unit of bend was set by eye and by
+  the brightness of larger renders (above). The numbers are from the default shape; Megastructure was only
+  looked at on the slider's range sheet (it hardly changes: its faces are flat). Not tried
+  with fog or the extra lights, or in the deepest zooms, where rounding in the readings
+  is allowed for but was not looked at.
+- A bounce ray's normal is measured at the camera ray's pixel width, not at the width the
+  path has spread to by then, so glitter seen in a reflection is smoothed by less than the
+  same glitter seen directly.
+- A highlight from the headlight or an extra light has no test of its own: they go through the
+  same `reflected()` as the sun's.
+- The presets were judged by eye at 256 samples under the default light and sky only; no
+  other preset scene or lighting was looked at.
+- Per-color finishes were looked at on one sheet at 512 samples: the default scene under its
+  own light, three presets under theirs, without fog or extra lights, and a coat on one tile; how many samples a mix of metal and
+  matte needs was not measured (a guess: as many as its metal parts alone).
+- The coat is not compared with another renderer's pictures, and how many samples a coated
+  surface needs was not measured on `SampleSheets` (a non-metal's shine, which a coat is, cost
+  almost nothing there). The darkening's two numbers (0.6 and 0.09) are worked out for a coat
+  like glass or lacquer, not measured. Coat below 1 was looked at only at 0.5, on a sheet.
+- The Coat roughness bar's steps could not be told apart on its range sheet's 240 × 160-pixel tiles.
 
 ## Decisions
 
@@ -639,8 +487,8 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - **Glitter smoothing is a slider, default 0, and files without it open at 0** (owner,
   2026-12-03). How much sparkle looks right is a matter of taste, and at 0 every earlier
   scene looks as it did. The slider's value s gives the strength 4 s² per unit of bend
-  (`MaterialUniforms.glitterSpread`), so the low end is fine: strengths 0.3, 1 and 3 (the three tried, under "How it was
-  checked") are the slider at 0.27, 0.5 and 0.87. The bend is read from four distance readings like the normal's
+  (`MaterialUniforms.glitterSpread`), so the low end is fine: strengths 0.3, 1 and 3 (the three tried, under "Widening and Glitter
+  smoothing were set from measured shares", below) are the slider at 0.27, 0.5 and 0.87. The bend is read from four distance readings like the normal's
   (the idea of Toksvig 2005, [references.md](../references.md)). Taking it from the normal's
   own readings, at no cost, was built first, but it changed the last bits of one matte
   picture (a placed shape) even with the slider at 0, so `surfaceBend()` takes its own, only
@@ -750,3 +598,4 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   exposure of the time, so Deep Pastels is Pastels with Oklab lightness × 0.72 and chroma × 2.2.
   Repeat was picked again after the size fix, because the small render sheets had not matched the
   window (step 17b).
+- **Widening and Glitter smoothing were set from measured shares.** Widening (strength chosen from 0, 0.1, 0.2, 0.4): at 256 samples the share of pixels off by more than 8 of 255 from the 4096-sample picture fell from 4.9 to 0.6 % (brushed metal), 3.9 to 0.5 % (mirror) and 1.1 to 0.2 % (water); gold stayed at 3.0 %. A brushed metal ground at 32 samples then had 1 of 19 200 pixels far above its settled value (135 without it; `GlossRenderTests.aShortRenderOfAShinyGroundHasFewSpeckles`). Glitter smoothing at slider 0, 0.27, 0.5, 0.87, same measure at 256 samples: glittering view 16.6 to 6.6, 3.2, 1.5 %; gold at Roughness 0.3 2.9 to 1.0, 0.8, 0.7 %; default shape at Roughness 0, Metal 1 1.9 to 0.4, 0.3, 0.2 %. Without smoothing the glittering view is 9, 18 and 25 % darker than its 2×, 4× and 8× renders shrunk back; 0.27 matches the 4× brightness within 6 %, 0.5 the 8× within 2 %. Cost at 1600 × 1000: none at 0; at 0.5 gold took 15 % longer (7.8 to 9.0 ms) and the glittering view 11 % (28.4 to 31.5 ms).

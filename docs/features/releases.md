@@ -70,46 +70,21 @@ in its `Contents.json`.
 
 `scripts/release.sh`; the version and bundle ID in `Foldscape.xcodeproj` (build settings); the
 scene file type in `Foldscape-Info.plist`; the icon in `Foldscape/Assets.xcassets/`.
-
-## How it was checked
-
-- 1.3: notarized on the first submission (a few minutes); the zip is about 1.3 MB. The built app is
-  arm64 only, version 1.3 (build 1), signed by the Developer ID with the hardened runtime and a
-  timestamp. A copy unzipped with a quarantine flag (as a browser download gets) passed
-  `spctl --assess` as "Notarized Developer ID" and `stapler validate`; opened, it showed macOS's
-  "downloaded from the Internet" question, then the default scene rendering, About saying
-  "Version 1.3 (1)", and the Megastructure preset rendering (one-off, release 1.3).
-- 1.4: notarized on the first submission; the zip is about 6.6 MB (1.3's was 1.3 MB; the app icon's
-  seven PNGs are new since). A copy unzipped from a zip given a quarantine flag passed
-  `spctl --assess` as "Notarized Developer ID" and `stapler validate`, and is arm64 only, version
-  1.4. Opened, it showed the default scene rendering with the timeline lanes, and About said
-  "Version 1.4 (1)" (one-off, release 1.4). It opened without macOS's "downloaded from the
-  Internet" question: the flag `ditto` gave the unzipped app read `0081;00000000;;`, which macOS (a guess, not looked up)
-  treats as already approved, so the question itself was not seen this time.
-- 2.1: notarized on the first submission (54 s total build + notarization, submission
-  `179272c9-b084-4216-a9a2-5f5420c56df5`, commit `8dfa4b3`); `Foldscape-2.1.zip` is 7.3 MB
-  (SHA-256 `a957dcbb1ca368f514c39094885c6b6905940008646c795ecb8fa79ef95e8e2c`). Built arm64 only,
-  version 2.1 (build 1), Developer ID signed with hardened runtime and secure timestamp, stapled
-  (`stapler validate`), accepted by Gatekeeper (`spctl --assess` → "Notarized Developer ID"), and
-  published as GitHub Release `v2.1` (one-off, release 2.1). Checked by hand (`v2.1`, 2026-12-18):
-  downloaded `Foldscape-2.1.zip` from GitHub Releases, moved Foldscape to Applications, and opened
-  it cleanly with no unverified-developer warning.
-- The icon showed in the Dock with rounded corners after relaunching the Debug build (one-off,
-  housekeeping 2026-12-04). The Dock had kept the blank icon of the build before until the app was
-  registered again (`docs/howto.md`, "Checking it works").
-- The whole test suite passed with the new bundle ID (`scripts/test.sh`). The tests run the Debug
-  build; the Release build is checked only on screen, as above.
-
-## Not checked
-
-- No test runs the Release build: a difference that only the optimiser brings out would show only
-  on screen.
+- Tests: none cover the release itself; `scripts/test.sh` runs the whole suite against the Debug build.
 
 ## Known limits
 
 - Apple silicon and macOS 26 or later only.
 - No automatic updates: a new version is a new download. The usual update framework (Sparkle) is a
   third-party package, which the project doesn't take.
+- The Release build is checked only on screen. The "downloaded from the Internet" question may not show on a test copy: the flag `ditto` gave an unzipped app read `0081;00000000;;`, which macOS (a guess, not looked up) treats as already approved.
+- After a new icon, the Dock keeps the old one until the app is registered again (`docs/howto.md`, "Checking it works").
+- Download size: about 7 MB (1.3's zip was 1.3 MB; the app icon's seven PNGs added the rest).
+
+Not verified:
+
+- No test runs the Release build: a difference that only the optimiser brings out would show only
+  on screen.
 
 ## Decisions
 

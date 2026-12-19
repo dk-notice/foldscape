@@ -86,31 +86,10 @@ Path tracing, bounces and the sun's shadow rays: [math.md, "Path tracing, briefl
 - Shaders: `sky()` and the fog step in `radiance()` in `Foldscape/Shaders/PathTracer.h`;
   `fogClearance()` in `Fog.h`.
 - Interface: `Foldscape/UI/Inspector+Sky.swift`, `Inspector+Fog.swift`, `AppState+Fog.swift`.
-
-## How it was checked
-
-- `FogModelTests`: older files have no fog and the old halo (power 24); bad values clamped; density
-  halves the light at the distance; blends (distance on a log scale, a one-ended fog thins in, halo
-  straight); the GPU values.
-- `FogRenderTests`: a ground point through fog matches its clear value × clearance + white sky ×
-  (1 − clearance), with the clearance integrated numerically on the CPU, for even fog and for hug 0.3
-  (within 0.02); fog hides the horizon line (without it the sky just above the horizon is over 0.2
-  brighter than the ground just below, with it within 0.05, and sky pixels are unchanged); the
-  furnace with fog (a white world stays white); Halo 0 removes the halo, size 30° is over 5× brighter
-  30° from the sun.
-- `FogUndoTests`: Show fog is one undo step; showing it again makes a thinned fog whole.
-- `LightHandlingTests`: Solo turns the fog off.
-- `FurnaceTests`: a white shape in a white sky disappears (the sky's light is counted right);
-  `LightColoursTests`: Cool is the default; Warm sets the sun and sky colors and nothing else.
-- The gallery and reference pictures cover the default sky and halo.
-- On screen (step 25a): ground and fog on, a level camera at distance 14: no horizon line, the shape
-  hazed; fog off: a hard line. Halo 6 at 35° with the sun just left of straight ahead: a big glow,
-  the fog brightest on the sun's side.
-
-## Not checked
-
-- Bounces: no test checks what a given count looks like; the gallery pictures fix the default (3).
-- Hug ground with the camera inside the mist was not looked at on screen.
+- Tests: `FogModelTests` (defaults, clamping, blends), `FogRenderTests` (fog against a numeric
+  reference, horizon, furnace, halo), `FogUndoTests`, `LightHandlingTests` (Solo turns fog off),
+  `FurnaceTests` (white world stays white), `LightColoursTests` (Warm / Neutral / Cool); the gallery
+  and reference pictures cover the default sky and halo.
 
 ## Known limits
 
@@ -118,6 +97,11 @@ Path tracing, bounces and the sun's shadow rays: [math.md, "Path tracing, briefl
   slow and noisy (parked in [ideas.md](../ideas.md)).
 - Extra lights have no halo and don't show in the sky.
 - The glow (Camera tab, Glow section; [controls.md](../controls.md#camera-tab)) is not fogged.
+
+Not verified:
+
+- Bounces: no test checks what a given count looks like; the gallery pictures fix the default (3).
+- Hug ground with the camera inside the mist was not looked at on screen.
 
 ## Decisions
 

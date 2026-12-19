@@ -49,7 +49,7 @@ struct SmoothFoldingTests {
     }
 
     @MainActor
-    @Test func smoothFoldingVisiblyRoundsShapeAndStaysFinite() {
+    @Test func smoothFoldingVisiblyRoundsShapeAndStaysFinite() throws {
         let sharp = SceneModel()
         var zeroed = sharp
         zeroed.fractal.foldSmoothness = 0.25
@@ -67,13 +67,43 @@ struct SmoothFoldingTests {
         #expect(PipelineKey(for: tiny.fractal).smoothFolds == true)
         #expect(PipelineKey(for: smooth.fractal).smoothFolds == true)
 
-        // (b) Smoothness 0 renders bit-identical to a scene that never set it.
+        // (b) Smoothness 0 renders bit-identical to default sharp folding AND even with the
+        // `smoothFolds` function constant forced on at `foldSmoothness == 0`, the shader's
+        // `if (smoothness > 0.0)` guard returns bit-identical distances across all 16,384 shell points.
         let sharpImage = PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
             width: 96, height: 64, samples: 16, scene: sharp, debugView: .shaded))
         let zeroedImage = PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
             width: 96, height: 64, samples: 16, scene: zeroed, debugView: .shaded))
         #expect(sharpImage.bytes == zeroedImage.bytes,
                 "foldSmoothness == 0 must render bit-identical to default sharp folding")
+        let gpu = try BoundingBallTests.GPU()
+        let sharpEstimates = try BoundingBallTests.estimates(
+            for: sharp.fractal, library: gpu.library, device: gpu.device, queue: gpu.queue)
+        var forcedSmoothKey = PipelineKey(for: sharp.fractal)
+        forcedSmoothKey.smoothFolds = true
+        let forcedFn = try gpu.library.makeFunction(name: "boundingBallCheck",
+                                                    constantValues: forcedSmoothKey.constantValues)
+        let forcedPipeline = try gpu.device.makeComputePipelineState(function: forcedFn)
+        let shellCount = BoundingBallTests.pointsPerShell * BoundingBallTests.shellCount
+        let forcedOut = try #require(gpu.device.makeBuffer(
+            length: shellCount * MemoryLayout<Float>.stride, options: .storageModeShared))
+        let forcedCB = try #require(gpu.queue.makeCommandBuffer())
+        let forcedEnc = try #require(forcedCB.makeComputeCommandEncoder())
+        var uniforms = FractalUniforms(sharp.fractal)
+        var points = UInt32(BoundingBallTests.pointsPerShell)
+        forcedEnc.setComputePipelineState(forcedPipeline)
+        forcedEnc.setBytes(&uniforms, length: MemoryLayout<FractalUniforms>.stride, index: 0)
+        forcedEnc.setBytes(&points, length: MemoryLayout<UInt32>.stride, index: 1)
+        forcedEnc.setBuffer(forcedOut, offset: 0, index: 2)
+        forcedEnc.dispatchThreads(MTLSize(width: shellCount, height: 1, depth: 1),
+                                  threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
+        forcedEnc.endEncoding()
+        forcedCB.commit()
+        forcedCB.waitUntilCompleted()
+        let forcedPtr = forcedOut.contents().bindMemory(to: Float.self, capacity: shellCount)
+        let forcedEstimates = Array(UnsafeBufferPointer(start: forcedPtr, count: shellCount))
+        #expect(forcedEstimates == sharpEstimates,
+                "smoothFolds specialization at foldSmoothness == 0 must match sharp kernel bit-for-bit")
 
         // (c) Tiny smoothness (0.001) stays close to sharp on the deterministic Normals view
         // (and far closer to sharp than a visible 0.2 smoothing).

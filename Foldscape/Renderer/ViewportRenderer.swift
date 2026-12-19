@@ -369,6 +369,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             Task { @MainActor in
                 self?.frameInFlight = false
                 self?.notifySampleWaitersIfReady()
+                self?.onFrameCompleted?()
                 guard validTiming else { return }
                 switch timed {
                 case .preview(let scale):
@@ -444,6 +445,9 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         let timeoutTask: Task<Void, Never>
         let continuation: CheckedContinuation<Result<SampleWaitResult, ControlFailure>, Never>
     }
+    /// Test hook invoked on `@MainActor` right after a committed GPU frame clears `frameInFlight`
+    /// and notifies any pending `sampleWaiters`.
+    var onFrameCompleted: (() -> Void)?
     private var sampleWaiters: [SampleWaiter] = []
 
     isolated deinit {

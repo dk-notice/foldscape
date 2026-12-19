@@ -805,6 +805,7 @@ struct ViewportRendererControlTests {
         let setScene: (SceneModel) -> Void
 
         func close() {
+            view.isPaused = true
             window.close()
         }
     }
@@ -846,19 +847,26 @@ struct ViewportRendererControlTests {
                        setScene: { liveScene = $0 })
     }
 
-    /// Commits an empty fence buffer on the shared serial command queue so every earlier GPU frame
-    /// has completed before continuing (avoids fixed sleeps).
-    private static func flushCommandQueue() async throws {
-        let fence = try #require(ReferenceImageTests.renderer.commandQueue.makeCommandBuffer())
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            fence.addCompletedHandler { @Sendable _ in
-                continuation.resume()
+    /// Waits for `ViewportRenderer`'s `@MainActor` frame completion handler (which clears
+    /// `frameInFlight` and runs `notifySampleWaitersIfReady()`), with a 5 s timeout safeguard.
+    private static func waitForFrameCompletion(on viewportRenderer: ViewportRenderer) async -> Bool {
+        await withCheckedContinuation { continuation in
+            var resumed = false
+            let timeout = DispatchWorkItem {
+                guard !resumed else { return }
+                resumed = true
+                viewportRenderer.onFrameCompleted = nil
+                continuation.resume(returning: false)
             }
-            fence.commit()
+            viewportRenderer.onFrameCompleted = {
+                guard !resumed else { return }
+                resumed = true
+                timeout.cancel()
+                viewportRenderer.onFrameCompleted = nil
+                continuation.resume(returning: true)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(5), execute: timeout)
         }
-        // Let the MainActor completion tasks posted by earlier frames run.
-        await Task.yield()
-        await Task.yield()
     }
 
     @Test func waitForSamplesResolvesAsyncAndImmediateWhenMet() async throws {
@@ -914,12 +922,14 @@ struct ViewportRendererControlTests {
 
         // Submit a frame for the initial scene, then mutate the scene immediately before the GPU
         // finishes: completing the stale scene's frame must NOT satisfy waitForSamples.
+        let frameCompleted = Task { await Self.waitForFrameCompletion(on: harness.viewportRenderer) }
+        await Task.yield()
         harness.viewportRenderer.draw(in: harness.view)
         var updated = SceneModel()
         updated.fractal.scale = 2.15
         harness.setScene(updated)
 
-        try await Self.flushCommandQueue()
+        #expect(await frameCompleted.value, "initial frame did not complete in time")
         #expect(finished == false, "waitForSamples resolved on a stale frame after the scene changed")
 
         // Drawing the updated scene now satisfies the pending waiter.
@@ -956,6 +966,13 @@ struct ViewportRendererControlTests {
         let decodedImage = try #require(PixelImage(contentsOf: outputURL))
         #expect(decodedImage.width == 80)
         #expect(decodedImage.height == 56)
+        // Confirm the PNG contains actual rendered fractal pixels, not a blank/uniform buffer.
+        let nonUniformPixels = stride(from: 4, to: decodedImage.bytes.count, by: 4).count { idx in
+            decodedImage.bytes[idx] != decodedImage.bytes[0]
+                || decodedImage.bytes[idx + 1] != decodedImage.bytes[1]
+                || decodedImage.bytes[idx + 2] != decodedImage.bytes[2]
+        }
+        #expect(nonUniformPixels > 100, "expected rendered pixels in captured PNG, got \(nonUniformPixels) varying pixels")
 
         let embedded = try SceneFile.scene(fromImageAt: outputURL)
         #expect(embedded.fractal.scale == scene.fractal.scale)

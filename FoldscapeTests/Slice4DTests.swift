@@ -234,7 +234,8 @@ struct Slice4DTests {
         let minHitShare = 0.05
         func measureHits(_ scene: SceneModel) -> (hits: Int, inside: Int) {
             let rgba = ReferenceImageTests.renderer.renderAccumulation(
-                width: width, height: height, samples: 1, scene: scene, debugView: .normals
+                width: width, height: height, samples: 1, scene: scene, debugView: .normals,
+                warmSiblings: false
             ).rgbaFloats()
             var hits = 0
             var inside = 0

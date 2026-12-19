@@ -69,6 +69,7 @@ nonisolated struct SettingName: Sendable {
         SettingName("fractal.iterations", "Iterations"),
         SettingName("fractal.scale", "Scale"),
         SettingName("fractal.centre", "Center", .xyz()),
+        SettingName("fractal.foldSmoothness", "Smoothness"),
         SettingName("fractal.shape.kind", "Base shape",
                     .choice { BaseShape.Kind(rawValue: $0)?.name ?? $0 }),
         SettingName("fractal.shape.size", "Base shape size"),

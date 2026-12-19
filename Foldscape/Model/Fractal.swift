@@ -54,6 +54,9 @@ nonisolated struct Fractal: Codable, Equatable {
     var sphereFold = false
     var sphereInnerRadius: Double = 0.5
     var sphereOuterRadius: Double = 1
+    /// Rounds the sharp V-creases where mirror fold planes meet (step 53). 0 keeps exact hard
+    /// mirror folds; higher values soften creases into organic curves.
+    var foldSmoothness: Double = 0
 
     /// 0 is the bare final shape. Past 20 the detail is far below a pixel at any useful distance.
     static let iterationRange: ClosedRange<Int> = 0...20
@@ -75,6 +78,8 @@ nonisolated struct Fractal: Codable, Equatable {
     static let boxFoldLimitRange: ClosedRange<Double> = 0.05...4
     /// Both radii. The inner one is kept no bigger than the outer.
     static let sphereRadiusRange: ClosedRange<Double> = 0...4
+    /// 0 is sharp mirror creases; past 2 the shape is already rounded into a soft mass.
+    static let foldSmoothnessRange: ClosedRange<Double> = 0...2
 }
 
 // MARK: Loading
@@ -111,6 +116,7 @@ nonisolated extension Fractal {
         sphereFold = try c.decodeIfPresent(Bool.self, forKey: .sphereFold) ?? d.sphereFold
         sphereInnerRadius = try c.decodeIfPresent(Double.self, forKey: .sphereInnerRadius) ?? d.sphereInnerRadius
         sphereOuterRadius = try c.decodeIfPresent(Double.self, forKey: .sphereOuterRadius) ?? d.sphereOuterRadius
+        foldSmoothness = try c.decodeIfPresent(Double.self, forKey: .foldSmoothness) ?? d.foldSmoothness
     }
 
     private enum LegacyKeys: String, CodingKey {
@@ -140,6 +146,7 @@ nonisolated extension Fractal {
         fractal.boxFoldLimit = boxFoldLimit.clamped(to: Self.boxFoldLimitRange)
         fractal.sphereOuterRadius = sphereOuterRadius.clamped(to: Self.sphereRadiusRange)
         fractal.sphereInnerRadius = min(sphereInnerRadius.clamped(to: Self.sphereRadiusRange), fractal.sphereOuterRadius)
+        fractal.foldSmoothness = foldSmoothness.clamped(to: Self.foldSmoothnessRange)
         // A morph exists only strictly between its ends: at 0 it is just the shape, at 1 the other.
         if let morph = shapeMorph {
             fractal.shapeMorph = nil

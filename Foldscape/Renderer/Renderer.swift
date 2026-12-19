@@ -14,8 +14,8 @@ final class Renderer {
     /// The present pass has no function constants, so one pipeline serves every scene.
     private let presentPipeline: MTLComputePipelineState
     /// One compiled kernel per (iteration count, plane count), because both are function
-    /// constants: 21 × 6 = 126 of them, and as many again for each of fold repeats and the
-    /// megastructure options, built only once used. Built the first time a combination is drawn (a short
+    /// constants: 21 × 6 = 126 of them, and as many again for each of fold repeats, the
+    /// megastructure options, box/sphere folds, and smooth folding, built only once used. Built the first time a combination is drawn (a short
     /// pause), or ahead of time by `buildAllPipelinesInBackground`, then reused.
     private var pipelines: [PipelineKey: MTLComputePipelineState] = [:]
 
@@ -68,7 +68,7 @@ final class Renderer {
         if let cached = pipelines[key] { return cached }
         let built = Self.makePipeline(key, library: library, device: device)
         pipelines[key] = built
-        if key.foldsRepeat || key.extendedStack || key.boxAndSphereFolds { buildSiblingsInBackground(of: key) }
+        if key.foldsRepeat || key.extendedStack || key.boxAndSphereFolds || key.smoothFolds { buildSiblingsInBackground(of: key) }
         return built
     }
 
@@ -81,12 +81,12 @@ final class Renderer {
         if pipelines[key] == nil { pipelines[key] = built }
     }
 
-    /// Option sets (plane count, repeat, extended, box and sphere folds) whose 21 iteration kernels are built or being built.
+    /// Option sets (plane count, repeat, extended, box/sphere folds, smooth folding) whose 21 iteration kernels are built or being built.
     private var builtSiblings: Set<PipelineKey> = []
 
     /// The kernels for one plane count and set of options, every iteration count, off the main
     /// thread: started the first time a shape with fold passes above 1, a megastructure
-    /// option or a box or sphere fold is drawn. Few shapes use those, so they aren't built at launch: each option
+    /// option, a box or sphere fold, or smooth folding is drawn. Few shapes use those, so they aren't built at launch: each option
     /// would double the 126.
     private func buildSiblingsInBackground(of key: PipelineKey) {
         var family = key
@@ -101,7 +101,7 @@ final class Renderer {
     /// plane counts nearest to it. Already-compiled keys are skipped before compiling.
     func buildAllPipelinesInBackground(startingWith current: PipelineKey) {
         var keys: [PipelineKey] = []
-        if current.foldsRepeat || current.extendedStack || current.boxAndSphereFolds {
+        if current.foldsRepeat || current.extendedStack || current.boxAndSphereFolds || current.smoothFolds {
             var family = current
             family.iterations = 0
             if builtSiblings.insert(family).inserted {

@@ -71,6 +71,24 @@ struct BoundingBallTests {
         }
     }
 
+    /// Smooth folding (step 53): each plane's C² fillet shifts points by at most k/3 per fold pass
+    /// (and twice that with Fold twice), so the bounding ball must stay positive across the full range.
+    @Test func smoothFoldingStaysInsideTheBoundingBall() throws {
+        let gpu = try GPU()
+        var random = SplitMix64(seed: 53)
+        for trial in 0..<45 {
+            var fractal = Self.randomFractal(using: &random)
+            fractal.foldSmoothness = Double.random(in: Fractal.foldSmoothnessRange, using: &random)
+            for i in fractal.planes.indices where trial % 2 == 0 {
+                fractal.planes[i].offset = Double.random(in: FoldPlane.offsetRange, using: &random)
+            }
+            if trial % 4 == 0 { fractal.scale = 1 }
+            if trial % 3 == 0 { fractal.foldsTwice = true }
+            let smallest = try Self.smallestEstimate(for: fractal, gpu)
+            #expect(smallest > 0, "trial \(trial): an estimate of \(smallest) on or outside the ball, settings \(fractal)")
+        }
+    }
+
     /// A morph (step 12b) from each shape kind to every kind, at several amounts. Tight on
     /// purpose: no shifts and a small centre, so the ball is the shapes' reach, and one shape small,
     /// the other big (either end), so dropping the second shape's reach fails the test. Half at

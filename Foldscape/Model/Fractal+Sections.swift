@@ -23,6 +23,7 @@ nonisolated extension Fractal {
             iterations = other.iterations
             scale = other.scale
             centre = other.centre
+            foldSmoothness = other.foldSmoothness
         case .baseShape:
             shape = other.shape
             shapeMorph = other.shapeMorph

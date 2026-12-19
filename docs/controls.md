@@ -192,7 +192,7 @@ The rows work the same everywhere:
     (distances, sizes and ratios: the camera's Distance, Focus, Fog Distance, the ground's Radius and Ripple size, Placement's
     Size, Glow Size, a grade's Gamma, the gradient's Repeat, a headlight's Beam width). A **curved** bar starts
     at zero and spreads the small values out: its middle is a quarter of its top (every light's
-    Brightness, Sky brightness, Glow Strength, a headlight's Distance, and a color swatch's
+    Brightness, Sky brightness, Glow Strength, a headlight's Distance, Smoothness, and a color swatch's
     Emission, 0–12). A headlight's Brightness bar ends at 4, the sun's
     and a directional light's at 8. Iterations moves in whole numbers.
   - One drag is one undo step (camera rows aren't undone, unless the change adds a timeline Camera key). The Tab key goes to the number, not
@@ -214,7 +214,7 @@ How the panel is built, how it was checked and why it is laid out this way:
 | Section | Settings |
 |---|---|
 | **Placement** | Where the whole fractal stands in the world, without changing its shape: Position x, y, z (±5), Turn about x, y, z (±180°), Size (¼–4). Move: Fractal does the same with a drag. |
-| **Fractal** | Iterations (0–20: how many times the folds repeat), Scale (1–3: how much each iteration shrinks), Center x, y, z (the point scaled about; off at scale 1). |
+| **Fractal** | Iterations (0–20: how many times the folds repeat), Scale (1–3: how much each iteration shrinks), Center x, y, z (the point scaled about; off at scale 1), **Smoothness** (curved bar 0–0.6, typed 0–2, default 0: rounds sharp mirror creases into soft organic curves). |
 | **Base Shape** | The shape that gets copied: Box, Bevelled box, Cylinder, Ring or Slab. Size; Thickness or Tube; Rounding or Bevel; Cut radius (cuts a cylinder out of it) and, once that is above 0, Cut along x, y or z. Rows a shape doesn't use are hidden. After Keep Mix part-way between two shapes, a line says "Morphing N % towards …". |
 | **Fold Planes** | **Symmetry** menu: Tetrahedral, Octahedral or Icosahedral, each with the center on a Vertex, Edge, Face or Truncated (the menu names the solid each gives, e.g. "Vertex: Dodecahedron"); "Custom" once a plane is rotated or offset. **Fold passes** (1–5; icosahedral needs 5). Each plane: the direction it faces (read only, x, y, z) with a − to remove it, then Azimuth, Elevation and **Offset** (bar −0.6…+0.6, typed −2…2: slides the mirror along its direction); **Add Plane** (2–7 planes). **Fold twice**: fold through the planes again in each iteration, after **Shift between** x, y, z. |
 | **Box and Sphere Folds** | **Box fold** with its **Fold limit** (typed 0.05–4, bar 0.25–2): mirror each coordinate beyond ±limit at that face of a cube, after the planes. **Sphere fold** with its **Outer radius** (typed 0–4, bar 0–2) and **Inner radius** (typed up to the outer radius, bar 0–1): turn space inside out within the outer radius. Together they give Mandelbox-like shapes. |

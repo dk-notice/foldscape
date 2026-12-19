@@ -40,9 +40,14 @@ struct SafeDistanceTests {
         for i in negativeOffsets.planes.indices { negativeOffsets.planes[i].offset = -0.3 }
         var mixedOffsets = Fractal.reference
         for i in mixedOffsets.planes.indices { mixedOffsets.planes[i].offset = i % 2 == 0 ? 0.35 : -0.2 }
+        var smooth = Fractal()
+        smooth.foldSmoothness = 0.2
+        var smoothOffsets = mixedOffsets
+        smoothOffsets.foldSmoothness = 0.35
         return [("default", Fractal()), ("box", box), ("sphere", sphere), ("both", both),
                 ("mandelbox-like", mandelbox), ("tight", tight),
-                ("positive offsets", positiveOffsets), ("negative offsets", negativeOffsets), ("mixed offsets", mixedOffsets)]
+                ("positive offsets", positiveOffsets), ("negative offsets", negativeOffsets), ("mixed offsets", mixedOffsets),
+                ("smooth", smooth), ("smooth + offsets", smoothOffsets)]
     }
 
     /// Shifted fold planes are still exact mirrors, so without a sphere fold random offsets never overshoot.
@@ -53,6 +58,25 @@ struct SafeDistanceTests {
             var fractal = BoundingBallTests.randomFractal(using: &random)
             for i in fractal.planes.indices {
                 fractal.planes[i].offset = Double.random(in: FoldPlane.offsetRange, using: &random)
+            }
+            let nearest = try Self.nearestInside(for: fractal, gpu)
+            let overshoots = nearest.count { $0 < 1 }
+            #expect(overshoots == 0, "trial \(trial): \(overshoots) starts overshot (min \(nearest.min() ?? 1) ×), settings \(fractal)")
+        }
+    }
+
+    /// The C² smooth fold is strictly contractive (|dd'/dd| <= 1 everywhere), so without a sphere
+    /// fold random smoothness values across the full range never overshoot.
+    @Test func randomSmoothFoldingNeverOvershoots() throws {
+        let gpu = try BoundingBallTests.GPU()
+        var random = SplitMix64(seed: 53)
+        for trial in 0..<30 {
+            var fractal = BoundingBallTests.randomFractal(using: &random)
+            fractal.foldSmoothness = Double.random(in: Fractal.foldSmoothnessRange, using: &random)
+            if trial % 2 == 0 {
+                for i in fractal.planes.indices {
+                    fractal.planes[i].offset = Double.random(in: FoldPlane.offsetRange, using: &random)
+                }
             }
             let nearest = try Self.nearestInside(for: fractal, gpu)
             let overshoots = nearest.count { $0 < 1 }

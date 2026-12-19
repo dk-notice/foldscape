@@ -6,7 +6,7 @@ extension Inspector {
     var fractalSection: some View {
         InspectorSection(title: "Fractal", isExpanded: $showsFractal,
                          reset: { resetFractal(.fractal, actionName: "Reset Fractal") },
-                         marks: ["fractal.iterations", "fractal.scale", "fractal.centre"]) {
+                         marks: ["fractal.iterations", "fractal.scale", "fractal.centre", "fractal.foldSmoothness"]) {
             SliderRow(label: "Iterations", value: iterationsNumber,
                       bar: SliderTravel(range: Double(Fractal.iterationRange.lowerBound)...Double(Fractal.iterationRange.upperBound),
                                         step: 1),
@@ -21,6 +21,9 @@ extension Inspector {
                     help: "The point every copy shrinks towards. Moving it makes the shape uneven and can change it completely. Does nothing at Scale 1.")
                 // Scaling by 1 about any point changes nothing.
                 .disabled(state.scene.fractal.scale == 1)
+            numberRow("Smoothness", \.fractal.foldSmoothness, range: Fractal.foldSmoothnessRange, bar: .foldSmoothness,
+                      help: "Rounds the sharp creases where the mirrors meet into soft, organic curves. 0 keeps crisp edges; higher values melt the shape like coral or eroded stone.")
+                .marked("fractal.foldSmoothness")
         }
     }
 

@@ -205,11 +205,16 @@ extension AppState {
     }
 
     private func noteRecentFile(_ url: URL) {
-        NSDocumentController.shared.noteNewRecentDocumentURL(url)
+        guard recordsRecentFiles else { return }
+        onNoteRecentFile(url)
         reloadRecentFiles()
     }
 
     func clearRecentFiles() {
+        guard recordsRecentFiles else {
+            recentFiles = []
+            return
+        }
         NSDocumentController.shared.clearRecentDocuments(nil)
         reloadRecentFiles()
     }

@@ -15,9 +15,9 @@ extension UserDefaults {
 }
 
 extension AppState {
-    /// An app state isolated from both real user presets and real macOS preferences.
+    /// An app state isolated from real user presets, real macOS preferences, and Open Recent.
     static func forTests(userDefaults: UserDefaults = .ephemeral()) -> AppState {
-        AppState(presetLibrary: .noPresets, userDefaults: userDefaults)
+        AppState(presetLibrary: .noPresets, userDefaults: userDefaults, recordsRecentFiles: false)
     }
 }
 

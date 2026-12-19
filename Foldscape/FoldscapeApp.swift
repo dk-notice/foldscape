@@ -5,7 +5,7 @@ import SwiftUI
 struct FoldscapeApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     // A single window, so one state is enough. Files are opened into it (File menu, Finder).
-    @State private var state = AppState()
+    @State private var state = AppState.forLaunch()
     /// Set once the window has appeared; closing it quits, so it never goes back.
     @State private var windowIsOpen = false
 
@@ -251,6 +251,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controlChannel = nil
         state?.autosaveTask?.cancel()
         state?.removeBackup()
+        state?.cleanupEphemeralDefaults()
     }
 
     /// Starts the optional `--control` UNIX socket listener if requested at launch.
@@ -266,6 +267,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.state?.stopVideoRender()
                 self.state?.autosaveTask?.cancel()
                 self.state?.removeBackup()
+                self.state?.cleanupEphemeralDefaults()
                 self.controlChannel?.close()
                 self.controlChannel = nil
                 NSApp.terminate(nil)

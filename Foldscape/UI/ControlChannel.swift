@@ -173,21 +173,20 @@ nonisolated final class ControlChannel: Sendable {
                     if error == EAGAIN || error == EWOULDBLOCK { return }
                     if error == EINTR || error == ECONNABORTED || error == ENOTCONN { continue }
                     // Transient descriptor/buffer exhaustion (e.g. EMFILE/ENFILE) or other accept
-                    // error: suspend briefly instead of spinning the kqueue read source at 100% CPU.
-                    let shouldSuspend = state.values.withLock { current -> Bool in
+                    // error: suspend briefly inside the lock so `close()` can never race resume/cancel.
+                    let shouldScheduleResume = state.values.withLock { current -> Bool in
                         guard !current.isClosed, !current.isSuspended else { return false }
                         current.isSuspended = true
+                        source.suspend()
                         return true
                     }
-                    if shouldSuspend {
-                        source.suspend()
+                    if shouldScheduleResume {
                         acceptQueue.asyncAfter(deadline: .now() + .milliseconds(100)) {
-                            let shouldResume = state.values.withLock { current -> Bool in
-                                guard !current.isClosed, current.isSuspended else { return false }
+                            state.values.withLock { current in
+                                guard !current.isClosed, current.isSuspended else { return }
                                 current.isSuspended = false
-                                return true
+                                source.resume()
                             }
-                            if shouldResume { source.resume() }
                         }
                     }
                     return
@@ -239,21 +238,25 @@ nonisolated final class ControlChannel: Sendable {
         source.resume()
     }
 
+    /// Current number of accepted connections being serviced (for tests).
+    var activeConnectionCount: Int {
+        channelState.values.withLock { $0.activeConnections }
+    }
+
     /// Stops listening, closes the listener descriptor via the source's cancel handler, and
     /// removes the socket file if its inode still matches this channel's file.
     func close() {
-        let (shouldClose, wasSuspended) = channelState.values.withLock { current -> (Bool, Bool) in
-            guard !current.isClosed else { return (false, false) }
+        let shouldUnlink = channelState.values.withLock { current -> Bool in
+            guard !current.isClosed else { return false }
             current.isClosed = true
-            let suspended = current.isSuspended
-            current.isSuspended = false
-            return (true, suspended)
+            acceptSource.cancel()
+            if current.isSuspended {
+                current.isSuspended = false
+                acceptSource.resume()
+            }
+            return true
         }
-        guard shouldClose else { return }
-        acceptSource.cancel()
-        if wasSuspended {
-            acceptSource.resume()
-        }
+        guard shouldUnlink else { return }
         var status = stat()
         if lstat(path, &status) == 0 && status.st_ino == inode {
             unlink(path)

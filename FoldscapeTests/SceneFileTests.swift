@@ -595,10 +595,14 @@ struct PresetLibraryTests {
         #expect(state.builtInPresets.map(\.name) == ["Initial BuiltIn"])
 
         // Write a half-written (invalid) JSON file; the watcher skips it on the first pass and
-        // schedules one retry. Overwriting the file in-place (which does not emit a directory
-        // write event on APFS) must be picked up by that single follow-up retry.
+        // schedules one retry. Overwriting the file in-place synchronously inside that first
+        // callback (no directory event on APFS, and guaranteed before the retry delay can fire)
+        // must be picked up by that single follow-up retry.
         let partialURL = library.userFolder.appending(component: "Half Written.json")
-        let sawInitialDecodeFailure = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+        let validData = try SceneFile.data(for: SceneModelTests.edited)
+        var sawMissingBeforeOverwrite = false
+        var sawInitialDecodeFailure = false
+        let recoveredOnRetry = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
             var resumed = false
             let timeout = DispatchWorkItem {
                 guard !resumed else { return }
@@ -608,10 +612,29 @@ struct PresetLibraryTests {
             }
             state.onPresetFolderChange = {
                 guard !resumed else { return }
-                resumed = true
-                timeout.cancel()
-                state.onPresetFolderChange = nil
-                continuation.resume(returning: true)
+                if !sawInitialDecodeFailure {
+                    sawInitialDecodeFailure = true
+                    sawMissingBeforeOverwrite = !state.userPresets.contains(where: { $0.name == "Half Written" })
+                    do {
+                        let handle = try FileHandle(forWritingTo: partialURL)
+                        try handle.truncate(atOffset: 0)
+                        try handle.write(contentsOf: validData)
+                        try handle.close()
+                    } catch {
+                        writeError = error
+                        resumed = true
+                        timeout.cancel()
+                        state.onPresetFolderChange = nil
+                        continuation.resume(returning: false)
+                    }
+                    return
+                }
+                if state.userPresets.contains(where: { $0.name == "Half Written" }) {
+                    resumed = true
+                    timeout.cancel()
+                    state.onPresetFolderChange = nil
+                    continuation.resume(returning: true)
+                }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(120), execute: timeout)
             do {
@@ -628,36 +651,7 @@ struct PresetLibraryTests {
         }
         if let writeError { throw writeError }
         #expect(sawInitialDecodeFailure)
-        #expect(state.userPresets.contains(where: { $0.name == "Half Written" }) == false)
-
-        // Finish writing the file in place (no directory rename/create) before the retry fires.
-        let validData = try SceneFile.data(for: SceneModelTests.edited)
-        let handle = try FileHandle(forWritingTo: partialURL)
-        try handle.truncate(atOffset: 0)
-        try handle.write(contentsOf: validData)
-        try handle.close()
-
-        let recoveredOnRetry = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
-            if state.userPresets.contains(where: { $0.name == "Half Written" }) {
-                continuation.resume(returning: true)
-                return
-            }
-            var resumed = false
-            let timeout = DispatchWorkItem {
-                guard !resumed else { return }
-                resumed = true
-                state.onPresetFolderChange = nil
-                continuation.resume(returning: false)
-            }
-            state.onPresetFolderChange = {
-                guard !resumed, state.userPresets.contains(where: { $0.name == "Half Written" }) else { return }
-                resumed = true
-                timeout.cancel()
-                state.onPresetFolderChange = nil
-                continuation.resume(returning: true)
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(120), execute: timeout)
-        }
+        #expect(sawMissingBeforeOverwrite)
         #expect(recoveredOnRetry)
         #expect(state.userPresets.first(where: { $0.name == "Half Written" })?.scene == SceneModelTests.edited)
     }

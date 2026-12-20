@@ -15,7 +15,7 @@ Normal launches without `--control` open no socket and start no background queue
 ```bash
 open -n build/Build/Products/Debug/Foldscape.app --args --control
 scripts/control.sh preset "Obsidian Geode"
-scripts/control.sh wait-samples 64
+scripts/control.sh wait-samples 32
 scripts/control.sh capture shot.png
 scripts/control.sh capture-window full-window.png
 scripts/control.sh quit
@@ -53,7 +53,7 @@ and `2` on bad invocation):
 | | `camera [<yaw> <pitch> <dist> [<x> <y> <z>]]` | Prints camera if no args; sets orbit and optional target (rejects non-finite numbers, pitch outside `-89...89`, or `dist <= 0`; wraps yaw and clamps remaining values via `OrbitCamera.clamped()`) |
 | | `reset-camera` | Resets camera to `OrbitCamera()` |
 | | `frame` / `get-out` | Runs Frame Shape or Get Out and awaits the GPU probe result |
-| | `mutate shape\|surface\|light [gentle\|medium\|wild]` | Runs scoped mutation (awaits the GPU camera-safety probe for `shape`, returning an error if cancelled or unresolved) |
+| | `mutate shape\|surface\|light [gentle\|medium\|wild]` | Runs scoped mutation (pauses playback and awaits the GPU safety/brightness probe across all three scopes, returning an error if cancelled or unresolved) |
 | | `variations open [shape\|surface\|light]` / `variations close` | Opens the docked 3×3 `Vary` tab in the Studio Drawer (optionally switching scope) or leaves `Vary` (restoring the drawer's previous open state and tab) |
 | | `pin` | Pins the current scene to the bottom `Pins` strip (auto-opening it) |
 | | `undo` / `redo` | Runs one undo or redo step (`error:` when empty) |
@@ -120,7 +120,7 @@ and `2` on bad invocation):
 - `Foldscape/UI/ControlCommand.swift` — command enum, line parser, `ControlError`, and `help` text.
 - `Foldscape/UI/AppState+Control.swift` — `@MainActor` command execution and `state` formatter.
 - `Foldscape/FoldscapeApp.swift` — `--control` startup (isolated `UserDefaults` suite, no Open Recent recording, skipping `Autosave/`), shutdown, and prompt-free control-channel `quit`.
-- `Foldscape/UI/AppState.swift`, `Foldscape/UI/AppState+Files.swift`, `Foldscape/UI/AppState+Framing.swift`, `Foldscape/UI/DocumentWindow.swift`, `Foldscape/UI/ContentView.swift`, `Foldscape/UI/MetalViewport.swift`, `Foldscape/Renderer/ViewportRenderer.swift` — `@ObservationIgnored` hooks, non-blocking file helpers, async framing helpers, weak window reference, on-demand viewport PNG capture, and sample waiter.
+- `Foldscape/UI/AppState.swift`, `Foldscape/UI/AppState+Files.swift`, `Foldscape/UI/AppState+Framing.swift`, `Foldscape/UI/FileMenu.swift`, `Foldscape/UI/DocumentWindow.swift`, `Foldscape/UI/ContentView.swift`, `Foldscape/UI/MetalViewport.swift`, `Foldscape/Renderer/ViewportRenderer.swift` — `@ObservationIgnored` hooks, non-blocking off-main-thread file helpers, async framing helpers, async text-edit commit (`FileMenu.finishEditing`), weak window reference, on-demand viewport PNG capture, and sample waiter.
 - `scripts/control.sh` — `nc -U` shell client with path resolution and `capture-window`.
 - `FoldscapeTests/ControlChannelTests.swift` — `ControlChannelSocketTests`, `ControlCommandTests`, `ControlDispatchTests`, and `ViewportRendererControlTests`.
 - Tests: `ControlChannelSocketTests` (the socket: permissions, cleanup, stale and active sockets, size and time limits, concurrent-connection cap, post-reply `quit` callback, `--control` parsing), `ControlCommandTests` (the command parser), `ControlDispatchTests` (commands run against `AppState` with stubbed viewport hooks, `open` extension/directory guards, playback-safe `mutate`, active text-edit commit, plus launch isolation and stale-frame capture rejection), and `ViewportRendererControlTests` (real `ViewportRenderer` `waitForSamples` and PNG `captureViewport` behavior).
@@ -141,5 +141,5 @@ Not verified:
 
 - **Off-by-default UNIX socket with POSIX sockets + `DispatchSourceRead` + `Synchronization.Mutex`:** local per-user access only, zero third-party packages; using a non-blocking `DispatchSourceRead` (with a concurrent I/O queue) instead of a blocking `Thread` + `shutdown(listener, SHUT_RDWR)` avoids Darwin's `ENOTCONN` accept-thread leak and keeps stalled clients from blocking concurrent commands. (Control channel; owner, 2026-12-17.)
 - **Separate in-app viewport `capture` and shell `capture-window`:** running `Renderer.encodePresent` into a shared texture gives exact, permission-free viewport PNGs free of overlapping windows without adding ScreenCaptureKit to the app, while `window-id` + `screencapture -l` captures full SwiftUI + Metal chrome using the caller's existing Screen Recording permission. (Control channel; owner, 2026-12-17.)
-- **Stale-scene check in `wait-samples` and awaited GPU actions:** checking `lastInputs == currentInputs(for:)` and awaiting `frame`, `get-out`, and `mutate shape` prevents sequential scripts from racing ahead of a scene change or probe without adding any `@Observable` writes to the frame loop. (Control channel; owner, 2026-12-17.)
+- **Stale-scene check in `wait-samples` and awaited GPU actions:** checking `lastInputs == currentInputs(for:)` and awaiting `frame`, `get-out`, and `mutate` prevents sequential scripts from racing ahead of a scene change or probe without adding any `@Observable` writes to the frame loop. (Control channel; owner, 2026-12-17.)
 - **Isolate preferences, Open Recent, and `Autosave/` under `--control`:** launching `AppState.forLaunch()` on an ephemeral `UserDefaults` suite with `recordsRecentFiles = false` and skipping `startAutosaving(to: .standard)` keeps scripted runs from overwriting interactive preferences, polluting File → Open Recent, blocking on crash-recovery alerts, or disturbing a real session's backup, while control-channel `quit` exits cleanly without save modals. (Control channel; owner, 2026-12-17, preference and Open Recent isolation added 2026-12-19.)

@@ -138,6 +138,7 @@ final class PresetFolderWatcher {
 
     deinit {
         let box = self.box
+        box.stopped.withLock { $0 = true }
         queue.async {
             box.stop()
         }

@@ -122,8 +122,9 @@ it loses focus. The inspector's buttons and checkboxes, the File, Presets and Mi
 Timeline menu's Play and key commands (Add, Delete, Previous, Next, Go to Start), the timeline
 strip's Play, Add Key, Delete Key and + buttons, and the ruler (a click or drag on it, a click on a
 key, a key's right-click menu) first send a half-typed number, then act, so nothing typed is lost
-or lands on the wrong row or key. Pickers and the Loop and Smooth Camera Path switches don't need
-to, since they leave the cursor where it is; nor do the View menu's camera commands. Dragging a key
+or lands on the wrong row or key. Pickers and the Loop switch don't need to, since they leave the
+cursor where it is (Smooth Camera Path and the View menu's camera commands do wait through
+`FileMenu.afterEditing`). Dragging a key
 sends the number as the drag starts: it lands where it was typed (the cursor moves only with the
 key it is on), but Undo takes it back together with the move.
 

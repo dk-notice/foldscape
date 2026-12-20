@@ -270,7 +270,7 @@ struct ControlChannelSocketTests {
 
         let channel = try ControlChannel(
             path: sock,
-            timeout: .milliseconds(250),
+            timeout: .milliseconds(400),
             maxConcurrentConnections: 2
         ) { line in "ok:\(line)" }
         defer { channel.close() }
@@ -293,22 +293,39 @@ struct ControlChannelSocketTests {
             return fd
         }
 
-        // Fill both slots with stalled clients; wait briefly so acceptQueue registers them.
+        func drainToEOF(_ fd: Int32) {
+            var buf = [UInt8](repeating: 0, count: 256)
+            while read(fd, &buf, buf.count) > 0 {}
+        }
+
+        func waitUntil(deadline: Duration = .seconds(5), _ condition: () -> Bool) -> Bool {
+            let limit = ContinuousClock.now + deadline
+            while ContinuousClock.now < limit {
+                if condition() { return true }
+                usleep(5_000)
+            }
+            return condition()
+        }
+
+        // Fill both slots with stalled clients and wait until both are registered on the server.
         let stalled1 = try connectStalled()
         let stalled2 = try connectStalled()
         defer {
             Darwin.close(stalled1)
             Darwin.close(stalled2)
         }
-        usleep(40_000)
+        #expect(waitUntil { channel.activeConnectionCount == 2 })
 
         // Third concurrent client is rejected immediately with an error rather than piling up.
         let rejected = try Self.sendRaw(Array("third\n".utf8), to: sock)
         #expect(rejected.hasPrefix("error:"))
         #expect(rejected.contains("too many concurrent connections"))
 
-        // Once the stalled connections time out and free their slots, new clients succeed again.
-        usleep(350_000)
+        // Drain both stalled clients to EOF and wait until the server releases their slots.
+        drainToEOF(stalled1)
+        drainToEOF(stalled2)
+        #expect(waitUntil { channel.activeConnectionCount == 0 })
+
         let recovered = try Self.sendRaw(Array("after\n".utf8), to: sock)
         #expect(recovered == "ok:after\n")
     }

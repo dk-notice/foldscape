@@ -307,6 +307,22 @@ final class AppState {
     var invertMouseScrollZoom: Bool {
         didSet { userDefaults.set(invertMouseScrollZoom, forKey: "invertMouseScrollZoom") }
     }
+    /// Brief HUD notice shown below the top Move pill (e.g. when attempting to drag a Headlight
+    /// in Move: Light or recalling an empty camera slot). Viewing state: not saved, not undone.
+    var viewportNotice: String?
+    @ObservationIgnored private var viewportNoticeTask: Task<Void, Never>?
+
+    /// Displays a transient notice pill in the viewport HUD, auto-clearing after `duration`.
+    func showViewportNotice(_ message: String, duration: Duration = .seconds(2.8)) {
+        viewportNotice = message
+        viewportNoticeTask?.cancel()
+        viewportNoticeTask = Task { [weak self] in
+            try? await Task.sleep(for: duration)
+            guard !Task.isCancelled else { return }
+            self?.viewportNotice = nil
+        }
+    }
+
     /// Toolbar `?` shortcuts & gestures popover (viewing choice; not saved).
     var showsShortcuts = false
     /// Toolbar Viewport Quality popover (View, Samples, Denoise, HDR; viewing choice, not saved).

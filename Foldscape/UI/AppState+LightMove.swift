@@ -11,11 +11,12 @@ extension AppState {
         scene.lighting.light(choice)?.isBehindScene(seenFrom: scene.camera) ?? false
     }
 
-    /// Swings the light by a drag in degrees, from where it is now (moving or not).
+    /// Swings the light by a drag in degrees in camera view space, from where it is now (moving or not).
     func moveLight(_ choice: LightChoice, right: Double, up: Double, fromBehind: Bool) {
         pause()
+        let camera = scene.camera
         var lighting = scene.lighting
-        lighting.changeLight(choice) { $0.swing(right: right, up: up, fromBehind: fromBehind) }
+        lighting.changeLight(choice) { $0.swing(right: right, up: up, fromBehind: fromBehind, inViewOf: camera) }
         movingLighting = lighting
         onViewportNeedsRedraw?()
     }

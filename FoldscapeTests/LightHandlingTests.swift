@@ -96,20 +96,25 @@ struct LightHandlingTests {
         #expect(state.pictureScene == scene)
     }
 
-    /// A drag in the picture with Move: Light moves the picked extra light, as one undo step, and
-    /// leaves the sun alone.
+    /// A drag in the picture with Move: Light moves the picked extra light in camera view space,
+    /// as one undo step, and leaves the sun alone.
     @Test func draggingMovesThePickedLight() {
         undoManager.asOneEvent { state.addLight() }
         let before = state.scene.lighting
+        let camera = state.scene.camera
         #expect(state.draggableLight == .extra(0))
         let fromBehind = state.isBehindScene(.extra(0))
+        let beforeInView = before.lights[0].inView(of: camera)
         state.moveLight(.extra(0), right: 10, up: 0, fromBehind: fromBehind)
         state.moveLight(.extra(0), right: 10, up: 5, fromBehind: fromBehind)
-        #expect(state.shownScene.lighting.lights[0].elevation == before.lights[0].elevation + 5)  // the picture follows
+        let moved = state.shownScene.lighting
+        let afterInView = moved.lights[0].inView(of: camera)
+        #expect(afterInView.y > beforeInView.y)  // the picture follows in view space
+        #expect(afterInView.x > beforeInView.x)
         undoManager.asOneEvent { state.commitMovingLight() }
         #expect(undoManager.undoActionName == "Move Light")
         #expect(state.scene.lighting.sun == before.sun)
-        #expect(state.scene.lighting.lights[0].azimuth == remainder(before.lights[0].azimuth + (fromBehind ? -20 : 20), 360))
+        #expect(state.scene.lighting.lights[0] == moved.lights[0])
         undoManager.undo()
         #expect(state.scene.lighting == before)
     }

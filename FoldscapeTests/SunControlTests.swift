@@ -121,20 +121,40 @@ struct SunControlTests {
         scene.lighting.sunAzimuth = fromBehind ? remainder(scene.camera.yaw + 160, 360) : remainder(scene.camera.yaw + 20, 360)
         #expect(scene.lighting.sun.isBehindScene(seenFrom: scene.camera) == fromBehind)
         let before = Self.sunInView(scene)
-        scene.lighting.sun.swing(right: 10, up: 5, fromBehind: fromBehind)
+        scene.lighting.sun.swing(right: 10, up: 5, fromBehind: fromBehind, inViewOf: scene.camera)
         let after = Self.sunInView(scene)
         #expect(after.x > before.x)  // further right in the picture
         #expect(after.y > before.y)  // higher
     }
 
+    /// Screen-space dragging matches `LightBall` even at steep camera pitch: dragging right moves
+    /// along the camera's right axis and dragging up raises the light in camera view space.
+    @Test(arguments: [65.0, -65.0])
+    func dragMovesTheSunInCameraViewSpaceAtSteepPitch(pitch: Double) {
+        var scene = SceneModel()
+        scene.camera.pitch = pitch
+        scene.lighting.sun.setInView(normalize([0.1, 0.0, 0.99]), of: scene.camera)
+        let before = Self.sunInView(scene)
+        scene.lighting.sun.swing(right: 15, up: 0, fromBehind: false, inViewOf: scene.camera)
+        let afterRight = Self.sunInView(scene)
+        #expect(afterRight.x > before.x + 0.15)
+        #expect(abs(afterRight.y - before.y) < 1e-9)
+
+        scene.lighting.sun.swing(right: 0, up: 15, fromBehind: false, inViewOf: scene.camera)
+        let afterUp = Self.sunInView(scene)
+        #expect(afterUp.y > afterRight.y + 0.15)
+    }
+
     @Test func dragIsOneUndoStepWrittenOnRelease() {
         let start = state.scene.lighting
+        let startInView = start.sun.inView(of: state.scene.camera)
         state.moveLight(.sun, right: 10, up: 0, fromBehind: false)
         state.moveLight(.sun, right: 10, up: 4, fromBehind: false)
-        #expect(state.shownScene.lighting.sunElevation == start.sunElevation + 4)  // the picture follows
-        #expect(state.liveScene.lighting == start)                                  // nothing written yet
+        let moved = state.shownScene.lighting
+        #expect(moved.sun.inView(of: state.scene.camera).y > startInView.y)  // the picture follows
+        #expect(state.liveScene.lighting == start)                           // nothing written yet
         undoManager.asOneEvent { state.commitMovingLight() }
-        #expect(state.liveScene.lighting.sunElevation == start.sunElevation + 4)
+        #expect(state.liveScene.lighting == moved)
         #expect(undoManager.undoActionName == "Move Sun")
         undoManager.undo()
         #expect(state.liveScene.lighting == start)

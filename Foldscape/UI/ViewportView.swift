@@ -224,6 +224,9 @@ final class ViewportView: MTKView {
     /// Set at the press when the drag swings a light: which one, and whether it was behind the
     /// scene then, kept for the whole drag (`Light.swing`). Nil when the drag moves the camera.
     private var lightDrag: (light: LightChoice, fromBehind: Bool)?
+    /// True when the user started a Light drag while a Headlight is picked: suppresses silently
+    /// orbiting the camera and displays a clear HUD notice instead.
+    private var blockedLightDrag = false
     /// Set at the press when the drag moves the fractal (Move: Fractal, no Option): a drag turns
     /// it, Shift-drag slides it.
     private var movesFractal = false
@@ -238,11 +241,18 @@ final class ViewportView: MTKView {
             }
         } else {
             isFocusClick = false  // in case the last focus click's mouseUp never arrived
+            blockedLightDrag = false
             lastDragPoint = point(of: event)
             let flags = event.modifierFlags
             let swingsLight = flags.contains(.option) || (state.moveTarget == .light && !flags.contains(.shift))
-            if swingsLight, let light = state.draggableLight {
-                lightDrag = (light, state.isBehindScene(light))
+            if swingsLight {
+                if let light = state.draggableLight {
+                    lightDrag = (light, state.isBehindScene(light))
+                } else {
+                    lightDrag = nil
+                    blockedLightDrag = true
+                    state.showViewportNotice("Headlight moves with the camera — switch to Camera or pick another light")
+                }
             } else {
                 lightDrag = nil
             }
@@ -254,6 +264,7 @@ final class ViewportView: MTKView {
         lastDragPoint = nil
         isFocusClick = false
         lightDrag = nil
+        blockedLightDrag = false
         movesFractal = false
         state.commitMovingCamera()
         state.commitMovingLight()
@@ -265,7 +276,7 @@ final class ViewportView: MTKView {
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard !isFocusClick else { return }
+        guard !isFocusClick, !blockedLightDrag else { return }
         let (dx, dy) = dragDelta(of: event)
         if let lightDrag {
             state.moveLight(lightDrag.light, right: dx * Self.orbitSpeed, up: dy * Self.orbitSpeed,

@@ -33,14 +33,20 @@ struct ContentView: View {
                         }
                         .padding(10)
                     }
+                    // Subtle colored hairline border when Move is Light or Fractal.
+                    .overlay {
+                        ViewportModeBorder(moveTarget: state.moveTarget)
+                    }
                     // Render strips stack above the Move pill so they never collide during renders.
                     .overlay(alignment: .top) {
-                        VStack(spacing: 8) {
+                        VStack(spacing: 6) {
                             FinalRenderStrip(state: state)
                             VideoRenderStrip(state: state)
                             MoveTargetPill(state: state)
                                 .padding(.top, hasTopRenderStrip ? 0 : 10)
+                            ViewportNoticeBanner(message: state.viewportNotice)
                         }
+                        .animation(.easeOut(duration: 0.18), value: state.viewportNotice)
                     }
                 // Collapsible bottom strips: Pins (auto-opens on Pin), Mixer, and Timeline.
                 if state.showsPinsStrip {

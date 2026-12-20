@@ -782,4 +782,63 @@ struct MutationTests {
         #expect(state.scene.fractal == beforeStale)
         #expect(beeps == 0)
     }
+
+    /// While Custom Camera preview is active, `mutate(.shape)` probes from the custom camera, routes
+    /// any last-resort camera fallback into `customCamera` without touching `scene.camera` or
+    /// Timeline Camera keys, and drops stale results if Custom Camera is toggled mid-probe.
+    @MainActor
+    @Test func mutationHonorsCustomCameraFallbackAndToggleStaleness() async {
+        let state = AppState.forTests()
+        state.addKey()
+        let keyCamera = state.scene.camera
+        state.setCustomCamera(true)
+        var customView = keyCamera
+        customView.yaw = 75
+        customView.distance = 3.2
+        state.storeCustomCamera(customView)
+
+        // 1. Normal mutation receives `customCamera` in `base.camera` and leaves both cameras alone.
+        var probedBaseCamera: OrbitCamera?
+        state.resolveMutation = { _, base, _, _, _, _ in
+            probedBaseCamera = base.camera
+            var mutated = base
+            mutated.fractal.scale = base.fractal.scale + 0.1
+            return mutated
+        }
+        state.mutate(.shape, strength: .gentle, seed: 1)
+        await state.shapeMutationTask?.value
+        #expect(probedBaseCamera == customView)
+        #expect(state.scene.camera == keyCamera)
+        #expect(state.customCamera == customView)
+
+        // 2. Last-resort camera fallback updates `customCamera` without modifying Timeline Camera keys.
+        var backedOut = customView
+        backedOut.distance = 9.0
+        state.resolveMutation = { _, base, _, _, _, _ in
+            var mutated = base
+            mutated.fractal.scale = base.fractal.scale + 0.1
+            mutated.camera = backedOut
+            return mutated
+        }
+        state.mutate(.shape, strength: .gentle, seed: 2)
+        await state.shapeMutationTask?.value
+        #expect(state.scene.camera == keyCamera)
+        #expect(state.customCamera == backedOut)
+
+        // 3. Toggling Custom Camera off mid-probe drops the stale result silently.
+        let beforeScale = state.scene.fractal.scale
+        var beeps = 0
+        state.onBeep = { beeps += 1 }
+        state.resolveMutation = { _, base, _, _, _, _ in
+            await Task.yield()
+            var mutated = base
+            mutated.fractal.scale = base.fractal.scale + 0.25
+            return mutated
+        }
+        state.mutate(.shape, strength: .gentle, seed: 3)
+        state.setCustomCamera(false)
+        await state.shapeMutationTask?.value
+        #expect(state.scene.fractal.scale == beforeScale)
+        #expect(beeps == 0)
+    }
 }

@@ -33,13 +33,14 @@ struct StudioVaryView: View {
         var isEditingDrag: Bool
     }
 
+    private func currentLiveBase() -> (scene: SceneModel, mixer: Mixer?) {
+        var baseScene = state.scene
+        baseScene.camera = state.activeViewportCamera
+        return (baseScene, state.activeViewportMixer)
+    }
+
     var body: some View {
-        let liveBase: (scene: SceneModel, mixer: Mixer?) = {
-            var baseScene = state.scene
-            baseScene.camera = state.activeViewportCamera
-            return (baseScene, state.activeViewportMixer)
-        }()
-        let activeBase = state.isEditingDrag ? (frozenDragBase ?? liveBase) : liveBase
+        let activeBase = state.isEditingDrag ? (frozenDragBase ?? currentLiveBase()) : currentLiveBase()
         let base = activeBase.scene
         let activeMixer = activeBase.mixer
         let display: (SceneModel) -> SceneModel = { candidate in
@@ -108,7 +109,7 @@ struct StudioVaryView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .onChange(of: state.isEditingDrag) { _, dragging in
-            frozenDragBase = dragging ? liveBase : nil
+            frozenDragBase = dragging ? currentLiveBase() : nil
         }
         .task(id: key) {
             guard let key, !key.isEditingDrag, resolvedKey != key else { return }

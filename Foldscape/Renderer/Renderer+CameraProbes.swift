@@ -53,6 +53,7 @@ extension Renderer {
     /// is inside it; then one sharper picture from the camera that fits those points, which
     /// adds the detail the coarse one missed. Both pictures' points are fitted together.
     func frameShape(scene: SceneModel, aspect: Double) async -> OrbitCamera? {
+        let aspect = Self.safeAspect(aspect)
         let middle = scene.placement.position
         var wide = scene.camera
         wide.target = middle
@@ -194,10 +195,16 @@ extension Renderer {
         var meanLuma: Double
     }
 
+    /// Sanitizes an arbitrary viewport aspect ratio into a safe finite range (`0.25...4.0`),
+    /// defaulting to `4:3` for non-positive or non-finite values.
+    private static func safeAspect(_ aspect: Double) -> Double {
+        aspect.isFinite && aspect > 0 ? aspect.clamped(to: 0.25...4.0) : (4.0 / 3.0)
+    }
+
     /// Probe grid dimensions (~192 pixels total, exact `16 × 12` at `4:3`) matched to `aspect` so
     /// visibility and brightness thresholds stay calibrated across wide and narrow viewports.
     static func probeGridSize(for aspect: Double) -> SIMD2<Int> {
-        let safeAspect = aspect.isFinite && aspect > 0 ? aspect.clamped(to: 0.25...4.0) : (4.0 / 3.0)
+        let safeAspect = Self.safeAspect(aspect)
         let targetArea = 192.0
         let height = max(6, Int((targetArea / safeAspect).squareRoot().rounded()))
         let width = max(6, Int((Double(height) * safeAspect).rounded()))

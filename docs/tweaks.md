@@ -17,10 +17,8 @@ From the 2026-12-19 independent code review (low-urgency polish):
 - **Move preset-apply helpers onto `AppState`** (`FoldscapeTests/LightingMoodTests.swift`,
   `FoldscapeTests/MaterialPresetTests.swift`): the "one undo step" tests call `state.set` directly
   instead of the view's apply functions; move those apply functions onto `AppState` and test them directly.
-- **Stale Swift doc comments** (noticed 2026-12-19): replace internal repo names in
-  `Foldscape/UI/ControlChannel.swift` line 12 with plain hardening descriptions, and align the
-  `LightAnglesDisclosure` doc comment in `Foldscape/UI/Inspector+Lights.swift` line 314 with
-  `shouldExpand` (collapses static angles when filtered).
+- **Stale Swift doc comment** (noticed 2026-12-19): replace internal repo names in
+  `Foldscape/UI/ControlChannel.swift` line 12 with plain hardening descriptions.
 - **Thumbnail test's time limit under Metal validation** (`FoldscapeTests/ThumbnailRendererTests.swift`
   line 119, seen 2026-12-19 in both validation runs): `yieldsWhileViewportIsBusyAndResumesOnceIdle`
   gives up after 30 s, too short when validation slows the GPU tests it shares the main thread with.

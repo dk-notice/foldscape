@@ -27,12 +27,49 @@ final class ViewportView: MTKView {
     var probeZoom: ((SceneModel, _ x: Double, _ y: Double, _ pixelSize: SIMD2<Int>,
                      @escaping @MainActor (SurfaceProbeResult) -> Void) -> Void)?
 
-    /// Degrees of orbit per point of mouse movement.
-    private let orbitSpeed = 0.3
+    /// Degrees of orbit per point of mouse or trackpad two-finger movement.
+    static let orbitSpeed = 0.3
     /// Distance change per unit of scroll: trackpads send many small deltas in points,
     /// mouse wheels send a few whole "lines", so each needs its own scale.
-    private let preciseScrollSpeed = 0.01
-    private let lineScrollSpeed = 0.1
+    static let preciseScrollSpeed = 0.01
+    static let lineScrollSpeed = 0.1
+
+    /// What a scroll-wheel or trackpad two-finger event does (`scrollAction(...)`).
+    enum ScrollAction: Equatable {
+        case ignore
+        case orbit(yawDegrees: Double, pitchDegrees: Double)
+        case pan(dx: Double, dy: Double)
+        case zoom(factor: Double)
+        case zoomFieldOfView(factor: Double)
+    }
+
+    /// Maps a scroll event onto trackpad (two-finger Orbit / Shift-Pan, or optional scroll-zoom,
+    /// with no momentum coasting) vs. mouse wheel (Zoom with optional inversion).
+    static func scrollAction(deltaX: Double, deltaY: Double, hasPreciseDeltas: Bool,
+                             modifiers: NSEvent.ModifierFlags, momentumPhase: NSEvent.Phase,
+                             trackpadScrollZooms: Bool, invertMouseScrollZoom: Bool) -> ScrollAction {
+        if hasPreciseDeltas {
+            // Drop trackpad momentum coasting so framing stops cleanly when fingers lift.
+            guard momentumPhase.isEmpty else { return .ignore }
+            if modifiers.contains(.option) {
+                return .zoomFieldOfView(factor: exp(-deltaY * preciseScrollSpeed))
+            }
+            if trackpadScrollZooms {
+                return .zoom(factor: exp(-deltaY * preciseScrollSpeed))
+            }
+            // Match `mouseDragged`'s "grab the scene and move it": +deltaX is fingers moving right,
+            // −deltaY is fingers moving up (AppKit's +scrollingDeltaY is downward in natural scroll).
+            let dx = deltaX
+            let dy = -deltaY
+            if modifiers.contains(.shift) {
+                return .pan(dx: dx, dy: dy)
+            }
+            return .orbit(yawDegrees: -dx * orbitSpeed, pitchDegrees: -dy * orbitSpeed)
+        }
+        let signedY = invertMouseScrollZoom ? -deltaY : deltaY
+        let factor = exp(-signedY * lineScrollSpeed)
+        return modifiers.contains(.option) ? .zoomFieldOfView(factor: factor) : .zoom(factor: factor)
+    }
 
     init(state: AppState) {
         self.state = state
@@ -231,7 +268,7 @@ final class ViewportView: MTKView {
         guard !isFocusClick else { return }
         let (dx, dy) = dragDelta(of: event)
         if let lightDrag {
-            state.moveLight(lightDrag.light, right: dx * orbitSpeed, up: dy * orbitSpeed,
+            state.moveLight(lightDrag.light, right: dx * Self.orbitSpeed, up: dy * Self.orbitSpeed,
                             fromBehind: lightDrag.fromBehind)
         } else if movesFractal {
             if event.modifierFlags.contains(.shift) {
@@ -239,14 +276,14 @@ final class ViewportView: MTKView {
                 let height = max(bounds.height, 1)
                 state.slideFractal(rightFraction: dx / height, upFraction: dy / height)
             } else {
-                state.turnFractal(right: dx * orbitSpeed, up: dy * orbitSpeed)
+                state.turnFractal(right: dx * Self.orbitSpeed, up: dy * Self.orbitSpeed)
             }
         } else if event.modifierFlags.contains(.shift) {
             pan(dx: dx, dy: dy)
         } else {
             // dy is positive when the cursor moves up: dragging the scene up tips its top
             // away from us, which means the camera sinks.
-            state.moveCamera { $0.orbit(yawBy: -dx * orbitSpeed, pitchBy: -dy * orbitSpeed) }
+            state.moveCamera { $0.orbit(yawBy: -dx * Self.orbitSpeed, pitchBy: -dy * Self.orbitSpeed) }
         }
     }
 
@@ -445,14 +482,26 @@ final class ViewportView: MTKView {
     }
 
     override func scrollWheel(with event: NSEvent) {
-        let speed = event.hasPreciseScrollingDeltas ? preciseScrollSpeed : lineScrollSpeed
-        // exp turns an additive scroll amount into a multiplicative factor, so every tick feels
-        // the same near or far, and in and back out by the same amount gives the same distance.
-        let factor = exp(-event.scrollingDeltaY * speed)
-        if event.modifierFlags.contains(.option) {
-            state.moveCamera { $0.zoomFieldOfView(by: factor) }
-        } else {
+        let action = Self.scrollAction(
+            deltaX: event.scrollingDeltaX,
+            deltaY: event.scrollingDeltaY,
+            hasPreciseDeltas: event.hasPreciseScrollingDeltas,
+            modifiers: event.modifierFlags,
+            momentumPhase: event.momentumPhase,
+            trackpadScrollZooms: state.trackpadScrollZooms,
+            invertMouseScrollZoom: state.invertMouseScrollZoom
+        )
+        switch action {
+        case .ignore:
+            break
+        case let .orbit(yawDegrees, pitchDegrees):
+            state.moveCamera { $0.orbit(yawBy: yawDegrees, pitchBy: pitchDegrees) }
+        case let .pan(dx, dy):
+            pan(dx: dx, dy: dy)
+        case let .zoom(factor):
             zoom(by: factor, at: point(of: event))
+        case let .zoomFieldOfView(factor):
+            state.moveCamera { $0.zoomFieldOfView(by: factor) }
         }
         if event.phase.isEmpty && event.momentumPhase.isEmpty {
             finishZoom(.afterStill)  // a mouse wheel

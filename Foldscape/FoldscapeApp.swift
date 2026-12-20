@@ -105,6 +105,18 @@ struct FoldscapeApp: App {
                     .keyboardShortcut("9", modifiers: .command)
                 Button("Get Out") { state.getOut() }
                     .keyboardShortcut("0", modifiers: [.command, .shift])
+                let trackpadScrollZooms = state.trackpadScrollZooms
+                let invertMouseScrollZoom = state.invertMouseScrollZoom
+                Menu("Navigation") {
+                    Toggle("Trackpad Scroll Zooms", isOn: Binding(
+                        get: { trackpadScrollZooms },
+                        set: { state.trackpadScrollZooms = $0 }
+                    ))
+                    Toggle("Invert Mouse Scroll Zoom", isOn: Binding(
+                        get: { invertMouseScrollZoom },
+                        set: { state.invertMouseScrollZoom = $0 }
+                    ))
+                }
                 Divider()
                 // ⌘1 onwards, in menu order. Toggles show a checkmark on the current view.
                 // Reading debugView here, in the body, makes the menu rebuild when it changes;

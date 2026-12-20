@@ -298,6 +298,15 @@ final class AppState {
     /// Whether the collapsible bottom Pins filmstrip is shown. Opens automatically on the first
     /// pin so pinned snapshots are immediately visible, and hides automatically when cleared.
     var showsPinsStrip = false
+    /// Whether a trackpad two-finger drag zooms (legacy) instead of orbiting / Shift-panning.
+    /// Remembered across launches (viewing preference; not saved in scene files).
+    var trackpadScrollZooms: Bool {
+        didSet { userDefaults.set(trackpadScrollZooms, forKey: "trackpadScrollZooms") }
+    }
+    /// Whether mouse scroll-wheel zoom direction is inverted. Remembered across launches.
+    var invertMouseScrollZoom: Bool {
+        didSet { userDefaults.set(invertMouseScrollZoom, forKey: "invertMouseScrollZoom") }
+    }
     /// Toolbar `?` shortcuts & gestures popover (viewing choice; not saved).
     var showsShortcuts = false
     /// Toolbar Viewport Quality popover (View, Samples, Denoise, HDR; viewing choice, not saved).
@@ -458,6 +467,8 @@ final class AppState {
             ? (userDefaults.object(forKey: "showsTimeline") as? Bool ?? mode.defaultShowsTimeline)
             : mode.defaultShowsTimeline
         showsMixerWeights = userDefaults.bool(forKey: "showsMixerWeights")
+        trackpadScrollZooms = userDefaults.bool(forKey: "trackpadScrollZooms")
+        invertMouseScrollZoom = userDefaults.bool(forKey: "invertMouseScrollZoom")
         showsLanes = userDefaults.object(forKey: "showsTimelineLanes") as? Bool ?? true
         openLanes = Set((userDefaults.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:)))
         reloadPresets()

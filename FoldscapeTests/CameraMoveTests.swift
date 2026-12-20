@@ -116,6 +116,67 @@ struct CameraMoveTests {
         #expect(wakes == 5)
     }
 
+    /// Trackpad two-finger drag orbits (Shift pans) using both X and Y deltas with no momentum
+    /// coasting, unless `trackpadScrollZooms` is enabled; mouse wheel zooms with optional inversion.
+    @Test func scrollRoutingSeparatesTrackpadAndMouse() {
+        // Default trackpad: two-finger drag orbits on both axes.
+        let orbit = ViewportView.scrollAction(
+            deltaX: 10, deltaY: -20, hasPreciseDeltas: true, modifiers: [], momentumPhase: [],
+            trackpadScrollZooms: false, invertMouseScrollZoom: false)
+        #expect(orbit == .orbit(yawDegrees: -10 * ViewportView.orbitSpeed, pitchDegrees: -20 * ViewportView.orbitSpeed))
+
+        // Trackpad Shift + two-finger drag pans on both axes.
+        let pan = ViewportView.scrollAction(
+            deltaX: 12, deltaY: -8, hasPreciseDeltas: true, modifiers: .shift, momentumPhase: [],
+            trackpadScrollZooms: false, invertMouseScrollZoom: false)
+        #expect(pan == .pan(dx: 12, dy: 8))
+
+        // Trackpad momentum coasting is ignored in every mode.
+        #expect(ViewportView.scrollAction(
+            deltaX: 5, deltaY: 5, hasPreciseDeltas: true, modifiers: [], momentumPhase: .changed,
+            trackpadScrollZooms: false, invertMouseScrollZoom: false) == .ignore)
+        #expect(ViewportView.scrollAction(
+            deltaX: 0, deltaY: 5, hasPreciseDeltas: true, modifiers: [], momentumPhase: .changed,
+            trackpadScrollZooms: true, invertMouseScrollZoom: false) == .ignore)
+
+        // Trackpad with `trackpadScrollZooms`: zooms instead of orbiting.
+        let trackpadZoom = ViewportView.scrollAction(
+            deltaX: 4, deltaY: 10, hasPreciseDeltas: true, modifiers: [], momentumPhase: [],
+            trackpadScrollZooms: true, invertMouseScrollZoom: false)
+        #expect(trackpadZoom == .zoom(factor: exp(-10 * ViewportView.preciseScrollSpeed)))
+
+        // Trackpad Option-scroll still changes field of view.
+        let trackpadFov = ViewportView.scrollAction(
+            deltaX: 0, deltaY: 10, hasPreciseDeltas: true, modifiers: .option, momentumPhase: [],
+            trackpadScrollZooms: false, invertMouseScrollZoom: false)
+        #expect(trackpadFov == .zoomFieldOfView(factor: exp(-10 * ViewportView.preciseScrollSpeed)))
+
+        // Mouse wheel zooms, and `invertMouseScrollZoom` flips the direction.
+        let mouseZoom = ViewportView.scrollAction(
+            deltaX: 0, deltaY: 2, hasPreciseDeltas: false, modifiers: [], momentumPhase: [],
+            trackpadScrollZooms: false, invertMouseScrollZoom: false)
+        let mouseInverted = ViewportView.scrollAction(
+            deltaX: 0, deltaY: 2, hasPreciseDeltas: false, modifiers: [], momentumPhase: [],
+            trackpadScrollZooms: false, invertMouseScrollZoom: true)
+        #expect(mouseZoom == .zoom(factor: exp(-2 * ViewportView.lineScrollSpeed)))
+        #expect(mouseInverted == .zoom(factor: exp(2 * ViewportView.lineScrollSpeed)))
+    }
+
+    /// Navigation preferences persist in the injected `UserDefaults` suite across relaunches.
+    @Test func navigationPreferencesPersist() {
+        let suite = "FoldscapeTests.navPrefs.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = AppState.forTests(userDefaults: defaults)
+        #expect(first.trackpadScrollZooms == false)
+        #expect(first.invertMouseScrollZoom == false)
+        first.trackpadScrollZooms = true
+        first.invertMouseScrollZoom = true
+        let second = AppState.forTests(userDefaults: defaults)
+        #expect(second.trackpadScrollZooms == true)
+        #expect(second.invertMouseScrollZoom == true)
+    }
+
     /// The orbit pivot reticle callback fires whenever `target` moves (pan, lookAt, resetCamera)
     /// and stays quiet during plain orbit around a fixed target.
     @Test func pivotCallbackFiresOnlyWhenTargetMoves() {

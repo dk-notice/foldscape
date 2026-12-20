@@ -144,7 +144,7 @@ nonisolated extension Timeline {
         guard !track.keys.isEmpty else { return [] }
         var values = track.keys.map { parameter.get($0.scene) }
         guard parameter.wrapsAngle else { return values }
-        let includesTurns = parameter.id == "camera.yaw" || parameter.id == "placement.rotation[1]"
+        let includesTurns = parameter.includesTurns
         for i in 1..<values.count {
             let turnDegrees = includesTurns ? Double(track.keys[i - 1].turns) * 360 : 0
             values[i] = values[i - 1] + remainder(values[i] - values[i - 1], 360) + turnDegrees

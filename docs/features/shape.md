@@ -41,7 +41,7 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   | ![Default shape sliced flat through its central chamber](../images/feature-shape-cutout-slice.jpg) | ![Default shape with a concave spherical bowl scooped into its front](../images/feature-shape-cutout-sphere.jpg) |
 - **4D Slice:** extends the fractal into a fourth dimension (`w`) and shows a 3D slice through it,
   so animating a single angle unfolds structures continuously inside-out without losing symmetry or
-  collapsing. Switch **Enable 4D slice** on (off by default, keeping 3D scenes untouched), then adjust:
+  collapsing. Flip the **4D Slice** header switch on (off by default, keeping 3D scenes untouched), then adjust:
   - **Unfold** (bar 0°…360°, typed −3600°…3600°): rotates inside the 4D symmetry wedge so the shape
     blooms and turns inside-out while keeping full 3D Platonic symmetry. Keying 0° to 360° on the
     Timeline makes a seamless loop in two keys.
@@ -59,10 +59,10 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   Icosahedral, then where the center sits: on a Vertex, Edge or Face of the solid, or Truncated. The
   menu names the polyhedron each gives ("Vertex: Dodecahedron"). Picking keeps the scale, so a high
   scale can give sparse dust: lower Scale after.
-- **Fold Planes, by hand:** each plane's Azimuth and Elevation (the direction it faces) and
+- **Fold Planes, by hand:** open the collapsible **Mirror planes** disclosure to edit each plane's Azimuth and Elevation (the direction it faces) and
   **Offset** (bar −0.6…+0.6, typed −2…2: slides the mirror along its direction; negative values
   widen the folded space into hollow cages, cratered mineral coral and open webs, positive values
-  tighten and carve the shape inward); Add Plane (up to 7), the − button to remove one (at least
+  tighten and carve the shape inward), Add Plane (up to 7), or remove one with − (at least
   2). The Symmetry label then says Custom (also when any plane has a non-zero offset, or when Fold
   passes is below what the symmetry needs). **Fold passes** (1–5) runs the planes again in each
   iteration; Icosahedral needs 5.
@@ -74,7 +74,8 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   to watch it.
 - **Pre-transform and Post-transform:** a rotation and a shift applied before or after the folds in
   every iteration. Small rotations twist the whole fractal; shifts change it completely.
-- **Box and Sphere Folds:** two more folds after the planes, the Mandelbox's own. **Box fold**
+- **Box & Sphere:** two more folds after the planes, the Mandelbox's own. The inline header switch
+  turns both on or off together, or open the section to toggle each separately. **Box fold**
   mirrors each coordinate beyond ±**Fold limit** at that face, as if a cube had mirrors for faces.
   **Sphere fold** turns space inside out within **Outer radius**, and only enlarges inside **Inner
   radius**. They show mostly together: on the default shape, both on at their starting values

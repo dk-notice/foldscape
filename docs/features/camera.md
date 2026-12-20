@@ -58,9 +58,9 @@ Every gesture and row: [controls.md, In the picture](../controls.md#in-the-pictu
   direction and its distance from the middle, and only moves so it orbits the middle again. For both, a beep means there was nothing to do (for Frame Shape:
   no shape in sight).
 - **View → Reset Camera (⌘0):** back to the default view.
-- **Camera tab → Camera section:** Target x, y, z, Distance, Yaw, Pitch, Field of view, typed or
-  dragged, and the camera's Position (read only). A typed Yaw wraps round, as orbiting does: 270
-  becomes −90, the same direction. Its Reset is the same as ⌘0.
+- **Camera tab → Camera section:** **Field of view** sits at the top above a collapsible
+  **Coordinates** disclosure holding Target x, y, z, Distance, Yaw, Pitch, and Position (read only).
+  A typed Yaw wraps round, as orbiting does: 270 becomes −90, the same direction. Its Reset is the same as ⌘0.
 - Any camera move, Frame Shape and Get Out pause timeline playback first.
 
 Camera moves are never undone: undo steps back through the shape and look and leaves the camera

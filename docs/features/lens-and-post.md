@@ -35,7 +35,7 @@ toolbar's **Viewport Quality** popover. Every row: [controls.md, Camera tab](../
   the default; ACES, Filmic, Reinhard, None (clip)), **Vignette**, **Grain**, **Chromatic
   aberration**, and the **Grade**: pick All, R, G or B, then Lift (the shadows), Gamma (the
   midtones) and Gain (mostly the highlights) for that channel. Every effect is off by default.
-- **Glow:** **Show glow**, **Strength**, **Size** (a share of the shape's size) and **Color**.
+- **Glow:** inline header switch to show or hide glow, **Strength**, **Size** (a share of the shape's size) and **Color**.
 - Post changes never restart the picture: the samples already gathered are shown again with the
   new settings, so you can drag Exposure on a finished picture. The exceptions are Show glow and
   glow Size, which the samples gather (below). The lens restarts it, like any scene change.

@@ -31,12 +31,12 @@ release is `v2.1` (`8dfa4b3`).
 
 - **Step 56 (done):** Viewport navigation, timeline camera path & camera slots (`docs/features/camera.md`, `lights.md`, `timeline-and-video.md`).
 - **Step 57a (done):** Timeline usability overhaul, Quick Loops, Auto-Key & Custom Camera (`docs/features/timeline-and-video.md`).
-- **Step 57b (done):** Spline Curve Editor — toggleable in-place graph view inside the Timeline strip (`Curves` pill & `Timeline → Show Curve Editor`) plotting any numeric parameter over time with direct 2D key dragging, optional normalized `[0, 1]` cubic Bézier timing handles on `Track.Key`, **`Smooth Tangents`** (Fritsch–Butland monotone C¹ slopes), and **`Init Keys [0,1]`** (start/end keys preserving current values and middle keys) (`docs/features/timeline-and-video.md`).
-- **Step 58a (done):** Inspector darkroom calm & settings pruning — neutral graphite resting slider fills (accent tint on hover/drag only), modified dots & double-click single-parameter reset, inline header `SectionSwitch` on `4D Slice`/`Box & Sphere`/`Fog`/`Ground`/`Glow`, monochrome collapsed status pills (`InspectorStatus`), pruned inactive rows (`Ripple size`/`Pattern`, `Halo size`, `Top color`/`Slope angle`), `Placement` moved to the bottom of `Shape`, `Field of view` above collapsed `Camera → Coordinates`, and `Glitter smoothing` / `Mirror planes` in shared `InspectorDisclosure` sub-groups (`docs/features/inspector.md`).
-- **Next:** Step 58b (Chrome polish, Clean Canvas `Tab`, Viewport Quality preview presets/FPS floor & Undo History — ends Batch A, followed by Batch A end checks and optional `/triage`).
+- **Step 57b (done):** Spline Curve Editor, optional cubic Bézier handles, `Smooth Tangents` & `Init Keys [0,1]` (`docs/features/timeline-and-video.md`).
+- **Step 58a (done):** Inspector darkroom calm, slider dots/double-click reset, inline section switches, status pills & settings pruning (`docs/features/inspector.md`).
+- **Next:** Step 58b (Chrome polish, Clean Canvas `Tab`, preview controls & Undo History — ends Batch A, followed by batch-end checks and optional `/triage`).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch, review,
   doc, landing, UI-verification, and hand-check attribution rules for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` holds the Step 58a Inspector slider/switch/disclosure check, the Step 57b Curve Editor 2D-drag/Bézier-handle/double-click check, the Step 57a hover-thumbnail/Custom Camera/Auto-Key check, the Step 56 trackpad/mouse/Headlight/slots check, the Step 53 Smoothness check, the Batch 1 duplicate-preset alert and empty-variation/beep checks, the Batch 2 Forms-drag/Iterations-scrub check, plus the optional low-disk-space video export check.
+- **Hand checks waiting:** `docs/hand-checks.md` holds Step 58a (Inspector calm/reset/switches), Step 57b (Curve Editor), Step 57a (Timeline), Step 56 (Navigation/Slots), Step 53 (Smoothness), Batch 1–2 Studio/Preset checks, and optional low-disk video export.
 
 ## Where things are
 

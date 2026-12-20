@@ -130,10 +130,6 @@ worth keeping goes in the feature page's "Decisions".
 - **Final render tiles side by side** (20b, speculative): one job's tiles go in separate GPU passes, so each
   tile's slowest rays leave cores idle; one concurrent pass for all of a job's tiles might gain a few
   percent, same picture. Measure first.
-- Adaptive sampling: more samples where pixels are still noisy → any time. Speeds settling, not orbiting (18a).
-  Weighed in step 31 (noise check) and not chosen: what slowed shiny scenes was speckles, which
-  step 31b cured at their source; what is left is even grain on metals, which more samples
-  everywhere handle as well.
 - **A widened highlight that narrows as samples build up** (2026-12-03, after step 31b): a
   highlight met after a matte bounce is widened to α = 0.4 to stop speckles
   (`docs/features/surface.md`, Decisions), which blurs sunlight a shiny surface throws onto a
@@ -151,13 +147,6 @@ worth keeping goes in the feature page's "Decisions".
   aiming at 120 fps; Normal = today; High Quality = full size while moving; fps shown beside the choice
   (`OrbitBenchmark` to measure). → if a bigger screen or battery makes the window slow. (Weighed
   in step 31 and not chosen: it is about the moving preview, not about how a still settles.)
-- **Keep compiled shaders between launches** (2026-12-02): Metal can save compiled pipelines to a
-  file (`MTLBinaryArchive`) and load them at the next launch instead of compiling again. Today
-  the 126 plain pipelines are compiled in the background at every launch, and any other
-  combination of function constants compiles its 21 iteration counts on first use
-  (`docs/how-it-works.md`, Function constants). Not measured: how long a first-use compile makes
-  the picture wait, so the gain is a guess. The archive must be thrown away when the shaders
-  change (a new build) → measure the wait first; build it only if it is noticeable.
 
 ## Look
 

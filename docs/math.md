@@ -79,16 +79,33 @@ For iteration i = 0, 1, 2, …:
 
 1. Pre-transform: `p ← R₁(θ + i·Δ)·p + t₁` (a rotation and a shift; none by default). Δ is the
    rotation step: each iteration turns further than the one before (the megastructure's growing twist).
-2. Fold through each plane in turn (2–7 planes), `foldPasses` times at most (1–5).
-3. Only with Fold twice: `p ← p + t_m`, then fold through the planes again.
-4. Only with Box fold: `p ← clamp(p, −L, L)·2 − p`: each coordinate beyond ±L is mirrored back at
-   that face of the cube (L is the fold limit). Only with Sphere fold: with r = |p|, R the outer and
+2. Fold through the active iteration's mirror planes (2–7 main planes, up to `foldPasses` passes;
+   when **Hybrid Schedule** is active and `i ≥ startIteration`, uses the detail fold's symmetry
+   planes instead).
+3. Only with **Mid-fold** (`foldsTwice`, on main planes):
+   - **Repeat all** (`midFoldSplit = 0`): `p ← R_m·p + t_m`, then fold through all planes again.
+   - **Split planes** (`1 ≤ midFoldSplit < N`): fold planes `0..<split`, apply `p ← R_m·p + t_m`,
+     then fold planes `split..<N`.
+4. Only with Box fold (main or detail): `p ← clamp(p, −L, L)·2 − p`: each coordinate beyond ±L is mirrored back at
+   that face of the cube (L is the fold limit). Only with Sphere fold (main or detail): with r = |p|, R the outer and
    m the inner radius, `p ← k·p` where k = R²/max(r², m²) if r < R, else k = 1 (inside R space is
    turned inside out; inside m it is only scaled). Box fold, sphere fold, scale and offset is the
    Mandelbox's loop (Tom Lowe, 2010); here the offset is the fixed −(s−1)·c, the "Julia" kind.
 5. Post-transform: `p ← R₂·p + t₂` (by default nothing: no turn, no shift).
-6. Scale away from a centre **c**: `p ← s·p − (s−1)·c`, with s ≥ 1. At s = 1 nothing shrinks and the
+6. Scale away from the active iteration's centre **cᵢ**: `p ← sᵢ·p − (sᵢ−1)·cᵢ`, with sᵢ ≥ 1,
+   multiplying the running scale product `stretch` by sᵢ. At s = 1 nothing shrinks and the
    centre does nothing: the shifts alone spread copies of the base shape around.
+7. Only with **Menger fold** (main or detail, step 59): with `span = (sᵢ − 1)·cᵢ.z` (skipped if 0),
+   `dir = sign(span)`, and `m = mengerOffset · span` (`mengerOffset ∈ [0, 1]`, default `0.5`):
+
+       p.z ← −m + dir · |p.z + m|
+
+   (or the C² cubic fillet across `z = −m` when `foldSmoothness > 0`). On an unrotated octahedral
+   Menger sponge (`s = 3, c = (1, 1, 1), mengerOffset = 0.5`), where the next iteration applies
+   `abs(p.z)`, this is identical to Knighty's `Menger3` (`if (p.z < −m) p.z += 2m`), while staying
+   a continuous 1-Lipschitz isometry under arbitrary rotations, non-octahedral mirrors, smooth
+   creases, and 4D slices. For `mengerOffset ∈ [0, 1]`, the reflected branch satisfies
+   `|p_new| ≥ sᵢ|p| − (sᵢ − 1)|cᵢ|`, so the hard Menger Z-mirror adds zero bounding-ball growth.
 
 With the three axis planes, Fold twice and s = 1 this is exactly the folded megastructure's loop
 (`abs(p) − a`, `abs(p) − b`, rotations growing with i).
@@ -180,16 +197,19 @@ the same reason. Example: a cylinder of radius 1.4, thickness 0.14 with a cut of
 
 ## The bounding ball
 
-The marcher only looks inside a ball of radius R around the shape's middle: the origin in the fractal's own space (Placement moves the ball and scales it by its size). Rotations and origin folds keep |p|; a fold plane at negative offset d < 0 can pull a point closer to the origin by at most 2|d| per fold pass (a positive offset only ever pushes points outward);
-the shifts in one iteration move it by at most T = |t₁| + |t_m| (Fold twice only) + |t₂| + 2√3·L (Box
-fold only in 3D, or 4·L in 4D: it pulls each coordinate in by at most 2L) + (passes × (∑ 2·max(0, −dⱼ) + planes × k/3 when Smoothness k > 0), multiplied by the worst-case fold calls per iteration: 1 or 2 in 3D, 3 or 4 in 4D, plus 2k/3 for the two 4D mirrors when Smoothness k > 0); the sphere fold only ever pushes points outward, so
+The marcher only looks inside a ball of radius R around the shape's middle: the origin in the fractal's own space (Placement moves the ball and scales it by its size). Rotations, origin folds, and the hard Menger Z-mirror (`mengerOffset ∈ [0, 1]`) keep the bound's inequality; a fold plane at negative offset d < 0 can pull a point closer to the origin by at most 2|d| per fold pass (a positive offset only ever pushes points outward);
+the shifts in one iteration move it by at most T = |t₁| + |t_m| (Mid-fold only) + |t₂| + 2√3·L (Box
+fold only in 3D, or 4·L in 4D: it pulls each coordinate in by at most 2L) + (passes × (∑ 2·max(0, −dⱼ) + planes × k/3 when Smoothness k > 0), multiplied by the worst-case fold calls per iteration: 1 or 2 in 3D, 3 or 4 in 4D, where Split planes runs each plane once so it uses 1 in 3D / 3 in 4D, plus 2k/3 for the two 4D mirrors and k/3 for a smoothed Menger Z-mirror when Smoothness k > 0); the sphere fold only ever pushes points outward, so
 it adds nothing; scaling gives
 |s·q − (s−1)c| ≥ s|q| − (s−1)|c| (using `|(c, c_w)|` and 4D base-shape reach `√(ρ₃² + (1.04·a)²)` in 4D, where `|p₄(0)| = √(|p|² + w₀²) ≥ |p|` guarantees the 3D ball contains every 3D slice). So one iteration takes radius r to at least s(r − T) − (s−1)|c|.
 
-- **s ≥ 1.1:** that exceeds r whenever r > |c| + T·s/(s−1), so `R = max(ρ, 1.03·(|c| + T·s/(s−1)))`.
+- **Hybrid Schedule on (step 59):** runs the exact backward induction over `i = n − 1` down to `0`
+  with each iteration's own `(sᵢ, |cᵢ|, Tᵢ)`: `rₙ = ρ`, `rᵢ = (rᵢ₊₁ + (sᵢ − 1)|cᵢ|)/sᵢ + Tᵢ`, and
+  `R = max(ρ, 1.03·r₀)`.
+- **Uniform schedule, s ≥ 1.1:** that exceeds r whenever r > |c| + T·s/(s−1), so `R = max(ρ, 1.03·(|c| + T·s/(s−1)))`.
   The default shape: 1.03 · √3 ≈ 1.78; the reference shape: exactly 1.8. Unchanged since step 4, so
   the reference images are too.
-- **s < 1.1:** that formula blows up as s → 1. Run the bound backwards over the n iterations instead:
+- **Uniform schedule, s < 1.1:** that formula blows up as s → 1. Run the bound backwards over the n iterations instead:
   a point that ends within ρ started within r₀, with `rₙ = ρ`, `r_{k−1} = (r_k + (s−1)|c|)/s + T`,
   and `R = 1.03·r₀`. At s = 1 this is ρ + n·T. Example: the Megastructure preset (T ≈ 5.8, n = 4,
   slab ρ ≈ 1.29) gets R ≈ 25.

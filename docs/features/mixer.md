@@ -106,9 +106,17 @@ in the setting's range. The rules:
   offsets blend straight. The output keeps the longer list's order (or a canonical choice on equal
   length) so Swap A and B gives the exact same planes. When both ends place their scaling center
   inside their own folded wedge, the blended center is folded through the blended planes so linear
-  interpolation never drags it behind a tilted mirror. Fold passes take the larger. Fold twice is on
-  if either end has it, the other end's shift starting at 0 (no change for the symmetric presets, a
-  small jump for hand-made planes).
+  interpolation never drags it behind a tilted mirror. Fold passes take the larger. **Mid-fold**
+  (`foldsTwice`) is on if either end has it, with the off end's **Shift between** and **Rotate
+  between** starting at 0 (angles blend the short way round) and **Split after** keeping the active
+  end's value (or blending as a rounded whole number when both ends are on, clamped to the blended
+  plane count). **Menger fold** is on if either end has it, keeping the active end's **Menger split**
+  (or blending straight when both are on or both off), matching Box fold.
+- **Hybrid Schedule:** when both ends are on (or both off, preserving stored settings for Keep Mix),
+  every field blends directly (scale and center straight, switch iteration rounded, detail fold and
+  detail toggles at 50 %). When one end is off and the other is on, the schedule stays enabled
+  strictly between the ends and eases detail scale and detail center from the off end's main scale
+  and center so `.same`-fold hybrids enter continuously and Swap A and B stays symmetric.
 - **Box and sphere folds:** Box fold is on if either end has it, at the limit of the end that has it
   (both on or both off: the limits blend), so it jumps on as soon as the mix leaves the end without it.
   Sphere fold is on if either end has it, the other end's radii starting at 0, which turns nothing inside

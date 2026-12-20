@@ -44,15 +44,6 @@ wrap the stabilized controls in tactile instruments last.
 
 ### Batch B — Expanded Fractal Geometry
 
-- **Step 59: Menger fold, interleaved transforms & per-iteration schedules** *(owner, 2026-12-19)*
-  - **Conditional-Z Menger fold** (Knighty's Menger3) for clean cross-cut cube, bone, and lattice
-    structures inside the KIFS loop (`SafeDistanceTests`, function constant if measured faster).
-  - **Interleaved mid-fold transforms:** extend the fold stack (e.g., `Rotate between` alongside
-    `Shift between`, or ordered transform/plane blocks) so rotations and translations can sit
-    between subsets of fold planes rather than only before/after the full plane list.
-  - **Per-iteration fold & scale schedules (hybrid KIFS):** let early macro iterations run one
-    fold/scale recipe (setting the silhouette) and deeper iterations run another (setting fine
-    surface filigree), tracking the running product of scales in `DistanceEstimate.h`.
 - **Step 60: Space warps & infinite spatial mirroring** *(owner, 2026-12-19)*
   - **Off-center sphere inversion** (Möbius / stereographic curl around a movable center and
     radius) to bend rigid KIFS/Menger lattices into sweeping ribs, arches, shells, and coral spires

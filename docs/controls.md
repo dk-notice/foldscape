@@ -193,7 +193,7 @@ Four tabs, from the object out to the viewer (**Shape**, **Surface**, **Light**,
 
 Each section's heading opens and closes it; which sections are open is remembered (while Show
 Only Animated Settings is on, headings don't open or close and there's no Reset). Optional sections
-(**4D Slice**, **Box & Sphere**, **Fog**, **Ground**, **Glow**) carry an inline enable switch right
+(**4D Slice**, **Hybrid Schedule**, **Box & Sphere**, **Fog**, **Ground**, **Glow**) carry an inline enable switch right
 in the heading (switching on expands the section; switching off collapses it), and collapsed
 sections show a short monochrome status pill only when active or modified from defaults. An open
 section has a **Reset** link on the right (hidden while an optional section's header switch is off
@@ -237,9 +237,9 @@ The rows work the same everywhere:
     count are steppers.
 - **Color swatches:** click one for a color wheel (hue around, saturation from the middle out), a
   brightness slider and boxes for exact hue, saturation and brightness.
-- **Checkboxes and section switches** turn a feature on or off. **4D Slice**, **Box & Sphere**,
-  **Fog**, **Ground** and **Glow** use an inline switch on their section header; Fold twice, Box
-  fold and Sphere fold hide their rows while off.
+- **Checkboxes and section switches** turn a feature on or off. **4D Slice**, **Hybrid Schedule**, **Box & Sphere**,
+  **Fog**, **Ground** and **Glow** use an inline switch on their section header; Menger fold, Mid-fold, Box
+  fold and Sphere fold hide their rows while off (Menger split, Fold limit, and Sphere radii also show when Hybrid Schedule uses them in detail iterations).
 - **Tooltips:** rest the pointer on any row of any tab (its label or its control) for a sentence
   on what it does and which way to move it.
 
@@ -254,13 +254,14 @@ How the panel is built, how it was checked and why it is laid out this way:
 | **Base Shape** | The shape that gets copied: Box, Bevelled box, Cylinder, Ring or Slab. Size; Thickness or Tube; Rounding or Bevel; Cut radius (cuts a cylinder out of it) and, once that is above 0, Cut along x, y or z. Rows a shape doesn't use are hidden. After Keep Mix part-way between two shapes, a line says "Morphing N % towards …". |
 | **Cutout** | Cracks the finished fractal open without altering its folds or shading. **Mode**: Off, **Slice** (flat cutting plane: **Offset** bar −2…2 / typed −20…20, **Azimuth** ±180° wrapping, **Elevation** ±90°, plus **Face Camera** and **Flip** buttons), or **Sphere** (concave cavity scoop: **Radius** bar 0…2.5 / typed 0…30, **Center** x, y, z bar −2…2 / typed −20…20, plus **Scoop Front** and **Center** buttons). |
 | **4D Slice** | Extends the fractal into 4D `(x, y, z, w)` and shows a 3D slice through it. Inline header switch (off by default); when on: **Unfold** (bar 0°…360°, typed −3600°…3600°: unfolds inside-out while keeping full 3D symmetry; 0° → 360° makes a seamless 2-key loop), **Slice W** (bar −1.5…1.5, typed −4…4: moves the 3D slice along `w`), **Center w** (bar 0…2, typed 0…2, default 0.5; dimmed at Scale 1), and **Slice XW**, **Slice YW**, **Slice ZW** (bars 0°…360°, typed −3600°…3600°: tilt the 3D slice through 4D rotation planes). |
-| **Fold Planes** | **Symmetry** menu: Tetrahedral, Octahedral or Icosahedral, each with the center on a Vertex, Edge, Face or Truncated (the menu names the solid each gives, e.g. "Vertex: Dodecahedron"); "Custom" once a plane is rotated or offset. **Fold passes** (1–5; icosahedral needs 5). **Fold twice**: fold through the planes again in each iteration, after **Shift between** x, y, z. Collapsible **Mirror planes** disclosure (collapsed by default, auto-opens when animated): each plane's direction (read only, x, y, z) with a − to remove it, Azimuth, Elevation and **Offset** (bar −0.6…+0.6, typed −2…2: slides the mirror along its direction), plus **Add Plane** (2–7 planes). |
+| **Fold Planes** | **Symmetry** menu: Tetrahedral, Octahedral or Icosahedral, each with the center on a Vertex, Edge, Face or Truncated (the menu names the solid each gives, e.g. "Vertex: Dodecahedron"); "Custom" once a plane is rotated or offset. **Fold passes** (1–5; icosahedral needs 5). **Menger fold** (conditional-Z mirror for Menger sponge cubes and open lattices) with **Menger split** (bar 0…1, default 0.5). **Mid-fold** menu: **Off**, **Repeat all** (folds all planes twice with **Rotate between** x, y, z bar −45°…+45° / typed ±180° and **Shift between** x, y, z in between), or **Split planes** (splits the plane list at **Split after** `1…N−1` with Rotate and Shift between the two subsets). Collapsible **Mirror planes** disclosure (collapsed by default, auto-opens when animated): each plane's direction (read only, x, y, z) with a − to remove it, Azimuth, Elevation and **Offset** (bar −0.6…+0.6, typed −2…2: slides the mirror along its direction), plus **Add Plane** (2–7 planes). |
+| **Hybrid Schedule** | Inline header switch (off by default): runs the main recipe for early macro iterations (`0` up to **Switch at**, `1…19`, default `3`), then switches to a detail recipe with **Detail fold** (`Same as main`, `Tetrahedral`, `Octahedral`, `Icosahedral`, or `Cubic (abs)`), **Detail scale** (1–3, default 2.5), **Detail center** x, y, z (−2…2, default (1, 1, 1); dimmed at Scale 1), and independent **Detail Menger**, **Detail Box**, and **Detail Sphere** toggles. |
 | **Box & Sphere** | Inline header switch turns both Mandelbox folds on or off together; inside, toggle **Box fold** (with **Fold limit**, typed 0.05–4, bar 0.25–2) and **Sphere fold** (with **Outer radius**, typed 0–4, bar 0–2, and **Inner radius**, typed up to the outer radius, bar 0–1) independently. |
 | **Pre-transform** | Applied before the folds in each iteration: Rotation about x, y, z, Shift x, y, z, and Rotation step x, y, z (each iteration turns this much further than the one before). |
 | **Post-transform** | Applied after the folds: Rotation about x, y, z, Shift x, y, z. |
 | **Placement** | Where the whole fractal stands in the world, without changing its shape: Position x, y, z (±5), Turn about x, y, z (±180°), Size (¼–4). Move: Fractal does the same with a drag. |
 
-Cutout, 4D Slice, Fold Planes, Box & Sphere, the transforms, and Placement start closed.
+Cutout, 4D Slice, Fold Planes, Hybrid Schedule, Box & Sphere, the transforms, and Placement start closed.
 
 ### Surface tab
 

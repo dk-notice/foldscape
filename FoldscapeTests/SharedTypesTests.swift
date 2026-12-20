@@ -7,6 +7,7 @@ import Testing
 /// randomOffset (uint) at 8 and 12, jitter (float2, 8-byte aligned) at 16, debugView (a 4-byte
 /// enum) at 24, writesGuides at 28, tileOrigin (uint2) at 32, glowSize at 40, detailHeight at 44,
 /// 48 bytes in all (uint2 alignment); PresentUniforms as nine 4-byte values, then three float3 (16-byte aligned) from 48, the headroom, output and grain size at 96–104, glowLight (float3) at 112, 128 in all. If Swift ever disagrees, the GPU reads garbage.
+@Suite(.tags(.model))
 struct SharedTypesTests {
     @Test func frameUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.resolution) == 0)
@@ -41,6 +42,7 @@ struct SharedTypesTests {
 /// Metal's float3 is 16 bytes (padded to 4 floats) and 16-byte aligned, and simd_float3
 /// matches it. So each vector takes 16 bytes, the six floats land at 64–84, and the
 /// struct rounds up to its 16-byte alignment, 96.
+@Suite(.tags(.model))
 struct CameraUniformsLayoutTests {
     @Test func cameraUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<CameraUniforms>.offset(of: \.position) == 0)
@@ -62,6 +64,7 @@ struct CameraUniformsLayoutTests {
 /// (a float3, a float2, two floats, the mode, three more floats, the ripples' two and their pattern, rounded up to 64).
 /// The material: three float3, the 7-colour palette from 48 to 160, then five 4-byte values,
 /// rounded up to its 16-byte alignment, 192.
+@Suite(.tags(.model))
 struct LightingUniformsLayoutTests {
     @Test func lightingUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<LightingUniforms>.offset(of: \.sunLight) == 16)
@@ -151,6 +154,7 @@ struct LightingUniformsLayoutTests {
 /// sphere folds (step 47a), fold smoothness (step 53), and cutout kind (step 54) at 1328–1352,
 /// followed by cutoutPlane (1360) and cutoutSphere (1376), then 4D slice (step 55)
 /// sliceRotation4D (1392), foldAxis4D (1456), and sliceParams4D (1472), stride 1488 in all.
+@Suite(.tags(.model))
 struct FractalUniformsLayoutTests {
     @Test func fractalUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<FractalTransformUniforms>.offset(of: \.translation) == 48)

@@ -4,6 +4,7 @@ import Testing
 
 /// The inspector's marks (step 38c): which values a key changes, which change anywhere in the
 /// clip, and which rows a path marks (`SettingMarks`).
+@Suite(.tags(.model))
 @MainActor
 struct SettingMarksTests {
     /// One axis of a vector is named by its index, so only that axis's row is marked; a color's
@@ -20,7 +21,7 @@ struct SettingMarksTests {
         let paths = Track.Name.surface.changedPaths(from: SceneModel(), to: after)
         #expect(SettingMarks.covers(paths, "material.planeColours"))
         #expect(SettingMarks.covers(paths, "material.planeColours[2]"))
-        #expect(!SettingMarks.covers(paths, "material.planeColours[1]"))
+        #expect(SettingMarks.covers(paths, "material.planeColours[1]") == false)
     }
 
     /// A path covers itself and what is under it, never a longer name that starts the same way.
@@ -30,11 +31,11 @@ struct SettingMarksTests {
         #expect(SettingMarks.covers(paths, "post.glow"))
         #expect(SettingMarks.covers(paths, "lights[1]"))
         #expect(SettingMarks.covers(paths, "lights"))
-        #expect(!SettingMarks.covers(paths, "lights[0]"))
-        #expect(!SettingMarks.covers(paths, "fog.hug"))
-        #expect(!SettingMarks.covers(paths, "post.glow.s"))
+        #expect(SettingMarks.covers(paths, "lights[0]") == false)
+        #expect(SettingMarks.covers(paths, "fog.hug") == false)
+        #expect(SettingMarks.covers(paths, "post.glow.s") == false)
         #expect(SettingMarks.covers(paths, any: ["camera", "post.glow"]))
-        #expect(!SettingMarks.covers([], any: ["camera"]))
+        #expect(SettingMarks.covers([], any: ["camera"]) == false)
     }
 
     /// An added light names its values, so its rows are marked; the count changes too.

@@ -5,6 +5,7 @@ import Testing
 /// The Material menu's presets (step 33a): what applying one changes and keeps, undo, and
 /// blending between two of them in the mixer (the timeline blends through the same
 /// `Material.blend`).
+@Suite(.tags(.model))
 @MainActor
 struct MaterialPresetTests {
     @Test(arguments: MaterialPreset.all)

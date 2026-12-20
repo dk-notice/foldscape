@@ -4,6 +4,7 @@ import Testing
 
 /// Step 57a timeline usability features: 1-click Quick Loops, Close Loop, Duplicate Key, Stretch
 /// Keys to Length, Auto-Key OFF preview/commit/discard, Custom Camera playback override, and Go to End.
+@Suite(.tags(.model))
 @MainActor
 struct TimelineActionsTests {
     let state = AppState.forTests()

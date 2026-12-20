@@ -10,6 +10,7 @@ import Testing
 /// Compared in the albedo view (the surface colour alone, no lighting noise), averaged over 16
 /// jittered samples a pixel, so the only differences left are the fine detail a larger render
 /// resolves (a few edge pixels) and any colour shift.
+@Suite(.tags(.gpu))
 @MainActor
 struct GradientSizeTests {
     static let small = (width: 240, height: 150)
@@ -71,5 +72,5 @@ private func averageShapeColourDifference(_ a: PixelImage, _ b: PixelImage) -> D
         }
         count += 1
     }
-    return (0..<3).map { abs(Double(sumA[$0] - sumB[$0])) }.max()! / Double(max(count, 1))
+    return ((0..<3).map { abs(Double(sumA[$0] - sumB[$0])) }.max() ?? 0) / Double(max(count, 1))
 }

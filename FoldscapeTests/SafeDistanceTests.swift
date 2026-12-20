@@ -9,6 +9,7 @@ import Testing
 /// approximation (Syntopia, "Distance Estimated 3D Fractals VI"), not a bound. These try it from
 /// points spread through the bounding ball: a point inside the shape closer than a start's
 /// estimate is an overshoot (`SafeDistanceCheck.metal`).
+@Suite(.tags(.gpu))
 struct SafeDistanceTests {
     static let points: [SIMD4<Float>] = {
         var random = SplitMix64(seed: 47)

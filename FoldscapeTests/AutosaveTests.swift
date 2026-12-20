@@ -4,6 +4,7 @@ import Testing
 
 /// The crash backup (step 27b): what is written, when, and what restoring it does. Each test
 /// uses its own temporary folder. The launch question is an alert, checked on screen.
+@Suite(.tags(.model))
 @MainActor
 struct AutosaveTests {
     let folder = FileManager.default.temporaryDirectory.appending(path: "AutosaveTests-\(UUID().uuidString)")

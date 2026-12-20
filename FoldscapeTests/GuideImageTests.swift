@@ -7,6 +7,7 @@ import Testing
 /// Checks the denoiser's guide images against the camera maths done independently here, in
 /// Double on the CPU. If depth, motion or the matrices disagree, MetalFX follows the picture to
 /// the wrong place and smears it while the camera moves, with nothing on screen saying why.
+@Suite(.tags(.gpu))
 @MainActor
 struct GuideImageTests {
     static let renderer = Renderer()
@@ -30,15 +31,15 @@ struct GuideImageTests {
     }
 
     /// One sample through the pixel centres, writing the guide images, read back.
-    static func renderGuides() -> Guides {
-        guard let denoiser = Denoiser(device: renderer.device, inputWidth: width, inputHeight: height, outputWidth: width, outputHeight: height),
-              let commandBuffer = renderer.commandQueue.makeCommandBuffer()
-        else { fatalError("No denoiser on this GPU") }
+    static func renderGuides() throws -> Guides {
+        let denoiser = try #require(Denoiser(device: renderer.device, inputWidth: width, inputHeight: height,
+                                             outputWidth: width, outputHeight: height))
+        let commandBuffer = try #require(renderer.commandQueue.makeCommandBuffer())
         let accumulation = renderer.makeAccumulation(width: width, height: height)
         renderer.encodeSample(into: accumulation, sampleIndex: 0, on: commandBuffer, scene: scene, debugView: .shaded,
                               jitter: SIMD2(0.5, 0.5), guides: denoiser.guides, previousCamera: previousCamera)
-        let depth = readable(denoiser.guides.depth, commandBuffer)
-        let motion = readable(denoiser.guides.motion, commandBuffer)
+        let depth = try readable(denoiser.guides.depth, commandBuffer)
+        let motion = try readable(denoiser.guides.motion, commandBuffer)
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
 
@@ -51,12 +52,12 @@ struct GuideImageTests {
     }
 
     /// A CPU-readable copy of a GPU-only texture, filled by the same command buffer.
-    static func readable(_ texture: MTLTexture, _ commandBuffer: MTLCommandBuffer) -> MTLTexture {
+    static func readable(_ texture: MTLTexture, _ commandBuffer: MTLCommandBuffer) throws -> MTLTexture {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: texture.pixelFormat, width: texture.width, height: texture.height, mipmapped: false)
         descriptor.storageMode = .shared
-        let copy = renderer.device.makeTexture(descriptor: descriptor)!
-        let blit = commandBuffer.makeBlitCommandEncoder()!
+        let copy = try #require(renderer.device.makeTexture(descriptor: descriptor))
+        let blit = try #require(commandBuffer.makeBlitCommandEncoder())
         blit.copy(from: texture, to: copy)
         blit.endEncoding()
         return copy
@@ -92,8 +93,8 @@ struct GuideImageTests {
 
     /// Motion = where the point was last frame minus where it is now, in pixels; for the sky,
     /// the direction is projected instead. Half-floats hold about three significant digits.
-    @Test func motionFollowsTheCamera() {
-        let guides = Self.renderGuides()
+    @Test func motionFollowsTheCamera() throws {
+        let guides = try Self.renderGuides()
         var surface = 0, sky = 0, worst = 0.0
         for y in 0..<Self.height {
             for x in 0..<Self.width {
@@ -115,8 +116,8 @@ struct GuideImageTests {
 
     /// The matrices handed to MetalFX must reproduce the depth guide and the pixel position of
     /// every surface point; otherwise it misreads depth and motion.
-    @Test func matricesMatchTheGuides() {
-        let guides = Self.renderGuides()
+    @Test func matricesMatchTheGuides() throws {
+        let guides = try Self.renderGuides()
         let aspect = Double(Self.width) / Double(Self.height)
         let toClip = Self.scene.camera.viewToClipMatrix(aspect: aspect) * Self.scene.camera.worldToViewMatrix
         var checked = 0
@@ -147,8 +148,8 @@ struct GuideImageTests {
         let accumulation = renderer.makeAccumulation(width: width, height: height)
         renderer.encodeSample(into: accumulation, sampleIndex: 0, on: commandBuffer, scene: scene, debugView: .shaded,
                               jitter: SIMD2(0.5, 0.5), guides: denoiser.guides)
-        let copies = [denoiser.guides.depth, denoiser.guides.albedo, denoiser.guides.specularAlbedo,
-                      denoiser.guides.roughness].map { readable($0, commandBuffer) }
+        let copies = try [denoiser.guides.depth, denoiser.guides.albedo, denoiser.guides.specularAlbedo,
+                          denoiser.guides.roughness].map { try readable($0, commandBuffer) }
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
         let region = MTLRegionMake2D(0, 0, width, height)
@@ -245,8 +246,8 @@ struct GuideImageTests {
                                    debugView: .albedo, jitter: SIMD2(0.5, 0.5))
         Self.renderer.encodeSample(into: motionAccum, sampleIndex: 0, on: commandBuffer, scene: rich,
                                    debugView: .motion, jitter: SIMD2(0.5, 0.5), previousCamera: Self.previousCamera)
-        let albedoGuideTex = Self.readable(denoiser.guides.albedo, commandBuffer)
-        let motionGuideTex = Self.readable(denoiser.guides.motion, commandBuffer)
+        let albedoGuideTex = try Self.readable(denoiser.guides.albedo, commandBuffer)
+        let motionGuideTex = try Self.readable(denoiser.guides.motion, commandBuffer)
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
 

@@ -5,6 +5,7 @@ import Testing
 /// Collapsed section status pills (`InspectorStatus`) and disclosure helpers (`InspectorDisclosure`,
 /// `Inspector.cameraCoordinatesSummary`): resting defaults stay quiet, active or modified sections
 /// show concise labels, and `Post` never reacts to `Glow` alone.
+@Suite(.tags(.model))
 struct InspectorStatusTests {
     @Test func defaultSceneSectionsHaveNoCollapsedStatus() {
         let scene = SceneModel()

@@ -5,6 +5,7 @@ import Testing
 /// A Roughness and Metal per color (step 33b, `Material.finishPerColour`), checked in short
 /// renders of the default shape. With per-color finishes off the picture is the one before
 /// 33b to the bit (checked once by `scripts/docs-pictures.sh`); these check the switch on.
+@Suite(.tags(.model))
 @MainActor
 struct FinishTests {
     static let polishedMetal = Finish(roughness: 0.3, metal: 1)

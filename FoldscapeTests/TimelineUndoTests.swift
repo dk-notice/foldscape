@@ -5,6 +5,7 @@ import Testing
 /// The timeline in AppState (step 12d): what the inspector edits at the cursor, undo of key
 /// edits (cameras never undone, except a key's camera comes and goes with it), and unsaved
 /// changes. Grouping as in `UndoTests`.
+@Suite(.tags(.model))
 @MainActor
 struct TimelineUndoTests {
     let state = AppState.forTests()
@@ -250,12 +251,12 @@ struct TimelineUndoTests {
     // MARK: Playback
 
     /// The time comes from the clock: two seconds after Play from 1 s is 3 s; with Loop it wraps.
-    @Test func playbackTimeFollowsTheClock() {
+    @Test func playbackTimeFollowsTheClock() throws {
         twoKeys()
         state.currentTime = 1
         state.loops = true
         state.play()
-        let start = state.playback!.startInstant
+        let start = try #require(state.playback).startInstant
         #expect(abs(state.time(at: start.advanced(by: .seconds(2))) - 3) < 1e-9)
         #expect(abs(state.time(at: start.advanced(by: .seconds(11))) - 2) < 1e-9)  // 12 s wraps to 2 in a 10 s timeline
         state.setLoops(false)
@@ -423,7 +424,7 @@ struct TimelineUndoTests {
             undoManager.asOneEvent { state.addKey(in: .lane(.shape)) }
             state.currentTime = 0
             state.selectedRow = .track(.shape)
-            #expect(!state.canSetTurns)
+            #expect(state.canSetTurns == false)
             state.selectedRow = .track(.placement)
             #expect(state.canSetTurns)
             let id = try #require(state.keyAtCursor?.id)

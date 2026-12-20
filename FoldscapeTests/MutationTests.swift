@@ -7,7 +7,7 @@ import Testing
 /// scoped strictly to Shape / Surface / Light (preserving framing and untouched parts), clamped
 /// to valid ranges, and undoable in one step.
 struct MutationTests {
-    @Test func shapeMutationPreservesFramingAndLook() {
+    @Test(.tags(.model)) func shapeMutationPreservesFramingAndLook() {
         let base = SceneModel()
         for strength in Mutation.Strength.allCases {
             let mutated = Mutation.apply(.shape, strength: strength, to: base, seed: 42)
@@ -23,7 +23,7 @@ struct MutationTests {
         }
     }
 
-    @Test func surfaceMutationOnlyChangesMaterial() {
+    @Test(.tags(.model)) func surfaceMutationOnlyChangesMaterial() {
         let base = SceneModel()
         for strength in Mutation.Strength.allCases {
             let mutated = Mutation.apply(.surface, strength: strength, to: base, seed: 99)
@@ -38,7 +38,7 @@ struct MutationTests {
         }
     }
 
-    @Test func lightMutationOnlyChangesLighting() {
+    @Test(.tags(.model)) func lightMutationOnlyChangesLighting() {
         let base = SceneModel()
         for strength in Mutation.Strength.allCases {
             let mutated = Mutation.apply(.light, strength: strength, to: base, seed: 77)
@@ -53,7 +53,7 @@ struct MutationTests {
         }
     }
 
-    @Test func gentleShapeMutationKeepsCentreInsideWedge() {
+    @Test(.tags(.model)) func gentleShapeMutationKeepsCentreInsideWedge() {
         let base = SceneModel()
         for seed: UInt64 in 1...16 {
             let mutated = Mutation.apply(.shape, strength: .gentle, to: base, seed: seed)
@@ -63,7 +63,7 @@ struct MutationTests {
         }
     }
 
-    @Test func variationsProducesEightDistinctDeterministicVariants() {
+    @Test(.tags(.model)) func variationsProducesEightDistinctDeterministicVariants() {
         let base = SceneModel()
         let first = Mutation.variations(of: base, scope: .shape, strength: .gentle, baseSeed: 1234)
         let second = Mutation.variations(of: base, scope: .shape, strength: .gentle, baseSeed: 1234)
@@ -78,7 +78,7 @@ struct MutationTests {
     }
 
     @MainActor
-    @Test func mutateAndPickVariationAreSingleUndoSteps() {
+    @Test(.tags(.model)) func mutateAndPickVariationAreSingleUndoSteps() {
         let state = AppState.forTests()
         let undo = UndoManager.groupedByHand()
         state.undoManager = undo
@@ -105,7 +105,7 @@ struct MutationTests {
     /// Bioluminescent Cavern expands past the camera (`startedInside`), while `safeShapeVariations`
     /// re-rolls to 8 distinct outside shapes without moving the camera.
     @MainActor
-    @Test func safeShapeVariationsAvoidsCameraInsideWithoutMovingCamera() async throws {
+    @Test(.tags(.gpu)) func safeShapeVariationsAvoidsCameraInsideWithoutMovingCamera() async throws {
         let renderer = ReferenceImageTests.renderer
         let base = try SceneModel.builtInPreset("Bioluminescent Cavern")
         try #require(await renderer.isCameraInside(scene: base) == false)
@@ -135,7 +135,7 @@ struct MutationTests {
     /// still encloses it), `safeShapeMutation` backs the camera out via `getOut`, and adopting that
     /// variation moves the camera with it while recording one undo step for the fractal change.
     @MainActor
-    @Test func safeShapeMutationBacksOutCameraWhenAlreadyInsideSolid() async throws {
+    @Test(.tags(.gpu)) func safeShapeMutationBacksOutCameraWhenAlreadyInsideSolid() async throws {
         let renderer = ReferenceImageTests.renderer
         let insideCamera = OrbitCamera(target: .zero, distance: 0.05, yaw: 30, pitch: 15, fieldOfView: 42)
         let trapped = SceneModel(camera: insideCamera, fractal: FurnaceTests.box)
@@ -168,7 +168,7 @@ struct MutationTests {
     /// Inspector "Mutate Shape" uses the same safe-shape resolver when wired by `MetalViewport`,
     /// re-rolling away from a colliding seed without moving the camera in one undo step.
     @MainActor
-    @Test func wiredMutateShapeAvoidsCameraInsideInOneUndoStep() async throws {
+    @Test(.tags(.gpu)) func wiredMutateShapeAvoidsCameraInsideInOneUndoStep() async throws {
         let renderer = ReferenceImageTests.renderer
         let base = try SceneModel.builtInPreset("Bioluminescent Cavern")
         let collidingSeed = Mutation.variationSeed(baseSeed: 1, slot: 6)
@@ -198,7 +198,7 @@ struct MutationTests {
     /// When depth of field is on, a camera barely outside a face whose lens disc clips into the
     /// fractal is also caught as inside so DoF tiles don't tint red.
     @MainActor
-    @Test func isCameraInsideDetectsDepthOfFieldLensOverlap() async throws {
+    @Test(.tags(.gpu)) func isCameraInsideDetectsDepthOfFieldLensOverlap() async throws {
         let renderer = ReferenceImageTests.renderer
         // Box spans [-1, 1]³; camera sits at x = 1.02 looking along -z, so `-right` reaches into x < 1.
         let edgeCamera = OrbitCamera(target: [1.02, 0, -1], distance: 1.0, yaw: 0, pitch: 0, fieldOfView: 42)
@@ -215,7 +215,7 @@ struct MutationTests {
     /// undo step with its own action name across Undo and Redo, and starting a slider drag cancels
     /// an in-flight `mutate(.shape)` probe so it cannot leak into the drag's undo group.
     @MainActor
-    @Test func shapeMutationHandlesTimelineCameraFallbackAndMidDragCancel() async {
+    @Test(.tags(.model)) func shapeMutationHandlesTimelineCameraFallbackAndMidDragCancel() async {
         let state = AppState.forTests()
         let undo = UndoManager.groupedByHand()
         state.undoManager = undo
@@ -278,7 +278,7 @@ struct MutationTests {
     /// Chaining repeated Wild shape mutations on dark-sky `Bioluminescent Cavern` (which previously
     /// drifted into an empty/black fractal by step 3) keeps every step both outside and visible.
     @MainActor
-    @Test func repeatedWildShapeMutationsStayVisibleAndOutsideCamera() async throws {
+    @Test(.tags(.gpu)) func repeatedWildShapeMutationsStayVisibleAndOutsideCamera() async throws {
         let renderer = ReferenceImageTests.renderer
         var current = try SceneModel.builtInPreset("Bioluminescent Cavern")
         for step in 1...25 {
@@ -297,7 +297,7 @@ struct MutationTests {
     /// When every candidate produces an empty fractal (no surface anywhere in space),
     /// `safeShapeMutation` returns nil rather than stranding `Mutate Shape` on a blank scene.
     @MainActor
-    @Test func safeShapeMutationReturnsNilWhenFractalHasNoVisibleSolid() async {
+    @Test(.tags(.gpu)) func safeShapeMutationReturnsNilWhenFractalHasNoVisibleSolid() async {
         let renderer = ReferenceImageTests.renderer
         var empty = SceneModel()
         empty.fractal.scale = 3.0
@@ -312,7 +312,7 @@ struct MutationTests {
     /// When a solid shape sits completely outside the camera's view (not inside, zero hits),
     /// `safeShapeMutation` recovers by reframing the shape via `frameShape`.
     @MainActor
-    @Test func safeShapeMutationFramesShapeWhenOffScreen() async throws {
+    @Test(.tags(.gpu)) func safeShapeMutationFramesShapeWhenOffScreen() async throws {
         let renderer = ReferenceImageTests.renderer
         // Camera shifted +20 along x looking down -z, completely missing the box at the origin.
         let away = OrbitCamera(target: [20, 0, 0], distance: 5, yaw: 0, pitch: 0, fieldOfView: 42)
@@ -330,7 +330,7 @@ struct MutationTests {
     /// Chaining Wild shape mutations on dark-sky and fine-detail presets keeps every step outside,
     /// visible at Retina marcher detail (`detailHeight = 1440`), and visibly lit (never pitch black).
     @MainActor
-    @Test func repeatedWildShapeMutationsStayVisiblyLitAtRetinaDetail() async throws {
+    @Test(.tags(.gpu)) func repeatedWildShapeMutationsStayVisiblyLitAtRetinaDetail() async throws {
         let renderer = ReferenceImageTests.renderer
         for presetName in ["Obsidian Geode", "Ivory Radiolarian", "Kintsugi Basalt"] {
             var current = try SceneModel.builtInPreset(presetName)
@@ -357,7 +357,7 @@ struct MutationTests {
     /// black when unprobed; `safeMutation` / `safeVariations` re-roll to visibly lit lighting, and
     /// wired `AppState.mutate(.light)` commits the resolved result as one undo step.
     @MainActor
-    @Test func safeLightMutationAvoidsPitchBlackOnDarkSkyScene() async throws {
+    @Test(.tags(.gpu)) func safeLightMutationAvoidsPitchBlackOnDarkSkyScene() async throws {
         let renderer = ReferenceImageTests.renderer
         var darkSky = SceneModel(
             camera: OrbitCamera(target: .zero, distance: 3.8, yaw: 0, pitch: 10, fieldOfView: 42),
@@ -430,7 +430,7 @@ struct MutationTests {
     /// Diagonal thin-lens disc sampling catches a DoF camera parked just off a box corner where all
     /// four cardinal rim points stay outside the solid while the diagonal rim clips inside.
     @MainActor
-    @Test func isCameraInsideDetectsDiagonalDepthOfFieldLensOverlap() async {
+    @Test(.tags(.gpu)) func isCameraInsideDetectsDiagonalDepthOfFieldLensOverlap() async {
         let renderer = ReferenceImageTests.renderer
         // Box spans [-1, 1]³; camera sits at (1.02, 1.02, 0) looking along -z.
         // Cardinal offsets (±0.05, 0) and (0, ±0.05) keep x > 1 or y > 1, staying outside;
@@ -448,7 +448,7 @@ struct MutationTests {
     /// When a base scene has no reachable solid, `safeShapeVariations` leaves failed slots as `nil`
     /// (never emitting an unprobed `startedInside` tile, duplicate, or unchanged `base`).
     @MainActor
-    @Test func safeShapeVariationsNeverEmitsStartedInsideFallback() async throws {
+    @Test(.tags(.gpu)) func safeShapeVariationsNeverEmitsStartedInsideFallback() async throws {
         let renderer = ReferenceImageTests.renderer
         var empty = SceneModel()
         empty.fractal.scale = 3.0
@@ -466,7 +466,7 @@ struct MutationTests {
     /// Item 5(b): `safeVariations` leaves failed Light/Surface slots as `nil` rather than filling
     /// them with duplicates or the unchanged base scene.
     @MainActor
-    @Test func safeLookVariationsLeavesFailedSlotsNil() async throws {
+    @Test(.tags(.gpu)) func safeLookVariationsLeavesFailedSlotsNil() async throws {
         let renderer = ReferenceImageTests.renderer
         let base = SceneModel()
         let impossibleFloor = Renderer.BrightnessFloor(minLitPixels: 192, minMeanLuma: 0.99)
@@ -483,7 +483,7 @@ struct MutationTests {
     /// Item 4: `safeLookMutation` must return nil when no candidate meets `brightnessFloor`,
     /// rather than falling back to a sub-floor candidate just because it has >= 4 lit pixels.
     @MainActor
-    @Test func safeLookMutationReturnsNilWhenNoCandidateMeetsBrightnessFloor() async {
+    @Test(.tags(.gpu)) func safeLookMutationReturnsNilWhenNoCandidateMeetsBrightnessFloor() async {
         let renderer = ReferenceImageTests.renderer
         let base = SceneModel()
         let impossibleFloor = Renderer.BrightnessFloor(minLitPixels: 192, minMeanLuma: 0.99)
@@ -496,7 +496,7 @@ struct MutationTests {
     /// Item 5(a): a nil GPU probe is unverified and must reject the candidate across
     /// `safeLookMutation`, `probeShapeCandidate`, and `isCameraInside`.
     @MainActor
-    @Test func nilProbesAreRejectedAsUnverified() async {
+    @Test(.tags(.gpu)) func nilProbesAreRejectedAsUnverified() async {
         let renderer = ReferenceImageTests.renderer
         let base = SceneModel()
 
@@ -528,7 +528,7 @@ struct MutationTests {
     /// Item 6: when a mutation resolver returns nil without cancellation, `mutate` beeps;
     /// when cancelled mid-flight, it stays silent.
     @MainActor
-    @Test func mutateBeepsWhenResolverFindsNothingAndStaysSilentOnCancel() async {
+    @Test(.tags(.model)) func mutateBeepsWhenResolverFindsNothingAndStaysSilentOnCancel() async {
         let state = AppState.forTests()
         var beeps = 0
         state.onBeep = { beeps += 1 }
@@ -561,7 +561,7 @@ struct MutationTests {
     /// Review item 12: Gentle mutation must never snap a setting inward when the scene starts
     /// outside the narrower default mutation band (e.g. smoothness 1.5, pre-rotation 90°,
     /// wide cutout offset/radius, scale near range edge, large shape size).
-    @Test func gentleMutationDoesNotSnapOutOfBandSettingsInward() {
+    @Test(.tags(.model)) func gentleMutationDoesNotSnapOutOfBandSettingsInward() {
         var sliceScene = SceneModel()
         sliceScene.fractal.scale = 1.20
         sliceScene.fractal.planes[0].offset = 1.4
@@ -635,7 +635,7 @@ struct MutationTests {
     /// Review item 13: a small or distant shape with 1–3 hits on the 16×12 probe grid must still
     /// accept valid Gentle shape mutations without rejecting every candidate or jumping the camera.
     @MainActor
-    @Test func safeShapeMutationKeepsFramingForSmallDistantShape() async throws {
+    @Test(.tags(.gpu)) func safeShapeMutationKeepsFramingForSmallDistantShape() async throws {
         let renderer = ReferenceImageTests.renderer
         var distant = SceneModel()
         distant.camera.target = [0.4, 0.2, 0]
@@ -679,7 +679,7 @@ struct MutationTests {
     /// Mutation probes use the viewport's aspect ratio instead of a hardcoded 4:3 grid, so a shape
     /// framed off to the side of a wide window stays usable and keeps its framing across Mutate.
     @MainActor
-    @Test func mutationProbesUseViewportAspect() async throws {
+    @Test(.tags(.gpu)) func mutationProbesUseViewportAspect() async throws {
         let renderer = ReferenceImageTests.renderer
         var offCenter = SceneModel(
             camera: OrbitCamera(target: [0, 0, 0], distance: 5, yaw: 0, pitch: 0, fieldOfView: 42),
@@ -721,7 +721,7 @@ struct MutationTests {
     /// that only happen in the blend) while still editing End A without double-blending B, and
     /// changing Mixer amount mid-probe discards the stale result.
     @MainActor
-    @Test func mutationProbesEvaluateMixedShownScene() async throws {
+    @Test(.tags(.gpu)) func mutationProbesEvaluateMixedShownScene() async throws {
         let renderer = ReferenceImageTests.renderer
         var endA = SceneModel(
             camera: OrbitCamera(target: [0, 0, 0], distance: 1.55, yaw: 0, pitch: 0, fieldOfView: 42),
@@ -787,7 +787,7 @@ struct MutationTests {
     /// any last-resort camera fallback into `customCamera` without touching `scene.camera` or
     /// Timeline Camera keys, and drops stale results if Custom Camera is toggled mid-probe.
     @MainActor
-    @Test func mutationHonorsCustomCameraFallbackAndToggleStaleness() async {
+    @Test(.tags(.model)) func mutationHonorsCustomCameraFallbackAndToggleStaleness() async {
         let state = AppState.forTests()
         state.addKey()
         let keyCamera = state.scene.camera

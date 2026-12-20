@@ -7,6 +7,7 @@ import simd
 /// (depth relative to the target's distance, so it doesn't change with size) of the placed shape
 /// must match the unplaced shape seen from the camera taken into the fractal's own space.
 /// The unplaced picture staying bit for bit as before is the gallery's and reference tests' job.
+@Suite(.tags(.gpu))
 @MainActor
 struct PlacementPictureTests {
     static let renderer = ReferenceImageTests.renderer

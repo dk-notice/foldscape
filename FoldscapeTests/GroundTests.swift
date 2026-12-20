@@ -6,6 +6,7 @@ import Testing
 /// Step 24a: the ground in the renderer (`Ground.h`), set through the model's `Ground` since 24b.
 /// A bare box of half-side 1 over a ground 1 below its bottom (y = −2), grey 0.5 everywhere, so
 /// every expected value is simple arithmetic.
+@Suite(.tags(.gpu))
 @MainActor
 struct GroundTests {
     static let renderer = ExtraLightTests.renderer

@@ -7,6 +7,7 @@ import Testing
 /// Gloss.h has two halves that must describe the same surface: what a bounce carries on
 /// (`glossBounce`) and what a light adds (`reflected`). A slip in either (a missing π, a wrong
 /// shadowing term) would make highlights too bright or too dim with nothing on screen saying so.
+@Suite(.tags(.gpu))
 struct GlossTests {
     struct Case {
         var roughness: Float, metal: Float, cosine: Float; var grey: Float = 1
@@ -129,6 +130,7 @@ struct GlossTests {
 private final class GlossToken {}
 
 /// The shine in rendered pictures: where the highlight falls, and that no light is created.
+@Suite(.tags(.gpu))
 @MainActor
 struct GlossRenderTests {
     static let width = 160, height = 120

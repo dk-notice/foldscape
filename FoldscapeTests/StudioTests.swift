@@ -3,6 +3,7 @@ import Testing
 @testable import Foldscape
 
 /// Pin Snapshot strip (`⌘B`), Mixer A/B & Timeline handoffs from snapshots, and Mixer Shuffle B.
+@Suite(.tags(.model))
 @MainActor
 struct StudioTests {
     @Test func pinSnapshotCapturesCurrentMixAndLoadsBackInOneUndoStep() throws {
@@ -134,7 +135,7 @@ struct StudioTests {
 
         // Touching an inspector slider calls beginEditDrag, which auto-pauses before editing.
         state.beginEditDrag()
-        #expect(!state.isPlaying)
+        #expect(state.isPlaying == false)
         let beforeScale = state.scene.fractal.scale
         state.set(\.fractal.scale, to: 1.75, actionName: "Change Scale")
         state.endEditDrag(actionName: "Change Scale")
@@ -155,18 +156,18 @@ struct StudioTests {
         state.play()
         #expect(state.isPlaying)
         state.openVariations(scope: .shape)
-        #expect(!state.isPlaying)
+        #expect(state.isPlaying == false)
         #expect(state.showsVariations)
 
         state.play()
         #expect(state.isPlaying)
         state.mutate(.shape, strength: .gentle, seed: 7)
-        #expect(!state.isPlaying)
+        #expect(state.isPlaying == false)
 
         state.play()
         #expect(state.isPlaying)
         state.applySymmetry(.octahedral, centreAt: .face)
-        #expect(!state.isPlaying)
+        #expect(state.isPlaying == false)
         #expect(Symmetry.matching(state.scene.fractal) == .octahedral)
     }
 
@@ -176,8 +177,8 @@ struct StudioTests {
 
         // When the drawer is closed (Edit mode), openVariations opens it to Vary and closeVariations closes it again.
         state.applyWorkspaceMode(.edit)
-        #expect(!state.showsStudioBrowser)
-        #expect(!state.showsVariations)
+        #expect(state.showsStudioBrowser == false)
+        #expect(state.showsVariations == false)
 
         state.openVariations(scope: .surface)
         #expect(state.showsStudioBrowser)
@@ -186,8 +187,8 @@ struct StudioTests {
         #expect(state.variationsScope == .surface)
 
         state.closeVariations()
-        #expect(!state.showsVariations)
-        #expect(!state.showsStudioBrowser)
+        #expect(state.showsVariations == false)
+        #expect(state.showsStudioBrowser == false)
 
         // When the drawer is already open on Forms, closeVariations returns to Forms while staying open.
         state.showsStudioBrowser = true
@@ -201,12 +202,12 @@ struct StudioTests {
         // and closing Variations restores the Inspector again.
         state.setCompactWindow(true)
         state.showsInspector = true
-        #expect(!state.showsStudioBrowser)
+        #expect(state.showsStudioBrowser == false)
         state.openVariations(scope: .shape)
         #expect(state.showsStudioBrowser && state.studioBrowserTab == .vary)
-        #expect(!state.showsInspector)
+        #expect(state.showsInspector == false)
         state.closeVariations()
-        #expect(!state.showsStudioBrowser && !state.showsVariations)
+        #expect(state.showsStudioBrowser == false && state.showsVariations == false)
         #expect(state.showsInspector)
 
         // On wide windows, opening Variations doesn't hide the Inspector; if the user hides it
@@ -218,7 +219,7 @@ struct StudioTests {
         #expect(state.showsInspector && state.showsVariations)
         state.showsInspector = false
         state.closeVariations()
-        #expect(!state.showsInspector && !state.showsStudioBrowser)
+        #expect(state.showsInspector == false && state.showsStudioBrowser == false)
 
         // Switching workspace mode or tabs manually clears stale pre-Variations drawer state so
         // a later closeVariations() returns to Presets instead of unexpectedly closing the drawer.
@@ -345,7 +346,7 @@ struct StudioTests {
 
         // Editing any non-camera setting clears the highlight, and Undo brings it back.
         undo.asOneEvent { state.set(\.ground.isShown, to: false, actionName: "Hide Ground") }
-        #expect(!StudioBrowser.presetMatches(preset, scene: state.scene))
+        #expect(StudioBrowser.presetMatches(preset, scene: state.scene) == false)
         undo.undo()
         #expect(StudioBrowser.presetMatches(preset, scene: state.scene))
     }
@@ -375,7 +376,7 @@ struct StudioTests {
         state.mutate(.shape, strength: .wild, seed: 42)
         #expect(state.timeline.track(.shape).keys.count == keysBefore)
         #expect(state.unkeyedPreview[.shape] != nil)
-        #expect(!undo.canUndo)
+        #expect(undo.canUndo == false)
 
         // Picking a Variation between keys with Auto-Key OFF likewise previews without inserting a key.
         var varied = state.scene
@@ -384,7 +385,7 @@ struct StudioTests {
         #expect(state.timeline.track(.surface).keys.count == surfaceKeysBefore)
         #expect(state.unkeyedPreview[.surface] != nil)
         #expect(state.scene.material.roughness == 0.85)
-        #expect(!undo.canUndo)
+        #expect(undo.canUndo == false)
 
         // A Shape variation with a camera fallback on an unkeyed Camera track while Auto-Key is OFF
         // previews both shape and live camera without pushing a camera-only undo step.
@@ -396,7 +397,7 @@ struct StudioTests {
         state.applyVariation(fallbackShape, scope: .shape)
         #expect(state.timeline.track(.shape).keys.count == keysBefore)
         #expect(state.liveScene.camera.distance == 8.5)
-        #expect(!undo.canUndo)
+        #expect(undo.canUndo == false)
 
         // With Auto-Key ON, Mutate between keys inserts a keyframe as before.
         state.autoKey = true

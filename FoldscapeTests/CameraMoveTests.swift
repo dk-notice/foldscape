@@ -5,6 +5,7 @@ import Testing
 /// Moving the camera from the viewport (`AppState+CameraMove`): the picture follows at once,
 /// the scene is written once when the move ends, and the result is what writing the camera at
 /// every mouse event gave before.
+@Suite(.tags(.model))
 @MainActor
 struct CameraMoveTests {
     let state = AppState.forTests()
@@ -174,9 +175,9 @@ struct CameraMoveTests {
     }
 
     /// Navigation preferences persist in the injected `UserDefaults` suite across relaunches.
-    @Test func navigationPreferencesPersist() {
+    @Test func navigationPreferencesPersist() throws {
         let suite = "FoldscapeTests.navPrefs.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
+        let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let first = AppState.forTests(userDefaults: defaults)
         #expect(first.trackpadScrollZooms == false)

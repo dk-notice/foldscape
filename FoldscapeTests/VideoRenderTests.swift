@@ -47,13 +47,13 @@ struct VideoRenderTests {
 
     // MARK: Frames and sizes
 
-    @Test func framesAreEvenlySpacedAndStopBeforeTheEnd() {
+    @Test(.tags(.model)) func framesAreEvenlySpacedAndStopBeforeTheEnd() {
         let frames = VideoFrames(frameRate: 30, length: 8, start: 0, end: 8)
         #expect(frames.range == 0..<240)
         #expect(frames.time(of: 0) == 0 && frames.time(of: 239) == 239.0 / 30)
     }
 
-    @Test func aStretchKeepsTheTimelinesFrameNumbers() {
+    @Test(.tags(.model)) func aStretchKeepsTheTimelinesFrameNumbers() {
         #expect(VideoFrames(frameRate: 30, length: 8, start: 2, end: 4).range == 60..<120)
         #expect(VideoFrames(frameRate: 30, length: 8, start: 7, end: 20).range == 210..<240)
         // Start at or past the end still gives one frame.
@@ -63,7 +63,7 @@ struct VideoRenderTests {
         #expect(settings.frames(length: 3).range == 30..<90)  // end nil: to the timeline's end
     }
 
-    @Test func frameSizesAreEvenAndDraftsHalf() {
+    @Test(.tags(.model)) func frameSizesAreEvenAndDraftsHalf() {
         var settings = VideoRenderSettings()
         settings.size = .custom
         settings.customWidth = 1001
@@ -79,7 +79,7 @@ struct VideoRenderTests {
 
     // MARK: The folder
 
-    @Test func theFolderRecognisesItsOwnVideo() throws {
+    @Test(.tags(.model)) func theFolderRecognisesItsOwnVideo() throws {
         let url = try Self.folder("recognise")
         let folder = VideoFolder(url: url)
         let record = VideoFolder.Record(settings: Self.settings, pixelSize: SIMD2(48, 32))
@@ -96,7 +96,7 @@ struct VideoRenderTests {
         #expect(try SceneFile.contents(from: Data(contentsOf: folder.sceneURL)).timeline == VideoFolder.asSaved(Self.timeline)?.timeline)
     }
 
-    @Test func framesWithoutARecordAreAnotherVideo() throws {
+    @Test(.tags(.model)) func framesWithoutARecordAreAnotherVideo() throws {
         let url = try Self.folder("stray")
         try Data().write(to: url.appending(path: "frame_00000.png"))
         let record = VideoFolder.Record(settings: Self.settings, pixelSize: SIMD2(48, 32))
@@ -105,7 +105,7 @@ struct VideoRenderTests {
 
     // MARK: Rendering
 
-    @Test func rendersEveryFrameAsAPNGWithItsScene() async throws {
+    @Test(.tags(.gpu)) func rendersEveryFrameAsAPNGWithItsScene() async throws {
         let url = try Self.folder("render")
         let video = Self.video(in: url)
         try await video.run(makeFrame: Self.makeFrame)
@@ -121,7 +121,7 @@ struct VideoRenderTests {
     }
 
     /// The same scene in two frames gets different noise, and the same frame always the same.
-    @Test func noiseChangesEveryFrame() async throws {
+    @Test(.tags(.gpu)) func noiseChangesEveryFrame() async throws {
         var still = Timeline(length: 1)
         _ = still.addKey(Self.scene, at: 0)
         let url = try Self.folder("noise")
@@ -133,7 +133,7 @@ struct VideoRenderTests {
     }
 
     /// A resumed video renders only the missing frames, and they come out identical.
-    @Test func resumeGivesTheSameFrames() async throws {
+    @Test(.tags(.gpu)) func resumeGivesTheSameFrames() async throws {
         let url = try Self.folder("resume")
         let folder = VideoFolder(url: url)
         try await Self.video(in: url).run(makeFrame: Self.makeFrame)
@@ -148,7 +148,7 @@ struct VideoRenderTests {
         #expect(Self.video(in: url, keepFinished: false).framesToRender == [0, 1, 2, 3])
     }
 
-    @Test func stopFinishesTheFrameUnderWay() async throws {
+    @Test(.tags(.gpu)) func stopFinishesTheFrameUnderWay() async throws {
         let url = try Self.folder("stop")
         let video = Self.video(in: url)
         var made = 0
@@ -167,7 +167,7 @@ struct VideoRenderTests {
     /// Stop Now (cancel) keeps finished frames, leaves no partial file, and an old partial
     /// file from a crash is cleared on the next run. Cancelled while the fourth frame starts,
     /// the first three may still be being written (export timing b): their saves finish.
-    @Test func cancelKeepsFinishedFrames() async throws {
+    @Test(.tags(.gpu)) func cancelKeepsFinishedFrames() async throws {
         let url = try Self.folder("cancel")
         let folder = VideoFolder(url: url)
         try Data().write(to: folder.partialURL(3))
@@ -188,7 +188,7 @@ struct VideoRenderTests {
 
     /// A frame that can't be written ends the video at the next frame, not three frames
     /// later when its save would next be looked at (export timing b).
-    @Test func aFailedSaveStopsTheNextFrame() async throws {
+    @Test(.tags(.gpu)) func aFailedSaveStopsTheNextFrame() async throws {
         let url = try Self.folder("failedSave")
         let fileManager = FileManager.default
         defer { try? fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path) }
@@ -222,7 +222,7 @@ struct VideoRenderTests {
         return (video, movie)
     }
 
-    @Test func aMovieIsSavedAndItsFramesRemoved() async throws {
+    @Test(.tags(.gpu)) func aMovieIsSavedAndItsFramesRemoved() async throws {
         let url = try Self.folder("movie")
         let (video, movie) = Self.movieVideo(.h264, in: url)
         #expect(video.folder.url.lastPathComponent == "clip frames")
@@ -238,7 +238,7 @@ struct VideoRenderTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: url.path) == ["clip.mp4"])
     }
 
-    @Test func keepFramesKeepsThem() async throws {
+    @Test(.tags(.gpu)) func keepFramesKeepsThem() async throws {
         let url = try Self.folder("keep")
         let (video, movie) = Self.movieVideo(.hevc10, keepFrames: true, in: url)
         try await video.run(makeFrame: Self.makeFrame)
@@ -264,7 +264,7 @@ struct VideoRenderTests {
 
     /// Frames already rendered (here as a PNG 16-bit sequence, the same frames ProRes uses)
     /// go straight to the movie; Stop while making it keeps every frame and leaves no movie.
-    @Test func finishedFramesGoStraightToTheMovieAndStopKeepsThem() async throws {
+    @Test(.tags(.gpu)) func finishedFramesGoStraightToTheMovieAndStopKeepsThem() async throws {
         let url = try Self.folder("straight")
         let movie = url.appending(path: "clip.mov")
         let frames = VideoFolder.framesFolder(forMovie: movie)
@@ -288,7 +288,7 @@ struct VideoRenderTests {
 
     /// Removing frames touches only our files: other files keep the folder, and frames outside
     /// the movie's stretch keep the record too.
-    @Test func removingFramesTouchesOnlyOurFiles() throws {
+    @Test(.tags(.model)) func removingFramesTouchesOnlyOurFiles() throws {
         let url = try Self.folder("remove")
         let folder = VideoFolder(url: url)
         try folder.prepare(record: VideoFolder.Record(settings: Self.settings, pixelSize: SIMD2(48, 32)),

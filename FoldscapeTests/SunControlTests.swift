@@ -3,6 +3,7 @@ import Testing
 @testable import Foldscape
 
 /// Step 21a: the sun that follows the camera, and swinging the sun with a drag in the picture.
+@Suite(.tags(.model))
 @MainActor
 struct SunControlTests {
     let state = AppState.forTests()
@@ -96,7 +97,7 @@ struct SunControlTests {
     }
 
     /// The same on a smooth camera path, whose camera turns differently from the straight blend.
-    @Test func mixedSwitchesDontJumpOnASmoothPath() {
+    @Test func mixedSwitchesDontJumpOnASmoothPath() throws {
         var timeline = Timeline()
         var scenes = [SceneModel(), SceneModel(), SceneModel()]
         scenes[1].camera.orbit(yawBy: 90, pitchBy: 0)
@@ -104,11 +105,11 @@ struct SunControlTests {
         scenes[2].camera.orbit(yawBy: -40, pitchBy: 0)
         for (i, scene) in scenes.enumerated() { _ = timeline.addKey(scene, at: Double(i) * 4) }
         timeline.cameraPath = .smooth
-        func world(_ time: Double) -> SIMD3<Double> {
-            let s = timeline.scene(at: time)!
+        func world(_ time: Double) throws -> SIMD3<Double> {
+            let s = try #require(timeline.scene(at: time))
             return s.lighting.sunDirection(cameraYaw: s.camera.yaw)
         }
-        let step = world(2.001) - world(1.999)  // the halfway point between keys 1 and 2
+        let step = try world(2.001) - world(1.999)  // the halfway point between keys 1 and 2
         #expect((step * step).sum() < 1e-4)
     }
 

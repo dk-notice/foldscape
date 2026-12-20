@@ -5,6 +5,7 @@ import Testing
 /// The scene document's rules (steps 35, 37b): where an edit at a time goes, which tracks it keys, what deleting the last key
 /// leaves, and how undo leaves cameras alone. `TimelineUndoTests` checks the same through
 /// `AppState` and its undo manager.
+@Suite(.tags(.model))
 struct SceneDocumentTests {
     static let a = SceneModel()
     static let b = SceneModelTests.edited
@@ -221,7 +222,7 @@ struct SceneDocumentTests {
         document.addKey(scene, at: 1)
         #expect(Track.Name.allCases.allSatisfy { Self.keyTimes(document, $0) == [1] })
         #expect(document.scene(at: 1) == scene)
-        #expect(!document.canAddKey(at: 1))
+        #expect(document.canAddKey(at: 1) == false)
     }
 
     @Test func clearingATrackKeepsItsValueAtTheCursor() {
@@ -235,7 +236,7 @@ struct SceneDocumentTests {
     }
 
     @Test func withoutKeysNothingIsBetweenKeys() {
-        #expect(!SceneDocument().isBetweenKeys(at: 0))
+        #expect(SceneDocument().isBetweenKeys(at: 0) == false)
         #expect(SceneDocument().keyIndex(at: 0) == nil)
     }
 

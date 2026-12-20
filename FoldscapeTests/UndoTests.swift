@@ -9,6 +9,7 @@ import Testing
 /// automatic grouping is off and `UndoManager.asOneEvent` opens and closes the group itself. Only calls
 /// that should record a step go through it: a registration outside a group throws, so a
 /// call that records a step by mistake fails the test loudly.
+@Suite(.tags(.model))
 @MainActor
 struct UndoTests {
     let state = AppState.forTests()
@@ -326,7 +327,7 @@ struct UndoTests {
         #expect(state.undoHistory.currentIndex == 0)
         #expect(state.scene.fractal == Fractal())
         #expect(state.fileURL == nil)
-        #expect(!undoManager.canUndo && undoManager.canRedo)
+        #expect(undoManager.canUndo == false && undoManager.canRedo)
 
         // Jump forward to index 3, then plain Undo (⌘Z) steps back to index 2.
         state.jumpToUndoHistory(index: 3)
@@ -342,7 +343,7 @@ struct UndoTests {
         #expect(state.undoHistory.entries.map(\.actionName)
                 == ["Initial Scene", "Open Scene", "Change Scale", "Change Vignette"])
         #expect(state.undoHistory.currentIndex == 3)
-        #expect(!undoManager.canRedo)
+        #expect(undoManager.canRedo == false)
 
         // A fileURL-only load (same scene at a new URL) still pushes one synced history step.
         let copyURL = URL(filePath: "/nowhere/Copy.foldscape")
@@ -361,7 +362,7 @@ struct UndoTests {
         state.beginEditDrag()
         state.set(\.fractal, to: withScale(2.9), actionName: "Change Scale")
         state.jumpToUndoHistory(index: 2)
-        #expect(!state.isEditingDrag)
+        #expect(state.isEditingDrag == false)
         #expect(state.undoHistory.currentIndex == 2)
         #expect(undoManager.canRedo)
         state.jumpToUndoHistory(index: 3)
@@ -381,6 +382,6 @@ struct UndoTests {
         #expect(state.undoHistory.currentIndex == 0)
         #expect(state.scene.fractal == Fractal())
         #expect(state.scene.post.exposure == Post().exposure)
-        #expect(!undoManager.canUndo)
+        #expect(undoManager.canUndo == false)
     }
 }

@@ -6,6 +6,7 @@ import Testing
 /// before or after the cursor), its ◆ (a key in that track only), which strip row a jump selects,
 /// and when the "only animated" switch has anything to show. `InspectorMarkTests` checks that
 /// every section heading's marks name one track.
+@Suite(.tags(.model))
 @MainActor
 struct SectionKeysTests {
     // MARK: Which track
@@ -118,15 +119,15 @@ struct SectionKeysTests {
 
     @Test func theSwitchHasSomethingToShowOnlyWhenSomethingChanges() {
         var document = SceneDocument()
-        #expect(!document.timeline.animatesAnything)
+        #expect(document.timeline.animatesAnything == false)
         document.addKey(LaneTests.a, at: 0, in: [.camera])
         document.addKey(LaneTests.a, at: 2, in: [.camera])  // the same view twice: nothing moves
-        #expect(!document.timeline.animatesAnything)
+        #expect(document.timeline.animatesAnything == false)
         #expect(LaneTests.twoSchedules().timeline.animatesAnything)
 
         let state = AppState.forTests()
         state.showsOnlyAnimated = true
-        #expect(!state.filtersInspector)  // nothing changes: every row stays
+        #expect(state.filtersInspector == false)  // nothing changes: every row stays
         state.document = LaneTests.twoSchedules()
         #expect(state.filtersInspector)
     }

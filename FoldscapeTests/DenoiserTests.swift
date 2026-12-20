@@ -7,6 +7,7 @@ import Testing
 /// sample. No stored image: MetalFX is Apple's code and may change with macOS, so the test
 /// compares against the path tracer's own clean render with a generous margin. The furnace and
 /// reference-image tests keep checking the raw path tracer.
+@Suite(.tags(.gpu))
 @MainActor
 struct DenoiserTests {
     static let renderer = ReferenceImageTests.renderer
@@ -15,16 +16,16 @@ struct DenoiserTests {
     static let height = ReferenceImageTests.height
 
     /// One sample, denoised at full size, presented as the window would show it.
-    static func denoisedOneSample() -> MTLTexture {
-        guard let denoiser = Denoiser(device: renderer.device, inputWidth: width, inputHeight: height, outputWidth: width, outputHeight: height),
-              let commandBuffer = renderer.commandQueue.makeCommandBuffer()
-        else { fatalError("No denoiser on this GPU") }
+    static func denoisedOneSample() throws -> MTLTexture {
+        let denoiser = try #require(Denoiser(device: renderer.device, inputWidth: width, inputHeight: height,
+                                             outputWidth: width, outputHeight: height))
+        let commandBuffer = try #require(renderer.commandQueue.makeCommandBuffer())
         let accumulation = renderer.makeAccumulation(width: width, height: height)
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Renderer.pixelFormat, width: width, height: height, mipmapped: false)
         descriptor.usage = [.shaderWrite]
         descriptor.storageMode = .shared
-        let output = renderer.device.makeTexture(descriptor: descriptor)!
+        let output = try #require(renderer.device.makeTexture(descriptor: descriptor))
         renderer.encodeSample(into: accumulation, sampleIndex: 0, on: commandBuffer, scene: scene, debugView: .shaded,
                               guides: denoiser.guides)
         denoiser.encode(colour: accumulation, sampleCount: 1, camera: scene.camera, jitter: SIMD2(0.5, 0.5),
@@ -48,12 +49,12 @@ struct DenoiserTests {
     }
 
     /// Measured: 6.2 vs 10.2 at this size (step 6; docs/features/rendering.md); 0.75 leaves room for a macOS update.
-    @Test func denoisingOneSampleBeatsRaw() {
+    @Test func denoisingOneSampleBeatsRaw() throws {
         let clean = PixelImage(texture: Self.renderer.renderOffscreen(
             width: Self.width, height: Self.height, samples: 256, scene: Self.scene, debugView: .shaded))
         let raw = PixelImage(texture: Self.renderer.renderOffscreen(
             width: Self.width, height: Self.height, samples: 1, scene: Self.scene, debugView: .shaded))
-        let denoised = PixelImage(texture: Self.denoisedOneSample())
+        let denoised = PixelImage(texture: try Self.denoisedOneSample())
         let rawError = Self.difference(raw, clean)
         let denoisedError = Self.difference(denoised, clean)
         #expect(denoisedError < 0.75 * rawError, "denoised \(denoisedError) vs raw \(rawError)")

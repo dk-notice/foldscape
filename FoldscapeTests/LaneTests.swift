@@ -5,6 +5,7 @@ import Testing
 /// The strip's lanes (step 38a): which tracks each shows, and key edits that act on one lane's
 /// tracks only (move, easing, delete, add, clear), plus which keys change nothing (drawn hollow).
 /// `TimelineUndoTests` checks the same edits through `AppState`.
+@Suite(.tags(.model))
 struct LaneTests {
     static let a = SceneModel()
     static let b = SceneModelTests.edited
@@ -103,7 +104,7 @@ struct LaneTests {
         #expect(Self.keyTimes(document, .lens) == [2] && Self.keyTimes(document, .post) == [2])
         #expect(Self.keyTimes(document, .surface) == [1, 3])
         #expect(document.scene(at: 2) == scene)
-        #expect(!document.canAddKey(at: 2, in: look) && document.canAddKey(at: 2))
+        #expect(document.canAddKey(at: 2, in: look) == false && document.canAddKey(at: 2))
     }
 
     @Test func clearingALaneKeepsThePictureAtTheCursor() {

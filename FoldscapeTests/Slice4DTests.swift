@@ -11,14 +11,14 @@ import Testing
 struct Slice4DTests {
     // MARK: Model & helpers
 
-    @Test func missingSlice4DDecodesAsOff() throws {
+    @Test(.tags(.model)) func missingSlice4DDecodesAsOff() throws {
         let missing = try JSONDecoder().decode(Fractal.self, from: Data(#"{"iterations": 8, "scale": 2.0}"#.utf8))
         #expect(missing.slice4D == Slice4D())
         #expect(missing.slice4D.isEnabled == false)
         #expect(missing.slice4D.centreW == 0.5)
     }
 
-    @Test func clampingBoundsRangesAndHandlesNaN() {
+    @Test(.tags(.model)) func clampingBoundsRangesAndHandlesNaN() {
         let raw = Slice4D(isEnabled: true, foldAngle: 9999, sliceW: -10, centreW: -1.5,
                           xw: -9999, yw: .nan, zw: .infinity)
         let clamped = raw.clamped()
@@ -34,7 +34,7 @@ struct Slice4DTests {
         #expect(nanCentre.centreW == 0.5)
     }
 
-    @Test func fullTurnAnglesMatchZeroBitForBitInUniforms() {
+    @Test(.tags(.model)) func fullTurnAnglesMatchZeroBitForBitInUniforms() {
         var zero = Fractal()
         zero.slice4D = Slice4D(isEnabled: true, foldAngle: 0, sliceW: 0.2, centreW: 0.7, xw: 0, yw: 0, zw: 0)
         var oneTurn = zero
@@ -50,7 +50,7 @@ struct Slice4DTests {
         #expect(u0.sliceParams4D == u1.sliceParams4D)
     }
 
-    @Test func reset4DSliceRestoresDefaultsOnly() {
+    @Test(.tags(.model)) func reset4DSliceRestoresDefaultsOnly() {
         var fractal = Fractal()
         fractal.foldSmoothness = 0.25
         fractal.cutout.kind = .slice
@@ -62,7 +62,7 @@ struct Slice4DTests {
         #expect(reset.cutout.kind == .slice)
     }
 
-    @Test func mutationLeaves3DScenesAloneAndNudgesActive4DSlices() {
+    @Test(.tags(.model)) func mutationLeaves3DScenesAloneAndNudgesActive4DSlices() {
         let threeD = SceneModel()
         for strength in Mutation.Strength.allCases {
             for seed: UInt64 in 1...8 {
@@ -116,7 +116,7 @@ struct Slice4DTests {
 
     // MARK: Blending & Swap symmetry
 
-    @Test func anglesBlendStraightForSeamlessLoopsAndSwapSymmetrically() {
+    @Test(.tags(.model)) func anglesBlendStraightForSeamlessLoopsAndSwapSymmetrically() {
         var a = Fractal()
         a.slice4D = Slice4D(isEnabled: true, foldAngle: 0, sliceW: -0.4, centreW: 0.5, xw: 0, yw: 30, zw: 0)
         var b = Fractal()
@@ -145,7 +145,7 @@ struct Slice4DTests {
         }
     }
 
-    @Test func threeDToFourDBlendsSmoothlyAndSwapsSymmetrically() {
+    @Test(.tags(.model)) func threeDToFourDBlendsSmoothlyAndSwapsSymmetrically() {
         let a = Fractal()
         var b = Fractal()
         b.slice4D = Slice4D(isEnabled: true, foldAngle: 120, sliceW: 0.4, centreW: 0.8, xw: 40, yw: 80, zw: 120)
@@ -166,7 +166,7 @@ struct Slice4DTests {
         }
     }
 
-    @Test func bothOffBlendsStoredValuesWithoutEnabling() {
+    @Test(.tags(.model)) func bothOffBlendsStoredValuesWithoutEnabling() {
         var a = Fractal(), b = Fractal()
         a.slice4D = Slice4D(isEnabled: false, foldAngle: 20, sliceW: -0.5, centreW: 0.4, xw: 10, yw: 20, zw: 30)
         b.slice4D = Slice4D(isEnabled: false, foldAngle: 80, sliceW: 0.5, centreW: 1.0, xw: 50, yw: 60, zw: 70)
@@ -181,7 +181,7 @@ struct Slice4DTests {
     // MARK: GPU pipeline, bit-identity & 360° loop
 
     @MainActor
-    @Test func off4DUsesThreeDPipelineAndMatchesDefaultBitForBit() {
+    @Test(.tags(.gpu)) func off4DUsesThreeDPipelineAndMatchesDefaultBitForBit() {
         let base = SceneModel()
         var offWithEditedValues = base
         offWithEditedValues.fractal.slice4D = Slice4D(isEnabled: false, foldAngle: 120, sliceW: 0.6,
@@ -201,7 +201,7 @@ struct Slice4DTests {
     }
 
     @MainActor
-    @Test func unfoldLoopClosesBitIdenticallyAndStaysSolidAtEveryAngle() {
+    @Test(.tags(.gpu)) func unfoldLoopClosesBitIdenticallyAndStaysSolidAtEveryAngle() {
         func render(angle: Double) -> PixelImage {
             var scene = SceneModel()
             scene.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: angle)
@@ -282,7 +282,7 @@ struct Slice4DTests {
     }
 
     @MainActor
-    @Test func smoothUnfoldLoopHasNoSeamAtZeroOr360() {
+    @Test(.tags(.gpu)) func smoothUnfoldLoopHasNoSeamAtZeroOr360() {
         // Normals view is deterministic (zero Monte Carlo noise), so any discontinuity at 0°/360°
         // shows up immediately while continuous motion over 0.001° stays near zero.
         func render(angle: Double) -> PixelImage {
@@ -305,7 +305,7 @@ struct Slice4DTests {
     }
 
     @MainActor
-    @Test func slice4DCombinesCleanlyWithSmoothnessCutoutAndEmissiveGeode() throws {
+    @Test(.tags(.gpu)) func slice4DCombinesCleanlyWithSmoothnessCutoutAndEmissiveGeode() throws {
         let base = try SceneModel.builtInPreset("Obsidian Geode")
         try #require(base.material.hasActiveEmission)
         var combined = base
@@ -375,7 +375,7 @@ struct Slice4DTests {
     /// (Scenes with under-passed `foldPasses`, an outside-wedge `centre`, or `foldSmoothness > 0`
     /// intentionally step at the 3D boundary — documented in `docs/features/shape.md`.)
     @MainActor
-    @Test func threeDAndZeroedFourDMatchOnDefaultScene() {
+    @Test(.tags(.gpu)) func threeDAndZeroedFourDMatchOnDefaultScene() {
         func renderNormals(_ scene: SceneModel) -> PixelImage {
             PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
                 width: 96, height: 72, samples: 1, scene: scene, debugView: .normals))

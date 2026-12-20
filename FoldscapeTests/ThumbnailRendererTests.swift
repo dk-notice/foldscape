@@ -6,6 +6,7 @@ import Testing
 /// Background thumbnail rendering (`ThumbnailRenderer`): produces Retina-sharp thumbnails that
 /// agree with full-resolution renders on fine/emissive presets, caches repeated requests, cancels
 /// queued callers cleanly, and yields while the viewport is busy.
+@Suite(.tags(.gpu))
 @MainActor
 struct ThumbnailRendererTests {
     @Test func rendersDefaultThumbnailAndCachesIt() async throws {

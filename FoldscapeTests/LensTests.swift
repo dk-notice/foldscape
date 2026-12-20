@@ -5,6 +5,7 @@ import Testing
 /// The thin lens (CameraRay.h, docs/math.md "Depth of field"): rays from anywhere on the lens
 /// meet on the focus plane, a pinhole (aperture 0) is exactly the picture without a lens, and
 /// a wide-aperture render still repeats exactly.
+@Suite(.tags(.gpu))
 @MainActor
 struct LensTests {
     static let renderer = Renderer()

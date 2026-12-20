@@ -4,6 +4,7 @@ import Testing
 
 /// Saving and loading scene files: the format, versioning, defaults for missing fields and
 /// clamping of bad values. Nothing here touches the disk.
+@Suite(.tags(.model))
 struct SceneFileTests {
     @Test func roundTripKeepsEveryValue() throws {
         let scene = SceneModelTests.edited
@@ -301,6 +302,7 @@ struct SceneFileTests {
 
 /// Presets read from and write to folders the test chooses (in the temp folder), never the
 /// user's real presets folder.
+@Suite(.tags(.model))
 struct PresetLibraryTests {
     let folder = FileManager.default.temporaryDirectory.appending(path: "FoldscapePresetTests-\(UUID().uuidString)")
 

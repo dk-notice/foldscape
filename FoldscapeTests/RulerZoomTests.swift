@@ -4,6 +4,7 @@ import Testing
 
 /// The timeline ruler's zoom (step 40a): its limits, and the scroll offset that keeps the time
 /// under the pinch (or the cursor) in place. Checked on screen as in `docs/features/timeline-and-video.md`.
+@Suite(.tags(.model))
 @MainActor
 struct RulerZoomTests {
     /// Points from the clip's drawn left edge to `time` (the ruler's 8-point inset at each end).

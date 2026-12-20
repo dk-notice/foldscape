@@ -2,6 +2,7 @@ import Testing
 @testable import Foldscape
 
 /// The inspector slider's arithmetic: value ↔ place on the bar, the fill, and how a drag moves it.
+@Suite(.tags(.model))
 struct SliderTravelTests {
     // MARK: Value and place
 

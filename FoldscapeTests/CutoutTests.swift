@@ -10,7 +10,7 @@ import Testing
 struct CutoutTests {
     // MARK: Model & helpers
 
-    @Test func missingOrUnknownCutoutDecodesAsOff() throws {
+    @Test(.tags(.model)) func missingOrUnknownCutoutDecodesAsOff() throws {
         let missing = try JSONDecoder().decode(Fractal.self, from: Data(#"{"iterations": 8, "scale": 2.0}"#.utf8))
         #expect(missing.cutout == Cutout())
         #expect(missing.cutout.kind == .off)
@@ -20,7 +20,7 @@ struct CutoutTests {
         #expect(unknown.offset == 0.4)
     }
 
-    @Test func clampingWrapsAzimuthAndBoundsRanges() {
+    @Test(.tags(.model)) func clampingWrapsAzimuthAndBoundsRanges() {
         let raw = Cutout(kind: .slice, azimuth: 270, elevation: 120, offset: -99,
                          center: [50, -50, .nan], radius: -3)
         let clamped = raw.clamped()
@@ -36,7 +36,7 @@ struct CutoutTests {
         #expect(nanAzimuth.azimuth == 0)
     }
 
-    @Test func flippedReversesNormalAndOffset() {
+    @Test(.tags(.model)) func flippedReversesNormalAndOffset() {
         let original = Cutout(kind: .slice, azimuth: 35, elevation: 25, offset: 0.45)
         let flipped = original.flipped()
         #expect(simd_length(flipped.normal + original.normal) < 1e-12)
@@ -46,7 +46,7 @@ struct CutoutTests {
         #expect(abs(roundTrip.offset - original.offset) < 1e-12)
     }
 
-    @Test func faceCameraAndScoopFrontRespectPlacementRotation() {
+    @Test(.tags(.model)) func faceCameraAndScoopFrontRespectPlacementRotation() {
         let camera = OrbitCamera(target: .zero, distance: 5, yaw: 0, pitch: 0, fieldOfView: 42)
         // Camera is on +z; turning the fractal +90° about y maps fractal +x to world +z (so world +z is fractal −x).
         let placement = Placement(position: .zero, rotation: [0, 90, 0], size: 1)
@@ -60,7 +60,7 @@ struct CutoutTests {
         #expect(simd_length(scooped.center) > 0.5)
     }
 
-    @Test func mutationLeavesUncutScenesAloneAndNudgesActiveCutouts() {
+    @Test(.tags(.model)) func mutationLeavesUncutScenesAloneAndNudgesActiveCutouts() {
         let uncut = SceneModel()
         for strength in Mutation.Strength.allCases {
             for seed: UInt64 in 1...8 {
@@ -128,7 +128,7 @@ struct CutoutTests {
 
     // MARK: Blending & Swap symmetry
 
-    @Test func offToSphereGrowsRadiusWithoutPoppingAndSwapsSymmetrically() {
+    @Test(.tags(.model)) func offToSphereGrowsRadiusWithoutPoppingAndSwapsSymmetrically() {
         let a = Fractal()
         var b = Fractal()
         b.cutout = Cutout(kind: .sphere, center: [-0.5, 0.3, -0.4], radius: 1.2)
@@ -143,7 +143,7 @@ struct CutoutTests {
         }
     }
 
-    @Test func offToSliceSweepsFromBoundingBallAndSwapsSymmetrically() {
+    @Test(.tags(.model)) func offToSliceSweepsFromBoundingBallAndSwapsSymmetrically() {
         let a = Fractal()
         var b = Fractal()
         b.cutout = Cutout(kind: .slice, azimuth: 30, elevation: 15, offset: -0.2)
@@ -166,7 +166,7 @@ struct CutoutTests {
         }
     }
 
-    @Test func sliceToSphereRetractsThroughIntactAtHalfwayAndSwapsSymmetrically() {
+    @Test(.tags(.model)) func sliceToSphereRetractsThroughIntactAtHalfwayAndSwapsSymmetrically() {
         var a = Fractal()
         a.cutout = Cutout(kind: .slice, azimuth: 10, elevation: 5, offset: 0)
         var b = Fractal()
@@ -189,7 +189,7 @@ struct CutoutTests {
     // MARK: GPU pipeline, bit-identity & geometry
 
     @MainActor
-    @Test func offCutoutUsesUncutPipelineAndMatchesDefaultBitForBit() {
+    @Test(.tags(.gpu)) func offCutoutUsesUncutPipelineAndMatchesDefaultBitForBit() {
         let base = SceneModel()
         var offWithEditedValues = base
         offWithEditedValues.fractal.cutout = Cutout(kind: .off, azimuth: 45, elevation: -30, offset: 0.7,
@@ -209,7 +209,7 @@ struct CutoutTests {
     }
 
     @MainActor
-    @Test func sliceRemovesFrontHalfAndExposesFlatNormal() async throws {
+    @Test(.tags(.gpu)) func sliceRemovesFrontHalfAndExposesFlatNormal() async throws {
         // Camera on +z at distance 5 looking at the unit box (half-side 1: front face at z = +1).
         var scene = SceneModel(camera: OrbitCamera(target: .zero, distance: 5, yaw: 0, pitch: 0, fieldOfView: 42),
                                fractal: FurnaceTests.box)
@@ -235,7 +235,7 @@ struct CutoutTests {
     }
 
     @MainActor
-    @Test func sphereScoopCarvesConcaveBowlAndZeroRadiusMatchesUncut() async throws {
+    @Test(.tags(.gpu)) func sphereScoopCarvesConcaveBowlAndZeroRadiusMatchesUncut() async throws {
         var scene = SceneModel(camera: OrbitCamera(target: .zero, distance: 5, yaw: 0, pitch: 0, fieldOfView: 42),
                                fractal: FurnaceTests.box)
         // Scoop a sphere of radius 0.5 centred on the front face (0, 0, 1): the back of the bowl sits at z = 0.5.
@@ -254,7 +254,7 @@ struct CutoutTests {
     }
 
     @MainActor
-    @Test func sliceExposesEmissiveInteriorLightAndStaysFinite() throws {
+    @Test(.tags(.gpu)) func sliceExposesEmissiveInteriorLightAndStaysFinite() throws {
         var geode = try SceneModel.builtInPreset("Obsidian Geode")
         try #require(geode.material.hasActiveEmission)
         let uncutImage = PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(

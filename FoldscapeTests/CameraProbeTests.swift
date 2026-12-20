@@ -4,6 +4,7 @@ import simd
 
 /// Frame Shape and Get Out on the GPU (Renderer+CameraProbes, step 22b), on the plain box of
 /// half-side 1 (0 iterations), whose corners say exactly where the shape is.
+@Suite(.tags(.gpu))
 @MainActor
 struct CameraProbeTests {
     static let renderer = ReferenceImageTests.renderer
@@ -32,12 +33,16 @@ struct CameraProbeTests {
         #expect(framed.yaw == start.yaw && framed.pitch == start.pitch)
         let spots = Self.corners.map { CameraFramingTests.screen($0, framed, aspect: aspect) }
         let xs = spots.map(\.x), ys = spots.map(\.y)
-        let reach = max(xs.map(abs).max()!, ys.map(abs).max()!)
+        let maxAbsX = try #require(xs.map(abs).max())
+        let maxAbsY = try #require(ys.map(abs).max())
+        let reach = max(maxAbsX, maxAbsY)
         #expect(reach > 0.86 && reach < 0.96, "reach \(reach)")
         #expect(framed.target == .zero)
         // Seen at an angle the box is lopsided in the picture (its near corners loom larger), so it
         // sits off the picture's centre: up to about a sixth of the height close up with a 60° view.
-        #expect(abs(xs.max()! + xs.min()!) < 0.4 && abs(ys.max()! + ys.min()!) < 0.4, "\(xs) \(ys)")
+        let minX = try #require(xs.min()), maxX = try #require(xs.max())
+        let minY = try #require(ys.min()), maxY = try #require(ys.max())
+        #expect(abs(maxX + minX) < 0.4 && abs(maxY + minY) < 0.4, "\(xs) \(ys)")
     }
 
     /// Looking away from the shape there is still a shape to frame: the camera turns nothing,
@@ -118,7 +123,9 @@ struct CameraProbeTests {
         let turn = Rotation.matrix(degrees: Self.placement.rotation)
         let corners = Self.corners.map { turn * $0 * Self.placement.size + Self.placement.position }
         let spots = corners.map { CameraFramingTests.screen($0, framed, aspect: aspect) }
-        let reach = max(spots.map { abs($0.x) }.max()!, spots.map { abs($0.y) }.max()!)
+        let maxAbsX = try #require(spots.map { abs($0.x) }.max())
+        let maxAbsY = try #require(spots.map { abs($0.y) }.max())
+        let reach = max(maxAbsX, maxAbsY)
         #expect(reach > 0.86 && reach < 0.96, "reach \(reach)")
     }
 

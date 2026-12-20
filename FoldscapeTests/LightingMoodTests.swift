@@ -4,6 +4,7 @@ import Testing
 
 /// The Light tab's camera-relative studio and outdoor lighting moods (step 52c): clamping,
 /// preserving fog and bounces, active-chip matching, and undo.
+@Suite(.tags(.model))
 @MainActor
 struct LightingMoodTests {
     @Test(arguments: LightingMood.all)

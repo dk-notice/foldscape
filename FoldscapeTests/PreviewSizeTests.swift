@@ -1,6 +1,7 @@
 import Testing
 @testable import Foldscape
 
+@Suite(.tags(.model))
 struct PreviewSizeTests {
     /// Records `frames` frames at the current scale: `gpu` ms on the GPU plus `other` ms of CPU.
     private func feed(_ size: inout PreviewSize, gpu: Double, other: Double = 1,

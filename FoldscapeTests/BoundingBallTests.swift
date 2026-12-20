@@ -6,6 +6,7 @@ import Testing
 /// shape outside it would be silently cut off. This samples the distance estimate on shells
 /// at and beyond that radius, for random settings from the whole allowed range, and checks
 /// that every sample is outside the shape (a positive estimate).
+@Suite(.tags(.gpu))
 struct BoundingBallTests {
     static let pointsPerShell = 4096
     static let shellCount = 4
@@ -25,7 +26,8 @@ struct BoundingBallTests {
     @Test(arguments: BaseShape.Kind.allCases)
     func scaleOneStaysInsideTheBoundingBall(kind: BaseShape.Kind) throws {
         let gpu = try GPU()
-        var random = SplitMix64(seed: 11 + UInt64(BaseShape.Kind.allCases.firstIndex(of: kind)!))
+        let kindIndex = try #require(BaseShape.Kind.allCases.firstIndex(of: kind))
+        var random = SplitMix64(seed: 11 + UInt64(kindIndex))
         for trial in 0..<12 {
             var fractal = Self.randomFractal(using: &random)
             fractal.scale = 1
@@ -173,7 +175,8 @@ struct BoundingBallTests {
     @Test(arguments: BaseShape.Kind.allCases)
     func morphStaysInsideTheBoundingBall(from kind: BaseShape.Kind) throws {
         let gpu = try GPU()
-        var random = SplitMix64(seed: 31 + UInt64(BaseShape.Kind.allCases.firstIndex(of: kind)!))
+        let kindIndex = try #require(BaseShape.Kind.allCases.firstIndex(of: kind))
+        var random = SplitMix64(seed: 31 + UInt64(kindIndex))
         func value(_ range: ClosedRange<Double>) -> Double { Double.random(in: range, using: &random) }
         var trial = 0
         for target in BaseShape.Kind.allCases {
@@ -216,12 +219,14 @@ struct BoundingBallTests {
                              translation: vector(FractalTransform.translationRange))
         }
         let planeCount = Int.random(in: Fractal.planeCountRange, using: &random)
-        let shape = BaseShape(kind: BaseShape.Kind.allCases.randomElement(using: &random)!,
+        let kinds = BaseShape.Kind.allCases
+        let axes = BaseShape.Axis.allCases
+        let shape = BaseShape(kind: kinds[Int.random(in: kinds.indices, using: &random)],
                               size: value(BaseShape.sizeRange),
                               thickness: value(BaseShape.thicknessRange),
                               rounding: value(BaseShape.roundingRange),
                               cutRadius: Bool.random(using: &random) ? 0 : value(BaseShape.cutRadiusRange),
-                              cutAxis: BaseShape.Axis.allCases.randomElement(using: &random)!)
+                              cutAxis: axes[Int.random(in: axes.indices, using: &random)])
         return Fractal(
             iterations: Int.random(in: Fractal.iterationRange, using: &random),
             planes: (0..<planeCount).map { _ in FoldPlane(normal: vector(-1...1)).normalized() },

@@ -2,6 +2,7 @@ import Testing
 @testable import Foldscape
 
 /// The colour sliders' conversion: linear light ↔ hue, saturation, brightness in screen values.
+@Suite(.tags(.model))
 struct HSBColourTests {
     @Test(arguments: [SIMD3<Double>(0.70, 0.25, 0.14), [0.35, 0.50, 0.25], [0.25, 0.38, 0.58],
                       [1, 1, 1], [0, 0, 0], [0.5, 0.5, 0.5], [1, 0, 0], [0.2, 0, 0.9]])

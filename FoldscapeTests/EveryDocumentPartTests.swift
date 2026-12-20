@@ -7,6 +7,7 @@ import Testing
 /// builds the document part by part, as `SceneFile.Contents` holds it, so a new part would
 /// compile and be lost without a word. `EverySettingTests` does the same for each setting inside
 /// the scene.
+@Suite(.tags(.model))
 @MainActor
 struct EveryDocumentPartTests {
     /// Every part changed from its default. The Sky key holds the live scene's sky, so the file's

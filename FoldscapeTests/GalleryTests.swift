@@ -22,6 +22,7 @@ import Testing
 /// them all. A picture that differs or has no reference fails, and `gallery-changes.png` shows
 /// each such one as old / new / difference. Approve them after showing the owner:
 /// `scripts/approve-references.sh` (`docs/howto.md`).
+@Suite(.tags(.gpu))
 @MainActor
 struct GalleryTests {
     static let width = 160

@@ -8,6 +8,7 @@ import simd
 @testable import Foldscape
 
 /// POSIX socket safety, timeouts, and `--control` launch argument parsing (`ControlChannel`).
+@Suite(.tags(.model))
 struct ControlChannelSocketTests {
     /// Creates an isolated short socket path inside macOS's per-user temp directory (well under
     /// the 103-byte `sun_path` limit).
@@ -73,7 +74,7 @@ struct ControlChannelSocketTests {
         #expect((st.st_mode & 0o777) == 0o600)
 
         channel.close()
-        #expect(!FileManager.default.fileExists(atPath: sock))
+        #expect(FileManager.default.fileExists(atPath: sock) == false)
     }
 
     @Test func replacesStaleSocketLeftByEarlierRun() throws {
@@ -165,7 +166,7 @@ struct ControlChannelSocketTests {
             + [UInt8(ascii: "\n")]
         let reply = try Self.sendRaw(oversized, to: sock)
         #expect(reply.hasPrefix("error:"))
-        #expect(!called.withLock { $0 })
+        #expect(called.withLock { $0 } == false)
     }
 
     @Test func rejectsUnfinishedLineAfterDeadlineWithoutRunningHandler() throws {
@@ -183,7 +184,7 @@ struct ControlChannelSocketTests {
         // Send partial line with no trailing newline and wait for server deadline.
         let reply = try Self.sendRaw(Array("help".utf8), to: sock)
         #expect(reply.hasPrefix("error:"))
-        #expect(!called.withLock { $0 })
+        #expect(called.withLock { $0 } == false)
     }
 
     @Test func rejectsTricklingBytesExceedingWholeLineDeadline() throws {
@@ -201,7 +202,7 @@ struct ControlChannelSocketTests {
         // 6 bytes × 50 ms = 300 ms > 180 ms whole-line deadline.
         let reply = try Self.sendRaw(Array("state\n".utf8), to: sock, chunkDelayMs: 50)
         #expect(reply.hasPrefix("error:"))
-        #expect(!called.withLock { $0 })
+        #expect(called.withLock { $0 } == false)
     }
 
     @Test func launchSocketPathParsesControlFlagVariants() {
@@ -226,7 +227,7 @@ struct ControlChannelSocketTests {
             channel.close()
         }
         #expect(weakChannel == nil)
-        #expect(!FileManager.default.fileExists(atPath: sock))
+        #expect(FileManager.default.fileExists(atPath: sock) == false)
     }
 
     @Test func stalledClientDoesNotBlockConcurrentFastCommand() throws {
@@ -336,6 +337,7 @@ struct ControlChannelSocketTests {
 }
 
 /// Command-line grammar parsing (`ControlCommand`).
+@Suite(.tags(.model))
 struct ControlCommandTests {
     @Test func parsesEveryValidCommandShape() throws {
         #expect(try ControlCommand.parse("help").get() == .help)
@@ -489,22 +491,22 @@ struct ControlDispatchTests {
         return (state, dir)
     }
 
-    @Test func uiAndViewingCommandsUpdateAppStateAndStateSummary() async {
+    @Test(.tags(.model)) func uiAndViewingCommandsUpdateAppStateAndStateSummary() async {
         let state = AppState.forTests()
         #expect(await state.respondToControl("mode animate") == "ok mode animate")
-        #expect(state.workspaceMode == .animate && state.showsInspector && state.showsTimeline && !state.showsMixer && !state.showsStudioBrowser)
+        #expect(state.workspaceMode == .animate && state.showsInspector && state.showsTimeline && state.showsMixer == false && state.showsStudioBrowser == false)
 
         #expect(await state.respondToControl("appearance system") == "ok appearance system")
         #expect(state.windowAppearance == .system)
 
         #expect(await state.respondToControl("timeline off") == "ok timeline off")
-        #expect(!state.showsTimeline)
+        #expect(state.showsTimeline == false)
 
         #expect(await state.respondToControl("quality on") == "ok quality on")
         #expect(state.showsViewportQuality)
 
         #expect(await state.respondToControl("inspector off") == "ok inspector off")
-        #expect(!state.showsInspector)
+        #expect(state.showsInspector == false)
 
         #expect(await state.respondToControl("tab light") == "ok tab light")
         #expect(state.inspectorTab == .light && state.showsInspector)
@@ -527,10 +529,10 @@ struct ControlDispatchTests {
         #expect(state.sampleTarget == 64)
 
         #expect(await state.respondToControl("denoise off") == "ok denoise off")
-        #expect(!state.denoise)
+        #expect(state.denoise == false)
 
         #expect(await state.respondToControl("hdr off") == "ok hdr off")
-        #expect(!state.hdr)
+        #expect(state.hdr == false)
 
         #expect(await state.respondToControl("move light") == "ok move light")
         #expect(state.moveTarget == .light)
@@ -541,7 +543,7 @@ struct ControlDispatchTests {
         #expect(await state.respondToControl("clean-canvas on") == "ok clean-canvas on")
         #expect(state.isCleanCanvas)
         #expect(await state.respondToControl("clean-canvas off") == "ok clean-canvas off")
-        #expect(!state.isCleanCanvas)
+        #expect(state.isCleanCanvas == false)
 
         #expect(await state.respondToControl("history on") == "ok history on")
         #expect(state.showsUndoHistory)
@@ -553,7 +555,7 @@ struct ControlDispatchTests {
         #expect(state.previewFrameRateFloor == .fps30)
 
         #expect(await state.respondToControl("lanes off") == "ok lanes off")
-        #expect(!state.showsLanes)
+        #expect(state.showsLanes == false)
 
         #expect(await state.respondToControl("empty-lanes on") == "ok empty-lanes on")
         #expect(state.showsEmptyLanes)
@@ -617,7 +619,7 @@ struct ControlDispatchTests {
         #expect(summary.contains("time=2.50"))
     }
 
-    @Test func presetMixerKeyPinMutateAndUndoRoundTrip() async throws {
+    @Test(.tags(.model)) func presetMixerKeyPinMutateAndUndoRoundTrip() async throws {
         let (state, dir) = try Self.makeStateWithPresets()
         defer { try? FileManager.default.removeItem(at: dir) }
 
@@ -658,15 +660,15 @@ struct ControlDispatchTests {
 
         let keyReply = await state.respondToControl("key add")
         #expect(keyReply.contains("keys=1"))
-        #expect(!state.timeline.isEmpty)
+        #expect(state.timeline.isEmpty == false)
 
         #expect(await state.respondToControl("variations open light") == "ok variations open light")
         #expect(state.showsStudioBrowser && state.studioBrowserTab == .vary && state.showsVariations && state.variationsScope == .light)
         #expect(await state.respondToControl("variations close") == "ok variations close")
-        #expect(!state.showsVariations)
+        #expect(state.showsVariations == false)
     }
 
-    @Test func cameraSetResetAndFramingProbesWork() async {
+    @Test(.tags(.model)) func cameraSetResetAndFramingProbesWork() async {
         let state = AppState.forTests()
         let setReply = await state.respondToControl("camera 45 -20 3.5 1 2 3")
         #expect(setReply.hasPrefix("ok yaw=45.00 pitch=-20.00 dist=3.500"))
@@ -688,7 +690,7 @@ struct ControlDispatchTests {
         #expect(getOutReply.hasPrefix("error:"))
     }
 
-    @Test func saveAndOpenRoundTripOverControl() async throws {
+    @Test(.tags(.model)) func saveAndOpenRoundTripOverControl() async throws {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("fc-io-\(UUID().uuidString.prefix(8))", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -699,7 +701,7 @@ struct ControlDispatchTests {
         let file = dir.appendingPathComponent("saved.foldscape")
         let saveReply = await state.respondToControl("save \(file.path)")
         #expect(saveReply == "ok \(file.path)")
-        #expect(!state.hasUnsavedChanges)
+        #expect(state.hasUnsavedChanges == false)
 
         state.set(\.fractal.iterations, to: 5, actionName: "Change Iterations")
         #expect(state.scene.fractal.iterations == 5)
@@ -707,10 +709,10 @@ struct ControlDispatchTests {
         let openReply = await state.respondToControl("open \(file.path)")
         #expect(openReply == "ok \(file.path)")
         #expect(state.scene.fractal.iterations == 14)
-        #expect(!state.hasUnsavedChanges)
+        #expect(state.hasUnsavedChanges == false)
     }
 
-    @Test func quitAndEmptyUndoReturnExpectedReplies() async {
+    @Test(.tags(.model)) func quitAndEmptyUndoReturnExpectedReplies() async {
         let state = AppState.forTests()
         state.undoManager = UndoManager.groupedByHand()
         #expect(await state.respondToControl("undo") == "error: nothing to undo")
@@ -722,7 +724,7 @@ struct ControlDispatchTests {
         #expect(quitRequested)
     }
 
-    @Test func windowIDAndWindowSizeWorkOnAttachedWindow() async {
+    @Test(.tags(.model)) func windowIDAndWindowSizeWorkOnAttachedWindow() async {
         let state = AppState.forTests()
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
@@ -743,10 +745,10 @@ struct ControlDispatchTests {
 
         let wideReply = await state.respondToControl("window-size 1440 930")
         #expect(wideReply == "ok 1440x930")
-        #expect(!state.isCompactWindow)
+        #expect(state.isCompactWindow == false)
     }
 
-    @Test func mutateShapeAwaitsAsyncProbeAndErrorsWhenProbeReturnsNil() async {
+    @Test(.tags(.model)) func mutateShapeAwaitsAsyncProbeAndErrorsWhenProbeReturnsNil() async {
         let state = AppState.forTests()
         state.resolveMutation = { scope, base, _, _, _, _ in
             #expect(scope == .shape)
@@ -766,7 +768,7 @@ struct ControlDispatchTests {
         #expect(failReply.hasPrefix("error:"))
     }
 
-    @Test func shuffleBWaitSamplesAndCaptureDispatchWork() async throws {
+    @Test(.tags(.model)) func shuffleBWaitSamplesAndCaptureDispatchWork() async throws {
         let (state, dir) = try Self.makeStateWithPresets()
         defer { try? FileManager.default.removeItem(at: dir) }
 
@@ -793,7 +795,7 @@ struct ControlDispatchTests {
 
     /// Item 8: `save` requires `.foldscape` and `capture` requires `.png`, naming the expected
     /// extension in the error reply without touching the filesystem or viewport.
-    @Test func saveAndCaptureRejectWrongFileExtensions() async throws {
+    @Test(.tags(.model)) func saveAndCaptureRejectWrongFileExtensions() async throws {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("fc-ext-\(UUID().uuidString.prefix(8))", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -840,7 +842,7 @@ struct ControlDispatchTests {
 
     /// Item 7: `captureViewport` refuses to write a PNG when the scene has changed since the last
     /// frame drawn into the viewport, so pixels and embedded scene metadata never disagree.
-    @Test func captureViewportRefusesStaleFrameAfterSceneChange() async throws {
+    @Test(.tags(.gpu)) func captureViewportRefusesStaleFrameAfterSceneChange() async throws {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("fc-cap-\(UUID().uuidString.prefix(8))", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -908,7 +910,7 @@ struct ControlDispatchTests {
     /// Review item 11: a `--control` launch uses an isolated `UserDefaults` suite and skips
     /// recording Open Recent entries so scripted runs never modify the owner's real preferences
     /// or Open Recent list.
-    @Test func controlLaunchIsolatesUserDefaultsAndSkipsOpenRecent() async throws {
+    @Test(.tags(.model)) func controlLaunchIsolatesUserDefaultsAndSkipsOpenRecent() async throws {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("fc-iso-\(UUID().uuidString.prefix(8))", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -961,7 +963,7 @@ struct ControlDispatchTests {
         #expect(interactiveNoted == [file])
     }
 
-    @Test func openRejectsUnsupportedExtensionsAndDirectories() async throws {
+    @Test(.tags(.model)) func openRejectsUnsupportedExtensionsAndDirectories() async throws {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("fc-open-guard-\(UUID().uuidString.prefix(8))", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -981,7 +983,7 @@ struct ControlDispatchTests {
         #expect(dirReply.contains("regular file"))
     }
 
-    @Test func mutateDuringPlaybackErrorsWhenNothingApplied() async {
+    @Test(.tags(.model)) func mutateDuringPlaybackErrorsWhenNothingApplied() async {
         let state = AppState.forTests()
         state.addKey()
         state.currentTime = 2
@@ -1000,7 +1002,7 @@ struct ControlDispatchTests {
         #expect(reply.hasPrefix("error:"))
     }
 
-    @Test func mutatingControlCommandsCommitActiveTextEditBeforeRunning() async {
+    @Test(.tags(.model)) func mutatingControlCommandsCommitActiveTextEditBeforeRunning() async {
         let state = AppState.forTests()
         let window = NSWindow(
             contentRect: NSRect(x: -2000, y: -2000, width: 200, height: 60),
@@ -1026,6 +1028,7 @@ struct ControlDispatchTests {
 /// Renderer-level control channel tests against a real `ViewportRenderer` and offscreen `MTKView`
 /// (`waitForSamples` met, timed out, and scene changed mid-wait; `captureViewport` PNG size and
 /// embedded scene metadata).
+@Suite(.tags(.gpu))
 @MainActor
 struct ViewportRendererControlTests {
     private struct Harness {

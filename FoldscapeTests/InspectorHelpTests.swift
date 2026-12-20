@@ -6,6 +6,7 @@ import Testing
 /// as a required, non-optional argument, so the compiler holds most of it. What it can't hold,
 /// this reads from the source, as `InspectorCheckboxTests` does: no `Inspector+…` section file
 /// may build a bare `LabeledContent`, which would skip the tooltip.
+@Suite(.tags(.model))
 struct InspectorHelpTests {
     @Test func everyRowHasATooltip() throws {
         let files = try FileManager.default.contentsOfDirectory(at: InspectorCheckboxTests.uiFolder,

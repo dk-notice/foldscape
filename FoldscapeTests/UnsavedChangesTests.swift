@@ -4,6 +4,7 @@ import Testing
 
 /// What counts as an unsaved change (step 12c): the window's dot and "Save changes?" go by
 /// `AppState.hasUnsavedChanges`. The questions themselves are alerts, checked on screen.
+@Suite(.tags(.model))
 @MainActor
 struct UnsavedChangesTests {
     let state = AppState.forTests()

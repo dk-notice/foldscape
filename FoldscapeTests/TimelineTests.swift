@@ -5,6 +5,7 @@ import simd
 
 /// The timeline (step 12d): the picture at a time, easing, the 12d blending rules (camera,
 /// lens, post), editing keys, and saving beside the scene. Tracks and old files: `TrackTests`.
+@Suite(.tags(.model))
 struct TimelineTests {
     static let a = SceneModel()
     static let b = SceneModelTests.edited
@@ -183,10 +184,10 @@ struct TimelineTests {
     }
 
     /// The point of a monotone curve: between two keys no value goes beyond theirs.
-    @Test func smoothPathNeverOvershoots() {
+    @Test func smoothPathNeverOvershoots() throws {
         let timeline = Self.swing(.smooth)
         for time in stride(from: 0.0, through: 6, by: 0.05) {
-            let camera = timeline.scene(at: time)!.camera
+            let camera = try #require(timeline.scene(at: time)).camera
             let i = min(Int(time / 2), 2)
             let a = timeline.sceneAtKey(i).camera, b = timeline.sceneAtKey(i + 1).camera
             #expect(camera.distance >= min(a.distance, b.distance) - 1e-9 && camera.distance <= max(a.distance, b.distance) + 1e-9)
@@ -196,22 +197,24 @@ struct TimelineTests {
 
     /// With the second key moved to 1 s, straight yaw runs at 90°/s before it and 30°/s after
     /// (a corner); smooth keeps the same speed on both sides.
-    @Test func smoothPathHasNoCornerAtAKey() {
-        func yawSpeed(_ timeline: Timeline, _ time: Double) -> Double {
-            (timeline.scene(at: time + 0.0001)!.camera.yaw - timeline.scene(at: time - 0.0001)!.camera.yaw) / 0.0002
+    @Test func smoothPathHasNoCornerAtAKey() throws {
+        func yawSpeed(_ timeline: Timeline, _ time: Double) throws -> Double {
+            let after = try #require(timeline.scene(at: time + 0.0001)).camera.yaw
+            let before = try #require(timeline.scene(at: time - 0.0001)).camera.yaw
+            return (after - before) / 0.0002
         }
         var timeline = Self.swing(.smooth)
         timeline.retimeMoment(at: 1, to: 1)  // uneven gaps: straight speeds differ on each side
         // Close either side of the key, so the curve's ordinary bending hardly counts.
-        let before = yawSpeed(timeline, 0.999), after = yawSpeed(timeline, 1.001)
+        let before = try yawSpeed(timeline, 0.999), after = try yawSpeed(timeline, 1.001)
         #expect(abs(before - after) < 1)
         timeline.cameraPath = .straight
-        #expect(abs(yawSpeed(timeline, 0.999) - yawSpeed(timeline, 1.001)) > 30)
+        #expect(abs(try yawSpeed(timeline, 0.999) - yawSpeed(timeline, 1.001)) > 30)
     }
 
     /// Smooth path keeps a deep zoom-in along the ray (never plunging past the surface) while
     /// preserving smooth target velocity on constant-distance pans.
-    @Test func smoothPathZoomStaysAlongRayAndConstantDistancePanStaysSmooth() {
+    @Test func smoothPathZoomStaysAlongRayAndConstantDistancePanStaysSmooth() throws {
         let start = OrbitCamera(target: [0, 0, 0], distance: 5.6, yaw: 0, pitch: 0, fieldOfView: 42)
         let surface = SIMD3<Double>(0, 0, 1.6)
         var mid = start
@@ -225,7 +228,7 @@ struct TimelineTests {
             zoomTimeline.addKey(s, at: Double(i) * 2)
         }
         for time in stride(from: 0.1, through: 3.9, by: 0.1) {
-            let c = zoomTimeline.scene(at: time)!.camera
+            let c = try #require(zoomTimeline.scene(at: time)).camera
             #expect(c.position.z > surface.z, "smooth path plunged inside surface at t=\(time): z=\(c.position.z)")
             #expect(abs(c.position.x) < 1e-9 && abs(c.position.y) < 1e-9)
         }
@@ -237,20 +240,24 @@ struct TimelineTests {
             s.camera = OrbitCamera(target: [x, 0, 0], distance: 5, yaw: 0, pitch: 0)
             panTimeline.addKey(s, at: time)
         }
-        let beforeSpeed = (panTimeline.scene(at: 1.0)!.camera.target.x - panTimeline.scene(at: 0.999)!.camera.target.x) / 0.001
-        let afterSpeed = (panTimeline.scene(at: 1.001)!.camera.target.x - panTimeline.scene(at: 1.0)!.camera.target.x) / 0.001
+        let atMid = try #require(panTimeline.scene(at: 1.0)).camera.target.x
+        let beforeMid = try #require(panTimeline.scene(at: 0.999)).camera.target.x
+        let afterMid = try #require(panTimeline.scene(at: 1.001)).camera.target.x
+        let beforeSpeed = (atMid - beforeMid) / 0.001
+        let afterSpeed = (afterMid - atMid) / 0.001
         #expect(abs(beforeSpeed - afterSpeed) < 0.05)
     }
 
     /// Yaw from 170° to −170° and on: the curve goes the short way through 180°, never back round.
-    @Test func smoothYawGoesTheShortWayRound() {
+    @Test func smoothYawGoesTheShortWayRound() throws {
         var timeline = Timeline(cameraPath: .smooth)
         for (i, yaw) in [150.0, 170, -170, -150].enumerated() {
             var scene = SceneModel()
             scene.camera.yaw = yaw
             timeline.addKey(scene, at: Double(i))
         }
-        #expect(abs(abs(timeline.scene(at: 1.5)!.camera.yaw) - 180) < 1)
+        let midYaw = try #require(timeline.scene(at: 1.5)).camera.yaw
+        #expect(abs(abs(midYaw) - 180) < 1)
     }
 
     /// Keys at one time (a hand-edited file) are pushed apart, so the smooth path never divides by zero.

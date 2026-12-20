@@ -9,13 +9,13 @@ import Testing
 /// bit-identity at 0, continuity at tiny smoothness, exact C² fillet geometry, GPU rendering
 /// differences, and finite output across the full allowed range.
 struct SmoothFoldingTests {
-    @Test func missingFoldSmoothnessDefaultsToZero() throws {
+    @Test(.tags(.model)) func missingFoldSmoothnessDefaultsToZero() throws {
         let data = Data(#"{"iterations": 8, "scale": 2.0}"#.utf8)
         let decoded = try JSONDecoder().decode(Fractal.self, from: data)
         #expect(decoded.foldSmoothness == 0)
     }
 
-    @Test func clampingKeepsFoldSmoothnessInRange() {
+    @Test(.tags(.model)) func clampingKeepsFoldSmoothnessInRange() {
         var negative = Fractal()
         negative.foldSmoothness = -0.5
         #expect(negative.clamped().foldSmoothness == 0)
@@ -29,7 +29,7 @@ struct SmoothFoldingTests {
         #expect(nan.clamped().foldSmoothness == 0)
     }
 
-    @Test func blendingInterpolatesSmoothnessSmoothly() {
+    @Test(.tags(.model)) func blendingInterpolatesSmoothnessSmoothly() {
         let sharp = Fractal()
         var smooth = Fractal()
         smooth.foldSmoothness = 0.4
@@ -39,7 +39,7 @@ struct SmoothFoldingTests {
         #expect(Fractal.blend(sharp, smooth, 1).foldSmoothness == 0.4)
     }
 
-    @Test func resetFractalRestoresFoldSmoothnessToZero() {
+    @Test(.tags(.model)) func resetFractalRestoresFoldSmoothnessToZero() {
         var fractal = Fractal()
         fractal.foldSmoothness = 0.35
         fractal.boxFold = true
@@ -49,7 +49,7 @@ struct SmoothFoldingTests {
     }
 
     @MainActor
-    @Test func smoothFoldingVisiblyRoundsShapeAndStaysFinite() throws {
+    @Test(.tags(.gpu)) func smoothFoldingVisiblyRoundsShapeAndStaysFinite() throws {
         let sharp = SceneModel()
         var zeroed = sharp
         zeroed.fractal.foldSmoothness = 0.25
@@ -135,7 +135,7 @@ struct SmoothFoldingTests {
     /// (d) Verifies `DistanceEstimate.h`'s C² smooth-fold fillet directly: points with `|d| >= k`
     /// have zero fillet (`d >= k` untouched, `d <= -k` exact mirror), `d == 0` moves `k/3` along
     /// the normal, and interior points stay symmetric, tangential-preserving, and strictly contractive.
-    @Test func smoothFoldFilletMatchesFormulaAndStaysExactOutsideBand() throws {
+    @Test(.tags(.gpu)) func smoothFoldFilletMatchesFormulaAndStaysExactOutsideBand() throws {
         let gpu = try BoundingBallTests.GPU()
         let function = try #require(gpu.library.makeFunction(name: "smoothFoldCheck"))
         let pipeline = try gpu.device.makeComputePipelineState(function: function)

@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 
 /// Movie files (step 14b): each codec writes every frame at `n ÷ rate`, and a player shows
 /// the PNGs' colours (read back colour-managed, as QuickTime does).
+@Suite(.tags(.gpu))
 struct MovieTests {
     static let width = 128, height = 96, rate = 4
 
@@ -18,12 +19,15 @@ struct MovieTests {
         (255, 0, 255), (255, 255, 0), (230, 120, 40), (200, 150, 120),
     ]
 
-    static func frameImage(_ frame: Int, bits: Int) -> CGImage {
+    static func frameImage(_ frame: Int, bits: Int) throws -> CGImage {
         let bytesPerPixel = bits / 2  // 4 or 8: RGBX
-        let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: bits,
-                                bytesPerRow: width * bytesPerPixel, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-                                    | (bits == 16 ? CGBitmapInfo.byteOrder16Little.rawValue : 0))!
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try #require(CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: bits,
+            bytesPerRow: width * bytesPerPixel, space: space,
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+                | (bits == 16 ? CGBitmapInfo.byteOrder16Little.rawValue : 0)
+        ))
         func fill(_ r: Int, _ g: Int, _ b: Int, _ rect: CGRect) {
             context.setFillColor(red: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, alpha: 1)
             context.fill(rect)
@@ -36,7 +40,7 @@ struct MovieTests {
         for (i, g) in greys.enumerated() {
             fill(g, g, g, CGRect(x: i * 8, y: 64, width: 8, height: 32))
         }
-        return context.makeImage()!
+        return try #require(context.makeImage())
     }
 
     static func writeFrames(bits: Int, count: Int, in folder: URL) throws -> [URL] {
@@ -44,8 +48,8 @@ struct MovieTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return try (0..<count).map { frame in
             let url = folder.appending(path: "frame_\(frame).png")
-            let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)!
-            CGImageDestinationAddImage(destination, frameImage(frame, bits: bits), nil)
+            let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil))
+            CGImageDestinationAddImage(destination, try frameImage(frame, bits: bits), nil)
             guard CGImageDestinationFinalize(destination) else { throw CocoaError(.fileWriteUnknown) }
             return url
         }

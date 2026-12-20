@@ -6,6 +6,7 @@ import Testing
 /// The post stack: it changes only the present pass, so one accumulation can be shown with
 /// any settings, again and again. The tests start from `plain` (step 9's ACES at ×1.1, which
 /// suits the reference scene's pale colours), not from the default.
+@Suite(.tags(.gpu))
 @MainActor
 struct PostTests {
     static let renderer = Renderer()
@@ -16,13 +17,13 @@ struct PostTests {
                                                           scene: ReferenceImageTests.scene, debugView: .shaded)
 
     /// The shared accumulation through `post`, as 8-bit sRGB pixels.
-    static func present(_ post: Post, debugView: DebugView = .shaded) -> PixelImage {
+    static func present(_ post: Post, debugView: DebugView = .shaded) throws -> PixelImage {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Renderer.pixelFormat, width: width, height: height, mipmapped: false)
         descriptor.usage = [.shaderWrite]
         descriptor.storageMode = .shared
-        let output = renderer.device.makeTexture(descriptor: descriptor)!
-        let commandBuffer = renderer.commandQueue.makeCommandBuffer()!
+        let output = try #require(renderer.device.makeTexture(descriptor: descriptor))
+        let commandBuffer = try #require(renderer.commandQueue.makeCommandBuffer())
         renderer.encodePresent(from: accumulation, sampleCount: 16, into: output, on: commandBuffer,
                                debugView: debugView, post: post)
         commandBuffer.commit()
@@ -37,45 +38,45 @@ struct PostTests {
     }
 
     /// Showing other settings and coming back gives the same picture: the samples aren't touched.
-    @Test func presentingAgainLeavesTheSamplesAlone() {
-        let first = Self.present(Self.plain)
+    @Test func presentingAgainLeavesTheSamplesAlone() throws {
+        let first = try Self.present(Self.plain)
         var other = Self.plain
         other.toneMap = .reinhard
         other.exposure = 3
-        _ = Self.present(other)
-        #expect(Self.present(Self.plain).bytes == first.bytes)
+        _ = try Self.present(other)
+        #expect(try Self.present(Self.plain).bytes == first.bytes)
     }
 
-    @Test func exposureBrightensAndDarkens() {
+    @Test func exposureBrightensAndDarkens() throws {
         var post = Self.plain
-        let normal = Self.meanBrightness(Self.present(post))
+        let normal = Self.meanBrightness(try Self.present(post))
         post.exposure += 1
-        let brighter = Self.meanBrightness(Self.present(post))
+        let brighter = Self.meanBrightness(try Self.present(post))
         post.exposure -= 2
-        let darker = Self.meanBrightness(Self.present(post))
+        let darker = Self.meanBrightness(try Self.present(post))
         #expect(darker < normal && normal < brighter)
     }
 
     /// Every curve gives a plausible picture (not black, not white), different from ACES.
     @Test(arguments: Post.ToneMap.allCases)
-    func everyToneCurveGivesAPicture(_ toneMap: Post.ToneMap) {
+    func everyToneCurveGivesAPicture(_ toneMap: Post.ToneMap) throws {
         var post = Self.plain
         post.toneMap = toneMap
-        let image = Self.present(post)
+        let image = try Self.present(post)
         let brightness = Self.meanBrightness(image)
         #expect(brightness > 40 && brightness < 220, "\(toneMap): mean \(brightness)")
         if toneMap != .aces {
-            #expect(image.bytes != Self.present(Self.plain).bytes)
+            #expect(image.bytes != (try Self.present(Self.plain)).bytes)
         }
     }
 
     /// Grain comes from the pixel's position only: the same picture every time.
-    @Test func grainRepeats() {
+    @Test func grainRepeats() throws {
         var post = Self.plain
         post.grain = 0.05
-        let first = Self.present(post)
-        #expect(first.bytes != Self.present(Self.plain).bytes)
-        #expect(Self.present(post).bytes == first.bytes)
+        let first = try Self.present(post)
+        #expect(first.bytes != (try Self.present(Self.plain)).bytes)
+        #expect(try Self.present(post).bytes == first.bytes)
         let offscreen = { Self.renderer.renderOffscreen(width: 40, height: 30, samples: 2, scene: Self.grainy, debugView: .shaded) }
         #expect(PixelImage(texture: offscreen()).bytes == PixelImage(texture: offscreen()).bytes)
     }
@@ -86,10 +87,10 @@ struct PostTests {
     }()
 
     /// The vignette darkens the corners and leaves the middle alone.
-    @Test func vignetteDarkensTheCorners() {
+    @Test func vignetteDarkensTheCorners() throws {
         var post = Self.plain
         post.vignette = 1
-        let plain = Self.present(Self.plain), vignetted = Self.present(post)
+        let plain = try Self.present(Self.plain), vignetted = try Self.present(post)
         func pixel(_ image: PixelImage, _ x: Int, _ y: Int) -> Int {
             let i = (y * image.width + x) * 4
             return Int(image.bytes[i]) + Int(image.bytes[i + 1]) + Int(image.bytes[i + 2])
@@ -99,10 +100,10 @@ struct PostTests {
     }
 
     /// Chromatic aberration moves red and blue but not green, and nothing at the centre.
-    @Test func chromaticAberrationShiftsRedAndBlueOnly() {
+    @Test func chromaticAberrationShiftsRedAndBlueOnly() throws {
         var post = Self.plain
         post.chromaticAberration = 0.03
-        let plain = Self.present(Self.plain), shifted = Self.present(post)
+        let plain = try Self.present(Self.plain), shifted = try Self.present(post)
         var greenDiffers = 0, redOrBlueDiffers = 0
         for index in stride(from: 0, to: plain.bytes.count, by: 4) {  // B, G, R, A
             if abs(Int(plain.bytes[index + 1]) - Int(shifted.bytes[index + 1])) > 1 { greenDiffers += 1 }
@@ -116,16 +117,16 @@ struct PostTests {
 
     /// Lift raises the shadows, gamma above 1 brightens the midtones, gain scales; a gain on
     /// one channel changes only that channel.
-    @Test func gradeMovesTheRightThings() {
-        let plain = Self.meanBrightness(Self.present(Self.plain))
+    @Test func gradeMovesTheRightThings() throws {
+        let plain = Self.meanBrightness(try Self.present(Self.plain))
         for change in [{ (g: inout Grade) in g.all.lift = 0.1 }, { $0.all.gamma = 1.5 }, { $0.all.gain = 1.2 }] {
             var post = Self.plain
             change(&post.grade)
-            #expect(Self.meanBrightness(Self.present(post)) > plain + 2)
+            #expect(Self.meanBrightness(try Self.present(post)) > plain + 2)
         }
         var post = Self.plain
         post.grade.blue.gain = 0.8
-        let before = Self.present(Self.plain), after = Self.present(post)
+        let before = try Self.present(Self.plain), after = try Self.present(post)
         var changed: [Int] = [0, 0, 0, 0], darker: [Int] = [0, 0, 0, 0]
         for index in before.bytes.indices where before.bytes[index] != after.bytes[index] {
             changed[index % 4] += 1
@@ -145,13 +146,13 @@ struct PostTests {
     }
 
     /// The shared accumulation as the window gets it: 16-bit float, linear, values past 1 allowed.
-    static func presentForWindow(_ post: Post, headroom: Float) -> [Float] {
+    static func presentForWindow(_ post: Post, headroom: Float) throws -> [Float] {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Renderer.windowPixelFormat, width: width, height: height, mipmapped: false)
         descriptor.usage = [.shaderWrite]
         descriptor.storageMode = .shared
-        let output = renderer.device.makeTexture(descriptor: descriptor)!
-        let commandBuffer = renderer.commandQueue.makeCommandBuffer()!
+        let output = try #require(renderer.device.makeTexture(descriptor: descriptor))
+        let commandBuffer = try #require(renderer.commandQueue.makeCommandBuffer())
         renderer.encodePresent(from: accumulation, sampleCount: 16, into: output, on: commandBuffer,
                                debugView: .shaded, post: post, headroom: headroom)
         commandBuffer.commit()
@@ -167,13 +168,13 @@ struct PostTests {
     @Test func hdrStretchesOnlyTheHighlights() throws {
         var post = Self.plain
         post.exposure = 1.5  // so the small test image has highlights
-        let ordinary = Self.presentForWindow(post, headroom: 1)
-        let hdr = Self.presentForWindow(post, headroom: 4)
+        let ordinary = try Self.presentForWindow(post, headroom: 1)
+        let hdr = try Self.presentForWindow(post, headroom: 4)
         #expect(ordinary.allSatisfy { $0 <= 1 })
         let hdrBrightest = try #require(hdr.max())
         #expect(hdrBrightest > 1.5 && hdrBrightest <= 4.01)
         for pixel in stride(from: 0, to: ordinary.count, by: 4) {
-            let brightest = ordinary[pixel..<pixel + 3].max()!
+            let brightest = try #require(ordinary[pixel..<pixel + 3].max())
             if brightest <= 0.5 {
                 #expect(hdr[pixel..<pixel + 3] == ordinary[pixel..<pixel + 3])
                 if hdr[pixel..<pixel + 3] != ordinary[pixel..<pixel + 3] { return }  // one failure is enough
@@ -182,7 +183,7 @@ struct PostTests {
     }
 
     /// Debug colours are shown exactly as they are.
-    @Test func debugViewsIgnorePost() {
+    @Test func debugViewsIgnorePost() throws {
         var post = Self.plain
         post.exposure = 4
         post.toneMap = .reinhard
@@ -190,6 +191,6 @@ struct PostTests {
         post.grain = 0.1
         post.chromaticAberration = 0.03
         post.grade.all.gain = 2
-        #expect(Self.present(post, debugView: .normals).bytes == Self.present(Self.plain, debugView: .normals).bytes)
+        #expect(try Self.present(post, debugView: .normals).bytes == Self.present(Self.plain, debugView: .normals).bytes)
     }
 }

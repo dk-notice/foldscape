@@ -12,7 +12,7 @@ struct MixerTests {
 
     // MARK: The ends
 
-    @Test func emptyOrAtALeavesTheSceneAlone() throws {
+    @Test(.tags(.model)) func emptyOrAtALeavesTheSceneAlone() throws {
         let scene = SceneModelTests.edited
         #expect(Mixer().applied(to: scene) == scene)
         #expect(Self.mixer(towards: try SceneModel.megastructureFixture(), 0).applied(to: scene) == scene)
@@ -20,7 +20,7 @@ struct MixerTests {
     }
 
     /// At 1 the shape and look are exactly B's; the view and its post stay A's.
-    @Test func atBTheShapeAndLookAreB() throws {
+    @Test(.tags(.model)) func atBTheShapeAndLookAreB() throws {
         let a = SceneModelTests.edited, b = try SceneModel.megastructureFixture()
         let mixed = Self.mixer(towards: b, 1).applied(to: a)
         #expect(mixed.fractal == b.fractal && mixed.material == b.material && mixed.lighting == b.lighting)
@@ -29,14 +29,14 @@ struct MixerTests {
 
     // MARK: Rules
 
-    @Test func anglesGoTheShortWayRound() {
+    @Test(.tags(.model)) func anglesGoTheShortWayRound() {
         #expect(abs(Blend.angle(170, -170, 0.5)) == 180)
         #expect(Blend.angle(10, 30, 0.5) == 20)
         #expect(abs(Blend.angle(-170, 170, 0.25) - -175) < 1e-12)
         #expect(abs(Blend.angle(170, -170, 0.75) - -175) < 1e-12)
     }
 
-    @Test func planeNormalsStayUnitLength() {
+    @Test(.tags(.model)) func planeNormalsStayUnitLength() {
         let n = Blend.direction([1, 0, 0], [0, 1, 0], 0.5)
         #expect(abs(simd_length(n) - 1) < 1e-12)
         #expect(abs(n.x - n.y) < 1e-12)
@@ -46,7 +46,7 @@ struct MixerTests {
 
     /// Six planes towards three: every step has six, and each extra plane converges to its
     /// nearest plane in the shorter list (not blindly the last one).
-    @Test func fewerPlanesRepeatTheirLast() {
+    @Test(.tags(.model)) func fewerPlanesRepeatTheirLast() {
         let a = Fractal.reference
         var b = Fractal.reference
         b.planes = Array(FoldPlane.mengerStyle.prefix(3))
@@ -61,7 +61,7 @@ struct MixerTests {
 
     /// Reordered planes match by nearest normal (not list index) and blend their offsets together,
     /// staying symmetric under Swap A and B (`blend(a, b, t) == blend(b, a, 1 − t)`).
-    @Test func planesMatchByNearestNormalAndBlendOffsets() {
+    @Test(.tags(.model)) func planesMatchByNearestNormalAndBlendOffsets() {
         var a = Fractal.reference, b = Fractal.reference
         a.planes = [
             FoldPlane(normal: [1, 0, 0], offset: 0.2),
@@ -100,7 +100,7 @@ struct MixerTests {
     /// When both ends place their scaling centre inside their own folded wedge (e.g. Default
     /// Icosahedral → Sierpinski Octahedron), the blended centre stays inside the blended wedge,
     /// remains continuous near both ends, and stays symmetric under Swap A and B.
-    @Test func blendedCentreStaysInsideWedgeAndSwapsCleanly() throws {
+    @Test(.tags(.model)) func blendedCentreStaysInsideWedgeAndSwapsCleanly() throws {
         let a = Fractal(), b = try SceneModel.builtInPreset("Sierpinski Octahedron").fractal
         for amount in [0.001, 0.25, 0.5, 0.75, 0.999] {
             let mid = Fractal.blend(a, b, amount)
@@ -118,7 +118,7 @@ struct MixerTests {
     /// Morphing between built-in symmetries (default Icosahedral towards Octahedral presets,
     /// offset specimens, and Tetrahedral symmetry) stays solid at 50 % instead of vanishing into empty sky.
     @MainActor
-    @Test func morphBetweenSymmetriesStaysSolidAtHalf() throws {
+    @Test(.tags(.gpu)) func morphBetweenSymmetriesStaysSolidAtHalf() throws {
         let base = SceneModel()
         var tetrahedral = base
         tetrahedral.fractal = tetrahedral.fractal.withSymmetry(.tetrahedral, centreAt: .vertex)
@@ -144,7 +144,7 @@ struct MixerTests {
         }
     }
 
-    @Test func switchesFollowTheRules() {
+    @Test(.tags(.model)) func switchesFollowTheRules() {
         var a = Fractal.reference, b = Fractal.reference
         a.iterations = 11; b.iterations = 4
         a.foldPasses = 1; b.foldPasses = 3
@@ -160,7 +160,7 @@ struct MixerTests {
 
     /// Step 47a. The box fold is on as soon as either end has it, at that end's limit; the sphere
     /// fold grows from radii 0 at the end without it, which turns nothing inside out.
-    @Test func boxAndSphereFoldsFollowTheRules() {
+    @Test(.tags(.model)) func boxAndSphereFoldsFollowTheRules() {
         let a = Fractal.reference
         var b = Fractal.reference
         b.boxFold = true; b.boxFoldLimit = 1.5
@@ -173,13 +173,13 @@ struct MixerTests {
         var c = Fractal.reference
         c.boxFoldLimit = 2; c.sphereOuterRadius = 3
         let half = Fractal.blend(a, c, 0.5)
-        #expect(!half.boxFold && !half.sphereFold && half.boxFoldLimit == 1.5 && half.sphereOuterRadius == 2)
+        #expect(half.boxFold == false && half.sphereFold == false && half.boxFoldLimit == 1.5 && half.sphereOuterRadius == 2)
     }
 
     // MARK: Shape morph (step 12b)
 
     /// Different kinds morph from A's shape towards B's; the morph turns on the extended shader.
-    @Test func differentKindsMorph() {
+    @Test(.tags(.model)) func differentKindsMorph() {
         var b = Fractal.reference
         b.shape = BaseShape(kind: .ring, size: 1.2, thickness: 0.1)
         let mix = Fractal.blend(Fractal.reference, b, 0.3)
@@ -189,7 +189,7 @@ struct MixerTests {
     }
 
     /// A cut on one end only grows from nothing along its own axis: no morph needed.
-    @Test func cutOnOneEndGrows() {
+    @Test(.tags(.model)) func cutOnOneEndGrows() {
         var a = Fractal.reference, b = Fractal.reference
         a.shape.cutAxis = .y
         b.shape.cutRadius = 0.8; b.shape.cutAxis = .x
@@ -199,7 +199,7 @@ struct MixerTests {
         #expect(BaseShape.blend(a.shape, b.shape, 0) == a.shape)
     }
 
-    @Test func differentCutAxesMorph() {
+    @Test(.tags(.model)) func differentCutAxesMorph() {
         var a = Fractal.reference, b = Fractal.reference
         a.shape.cutRadius = 0.5; a.shape.cutAxis = .y
         b.shape.cutRadius = 0.5; b.shape.cutAxis = .z
@@ -208,7 +208,7 @@ struct MixerTests {
 
     /// An end that already morphs (Keep Mix mid-morph) towards a shape it contains: still smooth.
     /// Box 60 % / ring 40 %, half-way to a bigger ring: box 30 %, the rings merged into 70 %.
-    @Test func keptMorphBlendsSmoothly() throws {
+    @Test(.tags(.model)) func keptMorphBlendsSmoothly() throws {
         var a = Fractal.reference, b = Fractal.reference
         let ring = BaseShape(kind: .ring, size: 1, thickness: 0.2)
         a.shapeMorph = ShapeMorph(shape: ring, amount: 0.4)
@@ -226,7 +226,7 @@ struct MixerTests {
     /// Three different kinds don't fit the shader's two slots: the two heaviest are kept, so the
     /// kept morph carries on unchanged as Mix leaves 0. Box 60 % / ring 40 % towards a slab:
     /// at 0.01 the slab (1 %) is dropped; at 0.3 the ring (28 %) is, box 42 % and slab 30 % kept.
-    @Test func threeKindsKeepTheHeaviestTwo() throws {
+    @Test(.tags(.model)) func threeKindsKeepTheHeaviestTwo() throws {
         var a = Fractal.reference, b = Fractal.reference
         let ring = BaseShape(kind: .ring)
         a.shapeMorph = ShapeMorph(shape: ring, amount: 0.4)
@@ -241,7 +241,7 @@ struct MixerTests {
 
     /// Swap at exactly 50 % (a 12a known limit): ½ A + ½ B either way round, the same picture.
     @MainActor
-    @Test func swapAtHalfKeepsThePicture() throws {
+    @Test(.tags(.gpu)) func swapAtHalfKeepsThePicture() throws {
         var a = try SceneModel.megastructureFixture()
         a.fractal.iterations = 2
         var b = a
@@ -257,7 +257,7 @@ struct MixerTests {
 
     /// Blends between the default scene and every preset stay inside what `clamped()` allows, so
     /// the renderer and the bounding ball are as safe as for any edited scene.
-    @Test func blendsStayInRange() throws {
+    @Test(.tags(.model)) func blendsStayInRange() throws {
         let a = SceneModel()
         for preset in PresetLibrary.standard.builtInPresets() {
             for amount in stride(from: 0.1, to: 1, by: 0.2) {
@@ -276,7 +276,7 @@ struct MixerTests {
 
     // MARK: Files
 
-    @Test func fileKeepsTheMixer() throws {
+    @Test(.tags(.model)) func fileKeepsTheMixer() throws {
         let mixer = Self.mixer(towards: try SceneModel.builtInPreset("Brain Coral"), 0.4)
         let data = try SceneFile.data(for: SceneModelTests.edited, mixer: mixer)
         #expect(try SceneFile.contents(from: data) == SceneFile.Contents(scene: SceneModelTests.edited, mixer: mixer))
@@ -284,14 +284,14 @@ struct MixerTests {
 
     /// Single scenes (presets, rendered images, files without a mix) write no mixer: they read
     /// exactly as before, in this Foldscape and older ones.
-    @Test func emptyMixerIsNotWritten() throws {
+    @Test(.tags(.model)) func emptyMixerIsNotWritten() throws {
         let json = String(decoding: try SceneFile.data(for: SceneModel()), as: UTF8.self)
         #expect(json.contains("mixer") == false)
         let old = #"{ "format": "foldscape-scene", "version": 1, "scene": { } }"#
         #expect(try SceneFile.contents(from: Data(old.utf8)).mixer == Mixer())
     }
 
-    @Test func badMixerIsClampedOnLoad() throws {
+    @Test(.tags(.model)) func badMixerIsClampedOnLoad() throws {
         let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { },"# +
             #" "mixer": { "amount": 7, "b": { "name": "X", "fractal": { "scale": 9 } } } }"#
         let mixer = try SceneFile.contents(from: Data(json.utf8)).mixer
@@ -300,7 +300,7 @@ struct MixerTests {
         #expect(mixer.b?.material == Material.forOlderFiles && mixer.b?.lighting == Lighting.forOlderFiles)
     }
 
-    @Test func damagedMixerKeepsTheScene() throws {
+    @Test(.tags(.model)) func damagedMixerKeepsTheScene() throws {
         let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "scale": 2.5 } },"# +
             #" "mixer": { "amount": "half" } }"#
         let contents = try SceneFile.contents(from: Data(json.utf8))
@@ -308,7 +308,7 @@ struct MixerTests {
     }
 
     /// Neither end folds twice: the hidden shifts survive a blend (and so Keep Mix).
-    @Test func unusedShiftBetweenFoldsIsKept() {
+    @Test(.tags(.model)) func unusedShiftBetweenFoldsIsKept() {
         var a = Fractal.reference
         a.shiftBetweenFolds = [1, 0, 0]
         #expect(Fractal.blend(a, Fractal.reference, 0.25).shiftBetweenFolds == [0.75, 0, 0])
@@ -318,11 +318,12 @@ struct MixerTests {
 
     /// The plane-count trick: repeating the last plane draws the same shape (`Fractal.blend`).
     @MainActor
-    @Test func repeatedLastPlaneDrawsTheSamePicture() throws {
+    @Test(.tags(.gpu)) func repeatedLastPlaneDrawsTheSamePicture() throws {
         var scene = try SceneModel.builtInPreset("Brain Coral")
         let before = Self.render(scene)
         let planes = scene.fractal.planes
-        scene.fractal.planes = planes + Array(repeating: planes.last!, count: 6 - planes.count)
+        let lastPlane = try #require(planes.last)
+        scene.fractal.planes = planes + Array(repeating: lastPlane, count: 6 - planes.count)
         let comparison = ImageComparison(Self.render(scene), before)
         #expect(comparison.isWithinTolerance, "mean \(comparison.meanDifference), share \(comparison.noticeableShare)")
     }
@@ -330,7 +331,7 @@ struct MixerTests {
     /// The Fold twice trick: folding twice with no shift draws the same shape for a symmetry's
     /// planes (here the octahedral group's, sorted in one pass), though through the extended pipeline.
     @MainActor
-    @Test func foldingTwiceWithoutShiftDrawsTheSamePicture() throws {
+    @Test(.tags(.gpu)) func foldingTwiceWithoutShiftDrawsTheSamePicture() throws {
         var scene = try SceneModel.builtInPreset("Sierpinski Octahedron")
         let before = Self.render(scene)
         scene.fractal.foldsTwice = true

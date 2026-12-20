@@ -19,13 +19,14 @@ struct StudioVaryView: View {
     /// stay `nil` and render as empty, non-clickable tiles.
     @State private var resolvedVariants: [SceneModel?]?
     @State private var resolvedKey: VariationsKey?
-    /// Snapshot of `state.scene` captured when an Inspector slider drag starts, keeping all nine
-    /// tiles steady across Shape, Surface, and Light scopes until the drag finishes.
-    @State private var frozenDragBase: SceneModel?
+    /// Snapshot of End A and any active Mixer blend captured when an Inspector slider drag starts,
+    /// keeping all nine tiles steady across Shape, Surface, and Light scopes until the drag finishes.
+    @State private var frozenDragBase: (scene: SceneModel, mixer: Mixer?)?
 
     private struct VariationsKey: Equatable {
         var scope: Mutation.Scope
         var scene: SceneModel
+        var mixer: Mixer?
         var strength: Mutation.Strength
         var seed: UInt64
         var isReady: Bool
@@ -33,7 +34,17 @@ struct StudioVaryView: View {
     }
 
     var body: some View {
-        let base = state.isEditingDrag ? (frozenDragBase ?? state.scene) : state.scene
+        let liveBase: (scene: SceneModel, mixer: Mixer?) = {
+            var baseScene = state.scene
+            baseScene.camera = state.activeViewportCamera
+            return (baseScene, state.activeViewportMixer)
+        }()
+        let activeBase = state.isEditingDrag ? (frozenDragBase ?? liveBase) : liveBase
+        let base = activeBase.scene
+        let activeMixer = activeBase.mixer
+        let display: (SceneModel) -> SceneModel = { candidate in
+            activeMixer?.applied(to: candidate) ?? candidate
+        }
         let scope = state.variationsScope
         let strength = state.mutationStrength
         let seed = state.variationsSeed
@@ -45,6 +56,7 @@ struct StudioVaryView: View {
             ? VariationsKey(
                 scope: scope,
                 scene: base,
+                mixer: activeMixer,
                 strength: strength,
                 seed: seed,
                 isReady: isReady,
@@ -73,12 +85,13 @@ struct StudioVaryView: View {
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(0..<9, id: \.self) { slot in
                     if slot == 4 {
-                        centerTile(base)
+                        centerTile(display(base))
                     } else {
                         let variantIndex = slot < 4 ? slot : slot - 1
                         if let variants, variantIndex < variants.count {
                             if let variant = variants[variantIndex] {
-                                variantTile(variant, number: variantIndex + 1)
+                                variantTile(variant, preview: display(variant), baseCamera: base.camera,
+                                            number: variantIndex + 1)
                             } else {
                                 emptyVariantTile
                             }
@@ -95,7 +108,7 @@ struct StudioVaryView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .onChange(of: state.isEditingDrag) { _, dragging in
-            frozenDragBase = dragging ? state.scene : nil
+            frozenDragBase = dragging ? liveBase : nil
         }
         .task(id: key) {
             guard let key, !key.isEditingDrag, resolvedKey != key else { return }
@@ -106,7 +119,11 @@ struct StudioVaryView: View {
                 guard !Task.isCancelled else { return }
             }
             guard let resolveVariations = state.resolveVariations else { return }
-            let resolved = await resolveVariations(key.scope, key.scene, key.strength, key.seed, 8)
+            let shownTransform: (@Sendable (SceneModel) -> SceneModel)? = key.mixer.map { active in
+                { @Sendable candidate in active.applied(to: candidate) }
+            }
+            let resolved = await resolveVariations(key.scope, key.scene, key.strength, key.seed, 8,
+                                                   state.viewportAspect, shownTransform)
             guard !Task.isCancelled, let resolved else { return }
             resolvedVariants = resolved
             resolvedKey = key
@@ -237,8 +254,10 @@ struct StudioVaryView: View {
             .help("Your current scene. Click any surrounding tile to steer toward it.")
     }
 
-    private func variantTile(_ variant: SceneModel, number: Int) -> some View {
-        VaryTile(state: state, variant: variant, number: number, tileSize: tileSize)
+    private func variantTile(_ variant: SceneModel, preview: SceneModel, baseCamera: OrbitCamera,
+                             number: Int) -> some View {
+        VaryTile(state: state, variant: variant, preview: preview, baseCamera: baseCamera,
+                 number: number, tileSize: tileSize)
     }
 }
 
@@ -247,6 +266,8 @@ struct StudioVaryView: View {
 private struct VaryTile: View {
     let state: AppState
     let variant: SceneModel
+    let preview: SceneModel
+    let baseCamera: OrbitCamera
     let number: Int
     let tileSize: SIMD2<Int>
 
@@ -255,11 +276,11 @@ private struct VaryTile: View {
     var body: some View {
         Button {
             FileMenu.afterEditing {
-                state.applyVariation(variant, scope: state.variationsScope)
+                state.applyVariation(variant, scope: state.variationsScope, baseCamera: baseCamera)
                 state.rerollVariations()
             }
         } label: {
-            SceneThumbnail(state: state, scene: variant, size: tileSize)
+            SceneThumbnail(state: state, scene: preview, size: tileSize)
                 .clipShape(.rect(cornerRadius: 6))
                 .overlay(
                     RoundedRectangle(cornerRadius: 6)
@@ -270,7 +291,7 @@ private struct VaryTile: View {
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 3) {
                 Button("Pin", systemImage: "pin") {
-                    state.pinSnapshot(variant)
+                    state.pinSnapshot(preview)
                 }
                 .labelStyle(.iconOnly)
                 .font(.system(size: 9, weight: .semibold))
@@ -283,7 +304,7 @@ private struct VaryTile: View {
 
                 Button("B") {
                     FileMenu.afterEditing {
-                        state.fillMixerB(named: "\(state.variationsScope.name) Variant \(number)", from: variant,
+                        state.fillMixerB(named: "\(state.variationsScope.name) Variant \(number)", from: preview,
                                          actionName: "Put Variation in B")
                         state.showsMixer = true
                     }
@@ -306,16 +327,16 @@ private struct VaryTile: View {
         .contextMenu {
             Button("Apply Variation") {
                 FileMenu.afterEditing {
-                    state.applyVariation(variant, scope: state.variationsScope)
+                    state.applyVariation(variant, scope: state.variationsScope, baseCamera: baseCamera)
                     state.rerollVariations()
                 }
             }
             Button("Pin Snapshot") {
-                state.pinSnapshot(variant)
+                state.pinSnapshot(preview)
             }
             Button("Put in Mixer B") {
                 FileMenu.afterEditing {
-                    state.fillMixerB(named: "\(state.variationsScope.name) Variant \(number)", from: variant,
+                    state.fillMixerB(named: "\(state.variationsScope.name) Variant \(number)", from: preview,
                                      actionName: "Put Variation in B")
                     state.showsMixer = true
                 }

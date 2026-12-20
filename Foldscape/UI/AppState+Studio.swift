@@ -82,7 +82,8 @@ extension AppState {
         }
         guard edited != scene else { return }
         let movesCamera = edited.camera != scene.camera
-        let next = document.editing(edited, at: currentTime)
+        let next = document.editing(edited, at: currentTime, autoKey: autoKey)
+        syncUnkeyedPreview(for: edited)
         let existingCameraKeyID: UUID? = {
             guard movesCamera else { return nil }
             let oldKeys = document.timeline.track(.camera).keys
@@ -94,10 +95,13 @@ extension AppState {
         }()
         let needsCameraUndo = movesCamera
             && (document.timeline.track(.camera).keys.isEmpty || existingCameraKeyID != nil)
+        let documentChanged = next.keepingCameras(of: document) != document
         if movesCamera { movingCamera = nil }
-        clearUnkeyedPreview()
+        guard documentChanged || needsCameraUndo else { return }
         inUndoGroup {
-            applyDocument(next, actionName: actionName)
+            if documentChanged {
+                applyDocument(next, actionName: actionName)
+            }
             if needsCameraUndo {
                 setMutatedCamera(edited.camera, cameraKeyID: existingCameraKeyID, actionName: actionName)
             }
@@ -185,7 +189,7 @@ extension AppState {
         movingPlacement = nil
         clearUnkeyedPreview()
         let clamped = snapshot.scene.clamped()
-        var next = document.editing(clamped, at: currentTime)
+        var next = document.editing(clamped, at: currentTime, autoKey: true)
         next.mixer.amount = 0
         inUndoGroup {
             applyDocument(next, actionName: "Load Snapshot")
@@ -204,7 +208,7 @@ extension AppState {
         clearUnkeyedPreview()
         let sceneA = a.scene.clamped()
         let sceneB = b.scene.clamped()
-        var next = document.editing(sceneA, at: currentTime)
+        var next = document.editing(sceneA, at: currentTime, autoKey: true)
         next.mixer.b = Mixer.Channel(name: b.name, from: sceneB)
         next.mixer.amount = 0.5
         showsMixer = true

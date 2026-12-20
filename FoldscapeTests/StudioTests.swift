@@ -334,4 +334,47 @@ struct StudioTests {
         undo.undo()
         #expect(StudioBrowser.presetMatches(preset, scene: state.scene))
     }
+
+    @Test func mutateAndVaryHonorAutoKeyOffBetweenKeys() {
+        let state = AppState.forTests()
+        let undo = UndoManager.groupedByHand()
+        state.undoManager = undo
+
+        // Two keys on Shape and Surface at 0 s and 4 s; move cursor between keys at 2 s.
+        state.addKey()
+        state.currentTime = 4
+        var second = state.scene
+        second.fractal.scale = 2.4
+        second.material.roughness = 0.35
+        state.set(\.fractal, to: second.fractal, actionName: "Key 2 Shape")
+        state.set(\.material, to: second.material, actionName: "Key 2 Surface")
+        state.addKey()
+        state.currentTime = 2
+        undo.removeAllActions()
+
+        state.autoKey = false
+        let keysBefore = state.timeline.track(.shape).keys.count
+        let surfaceKeysBefore = state.timeline.track(.surface).keys.count
+
+        // Scoped Mutate between keys with Auto-Key OFF must preview without inserting a key or empty undo step.
+        state.mutate(.shape, strength: .wild, seed: 42)
+        #expect(state.timeline.track(.shape).keys.count == keysBefore)
+        #expect(state.unkeyedPreview[.shape] != nil)
+        #expect(!undo.canUndo)
+
+        // Picking a Variation between keys with Auto-Key OFF likewise previews without inserting a key.
+        var varied = state.scene
+        varied.material.roughness = 0.85
+        state.applyVariation(varied, scope: .surface)
+        #expect(state.timeline.track(.surface).keys.count == surfaceKeysBefore)
+        #expect(state.unkeyedPreview[.surface] != nil)
+        #expect(state.scene.material.roughness == 0.85)
+        #expect(!undo.canUndo)
+
+        // With Auto-Key ON, Mutate between keys inserts a keyframe as before.
+        state.autoKey = true
+        undo.asOneEvent { state.mutate(.shape, strength: .wild, seed: 99) }
+        #expect(state.timeline.track(.shape).keys.count == keysBefore + 1)
+        #expect(undo.canUndo)
+    }
 }

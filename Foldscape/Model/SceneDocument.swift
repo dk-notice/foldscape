@@ -72,7 +72,7 @@ nonisolated struct SceneDocument: Equatable {
     /// elsewhere gets a new key there when `autoKey` is on (or is left untouched when `autoKey` is
     /// off), and a track with no keys changes the live scene. Orbiting between keys adds a Camera
     /// key and nothing else when `autoKey` is on.
-    func editing(_ edited: SceneModel, at time: Double, autoKey: Bool = true) -> SceneDocument {
+    func editing(_ edited: SceneModel, at time: Double, autoKey: Bool) -> SceneDocument {
         var next = self
         let current = scene(at: time)
         let snapped = timeline.moment(at: time)?.time ?? time

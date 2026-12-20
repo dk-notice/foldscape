@@ -33,7 +33,7 @@ struct SceneDocumentTests {
 
     @Test func withoutKeysAnEditIsTheLiveScene() {
         let edited = Self.scaled(Self.a, 3)
-        let document = SceneDocument().editing(edited, at: 5)
+        let document = SceneDocument().editing(edited, at: 5, autoKey: true)
         #expect(document.liveScene == edited)
         #expect(document.timeline.isEmpty)
         #expect(document.scene(at: 5) == edited)
@@ -42,7 +42,7 @@ struct SceneDocumentTests {
     @Test func onAKeyAnEditChangesThatKeyOnly() {
         let before = Self.twoKeys()
         let edited = Self.scaled(Self.b, 2.4)
-        let document = before.editing(edited, at: 3)
+        let document = before.editing(edited, at: 3, autoKey: true)
         #expect(document.timeline.moments.count == 2)
         #expect(document.scene(at: 3) == edited)
         #expect(document.scene(at: 1) == before.scene(at: 1) && document.timeline.moments[0] == before.timeline.moments[0])
@@ -55,7 +55,7 @@ struct SceneDocumentTests {
         // The edit starts from the blend there.
         #expect(before.scene(at: 2) == SceneModel.blend(Self.a, Self.b, 0.5))
         let edited = Self.scaled(before.scene(at: 2), 2.2)
-        let document = before.editing(edited, at: 2)
+        let document = before.editing(edited, at: 2, autoKey: true)
         #expect(document.timeline.moments.map(\.time) == [1, 2, 3])
         #expect(document.scene(at: 2) == edited)
         #expect(document.keyIndex(at: 2) == 1)
@@ -72,7 +72,7 @@ struct SceneDocumentTests {
         #expect(before.scene(at: 0.995) == before.scene(at: 1))
         var edited = before.scene(at: 0.995)
         edited.material.roughness = 0.25
-        let document = before.editing(edited, at: 0.995)
+        let document = before.editing(edited, at: 0.995, autoKey: true)
         var expected = Self.b.material
         expected.roughness = 0.25
         #expect(document.scene(at: 1).material == expected)
@@ -85,7 +85,7 @@ struct SceneDocumentTests {
     @Test func anEditJustOffAKeyIsShownAtTheCursor() {
         let before = Self.twoKeys()
         let edited = Self.scaled(before.scene(at: 1.015), 2.2)
-        let document = before.editing(edited, at: 1.015)
+        let document = before.editing(edited, at: 1.015, autoKey: true)
         #expect(document.timeline.moments.map(\.time) == [1, 1 + Timeline.minimumGap, 3])
         #expect(document.keyIndex(at: 1.015) == 1)
         #expect(document.scene(at: 1.015).fractal == edited.fractal)
@@ -117,7 +117,7 @@ struct SceneDocumentTests {
         #expect(before.scene(at: 2).camera.distance == 9)
         var edited = before.scene(at: 2)
         edited.camera.fieldOfView = 30
-        let document = before.editing(edited, at: 2)
+        let document = before.editing(edited, at: 2, autoKey: true)
         let key = try #require(document.timeline.track(.camera).keys.last)
         #expect(key.time == 2.005 && key.scene.camera.distance == 9 && key.scene.camera.fieldOfView == 30)
     }
@@ -136,7 +136,7 @@ struct SceneDocumentTests {
     }
 
     @Test func betweenKeysAnEditKeysOnlyTheTracksItChanges() {
-        let document = Self.twoKeys().editing(Self.scaled(Self.twoKeys().scene(at: 2), 2.2), at: 2)
+        let document = Self.twoKeys().editing(Self.scaled(Self.twoKeys().scene(at: 2), 2.2), at: 2, autoKey: true)
         #expect(Self.keyTimes(document, .shape) == [1, 2, 3])
         for name in Track.Name.allCases where name != .shape {
             #expect(Self.keyTimes(document, name) == [1, 3], "\(name)")
@@ -148,7 +148,7 @@ struct SceneDocumentTests {
         let before = Self.twoKeys()
         var turned = before.scene(at: 2)
         turned.camera = Self.camera(distance: 9)
-        let document = before.editing(turned, at: 2)
+        let document = before.editing(turned, at: 2, autoKey: true)
         #expect(Self.keyTimes(document, .camera) == [1, 2, 3])
         #expect(Self.keyTimes(document, .shape) == [1, 3] && Self.keyTimes(document, .post) == [1, 3])
         #expect(before.addsKey(document))
@@ -162,7 +162,7 @@ struct SceneDocumentTests {
         before.timeline.addKey(Self.b, at: 3, in: [.camera])
         var edited = before.scene(at: 2)
         edited.material = Self.b.material
-        let document = before.editing(edited, at: 2)
+        let document = before.editing(edited, at: 2, autoKey: true)
         #expect(document.timeline.track(.surface).keys.isEmpty)
         #expect(document.liveScene.material == Self.b.material)
         #expect(document.timeline == before.timeline && !before.addsKey(document))
@@ -177,7 +177,7 @@ struct SceneDocumentTests {
         func edit(at time: Double, _ change: (inout SceneModel) -> Void) {
             var scene = document.scene(at: time)
             change(&scene)
-            document = document.editing(scene, at: time)
+            document = document.editing(scene, at: time, autoKey: true)
         }
         edit(at: 4) { $0.camera = Self.camera(distance: 12) }
         edit(at: 2) { $0.material = Self.b.material }
@@ -202,13 +202,13 @@ struct SceneDocumentTests {
             document.timeline.track(name).keys.first { $0.time == time }?.easing
         }
         // Between keys: the track's key before it.
-        let between = before.editing(Self.scaled(before.scene(at: 2), 2.2), at: 2)
+        let between = before.editing(Self.scaled(before.scene(at: 2), 2.2), at: 2, autoKey: true)
         #expect(easing(between, .shape, at: 2) == .ease)
         // Before the first key: the default.
-        let first = before.editing(Self.scaled(before.scene(at: 0.5), 2.2), at: 0.5)
+        let first = before.editing(Self.scaled(before.scene(at: 0.5), 2.2), at: 0.5, autoKey: true)
         #expect(easing(first, .shape, at: 0.5) == .steady)
         // On a moment another track already keys: that moment's easing, so its mark stays.
-        let onMoment = before.editing(Self.scaled(before.scene(at: 3), 2.2), at: 3)
+        let onMoment = before.editing(Self.scaled(before.scene(at: 3), 2.2), at: 3, autoKey: true)
         #expect(easing(onMoment, .shape, at: 3) == .hold)
     }
 
@@ -272,7 +272,7 @@ struct SceneDocumentTests {
         var moved = Self.twoKeys()
         var scene = moved.scene(at: 1)
         scene.camera = Self.camera(distance: 9)
-        moved = moved.editing(scene, at: 1)
+        moved = moved.editing(scene, at: 1, autoKey: true)
         #expect(moved.withoutLiveCamera != Self.twoKeys().withoutLiveCamera)
     }
 
@@ -282,7 +282,7 @@ struct SceneDocumentTests {
         current.liveScene.camera = Self.camera(distance: 8)
         var key = current.scene(at: 1)
         key.camera = Self.camera(distance: 6)
-        current = current.editing(key, at: 1)
+        current = current.editing(key, at: 1, autoKey: true)
         current.deleteKey(at: 1)  // the 3 s key goes; undo brings it back
 
         let restored = undone.keepingCameras(of: current)

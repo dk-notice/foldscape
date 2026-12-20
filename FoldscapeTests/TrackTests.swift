@@ -95,7 +95,7 @@ struct TrackTests {
         document.timeline.setEasing(.ease, ofMomentAt: 2)  // the Camera key at 2 s
         var orbited = document.scene(at: 2)
         orbited.camera.yaw += 40
-        document = document.editing(orbited, at: 2)
+        document = document.editing(orbited, at: 2, autoKey: true)
         #expect(document.timeline.track(.camera).keys.map(\.time) == [0, 2, 4])
         #expect(document.timeline.track(.surface).keys.map(\.time) == [1, 3])
         #expect(document.timeline.track(.shape).keys.isEmpty)
@@ -103,7 +103,7 @@ struct TrackTests {
 
         var recolored = document.scene(at: 2)
         recolored.material.foldAmount = 0.1
-        document = document.editing(recolored, at: 2)
+        document = document.editing(recolored, at: 2, autoKey: true)
         let surface = document.timeline.track(.surface).keys
         #expect(surface.map(\.time) == [1, 2, 3] && surface[1].easing == .ease)
         #expect(document.timeline.track(.shape).keys.isEmpty)

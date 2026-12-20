@@ -20,8 +20,11 @@ nonisolated struct SurfaceProbeResult: Equatable, Sendable {
 extension Renderer {
     /// Grid dimension for the cursor neighborhood probe (odd so `(2, 2)` is the exact cursor ray).
     private static let neighborhoodGrid = 5
-    /// Grid dimension for the forward-clearance probe covering the central view cone.
+    /// Row count for the forward-clearance probe covering the central view cone; width scales to
+    /// match the viewport's aspect (`CameraRay.h` derives horizontal aspect from texture dimensions).
     private static let aheadGrid = 7
+    /// Upper clamp on the forward-clearance grid width so extreme window aspects stay tiny.
+    private static let maxAheadWidth = 32
     /// Share of the viewport's field of view covered by the forward-clearance cone.
     private static let aheadFovScale = 0.65
 
@@ -37,9 +40,9 @@ extension Renderer {
         }
     }
 
-    /// Probes both the cursor's 5×5 neighborhood (`surface`) and a 7×7 central forward cone
-    /// (`nearestAhead`) in one command buffer, so zoom-in slows down smoothly near front edges and
-    /// catches adjacent strands across lacy fractal gaps.
+    /// Probes both the cursor's 5×5 neighborhood (`surface`) and an aspect-matched central forward
+    /// cone (`nearestAhead`, 7 rows tall) in one command buffer, so zoom-in slows down smoothly near
+    /// front edges and catches adjacent strands across lacy fractal gaps.
     func probeZoom(scene: SceneModel, imageX x: Double, y: Double, pixelSize: SIMD2<Int>,
                    completion: @escaping @MainActor (SurfaceProbeResult) -> Void) {
         runProbe(scene: scene, imageX: x, y: y, pixelSize: pixelSize, includeAhead: true, completion: completion)
@@ -79,8 +82,11 @@ extension Renderer {
             focusDistance: 0)
 
         let neighborhoodTex = makeAccumulation(width: n, height: n, storageMode: .shared)
-        let aheadN = Self.aheadGrid
-        let aheadTex = includeAhead ? makeAccumulation(width: aheadN, height: aheadN, storageMode: .shared) : nil
+        let aheadHeight = Self.aheadGrid
+        let aheadWidth = max(1, min(Self.maxAheadWidth, Int((Double(aheadHeight) * aspect).rounded())))
+        let aheadTex = includeAhead
+            ? makeAccumulation(width: aheadWidth, height: aheadHeight, storageMode: .shared)
+            : nil
         guard let commandBuffer = commandQueue.makeCommandBuffer() else {
             completion(SurfaceProbeResult())
             return
@@ -88,7 +94,8 @@ extension Renderer {
         encodeSample(into: neighborhoodTex, sampleIndex: 0, on: commandBuffer, scene: scene,
                      debugView: .focusProbe, camera: probeCamera, detailHeight: detailHeight)
         if let aheadTex {
-            var aheadCamera = CameraUniforms(camera, lens: scene.lens, aspect: aspect)
+            var aheadCamera = CameraUniforms(camera, lens: scene.lens,
+                                             aspect: Double(aheadWidth) / Double(aheadHeight))
             aheadCamera.tanHalfFieldOfView = Float(camera.tanHalfFieldOfView * Self.aheadFovScale)
             aheadCamera.lensRadius = 0
             encodeSample(into: aheadTex, sampleIndex: 0, on: commandBuffer, scene: scene,
@@ -115,10 +122,10 @@ extension Renderer {
 
             var nearestAhead: Double?
             if let aheadResult {
-                var aheadPixels = [SIMD4<Float>](repeating: .zero, count: aheadN * aheadN)
+                var aheadPixels = [SIMD4<Float>](repeating: .zero, count: aheadWidth * aheadHeight)
                 aheadResult.getBytes(&aheadPixels,
-                                     bytesPerRow: aheadN * MemoryLayout<SIMD4<Float>>.stride,
-                                     from: MTLRegionMake2D(0, 0, aheadN, aheadN), mipmapLevel: 0)
+                                     bytesPerRow: aheadWidth * MemoryLayout<SIMD4<Float>>.stride,
+                                     from: MTLRegionMake2D(0, 0, aheadWidth, aheadHeight), mipmapLevel: 0)
                 for pixel in aheadPixels {
                     let alongRay = Double(pixel.x)
                     guard alongRay > 0 && alongRay.isFinite else { continue }

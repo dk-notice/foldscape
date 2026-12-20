@@ -43,9 +43,10 @@ struct SurfaceProbeTests {
         #expect(await Self.measure(wide, x: 0.5, y: 0.5) == (await Self.measure(Self.box, x: 0.5, y: 0.5)))
     }
 
-    static func measureZoom(_ scene: SceneModel, x: Double, y: Double) async -> SurfaceProbeResult {
+    static func measureZoom(_ scene: SceneModel, x: Double, y: Double,
+                            pixelSize: SIMD2<Int> = size) async -> SurfaceProbeResult {
         await withCheckedContinuation { continuation in
-            renderer.probeZoom(scene: scene, imageX: x, y: y, pixelSize: size) {
+            renderer.probeZoom(scene: scene, imageX: x, y: y, pixelSize: pixelSize) {
                 continuation.resume(returning: $0)
             }
         }
@@ -72,6 +73,18 @@ struct SurfaceProbeTests {
         #expect(result.surface == nil)
         let clearance = try #require(result.nearestAhead)
         #expect(abs(clearance - 4.0) < 0.1, "expected ~4.0 ahead to box face z = 1, got \(clearance)")
+    }
+
+    /// On a wide viewport (3:1), the forward-clearance probe scales its width to match the
+    /// viewport's aspect so off-center horizontal obstacles inside the central 65% cone are caught
+    /// instead of clipped to a 1:1 square cone.
+    @Test func wideViewportZoomProbeCatchesOffCenterHorizontalObstacle() async throws {
+        var offCenter = Self.box
+        offCenter.placement = Placement(position: [2.4, 0, 0], size: 0.5)
+        let result = await Self.measureZoom(offCenter, x: 0.02, y: 0.02, pixelSize: SIMD2(900, 300))
+        #expect(result.surface == nil)
+        let clearance = try #require(result.nearestAhead)
+        #expect(clearance > 4.7 && clearance < 5.4, "expected off-center box near ~4.9–5.2 ahead, got \(clearance)")
     }
 
     /// At maximum pitch (89°), a ray near the top edge passes straight down along −y; the probe

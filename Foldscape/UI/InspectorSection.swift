@@ -65,8 +65,10 @@ struct InspectorSection<Content: View>: View {
                     .opacity(0.55)
                 HStack(spacing: 6) {
                     Button {
-                        pendingSwitchExpansion = nil
-                        isExpanded.toggle()
+                        FileMenu.afterEditing {
+                            pendingSwitchExpansion = nil
+                            isExpanded.toggle()
+                        }
                     } label: {
                         HStack(spacing: 5) {
                             Image(systemName: "chevron.right")

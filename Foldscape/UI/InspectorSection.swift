@@ -41,6 +41,10 @@ struct InspectorSection<Content: View>: View {
     @Environment(AppState.self) private var state
     @Environment(\.settingMarks) private var settingMarks
     @Environment(\.filtersInspector) private var filters
+    /// Tracks an explicit header switch click so sync switches expand immediately and async ones
+    /// (Ground's lowest-point probe) expand only once `enable.isOn` actually transitions, never
+    /// flashing the OFF placeholder or auto-expanding on preset loads/undo.
+    @State private var pendingSwitchExpansion: Bool? = nil
 
     /// The track its settings belong to, from its marks (`InspectorMarkTests` checks every
     /// section has one): its heading's ◀ ◆ ▶ step through that track's keys (step 40b).
@@ -113,6 +117,15 @@ struct InspectorSection<Content: View>: View {
                     .padding(.bottom, 6)
             }
         }
+        .onChange(of: enable?.isOn) { _, isOn in
+            guard let target = pendingSwitchExpansion, let isOn else { return }
+            if isOn == target {
+                pendingSwitchExpansion = nil
+                if !filters {
+                    isExpanded = target
+                }
+            }
+        }
     }
 
     private func headerSwitch(_ enable: SectionSwitch) -> some View {
@@ -123,8 +136,9 @@ struct InspectorSection<Content: View>: View {
                     .fill(enable.isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary.opacity(0.16)))
                     .overlay(
                         Capsule()
-                            .strokeBorder(changed ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary.opacity(enable.isOn ? 0 : 0.14)),
-                                          lineWidth: changed ? 1.5 : 0.75)
+                            .strokeBorder(changed && !enable.isOn ? AnyShapeStyle(.tint)
+                                          : AnyShapeStyle(.primary.opacity(enable.isOn ? 0 : 0.14)),
+                                          lineWidth: changed && !enable.isOn ? 1.5 : 0.75)
                     )
                 Circle()
                     .fill(.white.opacity(enable.isOn ? 0.95 : 0.80))
@@ -132,6 +146,14 @@ struct InspectorSection<Content: View>: View {
                     .padding(2)
             }
             .frame(width: 24, height: 14)
+            .overlay {
+                if changed && enable.isOn {
+                    // Outer contrasting ring so a selected-key highlight stays visible when ON.
+                    Capsule()
+                        .strokeBorder(.primary.opacity(0.75), lineWidth: 1.25)
+                        .padding(-2)
+                }
+            }
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
@@ -142,10 +164,8 @@ struct InspectorSection<Content: View>: View {
 
     private func toggleHeader(_ enable: SectionSwitch) {
         let next = !enable.isOn
+        pendingSwitchExpansion = next
         enable.set(next)
-        if !filters {
-            isExpanded = next
-        }
     }
 }
 

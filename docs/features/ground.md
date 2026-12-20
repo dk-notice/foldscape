@@ -185,8 +185,8 @@ denoiser's guides have it.
   possible speed-up, not measured).
 - ⌘-double-clicking the endless ground near the horizon makes a point far away the orbit center; ⌘0
   resets the camera.
-- A half-dissolved ground (Keep Mix part-way through a dissolve) shows as ticked with no
-  amount control; untick and tick Show ground to make it whole.
+- A half-dissolved ground (Keep Mix part-way through a dissolve) shows on with no
+  amount control; flip the **Ground** header switch off and on to make it whole.
 - Show ground and Touch Shape measure the picture shown: while mixing towards another shape, that is
   the mixed shape's lowest point, set into end A's ground.
 

@@ -36,8 +36,15 @@ nonisolated enum InspectorStatus {
 
     static func foldPlanes(_ fractal: Fractal) -> String? {
         guard fractal.withDefaults(.foldPlanes) != fractal else { return nil }
-        if let symmetry = Symmetry.matching(fractal) { return symmetry.name }
-        return "Custom (\(fractal.planes.count))"
+        if fractal.foldsTwice { return "Fold twice" }
+        if let symmetry = Symmetry.matching(fractal),
+           symmetry != Symmetry.matching(defaultScene.fractal) {
+            return symmetry.name
+        }
+        if Symmetry.matching(fractal) == nil {
+            return "Custom (\(fractal.planes.count))"
+        }
+        return "Modified"
     }
 
     static func boxAndSphereFolds(_ fractal: Fractal) -> String? {
@@ -73,7 +80,10 @@ nonisolated enum InspectorStatus {
 
     static func finish(_ material: Material) -> String? {
         guard material.withDefaultFinish() != material else { return nil }
-        if let preset = MaterialPreset.all.first(where: { material.matches($0) }) {
+        // Check metals before finishes so Brushed Steel matches before Brushed Metal, and skip
+        // Chalk (the default) so tweaking Glitter smoothing alone reports "Modified".
+        let nonDefaultPresets = MaterialPreset.metals + MaterialPreset.finishes.filter { $0.name != "Chalk" }
+        if let preset = nonDefaultPresets.first(where: { material.matches($0) }) {
             return preset.chipName
         }
         if material.finishPerColour { return "Per color" }
@@ -130,8 +140,9 @@ nonisolated enum InspectorStatus {
         stripped.glow = defaultScene.post.glow
         guard stripped != defaultScene.post else { return nil }
         if abs(post.exposure - defaultScene.post.exposure) > 0.01 {
-            let sign = post.exposure > 0 ? "+" : ""
-            return "\(sign)\(format(post.exposure, decimals: 1)) EV"
+            let normalized = abs(post.exposure) < 0.05 ? 0.0 : post.exposure
+            let sign = normalized > 0 ? "+" : ""
+            return "\(sign)\(format(normalized, decimals: 1)) EV"
         }
         if post.toneMap != defaultScene.post.toneMap { return post.toneMap.name }
         return "Modified"

@@ -29,7 +29,7 @@ struct InspectorStatusTests {
         #expect(InspectorStatus.glow(scene.post.glow) == nil)
     }
 
-    @Test func activeAndModifiedSectionsReportStatus() {
+    @Test func activeAndModifiedSectionsReportStatus() throws {
         var scene = SceneModel()
         scene.fractal.foldSmoothness = 0.2
         #expect(InspectorStatus.fractal(scene.fractal) == "Smooth")
@@ -43,6 +43,11 @@ struct InspectorStatusTests {
         scene.fractal.slice4D.isEnabled = true
         scene.fractal.slice4D.foldAngle = 45
         #expect(InspectorStatus.slice4D(scene.fractal.slice4D) == "45°")
+
+        // Fold twice on default Icosahedral planes reports "Fold twice", not the default symmetry.
+        var foldTwice = SceneModel().fractal
+        foldTwice.foldsTwice = true
+        #expect(InspectorStatus.foldPlanes(foldTwice) == "Fold twice")
 
         scene.fractal = scene.fractal.withSymmetry(.octahedral, centreAt: .vertex)
         #expect(InspectorStatus.foldPlanes(scene.fractal) == "Octahedral")
@@ -61,6 +66,16 @@ struct InspectorStatusTests {
 
         scene.material.gradientAmount = 0
         #expect(InspectorStatus.colour(scene.material) == "Planes")
+
+        // Glitter smoothing alone on Chalk reports "Modified" (never "Chalk"), and Brushed Steel
+        // matches before Brushed Metal.
+        var glitterOnly = SceneModel().material
+        glitterOnly.glitterSmoothing = 0.4
+        #expect(InspectorStatus.finish(glitterOnly) == "Modified")
+
+        let brushedSteel = try #require(MaterialPreset.metals.first { $0.name == "Brushed Steel" })
+        let steelMaterial = SceneModel().material.applying(brushedSteel)
+        #expect(InspectorStatus.finish(steelMaterial) == "Brushed Steel")
 
         scene.material.coat = 0.4
         #expect(InspectorStatus.finish(scene.material) == "Coated")
@@ -87,12 +102,15 @@ struct InspectorStatusTests {
         scene.lens.aperture = 0.01
         #expect(InspectorStatus.lens(scene.lens) == "1%")
 
-        // Glow alone must not mark Post as modified.
+        // Glow alone must not mark Post as modified; near-zero exposure has no stray sign.
         scene.post.glow.isShown = true
         #expect(InspectorStatus.glow(scene.post.glow) != nil)
         #expect(InspectorStatus.post(scene.post) == nil)
+        scene.post.exposure = -0.02
+        #expect(InspectorStatus.post(scene.post) == "0 EV")
         scene.post.exposure = 1.5
-        #expect(InspectorStatus.post(scene.post) == "+1.5 EV")
+        let formattedExposure = (1.5).formatted(.number.precision(.fractionLength(0...1)))
+        #expect(InspectorStatus.post(scene.post) == "+\(formattedExposure) EV")
     }
 
     @MainActor @Test func disclosureExpansionAndCameraSummaryNormalizeValues() {
@@ -107,6 +125,7 @@ struct InspectorStatusTests {
         camera.distance = 5.6
         camera.yaw = -0.1
         camera.pitch = 20.2
-        #expect(Inspector.cameraCoordinatesSummary(camera) == "5.6 · 0° / 20°")
+        let formattedDistance = (5.6).formatted(.number.precision(.significantDigits(1...3)))
+        #expect(Inspector.cameraCoordinatesSummary(camera) == "\(formattedDistance) · 0° / 20°")
     }
 }

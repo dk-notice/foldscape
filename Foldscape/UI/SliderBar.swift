@@ -9,9 +9,10 @@ import SwiftUI
 /// control, shows no sign, and needs a line of its own in a narrow panel. The arithmetic is
 /// `SliderTravel`.
 ///
-/// A press jumps to the pointer, then the drag moves the value from there: full speed near the
-/// bar, slower the further the pointer is above or below it. With Option held the press doesn't
-/// jump and the drag is ten times finer, so a value can be nudged from where it is.
+/// A click jumps to the pointer; dragging starts immediately and moves the value from there: full
+/// speed near the bar, slower the further the pointer is above or below it. With Option held the
+/// press doesn't jump and the drag is ten times finer, so a value can be nudged from where it is.
+/// Double-clicking the bar resets that parameter back to its default without jumping first.
 /// `onDrag(true)` and `onDrag(false)` bracket each press or drag (one undo step).
 ///
 /// Known limit: the bar takes no keyboard focus (the number box beside it does); VoiceOver and
@@ -43,8 +44,9 @@ struct SliderBar: View {
 
     private final class Drag {
         var isActive = false
-        /// True when a double-click reset handled the press, ignoring follow-up drag ticks until release.
-        var isDoubleClickReset = false
+        /// Set whenever a real drag moves past `minimumDistance` so a short drag never also fires a
+        /// trailing tap gesture on release.
+        var didDrag = false
         /// True while waiting one turn of the run loop for a focused `NumberField` to commit before
         /// starting `onDrag(true)`, so the typed value lands before this drag's undo step.
         var waitingForTyping = false
@@ -81,7 +83,8 @@ struct SliderBar: View {
             )
             .contentShape(.rect)
             .onHover { isHovering = $0 }
-            .gesture(dragGesture(width: width))
+            .gesture(tapGesture(width: width))
+            .simultaneousGesture(dragGesture(width: width))
         }
         .frame(height: height)
         .overlay {
@@ -119,17 +122,42 @@ struct SliderBar: View {
         }
     }
 
+    /// Disambiguates double-click reset from single-click jump before mutating `value`, so a
+    /// double-click never jumps on click 1, never restarts accumulation twice, and records at most
+    /// one undo step (zero when already at default).
+    private func tapGesture(width: CGFloat) -> some Gesture {
+        let singleTap = SpatialTapGesture(count: 1).onEnded { event in
+            if drag.didDrag {
+                drag.didDrag = false
+                return
+            }
+            guard !NSEvent.modifierFlags.contains(.option), width > 0 else { return }
+            let fraction = (event.location.x / width).clamped(to: 0...1)
+            FileMenu.afterEditing {
+                onDrag(true)
+                value = travel.value(at: fraction)
+                onDrag(false)
+            }
+        }
+        let doubleTap = TapGesture(count: 2).onEnded {
+            if drag.didDrag {
+                drag.didDrag = false
+                return
+            }
+            guard !NSEvent.modifierFlags.contains(.option), defaultValue != nil else { return }
+            FileMenu.afterEditing { resetToDefault() }
+        }
+        return doubleTap.exclusively(before: singleTap)
+    }
+
+    /// Starts as soon as the pointer moves 2 pt so drags have zero tap-disambiguation latency
+    /// while bare clicks and double-clicks resolve cleanly in `tapGesture`.
     private func dragGesture(width: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 0)
+        DragGesture(minimumDistance: 2)
             .onChanged { gesture in
-                if drag.isDoubleClickReset { return }
                 let fineKey = NSEvent.modifierFlags.contains(.option)
                 if !drag.isActive && !drag.waitingForTyping {
-                    if !fineKey, defaultValue != nil, (NSApp.currentEvent?.clickCount ?? 1) >= 2 {
-                        drag.isDoubleClickReset = true
-                        FileMenu.afterEditing { resetToDefault() }
-                        return
-                    }
+                    drag.didDrag = true
                     drag.lastX = gesture.startLocation.x
                     drag.fraction = fineKey || width <= 0
                         ? travel.fraction(of: value)
@@ -173,20 +201,19 @@ struct SliderBar: View {
                 if drag.isActive { value = travel.value(at: moved) }
             }
             .onEnded { _ in
-                if drag.isDoubleClickReset {
-                    drag.isDoubleClickReset = false
-                    return
-                }
                 if drag.waitingForTyping {
                     drag.endedWhileWaiting = true
                 } else {
                     endDrag()
                 }
+                // Clear `didDrag` on the next run-loop turn so any tap firing on release is ignored
+                // while subsequent clicks still work normally.
+                DispatchQueue.main.async { drag.didDrag = false }
             }
     }
 
     private func resetToDefault() {
-        guard let defaultValue else { return }
+        guard let defaultValue, SliderTravel.isModified(value, from: defaultValue) else { return }
         if let onReset {
             onReset()
         } else {
@@ -197,7 +224,6 @@ struct SliderBar: View {
     }
 
     private func endDrag() {
-        drag.isDoubleClickReset = false
         drag.waitingForTyping = false
         drag.endedWhileWaiting = false
         isDragging = false

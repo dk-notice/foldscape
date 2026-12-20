@@ -37,8 +37,8 @@ toolbar's **Viewport Quality** popover. Every row: [controls.md, Camera tab](../
   midtones) and Gain (mostly the highlights) for that channel. Every effect is off by default.
 - **Glow:** inline header switch to show or hide glow, **Strength**, **Size** (a share of the shape's size) and **Color**.
 - Post changes never restart the picture: the samples already gathered are shown again with the
-  new settings, so you can drag Exposure on a finished picture. The exceptions are Show glow and
-  glow Size, which the samples gather (below). The lens restarts it, like any scene change.
+  new settings, so you can drag Exposure on a finished picture. The exceptions are turning Glow on
+  or off and changing glow Size, which the samples gather (below). The lens restarts it, like any scene change.
 - The Post section's Reset keeps the glow; the Glow section's Reset keeps whether it shows.
 
 Lens and post are part of the scene: saved, undone, and blended by timeline keys (numbers
@@ -81,7 +81,7 @@ in one long step and gathers almost nothing. So edges, rims and crevice mouths g
 straight on don't. The sum rides in the accumulation's spare alpha channel; the present pass adds
 Strength × Color × the pixel's average glow, after exposure. Size is a share of the shape's [bounding
 ball](../math.md#the-bounding-ball) radius, so one setting looks alike on every preset. That is
-also why Show glow and Size restart the picture; Strength and Color don't.
+also why turning Glow on/off and changing Size restart the picture; Strength and Color don't.
 
 **HDR highlights:** the window draws in 16-bit float. With HDR on, light below half of white is left
 as it is, and the brightest part is stretched up to the screen's current headroom (how many times

@@ -193,7 +193,8 @@ Only Animated Settings is on, headings don't open or close and there's no Reset)
 (**4D Slice**, **Box & Sphere**, **Fog**, **Ground**, **Glow**) carry an inline enable switch right
 in the heading (switching on expands the section; switching off collapses it), and collapsed
 sections show a short monochrome status pill only when active or modified from defaults. An open
-section has a **Reset** link on the right that puts its settings back to their defaults, as one undo
+section has a **Reset** link on the right (hidden while an optional section's header switch is off
+or while Show Only Animated Settings is on) that puts its settings back to their defaults, as one undo
 step (except Camera, which isn't undone unless it adds a timeline Camera key). Some Resets keep a
 part: Fog, Ground and Glow keep whether they show (Ground also its height), Post keeps the glow, Sky
 keeps the lights, Color keeps the finish and Finish keeps the colors, and Lights resets the sun and
@@ -210,8 +211,8 @@ The rows work the same everywhere:
 - **Number rows:** one strip: a bar with the setting's name on it, and the number beside it.
   - **Drag the bar** to change the value. Resting bars stay in neutral graphite and take the accent
     tint on hover or drag; a subtle neutral dot beside the name marks a non-default value, and
-    **double-clicking** the bar resets that single parameter to its default. A press jumps to the
-    pointer; the bar fills up to the value, and from zero for a value that goes both ways (a
+    **double-clicking** the bar resets that single parameter to its default without jumping first.
+    A click jumps to the pointer; the bar fills up to the value, and from zero for a value that goes both ways (a
     rotation, a position, Exposure), so its sign shows at a glance.
   - **Fine control:** while dragging, move the pointer above or below the bar and the value
     follows more slowly (half speed about 54 points away, a quarter at 114, never below a

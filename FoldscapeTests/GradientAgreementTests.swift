@@ -6,6 +6,7 @@ import Testing
 /// PathTracer.h) and on the CPU for the inspector's strip and for blending gradients of
 /// different lengths (`GradientRamp`). Pictures pin the GPU one only loosely, so this compares
 /// the two along the whole ramp, for every named set at every colour count (step 40c-1).
+@Suite(.tags(.gpu))
 struct GradientAgreementTests {
     /// Points along the ramp, past both ends too (u wraps).
     static let points: [Float] = (0...200).map { -0.5 + 2 * Float($0) / 200 }

@@ -4,6 +4,7 @@ import Testing
 @testable import Foldscape
 
 /// Step 21b: the light ball, which places the sun in the camera's terms (`Light.inView`).
+@Suite(.tags(.model))
 @MainActor
 struct LightBallTests {
     let state = AppState.forTests()

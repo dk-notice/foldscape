@@ -14,6 +14,7 @@ import Testing
 /// headlight sits at the camera, so its Azimuth does nothing), so the check runs twice, with the
 /// two extra lights' kinds swapped: a setting must reach the GPU in one of the two. A setting that
 /// rightly never does goes in `staysOnTheCPU`, with its reason.
+@Suite(.tags(.model))
 @MainActor
 struct SettingReachesGPUTests {
     /// Settings that change nothing the GPU is sent, and why. None today.

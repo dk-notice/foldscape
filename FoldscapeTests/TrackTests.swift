@@ -5,6 +5,7 @@ import Testing
 /// The timeline's tracks (step 37a): the track list covers every setting once, each track plays
 /// on its own, the file stores tracks by name, and old whole-scene timelines convert so that they
 /// play exactly as before and old video folders still resume.
+@Suite(.tags(.model))
 @MainActor
 struct TrackTests {
     // MARK: The track list
@@ -52,7 +53,7 @@ struct TrackTests {
         cameraFar.camera.distance = 12
         colourB.material = SceneModelTests.edited.material
         func key(_ time: Double, _ scene: SceneModel, settings: [String]) throws -> [String: Any] {
-            let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(scene)) as! [String: Any]
+            let json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(scene)) as? [String: Any])
             return ["time": time, "settings": json.filter { settings.contains($0.key) }]
         }
         let file: [String: Any] = ["format": SceneFile.format, "version": 2, "scene": [:], "timeline": ["tracks": [
@@ -122,11 +123,14 @@ struct TrackTests {
     @Test func aKeyIsSavedWithOnlyItsTracksSettings() throws {
         var timeline = Timeline()
         timeline.addKey(EverySettingTests.changed, at: 1)
-        let json = try JSONSerialization.jsonObject(with: SceneFile.data(for: SceneModel(), timeline: timeline)) as! [String: Any]
-        let tracks = (json["timeline"] as! [String: Any])["tracks"] as! [String: [[String: Any]]]
+        let json = try #require(try JSONSerialization.jsonObject(with: SceneFile.data(for: SceneModel(), timeline: timeline)) as? [String: Any])
+        let timelineObject = try #require(json["timeline"] as? [String: Any])
+        let tracks = try #require(timelineObject["tracks"] as? [String: [[String: Any]]])
         #expect(Set(tracks.keys) == Set(Track.Name.allCases.map(\.rawValue)))
         for name in Track.Name.allCases {
-            let saved = Set((tracks[name.rawValue]![0]["settings"] as! [String: Any]).keys)
+            let trackKeys = try #require(tracks[name.rawValue])
+            let firstSettings = try #require(trackKeys.first?["settings"] as? [String: Any])
+            let saved = Set(firstSettings.keys)
             #expect(saved == Set(name.settings.map(\.name)))
         }
         #expect(json["version"] as? Int == SceneFile.currentVersion)
@@ -136,7 +140,7 @@ struct TrackTests {
 
     /// Only a file with keys says version 2, so older Foldscapes still open presets and pictures.
     @Test func aFileWithoutKeysKeepsVersionOne() throws {
-        let json = try JSONSerialization.jsonObject(with: SceneFile.data(for: SceneModel(), timeline: Timeline(length: 20))) as! [String: Any]
+        let json = try #require(try JSONSerialization.jsonObject(with: SceneFile.data(for: SceneModel(), timeline: Timeline(length: 20))) as? [String: Any])
         #expect(json["version"] as? Int == SceneFile.versionWithoutKeys)
     }
 

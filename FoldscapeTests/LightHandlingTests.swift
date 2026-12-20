@@ -4,6 +4,7 @@ import Testing
 
 /// Step 23b: every light on the light ball, picked and moved like the sun, named in plain words,
 /// and seen alone with Solo.
+@Suite(.tags(.model))
 @MainActor
 struct LightHandlingTests {
     let state = AppState.forTests()

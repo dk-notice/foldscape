@@ -282,6 +282,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pendingFile: URL?
     private var controlChannel: ControlChannel?
     private var isControlQuit = false
+    private var pendingControlQuit = false
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
@@ -346,29 +347,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func startControlChannelIfRequested(for state: AppState) {
         guard controlChannel == nil, let socketPath = ControlChannel.launchSocketPath() else { return }
         state.requestControlQuit = { [weak self] in
-            guard let self else { return }
-            self.isControlQuit = true
-            // Wait briefly so ControlChannel finishes writing "ok\n" and closing the client socket.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-                guard let self else { return }
-                self.state?.stopFinalRender()
-                self.state?.stopVideoRender()
-                self.state?.autosaveTask?.cancel()
-                self.state?.removeBackup()
-                self.state?.cleanupEphemeralDefaults()
-                self.controlChannel?.close()
-                self.controlChannel = nil
-                NSApp.terminate(nil)
-            }
+            self?.pendingControlQuit = true
         }
         do {
-            controlChannel = try ControlChannel(path: socketPath) { line in
+            controlChannel = try ControlChannel(
+                path: socketPath,
+                onReplyWritten: { [weak self] line in
+                    guard line.trimmingCharacters(in: .whitespacesAndNewlines) == "quit" else { return }
+                    DispatchQueue.main.async { self?.finishControlQuitIfPending() }
+                }
+            ) { line in
                 await state.respondToControl(line)
             }
             FileHandle.standardError.write(Data("Foldscape control channel listening at \(socketPath)\n".utf8))
         } catch {
             FileHandle.standardError.write(Data("Foldscape control channel failed: \(error)\n".utf8))
         }
+    }
+
+    /// Completes a control-channel `quit` right after `"ok\n"` has been written and the client
+    /// socket closed, avoiding any fixed timer race.
+    private func finishControlQuitIfPending() {
+        guard pendingControlQuit else { return }
+        pendingControlQuit = false
+        isControlQuit = true
+        state?.stopFinalRender()
+        state?.stopVideoRender()
+        state?.autosaveTask?.cancel()
+        state?.removeBackup()
+        state?.cleanupEphemeralDefaults()
+        controlChannel?.close()
+        controlChannel = nil
+        NSApp.terminate(nil)
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

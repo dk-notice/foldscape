@@ -9,7 +9,7 @@ import Testing
 struct ExtraLightTests {
     // MARK: Model and files
 
-    @Test func lightsAreSavedAndOlderFilesHaveNone() throws {
+    @Test(.tags(.model)) func lightsAreSavedAndOlderFilesHaveNone() throws {
         var scene = SceneModel()
         scene.lighting.lights = [Light.fill(for: scene.lighting), .headlight]
         #expect(try SceneFile.scene(from: SceneFile.data(for: scene)) == scene)
@@ -17,7 +17,7 @@ struct ExtraLightTests {
         #expect(try SceneFile.scene(from: Data(older.utf8)).lighting.lights.isEmpty)
     }
 
-    @Test func loadingKeepsAtMostThreeLightsInRange() throws {
+    @Test(.tags(.model)) func loadingKeepsAtMostThreeLightsInRange() throws {
         let light = #"{ "kind": "directional", "brightness": 99, "elevation": 200, "colour": [2, -1, 0.5] }"#
         let lights = Array(repeating: light, count: 5).joined(separator: ",")
         let file = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lighting": { "lights": [\#(lights)] } } }"#
@@ -29,7 +29,7 @@ struct ExtraLightTests {
     }
 
     /// A light with only some fields (or an unknown kind) keeps the defaults for the rest.
-    @Test func missingLightFieldsKeepTheirDefaults() throws {
+    @Test(.tags(.model)) func missingLightFieldsKeepTheirDefaults() throws {
         let file = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lighting": { "lights": [{ "kind": "laser", "brightness": 2 }] } } }"#
         let light = try #require(try SceneFile.scene(from: Data(file.utf8)).lighting.lights.first)
         var expected = Light()
@@ -37,7 +37,7 @@ struct ExtraLightTests {
         #expect(light == expected)
     }
 
-    @Test func fillLightFacesAwayFromTheSun() {
+    @Test(.tags(.model)) func fillLightFacesAwayFromTheSun() {
         let lighting = Lighting()
         let fill = Light.fill(for: lighting)
         let yaw = SceneModel().camera.yaw
@@ -54,7 +54,7 @@ struct ExtraLightTests {
 
     private static let yaws = (a: 0.0, b: 0.0, mix: 0.0)
 
-    @Test func aLightOnOneEndFadesIn() {
+    @Test(.tags(.model)) func aLightOnOneEndFadesIn() {
         let a = Lighting()
         var b = a
         b.lights = [.headlight]
@@ -67,7 +67,7 @@ struct ExtraLightTests {
 
     /// Two kinds in one place: the first dims to nothing at the halfway point, then the second
     /// rises from nothing. No light pops.
-    @Test func differentKindsSwapAtHalfwayInTheDark() {
+    @Test(.tags(.model)) func differentKindsSwapAtHalfwayInTheDark() {
         var a = Lighting(), b = Lighting()
         a.lights = [Light.fill(for: a)]
         b.lights = [.headlight]
@@ -79,7 +79,7 @@ struct ExtraLightTests {
         #expect(late.kind == .headlight && abs(late.brightness - Light.headlight.brightness / 2) < 1e-12)
     }
 
-    @Test func sameKindsBlendSettingBySetting() {
+    @Test(.tags(.model)) func sameKindsBlendSettingBySetting() {
         var a = Lighting(), b = Lighting()
         a.lights = [Light(azimuth: 170, brightness: 1)]
         b.lights = [Light(azimuth: -170, brightness: 3)]
@@ -89,7 +89,7 @@ struct ExtraLightTests {
     }
 
     /// The mixer leaves the lights alone at A and gives B's at 1, like everything else.
-    @Test func mixerEndsAreExact() {
+    @Test(.tags(.model)) func mixerEndsAreExact() {
         var a = SceneModel(), b = SceneModel()
         b.lighting.lights = [.headlight, Light.fill(for: b.lighting)]
         var mixer = Mixer()
@@ -106,7 +106,7 @@ struct ExtraLightTests {
     /// With "only animated" on, the Lights section shows only the picked light's rows: when the
     /// picked light doesn't change in the clip but another does, that one is shown instead, so
     /// the section isn't left as a heading and an empty picker.
-    @Test func filteringShowsALightThatChanges() {
+    @Test(.tags(.model)) func filteringShowsALightThatChanges() {
         var document = SceneDocument()
         var lit = SceneModel()
         lit.lighting.lights = [Light.fill(for: lit.lighting), Light.fill(for: lit.lighting)]
@@ -124,7 +124,7 @@ struct ExtraLightTests {
 
     /// A light that only some keys have (added between two keys) changes in the clip, so with
     /// "only animated" on its rows show, not just the Lights heading.
-    @Test func aLightAddedBetweenKeysIsAnimated() {
+    @Test(.tags(.model)) func aLightAddedBetweenKeysIsAnimated() {
         var document = SceneDocument()
         var lit = SceneModel()
         lit.lighting.lights = [Light.fill(for: lit.lighting)]
@@ -134,13 +134,13 @@ struct ExtraLightTests {
         let animated = document.timeline.animatedPaths()
         #expect(SettingMarks.covers(animated, "lights[1].brightness"))
         #expect(SettingMarks.covers(animated, "lights[1].kind"))
-        #expect(!SettingMarks.covers(animated, "lights[0]"))
+        #expect(SettingMarks.covers(animated, "lights[0]") == false)
         #expect(lit.lighting.animatedLight(insteadOf: .sun, animated: animated) == .extra(1))
     }
 
     // MARK: Undo
 
-    @Test func addingAndRemovingAreOneUndoStepEach() {
+    @Test(.tags(.model)) func addingAndRemovingAreOneUndoStepEach() {
         let state = AppState.forTests()
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
@@ -193,7 +193,7 @@ struct ExtraLightTests {
     /// An extra directional light lights exactly as the sun does: the sun alone, and the sun off
     /// with the same light as an extra, give the same picture (the sun behind the camera, so no
     /// camera ray sees its glow; the random numbers are drawn in the same order).
-    @Test func directionalLightMatchesTheSun() {
+    @Test(.tags(.gpu)) func directionalLightMatchesTheSun() {
         var sunLit = Self.boxScene()
         sunLit.camera.pitch = 20
         sunLit.lighting.sunBrightness = 2
@@ -225,7 +225,7 @@ struct ExtraLightTests {
     /// Step 23a's "done when": a headlight alone (no sun, no sky) lights the face it looks at,
     /// as bright as its setting at the orbit distance times the inverse square: 0.5 grey ×
     /// brightness × (5 / d)² in the middle of the picture, d being how far away the face is.
-    @Test func headlightLightsWhatTheCameraSeesWithInverseSquareFalloff() {
+    @Test(.tags(.gpu)) func headlightLightsWhatTheCameraSeesWithInverseSquareFalloff() {
         var scene = Self.boxScene()
         scene.lighting.lights = [Self.realLamp]
         let values = Self.averages(scene, samples: 4)
@@ -242,7 +242,7 @@ struct ExtraLightTests {
 
     /// Two differently coloured lights show at once: one red from the left, one blue from the
     /// right, both reaching the middle of the box's front face (and nothing green anywhere).
-    @Test func twoColouredLightsShowAtOnce() {
+    @Test(.tags(.gpu)) func twoColouredLightsShowAtOnce() {
         var scene = Self.boxScene()
         scene.lighting.lights = [
             Light(kind: .directional, azimuth: -60, elevation: 0, size: 0, brightness: 2, colour: [1, 0, 0]),
@@ -260,7 +260,7 @@ struct ExtraLightTests {
     // MARK: The headlight's beam, fall-off and switch (step 29)
 
     /// A headlight saved before step 29 has no beam or fall-off: it stays an all-round real lamp.
-    @Test func olderHeadlightsStayAllRoundRealLamps() throws {
+    @Test(.tags(.model)) func olderHeadlightsStayAllRoundRealLamps() throws {
         let file = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lighting": { "lights": [{ "kind": "headlight", "brightness": 0.5 }] } } }"#
         let light = try #require(try SceneFile.scene(from: Data(file.utf8)).lighting.lights.first)
         #expect(light.beamWidth == Light.allRoundBeam && light.falloff == 1)
@@ -269,19 +269,19 @@ struct ExtraLightTests {
 
     /// A typed azimuth goes through `clamped()` (the Light tab, step 35): it wraps round to
     /// the same direction instead of stopping at 180.
-    @Test func aTypedAzimuthWrapsRound() {
+    @Test(.tags(.model)) func aTypedAzimuthWrapsRound() {
         #expect(Light(azimuth: 270).clamped().azimuth == -90)
         #expect(Light(azimuth: -200).clamped().azimuth == 160)
     }
 
-    @Test func beamAndFalloffAreClamped() {
+    @Test(.tags(.model)) func beamAndFalloffAreClamped() {
         let wild = Light(kind: .headlight, beamWidth: 900, beamEdge: -2, falloff: 7).clamped()
         #expect(wild.beamWidth == 360 && wild.beamEdge == 0 && wild.falloff == 1)
         let narrow = Light(kind: .headlight, beamWidth: 0, beamEdge: 3, falloff: -1).clamped()
         #expect(narrow.beamWidth == Light.beamWidthRange.lowerBound && narrow.beamEdge == 1 && narrow.falloff == 0)
     }
 
-    @Test func beamAndFalloffBlend() {
+    @Test(.tags(.model)) func beamAndFalloffBlend() {
         var a = Lighting(), b = Lighting()
         a.lights = [Light(kind: .headlight, beamWidth: 40, beamEdge: 0, falloff: 0)]
         b.lights = [Light(kind: .headlight, beamWidth: 120, beamEdge: 1, falloff: 1)]
@@ -292,7 +292,7 @@ struct ExtraLightTests {
 
     /// Nothing the camera can see dims as a soft-edged beam closes from all round: just under
     /// 360 the fade is still behind the camera (a blend through 360 once jumped by 6 %).
-    @Test func aBeamJustUnderAllRoundStillLightsEverythingInView() {
+    @Test(.tags(.gpu)) func aBeamJustUnderAllRoundStillLightsEverythingInView() {
         let camera = SceneModel().camera
         let allRound = ExtraLightUniforms(Light(kind: .headlight, beamEdge: 1), camera: camera)
         #expect(allRound.beamCosOuter < -1 && allRound.beamCosInner < -1, "no beam at all")
@@ -314,7 +314,7 @@ struct ExtraLightTests {
     /// The beam against the same lamp all round, pixel by pixel on the box's face: full inside
     /// the inner cone, nothing outside the outer one, and the eased share between
     /// (t²(3 − 2t), t running from the outer cone's cosine to the inner one's).
-    @Test(arguments: [(16.0, 0.0), (40.0, 1.0), (30.0, 0.5)])
+    @Test(.tags(.gpu), arguments: [(16.0, 0.0), (40.0, 1.0), (30.0, 0.5)])
     func theBeamLightsItsConeAndFadesAtTheEdge(width: Double, edge: Double) {
         var scene = Self.boxScene()
         scene.lighting.lights = [Self.realLamp]
@@ -346,7 +346,7 @@ struct ExtraLightTests {
 
     /// Fall-off 0 lights near and far alike: the face gets the brightness itself, however far
     /// away it is; halfway, the inverse square's square root.
-    @Test func falloffSetsHowFastTheLightFades() {
+    @Test(.tags(.gpu)) func falloffSetsHowFastTheLightFades() {
         var scene = Self.boxScene()
         let d = Self.distanceToTheFace(scene)
         for (falloff, nearness) in [(0.0, 1.0), (0.5, 5 / d), (1.0, 25 / (d * d))] {
@@ -357,7 +357,7 @@ struct ExtraLightTests {
         }
     }
 
-    @Test func theSwitchKeepsTheHeadlightsSettingsAndIsOneUndoStepEachWay() {
+    @Test(.tags(.model)) func theSwitchKeepsTheHeadlightsSettingsAndIsOneUndoStepEachWay() {
         let state = AppState.forTests()
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
@@ -393,7 +393,7 @@ struct ExtraLightTests {
     /// The headlight is one of the three extra lights: with three others there is no room to
     /// switch it on, but one that is on can always be switched off, and off takes the headlight
     /// (the shown one first), never another light.
-    @Test func theSwitchSharesTheThreePlaces() {
+    @Test(.tags(.model)) func theSwitchSharesTheThreePlaces() {
         let state = AppState.forTests()
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
@@ -436,7 +436,7 @@ struct ExtraLightTests {
 
     // MARK: A headlight carried ahead of the camera (step 29b)
 
-    @Test func distanceAheadIsSavedClampedBlendedAndNamed() throws {
+    @Test(.tags(.model)) func distanceAheadIsSavedClampedBlendedAndNamed() throws {
         let older = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lighting": { "lights": [{ "kind": "headlight" }] } } }"#
         #expect(try SceneFile.scene(from: Data(older.utf8)).lighting.lights[0].distanceAhead == 0)
         #expect(Light(kind: .headlight, distanceAhead: 9).clamped().distanceAhead == Light.distanceAheadRange.upperBound)
@@ -454,7 +454,7 @@ struct ExtraLightTests {
 
     /// The light sits on the camera's view, the given share of the orbit distance ahead, and its
     /// bulb is as wide as `size` looks from the camera: no width at the camera.
-    @Test func theCarriedHeadlightIsPlacedAlongTheView() {
+    @Test(.tags(.model)) func theCarriedHeadlightIsPlacedAlongTheView() {
         let camera = OrbitCamera(target: [1, 2, 3], distance: 4, yaw: 30, pitch: 10)
         let atCamera = ExtraLightUniforms(Light(kind: .headlight, size: 30), camera: camera)
         #expect(simd_distance(atCamera.direction, simd_float3(camera.position)) < 1e-6)
@@ -466,7 +466,7 @@ struct ExtraLightTests {
 
     /// Carried half-way to the box's middle, a real lamp is that much nearer the face: the face
     /// gets 0.5 × brightness × (5 / (d − 2.5))². And a size changes nothing while at the camera.
-    @Test func aCarriedHeadlightLightsFromWhereItIs() {
+    @Test(.tags(.gpu)) func aCarriedHeadlightLightsFromWhereItIs() {
         var scene = Self.boxScene()
         let d = Self.distanceToTheFace(scene)
         scene.lighting.lights = [Light(kind: .headlight, size: 0, brightness: 0.1, falloff: 1, distanceAhead: 0.5)]
@@ -482,7 +482,7 @@ struct ExtraLightTests {
 
     /// Carried into the shape, the light is shut in: nothing is lit. (Seen in the app as the
     /// picture going dark when Distance pushes the light past a wall.)
-    @Test func aHeadlightInsideTheShapeLightsNothing() {
+    @Test(.tags(.gpu)) func aHeadlightInsideTheShapeLightsNothing() {
         var scene = Self.boxScene()
         scene.lighting.lights = [Light(kind: .headlight, brightness: 1, falloff: 0, distanceAhead: 1)]
         #expect(Self.averages(scene, samples: 2).allSatisfy { $0 == 0 }, "the light is at the box's middle, inside it")
@@ -490,7 +490,7 @@ struct ExtraLightTests {
 
     /// The bulb sent to the GPU keeps its width as seen from the camera: twice as far, twice the
     /// radius. (That it softens the shadows was seen on `HeadlightSheets`, not tested.)
-    @Test func theBulbGrowsWithDistanceAndSize() {
+    @Test(.tags(.gpu)) func theBulbGrowsWithDistanceAndSize() {
         let camera = SceneModel().camera
         let near = ExtraLightUniforms(Light(kind: .headlight, size: 20, distanceAhead: 0.2), camera: camera)
         let far = ExtraLightUniforms(Light(kind: .headlight, size: 20, distanceAhead: 0.4), camera: camera)

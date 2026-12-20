@@ -42,6 +42,7 @@ final class ThumbnailRenderer {
 
     private let renderer: Renderer
     private let shouldYield: () -> Bool
+    private let yieldPollInterval: Duration
 
     /// Reused scratch textures for the current thumbnail size (never allocated per thumbnail).
     private var accumulation: MTLTexture?
@@ -60,8 +61,13 @@ final class ThumbnailRenderer {
     }
     private var cache: [(key: CacheKey, image: CGImage)] = []
 
-    init(renderer: Renderer, shouldYield: @escaping () -> Bool = { false }) {
+    init(
+        renderer: Renderer,
+        yieldPollInterval: Duration = .milliseconds(50),
+        shouldYield: @escaping () -> Bool = { false }
+    ) {
         self.renderer = renderer
+        self.yieldPollInterval = yieldPollInterval
         self.shouldYield = shouldYield
     }
 
@@ -193,7 +199,7 @@ final class ThumbnailRenderer {
         while shouldYield() {
             guard !Task.isCancelled else { return false }
             do {
-                try await Task.sleep(for: .milliseconds(50))
+                try await Task.sleep(for: yieldPollInterval)
             } catch {
                 return false
             }

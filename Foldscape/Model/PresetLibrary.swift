@@ -15,8 +15,33 @@ nonisolated struct Preset: Codable, Equatable {
 /// Every preset is an ordinary scene file (`SceneFile`), named after its file. Tests pass
 /// their own folders, so they never touch the user's presets.
 nonisolated struct PresetLibrary {
+    /// Result of scanning a preset folder, including how many matching files couldn't be read or
+    /// decoded (e.g. a file still being written by Finder).
+    struct LoadedPresets: Equatable {
+        var presets: [Preset]
+        var unreadableCount: Int
+    }
+
     var builtInFolder: URL
     var userFolder: URL
+    /// Moves a deleted preset file to Trash; injectable so tests never touch the user's real `~/.Trash`.
+    var trashItem: @Sendable (URL) throws -> URL? = PresetLibrary.moveToSystemTrash
+
+    init(
+        builtInFolder: URL,
+        userFolder: URL,
+        trashItem: @escaping @Sendable (URL) throws -> URL? = PresetLibrary.moveToSystemTrash
+    ) {
+        self.builtInFolder = builtInFolder
+        self.userFolder = userFolder
+        self.trashItem = trashItem
+    }
+
+    static func moveToSystemTrash(_ url: URL) throws -> URL? {
+        var resultingURL: NSURL?
+        try FileManager.default.trashItem(at: url, resultingItemURL: &resultingURL)
+        return resultingURL as URL?
+    }
 
     static let standard = PresetLibrary(
         builtInFolder: Bundle.main.resourceURL!,
@@ -56,11 +81,15 @@ nonisolated struct PresetLibrary {
     }
 
     func builtInPresets() -> [Preset] {
-        presets(in: builtInFolder, suffix: Self.builtInSuffix)
+        loadPresets(in: builtInFolder, suffix: Self.builtInSuffix).presets
     }
 
     func userPresets() -> [Preset] {
-        presets(in: userFolder, suffix: ".json")
+        loadUserPresets().presets
+    }
+
+    func loadUserPresets() -> LoadedPresets {
+        loadPresets(in: userFolder, suffix: ".json")
     }
 
     /// Saves `scene` as a user preset called `name`. Refuses to overwrite an existing preset of
@@ -128,9 +157,7 @@ nonisolated struct PresetLibrary {
     @discardableResult
     func deleteUserPreset(named name: String) throws -> URL? {
         let url = try existingUserPresetURL(named: name)
-        var resultingURL: NSURL?
-        try FileManager.default.trashItem(at: url, resultingItemURL: &resultingURL)
-        return resultingURL as URL?
+        return try trashItem(url)
     }
 
     /// Resolves an existing user preset's exact file without re-sanitizing its stored name, so
@@ -168,16 +195,21 @@ nonisolated struct PresetLibrary {
     }
 
     /// Every readable scene file in `folder` ending in `suffix`, sorted by name. A file that
-    /// doesn't read (damaged, or from a newer Foldscape) is skipped rather than failing the menu.
-    private func presets(in folder: URL, suffix: String) -> [Preset] {
+    /// doesn't read (damaged, half-written, or from a newer Foldscape) is counted and skipped
+    /// rather than failing the menu.
+    private func loadPresets(in folder: URL, suffix: String) -> LoadedPresets {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        return files
-            .filter { $0.lastPathComponent.hasSuffix(suffix) }
-            .compactMap { url in
-                guard let data = try? Data(contentsOf: url),
-                      let scene = try? SceneFile.scene(from: data) else { return nil }
-                return Preset(name: String(url.lastPathComponent.dropLast(suffix.count)), scene: scene)
+        var presets: [Preset] = []
+        var unreadableCount = 0
+        for url in files where url.lastPathComponent.hasSuffix(suffix) {
+            guard let data = try? Data(contentsOf: url),
+                  let scene = try? SceneFile.scene(from: data) else {
+                unreadableCount += 1
+                continue
             }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            presets.append(Preset(name: String(url.lastPathComponent.dropLast(suffix.count)), scene: scene))
+        }
+        presets.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return LoadedPresets(presets: presets, unreadableCount: unreadableCount)
     }
 }

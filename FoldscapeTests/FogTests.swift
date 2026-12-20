@@ -4,6 +4,7 @@ import simd
 @testable import Foldscape
 
 /// Step 25a: fog and the sun's halo as settings of the light: saved, clamped, blended.
+@Suite(.tags(.model))
 struct FogModelTests {
     static let shown = Fog(isShown: true, distance: 20, hug: 2)
 
@@ -73,6 +74,7 @@ struct FogModelTests {
 /// Step 25a: fog and halo in the picture (`Fog.h`, `sky()` in `PathTracer.h`). The box over the
 /// ground of `GroundTests`, under a white sky, so the fog's colour is 1 and every expected value
 /// is arithmetic.
+@Suite(.tags(.gpu))
 @MainActor
 struct FogRenderTests {
     /// The share of light that crosses fog from `origin` to `point`: the integral of
@@ -155,6 +157,7 @@ struct FogRenderTests {
 }
 
 /// Showing fog is one undo step and makes a half-thinned fog whole.
+@Suite(.tags(.model))
 @MainActor
 struct FogUndoTests {
     let state = AppState.forTests()

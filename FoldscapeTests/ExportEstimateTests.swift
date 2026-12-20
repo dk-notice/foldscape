@@ -8,22 +8,22 @@ import Testing
 /// busy test machine isn't repeatable): `docs/features/final-render.md`, Decisions.
 @MainActor
 struct ExportEstimateTests {
-    @Test func aLongClipsTrialSpreadsFromFirstToLastFrame() {
+    @Test(.tags(.model)) func aLongClipsTrialSpreadsFromFirstToLastFrame() throws {
         let frames = ExportEstimate.trialFrames(60..<300)
         #expect(frames.count == ExportEstimate.trialFrameCount)
         #expect(frames.first == 60 && frames.last == 299)
         #expect(frames == frames.sorted() && Set(frames).count == frames.count)
         // Evenly: no gap more than one frame longer than another.
         let gaps = zip(frames.dropFirst(), frames).map { $0 - $1 }
-        #expect(gaps.max()! - gaps.min()! <= 1)
+        #expect(try #require(gaps.max()) - #require(gaps.min()) <= 1)
     }
 
-    @Test func aShortClipsTrialRendersEveryFrame() {
+    @Test(.tags(.model)) func aShortClipsTrialRendersEveryFrame() {
         #expect(ExportEstimate.trialFrames(3..<8) == [3, 4, 5, 6, 7])
         #expect(ExportEstimate.trialFrames(0..<1) == [0])
     }
 
-    @Test func theEstimateScalesWithPixelsSamplesAndFrames() {
+    @Test(.tags(.model)) func theEstimateScalesWithPixelsSamplesAndFrames() {
         let cost = 8e-9
         let one = ExportEstimate.seconds(secondsPerPixelSample: cost, pixels: SIMD2(1000, 1000), samples: 100,
                                          sixteenBit: false)
@@ -38,7 +38,7 @@ struct ExportEstimateTests {
         #expect(abs(doubleSamples - one - 0.8) < 1e-9)
     }
 
-    @Test func sixteenBitFramesAndMoviesAddTheirTime() {
+    @Test(.tags(.model)) func sixteenBitFramesAndMoviesAddTheirTime() {
         let base = ExportEstimate.seconds(secondsPerPixelSample: 1e-8, pixels: SIMD2(1920, 1080), samples: 32,
                                           frames: 30, sixteenBit: false)
         let sixteen = ExportEstimate.seconds(secondsPerPixelSample: 1e-8, pixels: SIMD2(1920, 1080), samples: 32,
@@ -51,7 +51,7 @@ struct ExportEstimateTests {
 
     /// When a save takes longer than a render (a 4K 16-bit draft), saves running side by side
     /// set the pace: each frame costs its share of them (export timing b).
-    @Test func savesLongerThanRendersOverlapEachOther() {
+    @Test(.tags(.model)) func savesLongerThanRendersOverlapEachOther() {
         let pixels = SIMD2(1000, 1000)
         let save = ExportEstimate.saveSecondsPerMegapixel(sixteenBit: true)  // 0.07 s a frame
         let render = 0.01
@@ -68,7 +68,7 @@ struct ExportEstimateTests {
         #expect(abs(still - (render + save)) < 1e-9)
     }
 
-    @Test func theTrialPictureHasTheExportsShapeAndAboutTheSameSize() {
+    @Test(.tags(.model)) func theTrialPictureHasTheExportsShapeAndAboutTheSameSize() {
         for aspect in [16.0 / 9, 1, 0.5, 3] {
             let size = ExportTrial.size(aspect: aspect)
             #expect(abs(Double(size.x) / Double(size.y) - aspect) < 0.01)
@@ -78,7 +78,7 @@ struct ExportEstimateTests {
 
     /// The trial runs on the GPU and gives a plausible cost: a scene seen from close up (more
     /// marching per pixel) costs more than the same scene from far away.
-    @Test func theTrialCostsMoreForACloserView() async throws {
+    @Test(.tags(.gpu)) func theTrialCostsMoreForACloserView() async throws {
         let scene = SceneModel()
         var far = scene, near = scene
         far.camera.distance *= 2
@@ -91,7 +91,7 @@ struct ExportEstimateTests {
     }
 
     /// No scenes is no estimate, not "about 0 s".
-    @Test func aTrialOfNoScenesGivesNoCost() async throws {
+    @Test(.tags(.gpu)) func aTrialOfNoScenesGivesNoCost() async throws {
         #expect(try await ExportTrial.secondsPerPixelSample(renderer: PostTests.renderer, scenes: [], aspect: 1) == nil)
     }
 }

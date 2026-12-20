@@ -54,6 +54,17 @@ struct FileMenu: Commands {
         DispatchQueue.main.async { action() }
     }
 
+    /// Async equivalent of `afterEditing(_:)` for control-channel commands: ends any active text
+    /// edit and waits one main-queue turn so SwiftUI commits the typed value before the command
+    /// runs. Returns immediately when no text field is focused.
+    static func finishEditing() async {
+        guard isTyping else { return }
+        endTyping()
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+    }
+
     /// True when any window currently has a text field editor focused.
     static var isTyping: Bool {
         NSApp.windows.contains { $0.firstResponder is NSTextView }

@@ -46,8 +46,9 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   confirm, then moves the file to the Trash). **Show Presets Folder** opens
   `~/Library/Application Support/Foldscape/Presets/` directly in Finder (making it if needed) so
   your `.json` preset files are visible right away; presets added, renamed, or deleted there in
-  Finder sync live (via `PresetFolderWatcher`, plus on app activation), and deleting an
-  already-removed preset refreshes cleanly without error.
+  Finder sync live (via `PresetFolderWatcher`, debounced ~0.3 s on a background serial queue with
+  user-only reloads and one automatic retry for half-written files, plus on app activation), and
+  deleting an already-removed preset refreshes cleanly without error.
 - **Edit → Undo (⌘Z) / Redo (⇧⌘Z)** name what they undo ("Undo Change Scale"). One slider drag, one
   typed value, one click, one Reset, one preset or one Open is one step. The camera is never undone:
   not its moves in the picture, its rows in the Camera tab, or its Reset. The two exceptions are
@@ -121,8 +122,9 @@ it loses focus. The inspector's buttons and checkboxes, the File, Presets and Mi
 Timeline menu's Play and key commands (Add, Delete, Previous, Next, Go to Start), the timeline
 strip's Play, Add Key, Delete Key and + buttons, and the ruler (a click or drag on it, a click on a
 key, a key's right-click menu) first send a half-typed number, then act, so nothing typed is lost
-or lands on the wrong row or key. Pickers and the Loop and Smooth Camera Path switches don't need
-to, since they leave the cursor where it is; nor do the View menu's camera commands. Dragging a key
+or lands on the wrong row or key. Pickers and the Loop switch don't need to, since they leave the
+cursor where it is (Smooth Camera Path and the View menu's camera commands do wait through
+`FileMenu.afterEditing`). Dragging a key
 sends the number as the drag starts: it lands where it was typed (the cursor moves only with the
 key it is on), but Undo takes it back together with the move.
 
@@ -144,8 +146,8 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   in `Material.swift`, `Lighting.swift` and `Post.swift`, each model struct's `init(from:)` and
   `clamped()`.
 - Interface: `Foldscape/UI/AppState+Files.swift` (new, open, save, "Save changes?", Open Recent),
-  `AppState.swift` (`load`, undo, `reloadPresets`), `AppState+Autosave.swift`, `FileMenu.swift`,
-  `PresetsMenu.swift`, `PresetFolderWatcher.swift` (live `O_EVTONLY` folder watcher for Finder edits),
+  `AppState.swift` (`load`, undo, `reloadPresets`, `reloadUserPresets`), `AppState+Autosave.swift`, `FileMenu.swift`,
+  `PresetsMenu.swift`, `PresetFolderWatcher.swift` (debounced `O_EVTONLY` folder watcher on a private serial queue for Finder edits),
   `DocumentWindow.swift` (closing the window quits through the same questions as Quit),
   `NumberField.swift`.
 - Presets: `Foldscape/Presets/`. The file type: `Foldscape-Info.plist`. It holds only the file-type

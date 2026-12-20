@@ -93,7 +93,7 @@ struct ContentView: View {
         .preferredColorScheme(state.windowAppearance.colorScheme)
         // Presets may have been added or deleted in Finder (Show Presets Folder).
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            state.reloadPresets()
+            state.reloadUserPresets()
         }
         .sheet(isPresented: $state.showsFinalRenderDialog) {
             FinalRenderDialog(state: state)

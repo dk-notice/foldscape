@@ -7,6 +7,7 @@ import Testing
 /// with the shader's fold: the planes sort every point into the wedge, each centre place is
 /// a corner (or the truncation point) of the wedge, and its copies under the symmetry are the
 /// vertices of the polyhedron the menu names.
+@Suite(.tags(.model))
 struct SymmetryTests {
     /// The shader's fold, in Double: mirror p to the side n faces.
     static func fold(_ p: SIMD3<Double>, _ n: SIMD3<Double>) -> SIMD3<Double> {
@@ -166,6 +167,7 @@ struct SymmetryTests {
 /// which runs the single-pass pipeline. A pass that mirrors nothing leaves p bit-for-bit
 /// unchanged, so the early stop can't make a difference. The Normals view depends only on
 /// the shape (the colours would differ: six planes have six palette slots).
+@Suite(.tags(.gpu))
 @MainActor
 struct FoldPassesRenderTests {
     @Test func twoPassesEqualPlanesListedTwice() {

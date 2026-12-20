@@ -7,6 +7,7 @@ import simd
 /// Step 24b: the ground as a scene part (`Ground`): saved, clamped, blended, undone, placed at
 /// the shape's lowest point, seen by the surface probe and the debug views but not by Frame
 /// Shape, and still passing the furnace test. The renderer's own ground maths is `GroundTests`.
+@Suite(.tags(.model))
 struct GroundModelTests {
     static let shown = Ground(isShown: true, height: -1.5, colour: [0.6, 0.4, 0.2], shape: .disc, radius: 4)
 
@@ -144,6 +145,7 @@ struct GroundModelTests {
 }
 
 /// Show Ground, Touch Shape and editing the ground through `AppState`: one undo step each.
+@Suite(.tags(.model))
 @MainActor
 struct GroundUndoTests {
     let state = AppState.forTests()
@@ -218,6 +220,7 @@ struct GroundUndoTests {
 }
 
 /// The ground on the GPU through the scene: probes, debug views, the furnace, the dissolve.
+@Suite(.tags(.gpu))
 @MainActor
 struct GroundRenderTests {
     static let renderer = ReferenceImageTests.renderer

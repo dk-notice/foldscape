@@ -4,6 +4,7 @@ import Testing
 
 /// The Light tab's camera-relative studio and outdoor lighting moods (step 52c): clamping,
 /// preserving fog and bounces, active-chip matching, and undo.
+@Suite(.tags(.model))
 @MainActor
 struct LightingMoodTests {
     @Test(arguments: LightingMood.all)
@@ -41,11 +42,18 @@ struct LightingMoodTests {
         let state = AppState.forTests()
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
+        state.addKey()
+        state.currentTime = 2
+        state.addKey()
+        undoManager.removeAllActions()
+        state.play()
+        #expect(state.isPlaying)
         let before = state.scene.lighting
 
         undoManager.asOneEvent {
-            state.set(\.lighting, to: state.scene.lighting.applying(.rimLit), actionName: "Rim Lit Mood")
+            state.applyLightingMood(.rimLit)
         }
+        #expect(state.isPlaying == false)
         #expect(state.scene.lighting.matches(.rimLit) == true)
         #expect(undoManager.undoActionName == "Rim Lit Mood")
 

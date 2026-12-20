@@ -301,7 +301,7 @@ final class AppState {
     /// 32 with MetalFX Denoise keeps direct-lit scenes clean and lets the GPU rest ~8× sooner
     /// than 256; users who prefer another count pick it once and it persists.
     static let defaultSampleTarget = 32
-    static let sampleTargetChoices = [16, 32, 64, 128, 256, 512, 1024]
+    nonisolated static let sampleTargetChoices = [16, 32, 64, 128, 256, 512, 1024]
     var sampleTarget: Int {
         didSet {
             if Self.sampleTargetChoices.contains(sampleTarget) {
@@ -337,6 +337,9 @@ final class AppState {
     /// True when the outer window width is below `WorkspaceMode.compactSidePanelThreshold`. Flips
     /// only across that threshold, never per pixel during a resize drag.
     private(set) var isCompactWindow = false
+    /// Remembers which side panel (Inspector vs. Studio Drawer) was opened or chosen most recently,
+    /// so shrinking into compact width keeps the active panel instead of always closing Inspector.
+    @ObservationIgnored private var prefersInspectorWhenCompact = false
     /// True when Clean Canvas (`Tab`) is hiding all panels and floating viewport HUD pills.
     /// Viewing choice only: not persisted to preferences so relaunching never strands the user
     /// with hidden panels, and not saved in scene files.
@@ -353,6 +356,9 @@ final class AppState {
     /// Window layout viewing choices, remembered across launches (not saved in scene files).
     var showsInspector: Bool {
         didSet {
+            if showsInspector && !isUpdatingCleanCanvas {
+                prefersInspectorWhenCompact = true
+            }
             if showsInspector && isCompactWindow && showsStudioBrowser {
                 showsStudioBrowser = false
             }
@@ -363,6 +369,9 @@ final class AppState {
     /// Left-hand unified Studio Drawer; remembered across launches.
     var showsStudioBrowser: Bool {
         didSet {
+            if showsStudioBrowser && !isUpdatingCleanCanvas {
+                prefersInspectorWhenCompact = false
+            }
             if showsStudioBrowser && isCompactWindow && showsInspector {
                 showsInspector = false
             }
@@ -625,7 +634,11 @@ final class AppState {
     var userPresets: [Preset] = []
     @ObservationIgnored let presetLibrary: PresetLibrary
     @ObservationIgnored private var presetFolderWatcher: PresetFolderWatcher?
-    /// Test hook invoked right after `presetFolderWatcher` reloads presets on a folder event.
+    @ObservationIgnored private var presetRetryTask: Task<Void, Never>?
+    /// Delay before a single follow-up retry when a folder-watcher reload encounters an unreadable
+    /// `.json` file (e.g. still being written by Finder). Overridable in tests.
+    @ObservationIgnored var presetRetryDelay: Duration = .milliseconds(500)
+    /// Test hook invoked right after `presetFolderWatcher` reloads user presets (and after a retry).
     @ObservationIgnored var onPresetFolderChange: (() -> Void)?
     @ObservationIgnored private let userDefaults: UserDefaults
 
@@ -671,9 +684,10 @@ final class AppState {
         showsCurveEditor = userDefaults.object(forKey: "showsTimelineCurveEditor") as? Bool ?? false
         autoKey = userDefaults.object(forKey: "timelineAutoKey") as? Bool ?? true
         openLanes = Set((userDefaults.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:)))
+        prefersInspectorWhenCompact = (mode != .explore) || (!showsStudioBrowser && showsInspector)
         reloadPresets()
         presetFolderWatcher = PresetFolderWatcher(folder: presetLibrary.userFolder) { [weak self] in
-            self?.reloadPresets()
+            self?.reloadUserPresets(retryUnreadable: true)
             self?.onPresetFolderChange?()
         }
         presetFolderWatcher?.start()
@@ -775,8 +789,8 @@ final class AppState {
             isCleanCanvas = false
             if let restore {
                 if isCompactWindow && restore.showsStudioBrowser && restore.showsInspector {
-                    showsStudioBrowser = workspaceMode == .explore
-                    showsInspector = workspaceMode != .explore
+                    showsStudioBrowser = !prefersInspectorWhenCompact
+                    showsInspector = prefersInspectorWhenCompact
                 } else {
                     showsStudioBrowser = restore.showsStudioBrowser
                     showsInspector = restore.showsInspector
@@ -799,21 +813,22 @@ final class AppState {
         workspaceMode = mode
         showsStudioBrowser = mode.defaultShowsStudioBrowser
         showsInspector = mode.defaultShowsInspector
+        prefersInspectorWhenCompact = mode != .explore
         showsMixer = mode.defaultShowsMixer
         showsTimeline = mode.defaultShowsTimeline
     }
 
     /// Updates compact-width state when crossing `WorkspaceMode.compactSidePanelThreshold`.
-    /// When shrinking into compact width with both side panels open, keeps the primary panel for
-    /// the active mode and hides the opposite one so the viewport stays unobstructed.
+    /// When shrinking into compact width with both side panels open, keeps whichever side panel
+    /// was opened or chosen more recently and hides the opposite one so the viewport stays clear.
     func setCompactWindow(_ compact: Bool) {
         guard isCompactWindow != compact else { return }
         isCompactWindow = compact
         if compact && showsStudioBrowser && showsInspector {
-            if workspaceMode == .explore {
-                showsInspector = false
-            } else {
+            if prefersInspectorWhenCompact {
                 showsStudioBrowser = false
+            } else {
+                showsInspector = false
             }
         }
     }
@@ -891,9 +906,27 @@ final class AppState {
     func reloadPresets() {
         let nextBuiltIn = presetLibrary.builtInPresets()
         if builtInPresets != nextBuiltIn { builtInPresets = nextBuiltIn }
-        let nextUser = presetLibrary.userPresets()
-        if userPresets != nextUser { userPresets = nextUser }
+        reloadUserPresets()
+    }
+
+    /// Refreshes only the user presets folder (without re-parsing built-in presets). When
+    /// `retryUnreadable` is true and a `.json` file fails to decode (for example, mid-write in
+    /// Finder), schedules one follow-up reload after `presetRetryDelay`.
+    func reloadUserPresets(retryUnreadable: Bool = false) {
+        presetRetryTask?.cancel()
+        presetRetryTask = nil
+        let loaded = presetLibrary.loadUserPresets()
+        if userPresets != loaded.presets { userPresets = loaded.presets }
         presetFolderWatcher?.start()
+        if retryUnreadable && loaded.unreadableCount > 0 {
+            let delay = presetRetryDelay
+            presetRetryTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled, let self else { return }
+                self.reloadUserPresets(retryUnreadable: false)
+                self.onPresetFolderChange?()
+            }
+        }
     }
 
     /// Renames a saved user preset and refreshes `userPresets` (even on error, so externally
@@ -902,10 +935,10 @@ final class AppState {
     func renameUserPreset(named currentName: String, to proposedName: String) throws -> String {
         do {
             let renamed = try presetLibrary.renameUserPreset(named: currentName, to: proposedName)
-            reloadPresets()
+            reloadUserPresets()
             return renamed
         } catch {
-            reloadPresets()
+            reloadUserPresets()
             throw error
         }
     }
@@ -915,13 +948,25 @@ final class AppState {
     func deleteUserPreset(named name: String) throws {
         do {
             try presetLibrary.deleteUserPreset(named: name)
-            reloadPresets()
+            reloadUserPresets()
         } catch PresetLibrary.LibraryError.notFound {
-            reloadPresets()
+            reloadUserPresets()
         } catch {
-            reloadPresets()
+            reloadUserPresets()
             throw error
         }
+    }
+
+    /// Applies a named material finish or metal preset as one undo step, pausing playback first.
+    func applyMaterialPreset(_ preset: MaterialPreset) {
+        pause()
+        set(\.material, to: scene.material.applying(preset), actionName: "\(preset.name) Material")
+    }
+
+    /// Applies a studio or outdoor lighting mood as one undo step, pausing playback first.
+    func applyLightingMood(_ mood: LightingMood) {
+        pause()
+        set(\.lighting, to: scene.lighting.applying(mood), actionName: "\(mood.name) Mood")
     }
 
     // MARK: Edits, with undo
@@ -1325,6 +1370,8 @@ final class AppState {
     }
 
     isolated deinit {
+        presetRetryTask?.cancel()
+        presetFolderWatcher?.stop()
         removeUndoObservers()
     }
 

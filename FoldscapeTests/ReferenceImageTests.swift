@@ -21,6 +21,7 @@ import Testing
 /// - Shaded is the path tracer at 256 samples, and is expected to need re-approving when the look changes
 ///   (steps 5, 7 and 9).
 @MainActor  // the renderer is main-actor, like the rest of the app
+@Suite(.tags(.gpu))
 struct ReferenceImageTests {
     /// Fixed values rather than the defaults, so changing a default doesn't break the test.
     /// The fractal is step 2's, which had these values fixed in the shader.

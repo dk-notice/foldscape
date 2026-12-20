@@ -10,6 +10,7 @@ import Testing
 /// a setting added to the model is checked the day it is added, and the failure says what to do:
 /// 1. give it a value in `changed` (and in `other`, where the blend needs both ends);
 /// 2. it must then survive a save and load, clamping, undo and Swap, and move with a blend.
+@Suite(.tags(.model))
 @MainActor
 struct EverySettingTests {
     // MARK: The two scenes

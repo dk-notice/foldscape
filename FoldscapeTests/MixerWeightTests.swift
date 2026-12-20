@@ -5,6 +5,7 @@ import Testing
 /// The mixer's weight per track (step 39): B's colors with A's shape, a track held at A, a
 /// weight as a share of the amount, and saving. Swap with weights keeping the picture is
 /// `EverySettingTests.swappingWithWeightsKeepsTheMixedScene`.
+@Suite(.tags(.model))
 @MainActor
 struct MixerWeightTests {
     static let a = EverySettingTests.other

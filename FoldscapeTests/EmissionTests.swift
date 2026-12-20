@@ -5,6 +5,7 @@ import Testing
 /// Emissive surface colors (step 50): per-plane and per-gradient-stop emission brightness that
 /// casts real path-traced bounce light onto surrounding surfaces while keeping non-emissive scenes
 /// untouched.
+@Suite(.tags(.gpu))
 @MainActor
 struct EmissionTests {
     static let renderer = ReferenceImageTests.renderer

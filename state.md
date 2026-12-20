@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-20 (Pre-Batch B Light Session 2 finished; next: Light Session 3 before Step 59)
+Updated: 2026-12-20 (Pre-Batch B Light Session 3 finished; bugs.md & tweaks.md clear; next: Batch B Step 59)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -26,12 +26,12 @@ Keeping it short without losing anything:
 
 ## Now
 
-Batch A — Feel, Flow & Darkroom Calm (Steps 56–58b) is finished (`docs/finished.md`). The last
-public release is `v2.1` (`8dfa4b3`).
+Batch A — Feel, Flow & Darkroom Calm (Steps 56–58b) and the Pre-Batch B bug & tweak pass (Light
+Sessions 1–3; `docs/bugs.md` and `docs/tweaks.md` clear) are finished (`docs/finished.md`). The
+last public release is `v2.1` (`8dfa4b3`).
 
-- **Next:** Pre-Batch B **Light Session 3** (plumbing & test stability) in `docs/plan.md`, then
-  **Batch B — Expanded Fractal Geometry** starting with **Step 59** (Menger fold, interleaved
-  mid-fold transforms & per-iteration schedules).
+- **Next:** **Batch B — Expanded Fractal Geometry** starting with **Step 59** (Menger fold,
+  interleaved mid-fold transforms & per-iteration schedules) in `docs/plan.md`.
 - **Hand checks waiting:** see `docs/hand-checks.md` (Steps 53, 56, 57a, 57b, 58a, 58b, Studio/Preset checks, and optional low-disk video export).
 
 ## Where things are

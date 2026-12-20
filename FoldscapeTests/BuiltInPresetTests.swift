@@ -10,6 +10,7 @@ import Testing
 ///
 /// Reads the files in the repository (not the app's copies), so the test and the rewrite see the
 /// same files.
+@Suite(.tags(.model))
 struct BuiltInPresetTests {
     static let folder = URL(filePath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().appending(path: "Foldscape/Presets")

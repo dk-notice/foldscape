@@ -3,6 +3,7 @@ import Testing
 @testable import Foldscape
 
 /// The gradient colouring's model side (step 13b): the ramp, the named sets, blending.
+@Suite(.tags(.model))
 struct GradientTests {
     @Test(arguments: [SIMD3<Double>(0, 0, 0), [1, 1, 1], [0.5, 0.2, 0.1], [0.05, 0.6, 0.9]])
     func oklabRoundTrip(_ colour: SIMD3<Double>) {

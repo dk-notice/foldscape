@@ -5,6 +5,7 @@ import simd
 /// Double-click to focus, ⌘-double-click and scrolling find the surface under the cursor
 /// (Renderer+SurfaceProbe). With 0 iterations the shape is a plain box of half-side `shape.size`,
 /// so the answer is known: a camera on the +z axis at distance 5 sees the face z = 1, 4 ahead.
+@Suite(.tags(.gpu))
 @MainActor
 struct SurfaceProbeTests {
     static let renderer = ReferenceImageTests.renderer

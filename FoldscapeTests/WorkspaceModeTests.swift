@@ -5,6 +5,7 @@ import Testing
 /// Workspace modes (`Explore | Edit | Animate`), Darkroom appearance preference, decoupled
 /// Mixer/Timeline persistence, compact-window side-panel mutual exclusion, Viewport Quality
 /// summary labels, and Studio Drawer / Inspector width clamping and persistence.
+@Suite(.tags(.model))
 @MainActor
 struct WorkspaceModeTests {
     @Test func freshLaunchStartsInExploreDarkroomWithDecoupledMixerOnly() {
@@ -12,9 +13,9 @@ struct WorkspaceModeTests {
         #expect(state.workspaceMode == .explore)
         #expect(state.windowAppearance == .darkroom)
         #expect(state.showsStudioBrowser)
-        #expect(!state.showsInspector)
+        #expect(state.showsInspector == false)
         #expect(state.showsMixer)
-        #expect(!state.showsTimeline)
+        #expect(state.showsTimeline == false)
     }
 
     @Test func switchingWorkspaceModesAppliesPresetsAndPersistsManualOverrides() {
@@ -23,16 +24,16 @@ struct WorkspaceModeTests {
 
         state.applyWorkspaceMode(.edit)
         #expect(state.workspaceMode == .edit)
-        #expect(!state.showsStudioBrowser)
+        #expect(state.showsStudioBrowser == false)
         #expect(state.showsInspector)
-        #expect(!state.showsMixer)
-        #expect(!state.showsTimeline)
+        #expect(state.showsMixer == false)
+        #expect(state.showsTimeline == false)
 
         state.applyWorkspaceMode(.animate)
         #expect(state.workspaceMode == .animate)
-        #expect(!state.showsStudioBrowser)
+        #expect(state.showsStudioBrowser == false)
         #expect(state.showsInspector)
-        #expect(!state.showsMixer)
+        #expect(state.showsMixer == false)
         #expect(state.showsTimeline)
 
         // Manual override and appearance toggle should persist across relaunches.
@@ -42,7 +43,7 @@ struct WorkspaceModeTests {
         let relaunched = AppState.forTests(userDefaults: defaults)
         #expect(relaunched.workspaceMode == .animate)
         #expect(relaunched.windowAppearance == .system)
-        #expect(!relaunched.showsStudioBrowser)
+        #expect(relaunched.showsStudioBrowser == false)
         #expect(relaunched.showsInspector)
         #expect(relaunched.showsMixer)
         #expect(relaunched.showsTimeline)
@@ -57,16 +58,16 @@ struct WorkspaceModeTests {
         let state = AppState.forTests(userDefaults: defaults)
         #expect(state.workspaceMode == .explore)
         #expect(state.showsStudioBrowser)
-        #expect(!state.showsInspector)
+        #expect(state.showsInspector == false)
         #expect(state.showsMixer)
-        #expect(!state.showsTimeline)
+        #expect(state.showsTimeline == false)
 
         // Toggling a single panel must persist the full migrated layout, not resurrect stale v2.0 false flags.
         state.showsTimeline = true
         let relaunched = AppState.forTests(userDefaults: defaults)
         #expect(relaunched.workspaceMode == .explore)
         #expect(relaunched.showsStudioBrowser)
-        #expect(!relaunched.showsInspector)
+        #expect(relaunched.showsInspector == false)
         #expect(relaunched.showsMixer)
         #expect(relaunched.showsTimeline)
     }
@@ -76,27 +77,28 @@ struct WorkspaceModeTests {
         state.setCompactWindow(false)
 
         // Wide window allows both Studio Browser and Inspector side by side.
+        // Opening Inspector after Studio Browser makes Inspector the more recent side panel, so
+        // shrinking into compact width keeps Inspector rather than always closing it.
         state.showsStudioBrowser = true
         state.showsInspector = true
         #expect(state.showsStudioBrowser && state.showsInspector)
 
-        // Shrinking into compact width in Explore keeps Studio Browser and closes Inspector.
         state.setCompactWindow(true)
-        #expect(state.showsStudioBrowser && !state.showsInspector)
+        #expect(state.showsInspector && state.showsStudioBrowser == false)
 
-        // Opening Inspector while compact closes Studio Browser, and vice versa.
-        state.showsInspector = true
-        #expect(state.showsInspector && !state.showsStudioBrowser)
+        // Opening Studio Browser while compact closes Inspector, and vice versa.
         state.showsStudioBrowser = true
-        #expect(state.showsStudioBrowser && !state.showsInspector)
+        #expect(state.showsStudioBrowser && state.showsInspector == false)
+        state.showsInspector = true
+        #expect(state.showsInspector && state.showsStudioBrowser == false)
 
-        // Shrinking into compact width in Edit keeps Inspector and closes Studio Browser.
+        // Opening Studio Browser after Inspector on a wide window keeps Studio Browser on shrink.
         state.setCompactWindow(false)
         state.applyWorkspaceMode(.edit)
         state.showsStudioBrowser = true
         #expect(state.showsStudioBrowser && state.showsInspector)
         state.setCompactWindow(true)
-        #expect(state.showsInspector && !state.showsStudioBrowser)
+        #expect(state.showsStudioBrowser && state.showsInspector == false)
     }
 
     @Test func viewportQualitySummaryFormatsShadedDebugAndCompactLabels() {
@@ -193,37 +195,37 @@ struct WorkspaceModeTests {
         // Entering Clean Canvas hides every panel without overwriting persisted UserDefaults.
         state.toggleCleanCanvas(showNotice: false)
         #expect(state.isCleanCanvas)
-        #expect(!state.showsStudioBrowser && !state.showsInspector && !state.showsMixer
-                && !state.showsTimeline && !state.showsPinsStrip)
+        #expect(state.showsStudioBrowser == false && state.showsInspector == false && state.showsMixer == false
+                && state.showsTimeline == false && state.showsPinsStrip == false)
 
         let relaunched = AppState.forTests(userDefaults: defaults)
-        #expect(!relaunched.isCleanCanvas)
+        #expect(relaunched.isCleanCanvas == false)
         #expect(relaunched.showsStudioBrowser && relaunched.showsInspector
                 && relaunched.showsMixer && relaunched.showsTimeline)
 
         // Clearing pins while in Clean Canvas keeps Pins hidden on restore; other panels return.
         state.removeSnapshot(id: pin.id)
         state.toggleCleanCanvas(showNotice: false)
-        #expect(!state.isCleanCanvas)
+        #expect(state.isCleanCanvas == false)
         #expect(state.showsStudioBrowser && state.showsInspector && state.showsMixer && state.showsTimeline)
-        #expect(!state.showsPinsStrip)
+        #expect(state.showsPinsStrip == false)
 
         // Opening any panel manually while in Clean Canvas exits Clean Canvas automatically.
         state.setCleanCanvas(true, showNotice: false)
         #expect(state.isCleanCanvas)
         state.showsInspector = true
-        #expect(!state.isCleanCanvas)
-        #expect(state.showsInspector && !state.showsStudioBrowser)
+        #expect(state.isCleanCanvas == false)
+        #expect(state.showsInspector && state.showsStudioBrowser == false)
 
-        // Shrinking to compact width while in Clean Canvas restores only the active mode's primary side panel.
+        // Shrinking to compact width while in Clean Canvas restores the most recently opened side panel.
         state.setCompactWindow(false)
-        state.applyWorkspaceMode(.edit)
-        state.showsStudioBrowser = true
+        state.applyWorkspaceMode(.explore)
+        state.showsInspector = true
         #expect(state.showsStudioBrowser && state.showsInspector)
         state.setCleanCanvas(true, showNotice: false)
         state.setCompactWindow(true)
         state.setCleanCanvas(false, showNotice: false)
-        #expect(state.showsInspector && !state.showsStudioBrowser)
+        #expect(state.showsInspector && state.showsStudioBrowser == false)
     }
 
     @Test func previewResolutionAndFrameRateFloorPersistAcrossLaunches() {

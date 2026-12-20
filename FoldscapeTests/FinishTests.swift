@@ -44,7 +44,7 @@ struct FinishTests {
     /// Every color with the same finish looks as that finish on the whole surface: the per-color
     /// path picks each point's finish from the weights that pick its color, and with one finish
     /// everywhere there is nothing to tell apart.
-    @Test(arguments: [false, true])
+    @Test(.tags(.gpu), arguments: [false, true])
     func oneFinishOnEveryColourIsTheWholeSurfaces(gradient: Bool) {
         let base = Self.scene(gradient: gradient)
         var everywhere = Self.perColour(base, top: Self.polishedMetal) { _ in Self.polishedMetal }
@@ -61,7 +61,7 @@ struct FinishTests {
     /// neither the all-matte one nor the all-metal one, so the metal is on some patches and
     /// not on others. In Planes the first plane covers nearly all of the default view (the
     /// rest is mostly the third plane's green), so the share apart from all metal is small.
-    @Test(arguments: [false, true])
+    @Test(.tags(.gpu), arguments: [false, true])
     func aMetalColourShinesOnlyOnItsOwnPart(gradient: Bool) {
         let base = Self.scene(gradient: gradient)
         let mixed = GlossRenderTests.brightness(Self.perColour(base, top: .matte) { $0 == 0 ? Self.polishedMetal : .matte })
@@ -77,7 +77,7 @@ struct FinishTests {
 
     /// A matte top color over a metal shape: the up-facing parts go back towards matte, so the
     /// picture differs from the all-metal one.
-    @Test func theTopColourHasItsOwnFinish() {
+    @Test(.tags(.gpu)) func theTopColourHasItsOwnFinish() {
         let base = Self.scene(gradient: true)
         let snowy = GlossRenderTests.brightness(Self.perColour(base, top: .matte) { _ in Self.polishedMetal })
         let metal = GlossRenderTests.brightness(Self.perColour(base, top: Self.polishedMetal) { _ in Self.polishedMetal })
@@ -90,7 +90,7 @@ struct FinishTests {
     /// Switching per-color finishes on starts every color at the whole surface's Roughness and
     /// Metal, so nothing changes on screen until a color is edited; switching on again while
     /// on keeps what was set.
-    @Test func turningOnStartsEveryColourAtTheSurfacesFinish() {
+    @Test(.tags(.model)) func turningOnStartsEveryColourAtTheSurfacesFinish() {
         var material = Material()
         material.roughness = 0.4
         material.metal = 0.7
@@ -106,7 +106,7 @@ struct FinishTests {
 
     /// Glitter smoothing is greyed out unless something in use shines: a coat, the whole
     /// surface's finish where it shows, or the own finish of a color that shows.
-    @Test func whatCountsAsShiny() {
+    @Test(.tags(.model)) func whatCountsAsShiny() {
         var material = Material()
         #expect(material.hasShine(planeCount: 6) == false)
         material = material.withFinishPerColour(true)
@@ -131,7 +131,7 @@ struct FinishTests {
     }
 
     /// The switch and a color's finish are each one undo step, as the inspector makes them.
-    @Test func eachEditIsOneUndoStep() {
+    @Test(.tags(.model)) func eachEditIsOneUndoStep() {
         let state = AppState.forTests()
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager

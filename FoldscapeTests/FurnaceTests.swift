@@ -12,6 +12,7 @@ import Testing
 ///
 /// The scenes are built in code and the values read straight from the accumulation image
 /// (linear, before tone mapping); nothing touches the disk.
+@Suite(.tags(.gpu))
 @MainActor
 struct FurnaceTests {
     static let renderer = Renderer()

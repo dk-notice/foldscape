@@ -3,6 +3,7 @@ import simd
 @testable import Foldscape
 
 /// The maths of Frame Shape and Get Out (OrbitCamera+Framing, step 22b).
+@Suite(.tags(.model))
 struct CameraFramingTests {
     static let camera = OrbitCamera(target: [3, -1, 2], distance: 7, yaw: 35, pitch: 20, fieldOfView: 42)
     /// The corners of a box away from the origin: a stand-in for the surface points seen.
@@ -31,7 +32,7 @@ struct CameraFramingTests {
         #expect(framed.fieldOfView == Self.camera.fieldOfView)
         #expect(framed.target == Self.centre)
         let spots = Self.points.map { Self.screen($0, framed, aspect: aspect) }
-        let reach = spots.map { max(abs($0.x), abs($0.y)) }.max()!
+        let reach = try #require(spots.map { max(abs($0.x), abs($0.y)) }.max())
         #expect(abs(reach - 0.9) < 1e-9)
     }
 
@@ -52,7 +53,7 @@ struct CameraFramingTests {
         let camera = OrbitCamera(target: .zero, distance: 5, yaw: 0, pitch: 0, fieldOfView: 42)
         let needle: [SIMD3<Double>] = (0...10).map { [0.01, 0, Double($0) - 5] }  // along z, the view axis
         let framed = try #require(camera.framing(needle, around: .zero, aspect: 1))
-        let nearest = needle.map { dot($0 - framed.position, framed.forward) }.min()!
+        let nearest = try #require(needle.map { dot($0 - framed.position, framed.forward) }.min())
         #expect(nearest > 0.002)
     }
 

@@ -10,6 +10,7 @@ import simd
 ///
 /// The camera zooms in on the default Fractal Dodecahedron the way scrolling does in the app: probe the
 /// surface under the middle of the picture, orbit that point from closer, repeat.
+@Suite(.tags(.gpu))
 @MainActor
 struct IterationDetailTests {
     static let renderer = ReferenceImageTests.renderer

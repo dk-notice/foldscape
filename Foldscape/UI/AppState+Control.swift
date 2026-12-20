@@ -21,6 +21,9 @@ extension AppState {
 
     /// Runs a parsed `ControlCommand` on `AppState`.
     func performControl(_ command: ControlCommand) async throws -> String {
+        if command.finishesTextEditing {
+            await FileMenu.finishEditing()
+        }
         switch command {
         case .help:
             return ControlCommand.helpText
@@ -104,9 +107,11 @@ extension AppState {
         case .open(let path):
             let url = URL(fileURLWithPath: path)
             do {
-                let warning = try openFileFromControl(url)
+                let warning = try await openFileFromControl(url)
                 if let warning { return "ok \(url.path) (warning: \(warning))" }
                 return "ok \(url.path)"
+            } catch let error as ControlError {
+                throw error
             } catch {
                 throw ControlError("couldn't open \(url.path): \(error.localizedDescription)")
             }
@@ -159,14 +164,15 @@ extension AppState {
             }
 
         case .mutate(let scope, let strength):
+            pause()
             let beforeScene = scene
             let previousTask = shapeMutationTask
             mutate(scope, strength: strength, beepOnFailure: false)
             if let task = shapeMutationTask, task != previousTask {
                 await task.value
-                if scene == beforeScene {
-                    throw ControlError("\(scope.rawValue) mutation was cancelled or could not find a visible result")
-                }
+            }
+            if scene == beforeScene {
+                throw ControlError("\(scope.rawValue) mutation was cancelled or could not find a visible result")
             }
             let effectiveStrength = strength ?? mutationStrength
             return "ok mutate \(scope.rawValue) \(effectiveStrength.rawValue)"

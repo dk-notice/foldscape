@@ -5,6 +5,7 @@ import Testing
 /// A scene file with a damaged timeline or mixer: only what can't be read is left out, and what
 /// was left out is reported, so the window can say so and Save can ask where instead of writing
 /// over the file without it.
+@Suite(.tags(.model))
 struct DamagedFileTests {
     /// Three Camera keys, saved; then the middle key's camera is replaced with text, as a bad hand
     /// edit or a damaged disk might leave it.

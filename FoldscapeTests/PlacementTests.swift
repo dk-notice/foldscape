@@ -5,6 +5,7 @@ import simd
 
 /// The fractal's placement in the world (step 23c): the model side. The picture side is in
 /// `PlacementPictureTests`.
+@Suite(.tags(.model))
 @MainActor
 struct PlacementTests {
     let state = AppState.forTests()

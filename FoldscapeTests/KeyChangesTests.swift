@@ -5,6 +5,7 @@ import Testing
 /// The hover list of a key (step 38b): what it changes against its track's key before, and the
 /// names it uses (`SettingName`). Numbers are written in US English here, whatever the Mac's
 /// language.
+@Suite(.tags(.model))
 @MainActor
 struct KeyChangesTests {
     static let us = Locale(identifier: "en_US")

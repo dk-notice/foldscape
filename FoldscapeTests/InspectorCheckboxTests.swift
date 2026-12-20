@@ -9,6 +9,7 @@ import Testing
 /// `Foldscape/UI/Inspector*.swift` file. A checkbox or button in another file escapes it, so keep the
 /// inspector's sections in `Inspector+…` files (toolbar and dialog toggles are viewing choices: no
 /// undo, not checked).
+@Suite(.tags(.model))
 struct InspectorCheckboxTests {
     static let uiFolder = URL(filePath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().appending(path: "Foldscape/UI")

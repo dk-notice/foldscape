@@ -6,6 +6,7 @@ import Testing
 /// source as `InspectorHelpTests` does: a tag that names no saved value would never be marked,
 /// and a saved value with no tagged row would change unseen. Rows are tagged by `.marked(…)`
 /// and `mark:` (a vector's three rows, a light's number); section headings by `marks:`.
+@Suite(.tags(.model))
 struct InspectorMarkTests {
     /// Saved values with no inspector row: a fade a blend leaves part-way (`SettingName` says so),
     /// and the number of extra lights, whose picker has no row of its own (the Lights heading is

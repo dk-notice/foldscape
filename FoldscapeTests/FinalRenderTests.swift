@@ -7,6 +7,7 @@ import Testing
 
 /// The final render: tiles don't change the picture, it matches the offscreen (window)
 /// picture, stop and cancel behave, and every file format keeps what it promises.
+@Suite(.tags(.gpu))
 @MainActor
 struct FinalRenderTests {
     static let renderer = PostTests.renderer
@@ -14,13 +15,13 @@ struct FinalRenderTests {
     let folder = FileManager.default.temporaryDirectory.appending(path: "FoldscapeFinalRenderTests-\(UUID().uuidString)")
 
     /// A GPU-only texture's contents, as floats (RGBA per pixel).
-    static func floats(_ texture: MTLTexture) -> [Float] {
+    static func floats(_ texture: MTLTexture) throws -> [Float] {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: texture.pixelFormat, width: texture.width, height: texture.height, mipmapped: false)
         descriptor.storageMode = .shared
-        let copy = renderer.device.makeTexture(descriptor: descriptor)!
-        let commandBuffer = renderer.commandQueue.makeCommandBuffer()!
-        let blit = commandBuffer.makeBlitCommandEncoder()!
+        let copy = try #require(renderer.device.makeTexture(descriptor: descriptor))
+        let commandBuffer = try #require(renderer.commandQueue.makeCommandBuffer())
+        let blit = try #require(commandBuffer.makeBlitCommandEncoder())
         blit.copy(from: texture, to: copy)
         blit.endEncoding()
         commandBuffer.commit()
@@ -38,7 +39,7 @@ struct FinalRenderTests {
         let render = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 100, height: 70, samples: 5, tileSide: 32)
         try await render.run()
         let whole = Self.renderer.renderAccumulation(width: 100, height: 70, samples: 5, scene: Self.scene, debugView: .shaded)
-        #expect(Self.floats(try #require(render.accumulation)) == whole.rgbaFloats())
+        #expect(try Self.floats(try #require(render.accumulation)) == whole.rgbaFloats())
         #expect(render.samplesDone == 5)
     }
 
@@ -186,12 +187,13 @@ struct FinalRenderTests {
     /// The brightest channel value in an OpenEXR file, read as linear float.
     static func largestValue(_ url: URL) -> Float? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
+              let space = CGColorSpace(name: CGColorSpace.extendedLinearSRGB) else { return nil }
         var values = [Float](repeating: 0, count: image.width * image.height * 4)
         let drawn = values.withUnsafeMutableBytes { buffer -> Bool in
             guard let context = CGContext(
                 data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 32,
-                bytesPerRow: image.width * 16, space: CGColorSpace(name: CGColorSpace.extendedLinearSRGB)!,
+                bytesPerRow: image.width * 16, space: space,
                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue
                     | CGBitmapInfo.byteOrder32Little.rawValue) else { return false }
             context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
@@ -203,13 +205,14 @@ struct FinalRenderTests {
 
 /// Grain is measured against the picture's height: one pixel up to `GrainReferenceHeight`
 /// (the window's look from step 9, unchanged), larger grains above, equally strong.
+@Suite(.tags(.gpu))
 @MainActor
 struct GrainSizeTests {
     static let renderer = PostTests.renderer
     static let width = 64
 
     /// Flat mid-grey light through the present pass with strong grain; the green channel of each pixel.
-    static func grain(height: Int) -> [Int] {
+    static func grain(height: Int) throws -> [Int] {
         let accumulation = renderer.makeAccumulation(width: width, height: height, storageMode: .shared)
         let grey = [Float](repeating: 0.18, count: width * height * 4)
         accumulation.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: grey,
@@ -218,12 +221,12 @@ struct GrainSizeTests {
             pixelFormat: Renderer.pixelFormat, width: width, height: height, mipmapped: false)
         descriptor.usage = [.shaderWrite]
         descriptor.storageMode = .shared
-        let output = renderer.device.makeTexture(descriptor: descriptor)!
+        let output = try #require(renderer.device.makeTexture(descriptor: descriptor))
         var post = Post()
         post.grain = 0.2
         post.toneMap = .none
         post.exposure = 0
-        let commandBuffer = renderer.commandQueue.makeCommandBuffer()!
+        let commandBuffer = try #require(renderer.commandQueue.makeCommandBuffer())
         renderer.encodePresent(from: accumulation, sampleCount: 1, into: output, on: commandBuffer,
                                debugView: .shaded, post: post)
         commandBuffer.commit()
@@ -250,23 +253,24 @@ struct GrainSizeTests {
 
     /// Up to the reference height grain is per pixel, as in step 9: the top of a tall picture
     /// matches a short one exactly.
-    @Test func perPixelUpToTheReferenceHeight() {
-        let short = Self.grain(height: 60)
-        let tall = Self.grain(height: Int(GrainReferenceHeight))
+    @Test func perPixelUpToTheReferenceHeight() throws {
+        let short = try Self.grain(height: 60)
+        let tall = try Self.grain(height: Int(GrainReferenceHeight))
         #expect(Array(tall.prefix(short.count)) == short)
         #expect(abs(Self.neighbourLikeness(tall)) < 0.1)
     }
 
     /// Four times as tall: grains about four pixels wide, as strong as before.
-    @Test func largerGrainsInATallerPicture() {
-        let reference = Self.grain(height: Int(GrainReferenceHeight))
-        let tall = Self.grain(height: 4 * Int(GrainReferenceHeight))
+    @Test func largerGrainsInATallerPicture() throws {
+        let reference = try Self.grain(height: Int(GrainReferenceHeight))
+        let tall = try Self.grain(height: 4 * Int(GrainReferenceHeight))
         #expect(Self.neighbourLikeness(tall) > 0.6)
         let ratio = Self.spread(tall) / Self.spread(reference)
         #expect(ratio > 0.85 && ratio < 1.15, "spread ratio \(ratio)")
     }
 }
 
+@Suite(.tags(.model))
 struct FinalRenderSettingsTests {
     /// Past the GPU's limit both sides shrink alike, so the picture keeps the window's shape.
     @Test func tooBigKeepsTheShape() {

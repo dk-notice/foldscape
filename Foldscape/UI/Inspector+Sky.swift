@@ -70,18 +70,13 @@ extension Inspector {
 
     /// Sets a full studio or outdoor lighting mood in one undo step.
     private func lightingMoodButton(_ mood: LightingMood, isSelected: Bool) -> some View {
-        Button { FileMenu.afterEditing { applyLightingMood(mood) } } label: {
+        Button { FileMenu.afterEditing { state.applyLightingMood(mood) } } label: {
             quickChipLabel(mood.name, isSelected: isSelected)
         }
         .buttonStyle(.plain)
         .help(mood.help)
         .accessibilityLabel(mood.name)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    private func applyLightingMood(_ mood: LightingMood) {
-        state.pause()
-        state.set(\.lighting, to: state.scene.lighting.applying(mood), actionName: "\(mood.name) Mood")
     }
 
     /// Sets the sun and sky colours in one undo step.

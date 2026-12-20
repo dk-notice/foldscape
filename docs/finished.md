@@ -252,3 +252,11 @@ One line per check: when, what it covered, how many points came back and where e
   30–41 s including build (up from 811 tests / 23 s at end of Steps 53–55; +40 tests across Batch A
   for camera slots/probes, timeline actions/curve editor, inspector status, Clean Canvas, preview
   controls, and Undo History).
+- 2026-12-20, Metal validation run (Pre-Batch B Light Session 3, 864 tests / 835 active): zero Metal
+  faults in either run. API validation (`MTL_DEBUG_LAYER=1`, `Metal API Validation Enabled`, 276 s)
+  passed all 835 active tests cleanly (including `ThumbnailRendererTests/yieldsWhileViewportIsBusyAndResumesOnceIdle`).
+  Shader validation (`MTL_SHADER_VALIDATION=1`, `Metal GPU Validation Enabled`, 593 s) reported zero
+  `Invalid Metal usage` faults and passed `ThumbnailRendererTests/yieldsWhileViewportIsBusyAndResumesOnceIdle`;
+  `GalleryTests` showed the same known 4-preset FMA rounding diff (`0.15–0.90 / 255`), and the new
+  `PresetFolderWatcher` burst test timed out behind `GalleryTests` on the main queue before
+  `PresetFolderWatcher` was moved onto a private serial debounce queue.

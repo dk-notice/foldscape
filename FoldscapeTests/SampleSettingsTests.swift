@@ -4,6 +4,7 @@ import Testing
 
 /// Sample defaults, menu caps, persistence, and "draft" thresholds across the viewport, final
 /// image render, and video render pickers.
+@Suite(.tags(.model))
 @MainActor
 struct SampleSettingsTests {
     @Test func defaultsAreChoices() {

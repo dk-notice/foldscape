@@ -5,6 +5,7 @@ import Testing
 /// The formula's colour output (colourSources in DistanceEstimate.h): the palette weight goes
 /// all to the plane that mirrored the point most. With one iteration and two axis planes
 /// (x and y, no transforms), a point is mirrored by a plane exactly when it is behind it.
+@Suite(.tags(.gpu))
 struct ColourSourcesTests {
     static let fractal = Fractal(iterations: 1, planes: [FoldPlane(normal: [1, 0, 0]), FoldPlane(normal: [0, 1, 0])],
                                  preTransform: FractalTransform(), postTransform: FractalTransform(),

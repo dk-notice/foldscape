@@ -5,6 +5,7 @@ import Testing
 /// Spline Curve Editor (step 57b): cubic Bézier timing evaluation, JSON omission/round-trip/clamping
 /// of optional handles, `Smooth Tangents`, `Init Keys [0,1]`, `CurveParameter` catalog/unrolling,
 /// and `AppState` 2D drag/handle/undo behavior.
+@Suite(.tags(.model))
 struct CurveEditorTests {
     // MARK: Cubic Bézier timing
 
@@ -70,8 +71,8 @@ struct CurveEditorTests {
         plain.addKey(b, at: 4, in: [.shape])
 
         let plainJSON = String(decoding: try JSONEncoder().encode(plain), as: UTF8.self)
-        #expect(!plainJSON.contains("inHandle"))
-        #expect(!plainJSON.contains("outHandle"))
+        #expect(plainJSON.contains("inHandle") == false)
+        #expect(plainJSON.contains("outHandle") == false)
 
         // Set custom handles on the segment and round-trip through JSON.
         var custom = plain
@@ -120,7 +121,7 @@ struct CurveEditorTests {
         let clampedHeld = held.clamped()
         #expect(clampedHeld.track(.shape).keys[0].outHandle == nil)
         #expect(clampedHeld.track(.shape).keys[1].inHandle == nil)
-        #expect(!clampedHeld.hasCustomHandles(at: 4, in: [.shape]))
+        #expect(clampedHeld.hasCustomHandles(at: 4, in: [.shape]) == false)
 
         var setHeld = custom
         setHeld.setEasing(.hold, ofMomentAt: 0, in: [.shape])
@@ -205,9 +206,9 @@ struct CurveEditorTests {
         #expect(keys[1].time == 8)
         #expect(keys[0].scene.fractal.scale == 2.25)
         #expect(keys[1].scene.fractal.scale == 2.25)
-        #expect(!timeline.canInitKeys(for: .shape))
+        #expect(timeline.canInitKeys(for: .shape) == false)
         let didInitAgain = timeline.initKeys(for: .shape, over: live)
-        #expect(!didInitAgain)
+        #expect(didInitAgain == false)
 
         // Preserves an existing middle key while filling missing start and end.
         var withMiddle = Timeline(length: 8)
@@ -256,7 +257,7 @@ struct CurveEditorTests {
         #expect(availableDefault.contains("material.gradientAmount"))
         #expect(availableDefault.contains("material.planeEmissions[0]"))
         #expect(availableDefault.contains("material.gradientEmissions[0]"))
-        #expect(!availableDefault.contains("material.gradientFinishes[0].roughness"))
+        #expect(availableDefault.contains("material.gradientFinishes[0].roughness") == false)
 
         liveWithFinishes.material.finishPerColour = true
         let availablePerColor = Set(CurveParameter.available(in: Timeline(), live: liveWithFinishes).map(\.id))
@@ -372,7 +373,7 @@ struct CurveEditorTests {
         state.editCurveKey(id: camKeyID, parameter: distanceParam, toTime: nil, value: 3.1, cursorFollows: false)
         state.endEditDrag(actionName: "Edit Curve Key")
         #expect(abs(state.timeline.track(.camera).keys[1].scene.camera.distance - 3.1) < 1e-9)
-        #expect(!undo.canUndo)
+        #expect(undo.canUndo == false)
 
         // Combined horizontal + vertical Camera drag persists value and keeps retime undoable.
         undo.asOneEvent {
@@ -398,6 +399,6 @@ struct CurveEditorTests {
         #expect(smoothReply == "ok smooth-tangents post.exposure")
         let offReply = await state.respondToControl("curves off")
         #expect(offReply == "ok curves off param=post.exposure")
-        #expect(!state.showsCurveEditor)
+        #expect(state.showsCurveEditor == false)
     }
 }

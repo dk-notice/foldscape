@@ -4,6 +4,7 @@ import Testing
 @testable import Foldscape
 
 /// Step 25b: glow as a post setting: saved, clamped, blended; only its size reaches the samples.
+@Suite(.tags(.model))
 struct GlowModelTests {
     static let shown = Glow(isShown: true, strength: 0.5, size: 0.01, colour: [0.2, 0.4, 1])
 
@@ -92,6 +93,7 @@ struct GlowModelTests {
 /// Step 25b: the glow in the renderer (`glowAlong` in `Marcher.h`, the accumulation's alpha, the
 /// present pass). The bare box of `ExtraLightTests` seen from above in the dark: no sky, no sun,
 /// so the glow is the only light.
+@Suite(.tags(.gpu))
 @MainActor
 struct GlowRenderTests {
     static let renderer = ExtraLightTests.renderer

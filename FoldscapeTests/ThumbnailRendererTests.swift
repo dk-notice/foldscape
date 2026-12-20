@@ -6,6 +6,7 @@ import Testing
 /// Background thumbnail rendering (`ThumbnailRenderer`): produces Retina-sharp thumbnails that
 /// agree with full-resolution renders on fine/emissive presets, caches repeated requests, cancels
 /// queued callers cleanly, and yields while the viewport is busy.
+@Suite(.tags(.gpu))
 @MainActor
 struct ThumbnailRendererTests {
     @Test func rendersDefaultThumbnailAndCachesIt() async throws {
@@ -98,11 +99,24 @@ struct ThumbnailRendererTests {
             timeout = nil
             continuation.resume(returning: ok)
         }
-        let thumbs = ThumbnailRenderer(renderer: ReferenceImageTests.renderer, shouldYield: {
-            yieldChecks += 1
-            if yieldChecks >= 2 { resumeWaiter(true) }
-            return busy
-        })
+        // Start the safeguard timer only once the first poll runs, so time spent waiting behind
+        // slower GPU tests on the main thread under Metal validation doesn't trigger a false timeout.
+        func startPollTimeoutIfNeeded() {
+            guard timeout == nil, secondYieldContinuation != nil else { return }
+            let work = DispatchWorkItem { resumeWaiter(false) }
+            timeout = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(120), execute: work)
+        }
+        let thumbs = ThumbnailRenderer(
+            renderer: ReferenceImageTests.renderer,
+            yieldPollInterval: .milliseconds(10),
+            shouldYield: {
+                yieldChecks += 1
+                if yieldChecks == 1 { startPollTimeoutIfNeeded() }
+                if yieldChecks >= 2 { resumeWaiter(true) }
+                return busy
+            }
+        )
         let scene = SceneModel()
 
         let task = Task {
@@ -114,9 +128,7 @@ struct ThumbnailRendererTests {
                 continuation.resume(returning: true)
             } else {
                 secondYieldContinuation = continuation
-                let work = DispatchWorkItem { resumeWaiter(false) }
-                timeout = work
-                DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(30), execute: work)
+                if yieldChecks >= 1 { startPollTimeoutIfNeeded() }
             }
         }
         #expect(sawMultiplePolls, "timed out or exited before ThumbnailRenderer polled shouldYield twice")

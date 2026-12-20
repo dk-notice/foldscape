@@ -9,7 +9,9 @@ import Synchronization
 ///
 /// Only programs on this Mac running as the same user can open the socket file; nothing listens
 /// on the network, and normal launches without `--control` open no socket and start no queue.
-/// Design follows the owner's hardened `dk-notice/antikythera` and `dk-notice/lepine` channels.
+/// Hardened with a per-user socket path, `0600` permissions, stale-socket `lstat` verification,
+/// single-owner `DispatchSourceRead` cleanup, whole-line length/time bounds, a concurrent-client
+/// cap, and descriptor-exhaustion backoff.
 nonisolated final class ControlChannel: Sendable {
     /// Default socket path when `--control` is given without a path: inside macOS's per-user
     /// temporary folder (`/var/folders/.../T/`), not shared `/tmp`. `scripts/control.sh` finds
@@ -26,6 +28,10 @@ nonisolated final class ControlChannel: Sendable {
 
     /// Maximum accepted command line length in bytes; longer lines are refused without running.
     static let maxLineLength = 4096
+
+    /// Maximum number of client connections handled concurrently; extra connections are refused
+    /// immediately so stalled clients cannot exhaust file descriptors or I/O threads.
+    static let defaultMaxConcurrentConnections = 16
 
     /// Deadline for a client to finish sending one full newline-terminated line, and for each
     /// reply write to complete.
@@ -64,13 +70,28 @@ nonisolated final class ControlChannel: Sendable {
     /// owner that calls `Darwin.close(listener)`, preventing fd reuse races and Darwin's
     /// `shutdown()`-on-listening-AF_UNIX `ENOTCONN` leak.
     private let acceptSource: any DispatchSourceRead
-    private let closed = Mutex(false)
+    /// Reference-boxed mutex shared between `ControlChannel.close()` and the GCD handlers without
+    /// capturing `self` (avoiding a retain cycle on the non-copyable `Mutex`).
+    private final class ChannelState: Sendable {
+        struct Values {
+            var isClosed = false
+            var isSuspended = false
+            var activeConnections = 0
+        }
+        let values = Mutex(Values())
+    }
+    private let channelState = ChannelState()
 
     /// Starts listening at `path`, replacing a stale socket left by an earlier crashed run,
     /// refusing to disturb an active listener or any non-socket file. Accepted connections are
     /// read and written on a concurrent background I/O queue so a stalled or trickling client
     /// never blocks accepting new connections or ties up Swift's cooperative thread pool.
+    /// `onReplyWritten`, if provided, runs right after a parsed command's reply has been written and
+    /// its client socket closed (receiving the command line, used by `quit` so the app terminates
+    /// deterministically with no fixed delay).
     init(path: String, timeout: Duration = defaultTimeout,
+         maxConcurrentConnections: Int = defaultMaxConcurrentConnections,
+         onReplyWritten: (@Sendable (String) -> Void)? = nil,
          respond: @escaping @Sendable (String) async -> String) throws {
         var address = sockaddr_un()
         address.sun_family = sa_family_t(AF_UNIX)
@@ -139,6 +160,8 @@ nonisolated final class ControlChannel: Sendable {
                                     attributes: .concurrent)
         let source = DispatchSource.makeReadSource(fileDescriptor: listener, queue: acceptQueue)
         self.acceptSource = source
+        let maxConnections = max(maxConcurrentConnections, 1)
+        let state = self.channelState
 
         // Capture only values (never `self`) so `ControlChannel` has no retain cycle and cancels
         // cleanly on `close()` or `deinit`.
@@ -149,7 +172,37 @@ nonisolated final class ControlChannel: Sendable {
                     let error = errno
                     if error == EAGAIN || error == EWOULDBLOCK { return }
                     if error == EINTR || error == ECONNABORTED || error == ENOTCONN { continue }
+                    // Transient descriptor/buffer exhaustion (e.g. EMFILE/ENFILE) or other accept
+                    // error: suspend briefly inside the lock so `close()` can never race resume/cancel.
+                    let shouldScheduleResume = state.values.withLock { current -> Bool in
+                        guard !current.isClosed, !current.isSuspended else { return false }
+                        current.isSuspended = true
+                        source.suspend()
+                        return true
+                    }
+                    if shouldScheduleResume {
+                        acceptQueue.asyncAfter(deadline: .now() + .milliseconds(100)) {
+                            state.values.withLock { current in
+                                guard !current.isClosed, current.isSuspended else { return }
+                                current.isSuspended = false
+                                source.resume()
+                            }
+                        }
+                    }
                     return
+                }
+                let accepted = state.values.withLock { current -> Bool in
+                    guard current.activeConnections < maxConnections else { return false }
+                    current.activeConnections += 1
+                    return true
+                }
+                guard accepted else {
+                    let rejectFlags = fcntl(connection, F_GETFL, 0)
+                    if rejectFlags >= 0 { _ = fcntl(connection, F_SETFL, rejectFlags | O_NONBLOCK) }
+                    let message = Array("error: too many concurrent connections\n".utf8)
+                    _ = message.withUnsafeBytes { Darwin.write(connection, $0.baseAddress, $0.count) }
+                    Darwin.close(connection)
+                    continue
                 }
                 // Clear O_NONBLOCK on the accepted socket (Darwin may inherit it from listener)
                 // so per-connection SO_RCVTIMEO / SO_SNDTIMEO govern blocking reads and writes.
@@ -170,6 +223,10 @@ nonisolated final class ControlChannel: Sendable {
                         ioQueue.async {
                             Self.write(reply + "\n", to: connection)
                             Darwin.close(connection)
+                            state.values.withLock { $0.activeConnections -= 1 }
+                            if case .line(let text) = line {
+                                onReplyWritten?(text)
+                            }
                         }
                     }
                 }
@@ -181,16 +238,25 @@ nonisolated final class ControlChannel: Sendable {
         source.resume()
     }
 
+    /// Current number of accepted connections being serviced (for tests).
+    var activeConnectionCount: Int {
+        channelState.values.withLock { $0.activeConnections }
+    }
+
     /// Stops listening, closes the listener descriptor via the source's cancel handler, and
     /// removes the socket file if its inode still matches this channel's file.
     func close() {
-        let shouldClose = closed.withLock { isClosed -> Bool in
-            guard !isClosed else { return false }
-            isClosed = true
+        let shouldUnlink = channelState.values.withLock { current -> Bool in
+            guard !current.isClosed else { return false }
+            current.isClosed = true
+            acceptSource.cancel()
+            if current.isSuspended {
+                current.isSuspended = false
+                acceptSource.resume()
+            }
             return true
         }
-        guard shouldClose else { return }
-        acceptSource.cancel()
+        guard shouldUnlink else { return }
         var status = stat()
         if lstat(path, &status) == 0 && status.st_ino == inode {
             unlink(path)

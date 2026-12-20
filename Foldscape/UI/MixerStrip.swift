@@ -17,9 +17,9 @@ struct MixerStrip: View {
                 }
             }
             .disabled(!state.mixerApplies)
-            .help(state.mixerApplies ? "" : "The mixer works on a key: between keys and while playing the picture is the timeline's.")
         }
         .background(.bar)
+        .help(state.mixerApplies ? "" : "The mixer works on a key: between keys and while playing the picture is the timeline's.")
     }
 
     /// One line when the window is wide enough; wraps onto two tidy lines on compact widths so no
@@ -51,9 +51,18 @@ struct MixerStrip: View {
     }
 
     @ViewBuilder private var sourceControls: some View {
-        Menu("B: \(state.mixer.b?.name ?? "Empty")") { sourceMenu }
-            .fixedSize()
-            .help("What B holds: the current scene, a preset, a pinned snapshot, or nothing")
+        let bName = state.mixer.b?.name ?? "Empty"
+        Menu {
+            sourceMenu
+        } label: {
+            Text("B: \(bName)")
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+        // Fixed width keeps `ViewThatFits` from flipping between one and two lines when B's name
+        // changes, which would resize the viewport and restart accumulation.
+        .frame(width: 170)
+        .help("What B holds (\(bName)): the current scene, a preset, a pinned snapshot, or nothing")
         Button("Shuffle B", systemImage: "shuffle") { FileMenu.afterEditing { state.shuffleMixerB() } }
             .fixedSize()
             .disabled(!state.canShuffleMixerB)

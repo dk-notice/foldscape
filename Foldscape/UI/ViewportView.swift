@@ -377,13 +377,16 @@ final class ViewportView: MTKView {
 
     /// Sets the lens's focus to the surface under `point`: a multiple of the camera's distance at
     /// the click, measured along its forward axis (the focus plane faces the camera). A dolly while
-    /// the probe runs would shift the plane slightly; too short to matter. Sky or inside: nothing.
+    /// the probe runs would shift the plane slightly; too short to matter. Sky or inside: brief notice.
     private func focus(at point: CGPoint) {
         probe(at: point) { [state] scene, surface in
-            guard let surface,
-                  state.shownScene.camera == scene.camera,
+            guard state.shownScene.camera == scene.camera,
                   state.shownScene.fractal == scene.fractal,
                   state.shownScene.placement == scene.placement else { return }
+            guard let surface else {
+                state.showViewportNotice("No surface under pointer to focus")
+                return
+            }
             let ahead = dot(surface - scene.camera.position, scene.camera.forward)
             var lens = state.scene.lens
             lens.setFocusDistance(ahead, cameraDistance: scene.camera.distance)
@@ -392,13 +395,16 @@ final class ViewportView: MTKView {
     }
 
     /// Turns the camera to the surface under `point` and makes it the orbit target. A camera
-    /// move, so not undone (⌘0 resets). Sky or inside: nothing.
+    /// move, so not undone (⌘0 resets). Sky or inside: brief notice.
     private func orbitAround(_ point: CGPoint) {
         probe(at: point) { [state] scene, surface in
-            guard let surface,
-                  state.shownScene.camera == scene.camera,
+            guard state.shownScene.camera == scene.camera,
                   state.shownScene.fractal == scene.fractal,
                   state.shownScene.placement == scene.placement else { return }
+            guard let surface else {
+                state.showViewportNotice("No surface under pointer to orbit around")
+                return
+            }
             state.moveCamera { $0.look(at: surface) }
             state.commitMovingCamera()
         }

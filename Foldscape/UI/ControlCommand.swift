@@ -84,6 +84,11 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case move(MoveMode)
     case quality(Bool)
     case shortcuts(Bool)
+    case cleanCanvas(Bool)
+    case history(Bool)
+    case historyJump(Int)
+    case previewResolution(PreviewResolution)
+    case fpsFloor(PreviewFrameRateFloor)
     case view(DebugView)
     case samples(Int)
     case denoise(Bool)
@@ -144,6 +149,11 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       move camera|light|fractal
       quality on|off
       shortcuts on|off
+      clean-canvas on|off
+      history on|off
+      history-jump <index>
+      preview-res auto|720p|540p|360p|180p
+      fps-floor 30|60|120
       view shaded|normals|steps|depth|distance|albedo|motion
       samples <1..16384>
       denoise on|off
@@ -479,6 +489,36 @@ nonisolated enum ControlCommand: Equatable, Sendable {
                 return .failure(ControlError("usage: shortcuts on|off"))
             }
             return .success(.shortcuts(on))
+
+        case "clean-canvas":
+            guard words.count == 1, let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: clean-canvas on|off"))
+            }
+            return .success(.cleanCanvas(on))
+
+        case "history":
+            guard words.count == 1, let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: history on|off"))
+            }
+            return .success(.history(on))
+
+        case "history-jump":
+            guard words.count == 1, let index = Int(words[0]), index >= 0 else {
+                return .failure(ControlError("usage: history-jump <index>"))
+            }
+            return .success(.historyJump(index))
+
+        case "preview-res":
+            guard words.count == 1, let preset = PreviewResolution(rawValue: words[0]) else {
+                return .failure(ControlError("usage: preview-res auto|720p|540p|360p|180p"))
+            }
+            return .success(.previewResolution(preset))
+
+        case "fps-floor":
+            guard words.count == 1, let raw = Int(words[0]), let floor = PreviewFrameRateFloor(rawValue: raw) else {
+                return .failure(ControlError("usage: fps-floor 30|60|120"))
+            }
+            return .success(.fpsFloor(floor))
 
         case "view":
             guard words.count == 1, let debugView = parseDebugView(words[0]) else {

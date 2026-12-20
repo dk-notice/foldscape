@@ -302,6 +302,16 @@ final class AppState {
     /// "EDR" in Apple's terms). A viewing choice like Denoise: not saved, not undone. Saved
     /// images and tests are always standard range.
     var hdr = true
+    /// Moving-preview resolution preset (Auto or fixed 720p–180p). Remembered across launches;
+    /// not saved in scene files and not undone.
+    var previewResolution: PreviewResolution {
+        didSet { userDefaults.set(previewResolution.rawValue, forKey: "previewResolution") }
+    }
+    /// Target frame-rate floor for adaptive Auto preview resolution (30 / 60 / 120 fps).
+    /// Remembered across launches; not saved in scene files and not undone.
+    var previewFrameRateFloor: PreviewFrameRateFloor {
+        didSet { userDefaults.set(previewFrameRateFloor.rawValue, forKey: "previewFrameRateFloor") }
+    }
     /// High-level workspace mode (Explore / Edit / Animate), remembered across launches.
     var workspaceMode: WorkspaceMode {
         didSet { persistWorkspaceLayout() }
@@ -313,12 +323,26 @@ final class AppState {
     /// True when the outer window width is below `WorkspaceMode.compactSidePanelThreshold`. Flips
     /// only across that threshold, never per pixel during a resize drag.
     private(set) var isCompactWindow = false
+    /// True when Clean Canvas (`Tab`) is hiding all panels and floating viewport HUD pills.
+    /// Viewing choice only: not persisted to preferences so relaunching never strands the user
+    /// with hidden panels, and not saved in scene files.
+    private(set) var isCleanCanvas = false
+    private struct PanelVisibilitySnapshot {
+        var showsStudioBrowser: Bool
+        var showsInspector: Bool
+        var showsMixer: Bool
+        var showsTimeline: Bool
+        var showsPinsStrip: Bool
+    }
+    @ObservationIgnored private var cleanCanvasRestore: PanelVisibilitySnapshot?
+    @ObservationIgnored private var isUpdatingCleanCanvas = false
     /// Window layout viewing choices, remembered across launches (not saved in scene files).
     var showsInspector: Bool {
         didSet {
             if showsInspector && isCompactWindow && showsStudioBrowser {
                 showsStudioBrowser = false
             }
+            exitCleanCanvasIfPanelOpened(showsInspector)
             persistWorkspaceLayout()
         }
     }
@@ -331,6 +355,7 @@ final class AppState {
             if !showsStudioBrowser {
                 preVariationsDrawerState = nil
             }
+            exitCleanCanvasIfPanelOpened(showsStudioBrowser)
             persistWorkspaceLayout()
         }
     }
@@ -380,7 +405,11 @@ final class AppState {
     var snapshots: [Snapshot] = []
     /// Whether the collapsible bottom Pins filmstrip is shown. Opens automatically on the first
     /// pin so pinned snapshots are immediately visible, and hides automatically when cleared.
-    var showsPinsStrip = false
+    var showsPinsStrip = false {
+        didSet {
+            exitCleanCanvasIfPanelOpened(showsPinsStrip)
+        }
+    }
     /// Whether a trackpad two-finger drag zooms (legacy) instead of orbiting / Shift-panning.
     /// Remembered across launches (viewing preference; not saved in scene files).
     var trackpadScrollZooms: Bool {
@@ -408,18 +437,29 @@ final class AppState {
 
     /// Toolbar `?` shortcuts & gestures popover (viewing choice; not saved).
     var showsShortcuts = false
-    /// Toolbar Viewport Quality popover (View, Samples, Denoise, HDR; viewing choice, not saved).
+    /// Toolbar Viewport Quality popover (View, Samples, Preview, Denoise, HDR; viewing choice, not saved).
     var showsViewportQuality = false
+    /// Toolbar Undo History popover (`⌥⌘Z`; viewing choice, not saved).
+    var showsUndoHistory = false
+    /// Linear undo/redo history synchronized with `undoManager` so the History popover can list
+    /// recorded steps and jump to any state in one click. Viewing state only.
+    private(set) var undoHistory = UndoHistory()
     @ObservationIgnored var nextSnapshotNumber = 1
     @ObservationIgnored var studioSeedCounter: UInt64 = UInt64(Date().timeIntervalSinceReferenceDate * 1000)
     var inspectorTab: InspectorTab {
         didSet { userDefaults.set(inspectorTab.rawValue, forKey: "inspectorTab") }
     }
     var showsMixer: Bool {
-        didSet { persistWorkspaceLayout() }
+        didSet {
+            exitCleanCanvasIfPanelOpened(showsMixer)
+            persistWorkspaceLayout()
+        }
     }
     var showsTimeline: Bool {
-        didSet { persistWorkspaceLayout() }
+        didSet {
+            exitCleanCanvasIfPanelOpened(showsTimeline)
+            persistWorkspaceLayout()
+        }
     }
     /// Whether the mixer shows its weight per track (step 39), remembered like `showsMixer`.
     var showsMixerWeights: Bool {
@@ -515,7 +555,21 @@ final class AppState {
     var isRendering: Bool { finalRender != nil || videoRender != nil || isSavingFinalRender }
 
     /// The window's undo manager (behind Edit → Undo / Redo), handed over by `ContentView`.
-    @ObservationIgnored var undoManager: UndoManager?
+    @ObservationIgnored var undoManager: UndoManager? {
+        didSet {
+            guard oldValue !== undoManager else { return }
+            removeUndoObservers()
+            recordedUndoInCurrentGroup = false
+            if oldValue != nil {
+                undoHistory.reset()
+            }
+            if let undoManager {
+                installUndoObservers(for: undoManager)
+            }
+        }
+    }
+    @ObservationIgnored private var undoObservers: [NSObjectProtocol] = []
+    @ObservationIgnored private var recordedUndoInCurrentGroup = false
     /// Wakes a converged, paused `MTKView` when an unobserved drag moves the camera, a light
     /// or the fractal placement (`MetalViewport`).
     @ObservationIgnored var onViewportNeedsRedraw: (() -> Void)?
@@ -570,6 +624,8 @@ final class AppState {
         let savedSamples = userDefaults.object(forKey: "sampleTarget") as? Int
         sampleTarget = savedSamples.flatMap { Self.sampleTargetChoices.contains($0) ? $0 : nil }
             ?? Self.defaultSampleTarget
+        previewResolution = PreviewResolution(remembered: userDefaults.string(forKey: "previewResolution"))
+        previewFrameRateFloor = PreviewFrameRateFloor(remembered: userDefaults.object(forKey: "previewFrameRateFloor") as? Int)
         let hasSavedWorkspace = userDefaults.object(forKey: "workspaceMode") != nil
         let mode = WorkspaceMode(remembered: userDefaults.string(forKey: "workspaceMode"))
         workspaceMode = mode
@@ -640,7 +696,10 @@ final class AppState {
 
     /// Writes all five workspace-layout keys together so toggling one panel after upgrading from
     /// older preferences (without `workspaceMode`) never leaves stale panel flags behind on relaunch.
+    /// Skipped while Clean Canvas is hiding/restoring panels so quitting in Clean Canvas preserves
+    /// the user's real remembered workspace layout.
     private func persistWorkspaceLayout() {
+        guard !isUpdatingCleanCanvas else { return }
         userDefaults.set(workspaceMode.rawValue, forKey: "workspaceMode")
         userDefaults.set(showsStudioBrowser, forKey: "showsStudioBrowser")
         userDefaults.set(showsInspector, forKey: "showsInspector")
@@ -648,10 +707,75 @@ final class AppState {
         userDefaults.set(showsTimeline, forKey: "showsTimeline")
     }
 
+    private func exitCleanCanvasIfPanelOpened(_ opened: Bool) {
+        guard opened, isCleanCanvas, !isUpdatingCleanCanvas else { return }
+        isCleanCanvas = false
+        cleanCanvasRestore = nil
+        if viewportNotice == Self.cleanCanvasNotice { viewportNotice = nil }
+    }
+
+    private static let cleanCanvasNotice = "Clean Canvas · press Tab to restore"
+
+    /// Toggles Clean Canvas (`Tab`), hiding all panels and floating viewport HUD pills or restoring
+    /// the exact layout captured before entering Clean Canvas.
+    func toggleCleanCanvas(showNotice: Bool = true) {
+        setCleanCanvas(!isCleanCanvas, showNotice: showNotice)
+    }
+
+    /// Enters or exits Clean Canvas (`Tab`). Entering remembers open panels without overwriting
+    /// persisted `UserDefaults` panel preferences; exiting restores them (respecting compact-window
+    /// side-panel mutual exclusion and empty pins).
+    func setCleanCanvas(_ on: Bool, showNotice: Bool = true) {
+        guard isCleanCanvas != on else { return }
+        if on {
+            cleanCanvasRestore = PanelVisibilitySnapshot(
+                showsStudioBrowser: showsStudioBrowser,
+                showsInspector: showsInspector,
+                showsMixer: showsMixer,
+                showsTimeline: showsTimeline,
+                showsPinsStrip: showsPinsStrip
+            )
+            isUpdatingCleanCanvas = true
+            defer { isUpdatingCleanCanvas = false }
+            isCleanCanvas = true
+            showsStudioBrowser = false
+            showsInspector = false
+            showsMixer = false
+            showsTimeline = false
+            showsPinsStrip = false
+            if showNotice {
+                showViewportNotice(Self.cleanCanvasNotice, duration: .seconds(2.2))
+            }
+        } else {
+            let restore = cleanCanvasRestore
+            cleanCanvasRestore = nil
+            isUpdatingCleanCanvas = true
+            defer { isUpdatingCleanCanvas = false }
+            isCleanCanvas = false
+            if let restore {
+                if isCompactWindow && restore.showsStudioBrowser && restore.showsInspector {
+                    showsStudioBrowser = workspaceMode == .explore
+                    showsInspector = workspaceMode != .explore
+                } else {
+                    showsStudioBrowser = restore.showsStudioBrowser
+                    showsInspector = restore.showsInspector
+                }
+                showsMixer = restore.showsMixer
+                showsTimeline = restore.showsTimeline
+                showsPinsStrip = restore.showsPinsStrip && !snapshots.isEmpty
+            }
+            if viewportNotice == Self.cleanCanvasNotice {
+                viewportNotice = nil
+            }
+        }
+    }
+
     /// Switches to `mode` and applies its panel preset (individual panels can still be toggled
     /// manually afterward).
     func applyWorkspaceMode(_ mode: WorkspaceMode) {
         preVariationsDrawerState = nil
+        isCleanCanvas = false
+        cleanCanvasRestore = nil
         workspaceMode = mode
         showsStudioBrowser = mode.defaultShowsStudioBrowser
         showsInspector = mode.defaultShowsInspector
@@ -1086,6 +1210,7 @@ final class AppState {
         // keys (which undo intentionally preserves) never push a phantom no-op undo step.
         guard before.keepingCameras(of: document).withoutLiveCamera != document.withoutLiveCamera,
               let undoManager else { return }
+        let isNewForwardEdit = !undoManager.isUndoing && !undoManager.isRedoing
         inUndoGroup {
             undoManager.registerUndo(withTarget: self) { state in
                 state.cancelGroundProbe()
@@ -1094,7 +1219,62 @@ final class AppState {
                 state.set(before, actionName: actionName)
             }
             undoManager.setActionName(actionName)
+            if isNewForwardEdit {
+                undoHistory.record(actionName: actionName, replacingCurrentGroup: recordedUndoInCurrentGroup)
+                recordedUndoInCurrentGroup = true
+            }
         }
+    }
+
+    /// Jumps directly to `target` in `undoHistory` by stepping `undoManager` backward or forward
+    /// to that state, keeping `⌘Z`, `⇧⌘Z`, `fileURL`, and camera-fallback undo fully in sync.
+    func jumpToUndoHistory(index target: Int) {
+        guard let undoManager,
+              undoHistory.entries.indices.contains(target),
+              target != undoHistory.currentIndex else { return }
+        pause()
+        cancelGroundProbe()
+        cancelShapeMutation()
+        clearUnkeyedPreview()
+        var safety = undoHistory.entries.count
+        while undoHistory.currentIndex > target, undoManager.canUndo, safety > 0 {
+            safety -= 1
+            undoManager.undo()
+        }
+        while undoHistory.currentIndex < target, undoManager.canRedo, safety > 0 {
+            safety -= 1
+            undoManager.redo()
+        }
+    }
+
+    private func installUndoObservers(for manager: UndoManager) {
+        let center = NotificationCenter.default
+        undoObservers = [
+            center.addObserver(forName: .NSUndoManagerDidUndoChange, object: manager, queue: nil) { [weak self] _ in
+                MainActor.assumeIsolated { self?.undoHistory.didUndo() }
+            },
+            center.addObserver(forName: .NSUndoManagerDidRedoChange, object: manager, queue: nil) { [weak self] _ in
+                MainActor.assumeIsolated { self?.undoHistory.didRedo() }
+            },
+            center.addObserver(forName: .NSUndoManagerDidCloseUndoGroup, object: manager, queue: nil) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    if let self, self.undoManager?.groupingLevel == 0 {
+                        self.recordedUndoInCurrentGroup = false
+                    }
+                }
+            },
+        ]
+    }
+
+    private func removeUndoObservers() {
+        for token in undoObservers {
+            NotificationCenter.default.removeObserver(token)
+        }
+        undoObservers.removeAll()
+    }
+
+    isolated deinit {
+        removeUndoObservers()
     }
 
     /// Runs `body` inside an undo group: the one already open (a key or mouse event's, or

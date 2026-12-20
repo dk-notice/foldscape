@@ -34,6 +34,7 @@ struct ShortcutsPopover: View {
 
                     VStack(alignment: .leading, spacing: 14) {
                         group("Studio, Pins & Panels", items: [
+                            ("Tab", "Clean Canvas (hide or restore panels & HUD)"),
                             ("⌥⌘B", "Show or hide Studio Drawer"),
                             ("⌥⌘V", "Open 3×3 Variations in Studio Drawer"),
                             ("⌘B", "Pin snapshot to bottom Pins strip"),
@@ -41,6 +42,7 @@ struct ShortcutsPopover: View {
                             ("⌥⌘M / ⌃⌘T", "Show or hide Mixer / Timeline"),
                             ("⌘K / ⇧⌘K", "Keep Mix into A / Swap A and B"),
                             ("⇧⌘B", "Shuffle Mixer B"),
+                            ("⌥⌘Z", "Show or hide Undo History"),
                         ])
                         group("Camera & View", items: [
                             ("1–4 / ⌃⌘1–4", "Recall / Save Camera Slot 1–4"),
@@ -64,7 +66,7 @@ struct ShortcutsPopover: View {
             }
             .padding(16)
         }
-        .frame(width: 576, height: 446)
+        .frame(width: 576, height: 472)
     }
 
     private func group(_ title: String, items: [(String, String)]) -> some View {

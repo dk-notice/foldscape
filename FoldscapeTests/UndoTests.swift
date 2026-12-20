@@ -291,4 +291,72 @@ struct UndoTests {
         undoManager.undo()
         #expect(state.mixer == b)
     }
+
+    // MARK: Undo History (step 58b)
+
+    @Test func undoHistoryTracksEditsAndJumpsBackAndForwardInSyncWithUndoManager() {
+        #expect(state.undoHistory.entries.count == 1)
+        #expect(state.undoHistory.currentIndex == 0)
+
+        let url = URL(filePath: "/nowhere/HistoryTest.foldscape")
+        var loaded = SceneModel()
+        loaded.fractal.scale = 2.1
+        undoManager.asOneEvent { state.load(loaded, from: url, actionName: "Open Scene") }
+        undoManager.asOneEvent { state.set(\.fractal, to: withScale(2.4), actionName: "Change Scale") }
+        state.beginEditDrag()
+        state.set(\.fractal, to: withScale(2.6), actionName: "Change Scale")
+        state.set(\.fractal, to: withScale(2.7), actionName: "Change Scale")
+        undoManager.asOneEvent { state.endEditDrag(actionName: "Drag Scale") }
+        undoManager.asOneEvent { state.set(\.post.exposure, to: 1.25, actionName: "Change Exposure") }
+
+        #expect(state.undoHistory.entries.map(\.actionName)
+                == ["Initial Scene", "Open Scene", "Change Scale", "Drag Scale", "Change Exposure"])
+        #expect(state.undoHistory.currentIndex == 4)
+
+        // One-click jump back 3 steps to "Open Scene" keeps UndoManager and fileURL aligned.
+        state.jumpToUndoHistory(index: 1)
+        #expect(state.undoHistory.currentIndex == 1)
+        #expect(state.scene.fractal.scale == 2.1)
+        #expect(state.scene.post.exposure == Post().exposure)
+        #expect(state.fileURL == url)
+        #expect(undoManager.canUndo && undoManager.canRedo)
+
+        // Jump all the way back to Initial Scene restores nil fileURL too.
+        state.jumpToUndoHistory(index: 0)
+        #expect(state.undoHistory.currentIndex == 0)
+        #expect(state.scene.fractal == Fractal())
+        #expect(state.fileURL == nil)
+        #expect(!undoManager.canUndo && undoManager.canRedo)
+
+        // Jump forward to index 3, then plain Undo (⌘Z) steps back to index 2.
+        state.jumpToUndoHistory(index: 3)
+        #expect(state.undoHistory.currentIndex == 3)
+        #expect(state.scene.fractal.scale == 2.7)
+        #expect(state.fileURL == url)
+        undoManager.undo()
+        #expect(state.undoHistory.currentIndex == 2)
+        #expect(state.scene.fractal.scale == 2.4)
+
+        // A new edit from the middle trims undone future states just like UndoManager.
+        undoManager.asOneEvent { state.set(\.post.vignette, to: 0.8, actionName: "Change Vignette") }
+        #expect(state.undoHistory.entries.map(\.actionName)
+                == ["Initial Scene", "Open Scene", "Change Scale", "Change Vignette"])
+        #expect(state.undoHistory.currentIndex == 3)
+        #expect(!undoManager.canRedo)
+    }
+
+    @Test func undoHistoryRecordsOneRowPerUndoGroupWhenTwoEditsShareAnEvent() {
+        undoManager.asOneEvent {
+            state.set(\.fractal, to: withScale(2.2), actionName: "First")
+            state.set(\.post.exposure, to: 0.75, actionName: "Second")
+        }
+        #expect(state.undoHistory.entries.count == 2)
+        #expect(state.undoHistory.currentIndex == 1)
+
+        undoManager.undo()
+        #expect(state.undoHistory.currentIndex == 0)
+        #expect(state.scene.fractal == Fractal())
+        #expect(state.scene.post.exposure == Post().exposure)
+        #expect(!undoManager.canUndo)
+    }
 }

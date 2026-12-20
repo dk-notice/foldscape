@@ -165,4 +165,61 @@ struct WorkspaceModeTests {
         defaults.set(50.0, forKey: "inspectorWidth")
         #expect(AppState.forTests(userDefaults: defaults).inspectorWidth == Inspector.widthRange.lowerBound)
     }
+
+    @Test func cleanCanvasHidesAndRestoresPanelsWithoutOverwritingSavedPreferences() {
+        let defaults = UserDefaults.ephemeral()
+        let state = AppState.forTests(userDefaults: defaults)
+        state.setCompactWindow(false)
+        state.showsStudioBrowser = true
+        state.showsInspector = true
+        state.showsMixer = true
+        state.showsTimeline = true
+        let pin = state.pinSnapshot(SceneModel())
+        #expect(state.showsPinsStrip)
+
+        // Entering Clean Canvas hides every panel without overwriting persisted UserDefaults.
+        state.toggleCleanCanvas(showNotice: false)
+        #expect(state.isCleanCanvas)
+        #expect(!state.showsStudioBrowser && !state.showsInspector && !state.showsMixer
+                && !state.showsTimeline && !state.showsPinsStrip)
+
+        let relaunched = AppState.forTests(userDefaults: defaults)
+        #expect(!relaunched.isCleanCanvas)
+        #expect(relaunched.showsStudioBrowser && relaunched.showsInspector
+                && relaunched.showsMixer && relaunched.showsTimeline)
+
+        // Clearing pins while in Clean Canvas keeps Pins hidden on restore; other panels return.
+        state.removeSnapshot(id: pin.id)
+        state.toggleCleanCanvas(showNotice: false)
+        #expect(!state.isCleanCanvas)
+        #expect(state.showsStudioBrowser && state.showsInspector && state.showsMixer && state.showsTimeline)
+        #expect(!state.showsPinsStrip)
+
+        // Opening any panel manually while in Clean Canvas exits Clean Canvas automatically.
+        state.setCleanCanvas(true, showNotice: false)
+        #expect(state.isCleanCanvas)
+        state.showsInspector = true
+        #expect(!state.isCleanCanvas)
+        #expect(state.showsInspector && !state.showsStudioBrowser)
+    }
+
+    @Test func previewResolutionAndFrameRateFloorPersistAcrossLaunches() {
+        let defaults = UserDefaults.ephemeral()
+        let state = AppState.forTests(userDefaults: defaults)
+        #expect(state.previewResolution == .auto)
+        #expect(state.previewFrameRateFloor == .fps60)
+
+        state.previewResolution = .p360
+        state.previewFrameRateFloor = .fps120
+
+        let relaunched = AppState.forTests(userDefaults: defaults)
+        #expect(relaunched.previewResolution == .p360)
+        #expect(relaunched.previewFrameRateFloor == .fps120)
+
+        defaults.set("bogus", forKey: "previewResolution")
+        defaults.set(77, forKey: "previewFrameRateFloor")
+        let fallback = AppState.forTests(userDefaults: defaults)
+        #expect(fallback.previewResolution == .auto)
+        #expect(fallback.previewFrameRateFloor == .fps60)
+    }
 }

@@ -59,6 +59,35 @@ struct ViewportQualityPopover: View {
 
                 Divider()
 
+                LabeledContent("Preview") {
+                    Picker("Preview", selection: $state.previewResolution) {
+                        ForEach(PreviewResolution.allCases, id: \.self) {
+                            Text($0.name).tag($0)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .frame(width: 146)
+                }
+                .help("Moving-preview resolution while orbiting or dragging. Auto adapts between 50% and 33%; 720p–180p lock a lighter preview height for heavy scenes.")
+
+                LabeledContent("Target fps") {
+                    Picker("Target fps", selection: $state.previewFrameRateFloor) {
+                        ForEach(PreviewFrameRateFloor.allCases, id: \.self) {
+                            Text($0.name).tag($0)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .frame(width: 146)
+                }
+                .disabled(state.previewResolution != .auto)
+                .help(state.previewResolution == .auto
+                      ? "Adaptive preview frame-rate floor in Auto mode. Lower keeps a sharper preview longer; 120 fps shrinks earlier for ProMotion smoothness."
+                      : "Target fps applies when Preview is set to Auto.")
+
+                Divider()
+
                 Toggle("MetalFX Denoise", isOn: $state.denoise)
                     .help("Denoise the picture while it refines (⌘D). Final renders are never denoised.")
 

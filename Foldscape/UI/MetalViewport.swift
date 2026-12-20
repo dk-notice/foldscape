@@ -38,7 +38,9 @@ struct MetalViewport: NSViewRepresentable {
             denoiseSnapshot: { [state] in state.denoise },
             hdrSnapshot: { [state] in state.hdr },
             finalRenderRunningSnapshot: { [state] in state.isRendering },
-            isPlayingSnapshot: { [state] in state.isPlaying }
+            isPlayingSnapshot: { [state] in state.isPlaying },
+            previewResolutionSnapshot: { [state] in state.previewResolution },
+            previewFrameRateFloorSnapshot: { [state] in state.previewFrameRateFloor }
         )
         context.coordinator.viewportRenderer = viewportRenderer
         state.waitForSamples = { [weak viewportRenderer] requested, timeout in
@@ -89,7 +91,8 @@ struct MetalViewport: NSViewRepresentable {
         // paused MTKView whenever any of them changes (unobserved drags wake via `onViewportNeedsRedraw`).
         _ = (state.liveScene, state.mixer, state.timeline, state.currentTime, state.playback,
              state.usesCustomCamera, state.customCamera, state.unkeyedPreview,
-             state.debugView, state.sampleTarget, state.denoise, state.hdr, state.isRendering,
+             state.debugView, state.sampleTarget, state.denoise, state.hdr,
+             state.previewResolution, state.previewFrameRateFloor, state.isRendering,
              state.solosLight, state.selectedLight)
         view.isPaused = false
     }

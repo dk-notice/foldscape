@@ -48,6 +48,10 @@ struct DebugViewKey: View {
         } ?? ""
         if progress.isPreview {
             let rate = progress.framesPerSecond.map { " · \(Int($0.rounded())) fps" } ?? ""
+            if progress.previewResolution != .auto {
+                let tag = progress.previewResolution.name
+                return (compact ? "preview \(tag)" : "preview (\(tag))") + time + rate
+            }
             let size = Int((100 / progress.previewScale).rounded())
             return (compact ? "preview \(size)%" : "preview (\(size) % size)") + time + rate
         }

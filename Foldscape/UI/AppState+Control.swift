@@ -341,6 +341,29 @@ extension AppState {
             showsShortcuts = on
             return "ok shortcuts \(on ? "on" : "off")"
 
+        case .cleanCanvas(let on):
+            setCleanCanvas(on)
+            return "ok clean-canvas \(isCleanCanvas ? "on" : "off")"
+
+        case .history(let on):
+            showsUndoHistory = on
+            return "ok history \(on ? "on" : "off")"
+
+        case .historyJump(let index):
+            guard undoHistory.entries.indices.contains(index) else {
+                throw ControlError("history index \(index) out of range (0..\(undoHistory.entries.count - 1))")
+            }
+            jumpToUndoHistory(index: index)
+            return "ok history-jump \(undoHistory.currentIndex) \(undoHistory.entries[undoHistory.currentIndex].actionName)"
+
+        case .previewResolution(let preset):
+            previewResolution = preset
+            return "ok preview-res \(preset.rawValue)"
+
+        case .fpsFloor(let floor):
+            previewFrameRateFloor = floor
+            return "ok fps-floor \(floor.rawValue)"
+
         case .view(let debugView):
             self.debugView = debugView
             return "ok view \(ControlCommand.debugViewName(debugView))"
@@ -410,6 +433,11 @@ extension AppState {
             "move=\(moveTarget.rawValue)",
             "quality=\(showsViewportQuality ? "on" : "off")",
             "shortcuts=\(showsShortcuts ? "on" : "off")",
+            "clean-canvas=\(isCleanCanvas ? "on" : "off")",
+            "history=\(showsUndoHistory ? "on" : "off")",
+            "history-index=\(undoHistory.currentIndex)/\(undoHistory.entries.count - 1)",
+            "preview-res=\(previewResolution.rawValue)",
+            "fps-floor=\(previewFrameRateFloor.rawValue)",
             "view=\(ControlCommand.debugViewName(debugView))",
             "samples=\(renderProgress.samples)/\(effectiveTarget)",
             "sample-target=\(sampleTarget)",

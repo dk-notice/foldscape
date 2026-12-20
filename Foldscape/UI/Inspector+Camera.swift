@@ -5,7 +5,9 @@ import SwiftUI
 /// rows don't report drags.
 extension Inspector {
     var cameraSection: some View {
-        InspectorSection(title: "Camera", isExpanded: $showsCamera, reset: state.resetCamera, marks: ["camera"]) {
+        InspectorSection(title: "Camera", isExpanded: $showsCamera, reset: state.resetCamera,
+                         status: InspectorStatus.camera(state.scene.camera),
+                         marks: ["camera"]) {
             row("Target", help: "The point the camera circles around and looks at. ⌘-double-click the picture to make a spot the target.") {
                 HStack(spacing: 4) {
                     ForEach(0..<3, id: \.self) { axis in

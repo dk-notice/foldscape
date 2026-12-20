@@ -5,10 +5,24 @@ import SwiftUI
 extension Inspector {
     var boxAndSphereFoldsSection: some View {
         let fractal = state.scene.fractal
-        return InspectorSection(title: "Box and Sphere Folds", isExpanded: $showsBoxAndSphereFolds, reset: {
-            resetFractal(.boxAndSphereFolds, actionName: "Reset Box and Sphere Folds")
-        }, marks: ["fractal.boxFold", "fractal.boxFoldLimit", "fractal.sphereFold",
-                   "fractal.sphereInnerRadius", "fractal.sphereOuterRadius"]) {
+        let anyOn = fractal.boxFold || fractal.sphereFold
+        return InspectorSection(
+            title: "Box & Sphere",
+            isExpanded: $showsBoxAndSphereFolds,
+            reset: { resetFractal(.boxAndSphereFolds, actionName: "Reset Box & Sphere") },
+            status: InspectorStatus.boxAndSphereFolds(fractal),
+            enable: SectionSwitch(
+                isOn: anyOn,
+                help: "Turns both Box and Sphere folds on or off together for rounded, porous Mandelbox-like shapes. Open the section to toggle each fold separately."
+            ) { on in
+                var updated = state.scene.fractal
+                updated.boxFold = on
+                updated.sphereFold = on
+                state.set(\.fractal, to: updated, actionName: on ? "Enable Box & Sphere Folds" : "Disable Box & Sphere Folds")
+            },
+            marks: ["fractal.boxFold", "fractal.boxFoldLimit", "fractal.sphereFold",
+                    "fractal.sphereInnerRadius", "fractal.sphereOuterRadius"]
+        ) {
             toggleRow("Box fold", isOn: fractal.boxFold,
                       help: "Folds each copy back where it pokes out of a cube, as if the cube's faces were mirrors. Best with Sphere fold on too: together they make rounded, porous, Mandelbox-like shapes. On its own it often swells the shape into a solid block.") {
                 state.set(\.fractal.boxFold, to: $0, actionName: $0 ? "Turn On Box Fold" : "Turn Off Box Fold")

@@ -9,7 +9,8 @@ extension Inspector {
         let material = state.scene.material
         return InspectorSection(title: "Finish", isExpanded: $showsFinish, reset: {
             state.set(\.material, to: state.scene.material.withDefaultFinish(), actionName: "Reset Finish")
-        }, marks: ["material.finishPerColour", "material.roughness", "material.metal", "material.glitterSmoothing",
+        }, status: InspectorStatus.finish(material),
+                                marks: ["material.finishPerColour", "material.roughness", "material.metal", "material.glitterSmoothing",
                    "material.coat", "material.coatRoughness"]) {
             row("Material", help: "Ready-made finishes, from chalk to car paint: each sets Roughness, Metal and the coat for the whole surface. Metals under the line also paint the shape one color.") {
                 VStack(alignment: .leading, spacing: 5) {

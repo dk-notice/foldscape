@@ -6,16 +6,21 @@ import SwiftUI
 extension Inspector {
     var slice4DSection: some View {
         let slice = state.scene.fractal.slice4D
-        return InspectorSection(title: "4D Slice", isExpanded: $showsSlice4D, reset: {
-            resetFractal(.slice4D, actionName: "Reset 4D Slice")
-        }, marks: ["fractal.slice4D"]) {
-            toggleRow("Enable 4D slice", isOn: slice.isEnabled,
-                      help: "Extends the fractal into a fourth dimension and shows a 3D slice through it, so animating one angle unfolds the shape inside-out.") { on in
+        return InspectorSection(
+            title: "4D Slice",
+            isExpanded: $showsSlice4D,
+            reset: { resetFractal(.slice4D, actionName: "Reset 4D Slice") },
+            status: InspectorStatus.slice4D(slice),
+            enable: SectionSwitch(
+                isOn: slice.isEnabled,
+                help: "Extends the fractal into a fourth dimension and shows a 3D slice through it, so animating one angle unfolds the shape inside-out.",
+                mark: "fractal.slice4D.isEnabled"
+            ) { on in
                 state.set(\.fractal.slice4D.isEnabled, to: on,
                           actionName: on ? "Enable 4D Slice" : "Disable 4D Slice")
-            }
-            .marked("fractal.slice4D.isEnabled")
-
+            },
+            marks: ["fractal.slice4D"]
+        ) {
             if slice.isEnabled {
                 numberRow("Unfold", \.fractal.slice4D.foldAngle, range: Slice4D.angleRange, bar: .slice4DAngle,
                           unit: "°", actionName: "Change 4D Unfold",
@@ -42,6 +47,8 @@ extension Inspector {
                           unit: "°", actionName: "Change Slice ZW",
                           help: "Tilts the 3D slice between z and the fourth dimension. Keying 0° to 360° tumbles the 4D shape through a full loop.")
                     .marked("fractal.slice4D.zw")
+            } else {
+                note("Turn on above to unfold and slice the fractal in 4D.")
             }
         }
     }

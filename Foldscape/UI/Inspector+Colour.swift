@@ -10,7 +10,8 @@ extension Inspector {
         let material = state.scene.material
         return InspectorSection(title: "Color", isExpanded: $showsColour, reset: {
             state.set(\.material, to: state.scene.material.withDefaultColours(), actionName: "Reset Color")
-        }, marks: ["material.gradientAmount", "material.planeColours", "material.planeEmissions", "material.planeFinishes",
+        }, status: InspectorStatus.colour(material),
+                                marks: ["material.gradientAmount", "material.planeColours", "material.planeEmissions", "material.planeFinishes",
                    "material.foldAmount", "material.foldDetail", "material.foldBlend", "material.dark", "material.light",
                    "material.gradientColours", "material.gradientEmissions", "material.gradientFinishes",
                    "material.gradientCount", "material.gradientSource", "material.gradientSourceMorph",

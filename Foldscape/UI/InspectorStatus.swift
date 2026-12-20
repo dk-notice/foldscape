@@ -1,0 +1,148 @@
+import Foundation
+
+/// Short monochrome status summaries shown on collapsed `InspectorSection` headers when a
+/// section is active or differs from defaults (step 58a). Returns `nil` at resting defaults so
+/// untouched sections stay quiet. Pure model logic so unit tests can check every section.
+nonisolated enum InspectorStatus {
+    private static let defaultScene = SceneModel()
+
+    static func fractal(_ fractal: Fractal) -> String? {
+        guard fractal.withDefaults(.fractal) != fractal else { return nil }
+        if fractal.foldSmoothness > 0 { return "Smooth" }
+        if abs(fractal.scale - defaultScene.fractal.scale) > 1e-6 {
+            return "×\(format(fractal.scale, decimals: 2))"
+        }
+        return "Modified"
+    }
+
+    static func baseShape(_ fractal: Fractal) -> String? {
+        guard fractal.withDefaults(.baseShape) != fractal else { return nil }
+        if fractal.shapeMorph != nil { return "Morph" }
+        if fractal.shape.kind != defaultScene.fractal.shape.kind { return fractal.shape.kind.name }
+        return "Modified"
+    }
+
+    static func cutout(_ cutout: Cutout) -> String? {
+        cutout.kind == .off ? nil : cutout.kind.name
+    }
+
+    static func slice4D(_ slice: Slice4D) -> String? {
+        guard slice.isEnabled else { return nil }
+        if abs(slice.foldAngle) > 0.5 {
+            return "\(Int(slice.foldAngle.rounded()))°"
+        }
+        return "On"
+    }
+
+    static func foldPlanes(_ fractal: Fractal) -> String? {
+        guard fractal.withDefaults(.foldPlanes) != fractal else { return nil }
+        if let symmetry = Symmetry.matching(fractal) { return symmetry.name }
+        return "Custom (\(fractal.planes.count))"
+    }
+
+    static func boxAndSphereFolds(_ fractal: Fractal) -> String? {
+        switch (fractal.boxFold, fractal.sphereFold) {
+        case (true, true): "Box · Sphere"
+        case (true, false): "Box"
+        case (false, true): "Sphere"
+        case (false, false): nil
+        }
+    }
+
+    static func preTransform(_ fractal: Fractal) -> String? {
+        fractal.withDefaults(.preTransform) != fractal ? "Modified" : nil
+    }
+
+    static func postTransform(_ fractal: Fractal) -> String? {
+        fractal.withDefaults(.postTransform) != fractal ? "Modified" : nil
+    }
+
+    static func placement(_ placement: Placement) -> String? {
+        placement != defaultScene.placement ? "Modified" : nil
+    }
+
+    static func colour(_ material: Material) -> String? {
+        guard material.withDefaultColours() != material else { return nil }
+        if material.gradientAmount <= 0 { return "Planes" }
+        if material.gradientAmount < 1 { return "Mixed" }
+        if material.gradientSource != defaultScene.material.gradientSource {
+            return material.gradientSource.name
+        }
+        return "Modified"
+    }
+
+    static func finish(_ material: Material) -> String? {
+        guard material.withDefaultFinish() != material else { return nil }
+        if let preset = MaterialPreset.all.first(where: { material.matches($0) }) {
+            return preset.chipName
+        }
+        if material.finishPerColour { return "Per color" }
+        if material.coat > 0 { return "Coated" }
+        if material.metal >= 0.5 { return "Metal" }
+        return "Modified"
+    }
+
+    static func lights(_ lighting: Lighting) -> String? {
+        guard lighting.withDefaults(.lights) != lighting else { return nil }
+        if !lighting.lights.isEmpty { return "\(lighting.lights.count + 1) lights" }
+        return "Modified"
+    }
+
+    static func sky(_ lighting: Lighting) -> String? {
+        guard lighting.withDefaults(.sky) != lighting else { return nil }
+        if let mood = LightingMood.all.first(where: { lighting.matches($0) }) {
+            return mood.name
+        }
+        if lighting.skyBrightness <= 0 { return "Black" }
+        return "Modified"
+    }
+
+    static func fog(_ fog: Fog) -> String? {
+        guard fog.isShown else { return nil }
+        return "d \(format(fog.distance, decimals: 1))"
+    }
+
+    static func ground(_ ground: Ground) -> String? {
+        guard ground.isShown else { return nil }
+        if ground.ripples > 0 { return "Rippled" }
+        if ground.roughness < 0.15 { return "Mirror" }
+        return ground.shape == .disc ? "Disc" : "On"
+    }
+
+    static func camera(_ camera: OrbitCamera) -> String? {
+        guard camera != defaultScene.camera else { return nil }
+        if abs(camera.fieldOfView - defaultScene.camera.fieldOfView) > 0.5 {
+            return "FOV \(Int(camera.fieldOfView.rounded()))°"
+        }
+        return "Moved"
+    }
+
+    static func lens(_ lens: Lens) -> String? {
+        guard lens != defaultScene.lens else { return nil }
+        if lens.aperture > 0 {
+            return "\(format(lens.aperture * 100, decimals: 1))%"
+        }
+        return "Modified"
+    }
+
+    static func post(_ post: Post) -> String? {
+        var stripped = post
+        stripped.glow = defaultScene.post.glow
+        guard stripped != defaultScene.post else { return nil }
+        if abs(post.exposure - defaultScene.post.exposure) > 0.01 {
+            let sign = post.exposure > 0 ? "+" : ""
+            return "\(sign)\(format(post.exposure, decimals: 1)) EV"
+        }
+        if post.toneMap != defaultScene.post.toneMap { return post.toneMap.name }
+        return "Modified"
+    }
+
+    static func glow(_ glow: Glow) -> String? {
+        guard glow.isShown else { return nil }
+        return format(glow.strength, decimals: 2)
+    }
+
+    private static func format(_ value: Double, decimals: Int) -> String {
+        value.formatted(.number.precision(.fractionLength(0...decimals)))
+    }
+}

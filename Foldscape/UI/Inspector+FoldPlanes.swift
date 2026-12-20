@@ -8,7 +8,8 @@ extension Inspector {
     var foldPlanesSection: some View {
         InspectorSection(title: "Fold Planes", isExpanded: $showsFoldPlanes, reset: {
             resetFractal(.foldPlanes, actionName: "Reset Fold Planes")
-        }, marks: ["fractal.planes", "fractal.foldPasses", "fractal.foldsTwice", "fractal.shiftBetweenFolds"]) {
+        }, status: InspectorStatus.foldPlanes(state.scene.fractal),
+                         marks: ["fractal.planes", "fractal.foldPasses", "fractal.foldsTwice", "fractal.shiftBetweenFolds"]) {
             symmetryRow
                 .marked("fractal.planes")
             foldPassesRow

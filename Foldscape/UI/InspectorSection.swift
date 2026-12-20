@@ -1,12 +1,36 @@
 import SwiftUI
 
+/// Inline enable toggle shown in the header of an optional section (`4D Slice`, `Box & Sphere`,
+/// `Fog`, `Ground`, `Glow`). Toggling runs through `FileMenu.afterEditing`; turning on expands the
+/// section and turning off collapses it cleanly.
+struct SectionSwitch {
+    let isOn: Bool
+    let help: String
+    /// Optional `SettingName` path for a single-boolean section toggle (`fog.isShown`, etc.) so
+    /// Timeline marks highlight the header switch and `InspectorMarkTests` tracks it.
+    let mark: String?
+    let set: (Bool) -> Void
+
+    init(isOn: Bool, help: String, mark: String? = nil, set: @escaping (Bool) -> Void) {
+        self.isOn = isOn
+        self.help = help
+        self.mark = mark
+        self.set = set
+    }
+}
+
 /// One inspector section in the Xcode style: a thin line, a plain bold heading that opens and
-/// closes it (with a Reset link on the right), then its rows. Open/closed is a viewing choice the
-/// caller keeps (remembered across launches, see `Inspector`).
+/// closes it (with an optional collapsed status pill, inline enable switch, track key arrows, and
+/// Reset link on the right), then its rows. Open/closed is a viewing choice the caller keeps
+/// (remembered across launches, see `Inspector`).
 struct InspectorSection<Content: View>: View {
     let title: String
     @Binding var isExpanded: Bool
     var reset: (() -> Void)?
+    /// Short monochrome pill shown on the collapsed header when active or non-default.
+    var status: String? = nil
+    /// Optional inline enable switch on the header (`4D Slice`, `Box & Sphere`, `Fog`, `Ground`, `Glow`).
+    var enable: SectionSwitch? = nil
     /// What the section holds, as `SettingName` paths or their starts (`SettingMark`): its
     /// heading carries the marks of everything in it, open or closed, so a mark on a hidden row
     /// (a closed section, another light, a coloring not shown) still shows (step 38c).
@@ -46,7 +70,8 @@ struct InspectorSection<Content: View>: View {
                                 .accessibilityHidden(true)
                             Text(title)
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(open ? .primary : .secondary)
+                                .foregroundStyle(open || enable?.isOn == true ? .primary : .secondary)
+                                .lineLimit(1)
                         }
                         .padding(.vertical, 1)
                         .contentShape(.rect)
@@ -55,10 +80,20 @@ struct InspectorSection<Content: View>: View {
                     .help(filters ? "Showing only what changes in the clip" : open ? "Hide \(title)" : "Show \(title)")
                     .accessibilityValue(open ? "Expanded" : "Collapsed")
                     .disabled(filters)
-                    Spacer()
+                    if let status, !open, !filters {
+                        Text(status)
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1.5)
+                            .background(.primary.opacity(0.08), in: .capsule)
+                            .allowsHitTesting(false)
+                    }
+                    Spacer(minLength: 4)
                     if let track { SectionKeys(track: track, state: state) }
-                    // Not while filtering: Reset would also reset the rows hidden.
-                    if let reset, open, !filters {
+                    // Not while filtering or when an optional section is switched off.
+                    if let reset, open, !filters, enable?.isOn ?? true {
                         // Like every inspector button: a half-typed number is sent first, so it
                         // can't land on top of the reset (`FileMenu.afterEditing`).
                         Button("Reset") { FileMenu.afterEditing { reset() } }
@@ -67,6 +102,9 @@ struct InspectorSection<Content: View>: View {
                             .foregroundStyle(.secondary)
                             .help("Reset \(title) settings to defaults.")
                     }
+                    if let enable {
+                        headerSwitch(enable)
+                    }
                 }
                 .marked(marks)
             }
@@ -74,6 +112,39 @@ struct InspectorSection<Content: View>: View {
                 content()
                     .padding(.bottom, 6)
             }
+        }
+    }
+
+    private func headerSwitch(_ enable: SectionSwitch) -> some View {
+        let changed = enable.mark.map { SettingMarks.covers(settingMarks.changed, any: [$0]) } ?? false
+        return Button { FileMenu.afterEditing { toggleHeader(enable) } } label: {
+            ZStack(alignment: enable.isOn ? .trailing : .leading) {
+                Capsule()
+                    .fill(enable.isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary.opacity(0.16)))
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(changed ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary.opacity(enable.isOn ? 0 : 0.14)),
+                                          lineWidth: changed ? 1.5 : 0.75)
+                    )
+                Circle()
+                    .fill(.white.opacity(enable.isOn ? 0.95 : 0.80))
+                    .frame(width: 10, height: 10)
+                    .padding(2)
+            }
+            .frame(width: 24, height: 14)
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .help(enable.help)
+        .accessibilityLabel("Enable \(title)")
+        .accessibilityValue(enable.isOn ? "On" : "Off")
+    }
+
+    private func toggleHeader(_ enable: SectionSwitch) {
+        let next = !enable.isOn
+        enable.set(next)
+        if !filters {
+            isExpanded = next
         }
     }
 }

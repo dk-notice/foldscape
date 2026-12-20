@@ -5,13 +5,22 @@ import SwiftUI
 /// one undo step.
 extension Inspector {
     var glowSection: some View {
-        InspectorSection(title: "Glow", isExpanded: $showsGlow, reset: resetGlow, marks: ["post.glow"]) {
-            toggleRow("Show glow", isOn: state.scene.post.glow.isShown,
-                      help: "Edges, rims and the mouths of crevices light up where the view passes close to the shape. Striking against a dark sky.") { shown in
+        let glow = state.scene.post.glow
+        return InspectorSection(
+            title: "Glow",
+            isExpanded: $showsGlow,
+            reset: resetGlow,
+            status: InspectorStatus.glow(glow),
+            enable: SectionSwitch(
+                isOn: glow.isShown,
+                help: "Edges, rims and the mouths of crevices light up where the view passes close to the shape. Striking against a dark sky.",
+                mark: "post.glow.isShown"
+            ) { shown in
                 state.set(\.post.glow.isShown, to: shown, actionName: shown ? "Show Glow" : "Hide Glow")
-            }
-            .marked("post.glow.isShown")
-            if state.scene.post.glow.isShown {
+            },
+            marks: ["post.glow"]
+        ) {
+            if glow.isShown {
                 postRow("Strength", \.post.glow.strength, range: Glow.strengthRange, bar: .glowStrength,
                         help: "How bright the glow is. Strong glow with a dark sky gives a neon look.")
                     .marked("post.glow.strength")
@@ -25,6 +34,8 @@ extension Inspector {
                     colourSwatch("Glow Color", \.post.glow.colour, range: Glow.colourRange, help: colourHelp)
                 }
                 .marked("post.glow.colour")
+            } else {
+                note("Turn on above to add edge and crevice glow.")
             }
         }
     }

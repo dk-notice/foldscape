@@ -5,6 +5,7 @@ import SwiftUI
 extension Inspector {
     var skySection: some View {
         InspectorSection(title: "Sky", isExpanded: $showsSky, reset: resetSky,
+                         status: InspectorStatus.sky(state.scene.lighting),
                          marks: ["skyBrightness", "skyHorizon", "skyZenith", "haloStrength", "haloSize", "bounces"]) {
             row("Mood", help: "Ready-made studio and outdoor lighting moods: each sets sun, extra lights and sky together, following the camera.") {
                 VStack(alignment: .leading, spacing: 4) {

@@ -42,12 +42,13 @@ struct Inspector: View {
     }
 
     // Which sections are open: a viewing choice, remembered across launches, not in scene files.
-    // The busy ones (placement, fold planes, transforms) start closed.
+    // The busy or optional ones (placement, cutout, 4D slice, fold planes, box & sphere,
+    // transforms, fog, ground, glow) start closed; optional sections auto-expand when switched on.
     @AppStorage("section.placement") var showsPlacement = false
     @AppStorage("section.fractal") var showsFractal = true
     @AppStorage("section.baseShape") var showsBaseShape = true
-    @AppStorage("section.cutout") var showsCutout = true
-    @AppStorage("section.slice4D") var showsSlice4D = true
+    @AppStorage("section.cutout") var showsCutout = false
+    @AppStorage("section.slice4D") var showsSlice4D = false
     @AppStorage("section.foldPlanes") var showsFoldPlanes = false
     @AppStorage("section.boxAndSphereFolds") var showsBoxAndSphereFolds = false
     @AppStorage("section.preTransform") var showsPreTransform = false
@@ -57,10 +58,10 @@ struct Inspector: View {
     @AppStorage("section.lighting") var showsLighting = true
     @AppStorage("section.lightAngles") var showsLightAngles = false
     @AppStorage("section.sky") var showsSky = true
-    @AppStorage("section.fog") var showsFog = true
-    @AppStorage("section.ground") var showsGround = true
+    @AppStorage("section.fog") var showsFog = false
+    @AppStorage("section.ground") var showsGround = false
     @AppStorage("section.post") var showsPost = true
-    @AppStorage("section.glow") var showsGlow = true
+    @AppStorage("section.glow") var showsGlow = false
     @AppStorage("section.camera") var showsCamera = true
     @AppStorage("section.lens") var showsLens = true
     /// Which channel the post section's lift / gamma / gain sliders edit.

@@ -8,6 +8,7 @@ import SwiftUI
 extension Inspector {
     var lightsSection: some View {
         InspectorSection(title: "Lights", isExpanded: $showsLighting, reset: resetLights,
+                         status: InspectorStatus.lights(state.scene.lighting),
                          marks: ["sunAzimuth", "sunElevation", "sunFollowsCamera", "sunSize", "sunBrightness",
                                  "sunColour", "lights"]) {
             // The row's whole width, without a label: beside one, Sun · 1 · 2 and three

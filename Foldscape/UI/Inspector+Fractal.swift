@@ -6,6 +6,7 @@ extension Inspector {
     var fractalSection: some View {
         InspectorSection(title: "Fractal", isExpanded: $showsFractal,
                          reset: { resetFractal(.fractal, actionName: "Reset Fractal") },
+                         status: InspectorStatus.fractal(state.scene.fractal),
                          marks: ["fractal.iterations", "fractal.scale", "fractal.centre", "fractal.foldSmoothness"]) {
             SliderRow(label: "Iterations", value: iterationsNumber,
                       bar: SliderTravel(range: Double(Fractal.iterationRange.lowerBound)...Double(Fractal.iterationRange.upperBound),

@@ -12,7 +12,8 @@ extension Inspector {
         let when = before ? "before it's mirrored" : "after it's mirrored, before it shrinks"
         return InspectorSection(title: title, isExpanded: isExpanded, reset: {
             resetFractal(before ? .preTransform : .postTransform, actionName: "Reset \(title)")
-        }, marks: before ? ["fractal.preTransform", "fractal.rotationStep"] : ["fractal.postTransform"]) {
+        }, status: before ? InspectorStatus.preTransform(state.scene.fractal) : InspectorStatus.postTransform(state.scene.fractal),
+                                marks: before ? ["fractal.preTransform", "fractal.rotationStep"] : ["fractal.postTransform"]) {
             xyzRows("Rotation about", transformPath.appending(path: \.rotation),
                     range: FractalTransform.rotationRange, slider: -45...45, unit: "°",
                     actionName: "Change \(title) Rotation",

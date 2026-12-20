@@ -7,7 +7,7 @@ extension Inspector {
         let cutout = state.scene.fractal.cutout
         return InspectorSection(title: "Cutout", isExpanded: $showsCutout, reset: {
             resetFractal(.cutout, actionName: "Reset Cutout")
-        }, marks: ["fractal.cutout"]) {
+        }, status: InspectorStatus.cutout(cutout), marks: ["fractal.cutout"]) {
             row("Mode", help: "Cuts away part of the finished fractal to look inside it. Off keeps the whole shape; Slice cuts it flat; Sphere scoops out a round bowl.") {
                 Picker("Mode", selection: sceneValue(\.fractal.cutout.kind, actionName: "Change Cutout")) {
                     ForEach(Cutout.Kind.allCases, id: \.self) { Text($0.name).tag($0) }

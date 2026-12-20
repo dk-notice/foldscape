@@ -8,7 +8,7 @@ extension Inspector {
         let shape = state.scene.fractal.shape
         return InspectorSection(title: "Base Shape", isExpanded: $showsBaseShape, reset: {
             resetFractal(.baseShape, actionName: "Reset Base Shape")
-        }, marks: ["fractal.shape", "fractal.shapeMorph"]) {
+        }, status: InspectorStatus.baseShape(state.scene.fractal), marks: ["fractal.shape", "fractal.shapeMorph"]) {
             if let morph = state.scene.fractal.shapeMorph {
                 // Left by Keep Mix part-way through a morph (step 12b). The rows below edit the
                 // first shape; choosing another Shape (or Reset) ends the morph.

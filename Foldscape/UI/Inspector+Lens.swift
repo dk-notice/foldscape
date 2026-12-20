@@ -6,6 +6,7 @@ import SwiftUI
 extension Inspector {
     var lensSection: some View {
         InspectorSection(title: "Lens", isExpanded: $showsLens, reset: { state.set(\.lens, to: Lens(), actionName: "Reset Lens") },
+                         status: InspectorStatus.lens(state.scene.lens),
                          marks: ["lens"]) {
             // Shown as a percentage: 1 % is a lens whose radius is a hundredth of the focus
             // distance, which already blurs the far background by tens of pixels; 2 % turns

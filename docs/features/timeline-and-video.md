@@ -236,7 +236,9 @@ adds a key (`SceneDocument.addsKey`): then it is an undo step, "Add Key".
 
 **The picture at a time.** Each track on its own: before its first key it is that key, after its
 last the last, and between two keys their blend: the same rules as the [Mixer](mixer.md), plus the parts the mixer
-leaves alone: the camera (distance on a log scale, the turn the short way round), the fractal's
+leaves alone: the camera (distance on a log scale with `target` progress coupled to
+`(d(t) − d_a) / (d_b − d_a)` so deep zooms fly straight along the view ray without plunging inside
+the fractal, and the turn the short way round), the fractal's
 placement (position straight, the turn as one rotation, size on a log scale), lens and post (the
 tone map switches halfway). A light that follows the camera at one key and not the next takes the
 camera's turn from the Camera track (or the live camera's while that track has no keys). Easing only
@@ -245,7 +247,10 @@ and Hold waits for the next key. Like the mixer, this all happens on the CPU; th
 ordinary scene ([how-it-works.md, Mixer and timeline](../how-it-works.md#mixer-and-timeline)).
 
 **The smooth camera** is a monotone cubic (Fritsch and Carlson's, as in PCHIP) through every
-Camera key's camera, value by value: target, distance (on a log scale), yaw, pitch and field of view. Between two
+Camera key's camera, value by value: target, distance (on a log scale), yaw, pitch and field of view.
+When adjacent keys differ in distance, target interpolation couples to normalized log-distance
+progress `s(t) = (d(t) − d_a) / (d_b − d_a)` (blending smoothly back to the cubic spline when
+distances match so constant-distance pans keep smooth curves). Between two
 keys each value stays between theirs, so the camera never swings wider than the keys, the usual
 trouble with splines. Where a value turns back (yaw swinging left, then right) the camera comes to
 rest at that key. Only the camera follows the curve; every other track blends straight.

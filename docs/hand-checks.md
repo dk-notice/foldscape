@@ -12,6 +12,14 @@ deletes the item from here (or files a bug in `docs/bugs.md`), naming **who** ch
 
 When a step leaves something that only a person can check, it adds an item here, under its area.
 
+## Camera and navigation
+
+- [ ] **Step 56 — Trackpad & Mouse feel, Headlight drag notice & Camera Slots**:
+  1. On a trackpad: verify two-finger drag orbits cleanly in both X and Y with zero momentum coasting, **Shift + two-finger drag** pans, **Pinch** zooms smoothly without coasting, and **View → Navigation → Trackpad Scroll Zooms** switches trackpad scroll back to zoom.
+  2. On a mouse: verify scroll-in slows down smoothly near a front edge (and catches lacy gaps on *Brain Coral* / *Sierpinski Octahedron*), scroll-out gently recenters an off-center pivot as you pull back, and **View → Navigation → Invert Mouse Scroll Zoom** flips wheel direction.
+  3. Switch **Move** to **Light** (or hold **Option**), tilt the camera steeply (~60°), and drag the Sun — it should move right/up in screen space matching `LightBall`. Switch on the **Headlight** and drag in **Move: Light** — the camera should stay still and show the HUD notice banner.
+  4. Click an empty `[1–4]` camera slot (or press `⌃⌘1`), orbit somewhere else, save `[2]`, press bare `1` and `2` to bounce between views (seeing the brief center pivot reticle when target moves), and Option-click / right-click to overwrite or clear. → `docs/features/camera.md`, `docs/features/lights.md`
+
 ## Shape
 
 - [ ] **Step 53 — Smoothness slider, Mixer & Timeline**: in `Inspector → Shape → Fractal`, drag

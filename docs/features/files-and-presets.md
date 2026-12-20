@@ -2,8 +2,8 @@
 
 ## What it does
 
-Keeps your work. A scene saves as a `.foldscape` file (plain JSON) with its mixer and timeline.
-**Presets** are ready-made scenes in the Presets menu and visual browser, 14 built in, plus any you save. **Undo** steps
+Keeps your work. A scene saves as a `.foldscape` file (plain JSON) with its mixer, timeline and
+saved camera slots (`[1–4]`). **Presets** are ready-made scenes in the Presets menu and visual browser, 14 built in, plus any you save. **Undo** steps
 back through every change except camera moves. A **crash backup** offers unsaved changes back if
 Foldscape quits unexpectedly.
 
@@ -80,9 +80,9 @@ sections are open.
                                                         "settings": { "camera": { … } } }, … ] } } }
 ```
 
-The mixer and timeline are written only when in use, so a preset or a final render's scene is one
-plain scene. `scene` is the picture at the cursor; opened, it becomes the live scene, which gives
-the settings of tracks with no keys. A file with
+The mixer, timeline and camera slots are written only when in use, so a preset or a final render's
+scene is one plain scene. `scene` is the picture at the cursor; opened, it becomes the live scene,
+which gives the settings of tracks with no keys. A file with
 timeline keys says version 2; one without stays version 1, which Foldscape 1.3 and older read fully.
 Timelines saved before step 37a (whole-scene keys) convert on loading
 ([Timeline and video](timeline-and-video.md)). The JSON is indented with its fields sorted, so files compare
@@ -92,8 +92,8 @@ cleanly and can be edited by hand.
 setting doesn't need one, because a field missing from a file takes its default. Everything read is
 clamped to its allowed range, so a damaged or hand-edited file can't crash the renderer. A file
 whose scene won't decode is refused. A damaged timeline key (a setting of the wrong type, say) is
-left out and the other keys load; a timeline or mixer that won't decode at all is left out whole,
-keeping the scene. Either way an alert says what was left out (`Part of “Spiral” couldn't be read.
+left out and the other keys load; a timeline, mixer or camera slots block that won't decode at all
+is left out whole, keeping the scene. Either way an alert says what was left out (`Part of “Spiral” couldn't be read.
 2 timeline keys were damaged and left out. …`), and the window opens as Untitled, so Save asks
 where instead of writing over the file and losing that part for good (`SceneFile.LeftOut`). A file from a newer Foldscape is
 refused with a message naming its version. Older files open but needn't keep their look: a missing

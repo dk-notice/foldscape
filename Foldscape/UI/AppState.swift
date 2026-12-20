@@ -400,9 +400,9 @@ final class AppState {
     var showsVariations: Bool {
         showsStudioBrowser && studioBrowserTab == .vary
     }
-    /// Remembers the drawer's prior open/tab state (and whether the Inspector was open, for compact
-    /// windows) before `openVariations` switched it to `.vary`, so `closeVariations()` restores it.
-    @ObservationIgnored var preVariationsDrawerState: (wasOpen: Bool, tab: StudioBrowserTab, inspectorWasOpen: Bool)?
+    /// Remembers the drawer's prior open/tab state (and whether opening Variations auto-hid the
+    /// Inspector in a compact window) before `openVariations` switched it to `.vary`.
+    @ObservationIgnored var preVariationsDrawerState: (wasOpen: Bool, tab: StudioBrowserTab, hidInspector: Bool)?
     /// 3×3 Variations & Scoped Mutate viewing choices (not saved in scene files).
     var variationsScope = Mutation.Scope.shape
     var mutationStrength = Mutation.Strength.gentle

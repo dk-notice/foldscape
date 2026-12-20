@@ -209,6 +209,17 @@ struct StudioTests {
         #expect(!state.showsStudioBrowser && !state.showsVariations)
         #expect(state.showsInspector)
 
+        // On wide windows, opening Variations doesn't hide the Inspector; if the user hides it
+        // manually while Variations is open, closing Variations must not unexpectedly reopen it.
+        state.setCompactWindow(false)
+        state.applyWorkspaceMode(.edit)
+        #expect(state.showsInspector && !state.showsStudioBrowser)
+        state.openVariations(scope: .shape)
+        #expect(state.showsInspector && state.showsVariations)
+        state.showsInspector = false
+        state.closeVariations()
+        #expect(!state.showsInspector && !state.showsStudioBrowser)
+
         // Switching workspace mode or tabs manually clears stale pre-Variations drawer state so
         // a later closeVariations() returns to Presets instead of unexpectedly closing the drawer.
         state.setCompactWindow(false)
@@ -373,6 +384,17 @@ struct StudioTests {
         #expect(state.timeline.track(.surface).keys.count == surfaceKeysBefore)
         #expect(state.unkeyedPreview[.surface] != nil)
         #expect(state.scene.material.roughness == 0.85)
+        #expect(!undo.canUndo)
+
+        // A Shape variation with a camera fallback on an unkeyed Camera track while Auto-Key is OFF
+        // previews both shape and live camera without pushing a camera-only undo step.
+        state.timeline.removeKeys(of: .camera)
+        var fallbackShape = state.scene
+        fallbackShape.fractal.scale = 1.95
+        fallbackShape.camera.distance = 8.5
+        undo.asOneEvent { state.applyVariation(fallbackShape, scope: .shape) }
+        #expect(state.timeline.track(.shape).keys.count == keysBefore)
+        #expect(state.liveScene.camera.distance == 8.5)
         #expect(!undo.canUndo)
 
         // With Auto-Key ON, Mutate between keys inserts a keyframe as before.

@@ -24,16 +24,19 @@ final class AppState {
     private(set) var timeline = Timeline()
     /// The crossfader towards a stored B (step 12a).
     private(set) var mixer = Mixer()
-    /// The three above as one, with the rules for where an edit goes and what undo puts back
-    /// (`SceneDocument`, step 35). Saved and undone (but for cameras) as one. Kept as three
+    /// Four saved camera viewpoints (`[1–4]`, step 56), saved beside the scene.
+    private(set) var cameraSlots = CameraSlots()
+    /// The four above as one, with the rules for where an edit goes and what undo puts back
+    /// (`SceneDocument`, step 35). Saved and undone (but for cameras) as one. Kept as separate
     /// observed properties, each written only when it changes, so a view that reads only the
     /// timeline doesn't redraw at every slider step of a scene without keys.
     var document: SceneDocument {
-        get { SceneDocument(liveScene: liveScene, mixer: mixer, timeline: timeline) }
+        get { SceneDocument(liveScene: liveScene, mixer: mixer, timeline: timeline, cameraSlots: cameraSlots) }
         set {
             if newValue.liveScene != liveScene { liveScene = newValue.liveScene }
             if newValue.mixer != mixer { mixer = newValue.mixer }
             if newValue.timeline != timeline { timeline = newValue.timeline }
+            if newValue.cameraSlots != cameraSlots { cameraSlots = newValue.cameraSlots }
         }
     }
     /// Where the timeline's cursor is, in seconds. A viewing choice: not saved, not undone.
@@ -580,7 +583,8 @@ final class AppState {
     /// `countsAsSaved`: an opened file or picture (asked "Save changes?" first) becomes the saved
     /// state. A preset does only if nothing was unsaved before: edits made before it stay counted
     /// as unsaved (undo can bring them back), so quitting still asks.
-    func load(_ scene: SceneModel, mixer: Mixer? = nil, timeline: Timeline? = nil, from url: URL?,
+    func load(_ scene: SceneModel, mixer: Mixer? = nil, timeline: Timeline? = nil,
+              cameraSlots: CameraSlots? = nil, from url: URL?,
               actionName: String, countsAsSaved: Bool = false) {
         pause()
         cancelGroundProbe()
@@ -595,7 +599,8 @@ final class AppState {
         // group is open (an accessibility menu press).
         inUndoGroup {
             if let timeline {
-                let loaded = SceneDocument(liveScene: scene, mixer: mixer ?? self.mixer, timeline: timeline)
+                let loaded = SceneDocument(liveScene: scene, mixer: mixer ?? self.mixer,
+                                           timeline: timeline, cameraSlots: cameraSlots ?? self.cameraSlots)
                 set(loaded, actionName: actionName)
                 // Not undone: the file brings its views, the live one and every key's, even a
                 // key whose id is already here (reopening the open file after orbiting on it).
@@ -606,6 +611,7 @@ final class AppState {
             } else {
                 var next = document.editing(scene, at: currentTime)
                 if let mixer { next.mixer = mixer }
+                if let cameraSlots { next.cameraSlots = cameraSlots }
                 set(next, actionName: actionName)
                 // Not undone; where the scene went (live scene or a key) it brings its view.
                 self.scene.camera = scene.camera

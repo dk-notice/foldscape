@@ -14,8 +14,9 @@ struct ShortcutsPopover: View {
                         group("Viewport", items: [
                             ("Drag", "Orbit camera (or move light / turn fractal)"),
                             ("Shift-drag / Right-drag", "Pan camera (or slide fractal)"),
-                            ("Option-drag", "Swing the selected light"),
-                            ("Scroll / Pinch", "Zoom toward surface under pointer"),
+                            ("Option-drag", "Swing the selected light in view space"),
+                            ("2-finger drag (trackpad)", "Orbit camera (Shift pans; View → Navigation to zoom)"),
+                            ("Pinch / Mouse wheel", "Zoom toward surface (slows near front edges)"),
                             ("Option-scroll", "Change field of view"),
                             ("Double-click", "Focus lens on surface"),
                             ("⌘-double-click", "Orbit around surface"),
@@ -42,6 +43,7 @@ struct ShortcutsPopover: View {
                             ("⇧⌘B", "Shuffle Mixer B"),
                         ])
                         group("Camera & View", items: [
+                            ("1 – 4 / ⌃⌘1 – ⌃⌘4", "Recall / Save Camera Slot 1–4"),
                             ("⌘0", "Reset Camera"),
                             ("⌘9", "Frame Shape"),
                             ("⇧⌘0", "Get Out (back outside shape)"),

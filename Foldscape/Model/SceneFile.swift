@@ -45,13 +45,14 @@ nonisolated enum SceneFile {
         var scene: SceneModel
         var mixer = Mixer()
         var timeline = Timeline()
+        var cameraSlots = CameraSlots()
         /// What was in the file but damaged, so it isn't here. Saving these contents over the
         /// file would lose it for good (`AppState+Files` asks where instead).
         var leftOut = LeftOut()
     }
 
     /// The parts of a file that couldn't be read and were left out, rather than refusing the
-    /// whole file. Only the timeline and mixer can be: a damaged scene refuses the file.
+    /// whole file. Only the timeline, mixer and camera slots can be: a damaged scene refuses the file.
     struct LeftOut: Equatable {
         /// Keys skipped one by one; the rest of the timeline loaded.
         var timelineKeys = 0
@@ -60,6 +61,8 @@ nonisolated enum SceneFile {
         /// The mixer wouldn't read. It is one piece: end B is one picture, and half of one is a
         /// different picture.
         var mixer = false
+        /// The saved camera slots wouldn't read.
+        var cameraSlots = false
 
         var isEmpty: Bool { self == LeftOut() }
 
@@ -70,25 +73,29 @@ nonisolated enum SceneFile {
             if timelineKeys == 1 { parts.append("1 timeline key") }
             if timelineKeys > 1 { parts.append("\(timelineKeys) timeline keys") }
             if mixer { parts.append(parts.isEmpty ? "The mixer" : "the mixer") }
-            let isOne = parts.count == 1 && timelineKeys <= 1
+            if cameraSlots { parts.append(parts.isEmpty ? "The camera slots" : "the camera slots") }
+            let isOne = parts.count == 1 && timelineKeys <= 1 && !cameraSlots
             return parts.joined(separator: " and ") + (isOne ? " was" : " were") + " damaged and left out."
         }
     }
 
-    /// An empty mixer or timeline isn't written, so single scenes (presets, rendered images) read
-    /// as before.
-    static func data(for scene: SceneModel, mixer: Mixer = Mixer(), timeline: Timeline = Timeline()) throws -> Data {
+    /// An empty mixer, timeline or camera slots aren't written, so single scenes (presets,
+    /// rendered images) read as before.
+    static func data(for scene: SceneModel, mixer: Mixer = Mixer(), timeline: Timeline = Timeline(),
+                     cameraSlots: CameraSlots = CameraSlots()) throws -> Data {
         let encoder = JSONEncoder()
         // Readable and stable, so files diff cleanly and are pleasant to edit by hand.
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         return try encoder.encode(Envelope(format: format, version: timeline.isEmpty ? versionWithoutKeys : currentVersion,
                                            scene: scene,
                                            mixer: mixer == Mixer() ? nil : mixer,
-                                           timeline: timeline == Timeline() ? nil : timeline))
+                                           timeline: timeline == Timeline() ? nil : timeline,
+                                           cameraSlots: cameraSlots.isEmpty ? nil : cameraSlots))
     }
 
     static func data(for contents: Contents) throws -> Data {
-        try data(for: contents.scene, mixer: contents.mixer, timeline: contents.timeline)
+        try data(for: contents.scene, mixer: contents.mixer, timeline: contents.timeline,
+                 cameraSlots: contents.cameraSlots)
     }
 
     static func scene(from data: Data) throws -> SceneModel {
@@ -107,7 +114,9 @@ nonisolated enum SceneFile {
         // preserve `DecodingError` rather than misreporting the file as not a Foldscape scene.
         let envelope = try decoder.decode(Envelope.self, from: data)
         return Contents(scene: envelope.scene.clamped(), mixer: envelope.mixer?.clamped() ?? Mixer(),
-                        timeline: envelope.timeline?.clamped() ?? Timeline(), leftOut: envelope.leftOut)
+                        timeline: envelope.timeline?.clamped() ?? Timeline(),
+                        cameraSlots: envelope.cameraSlots?.clamped() ?? CameraSlots(),
+                        leftOut: envelope.leftOut)
     }
 
     private struct Header: Decodable {
@@ -121,16 +130,17 @@ nonisolated enum SceneFile {
         var scene: SceneModel
         var mixer: Mixer?
         var timeline: Timeline?
+        var cameraSlots: CameraSlots?
         /// Filled in by reading; never written.
         var leftOut = LeftOut()
 
-        private enum CodingKeys: String, CodingKey { case format, version, scene, mixer, timeline }
+        private enum CodingKeys: String, CodingKey { case format, version, scene, mixer, timeline, cameraSlots }
     }
 }
 
 nonisolated fileprivate extension SceneFile.Envelope {
-    /// A damaged mixer or timeline (or timeline key) is left out rather than losing the scene
-    /// with it, and noted in `leftOut`.
+    /// A damaged mixer, timeline (or timeline key), or camera slots is left out rather than losing
+    /// the scene with it, and noted in `leftOut`.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         format = try c.decode(String.self, forKey: .format)
@@ -147,6 +157,11 @@ nonisolated fileprivate extension SceneFile.Envelope {
             leftOut.timelineKeys = reading?.damagedKeys ?? 0
         } catch {
             leftOut.timeline = true
+        }
+        do {
+            cameraSlots = try c.decodeIfPresent(CameraSlots.self, forKey: .cameraSlots)
+        } catch {
+            leftOut.cameraSlots = true
         }
     }
 }

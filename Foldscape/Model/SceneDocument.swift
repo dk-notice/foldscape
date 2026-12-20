@@ -17,6 +17,7 @@ nonisolated struct SceneDocument: Equatable {
     var liveScene = SceneModel()
     var mixer = Mixer()
     var timeline = Timeline()
+    var cameraSlots = CameraSlots()
 
     // MARK: The scene at the cursor
 

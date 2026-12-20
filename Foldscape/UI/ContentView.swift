@@ -37,13 +37,16 @@ struct ContentView: View {
                     .overlay {
                         ViewportModeBorder(moveTarget: state.moveTarget)
                     }
-                    // Render strips stack above the Move pill so they never collide during renders.
+                    // Render strips stack above the Move + Camera Slots pills so they never collide.
                     .overlay(alignment: .top) {
                         VStack(spacing: 6) {
                             FinalRenderStrip(state: state)
                             VideoRenderStrip(state: state)
-                            MoveTargetPill(state: state)
-                                .padding(.top, hasTopRenderStrip ? 0 : 10)
+                            HStack(spacing: 8) {
+                                MoveTargetPill(state: state)
+                                CameraSlotsPill(state: state)
+                            }
+                            .padding(.top, hasTopRenderStrip ? 0 : 10)
                             ViewportNoticeBanner(message: state.viewportNotice)
                         }
                         .animation(.easeOut(duration: 0.18), value: state.viewportNotice)

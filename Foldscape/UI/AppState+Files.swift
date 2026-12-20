@@ -44,7 +44,7 @@ extension AppState {
     /// clean default `Untitled` workspace without closing the window. Pinned snapshots stay saved
     /// for the session (the strip simply collapses out of the way).
     func resetToNewScene() {
-        load(SceneModel(), mixer: Mixer(), timeline: Timeline(), from: nil,
+        load(SceneModel(), mixer: Mixer(), timeline: Timeline(), cameraSlots: CameraSlots(), from: nil,
              actionName: "New Scene", countsAsSaved: true)
         showsPinsStrip = false
         selectedRow = .allKeys
@@ -53,6 +53,7 @@ extension AppState {
         selectedLight = .sun
         solosLight = false
         debugView = .shaded
+        viewportNotice = nil
         closeVariations()
     }
 
@@ -95,6 +96,7 @@ extension AppState {
     /// over the file and lose that part for good. Internal (not private) for the tests.
     func load(_ contents: SceneFile.Contents, from url: URL) {
         load(contents.scene, mixer: contents.mixer, timeline: contents.timeline,
+             cameraSlots: contents.cameraSlots,
              from: contents.leftOut.isEmpty ? url : nil, actionName: "Open Scene", countsAsSaved: true)
     }
 
@@ -112,7 +114,7 @@ extension AppState {
     /// `scene` is the picture at the cursor; opened again it becomes the live scene, which gives
     /// the settings of tracks with no keys.
     var fileContents: SceneFile.Contents {
-        SceneFile.Contents(scene: scene, mixer: mixer, timeline: timeline)
+        SceneFile.Contents(scene: scene, mixer: mixer, timeline: timeline, cameraSlots: cameraSlots)
     }
 
     /// Writes to the current file, or asks where. False if nothing was saved (cancelled or failed).

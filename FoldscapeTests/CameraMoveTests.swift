@@ -192,4 +192,50 @@ struct CameraMoveTests {
         state.resetCamera()
         #expect(flashes == 2)  // already at default target
     }
+
+    /// Camera Memory Slots [1–4] save, recall without altering the fractal or adding undo steps,
+    /// flash the pivot reticle when target moves, undo/redo saves and clears, and show a notice
+    /// when recalling an empty slot.
+    @Test func cameraSlotsSaveRecallClearAndLeaveFractalUntouched() {
+        var pivotFlashes = 0
+        state.onPivotMoved = { pivotFlashes += 1 }
+        let angleA = OrbitCamera(target: [0.4, 0.2, -0.1], distance: 2.5, yaw: 30, pitch: 15, fieldOfView: 48)
+        let angleB = OrbitCamera(target: [-0.3, 0.5, 0.2], distance: 4.1, yaw: -75, pitch: -20, fieldOfView: 36)
+
+        // Recalling an empty slot leaves the camera untouched and posts a notice.
+        state.recallCameraSlot(0)
+        #expect(state.viewportNotice?.contains("Slot 1") == true)
+
+        // Save slot 1, change fractal + camera, save slot 2, then recall slot 1: only camera changes.
+        state.scene.camera = angleA
+        undoManager.asOneEvent { state.saveCameraSlot(0) }
+        #expect(state.cameraSlots[0] == angleA)
+        #expect(state.cameraSlots.matches(angleA, at: 0))
+
+        undoManager.asOneEvent { state.set(\.fractal.scale, to: 2.4, actionName: "Change Scale") }
+        let editedFractal = state.scene.fractal
+        state.scene.camera = angleB
+        undoManager.asOneEvent { state.saveCameraSlot(1) }
+
+        let beforeRecallUndoName = undoManager.undoActionName
+        let flashesBefore = pivotFlashes
+        state.recallCameraSlot(0)
+        #expect(state.scene.camera == angleA)
+        #expect(state.scene.fractal == editedFractal)
+        #expect(undoManager.undoActionName == beforeRecallUndoName)
+        #expect(pivotFlashes == flashesBefore + 1)
+
+        // Clicking an empty slot saves it; clicking a filled slot recalls it; overwrite replaces it.
+        state.clickCameraSlot(2)
+        #expect(state.cameraSlots[2] == angleA)
+        state.scene.camera = angleB
+        state.clickCameraSlot(2, overwrite: true)
+        #expect(state.cameraSlots[2] == angleB)
+
+        // Clear slot and undo restores it.
+        undoManager.asOneEvent { state.clearCameraSlot(0) }
+        #expect(state.cameraSlots[0] == nil)
+        undoManager.undo()
+        #expect(state.cameraSlots[0] == angleA)
+    }
 }

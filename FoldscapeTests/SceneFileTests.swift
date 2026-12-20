@@ -237,6 +237,40 @@ struct SceneFileTests {
         #expect(tooBig.clamped().sphereInnerRadius == 0)
     }
 
+    /// Camera slots are omitted from JSON when empty, round-trip with clamping when filled, and a
+    /// damaged `cameraSlots` block is reported in `leftOut` without losing the scene.
+    @Test func cameraSlotsOmitWhenEmptyRoundTripAndRecoverFromDamage() throws {
+        let emptyJSON = String(decoding: try SceneFile.data(for: SceneModel()), as: UTF8.self)
+        #expect(emptyJSON.contains("cameraSlots") == false)
+
+        var slots = CameraSlots()
+        slots[0] = OrbitCamera(target: [0.5, -0.2, 0.1], distance: 3.0, yaw: 45, pitch: -15, fieldOfView: 50)
+        slots[3] = OrbitCamera(target: [-1, 0, 0.4], distance: 1.2, yaw: -110, pitch: 40, fieldOfView: 35)
+        let data = try SceneFile.data(for: SceneModel(), cameraSlots: slots)
+        let loaded = try SceneFile.contents(from: data)
+        #expect(loaded.cameraSlots == slots)
+        #expect(loaded.leftOut.isEmpty)
+
+        // Out-of-range slot camera values are clamped on load.
+        let extreme = #"""
+        { "format": "foldscape-scene", "version": 1, "scene": {},
+          "cameraSlots": { "2": { "pitch": 120, "distance": -5, "yaw": 270, "fieldOfView": 400 } } }
+        """#
+        let clamped = try SceneFile.contents(from: Data(extreme.utf8)).cameraSlots
+        let slot2 = try #require(clamped[1])
+        #expect(slot2.pitch == OrbitCamera.pitchLimit)
+        #expect(slot2.distance == OrbitCamera.distanceRange.lowerBound)
+        #expect(slot2.yaw == -90)
+        #expect(slot2.fieldOfView == OrbitCamera.fieldOfViewRange.upperBound)
+
+        // Damaged cameraSlots block is left out without failing the scene.
+        let damaged = #"{ "format": "foldscape-scene", "version": 1, "scene": {}, "cameraSlots": "not-an-object" }"#
+        let recovered = try SceneFile.contents(from: Data(damaged.utf8))
+        #expect(recovered.cameraSlots.isEmpty)
+        #expect(recovered.leftOut.cameraSlots)
+        #expect(recovered.leftOut.sentence.contains("camera slots"))
+    }
+
     @Test func tooFewPlanesAreToppedUp() {
         var fractal = Fractal()
         fractal.planes = []

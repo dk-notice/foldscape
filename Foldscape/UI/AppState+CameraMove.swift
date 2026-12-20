@@ -41,4 +41,61 @@ extension AppState {
             self?.commitMovingCamera()
         }
     }
+
+    // MARK: Camera Memory Slots [1–4] (step 56)
+
+    /// Saves the current camera into slot `index` (`0..<4`) as one undo step without touching the
+    /// fractal, lights, or materials.
+    func saveCameraSlot(_ index: Int) {
+        guard (0..<CameraSlots.count).contains(index) else { return }
+        pause()
+        commitMovingCamera()
+        let current = scene.camera.clamped()
+        var next = document
+        next.cameraSlots[index] = current
+        guard next.cameraSlots != cameraSlots else { return }
+        applyDocument(next, actionName: "Save Camera Slot \(index + 1)")
+    }
+
+    /// Recalls saved camera slot `index` (`0..<4`), moving only the camera (never touching the
+    /// fractal, lights, materials, or undo history, except adding a Camera key when between keys).
+    /// Shows a brief HUD notice when the slot is empty.
+    func recallCameraSlot(_ index: Int) {
+        guard (0..<CameraSlots.count).contains(index) else { return }
+        guard let saved = cameraSlots[index] else {
+            showViewportNotice("Camera Slot \(index + 1) is empty — click slot or press ⌃⌘\(index + 1) to save")
+            return
+        }
+        moveCamera { $0 = saved }
+        commitMovingCamera()
+    }
+
+    /// Click handler for a slot button in the viewport HUD: saves into an empty slot (or when
+    /// `overwrite` is true, e.g. Option-click), otherwise recalls the saved viewpoint.
+    func clickCameraSlot(_ index: Int, overwrite: Bool = false) {
+        guard (0..<CameraSlots.count).contains(index) else { return }
+        if overwrite || cameraSlots[index] == nil {
+            saveCameraSlot(index)
+        } else {
+            recallCameraSlot(index)
+        }
+    }
+
+    /// Clears saved camera slot `index` (`0..<4`) as one undo step.
+    func clearCameraSlot(_ index: Int) {
+        guard (0..<CameraSlots.count).contains(index), cameraSlots[index] != nil else { return }
+        pause()
+        var next = document
+        next.cameraSlots[index] = nil
+        applyDocument(next, actionName: "Clear Camera Slot \(index + 1)")
+    }
+
+    /// Clears all four camera slots as one undo step.
+    func clearAllCameraSlots() {
+        guard !cameraSlots.isEmpty else { return }
+        pause()
+        var next = document
+        next.cameraSlots = CameraSlots()
+        applyDocument(next, actionName: "Clear Camera Slots")
+    }
 }

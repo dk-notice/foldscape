@@ -15,8 +15,10 @@ struct EveryDocumentPartTests {
         var timeline = Timeline(length: 20, cameraPath: .straight)
         timeline.addKey(EverySettingTests.changed, at: 0, in: [.sky])
         timeline.addKey(SceneModel(), at: 5, in: [.sky])
+        var slots = CameraSlots()
+        slots[0] = OrbitCamera(target: [0.3, -0.2, 0.1], distance: 3.2, yaw: 45, pitch: -12, fieldOfView: 50)
         return SceneDocument(liveScene: EverySettingTests.changed, mixer: EverySettingTests.changedMixer,
-                             timeline: timeline)
+                             timeline: timeline, cameraSlots: slots)
     }()
 
     /// So a part added later can't pass the other tests by staying at its default.

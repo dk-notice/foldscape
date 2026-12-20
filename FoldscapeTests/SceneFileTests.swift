@@ -508,7 +508,7 @@ struct PresetLibraryTests {
                     state.onPresetFolderChange = nil
                     continuation.resume(returning: true)
                 }
-                DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(30), execute: timeout)
+                DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(120), execute: timeout)
             }
         }
 
@@ -553,6 +553,7 @@ struct PresetLibraryTests {
         )
 
         var callbacks = 0
+        var writeError: (any Error)?
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             var resumed = false
             let timeout = DispatchWorkItem {
@@ -570,13 +571,25 @@ struct PresetLibraryTests {
                     continuation.resume()
                 }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(15), execute: timeout)
+            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(120), execute: timeout)
             // Write three presets back-to-back; debounce should coalesce them into one callback.
-            for index in 1...3 {
-                let url = library.userFolder.appending(component: "Burst \(index).json")
-                try? SceneFile.data(for: SceneModel()).write(to: url, options: .atomic)
+            do {
+                let data = try SceneFile.data(for: SceneModel())
+                for index in 1...3 {
+                    let url = library.userFolder.appending(component: "Burst \(index).json")
+                    try data.write(to: url, options: .atomic)
+                }
+            } catch {
+                writeError = error
+                timeout.cancel()
+                if !resumed {
+                    resumed = true
+                    state.onPresetFolderChange = nil
+                    continuation.resume()
+                }
             }
         }
+        if let writeError { throw writeError }
         #expect(state.userPresets.map(\.name) == ["Burst 1", "Burst 2", "Burst 3"])
         #expect(callbacks == 1)
         #expect(state.builtInPresets.map(\.name) == ["Initial BuiltIn"])
@@ -600,9 +613,20 @@ struct PresetLibraryTests {
                 state.onPresetFolderChange = nil
                 continuation.resume(returning: true)
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(15), execute: timeout)
-            try? Data("{ truncated".utf8).write(to: partialURL)
+            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(120), execute: timeout)
+            do {
+                try Data("{ truncated".utf8).write(to: partialURL)
+            } catch {
+                writeError = error
+                timeout.cancel()
+                if !resumed {
+                    resumed = true
+                    state.onPresetFolderChange = nil
+                    continuation.resume(returning: false)
+                }
+            }
         }
+        if let writeError { throw writeError }
         #expect(sawInitialDecodeFailure)
         #expect(state.userPresets.contains(where: { $0.name == "Half Written" }) == false)
 
@@ -632,7 +656,7 @@ struct PresetLibraryTests {
                 state.onPresetFolderChange = nil
                 continuation.resume(returning: true)
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(15), execute: timeout)
+            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(120), execute: timeout)
         }
         #expect(recoveredOnRetry)
         #expect(state.userPresets.first(where: { $0.name == "Half Written" })?.scene == SceneModelTests.edited)

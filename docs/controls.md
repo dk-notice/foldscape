@@ -144,10 +144,17 @@ While a number box is being typed in, Undo steps back through the typing instead
 | Play / Pause | ⌥Space (or Space) | Play from the cursor in real time (from the start when the cursor is at the end). Needs a key; off while a render runs. Touching an inspector slider pauses playback automatically at the shown frame. |
 | Loop | | Start again at the end. |
 | Smooth Camera Path | | The camera flows through the keys on a curve; off, it goes straight from key to key. |
+| Auto-Key | | On (default): editing an animated track between keys inserts a new key at the cursor automatically. Off: edits between keys preview at the cursor without creating keys until you click Add Key (remembered across launches). |
+| Custom Camera Preview | | Free-camera preview override: orbit, pan, or zoom freely—even while playing—without pausing or altering the animated Camera track. Never saved or exported. |
+| Show Empty Lanes | | Off (default): hides lanes with no keys so active rows are taller. On: shows all five lanes (remembered across launches). |
+| Quick Loops | | 1-click seamless loops (**Turntable 360°**, **4D Unfold 0°→360°**, **Color Flow 0→1**, **A↔B Ping-Pong** when Mixer B is loaded with at least one active track). The first three each write only their own track and can be layered together. |
+| Close Loop | | Copies Key 1's settings of every keyed track to the end (`Length`) as one undo step and enables Loop. |
+| Stretch Keys to Length | | Proportionally rescales all key timestamps so they span `0…Length` (one undo step). |
 | Add Key | ⌥⌘K | Store the scene as it is, camera included, as a key in every track at the cursor; on a mark only some tracks key, fill in the rest. |
+| Duplicate Key | | Duplicate the selected key to a nearby time (up to 1 s later, halfway to the next key, or before when at the end) and select the copy. |
 | Delete Key | ⌥⌘⌫ | Remove the selected key: a lane's or track's key when one was clicked, otherwise every track's key at the cursor. |
 | Previous Key / Next Key | ⌘[ / ⌘] | Move the cursor to the nearest key before or after it; with none that way, to 0 seconds or the end. |
-| Go to Start | ⌥⌘← | Move the cursor to 0 seconds. |
+| Go to Start / Go to End | ⌥⌘← / ⌥⌘→ | Move the cursor to `0` seconds or the clip's end. |
 
 ### View
 
@@ -288,28 +295,29 @@ The **Mixer** (`⌥⌘M`, **Mix** pill) and **Timeline** (`⌃⌘T`, **Animate**
 
 The mixer works with no keys or on a key: between keys and while playing, the picture is the timeline's alone.
 
-**Timeline:** a line of controls, then the ruler with a row of keys for All keys and one per lane.
-In a narrow strip the controls take two lines, the key controls on the second.
+**Timeline:** a fixed-height transport bar, a fixed-height contextual key bar (so selecting a key never shifts the viewport), and a full-width ruler with **All keys** plus active lanes underneath.
 
 | Control | What it does |
 |---|---|
-| ▶ / ❚❚ | Play from the cursor / pause (Space). |
+| ⏮ ◀ ▶/❚❚ ▶ ⏭ | Standard transport cluster: Go to Start (`⌥⌘←`), Previous Key (`⌘[`), Play/Pause (`Space`), Next Key (`⌘]`), and Go to End (`⌥⌘→`). |
 | Time box | Where the cursor is, in seconds; type to move it. |
-| Loop, Smooth camera | As in the Timeline menu. |
-| **Add Key**, then the selected key | Add Key keys every lane: it works where there is no key, or on a key only some tracks have. Then the selected key's time (type to move it; its label names the row, "Surface key" or "Sky key", when a lane's or track's key is selected), its Easing (Steady: through the key at an even speed; Ease: slows to a stop at the key; Hold: stays as this key until the next, then jumps), Turns (whole turns on the way to the next key, a box with arrows: a Camera key orbits, a Shape key spins the shape about the up axis; negative goes the other way; up to 20; only on a Camera or Shape lane's key or a Placement track's, with a later key in that track, and not while playing) and Delete Key. All are always shown; the ones that don't apply are off. |
-| Length | How long the animation runs, in seconds. |
+| Loop, Smooth camera, **Custom Camera** | As in the Timeline menu. Custom Camera lets you orbit freely during playback without pausing or modifying the animated Camera track (with a teal `Custom Camera · animated camera preserved` banner and a **Return** button over the picture). |
+| **Auto-Key** | Red-dot toggle (on by default): controls whether edits to keyed tracks between keys auto-insert keyframes or stay as a temporary preview until you click **Add Key** (or **Discard**). |
+| **Quick Loops** menu | 1-click **Turntable 360°**, **4D Unfold 0°→360°**, **Color Flow 0→1**, and **A↔B Ping-Pong** (when Mixer B is loaded with at least one active track), plus **Close Loop (Copy Key 1 to End)** and **Stretch Keys to Length**. |
+| Length & **Export Video…** | How long the animation runs, in seconds, and a direct button to open Render Video (`⇧⌘R`). |
+| Contextual key bar | When a key is selected (and paused): shows its row badge (`Key`, `Camera key`, …), **Time** box, **Easing** (`Steady`, `Ease`, `Hold`), **Turns** (only on a Camera, Shape-lane with a Placement key, or Placement key with a later key in that track), **Duplicate**, **Delete** (`⌥⌘⌫`), **Discard** (when unkeyed preview tweaks exist on other tracks), and **Add Missing Tracks** if the moment is partial. Off a key: shows **Add Key** (plus **Discard** when Auto-Key is off with unkeyed preview tweaks) and a short status hint. |
 | Ruler | Click or drag anywhere on it to move the cursor; it snaps to keys (hold Option to place it freely). Pinch to zoom; zoomed in, scroll sideways to move along the clip. |
 | Zoom icons (over the lane names) | Magnifier − zooms out, magnifier + zooms in (each step doubles how much a second gets, up to 1000 points a second), the two-way arrow (Zoom to Fit) shows the whole clip. |
-| **All keys** row | One mark wherever any track has a key; it acts on every track's key at that time. The arrow beside its name hides or shows the lanes. |
-| **Camera, Shape, Surface, Light, Look** rows | One row per lane: Camera; Shape (placement and shape); Surface (color and finish); Light (sun, extra lights, sky, fog and ground); Look (lens and post). A mark acts on that lane's keys only. A lane with no keys is dimmed. **+** keys that lane at the cursor. Right-click the name for **Clear *name* Lane**: removes its keys and keeps its settings as they are at the cursor. The arrow beside Shape, Light and Look opens the lane into one row per track (Placement and Shape; Lights and Sky; Lens and Post), each with its own marks, **+** and **Clear *name* Track**; remembered. |
-| Key marks | Click to select one (it takes the accent color and the cursor goes to it); the key controls and Delete Key (⌥⌘⌫) act on it. Drag to retime it (snaps to half seconds, the cursor and, on a lane or track row, other keys; hold Option to place freely): on All keys every track's key there moves, on a lane or track row only its own, and a key never passes its neighbour in the same row. Right-click for its easing, Full Turns to Next Key (Camera and Shape lanes, Placement rows) and Delete Key. The mark's shape is its easing: a diamond for Steady, an hourglass for Ease, a circle for Hold. A hollow mark changes nothing from its track's key before. Hover one for what it changes against its track's key before (`Yaw -126° → -66°`), one line each. Clicking a lane's or track's key opens its inspector tab (Look, Lens and Post open Camera). |
+| **All keys** row & lane menu | One mark wherever any track has a key; it acts on every track's key at that time. The chevron hides or shows the lanes; the **+** menu adds a key to any hidden empty lane or toggles **Show Empty Lanes**. |
+| **Camera, Shape, Surface, Light, Look** rows | Empty lanes are hidden by default so active rows are taller (`24 pt`). A mark acts on that lane's keys only. **+** keys that lane at the cursor; right-click the name for **Clear *name* Lane**. The chevron beside Shape, Light and Look opens the lane into one row per track (Placement and Shape; Lights and Sky; Lens and Post), remembered across launches. |
+| Key marks | Click to select one (it takes the accent color and the cursor goes to it). Drag to retime it (snaps to half seconds, the cursor and, on a lane or track row, other keys; hold Option to place freely). Right-click for its easing, Full Turns to Next Key (Camera and Shape lanes, Placement rows), **Duplicate Key**, and **Delete Key**. The mark's shape is its easing: a diamond for Steady, an hourglass for Ease, a circle for Hold. A hollow mark changes nothing from its track's key before. Hover one briefly (~0.2 s) for a floating thumbnail preview card and what it changes against its track's key before (`Yaw -126° → -66°`). Clicking a lane's or track's key opens its inspector tab (Look, Lens and Post open Camera). |
 
 While the cursor is on a key, the inspector tints the rows that key changes; a red dot left of a
 row marks a setting that changes somewhere in the clip. A section heading shows the marks of
 everything in it, and ◀ ◆ ▶ to step through its track's keys ([Inspector](#inspector)).
 
-Editing the scene while the cursor is off a key adds a key there, in that setting's track only; a
-track with no keys takes the edit everywhere instead. A note on the picture says so. A camera move
+With **Auto-Key** on, editing the scene while the cursor is off a key adds a key there, in that setting's track only; a
+track with no keys takes the edit everywhere instead. With **Auto-Key** off, edits to keyed tracks between keys preview at the cursor without creating keys until you click **Add Key** (or **Discard** / scrub away). A note on the picture reflects the active mode. A camera move
 that adds a Camera key (off a key, or on a mark without one) is the one camera change Undo takes back.
 
 ## Render dialogs

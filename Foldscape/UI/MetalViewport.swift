@@ -88,6 +88,7 @@ struct MetalViewport: NSViewRepresentable {
         // Read every observed property that affects the rendered picture so SwiftUI wakes the
         // paused MTKView whenever any of them changes (unobserved drags wake via `onViewportNeedsRedraw`).
         _ = (state.liveScene, state.mixer, state.timeline, state.currentTime, state.playback,
+             state.usesCustomCamera, state.customCamera, state.unkeyedPreview,
              state.debugView, state.sampleTarget, state.denoise, state.hdr, state.isRendering,
              state.solosLight, state.selectedLight)
         view.isPaused = false

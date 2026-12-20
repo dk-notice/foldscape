@@ -31,6 +31,10 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Timeline and video
 
+- [ ] **Step 57a — Hover key thumbnail previews, Custom Camera orbit during playback & Auto-Key OFF feel**:
+  1. Open **Animate** (Timeline), run **Quick Loops → Turntable 360°** and **4D Unfold 0°→360°**, and hover over a key mark on the ruler for ~0.2 s — a floating preview card with a crisp rendered thumbnail and change summary lines should appear above the timeline without blocking clicks or drags on the mark.
+  2. Press **Space** to play, toggle **Custom Camera** on, and orbit/zoom freely in the viewport — playback should keep running smoothly while you inspect from any angle, and clicking **Return** on the teal banner should snap straight back to the animated camera without altering the Camera track.
+  3. Pause at `2.5 s`, toggle **Auto-Key** off, drag a Shape slider (e.g. Scale) — the picture should preview your tweak with no new keyframe added and show **Add Key** / **Discard** on the bar; click **Add Key** to commit (or scrub away to discard). → `docs/features/timeline-and-video.md`
 - [ ] *(Optional, hard to set up)* **Low disk space**: rendering a video to a nearly full disk
   asks before Render Anyway. → `docs/features/timeline-and-video.md`
 

@@ -54,17 +54,33 @@ nonisolated struct SceneDocument: Equatable {
 
     // MARK: Edits
 
+    /// Tracks that differ between `scene(at: time)` and `edited` and already have keys elsewhere
+    /// (not at `time`): editing them inserts a key when Auto-Key is on, or stays a transient
+    /// preview when Auto-Key is off.
+    func tracksThatWouldAutoKey(_ edited: SceneModel, at time: Double) -> [Track.Name] {
+        let current = scene(at: time)
+        let snapped = timeline.moment(at: time)?.time ?? time
+        return Track.Name.allCases.filter { name in
+            let track = timeline.track(name)
+            guard !track.keys.isEmpty, track.keyIndex(at: snapped) == nil else { return false }
+            return name.settings.contains { !$0.isEqual(current, edited) }
+        }
+    }
+
     /// This document with `edited` as the scene at `time`. Only the tracks whose settings the
-    /// edit changed take it: a track with a key there changes that key, a track with
-    /// keys elsewhere gets a new key there, and a track with no keys changes the live scene.
-    /// Orbiting between keys adds a Camera key and nothing else.
-    func editing(_ edited: SceneModel, at time: Double) -> SceneDocument {
+    /// edit changed take it: a track with a key there changes that key, a track with keys
+    /// elsewhere gets a new key there when `autoKey` is on (or is left untouched when `autoKey` is
+    /// off), and a track with no keys changes the live scene. Orbiting between keys adds a Camera
+    /// key and nothing else when `autoKey` is on.
+    func editing(_ edited: SceneModel, at time: Double, autoKey: Bool = true) -> SceneDocument {
         var next = self
         let current = scene(at: time)
+        let snapped = timeline.moment(at: time)?.time ?? time
         let changed = Track.Name.allCases.filter { name in name.settings.contains { !$0.isEqual(current, edited) } }
         let keyed = changed.filter { !timeline.track($0).keys.isEmpty }
         for name in changed where !keyed.contains(name) { name.copy(from: edited, into: &next.liveScene) }
-        if !keyed.isEmpty { next.timeline.addKey(edited, at: time, in: keyed) }
+        let keyedToWrite = autoKey ? keyed : keyed.filter { timeline.track($0).keyIndex(at: snapped) != nil }
+        if !keyedToWrite.isEmpty { next.timeline.addKey(edited, at: time, in: keyedToWrite) }
         return next
     }
 

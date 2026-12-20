@@ -251,6 +251,22 @@ nonisolated struct Timeline: Equatable {
         tracks[Self.place(of: name)].keys.removeAll()
     }
 
+    /// Replaces the keys of track `name` (used by Quick Loops and timeline actions in
+    /// `Timeline+Actions.swift`), keeping keys sorted and safe.
+    mutating func setKeys(_ keys: [Track.Key], of name: Track.Name) {
+        tracks[Self.place(of: name)].keys = keys
+    }
+
+    /// Inserts `key` into track `name` in time order, splitting any surrounding turns (`Track.insert`).
+    mutating func insertKey(_ key: Track.Key, into name: Track.Name) {
+        tracks[Self.place(of: name)].insert(key)
+    }
+
+    /// Updates the keys of track `name` in place.
+    mutating func updateTrack(_ name: Track.Name, _ change: (inout Track) -> Void) {
+        change(&tracks[Self.place(of: name)])
+    }
+
     /// Moves the keys of `names` (every track unless given) at their moment `index` in time. They
     /// stop `minimumGap` short of those tracks' neighbouring keys (keys never pass each other) and
     /// stay inside 0…length. Within a gap of another track's key they join its moment, so two

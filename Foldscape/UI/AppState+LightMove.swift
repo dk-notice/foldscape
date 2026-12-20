@@ -8,13 +8,13 @@ extension AppState {
     /// Whether the light is lighting the scene from behind, as the picture shows it now. Read
     /// once at the start of a drag (`Light.swing`).
     func isBehindScene(_ choice: LightChoice) -> Bool {
-        scene.lighting.light(choice)?.isBehindScene(seenFrom: scene.camera) ?? false
+        scene.lighting.light(choice)?.isBehindScene(seenFrom: shownScene.camera) ?? false
     }
 
     /// Swings the light by a drag in degrees in camera view space, from where it is now (moving or not).
     func moveLight(_ choice: LightChoice, right: Double, up: Double, fromBehind: Bool) {
         pause()
-        let camera = scene.camera
+        let camera = shownScene.camera
         var lighting = scene.lighting
         lighting.changeLight(choice) { $0.swing(right: right, up: up, fromBehind: fromBehind, inViewOf: camera) }
         movingLighting = lighting
@@ -25,7 +25,7 @@ extension AppState {
     /// ball. Like `moveLight`, it lives in `movingLighting` until `commitMovingLight`.
     func placeLight(_ choice: LightChoice, inView: SIMD3<Double>) {
         pause()
-        let camera = scene.camera
+        let camera = shownScene.camera
         var lighting = scene.lighting
         lighting.changeLight(choice) { $0.setInView(inView, of: camera) }
         movingLighting = lighting
@@ -36,12 +36,13 @@ extension AppState {
     /// behind, at the same spot on the light ball. One undo step.
     func flipLight(_ choice: LightChoice) {
         let scene = scene
+        let camera = shownScene.camera
         guard let light = scene.lighting.light(choice), light.kind == .directional else { return }
-        var inView = light.inView(of: scene.camera)
+        var inView = light.inView(of: camera)
         guard abs(inView.z) > 1e-9 else { return }  // side-on: the mirror image is the same light
         inView.z = -inView.z
         var lighting = scene.lighting
-        lighting.changeLight(choice) { $0.setInView(inView, of: scene.camera) }
+        lighting.changeLight(choice) { $0.setInView(inView, of: camera) }
         set(\.lighting, to: lighting, actionName: "\(choice.name) \(inView.z < 0 ? "Behind" : "in Front")")
     }
 
@@ -52,8 +53,9 @@ extension AppState {
     func setLightSide(_ choice: LightChoice, behind: Bool) {
         pause()
         let scene = scene
+        let camera = shownScene.camera
         guard let light = scene.lighting.light(choice), light.kind == .directional else { return }
-        var inView = light.inView(of: scene.camera)
+        var inView = light.inView(of: camera)
         if abs(inView.z) > 1e-9 {
             let currentlyBehind = inView.z < 0
             guard currentlyBehind != behind else { return }
@@ -72,7 +74,7 @@ extension AppState {
             inView.z = behind ? -zMag : zMag
         }
         var lighting = scene.lighting
-        lighting.changeLight(choice) { $0.setInView(inView, of: scene.camera) }
+        lighting.changeLight(choice) { $0.setInView(inView, of: camera) }
         set(\.lighting, to: lighting, actionName: "\(choice.name) \(behind ? "Behind" : "in Front")")
     }
 

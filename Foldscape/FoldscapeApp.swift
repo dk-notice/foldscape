@@ -68,6 +68,7 @@ struct FoldscapeApp: App {
             CommandMenu("Timeline") {
                 let playing = state.isPlaying, canPlay = state.canPlay
                 let canAdd = state.canAddKey, canDelete = state.canDeleteKey, hasKeys = !state.timeline.isEmpty
+                let canDuplicate = state.canDuplicateKey, canCloseLoop = state.canCloseLoop, canStretch = state.canStretchKeys
                 Button(playing ? "Pause" : "Play") { FileMenu.afterEditing { state.togglePlayback() } }
                     .keyboardShortcut(.space, modifiers: .option)
                     .disabled(!canPlay)
@@ -76,10 +77,30 @@ struct FoldscapeApp: App {
                 let smooth = state.timeline.cameraPath == .smooth
                 Toggle("Smooth Camera Path", isOn: Binding(get: { smooth },
                                                            set: { state.setCameraPath($0 ? .smooth : .straight) }))
+                let autoKey = state.autoKey
+                Toggle("Auto-Key", isOn: Binding(get: { autoKey }, set: { state.autoKey = $0 }))
+                let customCamera = state.usesCustomCamera
+                Toggle("Custom Camera Preview", isOn: Binding(get: { customCamera }, set: { state.setCustomCamera($0) }))
+                let showEmpty = state.showsEmptyLanes
+                Toggle("Show Empty Lanes", isOn: Binding(get: { showEmpty }, set: { state.showsEmptyLanes = $0 }))
+                Divider()
+                Menu("Quick Loops") {
+                    ForEach(Timeline.QuickLoop.allCases) { loop in
+                        let enabled = state.canApplyQuickLoop(loop)
+                        Button(loop.title) { FileMenu.afterEditing { state.applyQuickLoop(loop) } }
+                            .disabled(!enabled)
+                    }
+                }
+                Button("Close Loop") { FileMenu.afterEditing { state.closeLoop() } }
+                    .disabled(!canCloseLoop)
+                Button("Stretch Keys to Length") { FileMenu.afterEditing { state.stretchKeysToLength() } }
+                    .disabled(!canStretch)
                 Divider()
                 Button("Add Key") { FileMenu.afterEditing { state.addKey() } }
                     .keyboardShortcut("k", modifiers: [.command, .option])
                     .disabled(!canAdd)
+                Button("Duplicate Key") { FileMenu.afterEditing { state.duplicateSelectedKey() } }
+                    .disabled(!canDuplicate)
                 Button("Delete Key") {
                     FileMenu.afterEditing { state.deleteSelectedKey() }
                 }
@@ -94,6 +115,9 @@ struct FoldscapeApp: App {
                     .disabled(!hasKeys || playing)
                 Button("Go to Start") { FileMenu.afterEditing { state.goToStart() } }
                     .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
+                    .disabled(playing)
+                Button("Go to End") { FileMenu.afterEditing { state.goToEnd() } }
+                    .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
                     .disabled(playing)
             }
             // Sits in the View menu. ⌘0 is the usual "back to the default view" shortcut.

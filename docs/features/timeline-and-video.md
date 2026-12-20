@@ -19,22 +19,19 @@ colors) so the blend shows both.
 Click **Animate** in the toolbar (or View → Show / Hide Timeline, ⌃⌘T) to toggle the Timeline strip under the picture independently of the Mixer and sidebars. Every control: [controls.md, Mixer and timeline strip](../controls.md#mixer-and-timeline-strip)
 and [Timeline menu](../controls.md#timeline).
 
-- **Add Key** (⌥⌘K) stores the scene as it is, camera included, at the cursor, as a key in every
-  track. On a mark where only some tracks have a key, it adds keys to the others. Click or drag on
-  the ruler to move the cursor (it snaps to keys), then change the scene or orbit: a key is added
-  there by itself, in that setting's track only. A note on the picture says so:
-  `Not on a key · editing an animated part adds a key at 2.4 s`.
-- **An edit keys only its own track.** Orbiting adds or changes a Camera key and nothing else;
-  changing a plane color, a Surface key. On a key of that track the edit changes the key; between its
-  keys (or before the first, after the last) it adds one; in a track with no keys it changes the
-  scene everywhere, as without a timeline. So the camera can move on one schedule while the colors
-  change on another.
-- **Rows of keys** under the ruler. **All keys** has a mark wherever any track has a key, standing
-  for every track's key at that time. Then one row per **lane**: Camera; Shape (placement and
-  shape); Surface (color and finish); Light (sun, extra lights, sky, fog and ground); Look (lens and
-  post). A lane's mark stands for its own tracks' keys only. A lane with no keys is dimmed; its **+**
-  keys just that lane at the cursor, and right-clicking its name offers **Clear *name* Lane** (e.g. Clear Shape Lane; grayed out while playing or while the lane has no keys). The arrow
-  beside All keys folds the lanes away for a bigger picture.
+- **Transport bar & Export Video…:** the top line holds a standard transport cluster (**⏮ Start**, **◀ Previous Key**, **▶ / ❚❚ Play / Pause**, **▶ Next Key**, **⏭ End**), the cursor time box, **Loop**, **Smooth camera**, **Custom Camera**, the **Auto-Key** toggle, the **Quick Loops** menu, **Length**, and a direct **Export Video…** button (`⇧⌘R`). In narrower windows the bar automatically compacts to shorter labels or icon pills at the same fixed height so it never wraps or resizes the viewport.
+- **Add Key & contextual key controls:** **Add Key** (`⌥⌘K`) stores the scene as it is, camera included, at the cursor as a key in every track (or fills in any unkeyed tracks on a partial moment). When a key is selected (and paused), the fixed-height contextual bar below the transport line shows only that key's controls: its row badge (`Key`, `Camera key`, `Shape key`, …), **Time**, **Easing** (`Steady`, `Ease`, `Hold`), **Turns** (only when the selected key can turn toward a later key), **Duplicate**, and **Delete** (`⌥⌘⌫`). Off a key, those controls stay hidden so the bar shows **Add Key** and a quiet status hint instead of a row of greyed-out boxes.
+- **Auto-Key:** an explicit **Auto-Key** toggle with a red indicator dot sits on the bar (and in the `Timeline` menu), **on** by default (remembered across launches). With Auto-Key **on**, editing an already-keyed track between keys inserts a new key in that track at the cursor automatically (a note on the picture says `Not on a key · editing an animated part adds a key at 2.4 s`); an unkeyed track edits the live scene everywhere. With Auto-Key **off**, editing a keyed track between keys updates a temporary preview at the cursor without creating keyframes—click **Add Key** (or a lane's **+**) to commit those tweaks, click **Discard**, or scrub away / press Play to drop them.
+- **Custom Camera (free-camera preview override):** toggle **Custom Camera** on the bar (or `Timeline → Custom Camera Preview`) to orbit, zoom, pan, or recall Camera Slots `[1–4]` freely—even while an animation is playing—without pausing playback or touching the animated Camera track. A translucent teal banner (`Custom Camera · animated camera preserved`) appears over the viewport with a one-click **Return** button. Custom Camera is a viewing choice only: it is never saved in files and never affects exported videos.
+- **Quick Loops, Close Loop & Stretch Keys:** the **Quick Loops** menu on the bar (and in the `Timeline` menu) builds seamless loops in one undoable click, enables Loop, and jumps to `0 s`:
+  - **Turntable 360°** — keys the Camera track at `0 s` and the end with `+1` full turn (Steady).
+  - **4D Unfold 0°→360°** — enables 4D Slice and keys the Shape track from `0°` to `360°` (Steady).
+  - **Color Flow 0→1** — switches to Gradient coloring and keys the Surface track's Gradient Offset from `0` to `1` (Steady).
+  - **A↔B Ping-Pong** — when Mixer B is loaded with at least one active track (weight > 0 %), keys active Mixer tracks at `0 s` (A), midpoint (B), and the end (A) with Ease easing, resetting the Mixer slider to A.
+  - Because the first three each write only their own track, you can layer Turntable, 4D Unfold, and Color Flow together in three clicks.
+  - **Close Loop** copies Key 1's settings of every keyed track to the end (`length`) as one undo step so any custom animation loops back seamlessly.
+  - **Stretch Keys to Length** proportionally rescales every key's timestamp so keys fill `0…length` (one undo step).
+- **Active-only lanes by default:** under the ruler, **All keys** shows a mark wherever any track has a key. Below it, empty lanes are hidden by default so active lanes get taller (`24 pt`) rows. Click the **+** menu beside `All keys` to add a first key to any hidden lane (`Camera`, `Shape`, `Surface`, `Light`, `Look`) or toggle **Show Empty Lanes** (remembered across launches, also in `Timeline → Show Empty Lanes`). The chevron beside `All keys` folds all lanes away. Each shown lane has a **+** button to key only that lane and right-click **Clear *name* Lane**.
 - **Opening a lane.** The arrow beside Shape, Light or Look opens that lane into a row per track,
   under it: Placement and Shape; Lights and Sky; Lens and Post. Each track row has its
   own marks, **+** and right-click **Clear *name* Track** (`Clear Sky Track`), and its key is selected and edited on its own
@@ -50,11 +47,10 @@ and [Timeline menu](../controls.md#timeline).
   the ruler turns the page when the cursor reaches its edge. The most zoom gives 1000 points a
   second, where two keys at the closest they may be (0.02 s) are 20 points apart. The zoom isn't
   saved.
-- **Key marks:** click one to select it (it takes the accent color); the key time, easing and Delete Key controls act on
+- **Key marks:** click one to select it (it takes the accent color); the contextual key bar acts on
   it, so a selected Surface key changes only Surface. Drag one to retime it (it snaps to half
   seconds, the cursor and, on a lane or track row, other keys; Option places it freely). A lane's or track's key can pass
-  other rows' keys but never its neighbour in the same row. Right-click for its easing and Delete
-  Key. The mark's shape is its **easing**: a diamond for Steady (through the key at an even speed),
+  other rows' keys but never its neighbour in the same row. Right-click for its easing, Full Turns (where supported), **Duplicate Key**, and **Delete Key**. **Duplicate Key** places a copy up to 1 s after the key (or halfway to the next key, falling back before the key when at the end) and selects the copy. The mark's shape is its **easing**: a diamond for Steady (through the key at an even speed),
   an hourglass for Ease (slows to a stop at the key), a circle for Hold (stays as this key until
   the next, then jumps). A **hollow** mark changes nothing from its track's key before.
 - **Full turns.** With a Camera or Shape lane's key selected, **Turns** (a box with arrows, or
@@ -64,7 +60,7 @@ and [Timeline menu](../controls.md#timeline).
   negative turns go the other way (positive is anticlockwise seen from above), up to 20 either way;
   the menu offers −2 to +3. The turns belong to the Camera or Placement key and run to that
   track's next key (on the Shape lane, the next Placement key, which may not be the lane's next
-  mark). The box is greyed out on All keys, on the other lanes, while playing, and where there is
+  mark). The control is hidden from the contextual key bar on All keys, on the other lanes, while playing, and where there is
   no such key or no later one (a Shape mark keying only the fractal, a track's last key). With Hold
   easing the turns don't show (the key holds until the jump). A key added inside a spin shares the
   turns so the motion stays as it was; deleting a middle key passes its turns to the key before,
@@ -73,12 +69,12 @@ and [Timeline menu](../controls.md#timeline).
   hover list says `Then +1 full turn to the next key` on the key and `+1 full turn on the way
   here` on the next, which is drawn solid even when its values match; the next key also gets the
   tint, as the key where the spin arrives.
-- **Hover a key mark** to see what it changes against its track's key before, one line each:
+- **Hover a key mark** for ~0.2 s to open a floating preview card above the timeline showing a live `SceneThumbnail` of the scene at that key alongside what it changes against its track's key before, one line each:
   `Distance 5.6 → 3.36`, `Yaw -126° → -66°`. On a lane of two tracks or on All keys, each
   track's lines come under its name (`Shape:`), and tracks whose first key it is are named on one
   line (`First key: Placement, Shape`; on All keys where every track starts, `First key of every
   track`; on a one-track lane, `First key: where this track starts`).
-  A color says only `Plane 3 color changed`. Past eight lines the list ends `and 5 more`.
+  A color says only `Plane 3 color changed`. Past eight lines the tooltip list ends `and 5 more` (the floating preview card shows up to five lines).
 - **Marks in the inspector.** A red dot left of a row means its setting changes somewhere in the
   clip (between two keys of its track; a track with one key changes nothing). While the cursor is
   on a key, the rows that key changes against its track's key before are tinted: a lane's key
@@ -164,12 +160,14 @@ angles, since a spin about up moves every angle then.
 
 **Rows and the selected key.** The strip's rows of keys are `KeyRow`s (in the model): All keys,
 a lane (`Lane`) or one track of an opened lane, each standing for a list of tracks. Lanes and rows
-are display only: they are never saved. `KeyRow.shown` lists the rows from whether the lanes show
-and which are open (`AppState.keyRows`). Which row's key is selected is a viewing choice in
-`AppState` (`selectedRow`): set by clicking a row's mark, kept while the cursor stays on it (a drag
-carries it along), and dropped when the cursor moves away, when its key goes, or when its row is
-hidden by folding the lanes or closing its lane (`selectedKeyRow`). With no row selected the key
-controls act on the All keys row. Every key edit in `AppState` takes the row it acts on.
+are display only: they are never saved. `KeyRow.shown(lanes:open:timeline:showEmptyLanes:)` lists
+the rows from whether the lanes show, which are open, and whether empty lanes are hidden
+(`AppState.keyRows`, with `showsEmptyLanes` false by default). Which row's key is selected is a
+viewing choice in `AppState` (`selectedRow`): set by clicking a row's mark, kept while the cursor
+stays on it (a drag carries it along), and dropped when the cursor moves away, when its key goes,
+or when its row is hidden by folding the lanes, hiding empty lanes, or closing its lane
+(`selectedKeyRow`). With no row selected the key controls act on the All keys row. Every key edit
+in `AppState` takes the row it acts on.
 
 **Ruler zoom.** The ruler's rows sit in a horizontal scroll view drawn `zoom` times the visible
 width. The zoom is local view state of the strip, not `AppState`: a pinch changes it at gesture
@@ -214,7 +212,8 @@ picker, stay.
 **Where an edit goes.** `SceneDocument` (in the model) holds the live scene, the mixer, the
 timeline and saved camera slots, and decides what an edit at the cursor does. It compares the edited scene with the scene
 there, setting by setting (`TrackSetting.all`), and only the tracks that differ take the edit: a
-track with a key at the cursor changes it, a track with keys elsewhere gets a new key there, a
+track with a key at the cursor changes it, a track with keys elsewhere gets a new key there when
+`autoKey` is on (otherwise `AppState` holds it in `unkeyedPreview` until committed or discarded), a
 track with no keys changes the live scene. A cursor within half a gap (0.01 s) of a mark is on
 it (`Timeline.isSameMoment`): the paused picture, the inspector and an edit all use the scene at
 that mark (`SceneDocument.scene(at:)`), each track its own key there exactly, even one a few
@@ -229,7 +228,7 @@ leaves that track's settings, as they were there, in the live scene; deleting th
 whole scene, camera included, the live scene. For undo it gives the document with the live
 camera put aside (`withoutLiveCamera`), and brings a recorded state back with today's cameras
 (`keepingCameras(of:)`). `AppState` keeps the window's part (the cursor, playback and the undo manager)
-and stores the live scene, mixer and timeline as observed properties (Decisions). A camera set
+and stores the live scene, mixer, timeline and camera slots as observed properties (Decisions). A camera set
 while playing (worked out from the cursor's scene, not the playing picture) only pauses; other
 edits pause, then apply. A camera set (orbiting, the Camera tab) is not undone, except when it
 adds a key (`SceneDocument.addsKey`): then it is an undo step, "Add Key".
@@ -273,7 +272,7 @@ keyed there, a new key for a track keyed elsewhere, the live scene for a track w
 the cursor), so nothing SwiftUI watches changes 60 times a second (the cursor line and time readout are drawn
 apart) and a slow frame skips ahead: playback keeps to
 real time. It plays the window's moving preview: smaller, denoised ([Rendering](rendering.md)).
-Touching an inspector slider, a menu or strip edit, or a camera move pauses playback at the shown
+Touching an inspector slider, a menu or strip edit, or a camera move (unless Custom Camera is on) pauses playback at the shown
 frame first, and starting a final render pauses it too.
 
 **A video** renders one [final render](final-render.md) per frame. Frame `n` shows the timeline at
@@ -327,24 +326,25 @@ lighter than the PNGs.
 
 ## Files
 
-- Model: `Foldscape/Model/SceneDocument.swift` (where an edit goes, what undo puts back),
+- Model: `Foldscape/Model/SceneDocument.swift` (where an edit goes, Auto-Key filtering, what undo puts back),
   `SettingName.swift` (every saved value's on-screen name), `KeyChanges.swift` (what a key
   changes, a mark's tooltip lines, the changed paths), `SettingMarks.swift` (what the inspector
   marks),
-  `Lane.swift` (which tracks each lane shows), `KeyRow.swift` (the strip's rows and the tracks
+  `Lane.swift` (which tracks each lane shows), `KeyRow.swift` (the strip's rows, active-only lane filtering, and the tracks
   each stands for),
   `Timeline.swift` (tracks, moments, easing, the picture at a time, previous and next key, the file
-  form), `Track.swift` (one track's keys and blend, full turns and how they split), `TrackSetting.swift` (which settings each track
+  form), `Timeline+Actions.swift` (Quick Loops, Close Loop, Duplicate Key, Stretch Keys to Length), `Track.swift` (one track's keys and blend, full turns and how they split), `TrackSetting.swift` (which settings each track
   holds), `Timeline+OldFiles.swift` (converting whole-scene keys), `Playback.swift`
   (the playing clock),
   `CameraPath.swift` (the smooth path), `Rotation.swift` (angles and rotations; `upTurn`), `Blend.swift`, `VideoRenderSettings.swift` (choices, frames,
   drafts, limits), `VideoFolder.swift` (the folder, resume, removing frames).
-- Interface: `Foldscape/UI/TimelineRow.swift` (the controls and lane labels),
-  `TimelineRuler.swift` (the ruler and its rows of keys), `KeyMark.swift`, `KeyRow+Display.swift`
+- Interface: `Foldscape/UI/TimelineRow.swift` (transport bar, Quick Loops menu, contextual key controls, and lane labels),
+  `TimelineRuler.swift` (the ruler, taller rows of keys, and debounced hover preview trigger), `KeyMark.swift`, `KeyRow+Display.swift`
   (rows' and lanes' names on screen, what each track's keys hold; a track's own name is
   `Track.Name.title` in `Foldscape/Model/Track.swift`),
+  `ViewportHUD.swift` (`CustomCameraBanner` and `KeyThumbnailPreviewCard`),
   `KeyChangeCache.swift` (tooltip lines and changed paths kept between redraws), `SettingMark.swift`
-  (a row's tint and red dot; the rows' tags are in the `Inspector+…` files), `AppState+Timeline.swift` (cursor and playback), `ClockLayerView.swift` (the playing time, kept out
+  (a row's tint and red dot; the rows' tags are in the `Inspector+…` files), `AppState+Timeline.swift` (cursor, playback, Quick Loops, Close Loop, Duplicate, Stretch), `ClockLayerView.swift` (the playing time, kept out
   of SwiftUI), `VideoRender.swift` (frame by frame, saves alongside), `MovieWriter.swift`, `VideoRenderDialog.swift`,
   `VideoRenderStrip.swift`, `AppState+VideoRender.swift`. The time estimate:
   `Foldscape/Model/ExportEstimate.swift` (which frames to try, the arithmetic) and
@@ -352,6 +352,7 @@ lighter than the PNGs.
 - Example clip: `docs/clips/fly-around.foldscape` (five keys, a quarter turn each, 8 s, the older
   box shape).
 - Tests: `TimelineTests` (blending, easing, the smooth path, the file form, the playing clock),
+  `TimelineActionsTests` (Quick Loops, Close Loop, Duplicate Key, Stretch Keys to Length, Auto-Key OFF preview/commit/discard, Custom Camera playback override, Go to End),
   `SceneDocumentTests` (where an edit goes), `TimelineUndoTests` (undo, selection, opening a file),
   `TrackTests` (the tracks, and old clips converting), `LaneTests`, `FullTurnsTests`,
   `RulerZoomTests`, `KeyChangesTests` (a key's tooltip lines and names), `SettingMarksTests` and
@@ -398,6 +399,12 @@ Not verified:
   lines are tested). A played spin was checked by hand and works; nothing more was recorded.
 - The size estimates aren't tested, nor how close the time estimate comes (only its arithmetic and
   the trial's frames, `ExportEstimateTests`; the comparison in Decisions was one-off).
+- Step 57a's transport bar, contextual selected-key bar, active-only taller lanes, layered Quick
+  Loops, Custom Camera banner, Auto-Key off state, and responsive `1440×930` / `1040×760` /
+  `900×650` layouts were verified live by `agent via --control` + `capture-window`; mouse
+  hover-dwell thumbnail preview timing, live orbiting during playback with Custom Camera on, and
+  interactive Auto-Key OFF slider tweak/Add Key/Discard feel remain queued in
+  [hand-checks.md](../hand-checks.md).
 
 ## Decisions
 
@@ -444,13 +451,11 @@ Not verified:
   right-click menu used to move on first, so they landed in the key at the new cursor. All of them
   go through `FileMenu.afterEditing`, and `AppState.currentTime` commits a moving light and
   placement as it already did a moving camera (step 40d's bug fix).
-- **The strip: a control line above a full-width ruler, rows always shown, folding optional.**
-  Step 38a moved the controls off the ruler's line so the ruler gets the whole width; in a narrow
-  strip the line breaks in two (`ViewThatFits`) instead of cutting buttons short, which fixed
-  "Ad…" / "Del…" in a window about 1000 points wide. The selected key's label has a fixed width,
-  so selecting a lane's key can't switch between one line and two mid-click. Five lanes add about
-  90 points of height, so the arrow beside All keys folds them away, remembered like Show Mixer
-  (step 38a).
+- **The strip: fixed-height transport bar + fixed-height contextual key bar, active-only taller lanes by default** (revised in step 57a from step 38a's permanently greyed-out bar and always-shown empty lanes). Both bars stay fixed height (`26 pt` + `24 pt`, using horizontal `ViewThatFits` variants instead of wrapping) so selecting/deselecting a key or narrowing the window never resizes the viewport or restarts accumulation. Empty lanes are hidden by default (with a `+` menu on `All keys` to key any hidden lane or toggle **Show Empty Lanes**), raising row height from `18 pt` to `24 pt` for easier hit targets while keeping typical 1–2 lane clips shorter.
+- **Composable per-track Quick Loops** (step 57a). `Turntable 360°`, `4D Unfold 0°→360°`, and `Color Flow 0→1` each replace only their own track (`camera`, `shape`, `surface`), so all three can be layered together cleanly in three clicks without wiping each other out; `A↔B Ping-Pong` animates active Mixer tracks and resets Mix to A.
+- **Explicit Auto-Key with transient unkeyed preview** (step 57a, revisiting step 36's parked safe override). Auto-Key starts on to preserve direct keyframing; turning it off lets edits to keyed tracks between keys preview live at the cursor (`AppState.unkeyedPreview`) without inserting accidental keys or dirtying `hasUnsavedChanges`, committing on **Add Key** or discarding cleanly on scrub/Play/Discard.
+- **Custom Camera overrides `shownScene.camera` only** (step 57a). Keeping the free preview camera purely in `AppState` (`usesCustomCamera`, `customCamera`, `movingCamera` bypassed from `scene`) lets viewport drags/scrolls run at full frame rate during playback without pausing, without touching Camera keys or `hasUnsavedChanges`, and without affecting exported videos (`VideoRender` reads `timeline` directly).
+- **Hover key thumbnails render as a non-interactive viewport overlay** (step 57a). Using an `.allowsHitTesting(false)` overlay card (`KeyThumbnailPreviewCard`) directly over `MetalViewport` after a 220 ms hover dwell avoids macOS `NSPopover` focus-stealing/click-eating and `ScrollView` clipping while reusing `ThumbnailRenderer`'s draft-first cache.
 - **The key controls act on the selected key, not on every key at the cursor.** A lane's key
   is selected by clicking it; anything else that moves the cursor selects the All keys row, so
   Previous Key then Delete Key still removes the whole moment as before. Folding the lanes drops

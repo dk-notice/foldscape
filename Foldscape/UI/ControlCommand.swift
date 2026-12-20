@@ -69,6 +69,14 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case mixerB(presetName: String)
     case shuffleB
     case addKey
+    case duplicateKey
+    case closeLoop
+    case stretchKeys
+    case quickLoop(Timeline.QuickLoop)
+    case time(Double)
+    case autoKey(Bool)
+    case customCamera(Bool)
+    case emptyLanes(Bool)
     case lanes(Bool)
     case move(MoveMode)
     case quality(Bool)
@@ -118,6 +126,14 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       mixer-b <preset>
       shuffle-b
       key add
+      key duplicate
+      quick-loop turntable|unfold4d|colorflow|pingpong
+      close-loop
+      stretch-keys
+      time <seconds>
+      auto-key on|off
+      custom-camera on|off
+      empty-lanes on|off
       lanes on|off
       move camera|light|fractal
       quality on|off
@@ -372,10 +388,52 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             return .success(.shuffleB)
 
         case "key":
-            guard words.count == 1, words[0] == "add" else {
-                return .failure(ControlError("usage: key add"))
+            guard words.count == 1 else {
+                return .failure(ControlError("usage: key add|duplicate"))
             }
-            return .success(.addKey)
+            switch words[0] {
+            case "add": return .success(.addKey)
+            case "duplicate": return .success(.duplicateKey)
+            default: return .failure(ControlError("usage: key add|duplicate"))
+            }
+
+        case "quick-loop":
+            guard words.count == 1, let loop = parseQuickLoop(words[0]) else {
+                return .failure(ControlError("usage: quick-loop turntable|unfold4d|colorflow|pingpong"))
+            }
+            return .success(.quickLoop(loop))
+
+        case "close-loop":
+            guard words.isEmpty else { return .failure(ControlError("usage: close-loop")) }
+            return .success(.closeLoop)
+
+        case "stretch-keys":
+            guard words.isEmpty else { return .failure(ControlError("usage: stretch-keys")) }
+            return .success(.stretchKeys)
+
+        case "time":
+            guard words.count == 1, let seconds = parseFiniteDouble(words[0]), seconds >= 0 else {
+                return .failure(ControlError("usage: time <seconds>"))
+            }
+            return .success(.time(seconds))
+
+        case "auto-key":
+            guard words.count == 1, let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: auto-key on|off"))
+            }
+            return .success(.autoKey(on))
+
+        case "custom-camera":
+            guard words.count == 1, let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: custom-camera on|off"))
+            }
+            return .success(.customCamera(on))
+
+        case "empty-lanes":
+            guard words.count == 1, let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: empty-lanes on|off"))
+            }
+            return .success(.emptyLanes(on))
 
         case "lanes":
             guard words.count == 1, let on = parseOnOff(words[0]) else {
@@ -464,6 +522,16 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     private static func parseFiniteDouble(_ text: String) -> Double? {
         guard let value = Double(text), value.isFinite else { return nil }
         return value
+    }
+
+    private static func parseQuickLoop(_ text: String) -> Timeline.QuickLoop? {
+        switch text {
+        case "turntable": .turntable360
+        case "unfold4d": .unfold4D
+        case "colorflow": .colorFlow
+        case "pingpong": .mixerPingPong
+        default: nil
+        }
     }
 
     private static func parseDebugView(_ text: String) -> DebugView? {

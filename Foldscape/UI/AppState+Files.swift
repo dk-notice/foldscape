@@ -19,7 +19,9 @@ extension AppState {
     /// differs from what was last opened or saved. Not the cursor: where it is is a viewing choice.
     var hasUnsavedChanges: Bool {
         if document != savedDocument { return true }
-        if movingCamera != nil { return document.editing(scene, at: currentTime) != savedDocument }
+        if movingCamera != nil, !usesCustomCamera {
+            return document.editing(scene, at: currentTime, autoKey: autoKey) != savedDocument
+        }
         return false
     }
 
@@ -49,6 +51,8 @@ extension AppState {
         showsPinsStrip = false
         selectedRow = .allKeys
         showsOnlyAnimated = false
+        setCustomCamera(false)
+        clearUnkeyedPreview()
         moveTarget = .camera
         selectedLight = .sun
         solosLight = false
@@ -114,7 +118,9 @@ extension AppState {
     /// `scene` is the picture at the cursor; opened again it becomes the live scene, which gives
     /// the settings of tracks with no keys.
     var fileContents: SceneFile.Contents {
-        SceneFile.Contents(scene: scene, mixer: mixer, timeline: timeline, cameraSlots: cameraSlots)
+        var saved = document.scene(at: currentTime)
+        if !usesCustomCamera, let movingCamera { saved.camera = movingCamera }
+        return SceneFile.Contents(scene: saved, mixer: mixer, timeline: timeline, cameraSlots: cameraSlots)
     }
 
     /// Writes to the current file, or asks where. False if nothing was saved (cancelled or failed).

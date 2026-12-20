@@ -11,6 +11,83 @@ extension AppState {
 
     func goToStart() { currentTime = 0 }
 
+    func goToEnd() { currentTime = timeline.length }
+
+    // MARK: Quick Loops, Close Loop, Duplicate & Stretch (step 57a)
+
+    func canApplyQuickLoop(_ loop: Timeline.QuickLoop) -> Bool {
+        !isPlaying && document.canApplyQuickLoop(loop)
+    }
+
+    /// Applies a 1-click Quick Loop (`Turntable 360°`, `4D Unfold 0°→360°`, `Color Flow 0→1`,
+    /// or `A↔B Ping-Pong`) as one undo step, enables Loop, and returns the cursor to `0 s`.
+    func applyQuickLoop(_ loop: Timeline.QuickLoop) {
+        pause()
+        let customView = usesCustomCamera ? shownScene.camera : nil
+        commitMovingCamera()
+        commitMovingLight()
+        commitMovingPlacement()
+        var base = scene
+        if loop == .turntable360, let customView {
+            base.camera = customView
+            setCustomCamera(false)
+        }
+        var next = document
+        guard next.applyQuickLoop(loop, baseScene: base) else { return }
+        clearUnkeyedPreview()
+        applyDocument(next, actionName: loop.undoActionName)
+        loops = true
+        currentTime = 0
+    }
+
+    var canCloseLoop: Bool { !isPlaying && timeline.canCloseLoop }
+
+    /// Copies Key 1's settings of every keyed track to the end (`length`) as one undo step and
+    /// enables Loop so the animation repeats seamlessly.
+    func closeLoop() {
+        pause()
+        var next = document
+        guard next.timeline.closeLoop() else { return }
+        clearUnkeyedPreview()
+        applyDocument(next, actionName: "Close Loop")
+        loops = true
+    }
+
+    var canDuplicateKey: Bool {
+        guard !isPlaying, let key = keyAtCursor,
+              let i = timeline.index(of: key.id, in: selectedKeyRow.tracks) else { return false }
+        return timeline.duplicateTargetTime(forMomentAt: i, in: selectedKeyRow.tracks) != nil
+    }
+
+    /// Duplicates key `id` in `row` to a clean nearby time as one undo step and selects the copy.
+    func duplicateKey(id: Timeline.Moment.ID, in row: KeyRow = .allKeys) {
+        pause()
+        guard let i = timeline.index(of: id, in: row.tracks) else { return }
+        var next = document
+        guard let newTime = next.timeline.duplicateMoment(at: i, in: row.tracks) else { return }
+        clearUnkeyedPreview()
+        applyDocument(next, actionName: "Duplicate Key")
+        currentTime = newTime
+        if keyRows.contains(row) { selectedRow = row }
+    }
+
+    /// Duplicates the currently selected key (`keyAtCursor`) on its row.
+    func duplicateSelectedKey() {
+        guard let key = keyAtCursor else { return }
+        duplicateKey(id: key.id, in: selectedKeyRow)
+    }
+
+    var canStretchKeys: Bool { !isPlaying && timeline.canStretchToLength }
+
+    /// Proportionally rescales every key's timestamp so keys span `0...length` as one undo step.
+    func stretchKeysToLength() {
+        pause()
+        var next = document
+        guard next.timeline.stretchToLength() else { return }
+        clearUnkeyedPreview()
+        applyDocument(next, actionName: "Stretch Keys to Length")
+    }
+
     /// An inspector heading's ◀ or ▶: `track`'s key before or after the cursor,
     /// selected in the strip so the tint and the key controls act on that track.
     func goToKey(of track: Track.Name, forward: Bool) {
@@ -86,6 +163,8 @@ extension AppState {
     func play() {
         guard canPlay, !isPlaying else { return }
         FileMenu.endTyping()  // a box being typed in sends its value first
+        clearUnkeyedPreview()
+        hoveredTimelineKey = nil
         if currentTime >= timeline.length - Timeline.minimumGap { currentTime = 0 }
         let run = Playback(startTime: currentTime, startInstant: .now)
         playback = run

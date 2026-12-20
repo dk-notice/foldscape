@@ -35,4 +35,17 @@ nonisolated enum KeyRow: Hashable {
             [.lane(lane)] + (lane.opens && open.contains(lane) ? lane.tracks.map { .track($0) } : [])
         }
     }
+
+    /// The rows from the top, hiding lanes whose tracks have no keys when `showEmptyLanes` is
+    /// false. An explicitly opened lane still shows both of its tracks underneath so their `+`
+    /// buttons stay reachable.
+    static func shown(lanes: Bool, open: Set<Lane>, timeline: Timeline, showEmptyLanes: Bool) -> [KeyRow] {
+        guard lanes else { return [.allKeys] }
+        if showEmptyLanes { return shown(lanes: true, open: open) }
+        return [.allKeys] + Lane.allCases.flatMap { lane -> [KeyRow] in
+            let hasKeys = lane.tracks.contains { !timeline.track($0).keys.isEmpty }
+            guard hasKeys else { return [] }
+            return [.lane(lane)] + (lane.opens && open.contains(lane) ? lane.tracks.map { .track($0) } : [])
+        }
+    }
 }

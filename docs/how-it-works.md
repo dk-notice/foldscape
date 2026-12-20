@@ -240,7 +240,7 @@ Why they are built this way (step 1c):
   `UI/DebugView+Names.swift`: a new view must be added there too.
 - **Normals, Steps and Depth only see what `march()` returns, the normal and (Normals and Depth)
   the ground,** so they work for any formula; the distance view evaluates the distance estimate itself (`placedDistance()`), and
-  Albedo and Motion come from the path tracer's first hit.
+  Albedo and Motion read the path tracer's first hit and exit before shadow rays or bounces (`firstHitOnly` in `PathTracer.h`).
 - **Inside is dark red (`MarchEnd::startedInside`).** Before, a camera inside the shape "hit" at
   distance 0 and shaded flat grey, which looked like a bug.
 - **Depth runs from 0.7 × to 1.4 × the target distance** because 0.5 × to 2 × left a sphere one flat

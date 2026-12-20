@@ -337,6 +337,9 @@ static inline void foldThroughPlanes(thread float3& p, constant FractalUniforms&
 //
 // Also fills in the fold history. distanceEstimate() ignores it, and the compiler drops
 // that arithmetic there.
+// Keep in step with iterate4D() below: any fold, transform, or per-iteration schedule change
+// must be mirrored in both loops (kept separate rather than merged because a uniform 4D branch
+// inside the loop cost 5.2–5.6% in step 55; don't merge without a timing run).
 template <bool trackCrease>
 static inline float iterate(float3 p, constant FractalUniforms& fractal, float falloff,
                             thread FoldHistory& history)
@@ -423,6 +426,7 @@ static inline float extrude4D(float d3, float w, float halfExtent)
 // (u, w) unfold rotation before the 4D mirrors), scales about (centre, centreW), and measures the
 // 4D extruded base shape. Every rotation and reflection is a 4D isometry, so the 3D slice distance
 // never overshoots (|∇d| <= 1).
+// Keep in step with iterate() above (kept separate for shader speed; see comment on iterate()).
 template <bool trackCrease>
 static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, float falloff,
                               thread FoldHistory& history)

@@ -220,4 +220,71 @@ struct GuideImageTests {
         try #require(surface.isEmpty == false)
         #expect(shiny.isEmpty, "\(shiny.count) of \(surface.count) surface pixels still shiny")
     }
+
+    /// `DebugView.albedo` and `DebugView.motion` exit `radiance()` right after bounce 0
+    /// (`firstHitOnly`) instead of running shadow rays or further bounces, and must match
+    /// `radiance()`'s bounce-0 albedo and motion guides across fractal, ground, clear coat, fog,
+    /// and sky pixels.
+    @Test func albedoAndMotionDebugViewsMatchFirstHitGuides() throws {
+        var rich = Self.scene
+        rich.ground = Ground(isShown: true, height: -1.1, colour: [0.35, 0.45, 0.55])
+        rich.material.coat = 0.6
+        rich.lighting.fog = Fog(isShown: true, distance: 6, hug: 0, amount: 0.4)
+
+        let denoiser = try #require(Denoiser(device: Self.renderer.device, inputWidth: Self.width,
+                                             inputHeight: Self.height, outputWidth: Self.width,
+                                             outputHeight: Self.height))
+        let commandBuffer = try #require(Self.renderer.commandQueue.makeCommandBuffer())
+        let shadedAccum = Self.renderer.makeAccumulation(width: Self.width, height: Self.height)
+        let albedoAccum = Self.renderer.makeAccumulation(width: Self.width, height: Self.height, storageMode: .shared)
+        let motionAccum = Self.renderer.makeAccumulation(width: Self.width, height: Self.height, storageMode: .shared)
+        Self.renderer.encodeSample(into: shadedAccum, sampleIndex: 0, on: commandBuffer, scene: rich,
+                                   debugView: .shaded, jitter: SIMD2(0.5, 0.5), guides: denoiser.guides,
+                                   previousCamera: Self.previousCamera)
+        Self.renderer.encodeSample(into: albedoAccum, sampleIndex: 0, on: commandBuffer, scene: rich,
+                                   debugView: .albedo, jitter: SIMD2(0.5, 0.5))
+        Self.renderer.encodeSample(into: motionAccum, sampleIndex: 0, on: commandBuffer, scene: rich,
+                                   debugView: .motion, jitter: SIMD2(0.5, 0.5), previousCamera: Self.previousCamera)
+        let albedoGuideTex = Self.readable(denoiser.guides.albedo, commandBuffer)
+        let motionGuideTex = Self.readable(denoiser.guides.motion, commandBuffer)
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+
+        let count = Self.width * Self.height
+        let region = MTLRegionMake2D(0, 0, Self.width, Self.height)
+        var guideAlbedoRaw = [Float16](repeating: 0, count: count * 4)
+        albedoGuideTex.getBytes(&guideAlbedoRaw, bytesPerRow: Self.width * 8, from: region, mipmapLevel: 0)
+        var guideMotionRaw = [Float16](repeating: 0, count: count * 2)
+        motionGuideTex.getBytes(&guideMotionRaw, bytesPerRow: Self.width * 4, from: region, mipmapLevel: 0)
+        var debugAlbedo = [SIMD4<Float>](repeating: .zero, count: count)
+        albedoAccum.getBytes(&debugAlbedo, bytesPerRow: Self.width * 16, from: region, mipmapLevel: 0)
+        var debugMotion = [SIMD4<Float>](repeating: .zero, count: count)
+        motionAccum.getBytes(&debugMotion, bytesPerRow: Self.width * 16, from: region, mipmapLevel: 0)
+
+        func decodeSRGB(_ c: Float) -> Float {
+            c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+
+        var albedoMismatches = 0
+        var motionMismatches = 0
+        for i in 0..<count {
+            let expectedAlbedo = SIMD3<Float>(Float(guideAlbedoRaw[4 * i]),
+                                              Float(guideAlbedoRaw[4 * i + 1]),
+                                              Float(guideAlbedoRaw[4 * i + 2]))
+            let actualAlbedo = SIMD3<Float>(debugAlbedo[i].x, debugAlbedo[i].y, debugAlbedo[i].z)
+            if simd_length(actualAlbedo - expectedAlbedo) > 0.004 { albedoMismatches += 1 }
+
+            let mx = Float(guideMotionRaw[2 * i])
+            let my = Float(guideMotionRaw[2 * i + 1])
+            let expectedMotion = SIMD3<Float>(
+                decodeSRGB(min(max(0.5 - 0.5 * mx / 16.0, 0), 1)),
+                decodeSRGB(min(max(0.5 - 0.5 * my / 16.0, 0), 1)),
+                decodeSRGB(0.5)
+            )
+            let actualMotion = SIMD3<Float>(debugMotion[i].x, debugMotion[i].y, debugMotion[i].z)
+            if simd_length(actualMotion - expectedMotion) > 0.004 { motionMismatches += 1 }
+        }
+        #expect(albedoMismatches == 0, "\(albedoMismatches) of \(count) Albedo debug pixels diverged from first-hit guide")
+        #expect(motionMismatches == 0, "\(motionMismatches) of \(count) Motion debug pixels diverged from first-hit guide")
+    }
 }

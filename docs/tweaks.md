@@ -11,19 +11,12 @@ From the 2026-12-15 fresh-eyes review (low-urgency polish for any light session)
 - **Swift Testing hygiene** (`FoldscapeTests/`): replace ~30 force unwraps (`!`) with
   `try #require(...)`, replace 17 `#expect(!...)` calls with `== false`, and add `.model` / `.gpu`
   `@Tag`s so pure-CPU model tests can be run on their own.
-- **Safe shader cleanups** (`Foldscape/Shaders/Render.metal`,
-  `Foldscape/Shaders/DistanceEstimate.h`): skip the full multi-bounce path trace in
-  `DebugViewAlbedo` and `DebugViewMotion`, and replace one-hot `ColourSources.weights` with an
-  `int strongestPlane` index (keep `RandomStream` unchanged so reference renders stay bit-identical).
 
 From the 2026-12-19 independent code review (low-urgency polish):
 
 - **Move preset-apply helpers onto `AppState`** (`FoldscapeTests/LightingMoodTests.swift`,
   `FoldscapeTests/MaterialPresetTests.swift`): the "one undo step" tests call `state.set` directly
   instead of the view's apply functions; move those apply functions onto `AppState` and test them directly.
-- **Cross-reference `iterate()` and `iterate4D()`** (`Foldscape/Shaders/DistanceEstimate.h`): the two
-  ~110-line copies are kept in step by hand; add a comment on each naming the other (don't merge them
-  without a timing run).
 - **Stale Swift doc comments** (noticed 2026-12-19): replace internal repo names in
   `Foldscape/UI/ControlChannel.swift` line 12 with plain hardening descriptions, and align the
   `LightAnglesDisclosure` doc comment in `Foldscape/UI/Inspector+Lights.swift` line 314 with

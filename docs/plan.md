@@ -36,11 +36,31 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 ## Upcoming steps (owner, 2026-12-19)
 
-Four remaining themed batches, in order (Batch A — Feel, Flow & Darkroom Calm finished in Steps
-56–58b; see [finished.md](finished.md)): expand the KIFS fractal geometry first, speed up sampling
-and ray marching second (so every heavier look feature runs fast from day one), settle the 3D
+A short bug & tweak pass before Batch B (owner, 2026-12-20), followed by four remaining themed
+batches, in order (Batch A — Feel, Flow & Darkroom Calm finished in Steps 56–58b; see
+[finished.md](finished.md)): expand the KIFS fractal geometry first, speed up sampling and ray
+marching second (so every heavier look feature runs fast from day one), settle the 3D
 color/material/lighting/optics engine third, and wrap the stabilized controls in tactile
 instruments last.
+
+### Pre-Batch B — Bug & Tweak Pass *(owner, 2026-12-20)*
+
+Three light sessions clearing outstanding items in [bugs.md](bugs.md) and [tweaks.md](tweaks.md)
+before Step 59:
+
+- **Light Session 1 — UI & behavior bugs:** Mutate/Vary honoring Auto-Key OFF; Curve Editor "All
+  Parameters" completeness (`material.gradientAmount`, per-color finishes/emissions, shared
+  `includesTurns`); preserving `studioDrawerWidth` on Vary divider drag; compact-window Variations
+  restoring Inspector on close; steady `MixerStrip` height on B name change; framing/probe HUD
+  notices and disabled-Mixer tooltip; tile accessibility labels.
+- **Light Session 2 — Probes & pre-Batch B shader prep:** wide-viewport zoom clearance probe aspect;
+  mutation probes using viewport aspect and `shownScene`; safe shader cleanups (Albedo/Motion debug
+  view early exit, `strongestPlane`); cross-referencing `iterate()` and `iterate4D()` in
+  `DistanceEstimate.h`.
+- **Light Session 3 — Plumbing & test stability:** preset folder watcher debounce and user-only
+  reload; control channel edge cases; isolating delete-preset tests from real `~/.Trash`; moving
+  preset-apply helpers onto `AppState`; thumbnail test timeout under Metal validation; stale Swift
+  doc comments.
 
 ### Batch B — Expanded Fractal Geometry
 

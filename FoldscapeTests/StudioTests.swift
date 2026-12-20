@@ -309,4 +309,29 @@ struct StudioTests {
         #expect(afterDrag.fractal.scale == 2.0)
         #expect(evaluatedLive == true)
     }
+
+    @Test func presetMatchesIgnoresCameraButClearsWhenAnySceneSettingChanges() {
+        let state = AppState.forTests()
+        let undo = UndoManager.groupedByHand()
+        state.undoManager = undo
+
+        var preset = SceneModel()
+        preset.fractal.scale = 2.35
+        preset.lighting.sunBrightness = 1.8
+        preset.ground.isShown = true
+
+        undo.asOneEvent { state.load(preset, from: nil, actionName: "Choose Preset") }
+        #expect(StudioBrowser.presetMatches(preset, scene: state.scene))
+
+        // Orbiting and zooming must keep the active preset highlighted.
+        state.scene.camera.orbit(yawBy: 35, pitchBy: -12)
+        state.scene.camera.dolly(by: 0.8)
+        #expect(StudioBrowser.presetMatches(preset, scene: state.scene))
+
+        // Editing any non-camera setting clears the highlight, and Undo brings it back.
+        undo.asOneEvent { state.set(\.ground.isShown, to: false, actionName: "Hide Ground") }
+        #expect(!StudioBrowser.presetMatches(preset, scene: state.scene))
+        undo.undo()
+        #expect(StudioBrowser.presetMatches(preset, scene: state.scene))
+    }
 }

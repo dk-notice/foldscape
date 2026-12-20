@@ -28,6 +28,8 @@ final class RenderProgress {
     private(set) var pixelSize = SIMD2(1, 1)
     /// Window pixels per preview pixel along each axis (`PreviewSize`): 2 is half size.
     private(set) var previewScale = 2.0
+    /// Active moving-preview resolution mode (Auto or fixed 720p–180p).
+    private(set) var previewResolution = PreviewResolution.auto
 
     @ObservationIgnored private var lastPublished: CFTimeInterval = 0
     /// When the window last drew (reported), unthrottled.
@@ -42,11 +44,13 @@ final class RenderProgress {
 
     var isFinished: Bool { !isPreview && samples >= target }
 
-    func report(samples: Int, target: Int, isPreview: Bool, pixelSize: SIMD2<Int>, previewScale: Double) {
+    func report(samples: Int, target: Int, isPreview: Bool, pixelSize: SIMD2<Int>,
+                previewScale: Double, previewResolution: PreviewResolution = .auto) {
         let now = CACurrentMediaTime()
         lastReport = now
         if self.pixelSize != pixelSize { self.pixelSize = pixelSize }
         if self.previewScale != previewScale { self.previewScale = previewScale }
+        if self.previewResolution != previewResolution { self.previewResolution = previewResolution }
         let restarted = samples < self.samples
         let finished = !isPreview && samples >= target
         guard restarted || finished || target != self.target || isPreview != self.isPreview

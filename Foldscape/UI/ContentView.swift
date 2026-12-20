@@ -21,17 +21,19 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 MetalViewport(state: state)
                     // Single bottom HUD row prevents the status pill and Mix/Pin pills from ever
-                    // colliding on compact windows (e.g. 900×650).
+                    // colliding on compact windows (e.g. 900×650). Hidden in Clean Canvas (Tab).
                     .overlay(alignment: .bottom) {
-                        HStack(alignment: .bottom, spacing: 8) {
-                            DebugViewKey(view: state.debugView, progress: state.renderProgress,
-                                         compact: state.isCompactWindow)
-                            Spacer(minLength: 4)
-                            MixLabel(state: state, compact: state.isCompactWindow)
-                            PinSnapshotPill(state: state)
-                                .fixedSize()
+                        if !state.isCleanCanvas {
+                            HStack(alignment: .bottom, spacing: 8) {
+                                DebugViewKey(view: state.debugView, progress: state.renderProgress,
+                                             compact: state.isCompactWindow)
+                                Spacer(minLength: 4)
+                                MixLabel(state: state, compact: state.isCompactWindow)
+                                PinSnapshotPill(state: state)
+                                    .fixedSize()
+                            }
+                            .padding(10)
                         }
-                        .padding(10)
                     }
                     // Floating thumbnail preview card above the timeline strip when hovering a key.
                     .overlay {
@@ -48,13 +50,17 @@ struct ContentView: View {
                         VStack(spacing: 6) {
                             FinalRenderStrip(state: state)
                             VideoRenderStrip(state: state)
-                            HStack(spacing: 8) {
-                                MoveTargetPill(state: state)
-                                CameraSlotsPill(state: state)
+                            VStack(spacing: 6) {
+                                if !state.isCleanCanvas {
+                                    HStack(spacing: 8) {
+                                        MoveTargetPill(state: state)
+                                        CameraSlotsPill(state: state)
+                                    }
+                                }
+                                CustomCameraBanner(state: state)
+                                ViewportNoticeBanner(message: state.viewportNotice)
                             }
                             .padding(.top, hasTopRenderStrip ? 0 : 10)
-                            CustomCameraBanner(state: state)
-                            ViewportNoticeBanner(message: state.viewportNotice)
                         }
                         .animation(.easeOut(duration: 0.18), value: state.viewportNotice)
                         .animation(.easeOut(duration: 0.18), value: state.usesCustomCamera)
@@ -105,11 +111,11 @@ struct ContentView: View {
 
     // MARK: Toolbar
 
-    /// Decluttered Darkroom toolbar: one 4-pill independent panel toggle bar (Studio | Mix | Edit
-    /// | Animate), collapsed Viewport Quality popover, Render button, and Shortcuts popover.
+    /// Decluttered Darkroom toolbar: four distinct independent panel toggles (Studio, Mix, Edit,
+    /// Animate), collapsed Viewport Quality popover, Render button, History popover, and Shortcuts popover.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            HStack(spacing: 2) {
+            HStack(spacing: 6) {
                 toolbarPanelPill("Studio", isOn: $state.showsStudioBrowser,
                                  help: "Show or hide the left Studio Drawer (Presets, Forms, Vary; ⌥⌘B).")
                 toolbarPanelPill("Mix", isOn: $state.showsMixer,
@@ -119,11 +125,9 @@ struct ContentView: View {
                 toolbarPanelPill("Animate", isOn: $state.showsTimeline,
                                  help: "Show or hide the Timeline strip (⌃⌘T).")
             }
-            .padding(2)
             .fixedSize()
-            .background(.primary.opacity(0.08), in: .capsule)
-            .overlay(Capsule().strokeBorder(.primary.opacity(0.12), lineWidth: 1))
         }
+        .sharedBackgroundVisibility(.hidden)
 
         ToolbarItem(placement: .primaryAction) {
             let qualityLabel = ViewportQualityPopover.summary(
@@ -153,7 +157,7 @@ struct ContentView: View {
             .popover(isPresented: $state.showsViewportQuality, arrowEdge: .bottom) {
                 ViewportQualityPopover(state: state)
             }
-            .help("Viewport Quality: debug view, sample target, MetalFX Denoise, and HDR Highlights.")
+            .help("Viewport Quality: debug view, sample target, preview resolution, target fps, MetalFX Denoise, and HDR Highlights.")
             .accessibilityLabel("Viewport Quality")
             .accessibilityValue(qualityLabel)
         }
@@ -166,6 +170,14 @@ struct ContentView: View {
             }
             .disabled(state.isRendering)
             .help("Render Final Image… (⌘R)")
+
+            Button { state.showsUndoHistory.toggle() } label: {
+                Label("Undo History", systemImage: "clock.arrow.circlepath")
+            }
+            .popover(isPresented: $state.showsUndoHistory, arrowEdge: .bottom) {
+                UndoHistoryPopover(state: state)
+            }
+            .help("Show undo history to jump back to any state in one click (⌥⌘Z).")
 
             Button { state.showsShortcuts.toggle() } label: {
                 Label("Shortcuts & Gestures", systemImage: "questionmark.circle")
@@ -187,13 +199,14 @@ struct ContentView: View {
                 .lineLimit(1)
                 .fixedSize()
                 .foregroundStyle(isOn.wrappedValue ? .primary : .secondary)
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 11)
                 .padding(.vertical, 4)
-                .background {
-                    if isOn.wrappedValue {
-                        Capsule().fill(.primary.opacity(0.18))
-                    }
-                }
+                .background(
+                    Capsule().fill(.primary.opacity(isOn.wrappedValue ? 0.18 : 0.05))
+                )
+                .overlay(
+                    Capsule().strokeBorder(.primary.opacity(isOn.wrappedValue ? 0.28 : 0.12), lineWidth: 1)
+                )
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)

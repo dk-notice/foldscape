@@ -1,9 +1,9 @@
 import AppKit
 import SwiftUI
 
-/// Collapses the four viewing-only viewport controls (Debug View, Samples, MetalFX Denoise, and
-/// HDR Highlights) into one toolbar popover so the main toolbar stays uncluttered. None of these
-/// settings are saved in scene files or recorded in undo history.
+/// Collapses the six viewing-only viewport controls (Debug View, Samples, Preview resolution,
+/// Target fps, MetalFX Denoise, and HDR Highlights) into one toolbar popover so the main toolbar
+/// stays uncluttered. None of these settings are saved in scene files or recorded in undo history.
 struct ViewportQualityPopover: View {
     @Bindable var state: AppState
 
@@ -41,7 +41,7 @@ struct ViewportQualityPopover: View {
                     }
                     .pickerStyle(.menu)
                     .labelsHidden()
-                    .frame(width: 146)
+                    .frame(width: 146, alignment: .trailing)
                 }
                 .help("What the picture shows: the shaded render or a debug view (⌘1–⌘7).")
 
@@ -53,9 +53,38 @@ struct ViewportQualityPopover: View {
                     }
                     .pickerStyle(.menu)
                     .labelsHidden()
-                    .frame(width: 146)
+                    .frame(width: 146, alignment: .trailing)
                 }
                 .help("How many samples per pixel the viewport refines to before resting. Remembered across launches.")
+
+                Divider()
+
+                LabeledContent("Preview") {
+                    Picker("Preview", selection: $state.previewResolution) {
+                        ForEach(PreviewResolution.allCases, id: \.self) {
+                            Text($0.name).tag($0)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .frame(width: 146, alignment: .trailing)
+                }
+                .help("Moving-preview resolution while orbiting or dragging. Auto adapts between 50% and 33%; 720p–180p lock a lighter preview height for heavy scenes.")
+
+                LabeledContent("Target fps") {
+                    Picker("Target fps", selection: $state.previewFrameRateFloor) {
+                        ForEach(PreviewFrameRateFloor.allCases, id: \.self) {
+                            Text($0.name).tag($0)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .frame(width: 146, alignment: .trailing)
+                }
+                .disabled(state.previewResolution != .auto)
+                .help(state.previewResolution == .auto
+                      ? "Adaptive preview frame-rate floor in Auto mode. Lower keeps a sharper preview longer; 120 fps shrinks earlier for ProMotion smoothness."
+                      : "Target fps applies when Preview is set to Auto.")
 
                 Divider()
 

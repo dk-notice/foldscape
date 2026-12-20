@@ -39,7 +39,7 @@ and `2` on bad invocation):
 | Category | Command | Reply / Effect |
 |---|---|---|
 | Inspection & capture | `help` | Lists every command and its syntax |
-| | `state` | Single-line `key=value` snapshot (file, unsaved flag, workspace mode, appearance, panel states, mixer, timeline, lanes, empty-lanes, curves, curve-param, auto-key, custom-camera, cursor time and keys, variations, pins, move target, Viewport Quality popover, shortcuts popover, view, effective samples/target and `sample-target`, preview flag, GPU ms, viewport pixels, denoise, HDR, camera) |
+| | `state` | Single-line `key=value` snapshot (file, unsaved flag, workspace mode, appearance, panel states, mixer, timeline, lanes, empty-lanes, curves, curve-param, auto-key, custom-camera, cursor time and keys, variations, pins, move target, Viewport Quality popover, shortcuts popover, clean-canvas flag, Undo History popover and `history-index`, `preview-res`, `fps-floor`, view, effective samples/target and `sample-target`, preview flag, GPU ms, viewport pixels, denoise, HDR, camera) |
 | | `window-id [main\|sheet]` | Main window's (or attached sheet's) `NSWindow.windowNumber` for `screencapture -o -x -l` |
 | | `window-size [<w> <h>]` | Reads or resizes the outer window frame in points (`400..4096` × `300..4096`) |
 | | `wait-samples [<1..16384> [<timeout-s>]]` | Wakes the viewport and waits until full-resolution refining reaches `<n>` samples (or the current effective target if omitted) for the *current* scene; errors immediately if `<n>` exceeds the active target (`sampleTarget`, `1` in debug views, or `128` during a final/video render); default timeout 60 s (`1..600`) |
@@ -73,6 +73,9 @@ and `2` on bad invocation):
 | | `move camera\|light\|fractal` | Switches the floating viewport Move pill |
 | | `quality on\|off` | Shows or hides the Viewport Quality popover |
 | | `shortcuts on\|off` | Shows or hides the `?` Shortcuts & Gestures popover |
+| | `clean-canvas on\|off` | Enters or exits Clean Canvas (`Tab`) without overwriting saved panel preferences |
+| | `history on\|off` / `history-jump <index>` | Shows or hides the Undo History popover (`⌥⌘Z`), or jumps directly to a recorded history state index |
+| | `preview-res auto\|720p\|540p\|360p\|180p` / `fps-floor 30\|60\|120` | Sets the moving-preview resolution preset or adaptive Auto frame-rate floor |
 | | `view shaded\|normals\|steps\|depth\|distance\|albedo\|motion` | Switches the viewport debug view |
 | | `samples <1..16384>` | Sets the viewport sample target |
 | | `denoise on\|off` / `hdr on\|off` | Toggles MetalFX denoising or HDR highlights |

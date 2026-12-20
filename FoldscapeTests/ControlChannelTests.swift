@@ -328,6 +328,11 @@ struct ControlCommandTests {
         #expect(try ControlCommand.parse("move fractal").get() == .move(.fractal))
         #expect(try ControlCommand.parse("quality on").get() == .quality(true))
         #expect(try ControlCommand.parse("shortcuts on").get() == .shortcuts(true))
+        #expect(try ControlCommand.parse("clean-canvas on").get() == .cleanCanvas(true))
+        #expect(try ControlCommand.parse("history on").get() == .history(true))
+        #expect(try ControlCommand.parse("history-jump 2").get() == .historyJump(2))
+        #expect(try ControlCommand.parse("preview-res 360p").get() == .previewResolution(.p360))
+        #expect(try ControlCommand.parse("fps-floor 120").get() == .fpsFloor(.fps120))
         #expect(try ControlCommand.parse("view normals").get() == .view(.normals))
         #expect(try ControlCommand.parse("samples 128").get() == .samples(128))
         #expect(try ControlCommand.parse("denoise off").get() == .denoise(false))
@@ -372,6 +377,11 @@ struct ControlCommandTests {
         "empty-lanes maybe",
         "move bogus",
         "quality maybe",
+        "clean-canvas maybe",
+        "history maybe",
+        "history-jump -1",
+        "preview-res 1080p",
+        "fps-floor 45",
         "view focus-probe",
         "samples 0",
         "samples 99999",
@@ -453,6 +463,20 @@ struct ControlDispatchTests {
         #expect(await state.respondToControl("shortcuts on") == "ok shortcuts on")
         #expect(state.showsShortcuts)
 
+        #expect(await state.respondToControl("clean-canvas on") == "ok clean-canvas on")
+        #expect(state.isCleanCanvas)
+        #expect(await state.respondToControl("clean-canvas off") == "ok clean-canvas off")
+        #expect(!state.isCleanCanvas)
+
+        #expect(await state.respondToControl("history on") == "ok history on")
+        #expect(state.showsUndoHistory)
+
+        #expect(await state.respondToControl("preview-res 360p") == "ok preview-res 360p")
+        #expect(state.previewResolution == .p360)
+
+        #expect(await state.respondToControl("fps-floor 30") == "ok fps-floor 30")
+        #expect(state.previewFrameRateFloor == .fps30)
+
         #expect(await state.respondToControl("lanes off") == "ok lanes off")
         #expect(!state.showsLanes)
 
@@ -506,6 +530,11 @@ struct ControlDispatchTests {
         #expect(summary.contains("hdr=off"))
         #expect(summary.contains("move=light"))
         #expect(summary.contains("shortcuts=on"))
+        #expect(summary.contains("clean-canvas=off"))
+        #expect(summary.contains("history=on"))
+        #expect(summary.contains("history-index="))
+        #expect(summary.contains("preview-res=360p"))
+        #expect(summary.contains("fps-floor=30"))
         #expect(summary.contains("lanes=off"))
         #expect(summary.contains("empty-lanes=on"))
         #expect(summary.contains("auto-key=off"))
@@ -534,6 +563,13 @@ struct ControlDispatchTests {
         let redoReply = await state.respondToControl("redo")
         #expect(redoReply.hasPrefix("ok redo"))
         #expect(state.scene.material != beforeMutate)
+
+        // Jump straight back to Initial Scene via history-jump, then reject out-of-range index.
+        #expect(await state.respondToControl("history-jump 0") == "ok history-jump 0 Initial Scene")
+        #expect(state.scene.fractal.iterations == Fractal().iterations)
+        #expect(await state.respondToControl("history-jump 2") == "ok history-jump 2 Mutate Surface")
+        #expect(state.scene.material != beforeMutate)
+        #expect((await state.respondToControl("history-jump 99")).hasPrefix("error:"))
 
         #expect(await state.respondToControl("mixer-b Sample Specimen") == "ok mixer-b Sample Specimen")
         #expect(state.mixer.b?.name == "Sample Specimen")

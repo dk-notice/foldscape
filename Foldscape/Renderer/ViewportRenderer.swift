@@ -39,11 +39,15 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private let hdrSnapshot: () -> Bool
     private let finalRenderRunningSnapshot: () -> Bool
     private let isPlayingSnapshot: () -> Bool
+    private let previewResolutionSnapshot: () -> PreviewResolution
+    private let previewFrameRateFloorSnapshot: () -> PreviewFrameRateFloor
     private let progress: RenderProgress
 
     /// Pixels per preview pixel along each axis: 2, or smaller to keep up (step 18b). 2 measured
     /// about 10 ms a frame in a large window where full resolution took about 40 (step 5; docs/features/rendering.md).
     private var previewSize = PreviewSize()
+    private var lastPreviewResolution = PreviewResolution.auto
+    private var lastPreviewFrameRateFloor = PreviewFrameRateFloor.fps60
     /// Step 18a's automatic orbit, when asked for (`OrbitBenchmark.fromEnvironment`).
     private let benchmark = OrbitBenchmark.fromEnvironment()
     /// How long nothing must change before refining at full resolution. Short enough to feel
@@ -126,7 +130,9 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
          denoiseSnapshot: @escaping () -> Bool,
          hdrSnapshot: @escaping () -> Bool,
          finalRenderRunningSnapshot: @escaping () -> Bool,
-         isPlayingSnapshot: @escaping () -> Bool = { false }) {
+         isPlayingSnapshot: @escaping () -> Bool = { false },
+         previewResolutionSnapshot: @escaping () -> PreviewResolution = { .auto },
+         previewFrameRateFloorSnapshot: @escaping () -> PreviewFrameRateFloor = { .fps60 }) {
         self.renderer = renderer
         self.view = view
         self.progress = progress
@@ -137,6 +143,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         self.hdrSnapshot = hdrSnapshot
         self.finalRenderRunningSnapshot = finalRenderRunningSnapshot
         self.isPlayingSnapshot = isPlayingSnapshot
+        self.previewResolutionSnapshot = previewResolutionSnapshot
+        self.previewFrameRateFloorSnapshot = previewFrameRateFloorSnapshot
 
         view.device = renderer.device
         view.colorPixelFormat = Renderer.windowPixelFormat
@@ -191,8 +199,16 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         // (the denoiser has faded out) and leaves the rest of the GPU to the render. Raising
         // the target afterwards carries on from here: the target isn't part of `Inputs`.
         if finalRenderRunningSnapshot() { target = min(target, Self.samplesDuringFinalRender) }
+        let previewResolution = previewResolutionSnapshot()
+        let previewFrameRateFloor = previewFrameRateFloorSnapshot()
+        if previewResolution != lastPreviewResolution || previewFrameRateFloor != lastPreviewFrameRateFloor {
+            lastPreviewResolution = previewResolution
+            lastPreviewFrameRateFloor = previewFrameRateFloor
+            previewSize.clearSamples()
+        }
         progress.report(samples: sampleCount, target: target, isPreview: isPreview,
-                        pixelSize: SIMD2(inputs.width, inputs.height), previewScale: previewSize.scale)
+                        pixelSize: SIMD2(inputs.width, inputs.height), previewScale: previewSize.scale,
+                        previewResolution: previewResolution)
         guard !frameInFlight else { return }
         guard isPreview || sampleCount < target else {
             if let presented = lastPresented, presented.look != look {
@@ -210,7 +226,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             return
         }
 
-        let previewPixels = previewSize.pixelSize(width: inputs.width, height: inputs.height)
+        let previewPixels = previewSize.pixelSize(width: inputs.width, height: inputs.height,
+                                                  resolution: previewResolution)
         let accumulation = isPreview
             ? texture(&previewAccumulation, previewPixels.width, previewPixels.height)
             : texture(&fullAccumulation, inputs.width, inputs.height)
@@ -228,9 +245,17 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             self.previewDenoiser.release()
             self.stillDenoiser.release()
         }
-        let previewDenoiser = isPreview && denoises
-            ? self.previewDenoiser.denoiser(renderer, from: accumulation, toWidth: inputs.width, height: inputs.height)
-            : nil
+        let previewDenoiser: Denoiser? = {
+            guard isPreview && denoises else { return nil }
+            let output = PreviewSize.denoiserOutputSize(
+                inputWidth: accumulation.width,
+                inputHeight: accumulation.height,
+                viewportWidth: inputs.width,
+                viewportHeight: inputs.height
+            )
+            return self.previewDenoiser.denoiser(renderer, from: accumulation,
+                                                 toWidth: output.width, height: output.height)
+        }()
         var presented = Presented(accumulation: accumulation, sampleCount: sampleCount + 1,
                                   debugView: inputs.debugView, look: look)
         if let previewDenoiser {
@@ -278,8 +303,9 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         previousCamera = inputs.scene.camera
         frameCounter += 1
         sampleCount += 1
+        let adaptiveBudget = previewResolution == .auto ? previewFrameRateFloor.budgetMilliseconds : nil
         commit(commandBuffer, drawable, after: samplePass, startedAt: now,
-               recordingTimeFor: isPreview ? .preview(scale: previewSize.scale) : .refine)
+               recordingTimeFor: isPreview ? .preview(scale: previewSize.scale, adaptiveBudget: adaptiveBudget) : .refine)
     }
 
     /// What the last present pass drew from: enough to draw it again with other post settings.
@@ -343,7 +369,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
 
     /// What a frame drew, for its GPU time: the readout, the benchmark and `previewSize`.
     private enum Timed {
-        case preview(scale: Double)
+        case preview(scale: Double, adaptiveBudget: Double?)
         case refine
     }
 
@@ -372,11 +398,13 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                 self?.onFrameCompleted?()
                 guard validTiming else { return }
                 switch timed {
-                case .preview(let scale):
+                case .preview(let scale, let adaptiveBudget):
                     progress.recordGPUTime(milliseconds: milliseconds, isPreview: true)
                     benchmark?.recordGPUTime(milliseconds: milliseconds)
-                    self?.previewSize.record(frameMilliseconds: frameMilliseconds, gpuMilliseconds: milliseconds,
-                                             scale: scale)
+                    if let adaptiveBudget {
+                        self?.previewSize.record(frameMilliseconds: frameMilliseconds, gpuMilliseconds: milliseconds,
+                                                 scale: scale, budgetMilliseconds: adaptiveBudget)
+                    }
                 case .refine:
                     progress.recordGPUTime(milliseconds: milliseconds, isPreview: false)
                 case nil:

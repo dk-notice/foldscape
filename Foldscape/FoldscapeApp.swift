@@ -26,6 +26,13 @@ struct FoldscapeApp: App {
         .commands {
             // Open/Save (and no New Window: every window would share the one scene above).
             FileMenu(state: state)
+            CommandGroup(after: .undoRedo) {
+                let showsHistory = state.showsUndoHistory
+                Button(showsHistory ? "Hide Undo History" : "Show Undo History") {
+                    state.showsUndoHistory.toggle()
+                }
+                .keyboardShortcut("z", modifiers: [.command, .option])
+            }
             PresetsMenu(state: state)
             // Visual hunting tools (Studio Drawer, Variations, Pins, Scoped Mutate).
             CommandMenu("Studio") {
@@ -187,7 +194,7 @@ struct FoldscapeApp: App {
                 Toggle("Denoise", isOn: Binding(get: { denoise }, set: { state.denoise = $0 }))
                     .keyboardShortcut("d", modifiers: .command)
                 Divider()
-                // Independent panel toggles matching the toolbar's Studio | Mix | Edit | Animate pills.
+                // Independent panel toggles matching the toolbar's Studio, Mix, Edit, and Animate pills.
                 let showsInspector = state.showsInspector
                 Button(showsInspector ? "Hide Inspector" : "Show Inspector") { state.showsInspector.toggle() }
                     .keyboardShortcut("i", modifiers: [.command, .control])
@@ -195,6 +202,10 @@ struct FoldscapeApp: App {
                     .keyboardShortcut("m", modifiers: [.command, .option])
                 Button(state.showsTimeline ? "Hide Timeline" : "Show Timeline") { state.showsTimeline.toggle() }
                     .keyboardShortcut("t", modifiers: [.command, .control])
+                let isCleanCanvas = state.isCleanCanvas
+                Button(isCleanCanvas ? "Exit Clean Canvas" : "Clean Canvas") {
+                    FileMenu.afterEditing { state.toggleCleanCanvas() }
+                }
                 Divider()
                 // ⌥⌘1–4 like Xcode's inspector tabs; they open the inspector if it's hidden.
                 let tab = state.inspectorTab
@@ -280,7 +291,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Bare keys that only fire when no text field is focused in the main window (not a sheet or
-    /// alert): Space plays/pauses the timeline, and 1–4 recall Camera Memory Slots.
+    /// alert): Space plays/pauses the timeline, 1–4 recall Camera Memory Slots, and Tab toggles
+    /// Clean Canvas.
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard !event.isARepeat,
@@ -291,6 +303,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if event.charactersIgnoringModifiers == " ", state.canPlay {
                 // Nothing is being typed here; waiting anyway keeps every move on one path.
                 FileMenu.afterEditing { state.togglePlayback() }
+                return nil
+            }
+            if (event.keyCode == 48 || event.charactersIgnoringModifiers == "\t"),
+               !state.showsViewportQuality, !state.showsShortcuts, !state.showsUndoHistory {
+                FileMenu.afterEditing { state.toggleCleanCanvas() }
                 return nil
             }
             if let key = event.charactersIgnoringModifiers, key.count == 1,

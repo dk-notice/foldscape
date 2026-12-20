@@ -54,9 +54,10 @@ The window opens in **Darkroom** chrome (dark appearance so mineral colors and d
 
 | Item | What it does |
 |---|---|
-| **Studio \| Mix \| Edit \| Animate** | Independent panel toggle pills: **Studio** (left 3-tab Studio Drawer, `⌥⌘B`), **Mix** (bottom A↔B Mixer bar, `⌥⌘M`), **Edit** (right-hand Inspector, `⌃⌘I`), and **Animate** (bottom Timeline strip, `⌃⌘T`). Each pill lights up when open, toggles only itself without closing other panels, and is remembered across launches. |
-| **Viewport Quality** | A summary pill (`32 · Denoise`, `32 · Raw`, or the active debug view's name) that opens a popover with four viewing-only controls: **View** (Shaded or a debug view, ⌘1–⌘7), **Samples** (16 to 1024; 32 default, remembered across launches), **MetalFX Denoise** (⌘D; fades out by 128 samples), and **HDR Highlights** (on HDR displays; never restarts the picture). |
+| **Studio**, **Mix**, **Edit**, **Animate** | Four distinct independent panel toggle pills: **Studio** (left 3-tab Studio Drawer, `⌥⌘B`), **Mix** (bottom A↔B Mixer bar, `⌥⌘M`), **Edit** (right-hand Inspector, `⌃⌘I`), and **Animate** (bottom Timeline strip, `⌃⌘T`). Each pill lights up when open, toggles only itself without closing other panels, and is remembered across launches. |
+| **Viewport Quality** | A summary pill (`32 · Denoise`, `32 · Raw`, or the active debug view's name) that opens a popover with six viewing-only controls: **View** (Shaded or a debug view, ⌘1–⌘7), **Samples** (16 to 1024; 32 default, remembered across launches), **Preview** (`Auto`, `720p`, `540p`, `360p`, `180p`; remembered), **Target fps** (`30`, `60`, `120 fps` adaptive floor in Auto mode; remembered), **MetalFX Denoise** (⌘D; fades out by 128 samples), and **HDR Highlights** (on HDR displays; never restarts the picture). |
 | **Render…** | Opens the Render Final Image dialog (⌘R). |
+| **Undo History** | Opens a collapsible chronological history popover (`⌥⌘Z`) listing every recorded edit since launch; click any row to jump directly to that state while keeping the popover open to compare live. |
 | **Shortcuts & Gestures (`?`)** | Opens a quick-reference popover of viewport gestures, slider tips and keyboard shortcuts (⌘/). |
 
 None of these are part of the scene: they aren't saved and aren't undone.
@@ -76,9 +77,10 @@ None of these are part of the scene: they aren't saved and aren't undone.
 | Key | Does |
 |---|---|
 | Space | Play or pause the timeline (when no number box is being typed in) |
+| Tab | Toggle **Clean Canvas** — hide or restore all docked panels and floating viewport HUD pills (when no number box, sheet, or popover is active) |
 | 1 – 4 | Recall Camera Memory Slot 1–4 (when no number box is being typed in) |
 | Return | In a number box: send the typed number |
-| ⌘Z / ⇧⌘Z | Undo / Redo (Edit menu) |
+| ⌘Z / ⇧⌘Z / ⌥⌘Z | Undo / Redo / Show or hide **Undo History** popover (Edit menu) |
 
 Every other key is a menu command, below.
 
@@ -108,7 +110,7 @@ one click, one Reset, one preset or one Open is one undo step. The camera is nev
 moves in the picture, its rows in the Camera tab, or its Reset. The exceptions are a camera change
 that adds a Camera key on the timeline (Undo takes it back with the key) and a Mutate Shape or
 Pick Shape Variation fallback that moved the camera (Undo restores shape and camera together).
-While a number box is being typed in, Undo steps back through the typing instead.
+While a number box is being typed in, Undo steps back through the typing instead. **Show / Hide Undo History** (`⌥⌘Z`) opens the toolbar's chronological history popover to jump to any recorded state in one click.
 
 ### Presets
 
@@ -174,6 +176,7 @@ While a number box is being typed in, Undo steps back through the typing instead
 | Show / Hide Inspector | ⌃⌘I | The panel on the right (also the toolbar's **Edit** pill). |
 | Show / Hide Mixer | ⌥⌘M | The standalone A↔B Mixer bar under the picture (also the toolbar's **Mix** pill). |
 | Show / Hide Timeline | ⌃⌘T | The standalone Timeline strip under the picture (also the toolbar's **Animate** pill). |
+| Clean Canvas / Exit Clean Canvas | Tab (bare) | Hides every docked panel and floating viewport HUD pill for an unobstructed canvas, restoring your exact layout when pressed again (opening any panel manually exits Clean Canvas automatically). |
 | Shape / Surface / Light / Camera | ⌥⌘1–⌥⌘4 | Show that inspector tab (and the inspector, if hidden). |
 | Show Only Animated Settings | | The inspector shows only the settings that change in the clip, as the filter button at the right of its tabs. Off while nothing changes. |
 | Follow System Appearance | | Off (default) uses Darkroom dark chrome; on follows macOS Light/Dark mode. |

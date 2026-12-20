@@ -35,14 +35,22 @@ struct StudioBrowser: View {
     @State private var isHoveringResizeHandle = false
     @State private var isShowingResizeCursor = false
 
-    /// Scene used as the Forms tab's preview base while an Inspector slider drag is active.
+    /// Scene used as the Studio Drawer's base while an Inspector slider drag is active.
     /// `live` is an autoclosure so reading `state.scene` is skipped completely while dragging,
-    /// avoiding 60–120 Hz SwiftUI invalidation of all 12 Forms tiles.
+    /// avoiding 60–120 Hz SwiftUI invalidation of all Presets and Forms tiles.
     static func formsBaseScene(live: @autoclosure () -> SceneModel,
                                frozen: SceneModel?,
                                isEditingDrag: Bool) -> SceneModel {
         if isEditingDrag, let frozen { return frozen }
         return live()
+    }
+
+    /// True when `scene` matches `preset` in every non-camera setting, so orbiting or zooming an
+    /// active preset keeps its highlight while any shape, material, light, lens, or post edit clears it.
+    static func presetMatches(_ preset: SceneModel, scene: SceneModel) -> Bool {
+        var compared = scene
+        compared.camera = preset.camera
+        return compared == preset
     }
 
     /// Effective drawer width for a given remembered user width, active tab, and compact state.
@@ -225,6 +233,8 @@ struct StudioBrowser: View {
     // MARK: Presets
 
     @ViewBuilder private var presetsContent: some View {
+        let currentScene = Self.formsBaseScene(live: state.scene, frozen: state.dragStartScene,
+                                               isEditingDrag: state.isEditingDrag)
         let specimens = state.builtInPresets.filter { PresetLibrary.museumSpecimenNames.contains($0.name) }
         let environments = state.builtInPresets.filter { !PresetLibrary.museumSpecimenNames.contains($0.name) }
 
@@ -239,7 +249,8 @@ struct StudioBrowser: View {
                 }
                 LazyVGrid(columns: thumbnailColumns, spacing: 8) {
                     ForEach(specimens, id: \.name) { preset in
-                        presetTile(preset, isUserPreset: false)
+                        presetTile(preset, isUserPreset: false,
+                                   isActive: Self.presetMatches(preset.scene, scene: currentScene))
                     }
                 }
             }
@@ -256,7 +267,8 @@ struct StudioBrowser: View {
                 }
                 LazyVGrid(columns: thumbnailColumns, spacing: 8) {
                     ForEach(environments, id: \.name) { preset in
-                        presetTile(preset, isUserPreset: false)
+                        presetTile(preset, isUserPreset: false,
+                                   isActive: Self.presetMatches(preset.scene, scene: currentScene))
                     }
                 }
             }
@@ -273,7 +285,8 @@ struct StudioBrowser: View {
                 }
                 LazyVGrid(columns: thumbnailColumns, spacing: 8) {
                     ForEach(state.userPresets, id: \.name) { preset in
-                        presetTile(preset, isUserPreset: true)
+                        presetTile(preset, isUserPreset: true,
+                                   isActive: Self.presetMatches(preset.scene, scene: currentScene))
                     }
                 }
             }
@@ -292,71 +305,8 @@ struct StudioBrowser: View {
         .help("Save the current picture as a preset.")
     }
 
-    private func presetTile(_ preset: Preset, isUserPreset: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Button {
-                FileMenu.afterEditing {
-                    state.load(preset.scene, from: nil, actionName: "Choose Preset")
-                }
-            } label: {
-                SceneThumbnail(state: state, scene: preset.scene)
-                    .clipShape(.rect(cornerRadius: 6))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 6)
-                            .strokeBorder(.primary.opacity(0.12), lineWidth: 1)
-                    )
-            }
-            .buttonStyle(.plain)
-            .overlay(alignment: .topTrailing) {
-                Button("B") {
-                    FileMenu.afterEditing {
-                        state.fillMixerB(named: preset.name, from: preset.scene, actionName: "Put Preset in B")
-                        state.showsMixer = true
-                    }
-                }
-                .font(.caption2.weight(.semibold))
-                .buttonStyle(.bordered)
-                .controlSize(.mini)
-                .padding(4)
-                .help("Put \(preset.name) into Mixer B.")
-                .accessibilityLabel("Put \(preset.name) in Mixer B")
-            }
-            Text(preset.name)
-                .font(.caption)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .foregroundStyle(.primary)
-        }
-        .contentShape(.rect)
-        .contextMenu {
-            Button("Load Preset") {
-                FileMenu.afterEditing {
-                    state.load(preset.scene, from: nil, actionName: "Choose Preset")
-                }
-            }
-            Button("Put in Mixer B") {
-                FileMenu.afterEditing {
-                    state.fillMixerB(named: preset.name, from: preset.scene, actionName: "Put Preset in B")
-                    state.showsMixer = true
-                }
-            }
-            if isUserPreset {
-                Divider()
-                Button("Rename…") {
-                    FileMenu.afterEditing {
-                        PresetsMenu.renameUserPreset(state: state, named: preset.name)
-                    }
-                }
-                Button("Delete", role: .destructive) {
-                    FileMenu.afterEditing {
-                        PresetsMenu.deleteUserPreset(state: state, named: preset.name)
-                    }
-                }
-            }
-        }
-        .help(isUserPreset
-              ? "Load \(preset.name). Click B to load it into Mixer B, or right-click to rename or delete."
-              : "Load \(preset.name). Click B to load it into Mixer B instead.")
+    private func presetTile(_ preset: Preset, isUserPreset: Bool, isActive: Bool) -> some View {
+        PresetTile(state: state, preset: preset, isUserPreset: isUserPreset, isActive: isActive)
     }
 
     // MARK: Forms (Platonic symmetries)
@@ -419,5 +369,94 @@ struct StudioBrowser: View {
                 .foregroundStyle(isCurrent ? .primary : .secondary)
         }
         .help("Apply \(symmetry.name) symmetry (\(place.name): \(label)), keeping your current colors, light, and camera.")
+    }
+}
+
+/// One preset card in the Studio Drawer's Presets tab. Keeps hover state local so hovering reveals
+/// the Mixer `B` badge without invalidating sibling cards, and highlights the active preset.
+private struct PresetTile: View {
+    let state: AppState
+    let preset: Preset
+    let isUserPreset: Bool
+    let isActive: Bool
+
+    @State private var isHovering = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Button {
+                FileMenu.afterEditing {
+                    state.load(preset.scene, from: nil, actionName: "Choose Preset")
+                }
+            } label: {
+                SceneThumbnail(state: state, scene: preset.scene)
+                    .clipShape(.rect(cornerRadius: 6))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6)
+                            .strokeBorder(
+                                isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary.opacity(isHovering ? 0.28 : 0.12)),
+                                lineWidth: isActive ? 2 : 1
+                            )
+                    )
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isActive ? .isSelected : [])
+            .overlay(alignment: .topTrailing) {
+                Button("B") {
+                    FileMenu.afterEditing {
+                        state.fillMixerB(named: preset.name, from: preset.scene, actionName: "Put Preset in B")
+                        state.showsMixer = true
+                    }
+                }
+                .font(.system(size: 10, weight: .semibold))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2.5)
+                .background(.ultraThinMaterial, in: .rect(cornerRadius: 4))
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.primary.opacity(0.18), lineWidth: 0.5))
+                .buttonStyle(.plain)
+                .padding(4)
+                .opacity(isHovering ? 1 : 0)
+                .allowsHitTesting(isHovering)
+                .animation(.easeOut(duration: 0.14), value: isHovering)
+                .help("Put \(preset.name) into Mixer B.")
+                .accessibilityLabel("Put \(preset.name) in Mixer B")
+            }
+            Text(preset.name)
+                .font(.caption.weight(isActive ? .semibold : .regular))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .foregroundStyle(isActive ? .primary : .secondary)
+        }
+        .contentShape(.rect)
+        .onHover { isHovering = $0 }
+        .contextMenu {
+            Button("Load Preset") {
+                FileMenu.afterEditing {
+                    state.load(preset.scene, from: nil, actionName: "Choose Preset")
+                }
+            }
+            Button("Put in Mixer B") {
+                FileMenu.afterEditing {
+                    state.fillMixerB(named: preset.name, from: preset.scene, actionName: "Put Preset in B")
+                    state.showsMixer = true
+                }
+            }
+            if isUserPreset {
+                Divider()
+                Button("Rename…") {
+                    FileMenu.afterEditing {
+                        PresetsMenu.renameUserPreset(state: state, named: preset.name)
+                    }
+                }
+                Button("Delete", role: .destructive) {
+                    FileMenu.afterEditing {
+                        PresetsMenu.deleteUserPreset(state: state, named: preset.name)
+                    }
+                }
+            }
+        }
+        .help(isUserPreset
+              ? "Load \(preset.name). Hover and click B to load into Mixer B, or right-click to rename or delete."
+              : "Load \(preset.name). Hover and click B to load into Mixer B instead.")
     }
 }

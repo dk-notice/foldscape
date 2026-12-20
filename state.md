@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (Step 58a done; next: Step 58b in Batch A)
+Updated: 2026-12-20 (Step 58b done — Batch A finished; next: Batch A end checks, then Batch B Step 59)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -33,10 +33,11 @@ release is `v2.1` (`8dfa4b3`).
 - **Step 57a (done):** Timeline usability overhaul, Quick Loops, Auto-Key & Custom Camera (`docs/features/timeline-and-video.md`).
 - **Step 57b (done):** Spline Curve Editor, optional cubic Bézier handles, `Smooth Tangents` & `Init Keys [0,1]` (`docs/features/timeline-and-video.md`).
 - **Step 58a (done):** Inspector darkroom calm, slider dots/double-click reset, inline section switches, status pills & settings pruning (`docs/features/inspector.md`).
-- **Next:** Step 58b (Chrome polish, Clean Canvas `Tab`, preview controls & Undo History — ends Batch A, followed by batch-end checks and optional `/triage`).
+- **Step 58b (done):** Chrome polish (hover-only Studio/Vary badges, active preset highlight, independent toolbar pills), Clean Canvas (`Tab`), Preview resolution (`180p–720p`) & Target fps floor, and Undo History popover (`⌥⌘Z`) (`docs/features/inspector.md`, `studio.md`, `rendering.md`).
+- **Next:** Batch A end checks (Metal validation, fresh-eyes review, `state.md`/`plan.md` trim, tests-still-lean check; optional `/triage`), then Batch B — Expanded Fractal Geometry (Step 59).
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch, review,
   doc, landing, UI-verification, and hand-check attribution rules for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` holds Step 58a (Inspector calm/reset/switches), Step 57b (Curve Editor), Step 57a (Timeline), Step 56 (Navigation/Slots), Step 53 (Smoothness), Batch 1–2 Studio/Preset checks, and optional low-disk video export.
+- **Hand checks waiting:** `docs/hand-checks.md` holds Step 58b (hover badges, live `Tab`, Preview presets, Undo History), Step 58a (Inspector calm/reset/switches), Step 57b (Curve Editor), Step 57a (Timeline), Step 56 (Navigation/Slots), Step 53 (Smoothness), Batch 1–2 Studio/Preset checks, and optional low-disk video export.
 
 ## Where things are
 
@@ -90,10 +91,11 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   (`docs/features/files-and-presets.md`).
 - **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
   they are written out again (`docs/howto.md`, "Adding a scene part").
-- **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, workspace mode,
-  window appearance, Viewport Quality popover, Studio Drawer width and active tab, Inspector width,
-  decoupled Mixer/Timeline/Studio/Inspector visibility, timeline cursor, the selected key row, the
-  open lanes, `showsEmptyLanes`, `showsCurveEditor`, `selectedCurveParameterID`, `autoKey`, transient `unkeyedPreview`, `usesCustomCamera` /
+- **Viewing choices** (debug view, sample target, `previewResolution`, `previewFrameRateFloor`,
+  Denoise, HDR, render settings, workspace mode, window appearance, `isCleanCanvas`, Viewport
+  Quality popover, `showsUndoHistory` / `undoHistory`, Studio Drawer width and active tab,
+  Inspector width, decoupled Mixer/Timeline/Studio/Inspector visibility, timeline cursor, the
+  selected key row, the open lanes, `showsEmptyLanes`, `showsCurveEditor`, `selectedCurveParameterID`, `autoKey`, transient `unkeyedPreview`, `usesCustomCamera` /
   `customCamera`, `hoveredTimelineKey`, the inspector's "only animated" switch, the mixer's Tracks line, the Move picker,
   trackpad/mouse navigation preferences, transient viewport HUD notices, the
   shown light, the remembered headlight, Solo, variations/shortcuts visibility and ephemeral pinned

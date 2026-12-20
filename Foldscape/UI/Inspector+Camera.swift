@@ -21,24 +21,28 @@ extension Inspector {
                       bar: SliderTravel(range: 0.01...20, scale: .logarithmic),
                       help: "How far the camera is from its target. Scrolling in the picture moves it closer or further.",
                       format: .number.precision(.significantDigits(1...4)),
+                      defaultValue: Self.defaultScene.camera.distance,
                       onDrag: pauseOnTouch)
                 .marked("camera.distance")
             SliderRow(label: "Yaw", value: camera(\.yaw),
                       bar: SliderTravel(range: -180...180),
                       help: "Circles the camera left or right around its target. Dragging the picture, with Move set to Camera, turns it too.",
                       unit: "°",
+                      defaultValue: Self.defaultScene.camera.yaw,
                       onDrag: pauseOnTouch)
                 .marked("camera.yaw")
             SliderRow(label: "Pitch", value: camera(\.pitch),
                       bar: SliderTravel(range: OrbitCamera.pitchRange),
                       help: "Circles the camera up over its target or down below it.",
                       unit: "°",
+                      defaultValue: Self.defaultScene.camera.pitch,
                       onDrag: pauseOnTouch)
                 .marked("camera.pitch")
             SliderRow(label: "Field of view", value: camera(\.fieldOfView),
                       bar: SliderTravel(range: OrbitCamera.fieldOfViewRange),
                       help: "Wide: more of the scene and stronger depth, like a wide-angle lens. Narrow: flatter and closer, like a telephoto.",
                       unit: "°",
+                      defaultValue: Self.defaultScene.camera.fieldOfView,
                       onDrag: pauseOnTouch)
                 .marked("camera.fieldOfView")
             row("Position", help: "Where the camera is, worked out from the target, distance, yaw and pitch. To change it, use the rows above.") {

@@ -28,10 +28,14 @@ extension Inspector {
             if fractal.sphereFold {
                 numberRow("Outer radius", value: sphereRadius(\.sphereOuterRadius, actionName: "Change Sphere Outer Radius"),
                           bar: .sphereOuterRadius, actionName: "Change Sphere Outer Radius",
+                          defaultValue: Self.defaultScene.fractal.sphereOuterRadius,
+                          onReset: { resetSphereRadius(\.sphereOuterRadius, to: Self.defaultScene.fractal.sphereOuterRadius, actionName: "Reset Sphere Outer Radius") },
                           help: "How big the ball is that turns inside out. Around 1 gives the bubbly look; bigger can break the shape into scattered pieces. 0: no effect.")
                     .marked("fractal.sphereOuterRadius")
                 numberRow("Inner radius", value: sphereRadius(\.sphereInnerRadius, actionName: "Change Sphere Inner Radius"),
                           bar: .sphereInnerRadius, actionName: "Change Sphere Inner Radius",
+                          defaultValue: Self.defaultScene.fractal.sphereInnerRadius,
+                          onReset: { resetSphereRadius(\.sphereInnerRadius, to: Self.defaultScene.fractal.sphereInnerRadius, actionName: "Reset Sphere Inner Radius") },
                           help: "Inside this the ball stops turning inside out and only enlarges evenly. Lower gives finer, busier bubbles; at Outer radius the sphere fold does nothing. Never more than Outer radius.")
                     .marked("fractal.sphereInnerRadius")
             }
@@ -48,5 +52,12 @@ extension Inspector {
                     fractal.sphereInnerRadius = min(fractal.sphereInnerRadius, fractal.sphereOuterRadius)
                     state.set(\.fractal, to: fractal, actionName: actionName)
                 })
+    }
+
+    private func resetSphereRadius(_ radius: WritableKeyPath<Fractal, Double>, to defaultValue: Double, actionName: String) {
+        var fractal = state.scene.fractal
+        fractal[keyPath: radius] = defaultValue
+        fractal.sphereInnerRadius = min(fractal.sphereInnerRadius, fractal.sphereOuterRadius)
+        state.set(\.fractal, to: fractal, actionName: actionName)
     }
 }

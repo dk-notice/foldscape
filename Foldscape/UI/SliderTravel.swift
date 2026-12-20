@@ -102,4 +102,11 @@ nonisolated struct SliderTravel: Equatable {
         return (fraction + points / width * speed(distanceAway: distanceAway, fineKey: fineKey))
             .clamped(to: 0...1)
     }
+
+    /// Whether `value` differs meaningfully from `defaultValue` (beyond floating-point noise),
+    /// driving the subtle modified dot on non-default inspector sliders.
+    static func isModified(_ value: Double, from defaultValue: Double?) -> Bool {
+        guard let defaultValue else { return false }
+        return abs(value - defaultValue) > 1e-6
+    }
 }

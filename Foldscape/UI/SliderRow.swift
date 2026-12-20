@@ -18,6 +18,9 @@ struct SliderRow: View {
     /// Nil: up to 2 decimals for degrees ("°"), up to 3 for anything else.
     var format: FloatingPointFormatStyle<Double>? = nil
     var unit = ""
+    /// Resting default in displayed units, for the modified dot and double-click reset.
+    var defaultValue: Double? = nil
+    var onReset: (() -> Void)? = nil
     var onDrag: (Bool) -> Void = { _ in }
 
     var body: some View {
@@ -28,7 +31,7 @@ struct SliderRow: View {
         HStack(spacing: 4) {
             SliderBar(label: label, value: $value, travel: bar,
                       valueText: unit.isEmpty ? value.formatted(format) : "\(value.formatted(format)) \(unit)",
-                      onDrag: onDrag)
+                      defaultValue: defaultValue, onReset: onReset, onDrag: onDrag)
             NumberField(label: label, value: $value, format: format)
                 .textFieldStyle(.plain)
                 .monospacedDigit()

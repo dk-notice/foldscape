@@ -29,6 +29,8 @@ extension Inspector {
                     .marked("fractal.cutout.offset")
                 numberRow("Azimuth", value: cutoutAzimuth, bar: SliderTravel(range: Cutout.azimuthRange), unit: "°",
                           actionName: "Change Cutout Azimuth",
+                          defaultValue: Self.defaultScene.fractal.cutout.azimuth,
+                          onReset: { state.set(\.fractal.cutout.azimuth, to: Self.defaultScene.fractal.cutout.azimuth, actionName: "Reset Cutout Azimuth") },
                           help: "Swings which direction the exposed slice faces around the vertical axis.")
                     .marked("fractal.cutout.azimuth")
                 numberRow("Elevation", \.fractal.cutout.elevation, range: Cutout.elevationRange,

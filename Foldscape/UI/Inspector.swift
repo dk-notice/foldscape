@@ -297,6 +297,9 @@ struct Inspector: View {
 
     // MARK: Editing the scene
 
+    /// Cached default scene for slider modified-dot comparisons and double-click resets.
+    static let defaultScene = SceneModel()
+
     /// One scene value as a binding: a change goes through `clamp`, then `AppState.set`, so it
     /// can be undone.
     func sceneValue<Value>(_ keyPath: WritableKeyPath<SceneModel, Value>, actionName: String,
@@ -314,10 +317,14 @@ struct Inspector: View {
                    format: FloatingPointFormatStyle<Double>? = nil, actionName: String? = nil,
                    help: String) -> some View {
         let actionName = actionName ?? "Change \(label)"
+        let rawDefault = Self.defaultScene[keyPath: keyPath]
         let value = sceneValue(keyPath, actionName: actionName) { $0.clamped(to: range) }
         return numberRow(label, value: percent ? Binding(get: { value.wrappedValue * 100 },
                                                          set: { value.wrappedValue = $0 / 100 }) : value,
-                         bar: bar, unit: unit, format: format, actionName: actionName, help: help)
+                         bar: bar, unit: unit, format: format, actionName: actionName,
+                         defaultValue: percent ? rawDefault * 100 : rawDefault,
+                         onReset: { state.set(keyPath, to: rawDefault, actionName: "Reset \(label)") },
+                         help: help)
     }
 
     /// The same with a bar of its own, over `slider`.
@@ -334,9 +341,10 @@ struct Inspector: View {
     /// one undo step named `actionName`.
     func numberRow(_ label: String, value: Binding<Double>, bar: SliderTravel, unit: String = "",
                    format: FloatingPointFormatStyle<Double>? = nil, actionName: String,
+                   defaultValue: Double? = nil, onReset: (() -> Void)? = nil,
                    help: String) -> some View {
         SliderRow(label: label, value: value, bar: bar, help: help, format: format, unit: unit,
-                  onDrag: drag(actionName))
+                  defaultValue: defaultValue, onReset: onReset, onDrag: drag(actionName))
     }
 
     /// Three rows, "<label> x", "<label> y", "<label> z", for one vector's components, sharing

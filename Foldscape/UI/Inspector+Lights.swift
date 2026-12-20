@@ -237,9 +237,28 @@ extension Inspector {
                                 noun: String, bar: SliderTravel,
                                 unit: String = "", mark: String, help: String) -> some View {
         let actionName = "Change \(noun) \(label)"
+        let fallback = defaultLight(for: choice)[keyPath: keyPath]
         return numberRow(label, value: lightValue(choice, keyPath, actionName: actionName),
-                         bar: bar, unit: unit, actionName: actionName, help: help)
+                         bar: bar, unit: unit, actionName: actionName,
+                         defaultValue: fallback,
+                         onReset: {
+                             updateLight(choice, actionName: "Reset \(noun) \(label)") {
+                                 $0[keyPath: keyPath] = fallback
+                                 $0 = $0.clamped()
+                             }
+                         },
+                         help: help)
             .marked(mark)
+    }
+
+    /// Resting default for `choice`, used by light slider modified dots and double-click reset.
+    private func defaultLight(for choice: LightChoice) -> Light {
+        switch choice {
+        case .sun:
+            Self.defaultScene.lighting.sun
+        case .extra:
+            state.scene.lighting.light(choice)?.kind == .headlight ? Light.headlight : Light()
+        }
     }
 
     /// The `SettingName` path of one of the shown light's values: the sun's own name

@@ -50,16 +50,17 @@ struct ContentView: View {
                         VStack(spacing: 6) {
                             FinalRenderStrip(state: state)
                             VideoRenderStrip(state: state)
-                            if !state.isCleanCanvas {
-                                HStack(spacing: 8) {
-                                    MoveTargetPill(state: state)
-                                    CameraSlotsPill(state: state)
+                            VStack(spacing: 6) {
+                                if !state.isCleanCanvas {
+                                    HStack(spacing: 8) {
+                                        MoveTargetPill(state: state)
+                                        CameraSlotsPill(state: state)
+                                    }
                                 }
-                                .padding(.top, hasTopRenderStrip ? 0 : 10)
+                                CustomCameraBanner(state: state)
+                                ViewportNoticeBanner(message: state.viewportNotice)
                             }
-                            CustomCameraBanner(state: state)
-                            ViewportNoticeBanner(message: state.viewportNotice)
-                                .padding(.top, state.isCleanCanvas && !hasTopRenderStrip ? 10 : 0)
+                            .padding(.top, hasTopRenderStrip ? 0 : 10)
                         }
                         .animation(.easeOut(duration: 0.18), value: state.viewportNotice)
                         .animation(.easeOut(duration: 0.18), value: state.usesCustomCamera)
@@ -156,7 +157,7 @@ struct ContentView: View {
             .popover(isPresented: $state.showsViewportQuality, arrowEdge: .bottom) {
                 ViewportQualityPopover(state: state)
             }
-            .help("Viewport Quality: debug view, sample target, MetalFX Denoise, and HDR Highlights.")
+            .help("Viewport Quality: debug view, sample target, preview resolution, target fps, MetalFX Denoise, and HDR Highlights.")
             .accessibilityLabel("Viewport Quality")
             .accessibilityValue(qualityLabel)
         }

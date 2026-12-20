@@ -33,8 +33,6 @@ struct StudioVaryView: View {
     }
 
     var body: some View {
-        // Read `mixer` so Undo availability refreshes after sending a variant to Mixer B.
-        let _ = state.mixer
         let base = state.isEditingDrag ? (frozenDragBase ?? state.scene) : state.scene
         let scope = state.variationsScope
         let strength = state.mutationStrength
@@ -123,12 +121,12 @@ struct StudioVaryView: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button("Undo", systemImage: "arrow.uturn.backward") {
-                    FileMenu.afterEditing { state.undoManager?.undo() }
+                    FileMenu.afterEditing { state.jumpToUndoHistory(index: state.undoHistory.currentIndex - 1) }
                 }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .disabled(!(state.undoManager?.canUndo ?? false))
+                .disabled(!state.undoHistory.canUndo)
                 .help("Undo the last variation or scene change (⌘Z).")
 
                 Button("Roll Again", systemImage: "dice") {

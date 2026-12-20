@@ -119,6 +119,13 @@ nonisolated struct PreviewSize {
          min(max(viewportHeight, 1), max(inputHeight, 1) * maxDenoiserUpscale))
     }
 
+    /// Clears partial frame-time samples when the preview mode or frame-rate floor changes so
+    /// frames measured under an earlier setting cannot immediately trigger a step change.
+    mutating func clearSamples() {
+        gpuMilliseconds.removeAll()
+        otherMilliseconds.removeAll()
+    }
+
     /// One preview frame drawn at `scale`: its whole time and the GPU's part of it. Frames drawn
     /// before the last change are ignored.
     mutating func record(frameMilliseconds: Double, gpuMilliseconds gpu: Double, scale drawnScale: Double,

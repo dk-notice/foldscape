@@ -176,7 +176,7 @@ While a number box is being typed in, Undo steps back through the typing instead
 | Show / Hide Inspector | ⌃⌘I | The panel on the right (also the toolbar's **Edit** pill). |
 | Show / Hide Mixer | ⌥⌘M | The standalone A↔B Mixer bar under the picture (also the toolbar's **Mix** pill). |
 | Show / Hide Timeline | ⌃⌘T | The standalone Timeline strip under the picture (also the toolbar's **Animate** pill). |
-| Clean Canvas / Exit Clean Canvas | (also bare `Tab`) | Hides every docked panel and floating viewport HUD pill for an unobstructed canvas, restoring your exact layout when pressed again (opening any panel manually exits Clean Canvas automatically). |
+| Clean Canvas / Exit Clean Canvas | Tab (bare) | Hides every docked panel and floating viewport HUD pill for an unobstructed canvas, restoring your exact layout when pressed again (opening any panel manually exits Clean Canvas automatically). |
 | Shape / Surface / Light / Camera | ⌥⌘1–⌥⌘4 | Show that inspector tab (and the inspector, if hidden). |
 | Show Only Animated Settings | | The inspector shows only the settings that change in the clip, as the filter button at the right of its tabs. Off while nothing changes. |
 | Follow System Appearance | | Off (default) uses Darkroom dark chrome; on follows macOS Light/Dark mode. |

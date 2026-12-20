@@ -1,9 +1,9 @@
 import AppKit
 import SwiftUI
 
-/// Collapses the four viewing-only viewport controls (Debug View, Samples, MetalFX Denoise, and
-/// HDR Highlights) into one toolbar popover so the main toolbar stays uncluttered. None of these
-/// settings are saved in scene files or recorded in undo history.
+/// Collapses the six viewing-only viewport controls (Debug View, Samples, Preview resolution,
+/// Target fps, MetalFX Denoise, and HDR Highlights) into one toolbar popover so the main toolbar
+/// stays uncluttered. None of these settings are saved in scene files or recorded in undo history.
 struct ViewportQualityPopover: View {
     @Bindable var state: AppState
 

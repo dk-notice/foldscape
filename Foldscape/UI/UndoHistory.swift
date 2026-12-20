@@ -26,8 +26,9 @@ nonisolated struct UndoHistory: Equatable, Sendable {
 
     /// Records a newly registered forward edit. If `replacingCurrentGroup` is true (a second
     /// registration inside the same open `UndoManager` group), updates the active entry's label
-    /// instead of pushing a duplicate row.
-    mutating func record(actionName: String, replacingCurrentGroup: Bool) {
+    /// instead of pushing a duplicate row. Trims oldest entries when `maxLevels > 0` matches
+    /// `UndoManager.levelsOfUndo`.
+    mutating func record(actionName: String, replacingCurrentGroup: Bool, maxLevels: Int = 0) {
         let label = actionName.isEmpty ? "Edit" : actionName
         if replacingCurrentGroup, currentIndex > 0, entries.indices.contains(currentIndex) {
             entries[currentIndex].actionName = label
@@ -38,6 +39,11 @@ nonisolated struct UndoHistory: Equatable, Sendable {
         }
         entries.append(Entry(id: UUID(), actionName: label, isInitial: false))
         currentIndex = entries.count - 1
+        if maxLevels > 0, entries.count > maxLevels + 1 {
+            let dropCount = entries.count - (maxLevels + 1)
+            entries.removeFirst(dropCount)
+            currentIndex = max(0, currentIndex - dropCount)
+        }
     }
 
     mutating func didUndo() {

@@ -19,7 +19,7 @@ struct UndoHistoryPopover: View {
                 }
                 Spacer()
                 Button("Undo", systemImage: "arrow.uturn.backward") {
-                    FileMenu.afterEditing { state.undoManager?.undo() }
+                    FileMenu.afterEditing { state.jumpToUndoHistory(index: state.undoHistory.currentIndex - 1) }
                 }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.bordered)
@@ -28,7 +28,7 @@ struct UndoHistoryPopover: View {
                 .help("Step back one state (⌘Z).")
 
                 Button("Redo", systemImage: "arrow.uturn.forward") {
-                    FileMenu.afterEditing { state.undoManager?.redo() }
+                    FileMenu.afterEditing { state.jumpToUndoHistory(index: state.undoHistory.currentIndex + 1) }
                 }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.bordered)

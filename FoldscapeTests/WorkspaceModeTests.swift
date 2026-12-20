@@ -201,6 +201,16 @@ struct WorkspaceModeTests {
         state.showsInspector = true
         #expect(!state.isCleanCanvas)
         #expect(state.showsInspector && !state.showsStudioBrowser)
+
+        // Shrinking to compact width while in Clean Canvas restores only the active mode's primary side panel.
+        state.setCompactWindow(false)
+        state.applyWorkspaceMode(.edit)
+        state.showsStudioBrowser = true
+        #expect(state.showsStudioBrowser && state.showsInspector)
+        state.setCleanCanvas(true, showNotice: false)
+        state.setCompactWindow(true)
+        state.setCleanCanvas(false, showNotice: false)
+        #expect(state.showsInspector && !state.showsStudioBrowser)
     }
 
     @Test func previewResolutionAndFrameRateFloorPersistAcrossLaunches() {

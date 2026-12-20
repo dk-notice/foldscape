@@ -530,6 +530,11 @@ struct ControlDispatchTests {
         #expect(summary.contains("hdr=off"))
         #expect(summary.contains("move=light"))
         #expect(summary.contains("shortcuts=on"))
+        #expect(summary.contains("clean-canvas=off"))
+        #expect(summary.contains("history=on"))
+        #expect(summary.contains("history-index="))
+        #expect(summary.contains("preview-res=360p"))
+        #expect(summary.contains("fps-floor=30"))
         #expect(summary.contains("lanes=off"))
         #expect(summary.contains("empty-lanes=on"))
         #expect(summary.contains("auto-key=off"))
@@ -558,6 +563,13 @@ struct ControlDispatchTests {
         let redoReply = await state.respondToControl("redo")
         #expect(redoReply.hasPrefix("ok redo"))
         #expect(state.scene.material != beforeMutate)
+
+        // Jump straight back to Initial Scene via history-jump, then reject out-of-range index.
+        #expect(await state.respondToControl("history-jump 0") == "ok history-jump 0 Initial Scene")
+        #expect(state.scene.fractal.iterations == Fractal().iterations)
+        #expect(await state.respondToControl("history-jump 2") == "ok history-jump 2 Mutate Surface")
+        #expect(state.scene.material != beforeMutate)
+        #expect((await state.respondToControl("history-jump 99")).hasPrefix("error:"))
 
         #expect(await state.respondToControl("mixer-b Sample Specimen") == "ok mixer-b Sample Specimen")
         #expect(state.mixer.b?.name == "Sample Specimen")

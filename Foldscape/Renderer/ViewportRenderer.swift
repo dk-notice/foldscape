@@ -46,6 +46,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// Pixels per preview pixel along each axis: 2, or smaller to keep up (step 18b). 2 measured
     /// about 10 ms a frame in a large window where full resolution took about 40 (step 5; docs/features/rendering.md).
     private var previewSize = PreviewSize()
+    private var lastPreviewResolution = PreviewResolution.auto
+    private var lastPreviewFrameRateFloor = PreviewFrameRateFloor.fps60
     /// Step 18a's automatic orbit, when asked for (`OrbitBenchmark.fromEnvironment`).
     private let benchmark = OrbitBenchmark.fromEnvironment()
     /// How long nothing must change before refining at full resolution. Short enough to feel
@@ -199,6 +201,11 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         if finalRenderRunningSnapshot() { target = min(target, Self.samplesDuringFinalRender) }
         let previewResolution = previewResolutionSnapshot()
         let previewFrameRateFloor = previewFrameRateFloorSnapshot()
+        if previewResolution != lastPreviewResolution || previewFrameRateFloor != lastPreviewFrameRateFloor {
+            lastPreviewResolution = previewResolution
+            lastPreviewFrameRateFloor = previewFrameRateFloor
+            previewSize.clearSamples()
+        }
         progress.report(samples: sampleCount, target: target, isPreview: isPreview,
                         pixelSize: SIMD2(inputs.width, inputs.height), previewScale: previewSize.scale,
                         previewResolution: previewResolution)

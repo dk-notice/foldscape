@@ -352,7 +352,7 @@ final class AppState {
             if showsStudioBrowser && isCompactWindow && showsInspector {
                 showsInspector = false
             }
-            if !showsStudioBrowser {
+            if !showsStudioBrowser && !isUpdatingCleanCanvas {
                 preVariationsDrawerState = nil
             }
             exitCleanCanvasIfPanelOpened(showsStudioBrowser)
@@ -711,7 +711,14 @@ final class AppState {
         guard opened, isCleanCanvas, !isUpdatingCleanCanvas else { return }
         isCleanCanvas = false
         cleanCanvasRestore = nil
-        if viewportNotice == Self.cleanCanvasNotice { viewportNotice = nil }
+        clearCleanCanvasNotice()
+    }
+
+    private func clearCleanCanvasNotice() {
+        guard viewportNotice == Self.cleanCanvasNotice else { return }
+        viewportNoticeTask?.cancel()
+        viewportNoticeTask = nil
+        viewportNotice = nil
     }
 
     private static let cleanCanvasNotice = "Clean Canvas · press Tab to restore"
@@ -764,9 +771,7 @@ final class AppState {
                 showsTimeline = restore.showsTimeline
                 showsPinsStrip = restore.showsPinsStrip && !snapshots.isEmpty
             }
-            if viewportNotice == Self.cleanCanvasNotice {
-                viewportNotice = nil
-            }
+            clearCleanCanvasNotice()
         }
     }
 
@@ -776,6 +781,7 @@ final class AppState {
         preVariationsDrawerState = nil
         isCleanCanvas = false
         cleanCanvasRestore = nil
+        clearCleanCanvasNotice()
         workspaceMode = mode
         showsStudioBrowser = mode.defaultShowsStudioBrowser
         showsInspector = mode.defaultShowsInspector
@@ -852,18 +858,25 @@ final class AppState {
                 // Not undone; where the scene went (live scene or a key) it brings its view.
                 self.scene.camera = scene.camera
             }
-            setFileURL(url)
+            setFileURL(url, actionName: actionName)
         }
     }
 
     /// Undoing a load also puts back which file is current. Otherwise, after opening file B
     /// by mistake and undoing, Save would write the old shape over B.
-    private func setFileURL(_ url: URL?) {
+    private func setFileURL(_ url: URL?, actionName: String) {
         let before = fileURL
         fileURL = url
         // `load` (or undo itself) always has a group open here.
         guard before != url, let undoManager, undoManager.groupingLevel > 0 else { return }
-        undoManager.registerUndo(withTarget: self) { $0.setFileURL(before) }
+        let isNewForwardEdit = !undoManager.isUndoing && !undoManager.isRedoing
+        undoManager.registerUndo(withTarget: self) { $0.setFileURL(before, actionName: actionName) }
+        if !recordedUndoInCurrentGroup {
+            undoManager.setActionName(actionName)
+        }
+        if isNewForwardEdit {
+            recordForwardUndoHistory(actionName: actionName, manager: undoManager)
+        }
     }
 
     func reloadPresets() {
@@ -1144,10 +1157,14 @@ final class AppState {
             liveScene.camera = camera
         }
         guard let undoManager, undoManager.groupingLevel > 0 else { return }
+        let isNewForwardEdit = !undoManager.isUndoing && !undoManager.isRedoing
         undoManager.registerUndo(withTarget: self) { state in
             state.setMutatedCamera(previous, cameraKeyID: cameraKeyID, actionName: actionName)
         }
         undoManager.setActionName(actionName)
+        if isNewForwardEdit {
+            recordForwardUndoHistory(actionName: actionName, manager: undoManager)
+        }
     }
 
     private func set(_ changed: SceneDocument, actionName: String) {
@@ -1156,7 +1173,8 @@ final class AppState {
         // The cursor directly, not `currentTime`: an undo mid-drag mustn't commit the
         // moving camera (and between keys add a key) halfway through.
         cursorTime = min(cursorTime, timeline.length)
-        if beforeDrag == nil { registerUndo(back: before, actionName: actionName) }
+        let isReplay = undoManager?.isUndoing == true || undoManager?.isRedoing == true
+        if beforeDrag == nil || isReplay { registerUndo(back: before, actionName: actionName) }
     }
 
     /// Clears transient unkeyed preview tweaks (used on playback start, undo, or discard).
@@ -1220,22 +1238,33 @@ final class AppState {
             }
             undoManager.setActionName(actionName)
             if isNewForwardEdit {
-                undoHistory.record(actionName: actionName, replacingCurrentGroup: recordedUndoInCurrentGroup)
-                recordedUndoInCurrentGroup = true
+                recordForwardUndoHistory(actionName: actionName, manager: undoManager)
             }
         }
+    }
+
+    private func recordForwardUndoHistory(actionName: String, manager: UndoManager) {
+        undoHistory.record(actionName: actionName, replacingCurrentGroup: recordedUndoInCurrentGroup,
+                           maxLevels: manager.levelsOfUndo)
+        recordedUndoInCurrentGroup = true
     }
 
     /// Jumps directly to `target` in `undoHistory` by stepping `undoManager` backward or forward
     /// to that state, keeping `⌘Z`, `⇧⌘Z`, `fileURL`, and camera-fallback undo fully in sync.
     func jumpToUndoHistory(index target: Int) {
         guard let undoManager,
+              undoManager.groupingLevel == 0,
               undoHistory.entries.indices.contains(target),
               target != undoHistory.currentIndex else { return }
         pause()
         cancelGroundProbe()
         cancelShapeMutation()
         clearUnkeyedPreview()
+        if beforeDrag != nil {
+            beforeDrag = nil
+            dragStartScene = nil
+            isEditingDrag = false
+        }
         var safety = undoHistory.entries.count
         while undoHistory.currentIndex > target, undoManager.canUndo, safety > 0 {
             safety -= 1

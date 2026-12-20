@@ -34,9 +34,9 @@ raw average by 128 samples.
 - Light bounces (Light tab → Sky → Bounces) set how many surfaces a light path may touch (1 is
   direct light only): [Sky and fog](sky-and-fog.md).
 
-These are viewing choices: not saved in scene files, not undone (Samples is remembered across
-launches in preferences). Final renders and videos choose their own sample counts and are never
-denoised ([controls.md, Render dialogs](../controls.md#render-dialogs)).
+These are viewing choices: not saved in scene files, not undone (Samples, Preview, and Target fps
+are remembered across launches in preferences). Final renders and videos choose their own sample
+counts and are never denoised ([controls.md, Render dialogs](../controls.md#render-dialogs)).
 
 ## How it works
 
@@ -103,8 +103,9 @@ flight were measured and dropped: the numbers are under Decisions, below.
 - Shaders: `Foldscape/Shaders/Render.metal` (the main kernel), `PathTracer.h`, `Marcher.h`,
   `Guides.h`, `Random.h`, `Present.metal`.
 - Interface: `Foldscape/UI/MetalViewport.swift` (feeds the renderer a snapshot each frame),
-  `DebugViewKey.swift` (the line at the bottom left), the toolbar in `ContentView.swift`,
-  `AppState+CameraMove.swift` and `ClockLayerView.swift` (kept out of SwiftUI).
+  `DebugViewKey.swift` (the line at the bottom left), the toolbar in `ContentView.swift` and
+  `ViewportQualityPopover.swift`, `AppState+CameraMove.swift` and `ClockLayerView.swift` (kept out
+  of SwiftUI).
 - Tests: `ReferenceImageTests` and `GalleryTests` (stored pictures), `FurnaceTests` (energy),
   `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`,
   `CameraMoveTests`, `SettingReachesGPUTests` (every setting reaches the GPU),

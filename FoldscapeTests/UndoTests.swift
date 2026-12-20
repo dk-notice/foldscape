@@ -343,6 +343,26 @@ struct UndoTests {
                 == ["Initial Scene", "Open Scene", "Change Scale", "Change Vignette"])
         #expect(state.undoHistory.currentIndex == 3)
         #expect(!undoManager.canRedo)
+
+        // A fileURL-only load (same scene at a new URL) still pushes one synced history step.
+        let copyURL = URL(filePath: "/nowhere/Copy.foldscape")
+        let sameScene = state.scene
+        undoManager.asOneEvent { state.load(sameScene, from: copyURL, actionName: "Open Copy") }
+        #expect(state.undoHistory.entries.count == 5)
+        #expect(state.undoHistory.currentIndex == 4)
+        #expect(state.fileURL == copyURL)
+        state.jumpToUndoHistory(index: 3)
+        #expect(state.undoHistory.currentIndex == 3)
+        #expect(state.fileURL == url)
+        #expect(undoManager.canRedo)
+
+        // Jumping while a slider drag is active still preserves redo cleanly.
+        state.beginEditDrag()
+        state.set(\.fractal, to: withScale(2.9), actionName: "Change Scale")
+        state.jumpToUndoHistory(index: 2)
+        #expect(!state.isEditingDrag)
+        #expect(state.undoHistory.currentIndex == 2)
+        #expect(undoManager.canRedo)
     }
 
     @Test func undoHistoryRecordsOneRowPerUndoGroupWhenTwoEditsShareAnEvent() {

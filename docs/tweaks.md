@@ -6,21 +6,4 @@ comment. They are done together in a `/light-step` session. An entry says what w
 commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.md).
 <!-- template:end intro -->
 
-From the 2026-12-15 fresh-eyes review (low-urgency polish for any light session):
-
-- **Swift Testing hygiene** (`FoldscapeTests/`): replace ~30 force unwraps (`!`) with
-  `try #require(...)`, replace 17 `#expect(!...)` calls with `== false`, and add `.model` / `.gpu`
-  `@Tag`s so pure-CPU model tests can be run on their own.
-
-From the 2026-12-19 independent code review (low-urgency polish):
-
-- **Move preset-apply helpers onto `AppState`** (`FoldscapeTests/LightingMoodTests.swift`,
-  `FoldscapeTests/MaterialPresetTests.swift`): the "one undo step" tests call `state.set` directly
-  instead of the view's apply functions; move those apply functions onto `AppState` and test them directly.
-- **Stale Swift doc comment** (noticed 2026-12-19): replace internal repo names in
-  `Foldscape/UI/ControlChannel.swift` line 12 with plain hardening descriptions.
-- **Thumbnail test's time limit under Metal validation** (`FoldscapeTests/ThumbnailRendererTests.swift`
-  line 119, seen 2026-12-19 in both validation runs): `yieldsWhileViewportIsBusyAndResumesOnceIdle`
-  gives up after 30 s, too short when validation slows the GPU tests it shares the main thread with.
-  It passes in a normal run and alone under validation. Give it a longer limit, or one that doesn't
-  count time spent waiting for the main thread, and confirm with both full validation runs.
+None currently queued.

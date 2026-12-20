@@ -45,10 +45,10 @@ and `2` on bad invocation):
 | | `wait-samples [<1..16384> [<timeout-s>]]` | Wakes the viewport and waits until full-resolution refining reaches `<n>` samples (or the current effective target if omitted) for the *current* scene; errors immediately if `<n>` exceeds the active target (`sampleTarget`, `1` in debug views, or `128` during a final/video render); default timeout 60 s (`1..600`) |
 | | `capture <path>` | Writes the current viewport image (denoised blend, post-processing, and debug views included) to an 8-bit sRGB `.png` file (`ok <w>x<h> <path>`); refuses other extensions and refuses stale frames when the scene changed since the last draw |
 | | `capture-window <path> [main\|sheet]` | `scripts/control.sh` convenience: queries `window-id` and runs `screencapture -o -x -l` from the caller's shell |
-| | `quit` | Replies `ok`, stops active renders, closes the socket, and quits without blocking on save alerts |
+| | `quit` | Replies `ok`, closes the client socket, then stops active renders, closes the listener, and quits without blocking on save alerts |
 | Navigation & studio | `presets` | Lists built-in and user preset names, one per line |
 | | `preset <name>` | Loads a preset (case-insensitive match) as one undo step |
-| | `open <path>` | Opens `.foldscape`, `.json`, `.png`, or `.heic` via `SceneFile` without modal alerts |
+| | `open <path>` | Opens a regular `.foldscape`, `.json`, `.png`, or `.heic` file off the main thread via `SceneFile` without modal alerts (refuses other extensions and directories) |
 | | `save <path>` | Writes `.foldscape` (refuses other extensions), updates `fileURL`, and marks saved (skips Open Recent under `--control`) |
 | | `camera [<yaw> <pitch> <dist> [<x> <y> <z>]]` | Prints camera if no args; sets orbit and optional target (rejects non-finite numbers, pitch outside `-89...89`, or `dist <= 0`; wraps yaw and clamps remaining values via `OrbitCamera.clamped()`) |
 | | `reset-camera` | Resets camera to `OrbitCamera()` |
@@ -77,7 +77,7 @@ and `2` on bad invocation):
 | | `history on\|off` / `history-jump <index>` | Shows or hides the Undo History popover (`⌥⌘Z`), or jumps directly to a recorded history state index |
 | | `preview-res auto\|720p\|540p\|360p\|180p` / `fps-floor 30\|60\|120` | Sets the moving-preview resolution preset or adaptive Auto frame-rate floor |
 | | `view shaded\|normals\|steps\|depth\|distance\|albedo\|motion` | Switches the viewport debug view |
-| | `samples <1..16384>` | Sets the viewport sample target |
+| | `samples 16\|32\|64\|128\|256\|512\|1024` | Sets the viewport sample target to one of the Viewport Quality picker's choices |
 | | `denoise on\|off` / `hdr on\|off` | Toggles MetalFX denoising or HDR highlights |
 
 ## How it works
@@ -94,12 +94,16 @@ and `2` on bad invocation):
   regular files, directories, and symlinks are never deleted. `close()` uses `Synchronization.Mutex`
   to cancel the read source exactly once (whose cancel handler owns `Darwin.close(listener)` so no
   descriptor is double-closed or leaked on macOS) and checks the file's inode before `unlink()`.
-- **Non-blocking accept & whole-line framing:** The accept source drains ready connections and
-  hands each client socket to a concurrent background I/O queue, so a stalled or trickling client
-  never blocks accepting other connections or ties up Swift's cooperative thread pool. Each
-  connection reads one newline-terminated line up to 4096 bytes under a single 5-second deadline
-  (updating `SO_RCVTIMEO` to the remaining time per byte). Valid lines dispatch asynchronously via
-  `Task` to `@MainActor AppState.respondToControl(_:)`.
+- **Non-blocking accept, concurrency cap & whole-line framing:** The accept source drains ready connections and
+  hands up to 16 concurrent client sockets to a concurrent background I/O queue (rejecting extra
+  connections immediately and backing off 100 ms on `accept()` errors such as `EMFILE` instead of
+  spinning), so stalled or trickling clients never block accepting other connections, exhaust file
+  descriptors, or tie up Swift's cooperative thread pool. Each connection reads one newline-terminated
+  line up to 4096 bytes under a single 5-second deadline (updating `SO_RCVTIMEO` to the remaining
+  time per byte). Valid lines dispatch asynchronously via `Task` to `@MainActor AppState.respondToControl(_:)`,
+  which commits any focused inspector number field (`FileMenu.finishEditing()`) before mutating
+  commands. After writing `"ok\n"` and closing the `quit` client socket, `ControlChannel`'s
+  `onReplyWritten` callback triggers clean shutdown deterministically with no fixed delay.
 - **Zero render-hot-path overhead:** `MetalViewport` wires `@ObservationIgnored` `waitForSamples`
   and `captureViewport` closures onto `AppState`, and `DocumentWindow` records a weak `mainWindow`
   reference. During normal rendering `ViewportRenderer` checks only `!sampleWaiters.isEmpty` and
@@ -119,7 +123,7 @@ and `2` on bad invocation):
 - `Foldscape/UI/AppState.swift`, `Foldscape/UI/AppState+Files.swift`, `Foldscape/UI/AppState+Framing.swift`, `Foldscape/UI/DocumentWindow.swift`, `Foldscape/UI/ContentView.swift`, `Foldscape/UI/MetalViewport.swift`, `Foldscape/Renderer/ViewportRenderer.swift` — `@ObservationIgnored` hooks, non-blocking file helpers, async framing helpers, weak window reference, on-demand viewport PNG capture, and sample waiter.
 - `scripts/control.sh` — `nc -U` shell client with path resolution and `capture-window`.
 - `FoldscapeTests/ControlChannelTests.swift` — `ControlChannelSocketTests`, `ControlCommandTests`, `ControlDispatchTests`, and `ViewportRendererControlTests`.
-- Tests: `ControlChannelSocketTests` (the socket: permissions, cleanup, stale and active sockets, size and time limits, `--control` parsing), `ControlCommandTests` (the command parser), `ControlDispatchTests` (commands run against `AppState` with stubbed viewport hooks, plus launch isolation and stale-frame capture rejection), and `ViewportRendererControlTests` (real `ViewportRenderer` `waitForSamples` and PNG `captureViewport` behavior).
+- Tests: `ControlChannelSocketTests` (the socket: permissions, cleanup, stale and active sockets, size and time limits, concurrent-connection cap, post-reply `quit` callback, `--control` parsing), `ControlCommandTests` (the command parser), `ControlDispatchTests` (commands run against `AppState` with stubbed viewport hooks, `open` extension/directory guards, playback-safe `mutate`, active text-edit commit, plus launch isolation and stale-frame capture rejection), and `ViewportRendererControlTests` (real `ViewportRenderer` `waitForSamples` and PNG `captureViewport` behavior).
 
 ## Known limits
 

@@ -36,22 +36,11 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 ## Upcoming steps (owner, 2026-12-19)
 
-A short bug & tweak pass before Batch B (owner, 2026-12-20), followed by four remaining themed
-batches, in order (Batch A — Feel, Flow & Darkroom Calm finished in Steps 56–58b; see
-[finished.md](finished.md)): expand the KIFS fractal geometry first, speed up sampling and ray
-marching second (so every heavier look feature runs fast from day one), settle the 3D
-color/material/lighting/optics engine third, and wrap the stabilized controls in tactile
-instruments last.
-
-### Pre-Batch B — Bug & Tweak Pass *(owner, 2026-12-20)*
-
-Remaining light session clearing outstanding items in [bugs.md](bugs.md) and [tweaks.md](tweaks.md)
-before Step 59 (Light Sessions 1 and 2 finished 2026-12-20):
-
-- **Light Session 3 — Plumbing & test stability:** preset folder watcher debounce and user-only
-  reload; control channel edge cases; isolating delete-preset tests from real `~/.Trash`; moving
-  preset-apply helpers onto `AppState`; thumbnail test timeout under Metal validation; stale Swift
-  doc comments.
+Four remaining themed batches, in order (Batch A — Feel, Flow & Darkroom Calm finished in Steps
+56–58b, followed by the Pre-Batch B bug & tweak pass; see [finished.md](finished.md)): expand the
+KIFS fractal geometry first, speed up sampling and ray marching second (so every heavier look
+feature runs fast from day one), settle the 3D color/material/lighting/optics engine third, and
+wrap the stabilized controls in tactile instruments last.
 
 ### Batch B — Expanded Fractal Geometry
 

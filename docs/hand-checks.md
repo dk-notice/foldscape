@@ -14,6 +14,11 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 58b — Hover-only Studio/Vary badges, live `Tab` Clean Canvas, Preview presets & Undo History**:
+  1. In **Studio → Presets** and **Vary**, verify `B` and `Pin` badges stay hidden until hovered, appear smoothly on hover, and clicking a preset highlights it with the `2 pt` accent border (keeping the highlight when you orbit, clearing it when you edit a slider).
+  2. Press bare `Tab` in the main window — every docked panel and floating HUD pill should disappear with a brief `"Clean Canvas · press Tab to restore"` toast, and pressing `Tab` again should restore your exact layout. Click inside any Inspector number box and press `Tab` — focus should move between number fields instead of toggling Clean Canvas.
+  3. Open **Viewport Quality** (`32 · Denoise ⌄`), switch **Preview** between `Auto`, `720p`, `360p`, and `180p` (and **Target fps** between `30`, `60`, `120 fps` in `Auto`) while orbiting a heavy preset like *Obsidian Geode* — confirm smooth denoised orbiting and matching `preview (360p)` status readout.
+  4. Make 3–4 edits, press `⌥⌘Z` (or click the toolbar clock-arrow **Undo History** button), and click earlier and later rows in the popover — the canvas should jump directly to each state while the popover stays open for live comparison. → `docs/features/inspector.md`, `docs/features/studio.md`, `docs/features/rendering.md`
 - [ ] **Step 58a — Slider hover tint, double-click reset & inline section switches**:
   1. Hover over and drag any Inspector slider (e.g. `Scale` or `Exposure`) — resting bars should stay neutral graphite, light up with the accent tint only while hovered or dragged, show a tiny neutral dot beside the label when non-default, and reset cleanly to default when double-clicked (one undo step for scene sliders).
   2. Flip the inline enable switches on `4D Slice`, `Box & Sphere`, `Fog`, `Ground`, and `Glow` headers — turning one on should expand the section immediately, turning it off should collapse it cleanly, and collapsing an active/modified section should show its short monochrome status pill (`45°`, `Box · Sphere`, `Rippled`, etc.) while untouched sections show none.

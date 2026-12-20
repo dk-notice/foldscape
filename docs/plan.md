@@ -36,21 +36,11 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 ## Upcoming steps (owner, 2026-12-19)
 
-Five themed batches, in order: fix navigation and darkroom flow first, expand the KIFS fractal
-geometry second, speed up sampling and ray marching third (so every heavier look feature runs fast
-from day one), settle the 3D color/material/lighting/optics engine fourth, and wrap the stabilized
-controls in tactile instruments last.
-
-### Batch A — Feel, Flow & Darkroom Calm
-
-- **Step 58b: Chrome polish, Clean Canvas (`Tab`), preview controls & Undo History** *(split from Step 58, owner OK'd 2026-12-19)*
-  - Hover-only `B` and `Pin` badges on Studio Drawer & `Vary` thumbnails, and highlight the active
-    preset.
-  - De-segment the `Studio | Mix | Edit | Animate` toolbar toggles into distinct independent pills,
-    and add a one-key Clean Canvas / Zen toggle (`Tab`).
-  - Optional **Preview resolution presets (`180p–720p`) & UI frame-rate floor** in the Viewport
-    Quality popover.
-  - Collapsible **Undo History list** to jump back to any state in one click.
+Four remaining themed batches, in order (Batch A — Feel, Flow & Darkroom Calm finished in Steps
+56–58b; see [finished.md](finished.md)): expand the KIFS fractal geometry next, speed up sampling
+and ray marching third (so every heavier look feature runs fast from day one), settle the 3D
+color/material/lighting/optics engine fourth, and wrap the stabilized controls in tactile
+instruments last.
 
 ### Batch B — Expanded Fractal Geometry
 

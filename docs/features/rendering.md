@@ -20,10 +20,15 @@ raw average by 128 samples.
 
 - **Viewport Quality popover → Samples:** how far the window refines: 16, 32 (default), 64, 128,
   256, 512 or 1024 per pixel. More is cleaner and slower; your choice is remembered across launches.
+- **Viewport Quality popover → Preview & Target fps:** choose **Auto** (default: adapts moving
+  preview between 50 % and 33 % to meet the **Target fps** floor of `30`, `60` default, or `120`
+  fps), or lock a lighter fixed moving-preview height (**720p**, **540p**, **360p**, or **180p**)
+  for fast orbiting on heavy scenes. Both are remembered across launches and never affect still
+  refining, final renders, or video exports.
 - **Viewport Quality popover → MetalFX Denoise** (View → Denoise, ⌘D): on by default. Off shows the raw samples.
 - **The line at the bottom left of the picture** (Shaded view) says what the window is doing: `312 / 1024
   samples · 18.4 ms per sample` while refining, `1024 samples · done · 18.4 ms per sample` when finished, and `preview
-  (40 % size) · 12.5 ms per frame · 60 fps` while something moves.
+  (40 % size) · 12.5 ms per frame · 60 fps` (or `preview (360p) · ...` when a fixed preview preset is active) while something moves.
 - **View → ⌘1–⌘7:** the shaded picture or a [debug view](../how-it-works.md#debug-views). Debug
   views have no noise: one sample is the finished picture, and they skip the preview.
 - Light bounces (Light tab → Sky → Bounces) set how many surfaces a light path may touch (1 is
@@ -47,14 +52,18 @@ starts again at full size and adds one sample per frame up to the target, then p
 `MTKView` display link so the CPU and GPU rest with zero idle wakeups until any scene, view,
 drag, resize or display change wakes it.
 
-**The preview** renders half the window's width and height (a quarter of the pixels), and smaller
-(44, 40, 36 or 33 %) when a moving frame takes more than 15 ms, the time that still makes 60 frames
-a second with a margin. It judges every 8 frames, predicting each size's time as a fixed CPU part
-plus a GPU part that scales with the pixels, and grows back only with 20 % to spare, so it doesn't
-flip back and forth. With Denoise on, each preview frame is one fresh sample that MetalFX cleans and
-enlarges to the window; it averages over time itself, following how each pixel moved since the last
-frame. Its memory of earlier frames is wiped when anything but the camera changes, when the preview's
-size changes and after refining.
+**The preview** defaults to **Auto**, rendering half the window's width and height (a quarter of
+the pixels), and stepping smaller (44, 40, 36 or 33 %) when a moving frame exceeds the **Target
+fps** budget (15 ms for the 60 fps default, 30 ms for 30 fps, or 7.5 ms for 120 fps). It judges
+every 8 frames, predicting each size's time as a fixed CPU part plus a GPU part that scales with
+the pixels, and grows back only with 20 % to spare, so it doesn't flip back and forth. Optional
+fixed presets (**720p**, **540p**, **360p**, **180p**) lock the moving preview height (clamped to
+the viewport height, preserving aspect ratio) without adaptive stepping. With Denoise on, each
+preview frame is one fresh sample that MetalFX cleans and enlarges (capped at MetalFX's 3× maximum
+so low fixed presets like `180p`–`360p` still denoise cleanly before `Present.metal` linearly
+stretches the remainder to the window); it averages over time itself, following how each pixel moved
+since the last frame. Its memory of earlier frames is wiped when anything but the camera changes,
+when the preview's size changes and after refining.
 
 **The denoiser** needs, besides the color, **guide images** written by the same kernel from each
 camera ray's first hit: depth, motion, normal, diffuse albedo, specular albedo and roughness (two of them are the Albedo and Motion
@@ -289,6 +298,7 @@ What was built, and why:
   120 needs 8.3 ms or less, so ⅓ size or smaller, which is softer for little gain. Light scenes
   and small windows reach 120 at half size anyway. The budget is 15 ms (two refreshes less a
   margin for slow frames). (step 18b)
+- **Fixed preview resolution presets (`720p`–`180p`) with 3× MetalFX output cap and Target fps floor (`30` / `60` / `120 fps`)** (step 58b). `PreviewResolution` defaults to `.auto` and `PreviewFrameRateFloor` to `.fps60` (`15 ms`), leaving existing adaptive behavior bit-for-bit unchanged by default. For fixed heights smaller than a third of a Retina viewport (`180p`–`540p`), capping MetalFX's denoiser output to at most `3×` the input (`PreviewSize.denoiserOutputSize`) lets MetalFX still denoise the moving preview instead of returning `nil` and falling back to noisy raw pixels, while `Present.metal` stretches the remaining fraction linearly with zero shader changes.
 - **The preview size moves in fixed steps (50, 44, 40, 36, 33 %), not smoothly,** because each
   change rebuilds the MetalFX denoiser: a few hundredths of a second, and its memory of earlier
   frames is lost. Never below a third: MetalFX enlarges 3 × at most. A fixed ⅓ was rejected: it is

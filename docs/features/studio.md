@@ -28,11 +28,12 @@ Every toolbar button, menu command and shortcut is listed in [controls.md](../co
   or double-click the divider to reset width. Switching to **Vary** automatically widens the drawer
   to `336 pt` (unless you already dragged wider; capped at `340 pt` on compact windows under
   `1050 pt`) so the 3×3 grid sits comfortably beside the live canvas.
-  - **Presets tab:** click any card to load that preset (one undo step), or click its **B** badge
-    (or right-click → **Put in Mixer B**) to load it into Mixer B instead. Click **+** to save the
-    current picture as a user preset. Right-click any tile under **Your Presets** to **Rename…**
-    (refuses name collisions with an alert) or **Delete** (confirms, then moves the preset to the
-    Trash).
+  - **Presets tab:** click any card to load that preset (one undo step); the active preset matching
+    your current scene (ignoring camera, so orbiting keeps it highlighted) shows a `2 pt` accent
+    border. Hover any card to reveal its **B** badge (or right-click → **Put in Mixer B**) to load
+    it into Mixer B instead. Click **+** to save the current picture as a user preset. Right-click
+    any tile under **Your Presets** to **Rename…** (refuses name collisions with an alert) or
+    **Delete** (confirms, then moves the preset to the Trash).
   - **Forms tab:** renders all twelve Platonic symmetry × center-place shapes (Icosahedral,
     Octahedral, Tetrahedral) using your current colors, lighting and camera. Click any tile to apply
     that symmetry as one undo step without disturbing your colors, light or view.
@@ -42,8 +43,8 @@ Every toolbar button, menu command and shortcut is listed in [controls.md](../co
     - Pick **Shape**, **Surface** or **Light** and **Gentle**, **Medium** or **Wild**, or click
       **Roll Again** for eight fresh neighbors (and **Undo** to step back).
     - Click any surrounding tile to adopt it as one undo step and re-center the grid around it so
-      you can steer visually. Use each tile's **Pin** or **B** button (or right-click menu) to
-      bookmark a variation or send it to Mixer B without leaving the grid.
+      you can steer visually. Hover any tile to reveal its **Pin** and **B** badges (or use the
+      right-click menu) to bookmark a variation or send it to Mixer B without leaving the grid.
   - **Pins strip (`⌘B` to pin, `⌥⌘P` to toggle):** press `⌘B` or click the floating **Pin** pill at
     the bottom right of the picture to bookmark the current on-screen picture (mix included); the
     bottom **Pins** strip opens automatically so the new thumbnail appears right away. Once pins
@@ -105,4 +106,5 @@ Not verified:
 - **Resizable 3-tab Studio Drawer (`Presets | Forms | Vary`) paired with a collapsible bottom `PinsStrip`** (step 52b, refined 2026-12-18; owner, 2026-12-18). Keeping Presets, Forms, and the docked 3×3 Variations grid in the left drawer eliminates the modal `.sheet` that blocked the canvas and auto-widens to `336 pt` on `Vary`. Placing Pins in a collapsible bottom filmstrip that auto-opens on the first Pin (`⌘B`) and exposes a one-click show/hide count pill beside **Pin** (plus `⌥⌘P`) makes pinned snapshots immediately visible when created instead of hiding them inside an inactive drawer tab, while taking zero height until pinned.
 - **In-app user-preset Rename refuses collisions and Delete confirms before Moving to Trash** (step 52b; owner, 2026-12-17). Refusing a colliding rename with an alert prevents silent overwrites of saved looks, and confirming before `FileManager.trashItem` gives double safety while keeping deleted presets recoverable from Finder's Trash.
 - **Retina-detail `.focusProbe` + fast shaded brightness probe across Shape, Surface, and Light mutations** (bug fixes after `v2.0` and 2026-12-18). Calling `Renderer.getOut(scene:)` on every collision costs ~240,000 rays per tile and pulls the camera outside the entire shape; checking only `startedInside` at `16 × 12` with `detailHeight = 0` still let gossamer fractals inflate ~120× during the probe and render pitch black at Retina resolution, let dark unlit walls or backlit Light/Surface rolls pass without light, missed diagonal DoF lens-disc overlap, and could emit an unprobed raw tile when a `safeShapeVariations` slot exhausted retries. Probing `.focusProbe` at `detailHeight = 1440`, sampling 12 points on the DoF lens disc when `aperture > 0`, adding a 16 × 12 4-sample presented shaded probe (`probeShadedBrightness`) across all three mutation scopes (`safeMutation` / `safeVariations`), and eliminating the unprobed `startedInside` fallback keeps Mutate and Vary reliably outside and visibly lit.
+- **Hover-only thumbnail badges and camera-ignoring active preset highlight** (step 58b). Keeping `B` (Presets) and `Pin`/`B` (Vary) overlays hidden until hover via per-tile local `@State` removes visual clutter over small thumbnails with zero sibling-view invalidation, while right-click menus stay available at all times. Matching the active preset via `StudioBrowser.presetMatches` (copying `camera` so every other `SceneModel` field is compared automatically, gated through `formsBaseScene` during slider drags) keeps the highlight intact while orbiting and clears it immediately on any shape, surface, light, ground, lens, or post edit.
 - **Thumbnail sample count measured** (progressive thumbnail tuning). All 14 built-in presets through `ThumbnailRenderer` at `224 × 168`, `detailHeight = 1440`, warm pipelines on M4 Max, against a 256-sample reference: 4 / 8 / 16 / 24 raw samples took 336 / 722 / 1,243 / 1,673 ms end to end. At 16 samples `Obsidian Geode` regains its warm ember hue and recessed cavities on `Bioluminescent Cavern`, `Fossil Reliquary` and `Travertine` smooth out.

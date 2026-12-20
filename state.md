@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (Step 56 done; next: Step 57 in Batch A)
+Updated: 2026-12-19 (Step 57a done; next: Step 57b in Batch A)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -29,19 +29,12 @@ Keeping it short without losing anything:
 Batch A — Feel, Flow & Darkroom Calm is under way (`docs/plan.md`, "Upcoming steps"). The last
 release is `v2.1` (`8dfa4b3`).
 
-- **Step 56 (done):** Viewport navigation, timeline camera path & camera slots — coupled log-distance
-  timeline zoom paths, surface-aware zoom + 5 × 5 lacy-gap neighborhood probe + gentle zoom-out
-  recentering + `CALayer` fading orbit pivot reticle, trackpad vs. mouse separation with `View →
-  Navigation` prefs, screen-space `Light.swing`, non-orbiting Headlight drag notice + `Move: Light /
-  Fractal` HUD cues, and file-persisted Camera Memory Slots `[1–4]`.
-- **Next:** Step 57 (Timeline usability overhaul & spline curve editor), or optional `/triage` for
-  the lower-priority items waiting in `docs/bugs.md` and `docs/tweaks.md`.
+- **Step 56 (done):** Viewport navigation, timeline camera path & camera slots (`docs/features/camera.md`, `lights.md`, `timeline-and-video.md`).
+- **Step 57a (done):** Timeline usability overhaul, Quick Loops, Auto-Key & Custom Camera — responsive fixed-height transport + contextual selected-key bars, composable 1-click Quick Loops (`Turntable 360°`, `4D Unfold 0°→360°`, `Color Flow 0→1`, `A↔B Ping-Pong`), Close Loop, Duplicate Key, Stretch Keys to Length, active-only taller lanes (`showsEmptyLanes`), debounced floating hover key thumbnail previews, explicit Auto-Key toggle with transient `unkeyedPreview`, and Custom Camera free-camera playback override (`docs/features/timeline-and-video.md`).
+- **Next:** Step 57b (Spline curve editor — graph view of animated parameters with custom Bézier handles, `Smooth Tangents`, and `Init Keys [0,1]`), or optional `/triage` for the lower-priority items waiting in `docs/bugs.md` and `docs/tweaks.md`.
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch, review,
   doc, landing, UI-verification, and hand-check attribution rules for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` holds the Step 56 trackpad/mouse/Headlight/slots
-  check, the Step 53 Smoothness check, the Batch 1 duplicate-preset alert and empty-variation/beep
-  checks, the Batch 2 Forms-drag/Iterations-scrub check, plus the optional low-disk-space video
-  export check.
+- **Hand checks waiting:** `docs/hand-checks.md` holds the Step 57a hover-thumbnail/Custom Camera/Auto-Key check, the Step 56 trackpad/mouse/Headlight/slots check, the Step 53 Smoothness check, the Batch 1 duplicate-preset alert and empty-variation/beep checks, the Batch 2 Forms-drag/Iterations-scrub check, plus the optional low-disk-space video export check.
 
 ## Where things are
 
@@ -98,7 +91,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, workspace mode,
   window appearance, Viewport Quality popover, Studio Drawer width and active tab, Inspector width,
   decoupled Mixer/Timeline/Studio/Inspector visibility, timeline cursor, the selected key row, the
-  open lanes, the inspector's "only animated" switch, the mixer's Tracks line, the Move picker,
+  open lanes, `showsEmptyLanes`, `autoKey`, transient `unkeyedPreview`, `usesCustomCamera` /
+  `customCamera`, `hoveredTimelineKey`, the inspector's "only animated" switch, the mixer's Tracks line, the Move picker,
   trackpad/mouse navigation preferences, transient viewport HUD notices, the
   shown light, the remembered headlight, Solo, variations/shortcuts visibility and ephemeral pinned
   snapshots) live in `AppState`: not saved in files, not undone (the ruler's zoom and active

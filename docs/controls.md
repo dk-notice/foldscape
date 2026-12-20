@@ -147,7 +147,7 @@ While a number box is being typed in, Undo steps back through the typing instead
 | Auto-Key | | On (default): editing an animated track between keys inserts a new key at the cursor automatically. Off: edits between keys preview at the cursor without creating keys until you click Add Key (remembered across launches). |
 | Custom Camera Preview | | Free-camera preview override: orbit, pan, or zoom freely—even while playing—without pausing or altering the animated Camera track. Never saved or exported. |
 | Show Empty Lanes | | Off (default): hides lanes with no keys so active rows are taller. On: shows all five lanes (remembered across launches). |
-| Quick Loops | | 1-click seamless loops (**Turntable 360°**, **4D Unfold 0°→360°**, **Color Flow 0→1**, **A↔B Ping-Pong** when Mixer B is loaded). The first three each write only their own track and can be layered together. |
+| Quick Loops | | 1-click seamless loops (**Turntable 360°**, **4D Unfold 0°→360°**, **Color Flow 0→1**, **A↔B Ping-Pong** when Mixer B is loaded with at least one active track). The first three each write only their own track and can be layered together. |
 | Close Loop | | Copies Key 1's settings of every keyed track to the end (`Length`) as one undo step and enables Loop. |
 | Stretch Keys to Length | | Proportionally rescales all key timestamps so they span `0…Length` (one undo step). |
 | Add Key | ⌥⌘K | Store the scene as it is, camera included, as a key in every track at the cursor; on a mark only some tracks key, fill in the rest. |
@@ -301,11 +301,11 @@ The mixer works with no keys or on a key: between keys and while playing, the pi
 |---|---|
 | ⏮ ◀ ▶/❚❚ ▶ ⏭ | Standard transport cluster: Go to Start (`⌥⌘←`), Previous Key (`⌘[`), Play/Pause (`Space`), Next Key (`⌘]`), and Go to End (`⌥⌘→`). |
 | Time box | Where the cursor is, in seconds; type to move it. |
-| Loop, Smooth camera, **Custom Camera** | As in the Timeline menu. Custom Camera lets you orbit freely during playback without pausing or modifying the animated Camera track (with a teal **Custom Camera · Return** banner over the picture). |
+| Loop, Smooth camera, **Custom Camera** | As in the Timeline menu. Custom Camera lets you orbit freely during playback without pausing or modifying the animated Camera track (with a teal `Custom Camera · animated camera preserved` banner and a **Return** button over the picture). |
 | **Auto-Key** | Red-dot toggle (on by default): controls whether edits to keyed tracks between keys auto-insert keyframes or stay as a temporary preview until you click **Add Key** (or **Discard**). |
-| **Quick Loops** menu | 1-click **Turntable 360°**, **4D Unfold 0°→360°**, **Color Flow 0→1**, and **A↔B Ping-Pong** (when Mixer B is loaded), plus **Close Loop** and **Stretch Keys to Length**. |
+| **Quick Loops** menu | 1-click **Turntable 360°**, **4D Unfold 0°→360°**, **Color Flow 0→1**, and **A↔B Ping-Pong** (when Mixer B is loaded with at least one active track), plus **Close Loop (Copy Key 1 to End)** and **Stretch Keys to Length**. |
 | Length & **Export Video…** | How long the animation runs, in seconds, and a direct button to open Render Video (`⇧⌘R`). |
-| Contextual key bar | When a key is selected (and paused): shows its row badge (`Key`, `Camera key`, …), **Time** box, **Easing** (`Steady`, `Ease`, `Hold`), **Turns** (only on a Camera, Shape, or Placement key with a later key), **Duplicate**, **Delete** (`⌥⌘⌫`), and **Add Missing Tracks** if the moment is partial. Off a key: shows **Add Key** (plus **Discard** when Auto-Key is off with unkeyed preview tweaks) and a short status hint. |
+| Contextual key bar | When a key is selected (and paused): shows its row badge (`Key`, `Camera key`, …), **Time** box, **Easing** (`Steady`, `Ease`, `Hold`), **Turns** (only on a Camera, Shape-lane with a Placement key, or Placement key with a later key in that track), **Duplicate**, **Delete** (`⌥⌘⌫`), **Discard** (when unkeyed preview tweaks exist on other tracks), and **Add Missing Tracks** if the moment is partial. Off a key: shows **Add Key** (plus **Discard** when Auto-Key is off with unkeyed preview tweaks) and a short status hint. |
 | Ruler | Click or drag anywhere on it to move the cursor; it snaps to keys (hold Option to place it freely). Pinch to zoom; zoomed in, scroll sideways to move along the clip. |
 | Zoom icons (over the lane names) | Magnifier − zooms out, magnifier + zooms in (each step doubles how much a second gets, up to 1000 points a second), the two-way arrow (Zoom to Fit) shows the whole clip. |
 | **All keys** row & lane menu | One mark wherever any track has a key; it acts on every track's key at that time. The chevron hides or shows the lanes; the **+** menu adds a key to any hidden empty lane or toggles **Show Empty Lanes**. |
@@ -316,8 +316,8 @@ While the cursor is on a key, the inspector tints the rows that key changes; a r
 row marks a setting that changes somewhere in the clip. A section heading shows the marks of
 everything in it, and ◀ ◆ ▶ to step through its track's keys ([Inspector](#inspector)).
 
-Editing the scene while the cursor is off a key adds a key there, in that setting's track only; a
-track with no keys takes the edit everywhere instead. A note on the picture says so. A camera move
+With **Auto-Key** on, editing the scene while the cursor is off a key adds a key there, in that setting's track only; a
+track with no keys takes the edit everywhere instead. With **Auto-Key** off, edits to keyed tracks between keys preview at the cursor without creating keys until you click **Add Key** (or **Discard** / scrub away). A note on the picture reflects the active mode. A camera move
 that adds a Camera key (off a key, or on a mark without one) is the one camera change Undo takes back.
 
 ## Render dialogs

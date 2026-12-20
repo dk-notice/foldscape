@@ -434,7 +434,7 @@ final class ViewportView: MTKView {
             pendingZoom = pending * factor
             return
         }
-        if var anchor = zoomAnchor, anchor.camera == state.scene.camera,
+        if var anchor = zoomAnchor, anchor.camera == state.shownScene.camera,
            hypot(cursor.x - anchor.cursor.x, cursor.y - anchor.cursor.y) <= anchorSlack {
             let beforePos = anchor.camera.position
             let after = dolly(by: factor, towards: anchor.point, nearestAhead: anchor.remainingAhead)
@@ -456,7 +456,7 @@ final class ViewportView: MTKView {
         probeForZoom(at: cursor) { [weak self] _, result in
             guard let self, let factor = pendingZoom else { return }
             pendingZoom = nil
-            let beforePos = state.scene.camera.position
+            let beforePos = state.shownScene.camera.position
             let after = dolly(by: factor, towards: result.surface, nearestAhead: result.nearestAhead)
             if factor >= 1 {
                 // Zoom reversed outward while the probe was in flight: drop the stale surface anchor.
@@ -497,7 +497,7 @@ final class ViewportView: MTKView {
                 }
             }
         }
-        return state.scene.camera
+        return state.shownScene.camera
     }
 
     /// Writes the zoom into the scene as asked, or once the probe has answered and moved the camera

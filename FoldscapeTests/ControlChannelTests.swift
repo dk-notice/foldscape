@@ -313,6 +313,17 @@ struct ControlCommandTests {
         #expect(try ControlCommand.parse("mixer-b Ivory Radiolarian").get() == .mixerB(presetName: "Ivory Radiolarian"))
         #expect(try ControlCommand.parse("shuffle-b").get() == .shuffleB)
         #expect(try ControlCommand.parse("key add").get() == .addKey)
+        #expect(try ControlCommand.parse("key duplicate").get() == .duplicateKey)
+        #expect(try ControlCommand.parse("quick-loop turntable").get() == .quickLoop(.turntable360))
+        #expect(try ControlCommand.parse("quick-loop unfold4d").get() == .quickLoop(.unfold4D))
+        #expect(try ControlCommand.parse("quick-loop colorflow").get() == .quickLoop(.colorFlow))
+        #expect(try ControlCommand.parse("quick-loop pingpong").get() == .quickLoop(.mixerPingPong))
+        #expect(try ControlCommand.parse("close-loop").get() == .closeLoop)
+        #expect(try ControlCommand.parse("stretch-keys").get() == .stretchKeys)
+        #expect(try ControlCommand.parse("time 2.5").get() == .time(2.5))
+        #expect(try ControlCommand.parse("auto-key off").get() == .autoKey(false))
+        #expect(try ControlCommand.parse("custom-camera on").get() == .customCamera(true))
+        #expect(try ControlCommand.parse("empty-lanes on").get() == .emptyLanes(true))
         #expect(try ControlCommand.parse("lanes off").get() == .lanes(false))
         #expect(try ControlCommand.parse("move fractal").get() == .move(.fractal))
         #expect(try ControlCommand.parse("quality on").get() == .quality(true))
@@ -351,6 +362,14 @@ struct ControlCommandTests {
         "mixer on 1.5",
         "timeline maybe",
         "key delete",
+        "quick-loop bogus",
+        "close-loop extra",
+        "stretch-keys extra",
+        "time -1",
+        "time nan",
+        "auto-key maybe",
+        "custom-camera maybe",
+        "empty-lanes maybe",
         "move bogus",
         "quality maybe",
         "view focus-probe",
@@ -450,8 +469,26 @@ struct ControlDispatchTests {
         #expect(state.timeline.track(.camera).keys.count == 2)
         #expect(state.usesCustomCamera == false)
 
+        #expect(await state.respondToControl("key duplicate") == "ok duplicate at 1.00s (keys=3)")
+        #expect(state.timeline.track(.camera).keys.count == 3)
+
         #expect(await state.respondToControl("time 2.5") == "ok time 2.50s")
         #expect(state.currentTime == 2.5)
+
+        // Exercise close-loop and stretch-keys dispatch on a partial span.
+        state.clear(.allKeys)
+        state.currentTime = 2
+        _ = await state.respondToControl("key add")
+        state.currentTime = 6
+        var fractal = state.scene.fractal
+        fractal.scale = 2.4
+        state.set(\.fractal, to: fractal, actionName: "Scale")
+        state.autoKey = true
+        state.set(\.fractal, to: fractal, actionName: "Scale")
+        #expect(await state.respondToControl("stretch-keys") == "ok stretch-keys (keys=2)")
+        #expect(await state.respondToControl("close-loop") == "ok close-loop (keys=2)")
+        #expect(await state.respondToControl("auto-key off") == "ok auto-key off")
+        #expect(await state.respondToControl("time 2.5") == "ok time 2.50s")
 
         let summary = await state.respondToControl("state")
         #expect(summary.contains("mode=animate"))

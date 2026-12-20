@@ -110,6 +110,21 @@ struct TimelineActionsTests {
         undoManager.asOneEvent { state.closeLoop() }
         #expect(state.timeline.track(.shape).keys.count == 3)
         #expect(state.timeline.track(.shape).keys.last?.scene == state.timeline.track(.shape).keys.first?.scene)
+
+        // Camera track with a differing end key: Close Loop replaces the end camera with Key 1's
+        // camera (surviving `keepingCameras(of:)`) and is undoable.
+        state.currentTime = 0
+        state.scene.camera.yaw = 15
+        undoManager.asOneEvent { state.addKey(in: .lane(.camera)) }
+        state.currentTime = state.timeline.length
+        state.scene.camera.yaw = 120
+        undoManager.asOneEvent { state.addKey(in: .lane(.camera)) }
+        #expect(state.timeline.track(.camera).keys.last?.scene.camera.yaw == 120)
+        #expect(state.canCloseLoop)
+        undoManager.asOneEvent { state.closeLoop() }
+        #expect(state.timeline.track(.camera).keys.last?.scene.camera.yaw == 15)
+        undoManager.undo()
+        #expect(state.timeline.track(.camera).keys.last?.scene.camera.yaw == 120)
     }
 
     @Test func duplicateKeyPlacesACopyNearbyAndRespectsMinimumGap() throws {
@@ -201,6 +216,28 @@ struct TimelineActionsTests {
         #expect(state.hasUnkeyedPreview)
         state.currentTime = 1
         #expect(state.hasUnkeyedPreview == false)
+
+        // Turning Auto-Key back ON clears any pending unkeyed preview so stale values never mask new keys.
+        state.currentTime = 3
+        setScale(2.3)
+        #expect(state.hasUnkeyedPreview)
+        state.autoKey = true
+        #expect(state.hasUnkeyedPreview == false)
+        #expect(state.scene.fractal.scale != 2.3)
+
+        // With Auto-Key OFF, a moving camera between Camera keys does not flag unsaved changes.
+        state.autoKey = false
+        state.currentTime = 0
+        undoManager.asOneEvent { state.addKey(in: .lane(.camera)) }
+        state.currentTime = 4
+        undoManager.asOneEvent { state.addKey(in: .lane(.camera)) }
+        state.markSaved()
+        state.currentTime = 2
+        state.moveCamera { $0.yaw += 25 }
+        #expect(state.hasUnsavedChanges == false)
+        state.commitMovingCamera()
+        #expect(state.hasUnsavedChanges == false)
+        #expect(state.timeline.track(.camera).keys.count == 2)
     }
 
     // MARK: Custom Camera Preview Override & Go to End
@@ -243,6 +280,19 @@ struct TimelineActionsTests {
         #expect(state.usesCustomCamera == false)
         #expect(state.isPlaying)
         state.pause()
+
+        // Keep Mix while Custom Camera is on never leaks the custom camera into Camera keys.
+        state.currentTime = 0
+        undoManager.asOneEvent { state.fillMixerB(named: "B", from: SceneModelTests.edited, actionName: "Load B") }
+        var mixer = state.mixer
+        mixer.amount = 0.5
+        undoManager.asOneEvent { state.setMixer(mixer, actionName: "Mix") }
+        state.setCustomCamera(true)
+        state.moveCamera { $0.yaw = -77 }
+        state.commitMovingCamera()
+        let camKeyBefore = state.timeline.track(.camera).keys[0].scene.camera
+        undoManager.asOneEvent { state.keepMix() }
+        #expect(state.timeline.track(.camera).keys[0].scene.camera == camKeyBefore)
     }
 
     @Test func goToEndJumpsToTimelineLength() {

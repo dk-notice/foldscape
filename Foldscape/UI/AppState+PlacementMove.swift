@@ -9,7 +9,7 @@ extension AppState {
     func turnFractal(right: Double, up: Double) {
         pause()
         let scene = scene
-        movingPlacement = scene.placement.turned(right: right, up: up, seenFrom: scene.camera)
+        movingPlacement = scene.placement.turned(right: right, up: up, seenFrom: shownScene.camera)
         onViewportNeedsRedraw?()
     }
 
@@ -18,7 +18,7 @@ extension AppState {
         pause()
         let scene = scene
         movingPlacement = scene.placement.slid(rightFraction: rightFraction, upFraction: upFraction,
-                                               seenFrom: scene.camera)
+                                               seenFrom: shownScene.camera)
         onViewportNeedsRedraw?()
     }
 

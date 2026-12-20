@@ -45,7 +45,7 @@ nonisolated extension Timeline {
     var canCloseLoop: Bool {
         tracks.contains { track in
             guard let first = track.keys.first, let last = track.keys.last else { return false }
-            if track.keys.count == 1 { return !Self.isSameMoment(first.time, length) }
+            if track.keys.count == 1 { return length - first.time >= Self.minimumGap }
             return !Self.isSameMoment(last.time, length) || last.scene != first.scene
         }
     }
@@ -64,13 +64,15 @@ nonisolated extension Timeline {
                 if last.scene != first.scene || last.time != end || last.turns != 0 {
                     updateTrack(name) { track in
                         let idx = track.keys.count - 1
+                        // Fresh id so `keepingCameras(of:)` lets a closed Camera end key keep Key 1's view.
+                        track.keys[idx].id = UUID()
                         track.keys[idx].scene = first.scene
                         track.keys[idx].time = end
                         track.keys[idx].turns = 0
                     }
                     changed = true
                 }
-            } else if current.keys.count == 1, Self.isSameMoment(first.time, end) {
+            } else if current.keys.count == 1, end - first.time < Self.minimumGap {
                 continue
             } else if end - last.time >= Self.minimumGap {
                 insertKey(Track.Key(time: end, easing: first.easing, scene: first.scene, turns: 0), into: name)
@@ -79,6 +81,7 @@ nonisolated extension Timeline {
                 // Last key sits within a single minimumGap of the end: pull it onto the end with Key 1's settings.
                 updateTrack(name) { track in
                     let idx = track.keys.count - 1
+                    track.keys[idx].id = UUID()
                     track.keys[idx].scene = first.scene
                     track.keys[idx].time = end
                     track.keys[idx].turns = 0

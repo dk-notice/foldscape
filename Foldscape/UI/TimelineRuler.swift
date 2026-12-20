@@ -40,6 +40,9 @@ struct TimelineRuler: View {
     @State private var changeCache = KeyChangeCache()
     /// Debounced hover task driving the viewport's floating key thumbnail preview card.
     @State private var hoverPreviewTask: Task<Void, Never>?
+    /// Which `(key.id, row)` mark is currently hovered, so leaving an adjacent mark never cancels
+    /// or clears the newly hovered mark's preview.
+    @State private var hoveredMark: (id: Timeline.Moment.ID, row: KeyRow)?
 
     // MARK: Zoom
 
@@ -265,7 +268,7 @@ struct TimelineRuler: View {
             // shows a moment under its first key's id, so a lane key's id can be on both rows,
             // and the All keys mark goes when the dragged key joins another track's moment.
             .onDisappear {
-                if state.hoveredTimelineKey?.id == key.id { clearHoverPreview() }
+                if let hovered = hoveredMark, hovered.id == key.id, hovered.row == row { clearHoverPreview() }
                 if let drag = keyDrag, drag.id == key.id, drag.row == row { endKeyDrag() }
             }
             .accessibilityElement()
@@ -290,16 +293,23 @@ struct TimelineRuler: View {
     }
 
     private func updateHoverPreview(hovering: Bool, key: Timeline.Moment, row: KeyRow, scale: Scale, visible: CGFloat) {
-        hoverPreviewTask?.cancel()
-        hoverPreviewTask = nil
-        guard hovering, keyDrag == nil, !state.isPlaying, !state.isEditingDrag else {
-            if state.hoveredTimelineKey?.id == key.id { state.hoveredTimelineKey = nil }
+        guard hovering else {
+            if let hovered = hoveredMark, hovered.id == key.id, hovered.row == row {
+                clearHoverPreview()
+            }
             return
         }
+        guard keyDrag == nil, !state.isPlaying, !state.isEditingDrag else {
+            clearHoverPreview()
+            return
+        }
+        hoverPreviewTask?.cancel()
+        hoveredMark = (key.id, row)
         let anchorX = ((scale.x(key.time) - scrollX) / max(visible, 1)).clamped(to: 0...1)
         hoverPreviewTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(220))
-            guard !Task.isCancelled, keyDrag == nil, !state.isPlaying, !state.isEditingDrag else { return }
+            guard !Task.isCancelled, keyDrag == nil, !state.isPlaying, !state.isEditingDrag,
+                  let hovered = hoveredMark, hovered.id == key.id, hovered.row == row else { return }
             let summary = state.timeline.changeSummary(at: key.time, in: row.tracks) { [changeCache] track, before, k in
                 changeCache.changes(track, before: before, key: k, deferUpdates: false)
             }
@@ -320,6 +330,7 @@ struct TimelineRuler: View {
     private func clearHoverPreview() {
         hoverPreviewTask?.cancel()
         hoverPreviewTask = nil
+        hoveredMark = nil
         if state.hoveredTimelineKey != nil { state.hoveredTimelineKey = nil }
     }
 

@@ -73,7 +73,10 @@ final class AppState {
     /// ON by default; when OFF, edits between keys stay in `unkeyedPreview` until explicitly keyed.
     /// Remembered across launches; not saved in scene files.
     var autoKey: Bool {
-        didSet { userDefaults.set(autoKey, forKey: "timelineAutoKey") }
+        didSet {
+            userDefaults.set(autoKey, forKey: "timelineAutoKey")
+            if autoKey { clearUnkeyedPreview() }
+        }
     }
     /// Transient per-track scene tweaks made while `autoKey` is off and the cursor is off a key
     /// for those tracks. Cleared when moving the cursor, starting playback, loading, or keying.
@@ -811,8 +814,11 @@ final class AppState {
         guard mixerApplies else { return }
         var mixer = self.mixer
         mixer.amount = 0
-        var next = document.editing(shownScene.clamped(), at: currentTime)
+        // Mix from `scene` (never `shownScene`), so an active Custom Camera never leaks into Camera keys.
+        let mixed = self.mixer.applied(to: scene).clamped()
+        var next = document.editing(mixed, at: currentTime)
         next.mixer = mixer
+        clearUnkeyedPreview()
         set(next, actionName: "Keep Mix")
     }
 
@@ -823,6 +829,7 @@ final class AppState {
         guard mixerApplies, let (edited, mixer) = mixer.swapped(with: scene) else { return }
         var next = document.editing(edited, at: currentTime)
         next.mixer = mixer
+        clearUnkeyedPreview()
         set(next, actionName: "Swap A and B")
     }
 
@@ -851,6 +858,7 @@ final class AppState {
         guard let i = timeline.index(of: id, in: row.tracks) else { return }
         var next = document
         next.deleteKey(at: i, in: row.tracks)
+        clearUnkeyedPreview()
         set(next, actionName: "Delete Key")
         handBackLiveCamera(from: next)
         dropSelectionWithoutKey()
@@ -885,6 +893,7 @@ final class AppState {
         pause()
         var next = document
         next.clearTracks(row.tracks, at: currentTime)
+        clearUnkeyedPreview()
         set(next, actionName: row.clearName)
         handBackLiveCamera(from: next)
         dropSelectionWithoutKey()
@@ -902,6 +911,7 @@ final class AppState {
         let old = timeline.moments(in: row.tracks)[i].time
         let followsCursor = cursorFollows ?? Timeline.isSameMoment(currentTime, old)
         var new = old
+        clearUnkeyedPreview()
         editUndoable("Move Key") { new = $0.timeline.retimeMoment(at: i, in: row.tracks, to: time) }
         if followsCursor {
             let selected = selectedRow
@@ -1003,7 +1013,7 @@ final class AppState {
         guard usesCustomCamera != on else { return }
         if on {
             let current = shownScene.camera
-            if !usesCustomCamera { commitMovingCamera() }
+            commitMovingCamera()
             customCamera = current
             usesCustomCamera = true
         } else {

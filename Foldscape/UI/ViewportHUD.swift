@@ -239,7 +239,7 @@ struct CameraSlotsPill: View {
 
     private func slotButton(_ index: Int) -> some View {
         let isFilled = state.cameraSlots[index] != nil
-        let isActive = isFilled && state.cameraSlots.matches(state.scene.camera, at: index)
+        let isActive = isFilled && state.cameraSlots.matches(state.shownScene.camera, at: index)
         let number = index + 1
         let textOpacity: Double = isActive ? 1.0 : (isFilled ? 0.85 : 0.45)
         let dotColor: Color = isActive ? .accentColor : (isFilled ? .primary.opacity(0.55) : .clear)

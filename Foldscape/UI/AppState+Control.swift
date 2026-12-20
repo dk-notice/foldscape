@@ -127,8 +127,8 @@ extension AppState {
             return formatCamera(shownScene.camera)
 
         case .setCamera(let yaw, let pitch, let distance, let target):
-            pause()
-            var next = scene.camera
+            if !usesCustomCamera { pause() }
+            var next = shownScene.camera
             next.yaw = yaw
             next.pitch = pitch
             next.distance = distance
@@ -136,11 +136,11 @@ extension AppState {
             let clamped = next.clamped()
             moveCamera { $0 = clamped }
             commitMovingCamera()
-            return "ok \(formatCamera(scene.camera))"
+            return "ok \(formatCamera(shownScene.camera))"
 
         case .resetCamera:
             resetCamera()
-            return "ok \(formatCamera(scene.camera))"
+            return "ok \(formatCamera(shownScene.camera))"
 
         case .frame:
             switch await frameShapeFromControl() {

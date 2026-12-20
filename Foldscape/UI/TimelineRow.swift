@@ -92,7 +92,7 @@ struct TimelineRow: View {
                 FileMenu.afterEditing { state.goToNextKey() }
             }
             transportButton("forward.end.fill", label: "Go to End",
-                            help: "Jump to the end of the clip",
+                            help: "Jump to the end of the clip (⌥⌘→)",
                             disabled: playing) {
                 FileMenu.afterEditing { state.goToEnd() }
             }
@@ -387,12 +387,29 @@ struct TimelineRow: View {
 
             Spacer(minLength: 2)
 
-            if state.canAddKey {
-                Button(compact ? "+ Tracks" : "Add Missing Tracks") {
-                    FileMenu.afterEditing { state.addKey() }
+            if state.hasUnkeyedPreview {
+                Button("Discard") {
+                    FileMenu.afterEditing { state.clearUnkeyedPreview() }
                 }
                 .fixedSize()
-                .help("Key the remaining unkeyed tracks at this moment (⌥⌘K)")
+                .help("Discard unkeyed preview tweaks on unkeyed tracks at this moment")
+            }
+
+            if state.canAddKey {
+                if state.hasUnkeyedPreview {
+                    Button(compact ? "+ Tracks" : "Add Missing Tracks") {
+                        FileMenu.afterEditing { state.addKey() }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .fixedSize()
+                    .help("Commit unkeyed preview tweaks and key the remaining tracks at this moment (⌥⌘K)")
+                } else {
+                    Button(compact ? "+ Tracks" : "Add Missing Tracks") {
+                        FileMenu.afterEditing { state.addKey() }
+                    }
+                    .fixedSize()
+                    .help("Key the remaining unkeyed tracks at this moment (⌥⌘K)")
+                }
             }
         }
     }

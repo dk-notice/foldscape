@@ -27,7 +27,7 @@ and [Timeline menu](../controls.md#timeline).
   - **Turntable 360°** — keys the Camera track at `0 s` and the end with `+1` full turn (Steady).
   - **4D Unfold 0°→360°** — enables 4D Slice and keys the Shape track from `0°` to `360°` (Steady).
   - **Color Flow 0→1** — switches to Gradient coloring and keys the Surface track's Gradient Offset from `0` to `1` (Steady).
-  - **A↔B Ping-Pong** — when Mixer B is loaded, keys active Mixer tracks at `0 s` (A), midpoint (B), and the end (A) with Ease easing, resetting the Mixer slider to A.
+  - **A↔B Ping-Pong** — when Mixer B is loaded with at least one active track (weight > 0 %), keys active Mixer tracks at `0 s` (A), midpoint (B), and the end (A) with Ease easing, resetting the Mixer slider to A.
   - Because the first three each write only their own track, you can layer Turntable, 4D Unfold, and Color Flow together in three clicks.
   - **Close Loop** copies Key 1's settings of every keyed track to the end (`length`) as one undo step so any custom animation loops back seamlessly.
   - **Stretch Keys to Length** proportionally rescales every key's timestamp so keys fill `0…length` (one undo step).
@@ -60,7 +60,7 @@ and [Timeline menu](../controls.md#timeline).
   negative turns go the other way (positive is anticlockwise seen from above), up to 20 either way;
   the menu offers −2 to +3. The turns belong to the Camera or Placement key and run to that
   track's next key (on the Shape lane, the next Placement key, which may not be the lane's next
-  mark). The box is greyed out on All keys, on the other lanes, while playing, and where there is
+  mark). The control is hidden from the contextual key bar on All keys, on the other lanes, while playing, and where there is
   no such key or no later one (a Shape mark keying only the fractal, a track's last key). With Hold
   easing the turns don't show (the key holds until the jump). A key added inside a spin shares the
   turns so the motion stays as it was; deleting a middle key passes its turns to the key before,
@@ -212,7 +212,8 @@ picker, stay.
 **Where an edit goes.** `SceneDocument` (in the model) holds the live scene, the mixer, the
 timeline and saved camera slots, and decides what an edit at the cursor does. It compares the edited scene with the scene
 there, setting by setting (`TrackSetting.all`), and only the tracks that differ take the edit: a
-track with a key at the cursor changes it, a track with keys elsewhere gets a new key there, a
+track with a key at the cursor changes it, a track with keys elsewhere gets a new key there when
+`autoKey` is on (otherwise `AppState` holds it in `unkeyedPreview` until committed or discarded), a
 track with no keys changes the live scene. A cursor within half a gap (0.01 s) of a mark is on
 it (`Timeline.isSameMoment`): the paused picture, the inspector and an edit all use the scene at
 that mark (`SceneDocument.scene(at:)`), each track its own key there exactly, even one a few
@@ -227,7 +228,7 @@ leaves that track's settings, as they were there, in the live scene; deleting th
 whole scene, camera included, the live scene. For undo it gives the document with the live
 camera put aside (`withoutLiveCamera`), and brings a recorded state back with today's cameras
 (`keepingCameras(of:)`). `AppState` keeps the window's part (the cursor, playback and the undo manager)
-and stores the live scene, mixer and timeline as observed properties (Decisions). A camera set
+and stores the live scene, mixer, timeline and camera slots as observed properties (Decisions). A camera set
 while playing (worked out from the cursor's scene, not the playing picture) only pauses; other
 edits pause, then apply. A camera set (orbiting, the Camera tab) is not undone, except when it
 adds a key (`SceneDocument.addsKey`): then it is an undo step, "Add Key".
@@ -271,7 +272,7 @@ keyed there, a new key for a track keyed elsewhere, the live scene for a track w
 the cursor), so nothing SwiftUI watches changes 60 times a second (the cursor line and time readout are drawn
 apart) and a slow frame skips ahead: playback keeps to
 real time. It plays the window's moving preview: smaller, denoised ([Rendering](rendering.md)).
-Touching an inspector slider, a menu or strip edit, or a camera move pauses playback at the shown
+Touching an inspector slider, a menu or strip edit, or a camera move (unless Custom Camera is on) pauses playback at the shown
 frame first, and starting a final render pauses it too.
 
 **A video** renders one [final render](final-render.md) per frame. Frame `n` shows the timeline at

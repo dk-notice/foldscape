@@ -95,6 +95,7 @@ extension AppState {
         let needsCameraUndo = movesCamera
             && (document.timeline.track(.camera).keys.isEmpty || existingCameraKeyID != nil)
         if movesCamera { movingCamera = nil }
+        clearUnkeyedPreview()
         inUndoGroup {
             applyDocument(next, actionName: actionName)
             if needsCameraUndo {
@@ -182,6 +183,7 @@ extension AppState {
         movingCamera = nil
         movingLighting = nil
         movingPlacement = nil
+        clearUnkeyedPreview()
         let clamped = snapshot.scene.clamped()
         var next = document.editing(clamped, at: currentTime)
         next.mixer.amount = 0
@@ -199,6 +201,7 @@ extension AppState {
         movingCamera = nil
         movingLighting = nil
         movingPlacement = nil
+        clearUnkeyedPreview()
         let sceneA = a.scene.clamped()
         let sceneB = b.scene.clamped()
         var next = document.editing(sceneA, at: currentTime)

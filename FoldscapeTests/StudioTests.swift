@@ -393,7 +393,7 @@ struct StudioTests {
         var fallbackShape = state.scene
         fallbackShape.fractal.scale = 1.95
         fallbackShape.camera.distance = 8.5
-        undo.asOneEvent { state.applyVariation(fallbackShape, scope: .shape) }
+        state.applyVariation(fallbackShape, scope: .shape)
         #expect(state.timeline.track(.shape).keys.count == keysBefore)
         #expect(state.liveScene.camera.distance == 8.5)
         #expect(!undo.canUndo)

@@ -54,6 +54,28 @@ extension FractalUniforms {
         let cosFold: Float = reducedAngle == 0 ? 1 : Float(cos(reducedAngle * .pi / 180))
         let sinFold: Float = reducedAngle == 0 ? 0 : Float(sin(reducedAngle * .pi / 180))
         sliceParams4D = simd_float4(Float(fractal.slice4D.sliceW), cosFold, sinFold, fractal.slice4D.isEnabled ? 1 : 0)
+        mengerFold = fractal.mengerFold ? 1 : 0
+        mengerOffset = Float(fractal.mengerOffset)
+        midFoldSplit = UInt32(fractal.midFoldSplit.clamped(to: 0...max(fractal.planes.count - 1, 0)))
+        hasMidFoldRotation = fractal.rotateBetweenFolds == .zero ? 0 : 1
+        midFoldRotation = simd_float3x3(Rotation.matrix(degrees: fractal.rotateBetweenFolds))
+        let schedule = fractal.schedule
+        scheduleEnabled = schedule.isEnabled ? 1 : 0
+        scheduleStart = UInt32(schedule.startIteration.clamped(to: IterationSchedule.startIterationRange))
+        let detailPlanes = schedule.fold.planes
+        schedulePlaneCount = UInt32(min(detailPlanes.count, Int(MaxFoldPlanes)))
+        scheduleFoldPasses = UInt32(schedule.fold.foldPasses.clamped(to: Fractal.foldPassRange))
+        scheduleScale = Float(schedule.scale)
+        scheduleMengerFold = schedule.mengerFold ? 1 : 0
+        scheduleBoxFold = schedule.boxFold ? 1 : 0
+        scheduleSphereFold = schedule.sphereFold ? 1 : 0
+        scheduleCentre = simd_float3(schedule.centre)
+        withUnsafeMutableBytes(of: &schedulePlanes) { slots in
+            let packed = slots.bindMemory(to: simd_float4.self)
+            for (index, plane) in detailPlanes.prefix(packed.count).enumerated() {
+                packed[index] = simd_float4(simd_float3(plane.normal), Float(plane.offset))
+            }
+        }
     }
 }
 
@@ -99,9 +121,12 @@ nonisolated extension Fractal {
             || shapeMorph != nil
     }
 
-    /// Whether the box or sphere fold is on (step 47a): pipelines compiled with them (a function
-    /// constant of its own: under the megastructure's, they made the Megastructure 28% slower).
-    var usesBoxAndSphereFolds: Bool { boxFold || sphereFold }
+    /// Whether the box or sphere fold is on (step 47a), in either main or detail schedule
+    /// iterations: pipelines compiled with them (a function constant of its own: under the
+    /// megastructure's, they made the Megastructure 28% slower).
+    var usesBoxAndSphereFolds: Bool {
+        boxFold || sphereFold || (schedule.isEnabled && (schedule.boxFold || schedule.sphereFold))
+    }
 
     /// Whether smooth folding is on (step 53): pipelines compiled with the smooth fillet so
     /// sharp scenes (`foldSmoothness == 0`) compile to the exact untouched fold loop.
@@ -114,4 +139,13 @@ nonisolated extension Fractal {
     /// Whether 4D KIFS iteration and slicing are on (step 55): pipelines compiled with `iterate4D()`
     /// so 3D scenes don't pay the 5.2–5.6% Megastructure register-pressure cost and stay bit-identical.
     var usesSlice4D: Bool { slice4D.isEnabled }
+
+    /// Whether the conditional-Z Menger fold is on (step 59), in either main or detail iterations.
+    var usesMengerFold: Bool { mengerFold || (schedule.isEnabled && schedule.mengerFold) }
+
+    /// Whether the per-iteration hybrid fold & scale schedule or interleaved mid-fold transform
+    /// (split plane list or rotation between folds) is active (step 59).
+    var usesSchedule: Bool {
+        schedule.isEnabled || (foldsTwice && (midFoldSplit > 0 || rotateBetweenFolds != .zero))
+    }
 }

@@ -51,6 +51,7 @@ struct Inspector: View {
     @AppStorage("section.slice4D") var showsSlice4D = false
     @AppStorage("section.foldPlanes") var showsFoldPlanes = false
     @AppStorage("section.foldPlaneList") var showsFoldPlaneList = false
+    @AppStorage("section.schedule") var showsSchedule = false
     @AppStorage("section.boxAndSphereFolds") var showsBoxAndSphereFolds = false
     @AppStorage("section.preTransform") var showsPreTransform = false
     @AppStorage("section.postTransform") var showsPostTransform = false
@@ -100,6 +101,7 @@ struct Inspector: View {
                             cutoutSection
                             slice4DSection
                             foldPlanesSection
+                            hybridScheduleSection
                             boxAndSphereFoldsSection
                             transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)
                             transformSection("Post-transform", \.postTransform, isExpanded: $showsPostTransform)

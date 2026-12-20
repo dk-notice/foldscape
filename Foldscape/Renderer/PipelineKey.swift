@@ -20,10 +20,14 @@ nonisolated struct PipelineKey: Hashable {
     var cutout = false
     /// 4D KIFS extension and 3D slice (`Fractal.usesSlice4D`, an eighth function constant, step 55).
     var slice4D = false
+    /// Conditional-Z Menger fold (`Fractal.usesMengerFold`, step 59).
+    var mengerFold = false
+    /// Per-iteration hybrid fold & scale schedule (`Fractal.usesSchedule`, step 59).
+    var schedule = false
 
     init(iterations: Int, planeCount: Int, foldsRepeat: Bool = false, extendedStack: Bool = false,
          boxAndSphereFolds: Bool = false, smoothFolds: Bool = false, cutout: Bool = false,
-         slice4D: Bool = false) {
+         slice4D: Bool = false, mengerFold: Bool = false, schedule: Bool = false) {
         self.iterations = iterations
         self.planeCount = planeCount
         self.foldsRepeat = foldsRepeat
@@ -32,6 +36,8 @@ nonisolated struct PipelineKey: Hashable {
         self.smoothFolds = smoothFolds
         self.cutout = cutout
         self.slice4D = slice4D
+        self.mengerFold = mengerFold
+        self.schedule = schedule
     }
 
     /// The version that draws `fractal`. Never more than the uniforms hold, whatever the model
@@ -44,13 +50,16 @@ nonisolated struct PipelineKey: Hashable {
                   boxAndSphereFolds: fractal.usesBoxAndSphereFolds,
                   smoothFolds: fractal.usesSmoothFolds,
                   cutout: fractal.usesCutout,
-                  slice4D: fractal.usesSlice4D)
+                  slice4D: fractal.usesSlice4D,
+                  mengerFold: fractal.usesMengerFold,
+                  schedule: fractal.usesSchedule)
     }
 
     /// True when any optional function constant is active (its 21 iteration counts are not prebuilt
     /// at launch and are warmed on demand as a family when first drawn in the viewport).
     var hasOptions: Bool {
         foldsRepeat || extendedStack || boxAndSphereFolds || smoothFolds || cutout || slice4D
+            || mengerFold || schedule
     }
 
     /// Every iteration count for the same planes and options: built together in the
@@ -59,7 +68,7 @@ nonisolated struct PipelineKey: Hashable {
         Fractal.iterationRange.map {
             PipelineKey(iterations: $0, planeCount: planeCount, foldsRepeat: foldsRepeat, extendedStack: extendedStack,
                         boxAndSphereFolds: boxAndSphereFolds, smoothFolds: smoothFolds, cutout: cutout,
-                        slice4D: slice4D)
+                        slice4D: slice4D, mengerFold: mengerFold, schedule: schedule)
         }
     }
 
@@ -74,6 +83,8 @@ nonisolated struct PipelineKey: Hashable {
         var smoothFolds = smoothFolds
         var cutout = cutout
         var slice4D = slice4D
+        var mengerFold = mengerFold
+        var schedule = schedule
         constants.setConstantValue(&iterations, type: .uint, index: Int(FunctionConstantIterations.rawValue))
         constants.setConstantValue(&planeCount, type: .uint, index: Int(FunctionConstantFoldPlaneCount.rawValue))
         constants.setConstantValue(&foldsRepeat, type: .bool, index: Int(FunctionConstantFoldsRepeat.rawValue))
@@ -82,6 +93,8 @@ nonisolated struct PipelineKey: Hashable {
         constants.setConstantValue(&smoothFolds, type: .bool, index: Int(FunctionConstantSmoothFolds.rawValue))
         constants.setConstantValue(&cutout, type: .bool, index: Int(FunctionConstantCutout.rawValue))
         constants.setConstantValue(&slice4D, type: .bool, index: Int(FunctionConstantSlice4D.rawValue))
+        constants.setConstantValue(&mengerFold, type: .bool, index: Int(FunctionConstantMengerFold.rawValue))
+        constants.setConstantValue(&schedule, type: .bool, index: Int(FunctionConstantSchedule.rawValue))
         return constants
     }
 }

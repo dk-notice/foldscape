@@ -28,7 +28,9 @@ extension Inspector {
                 state.set(\.fractal.boxFold, to: $0, actionName: $0 ? "Turn On Box Fold" : "Turn Off Box Fold")
             }
             .marked("fractal.boxFold")
-            if fractal.boxFold {
+            let showsBoxLimit = fractal.boxFold || (fractal.schedule.isEnabled && fractal.schedule.boxFold)
+                || state.filtersInspector
+            if showsBoxLimit {
                 numberRow("Fold limit", \.fractal.boxFoldLimit, range: Fractal.boxFoldLimitRange, bar: .boxFoldLimit,
                           actionName: "Change Box Fold Limit",
                           help: "Half the width of the mirrored cube. Lower values shrink the shape into scattered clusters; higher ones swell it into a big, lumpy mass.")
@@ -39,7 +41,9 @@ extension Inspector {
                 state.set(\.fractal.sphereFold, to: $0, actionName: $0 ? "Turn On Sphere Fold" : "Turn Off Sphere Fold")
             }
             .marked("fractal.sphereFold")
-            if fractal.sphereFold {
+            let showsSphereRadii = fractal.sphereFold || (fractal.schedule.isEnabled && fractal.schedule.sphereFold)
+                || state.filtersInspector
+            if showsSphereRadii {
                 numberRow("Outer radius", value: sphereRadius(\.sphereOuterRadius, actionName: "Change Sphere Outer Radius"),
                           bar: .sphereOuterRadius, actionName: "Change Sphere Outer Radius",
                           defaultValue: Self.defaultScene.fractal.sphereOuterRadius,

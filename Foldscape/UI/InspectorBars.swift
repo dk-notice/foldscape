@@ -81,4 +81,8 @@ nonisolated extension SliderTravel {
     static let slice4DAngle = SliderTravel(range: 0...360)
     static let slice4DW = SliderTravel(range: -1.5...1.5)
     static let slice4DCentreW = SliderTravel(range: Slice4D.centreWRange)
+    // Shape tab, Menger fold, interleaved mid-fold, and Hybrid Schedule (step 59; checked on RangeSheets).
+    static let mengerOffset = SliderTravel(range: Fractal.mengerOffsetRange)
+    static let midFoldRotation = SliderTravel(range: -45...45)
+    static let scheduleScale = SliderTravel(range: Fractal.scaleRange)
 }

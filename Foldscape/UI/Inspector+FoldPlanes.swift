@@ -9,12 +9,15 @@ extension Inspector {
         InspectorSection(title: "Fold Planes", isExpanded: $showsFoldPlanes, reset: {
             resetFractal(.foldPlanes, actionName: "Reset Fold Planes")
         }, status: InspectorStatus.foldPlanes(state.scene.fractal),
-                         marks: ["fractal.planes", "fractal.foldPasses", "fractal.foldsTwice", "fractal.shiftBetweenFolds"]) {
+                         marks: ["fractal.planes", "fractal.foldPasses", "fractal.mengerFold", "fractal.mengerOffset",
+                                 "fractal.foldsTwice", "fractal.midFoldSplit", "fractal.rotateBetweenFolds",
+                                 "fractal.shiftBetweenFolds"]) {
             symmetryRow
                 .marked("fractal.planes")
             foldPassesRow
                 .marked("fractal.foldPasses")
-            foldTwiceRows
+            mengerFoldRows
+            midFoldRows
             let planes = state.scene.fractal.planes
             InspectorDisclosure(
                 title: "Mirror planes",
@@ -69,20 +72,102 @@ extension Inspector {
         }
     }
 
-    /// The second fold: through the same planes again after a shift, as the folded
-    /// megastructure does (abs, shift, abs, shift). The shift rows only show when it's on.
-    @ViewBuilder private var foldTwiceRows: some View {
-        toggleRow("Fold twice", isOn: state.scene.fractal.foldsTwice,
-                  help: "Mirrors each copy a second time, after moving it by Shift between. With Scale 1 this builds folded architectural megastructures.") {
-            state.set(\.fractal.foldsTwice, to: $0, actionName: $0 ? "Fold Twice" : "Fold Once")
+    /// Conditional-Z Menger fold (Knighty's Menger3, step 59). The split slider also shows when
+    /// Hybrid Schedule turns Menger fold on for detail iterations so its split stays adjustable.
+    @ViewBuilder private var mengerFoldRows: some View {
+        let fractal = state.scene.fractal
+        let showsSplit = fractal.mengerFold || (fractal.schedule.isEnabled && fractal.schedule.mengerFold)
+            || state.filtersInspector
+        toggleRow("Menger fold", isOn: fractal.mengerFold,
+                  help: "Mirrors z after scaling to carve cross-cut Menger sponge cubes, bone struts, and open architectural lattices.") {
+            state.set(\.fractal.mengerFold, to: $0, actionName: $0 ? "Turn On Menger Fold" : "Turn Off Menger Fold")
+        }
+        .marked("fractal.mengerFold")
+        if showsSplit {
+            numberRow("Menger split", \.fractal.mengerOffset, range: Fractal.mengerOffsetRange, bar: .mengerOffset,
+                      actionName: "Change Menger Split",
+                      help: "Moves the Menger mirror along z. 0.5 makes the classic sponge; lower values widen windows into airy ribs, higher ones thicken beams.")
+                .marked("fractal.mengerOffset")
+        }
+    }
+
+    private enum MidFoldMode: Hashable {
+        case off, repeatAll, splitPlanes
+
+        var name: String {
+            switch self {
+            case .off: "Off"
+            case .repeatAll: "Repeat all"
+            case .splitPlanes: "Split planes"
+            }
+        }
+    }
+
+    private var midFoldMode: MidFoldMode {
+        let fractal = state.scene.fractal
+        guard fractal.foldsTwice else { return .off }
+        return fractal.midFoldSplit > 0 ? .splitPlanes : .repeatAll
+    }
+
+    /// Interleaved mid-fold transform (step 59): off, repeating all mirrors after a mid-fold
+    /// rotation and shift (classic Fold twice), or splitting the mirror list into two subsets with
+    /// the rotation and shift right between them.
+    @ViewBuilder private var midFoldRows: some View {
+        let fractal = state.scene.fractal
+        let maxSplit = max(fractal.planes.count - 1, 1)
+        row("Mid-fold", help: "Inserts a rotation and shift between mirrors: Repeat all mirrors every plane twice (megastructures), or Split planes divides the mirror list into two halves.") {
+            Menu(midFoldMode.name) {
+                Button("Off") { FileMenu.afterEditing { setMidFoldMode(.off) } }
+                Button("Repeat all") { FileMenu.afterEditing { setMidFoldMode(.repeatAll) } }
+                Button("Split planes") { FileMenu.afterEditing { setMidFoldMode(.splitPlanes) } }
+            }
+            .fixedSize()
         }
         .marked("fractal.foldsTwice")
-        if state.scene.fractal.foldsTwice {
+        if fractal.foldsTwice || state.filtersInspector {
+            if fractal.midFoldSplit > 0 || state.filtersInspector {
+                let split = fractal.midFoldSplit.clamped(to: 1...maxSplit)
+                row("Split after", help: "Runs planes 1 through this number, applies Rotate and Shift between, then runs the remaining mirrors.") {
+                    Stepper(value: Binding(get: { split }, set: { newValue in
+                        var updated = state.scene.fractal
+                        updated.midFoldSplit = newValue.clamped(to: 1...max(updated.planes.count - 1, 1))
+                        state.set(\.fractal, to: updated, actionName: "Change Mid-Fold Split")
+                    }), in: 1...maxSplit) {
+                        Text("\(split) of \(fractal.planes.count)").monospacedDigit()
+                    }
+                    .accessibilityLabel("Split after plane")
+                }
+                .marked("fractal.midFoldSplit")
+            }
+            xyzRows("Rotate between", \.fractal.rotateBetweenFolds,
+                    range: FractalTransform.rotationRange, slider: SliderTravel.midFoldRotation.range, unit: "°",
+                    actionName: "Change Rotate Between Folds", mark: "fractal.rotateBetweenFolds",
+                    help: "Turns each copy between its two mirror groups. Even a small twist turns cubic lattices into ribbed vaults and pleated shells.")
             // The full range: the megastructure's shifts are under 2.
             xyzRows("Shift between", \.fractal.shiftBetweenFolds,
                     range: FractalTransform.translationRange, slider: FractalTransform.translationRange,
                     actionName: "Change Shift Between Folds", mark: "fractal.shiftBetweenFolds",
-                    help: "How far each copy moves between its two trips through the mirrors. Small changes rearrange the whole structure.")
+                    help: "Moves each copy between its two mirror groups. Small changes rearrange the whole structure.")
+        }
+    }
+
+    private func setMidFoldMode(_ mode: MidFoldMode) {
+        var updated = state.scene.fractal
+        switch mode {
+        case .off:
+            updated.foldsTwice = false
+            state.set(\.fractal, to: updated, actionName: "Turn Off Mid-Fold")
+        case .repeatAll:
+            updated.foldsTwice = true
+            updated.midFoldSplit = 0
+            state.set(\.fractal, to: updated, actionName: "Repeat All Folds")
+        case .splitPlanes:
+            updated.foldsTwice = true
+            let upper = max(updated.planes.count - 1, 1)
+            if updated.midFoldSplit <= 0 || updated.midFoldSplit > upper {
+                updated.midFoldSplit = max(1, min(updated.planes.count / 2, upper))
+            }
+            state.set(\.fractal, to: updated, actionName: "Split Fold Planes")
         }
     }
 
@@ -187,6 +272,7 @@ extension Inspector {
         guard fractal.planes.count > Fractal.planeCountRange.lowerBound,
               fractal.planes.indices.contains(index) else { return }
         fractal.planes.remove(at: index)
+        fractal.midFoldSplit = fractal.midFoldSplit.clamped(to: 0...max(fractal.planes.count - 1, 0))
         state.set(\.fractal, to: fractal, actionName: "Remove Plane")
     }
 }

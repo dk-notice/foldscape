@@ -97,13 +97,25 @@ nonisolated extension Fractal {
         mix.preTransform = .blend(a.preTransform, b.preTransform, t)
         // A rate (degrees per iteration), not an orientation: straight, never wrapped.
         mix.rotationStep = Blend.vector(a.rotationStep, b.rotationStep, t)
-        // A side without Fold twice counts as folding twice with no shift: for planes that sort
-        // every point in one go (all the symmetries) the second fold then does nothing. With
-        // neither folding twice the stored shifts blend as they are, so Keep Mix doesn't lose them.
+        // A side without Fold twice counts as folding twice with no shift or rotation: for planes
+        // that sort every point in one go (all the symmetries) the second fold then does nothing.
+        // With neither folding twice the stored shifts and rotations blend as they are, so Keep Mix doesn't lose them.
         mix.foldsTwice = a.foldsTwice || b.foldsTwice
         let usesShift = mix.foldsTwice
         mix.shiftBetweenFolds = Blend.vector(a.foldsTwice || !usesShift ? a.shiftBetweenFolds : .zero,
                                              b.foldsTwice || !usesShift ? b.shiftBetweenFolds : .zero, t)
+        mix.rotateBetweenFolds = Blend.angles(a.foldsTwice || !usesShift ? a.rotateBetweenFolds : .zero,
+                                              b.foldsTwice || !usesShift ? b.rotateBetweenFolds : .zero, t)
+        let rawSplit = a.foldsTwice == b.foldsTwice
+            ? Blend.whole(a.midFoldSplit, b.midFoldSplit, t)
+            : (a.foldsTwice ? a.midFoldSplit : b.midFoldSplit)
+        mix.midFoldSplit = rawSplit.clamped(to: 0...max(mix.planes.count - 1, 0))
+        // The Menger Z-mirror has no setting that does nothing, so it is on if either end has it,
+        // at the split of the end(s) that do, matching Box fold below.
+        mix.mengerFold = a.mengerFold || b.mengerFold
+        mix.mengerOffset = a.mengerFold == b.mengerFold
+            ? Blend.value(a.mengerOffset, b.mengerOffset, t)
+            : (a.mengerFold ? a.mengerOffset : b.mengerOffset)
         // The box fold has no setting that does nothing, so it is on if either end has it, at the
         // limit of the end(s) that do, as Fold twice is.
         mix.boxFold = a.boxFold || b.boxFold
@@ -135,6 +147,7 @@ nonisolated extension Fractal {
         mix.cutout = Cutout.blend(a.cutout, b.cutout, t,
                                   boundingRadius: max(a.estimatedBoundingRadius, b.estimatedBoundingRadius))
         mix.slice4D = Slice4D.blend(a.slice4D, b.slice4D, t)
+        mix.schedule = IterationSchedule.blend(a.schedule, b.schedule, t, mainA: a, mainB: b)
         return mix
     }
 
@@ -399,6 +412,36 @@ nonisolated extension Slice4D {
                              b.isEnabled || !uses4D ? b.yw : 0, t)
         mix.zw = Blend.value(a.isEnabled || !uses4D ? a.zw : 0,
                              b.isEnabled || !uses4D ? b.zw : 0, t)
+        return mix
+    }
+}
+
+nonisolated extension IterationSchedule {
+    /// Blends two hybrid schedules symmetrically under Swap A and B (step 59):
+    /// - Both on (or both off, preserving stored settings for Keep Mix): every field blends directly.
+    /// - One on and one off: stays enabled strictly between ends, blending detail scale and center
+    ///   from the off end's main scale and center so `.same`-fold hybrids ease in with zero pop.
+    static func blend(_ a: IterationSchedule, _ b: IterationSchedule, _ t: Double,
+                      mainA: Fractal, mainB: Fractal) -> IterationSchedule {
+        if t <= 0 { return a }
+        if t >= 1 { return b }
+        if a.isEnabled == b.isEnabled {
+            var mix = a
+            mix.startIteration = Blend.whole(a.startIteration, b.startIteration, t)
+            mix.fold = Blend.choice(a.fold, b.fold, t)
+            mix.scale = Blend.value(a.scale, b.scale, t)
+            mix.centre = Blend.vector(a.centre, b.centre, t)
+            mix.mengerFold = Blend.choice(a.mengerFold, b.mengerFold, t)
+            mix.boxFold = Blend.choice(a.boxFold, b.boxFold, t)
+            mix.sphereFold = Blend.choice(a.sphereFold, b.sphereFold, t)
+            return mix
+        }
+        var mix = a.isEnabled ? a : b
+        mix.isEnabled = true
+        mix.scale = Blend.value(a.isEnabled ? a.scale : mainA.scale,
+                                b.isEnabled ? b.scale : mainB.scale, t)
+        mix.centre = Blend.vector(a.isEnabled ? a.centre : mainA.centre,
+                                  b.isEnabled ? b.centre : mainB.centre, t)
         return mix
     }
 }

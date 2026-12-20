@@ -240,6 +240,21 @@ struct StudioVaryView: View {
     }
 
     private func variantTile(_ variant: SceneModel, number: Int) -> some View {
+        VaryTile(state: state, variant: variant, number: number, tileSize: tileSize)
+    }
+}
+
+/// One surrounding tile in the 3×3 Variations grid. Keeps hover state local so moving across the
+/// grid reveals `Pin` and `B` badges smoothly without invalidating unrelated views.
+private struct VaryTile: View {
+    let state: AppState
+    let variant: SceneModel
+    let number: Int
+    let tileSize: SIMD2<Int>
+
+    @State private var isHovering = false
+
+    var body: some View {
         Button {
             FileMenu.afterEditing {
                 state.applyVariation(variant, scope: state.variationsScope)
@@ -250,7 +265,7 @@ struct StudioVaryView: View {
                 .clipShape(.rect(cornerRadius: 6))
                 .overlay(
                     RoundedRectangle(cornerRadius: 6)
-                        .strokeBorder(.primary.opacity(0.14), lineWidth: 1)
+                        .strokeBorder(.primary.opacity(isHovering ? 0.3 : 0.14), lineWidth: 1)
                 )
         }
         .buttonStyle(.plain)
@@ -285,7 +300,11 @@ struct StudioVaryView: View {
                 .accessibilityLabel("Put variation \(number) in Mixer B")
             }
             .padding(3)
+            .opacity(isHovering ? 1 : 0)
+            .allowsHitTesting(isHovering)
+            .animation(.easeOut(duration: 0.14), value: isHovering)
         }
+        .onHover { isHovering = $0 }
         .contextMenu {
             Button("Apply Variation") {
                 FileMenu.afterEditing {

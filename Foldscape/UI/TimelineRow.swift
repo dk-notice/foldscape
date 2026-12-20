@@ -27,11 +27,15 @@ struct TimelineRow: View {
                 .frame(height: Self.topBarHeight)
             contextualBar
                 .frame(height: Self.contextBarHeight)
-            HStack(alignment: .top, spacing: 0) {
-                labels.frame(width: Self.labelWidth, alignment: .leading)
-                TimelineRuler(state: state, rows: state.keyRows, zoom: $zoom)
-                    .frame(minWidth: 200)
-                    .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { rulerWidth = $0 }
+            if state.showsCurveEditor {
+                TimelineCurveEditor(state: state, zoom: $zoom, rulerWidth: $rulerWidth)
+            } else {
+                HStack(alignment: .top, spacing: 0) {
+                    labels.frame(width: Self.labelWidth, alignment: .leading)
+                    TimelineRuler(state: state, rows: state.keyRows, zoom: $zoom)
+                        .frame(minWidth: 200)
+                        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { rulerWidth = $0 }
+                }
             }
         }
         .controlSize(.small)
@@ -55,7 +59,10 @@ struct TimelineRow: View {
         HStack(spacing: compact ? 5 : 8) {
             transportCluster
             cursorTime
-            modeToggles(customCameraTitle: iconOnly ? nil : (compact ? "Free Cam" : "Custom Camera"))
+            modeToggles(
+                customCameraTitle: iconOnly ? nil : (compact ? "Free Cam" : "Custom Camera"),
+                curvesTitle: iconOnly ? nil : "Curves"
+            )
             Spacer(minLength: 2)
             autoKeyToggle(title: iconOnly ? nil : (compact ? "Auto" : "Auto-Key"))
             quickLoopsMenu(title: iconOnly ? nil : (compact ? "Loops" : "Quick Loops"))
@@ -124,8 +131,8 @@ struct TimelineRow: View {
         .accessibilityLabel(label)
     }
 
-    /// Loop, Smooth Camera, and Custom Camera preview override pills.
-    private func modeToggles(customCameraTitle: String?) -> some View {
+    /// Loop, Smooth Camera, Custom Camera preview override, and Spline Curve Editor pills.
+    private func modeToggles(customCameraTitle: String?, curvesTitle: String?) -> some View {
         HStack(spacing: 4) {
             barTogglePill(
                 icon: "repeat",
@@ -156,6 +163,16 @@ struct TimelineRow: View {
                 help: "Custom Camera: orbit, zoom, and inspect freely—even while playing—without pausing or modifying the animated Camera track. Exported videos still use the animated camera."
             ) {
                 state.setCustomCamera(!state.usesCustomCamera)
+            }
+            barTogglePill(
+                icon: "waveform.path",
+                title: curvesTitle,
+                isOn: state.showsCurveEditor,
+                accent: .accentColor,
+                label: "Curves",
+                help: "Spline Curve Editor: plot any animated numeric parameter over time, drag keys in 2D, and shape cubic Bézier timing handles."
+            ) {
+                state.showsCurveEditor.toggle()
             }
         }
     }
@@ -351,6 +368,22 @@ struct TimelineRow: View {
             .labelsHidden()
             .fixedSize()
             .help("How the picture passes through this key")
+
+            if state.timeline.hasCustomHandles(at: key.time, in: row.tracks) {
+                Button {
+                    FileMenu.afterEditing { state.resetCurveHandles(ofKey: key.id, in: row) }
+                } label: {
+                    if compact {
+                        Image(systemName: "arrow.uturn.backward")
+                    } else {
+                        Text("Reset Handles")
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+                }
+                .help("Clear custom cubic Bézier handles on this key and return to its standard easing")
+                .accessibilityLabel("Reset Curve Handles")
+            }
 
             if state.canSetTurns {
                 turnsBox(key, row: row)

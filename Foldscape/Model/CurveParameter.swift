@@ -1,0 +1,536 @@
+import Foundation
+import simd
+
+/// One numeric scene parameter that the Spline Curve Editor can plot over time and edit vertically.
+///
+/// Each descriptor pairs a `SettingName`-compatible `id` (e.g. `"fractal.scale"`, `"camera.yaw"`,
+/// `"lights[0].brightness"`) with typed `get` / `set` closures on `SceneModel` so curve sampling
+/// and 60–120 Hz vertical dragging run directly on Swift values with zero JSON allocation.
+///
+/// `nonisolated` because the model is plain data (see `OrbitCamera`).
+nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
+    /// Saved-value path matching `SettingName` / `changedPaths` (e.g. `"fractal.scale"`, `"camera.target[0]"`).
+    let id: String
+    let track: Track.Name
+    /// On-screen label in inspector order (e.g. `"Scale"`, `"4D unfold"`, `"Target x"`).
+    let label: String
+    let unit: String
+    /// True for fractions shown as percentages (`Aperture`, `Grain`, `Chromatic aberration`, `Glow size`).
+    let isPercent: Bool
+    /// True when the parameter blends and plots logarithmically (`Distance`, `Size`, `Fog distance`, …).
+    let isLogarithmic: Bool
+    /// True for integer settings (`Iterations`, `Bounces`, `Fold passes`, `Gradient colors`).
+    let isWholeNumber: Bool
+    /// True for `-180°…180°` wrapping angles (`Yaw`, `Sun azimuth`, etc.) so consecutive samples
+    /// unroll smoothly across the `±180°` seam instead of jumping vertically.
+    let wrapsAngle: Bool
+    /// Full model clamping range for vertical dragging.
+    let valueRange: ClosedRange<Double>
+    /// Friendly vertical span shown when the parameter is flat or has no keys yet.
+    let defaultDisplayRange: ClosedRange<Double>
+    let get: @Sendable (SceneModel) -> Double
+    let set: @Sendable (inout SceneModel, Double) -> Void
+
+    static func == (lhs: CurveParameter, rhs: CurveParameter) -> Bool { lhs.id == rhs.id }
+
+    /// Formats a value in the parameter's on-screen units (for Y-axis ticks and drag readouts).
+    func format(_ value: Double, locale: Locale = .autoupdatingCurrent) -> String {
+        let shown = isPercent ? value * 100 : value
+        if isWholeNumber {
+            return "\(Int(shown.rounded()))\(unit)"
+        }
+        let style: FloatingPointFormatStyle<Double> = isLogarithmic
+            ? .number.precision(.significantDigits(1...4))
+            : .number.precision(.fractionLength(0...(unit == "°" ? 1 : 3)))
+        return shown.formatted(style.locale(locale)) + unit
+    }
+
+    /// Maps `value` into the curve editor's linear plotting space (log space for logarithmic settings).
+    func toPlotSpace(_ value: Double) -> Double {
+        isLogarithmic ? log(max(value, max(valueRange.lowerBound, 1e-9))) : value
+    }
+
+    /// Maps a plotting-space coordinate back to a model value (wrapping angles stay unrolled until `set`).
+    func fromPlotSpace(_ plotValue: Double) -> Double {
+        let raw = isLogarithmic ? exp(plotValue) : plotValue
+        guard raw.isFinite else { return valueRange.lowerBound }
+        if wrapsAngle { return raw }
+        let clamped = raw.clamped(to: valueRange)
+        return isWholeNumber ? clamped.rounded().clamped(to: valueRange) : clamped
+    }
+
+    // MARK: Catalog & Discovery
+
+    /// Every non-indexed numeric parameter in inspector order.
+    static let standard: [CurveParameter] =
+        camera + placement + fractal + material + lights + sky + lens + post
+
+    private static let standardByID: [String: CurveParameter] =
+        Dictionary(uniqueKeysWithValues: standard.map { ($0.id, $0) })
+
+    /// Looks up a parameter by `id`, including dynamic indexed parameters (fold plane offsets,
+    /// extra light settings, per-color finishes and emissions).
+    static func parameter(id: String) -> CurveParameter? {
+        if let found = standardByID[id] { return found }
+        return indexedParameter(for: id)
+    }
+
+    /// Every numeric parameter that changes somewhere in `timeline` (including full turns on
+    /// Camera `Yaw` and Placement `Turn about y`), in inspector order.
+    static func animated(in timeline: Timeline) -> [CurveParameter] {
+        var changedPaths = Set<String>()
+        for track in timeline.tracks where track.keys.count >= 2 {
+            for k in 1..<track.keys.count {
+                if track.keys[k].scene != track.keys[k - 1].scene {
+                    changedPaths.formUnion(track.name.changedPaths(from: track.keys[k - 1].scene, to: track.keys[k].scene))
+                }
+                if track.keys[k - 1].turns != 0 {
+                    switch track.name {
+                    case .camera:
+                        changedPaths.insert("camera.yaw")
+                    case .placement:
+                        changedPaths.insert("placement.rotation[1]")
+                    default:
+                        break
+                    }
+                }
+            }
+        }
+        guard !changedPaths.isEmpty else { return [] }
+        var result: [CurveParameter] = []
+        var seen = Set<String>()
+        for param in standard where changedPaths.contains(param.id) {
+            result.append(param)
+            seen.insert(param.id)
+        }
+        let extraIDs = changedPaths.filter { !seen.contains($0) }.sorted()
+        for id in extraIDs {
+            if let param = indexedParameter(for: id) {
+                result.append(param)
+                seen.insert(id)
+            }
+        }
+        return result
+    }
+
+    /// All parameters available for selection in the Curve Editor given `timeline` and `live`:
+    /// every standard parameter plus active fold plane offsets and extra lights present in the scene/timeline.
+    static func available(in timeline: Timeline, live: SceneModel) -> [CurveParameter] {
+        var result = standard
+        let planeCount = max(
+            live.fractal.planes.count,
+            timeline.track(.shape).keys.map(\.scene.fractal.planes.count).max() ?? 0
+        )
+        for index in 0..<planeCount {
+            if let p = planeOffsetParameter(index: index) { result.append(p) }
+        }
+        let lightCount = max(
+            live.lighting.lights.count,
+            timeline.track(.lights).keys.map(\.scene.lighting.lights.count).max() ?? 0
+        )
+        for index in 0..<lightCount {
+            result += extraLightParameters(index: index)
+        }
+        return result
+    }
+
+    // MARK: Builders
+
+    private static func scalar(
+        _ id: String,
+        _ track: Track.Name,
+        _ label: String,
+        unit: String = "",
+        isPercent: Bool = false,
+        isLogarithmic: Bool = false,
+        wrapsAngle: Bool = false,
+        range: ClosedRange<Double>,
+        display: ClosedRange<Double>? = nil,
+        _ path: WritableKeyPath<SceneModel, Double> & Sendable
+    ) -> CurveParameter {
+        CurveParameter(
+            id: id,
+            track: track,
+            label: label,
+            unit: unit,
+            isPercent: isPercent,
+            isLogarithmic: isLogarithmic,
+            isWholeNumber: false,
+            wrapsAngle: wrapsAngle,
+            valueRange: range,
+            defaultDisplayRange: display ?? range,
+            get: { $0[keyPath: path] },
+            set: { scene, value in
+                let v = wrapsAngle ? remainder(value, 360) : value.clamped(to: range)
+                scene[keyPath: path] = v
+            }
+        )
+    }
+
+    private static func whole(
+        _ id: String,
+        _ track: Track.Name,
+        _ label: String,
+        range: ClosedRange<Int>,
+        _ path: WritableKeyPath<SceneModel, Int> & Sendable
+    ) -> CurveParameter {
+        let doubleRange = Double(range.lowerBound)...Double(range.upperBound)
+        return CurveParameter(
+            id: id,
+            track: track,
+            label: label,
+            unit: "",
+            isPercent: false,
+            isLogarithmic: false,
+            isWholeNumber: true,
+            wrapsAngle: false,
+            valueRange: doubleRange,
+            defaultDisplayRange: doubleRange,
+            get: { Double($0[keyPath: path]) },
+            set: { scene, value in
+                scene[keyPath: path] = Int(value.rounded()).clamped(to: range)
+            }
+        )
+    }
+
+    private static func xyz(
+        _ baseID: String,
+        _ track: Track.Name,
+        _ baseLabel: String,
+        unit: String = "",
+        wrapsAngle: Bool = false,
+        range: ClosedRange<Double>,
+        display: ClosedRange<Double>? = nil,
+        _ path: WritableKeyPath<SceneModel, SIMD3<Double>> & Sendable
+    ) -> [CurveParameter] {
+        let axes = ["x", "y", "z"]
+        return (0..<3).map { axis in
+            CurveParameter(
+                id: "\(baseID)[\(axis)]",
+                track: track,
+                label: "\(baseLabel) \(axes[axis])",
+                unit: unit,
+                isPercent: false,
+                isLogarithmic: false,
+                isWholeNumber: false,
+                wrapsAngle: wrapsAngle,
+                valueRange: range,
+                defaultDisplayRange: display ?? range,
+                get: { $0[keyPath: path][axis] },
+                set: { scene, value in
+                    let v = wrapsAngle ? remainder(value, 360) : value.clamped(to: range)
+                    scene[keyPath: path][axis] = v
+                }
+            )
+        }
+    }
+
+    // MARK: Track tables
+
+    private static let camera: [CurveParameter] =
+        xyz("camera.target", .camera, "Target", range: -1000...1000, display: -2...2, \.camera.target) + [
+            scalar("camera.distance", .camera, "Distance", isLogarithmic: true,
+                   range: OrbitCamera.distanceRange, display: 0.5...12, \.camera.distance),
+            scalar("camera.yaw", .camera, "Yaw", unit: "°", wrapsAngle: true,
+                   range: -180...180, display: -180...180, \.camera.yaw),
+            scalar("camera.pitch", .camera, "Pitch", unit: "°",
+                   range: OrbitCamera.pitchRange, display: -89...89, \.camera.pitch),
+            scalar("camera.fieldOfView", .camera, "Field of view", unit: "°",
+                   range: OrbitCamera.fieldOfViewRange, display: 15...90, \.camera.fieldOfView),
+        ]
+
+    private static let placement: [CurveParameter] =
+        xyz("placement.position", .placement, "Position", range: Placement.positionRange, \.placement.position)
+        + xyz("placement.rotation", .placement, "Turn about", unit: "°", wrapsAngle: true,
+              range: Placement.rotationRange, \.placement.rotation)
+        + [
+            scalar("placement.size", .placement, "Size", isLogarithmic: true,
+                   range: Placement.sizeRange, \.placement.size),
+        ]
+
+    private static let fractal: [CurveParameter] = [
+        whole("fractal.iterations", .shape, "Iterations", range: Fractal.iterationRange, \.fractal.iterations),
+        scalar("fractal.scale", .shape, "Scale", range: Fractal.scaleRange, \.fractal.scale),
+    ] + xyz("fractal.centre", .shape, "Center", range: Fractal.centreRange, \.fractal.centre) + [
+        scalar("fractal.foldSmoothness", .shape, "Smoothness",
+               range: Fractal.foldSmoothnessRange, display: 0...0.6, \.fractal.foldSmoothness),
+        scalar("fractal.shape.size", .shape, "Base shape size", range: BaseShape.sizeRange, \.fractal.shape.size),
+        scalar("fractal.shape.thickness", .shape, "Thickness", range: BaseShape.thicknessRange, \.fractal.shape.thickness),
+        scalar("fractal.shape.rounding", .shape, "Rounding", range: BaseShape.roundingRange, \.fractal.shape.rounding),
+        scalar("fractal.shape.cutRadius", .shape, "Cut radius", range: BaseShape.cutRadiusRange, \.fractal.shape.cutRadius),
+        scalar("fractal.cutout.offset", .shape, "Cutout offset",
+               range: Cutout.offsetRange, display: -2...2, \.fractal.cutout.offset),
+        scalar("fractal.cutout.azimuth", .shape, "Cutout azimuth", unit: "°", wrapsAngle: true,
+               range: Cutout.azimuthRange, \.fractal.cutout.azimuth),
+        scalar("fractal.cutout.elevation", .shape, "Cutout elevation", unit: "°",
+               range: Cutout.elevationRange, \.fractal.cutout.elevation),
+        scalar("fractal.cutout.radius", .shape, "Cutout radius",
+               range: Cutout.radiusRange, display: 0...2.5, \.fractal.cutout.radius),
+    ] + xyz("fractal.cutout.center", .shape, "Cutout center",
+            range: Cutout.centerRange, display: -2...2, \.fractal.cutout.center) + [
+        scalar("fractal.slice4D.foldAngle", .shape, "4D unfold", unit: "°",
+               range: Slice4D.angleRange, display: 0...360, \.fractal.slice4D.foldAngle),
+        scalar("fractal.slice4D.sliceW", .shape, "Slice W",
+               range: Slice4D.sliceWRange, display: -1.5...1.5, \.fractal.slice4D.sliceW),
+        scalar("fractal.slice4D.centreW", .shape, "Center w",
+               range: Slice4D.centreWRange, \.fractal.slice4D.centreW),
+        scalar("fractal.slice4D.xw", .shape, "Slice XW", unit: "°",
+               range: Slice4D.angleRange, display: 0...360, \.fractal.slice4D.xw),
+        scalar("fractal.slice4D.yw", .shape, "Slice YW", unit: "°",
+               range: Slice4D.angleRange, display: 0...360, \.fractal.slice4D.yw),
+        scalar("fractal.slice4D.zw", .shape, "Slice ZW", unit: "°",
+               range: Slice4D.angleRange, display: 0...360, \.fractal.slice4D.zw),
+        whole("fractal.foldPasses", .shape, "Fold passes", range: Fractal.foldPassRange, \.fractal.foldPasses),
+    ] + xyz("fractal.shiftBetweenFolds", .shape, "Shift between",
+            range: FractalTransform.translationRange, \.fractal.shiftBetweenFolds) + [
+        scalar("fractal.boxFoldLimit", .shape, "Box fold limit",
+               range: Fractal.boxFoldLimitRange, display: 0.25...2, \.fractal.boxFoldLimit),
+        scalar("fractal.sphereInnerRadius", .shape, "Sphere inner radius",
+               range: Fractal.sphereRadiusRange, display: 0...1, \.fractal.sphereInnerRadius),
+        scalar("fractal.sphereOuterRadius", .shape, "Sphere outer radius",
+               range: Fractal.sphereRadiusRange, display: 0...2, \.fractal.sphereOuterRadius),
+    ] + xyz("fractal.preTransform.rotation", .shape, "Pre-transform rotation about", unit: "°", wrapsAngle: true,
+            range: FractalTransform.rotationRange, \.fractal.preTransform.rotation)
+      + xyz("fractal.preTransform.translation", .shape, "Pre-transform shift",
+            range: FractalTransform.translationRange, \.fractal.preTransform.translation)
+      + xyz("fractal.postTransform.rotation", .shape, "Post-transform rotation about", unit: "°", wrapsAngle: true,
+            range: FractalTransform.rotationRange, \.fractal.postTransform.rotation)
+      + xyz("fractal.postTransform.translation", .shape, "Post-transform shift",
+            range: FractalTransform.translationRange, \.fractal.postTransform.translation)
+      + xyz("fractal.rotationStep", .shape, "Rotation step", unit: "°",
+            range: Fractal.rotationStepRange, display: -45...45, \.fractal.rotationStep)
+
+    private static let material: [CurveParameter] = [
+        scalar("material.foldAmount", .surface, "Fold color", range: Material.amountRange, \.material.foldAmount),
+        scalar("material.foldDetail", .surface, "Fold detail", range: Material.amountRange, \.material.foldDetail),
+        scalar("material.foldBlend", .surface, "Plane blend", range: Material.amountRange, \.material.foldBlend),
+        whole("material.gradientCount", .surface, "Gradient colors",
+              range: Material.gradientCountRange, \.material.gradientCount),
+        scalar("material.gradientRepeat", .surface, "Gradient repeat", isLogarithmic: true,
+               range: Material.gradientRepeatRange, \.material.gradientRepeat),
+        scalar("material.gradientOffset", .surface, "Gradient offset",
+               range: Material.gradientOffsetRange, \.material.gradientOffset),
+        scalar("material.slopeAmount", .surface, "Slope amount", range: Material.amountRange, \.material.slopeAmount),
+        scalar("material.slopeAngle", .surface, "Slope angle", unit: "°",
+               range: Material.slopeAngleRange, \.material.slopeAngle),
+        scalar("material.roughness", .surface, "Roughness", range: Material.amountRange, \.material.roughness),
+        scalar("material.metal", .surface, "Metal", range: Material.amountRange, \.material.metal),
+        scalar("material.topFinish.roughness", .surface, "Top roughness",
+               range: Material.amountRange, \.material.topFinish.roughness),
+        scalar("material.topFinish.metal", .surface, "Top metal",
+               range: Material.amountRange, \.material.topFinish.metal),
+        scalar("material.glitterSmoothing", .surface, "Glitter smoothing",
+               range: Material.amountRange, \.material.glitterSmoothing),
+        scalar("material.coat", .surface, "Coat", range: Material.amountRange, \.material.coat),
+        scalar("material.coatRoughness", .surface, "Coat roughness",
+               range: Material.amountRange, \.material.coatRoughness),
+    ]
+
+    private static let lights: [CurveParameter] = [
+        scalar("sunAzimuth", .lights, "Sun azimuth", unit: "°", wrapsAngle: true,
+               range: -180...180, \.lighting.sunAzimuth),
+        scalar("sunElevation", .lights, "Sun elevation", unit: "°",
+               range: Lighting.sunElevationRange, \.lighting.sunElevation),
+        scalar("sunSize", .lights, "Sun size", unit: "°",
+               range: Lighting.sunSizeRange, display: 0...15, \.lighting.sunSize),
+        scalar("sunBrightness", .lights, "Sun brightness",
+               range: Lighting.sunBrightnessRange, display: 0...8, \.lighting.sunBrightness),
+    ]
+
+    private static let sky: [CurveParameter] = [
+        scalar("skyBrightness", .sky, "Sky brightness",
+               range: Lighting.skyBrightnessRange, display: 0...2, \.lighting.skyBrightness),
+        scalar("haloStrength", .sky, "Halo",
+               range: Lighting.haloStrengthRange, display: 0...5, \.lighting.haloStrength),
+        scalar("haloSize", .sky, "Halo size", unit: "°",
+               range: Lighting.haloSizeRange, display: 2...45, \.lighting.haloSize),
+        whole("bounces", .sky, "Bounces", range: Lighting.bounceRange, \.lighting.bounces),
+        scalar("fog.distance", .sky, "Fog distance", isLogarithmic: true,
+               range: Fog.distanceRange, display: 1...1000, \.lighting.fog.distance),
+        scalar("fog.hug", .sky, "Fog hug ground",
+               range: Fog.hugRange, display: 0...4, \.lighting.fog.hug),
+        scalar("ground.height", .sky, "Ground height",
+               range: Ground.heightRange, display: -5...5, \.ground.height),
+        scalar("ground.roughness", .sky, "Ground roughness", range: Ground.shineRange, \.ground.roughness),
+        scalar("ground.metal", .sky, "Ground metal", range: Ground.shineRange, \.ground.metal),
+        scalar("ground.ripples", .sky, "Ripples",
+               range: Ground.ripplesRange, display: 0...0.3, \.ground.ripples),
+        scalar("ground.rippleSize", .sky, "Ripple size", isLogarithmic: true,
+               range: Ground.rippleSizeRange, display: 0.02...5, \.ground.rippleSize),
+        scalar("ground.radius", .sky, "Ground radius", isLogarithmic: true,
+               range: Ground.radiusRange, display: 0.5...50, \.ground.radius),
+    ]
+
+    private static let lens: [CurveParameter] = [
+        scalar("lens.aperture", .lens, "Aperture", unit: "%", isPercent: true,
+               range: Lens.apertureRange, display: 0...0.05, \.lens.aperture),
+        scalar("lens.focus", .lens, "Focus", unit: "×", isLogarithmic: true,
+               range: Lens.focusRange, display: 0.1...5, \.lens.focus),
+    ]
+
+    private static let post: [CurveParameter] = [
+        scalar("post.exposure", .post, "Exposure", unit: " EV",
+               range: Post.exposureRange, display: -4...4, \.post.exposure),
+        scalar("post.vignette", .post, "Vignette",
+               range: Post.vignetteRange, display: 0...2, \.post.vignette),
+        scalar("post.grain", .post, "Grain", unit: "%", isPercent: true,
+               range: Post.grainRange, display: 0...0.05, \.post.grain),
+        scalar("post.chromaticAberration", .post, "Chromatic aberration", unit: "%", isPercent: true,
+               range: Post.chromaticAberrationRange, display: 0...0.005, \.post.chromaticAberration),
+    ] + gradeParameters("all", "", \.post.grade.all.lift, \.post.grade.all.gamma, \.post.grade.all.gain)
+      + gradeParameters("red", " red", \.post.grade.red.lift, \.post.grade.red.gamma, \.post.grade.red.gain)
+      + gradeParameters("green", " green", \.post.grade.green.lift, \.post.grade.green.gamma, \.post.grade.green.gain)
+      + gradeParameters("blue", " blue", \.post.grade.blue.lift, \.post.grade.blue.gamma, \.post.grade.blue.gain)
+      + [
+        scalar("post.glow.strength", .post, "Glow strength",
+               range: Glow.strengthRange, display: 0...1, \.post.glow.strength),
+        scalar("post.glow.size", .post, "Glow size", unit: "%", isPercent: true, isLogarithmic: true,
+               range: Glow.sizeRange, \.post.glow.size),
+    ]
+
+    private static func gradeParameters(
+        _ name: String,
+        _ suffix: String,
+        _ lift: WritableKeyPath<SceneModel, Double> & Sendable,
+        _ gamma: WritableKeyPath<SceneModel, Double> & Sendable,
+        _ gain: WritableKeyPath<SceneModel, Double> & Sendable
+    ) -> [CurveParameter] {
+        [
+            scalar("post.grade.\(name).lift", .post, "Lift\(suffix)",
+                   range: Grade.Channel.liftRange, display: -0.2...0.2, lift),
+            scalar("post.grade.\(name).gamma", .post, "Gamma\(suffix)", isLogarithmic: true,
+                   range: Grade.Channel.gammaRange, display: 0.5...2, gamma),
+            scalar("post.grade.\(name).gain", .post, "Gain\(suffix)",
+                   range: Grade.Channel.gainRange, display: 0.5...1.5, gain),
+        ]
+    }
+
+    // MARK: Dynamic indexed parameters (planes, extra lights, per-color finishes/emissions)
+
+    private static func planeOffsetParameter(index: Int) -> CurveParameter? {
+        guard (0..<Fractal.planeCountRange.upperBound).contains(index) else { return nil }
+        return CurveParameter(
+            id: "fractal.planes[\(index)].offset",
+            track: .shape,
+            label: "Fold plane \(index + 1) offset",
+            unit: "",
+            isPercent: false,
+            isLogarithmic: false,
+            isWholeNumber: false,
+            wrapsAngle: false,
+            valueRange: FoldPlane.offsetRange,
+            defaultDisplayRange: -0.6...0.6,
+            get: { $0.fractal.planes.indices.contains(index) ? $0.fractal.planes[index].offset : 0 },
+            set: { scene, value in
+                guard scene.fractal.planes.indices.contains(index) else { return }
+                scene.fractal.planes[index].offset = value.clamped(to: FoldPlane.offsetRange)
+            }
+        )
+    }
+
+    private static func extraLightParameters(index: Int) -> [CurveParameter] {
+        guard (0..<Lighting.maxExtraLights).contains(index) else { return [] }
+        let n = index + 1
+        func make(
+            _ field: String,
+            _ label: String,
+            unit: String = "",
+            wrapsAngle: Bool = false,
+            range: ClosedRange<Double>,
+            display: ClosedRange<Double>? = nil,
+            _ path: WritableKeyPath<Light, Double> & Sendable
+        ) -> CurveParameter {
+            CurveParameter(
+                id: "lights[\(index)].\(field)",
+                track: .lights,
+                label: "Light \(n) \(label)",
+                unit: unit,
+                isPercent: false,
+                isLogarithmic: false,
+                isWholeNumber: false,
+                wrapsAngle: wrapsAngle,
+                valueRange: range,
+                defaultDisplayRange: display ?? range,
+                get: { $0.lighting.lights.indices.contains(index) ? $0.lighting.lights[index][keyPath: path] : Light()[keyPath: path] },
+                set: { scene, value in
+                    guard scene.lighting.lights.indices.contains(index) else { return }
+                    scene.lighting.lights[index][keyPath: path] = wrapsAngle ? remainder(value, 360) : value.clamped(to: range)
+                }
+            )
+        }
+        return [
+            make("azimuth", "azimuth", unit: "°", wrapsAngle: true, range: -180...180, \.azimuth),
+            make("elevation", "elevation", unit: "°", range: Lighting.sunElevationRange, \.elevation),
+            make("distanceAhead", "distance", range: Light.distanceAheadRange, display: 0...1, \.distanceAhead),
+            make("size", "size", unit: "°", range: Lighting.sunSizeRange, display: 0...15, \.size),
+            make("beamWidth", "beam width", unit: "°", range: Light.beamWidthRange, \.beamWidth),
+            make("beamEdge", "soft edge", range: Light.beamEdgeRange, \.beamEdge),
+            make("falloff", "fall-off", range: Light.falloffRange, \.falloff),
+            make("brightness", "brightness", range: Light.brightnessRange, display: 0...8, \.brightness),
+        ]
+    }
+
+    private static func indexedParameter(for id: String) -> CurveParameter? {
+        guard let open = id.firstIndex(of: "["),
+              let close = id[open...].firstIndex(of: "]"),
+              let index = Int(id[id.index(after: open)..<close]) else { return nil }
+        let prefix = String(id[..<open])
+        let suffix = String(id[id.index(after: close)...])
+        switch (prefix, suffix) {
+        case ("fractal.planes", ".offset"):
+            return planeOffsetParameter(index: index)
+        case ("lights", _):
+            return extraLightParameters(index: index).first { $0.id == id }
+        case ("material.planeFinishes", ".roughness") where (0..<Material.planeColourCount).contains(index):
+            return CurveParameter(
+                id: id, track: .surface, label: "Plane \(index + 1) roughness", unit: "",
+                isPercent: false, isLogarithmic: false, isWholeNumber: false, wrapsAngle: false,
+                valueRange: Material.amountRange, defaultDisplayRange: Material.amountRange,
+                get: { $0.material.planeFinishes[index].roughness },
+                set: { $0.material.planeFinishes[index].roughness = $1.clamped(to: Material.amountRange) }
+            )
+        case ("material.planeFinishes", ".metal") where (0..<Material.planeColourCount).contains(index):
+            return CurveParameter(
+                id: id, track: .surface, label: "Plane \(index + 1) metal", unit: "",
+                isPercent: false, isLogarithmic: false, isWholeNumber: false, wrapsAngle: false,
+                valueRange: Material.amountRange, defaultDisplayRange: Material.amountRange,
+                get: { $0.material.planeFinishes[index].metal },
+                set: { $0.material.planeFinishes[index].metal = $1.clamped(to: Material.amountRange) }
+            )
+        case ("material.gradientFinishes", ".roughness") where (0..<Material.gradientColourCount).contains(index):
+            return CurveParameter(
+                id: id, track: .surface, label: "Gradient color \(index + 1) roughness", unit: "",
+                isPercent: false, isLogarithmic: false, isWholeNumber: false, wrapsAngle: false,
+                valueRange: Material.amountRange, defaultDisplayRange: Material.amountRange,
+                get: { $0.material.gradientFinishes[index].roughness },
+                set: { $0.material.gradientFinishes[index].roughness = $1.clamped(to: Material.amountRange) }
+            )
+        case ("material.gradientFinishes", ".metal") where (0..<Material.gradientColourCount).contains(index):
+            return CurveParameter(
+                id: id, track: .surface, label: "Gradient color \(index + 1) metal", unit: "",
+                isPercent: false, isLogarithmic: false, isWholeNumber: false, wrapsAngle: false,
+                valueRange: Material.amountRange, defaultDisplayRange: Material.amountRange,
+                get: { $0.material.gradientFinishes[index].metal },
+                set: { $0.material.gradientFinishes[index].metal = $1.clamped(to: Material.amountRange) }
+            )
+        case ("material.planeEmissions", "") where (0..<Material.planeColourCount).contains(index):
+            return CurveParameter(
+                id: id, track: .surface, label: "Plane \(index + 1) emission", unit: "",
+                isPercent: false, isLogarithmic: false, isWholeNumber: false, wrapsAngle: false,
+                valueRange: Material.emissionRange, defaultDisplayRange: 0...12,
+                get: { $0.material.planeEmissions[index] },
+                set: { $0.material.planeEmissions[index] = $1.clamped(to: Material.emissionRange) }
+            )
+        case ("material.gradientEmissions", "") where (0..<Material.gradientColourCount).contains(index):
+            return CurveParameter(
+                id: id, track: .surface, label: "Gradient color \(index + 1) emission", unit: "",
+                isPercent: false, isLogarithmic: false, isWholeNumber: false, wrapsAngle: false,
+                valueRange: Material.emissionRange, defaultDisplayRange: 0...12,
+                get: { $0.material.gradientEmissions[index] },
+                set: { $0.material.gradientEmissions[index] = $1.clamped(to: Material.emissionRange) }
+            )
+        default:
+            return nil
+        }
+    }
+}

@@ -78,6 +78,9 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case customCamera(Bool)
     case emptyLanes(Bool)
     case lanes(Bool)
+    case curves(Bool, parameterID: String?)
+    case smoothTangents
+    case initKeys
     case move(MoveMode)
     case quality(Bool)
     case shortcuts(Bool)
@@ -135,6 +138,9 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       custom-camera on|off
       empty-lanes on|off
       lanes on|off
+      curves on|off [<parameter-id>]
+      smooth-tangents
+      init-keys
       move camera|light|fractal
       quality on|off
       shortcuts on|off
@@ -440,6 +446,21 @@ nonisolated enum ControlCommand: Equatable, Sendable {
                 return .failure(ControlError("usage: lanes on|off"))
             }
             return .success(.lanes(on))
+
+        case "curves":
+            guard (1...2).contains(words.count), let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: curves on|off [<parameter-id>]"))
+            }
+            let parameterID = words.count == 2 ? words[1] : nil
+            return .success(.curves(on, parameterID: parameterID))
+
+        case "smooth-tangents":
+            guard words.isEmpty else { return .failure(ControlError("usage: smooth-tangents")) }
+            return .success(.smoothTangents)
+
+        case "init-keys":
+            guard words.isEmpty else { return .failure(ControlError("usage: init-keys")) }
+            return .success(.initKeys)
 
         case "move":
             guard words.count == 1, let mode = MoveMode(rawValue: words[0]) else {

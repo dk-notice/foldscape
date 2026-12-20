@@ -69,6 +69,7 @@ nonisolated extension Timeline {
                         track.keys[idx].scene = first.scene
                         track.keys[idx].time = end
                         track.keys[idx].turns = 0
+                        track.keys[idx].outHandle = nil
                     }
                     changed = true
                 }

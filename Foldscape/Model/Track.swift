@@ -75,6 +75,12 @@ nonisolated struct Track: Equatable {
         /// going up); negative the other way. Only those two tracks use it, and a track's last
         /// key, with nothing after it, keeps 0.
         var turns = 0
+        /// Optional incoming cubic Bézier timing handle arriving from the previous key. Nil uses
+        /// `easing` directly (and is omitted from saved files). A track's first key keeps nil.
+        var inHandle: CurveHandle? = nil
+        /// Optional outgoing cubic Bézier timing handle leaving toward the next key. Nil uses
+        /// `easing` directly (and is omitted from saved files). A track's last key or Hold key keeps nil.
+        var outHandle: CurveHandle? = nil
 
         static let turnsRange: ClosedRange<Int> = -20...20
     }
@@ -91,7 +97,8 @@ nonisolated struct Track: Equatable {
         let i = keys.lastIndex { $0.time <= time }!
         let from = keys[i], to = keys[i + 1]
         let u = (time - from.time) / (to.time - from.time)
-        return (i, Timeline.shaped(u, leaving: from.easing, arriving: to.easing))
+        return (i, Timeline.shaped(u, leaving: from.easing, arriving: to.easing,
+                                   outHandle: from.outHandle, inHandle: to.inHandle))
     }
 
     /// The track's settings at `time` (in a scene whose other settings mean nothing): the end
@@ -145,7 +152,11 @@ nonisolated struct Track: Equatable {
             keys[k - 1].turns = (keys[k - 1].turns + keys[k].turns).clamped(to: Key.turnsRange)
         }
         keys.remove(at: k)
-        if !keys.isEmpty { keys[keys.count - 1].turns = 0 }
+        if !keys.isEmpty {
+            keys[0].inHandle = nil
+            keys[keys.count - 1].turns = 0
+            keys[keys.count - 1].outHandle = nil
+        }
     }
 
     /// The turns of key `i` and of a new key `middle` put `t` of the way (after easing) to the

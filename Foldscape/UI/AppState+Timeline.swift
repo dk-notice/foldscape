@@ -123,12 +123,142 @@ extension AppState {
         timeline.moment(at: currentTime, in: selectedKeyRow.tracks)
     }
 
-    /// `selectedRow` while it is shown and has a key at the cursor; All keys otherwise, so
-    /// folding the lanes away or closing a lane never leaves a hidden row's key selected.
+    /// `selectedRow` while it is shown (or while the Curve Editor is open) and has a key at the
+    /// cursor; All keys otherwise, so folding the lanes away or closing a lane never leaves a
+    /// hidden row's key selected.
     var selectedKeyRow: KeyRow {
-        guard selectedRow != .allKeys, keyRows.contains(selectedRow),
-              timeline.momentIndex(at: currentTime, in: selectedRow.tracks) != nil else { return .allKeys }
+        guard selectedRow != .allKeys else { return .allKeys }
+        let rowVisible = showsCurveEditor || keyRows.contains(selectedRow)
+        guard rowVisible, timeline.momentIndex(at: currentTime, in: selectedRow.tracks) != nil else { return .allKeys }
         return selectedRow
+    }
+
+    // MARK: Spline Curve Editor (step 57b)
+
+    /// Currently plotted parameter in the Spline Curve Editor: the user's explicit selection if
+    /// still valid, else the first animated numeric parameter, else `Scale`.
+    var activeCurveParameter: CurveParameter {
+        if let id = selectedCurveParameterID, let picked = CurveParameter.parameter(id: id) {
+            return picked
+        }
+        if let firstAnimated = CurveParameter.animated(in: timeline).first {
+            return firstAnimated
+        }
+        return CurveParameter.parameter(id: "fractal.scale") ?? CurveParameter.standard[0]
+    }
+
+    var canSmoothTangents: Bool {
+        !isPlaying && timeline.canSmoothTangents(for: activeCurveParameter)
+    }
+
+    var canInitCurveKeys: Bool {
+        !isPlaying && timeline.canInitKeys(for: activeCurveParameter.track)
+    }
+
+    /// Smooths cubic Bézier handles along `parameter`'s track using Fritsch–Butland monotone slopes
+    /// as one undo step.
+    func smoothTangents(for parameter: CurveParameter? = nil) {
+        let param = parameter ?? activeCurveParameter
+        pause()
+        var next = document
+        guard next.timeline.smoothTangents(for: param) else { return }
+        clearUnkeyedPreview()
+        applyDocument(next, actionName: "Smooth Tangents")
+    }
+
+    /// Ensures `parameter`'s track has keys at `0 s` and `length` using current values at each end
+    /// (preserving middle keys), as one undo step.
+    func initCurveKeys(for parameter: CurveParameter? = nil) {
+        let param = parameter ?? activeCurveParameter
+        pause()
+        var next = document
+        guard next.timeline.initKeys(for: param.track, over: liveScene) else { return }
+        clearUnkeyedPreview()
+        applyDocument(next, actionName: "Init Keys [0,1]")
+    }
+
+    /// Moves a key horizontally (time) and/or vertically (`parameter` value) in the Curve Editor.
+    /// Intended for use inside `beginEditDrag()` / `endEditDrag(actionName:)` so a full drag is
+    /// one undo step. Camera value changes update the Camera key directly without touching undo
+    /// (matching Foldscape's camera-undo rule), while retiming and all other tracks stay undoable.
+    func editCurveKey(
+        id: UUID,
+        parameter: CurveParameter,
+        toTime targetTime: Double?,
+        value targetValue: Double?,
+        cursorFollows: Bool
+    ) {
+        pause()
+        clearUnkeyedPreview()
+        let trackName = parameter.track
+        var next = document
+        var finalTime: Double?
+
+        if let targetTime, let momentIndex = next.timeline.index(of: id, in: [trackName]) {
+            finalTime = next.timeline.retimeMoment(at: momentIndex, in: [trackName], to: targetTime)
+        }
+        if let targetValue {
+            next.timeline.setKeyValue(targetValue, of: parameter, keyID: id)
+        }
+
+        if trackName == .camera {
+            // Apply any time change through undo, then write the camera value directly so
+            // `keepingCameras(of:)` preserves the vertically dragged camera parameter.
+            if targetTime != nil {
+                applyDocument(next, actionName: "Edit Curve Key")
+            }
+            if let key = next.timeline.track(.camera).keys.first(where: { $0.id == id }) {
+                var updated = document
+                _ = updated.timeline.setCamera(key.scene.camera, ofKeyID: id)
+                document = updated
+            }
+        } else {
+            applyDocument(next, actionName: "Edit Curve Key")
+        }
+
+        if cursorFollows, let finalTime {
+            currentTime = finalTime
+            selectedRow = .track(trackName)
+        } else if cursorFollows {
+            selectedRow = .track(trackName)
+        }
+    }
+
+    /// Updates one cubic Bézier timing handle on key `id` of `trackName` (grouped into one undo
+    /// step during a handle drag via `beginEditDrag` / `endEditDrag`).
+    func setCurveHandle(
+        ofKeyID id: UUID,
+        in trackName: Track.Name,
+        inHandle: CurveHandle?? = nil,
+        outHandle: CurveHandle?? = nil
+    ) {
+        pause()
+        clearUnkeyedPreview()
+        var next = document
+        guard next.timeline.setHandles(ofKeyID: id, in: trackName, inHandle: inHandle, outHandle: outHandle) else { return }
+        applyDocument(next, actionName: "Edit Curve Handle")
+    }
+
+    /// Inserts a key on `parameter.track` at `time` (double-click on the curve canvas), sets
+    /// `parameter` to `value`, and selects the new key as one undo step.
+    func addCurveKey(at time: Double, value: Double, parameter: CurveParameter) {
+        pause()
+        clearUnkeyedPreview()
+        let trackName = parameter.track
+        var next = document
+        var keyScene = next.scene(at: time)
+        parameter.set(&keyScene, value)
+        keyScene = keyScene.clamped()
+        let placedTime = next.addKey(keyScene, at: time, in: [trackName])
+        applyDocument(next, actionName: KeyRow.track(trackName).addKeyName)
+        if trackName == .camera, let k = next.timeline.track(.camera).keyIndex(at: placedTime) {
+            let keyID = next.timeline.track(.camera).keys[k].id
+            var updated = document
+            _ = updated.timeline.setCamera(keyScene.camera, ofKeyID: keyID)
+            document = updated
+        }
+        currentTime = placedTime
+        selectedRow = .track(trackName)
     }
 }
 

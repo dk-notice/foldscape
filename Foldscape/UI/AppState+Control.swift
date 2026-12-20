@@ -305,6 +305,30 @@ extension AppState {
             showsLanes = on
             return "ok lanes \(on ? "on" : "off")"
 
+        case .curves(let on, let parameterID):
+            if let parameterID {
+                guard CurveParameter.parameter(id: parameterID) != nil else {
+                    throw ControlError("unknown curve parameter '\(parameterID)'")
+                }
+                selectedCurveParameterID = parameterID
+            }
+            showsCurveEditor = on
+            return "ok curves \(on ? "on" : "off") param=\(activeCurveParameter.id)"
+
+        case .smoothTangents:
+            guard canSmoothTangents else {
+                throw ControlError("cannot smooth tangents for '\(activeCurveParameter.id)' right now")
+            }
+            smoothTangents()
+            return "ok smooth-tangents \(activeCurveParameter.id)"
+
+        case .initKeys:
+            guard canInitCurveKeys else {
+                throw ControlError("cannot init keys for '\(activeCurveParameter.track.rawValue)' right now")
+            }
+            initCurveKeys()
+            return "ok init-keys \(activeCurveParameter.track.rawValue) (keys=\(timeline.track(activeCurveParameter.track).keys.count))"
+
         case .move(let mode):
             moveTarget = mode.moveTarget
             return "ok move \(mode.rawValue)"
@@ -373,6 +397,8 @@ extension AppState {
             "timeline=\(showsTimeline ? "on" : "off")",
             "lanes=\(showsLanes ? "on" : "off")",
             "empty-lanes=\(showsEmptyLanes ? "on" : "off")",
+            "curves=\(showsCurveEditor ? "on" : "off")",
+            "curve-param=\(activeCurveParameter.id)",
             "auto-key=\(autoKey ? "on" : "off")",
             "custom-camera=\(usesCustomCamera ? "on" : "off")",
             "time=\(format(currentTime, digits: 2))",

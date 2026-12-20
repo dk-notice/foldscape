@@ -17,7 +17,7 @@ struct TimelineRuler: View {
     let rows: [KeyRow]
 
     /// Room at each end, so a key at 0 or at the end isn't cut in half.
-    private static let inset: CGFloat = 8
+    static let inset: CGFloat = 8
     /// The band of seconds and ticks above the rows.
     static let rulerHeight: CGFloat = 20
     static let rowHeight: CGFloat = 24
@@ -473,7 +473,7 @@ struct TimelineRuler: View {
 }
 
 /// The ruler's cursor: a line with a small triangle on top, in the accent color.
-private struct PlaybackCursor: NSViewRepresentable {
+struct PlaybackCursor: NSViewRepresentable {
     /// Seconds → points across the ruler.
     let x: (Double) -> CGFloat
     /// The cursor's time while paused.

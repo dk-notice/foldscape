@@ -116,6 +116,10 @@ controls in tactile instruments last.
   - Add **Reverse**, palette-wide Hue/Saturation/Lightness nudge, and **Photo Palette Drop**
     (extract an Oklab-balanced 3D palette from a dropped image via Apple's ImageIO; confirm Exposure
     note in `CLAUDE.md` before building).
+  - **Delete & reorder individual gradient stops** *(owner, 2026-12-19)*: remove a specific color
+    stop (down to the 2-color minimum) and reorder stops while moving each stop's paired per-color
+    `Finish` and `Emission` together as one undo step (still to settle in Step 61's proposal:
+    drag-to-reorder vs. move buttons, and Remove in the swatch popover vs. context menu).
 - **Step 62: Expanded 3D coloring drivers, clamped range, decoupled finish masks & true Geode Cutout** *(owner, 2026-12-19)*
   - **Cutout Interior / Cut Face** color, finish, and emission override whenever the ray hits the
     cutout surface (`dCutout > dFractal` in `DistanceEstimate.h`), turning Step 54's Cutout into

@@ -53,6 +53,7 @@ extension Renderer {
     /// is inside it; then one sharper picture from the camera that fits those points, which
     /// adds the detail the coarse one missed. Both pictures' points are fitted together.
     func frameShape(scene: SceneModel, aspect: Double) async -> OrbitCamera? {
+        let aspect = Self.safeAspect(aspect)
         let middle = scene.placement.position
         var wide = scene.camera
         wide.target = middle
@@ -184,13 +185,30 @@ extension Renderer {
         return false
     }
 
-    /// Coarse shaded-frame brightness measured on a presented 16 × 12, 4-sample render at Retina
-    /// detail (`ThumbnailRenderer.detailHeight`), matching the actual sRGB pixels shown on screen.
+    /// Coarse shaded-frame brightness measured on an aspect-matched (~192-pixel, exact `16 × 12` at
+    /// `4:3`), 4-sample presented render at Retina detail (`ThumbnailRenderer.detailHeight`), matching
+    /// the actual sRGB pixels shown on screen.
     struct ShadedBrightness {
         /// Pixels with `max(r, g, b) >= 20` on the 0–255 sRGB scale (clearly visible above black).
         var litPixels: Int
         /// Mean Rec. 709 luma (`Y'`) computed over the encoded sRGB bytes, in 0...1.
         var meanLuma: Double
+    }
+
+    /// Sanitizes an arbitrary viewport aspect ratio into a safe finite range (`0.25...4.0`),
+    /// defaulting to `4:3` for non-positive or non-finite values.
+    private static func safeAspect(_ aspect: Double) -> Double {
+        aspect.isFinite && aspect > 0 ? aspect.clamped(to: 0.25...4.0) : (4.0 / 3.0)
+    }
+
+    /// Probe grid dimensions (~192 pixels total, exact `16 × 12` at `4:3`) matched to `aspect` so
+    /// visibility and brightness thresholds stay calibrated across wide and narrow viewports.
+    static func probeGridSize(for aspect: Double) -> SIMD2<Int> {
+        let safeAspect = Self.safeAspect(aspect)
+        let targetArea = 192.0
+        let height = max(6, Int((targetArea / safeAspect).squareRoot().rounded()))
+        let width = max(6, Int((Double(height) * safeAspect).rounded()))
+        return SIMD2(width, height)
     }
 
     /// Minimum shaded brightness required so a mutation neither extinguishes the scene to pitch
@@ -216,16 +234,19 @@ extension Renderer {
         case notVisible    // fractal vanished, shifted out of frame, or rendered pitch black
     }
 
-    /// Probes a 16 × 12 `.focusProbe` grid at Retina surface tolerance (`ThumbnailRenderer.detailHeight`),
-    /// checks the thin-lens disc when depth of field is on, and checks a fast 16 × 12 4-sample shaded
-    /// render so shape mutations are rejected when they engulf the camera (red), thin out into nothing
-    /// at Retina detail, or drop an unlit wall right in front of the lens (black).
+    /// Probes an aspect-matched `.focusProbe` grid (~192 pixels, `16 × 12` at `4:3`) at Retina
+    /// surface tolerance (`ThumbnailRenderer.detailHeight`), checks the thin-lens disc when depth of
+    /// field is on, and checks a fast 4-sample shaded render so shape mutations are rejected when
+    /// they engulf the camera (red), thin out into nothing at Retina detail, or drop an unlit wall
+    /// right in front of the lens (black).
     func probeShapeCandidate(scene: SceneModel, minHits: Int,
                              brightnessFloor: BrightnessFloor,
+                             aspect: Double = 4.0 / 3.0,
                              brightnessProbe: ((SceneModel) async -> ShadedBrightness?)? = nil,
                              distanceProbe: ((SceneModel, CameraUniforms) async -> [Float]?)? = nil) async -> ShapeCandidateState {
         await ensurePipeline(for: scene.fractal)
-        let picture = await probePicture(scene: scene, camera: scene.camera, width: 16, height: 12,
+        let grid = Self.probeGridSize(for: aspect)
+        let picture = await probePicture(scene: scene, camera: scene.camera, width: grid.x, height: grid.y,
                                          detailHeight: ThumbnailRenderer.detailHeight)
         if picture.probeFailed { return .notVisible }
         if picture.startedInside { return .cameraInside }
@@ -236,7 +257,9 @@ extension Renderer {
         }
         guard picture.hits.count >= minHits else { return .notVisible }
         if brightnessFloor.isActive {
-            guard let brightness = await (brightnessProbe ?? { await self.probeShadedBrightness(scene: $0) })(scene),
+            guard let brightness = await (brightnessProbe ?? {
+                await self.probeShadedBrightness(scene: $0, width: grid.x, height: grid.y)
+            })(scene),
                   brightnessFloor.passes(brightness) else {
                 return .notVisible
             }
@@ -246,12 +269,13 @@ extension Renderer {
 
     /// Measures Retina-detail hit count and presented shaded brightness on `base` once so every
     /// candidate in a mutation or 3×3 variations roll compares against the same floor.
-    private func shapeProbeBaseline(for base: SceneModel) async -> (minHits: Int, brightnessFloor: BrightnessFloor, baseInside: Bool) {
+    private func shapeProbeBaseline(for base: SceneModel, aspect: Double) async -> (minHits: Int, brightnessFloor: BrightnessFloor, baseInside: Bool) {
         await ensurePipeline(for: base.fractal)
-        let basePicture = await probePicture(scene: base, camera: base.camera, width: 16, height: 12,
+        let grid = Self.probeGridSize(for: aspect)
+        let basePicture = await probePicture(scene: base, camera: base.camera, width: grid.x, height: grid.y,
                                              detailHeight: ThumbnailRenderer.detailHeight)
         let baseHits = basePicture.hits.count
-        // Scale the hit floor to small/distant shapes (1…7 hits on the 16×12 grid) so valid
+        // Scale the hit floor to small/distant shapes (1…7 hits on the ~192-pixel grid) so valid
         // in-frame mutations aren't all rejected, while keeping 4 when `baseHits == 0`
         // (off-screen or empty base) so recovery still reframes onto a clearly visible solid.
         let minHits: Int
@@ -268,14 +292,18 @@ extension Renderer {
         } else {
             baseInside = (await isLensRimInside(scene: base)) == true
         }
-        let floor = await brightnessFloor(for: base, baseInside: baseInside)
+        let floor = await brightnessFloor(for: base, baseInside: baseInside, aspect: aspect)
         return (minHits, floor, baseInside)
     }
 
-    func brightnessFloor(for base: SceneModel, baseInside: Bool = false) async -> BrightnessFloor {
+    func brightnessFloor(for base: SceneModel, baseInside: Bool = false,
+                         aspect: Double = 4.0 / 3.0) async -> BrightnessFloor {
         if baseInside { return .recovery }
         await ensurePipeline(for: base.fractal)
-        guard let baseBrightness = await probeShadedBrightness(scene: base) else { return .recovery }
+        let grid = Self.probeGridSize(for: aspect)
+        guard let baseBrightness = await probeShadedBrightness(scene: base, width: grid.x, height: grid.y) else {
+            return .recovery
+        }
         // If the user's current view is already pitch black, don't block mutations from recovering it.
         guard baseBrightness.litPixels >= 4 else { return .none }
         return BrightnessFloor(
@@ -286,16 +314,23 @@ extension Renderer {
 
     /// Returns a safe mutation of `base` for any scope (`Shape`, `Surface`, or `Light`), rejecting
     /// candidates that put the camera inside the solid (red) or extinguish the rendered picture to
-    /// near-black. Returns nil if cancelled or if no usable candidate exists.
+    /// near-black. Pass `aspect` for the viewport's aspect ratio and `shownScene` to probe each
+    /// candidate through an active Mixer blend while still returning the mutated End A scene.
+    /// Returns nil if cancelled or if no usable candidate exists.
     func safeMutation(scope: Mutation.Scope, of base: SceneModel,
-                      strength: Mutation.Strength, seed: UInt64) async -> SceneModel? {
+                      strength: Mutation.Strength, seed: UInt64,
+                      aspect: Double = 4.0 / 3.0,
+                      shownScene: (@Sendable (SceneModel) -> SceneModel)? = nil) async -> SceneModel? {
         switch scope {
         case .shape:
-            return await safeShapeMutation(of: base, strength: strength, seed: seed)
+            return await safeShapeMutation(of: base, strength: strength, seed: seed,
+                                           aspect: aspect, shownScene: shownScene)
         case .surface, .light:
-            let floor = await brightnessFloor(for: base)
+            let display = shownScene ?? { $0 }
+            let floor = await brightnessFloor(for: display(base), aspect: aspect)
             return await safeLookMutation(scope: scope, of: base, strength: strength,
-                                          seed: seed, brightnessFloor: floor)
+                                          seed: seed, brightnessFloor: floor,
+                                          aspect: aspect, shownScene: shownScene)
         }
     }
 
@@ -304,17 +339,21 @@ extension Renderer {
     /// Returns `nil` only if cancelled.
     func safeVariations(scope: Mutation.Scope, of base: SceneModel, strength: Mutation.Strength,
                         baseSeed: UInt64, count: Int = 8,
+                        aspect: Double = 4.0 / 3.0,
+                        shownScene: (@Sendable (SceneModel) -> SceneModel)? = nil,
                         brightnessFloorOverride: BrightnessFloor? = nil) async -> [SceneModel?]? {
         guard count > 0 else { return [] }
         switch scope {
         case .shape:
-            return await safeShapeVariations(of: base, strength: strength, baseSeed: baseSeed, count: count)
+            return await safeShapeVariations(of: base, strength: strength, baseSeed: baseSeed,
+                                             count: count, aspect: aspect, shownScene: shownScene)
         case .surface, .light:
+            let display = shownScene ?? { $0 }
             let floor: BrightnessFloor
             if let brightnessFloorOverride {
                 floor = brightnessFloorOverride
             } else {
-                floor = await brightnessFloor(for: base)
+                floor = await brightnessFloor(for: display(base), aspect: aspect)
             }
             var results: [SceneModel?] = []
             results.reserveCapacity(count)
@@ -322,7 +361,8 @@ extension Renderer {
                 guard !Task.isCancelled else { return nil }
                 let slotSeed = Mutation.variationSeed(baseSeed: baseSeed, slot: slot)
                 let safe = await safeLookMutation(scope: scope, of: base, strength: strength,
-                                                  seed: slotSeed, brightnessFloor: floor)
+                                                  seed: slotSeed, brightnessFloor: floor,
+                                                  aspect: aspect, shownScene: shownScene)
                 guard !Task.isCancelled else { return nil }
                 results.append(safe)
             }
@@ -334,16 +374,23 @@ extension Renderer {
     /// (e.g. swinging the sun behind a dark-sky fractal or dropping elevation below the horizon).
     func safeLookMutation(scope: Mutation.Scope, of base: SceneModel, strength: Mutation.Strength,
                           seed: UInt64, brightnessFloor: BrightnessFloor,
+                          aspect: Double = 4.0 / 3.0,
+                          shownScene: (@Sendable (SceneModel) -> SceneModel)? = nil,
                           brightnessProbe: ((SceneModel) async -> ShadedBrightness?)? = nil) async -> SceneModel? {
         let primary = Mutation.apply(scope, strength: strength, to: base, seed: seed)
         guard brightnessFloor.isActive else { return primary }
-        if brightnessProbe == nil { await ensurePipeline(for: base.fractal) }
+        let display = shownScene ?? { $0 }
+        let grid = Self.probeGridSize(for: aspect)
+        if brightnessProbe == nil { await ensurePipeline(for: display(base).fractal) }
 
         let primaryAttempts = 8
         let gentleFallbackAttempts = strength == .gentle ? 0 : 4
 
         func consider(_ candidate: SceneModel) async -> SceneModel? {
-            guard let brightness = await (brightnessProbe ?? { await self.probeShadedBrightness(scene: $0) })(candidate) else { return nil }
+            let probed = display(candidate)
+            guard let brightness = await (brightnessProbe ?? {
+                await self.probeShadedBrightness(scene: $0, width: grid.x, height: grid.y)
+            })(probed) else { return nil }
             return brightnessFloor.passes(brightness) ? candidate : nil
         }
 
@@ -374,15 +421,21 @@ extension Renderer {
     ///    first primary and gentle candidates in case the shape shifted out of view. Every fallback
     ///    camera is verified with `probeShapeCandidate` before returning; returns nil rather than
     ///    stranding the user in a dead, empty, or red scene.
-    func safeShapeMutation(of base: SceneModel, strength: Mutation.Strength, seed: UInt64) async -> SceneModel? {
-        let baseline = await shapeProbeBaseline(for: base)
+    func safeShapeMutation(of base: SceneModel, strength: Mutation.Strength, seed: UInt64,
+                           aspect: Double = 4.0 / 3.0,
+                           shownScene: (@Sendable (SceneModel) -> SceneModel)? = nil) async -> SceneModel? {
+        let display = shownScene ?? { $0 }
+        let baseline = await shapeProbeBaseline(for: display(base), aspect: aspect)
         return await safeShapeMutation(of: base, strength: strength, seed: seed,
-                                       minHits: baseline.minHits, brightnessFloor: baseline.brightnessFloor)
+                                       minHits: baseline.minHits, brightnessFloor: baseline.brightnessFloor,
+                                       aspect: aspect, display: display)
     }
 
     private func safeShapeMutation(of base: SceneModel, strength: Mutation.Strength,
                                    seed: UInt64, minHits: Int,
-                                   brightnessFloor: BrightnessFloor) async -> SceneModel? {
+                                   brightnessFloor: BrightnessFloor,
+                                   aspect: Double,
+                                   display: (SceneModel) -> SceneModel) async -> SceneModel? {
         let primaryAttempts = 10
         let gentleFallbackAttempts = strength == .gentle ? 0 : 6
 
@@ -394,7 +447,8 @@ extension Renderer {
             let candidate = Mutation.apply(.shape, strength: strength, to: base,
                                            seed: Mutation.retrySeed(for: seed, attempt: attempt))
             if firstCandidate == nil { firstCandidate = candidate }
-            switch await probeShapeCandidate(scene: candidate, minHits: minHits, brightnessFloor: brightnessFloor) {
+            switch await probeShapeCandidate(scene: display(candidate), minHits: minHits,
+                                             brightnessFloor: brightnessFloor, aspect: aspect) {
             case .usable:
                 return candidate
             case .cameraInside:
@@ -409,7 +463,8 @@ extension Renderer {
             let candidate = Mutation.apply(.shape, strength: .gentle, to: base,
                                            seed: Mutation.retrySeed(for: seed, attempt: attempt))
             if firstGentleCandidate == nil { firstGentleCandidate = candidate }
-            switch await probeShapeCandidate(scene: candidate, minHits: minHits, brightnessFloor: brightnessFloor) {
+            switch await probeShapeCandidate(scene: display(candidate), minHits: minHits,
+                                             brightnessFloor: brightnessFloor, aspect: aspect) {
             case .usable:
                 return candidate
             case .cameraInside:
@@ -420,14 +475,16 @@ extension Renderer {
         }
         guard !Task.isCancelled else { return nil }
         if var inside = firstInsideCandidate {
-            if let backedOut = await getOut(scene: inside) {
+            if let backedOut = await getOut(scene: display(inside)) {
                 inside.camera = backedOut
                 guard !Task.isCancelled else { return nil }
-                if await probeShapeCandidate(scene: inside, minHits: 4, brightnessFloor: brightnessFloor) == .usable {
+                if await probeShapeCandidate(scene: display(inside), minHits: 4,
+                                             brightnessFloor: brightnessFloor, aspect: aspect) == .usable {
                     return inside
                 }
             }
-            if let framed = await framedFallback(for: inside, brightnessFloor: brightnessFloor) { return framed }
+            if let framed = await framedFallback(for: inside, brightnessFloor: brightnessFloor,
+                                                 aspect: aspect, display: display) { return framed }
         }
         // Try reframing unique remaining fallback candidates (primary, then gentle) in case the
         // first candidate vanished while a gentler one is a solid shifted off-screen.
@@ -436,17 +493,21 @@ extension Renderer {
             guard !Task.isCancelled else { return nil }
             if tried.contains(candidate) { continue }
             tried.append(candidate)
-            if let framed = await framedFallback(for: candidate, brightnessFloor: brightnessFloor) { return framed }
+            if let framed = await framedFallback(for: candidate, brightnessFloor: brightnessFloor,
+                                                 aspect: aspect, display: display) { return framed }
         }
         return nil
     }
 
-    private func framedFallback(for candidate: SceneModel, brightnessFloor: BrightnessFloor) async -> SceneModel? {
-        guard !Task.isCancelled, let framed = await frameShape(scene: candidate, aspect: 4.0 / 3.0),
+    private func framedFallback(for candidate: SceneModel, brightnessFloor: BrightnessFloor,
+                                aspect: Double,
+                                display: (SceneModel) -> SceneModel) async -> SceneModel? {
+        guard !Task.isCancelled, let framed = await frameShape(scene: display(candidate), aspect: aspect),
               !Task.isCancelled else { return nil }
         var recovered = candidate
         recovered.camera = framed
-        guard await probeShapeCandidate(scene: recovered, minHits: 4, brightnessFloor: brightnessFloor) == .usable,
+        guard await probeShapeCandidate(scene: display(recovered), minHits: 4,
+                                        brightnessFloor: brightnessFloor, aspect: aspect) == .usable,
               !Task.isCancelled else { return nil }
         return recovered
     }
@@ -455,9 +516,12 @@ extension Renderer {
     /// framing whenever a usable candidate exists and leaving failed slots as `nil` instead of
     /// duplicating another tile or repeating `base`. Returns `nil` only if cancelled.
     func safeShapeVariations(of base: SceneModel, strength: Mutation.Strength,
-                             baseSeed: UInt64, count: Int = 8) async -> [SceneModel?]? {
+                             baseSeed: UInt64, count: Int = 8,
+                             aspect: Double = 4.0 / 3.0,
+                             shownScene: (@Sendable (SceneModel) -> SceneModel)? = nil) async -> [SceneModel?]? {
         guard count > 0 else { return [] }
-        let baseline = await shapeProbeBaseline(for: base)
+        let display = shownScene ?? { $0 }
+        let baseline = await shapeProbeBaseline(for: display(base), aspect: aspect)
         var results: [SceneModel?] = []
         results.reserveCapacity(count)
         for slot in 0..<count {
@@ -465,7 +529,8 @@ extension Renderer {
             let slotSeed = Mutation.variationSeed(baseSeed: baseSeed, slot: slot)
             if let safe = await safeShapeMutation(of: base, strength: strength, seed: slotSeed,
                                                   minHits: baseline.minHits,
-                                                  brightnessFloor: baseline.brightnessFloor) {
+                                                  brightnessFloor: baseline.brightnessFloor,
+                                                  aspect: aspect, display: display) {
                 results.append(safe)
                 continue
             }
@@ -476,8 +541,8 @@ extension Renderer {
                 guard !Task.isCancelled else { return nil }
                 let candidate = Mutation.apply(.shape, strength: .gentle, to: base,
                                                seed: Mutation.retrySeed(for: slotSeed, attempt: extra))
-                if await probeShapeCandidate(scene: candidate, minHits: min(4, baseline.minHits),
-                                             brightnessFloor: baseline.brightnessFloor) == .usable {
+                if await probeShapeCandidate(scene: display(candidate), minHits: min(4, baseline.minHits),
+                                             brightnessFloor: baseline.brightnessFloor, aspect: aspect) == .usable {
                     rescued = candidate
                     break
                 }

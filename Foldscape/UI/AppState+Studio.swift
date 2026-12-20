@@ -11,9 +11,21 @@ extension AppState {
         shapeMutationTask?.cancel()
     }
 
+    /// Camera currently driving the viewport: `customCamera` (or its in-flight drag) when Custom
+    /// Camera preview is active, otherwise `scene.camera`.
+    var activeViewportCamera: OrbitCamera {
+        usesCustomCamera ? (movingCamera ?? customCamera ?? scene.camera) : scene.camera
+    }
+
+    /// Active mixer blend affecting the viewport, or nil when Mixer is off / between timeline keys.
+    var activeViewportMixer: Mixer? {
+        mixerApplies && mixer.isMixing ? mixer : nil
+    }
+
     /// Mutates one scope (Shape, Surface, or Light) at the chosen strength as one undo step.
     /// When the renderer's GPU probe is wired, re-rolls candidates that engulf the camera (red),
-    /// vanish at Retina detail, or extinguish the rendered frame to near-black (falling back to
+    /// vanish at Retina detail, or extinguish the rendered frame to near-black—probing the mixed
+    /// `shownScene` at the viewport's aspect ratio while still editing End A (falling back to
     /// `getOut` / `frameShape` on Shape only as a last resort).
     func mutate(_ scope: Mutation.Scope, strength: Mutation.Strength? = nil, seed: UInt64? = nil,
                 beepOnFailure: Bool = true) {
@@ -21,20 +33,30 @@ extension AppState {
         pause()
         let strength = strength ?? mutationStrength
         let nextSeed = seed ?? nextStudioSeed()
-        let base = scene
+        let activeCamera = activeViewportCamera
+        let activeMixer = activeViewportMixer
+        var base = scene
+        base.camera = activeCamera
         if let resolveMutation {
             cancelShapeMutation()
             let baseTime = currentTime
             let baseFile = fileURL
+            let baseUsesCustomCamera = usesCustomCamera
+            let aspect = viewportAspect
+            let display: (@Sendable (SceneModel) -> SceneModel)? = activeMixer.map { active in
+                { @Sendable candidate in active.applied(to: candidate) }
+            }
             shapeMutationTask = Task {
-                let safe = await resolveMutation(scope, base, strength, nextSeed)
+                let safe = await resolveMutation(scope, base, strength, nextSeed, aspect, display)
                 guard !Task.isCancelled else { return }
                 guard !isPlaying, !isEditingDrag, fileURL == baseFile,
-                      Timeline.isSameMoment(currentTime, baseTime) else { return }
+                      Timeline.isSameMoment(currentTime, baseTime),
+                      usesCustomCamera == baseUsesCustomCamera,
+                      activeViewportMixer == activeMixer else { return }
                 switch scope {
                 case .shape:
                     guard scene.fractal == base.fractal, scene.placement == base.placement,
-                          scene.camera == base.camera, scene.lens == base.lens else { return }
+                          activeViewportCamera == base.camera, scene.lens == base.lens else { return }
                 case .surface:
                     guard scene.material == base.material, scene.fractal == base.fractal else { return }
                 case .light:
@@ -44,13 +66,13 @@ extension AppState {
                     if beepOnFailure { onBeep() }
                     return
                 }
-                applyMutatedScene(safe, scope: scope, actionName: scope.actionName)
+                applyMutatedScene(safe, scope: scope, actionName: scope.actionName, baseCamera: base.camera)
             }
             return
         }
         cancelShapeMutation()
-        let mutated = Mutation.apply(scope, strength: strength, to: scene, seed: nextSeed)
-        applyMutatedScene(mutated, scope: scope, actionName: scope.actionName)
+        let mutated = Mutation.apply(scope, strength: strength, to: base, seed: nextSeed)
+        applyMutatedScene(mutated, scope: scope, actionName: scope.actionName, baseCamera: base.camera)
     }
 
     /// Applies a Platonic symmetry to the current fractal as one undo step, pausing playback first.
@@ -63,22 +85,37 @@ extension AppState {
 
     /// Applies a scene picked from the 3×3 Variations grid as one undo step, preserving the camera
     /// unless a last-resort `getOut` or `frameShape` fallback had to move it.
-    func applyVariation(_ variant: SceneModel, scope: Mutation.Scope) {
+    func applyVariation(_ variant: SceneModel, scope: Mutation.Scope, baseCamera: OrbitCamera? = nil) {
         cancelShapeMutation()
-        applyMutatedScene(variant, scope: scope, actionName: "Pick \(scope.name) Variation")
+        applyMutatedScene(variant, scope: scope, actionName: "Pick \(scope.name) Variation",
+                          baseCamera: baseCamera)
     }
 
-    private func applyMutatedScene(_ mutated: SceneModel, scope: Mutation.Scope, actionName: String) {
+    private func applyMutatedScene(_ mutated: SceneModel, scope: Mutation.Scope, actionName: String,
+                                   baseCamera: OrbitCamera? = nil) {
         pause()
+        let priorCamera = baseCamera ?? activeViewportCamera
         var edited = scene
+        var movedCustomCamera: OrbitCamera?
         switch scope {
         case .shape:
             edited.fractal = mutated.fractal
-            if mutated.camera != scene.camera { edited.camera = mutated.camera }
+            if mutated.camera != priorCamera {
+                if usesCustomCamera {
+                    movedCustomCamera = mutated.camera
+                } else {
+                    edited.camera = mutated.camera
+                }
+            }
         case .surface:
             edited.material = mutated.material
         case .light:
             edited.lighting = mutated.lighting
+        }
+        guard edited != scene || movedCustomCamera != nil else { return }
+        if let movedCustomCamera {
+            movingCamera = nil
+            storeCustomCamera(movedCustomCamera)
         }
         guard edited != scene else { return }
         let movesCamera = edited.camera != scene.camera

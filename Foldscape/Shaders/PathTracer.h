@@ -316,7 +316,8 @@ static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 or
 // `firstHit` reports the first surface (or the sky) for the denoiser's guide images.
 static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal,
                        constant LightingUniforms& lighting, constant MaterialUniforms& material,
-                       float pixelAngle, thread RandomStream& random, thread FirstHit& firstHit)
+                       float pixelAngle, thread RandomStream& random, thread FirstHit& firstHit,
+                       bool firstHitOnly = false)
 {
     firstHit = FirstHit{false, ray.origin, -ray.direction, insideColour, 0.0, 1.0, 0.0};
     float3 light = 0.0;
@@ -413,6 +414,9 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             firstHit.metal *= clearance;
             firstHit.roughness = mix(1.0, firstHit.roughness, clearance);
         }
+        // DebugViewAlbedo and DebugViewMotion only read `firstHit`: skip emission, shadow rays,
+        // glossy shading, and further bounces without duplicating the bounce-0 hit logic.
+        if (firstHitOnly) return 0.0;
         // Emissive surfaces (step 50): added after camera-ray fog (so mist hides distant glow)
         // and on every bounce, so glowing crevices cast real bounce light and reflections onto
         // surrounding surfaces. Skipped completely when hasEmission == 0.

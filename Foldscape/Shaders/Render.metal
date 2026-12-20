@@ -106,7 +106,8 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
             case DebugViewFocusProbe: colour = focusProbe(ray, marched, lighting.ground); break;
             default: {
                 FirstHit hit;
-                colour = radiance(ray, marched, fractal, lighting, material, pixelAngle, random, hit);
+                colour = radiance(ray, marched, fractal, lighting, material, pixelAngle, random, hit,
+                                  frame.debugView != DebugViewShaded);
                 if (frame.debugView == DebugViewAlbedo) colour = hit.albedo;
                 if (frame.debugView == DebugViewMotion) colour = motionView(motion(hit, ray.direction, camera, previousCamera), frame.resolution);
                 if (frame.writesGuides) {

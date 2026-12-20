@@ -178,8 +178,9 @@ struct MutationTests {
         let undo = UndoManager.groupedByHand()
         state.undoManager = undo
         state.load(base, from: nil, actionName: "Load Preset", countsAsSaved: true)
-        state.resolveMutation = { scope, scene, strength, seed in
-            await renderer.safeMutation(scope: scope, of: scene, strength: strength, seed: seed)
+        state.resolveMutation = { scope, scene, strength, seed, aspect, shownScene in
+            await renderer.safeMutation(scope: scope, of: scene, strength: strength, seed: seed,
+                                        aspect: aspect, shownScene: shownScene)
         }
 
         state.mutate(.shape, strength: .wild, seed: collidingSeed)
@@ -263,7 +264,7 @@ struct MutationTests {
 
         // Starting a slider drag while `mutate(.shape)` is awaiting cancels the probe.
         let beforeScale = state.scene.fractal.scale
-        state.resolveMutation = { scope, scene, strength, seed in
+        state.resolveMutation = { scope, scene, strength, seed, _, _ in
             await Task.yield()
             return Mutation.apply(scope, strength: strength, to: scene, seed: seed)
         }
@@ -403,8 +404,9 @@ struct MutationTests {
         let undo = UndoManager.groupedByHand()
         state.undoManager = undo
         state.load(darkSky, from: nil, actionName: "Load Dark Sky", countsAsSaved: true)
-        state.resolveMutation = { scope, scene, strength, seed in
-            await renderer.safeMutation(scope: scope, of: scene, strength: strength, seed: seed)
+        state.resolveMutation = { scope, scene, strength, seed, aspect, shownScene in
+            await renderer.safeMutation(scope: scope, of: scene, strength: strength, seed: seed,
+                                        aspect: aspect, shownScene: shownScene)
         }
         state.mutate(.light, strength: .wild, seed: failingSeed)
         await state.shapeMutationTask?.value
@@ -530,13 +532,13 @@ struct MutationTests {
         let state = AppState.forTests()
         var beeps = 0
         state.onBeep = { beeps += 1 }
-        state.resolveMutation = { _, _, _, _ in nil }
+        state.resolveMutation = { _, _, _, _, _, _ in nil }
 
         state.mutate(.light, strength: .wild, seed: 11)
         await state.shapeMutationTask?.value
         #expect(beeps == 1)
 
-        state.resolveMutation = { _, _, _, _ in
+        state.resolveMutation = { _, _, _, _, _, _ in
             await Task.yield()
             return nil
         }
@@ -546,7 +548,7 @@ struct MutationTests {
         #expect(beeps == 1)
 
         // Moving on (e.g. orbiting the camera while a shape probe is in flight) also stays silent.
-        state.resolveMutation = { _, _, _, _ in
+        state.resolveMutation = { _, _, _, _, _, _ in
             await Task.yield()
             return nil
         }
@@ -672,5 +674,171 @@ struct MutationTests {
             #expect(tile.camera == distant.camera,
                     "distant slot \(index) (\(baseHits) hits at dist \(distance)) jumped camera to dist \(tile.camera.distance)")
         }
+    }
+
+    /// Mutation probes use the viewport's aspect ratio instead of a hardcoded 4:3 grid, so a shape
+    /// framed off to the side of a wide window stays usable and keeps its framing across Mutate.
+    @MainActor
+    @Test func mutationProbesUseViewportAspect() async throws {
+        let renderer = ReferenceImageTests.renderer
+        var offCenter = SceneModel(
+            camera: OrbitCamera(target: [0, 0, 0], distance: 5, yaw: 0, pitch: 0, fieldOfView: 42),
+            fractal: FurnaceTests.box
+        )
+        // Even at the back face z = -0.7 (distance 5.7), 4:3 reaches x ≈ ±2.92 while 3:1 reaches ±4.95 at z = 0.7.
+        offCenter.placement = Placement(position: [3.8, 0, 0], size: 0.7)
+
+        let narrowState = await renderer.probeShapeCandidate(
+            scene: offCenter, minHits: 4, brightnessFloor: .none, aspect: 4.0 / 3.0
+        )
+        #expect(narrowState == .notVisible)
+
+        let wideState = await renderer.probeShapeCandidate(
+            scene: offCenter, minHits: 4, brightnessFloor: .none, aspect: 3.0
+        )
+        #expect(wideState == .usable)
+
+        let state = AppState.forTests()
+        state.load(offCenter, from: nil, actionName: "Load Wide", countsAsSaved: true)
+        state.renderProgress.report(
+            samples: 1, target: 32, isPreview: false, pixelSize: SIMD2(900, 300), previewScale: 1
+        )
+        var receivedAspect: Double?
+        state.resolveMutation = { scope, scene, strength, seed, aspect, shownScene in
+            receivedAspect = aspect
+            return await renderer.safeMutation(scope: scope, of: scene, strength: strength, seed: seed,
+                                               aspect: aspect, shownScene: shownScene)
+        }
+        state.mutate(.shape, strength: .gentle, seed: 42)
+        await state.shapeMutationTask?.value
+
+        #expect(receivedAspect == 3.0)
+        #expect(state.scene.fractal != offCenter.fractal)
+        #expect(state.scene.camera == offCenter.camera)
+    }
+
+    /// When the Mixer is active, mutation probes evaluate the mixed `shownScene` (catching collisions
+    /// that only happen in the blend) while still editing End A without double-blending B, and
+    /// changing Mixer amount mid-probe discards the stale result.
+    @MainActor
+    @Test func mutationProbesEvaluateMixedShownScene() async throws {
+        let renderer = ReferenceImageTests.renderer
+        var endA = SceneModel(
+            camera: OrbitCamera(target: [0, 0, 0], distance: 1.55, yaw: 0, pitch: 0, fieldOfView: 42),
+            fractal: FurnaceTests.box
+        )
+        endA.fractal.shape.size = 1.0
+        var endB = endA
+        endB.fractal.shape.size = 2.0
+        var mixer = Mixer()
+        mixer.b = Mixer.Channel(name: "Big Box", from: endB)
+        mixer.amount = 0.5  // blended box half-side is 1.50; camera at 1.55 sits 0.05 outside
+
+        // Find a seed whose raw End A mutation stays outside on A alone, yet engulfs the camera when mixed 50% with B.
+        var collidingSeed: UInt64?
+        for seed: UInt64 in 1...64 {
+            let raw = Mutation.apply(.shape, strength: .wild, to: endA, seed: seed)
+            let unmixedInside = await renderer.isCameraInside(scene: raw)
+            let mixedInside = await renderer.isCameraInside(scene: mixer.applied(to: raw))
+            if !unmixedInside && mixedInside {
+                collidingSeed = seed
+                break
+            }
+        }
+        let seed = try #require(collidingSeed, "expected a seed that only collides in the 50% mix")
+
+        let state = AppState.forTests()
+        state.load(endA, from: nil, actionName: "Load Mix Base", countsAsSaved: true)
+        state.setMixer(mixer, actionName: "Set Mix")
+        state.resolveMutation = { scope, scene, strength, seed, aspect, shownScene in
+            await renderer.safeMutation(scope: scope, of: scene, strength: strength, seed: seed,
+                                        aspect: aspect, shownScene: shownScene)
+        }
+
+        state.mutate(.shape, strength: .wild, seed: seed)
+        await state.shapeMutationTask?.value
+
+        #expect(state.scene.fractal != endA.fractal)
+        #expect(state.scene.camera == endA.camera)
+        #expect(await renderer.isCameraInside(scene: state.shownScene) == false)
+        // End A was mutated cleanly rather than double-blended toward B (size 2.0).
+        #expect(state.scene.fractal.shape.size < 1.15)
+
+        // Changing Mixer amount while a probe is in flight drops the stale mutation silently.
+        let beforeStale = state.scene.fractal
+        var beeps = 0
+        state.onBeep = { beeps += 1 }
+        state.resolveMutation = { _, base, _, _, _, _ in
+            await Task.yield()
+            var moved = base
+            moved.fractal.shape.size = 0.4
+            return moved
+        }
+        state.mutate(.shape, strength: .gentle, seed: 99)
+        var changedMixer = state.mixer
+        changedMixer.amount = 0.25
+        state.setMixer(changedMixer, actionName: "Adjust Mix")
+        await state.shapeMutationTask?.value
+        #expect(state.scene.fractal == beforeStale)
+        #expect(beeps == 0)
+    }
+
+    /// While Custom Camera preview is active, `mutate(.shape)` probes from the custom camera, routes
+    /// any last-resort camera fallback into `customCamera` without touching `scene.camera` or
+    /// Timeline Camera keys, and drops stale results if Custom Camera is toggled mid-probe.
+    @MainActor
+    @Test func mutationHonorsCustomCameraFallbackAndToggleStaleness() async {
+        let state = AppState.forTests()
+        state.addKey()
+        let keyCamera = state.scene.camera
+        state.setCustomCamera(true)
+        var customView = keyCamera
+        customView.yaw = 75
+        customView.distance = 3.2
+        state.storeCustomCamera(customView)
+
+        // 1. Normal mutation receives `customCamera` in `base.camera` and leaves both cameras alone.
+        var probedBaseCamera: OrbitCamera?
+        state.resolveMutation = { _, base, _, _, _, _ in
+            probedBaseCamera = base.camera
+            var mutated = base
+            mutated.fractal.scale = base.fractal.scale + 0.1
+            return mutated
+        }
+        state.mutate(.shape, strength: .gentle, seed: 1)
+        await state.shapeMutationTask?.value
+        #expect(probedBaseCamera == customView)
+        #expect(state.scene.camera == keyCamera)
+        #expect(state.customCamera == customView)
+
+        // 2. Last-resort camera fallback updates `customCamera` without modifying Timeline Camera keys.
+        var backedOut = customView
+        backedOut.distance = 9.0
+        state.resolveMutation = { _, base, _, _, _, _ in
+            var mutated = base
+            mutated.fractal.scale = base.fractal.scale + 0.1
+            mutated.camera = backedOut
+            return mutated
+        }
+        state.mutate(.shape, strength: .gentle, seed: 2)
+        await state.shapeMutationTask?.value
+        #expect(state.scene.camera == keyCamera)
+        #expect(state.customCamera == backedOut)
+
+        // 3. Toggling Custom Camera off mid-probe drops the stale result silently.
+        let beforeScale = state.scene.fractal.scale
+        var beeps = 0
+        state.onBeep = { beeps += 1 }
+        state.resolveMutation = { _, base, _, _, _, _ in
+            await Task.yield()
+            var mutated = base
+            mutated.fractal.scale = base.fractal.scale + 0.25
+            return mutated
+        }
+        state.mutate(.shape, strength: .gentle, seed: 3)
+        state.setCustomCamera(false)
+        await state.shapeMutationTask?.value
+        #expect(state.scene.fractal.scale == beforeScale)
+        #expect(beeps == 0)
     }
 }

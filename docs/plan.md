@@ -45,13 +45,9 @@ instruments last.
 
 ### Pre-Batch B — Bug & Tweak Pass *(owner, 2026-12-20)*
 
-Remaining light sessions clearing outstanding items in [bugs.md](bugs.md) and [tweaks.md](tweaks.md)
-before Step 59 (Light Session 1 finished 2026-12-20):
+Remaining light session clearing outstanding items in [bugs.md](bugs.md) and [tweaks.md](tweaks.md)
+before Step 59 (Light Sessions 1 and 2 finished 2026-12-20):
 
-- **Light Session 2 — Probes & pre-Batch B shader prep:** wide-viewport zoom clearance probe aspect;
-  mutation probes using viewport aspect and `shownScene`; safe shader cleanups (Albedo/Motion debug
-  view early exit, `strongestPlane`); cross-referencing `iterate()` and `iterate4D()` in
-  `DistanceEstimate.h`.
 - **Light Session 3 — Plumbing & test stability:** preset folder watcher debounce and user-only
   reload; control channel edge cases; isolating delete-preset tests from real `~/.Trash`; moving
   preset-apply helpers onto `AppState`; thumbnail test timeout under Metal validation; stale Swift

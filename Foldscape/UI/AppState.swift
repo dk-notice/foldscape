@@ -126,10 +126,18 @@ final class AppState {
     /// Synchronous thumbnail cache lookup (`ThumbnailRenderer.cached`), set by `MetalViewport`.
     @ObservationIgnored var cachedThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int) -> CGImage?)?
     /// Resolves camera-safe, lit mutations and 3×3 variations via GPU `.focusProbe` + shaded
-    /// brightness passes across Shape, Surface, and Light scopes. Set by `MetalViewport`, which
+    /// brightness passes across Shape, Surface, and Light scopes, at the viewport's aspect ratio
+    /// and probing the active mixed `shownScene` when Mixer is on. Set by `MetalViewport`, which
     /// holds the renderer.
-    @ObservationIgnored var resolveMutation: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64) async -> SceneModel?)?
-    @ObservationIgnored var resolveVariations: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64, Int) async -> [SceneModel?]?)?
+    @ObservationIgnored var resolveMutation: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64, _ aspect: Double, _ shownScene: (@Sendable (SceneModel) -> SceneModel)?) async -> SceneModel?)?
+    @ObservationIgnored var resolveVariations: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64, Int, _ aspect: Double, _ shownScene: (@Sendable (SceneModel) -> SceneModel)?) async -> [SceneModel?]?)?
+
+    /// Current viewport aspect ratio (`width / height`), falling back to `4:3` before the first frame draws.
+    var viewportAspect: Double {
+        let size = renderProgress.pixelSize
+        guard size.x > 0, size.y > 0, (size.x > 1 || size.y > 1) else { return 4.0 / 3.0 }
+        return Double(size.x) / Double(size.y)
+    }
     /// Tracks an in-flight async `mutate(...)` probe so rapid clicks cancel stale work.
     @ObservationIgnored var shapeMutationTask: Task<Void, Never>?
     /// Plays the system alert beep when an interactive action finds nothing to do (override in tests).

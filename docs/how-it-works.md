@@ -126,7 +126,7 @@ post as the look older files had, `forOlderFiles`), so any file opens.
 | `Denoiser`, `GuideImages` | MetalFX and the guide images it needs. |
 | `FinalRender`, `FinalImage` | Final renders, tile by tile, and their file formats. |
 | `ThumbnailRenderer` | Background 224 × 168 (progressive 4 → 16-sample, Retina `detailHeight`, draft-first) thumbnails for the Studio Drawer (Presets, Forms, 3×3 Vary grid) and bottom Pins strip; yields while the viewport orbits or plays. |
-| `Renderer+SurfaceProbe` | The 5 × 5 cursor ray-grid surface probe (exact center first, lacy-gap neighborhood fallback for focus, ⌘-double-click, and zoom) plus the 7 × 7 forward-clearance zoom probe (`probeZoom`). |
+| `Renderer+SurfaceProbe` | The 5 × 5 cursor ray-grid surface probe (exact center first, lacy-gap neighborhood fallback for focus, ⌘-double-click, and zoom) plus the aspect-matched forward-clearance zoom probe (`probeZoom`, 7 rows tall). |
 | `Renderer+CameraProbes` | Small pictures of the shape alone: how big it looks from a direction and how far it reaches (Frame Shape, Get Out), its lowest point (the ground), and whether the camera starts inside the fractal (camera-safe shape mutations and variations). |
 | `XUniforms+X` | Turn model parts into the structs the GPU reads. |
 | `MTLDevice+Texture2D`, `RenderProgress`, `OrbitBenchmark` | Textures; the progress it reports; a frame-rate benchmark ([howto.md](howto.md)). |
@@ -240,7 +240,7 @@ Why they are built this way (step 1c):
   `UI/DebugView+Names.swift`: a new view must be added there too.
 - **Normals, Steps and Depth only see what `march()` returns, the normal and (Normals and Depth)
   the ground,** so they work for any formula; the distance view evaluates the distance estimate itself (`placedDistance()`), and
-  Albedo and Motion come from the path tracer's first hit.
+  Albedo and Motion read the path tracer's first hit and exit before shadow rays or bounces (`firstHitOnly` in `PathTracer.h`).
 - **Inside is dark red (`MarchEnd::startedInside`).** Before, a camera inside the shape "hit" at
   distance 0 and shaded flat grey, which looked like a bug.
 - **Depth runs from 0.7 × to 1.4 × the target distance** because 0.5 × to 2 × left a sphere one flat

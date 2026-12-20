@@ -89,7 +89,7 @@ picture's height measured at the target's distance, so the scene follows the poi
 for two tiny `.focusProbe` grids in one GPU command buffer: a 5 × 5 ray grid around the pointer
 (taps spaced `max(2, height / 250)` drawable pixels apart, ~±4–7 pt on Retina; exact center ray
 first, falling back to the nearest ring hit so lacy fractal gaps still catch adjacent strands) and
-a 7 × 7 forward cone covering the central 65 % of the viewport to find `nearestAhead`. Camera and
+an aspect-matched forward cone (7 rows tall, width scaled to the viewport's aspect) covering the central 65 % of the viewport to find `nearestAhead`. Camera and
 target scale about the surface point along its ray so that spot stays on its pixel, and
 `OrbitCamera.surfaceAwareDollyFactor` scales/caps step travel against `nearestAhead` so a wheel tick
 over a gap or far wall slows smoothly near a front edge instead of punching inside. The anchor is
@@ -137,7 +137,7 @@ numbers change when you let go.
   scaling, gentle zoom-out recentering, look at), `OrbitCamera+Framing.swift` (Frame Shape and Get
   Out's maths), `CameraPath.swift` (the timeline's smooth path with log-distance target coupling),
   `CameraSlots.swift` (the four saved camera viewpoints); blending in `Blend.swift`.
-- Renderer: `Renderer+SurfaceProbe.swift` (5 × 5 cursor neighborhood probe and 7 × 7 forward
+- Renderer: `Renderer+SurfaceProbe.swift` (5 × 5 cursor neighborhood probe and aspect-matched forward
   clearance probe), `Renderer+CameraProbes.swift` (Frame Shape and Get Out's probe pictures),
   `CameraUniforms+OrbitCamera.swift` (Double to float).
 - Shaders: `Foldscape/Shaders/CameraRay.h` (each pixel's ray).

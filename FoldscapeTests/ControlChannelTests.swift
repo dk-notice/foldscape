@@ -849,7 +849,8 @@ struct ControlDispatchTests {
         let renderer = ReferenceImageTests.renderer
         let view = MTKView(frame: NSRect(x: 0, y: 0, width: 64, height: 64), device: renderer.device)
         view.isPaused = true
-        view.enableSetNeedsDisplay = false
+        // Disable automatic display-link draws so only the test's explicit `draw(in:)` calls run.
+        view.enableSetNeedsDisplay = true
         view.autoResizeDrawable = false
         view.drawableSize = CGSize(width: 64, height: 64)
         let window = NSWindow(
@@ -1049,7 +1050,9 @@ struct ViewportRendererControlTests {
         let renderer = ReferenceImageTests.renderer
         let view = MTKView(frame: NSRect(x: 0, y: 0, width: width, height: height), device: renderer.device)
         view.isPaused = true
-        view.enableSetNeedsDisplay = false
+        // Disable automatic display-link draws so `waitForSamples` setting `isPaused = false`
+        // cannot inject unsolicited frames while the test drives `draw(in:)` by hand.
+        view.enableSetNeedsDisplay = true
         view.autoResizeDrawable = false
         view.drawableSize = CGSize(width: width, height: height)
         let window = NSWindow(
@@ -1074,28 +1077,6 @@ struct ViewportRendererControlTests {
         )
         return Harness(view: view, window: window, viewportRenderer: viewportRenderer,
                        setScene: { liveScene = $0 })
-    }
-
-    /// Waits for `ViewportRenderer`'s `@MainActor` frame completion handler (which clears
-    /// `frameInFlight` and runs `notifySampleWaitersIfReady()`), with a 30 s timeout safeguard.
-    private static func waitForFrameCompletion(on viewportRenderer: ViewportRenderer) async -> Bool {
-        await withCheckedContinuation { continuation in
-            var resumed = false
-            let timeout = DispatchWorkItem {
-                guard !resumed else { return }
-                resumed = true
-                viewportRenderer.onFrameCompleted = nil
-                continuation.resume(returning: false)
-            }
-            viewportRenderer.onFrameCompleted = {
-                guard !resumed else { return }
-                resumed = true
-                timeout.cancel()
-                viewportRenderer.onFrameCompleted = nil
-                continuation.resume(returning: true)
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(30), execute: timeout)
-        }
     }
 
     @Test func waitForSamplesResolvesAsyncAndImmediateWhenMet() async throws {
@@ -1149,16 +1130,33 @@ struct ViewportRendererControlTests {
         }
         await Task.yield()
 
-        // Submit a frame for the initial scene, then mutate the scene immediately before the GPU
-        // finishes: completing the stale scene's frame must NOT satisfy waitForSamples.
-        let frameCompleted = Task { await Self.waitForFrameCompletion(on: harness.viewportRenderer) }
-        await Task.yield()
-        harness.viewportRenderer.draw(in: harness.view)
-        var updated = SceneModel()
-        updated.fractal.scale = 2.15
-        harness.setScene(updated)
+        // Submit a frame for the initial scene, then mutate the scene synchronously on @MainActor
+        // before the GPU completion handler can run: completing the stale scene's frame must NOT
+        // satisfy waitForSamples.
+        #expect(harness.view.isPaused == false)
+        let completed = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            var resumed = false
+            let timeout = DispatchWorkItem {
+                guard !resumed else { return }
+                resumed = true
+                harness.viewportRenderer.onFrameCompleted = nil
+                continuation.resume(returning: false)
+            }
+            harness.viewportRenderer.onFrameCompleted = {
+                guard !resumed else { return }
+                resumed = true
+                timeout.cancel()
+                harness.viewportRenderer.onFrameCompleted = nil
+                continuation.resume(returning: true)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(30), execute: timeout)
+            harness.viewportRenderer.draw(in: harness.view)
+            var updated = SceneModel()
+            updated.fractal.scale = 2.15
+            harness.setScene(updated)
+        }
 
-        #expect(await frameCompleted.value, "initial frame did not complete in time")
+        #expect(completed, "initial frame did not complete in time")
         #expect(finished == false, "waitForSamples resolved on a stale frame after the scene changed")
 
         // Drawing the updated scene now satisfies the pending waiter.

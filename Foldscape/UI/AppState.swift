@@ -438,16 +438,27 @@ final class AppState {
     var showsEmptyLanes: Bool {
         didSet {
             userDefaults.set(showsEmptyLanes, forKey: "showsEmptyTimelineLanes")
-            if !keyRows.contains(selectedRow) { selectedRow = .allKeys }
+            if !showsCurveEditor, !keyRows.contains(selectedRow) { selectedRow = .allKeys }
         }
     }
     /// The lanes opened into one row per track (step 40a), remembered like `showsLanes`.
     var openLanes: Set<Lane> {
         didSet {
             userDefaults.set(openLanes.map(\.rawValue).sorted(), forKey: "openTimelineLanes")
-            if !keyRows.contains(selectedRow) { selectedRow = .allKeys }
+            if !showsCurveEditor, !keyRows.contains(selectedRow) { selectedRow = .allKeys }
         }
     }
+    /// Whether the Timeline strip shows the Spline Curve Editor instead of key lanes (step 57b).
+    /// Remembered across launches; off by default. Viewing choice only.
+    var showsCurveEditor: Bool {
+        didSet {
+            userDefaults.set(showsCurveEditor, forKey: "showsTimelineCurveEditor")
+            if !showsCurveEditor, !keyRows.contains(selectedRow) { selectedRow = .allKeys }
+        }
+    }
+    /// The parameter id currently plotted in the Spline Curve Editor (nil auto-picks the first
+    /// animated numeric parameter). Viewing choice only; not saved.
+    var selectedCurveParameterID: String?
     /// The inspector's "only animated" switch (step 40b): only the rows that change in the clip.
     /// A viewing choice, off at each launch, so the inspector never opens looking half empty.
     var showsOnlyAnimated = false
@@ -587,6 +598,7 @@ final class AppState {
         invertMouseScrollZoom = userDefaults.bool(forKey: "invertMouseScrollZoom")
         showsLanes = userDefaults.object(forKey: "showsTimelineLanes") as? Bool ?? true
         showsEmptyLanes = userDefaults.object(forKey: "showsEmptyTimelineLanes") as? Bool ?? false
+        showsCurveEditor = userDefaults.object(forKey: "showsTimelineCurveEditor") as? Bool ?? false
         autoKey = userDefaults.object(forKey: "timelineAutoKey") as? Bool ?? true
         openLanes = Set((userDefaults.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:)))
         reloadPresets()
@@ -691,6 +703,7 @@ final class AppState {
         customCamera = nil
         unkeyedPreview.removeAll()
         hoveredTimelineKey = nil
+        selectedCurveParameterID = nil
         lastHeadlight = nil  // the loaded scene's switch starts from a new headlight, not the old scene's
         let wasSaved = !hasUnsavedChanges
         defer { if countsAsSaved || wasSaved { markSaved() } }
@@ -920,6 +933,26 @@ final class AppState {
         }
     }
 
+    /// Clears custom cubic Bézier timing handles on key `id` in `row` without changing its easing.
+    func resetCurveHandles(ofKey id: Timeline.Moment.ID, in row: KeyRow = .allKeys) {
+        pause()
+        guard let i = timeline.index(of: id, in: row.tracks) else { return }
+        let time = timeline.moments(in: row.tracks)[i].time
+        var next = document
+        var changed = false
+        for name in row.tracks {
+            if let k = next.timeline.track(name).keyIndex(at: time) {
+                let keyID = next.timeline.track(name).keys[k].id
+                if next.timeline.setHandles(ofKeyID: keyID, in: name, inHandle: .some(nil), outHandle: .some(nil)) {
+                    changed = true
+                }
+            }
+        }
+        guard changed else { return }
+        clearUnkeyedPreview()
+        set(next, actionName: "Reset Curve Handles")
+    }
+
     func setEasing(_ easing: Timeline.Easing, ofKey id: Timeline.Moment.ID, in row: KeyRow = .allKeys) {
         pause()
         guard let i = timeline.index(of: id, in: row.tracks) else { return }
@@ -1049,7 +1082,10 @@ final class AppState {
     /// Records how to return to `before`. Undoing goes back through `set`, which records
     /// the way forward again, and UndoManager files that as the redo.
     private func registerUndo(back before: SceneDocument, actionName: String) {
-        guard before != document.withoutLiveCamera, let undoManager else { return }
+        // Check against `keepingCameras(of: document)` so camera-only changes on existing Camera
+        // keys (which undo intentionally preserves) never push a phantom no-op undo step.
+        guard before.keepingCameras(of: document).withoutLiveCamera != document.withoutLiveCamera,
+              let undoManager else { return }
         inUndoGroup {
             undoManager.registerUndo(withTarget: self) { state in
                 state.cancelGroundProbe()

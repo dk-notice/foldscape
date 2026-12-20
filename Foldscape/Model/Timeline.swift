@@ -118,11 +118,18 @@ nonisolated struct Timeline: Equatable {
     }
 
     /// How far the blend has got, `u` being the share of the time between the two keys. A hold
-    /// waits for the next key; ease at an end means no speed there (a quadratic, or smoothstep
-    /// with ease at both). Exactly 0 and 1 at the ends, so each key is shown exactly.
-    static func shaped(_ u: Double, leaving: Easing, arriving: Easing) -> Double {
+    /// waits for the next key; custom cubic Bézier handles (`outHandle` / `inHandle`) shape the
+    /// curve directly when present; otherwise ease at an end means no speed there (a quadratic,
+    /// or smoothstep with ease at both). Exactly 0 and 1 at the ends, so each key is shown exactly.
+    static func shaped(_ u: Double, leaving: Easing, arriving: Easing,
+                       outHandle: CurveHandle? = nil, inHandle: CurveHandle? = nil) -> Double {
         let u = u.clamped(to: 0...1)
         if leaving == .hold { return u < 1 ? 0 : 1 }
+        if outHandle != nil || inHandle != nil {
+            let p1 = outHandle ?? CurveHandle.defaultOut(for: leaving)
+            let p2 = inHandle ?? CurveHandle.defaultIn(for: arriving)
+            return CurveHandle.evaluate(u: u, outHandle: p1, inHandle: p2)
+        }
         switch (leaving == .ease, arriving == .ease) {
         case (true, true): return u * u * (3 - 2 * u)
         case (true, false): return u * u
@@ -288,9 +295,17 @@ nonisolated struct Timeline: Equatable {
         return new
     }
 
-    /// The keys of `names` (every track unless given) at their moment `index` take `easing`.
+    /// The keys of `names` (every track unless given) at their moment `index` take `easing`,
+    /// clearing any custom cubic Bézier handles so standard easing presets reset cleanly.
     mutating func setEasing(_ easing: Easing, ofMomentAt index: Int, in names: [Track.Name] = Track.Name.allCases) {
-        changeKeys(at: moments(in: names)[index].time, in: names) { $0.keys[$1].easing = easing }
+        changeKeys(at: moments(in: names)[index].time, in: names) { track, k in
+            track.keys[k].easing = easing
+            track.keys[k].inHandle = nil
+            track.keys[k].outHandle = nil
+            if easing == .hold, k + 1 < track.keys.count {
+                track.keys[k + 1].inHandle = nil
+            }
+        }
     }
 
     /// The keys of `names` (every track unless given) at their moment `index` add `turns` whole
@@ -378,7 +393,7 @@ nonisolated extension Timeline: Codable {
     }
 
     private enum KeyCodingKeys: String, CodingKey {
-        case id, time, easing, turns, settings
+        case id, time, easing, turns, inHandle, outHandle, settings
     }
 
     func encode(to encoder: Encoder) throws {
@@ -388,13 +403,20 @@ nonisolated extension Timeline: Codable {
         var tracksContainer = c.nestedContainer(keyedBy: TrackSetting.FileKey.self, forKey: .tracks)
         for track in tracks where !track.keys.isEmpty {
             var keysContainer = tracksContainer.nestedUnkeyedContainer(forKey: TrackSetting.FileKey(track.name.rawValue))
-            for key in track.keys {
+            for (index, key) in track.keys.enumerated() {
                 var k = keysContainer.nestedContainer(keyedBy: KeyCodingKeys.self)
                 try k.encode(key.id, forKey: .id)
                 try k.encode(key.time, forKey: .time)
                 try k.encode(key.easing, forKey: .easing)
                 // Only when it turns, so files without turns stay as they were.
                 if key.turns != 0 { try k.encode(key.turns, forKey: .turns) }
+                // Only when custom handles are set, so existing files stay unchanged.
+                if let inHandle = key.inHandle, index > 0, track.keys[index - 1].easing != .hold {
+                    try k.encode(inHandle, forKey: .inHandle)
+                }
+                if let outHandle = key.outHandle, index + 1 < track.keys.count, key.easing != .hold {
+                    try k.encode(outHandle, forKey: .outHandle)
+                }
                 var settings = k.nestedContainer(keyedBy: TrackSetting.FileKey.self, forKey: .settings)
                 for setting in track.name.settings { try setting.encode(key.scene, &settings) }
             }
@@ -458,7 +480,9 @@ nonisolated extension Timeline: Codable {
                                 // An unknown easing (from a newer version) falls back to steady.
                                 easing: (try? k.decodeIfPresent(Easing.self, forKey: .easing)) ?? .steady,
                                 scene: SceneModel(),
-                                turns: (try? k.decodeIfPresent(Int.self, forKey: .turns)) ?? 0)
+                                turns: (try? k.decodeIfPresent(Int.self, forKey: .turns)) ?? 0,
+                                inHandle: try? k.decodeIfPresent(CurveHandle.self, forKey: .inHandle),
+                                outHandle: try? k.decodeIfPresent(CurveHandle.self, forKey: .outHandle))
             if k.contains(.settings) {
                 let settings = try k.nestedContainer(keyedBy: TrackSetting.FileKey.self, forKey: .settings)
                 for setting in name.settings { try setting.decode(settings, &key.scene) }
@@ -479,13 +503,22 @@ nonisolated extension Timeline: Codable {
                 key.time = $0.time.isFinite ? $0.time.clamped(to: 0...Self.lengthRange.upperBound) : 0
                 key.scene = $0.scene.clamped()
                 key.turns = tracks[t].name.canTurn ? $0.turns.clamped(to: Track.Key.turnsRange) : 0
+                key.inHandle = $0.inHandle?.clamped()
+                key.outHandle = $0.easing == .hold ? nil : $0.outHandle?.clamped()
                 return key
             }.sorted { $0.time < $1.time }
             for i in keys.indices.dropFirst() {
                 keys[i].time = max(keys[i].time, keys[i - 1].time + Self.minimumGap)
             }
             keys.removeAll { $0.time > Self.lengthRange.upperBound }
-            if !keys.isEmpty { keys[keys.count - 1].turns = 0 }  // nothing after it to turn towards
+            if !keys.isEmpty {
+                keys[0].inHandle = nil
+                for i in keys.indices.dropFirst() where keys[i - 1].easing == .hold {
+                    keys[i].inHandle = nil
+                }
+                keys[keys.count - 1].turns = 0  // nothing after it to turn towards
+                keys[keys.count - 1].outHandle = nil
+            }
             timeline.tracks[t].keys = keys
         }
         // Looks like a no-op, but assigning `length` runs its `didSet`, which keeps it inside

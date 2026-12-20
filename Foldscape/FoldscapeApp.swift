@@ -69,6 +69,7 @@ struct FoldscapeApp: App {
                 let playing = state.isPlaying, canPlay = state.canPlay
                 let canAdd = state.canAddKey, canDelete = state.canDeleteKey, hasKeys = !state.timeline.isEmpty
                 let canDuplicate = state.canDuplicateKey, canCloseLoop = state.canCloseLoop, canStretch = state.canStretchKeys
+                let canSmoothTangents = state.canSmoothTangents, canInitCurveKeys = state.canInitCurveKeys
                 Button(playing ? "Pause" : "Play") { FileMenu.afterEditing { state.togglePlayback() } }
                     .keyboardShortcut(.space, modifiers: .option)
                     .disabled(!canPlay)
@@ -83,6 +84,8 @@ struct FoldscapeApp: App {
                 Toggle("Custom Camera Preview", isOn: Binding(get: { customCamera }, set: { state.setCustomCamera($0) }))
                 let showEmpty = state.showsEmptyLanes
                 Toggle("Show Empty Lanes", isOn: Binding(get: { showEmpty }, set: { state.showsEmptyLanes = $0 }))
+                let showCurves = state.showsCurveEditor
+                Toggle("Show Curve Editor", isOn: Binding(get: { showCurves }, set: { state.showsCurveEditor = $0 }))
                 Divider()
                 Menu("Quick Loops") {
                     ForEach(Timeline.QuickLoop.allCases) { loop in
@@ -95,6 +98,10 @@ struct FoldscapeApp: App {
                     .disabled(!canCloseLoop)
                 Button("Stretch Keys to Length") { FileMenu.afterEditing { state.stretchKeysToLength() } }
                     .disabled(!canStretch)
+                Button("Smooth Tangents") { FileMenu.afterEditing { state.smoothTangents() } }
+                    .disabled(!canSmoothTangents)
+                Button("Init Keys [0,1]") { FileMenu.afterEditing { state.initCurveKeys() } }
+                    .disabled(!canInitCurveKeys)
                 Divider()
                 Button("Add Key") { FileMenu.afterEditing { state.addKey() } }
                     .keyboardShortcut("k", modifiers: [.command, .option])

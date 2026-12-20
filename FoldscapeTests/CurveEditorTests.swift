@@ -1,0 +1,371 @@
+import Foundation
+import Testing
+@testable import Foldscape
+
+/// Spline Curve Editor (step 57b): cubic Bézier timing evaluation, JSON omission/round-trip/clamping
+/// of optional handles, `Smooth Tangents`, `Init Keys [0,1]`, `CurveParameter` catalog/unrolling,
+/// and `AppState` 2D drag/handle/undo behavior.
+struct CurveEditorTests {
+    // MARK: Cubic Bézier timing
+
+    @Test func cubicBezierEvaluationHitsEndsIsMonotonicAndMatchesLinearDiagonal() {
+        let linear = CurveHandle.steady
+        let ease = CurveHandle.ease
+
+        // Endpoints are always exact and the straight diagonal equals u.
+        for u in stride(from: 0.0, through: 1.0, by: 0.1) {
+            #expect(abs(CurveHandle.evaluate(u: u, outHandle: linear, inHandle: linear) - u) < 1e-12)
+        }
+
+        // Symmetric S-curve: slow start, exact 0.5 midpoint, slow finish, strictly monotonic.
+        #expect(abs(CurveHandle.evaluate(u: 0.5, outHandle: ease, inHandle: ease) - 0.5) < 1e-9)
+        #expect(CurveHandle.evaluate(u: 0.15, outHandle: ease, inHandle: ease) < 0.15)
+        #expect(CurveHandle.evaluate(u: 0.85, outHandle: ease, inHandle: ease) > 0.85)
+
+        // Extreme steep-start and degenerate corner handles stay monotonic and finite in 0...1.
+        let pairs: [(CurveHandle, CurveHandle)] = [
+            (ease, ease),
+            (CurveHandle(dx: 0, dy: 1), CurveHandle(dx: 1, dy: 0)),
+            (CurveHandle(dx: 0, dy: 0), CurveHandle(dx: 0, dy: 0)),
+            (CurveHandle(dx: 1, dy: 0), CurveHandle(dx: 1, dy: 0)),
+            (CurveHandle(dx: 0.2, dy: 0.8), CurveHandle(dx: 0.7, dy: 0.1)),
+        ]
+        for (outH, inH) in pairs {
+            var prev = -1.0
+            for step in 0...20 {
+                let u = Double(step) / 20.0
+                let t = CurveHandle.evaluate(u: u, outHandle: outH, inHandle: inH)
+                #expect(t.isFinite && t >= 0 && t <= 1)
+                #expect(t >= prev - 1e-12)
+                prev = t
+            }
+            #expect(CurveHandle.evaluate(u: 0, outHandle: outH, inHandle: inH) == 0)
+            #expect(CurveHandle.evaluate(u: 1, outHandle: outH, inHandle: inH) == 1)
+        }
+    }
+
+    @Test func legacyEasingsStayBitIdenticalAndCustomHandlesShapeBlend() {
+        for u in [0.0, 0.15, 0.5, 0.85, 1.0] {
+            #expect(Timeline.shaped(u, leaving: .steady, arriving: .steady) == u)
+            #expect(Timeline.shaped(u, leaving: .ease, arriving: .steady) == u * u)
+            #expect(Timeline.shaped(u, leaving: .steady, arriving: .ease) == 1 - (1 - u) * (1 - u))
+            #expect(Timeline.shaped(u, leaving: .ease, arriving: .ease) == u * u * (3 - 2 * u))
+        }
+        // Hold ignores custom outgoing handles and stays at 0 until u == 1.
+        #expect(Timeline.shaped(0.95, leaving: .hold, arriving: .steady,
+                                outHandle: CurveHandle(dx: 0.2, dy: 0.9), inHandle: nil) == 0)
+        // A steep outgoing handle pulls early progress well above linear.
+        let fastStart = Timeline.shaped(0.25, leaving: .steady, arriving: .steady,
+                                        outHandle: CurveHandle(dx: 0.1, dy: 0.9), inHandle: nil)
+        #expect(fastStart > 0.5)
+    }
+
+    // MARK: Serialization & Clamping
+
+    @Test func handlesOmitFromJSONWhenDefaultAndRoundTripAndClampWhenPresent() throws {
+        var plain = Timeline()
+        var b = SceneModel()
+        b.fractal.scale = 2.0
+        plain.addKey(SceneModel(), at: 0, in: [.shape])
+        plain.addKey(b, at: 4, in: [.shape])
+
+        let plainJSON = String(decoding: try JSONEncoder().encode(plain), as: UTF8.self)
+        #expect(!plainJSON.contains("inHandle"))
+        #expect(!plainJSON.contains("outHandle"))
+
+        // Set custom handles on the segment and round-trip through JSON.
+        var custom = plain
+        let k0 = custom.track(.shape).keys[0].id
+        let k1 = custom.track(.shape).keys[1].id
+        let outH = CurveHandle(dx: 0.2, dy: 0.75)
+        let inH = CurveHandle(dx: 0.4, dy: 0.1)
+        let setOut = custom.setHandles(ofKeyID: k0, in: .shape, outHandle: .some(outH))
+        let setIn = custom.setHandles(ofKeyID: k1, in: .shape, inHandle: .some(inH))
+        #expect(setOut)
+        #expect(setIn)
+
+        let encoded = try JSONEncoder().encode(custom)
+        let decoded = try JSONDecoder().decode(Timeline.self, from: encoded)
+        #expect(decoded.track(.shape).keys[0].outHandle == outH)
+        #expect(decoded.track(.shape).keys[0].inHandle == nil)
+        #expect(decoded.track(.shape).keys[1].inHandle == inH)
+        #expect(decoded.track(.shape).keys[1].outHandle == nil)
+
+        // Setting a standard easing resets custom handles back to nil.
+        var reset = decoded
+        reset.setEasing(.ease, ofMomentAt: 0, in: [.shape])
+        #expect(reset.track(.shape).keys[0].outHandle == nil)
+
+        // Out-of-range and boundary handles clamp cleanly.
+        var dirty = custom
+        dirty.updateTrack(.shape) { track in
+            track.keys[0].inHandle = CurveHandle(dx: 0.5, dy: 0.5)   // illegal on first key
+            track.keys[0].outHandle = CurveHandle(dx: -1.0, dy: 5.0) // out of 0...1
+            track.keys[1].inHandle = CurveHandle(dx: .nan, dy: -0.2)
+            track.keys[1].outHandle = CurveHandle(dx: 0.5, dy: 0.5)  // illegal on last key
+        }
+        let clamped = dirty.clamped()
+        #expect(clamped.track(.shape).keys[0].inHandle == nil)
+        #expect(clamped.track(.shape).keys[0].outHandle == CurveHandle(dx: 0, dy: 1))
+        #expect(clamped.track(.shape).keys[1].inHandle == CurveHandle(dx: CurveHandle.defaultReach, dy: 0))
+        #expect(clamped.track(.shape).keys[1].outHandle == nil)
+
+        // Hold key drops its outgoing handle and clears the following key's dead incoming handle.
+        var held = custom
+        held.updateTrack(.shape) { track in
+            track.keys[0].easing = .hold
+            track.keys[0].outHandle = outH
+            track.keys[1].inHandle = inH
+        }
+        let clampedHeld = held.clamped()
+        #expect(clampedHeld.track(.shape).keys[0].outHandle == nil)
+        #expect(clampedHeld.track(.shape).keys[1].inHandle == nil)
+        #expect(!clampedHeld.hasCustomHandles(at: 4, in: [.shape]))
+
+        var setHeld = custom
+        setHeld.setEasing(.hold, ofMomentAt: 0, in: [.shape])
+        #expect(setHeld.track(.shape).keys[0].outHandle == nil)
+        #expect(setHeld.track(.shape).keys[1].inHandle == nil)
+    }
+
+    // MARK: Smooth Tangents
+
+    @Test func smoothTangentsCreatesOvershootFreeContinuousSlopesAndFlattensPeaks() throws {
+        let scaleParam = try #require(CurveParameter.parameter(id: "fractal.scale"))
+
+        // 1. Monotonic 3-key ramp: continuous C1 slope across the middle key (left slope ≈ right slope).
+        var ramp = Timeline(length: 6)
+        var s0 = SceneModel(); s0.fractal.scale = 1.2
+        var s1 = SceneModel(); s1.fractal.scale = 1.6
+        var s2 = SceneModel(); s2.fractal.scale = 2.8
+        ramp.addKey(s0, at: 0, in: [.shape])
+        ramp.addKey(s1, at: 2, in: [.shape])
+        ramp.addKey(s2, at: 6, in: [.shape])
+
+        let smoothedRamp = ramp.smoothTangents(for: scaleParam)
+        #expect(smoothedRamp)
+        let midKey = ramp.track(.shape).keys[1]
+        #expect(midKey.inHandle != nil && midKey.outHandle != nil)
+        #expect(try #require(midKey.inHandle).dy > 0)
+        #expect(try #require(midKey.outHandle).dy > 0)
+
+        let eps = 1e-4
+        let vBefore = ramp.scene(at: 2 - eps, over: SceneModel()).fractal.scale
+        let vAt = ramp.scene(at: 2, over: SceneModel()).fractal.scale
+        let vAfter = ramp.scene(at: 2 + eps, over: SceneModel()).fractal.scale
+        let leftSlope = (vAt - vBefore) / eps
+        let rightSlope = (vAfter - vAt) / eps
+        #expect(abs(leftSlope - rightSlope) < 1e-3, "expected C1 continuity at middle key: left=\(leftSlope), right=\(rightSlope)")
+
+        // 2. Peak 3-key curve: flattens at the peak (dy == 0) and never overshoots 2.8.
+        var peak = Timeline(length: 6)
+        var p0 = SceneModel(); p0.fractal.scale = 1.2
+        var p1 = SceneModel(); p1.fractal.scale = 2.8
+        var p2 = SceneModel(); p2.fractal.scale = 1.4
+        peak.addKey(p0, at: 0, in: [.shape])
+        peak.addKey(p1, at: 3, in: [.shape])
+        peak.addKey(p2, at: 6, in: [.shape])
+
+        let smoothedPeak = peak.smoothTangents(for: scaleParam)
+        #expect(smoothedPeak)
+        #expect(peak.track(.shape).keys[1].inHandle?.dy == 0)
+        #expect(peak.track(.shape).keys[1].outHandle?.dy == 0)
+        for t in stride(from: 0.0, through: 6.0, by: 0.25) {
+            let v = peak.scene(at: t, over: SceneModel()).fractal.scale
+            #expect(v <= 2.8 + 1e-9 && v >= 1.2 - 1e-9)
+        }
+
+        // 3. Hold segment is left alone (no outgoing handle on the Hold key, no incoming on next)
+        // while subsequent non-Hold segments still get smoothed.
+        var held = Timeline(length: 6)
+        held.addKey(p0, at: 0, in: [.shape], easing: .hold)
+        held.addKey(p1, at: 3, in: [.shape], easing: .steady)
+        held.addKey(p2, at: 6, in: [.shape], easing: .steady)
+        let smoothedHeld = held.smoothTangents(for: scaleParam)
+        #expect(smoothedHeld)
+        #expect(held.track(.shape).keys[0].outHandle == nil)
+        #expect(held.track(.shape).keys[1].inHandle == nil)
+        #expect(held.track(.shape).keys[1].outHandle != nil)
+    }
+
+    // MARK: Init Keys [0,1]
+
+    @Test func initKeysAddsStartAndEndPreservingMiddleKeysAndCurrentValues() {
+        var live = SceneModel()
+        live.fractal.scale = 2.25
+
+        var timeline = Timeline(length: 8)
+        #expect(timeline.canInitKeys(for: .shape))
+        let didInit = timeline.initKeys(for: .shape, over: live)
+        #expect(didInit)
+
+        let keys = timeline.track(.shape).keys
+        #expect(keys.count == 2)
+        #expect(keys[0].time == 0)
+        #expect(keys[1].time == 8)
+        #expect(keys[0].scene.fractal.scale == 2.25)
+        #expect(keys[1].scene.fractal.scale == 2.25)
+        #expect(!timeline.canInitKeys(for: .shape))
+        let didInitAgain = timeline.initKeys(for: .shape, over: live)
+        #expect(!didInitAgain)
+
+        // Preserves an existing middle key while filling missing start and end.
+        var withMiddle = Timeline(length: 8)
+        var mid = SceneModel(); mid.fractal.scale = 1.8
+        withMiddle.addKey(mid, at: 4, in: [.shape])
+        let didInitMiddle = withMiddle.initKeys(for: .shape, over: live)
+        #expect(didInitMiddle)
+        let three = withMiddle.track(.shape).keys
+        #expect(three.count == 3)
+        #expect(three.map(\.time) == [0, 4, 8])
+        #expect(three[1].scene.fractal.scale == 1.8)
+    }
+
+    // MARK: CurveParameter & CurvePlot
+
+    @Test func curveParametersMatchSettingNamesAndDiscoverAnimatedTracks() throws {
+        // Every standard parameter must match its TrackSetting track and have a SettingName entry.
+        for param in CurveParameter.standard {
+            let basePath = param.id.split(separator: "[").first.map(String.init) ?? param.id
+            #expect(SettingName.named(basePath) != nil, "missing SettingName for \(param.id)")
+            #expect(TrackSetting.track(of: basePath) == param.track, "wrong track for \(param.id)")
+        }
+
+        // Only parameters blended via `Blend.logScale` should plot logarithmically.
+        let logIDs = Set(CurveParameter.standard.filter(\.isLogarithmic).map(\.id))
+        #expect(logIDs == ["camera.distance", "placement.size", "fog.distance", "ground.rippleSize", "post.glow.size"])
+
+        // Non-finite inputs never crash or write NaN into SceneModel or formatters.
+        var safeScene = SceneModel()
+        let iterParam = try #require(CurveParameter.parameter(id: "fractal.iterations"))
+        let yawParam = try #require(CurveParameter.parameter(id: "camera.yaw"))
+        iterParam.set(&safeScene, .nan)
+        iterParam.set(&safeScene, .infinity)
+        yawParam.set(&safeScene, .nan)
+        #expect(safeScene.fractal.iterations == SceneModel().fractal.iterations)
+        #expect(safeScene.camera.yaw.isFinite)
+        #expect(iterParam.format(.nan) == "–")
+
+        // Turntable 360° discovers camera.yaw as animated and unrolls its plot continuously by +360°,
+        // even with an extreme steep outgoing handle `(0, 1)`.
+        var doc = SceneDocument()
+        doc.applyQuickLoop(.turntable360, baseScene: SceneModel())
+        let animated = CurveParameter.animated(in: doc.timeline)
+        #expect(animated.contains { $0.id == "camera.yaw" })
+
+        let camKey0 = doc.timeline.track(.camera).keys[0].id
+        _ = doc.timeline.setHandles(ofKeyID: camKey0, in: .camera, outHandle: .some(CurveHandle(dx: 0, dy: 1)))
+        let plot = doc.timeline.curvePlot(for: yawParam, over: doc.liveScene, samplesPerSegment: 16)
+        #expect(plot.keys.count == 2)
+        #expect(abs((plot.keys[1].value - plot.keys[0].value) - 360) < 1e-6)
+        for i in 1..<plot.samples.count {
+            #expect(plot.samples[i].value >= plot.samples[i - 1].value - 1e-6)
+        }
+
+        // Placement full turns unroll continuously by +360° without a cliff at the end key.
+        var spin = Timeline(length: 4)
+        spin.addKey(SceneModel(), at: 0, in: [.placement])
+        spin.addKey(SceneModel(), at: 4, in: [.placement])
+        spin.setTurns(1, ofMomentAt: 0, in: [.placement])
+        let rotY = try #require(CurveParameter.parameter(id: "placement.rotation[1]"))
+        let spinPlot = spin.curvePlot(for: rotY, over: SceneModel(), samplesPerSegment: 16)
+        #expect(abs((spinPlot.keys[1].value - spinPlot.keys[0].value) - 360) < 1e-6)
+        for i in 1..<spinPlot.samples.count {
+            #expect(spinPlot.samples[i].value >= spinPlot.samples[i - 1].value - 1e-6)
+        }
+    }
+
+    // MARK: AppState 2D Drag, Handles, Camera & Control Channel
+
+    @MainActor
+    @Test func appStateCurveEditingHandlesUndoAndCameraKeys() async throws {
+        let state = AppState.forTests()
+        let undo = UndoManager.groupedByHand()
+        state.undoManager = undo
+
+        let scaleParam = try #require(CurveParameter.parameter(id: "fractal.scale"))
+        let distanceParam = try #require(CurveParameter.parameter(id: "camera.distance"))
+
+        // Init Keys [0,1] on Shape is one undo step.
+        state.selectedCurveParameterID = scaleParam.id
+        undo.asOneEvent { state.initCurveKeys() }
+        #expect(state.timeline.track(.shape).keys.count == 2)
+
+        // 2D drag on key 1 moves time and value as one undo step.
+        let shapeKeyID = state.timeline.track(.shape).keys[1].id
+        undo.asOneEvent {
+            state.beginEditDrag()
+            state.editCurveKey(id: shapeKeyID, parameter: scaleParam, toTime: 6.0, value: 1.9, cursorFollows: false)
+            state.editCurveKey(id: shapeKeyID, parameter: scaleParam, toTime: 5.0, value: 1.75, cursorFollows: false)
+            state.endEditDrag(actionName: "Edit Curve Key")
+        }
+        #expect(state.timeline.track(.shape).keys[1].time == 5.0)
+        #expect(abs(state.timeline.track(.shape).keys[1].scene.fractal.scale - 1.75) < 1e-9)
+
+        undo.undo()
+        #expect(state.timeline.track(.shape).keys[1].time == state.timeline.length)
+        #expect(abs(state.timeline.track(.shape).keys[1].scene.fractal.scale - SceneModel().fractal.scale) < 1e-9)
+
+        undo.redo()
+        #expect(state.timeline.track(.shape).keys[1].time == 5.0)
+        #expect(abs(state.timeline.track(.shape).keys[1].scene.fractal.scale - 1.75) < 1e-9)
+
+        // Direct handle drag, Smooth Tangents, and Reset Handles all undo cleanly.
+        let shapeKey0ID = state.timeline.track(.shape).keys[0].id
+        undo.asOneEvent {
+            state.beginEditDrag()
+            state.setCurveHandle(ofKeyID: shapeKey0ID, in: .shape, outHandle: .some(CurveHandle(dx: 0.25, dy: 0.7)))
+            state.endEditDrag(actionName: "Edit Curve Handle")
+        }
+        #expect(state.timeline.track(.shape).keys[0].outHandle == CurveHandle(dx: 0.25, dy: 0.7))
+        undo.asOneEvent { state.resetCurveHandles(ofKey: shapeKey0ID, in: .track(.shape)) }
+        #expect(state.timeline.track(.shape).keys[0].outHandle == nil)
+        undo.undo()
+        #expect(state.timeline.track(.shape).keys[0].outHandle == CurveHandle(dx: 0.25, dy: 0.7))
+        undo.undo()
+        #expect(state.timeline.track(.shape).keys[0].outHandle == nil)
+
+        undo.asOneEvent { state.smoothTangents(for: scaleParam) }
+        #expect(state.timeline.track(.shape).keys[0].outHandle != nil)
+        undo.undo()
+        #expect(state.timeline.track(.shape).keys[0].outHandle == nil)
+
+        // Vertical drag on a Camera parameter persists on the Camera key despite camera-undo rules,
+        // and a vertical-only Camera drag does NOT push a phantom no-op undo step.
+        state.selectedCurveParameterID = distanceParam.id
+        undo.asOneEvent { state.initCurveKeys(for: distanceParam) }
+        let camKeyID = state.timeline.track(.camera).keys[1].id
+        undo.removeAllActions()
+        state.beginEditDrag()
+        state.editCurveKey(id: camKeyID, parameter: distanceParam, toTime: nil, value: 3.1, cursorFollows: false)
+        state.endEditDrag(actionName: "Edit Curve Key")
+        #expect(abs(state.timeline.track(.camera).keys[1].scene.camera.distance - 3.1) < 1e-9)
+        #expect(!undo.canUndo)
+
+        // Combined horizontal + vertical Camera drag persists value and keeps retime undoable.
+        undo.asOneEvent {
+            state.beginEditDrag()
+            state.editCurveKey(id: camKeyID, parameter: distanceParam, toTime: 7.5, value: 2.2, cursorFollows: false)
+            state.endEditDrag(actionName: "Edit Curve Key")
+        }
+        #expect(state.timeline.track(.camera).keys[1].time == 7.5)
+        #expect(abs(state.timeline.track(.camera).keys[1].scene.camera.distance - 2.2) < 1e-9)
+
+        // Double-click insert adds a key on the plotted track and selects it.
+        undo.asOneEvent { state.addCurveKey(at: 2.5, value: 2.4, parameter: scaleParam) }
+        #expect(state.timeline.track(.shape).keys.count == 3)
+        #expect(state.selectedRow == .track(.shape))
+
+        // Control channel curve commands (`curves`, `init-keys`, `smooth-tangents`) work end-to-end.
+        let onReply = await state.respondToControl("curves on post.exposure")
+        #expect(onReply == "ok curves on param=post.exposure")
+        #expect(state.showsCurveEditor)
+        let initReply = await state.respondToControl("init-keys")
+        #expect(initReply == "ok init-keys post (keys=2)")
+        let smoothReply = await state.respondToControl("smooth-tangents")
+        #expect(smoothReply == "ok smooth-tangents post.exposure")
+        let offReply = await state.respondToControl("curves off")
+        #expect(offReply == "ok curves off param=post.exposure")
+        #expect(!state.showsCurveEditor)
+    }
+}

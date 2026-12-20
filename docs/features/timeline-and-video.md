@@ -19,8 +19,8 @@ colors) so the blend shows both.
 Click **Animate** in the toolbar (or View → Show / Hide Timeline, ⌃⌘T) to toggle the Timeline strip under the picture independently of the Mixer and sidebars. Every control: [controls.md, Mixer and timeline strip](../controls.md#mixer-and-timeline-strip)
 and [Timeline menu](../controls.md#timeline).
 
-- **Transport bar & Export Video…:** the top line holds a standard transport cluster (**⏮ Start**, **◀ Previous Key**, **▶ / ❚❚ Play / Pause**, **▶ Next Key**, **⏭ End**), the cursor time box, **Loop**, **Smooth camera**, **Custom Camera**, the **Auto-Key** toggle, the **Quick Loops** menu, **Length**, and a direct **Export Video…** button (`⇧⌘R`). In narrower windows the bar automatically compacts to shorter labels or icon pills at the same fixed height so it never wraps or resizes the viewport.
-- **Add Key & contextual key controls:** **Add Key** (`⌥⌘K`) stores the scene as it is, camera included, at the cursor as a key in every track (or fills in any unkeyed tracks on a partial moment). When a key is selected (and paused), the fixed-height contextual bar below the transport line shows only that key's controls: its row badge (`Key`, `Camera key`, `Shape key`, …), **Time**, **Easing** (`Steady`, `Ease`, `Hold`), **Turns** (only when the selected key can turn toward a later key), **Duplicate**, and **Delete** (`⌥⌘⌫`). Off a key, those controls stay hidden so the bar shows **Add Key** and a quiet status hint instead of a row of greyed-out boxes.
+- **Transport bar & Export Video…:** the top line holds a standard transport cluster (**⏮ Start**, **◀ Previous Key**, **▶ / ❚❚ Play / Pause**, **▶ Next Key**, **⏭ End**), the cursor time box, **Loop**, **Smooth camera**, **Custom Camera**, **Curves**, the **Auto-Key** toggle, the **Quick Loops** menu, **Length**, and a direct **Export Video…** button (`⇧⌘R`). In narrower windows the bar automatically compacts to shorter labels or icon pills at the same fixed height so it never wraps or resizes the viewport.
+- **Add Key & contextual key controls:** **Add Key** (`⌥⌘K`) stores the scene as it is, camera included, at the cursor as a key in every track (or fills in any unkeyed tracks on a partial moment). When a key is selected (and paused), the fixed-height contextual bar below the transport line shows only that key's controls: its row badge (`Key`, `Camera key`, `Shape key`, …), **Time**, **Easing** (`Steady`, `Ease`, `Hold`), **Reset Handles** (only when the selected key has custom cubic Bézier timing handles), **Turns** (only when the selected key can turn toward a later key), **Duplicate**, and **Delete** (`⌥⌘⌫`). Off a key, those controls stay hidden so the bar shows **Add Key** and a quiet status hint instead of a row of greyed-out boxes.
 - **Auto-Key:** an explicit **Auto-Key** toggle with a red indicator dot sits on the bar (and in the `Timeline` menu), **on** by default (remembered across launches). With Auto-Key **on**, editing an already-keyed track between keys inserts a new key in that track at the cursor automatically (a note on the picture says `Not on a key · editing an animated part adds a key at 2.4 s`); an unkeyed track edits the live scene everywhere. With Auto-Key **off**, editing a keyed track between keys updates a temporary preview at the cursor without creating keyframes—click **Add Key** (or a lane's **+**) to commit those tweaks, click **Discard**, or scrub away / press Play to drop them.
 - **Custom Camera (free-camera preview override):** toggle **Custom Camera** on the bar (or `Timeline → Custom Camera Preview`) to orbit, zoom, pan, or recall Camera Slots `[1–4]` freely—even while an animation is playing—without pausing playback or touching the animated Camera track. A translucent teal banner (`Custom Camera · animated camera preserved`) appears over the viewport with a one-click **Return** button. Custom Camera is a viewing choice only: it is never saved in files and never affects exported videos.
 - **Quick Loops, Close Loop & Stretch Keys:** the **Quick Loops** menu on the bar (and in the `Timeline` menu) builds seamless loops in one undoable click, enables Loop, and jumps to `0 s`:
@@ -31,6 +31,12 @@ and [Timeline menu](../controls.md#timeline).
   - Because the first three each write only their own track, you can layer Turntable, 4D Unfold, and Color Flow together in three clicks.
   - **Close Loop** copies Key 1's settings of every keyed track to the end (`length`) as one undo step so any custom animation loops back seamlessly.
   - **Stretch Keys to Length** proportionally rescales every key's timestamp so keys fill `0…length` (one undo step).
+- **Spline Curve Editor (`Curves`):** click **Curves** on the transport bar (or `Timeline → Show Curve Editor`, remembered across launches, off by default) to swap the key-lanes area in place for a graph of any numeric parameter over time (sharing the ruler's zoom, pinch, and playhead, with its own horizontal scroll offset).
+  - **Parameter picker:** lists every animated numeric parameter under **Animated** at the top (auto-selecting the first animated one before you pick one explicitly or after opening a file, falling back to **Scale** when nothing is animated), followed by **All Parameters** grouped by track underneath (active per-color Surface finishes and emissions appear under **Animated** once keyed). Logarithmic settings (`Distance`, `Size`, `Fog distance`, `Ripple size`, `Glow size`) plot on a log vertical axis, and wrapping angles (including `Turntable 360°` yaw turns and Placement turns) unroll continuously without `±180°` jumps.
+  - **Direct 2D key dragging & double-click insert:** click a key dot to select its track key, drag horizontally to retime (snapping to half-seconds, cursor, and other keys; hold `Option` to disable snap) and vertically to edit the parameter's value (hold `Shift` to lock horizontal or vertical motion), or double-click the canvas to insert a key at that time and value. Right-click a key dot for its easing, **Reset Custom Handles** (shown when custom handles are active), **Duplicate Key**, and **Delete Key**.
+  - **Cubic Bézier timing handles:** drag the circular handle knobs extending from the selected key (or any key with custom handles on a non-flat, non-Hold segment) to shape acceleration and deceleration between keys. Switching to a different easing in the contextual bar, clicking **Reset Handles**, or choosing an easing / **Reset Custom Handles** in the key-dot context menu clears custom handles back to standard easing.
+  - **`Smooth Tangents`:** computes overshoot-free Fritsch–Butland monotone slopes across the plotted parameter's keys and sets matching cubic Bézier handles in one undo step—flat at endpoints and peaks/valleys, and continuous through rising or falling middle keys (Hold segments are left stepped).
+  - **`Init Keys [0,1]`:** adds missing keys at the clip's start (`0 s`) and end (`Length`) on the selected parameter's track using current values (preserving any middle keys), in one undo step.
 - **Active-only lanes by default:** under the ruler, **All keys** shows a mark wherever any track has a key. Below it, empty lanes are hidden by default so active lanes get taller (`24 pt`) rows. Click the **+** menu beside `All keys` to add a first key to any hidden lane (`Camera`, `Shape`, `Surface`, `Light`, `Look`) or toggle **Show Empty Lanes** (remembered across launches, also in `Timeline → Show Empty Lanes`). The chevron beside `All keys` folds all lanes away. Each shown lane has a **+** button to key only that lane and right-click **Clear *name* Lane**.
 - **Opening a lane.** The arrow beside Shape, Light or Look opens that lane into a row per track,
   under it: Placement and Shape; Lights and Sky; Lens and Post. Each track row has its
@@ -233,6 +239,8 @@ while playing (worked out from the cursor's scene, not the playing picture) only
 edits pause, then apply. A camera set (orbiting, the Camera tab) is not undone, except when it
 adds a key (`SceneDocument.addsKey`): then it is an undo step, "Add Key".
 
+**Spline curve editor & cubic Bézier timing handles.** Each `Track.Key` holds optional `inHandle` and `outHandle` (`CurveHandle(dx, dy)` in `0…1`, omitted from saved JSON when `nil`, clamped on load, always `nil` on a track's first key's `inHandle`, last key's `outHandle`, and Hold keys' `outHandle`). When neither handle is set on a segment, `Timeline.shaped` runs the exact legacy formulas; when either handle is set (and the leaving key is not Hold), `CurveHandle.evaluate` solves the monotonic cubic Bézier `x(s) = u` via safeguarded Newton–Raphson + bisection and returns `t = y(s) ∈ 0…1` so `Blend.swift` and `CameraPath.smoothCamera` stay untouched. `CurveParameter` maps every numeric setting (matching `SettingName` paths and `TrackSetting` tracks) to typed `get`/`set` closures with log-space plotting and continuous angle unrolling. `Timeline.smoothTangents(for:)` computes Fritsch–Butland monotone slopes `m_k` and maps them to handles with `dx = 1/3` and `dy = (1/3) · (m_k / s_i)`, which mathematically always stays inside `0…1` without overshoot or clamping distortion. `Timeline.initKeys(for:over:)` inserts missing start/end keys without disturbing existing middle keys. Vertical drags on non-Camera tracks record one undo step via `beginEditDrag` / `endEditDrag`; Camera value drags write directly to the Camera key (matching Foldscape's camera-undo rule) while retiming and handle edits remain undoable.
+
 **The picture at a time.** Each track on its own: before its first key it is that key, after its
 last the last, and between two keys their blend: the same rules as the [Mixer](mixer.md), plus the parts the mixer
 leaves alone: the camera (distance on a log scale with `target` progress coupled to
@@ -333,18 +341,24 @@ lighter than the PNGs.
   `Lane.swift` (which tracks each lane shows), `KeyRow.swift` (the strip's rows, active-only lane filtering, and the tracks
   each stands for),
   `Timeline.swift` (tracks, moments, easing, the picture at a time, previous and next key, the file
-  form), `Timeline+Actions.swift` (Quick Loops, Close Loop, Duplicate Key, Stretch Keys to Length), `Track.swift` (one track's keys and blend, full turns and how they split), `TrackSetting.swift` (which settings each track
+  form), `Timeline+Actions.swift` (Quick Loops, Close Loop, Duplicate Key, Stretch Keys to Length),
+  `CurveHandle.swift` (normalized cubic Bézier timing handles and solver), `CurveParameter.swift`
+  (typed numeric parameter catalog, log/angle plotting, animated-parameter discovery),
+  `Timeline+Curves.swift` (curve sampling, direct key/handle updates, `Smooth Tangents`, `Init Keys [0,1]`),
+  `Track.swift` (one track's keys and blend, full turns and how they split), `TrackSetting.swift` (which settings each track
   holds), `Timeline+OldFiles.swift` (converting whole-scene keys), `Playback.swift`
   (the playing clock),
   `CameraPath.swift` (the smooth path), `Rotation.swift` (angles and rotations; `upTurn`), `Blend.swift`, `VideoRenderSettings.swift` (choices, frames,
   drafts, limits), `VideoFolder.swift` (the folder, resume, removing frames).
-- Interface: `Foldscape/UI/TimelineRow.swift` (transport bar, Quick Loops menu, contextual key controls, and lane labels),
-  `TimelineRuler.swift` (the ruler, taller rows of keys, and debounced hover preview trigger), `KeyMark.swift`, `KeyRow+Display.swift`
+- Interface: `Foldscape/UI/TimelineRow.swift` (transport bar, Curves toggle, Quick Loops menu, contextual key controls, and lane labels),
+  `TimelineRuler.swift` (the ruler, taller rows of keys, shared `PlaybackCursor`, and debounced hover preview trigger),
+  `TimelineCurveEditor.swift` (toggleable graph view, parameter picker, 2D key drag, draggable Bézier handles, `Smooth Tangents`, `Init Keys [0,1]`),
+  `KeyMark.swift`, `KeyRow+Display.swift`
   (rows' and lanes' names on screen, what each track's keys hold; a track's own name is
   `Track.Name.title` in `Foldscape/Model/Track.swift`),
   `ViewportHUD.swift` (`CustomCameraBanner` and `KeyThumbnailPreviewCard`),
   `KeyChangeCache.swift` (tooltip lines and changed paths kept between redraws), `SettingMark.swift`
-  (a row's tint and red dot; the rows' tags are in the `Inspector+…` files), `AppState+Timeline.swift` (cursor, playback, Quick Loops, Close Loop, Duplicate, Stretch), `ClockLayerView.swift` (the playing time, kept out
+  (a row's tint and red dot; the rows' tags are in the `Inspector+…` files), `AppState+Timeline.swift` (cursor, playback, Quick Loops, Close Loop, Duplicate, Stretch, curve editing), `ClockLayerView.swift` (the playing time, kept out
   of SwiftUI), `VideoRender.swift` (frame by frame, saves alongside), `MovieWriter.swift`, `VideoRenderDialog.swift`,
   `VideoRenderStrip.swift`, `AppState+VideoRender.swift`. The time estimate:
   `Foldscape/Model/ExportEstimate.swift` (which frames to try, the arithmetic) and
@@ -353,6 +367,7 @@ lighter than the PNGs.
   box shape).
 - Tests: `TimelineTests` (blending, easing, the smooth path, the file form, the playing clock),
   `TimelineActionsTests` (Quick Loops, Close Loop, Duplicate Key, Stretch Keys to Length, Auto-Key OFF preview/commit/discard, Custom Camera playback override, Go to End),
+  `CurveEditorTests` (cubic Bézier solver, legacy easing bit-identity, handle JSON omission/round-trip/clamping, `Smooth Tangents`, `Init Keys [0,1]`, `CurveParameter` catalog/unrolling, `AppState` 2D drag/handles/undo/Camera key persistence, and `--control` curve commands),
   `SceneDocumentTests` (where an edit goes), `TimelineUndoTests` (undo, selection, opening a file),
   `TrackTests` (the tracks, and old clips converting), `LaneTests`, `FullTurnsTests`,
   `RulerZoomTests`, `KeyChangesTests` (a key's tooltip lines and names), `SettingMarksTests` and
@@ -385,6 +400,7 @@ lighter than the PNGs.
 - Movies tagged with the sRGB curve may look slightly different in non-Apple players.
 - Playback can't run during a final render (the render waits whenever the window previews).
 
+- **Spline Curve Editor timing handles are per-track and clamped to `0…1`:** because keys hold whole tracks (`Blend.swift`), custom cubic Bézier handles reshape the timing of every setting on that track's segment and never overshoot beyond the key values. On a segment where the plotted parameter is flat (same value at both keys), handle knobs are hidden because easing timing does not move a constant value.
 - With the inspector filtered and the cursor at a time before an extra light is added (on a key
   that doesn't have it), the Lights section is left as its heading and the light picker: the
   light that changes isn't in the scene there.
@@ -405,6 +421,7 @@ Not verified:
   hover-dwell thumbnail preview timing, live orbiting during playback with Custom Camera on, and
   interactive Auto-Key OFF slider tweak/Add Key/Discard feel remain queued in
   [hand-checks.md](../hand-checks.md).
+- Step 57b's Spline Curve Editor toggle, empty state, `Init Keys [0,1]`, `4D Unfold` + `Smooth Tangents` Bézier handles, unrolled `Turntable 360°` yaw plot, exact Y-axis ticks, `Reset Handles` contextual button, and `1440×930` / `900×650` layouts were verified live by `agent via --control` + `capture-window`; interactive mouse feel for 2D key dragging (`Shift` axis lock / `Option` free snap), Bézier handle dragging, double-click key insert, and key context menu remain queued in [hand-checks.md](../hand-checks.md).
 
 ## Decisions
 
@@ -418,7 +435,7 @@ Not verified:
 
 - **In the file: `timeline` beside `scene` and `mixer`, not written when empty.** The timeline
   holds `length`, `cameraPath` and `tracks`, each track's keys under its name with `id`, `time`,
-  `easing`, `turns` (only when not 0, step 38d) and `settings` (only that track's, named as in the scene's JSON); a track with no keys
+  `easing`, `turns` (only when not 0, step 38d), `inHandle` / `outHandle` (only when non-nil and active, step 57b) and `settings` (only that track's, named as in the scene's JSON); a track with no keys
   isn't written. A file with keys says version 2, since a version 1 reader would drop the tracks
   without a word; a file without keys stays version 1, so older Foldscapes still open presets and
   pictures. An easing, camera path or track this version doesn't know reads as Steady, Smooth or
@@ -455,6 +472,7 @@ Not verified:
 - **Composable per-track Quick Loops** (step 57a). `Turntable 360°`, `4D Unfold 0°→360°`, and `Color Flow 0→1` each replace only their own track (`camera`, `shape`, `surface`), so all three can be layered together cleanly in three clicks without wiping each other out; `A↔B Ping-Pong` animates active Mixer tracks and resets Mix to A.
 - **Explicit Auto-Key with transient unkeyed preview** (step 57a, revisiting step 36's parked safe override). Auto-Key starts on to preserve direct keyframing; turning it off lets edits to keyed tracks between keys preview live at the cursor (`AppState.unkeyedPreview`) without inserting accidental keys or dirtying `hasUnsavedChanges`, committing on **Add Key** or discarding cleanly on scrub/Play/Discard.
 - **Custom Camera overrides `shownScene.camera` only** (step 57a). Keeping the free preview camera purely in `AppState` (`usesCustomCamera`, `customCamera`, `movingCamera` bypassed from `scene`) lets viewport drags/scrolls run at full frame rate during playback without pausing, without touching Camera keys or `hasUnsavedChanges`, and without affecting exported videos (`VideoRender` reads `timeline` directly).
+- **In-place Spline Curve Editor with whole-track `[0, 1]` cubic Bézier handles** (step 57b). Swapping the key-lanes area for a `176 pt` curve editor (`20 pt` time ruler + `156 pt` plot height) inside the Timeline strip preserves viewport height on compact windows while sharing ruler zoom and `PlaybackCursor`. Storing optional `inHandle` / `outHandle` clamped to `0…1` directly on `Track.Key` (omitted from JSON when `nil` or on first/last/Hold boundaries) keeps `Blend.swift` untouched, existing files byte-identical, and every blended scene safely clamped; `Smooth Tangents` uses Fritsch–Butland monotone slopes (`dx = 1/3`, `dy = (1/3) · m/s`) which always land inside `0…1` without overshoot; `Init Keys [0,1]` adds missing `0 s` and `Length` keys using current values so middle keys and existing work are preserved (owner OK'd 2026-12-19).
 - **Hover key thumbnails render as a non-interactive viewport overlay** (step 57a). Using an `.allowsHitTesting(false)` overlay card (`KeyThumbnailPreviewCard`) directly over `MetalViewport` after a 220 ms hover dwell avoids macOS `NSPopover` focus-stealing/click-eating and `ScrollView` clipping while reusing `ThumbnailRenderer`'s draft-first cache.
 - **The key controls act on the selected key, not on every key at the cursor.** A lane's key
   is selected by clicking it; anything else that moves the cursor selects the All keys row, so

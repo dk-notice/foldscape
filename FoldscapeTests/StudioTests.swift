@@ -388,7 +388,8 @@ struct StudioTests {
 
         // A Shape variation with a camera fallback on an unkeyed Camera track while Auto-Key is OFF
         // previews both shape and live camera without pushing a camera-only undo step.
-        state.timeline.removeKeys(of: .camera)
+        state.clear(.track(.camera))
+        undo.removeAllActions()
         var fallbackShape = state.scene
         fallbackShape.fractal.scale = 1.95
         fallbackShape.camera.distance = 8.5

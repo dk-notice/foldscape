@@ -162,23 +162,24 @@ struct CameraSlotsPill: View {
             let optionDown = NSEvent.modifierFlags.contains(.option)
             FileMenu.afterEditing { state.clickCameraSlot(index, overwrite: optionDown) }
         } label: {
-            VStack(spacing: 1.5) {
-                Text("\(number)")
-                    .font(.caption.monospacedDigit().weight(isFilled ? .semibold : .regular))
-                    .foregroundStyle(.primary.opacity(textOpacity))
-                Circle()
-                    .fill(dotColor)
-                    .frame(width: 3.5, height: 3.5)
-            }
-            .frame(width: 22, height: 22)
-            .background {
-                if isActive {
-                    Capsule().fill(.primary.opacity(0.18))
-                } else if isFilled {
-                    Capsule().fill(.primary.opacity(0.07))
+            Text("\(number)")
+                .font(.caption.monospacedDigit().weight(isFilled ? .semibold : .regular))
+                .foregroundStyle(.primary.opacity(textOpacity))
+                .frame(width: 22, height: 22)
+                .overlay(alignment: .bottom) {
+                    Circle()
+                        .fill(dotColor)
+                        .frame(width: 3.5, height: 3.5)
+                        .padding(.bottom, 1.5)
                 }
-            }
-            .contentShape(.capsule)
+                .background {
+                    if isActive {
+                        Capsule().fill(.primary.opacity(0.18))
+                    } else if isFilled {
+                        Capsule().fill(.primary.opacity(0.07))
+                    }
+                }
+                .contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .help(helpText)

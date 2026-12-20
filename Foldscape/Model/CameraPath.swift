@@ -38,9 +38,27 @@ nonisolated extension Timeline {
         for k in stride(from: j - 1, through: 0, by: -1) {
             yaws[k] = yaws[k + 1] - remainder(cameras[k + 1].yaw - cameras[k].yaw, 360) - turns[k]
         }
-        return OrbitCamera(target: SIMD3(curve(cameras.map(\.target.x)), curve(cameras.map(\.target.y)),
-                                         curve(cameras.map(\.target.z))),
-                           distance: exp(curve(cameras.map { log($0.distance) })),  // log scale, as straight
+        let distance = exp(curve(cameras.map { log($0.distance) }))  // log scale, as straight
+        let cubicTarget = SIMD3(curve(cameras.map(\.target.x)), curve(cameras.map(\.target.y)),
+                                curve(cameras.map(\.target.z)))
+        // Couple target progress to `(d(t) − d_a) / (d_b − d_a)` when key distances change so a
+        // deep zoom onto a surface flies straight along the ray instead of plunging inside the
+        // fractal; blend smoothly back to the cubic spline when distances match so constant-distance
+        // pans keep smooth curves without corners.
+        let dA = cameras[j].distance, dB = cameras[j + 1].distance
+        let logSpan = abs(log(dB / dA))
+        let target: SIMD3<Double>
+        if logSpan <= 1e-6 {
+            target = cubicTarget
+        } else {
+            let s = ((distance - dA) / (dB - dA)).clamped(to: 0...1)
+            let coupledTarget = Blend.vector(cameras[j].target, cameras[j + 1].target, s)
+            let raw = ((logSpan - 0.01) / (0.1 - 0.01)).clamped(to: 0...1)
+            let weight = raw * raw * (3 - 2 * raw)
+            target = Blend.vector(cubicTarget, coupledTarget, weight)
+        }
+        return OrbitCamera(target: target,
+                           distance: distance,
                            yaw: remainder(curve(yaws), 360),
                            pitch: curve(cameras.map(\.pitch)),
                            fieldOfView: curve(cameras.map(\.fieldOfView)))

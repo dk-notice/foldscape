@@ -45,14 +45,9 @@ instruments last.
 
 ### Pre-Batch B — Bug & Tweak Pass *(owner, 2026-12-20)*
 
-Three light sessions clearing outstanding items in [bugs.md](bugs.md) and [tweaks.md](tweaks.md)
-before Step 59:
+Remaining light sessions clearing outstanding items in [bugs.md](bugs.md) and [tweaks.md](tweaks.md)
+before Step 59 (Light Session 1 finished 2026-12-20):
 
-- **Light Session 1 — UI & behavior bugs:** Mutate/Vary honoring Auto-Key OFF; Curve Editor "All
-  Parameters" completeness (`material.gradientAmount`, per-color finishes/emissions, shared
-  `includesTurns`); preserving `studioDrawerWidth` on Vary divider drag; compact-window Variations
-  restoring Inspector on close; steady `MixerStrip` height on B name change; framing/probe HUD
-  notices and disabled-Mixer tooltip; tile accessibility labels.
 - **Light Session 2 — Probes & pre-Batch B shader prep:** wide-viewport zoom clearance probe aspect;
   mutation probes using viewport aspect and `shownScene`; safe shader cleanups (Albedo/Motion debug
   view early exit, `strongestPlane`); cross-referencing `iterate()` and `iterate4D()` in

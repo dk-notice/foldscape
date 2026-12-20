@@ -55,8 +55,8 @@ Every gesture and row: [controls.md, In the picture](../controls.md#in-the-pictu
   backs off (or comes closer) until the whole shape fits. Works from inside the shape too.
 - **View → Get Out (⇧⌘0):** keeps the direction, makes the shape's middle the target and puts the
   camera far enough out that no orbit passes through the shape. A camera already further out keeps its
-  direction and its distance from the middle, and only moves so it orbits the middle again. For both, a beep means there was nothing to do (for Frame Shape:
-  no shape in sight).
+  direction and its distance from the middle, and only moves so it orbits the middle again. For both, a beep and a brief HUD notice mean there was nothing to do (for Frame Shape:
+  no shape in sight; double-clicking or ⌘-double-clicking empty sky likewise shows a brief HUD notice).
 - **View → Reset Camera (⌘0):** back to the default view.
 - **Camera tab → Camera section:** **Field of view** sits at the top above a collapsible
   **Coordinates** disclosure holding Target x, y, z, Distance, Yaw, Pitch, and Position (read only).

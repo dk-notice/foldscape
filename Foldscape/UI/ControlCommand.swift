@@ -155,7 +155,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       preview-res auto|720p|540p|360p|180p
       fps-floor 30|60|120
       view shaded|normals|steps|depth|distance|albedo|motion
-      samples <1..16384>
+      samples 16|32|64|128|256|512|1024
       denoise on|off
       hdr on|off
     """
@@ -527,8 +527,8 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             return .success(.view(debugView))
 
         case "samples":
-            guard words.count == 1, let count = Int(words[0]), sampleTargetRange.contains(count) else {
-                return .failure(ControlError("usage: samples <1..16384>"))
+            guard words.count == 1, let count = Int(words[0]), AppState.sampleTargetChoices.contains(count) else {
+                return .failure(ControlError("usage: samples 16|32|64|128|256|512|1024"))
             }
             return .success(.samples(count))
 
@@ -546,6 +546,20 @@ nonisolated enum ControlCommand: Equatable, Sendable {
 
         default:
             return .failure(ControlError("unknown command '\(verb)' (try 'help')"))
+        }
+    }
+
+    /// Whether running this command should commit any focused inspector text field first
+    /// (`FileMenu.finishEditing()`), matching menu buttons and shortcuts.
+    var finishesTextEditing: Bool {
+        switch self {
+        case .preset, .open, .save, .setCamera, .resetCamera, .frame, .getOut,
+             .mutate, .openVariations, .pin, .undo, .redo, .mixer, .mixerB, .shuffleB,
+             .addKey, .duplicateKey, .closeLoop, .stretchKeys, .quickLoop, .time,
+             .smoothTangents, .initKeys, .historyJump:
+            true
+        default:
+            false
         }
     }
 

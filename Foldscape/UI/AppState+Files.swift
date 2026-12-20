@@ -158,18 +158,42 @@ extension AppState {
         noteRecentFile(url)
     }
 
-    /// Opens a scene file or Foldscape picture without modal alerts (for the control channel).
-    /// Returns an optional warning sentence if damaged parts were left out.
-    func openFileFromControl(_ url: URL) throws -> String? {
-        if ["png", "heic"].contains(url.pathExtension.lowercased()) {
-            load(try SceneFile.scene(fromImageAt: url), from: nil, actionName: "Open Scene", countsAsSaved: true)
+    private nonisolated enum LoadedControlFile: Sendable {
+        case image(SceneModel)
+        case document(SceneFile.Contents)
+    }
+
+    /// Opens a scene file or Foldscape picture without modal alerts (for the control channel),
+    /// reading and decoding off the main thread. Returns an optional warning sentence if damaged
+    /// parts were left out.
+    func openFileFromControl(_ url: URL) async throws -> String? {
+        let ext = url.pathExtension.lowercased()
+        guard ["foldscape", "json", "png", "heic"].contains(ext) else {
+            throw ControlError("open path must end with .foldscape, .json, .png, or .heic")
+        }
+        let loaded = try await Self.readControlFile(at: url, extension: ext)
+        switch loaded {
+        case .image(let scene):
+            load(scene, from: nil, actionName: "Open Scene", countsAsSaved: true)
             noteRecentFile(url)
             return nil
+        case .document(let contents):
+            load(contents, from: url)
+            noteRecentFile(url)
+            return contents.leftOut.isEmpty ? nil : contents.leftOut.sentence
         }
-        let contents = try SceneFile.contents(from: Data(contentsOf: url))
-        load(contents, from: url)
-        noteRecentFile(url)
-        return contents.leftOut.isEmpty ? nil : contents.leftOut.sentence
+    }
+
+    @concurrent
+    nonisolated private static func readControlFile(at url: URL, extension ext: String) async throws -> LoadedControlFile {
+        let values = try url.resourceValues(forKeys: [.isRegularFileKey])
+        guard values.isRegularFile == true else {
+            throw ControlError("not a regular file")
+        }
+        if ext == "png" || ext == "heic" {
+            return .image(try SceneFile.scene(fromImageAt: url))
+        }
+        return .document(try SceneFile.contents(from: Data(contentsOf: url)))
     }
 
     // MARK: Save changes?

@@ -261,6 +261,78 @@ struct ControlChannelSocketTests {
         #expect(fastReply == "reply:fast\n")
         #expect(elapsed < .seconds(1))
     }
+
+    @Test func capsConcurrentConnectionsAndRecoversOnceSlotFrees() throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let sock = dir.appendingPathComponent("cap.sock").path
+
+        let channel = try ControlChannel(
+            path: sock,
+            timeout: .milliseconds(250),
+            maxConcurrentConnections: 2
+        ) { line in "ok:\(line)" }
+        defer { channel.close() }
+
+        func connectStalled() throws -> Int32 {
+            let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+            try #require(fd >= 0)
+            var address = sockaddr_un()
+            address.sun_family = sa_family_t(AF_UNIX)
+            withUnsafeMutableBytes(of: &address.sun_path) { buffer in
+                buffer.copyBytes(from: sock.utf8)
+                buffer[sock.utf8.count] = 0
+            }
+            let connected = withUnsafePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+                }
+            }
+            try #require(connected == 0)
+            return fd
+        }
+
+        // Fill both slots with stalled clients; wait briefly so acceptQueue registers them.
+        let stalled1 = try connectStalled()
+        let stalled2 = try connectStalled()
+        defer {
+            Darwin.close(stalled1)
+            Darwin.close(stalled2)
+        }
+        usleep(40_000)
+
+        // Third concurrent client is rejected immediately with an error rather than piling up.
+        let rejected = try Self.sendRaw(Array("third\n".utf8), to: sock)
+        #expect(rejected.hasPrefix("error:"))
+        #expect(rejected.contains("too many concurrent connections"))
+
+        // Once the stalled connections time out and free their slots, new clients succeed again.
+        usleep(350_000)
+        let recovered = try Self.sendRaw(Array("after\n".utf8), to: sock)
+        #expect(recovered == "ok:after\n")
+    }
+
+    @Test func onReplyWrittenFiresAfterClientReceivesFullReply() throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let sock = dir.appendingPathComponent("quit-hook.sock").path
+
+        let semaphore = DispatchSemaphore(value: 0)
+        let receivedLine = Mutex<String?>(nil)
+        let channel = try ControlChannel(
+            path: sock,
+            onReplyWritten: { line in
+                receivedLine.withLock { $0 = line }
+                semaphore.signal()
+            }
+        ) { _ in "ok" }
+        defer { channel.close() }
+
+        let reply = try Self.sendRaw(Array("quit\n".utf8), to: sock)
+        #expect(reply == "ok\n")
+        #expect(semaphore.wait(timeout: .now() + .seconds(5)) == .success)
+        #expect(receivedLine.withLock { $0 } == "quit")
+    }
 }
 
 /// Command-line grammar parsing (`ControlCommand`).
@@ -384,6 +456,9 @@ struct ControlCommandTests {
         "fps-floor 45",
         "view focus-probe",
         "samples 0",
+        "samples 1",
+        "samples 50",
+        "samples 2048",
         "samples 99999",
         "denoise yes",
         "hdr 1",
@@ -883,6 +958,67 @@ struct ControlDispatchTests {
         #expect(standardDefaults.integer(forKey: "sampleTarget") == 128)
         try interactiveState.writeFile(to: file)
         #expect(interactiveNoted == [file])
+    }
+
+    @Test func openRejectsUnsupportedExtensionsAndDirectories() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("fc-open-guard-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let state = AppState.forTests()
+        let txtFile = dir.appendingPathComponent("notes.txt")
+        try Data("hello".utf8).write(to: txtFile)
+        let txtReply = await state.respondToControl("open \(txtFile.path)")
+        #expect(txtReply.hasPrefix("error:"))
+        #expect(txtReply.contains(".foldscape"))
+
+        let fakeSceneDir = dir.appendingPathComponent("folder.foldscape", isDirectory: true)
+        try FileManager.default.createDirectory(at: fakeSceneDir, withIntermediateDirectories: true)
+        let dirReply = await state.respondToControl("open \(fakeSceneDir.path)")
+        #expect(dirReply.hasPrefix("error:"))
+        #expect(dirReply.contains("regular file"))
+    }
+
+    @Test func mutateDuringPlaybackErrorsWhenNothingApplied() async {
+        let state = AppState.forTests()
+        state.addKey()
+        state.currentTime = 2
+        var second = state.scene.fractal
+        second.scale = 2.4
+        state.set(\.fractal, to: second, actionName: "Scale")
+        state.currentTime = 0
+        state.play()
+        #expect(state.isPlaying)
+
+        // Probe returns nil (no visible mutation): must return error even though playback paused
+        // at a different time than before playback started.
+        state.resolveMutation = { _, _, _, _, _, _ in nil }
+        let reply = await state.respondToControl("mutate shape gentle")
+        #expect(state.isPlaying == false)
+        #expect(reply.hasPrefix("error:"))
+    }
+
+    @Test func mutatingControlCommandsCommitActiveTextEditBeforeRunning() async {
+        let state = AppState.forTests()
+        let window = NSWindow(
+            contentRect: NSRect(x: -2000, y: -2000, width: 200, height: 60),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
+        let field = NSTextField(frame: NSRect(x: 10, y: 10, width: 180, height: 24))
+        window.contentView?.addSubview(field)
+        window.orderBack(nil)
+        defer { window.close() }
+
+        #expect(window.makeFirstResponder(field))
+        #expect(FileMenu.isTyping)
+
+        let reply = await state.respondToControl("pin")
+        #expect(reply.hasPrefix("ok "))
+        #expect(FileMenu.isTyping == false)
+        #expect(state.snapshots.count == 1)
     }
 }
 

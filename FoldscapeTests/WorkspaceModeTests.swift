@@ -76,27 +76,28 @@ struct WorkspaceModeTests {
         state.setCompactWindow(false)
 
         // Wide window allows both Studio Browser and Inspector side by side.
+        // Opening Inspector after Studio Browser makes Inspector the more recent side panel, so
+        // shrinking into compact width keeps Inspector rather than always closing it.
         state.showsStudioBrowser = true
         state.showsInspector = true
         #expect(state.showsStudioBrowser && state.showsInspector)
 
-        // Shrinking into compact width in Explore keeps Studio Browser and closes Inspector.
         state.setCompactWindow(true)
-        #expect(state.showsStudioBrowser && !state.showsInspector)
+        #expect(state.showsInspector && state.showsStudioBrowser == false)
 
-        // Opening Inspector while compact closes Studio Browser, and vice versa.
-        state.showsInspector = true
-        #expect(state.showsInspector && !state.showsStudioBrowser)
+        // Opening Studio Browser while compact closes Inspector, and vice versa.
         state.showsStudioBrowser = true
-        #expect(state.showsStudioBrowser && !state.showsInspector)
+        #expect(state.showsStudioBrowser && state.showsInspector == false)
+        state.showsInspector = true
+        #expect(state.showsInspector && state.showsStudioBrowser == false)
 
-        // Shrinking into compact width in Edit keeps Inspector and closes Studio Browser.
+        // Opening Studio Browser after Inspector on a wide window keeps Studio Browser on shrink.
         state.setCompactWindow(false)
         state.applyWorkspaceMode(.edit)
         state.showsStudioBrowser = true
         #expect(state.showsStudioBrowser && state.showsInspector)
         state.setCompactWindow(true)
-        #expect(state.showsInspector && !state.showsStudioBrowser)
+        #expect(state.showsStudioBrowser && state.showsInspector == false)
     }
 
     @Test func viewportQualitySummaryFormatsShadedDebugAndCompactLabels() {
@@ -215,15 +216,15 @@ struct WorkspaceModeTests {
         #expect(!state.isCleanCanvas)
         #expect(state.showsInspector && !state.showsStudioBrowser)
 
-        // Shrinking to compact width while in Clean Canvas restores only the active mode's primary side panel.
+        // Shrinking to compact width while in Clean Canvas restores the most recently opened side panel.
         state.setCompactWindow(false)
-        state.applyWorkspaceMode(.edit)
-        state.showsStudioBrowser = true
+        state.applyWorkspaceMode(.explore)
+        state.showsInspector = true
         #expect(state.showsStudioBrowser && state.showsInspector)
         state.setCleanCanvas(true, showNotice: false)
         state.setCompactWindow(true)
         state.setCleanCanvas(false, showNotice: false)
-        #expect(state.showsInspector && !state.showsStudioBrowser)
+        #expect(state.showsInspector && state.showsStudioBrowser == false)
     }
 
     @Test func previewResolutionAndFrameRateFloorPersistAcrossLaunches() {

@@ -301,7 +301,7 @@ final class AppState {
     /// 32 with MetalFX Denoise keeps direct-lit scenes clean and lets the GPU rest ~8× sooner
     /// than 256; users who prefer another count pick it once and it persists.
     static let defaultSampleTarget = 32
-    static let sampleTargetChoices = [16, 32, 64, 128, 256, 512, 1024]
+    nonisolated static let sampleTargetChoices = [16, 32, 64, 128, 256, 512, 1024]
     var sampleTarget: Int {
         didSet {
             if Self.sampleTargetChoices.contains(sampleTarget) {
@@ -337,6 +337,9 @@ final class AppState {
     /// True when the outer window width is below `WorkspaceMode.compactSidePanelThreshold`. Flips
     /// only across that threshold, never per pixel during a resize drag.
     private(set) var isCompactWindow = false
+    /// Remembers which side panel (Inspector vs. Studio Drawer) was opened or chosen most recently,
+    /// so shrinking into compact width keeps the active panel instead of always closing Inspector.
+    @ObservationIgnored private var prefersInspectorWhenCompact = false
     /// True when Clean Canvas (`Tab`) is hiding all panels and floating viewport HUD pills.
     /// Viewing choice only: not persisted to preferences so relaunching never strands the user
     /// with hidden panels, and not saved in scene files.
@@ -353,6 +356,9 @@ final class AppState {
     /// Window layout viewing choices, remembered across launches (not saved in scene files).
     var showsInspector: Bool {
         didSet {
+            if showsInspector && !isUpdatingCleanCanvas {
+                prefersInspectorWhenCompact = true
+            }
             if showsInspector && isCompactWindow && showsStudioBrowser {
                 showsStudioBrowser = false
             }
@@ -363,6 +369,9 @@ final class AppState {
     /// Left-hand unified Studio Drawer; remembered across launches.
     var showsStudioBrowser: Bool {
         didSet {
+            if showsStudioBrowser && !isUpdatingCleanCanvas {
+                prefersInspectorWhenCompact = false
+            }
             if showsStudioBrowser && isCompactWindow && showsInspector {
                 showsInspector = false
             }
@@ -675,6 +684,7 @@ final class AppState {
         showsCurveEditor = userDefaults.object(forKey: "showsTimelineCurveEditor") as? Bool ?? false
         autoKey = userDefaults.object(forKey: "timelineAutoKey") as? Bool ?? true
         openLanes = Set((userDefaults.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:)))
+        prefersInspectorWhenCompact = (mode != .explore) || (!showsStudioBrowser && showsInspector)
         reloadPresets()
         presetFolderWatcher = PresetFolderWatcher(folder: presetLibrary.userFolder) { [weak self] in
             self?.reloadUserPresets(retryUnreadable: true)
@@ -779,8 +789,8 @@ final class AppState {
             isCleanCanvas = false
             if let restore {
                 if isCompactWindow && restore.showsStudioBrowser && restore.showsInspector {
-                    showsStudioBrowser = workspaceMode == .explore
-                    showsInspector = workspaceMode != .explore
+                    showsStudioBrowser = !prefersInspectorWhenCompact
+                    showsInspector = prefersInspectorWhenCompact
                 } else {
                     showsStudioBrowser = restore.showsStudioBrowser
                     showsInspector = restore.showsInspector
@@ -803,21 +813,22 @@ final class AppState {
         workspaceMode = mode
         showsStudioBrowser = mode.defaultShowsStudioBrowser
         showsInspector = mode.defaultShowsInspector
+        prefersInspectorWhenCompact = mode != .explore
         showsMixer = mode.defaultShowsMixer
         showsTimeline = mode.defaultShowsTimeline
     }
 
     /// Updates compact-width state when crossing `WorkspaceMode.compactSidePanelThreshold`.
-    /// When shrinking into compact width with both side panels open, keeps the primary panel for
-    /// the active mode and hides the opposite one so the viewport stays unobstructed.
+    /// When shrinking into compact width with both side panels open, keeps whichever side panel
+    /// was opened or chosen more recently and hides the opposite one so the viewport stays clear.
     func setCompactWindow(_ compact: Bool) {
         guard isCompactWindow != compact else { return }
         isCompactWindow = compact
         if compact && showsStudioBrowser && showsInspector {
-            if workspaceMode == .explore {
-                showsInspector = false
-            } else {
+            if prefersInspectorWhenCompact {
                 showsStudioBrowser = false
+            } else {
+                showsInspector = false
             }
         }
     }

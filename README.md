@@ -147,10 +147,7 @@ the blend the new A. **Tracks** gives each part its own weight, so a mix can tak
 keep A's shape.
 
 The timeline holds keys on eight tracks (camera, placement, shape, surface, lights, sky, lens, post),
-each playing on its own. Add Key stores the current scene at the cursor in every track; an edit
-off a key adds a key only to the track it changes (a track with no keys yet takes the edit
-everywhere instead), so the camera and the colors can move on their
-own schedules. Between keys the picture is their blend, at an even speed unless a key's easing says
+each playing on its own, with 1-click **Quick Loops** (Turntable 360°, 4D Unfold 0°→360°, Color Flow 0→1, A↔B Ping-Pong), **Close Loop**, **Duplicate Key**, and **Stretch Keys to Length**. Add Key stores the current scene at the cursor in every track; with **Auto-Key** on, an edit off a key adds a key only to the track it changes (turn Auto-Key off to preview tweaks without creating keys), and **Custom Camera** lets you orbit freely during playback without touching the animated Camera track. Between keys the picture is their blend, at an even speed unless a key's easing says
 otherwise. In the inspector, ◀ ◆ ▶ on a section's heading step through its track's keys, and a
 filter shows only the settings that change. Play runs it in real time; Render Video renders it frame by frame.
 

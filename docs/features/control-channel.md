@@ -39,7 +39,7 @@ and `2` on bad invocation):
 | Category | Command | Reply / Effect |
 |---|---|---|
 | Inspection & capture | `help` | Lists every command and its syntax |
-| | `state` | Single-line `key=value` snapshot (file, unsaved flag, workspace mode, appearance, panel states, mixer, timeline, lanes and keys, variations, pins, move target, Viewport Quality popover, shortcuts popover, view, effective samples/target and `sample-target`, preview flag, GPU ms, viewport pixels, denoise, HDR, camera) |
+| | `state` | Single-line `key=value` snapshot (file, unsaved flag, workspace mode, appearance, panel states, mixer, timeline, lanes, empty-lanes, auto-key, custom-camera, cursor time and keys, variations, pins, move target, Viewport Quality popover, shortcuts popover, view, effective samples/target and `sample-target`, preview flag, GPU ms, viewport pixels, denoise, HDR, camera) |
 | | `window-id [main\|sheet]` | Main window's (or attached sheet's) `NSWindow.windowNumber` for `screencapture -o -x -l` |
 | | `window-size [<w> <h>]` | Reads or resizes the outer window frame in points (`400..4096` × `300..4096`) |
 | | `wait-samples [<1..16384> [<timeout-s>]]` | Wakes the viewport and waits until full-resolution refining reaches `<n>` samples (or the current effective target if omitted) for the *current* scene; errors immediately if `<n>` exceeds the active target (`sampleTarget`, `1` in debug views, or `128` during a final/video render); default timeout 60 s (`1..600`) |
@@ -66,7 +66,9 @@ and `2` on bad invocation):
 | | `mixer on\|off [<0..1>]` | Shows or hides the standalone mixer bar (and optionally sets mix amount as an undo step) |
 | | `timeline on\|off` | Shows or hides the standalone timeline strip |
 | | `mixer-b <preset>` / `shuffle-b` | Loads a named preset into Mixer B, or runs Shuffle B |
-| | `key add` / `lanes on\|off` | Adds a timeline key at the cursor / shows or hides timeline lanes |
+| | `key add` / `key duplicate` / `lanes on\|off` / `empty-lanes on\|off` | Adds or duplicates a timeline key at the cursor / shows or hides timeline lanes / shows or hides empty lanes |
+| | `quick-loop turntable\|unfold4d\|colorflow\|pingpong` / `close-loop` / `stretch-keys` | Applies a 1-click Quick Loop, closes the loop by copying Key 1 to the end, or stretches keys to fill the clip length |
+| | `time <seconds>` / `auto-key on\|off` / `custom-camera on\|off` | Moves the paused timeline cursor / toggles Auto-Key / toggles Custom Camera preview override |
 | | `move camera\|light\|fractal` | Switches the floating viewport Move pill |
 | | `quality on\|off` | Shows or hides the Viewport Quality popover |
 | | `shortcuts on\|off` | Shows or hides the `?` Shortcuts & Gestures popover |

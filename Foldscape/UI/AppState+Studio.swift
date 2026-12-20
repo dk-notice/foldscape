@@ -90,7 +90,7 @@ extension AppState {
             // Transient unkeyed preview only: step an unkeyed live camera out of an engulfing
             // fractal without polluting Undo History or altering any committed Camera key.
             if movesCamera, document.timeline.track(.camera).keys.isEmpty {
-                liveScene.camera = edited.camera
+                self.scene.camera = edited.camera
             }
             return
         }

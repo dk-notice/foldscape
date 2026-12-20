@@ -17,7 +17,7 @@ struct TimelineCurveEditor: View {
     static let totalHeight: CGFloat = TimelineRuler.rulerHeight + plotHeight
     private static let railWidth: CGFloat = 152
     private static let yAxisWidth: CGFloat = 46
-    private static let plotVerticalPadding: CGFloat = 14
+    private static let plotVerticalPadding: CGFloat = 18
     private static let keySize: CGFloat = 10
     private static let keyHitSize: CGFloat = 20
     private static let handleSize: CGFloat = 7
@@ -136,12 +136,12 @@ struct TimelineCurveEditor: View {
                         .truncationMode(.tail)
                     Spacer(minLength: 2)
                 }
-                .padding(.horizontal, 7)
-                .frame(height: 22)
-                .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 5))
-                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.primary.opacity(0.12), lineWidth: 1))
             }
             .menuStyle(.borderlessButton)
+            .padding(.horizontal, 7)
+            .frame(maxWidth: .infinity, minHeight: 22, maxHeight: 22, alignment: .leading)
+            .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 5))
+            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.primary.opacity(0.12), lineWidth: 1))
             .help("Choose which numeric parameter to plot and sculpt in the Spline Curve Editor.")
             .accessibilityLabel("Curve Parameter")
             .accessibilityValue(parameter.label)
@@ -862,9 +862,10 @@ struct TimelineCurveEditor: View {
             let lo: Double
             let hi: Double
             if let minV = allPlotValues.min(), let maxV = allPlotValues.max(), maxV - minV > 1e-6 {
-                let pad = (maxV - minV) * 0.14
-                lo = minV - pad
-                hi = maxV + pad
+                // Keep exact data bounds so Y-axis ticks show clean key extremes (e.g. 0° / 180° / 360°);
+                // `plotVerticalPadding` reserves top/bottom room for key marks and handles.
+                lo = minV
+                hi = maxV
             } else {
                 let anchor = allPlotValues.first ?? parameter.toPlotSpace(plot.liveValue)
                 if anchor >= defaultLow && anchor <= defaultHigh {

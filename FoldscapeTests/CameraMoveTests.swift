@@ -115,4 +115,20 @@ struct CameraMoveTests {
         state.slideFractal(rightFraction: 0.1, upFraction: 0)
         #expect(wakes == 5)
     }
+
+    /// The orbit pivot reticle callback fires whenever `target` moves (pan, lookAt, resetCamera)
+    /// and stays quiet during plain orbit around a fixed target.
+    @Test func pivotCallbackFiresOnlyWhenTargetMoves() {
+        var flashes = 0
+        state.onPivotMoved = { flashes += 1 }
+        state.moveCamera { $0.orbit(yawBy: 20, pitchBy: -10) }
+        #expect(flashes == 0)
+        state.moveCamera { $0.pan(rightFraction: 0.1, upFraction: 0) }
+        #expect(flashes == 1)
+        state.commitMovingCamera()
+        state.resetCamera()
+        #expect(flashes == 2)
+        state.resetCamera()
+        #expect(flashes == 2)  // already at default target
+    }
 }

@@ -1,23 +1,56 @@
 import Metal
 import simd
 
+/// Outcome of a viewport zoom probe: the surface point under the cursor (with a small neighborhood
+/// fallback for lacy fractal gaps) plus the clearance to the nearest surface ahead of the camera.
+nonisolated struct SurfaceProbeResult: Equatable, Sendable {
+    var surface: SIMD3<Double>?
+    var nearestAhead: Double?
+}
+
 /// Finds the surface under a point of the window: for double-click to focus (step 8), ⌘-double-click
-/// to orbit there and scrolling towards the pointer (step 22a).
+/// to orbit there and scrolling towards the pointer (step 22a), plus surface-aware zoom clearance
+/// and lacy-gap neighborhood fallback (step 56).
 ///
 /// It reuses the main kernel and its pipelines (no extra compiling, the same marcher as the
-/// picture): one pixel of the `.focusProbe` mode, through a camera turned so that pixel's ray
-/// is the ray under the click. The pixel's angle is the window's, so the march stops at the
-/// same level of detail the picture shows. The accumulation image is 32-bit float, so the
-/// distance comes back exact.
+/// picture): tiny `.focusProbe` textures through cameras turned so the center ray is the ray under
+/// the pointer. `detailHeight` matches the window's pixel angle so the march stops at the same
+/// level of detail the picture shows. The accumulation image is 32-bit float, so distances come
+/// back exact.
 extension Renderer {
+    /// Grid dimension for the cursor neighborhood probe (odd so `(2, 2)` is the exact cursor ray).
+    private static let neighborhoodGrid = 5
+    /// Grid dimension for the forward-clearance probe covering the central view cone.
+    private static let aheadGrid = 7
+    /// Share of the viewport's field of view covered by the forward-clearance cone.
+    private static let aheadFovScale = 0.65
+
     /// The world point of the surface at image point (`x`, `y`), each 0…1 from the top left, in a
     /// picture `pixelSize` big, seen through the scene's pinhole camera (the lens never moves it).
-    /// Calls `completion` on the main actor with nil for the sky, with the camera inside the shape,
-    /// or if the GPU can't take the job (always called: a scroll waits for it). Doesn't wait for the GPU.
+    /// Uses the exact center ray first and falls back to a tiny 5×5 pixel neighborhood around the
+    /// pointer for lacy fractal gaps. Calls `completion` on the main actor with nil for open sky,
+    /// with the camera inside the shape, or if the GPU can't take the job.
     func probeSurface(scene: SceneModel, imageX x: Double, y: Double, pixelSize: SIMD2<Int>,
                       completion: @escaping @MainActor (SIMD3<Double>?) -> Void) {
+        runProbe(scene: scene, imageX: x, y: y, pixelSize: pixelSize, includeAhead: false) { result in
+            completion(result.surface)
+        }
+    }
+
+    /// Probes both the cursor's 5×5 neighborhood (`surface`) and a 7×7 central forward cone
+    /// (`nearestAhead`) in one command buffer, so zoom-in slows down smoothly near front edges and
+    /// catches adjacent strands across lacy fractal gaps.
+    func probeZoom(scene: SceneModel, imageX x: Double, y: Double, pixelSize: SIMD2<Int>,
+                   completion: @escaping @MainActor (SurfaceProbeResult) -> Void) {
+        runProbe(scene: scene, imageX: x, y: y, pixelSize: pixelSize, includeAhead: true, completion: completion)
+    }
+
+    private func runProbe(scene: SceneModel, imageX x: Double, y: Double, pixelSize: SIMD2<Int>,
+                          includeAhead: Bool,
+                          completion: @escaping @MainActor (SurfaceProbeResult) -> Void) {
         let camera = scene.camera
-        let aspect = Double(pixelSize.x) / Double(max(pixelSize.y, 1))
+        let height = Double(max(pixelSize.y, 1))
+        let aspect = Double(pixelSize.x) / height
         let direction = camera.rayDirection(throughImageX: x, y: y, aspect: aspect)
         // Use the camera's own up vector (with an axis fallback) so near-vertical edge rays at
         // high pitch never produce a zero cross product and NaN probe camera axes.
@@ -25,41 +58,109 @@ extension Renderer {
         let right = length_squared(rawRight) > 1e-12
             ? normalize(rawRight)
             : normalize(cross(direction, abs(direction.y) < 0.9 ? SIMD3(0, 1, 0) : SIMD3(1, 0, 0)))
+        let up = cross(right, direction)
+
+        let n = Self.neighborhoodGrid
+        // ~2–7 drawable pixels between adjacent neighborhood taps (about ±4–7 pt on Retina),
+        // catching thin lacy strands while keeping open sky cleanly `nil`.
+        let spacing = max(2.0, height / 250.0)
+        let probeTanHalf = Double(n) * spacing * camera.tanHalfFieldOfView / height
+        let detailHeight = Float(Double(n) * spacing)
         let probeCamera = CameraUniforms(
             position: simd_float3(camera.position),
             forward: simd_float3(direction),
             right: simd_float3(right),
-            up: simd_float3(cross(right, direction)),
-            // One pixel spanning the window's pixel angle: 2·tan(fov/2) ÷ height.
-            tanHalfFieldOfView: Float(camera.tanHalfFieldOfView / Double(max(pixelSize.y, 1))),
+            up: simd_float3(up),
+            tanHalfFieldOfView: Float(probeTanHalf),
             targetDistance: Float(camera.distance),
             aspect: 1,
             near: Float(camera.nearPlane),
             lensRadius: 0,
             focusDistance: 0)
 
-        let accumulation = makeAccumulation(width: 1, height: 1, storageMode: .shared)
+        let neighborhoodTex = makeAccumulation(width: n, height: n, storageMode: .shared)
+        let aheadN = Self.aheadGrid
+        let aheadTex = includeAhead ? makeAccumulation(width: aheadN, height: aheadN, storageMode: .shared) : nil
         guard let commandBuffer = commandQueue.makeCommandBuffer() else {
-            completion(nil)
+            completion(SurfaceProbeResult())
             return
         }
-        encodeSample(into: accumulation, sampleIndex: 0, on: commandBuffer, scene: scene,
-                     debugView: .focusProbe, camera: probeCamera)
+        encodeSample(into: neighborhoodTex, sampleIndex: 0, on: commandBuffer, scene: scene,
+                     debugView: .focusProbe, camera: probeCamera, detailHeight: detailHeight)
+        if let aheadTex {
+            var aheadCamera = CameraUniforms(camera, lens: scene.lens, aspect: aspect)
+            aheadCamera.tanHalfFieldOfView = Float(camera.tanHalfFieldOfView * Self.aheadFovScale)
+            aheadCamera.lensRadius = 0
+            encodeSample(into: aheadTex, sampleIndex: 0, on: commandBuffer, scene: scene,
+                         debugView: .focusProbe, camera: aheadCamera,
+                         detailHeight: Float(height * Self.aheadFovScale))
+        }
+
         let origin = camera.position
-        nonisolated(unsafe) let result = accumulation  // only read after the GPU has finished with it
+        nonisolated(unsafe) let neighborhoodResult = neighborhoodTex
+        nonisolated(unsafe) let aheadResult = aheadTex
         commandBuffer.addCompletedHandler { @Sendable buffer in
             guard buffer.status != .error else {
-                Task { @MainActor in completion(nil) }
+                Task { @MainActor in completion(SurfaceProbeResult()) }
                 return
             }
-            var pixel = SIMD4<Float>()
-            result.getBytes(&pixel, bytesPerRow: MemoryLayout<SIMD4<Float>>.stride,
-                            from: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0)
-            let alongRay = Double(pixel.x)  // negative for the sky or the camera inside
-            Task { @MainActor in
-                completion(alongRay > 0 && alongRay.isFinite ? origin + alongRay * direction : nil)
+            var neighborhoodPixels = [SIMD4<Float>](repeating: .zero, count: n * n)
+            neighborhoodResult.getBytes(&neighborhoodPixels,
+                                        bytesPerRow: n * MemoryLayout<SIMD4<Float>>.stride,
+                                        from: MTLRegionMake2D(0, 0, n, n), mipmapLevel: 0)
+            let surface = Self.pickNeighborhoodSurface(
+                pixels: neighborhoodPixels, grid: n,
+                origin: origin, direction: direction, right: right, up: up,
+                probeTanHalf: probeTanHalf)
+
+            var nearestAhead: Double?
+            if let aheadResult {
+                var aheadPixels = [SIMD4<Float>](repeating: .zero, count: aheadN * aheadN)
+                aheadResult.getBytes(&aheadPixels,
+                                     bytesPerRow: aheadN * MemoryLayout<SIMD4<Float>>.stride,
+                                     from: MTLRegionMake2D(0, 0, aheadN, aheadN), mipmapLevel: 0)
+                for pixel in aheadPixels {
+                    let alongRay = Double(pixel.x)
+                    guard alongRay > 0 && alongRay.isFinite else { continue }
+                    nearestAhead = min(nearestAhead ?? alongRay, alongRay)
+                }
             }
+            let outcome = SurfaceProbeResult(surface: surface, nearestAhead: nearestAhead)
+            Task { @MainActor in completion(outcome) }
         }
         commandBuffer.commit()
+    }
+
+    /// Picks the exact center pixel if it hit a surface; otherwise searches outward by ring
+    /// distance and picks the closest surface hit in the nearest ring that contains one.
+    nonisolated private static func pickNeighborhoodSurface(
+        pixels: [SIMD4<Float>], grid n: Int,
+        origin: SIMD3<Double>, direction: SIMD3<Double>, right: SIMD3<Double>, up: SIMD3<Double>,
+        probeTanHalf: Double
+    ) -> SIMD3<Double>? {
+        let center = n / 2
+        let centerHit = Double(pixels[center * n + center].x)
+        if centerHit > 0 && centerHit.isFinite {
+            return origin + centerHit * direction
+        }
+        var bestRingDist = Int.max
+        var bestAlongRay = Double.infinity
+        var bestPoint: SIMD3<Double>?
+        for row in 0..<n {
+            for col in 0..<n where !(row == center && col == center) {
+                let alongRay = Double(pixels[row * n + col].x)
+                guard alongRay > 0 && alongRay.isFinite else { continue }
+                let ringDist = (col - center) * (col - center) + (row - center) * (row - center)
+                if ringDist < bestRingDist || (ringDist == bestRingDist && alongRay < bestAlongRay) {
+                    bestRingDist = ringDist
+                    bestAlongRay = alongRay
+                    let ndcX = (Double(col) + 0.5) / Double(n) * 2 - 1
+                    let ndcY = 1 - (Double(row) + 0.5) / Double(n) * 2
+                    let rayDir = normalize(direction + ndcX * probeTanHalf * right + ndcY * probeTanHalf * up)
+                    bestPoint = origin + alongRay * rayDir
+                }
+            }
+        }
+        return bestPoint
     }
 }

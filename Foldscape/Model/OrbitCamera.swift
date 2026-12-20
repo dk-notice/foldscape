@@ -92,15 +92,53 @@ nonisolated struct OrbitCamera: Codable, Equatable {
     /// distance to it only ever multiplies, the camera never reaches it. With `point` = target
     /// this is `dolly(by:)`.
     ///
-    /// Zooming out (`factor` > 1) ignores the point and is `dolly(by:)`: backing away from a point
-    /// would push the target out behind the shape, so dragging would swing the shape about an
-    /// empty spot (owner, 2026-12-01: after Get Out or Frame Shape, a zoom out with the pointer
-    /// off-centre sent the orbit centre ~15 units behind the shape).
-    mutating func dolly(by factor: Double, towards point: SIMD3<Double>) {
-        guard factor < 1 else { return dolly(by: factor) }
+    /// Zooming out (`factor` >= 1) ignores `point`. When `recenteringToward` is given (e.g. the
+    /// shape's placed middle), `target` drifts gently back toward that centre in proportion to the
+    /// distance gained, capped relative to `Δdistance` so backing out from a deep close-up never
+    /// jerks the view off-screen, and staying fixed when already centred.
+    mutating func dolly(by factor: Double, towards point: SIMD3<Double>,
+                        recenteringToward centre: SIMD3<Double>? = nil) {
+        if factor >= 1 {
+            dollyOut(by: factor, recenteringToward: centre)
+            return
+        }
         let newDistance = (distance * factor).clamped(to: Self.distanceRange)
         target = point + (target - point) * (newDistance / distance)
         distance = newDistance
+    }
+
+    /// Backs away from `target`, optionally drifting `target` gently toward `centre` (the shape's
+    /// placed middle) as the camera pulls out so orbiting re-centres naturally after a close-up
+    /// without jerking the view at close range.
+    mutating func dollyOut(by factor: Double, recenteringToward centre: SIMD3<Double>? = nil) {
+        let oldDistance = distance
+        let newDistance = (distance * factor).clamped(to: Self.distanceRange)
+        distance = newDistance
+        guard let centre, newDistance > oldDistance else { return }
+        let toCentre = centre - target
+        let offset = length(toCentre)
+        guard offset > 1e-12 else { return }
+        let deltaDistance = newDistance - oldDistance
+        // Cap lateral drift to 0.35 × Δdistance so a deep close-up stays framed while pulling back,
+        // and converge smoothly (`1 − old/new`) once the full shape is in view.
+        let fraction = min(1 - oldDistance / newDistance, (0.35 * deltaDistance) / offset)
+        target += toCentre * fraction
+    }
+
+    /// Scales a zoom-in factor (`factor < 1`) by distance to the nearest surface ahead so a wheel
+    /// tick near a front edge slows down smoothly instead of punching through it.
+    func surfaceAwareDollyFactor(_ factor: Double, towards point: SIMD3<Double>?,
+                                 nearestAhead: Double?) -> Double {
+        guard factor < 1, let nearestAhead, nearestAhead > 0 else { return factor }
+        let referenceDistance = point.map { simd_distance(position, $0) } ?? distance
+        guard referenceDistance > 1e-12 else { return factor }
+        let rawStep = 1 - factor
+        // Never cover more than half the clearance in a single event, and scale normal ticks
+        // proportionally to `nearestAhead` when an edge is closer than the dolly reference.
+        let allowedTravel = min(rawStep * nearestAhead, 0.5 * nearestAhead)
+        let rawTravel = rawStep * referenceDistance
+        guard allowedTravel < rawTravel * (1 - 1e-12) else { return factor }
+        return 1 - (allowedTravel / referenceDistance).clamped(to: 0...0.95)
     }
 
     /// Keeps the camera where it is and turns it to look at `point`, which becomes the target

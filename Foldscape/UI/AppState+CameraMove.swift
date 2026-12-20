@@ -1,4 +1,5 @@
 import Foundation
+import simd
 
 /// Moving the camera from the viewport (drag, scroll, pinch) without making the whole interface
 /// follow every mouse event. The camera goes into `movingCamera`, which the renderer reads each
@@ -12,8 +13,12 @@ extension AppState {
         pause()
         stillWheelCommit?.cancel()  // a wheel click or another move: wait again
         var camera = scene.camera
+        let previousTarget = camera.target
         change(&camera)
         movingCamera = camera
+        if simd_distance(previousTarget, camera.target) > 1e-9 {
+            onPivotMoved?()
+        }
         onViewportNeedsRedraw?()
     }
 

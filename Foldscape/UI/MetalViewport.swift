@@ -23,7 +23,11 @@ struct MetalViewport: NSViewRepresentable {
         view.probeSurface = { [renderer] scene, x, y, pixelSize, completion in
             renderer.probeSurface(scene: scene, imageX: x, y: y, pixelSize: pixelSize, completion: completion)
         }
+        view.probeZoom = { [renderer] scene, x, y, pixelSize, completion in
+            renderer.probeZoom(scene: scene, imageX: x, y: y, pixelSize: pixelSize, completion: completion)
+        }
         state.onViewportNeedsRedraw = { [weak view] in view?.isPaused = false }
+        state.onPivotMoved = { [weak view] in view?.flashPivotReticle() }
         let viewportRenderer = ViewportRenderer(
             view: view,
             renderer: renderer,

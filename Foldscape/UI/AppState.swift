@@ -2,6 +2,7 @@ import AppKit
 import CoreGraphics
 import Foundation
 import Observation
+import simd
 
 /// The live model the UI edits. SwiftUI views redraw when it changes, and the viewport
 /// hands the renderer a copy each frame.
@@ -382,6 +383,9 @@ final class AppState {
     /// Wakes a converged, paused `MTKView` when an unobserved drag moves the camera, a light
     /// or the fractal placement (`MetalViewport`).
     @ObservationIgnored var onViewportNeedsRedraw: (() -> Void)?
+    /// Flashes the viewport's lightweight `CALayer` orbit pivot reticle when `camera.target` moves
+    /// (wired by `MetalViewport` so drags/scrolls never touch SwiftUI observation).
+    @ObservationIgnored var onPivotMoved: (() -> Void)?
     /// Control-channel hooks wired by `MetalViewport`, `DocumentWindow`, and `AppDelegate`.
     /// All `@ObservationIgnored` so control inspection never touches SwiftUI observation.
     @ObservationIgnored var waitForSamples: ((Int?, Duration) async -> Result<ViewportRenderer.SampleWaitResult, ViewportRenderer.ControlFailure>)?
@@ -529,7 +533,14 @@ final class AppState {
         }
     }
 
-    func resetCamera() { scene.camera = OrbitCamera() }
+    func resetCamera() {
+        let previousTarget = scene.camera.target
+        let reset = OrbitCamera()
+        scene.camera = reset
+        if simd_distance(previousTarget, reset.target) > 1e-9 {
+            onPivotMoved?()
+        }
+    }
 
     // MARK: Whole scenes (files and presets)
 

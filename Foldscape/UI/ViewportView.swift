@@ -1,4 +1,5 @@
 import MetalKit
+import simd
 
 /// The MTKView the renderer draws into, plus the mouse and trackpad controls that move
 /// the camera. Input is read here, in AppKit, because SwiftUI's gestures on the Mac don't
@@ -22,6 +23,9 @@ final class ViewportView: MTKView {
     /// Handed in by `MetalViewport`, which owns the renderer, so this view never touches it.
     var probeSurface: ((SceneModel, _ x: Double, _ y: Double, _ pixelSize: SIMD2<Int>,
                         @escaping @MainActor (SIMD3<Double>?) -> Void) -> Void)?
+    /// Probes both the cursor neighborhood and forward clearance (`Renderer.probeZoom`).
+    var probeZoom: ((SceneModel, _ x: Double, _ y: Double, _ pixelSize: SIMD2<Int>,
+                     @escaping @MainActor (SurfaceProbeResult) -> Void) -> Void)?
 
     /// Degrees of orbit per point of mouse movement.
     private let orbitSpeed = 0.3
@@ -68,6 +72,101 @@ final class ViewportView: MTKView {
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
         isPaused = false
+        updateReticleScale()
+    }
+
+    override func layout() {
+        super.layout()
+        updateReticlePosition()
+    }
+
+    // MARK: Orbit pivot reticle (step 56)
+
+    /// Lightweight `CALayer` crosshair shown briefly at the viewport center (where `camera.target`
+    /// always projects) whenever the orbit pivot moves. Lives in Core Animation so drags and
+    /// scrolls trigger zero SwiftUI observation or layout.
+    private var pivotReticleLayer: CALayer?
+    private var pivotFadeTask: Task<Void, Never>?
+
+    func flashPivotReticle() {
+        let reticle = ensurePivotReticleLayer()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        reticle.removeAnimation(forKey: "fadeOut")
+        reticle.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        reticle.opacity = 0.85
+        CATransaction.commit()
+
+        pivotFadeTask?.cancel()
+        pivotFadeTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(650))
+            guard !Task.isCancelled, let self, let layer = self.pivotReticleLayer else { return }
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = layer.presentation()?.opacity ?? layer.opacity
+            fade.toValue = Float(0)
+            fade.duration = 0.35
+            fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            layer.opacity = 0
+            CATransaction.commit()
+            layer.add(fade, forKey: "fadeOut")
+        }
+    }
+
+    private func ensurePivotReticleLayer() -> CALayer {
+        if let existing = pivotReticleLayer { return existing }
+        wantsLayer = true
+        let container = CALayer()
+        container.bounds = CGRect(x: -16, y: -16, width: 32, height: 32)
+        container.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        container.opacity = 0
+        container.zPosition = 10
+
+        let path = CGMutablePath()
+        let ringRadius: CGFloat = 6.5
+        path.addEllipse(in: CGRect(x: -ringRadius, y: -ringRadius, width: ringRadius * 2, height: ringRadius * 2))
+        let inner: CGFloat = 9.5, outer: CGFloat = 14.5
+        path.move(to: CGPoint(x: -outer, y: 0)); path.addLine(to: CGPoint(x: -inner, y: 0))
+        path.move(to: CGPoint(x: inner, y: 0)); path.addLine(to: CGPoint(x: outer, y: 0))
+        path.move(to: CGPoint(x: 0, y: -outer)); path.addLine(to: CGPoint(x: 0, y: -inner))
+        path.move(to: CGPoint(x: 0, y: inner)); path.addLine(to: CGPoint(x: 0, y: outer))
+        path.addEllipse(in: CGRect(x: -1, y: -1, width: 2, height: 2))
+
+        let halo = CAShapeLayer()
+        halo.path = path
+        halo.fillColor = nil
+        halo.strokeColor = NSColor.black.withAlphaComponent(0.55).cgColor
+        halo.lineWidth = 2.6
+        halo.lineCap = .round
+
+        let stroke = CAShapeLayer()
+        stroke.path = path
+        stroke.fillColor = nil
+        stroke.strokeColor = NSColor.white.withAlphaComponent(0.9).cgColor
+        stroke.lineWidth = 1.1
+        stroke.lineCap = .round
+
+        container.addSublayer(halo)
+        container.addSublayer(stroke)
+        layer?.addSublayer(container)
+        pivotReticleLayer = container
+        updateReticleScale()
+        return container
+    }
+
+    private func updateReticlePosition() {
+        guard let reticle = pivotReticleLayer else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        reticle.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        CATransaction.commit()
+    }
+
+    private func updateReticleScale() {
+        let scale = window?.backingScaleFactor ?? 2
+        pivotReticleLayer?.contentsScale = scale
+        pivotReticleLayer?.sublayers?.forEach { $0.contentsScale = scale }
     }
 
     // Let the first click in an inactive window start a drag straight away.
@@ -189,6 +288,26 @@ final class ViewportView: MTKView {
         probeSurface(scene, x, y, size) { completion(scene, $0) }
     }
 
+    /// Probes both the cursor's neighborhood and forward clearance (`Renderer.probeZoom`).
+    private func probeForZoom(at point: CGPoint,
+                              completion: @escaping @MainActor (SceneModel, SurfaceProbeResult) -> Void) {
+        let scene = state.shownScene
+        let size = SIMD2(Int(drawableSize.width), Int(drawableSize.height))
+        guard size.x > 0, size.y > 0, bounds.width > 0, bounds.height > 0 else {
+            completion(scene, SurfaceProbeResult())
+            return
+        }
+        let x = point.x / bounds.width
+        let y = 1 - point.y / bounds.height
+        if let probeZoom {
+            probeZoom(scene, x, y, size) { completion(scene, $0) }
+        } else if let probeSurface {
+            probeSurface(scene, x, y, size) { completion(scene, SurfaceProbeResult(surface: $0, nearestAhead: nil)) }
+        } else {
+            completion(scene, SurfaceProbeResult())
+        }
+    }
+
     /// Sets the lens's focus to the surface under `point`: a multiple of the camera's distance at
     /// the click, measured along its forward axis (the focus plane faces the camera). A dolly while
     /// the probe runs would shift the plane slightly; too short to matter. Sky or inside: nothing.
@@ -214,12 +333,14 @@ final class ViewportView: MTKView {
 
     // MARK: Scrolling towards the pointer (step 22a)
 
-    /// The surface found under the cursor for the scroll under way. It stays right while the
-    /// cursor stays put and only this scroll moves the camera: the camera slides along the ray to
-    /// the point, so the point stays under the cursor. `point` is nil over the sky (or inside).
+    /// The surface and forward clearance found for the zoom under way. Stays valid while the
+    /// cursor stays put, only this zoom moves the camera, and we haven't consumed more than half
+    /// of the measured forward clearance (at which point a fresh probe refreshes clearance).
     private struct ZoomAnchor {
         var cursor: CGPoint
         var point: SIMD3<Double>?
+        var measuredAhead: Double?
+        var remainingAhead: Double?
         var camera: OrbitCamera  // the camera after the last zoom; anything else moving it ends the anchor
     }
     private var zoomAnchor: ZoomAnchor?
@@ -236,12 +357,12 @@ final class ViewportView: MTKView {
     private let anchorSlack = 3.0
 
     private func zoom(by factor: Double, at cursor: CGPoint) {
-        // Zooming out backs straight away from the orbit centre (`OrbitCamera.dolly(by:towards:)`),
-        // so it needs no probe, and the surface found for zooming in is no longer under the cursor:
-        // zooming in again must look afresh (it used to head for that stale point).
+        // Zooming out backs away from the orbit target (gently drifting toward the shape's placed
+        // middle), so it needs no probe, and the surface found for zooming in is no longer under
+        // the cursor: zooming in again looks afresh.
         if factor >= 1, pendingZoom == nil {
             zoomAnchor = nil
-            _ = dolly(by: factor, towards: nil)
+            _ = dolly(by: factor, towards: nil, nearestAhead: nil)
             return
         }
         if let pending = pendingZoom {
@@ -250,26 +371,61 @@ final class ViewportView: MTKView {
         }
         if var anchor = zoomAnchor, anchor.camera == state.scene.camera,
            hypot(cursor.x - anchor.cursor.x, cursor.y - anchor.cursor.y) <= anchorSlack {
-            anchor.camera = dolly(by: factor, towards: anchor.point)
+            let beforePos = anchor.camera.position
+            let after = dolly(by: factor, towards: anchor.point, nearestAhead: anchor.remainingAhead)
+            anchor.camera = after
+            if let remaining = anchor.remainingAhead, let measured = anchor.measuredAhead {
+                let updated = remaining - simd_distance(beforePos, after.position)
+                if updated < 0.5 * measured {
+                    // Refresh clearance on the next tick once we've closed half the gap.
+                    zoomAnchor = nil
+                    return
+                }
+                anchor.remainingAhead = updated
+            }
             zoomAnchor = anchor
             return
         }
         zoomAnchor = nil
         pendingZoom = factor
-        probe(at: cursor) { [weak self] _, surface in
+        probeForZoom(at: cursor) { [weak self] _, result in
             guard let self, let factor = pendingZoom else { return }
             pendingZoom = nil
-            zoomAnchor = ZoomAnchor(cursor: cursor, point: surface, camera: dolly(by: factor, towards: surface))
+            let beforePos = state.scene.camera.position
+            let after = dolly(by: factor, towards: result.surface, nearestAhead: result.nearestAhead)
+            let remaining = result.nearestAhead.map { max(0, $0 - simd_distance(beforePos, after.position)) }
+            let keepAnchor: Bool
+            if let measured = result.nearestAhead, let remaining, remaining < 0.5 * measured {
+                keepAnchor = false
+            } else {
+                keepAnchor = true
+            }
+            zoomAnchor = keepAnchor
+                ? ZoomAnchor(cursor: cursor, point: result.surface,
+                             measuredAhead: result.nearestAhead, remainingAhead: remaining, camera: after)
+                : nil
             let commit = pendingCommit
             pendingCommit = .none
             finishZoom(commit)
         }
     }
 
-    /// Moves the camera towards `point`, or towards its target when there is none; returns the result.
-    private func dolly(by factor: Double, towards point: SIMD3<Double>?) -> OrbitCamera {
+    /// Moves the camera towards `point` (scaling zoom-in by `nearestAhead` so a wheel tick near a
+    /// front edge slows down smoothly instead of punching through), or backs out gently toward the
+    /// shape's placed middle; returns the resulting camera.
+    private func dolly(by factor: Double, towards point: SIMD3<Double>?, nearestAhead: Double?) -> OrbitCamera {
+        let shapeMiddle = state.shownScene.placement.position
         state.moveCamera { camera in
-            if let point { camera.dolly(by: factor, towards: point) } else { camera.dolly(by: factor) }
+            if factor >= 1 {
+                camera.dollyOut(by: factor, recenteringToward: shapeMiddle)
+            } else {
+                let effective = camera.surfaceAwareDollyFactor(factor, towards: point, nearestAhead: nearestAhead)
+                if let point {
+                    camera.dolly(by: effective, towards: point)
+                } else {
+                    camera.dolly(by: effective)
+                }
+            }
         }
         return state.scene.camera
     }

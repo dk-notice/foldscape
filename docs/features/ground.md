@@ -33,7 +33,7 @@ The dark polished ground again with Ripples 0.1 at the starting size (0.3), in e
 
 Inspector → Light tab, **Ground** section. Every row: [controls.md, Light tab](../controls.md#light-tab).
 
-- **Show ground:** the ground appears touching the shape's lowest point (measured on the picture
+- **Header switch (Show ground):** flipping the **Ground** header switch on puts the ground at the shape's lowest point (measured on the picture
   shown). If no shape is in sight, or it keeps changing while it is measured (more than three
   times), the ground keeps its old height; a lowest point below −20 is held at −20.
 - **Height** (±5 on the slider, ±20 typed) and **Touch Shape**, which measures the lowest point
@@ -44,9 +44,9 @@ Inspector → Light tab, **Ground** section. Every row: [controls.md, Light tab]
   light color (the color tints the reflection, and a dark one dims it); raise Roughness for
   brushed metal; still water or polished stone is Metal 0, Roughness 0 with a dark color, whose
   reflection is faint seen from above and strong from a low camera.
-- **Ripples** (0–0.3 on the slider, up to 1 typed): how steep the waves are; 0 is flat. **Ripple
-  size** (0.02–5 on the slider, 0.01–10 typed): the length of the longest waves, in the scene's
-  units. **Pattern:** Waves run one way, as wind raises them (along the world's x axis); Rings
+- **Ripples** (0–0.3 on the slider, up to 1 typed): how steep the waves are; 0 is flat. Once above 0, **Ripple
+  size** (0.02–5 on the slider, 0.01–10 typed; the length of the longest waves, in the scene's
+  units) and **Pattern** appear underneath: Waves run one way, as wind raises them (along the world's x axis); Rings
   spread from under the fractal and flatten outwards; Choppy has no direction. Ripples show best
   on a ground with a shine, where the sun glitters on them at any Roughness. On a matte ground they show as light and
   shade, like rippled sand.
@@ -185,8 +185,8 @@ denoiser's guides have it.
   possible speed-up, not measured).
 - ⌘-double-clicking the endless ground near the horizon makes a point far away the orbit center; ⌘0
   resets the camera.
-- A half-dissolved ground (Keep Mix part-way through a dissolve) shows as ticked with no
-  amount control; untick and tick Show ground to make it whole.
+- A half-dissolved ground (Keep Mix part-way through a dissolve) shows on with no
+  amount control; flip the **Ground** header switch off and on to make it whole.
 - Show ground and Touch Shape measure the picture shown: while mixing towards another shape, that is
   the mixed shape's lowest point, set into end A's ground.
 

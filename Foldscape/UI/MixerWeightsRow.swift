@@ -31,9 +31,11 @@ struct MixerWeightsRow: View {
     private func bar(_ track: Track.Name) -> some View {
         SliderRow(label: track.title, value: weight(of: track), bar: Self.bar,
                   help: "How much of the mix \(track.contents) take: at 0 % they stay A's, at 100 % they follow the Mix slider.",
-                  format: .number.precision(.fractionLength(0)), unit: "%") { began in
-            began ? state.beginEditDrag() : state.endEditDrag(actionName: "Change \(track.title) Weight")
-        }
+                  format: .number.precision(.fractionLength(0)), unit: "%",
+                  defaultValue: 100,
+                  onDrag: { began in
+                      began ? state.beginEditDrag() : state.endEditDrag(actionName: "Change \(track.title) Weight")
+                  })
         .frame(minWidth: 170)
     }
 

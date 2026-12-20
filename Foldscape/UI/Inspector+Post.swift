@@ -6,6 +6,7 @@ import SwiftUI
 extension Inspector {
     var postSection: some View {
         InspectorSection(title: "Post", isExpanded: $showsPost, reset: resetPost,
+                         status: InspectorStatus.post(state.scene.post),
                          marks: ["post.exposure", "post.toneMap", "post.vignette", "post.grain",
                                  "post.chromaticAberration", "post.grade"]) {
             postRow("Exposure", \.post.exposure, range: Post.exposureRange, bar: .exposure, unit: "EV",

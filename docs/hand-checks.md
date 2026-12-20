@@ -12,6 +12,13 @@ deletes the item from here (or files a bug in `docs/bugs.md`), naming **who** ch
 
 When a step leaves something that only a person can check, it adds an item here, under its area.
 
+## Inspector
+
+- [ ] **Step 58a — Slider hover tint, double-click reset & inline section switches**:
+  1. Hover over and drag any Inspector slider (e.g. `Scale` or `Exposure`) — resting bars should stay neutral graphite, light up with the accent tint only while hovered or dragged, show a tiny neutral dot beside the label when non-default, and reset cleanly to default when double-clicked (one undo step for scene sliders).
+  2. Flip the inline enable switches on `4D Slice`, `Box & Sphere`, `Fog`, `Ground`, and `Glow` headers — turning one on should expand the section immediately, turning it off should collapse it cleanly, and collapsing an active/modified section should show its short monochrome status pill (`45°`, `Box · Sphere`, `Rippled`, etc.) while untouched sections show none.
+  3. Confirm secondary rows stay hidden at zero and appear when raised (`Slope amount` → `Top color`/`Slope angle`, `Halo` → `Halo size`, `Ripples` → `Ripple size`/`Pattern`), and expand/collapse `Camera → Coordinates`, `Finish → Advanced` (`Glitter smoothing`), and `Fold Planes → Mirror planes`. → `docs/features/inspector.md`
+
 ## Camera and navigation
 
 - [ ] **Step 56 — Trackpad & Mouse feel, Headlight drag notice & Camera Slots**:

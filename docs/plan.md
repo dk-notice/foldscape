@@ -43,20 +43,14 @@ controls in tactile instruments last.
 
 ### Batch A — Feel, Flow & Darkroom Calm
 
-- **Step 58: Inspector darkroom calm, settings pruning & chrome polish**
-  - Neutral graphite resting slider fills (accent tint on hover/drag only), double-click any slider
-    to reset that single parameter, and subtle modified dots on non-default sliders.
-  - Active/modified status pills on collapsed section headers and inline enable switches on optional
-    headers (`4D Slice`, `Box & Sphere`, `Fog`, `Ground`, `Glow`).
-  - Prune inactive/misplaced controls (keeping saved-file compatibility): hide `Ripple size` /
-    `Pattern` at `Ripples = 0`, `Halo size` at `Halo = 0`, and `Top / Slope` rows at `Slope = 0`;
-    move `Field of view` into `Lens`; collapse `Camera` coordinates and move `Placement` to the
-    bottom; tuck `Glitter smoothing` and raw mirror-plane normals neatly into disclosures/advanced.
-  - Chrome polish: hover-only `B` and `Pin` badges on Studio Drawer & `Vary` thumbnails, highlight
-    the active preset, de-segment the `Studio | Mix | Edit | Animate` toolbar toggles, add a one-key
-    Clean Canvas / Zen toggle (`Tab`), optional **Preview resolution presets (`180p–720p`) & UI
-    frame-rate floor** in the Viewport Quality popover, and a collapsible **Undo History list** to
-    jump back to any state in one click.
+- **Step 58b: Chrome polish, Clean Canvas (`Tab`), preview controls & Undo History** *(split from Step 58, owner OK'd 2026-12-19)*
+  - Hover-only `B` and `Pin` badges on Studio Drawer & `Vary` thumbnails, and highlight the active
+    preset.
+  - De-segment the `Studio | Mix | Edit | Animate` toolbar toggles into distinct independent pills,
+    and add a one-key Clean Canvas / Zen toggle (`Tab`).
+  - Optional **Preview resolution presets (`180p–720p`) & UI frame-rate floor** in the Viewport
+    Quality popover.
+  - Collapsible **Undo History list** to jump back to any state in one click.
 
 ### Batch B — Expanded Fractal Geometry
 

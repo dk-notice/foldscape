@@ -4,12 +4,21 @@ import SwiftUI
 /// the sky's color in each direction, so it has no color of its own. Every change is one undo step.
 extension Inspector {
     var fogSection: some View {
-        InspectorSection(title: "Fog", isExpanded: $showsFog, reset: resetFog, marks: ["fog"]) {
-            toggleRow("Show fog", isOn: state.scene.lighting.fog.isShown,
-                      help: "Far things fade into the sky, and an endless ground melts into it at the horizon. Good for depth and mood.",
-                      set: state.setFogShown)
-                .marked("fog.isShown")
-            if state.scene.lighting.fog.isShown {
+        let fog = state.scene.lighting.fog
+        return InspectorSection(
+            title: "Fog",
+            isExpanded: $showsFog,
+            reset: resetFog,
+            status: InspectorStatus.fog(fog),
+            enable: SectionSwitch(
+                isOn: fog.isShown,
+                help: "Far things fade into the sky, and an endless ground melts into it at the horizon. Good for depth and mood.",
+                mark: "fog.isShown",
+                set: state.setFogShown
+            ),
+            marks: ["fog"]
+        ) {
+            if fog.isShown {
                 numberRow("Distance", \.lighting.fog.distance, range: Fog.distanceRange, bar: .fogDistance,
                           actionName: "Change Fog Distance",
                           help: "How far away things are half hidden. Smaller: thicker fog.")
@@ -18,6 +27,8 @@ extension Inspector {
                           actionName: "Change Fog Hug",
                           help: "0: even haze everywhere. Higher: mist that lies low at the ground's height and thins upward, even with the ground hidden.")
                     .marked("fog.hug")
+            } else {
+                note("Turn on above to add distance fog.")
             }
         }
     }

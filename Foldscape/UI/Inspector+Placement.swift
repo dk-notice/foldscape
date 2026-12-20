@@ -7,6 +7,7 @@ extension Inspector {
     var placementSection: some View {
         InspectorSection(title: "Placement", isExpanded: $showsPlacement,
                          reset: { state.set(\.placement, to: Placement(), actionName: "Reset Placement") },
+                         status: InspectorStatus.placement(state.scene.placement),
                          marks: ["placement"]) {
             xyzRows("Position", \.placement.position, range: Placement.positionRange,
                     slider: SliderTravel.position.range, actionName: "Change Position", mark: "placement.position",

@@ -8,20 +8,29 @@ extension Inspector {
     var foldPlanesSection: some View {
         InspectorSection(title: "Fold Planes", isExpanded: $showsFoldPlanes, reset: {
             resetFractal(.foldPlanes, actionName: "Reset Fold Planes")
-        }, marks: ["fractal.planes", "fractal.foldPasses", "fractal.foldsTwice", "fractal.shiftBetweenFolds"]) {
+        }, status: InspectorStatus.foldPlanes(state.scene.fractal),
+                         marks: ["fractal.planes", "fractal.foldPasses", "fractal.foldsTwice", "fractal.shiftBetweenFolds"]) {
             symmetryRow
                 .marked("fractal.planes")
             foldPassesRow
                 .marked("fractal.foldPasses")
-            let planes = state.scene.fractal.planes
-            ForEach(planes.indices, id: \.self) { index in
-                planeRows(index)
-            }
-            row("", help: "Adds another mirror, up to 7. Each one changes the whole shape; the Symmetry menu then says Custom.") {
-                Button("Add Plane", systemImage: "plus") { FileMenu.afterEditing { addPlane() } }
-                    .disabled(planes.count >= Fractal.planeCountRange.upperBound)
-            }
             foldTwiceRows
+            let planes = state.scene.fractal.planes
+            InspectorDisclosure(
+                title: "Mirror planes",
+                summary: "\(planes.count) planes",
+                animatedPaths: ["fractal.planes"],
+                isExpanded: $showsFoldPlaneList,
+                help: "Show or hide individual mirror-plane normals, angles, and offsets."
+            ) {
+                ForEach(planes.indices, id: \.self) { index in
+                    planeRows(index)
+                }
+                row("", help: "Adds another mirror, up to 7. Each one changes the whole shape; the Symmetry menu then says Custom.") {
+                    Button("Add Plane", systemImage: "plus") { FileMenu.afterEditing { addPlane() } }
+                        .disabled(planes.count >= Fractal.planeCountRange.upperBound)
+                }
+            }
         }
     }
 
@@ -111,7 +120,8 @@ extension Inspector {
     /// (below), so reading and writing check the index.
     private func planeAngleRow(_ label: String, _ angle: WritableKeyPath<FoldPlane, Double>, of index: Int,
                                range: ClosedRange<Double>, actionName: String, help: String) -> some View {
-        numberRow(label,
+        let fallback = defaultPlane(at: index)[keyPath: angle]
+        return numberRow(label,
                   value: Binding(get: { plane(index, in: state.scene.fractal)[keyPath: angle] },
                                  set: { newValue in
                                      var fractal = state.scene.fractal
@@ -119,12 +129,21 @@ extension Inspector {
                                      fractal.planes[index][keyPath: angle] = newValue.clamped(to: range)
                                      state.set(\.fractal, to: fractal, actionName: actionName)
                                  }),
-                  bar: SliderTravel(range: range), unit: "°", actionName: actionName, help: help)
+                  bar: SliderTravel(range: range), unit: "°", actionName: actionName,
+                  defaultValue: fallback,
+                  onReset: {
+                      var fractal = state.scene.fractal
+                      guard fractal.planes.indices.contains(index) else { return }
+                      fractal.planes[index][keyPath: angle] = fallback
+                      state.set(\.fractal, to: fractal, actionName: "Reset Plane \(index + 1) \(label)")
+                  },
+                  help: help)
     }
 
     /// Signed distance of plane `index` from the origin.
     private func planeOffsetRow(of index: Int, actionName: String) -> some View {
-        numberRow("Offset",
+        let fallback = defaultPlane(at: index).offset
+        return numberRow("Offset",
                   value: Binding(get: { plane(index, in: state.scene.fractal).offset },
                                  set: { newValue in
                                      var fractal = state.scene.fractal
@@ -133,7 +152,21 @@ extension Inspector {
                                      state.set(\.fractal, to: fractal, actionName: actionName)
                                  }),
                   bar: .planeOffset, actionName: actionName,
+                  defaultValue: fallback,
+                  onReset: {
+                      var fractal = state.scene.fractal
+                      guard fractal.planes.indices.contains(index) else { return }
+                      fractal.planes[index].offset = fallback
+                      state.set(\.fractal, to: fractal, actionName: "Reset Plane \(index + 1) Offset")
+                  },
                   help: "Slides this mirror along its direction. Negative values widen the shape into hollow cages and cratered webs; positive values tighten and carve it inward.")
+    }
+
+    /// The resting default for plane `index`: the default fractal's plane when within its count,
+    /// or `FoldPlane.added` for extra planes.
+    private func defaultPlane(at index: Int) -> FoldPlane {
+        let defaults = Self.defaultScene.fractal.planes
+        return defaults.indices.contains(index) ? defaults[index] : FoldPlane.added
     }
 
     /// The plane at `index`, or a stand-in while SwiftUI still shows a row for a plane

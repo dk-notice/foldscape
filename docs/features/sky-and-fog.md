@@ -32,13 +32,13 @@ Inspector → Light tab. Every row: [controls.md, Light tab](../controls.md#ligh
 
 - **Sky** section: **Warm / Neutral / Cool** set the sun's color and both sky colors together (one
   undo step). Sky brightness, the horizon and zenith colors, **Halo** (strength; 0 is off) and **Halo
-  size** (degrees from the sun where it is half as bright), and **Bounces** (1–8: how many surfaces
+  size** (shown while Halo is above 0; degrees from the sun where it is half as bright), and **Bounces** (1–8: how many surfaces
   a light path may touch; 1 is direct light only, each step up adds one more bounce off other
   surfaces; more fills crevices, and costs time; a mirror bounce off a shiny [ground](ground.md)
   isn't counted). Its Reset puts back sky brightness,
   the sky colors, the halo and Bounces; the sun's color (set by Warm / Neutral / Cool too) is the
   Lights section's Reset.
-- **Fog** section: **Show fog**, **Distance** (how far away a surface is half hidden, at the ground's height when Hug ground is above 0; default 40, a
+- **Fog** section: inline header switch to show or hide fog, **Distance** (how far away a surface is half hidden, at the ground's height when Hug ground is above 0; default 40, a
   log slider 1–1000, typed down to 0.1), **Hug ground** (0: even everywhere; higher: thick at the ground's height,
   thinning above it and thicker still below, a low mist). Hug ground measures from the ground's height even while the
   ground is hidden. Its Reset keeps whether fog shows, and makes a fog left half-thinned by a blend whole.

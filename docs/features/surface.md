@@ -74,8 +74,8 @@ color is gold with Roughness 0.2 and Metal 1, every other color matte.)
 
 ## How to use it
 
-Inspector → Surface tab (⌥⌘2): the **Color** section (Coloring down to Slope angle) and the
-**Finish** section (the Material quick chips and More finishes… menu down to Coat roughness). Each section's **Reset** puts back
+Inspector → Surface tab (⌥⌘2): the **Color** section (Coloring down to Slope) and the
+**Finish** section (the Material quick chips and More finishes… menu down to the collapsible **Advanced** disclosure). Each section's **Reset** puts back
 only its own settings. Every row: [controls.md, Surface tab](../controls.md#surface-tab).
 
 - **Coloring:** Planes or Gradient. A third choice, Mixed, shows when the scene is part-way between
@@ -102,8 +102,8 @@ only its own settings. Every row: [controls.md, Surface tab](../controls.md#surf
   small sun icon in its bottom-right corner. Color's Reset clears emissions; Finish's Reset and
   Finish presets keep them (Metal presets switch to plain banding, hiding active glow while keeping
   the stored values).
-- **Both:** **Top color**, **Slope amount** (how much of it covers surfaces facing straight up) and
-  **Slope angle** (the tilt from straight up where it starts).
+- **Both:** **Slope amount** (how much of the top color covers surfaces facing straight up); once
+  above 0, **Top color** and **Slope angle** (the tilt from straight up where it starts) appear underneath.
 - **Material quick chips & More finishes…:** click one of the six everyday chips (**Chalk**,
   **Satin**, **Stone**, **Glazed**, **Gold**, **Copper**; the active chip highlights when your
   settings match) or open **More finishes…** for all eight finishes and three metals, as one undo
@@ -114,15 +114,15 @@ only its own settings. Every row: [controls.md, Surface tab](../controls.md#surf
 - **Roughness** (0–1; 1 is matte) and **Metal** (0–1). Gold, copper or steel is Metal 1 with that
   metal's color as the surface color. A metal takes about three to four times the samples of a matte surface to settle; a non-metal's shine costs almost nothing.
   The [ground](ground.md) has its own Roughness and Metal (Light tab).
-- **Glitter smoothing** (0–1, default 0; grayed out while nothing in use shines and there is no coat; with Roughness and Metal per color on, each color in use counts, the top color only while Slope amount is above 0). A polished shape whose
-  detail is finer than a pixel glitters: each pixel holds many tiny facets, a few of which flash
-  the sun at the camera, and the picture takes thousands of samples to settle. Raising the
-  slider calms that, and the picture comes out a little darker and softer. Flat polished faces
-  keep their sharp highlights at any setting.
 - **Coat** (0–1, default 0): how much of a clear coat lies over the surface. **Coat roughness**
   (0–1, default 0.1; greyed out while Coat is 0): 0 is a polished coat. A coat costs 1 to 3 %
   more time per sample. How many samples it needs was not measured (a guess: about as many
   as the surface below, since a non-metal's shine cost almost nothing).
+- **Glitter smoothing** (under **Finish → Advanced**, collapsed by default; 0–1, default 0; grayed out while nothing in use shines and there is no coat; with Roughness and Metal per color on, each color in use counts, the top color only while Slope amount is above 0). A polished shape whose
+  detail is finer than a pixel glitters: each pixel holds many tiny facets, a few of which flash
+  the sun at the camera, and the picture takes thousands of samples to settle. Raising the
+  slider calms that, and the picture comes out a little darker and softer. Flat polished faces
+  keep their sharp highlights at any setting.
 
 | Glitter smoothing 0 | 0.5 |
 |---|---|

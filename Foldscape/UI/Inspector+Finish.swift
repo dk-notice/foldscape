@@ -9,7 +9,8 @@ extension Inspector {
         let material = state.scene.material
         return InspectorSection(title: "Finish", isExpanded: $showsFinish, reset: {
             state.set(\.material, to: state.scene.material.withDefaultFinish(), actionName: "Reset Finish")
-        }, marks: ["material.finishPerColour", "material.roughness", "material.metal", "material.glitterSmoothing",
+        }, status: InspectorStatus.finish(material),
+                                marks: ["material.finishPerColour", "material.roughness", "material.metal", "material.glitterSmoothing",
                    "material.coat", "material.coatRoughness"]) {
             row("Material", help: "Ready-made finishes, from chalk to car paint: each sets Roughness, Metal and the coat for the whole surface. Metals under the line also paint the shape one color.") {
                 VStack(alignment: .leading, spacing: 5) {
@@ -45,10 +46,6 @@ extension Inspector {
                       help: Self.metalHelp + perColourHelp)
                 .disabled(!material.surfaceFinishShows)
                 .marked("material.metal")
-            numberRow("Glitter smoothing", \.material.glitterSmoothing, range: Material.amountRange, bar: .glitterSmoothing,
-                      help: "Calms the sparkle of fine shiny detail, so the picture settles sooner. Higher: calmer, slightly darker and softer. Grayed out while nothing shines.")
-                .disabled(!material.hasShine(planeCount: state.scene.fractal.planes.count))
-                .marked("material.glitterSmoothing")
             numberRow("Coat", \.material.coat, range: Material.amountRange, bar: .coat,
                       help: "A clear glossy layer over the surface, like lacquer or glaze; the color under it looks deeper. 0: none.")
                 .marked("material.coat")
@@ -56,6 +53,19 @@ extension Inspector {
                       help: "How sharp the coat's reflections are: 0 is polished. The surface under it keeps its own Roughness. Grayed out while Coat is 0.")
                 .disabled(material.coat <= 0)
                 .marked("material.coatRoughness")
+            InspectorDisclosure(
+                title: "Advanced",
+                summary: SliderTravel.isModified(material.glitterSmoothing, from: Self.defaultScene.material.glitterSmoothing)
+                    ? material.glitterSmoothing.formatted(.number.precision(.fractionLength(0...2))) : nil,
+                animatedPaths: ["material.glitterSmoothing"],
+                isExpanded: $showsFinishAdvanced,
+                help: "Show or hide advanced shiny-surface controls (Glitter smoothing)."
+            ) {
+                numberRow("Glitter smoothing", \.material.glitterSmoothing, range: Material.amountRange, bar: .glitterSmoothing,
+                          help: "Calms the sparkle of fine shiny detail, so the picture settles sooner. Higher: calmer, slightly darker and softer. Grayed out while nothing shines.")
+                    .disabled(!material.hasShine(planeCount: state.scene.fractal.planes.count))
+                    .marked("material.glitterSmoothing")
+            }
         }
     }
 

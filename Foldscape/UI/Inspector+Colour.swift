@@ -10,7 +10,8 @@ extension Inspector {
         let material = state.scene.material
         return InspectorSection(title: "Color", isExpanded: $showsColour, reset: {
             state.set(\.material, to: state.scene.material.withDefaultColours(), actionName: "Reset Color")
-        }, marks: ["material.gradientAmount", "material.planeColours", "material.planeEmissions", "material.planeFinishes",
+        }, status: InspectorStatus.colour(material),
+                                marks: ["material.gradientAmount", "material.planeColours", "material.planeEmissions", "material.planeFinishes",
                    "material.foldAmount", "material.foldDetail", "material.foldBlend", "material.dark", "material.light",
                    "material.gradientColours", "material.gradientEmissions", "material.gradientFinishes",
                    "material.gradientCount", "material.gradientSource", "material.gradientSourceMorph",
@@ -53,15 +54,17 @@ extension Inspector {
                 .marked("material.dark", "material.light")
             }
             if material.gradientAmount > 0 { gradientRows }
-            row("Top color", help: Self.topColourHelp) { topSwatch }
-                .marked("material.top", "material.topFinish")
             numberRow("Slope amount", \.material.slopeAmount, range: Material.amountRange, bar: .slopeAmount,
                       help: "How much of the top color covers surfaces that face up. 0: none.")
                 .marked("material.slopeAmount")
-            numberRow("Slope angle", \.material.slopeAngle, range: Material.slopeAngleRange,
-                      bar: .slopeAngle, unit: "°",
-                      help: "How far from level a surface may tilt and still get the top color. Higher: it creeps further down the sides.")
-                .marked("material.slopeAngle")
+            if material.slopeAmount > 0 || state.filtersInspector {
+                row("Top color", help: Self.topColourHelp) { topSwatch }
+                    .marked("material.top", "material.topFinish")
+                numberRow("Slope angle", \.material.slopeAngle, range: Material.slopeAngleRange,
+                          bar: .slopeAngle, unit: "°",
+                          help: "How far from level a surface may tilt and still get the top color. Higher: it creeps further down the sides.")
+                    .marked("material.slopeAngle")
+            }
         }
     }
 

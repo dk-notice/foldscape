@@ -8,6 +8,7 @@ import SwiftUI
 extension Inspector {
     var lightsSection: some View {
         InspectorSection(title: "Lights", isExpanded: $showsLighting, reset: resetLights,
+                         status: InspectorStatus.lights(state.scene.lighting),
                          marks: ["sunAzimuth", "sunElevation", "sunFollowsCamera", "sunSize", "sunBrightness",
                                  "sunColour", "lights"]) {
             // The row's whole width, without a label: beside one, Sun · 1 · 2 and three
@@ -237,9 +238,28 @@ extension Inspector {
                                 noun: String, bar: SliderTravel,
                                 unit: String = "", mark: String, help: String) -> some View {
         let actionName = "Change \(noun) \(label)"
+        let fallback = defaultLight(for: choice)[keyPath: keyPath]
         return numberRow(label, value: lightValue(choice, keyPath, actionName: actionName),
-                         bar: bar, unit: unit, actionName: actionName, help: help)
+                         bar: bar, unit: unit, actionName: actionName,
+                         defaultValue: fallback,
+                         onReset: {
+                             updateLight(choice, actionName: "Reset \(noun) \(label)") {
+                                 $0[keyPath: keyPath] = fallback
+                                 $0 = $0.clamped()
+                             }
+                         },
+                         help: help)
             .marked(mark)
+    }
+
+    /// Resting default for `choice`, used by light slider modified dots and double-click reset.
+    private func defaultLight(for choice: LightChoice) -> Light {
+        switch choice {
+        case .sun:
+            Self.defaultScene.lighting.sun
+        case .extra:
+            state.scene.lighting.light(choice)?.kind == .headlight ? Light.headlight : Light()
+        }
     }
 
     /// The `SettingName` path of one of the shown light's values: the sun's own name
@@ -310,9 +330,9 @@ private struct ShowsAnimatedLight: ViewModifier {
 }
 
 /// Collapsible container for a directional light's Azimuth and Elevation number boxes: collapsed by
-/// default (showing a compact degree readout) so the live-lit light ball stays primary, and
-/// auto-opened whenever Show Only Animated Settings is active or Azimuth / Elevation changes in
-/// the clip—without overwriting the user's saved open/closed preference.
+/// default (showing a compact degree readout) so the live-lit light ball stays primary, auto-opens
+/// whenever Azimuth or Elevation changes in the clip, and collapses static angles when Show Only
+/// Animated Settings is active—without overwriting the user's saved open/closed preference.
 struct LightAnglesDisclosure<Content: View>: View {
     let azimuth: Double
     let elevation: Double
@@ -320,11 +340,12 @@ struct LightAnglesDisclosure<Content: View>: View {
     @Binding var isExpanded: Bool
     @ViewBuilder let content: () -> Content
 
-    @Environment(\.settingMarks) private var marks
-    @Environment(\.filtersInspector) private var filters
-
     static func shouldExpand(userExpanded: Bool, filtersInspector: Bool, anglesAnimated: Bool) -> Bool {
-        anglesAnimated || (!filtersInspector && userExpanded)
+        InspectorDisclosure<Content>.shouldExpand(
+            userExpanded: userExpanded,
+            filtersInspector: filtersInspector,
+            anyAnimated: anglesAnimated
+        )
     }
 
     private static func formatWholeDegrees(_ angle: Double) -> String {
@@ -333,45 +354,14 @@ struct LightAnglesDisclosure<Content: View>: View {
     }
 
     var body: some View {
-        let anglesAnimated = SettingMarks.covers(marks.animated, any: anglePaths)
-        let open = Self.shouldExpand(userExpanded: isExpanded, filtersInspector: filters, anglesAnimated: anglesAnimated)
-        if filters {
-            if open {
-                content()
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 6) {
-                Button { FileMenu.afterEditing { isExpanded.toggle() } } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .rotationEffect(.degrees(open ? 90 : 0))
-                            .frame(width: 10)
-                            .accessibilityHidden(true)
-                        Text("Angles")
-                            .font(.callout.weight(.medium))
-                            .foregroundStyle(.secondary)
-                        Spacer(minLength: 4)
-                        Text("\(Self.formatWholeDegrees(azimuth)) · \(Self.formatWholeDegrees(elevation))")
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.tertiary)
-                    }
-                    .padding(.vertical, 2)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .disabled(anglesAnimated)
-                .help(anglesAnimated
-                      ? "Angles stay open while Azimuth or Elevation changes in the clip."
-                      : open ? "Hide exact Azimuth and Elevation number boxes."
-                             : "Show exact Azimuth and Elevation number boxes.")
-                .accessibilityValue(open ? "Expanded" : "Collapsed")
-
-                if open {
-                    content()
-                }
-            }
-        }
+        InspectorDisclosure(
+            title: "Angles",
+            summary: "\(Self.formatWholeDegrees(azimuth)) · \(Self.formatWholeDegrees(elevation))",
+            animatedPaths: anglePaths,
+            isExpanded: $isExpanded,
+            help: isExpanded ? "Hide exact Azimuth and Elevation number boxes."
+                             : "Show exact Azimuth and Elevation number boxes.",
+            content: content
+        )
     }
 }

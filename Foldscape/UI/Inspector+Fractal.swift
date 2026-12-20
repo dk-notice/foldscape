@@ -6,11 +6,14 @@ extension Inspector {
     var fractalSection: some View {
         InspectorSection(title: "Fractal", isExpanded: $showsFractal,
                          reset: { resetFractal(.fractal, actionName: "Reset Fractal") },
+                         status: InspectorStatus.fractal(state.scene.fractal),
                          marks: ["fractal.iterations", "fractal.scale", "fractal.centre", "fractal.foldSmoothness"]) {
             SliderRow(label: "Iterations", value: iterationsNumber,
                       bar: SliderTravel(range: Double(Fractal.iterationRange.lowerBound)...Double(Fractal.iterationRange.upperBound),
                                         step: 1),
                       help: "How many levels of ever smaller copies make up the fractal. More adds finer detail and takes longer to draw; 2 or 3 shows the base shape.",
+                      defaultValue: Double(Self.defaultScene.fractal.iterations),
+                      onReset: { state.set(\.fractal.iterations, to: Self.defaultScene.fractal.iterations, actionName: "Reset Iterations") },
                       onDrag: drag("Change Iterations"))
                 .marked("fractal.iterations")
             numberRow("Scale", \.fractal.scale, range: Fractal.scaleRange, slider: Fractal.scaleRange,

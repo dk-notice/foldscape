@@ -16,19 +16,32 @@ how the number rows, color swatches and checkboxes behave. In short:
 - Drag the Inspector's leading divider (`280–420 pt`, default `310 pt`, remembered across launches)
   to resize the panel, or double-click the divider to reset its width.
 - Click a tab pill (**Shape**, **Surface**, **Light**, **Camera**), or press ⌥⌘1–⌥⌘4. A section's
-  heading opens and closes it; **Reset** puts its own settings back and leaves the other sections'.
-  While Show Only Animated Settings is on, headings don't open or close and Reset is hidden (it
-  would reset the hidden rows too).
+  heading opens and closes it; optional sections (**4D Slice**, **Box & Sphere**, **Fog**,
+  **Ground**, **Glow**) carry an inline enable switch right in the heading (flipping it on expands
+  the section; flipping it off collapses it), and collapsed sections show a short monochrome status
+  pill only when active or modified from defaults. **Reset** puts an open section's settings back
+  and leaves the other sections' (hidden while an optional section's switch is off, or while Show
+  Only Animated Settings is on, where headings also stay open because Reset would reset hidden
+  rows too).
 - On **Surface → Finish**, six one-click **Material** quick chips (**Chalk**, **Satin**, **Stone**,
   **Glazed**, **Gold**, **Copper**) highlight when matched and sit above **More finishes…** (all
-  eleven presets). On **Light → Sky**, four camera-relative **Mood** chips (**Pure Black**,
-  **Charcoal**, **Rim Lit**, **Golden Hour**) sit above the **Warm / Neutral / Cool** color chips.
+  eleven presets), with **Glitter smoothing** tucked under a collapsed **Advanced** disclosure. On
+  **Light → Sky**, four camera-relative **Mood** chips (**Pure Black**, **Charcoal**, **Rim Lit**,
+  **Golden Hour**) sit above the **Warm / Neutral / Cool** color chips. On **Camera**, **Field of
+  view** sits above a collapsed **Coordinates** disclosure (Target, Distance, Yaw, Pitch, Position);
+  on **Shape**, **Placement** sits at the bottom and individual **Mirror planes** sit inside a
+  collapsed disclosure under **Fold Planes**. Inactive secondary rows (**Ripple size** / **Pattern**
+  at `Ripples = 0`, **Halo size** at `Halo = 0`, **Top color** / **Slope angle** at `Slope amount = 0`)
+  stay hidden until their parent control is above zero.
 - At the top of the **Shape**, **Surface** and **Light** tabs sits a **Mutate** bar (Gentle / Medium /
   Wild strength, plus a 3×3 Variations button) for exploring that tab's settings visually in one
   undo step ([Visual hunting studio](studio.md)).
-- A number row is one strip: drag the bar, or click the number to type. Move the pointer above or
-  below the bar while dragging, or hold Option, for fine control. Touching any slider while the
-  timeline is playing automatically pauses playback at the shown frame and edits from there.
+- A number row is one strip: drag the bar, or click the number to type. Resting bars stay in neutral
+  graphite and light up with the accent tint only on hover or drag; non-default values carry a subtle
+  neutral dot beside the label (kept apart from the red timeline dot in the left margin), and
+  **double-clicking** any bar resets that single parameter back to its default. Move the pointer
+  above or below the bar while dragging, or hold Option, for fine control. Touching any slider while
+  the timeline is playing automatically pauses playback at the shown frame and edits from there.
 - With a timeline, a red dot left of a row means it changes in the clip, and a tint means the
   selected key changes it. A heading's ◀ ◆ ▶ step through its track's keys, and the filter
   button at the right of the tabs shows only what changes in the clip
@@ -58,8 +71,8 @@ kind and step), which holds the bar's arithmetic and no views, so tests can chec
   or below it (half speed about 54 points away, a quarter at 114, never below a twentieth), and
   ten times finer with Option held.
 
-A press jumps to the pointer and the drag moves the value from there; with Option the press
-doesn't jump. A row reports when a drag starts and ends (`Inspector.drag`), so one drag is one
+A click jumps to the pointer; dragging starts immediately and moves the value from there; with Option the press
+doesn't jump; double-clicking resets that parameter to its default without jumping first. A row reports when a drag starts and ends (`Inspector.drag`), so one drag is one
 undo step (the Camera section's rows don't: the camera isn't undone, except where an edit adds a Camera
 key; [Files and presets](files-and-presets.md)). A press on a bar first sends a number half-typed in any box.
 
@@ -88,7 +101,7 @@ All in `Foldscape/UI/`:
   `toggleRow` and `drag`, and the timeline marks it passes to the rows.
 - `SettingMark.swift`: `.marked(…)`, a row's tint and red dot (step 38c). Every row that shows a
   saved value is tagged with its `SettingName` path (`InspectorMarkTests`).
-- `Inspector+Camera.swift`, `Inspector+Fractal.swift`, `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`, `Inspector+Slice4D.swift`, `Inspector+FoldPlanes.swift`,
+- `Inspector+Camera.swift`, `Inspector+Fractal.swift`, `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`, `Inspector+Slice4D.swift`, `Inspector+FoldPlanes.swift`, `Inspector+BoxAndSphereFolds.swift`,
   `Inspector+Transforms.swift`, `Inspector+Colour.swift`, `Inspector+Finish.swift`, `Inspector+Lights.swift`,
   `Inspector+Sky.swift`, `Inspector+Fog.swift`, `Inspector+Ground.swift`, `Inspector+Lens.swift`,
   `Inspector+Post.swift`, `Inspector+Glow.swift`: the other sections.
@@ -96,13 +109,14 @@ All in `Foldscape/UI/`:
   `withDefaultFinish()` (`Finish.swift`), `Fractal.withDefaults(_:)` (`Fractal+Sections.swift`),
   `Lighting.withDefaults(_:)` (`Lighting+Sections.swift`).
 - `InspectorTab.swift` (the four tabs and the remembered one), `InspectorSection.swift` (a heading
-  with its Reset), `InspectorRow.swift` (the label column).
+  with its inline `SectionSwitch`, collapsed status pill, Reset, and shared `InspectorDisclosure`
+  sub-group), `InspectorStatus.swift` (pure-Swift collapsed status summaries), `InspectorRow.swift` (the label column).
 - `WorkspaceMode.swift`, `ViewportQualityPopover.swift`, `ViewportHUD.swift`, `ContentView.swift`: independent toolbar panel toggles (`Studio | Mix | Edit | Animate`), Darkroom/System appearance, the collapsed Viewport Quality popover, floating Move and Pin HUD pills, and compact-window (`< 1050 pt`) side-panel mutual exclusion.
-- `SliderRow.swift`, `SliderBar.swift`, `SliderTravel.swift`: the number row, its bar, its
-  arithmetic. `NumberField.swift`: the box for typing. `InspectorBars.swift`: the range and
+- `SliderRow.swift`, `SliderBar.swift`, `SliderTravel.swift`: the number row, its bar (neutral graphite resting fill, hover/drag accent tint, modified dot, double-click reset), its
+  arithmetic (`isModified`). `NumberField.swift`: the box for typing. `InspectorBars.swift`: the range and
   curve of each bar the range sheets render.
-- Tests: `SliderTravelTests` (the bar's arithmetic), `UndoTests` (a drag is one step),
-  `InspectorTabTests`, `InspectorCheckboxTests`, `InspectorHelpTests` (tooltips), `InspectorMarkTests`
+- Tests: `SliderTravelTests` (the bar's arithmetic and modified-dot threshold), `UndoTests` (a drag is one step),
+  `InspectorTabTests`, `InspectorStatusTests` (collapsed status pills and `InspectorDisclosure` rules), `InspectorCheckboxTests`, `InspectorHelpTests` (tooltips), `InspectorMarkTests`
   (row marks), `EverySettingTests` (each Reset puts back exactly its own settings),
   `WorkspaceModeTests` (panel modes, appearance, widths), `RangeSheets` (opt-in: seven tiles along
   each bar, `TEST_RUNNER_RANGE_SHEETS=1 scripts/test.sh RangeSheets`; `TEST_RUNNER_RANGE_TILE=640`
@@ -138,6 +152,7 @@ Not verified:
 
 ## Decisions
 
+- **Darkroom calm sliders, inline section switches, status pills, and pruned/disclosed rows** (step 58a). Keeping resting `SliderBar` fills in neutral graphite (`.primary.opacity(0.16)`) and lighting the accent tint only on hover or drag removes the wall of saturated bars while keeping hover/drag state local (`@State`) so zero window-wide invalidations happen at mouse rate; a `4 pt` neutral dot beside modified labels stays distinct from the `6 pt` red timeline dot in the left margin, and double-clicking (`TapGesture(count: 2)` exclusively before `SpatialTapGesture(count: 1)`, paired with `DragGesture(minimumDistance: 2)` through `FileMenu.afterEditing`) resets that single parameter cleanly without a click-1 jump or stray undo step. Optional sections (`4D Slice`, `Box & Sphere`, `Fog`, `Ground`, `Glow`) carry an inline `SectionSwitch` in the heading (implemented as a capsule `Button` through `FileMenu.afterEditing`, keeping `InspectorCheckboxTests`'s `toggleRow` guarantee intact, with `Box & Sphere` toggling both Mandelbox folds together while keeping individual checkboxes inside) and default collapsed on fresh launch. Collapsed status pills (`InspectorStatus`) compare against the model's `withDefaults` helpers so new settings never drift. **Field of view** stays at the top of `Camera` above a collapsed `Coordinates` `InspectorDisclosure` (owner OK'd, 2026-12-19) rather than moving into `Lens`, keeping it on the `Camera` timeline track, under `Reset Camera`, and under `InspectorMarkTests.everySectionBelongsToOneTrack`. Inactive secondary rows (`Ripple size`/`Pattern` at `Ripples = 0`, `Halo size` at `Halo = 0`, `Top color`/`Slope angle` under `Slope amount = 0`) hide while zero unless `Show Only Animated Settings` is active, and `Glitter smoothing` and individual `Mirror planes` tuck into `InspectorDisclosure` sub-groups that auto-open when animated.
 - **Docked, drag-resizable trailing Inspector, ScrollView width lock, and small segmented pickers** (bug fix, 2026-12-18). `Inspector+Colour`'s `gradientSourcePicker` (`Orbit | Cavity | Creases`) was missing `.controlSize(.small)`, so its uncompressed `.regular` width (`344 pt` including label and padding) overflowed the `310 pt` Inspector; during native `ColourSwatch` Brightness slider drags, `ScrollView` and macOS 27's `.inspector(isPresented:)` oscillated by `30 pt` (`314 ↔ 344 pt`), shifting the anchored color popover under the pointer. Adding `.controlSize(.small)` to `colouringPicker` and `gradientSourcePicker`, locking `ScrollView` and its content to `shownWidth` (with `.clipped()`), and hosting `Inspector` as a docked trailing pane in `ContentView`'s `HStack` (`280–420 pt`, default `310 pt`, capped at `340 pt` on compact windows `< 1050 pt`, remembered in `UserDefaults`, local drag state with zero per-pixel `@Observable` writes, double-click leading divider to reset) eliminates the oscillation completely and matches the left Studio Drawer's flush Darkroom chrome.
 - **Darkroom Inspector tab pills, quick chips, and slider contrast** (step 52c). Replacing the icon-only tab strip with a Darkroom segmented pill bar (`Shape | Surface | Light | Camera`) matches the left Studio Drawer's visual language and removes icon guesswork while staying unclipped at the 280 pt minimum inspector width. Material Finish (`Chalk`, `Satin`, `Stone`, `Glazed`, `Gold`, `Copper`) and Lighting Mood (`Pure Black`, `Charcoal`, `Rim Lit`, `Golden Hour`) chips use plain `HStack` rows instead of `LazyVGrid` so `InspectorRow`'s `.firstTextBaseline` keeps row labels flush with the top row of chips, and subtle borders on `SliderBar` and the top `Mutate` strip keep contrast crisp in both Darkroom and System Light mode.
 - **Darkroom chrome, independent `Studio | Mix | Edit | Animate` toolbar toggles, collapsed Viewport Quality popover, and floating HUD** (step 52a, refined 2026-12-18; owner, 2026-12-18). The window defaults to Darkroom dark chrome (`.preferredColorScheme(.dark)`, reversible via **View → Follow System Appearance**) so mineral colors and dark-backdrop specimens read accurately. One centered 4-pill independent toggle bar (`Studio | Mix | Edit | Animate`) replaces both the radio-style mode switcher and separate left/right sidebar icons—each pill lights up when open, toggles only its own panel (`⌥⌘B`, `⌥⌘M`, `⌃⌘I`, `⌃⌘T`), never closes other panels on wide windows, and remembers the layout across launches. Collapsing View, Samples, Denoise, and HDR into one Viewport Quality popover pill and moving Move (`Camera | Light | Fractal`) and Pin (`⌘B`) onto translucent canvas HUD pills trims the toolbar to four controls; below 1050 pt wide, opening Studio or Inspector still auto-closes the opposite side panel so the viewport stays unobstructed.

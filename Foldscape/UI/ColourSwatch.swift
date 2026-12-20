@@ -120,6 +120,7 @@ struct ColourSwatch: View {
             set: { editing.set($0.clamped(to: Material.emissionRange)) }),
                   bar: .emission,
                   help: Inspector.emissionHelp,
+                  defaultValue: 0,
                   onDrag: editing.onDrag)
     }
 
@@ -132,12 +133,14 @@ struct ColourSwatch: View {
                 set: { editing.set(Finish(roughness: $0.clamped(to: Material.amountRange), metal: editing.finish.metal), "Roughness") }),
                       bar: .roughness,
                       help: Inspector.roughnessHelp,
+                      defaultValue: Finish.matte.roughness,
                       onDrag: editing.onDrag("Roughness"))
             SliderRow(label: "Metal", value: Binding(
                 get: { editing.finish.metal },
                 set: { editing.set(Finish(roughness: editing.finish.roughness, metal: $0.clamped(to: Material.amountRange)), "Metal") }),
                       bar: .metal,
                       help: Inspector.metalHelp,
+                      defaultValue: Finish.matte.metal,
                       onDrag: editing.onDrag("Metal"))
         }
     }

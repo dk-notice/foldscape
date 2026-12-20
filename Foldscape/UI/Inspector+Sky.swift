@@ -5,6 +5,7 @@ import SwiftUI
 extension Inspector {
     var skySection: some View {
         InspectorSection(title: "Sky", isExpanded: $showsSky, reset: resetSky,
+                         status: InspectorStatus.sky(state.scene.lighting),
                          marks: ["skyBrightness", "skyHorizon", "skyZenith", "haloStrength", "haloSize", "bounces"]) {
             row("Mood", help: "Ready-made studio and outdoor lighting moods: each sets sun, extra lights and sky together, following the camera.") {
                 VStack(alignment: .leading, spacing: 4) {
@@ -44,10 +45,12 @@ extension Inspector {
                       actionName: "Change Halo",
                       help: "A glow around the sun, in the sky and in fog. 0: off.")
                 .marked("haloStrength")
-            numberRow("Halo size", \.lighting.haloSize, range: Lighting.haloSizeRange, bar: .haloSize, unit: "°",
-                      actionName: "Change Halo Size",
-                      help: "How far the sun's glow spreads: the angle from the sun where it is half as bright.")
-                .marked("haloSize")
+            if state.scene.lighting.haloStrength > 0 || state.filtersInspector {
+                numberRow("Halo size", \.lighting.haloSize, range: Lighting.haloSizeRange, bar: .haloSize, unit: "°",
+                          actionName: "Change Halo Size",
+                          help: "How far the sun's glow spreads: the angle from the sun where it is half as bright.")
+                    .marked("haloSize")
+            }
             row("Bounces", help: "How many surfaces light may touch on its way to the camera: 1 is direct light only, each step up adds one more bounce between surfaces. More: deep crevices and insides fill with light, but the picture takes longer to clear.") {
                 Stepper(value: bounces, in: Lighting.bounceRange) {
                     Text("\(state.scene.lighting.bounces)").monospacedDigit()

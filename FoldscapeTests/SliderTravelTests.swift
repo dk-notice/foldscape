@@ -109,4 +109,11 @@ struct SliderTravelTests {
         #expect(SliderTravel.fraction(0.1, movedBy: -500, barWidth: 200, distanceAway: 0, fineKey: false) == 0)
         #expect(SliderTravel.fraction(0.4, movedBy: 50, barWidth: 0, distanceAway: 0, fineKey: false) == 0.4)
     }
+
+    @Test func modifiedDetectionIgnoresTinyFloatNoise() {
+        #expect(SliderTravel.isModified(2.0, from: 2.0) == false)
+        #expect(SliderTravel.isModified(2.0 + 1e-9, from: 2.0) == false)
+        #expect(SliderTravel.isModified(2.01, from: 2.0))
+        #expect(SliderTravel.isModified(2.0, from: nil) == false)
+    }
 }

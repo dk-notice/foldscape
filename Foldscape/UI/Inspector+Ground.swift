@@ -6,12 +6,21 @@ import SwiftUI
 /// undo step.
 extension Inspector {
     var groundSection: some View {
-        InspectorSection(title: "Ground", isExpanded: $showsGround, reset: resetGround, marks: ["ground"]) {
-            toggleRow("Show ground", isOn: state.scene.ground.isShown,
-                      help: "A level ground under the fractal, catching its shadows and, when shiny, its reflection. Seen from above only.",
-                      set: state.setGroundShown)
-                .marked("ground.isShown")
-            if state.scene.ground.isShown {
+        let ground = state.scene.ground
+        return InspectorSection(
+            title: "Ground",
+            isExpanded: $showsGround,
+            reset: resetGround,
+            status: InspectorStatus.ground(ground),
+            enable: SectionSwitch(
+                isOn: ground.isShown,
+                help: "A level ground under the fractal, catching its shadows and, when shiny, its reflection. Seen from above only.",
+                mark: "ground.isShown",
+                set: state.setGroundShown
+            ),
+            marks: ["ground"]
+        ) {
+            if ground.isShown {
                 numberRow("Height", \.ground.height, range: Ground.heightRange, bar: .groundHeight,
                           actionName: "Change Ground Height",
                           help: "Raises or lowers the ground. Touch Shape puts it just under the shape.")
@@ -37,22 +46,24 @@ extension Inspector {
                           actionName: "Change Ground Ripples",
                           help: "How steep the ripples are. 0: flat. They show best on a shiny ground, as water.")
                     .marked("ground.ripples")
-                numberRow("Ripple size", \.ground.rippleSize, range: Ground.rippleSizeRange, bar: .groundRippleSize,
-                          actionName: "Change Ground Ripple Size",
-                          help: "How long the longest waves are. Small: a fine texture. Large: broad swells.")
-                    .marked("ground.rippleSize")
-                row("Pattern", help: "Waves run one way, as wind raises them. Rings spread from under the fractal. Choppy has no direction.") {
-                    Picker("Pattern", selection: sceneValue(\.ground.ripplePattern, actionName: "Change Ground Ripple Pattern")) {
-                        Text("Waves").tag(Ground.RipplePattern.waves)
-                        Text("Rings").tag(Ground.RipplePattern.rings)
-                        Text("Choppy").tag(Ground.RipplePattern.choppy)
+                if ground.ripples > 0 || state.filtersInspector {
+                    numberRow("Ripple size", \.ground.rippleSize, range: Ground.rippleSizeRange, bar: .groundRippleSize,
+                              actionName: "Change Ground Ripple Size",
+                              help: "How long the longest waves are. Small: a fine texture. Large: broad swells.")
+                        .marked("ground.rippleSize")
+                    row("Pattern", help: "Waves run one way, as wind raises them. Rings spread from under the fractal. Choppy has no direction.") {
+                        Picker("Pattern", selection: sceneValue(\.ground.ripplePattern, actionName: "Change Ground Ripple Pattern")) {
+                            Text("Waves").tag(Ground.RipplePattern.waves)
+                            Text("Rings").tag(Ground.RipplePattern.rings)
+                            Text("Choppy").tag(Ground.RipplePattern.choppy)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .fixedSize()
+                        .controlSize(.small)
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-                    .controlSize(.small)
+                    .marked("ground.ripplePattern")
                 }
-                .marked("ground.ripplePattern")
                 row("Shape", help: "An endless ground to the horizon, or a round disc centered under the fractal, like a stage.") {
                     Picker("Shape", selection: sceneValue(\.ground.shape, actionName: "Change Ground Shape")) {
                         Text("Endless").tag(Ground.Shape.endless)
@@ -64,12 +75,14 @@ extension Inspector {
                     .controlSize(.small)
                 }
                 .marked("ground.shape")
-                if state.scene.ground.shape == .disc {
+                if ground.shape == .disc {
                     numberRow("Radius", \.ground.radius, range: Ground.radiusRange, bar: .groundRadius,
                               actionName: "Change Ground Radius",
                               help: "How far the disc reaches from its middle, under the fractal.")
                         .marked("ground.radius")
                 }
+            } else {
+                note("Turn on above to add a ground under the shape.")
             }
         }
     }

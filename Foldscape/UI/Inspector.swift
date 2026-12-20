@@ -42,26 +42,30 @@ struct Inspector: View {
     }
 
     // Which sections are open: a viewing choice, remembered across launches, not in scene files.
-    // The busy ones (placement, fold planes, transforms) start closed.
+    // The busy or optional ones (placement, cutout, 4D slice, fold planes, box & sphere,
+    // transforms, fog, ground, glow) start closed; optional sections auto-expand when switched on.
     @AppStorage("section.placement") var showsPlacement = false
     @AppStorage("section.fractal") var showsFractal = true
     @AppStorage("section.baseShape") var showsBaseShape = true
-    @AppStorage("section.cutout") var showsCutout = true
-    @AppStorage("section.slice4D") var showsSlice4D = true
+    @AppStorage("section.cutout") var showsCutout = false
+    @AppStorage("section.slice4D") var showsSlice4D = false
     @AppStorage("section.foldPlanes") var showsFoldPlanes = false
+    @AppStorage("section.foldPlaneList") var showsFoldPlaneList = false
     @AppStorage("section.boxAndSphereFolds") var showsBoxAndSphereFolds = false
     @AppStorage("section.preTransform") var showsPreTransform = false
     @AppStorage("section.postTransform") var showsPostTransform = false
     @AppStorage("section.material") var showsColour = true  // the key from before step 34a split it
     @AppStorage("section.finish") var showsFinish = true
+    @AppStorage("section.finishAdvanced") var showsFinishAdvanced = false
     @AppStorage("section.lighting") var showsLighting = true
     @AppStorage("section.lightAngles") var showsLightAngles = false
     @AppStorage("section.sky") var showsSky = true
-    @AppStorage("section.fog") var showsFog = true
-    @AppStorage("section.ground") var showsGround = true
+    @AppStorage("section.fog") var showsFog = false
+    @AppStorage("section.ground") var showsGround = false
     @AppStorage("section.post") var showsPost = true
-    @AppStorage("section.glow") var showsGlow = true
+    @AppStorage("section.glow") var showsGlow = false
     @AppStorage("section.camera") var showsCamera = true
+    @AppStorage("section.cameraCoordinates") var showsCameraCoordinates = false
     @AppStorage("section.lens") var showsLens = true
     /// Which channel the post section's lift / gamma / gain sliders edit.
     @State var gradeChannel = GradeChannel.all
@@ -91,7 +95,6 @@ struct Inspector: View {
                         switch state.inspectorTab {
                         case .shape:
                             if !filters { mutateBar(for: .shape) }
-                            placementSection
                             fractalSection
                             baseShapeSection
                             cutoutSection
@@ -100,6 +103,7 @@ struct Inspector: View {
                             boxAndSphereFoldsSection
                             transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)
                             transformSection("Post-transform", \.postTransform, isExpanded: $showsPostTransform)
+                            placementSection
                         case .surface:
                             if !filters { mutateBar(for: .surface) }
                             colourSection
@@ -297,6 +301,9 @@ struct Inspector: View {
 
     // MARK: Editing the scene
 
+    /// Cached default scene for slider modified-dot comparisons and double-click resets.
+    static let defaultScene = SceneModel()
+
     /// One scene value as a binding: a change goes through `clamp`, then `AppState.set`, so it
     /// can be undone.
     func sceneValue<Value>(_ keyPath: WritableKeyPath<SceneModel, Value>, actionName: String,
@@ -314,10 +321,14 @@ struct Inspector: View {
                    format: FloatingPointFormatStyle<Double>? = nil, actionName: String? = nil,
                    help: String) -> some View {
         let actionName = actionName ?? "Change \(label)"
+        let rawDefault = Self.defaultScene[keyPath: keyPath]
         let value = sceneValue(keyPath, actionName: actionName) { $0.clamped(to: range) }
         return numberRow(label, value: percent ? Binding(get: { value.wrappedValue * 100 },
                                                          set: { value.wrappedValue = $0 / 100 }) : value,
-                         bar: bar, unit: unit, format: format, actionName: actionName, help: help)
+                         bar: bar, unit: unit, format: format, actionName: actionName,
+                         defaultValue: percent ? rawDefault * 100 : rawDefault,
+                         onReset: { state.set(keyPath, to: rawDefault, actionName: "Reset \(label)") },
+                         help: help)
     }
 
     /// The same with a bar of its own, over `slider`.
@@ -334,9 +345,10 @@ struct Inspector: View {
     /// one undo step named `actionName`.
     func numberRow(_ label: String, value: Binding<Double>, bar: SliderTravel, unit: String = "",
                    format: FloatingPointFormatStyle<Double>? = nil, actionName: String,
+                   defaultValue: Double? = nil, onReset: (() -> Void)? = nil,
                    help: String) -> some View {
         SliderRow(label: label, value: value, bar: bar, help: help, format: format, unit: unit,
-                  onDrag: drag(actionName))
+                  defaultValue: defaultValue, onReset: onReset, onDrag: drag(actionName))
     }
 
     /// Three rows, "<label> x", "<label> y", "<label> z", for one vector's components, sharing

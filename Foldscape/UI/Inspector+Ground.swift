@@ -46,7 +46,7 @@ extension Inspector {
                           actionName: "Change Ground Ripples",
                           help: "How steep the ripples are. 0: flat. They show best on a shiny ground, as water.")
                     .marked("ground.ripples")
-                if ground.ripples > 0 {
+                if ground.ripples > 0 || state.filtersInspector {
                     numberRow("Ripple size", \.ground.rippleSize, range: Ground.rippleSizeRange, bar: .groundRippleSize,
                               actionName: "Change Ground Ripple Size",
                               help: "How long the longest waves are. Small: a fine texture. Large: broad swells.")

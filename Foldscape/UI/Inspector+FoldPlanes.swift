@@ -14,15 +14,23 @@ extension Inspector {
                 .marked("fractal.planes")
             foldPassesRow
                 .marked("fractal.foldPasses")
-            let planes = state.scene.fractal.planes
-            ForEach(planes.indices, id: \.self) { index in
-                planeRows(index)
-            }
-            row("", help: "Adds another mirror, up to 7. Each one changes the whole shape; the Symmetry menu then says Custom.") {
-                Button("Add Plane", systemImage: "plus") { FileMenu.afterEditing { addPlane() } }
-                    .disabled(planes.count >= Fractal.planeCountRange.upperBound)
-            }
             foldTwiceRows
+            let planes = state.scene.fractal.planes
+            InspectorDisclosure(
+                title: "Mirror planes",
+                summary: "\(planes.count) planes",
+                animatedPaths: ["fractal.planes"],
+                isExpanded: $showsFoldPlaneList,
+                help: "Show or hide individual mirror-plane normals, angles, and offsets."
+            ) {
+                ForEach(planes.indices, id: \.self) { index in
+                    planeRows(index)
+                }
+                row("", help: "Adds another mirror, up to 7. Each one changes the whole shape; the Symmetry menu then says Custom.") {
+                    Button("Add Plane", systemImage: "plus") { FileMenu.afterEditing { addPlane() } }
+                        .disabled(planes.count >= Fractal.planeCountRange.upperBound)
+                }
+            }
         }
     }
 

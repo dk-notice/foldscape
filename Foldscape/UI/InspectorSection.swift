@@ -148,3 +148,67 @@ struct InspectorSection<Content: View>: View {
         }
     }
 }
+
+/// Collapsible sub-group inside an `InspectorSection` (Light Angles, Camera Coordinates, Finish
+/// Advanced, Fold Planes' Mirror planes). Collapsed by default with an optional right-aligned
+/// summary; auto-opens whenever any of `animatedPaths` changes in the clip, and reveals animated
+/// rows directly when Show Only Animated Settings is active without overwriting `isExpanded`.
+struct InspectorDisclosure<Content: View>: View {
+    let title: String
+    var summary: String? = nil
+    let animatedPaths: [String]
+    @Binding var isExpanded: Bool
+    let help: String
+    @ViewBuilder let content: () -> Content
+
+    @Environment(\.settingMarks) private var marks
+    @Environment(\.filtersInspector) private var filters
+
+    static func shouldExpand(userExpanded: Bool, filtersInspector: Bool, anyAnimated: Bool) -> Bool {
+        anyAnimated || (!filtersInspector && userExpanded)
+    }
+
+    var body: some View {
+        let anyAnimated = SettingMarks.covers(marks.animated, any: animatedPaths)
+        let open = Self.shouldExpand(userExpanded: isExpanded, filtersInspector: filters, anyAnimated: anyAnimated)
+        if filters {
+            if open {
+                content()
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                Button { FileMenu.afterEditing { isExpanded.toggle() } } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .rotationEffect(.degrees(open ? 90 : 0))
+                            .frame(width: 10)
+                            .accessibilityHidden(true)
+                        Text(title)
+                            .font(.callout.weight(.medium))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        if let summary, !summary.isEmpty {
+                            Text(summary)
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.tertiary)
+                                .lineLimit(1)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .disabled(anyAnimated)
+                .help(anyAnimated ? "\(title) stays open while its settings change in the clip." : help)
+                .accessibilityValue(open ? "Expanded" : "Collapsed")
+
+                if open {
+                    content()
+                }
+            }
+        }
+    }
+}

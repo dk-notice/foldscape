@@ -50,11 +50,13 @@ struct Inspector: View {
     @AppStorage("section.cutout") var showsCutout = false
     @AppStorage("section.slice4D") var showsSlice4D = false
     @AppStorage("section.foldPlanes") var showsFoldPlanes = false
+    @AppStorage("section.foldPlaneList") var showsFoldPlaneList = false
     @AppStorage("section.boxAndSphereFolds") var showsBoxAndSphereFolds = false
     @AppStorage("section.preTransform") var showsPreTransform = false
     @AppStorage("section.postTransform") var showsPostTransform = false
     @AppStorage("section.material") var showsColour = true  // the key from before step 34a split it
     @AppStorage("section.finish") var showsFinish = true
+    @AppStorage("section.finishAdvanced") var showsFinishAdvanced = false
     @AppStorage("section.lighting") var showsLighting = true
     @AppStorage("section.lightAngles") var showsLightAngles = false
     @AppStorage("section.sky") var showsSky = true
@@ -63,6 +65,7 @@ struct Inspector: View {
     @AppStorage("section.post") var showsPost = true
     @AppStorage("section.glow") var showsGlow = false
     @AppStorage("section.camera") var showsCamera = true
+    @AppStorage("section.cameraCoordinates") var showsCameraCoordinates = false
     @AppStorage("section.lens") var showsLens = true
     /// Which channel the post section's lift / gamma / gain sliders edit.
     @State var gradeChannel = GradeChannel.all
@@ -92,7 +95,6 @@ struct Inspector: View {
                         switch state.inspectorTab {
                         case .shape:
                             if !filters { mutateBar(for: .shape) }
-                            placementSection
                             fractalSection
                             baseShapeSection
                             cutoutSection
@@ -101,6 +103,7 @@ struct Inspector: View {
                             boxAndSphereFoldsSection
                             transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)
                             transformSection("Post-transform", \.postTransform, isExpanded: $showsPostTransform)
+                            placementSection
                         case .surface:
                             if !filters { mutateBar(for: .surface) }
                             colourSection

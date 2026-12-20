@@ -305,7 +305,23 @@ struct PresetLibraryTests {
     let folder = FileManager.default.temporaryDirectory.appending(path: "FoldscapePresetTests-\(UUID().uuidString)")
 
     var library: PresetLibrary {
-        PresetLibrary(builtInFolder: folder.appending(path: "builtIn"), userFolder: folder.appending(path: "user"))
+        PresetLibrary(
+            builtInFolder: folder.appending(path: "builtIn"),
+            userFolder: folder.appending(path: "user"),
+            trashItem: Self.tempTrash(in: folder.appending(path: "Trash"))
+        )
+    }
+
+    /// Moves deleted test presets into a temporary Trash folder inside `folder`, never touching
+    /// the user's real `~/.Trash`.
+    private static func tempTrash(in trashFolder: URL) -> @Sendable (URL) throws -> URL? {
+        { url in
+            let fm = FileManager.default
+            try fm.createDirectory(at: trashFolder, withIntermediateDirectories: true)
+            let destination = trashFolder.appending(component: "\(UUID().uuidString)-\(url.lastPathComponent)")
+            try fm.moveItem(at: url, to: destination)
+            return destination
+        }
     }
 
     @Test func savedPresetComesBackByName() throws {
@@ -396,13 +412,10 @@ struct PresetLibraryTests {
         #expect(library.userPresets().map(\.name) == ["Temp Preset"])
 
         let trashedURL = try library.deleteUserPreset(named: "Temp Preset")
-        defer {
-            if let trashedURL { try? FileManager.default.removeItem(at: trashedURL) }
-        }
         #expect(library.userPresets().isEmpty)
-        if let trashedURL {
-            #expect(FileManager.default.fileExists(atPath: trashedURL.path))
-        }
+        let trashed = try #require(trashedURL)
+        #expect(FileManager.default.fileExists(atPath: trashed.path))
+        #expect(trashed.path.hasPrefix(folder.path))
 
         // Deleting a missing preset reports notFound cleanly.
         #expect(throws: PresetLibrary.LibraryError.notFound("Missing")) {
@@ -438,8 +451,8 @@ struct PresetLibraryTests {
 
         // Recreate "Look 1." beside "Look 1" and verify Delete trashes only "Look 1.".
         try SceneFile.data(for: SceneModelTests.edited).write(to: trailingDotURL, options: .atomic)
-        let trashed = try library.deleteUserPreset(named: "Look 1.")
-        defer { if let trashed { try? FileManager.default.removeItem(at: trashed) } }
+        let trashed = try #require(try library.deleteUserPreset(named: "Look 1."))
+        #expect(trashed.path.hasPrefix(folder.path))
         #expect(library.userPresets().map(\.name) == ["Finder Saved", "Look 1"])
     }
 
@@ -514,6 +527,115 @@ struct PresetLibraryTests {
         #expect(state.userPresets.map(\.name) == ["Finder Added"])
     }
 
+    /// Watcher events debounce bursts into one reload, only re-read the user folder (leaving
+    /// built-in presets untouched), and retry once when a half-written preset finishes shortly after.
+    @MainActor
+    @Test func folderWatcherDebouncesBurstsRetriesUnreadableAndSkipsBuiltInReload() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let fm = FileManager.default
+        try fm.createDirectory(at: library.builtInFolder, withIntermediateDirectories: true)
+        try fm.createDirectory(at: library.userFolder, withIntermediateDirectories: true)
+        try SceneFile.data(for: SceneModel()).write(
+            to: library.builtInFolder.appending(component: "Initial BuiltIn.preset.json"),
+            options: .atomic
+        )
+
+        let state = AppState(presetLibrary: library, userDefaults: .ephemeral())
+        state.presetRetryDelay = .milliseconds(250)
+        #expect(state.builtInPresets.map(\.name) == ["Initial BuiltIn"])
+
+        // Adding a built-in file after init must not be picked up by a user-folder event.
+        try SceneFile.data(for: SceneModel()).write(
+            to: library.builtInFolder.appending(component: "Late BuiltIn.preset.json"),
+            options: .atomic
+        )
+
+        var callbacks = 0
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            var resumed = false
+            let timeout = DispatchWorkItem {
+                guard !resumed else { return }
+                resumed = true
+                state.onPresetFolderChange = nil
+                continuation.resume()
+            }
+            state.onPresetFolderChange = {
+                callbacks += 1
+                if state.userPresets.count == 3, !resumed {
+                    resumed = true
+                    timeout.cancel()
+                    state.onPresetFolderChange = nil
+                    continuation.resume()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(15), execute: timeout)
+            // Write three presets back-to-back; debounce should coalesce them into one callback.
+            for index in 1...3 {
+                let url = library.userFolder.appending(component: "Burst \(index).json")
+                try? SceneFile.data(for: SceneModel()).write(to: url, options: .atomic)
+            }
+        }
+        #expect(state.userPresets.map(\.name) == ["Burst 1", "Burst 2", "Burst 3"])
+        #expect(callbacks == 1)
+        #expect(state.builtInPresets.map(\.name) == ["Initial BuiltIn"])
+
+        // Write a half-written (invalid) JSON file; the watcher skips it on the first pass and
+        // schedules one retry. Overwriting the file in-place (which does not emit a directory
+        // write event on APFS) must be picked up by that single follow-up retry.
+        let partialURL = library.userFolder.appending(component: "Half Written.json")
+        let sawInitialDecodeFailure = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            var resumed = false
+            let timeout = DispatchWorkItem {
+                guard !resumed else { return }
+                resumed = true
+                state.onPresetFolderChange = nil
+                continuation.resume(returning: false)
+            }
+            state.onPresetFolderChange = {
+                guard !resumed else { return }
+                resumed = true
+                timeout.cancel()
+                state.onPresetFolderChange = nil
+                continuation.resume(returning: true)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(15), execute: timeout)
+            try? Data("{ truncated".utf8).write(to: partialURL)
+        }
+        #expect(sawInitialDecodeFailure)
+        #expect(state.userPresets.contains(where: { $0.name == "Half Written" }) == false)
+
+        // Finish writing the file in place (no directory rename/create) before the retry fires.
+        let validData = try SceneFile.data(for: SceneModelTests.edited)
+        let handle = try FileHandle(forWritingTo: partialURL)
+        try handle.truncate(atOffset: 0)
+        try handle.write(contentsOf: validData)
+        try handle.close()
+
+        let recoveredOnRetry = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            if state.userPresets.contains(where: { $0.name == "Half Written" }) {
+                continuation.resume(returning: true)
+                return
+            }
+            var resumed = false
+            let timeout = DispatchWorkItem {
+                guard !resumed else { return }
+                resumed = true
+                state.onPresetFolderChange = nil
+                continuation.resume(returning: false)
+            }
+            state.onPresetFolderChange = {
+                guard !resumed, state.userPresets.contains(where: { $0.name == "Half Written" }) else { return }
+                resumed = true
+                timeout.cancel()
+                state.onPresetFolderChange = nil
+                continuation.resume(returning: true)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(15), execute: timeout)
+        }
+        #expect(recoveredOnRetry)
+        #expect(state.userPresets.first(where: { $0.name == "Half Written" })?.scene == SceneModelTests.edited)
+    }
+
     /// Regression test (2026-12-18): `URL.deletingLastPathComponent()` appends a trailing slash,
     /// so `existingUserPresetURL` must still match when `userFolder` was created without one
     /// (as `PresetLibrary.standard` was before setting `.isDirectory`).
@@ -522,7 +644,11 @@ struct PresetLibraryTests {
         let userPath = folder.appending(path: "user").path
         let noSlashFolder = URL(filePath: userPath, directoryHint: .notDirectory)
         #expect(noSlashFolder.absoluteString.hasSuffix("/") == false)
-        let fixedLibrary = PresetLibrary(builtInFolder: folder.appending(path: "builtIn"), userFolder: noSlashFolder)
+        let fixedLibrary = PresetLibrary(
+            builtInFolder: folder.appending(path: "builtIn"),
+            userFolder: noSlashFolder,
+            trashItem: Self.tempTrash(in: folder.appending(path: "Trash"))
+        )
 
         try fixedLibrary.saveUserPreset(SceneModelTests.edited, named: "Test Look")
         let renamed = try fixedLibrary.renameUserPreset(named: "Test Look", to: "Renamed Look")
@@ -538,8 +664,8 @@ struct PresetLibraryTests {
             try fixedLibrary.renameUserPreset(named: "../sibling", to: "Escaped")
         }
 
-        let trashed = try fixedLibrary.deleteUserPreset(named: "Renamed Look")
-        defer { if let trashed { try? FileManager.default.removeItem(at: trashed) } }
+        let trashed = try #require(try fixedLibrary.deleteUserPreset(named: "Renamed Look"))
+        #expect(trashed.path.hasPrefix(folder.path))
         #expect(fixedLibrary.userPresets().isEmpty)
         #expect(PresetLibrary.standard.userFolder.hasDirectoryPath)
     }

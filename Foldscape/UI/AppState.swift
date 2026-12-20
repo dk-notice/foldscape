@@ -625,7 +625,11 @@ final class AppState {
     var userPresets: [Preset] = []
     @ObservationIgnored let presetLibrary: PresetLibrary
     @ObservationIgnored private var presetFolderWatcher: PresetFolderWatcher?
-    /// Test hook invoked right after `presetFolderWatcher` reloads presets on a folder event.
+    @ObservationIgnored private var presetRetryTask: Task<Void, Never>?
+    /// Delay before a single follow-up retry when a folder-watcher reload encounters an unreadable
+    /// `.json` file (e.g. still being written by Finder). Overridable in tests.
+    @ObservationIgnored var presetRetryDelay: Duration = .milliseconds(500)
+    /// Test hook invoked right after `presetFolderWatcher` reloads user presets (and after a retry).
     @ObservationIgnored var onPresetFolderChange: (() -> Void)?
     @ObservationIgnored private let userDefaults: UserDefaults
 
@@ -673,7 +677,7 @@ final class AppState {
         openLanes = Set((userDefaults.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:)))
         reloadPresets()
         presetFolderWatcher = PresetFolderWatcher(folder: presetLibrary.userFolder) { [weak self] in
-            self?.reloadPresets()
+            self?.reloadUserPresets(retryUnreadable: true)
             self?.onPresetFolderChange?()
         }
         presetFolderWatcher?.start()
@@ -891,9 +895,27 @@ final class AppState {
     func reloadPresets() {
         let nextBuiltIn = presetLibrary.builtInPresets()
         if builtInPresets != nextBuiltIn { builtInPresets = nextBuiltIn }
-        let nextUser = presetLibrary.userPresets()
-        if userPresets != nextUser { userPresets = nextUser }
+        reloadUserPresets()
+    }
+
+    /// Refreshes only the user presets folder (without re-parsing built-in presets). When
+    /// `retryUnreadable` is true and a `.json` file fails to decode (for example, mid-write in
+    /// Finder), schedules one follow-up reload after `presetRetryDelay`.
+    func reloadUserPresets(retryUnreadable: Bool = false) {
+        presetRetryTask?.cancel()
+        presetRetryTask = nil
+        let loaded = presetLibrary.loadUserPresets()
+        if userPresets != loaded.presets { userPresets = loaded.presets }
         presetFolderWatcher?.start()
+        if retryUnreadable && loaded.unreadableCount > 0 {
+            let delay = presetRetryDelay
+            presetRetryTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled, let self else { return }
+                self.reloadUserPresets(retryUnreadable: false)
+                self.onPresetFolderChange?()
+            }
+        }
     }
 
     /// Renames a saved user preset and refreshes `userPresets` (even on error, so externally
@@ -902,10 +924,10 @@ final class AppState {
     func renameUserPreset(named currentName: String, to proposedName: String) throws -> String {
         do {
             let renamed = try presetLibrary.renameUserPreset(named: currentName, to: proposedName)
-            reloadPresets()
+            reloadUserPresets()
             return renamed
         } catch {
-            reloadPresets()
+            reloadUserPresets()
             throw error
         }
     }
@@ -915,13 +937,25 @@ final class AppState {
     func deleteUserPreset(named name: String) throws {
         do {
             try presetLibrary.deleteUserPreset(named: name)
-            reloadPresets()
+            reloadUserPresets()
         } catch PresetLibrary.LibraryError.notFound {
-            reloadPresets()
+            reloadUserPresets()
         } catch {
-            reloadPresets()
+            reloadUserPresets()
             throw error
         }
+    }
+
+    /// Applies a named material finish or metal preset as one undo step, pausing playback first.
+    func applyMaterialPreset(_ preset: MaterialPreset) {
+        pause()
+        set(\.material, to: scene.material.applying(preset), actionName: "\(preset.name) Material")
+    }
+
+    /// Applies a studio or outdoor lighting mood as one undo step, pausing playback first.
+    func applyLightingMood(_ mood: LightingMood) {
+        pause()
+        set(\.lighting, to: scene.lighting.applying(mood), actionName: "\(mood.name) Mood")
     }
 
     // MARK: Edits, with undo
@@ -1325,6 +1359,8 @@ final class AppState {
     }
 
     isolated deinit {
+        presetRetryTask?.cancel()
+        presetFolderWatcher?.stop()
         removeUndoObservers()
     }
 

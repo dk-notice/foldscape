@@ -49,7 +49,7 @@ struct PresetsMenu: Commands {
         let clamped = scene.clamped()
         do {
             try state.presetLibrary.saveUserPreset(clamped, named: field.stringValue)
-            state.reloadPresets()
+            state.reloadUserPresets()
         } catch PresetLibrary.LibraryError.alreadyExists(let existingName) {
             let confirm = NSAlert()
             confirm.alertStyle = .warning
@@ -61,7 +61,7 @@ struct PresetsMenu: Commands {
             guard confirm.runModal() == .alertSecondButtonReturn else { return }
             do {
                 try state.presetLibrary.saveUserPreset(clamped, named: field.stringValue, replace: true)
-                state.reloadPresets()
+                state.reloadUserPresets()
             } catch {
                 FileMenu.showError("Couldn't save the preset.", error)
             }
@@ -112,7 +112,7 @@ struct PresetsMenu: Commands {
         let folder = state.presetLibrary.userFolder
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            state.reloadPresets()
+            state.reloadUserPresets()
         } catch {
             FileMenu.showError("Couldn't create the presets folder.", error)
             return

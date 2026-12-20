@@ -53,10 +53,17 @@ struct MaterialPresetTests {
         let state = AppState.forTests()
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
+        state.addKey()
+        state.currentTime = 2
+        state.addKey()
+        undoManager.removeAllActions()
+        state.play()
+        #expect(state.isPlaying)
         let before = state.scene.material
         undoManager.asOneEvent {
-            state.set(\.material, to: state.scene.material.applying(.gold), actionName: "Gold Material")
+            state.applyMaterialPreset(.gold)
         }
+        #expect(state.isPlaying == false)
         #expect(state.scene.material == Material().applying(.gold))
         #expect(undoManager.undoActionName == "Gold Material")
         undoManager.undo()

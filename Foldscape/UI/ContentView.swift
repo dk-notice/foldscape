@@ -126,6 +126,7 @@ struct ContentView: View {
             }
             .fixedSize()
         }
+        .sharedBackgroundVisibility(.hidden)
 
         ToolbarItem(placement: .primaryAction) {
             let qualityLabel = ViewportQualityPopover.summary(

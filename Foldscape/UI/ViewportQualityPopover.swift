@@ -41,7 +41,7 @@ struct ViewportQualityPopover: View {
                     }
                     .pickerStyle(.menu)
                     .labelsHidden()
-                    .frame(width: 146)
+                    .frame(width: 146, alignment: .trailing)
                 }
                 .help("What the picture shows: the shaded render or a debug view (⌘1–⌘7).")
 
@@ -53,7 +53,7 @@ struct ViewportQualityPopover: View {
                     }
                     .pickerStyle(.menu)
                     .labelsHidden()
-                    .frame(width: 146)
+                    .frame(width: 146, alignment: .trailing)
                 }
                 .help("How many samples per pixel the viewport refines to before resting. Remembered across launches.")
 
@@ -67,7 +67,7 @@ struct ViewportQualityPopover: View {
                     }
                     .pickerStyle(.menu)
                     .labelsHidden()
-                    .frame(width: 146)
+                    .frame(width: 146, alignment: .trailing)
                 }
                 .help("Moving-preview resolution while orbiting or dragging. Auto adapts between 50% and 33%; 720p–180p lock a lighter preview height for heavy scenes.")
 
@@ -79,7 +79,7 @@ struct ViewportQualityPopover: View {
                     }
                     .pickerStyle(.menu)
                     .labelsHidden()
-                    .frame(width: 146)
+                    .frame(width: 146, alignment: .trailing)
                 }
                 .disabled(state.previewResolution != .auto)
                 .help(state.previewResolution == .auto

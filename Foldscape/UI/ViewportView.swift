@@ -241,6 +241,8 @@ final class ViewportView: MTKView {
     private var movesFractal = false
 
     override func mouseDown(with event: NSEvent) {
+        pendingZoom = nil
+        pendingCommit = .none
         if event.clickCount == 2 {
             isFocusClick = true
             if event.modifierFlags.contains(.command) {
@@ -378,7 +380,10 @@ final class ViewportView: MTKView {
     /// the probe runs would shift the plane slightly; too short to matter. Sky or inside: nothing.
     private func focus(at point: CGPoint) {
         probe(at: point) { [state] scene, surface in
-            guard let surface else { return }
+            guard let surface,
+                  state.shownScene.camera == scene.camera,
+                  state.shownScene.fractal == scene.fractal,
+                  state.shownScene.placement == scene.placement else { return }
             let ahead = dot(surface - scene.camera.position, scene.camera.forward)
             var lens = state.scene.lens
             lens.setFocusDistance(ahead, cameraDistance: scene.camera.distance)
@@ -389,8 +394,11 @@ final class ViewportView: MTKView {
     /// Turns the camera to the surface under `point` and makes it the orbit target. A camera
     /// move, so not undone (⌘0 resets). Sky or inside: nothing.
     private func orbitAround(_ point: CGPoint) {
-        probe(at: point) { [state] _, surface in
-            guard let surface else { return }
+        probe(at: point) { [state] scene, surface in
+            guard let surface,
+                  state.shownScene.camera == scene.camera,
+                  state.shownScene.fractal == scene.fractal,
+                  state.shownScene.placement == scene.placement else { return }
             state.moveCamera { $0.look(at: surface) }
             state.commitMovingCamera()
         }
@@ -453,9 +461,14 @@ final class ViewportView: MTKView {
         }
         zoomAnchor = nil
         pendingZoom = factor
-        probeForZoom(at: cursor) { [weak self] _, result in
+        probeForZoom(at: cursor) { [weak self] scene, result in
             guard let self, let factor = pendingZoom else { return }
             pendingZoom = nil
+            let commit = pendingCommit
+            pendingCommit = .none
+            guard state.shownScene.camera == scene.camera,
+                  state.shownScene.fractal == scene.fractal,
+                  state.shownScene.placement == scene.placement else { return }
             let beforePos = state.shownScene.camera.position
             let after = dolly(by: factor, towards: result.surface, nearestAhead: result.nearestAhead)
             if factor >= 1 {
@@ -474,8 +487,6 @@ final class ViewportView: MTKView {
                                  measuredAhead: result.nearestAhead, remainingAhead: remaining, camera: after)
                     : nil
             }
-            let commit = pendingCommit
-            pendingCommit = .none
             finishZoom(commit)
         }
     }

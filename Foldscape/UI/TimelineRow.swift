@@ -152,7 +152,9 @@ struct TimelineRow: View {
                 label: "Smooth Camera Path",
                 help: "Smooth camera: on, the camera flows through the keys on a curve; off, it goes straight from key to key and turns at each"
             ) {
-                state.setCameraPath(state.timeline.cameraPath == .smooth ? .straight : .smooth)
+                FileMenu.afterEditing {
+                    state.setCameraPath(state.timeline.cameraPath == .smooth ? .straight : .smooth)
+                }
             }
             barTogglePill(
                 icon: "camera.viewfinder",

@@ -82,7 +82,11 @@ extension Inspector {
 
     private func target(_ axis: Int) -> Binding<Double> {
         Binding(get: { state.scene.camera.target[axis] },
-                set: { state.scene.camera.target[axis] = $0 })
+                set: {
+                    var camera = state.scene.camera
+                    camera.target[axis] = $0
+                    state.scene.camera = camera.clamped()
+                })
     }
 
     /// Auto-pauses timeline playback when touching a Camera slider (no undo step for camera moves).

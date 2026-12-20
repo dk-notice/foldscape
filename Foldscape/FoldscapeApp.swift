@@ -84,7 +84,7 @@ struct FoldscapeApp: App {
                 Toggle("Loop", isOn: Binding(get: { loops }, set: { state.setLoops($0) }))
                 let smooth = state.timeline.cameraPath == .smooth
                 Toggle("Smooth Camera Path", isOn: Binding(get: { smooth },
-                                                           set: { state.setCameraPath($0 ? .smooth : .straight) }))
+                                                           set: { on in FileMenu.afterEditing { state.setCameraPath(on ? .smooth : .straight) } }))
                 let autoKey = state.autoKey
                 Toggle("Auto-Key", isOn: Binding(get: { autoKey }, set: { state.autoKey = $0 }))
                 let customCamera = state.usesCustomCamera
@@ -136,12 +136,12 @@ struct FoldscapeApp: App {
             }
             // Sits in the View menu. ⌘0 is the usual "back to the default view" shortcut.
             CommandGroup(before: .toolbar) {
-                Button("Reset Camera") { state.resetCamera() }
+                Button("Reset Camera") { FileMenu.afterEditing { state.resetCamera() } }
                     .keyboardShortcut("0", modifiers: .command)
                 // Step 22b. ⌘9 beside ⌘0 (the debug views take ⌘1 onwards, and stop well short of 9).
-                Button("Frame Shape") { state.frameShape() }
+                Button("Frame Shape") { FileMenu.afterEditing { state.frameShape() } }
                     .keyboardShortcut("9", modifiers: .command)
-                Button("Get Out") { state.getOut() }
+                Button("Get Out") { FileMenu.afterEditing { state.getOut() } }
                     .keyboardShortcut("0", modifiers: [.command, .shift])
                 let trackpadScrollZooms = state.trackpadScrollZooms
                 let invertMouseScrollZoom = state.invertMouseScrollZoom

@@ -125,21 +125,25 @@ extension AppState {
         }
         if !showsVariations {
             let fallbackTab: StudioBrowserTab = studioBrowserTab == .vary ? .presets : studioBrowserTab
-            preVariationsDrawerState = (wasOpen: showsStudioBrowser, tab: fallbackTab)
+            preVariationsDrawerState = (wasOpen: showsStudioBrowser, tab: fallbackTab, inspectorWasOpen: showsInspector)
         }
         rerollVariations()
         studioBrowserTab = .vary
         showsStudioBrowser = true
     }
 
-    /// Leaves the docked `Vary` tab, restoring the Studio Drawer's prior open state and tab if
-    /// `openVariations` opened it, or switching back to `Presets` otherwise.
+    /// Leaves the docked `Vary` tab, restoring the Studio Drawer's prior open state and tab (and
+    /// reopening the Inspector if opening Variations hid it in a compact window), or switching
+    /// back to `Presets` otherwise.
     func closeVariations() {
         guard showsVariations else { return }
         if let previous = preVariationsDrawerState {
             preVariationsDrawerState = nil
             studioBrowserTab = previous.tab
             showsStudioBrowser = previous.wasOpen
+            if previous.inspectorWasOpen && (!previous.wasOpen || !isCompactWindow) {
+                showsInspector = true
+            }
         } else {
             studioBrowserTab = .presets
         }

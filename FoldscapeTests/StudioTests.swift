@@ -197,13 +197,17 @@ struct StudioTests {
         state.closeVariations()
         #expect(state.showsStudioBrowser && state.studioBrowserTab == .forms && !state.showsVariations)
 
-        // On compact windows (< 1050 pt), opening Variations closes Inspector so the canvas keeps room.
+        // On compact windows (< 1050 pt), opening Variations closes Inspector so the canvas keeps room,
+        // and closing Variations restores the Inspector again.
         state.setCompactWindow(true)
         state.showsInspector = true
         #expect(!state.showsStudioBrowser)
         state.openVariations(scope: .shape)
         #expect(state.showsStudioBrowser && state.studioBrowserTab == .vary)
         #expect(!state.showsInspector)
+        state.closeVariations()
+        #expect(!state.showsStudioBrowser && !state.showsVariations)
+        #expect(state.showsInspector)
 
         // Switching workspace mode or tabs manually clears stale pre-Variations drawer state so
         // a later closeVariations() returns to Presets instead of unexpectedly closing the drawer.

@@ -22,8 +22,6 @@ From the 2026-12-15 fresh-eyes review (low-urgency polish for any light session)
 
 From the 2026-12-19 independent code review (low-urgency polish):
 
-- **Tile accessibility labels** (`Foldscape/UI/StudioBrowser.swift` lines 287–299, 390–403,
-  `Foldscape/UI/PinsStrip.swift` lines 97–108): add accessibility labels to preset, symmetry, and pin tiles.
 - **Move preset-apply helpers onto `AppState`** (`FoldscapeTests/LightingMoodTests.swift`,
   `FoldscapeTests/MaterialPresetTests.swift`): the "one undo step" tests call `state.set` directly
   instead of the view's apply functions; move those apply functions onto `AppState` and test them directly.

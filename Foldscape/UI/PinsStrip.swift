@@ -106,6 +106,7 @@ struct PinsStrip: View {
                     )
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Load \(snapshot.name)")
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 4) {

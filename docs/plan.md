@@ -43,12 +43,6 @@ controls in tactile instruments last.
 
 ### Batch A — Feel, Flow & Darkroom Calm
 
-- **Step 57b: Spline curve editor**
-  - Toggleable **Spline Curve Editor** (graph view inside the Timeline strip) plotting any animated
-    numeric parameter over time, supporting direct horizontal (time) and vertical (value) key
-    dragging, optional per-key cubic Bézier timing handles stored cleanly on `Track.Key` (omitted
-    when default so `Blend.swift` whole-track rules and existing files stay unchanged), **`Smooth
-    Tangents`**, and **`Init Keys [0,1]`**.
 - **Step 58: Inspector darkroom calm, settings pruning & chrome polish**
   - Neutral graphite resting slider fills (accent tint on hover/drag only), double-click any slider
     to reset that single parameter, and subtle modified dots on non-default sliders.

@@ -154,6 +154,9 @@ nonisolated struct Track: Equatable {
         keys.remove(at: k)
         if !keys.isEmpty {
             keys[0].inHandle = nil
+            if k < keys.count, k > 0, keys[k - 1].easing == .hold {
+                keys[k].inHandle = nil
+            }
             keys[keys.count - 1].turns = 0
             keys[keys.count - 1].outHandle = nil
         }

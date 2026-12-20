@@ -52,13 +52,14 @@ nonisolated extension Timeline {
         // spins and short-way crossings plot smoothly without ±180° jumps.
         let unrolledKeyValues = unrolledValues(for: parameter, in: track)
         let keyPoints: [CurveKeyPoint] = track.keys.enumerated().map { index, key in
-            CurveKeyPoint(
+            let precededByHold = index > 0 && track.keys[index - 1].easing == .hold
+            return CurveKeyPoint(
                 id: key.id,
                 index: index,
                 time: key.time,
                 value: unrolledKeyValues[index],
                 easing: key.easing,
-                inHandle: index > 0 ? key.inHandle : nil,
+                inHandle: (index > 0 && !precededByHold) ? key.inHandle : nil,
                 outHandle: (index + 1 < track.keys.count && key.easing != .hold) ? key.outHandle : nil
             )
         }
@@ -72,6 +73,8 @@ nonisolated extension Timeline {
 
         let steps = max(2, samplesPerSegment)
         let evaluatesFullCamera = parameter.track == .camera
+        let isCameraYaw = parameter.id == "camera.yaw"
+        let keyTimes = track.keys.map(\.time)
         for i in 0..<(track.keys.count - 1) {
             let from = track.keys[i]
             let to = track.keys[i + 1]
@@ -85,23 +88,39 @@ nonisolated extension Timeline {
                 continue
             }
 
-            var previousValue = v0
             for step in 1..<steps {
                 let u = Double(step) / Double(steps)
                 let tTime = from.time + (to.time - from.time) * u
-                let sampledScene: SceneModel
-                if evaluatesFullCamera {
-                    var s = live
-                    if let cam = camera(at: tTime) { s.camera = cam }
-                    sampledScene = s
+                let shapedT = Timeline.shaped(u, leaving: from.easing, arriving: to.easing,
+                                              outHandle: from.outHandle, inHandle: to.inHandle)
+                let value: Double
+                if isCameraYaw {
+                    // Evaluate unrolled yaw directly so steep Bézier handles and high `turns`
+                    // never wrap backward across ±180° between discrete plot samples.
+                    if cameraPath == .smooth, track.keys.count > 2 {
+                        let easedTime = from.time + shapedT * (to.time - from.time)
+                        value = MonotoneCubic.value(times: keyTimes, values: unrolledKeyValues, segment: i, at: easedTime)
+                    } else {
+                        value = v0 + (v1 - v0) * shapedT
+                    }
                 } else {
-                    sampledScene = track.scene(at: tTime, cameraYaw: { self.camera(at: $0)?.yaw ?? live.camera.yaw }) ?? live
+                    let sampledScene: SceneModel
+                    if evaluatesFullCamera {
+                        var s = live
+                        if let cam = camera(at: tTime) { s.camera = cam }
+                        sampledScene = s
+                    } else {
+                        sampledScene = track.scene(at: tTime, cameraYaw: { self.camera(at: $0)?.yaw ?? live.camera.yaw }) ?? live
+                    }
+                    var raw = parameter.get(sampledScene)
+                    if parameter.wrapsAngle {
+                        // Anchor unrolling to the monotonic expected path `v0 + (v1 - v0) * shapedT`
+                        // so Placement turns and steep handles stay continuous without wrapping backward.
+                        let expected = v0 + (v1 - v0) * shapedT
+                        raw = expected + remainder(raw - expected, 360)
+                    }
+                    value = raw
                 }
-                var value = parameter.get(sampledScene)
-                if parameter.wrapsAngle {
-                    value = previousValue + remainder(value - previousValue, 360)
-                }
-                previousValue = value
                 samples.append(CurveSample(time: tTime, value: value))
             }
             samples.append(CurveSample(time: to.time, value: v1))
@@ -115,12 +134,12 @@ nonisolated extension Timeline {
     }
 
     /// Key values along `track`, unrolled continuously for wrapping angles (including `turns × 360°`
-    /// on Camera yaw) so handles and `Smooth Tangents` operate on true continuous deltas.
+    /// on Camera yaw and Placement up-axis turn) so handles and `Smooth Tangents` operate on true continuous deltas.
     func unrolledValues(for parameter: CurveParameter, in track: Track) -> [Double] {
         guard !track.keys.isEmpty else { return [] }
         var values = track.keys.map { parameter.get($0.scene) }
         guard parameter.wrapsAngle else { return values }
-        let includesTurns = parameter.id == "camera.yaw"
+        let includesTurns = parameter.id == "camera.yaw" || parameter.id == "placement.rotation[1]"
         for i in 1..<values.count {
             let turnDegrees = includesTurns ? Double(track.keys[i - 1].turns) * 360 : 0
             values[i] = values[i - 1] + remainder(values[i] - values[i - 1], 360) + turnDegrees
@@ -162,7 +181,8 @@ nonisolated extension Timeline {
         updateTrack(trackName) { track in
             guard let index = track.keys.firstIndex(where: { $0.id == keyID }) else { return }
             if let inHandle {
-                let nextIn = index > 0 ? inHandle?.clamped() : nil
+                let canArrive = index > 0 && track.keys[index - 1].easing != .hold
+                let nextIn = canArrive ? inHandle?.clamped() : nil
                 if track.keys[index].inHandle != nextIn {
                     track.keys[index].inHandle = nextIn
                     changed = true
@@ -180,12 +200,14 @@ nonisolated extension Timeline {
         return changed
     }
 
-    /// True when key `keyID` (or any key of `names` at `time`) carries a custom Bézier handle.
+    /// True when any key of `names` at `time` carries an active custom Bézier handle.
     func hasCustomHandles(at time: Double, in names: [Track.Name] = Track.Name.allCases) -> Bool {
         names.contains { name in
             let t = track(name)
             guard let k = t.keyIndex(at: time) else { return false }
-            return t.keys[k].inHandle != nil || t.keys[k].outHandle != nil
+            let hasIn = k > 0 && t.keys[k - 1].easing != .hold && t.keys[k].inHandle != nil
+            let hasOut = k + 1 < t.keys.count && t.keys[k].easing != .hold && t.keys[k].outHandle != nil
+            return hasIn || hasOut
         }
     }
 

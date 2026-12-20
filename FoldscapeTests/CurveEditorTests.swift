@@ -110,13 +110,22 @@ struct CurveEditorTests {
         #expect(clamped.track(.shape).keys[1].inHandle == CurveHandle(dx: CurveHandle.defaultReach, dy: 0))
         #expect(clamped.track(.shape).keys[1].outHandle == nil)
 
-        // Hold key drops any outgoing handle on clamp.
+        // Hold key drops its outgoing handle and clears the following key's dead incoming handle.
         var held = custom
         held.updateTrack(.shape) { track in
             track.keys[0].easing = .hold
             track.keys[0].outHandle = outH
+            track.keys[1].inHandle = inH
         }
-        #expect(held.clamped().track(.shape).keys[0].outHandle == nil)
+        let clampedHeld = held.clamped()
+        #expect(clampedHeld.track(.shape).keys[0].outHandle == nil)
+        #expect(clampedHeld.track(.shape).keys[1].inHandle == nil)
+        #expect(!clampedHeld.hasCustomHandles(at: 4, in: [.shape]))
+
+        var setHeld = custom
+        setHeld.setEasing(.hold, ofMomentAt: 0, in: [.shape])
+        #expect(setHeld.track(.shape).keys[0].outHandle == nil)
+        #expect(setHeld.track(.shape).keys[1].inHandle == nil)
     }
 
     // MARK: Smooth Tangents
@@ -219,19 +228,47 @@ struct CurveEditorTests {
             #expect(TrackSetting.track(of: basePath) == param.track, "wrong track for \(param.id)")
         }
 
-        // Turntable 360° discovers camera.yaw as animated and unrolls its plot continuously by +360°.
+        // Only parameters blended via `Blend.logScale` should plot logarithmically.
+        let logIDs = Set(CurveParameter.standard.filter(\.isLogarithmic).map(\.id))
+        #expect(logIDs == ["camera.distance", "placement.size", "fog.distance", "ground.rippleSize", "post.glow.size"])
+
+        // Non-finite inputs never crash or write NaN into SceneModel or formatters.
+        var safeScene = SceneModel()
+        let iterParam = try #require(CurveParameter.parameter(id: "fractal.iterations"))
+        let yawParam = try #require(CurveParameter.parameter(id: "camera.yaw"))
+        iterParam.set(&safeScene, .nan)
+        iterParam.set(&safeScene, .infinity)
+        yawParam.set(&safeScene, .nan)
+        #expect(safeScene.fractal.iterations == SceneModel().fractal.iterations)
+        #expect(safeScene.camera.yaw.isFinite)
+        #expect(iterParam.format(.nan) == "–")
+
+        // Turntable 360° discovers camera.yaw as animated and unrolls its plot continuously by +360°,
+        // even with an extreme steep outgoing handle `(0, 1)`.
         var doc = SceneDocument()
         doc.applyQuickLoop(.turntable360, baseScene: SceneModel())
         let animated = CurveParameter.animated(in: doc.timeline)
         #expect(animated.contains { $0.id == "camera.yaw" })
 
-        let yawParam = try #require(CurveParameter.parameter(id: "camera.yaw"))
+        let camKey0 = doc.timeline.track(.camera).keys[0].id
+        _ = doc.timeline.setHandles(ofKeyID: camKey0, in: .camera, outHandle: .some(CurveHandle(dx: 0, dy: 1)))
         let plot = doc.timeline.curvePlot(for: yawParam, over: doc.liveScene, samplesPerSegment: 16)
         #expect(plot.keys.count == 2)
         #expect(abs((plot.keys[1].value - plot.keys[0].value) - 360) < 1e-6)
-        // Every consecutive sample advances monotonically without wrapping backward across ±180°.
         for i in 1..<plot.samples.count {
             #expect(plot.samples[i].value >= plot.samples[i - 1].value - 1e-6)
+        }
+
+        // Placement full turns unroll continuously by +360° without a cliff at the end key.
+        var spin = Timeline(length: 4)
+        spin.addKey(SceneModel(), at: 0, in: [.placement])
+        spin.addKey(SceneModel(), at: 4, in: [.placement])
+        spin.setTurns(1, ofMomentAt: 0, in: [.placement])
+        let rotY = try #require(CurveParameter.parameter(id: "placement.rotation[1]"))
+        let spinPlot = spin.curvePlot(for: rotY, over: SceneModel(), samplesPerSegment: 16)
+        #expect(abs((spinPlot.keys[1].value - spinPlot.keys[0].value) - 360) < 1e-6)
+        for i in 1..<spinPlot.samples.count {
+            #expect(spinPlot.samples[i].value >= spinPlot.samples[i - 1].value - 1e-6)
         }
     }
 
@@ -270,16 +307,41 @@ struct CurveEditorTests {
         #expect(state.timeline.track(.shape).keys[1].time == 5.0)
         #expect(abs(state.timeline.track(.shape).keys[1].scene.fractal.scale - 1.75) < 1e-9)
 
-        // Smooth Tangents and Reset Handles undo cleanly.
+        // Direct handle drag, Smooth Tangents, and Reset Handles all undo cleanly.
+        let shapeKey0ID = state.timeline.track(.shape).keys[0].id
+        undo.asOneEvent {
+            state.beginEditDrag()
+            state.setCurveHandle(ofKeyID: shapeKey0ID, in: .shape, outHandle: .some(CurveHandle(dx: 0.25, dy: 0.7)))
+            state.endEditDrag(actionName: "Edit Curve Handle")
+        }
+        #expect(state.timeline.track(.shape).keys[0].outHandle == CurveHandle(dx: 0.25, dy: 0.7))
+        undo.asOneEvent { state.resetCurveHandles(ofKey: shapeKey0ID, in: .track(.shape)) }
+        #expect(state.timeline.track(.shape).keys[0].outHandle == nil)
+        undo.undo()
+        #expect(state.timeline.track(.shape).keys[0].outHandle == CurveHandle(dx: 0.25, dy: 0.7))
+        undo.undo()
+        #expect(state.timeline.track(.shape).keys[0].outHandle == nil)
+
         undo.asOneEvent { state.smoothTangents(for: scaleParam) }
         #expect(state.timeline.track(.shape).keys[0].outHandle != nil)
         undo.undo()
         #expect(state.timeline.track(.shape).keys[0].outHandle == nil)
 
-        // Vertical drag on a Camera parameter persists on the Camera key despite camera-undo rules.
+        // Vertical drag on a Camera parameter persists on the Camera key despite camera-undo rules,
+        // and a vertical-only Camera drag does NOT push a phantom no-op undo step.
         state.selectedCurveParameterID = distanceParam.id
         undo.asOneEvent { state.initCurveKeys(for: distanceParam) }
         let camKeyID = state.timeline.track(.camera).keys[1].id
+        let undoActionBeforeVerticalCam = undo.undoActionName
+        undo.asOneEvent {
+            state.beginEditDrag()
+            state.editCurveKey(id: camKeyID, parameter: distanceParam, toTime: nil, value: 3.1, cursorFollows: false)
+            state.endEditDrag(actionName: "Edit Curve Key")
+        }
+        #expect(abs(state.timeline.track(.camera).keys[1].scene.camera.distance - 3.1) < 1e-9)
+        #expect(undo.undoActionName == undoActionBeforeVerticalCam)
+
+        // Combined horizontal + vertical Camera drag persists value and keeps retime undoable.
         undo.asOneEvent {
             state.beginEditDrag()
             state.editCurveKey(id: camKeyID, parameter: distanceParam, toTime: 7.5, value: 2.2, cursorFollows: false)
@@ -293,14 +355,16 @@ struct CurveEditorTests {
         #expect(state.timeline.track(.shape).keys.count == 3)
         #expect(state.selectedRow == .track(.shape))
 
-        // Control channel curve commands work end-to-end.
-        let onReply = await state.respondToControl("curves on fractal.scale")
-        #expect(onReply == "ok curves on param=fractal.scale")
+        // Control channel curve commands (`curves`, `init-keys`, `smooth-tangents`) work end-to-end.
+        let onReply = await state.respondToControl("curves on post.exposure")
+        #expect(onReply == "ok curves on param=post.exposure")
         #expect(state.showsCurveEditor)
+        let initReply = await state.respondToControl("init-keys")
+        #expect(initReply == "ok init-keys post (keys=2)")
         let smoothReply = await state.respondToControl("smooth-tangents")
-        #expect(smoothReply == "ok smooth-tangents fractal.scale")
+        #expect(smoothReply == "ok smooth-tangents post.exposure")
         let offReply = await state.respondToControl("curves off")
-        #expect(offReply == "ok curves off param=fractal.scale")
+        #expect(offReply == "ok curves off param=post.exposure")
         #expect(!state.showsCurveEditor)
     }
 }

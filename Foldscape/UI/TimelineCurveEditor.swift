@@ -38,7 +38,11 @@ struct TimelineCurveEditor: View {
     private struct KeyDragState {
         let id: UUID
         let startTime: Double
+        let startValue: Double
         let startPlotValue: Double
+        /// Allowed unrolled range during a wrapping-angle drag so vertical dragging never
+        /// flips across the ±180° seam mid-drag.
+        let angleClampRange: ClosedRange<Double>?
         let movesCursor: Bool
         let frozenYScale: YScale
         var lastTime: Double
@@ -52,13 +56,16 @@ struct TimelineCurveEditor: View {
         let startHandle: CurveHandle
         let segmentDx: CGFloat
         let segmentDy: CGFloat
+        let frozenYScale: YScale
         var currentHandle: CurveHandle
     }
 
     var body: some View {
         let param = state.activeCurveParameter
         let plot = state.timeline.curvePlot(for: param, over: state.liveScene)
-        let yScale = keyDrag?.frozenYScale ?? YScale.fit(plot: plot, parameter: param, height: Self.plotHeight)
+        let yScale = keyDrag?.frozenYScale
+            ?? handleDrag?.frozenYScale
+            ?? YScale.fit(plot: plot, parameter: param, height: Self.plotHeight)
 
         HStack(alignment: .top, spacing: 0) {
             leftRail(parameter: param, plot: plot)
@@ -223,9 +230,15 @@ struct TimelineCurveEditor: View {
     // MARK: Y-Axis Gutter
 
     private func yAxisGutter(parameter: CurveParameter, yScale: YScale) -> some View {
-        ZStack(alignment: .topTrailing) {
-            ForEach(Array(yScale.ticks.enumerated()), id: \.offset) { _, tick in
-                Text(parameter.format(tick.displayValue))
+        let labeledTicks = yScale.ticks.reduce(into: [(y: CGFloat, text: String)]()) { result, tick in
+            let text = parameter.format(tick.displayValue)
+            if result.last?.text != text {
+                result.append((tick.y, text))
+            }
+        }
+        return ZStack(alignment: .topTrailing) {
+            ForEach(Array(labeledTicks.enumerated()), id: \.offset) { _, tick in
+                Text(tick.text)
                     .font(.system(size: 9, design: .monospaced))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -259,7 +272,7 @@ struct TimelineCurveEditor: View {
 
                     // Draggable key dots.
                     ForEach(plot.keys) { key in
-                        keyDot(key, parameter: parameter, timeScale: scale, yScale: yScale,
+                        keyDot(key, plot: plot, parameter: parameter, timeScale: scale, yScale: yScale,
                                isSelected: key.id == selectedID)
                     }
 
@@ -419,7 +432,7 @@ struct TimelineCurveEditor: View {
                 guard from.easing != .hold else { continue }
                 let p0 = CGPoint(x: timeScale.x(from.time), y: topY + yScale.y(forPlotValue: parameter.toPlotSpace(from.value)))
                 let p1 = CGPoint(x: timeScale.x(to.time), y: topY + yScale.y(forPlotValue: parameter.toPlotSpace(to.value)))
-                guard abs(p1.y - p0.y) >= 2 else { continue }
+                guard abs(p1.y - p0.y) >= 2, p1.x - p0.x >= 4 else { continue }
 
                 if from.id == selectedID || from.outHandle != nil {
                     let h = from.effectiveOutHandle
@@ -479,6 +492,7 @@ struct TimelineCurveEditor: View {
                         handle: handle,
                         segmentDx: segDx,
                         segmentDy: segDy,
+                        yScale: yScale,
                         isSelected: from.id == selectedID
                     )
                     .offset(x: pos.x - Self.handleHitSize / 2, y: pos.y - Self.handleHitSize / 2)
@@ -493,6 +507,7 @@ struct TimelineCurveEditor: View {
                         handle: handle,
                         segmentDx: segDx,
                         segmentDy: segDy,
+                        yScale: yScale,
                         isSelected: to.id == selectedID
                     )
                     .offset(x: pos.x - Self.handleHitSize / 2, y: pos.y - Self.handleHitSize / 2)
@@ -508,6 +523,7 @@ struct TimelineCurveEditor: View {
         handle: CurveHandle,
         segmentDx: CGFloat,
         segmentDy: CGFloat,
+        yScale: YScale,
         isSelected: Bool
     ) -> some View {
         let isDraggingThis = handleDrag?.id == keyID && handleDrag?.side == side
@@ -524,6 +540,9 @@ struct TimelineCurveEditor: View {
             .gesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .global)
                     .onChanged { value in
+                        // Require real movement so a plain click on a default handle never converts it
+                        // into a custom handle or records an undo step.
+                        guard handleDrag != nil || hypot(value.translation.width, value.translation.height) >= 1 else { return }
                         if handleDrag == nil {
                             FileMenu.endTyping()
                             state.beginEditDrag()
@@ -533,6 +552,7 @@ struct TimelineCurveEditor: View {
                                 startHandle: handle,
                                 segmentDx: segmentDx,
                                 segmentDy: segmentDy,
+                                frozenYScale: yScale,
                                 currentHandle: handle
                             )
                         }
@@ -564,6 +584,7 @@ struct TimelineCurveEditor: View {
 
     private func keyDot(
         _ key: Timeline.CurveKeyPoint,
+        plot: Timeline.CurvePlot,
         parameter: CurveParameter,
         timeScale: TimeScale,
         yScale: YScale,
@@ -591,7 +612,7 @@ struct TimelineCurveEditor: View {
         .frame(width: Self.keyHitSize, height: Self.keyHitSize)
         .contentShape(.rect)
         .help("\(parameter.label): \(parameter.format(key.value)) at \(TimelineRuler.label(key.time)) s · \(key.easing.name). Drag to move time and value (Shift locks axis, Option disables time snap).")
-        .gesture(keyDragGesture(key, parameter: parameter, timeScale: timeScale, yScale: yScale))
+        .gesture(keyDragGesture(key, plot: plot, parameter: parameter, timeScale: timeScale, yScale: yScale))
         .contextMenu { keyContextMenu(key, parameter: parameter, row: row) }
         .onDisappear {
             if keyDrag?.id == key.id { endKeyDrag() }
@@ -606,6 +627,7 @@ struct TimelineCurveEditor: View {
 
     private func keyDragGesture(
         _ key: Timeline.CurveKeyPoint,
+        plot: Timeline.CurvePlot,
         parameter: CurveParameter,
         timeScale: TimeScale,
         yScale: YScale
@@ -617,10 +639,27 @@ struct TimelineCurveEditor: View {
                     FileMenu.endTyping()
                     state.beginEditDrag()
                     let movesCursor = Timeline.isSameMoment(state.currentTime, key.time)
+                    let angleClamp: ClosedRange<Double>?
+                    if parameter.wrapsAngle {
+                        if key.index > 0 {
+                            let trackKeys = state.timeline.track(parameter.track).keys
+                            let includesTurns = parameter.id == "camera.yaw" || parameter.id == "placement.rotation[1]"
+                            let turns = (includesTurns && trackKeys.indices.contains(key.index - 1))
+                                ? Double(trackKeys[key.index - 1].turns) * 360 : 0
+                            let base = plot.keys[key.index - 1].value + turns
+                            angleClamp = (base - 179.5)...(base + 179.5)
+                        } else {
+                            angleClamp = -180...180
+                        }
+                    } else {
+                        angleClamp = nil
+                    }
                     keyDrag = KeyDragState(
                         id: key.id,
                         startTime: key.time,
+                        startValue: key.value,
                         startPlotValue: parameter.toPlotSpace(key.value),
+                        angleClampRange: angleClamp,
                         movesCursor: movesCursor,
                         frozenYScale: yScale,
                         lastTime: key.time,
@@ -633,35 +672,49 @@ struct TimelineCurveEditor: View {
                 let lockHorizontal = constrainAxis && abs(value.translation.width) >= abs(value.translation.height)
 
                 var targetTime: Double? = nil
-                if !lockVertical {
+                if lockVertical {
+                    if abs(drag.lastTime - drag.startTime) > 1e-9 {
+                        targetTime = drag.startTime
+                    }
+                } else {
                     let wanted = (drag.startTime + Double(value.translation.width / timeScale.pointsPerSecond))
                         .clamped(to: 0...timeScale.length)
                     let halfBelow = (wanted * 2).rounded(.down) / 2
                     var targets = [halfBelow, halfBelow + 0.5].filter { $0 <= timeScale.length }
                     if !drag.movesCursor { targets.append(state.currentTime) }
-                    targets += state.timeline.moments.map(\.time).filter { !Timeline.isSameMoment($0, drag.startTime) }
+                    // Exclude the dragged key itself so it never snaps to its own moving position.
+                    let otherTracks = Track.Name.allCases.filter { $0 != parameter.track }
+                    targets += state.timeline.moments(in: otherTracks).map(\.time)
+                    targets += state.timeline.track(parameter.track).keys.filter { $0.id != drag.id }.map(\.time)
                     targetTime = snap(wanted, to: targets, timeScale)
                 }
 
                 var targetValue: Double? = nil
-                if !lockHorizontal {
+                if lockHorizontal {
+                    if abs(drag.lastValue - drag.startValue) > 1e-9 {
+                        targetValue = drag.startValue
+                    }
+                } else {
                     let startY = drag.frozenYScale.y(forPlotValue: drag.startPlotValue)
                     let newY = startY + value.translation.height
                     let newPlot = drag.frozenYScale.plotValue(forY: newY)
-                    targetValue = parameter.fromPlotSpace(newPlot)
+                    var modelValue = parameter.fromPlotSpace(newPlot)
+                    if let clamp = drag.angleClampRange {
+                        modelValue = modelValue.clamped(to: clamp)
+                    }
+                    targetValue = modelValue
                 }
 
-                drag.lastTime = targetTime ?? drag.startTime
-                drag.lastValue = targetValue ?? parameter.fromPlotSpace(drag.startPlotValue)
-                keyDrag = drag
-
-                state.editCurveKey(
+                let actualTime = state.editCurveKey(
                     id: key.id,
                     parameter: parameter,
                     toTime: targetTime,
                     value: targetValue,
                     cursorFollows: drag.movesCursor
                 )
+                drag.lastTime = actualTime ?? (targetTime ?? drag.startTime)
+                drag.lastValue = targetValue ?? drag.startValue
+                keyDrag = drag
             }
             .onEnded { _ in
                 if keyDrag == nil {
@@ -726,7 +779,7 @@ struct TimelineCurveEditor: View {
     ) -> some View {
         Color.clear
             .contentShape(.rect)
-            .gesture(
+            .simultaneousGesture(
                 SpatialTapGesture(count: 2)
                     .onEnded { value in
                         guard value.location.y >= TimelineRuler.rulerHeight else { return }

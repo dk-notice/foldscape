@@ -181,13 +181,15 @@ extension AppState {
     /// Intended for use inside `beginEditDrag()` / `endEditDrag(actionName:)` so a full drag is
     /// one undo step. Camera value changes update the Camera key directly without touching undo
     /// (matching Foldscape's camera-undo rule), while retiming and all other tracks stay undoable.
+    /// Returns the actual clamped timestamp of the key after the edit.
+    @discardableResult
     func editCurveKey(
         id: UUID,
         parameter: CurveParameter,
         toTime targetTime: Double?,
         value targetValue: Double?,
         cursorFollows: Bool
-    ) {
+    ) -> Double? {
         pause()
         clearUnkeyedPreview()
         let trackName = parameter.track
@@ -216,12 +218,11 @@ extension AppState {
             applyDocument(next, actionName: "Edit Curve Key")
         }
 
-        if cursorFollows, let finalTime {
-            currentTime = finalTime
-            selectedRow = .track(trackName)
-        } else if cursorFollows {
+        if cursorFollows {
+            if let finalTime { currentTime = finalTime }
             selectedRow = .track(trackName)
         }
+        return timeline.track(trackName).keys.first(where: { $0.id == id })?.time
     }
 
     /// Updates one cubic Bézier timing handle on key `id` of `trackName` (grouped into one undo

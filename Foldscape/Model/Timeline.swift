@@ -298,10 +298,13 @@ nonisolated struct Timeline: Equatable {
     /// The keys of `names` (every track unless given) at their moment `index` take `easing`,
     /// clearing any custom cubic Bézier handles so standard easing presets reset cleanly.
     mutating func setEasing(_ easing: Easing, ofMomentAt index: Int, in names: [Track.Name] = Track.Name.allCases) {
-        changeKeys(at: moments(in: names)[index].time, in: names) {
-            $0.keys[$1].easing = easing
-            $0.keys[$1].inHandle = nil
-            $0.keys[$1].outHandle = nil
+        changeKeys(at: moments(in: names)[index].time, in: names) { track, k in
+            track.keys[k].easing = easing
+            track.keys[k].inHandle = nil
+            track.keys[k].outHandle = nil
+            if easing == .hold, k + 1 < track.keys.count {
+                track.keys[k + 1].inHandle = nil
+            }
         }
     }
 
@@ -408,7 +411,7 @@ nonisolated extension Timeline: Codable {
                 // Only when it turns, so files without turns stay as they were.
                 if key.turns != 0 { try k.encode(key.turns, forKey: .turns) }
                 // Only when custom handles are set, so existing files stay unchanged.
-                if let inHandle = key.inHandle, index > 0 {
+                if let inHandle = key.inHandle, index > 0, track.keys[index - 1].easing != .hold {
                     try k.encode(inHandle, forKey: .inHandle)
                 }
                 if let outHandle = key.outHandle, index + 1 < track.keys.count, key.easing != .hold {
@@ -510,6 +513,9 @@ nonisolated extension Timeline: Codable {
             keys.removeAll { $0.time > Self.lengthRange.upperBound }
             if !keys.isEmpty {
                 keys[0].inHandle = nil
+                for i in keys.indices.dropFirst() where keys[i - 1].easing == .hold {
+                    keys[i].inHandle = nil
+                }
                 keys[keys.count - 1].turns = 0  // nothing after it to turn towards
                 keys[keys.count - 1].outHandle = nil
             }

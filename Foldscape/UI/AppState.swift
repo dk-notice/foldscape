@@ -1082,7 +1082,10 @@ final class AppState {
     /// Records how to return to `before`. Undoing goes back through `set`, which records
     /// the way forward again, and UndoManager files that as the redo.
     private func registerUndo(back before: SceneDocument, actionName: String) {
-        guard before != document.withoutLiveCamera, let undoManager else { return }
+        // Check against `keepingCameras(of: document)` so camera-only changes on existing Camera
+        // keys (which undo intentionally preserves) never push a phantom no-op undo step.
+        guard before.keepingCameras(of: document).withoutLiveCamera != document.withoutLiveCamera,
+              let undoManager else { return }
         inUndoGroup {
             undoManager.registerUndo(withTarget: self) { state in
                 state.cancelGroundProbe()

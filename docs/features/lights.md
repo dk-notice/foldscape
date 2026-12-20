@@ -165,7 +165,7 @@ about 25–28% per light.
 - The angle boxes update when a drag ends, not during it.
 - A light exactly side-on has no side: rounding decides whether the next ball drag starts in
   front or behind. Typed angles can put it there, and so can a picture drag to straight up or
-  down with a level camera; a ball drag can't.
+  down in view space at any camera pitch; a ball drag can't.
 - Keep Mix halfway between two different kinds keeps a light at (near) brightness 0.
 - The headlight stays on the camera's view: it can be carried ahead, not to the side, and not
   aimed away from the view.

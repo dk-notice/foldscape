@@ -157,7 +157,7 @@ owner.
 Gathered from the feature pages; each page has the details.
 
 - **The window itself:** no test clicks the interface. Pop-up menus (Shape, Symmetry, Tone map, the
-  mixer's B, the video dialog's), Option-scroll and pan through the gestures, Space and ⇧⌘R, right-click
+  mixer's B, the video dialog's), raw AppKit `NSEvent` mouse pan / Option-scroll / pinch delivery (trackpad scroll routing is unit-tested via `ViewportView.scrollAction`), Space and ⇧⌘R, right-click
   menus and the Quit questions during a video are checked by hand or not at all. The checks waiting
   for a person are listed in [hand-checks.md](hand-checks.md).
 - **The denoiser's look:** no stored picture, because MetalFX is Apple's code and may change with

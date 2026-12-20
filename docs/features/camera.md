@@ -32,23 +32,25 @@ Every gesture and row: [controls.md, In the picture](../controls.md#in-the-pictu
   across launches).
 - **Surface-aware zoom & gentle recentering:** zooming **in** scales step size by clearance to the
   nearest surface ahead so a wheel tick near a front edge slows down smoothly instead of punching
-  inside, and uses a tiny 5 × 5 pixel neighborhood fallback around the cursor so lacy fractal gaps
-  still catch adjacent strands. Over open sky, camera and target close in on the orbit target.
+  inside, and uses a small 5 × 5 ray-grid neighborhood fallback around the cursor (~±4–7 pt on
+  Retina) so lacy fractal gaps still catch adjacent strands. Over open sky, the camera closes in on
+  the orbit target while keeping the target fixed.
   Zooming **out** backs away from the target and gently drifts an off-center orbit target back
   toward the shape's middle (staying still when already centered, and capping lateral drift at close
   range so macro details stay framed).
-- **Visible orbit pivot:** whenever the orbit target moves (pan, ⌘-double-click, zooming toward a
-  surface or recentering out, Frame Shape, Get Out, Reset Camera, or recalling a slot), a subtle
-  center reticle flashes briefly and fades out.
+- **Visible orbit pivot:** whenever a viewport gesture or camera command moves the orbit target
+  (pan, ⌘-double-click, zooming toward a surface or recentering out, Frame Shape, Get Out, Reset
+  Camera, or recalling a slot), a subtle center reticle flashes briefly and fades out.
 - **Option-scroll** changes the field of view (5°–120°).
 - **⌘-double-click** a surface: the camera stays where it is, turns to face that spot, and orbits it
   from then on. A plain **double-click** only focuses the lens there ([Lens and post](lens-and-post.md)).
 - **Camera Memory Slots (`[1–4]`):** the compact `[📷 1 2 3 4]` capsule beside the top **Move** pill
   (and **View → Camera Slots**) stores up to four viewpoints saved with `.foldscape` files. Click an
-  empty slot (or Option-click / press **⌃⌘1–⌃⌘4** / right-click → Update) to save the current
+  empty slot (or Option-click / press **⌃⌘1–⌃⌘4** / right-click → Save or Update) to save the current
   camera; click a filled slot (or press bare **1–4** when not typing in a box) to jump straight to
-  that angle without touching the fractal, lights, or undo history. Right-click a slot to recall,
-  update, or clear it.
+  that angle without touching the fractal, lights, or undo history (except adding a Camera key when
+  the Camera track has keys and the cursor isn't on one). Right-click a slot to recall, save/update,
+  or clear it.
 - **View → Frame Shape (⌘9):** keeps the viewing direction, makes the shape's middle the target and
   backs off (or comes closer) until the whole shape fits. Works from inside the shape too.
 - **View → Get Out (⇧⌘0):** keeps the direction, makes the shape's middle the target and puts the
@@ -77,20 +79,24 @@ CPU the camera is kept in `Double`; the GPU gets `float` at the last moment.
 
 **Moving in and out multiplies.** Each scroll tick multiplies the distance by a factor, so a tick
 feels the same at distance 10 or 0.0001, and the camera can never reach the point it heads for.
-Over the sky, scrolling back returns exactly; over a surface the target has moved towards it. The distance runs from 10⁻⁶ to 10⁴. Pan moves by fractions of the
+Over open sky with no foreground surface in the forward cone and an already-centered target,
+scrolling back returns cleanly; near a front edge zoom-in scales by forward clearance, over a
+surface the target moves toward it, and zooming out gently drifts an off-center target back toward
+the shape's middle. The distance runs from 10⁻⁶ to 10⁴. Pan moves by fractions of the
 picture's height measured at the target's distance, so the scene follows the pointer at any zoom.
 
 **Towards the pointer & surface-aware zoom.** Scrolling or pinching in asks the renderer (`probeZoom`)
-for two tiny `.focusProbe` grids in one GPU command buffer: a 5 × 5 pixel neighborhood around the
-pointer (exact center ray first, falling back to the nearest ring hit so lacy fractal gaps still
-catch adjacent strands) and a 7 × 7 forward cone covering the central 65 % of the viewport to find
-`nearestAhead`. Camera and target scale about the surface point along its ray so that spot stays on
-its pixel, and `OrbitCamera.surfaceAwareDollyFactor` scales/caps step travel against `nearestAhead`
-so a wheel tick over a gap or far wall slows smoothly near a front edge instead of punching inside.
-The anchor is reused while the pointer stays within 3 points, nothing else moves the camera, and
-more than half the measured clearance remains (refreshing once half the gap closes). A wheel click
-that arrives while the probe is out (about a frame) waits for its answer. ⌘-double-click and
-double-click focus use the same 5 × 5 neighborhood fallback (`probeSurface`).
+for two tiny `.focusProbe` grids in one GPU command buffer: a 5 × 5 ray grid around the pointer
+(taps spaced `max(2, height / 250)` drawable pixels apart, ~±4–7 pt on Retina; exact center ray
+first, falling back to the nearest ring hit so lacy fractal gaps still catch adjacent strands) and
+a 7 × 7 forward cone covering the central 65 % of the viewport to find `nearestAhead`. Camera and
+target scale about the surface point along its ray so that spot stays on its pixel, and
+`OrbitCamera.surfaceAwareDollyFactor` scales/caps step travel against `nearestAhead` so a wheel tick
+over a gap or far wall slows smoothly near a front edge instead of punching inside. The anchor is
+reused while the pointer stays within 3 points, nothing else moves the camera, and more than half
+the measured clearance remains (refreshing once half the gap closes). A wheel click that arrives
+while the probe is out (about a frame) waits for its answer. ⌘-double-click and double-click focus
+use the same 5 × 5 neighborhood fallback (`probeSurface`).
 
 **Timeline zoom-path coupling.** Between two timeline Camera keys whose distances differ, both
 straight blends (`OrbitCamera.blend`) and smooth camera paths (`Timeline.smoothCamera`) couple
@@ -100,8 +106,9 @@ smooth paths). Zooming closely onto a surface between keys therefore flies strai
 instead of plunging inside the fractal at mid-blend.
 
 **Orbit pivot reticle.** `ViewportView` draws the brief center crosshair on a `CALayer` sublayer
-triggered by an unobserved `AppState.onPivotMoved` callback whenever `camera.target` changes, adding
-zero SwiftUI observation or layout work during drags and scrolls.
+triggered by an unobserved `AppState.onPivotMoved` callback whenever `moveCamera` or `resetCamera`
+moves `camera.target` (not when typing Target x/y/z in the Inspector, scrubbing, or loading a file),
+adding zero SwiftUI observation or layout work during drags and scrolls.
 
 **Frame Shape** measures the shape actually seen, not its [bounding ball](../math.md#the-bounding-ball)
 (often much bigger): a coarse 96 × 96 probe picture from far back along the view line through the
@@ -162,8 +169,9 @@ numbers change when you let go.
 
 Not verified:
 
-- Option-scroll (field of view) and pan have no test through the gestures; only the model's maths
-  is tested.
+- Trackpad pan and Option-scroll routing are unit-tested through `ViewportView.scrollAction`, but
+  raw AppKit `NSEvent` delivery (mouse Shift- or right-drag pan, physical pinch, mouse Option-scroll)
+  has no automated UI test; those are verified via `docs/hand-checks.md`.
 
 ## Decisions
 
@@ -190,7 +198,8 @@ Not verified:
 - **Camera Memory Slots `[1–4]` persist in `.foldscape` scene files** (`CameraSlots` in
   `SceneDocument` / `SceneFile`, omitted when empty, step 56). Saving or clearing a slot is undoable
   (like Mixer B or a Timeline key); recalling a slot moves only the camera and never alters the
-  fractal or undo history (except adding a Camera key between keys).
+  fractal or undo history (except adding a Camera key when the Camera track has keys and the cursor
+  isn't on one).
 - **Timeline camera target progress couples to log-distance `s(t)`** (step 56). Blending `target`
   linearly in time while `distance` blends logarithmically pulled the camera behind the surface
   mid-zoom; coupling to `(d(t) − d_a) / (d_b − d_a)` keeps zoom transitions exact along the view ray,

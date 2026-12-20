@@ -119,7 +119,7 @@ struct LightHandlingTests {
         #expect(state.scene.lighting == before)
     }
 
-    /// A headlight sits at the camera: picked, a Light drag moves the camera instead.
+    /// A headlight sits at the camera: picked, it has no draggable light direction.
     @Test func aPickedHeadlightCantBeDragged() {
         undoManager.asOneEvent { state.switchHeadlight(on: true) }
         #expect(state.shownLight == .extra(0))

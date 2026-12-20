@@ -32,11 +32,12 @@ nonisolated struct CameraSlots: Codable, Equatable {
         CameraSlots(slots.map { $0?.clamped() })
     }
 
-    /// True when slot `index` holds a camera matching `camera` within display precision.
+    /// True when slot `index` holds a camera matching `camera` within scale-aware precision.
     func matches(_ camera: OrbitCamera, at index: Int) -> Bool {
         guard let saved = self[index] else { return false }
-        return simd_distance(saved.target, camera.target) < 1e-5
-            && abs(saved.distance - camera.distance) <= 1e-5 * max(1, saved.distance)
+        let targetTolerance = 1e-5 * max(1e-6, min(1, saved.distance))
+        return simd_distance(saved.target, camera.target) <= targetTolerance
+            && abs(saved.distance - camera.distance) <= 1e-5 * saved.distance
             && abs(remainder(saved.yaw - camera.yaw, 360)) < 1e-3
             && abs(saved.pitch - camera.pitch) < 1e-3
             && abs(saved.fieldOfView - camera.fieldOfView) < 1e-3

@@ -91,11 +91,11 @@ close button while there are unsaved changes.
 
 | Command | Key | What it does |
 |---|---|---|
-| New Scene | ⌘N | Reset the workspace (scene, camera, mixer, timeline, and transient modes like Move/Solo/debug view) back to a clean Untitled default scene without closing the window, keeping session pins saved (and collapsing the Pins strip). Asks to save unsaved changes first; Undo still steps back if pressed by mistake. |
-| Open… | ⌘O | Open a `.foldscape` scene (or an older `.json` one), or a PNG or HEIC final render made by Foldscape (its scene is inside). Asks to save unsaved changes first. A render's scene loads like a preset: it replaces A (or, with a timeline, goes where an edit at the cursor goes), keeps B and the timeline, and Save then asks where to save. |
+| New Scene | ⌘N | Reset the workspace (scene, camera, mixer, timeline, camera slots, and transient modes like Move/Solo/debug view) back to a clean Untitled default scene without closing the window, keeping session pins saved (and collapsing the Pins strip). Asks to save unsaved changes first; Undo still steps back if pressed by mistake. |
+| Open… | ⌘O | Open a `.foldscape` scene (or an older `.json` one), or a PNG or HEIC final render made by Foldscape (its scene is inside). Asks to save unsaved changes first. A render's scene loads like a preset: it replaces A (or, with a timeline, goes where an edit at the cursor goes), keeps B, the timeline and camera slots, and Save then asks where to save. |
 | Open Recent | | Recent scenes; Clear Menu empties the list. |
 | (in Finder or the Dock) | | Double-clicking a `.foldscape` file, dropping one on the Dock icon or picking one from the Dock's recent list opens it in the window, after "Save changes?". |
-| Save | ⌘S | Save the scene, mixer and timeline to its file (asks for a name the first time). |
+| Save | ⌘S | Save the scene, mixer, timeline and camera slots to its file (asks for a name the first time). |
 | Save As… | ⇧⌘S | Save under a new name. |
 | Render Final Image… | ⌘R | The final render dialog ([below](#render-final-image)). Off while a render runs. |
 | Render Video… | ⇧⌘R | The video dialog ([below](#render-video)). Off while a render runs or with no key on the timeline. |
@@ -156,8 +156,8 @@ While a number box is being typed in, Undo steps back through the typing instead
 | Reset Camera | ⌘0 | Put the camera back where it starts. |
 | Frame Shape | ⌘9 | Keep the viewing direction, orbit the shape's middle and fit the whole shape in the picture. |
 | Get Out | ⇧⌘0 | Keep the direction, make the shape's middle the orbit target, and back out until no orbit can pass through the shape. |
-| Camera Slots | ⌃⌘1–⌃⌘4 (Save) / 1–4 (Recall) | Save, recall, or clear up to four viewpoints saved with `.foldscape` files without touching the fractal. |
-| Navigation → Trackpad Scroll Zooms | | Off (default): trackpad two-finger drag orbits (Shift pans) and Pinch zooms without coasting. On: trackpad scroll zooms toward the pointer. |
+| Camera Slots | ⌃⌘1–⌃⌘4 (Save) | Recall Slot 1–4 (also bare `1–4` in the window), Save Slot 1–4, or Clear All Slots (right-click a slot in the top HUD pill to clear one slot). Saved with `.foldscape` files without touching the fractal. |
+| Navigation → Trackpad Scroll Zooms | | Off (default): trackpad two-finger drag orbits (Shift pans) and Pinch zooms without coasting. On: trackpad scroll zooms toward the pointer (remembered across launches). |
 | Navigation → Invert Mouse Scroll Zoom | | Flip mouse scroll-wheel zoom direction (remembered across launches). |
 | Shaded, Normals, Steps, Depth, Distance Estimate, Albedo, Motion | ⌘1–⌘7 | What the picture shows ([debug views](how-it-works.md#debug-views)). |
 | Denoise | ⌘D | As in the Viewport Quality popover. |

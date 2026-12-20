@@ -564,12 +564,8 @@ final class AppState {
     }
 
     func resetCamera() {
-        let previousTarget = scene.camera.target
-        let reset = OrbitCamera()
-        scene.camera = reset
-        if simd_distance(previousTarget, reset.target) > 1e-9 {
-            onPivotMoved?()
-        }
+        moveCamera { $0 = OrbitCamera() }
+        commitMovingCamera()
     }
 
     // MARK: Whole scenes (files and presets)

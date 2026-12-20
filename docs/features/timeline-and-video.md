@@ -211,8 +211,8 @@ an animated one holds; `InspectorRow` hides every other labelled row while it is
 `InspectorSection` hides or opens whole sections. Bare views that aren't rows, like the light
 picker, stay.
 
-**Where an edit goes.** `SceneDocument` (in the model) holds the live scene, the mixer and the
-timeline, and decides what an edit at the cursor does. It compares the edited scene with the scene
+**Where an edit goes.** `SceneDocument` (in the model) holds the live scene, the mixer, the
+timeline and saved camera slots, and decides what an edit at the cursor does. It compares the edited scene with the scene
 there, setting by setting (`TrackSetting.all`), and only the tracks that differ take the edit: a
 track with a key at the cursor changes it, a track with keys elsewhere gets a new key there, a
 track with no keys changes the live scene. A cursor within half a gap (0.01 s) of a mark is on
@@ -405,9 +405,9 @@ Not verified:
   manager.** Lanes (Batch 4) rewrite where an edit at a time goes and how keys are kept; with the
   rules in the model, that work changes tested code, not the window's. Cursor, playback and undo
   grouping stay in `AppState`: they are the window's, and so is pausing instead of writing a camera
-  set while playing. The live scene, mixer and timeline stay three
+  set while playing. The live scene, mixer, timeline and camera slots stay four
   observed properties there, each written only when it changes, so a view that reads only the
-  timeline doesn't redraw at every slider step (step 35).
+  timeline doesn't redraw at every slider step (steps 35, 56).
 
 - **In the file: `timeline` beside `scene` and `mixer`, not written when empty.** The timeline
   holds `length`, `cameraPath` and `tracks`, each track's keys under its name with `id`, `time`,

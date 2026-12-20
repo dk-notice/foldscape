@@ -253,7 +253,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard !event.isARepeat,
-                  event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
+                  event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
                   let state = self?.state,
                   let window = NSApp.keyWindow, window.attachedSheet == nil, window.isMainWindow,
                   !(window.firstResponder is NSText) else { return event }

@@ -7,12 +7,13 @@ import simd
 ///
 /// Controls (drag directions follow "grab the scene and move it"):
 /// - drag: orbit, or with the toolbar's Move picker on Light, swing the light the Light tab shows
-///   (steps 21a, 23b; a headlight travels with the camera, so then the camera orbits), or on Fractal,
-///   turn the fractal about its middle (step 23c)
-/// - Option-drag: swing that light, whatever the picker says
+///   in camera view space (steps 21a, 23b, 56; with a headlight shown, dragging leaves the camera
+///   still and displays a HUD notice), or on Fractal, turn the fractal about its middle (step 23c)
+/// - Option-drag: swing that light in camera view space, whatever the picker says
 /// - right-drag or Shift-drag: pan; on Fractal, Shift-drag slides the fractal instead
-/// - scroll, or pinch on a trackpad: move closer / further, towards the surface under the pointer
-///   (step 22a; over the sky, towards the orbit target)
+/// - on a trackpad: two-finger drag orbits (Shift pans) and pinch zooms without momentum coasting
+///   (unless View → Navigation → Trackpad Scroll Zooms is enabled); on a mouse: scroll wheel zooms
+///   towards the surface under the pointer with surface-aware front-edge slowing (steps 22a, 56)
 /// - Option-scroll: change the field of view
 /// - double-click: focus the lens on the surface under the cursor (one undo step)
 /// - ⌘-double-click: turn to look at the surface under the cursor and orbit around it (step 22a)
@@ -44,7 +45,9 @@ final class ViewportView: MTKView {
     }
 
     /// Maps a scroll event onto trackpad (two-finger Orbit / Shift-Pan, or optional scroll-zoom,
-    /// with no momentum coasting) vs. mouse wheel (Zoom with optional inversion).
+    /// with no momentum coasting) vs. mouse wheel (Zoom with optional inversion). Zero-delta
+    /// events (e.g. trackpad `.mayBegin` / `.ended` or horizontal wheel tilts) return `.ignore` so
+    /// they never pause playback, wake a resting viewport, or drop an active zoom anchor.
     static func scrollAction(deltaX: Double, deltaY: Double, hasPreciseDeltas: Bool,
                              modifiers: NSEvent.ModifierFlags, momentumPhase: NSEvent.Phase,
                              trackpadScrollZooms: Bool, invertMouseScrollZoom: Bool) -> ScrollAction {
@@ -52,11 +55,14 @@ final class ViewportView: MTKView {
             // Drop trackpad momentum coasting so framing stops cleanly when fingers lift.
             guard momentumPhase.isEmpty else { return .ignore }
             if modifiers.contains(.option) {
+                guard deltaY != 0 else { return .ignore }
                 return .zoomFieldOfView(factor: exp(-deltaY * preciseScrollSpeed))
             }
             if trackpadScrollZooms {
+                guard deltaY != 0 else { return .ignore }
                 return .zoom(factor: exp(-deltaY * preciseScrollSpeed))
             }
+            guard deltaX != 0 || deltaY != 0 else { return .ignore }
             // Match `mouseDragged`'s "grab the scene and move it": +deltaX is fingers moving right,
             // −deltaY is fingers moving up (AppKit's +scrollingDeltaY is downward in natural scroll).
             let dx = deltaX
@@ -66,6 +72,7 @@ final class ViewportView: MTKView {
             }
             return .orbit(yawDegrees: -dx * orbitSpeed, pitchDegrees: -dy * orbitSpeed)
         }
+        guard deltaY != 0 else { return .ignore }
         let signedY = invertMouseScrollZoom ? -deltaY : deltaY
         let factor = exp(-signedY * lineScrollSpeed)
         return modifiers.contains(.option) ? .zoomFieldOfView(factor: factor) : .zoom(factor: factor)
@@ -225,8 +232,10 @@ final class ViewportView: MTKView {
     /// scene then, kept for the whole drag (`Light.swing`). Nil when the drag moves the camera.
     private var lightDrag: (light: LightChoice, fromBehind: Bool)?
     /// True when the user started a Light drag while a Headlight is picked: suppresses silently
-    /// orbiting the camera and displays a clear HUD notice instead.
+    /// orbiting the camera and displays a clear HUD notice on drag instead.
     private var blockedLightDrag = false
+    /// Avoids re-posting the blocked-Headlight notice on every mouse-drag tick.
+    private var warnedBlockedLightDrag = false
     /// Set at the press when the drag moves the fractal (Move: Fractal, no Option): a drag turns
     /// it, Shift-drag slides it.
     private var movesFractal = false
@@ -242,6 +251,7 @@ final class ViewportView: MTKView {
         } else {
             isFocusClick = false  // in case the last focus click's mouseUp never arrived
             blockedLightDrag = false
+            warnedBlockedLightDrag = false
             lastDragPoint = point(of: event)
             let flags = event.modifierFlags
             let swingsLight = flags.contains(.option) || (state.moveTarget == .light && !flags.contains(.shift))
@@ -251,7 +261,6 @@ final class ViewportView: MTKView {
                 } else {
                     lightDrag = nil
                     blockedLightDrag = true
-                    state.showViewportNotice("Headlight moves with the camera — switch to Camera or pick another light")
                 }
             } else {
                 lightDrag = nil
@@ -265,6 +274,7 @@ final class ViewportView: MTKView {
         isFocusClick = false
         lightDrag = nil
         blockedLightDrag = false
+        warnedBlockedLightDrag = false
         movesFractal = false
         state.commitMovingCamera()
         state.commitMovingLight()
@@ -276,7 +286,14 @@ final class ViewportView: MTKView {
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard !isFocusClick, !blockedLightDrag else { return }
+        guard !isFocusClick else { return }
+        if blockedLightDrag {
+            if !warnedBlockedLightDrag {
+                warnedBlockedLightDrag = true
+                state.showViewportNotice("Headlight moves with the camera — switch to Camera or pick another light")
+            }
+            return
+        }
         let (dx, dy) = dragDelta(of: event)
         if let lightDrag {
             state.moveLight(lightDrag.light, right: dx * Self.orbitSpeed, up: dy * Self.orbitSpeed,
@@ -441,17 +458,22 @@ final class ViewportView: MTKView {
             pendingZoom = nil
             let beforePos = state.scene.camera.position
             let after = dolly(by: factor, towards: result.surface, nearestAhead: result.nearestAhead)
-            let remaining = result.nearestAhead.map { max(0, $0 - simd_distance(beforePos, after.position)) }
-            let keepAnchor: Bool
-            if let measured = result.nearestAhead, let remaining, remaining < 0.5 * measured {
-                keepAnchor = false
+            if factor >= 1 {
+                // Zoom reversed outward while the probe was in flight: drop the stale surface anchor.
+                zoomAnchor = nil
             } else {
-                keepAnchor = true
+                let remaining = result.nearestAhead.map { max(0, $0 - simd_distance(beforePos, after.position)) }
+                let keepAnchor: Bool
+                if let measured = result.nearestAhead, let remaining, remaining < 0.5 * measured {
+                    keepAnchor = false
+                } else {
+                    keepAnchor = true
+                }
+                zoomAnchor = keepAnchor
+                    ? ZoomAnchor(cursor: cursor, point: result.surface,
+                                 measuredAhead: result.nearestAhead, remainingAhead: remaining, camera: after)
+                    : nil
             }
-            zoomAnchor = keepAnchor
-                ? ZoomAnchor(cursor: cursor, point: result.surface,
-                             measuredAhead: result.nearestAhead, remainingAhead: remaining, camera: after)
-                : nil
             let commit = pendingCommit
             pendingCommit = .none
             finishZoom(commit)
@@ -515,7 +537,7 @@ final class ViewportView: MTKView {
             state.moveCamera { $0.zoomFieldOfView(by: factor) }
         }
         if event.phase.isEmpty && event.momentumPhase.isEmpty {
-            finishZoom(.afterStill)  // a mouse wheel
+            if action != .ignore { finishZoom(.afterStill) }  // a mouse wheel
         } else if Self.endsGesture(phase: event.phase, momentumPhase: event.momentumPhase) {
             finishZoom(.now)
         }

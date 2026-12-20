@@ -151,6 +151,17 @@ struct CameraMoveTests {
             trackpadScrollZooms: false, invertMouseScrollZoom: false)
         #expect(trackpadFov == .zoomFieldOfView(factor: exp(-10 * ViewportView.preciseScrollSpeed)))
 
+        // Zero-delta events (e.g. trackpad `.mayBegin`/`.ended`, horizontal wheel tilts) are ignored.
+        #expect(ViewportView.scrollAction(
+            deltaX: 0, deltaY: 0, hasPreciseDeltas: true, modifiers: [], momentumPhase: [],
+            trackpadScrollZooms: false, invertMouseScrollZoom: false) == .ignore)
+        #expect(ViewportView.scrollAction(
+            deltaX: 5, deltaY: 0, hasPreciseDeltas: true, modifiers: [], momentumPhase: [],
+            trackpadScrollZooms: true, invertMouseScrollZoom: false) == .ignore)
+        #expect(ViewportView.scrollAction(
+            deltaX: 2, deltaY: 0, hasPreciseDeltas: false, modifiers: [], momentumPhase: [],
+            trackpadScrollZooms: false, invertMouseScrollZoom: false) == .ignore)
+
         // Mouse wheel zooms, and `invertMouseScrollZoom` flips the direction.
         let mouseZoom = ViewportView.scrollAction(
             deltaX: 0, deltaY: 2, hasPreciseDeltas: false, modifiers: [], momentumPhase: [],
@@ -237,5 +248,14 @@ struct CameraMoveTests {
         #expect(state.cameraSlots[0] == nil)
         undoManager.undo()
         #expect(state.cameraSlots[0] == angleA)
+
+        // Deep close-up slot matching scales tolerance with distance so zooming closer clears active state.
+        let macro = OrbitCamera(target: [0.1, 0.2, 0.3], distance: 1e-5, yaw: 10, pitch: 5)
+        var macroZoomed = macro
+        macroZoomed.distance = 2e-6
+        var macroSlots = CameraSlots()
+        macroSlots[0] = macro
+        #expect(macroSlots.matches(macro, at: 0))
+        #expect(macroSlots.matches(macroZoomed, at: 0) == false)
     }
 }

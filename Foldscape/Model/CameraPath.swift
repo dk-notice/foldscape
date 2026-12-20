@@ -48,7 +48,7 @@ nonisolated extension Timeline {
         let dA = cameras[j].distance, dB = cameras[j + 1].distance
         let logSpan = abs(log(dB / dA))
         let target: SIMD3<Double>
-        if logSpan <= 1e-6 {
+        if logSpan <= 0.01 {
             target = cubicTarget
         } else {
             let s = ((distance - dA) / (dB - dA)).clamped(to: 0...1)

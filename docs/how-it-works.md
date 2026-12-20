@@ -45,9 +45,9 @@ happens each time the picture is drawn. The maths of the fractals and the render
 - **Scene:** everything that makes a picture: camera, fractal, placement, lights, ground, material,
   lens, post. It is what a `.foldscape` file holds and what undo works on.
 - **Viewing choice:** a setting about how you look at the scene (debug view, sample target, Denoise,
-  which inspector tab). Not part of the scene: not saved in scene files, not undone. Remembered between launches: the inspector tab, which
-  sections are open, and the strip's layout: whether it shows, its Tracks line, whether the lanes
-  are folded away and which lanes are open.
+  which inspector tab). Not part of the scene: not saved in scene files, not undone. Remembered between launches: the sample target, window appearance, inspector tab, panel visibility/widths, which
+  sections are open, the strip's layout (its Tracks line, whether the lanes
+  are folded away and which lanes are open), and trackpad/mouse navigation preferences (`trackpadScrollZooms`, `invertMouseScrollZoom`).
 - **A and B, mix:** the mixer blends the scene being edited (A) towards another (B).
 - **Track** and **key:** the timeline has eight tracks (Camera, Placement, Shape, Surface, Lights,
   Sky, Lens, Post); a key holds one track's settings at a time. Between two keys of a track, its
@@ -101,8 +101,9 @@ timeline all work on plain data and can be tested without a GPU.
 | `Material` | Plane colors, banding, the gradient (`GradientSet`, `GradientRamp`, blended in `Oklab`), top color; Roughness, Metal, Glitter smoothing, Coat and Coat roughness. |
 | `Lens`, `Post` | Aperture and focus; exposure, tone map, `Grade`, vignette, grain, chromatic aberration, `Glow`. |
 
-Around the scene: `SceneDocument` (the scene, mixer and timeline as one, with where an edit goes and
-what undo puts back), `Mixer` (B, the amount and a weight per track; A is the scene being edited), `Timeline` (tracks of keys with easing; `Track` and
+Around the scene: `SceneDocument` (the scene, mixer, timeline and `CameraSlots` as one, with where
+an edit goes and what undo puts back), `CameraSlots` (four saved camera viewpoints `[1–4]` carried
+in `.foldscape` files), `Mixer` (B, the amount and a weight per track; A is the scene being edited), `Timeline` (tracks of keys with easing; `Track` and
 `TrackSetting` say which settings each track holds, `Lane` which tracks each lane shows, `KeyRow` the strip's rows (All keys, a lane, or one track of an opened lane); `CameraPath` is the Camera track's smooth
 curve), `Playback` (the playing clock), `Blend` (how every setting blends between two scenes), `SceneFile` (the
 `.foldscape` JSON and the scene inside PNG and HEIC renders), `PresetLibrary`, `FinalRenderSettings`,
@@ -125,7 +126,7 @@ post as the look older files had, `forOlderFiles`), so any file opens.
 | `Denoiser`, `GuideImages` | MetalFX and the guide images it needs. |
 | `FinalRender`, `FinalImage` | Final renders, tile by tile, and their file formats. |
 | `ThumbnailRenderer` | Background 224 × 168 (progressive 4 → 16-sample, Retina `detailHeight`, draft-first) thumbnails for the Studio Drawer (Presets, Forms, 3×3 Vary grid) and bottom Pins strip; yields while the viewport orbits or plays. |
-| `Renderer+SurfaceProbe` | The surface point under the pointer (focus, ⌘-double-click, scrolling towards it). |
+| `Renderer+SurfaceProbe` | The 5 × 5 cursor ray-grid surface probe (exact center first, lacy-gap neighborhood fallback for focus, ⌘-double-click, and zoom) plus the 7 × 7 forward-clearance zoom probe (`probeZoom`). |
 | `Renderer+CameraProbes` | Small pictures of the shape alone: how big it looks from a direction and how far it reaches (Frame Shape, Get Out), its lowest point (the ground), and whether the camera starts inside the fractal (camera-safe shape mutations and variations). |
 | `XUniforms+X` | Turn model parts into the structs the GPU reads. |
 | `MTLDevice+Texture2D`, `RenderProgress`, `OrbitBenchmark` | Textures; the progress it reports; a frame-rate benchmark ([howto.md](howto.md)). |
@@ -134,8 +135,8 @@ post as the look older files had, `forOlderFiles`), so any file opens.
 
 | Files | Job |
 |---|---|
-| `AppState` and `AppState+*` | The app's state: the scene document (live scene, mixer and timeline; its edit rules are `Model/SceneDocument.swift`) and the timeline's cursor, the scene the inspector edits (`scene`) and the one the picture shows (`shownScene`), viewing choices, the current file, undo, renders under way. Each `+` file is one job: files, autosave, timeline, lights, ground, fog, framing, final render, video, and the camera, light or fractal while a drag moves it. |
-| `ContentView`, `ViewportView`, `MetalViewport` | The window: picture, strip, inspector, toolbar; the mouse in the picture; the bridge to the renderer. |
+| `AppState` and `AppState+*` | The app's state: the scene document (live scene, mixer, timeline and camera slots; its edit rules are `Model/SceneDocument.swift`) and the timeline's cursor, the scene the inspector edits (`scene`) and the one the picture shows (`shownScene`), viewing choices, the current file, undo, renders under way. Each `+` file is one job: files, autosave, timeline, lights, ground, fog, framing, final render, video, and the camera, light or fractal while a drag moves it. |
+| `ContentView`, `ViewportView`, `ViewportHUD`, `MetalViewport` | The window: picture, strip, inspector, toolbar; floating canvas HUD (`MoveTargetPill`, `CameraSlotsPill`, `ViewportModeBorder`, `ViewportNoticeBanner`, `PinSnapshotPill`); mouse/trackpad gestures and `CALayer` pivot reticle; the bridge to the renderer. |
 | `Inspector`, `Inspector+*`, `InspectorSection`, `InspectorTab`, `SliderRow`, `SliderBar`, `SliderTravel`, `InspectorBars`, `NumberField`, `ColourSwatch`, `LightBall`, `SoloButton` | The inspector, one file per section, and its controls. |
 | `MixerStrip`, `TimelineRow`, `TimelineRuler`, `KeyMark`, `ClockLayerView`, `MixLabel` | The strip under the picture, and the note over the picture while it shows a mix. |
 | `StudioBrowser`, `StudioVaryView`, `PinsStrip`, `SceneThumbnail`, `ShortcutsPopover` | The resizable 3-tab Studio Drawer (Presets, Forms, docked 3×3 Vary grid), collapsible bottom Pins filmstrip, and `?` shortcuts popover. |
@@ -282,18 +283,18 @@ reads back whole, moves it into place and only then removes the frames (unless K
 ## Files, presets, undo
 
 - **Scene files** (`.foldscape`): JSON with a format name, a version (2 with timeline keys, else 1),
-  the scene, and the mixer and timeline when they're in use. Everything read is clamped; missing fields take their defaults (or, for material, lighting and post, the look older files had), so a
-  new setting needs no new version and old files always open. A damaged timeline key, or a mixer or
-  timeline that won't decode, is left out rather than refusing the file; the window says so and
+  the scene, and the mixer, timeline and camera slots when they're in use. Everything read is clamped; missing fields take their defaults (or, for material, lighting and post, the look older files had), so a
+  new setting needs no new version and old files always open. A damaged timeline key, or a mixer,
+  timeline or `cameraSlots` block that won't decode, is left out rather than refusing the file; the window says so and
   opens as Untitled (`SceneFile.LeftOut`). Older `.json` scenes open too.
 - **Presets** are single scenes: built-in ones in `Foldscape/Presets/`, saved ones in
   `~/Library/Application Support/Foldscape/Presets/`. A saved preset stores its whole look, so changing a
   default never changes it. The built-in files store every setting too
   (`BuiltInPresetTests`), so a later change of default doesn't change them.
-- **Undo** (the window's `UndoManager`) covers everything but the camera (except a camera change that adds a Camera key): scene, mixer and timeline.
+- **Undo** (the window's `UndoManager`) covers everything but the live camera (except a camera change that adds a Camera key): scene, mixer, timeline and saved camera slots.
   Every edit goes through `AppState.set`, which writes into the live scene, the key at the cursor, or a
   new key there. One drag, typed value, click, Reset, preset or Open is one step.
-- **Unsaved changes** (scene, camera included, mixer or timeline differ from the file; the cursor never
+- **Unsaved changes** (scene, camera included, mixer, timeline or camera slots differ from the file; the cursor never
   counts) drive the window's dot, the "Save changes?" question, and the **crash backup**: while there
   are any, they are written to `~/Library/Application Support/Foldscape/Autosave/` every 15 seconds.
   Saving or a clean quit deletes the backup, so one found at launch is offered back.

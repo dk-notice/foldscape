@@ -19,16 +19,16 @@ Four of the built-in presets, each as it opens (its own camera). All 14 are in t
 Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#edit) and
 [Presets](../controls.md#presets).
 
-- **File → New Scene (⌘N)** resets the workspace (scene, camera, mixer, timeline, and transient
-  modes such as Move, Solo, and debug view) back to a clean default `Untitled` scene without
-  closing the window, asking "Save changes?" first if needed. Pinned snapshots stay saved for the
-  session (as with Open); the Pins strip collapses out of the way until you reopen it.
-- **File → Save (⌘S) / Save As… (⇧⌘S)** writes the scene, camera included, with the mixer and the
-  timeline. **Open… (⌘O)** opens a `.foldscape` file, an older `.json` scene, or a PNG or HEIC
-  [final render](final-render.md) made by Foldscape: a picture's scene replaces A as a preset does,
-  keeping the mixer's B and the timeline, and Save then asks where to save. **Open Recent** lists
-  recent scenes, also in the Dock icon's menu. Double-clicking a `.foldscape` file in Finder opens it
-  in Foldscape's one window.
+- **File → New Scene (⌘N)** resets the workspace (scene, camera, mixer, timeline, camera slots, and
+  transient modes such as Move, Solo, and debug view) back to a clean default `Untitled` scene
+  without closing the window, asking "Save changes?" first if needed. Pinned snapshots stay saved
+  for the session (as with Open); the Pins strip collapses out of the way until you reopen it.
+- **File → Save (⌘S) / Save As… (⇧⌘S)** writes the scene, camera included, with the mixer, timeline
+  and camera slots. **Open… (⌘O)** opens a `.foldscape` file, an older `.json` scene, or a PNG or
+  HEIC [final render](final-render.md) made by Foldscape: a picture's scene replaces A as a preset
+  does, keeping the mixer's B, the timeline and camera slots, and Save then asks where to save.
+  **Open Recent** lists recent scenes, also in the Dock icon's menu. Double-clicking a `.foldscape`
+  file in Finder opens it in Foldscape's one window.
 - **Unsaved changes** put a dot in the window's close button. New Scene, Open, Open Recent, a Finder open,
   closing the window and Quit then ask `Do you want to save the changes to “Name”?` with **Save**,
   Cancel and Don't Save. (While a final render or video runs, the window can't be closed; Quit asks
@@ -37,7 +37,7 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   camera, below), so after orbiting the dot stays until you save.
 - **Presets → a preset** loads its whole scene: shape, placement, colors, light, ground, camera, lens
   and post. It replaces A (with a timeline, it keys the tracks it changes at the cursor, as any edit
-  does), and keeps the mixer's B. One undo step.
+  does), and keeps the mixer's B and camera slots. One undo step.
 - **Presets → Save as Preset…** saves the picture as it is on screen (a mix included) under a name you
   type (slashes and colons in it become dashes); if a saved preset of the same name already exists
   (case-insensitively), it asks before replacing it with **Cancel** as the default. Saved presets are listed below the built-in ones in the Presets menu and under
@@ -77,7 +77,8 @@ sections are open.
   "scene": { "camera": { … }, "fractal": { … }, … },
   "mixer": { "amount": 0.4, "b": { … } },
   "timeline": { "length": 10, "tracks": { "camera": [ { "time": 0, "easing": "ease",
-                                                        "settings": { "camera": { … } } }, … ] } } }
+                                                        "settings": { "camera": { … } } }, … ] } },
+  "cameraSlots": { "1": { "target": [0, 0, 0], "distance": 5.6, … } } }
 ```
 
 The mixer, timeline and camera slots are written only when in use, so a preset or a final render's
@@ -111,8 +112,8 @@ The six centered museum-specimen presets (*Fractal Dodecahedron*, *Sierpinski Oc
 centered framing, scale and dark studio backdrop so Mixer and Shuffle B crossfades stay smooth
 (step 51b).
 
-**Undo** keeps the scene's parts (shape, placement, light, ground, material, lens, post), the mixer
-and the timeline in one value, and each step stores a copy of it. The camera sits outside that value:
+**Undo** keeps the scene's parts (shape, placement, light, ground, material, lens, post), the mixer,
+the timeline and saved camera slots in one value, and each step stores a copy of it. The live camera sits outside that value:
 orbiting would bury a shape change under dozens of steps, and undoing one camera field after moving
 on lands on a view you never had. With a timeline, keys that stay keep the camera they have now
 ([Timeline and video](timeline-and-video.md)). A number box sends its value only on Return or when
@@ -125,8 +126,8 @@ to, since they leave the cursor where it is; nor do the View menu's camera comma
 sends the number as the drag starts: it lands where it was typed (the cursor moves only with the
 key it is on), but Undo takes it back together with the move.
 
-**Unsaved = compared, not counted.** The dot shows when the scene (camera included), the mixer or the
-timeline differs from what was last opened or saved, so undoing back clears it. A preset counts as
+**Unsaved = compared, not counted.** The dot shows when the scene (camera included), the mixer, the
+timeline or saved camera slots differ from what was last opened or saved, so undoing back clears it. A preset counts as
 saved only over a scene that was already saved, so earlier edits still make Quit ask.
 
 **The crash backup.** Every 15 seconds, while there are unsaved changes that differ from the last
@@ -201,9 +202,9 @@ Not verified:
   screen text changed: labels say "color", the keys stay `planeColours`, `sunColour`. A new setting
   is a new optional key whose absence means its default (or "off"), not a version bump. That is how
   the mixer, the timeline, the kept morph and every later scene part were added (steps 12a to 12d).
-- **`mixer` and `timeline` sit beside `scene`, not inside it, and an empty one isn't written.**
-  `SceneModel` stays one picture, so presets and the scene inside a rendered image are plain scenes,
-  and files and presets from before the mixer read as before (steps 12a, 12d).
+- **`mixer`, `timeline` and `cameraSlots` sit beside `scene`, not inside it, and an empty one isn't
+  written.** `SceneModel` stays one picture, so presets and the scene inside a rendered image are
+  plain scenes, and files and presets from before those features read as before (steps 12a, 12d, 56).
 - **Missing material, lighting or post take `forOlderFiles`, not today's defaults (material and
   lighting also in a mixer's B, which holds no post).** Without it a file from before post existed would open at today's AgX exposure with the newer,
   paler colours and blow out. Files saved since step 13a hold every field, so they aren't affected.
@@ -259,10 +260,10 @@ Not verified:
   once, so a second crash still finds it. If the scene's file was deleted meanwhile, the restored
   scene is Untitled, so Save asks where instead of recreating the file unseen. A backup that can't
   be read (damaged, or from a newer version) is deleted without asking (step 27b).
-- **A damaged timeline or mixer opens with a warning, and the window forgets the file.** Before,
-  one bad value dropped every key without a word, and Save wrote the file without them (found by
-  step 40d's review). A damaged key is skipped on its own (`Timeline.Reading`); a damaged mixer
-  goes whole, since end B is one picture. Refusing the file was rejected: the scene still opens.
-  Keeping the file's name with a warning was rejected: one ⌘S would still lose the damaged part,
-  which a hand edit of the original can often repair. Restoring a crash backup follows the same
-  rule (bug fix, 2026-12-05).
+- **A damaged timeline, mixer or camera slots block opens with a warning, and the window forgets
+  the file.** Before, one bad value dropped every key without a word, and Save wrote the file
+  without them (found by step 40d's review). A damaged key is skipped on its own (`Timeline.Reading`);
+  a damaged mixer or `cameraSlots` block goes whole. Refusing the file was rejected: the scene still
+  opens. Keeping the file's name with a warning was rejected: one ⌘S would still lose the damaged
+  part, which a hand edit of the original can often repair. Restoring a crash backup follows the
+  same rule (bug fix, 2026-12-05; camera slots added in step 56).

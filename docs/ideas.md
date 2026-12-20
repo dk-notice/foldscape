@@ -258,6 +258,7 @@ a new `SceneDocument` part, is built: `EveryDocumentPartTests`):
 - **`SettingReachesGPUTests` copies the renderer's uniform building by hand** (`sent`), held only
   by a rule in `state.md`: one function both `Renderer.encodeSample` and the test call would end
   the copy.
+- **`MetalViewport.updateNSView` keeps a hand-maintained tuple of observed render inputs** (Batch A fresh-eyes review, 2026-12-20): adding a new observed viewing property to `AppState` without adding it to `MetalViewport.updateNSView` would fail to wake a converged, paused `MTKView`. A grouped viewing-options snapshot (keeping `OrbitBenchmark` flat) would eliminate the manual list.
 
 **From an outside code review** (a fresh Claude session reading the GitHub repository, 2026-12-02;
 checked against the code the same day). Claude's view on each is in brackets.

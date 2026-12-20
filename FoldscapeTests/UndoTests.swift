@@ -356,13 +356,17 @@ struct UndoTests {
         #expect(state.fileURL == url)
         #expect(undoManager.canRedo)
 
-        // Jumping while a slider drag is active still preserves redo cleanly.
+        // Jumping while a slider drag is active discards the uncommitted drag before stepping so
+        // Redo brings back the real committed state (scale 2.4), never the dirty drag value (2.9).
         state.beginEditDrag()
         state.set(\.fractal, to: withScale(2.9), actionName: "Change Scale")
         state.jumpToUndoHistory(index: 2)
         #expect(!state.isEditingDrag)
         #expect(state.undoHistory.currentIndex == 2)
         #expect(undoManager.canRedo)
+        state.jumpToUndoHistory(index: 3)
+        #expect(state.scene.fractal.scale == 2.4)
+        #expect(state.scene.post.vignette == 0.8)
     }
 
     @Test func undoHistoryRecordsOneRowPerUndoGroupWhenTwoEditsShareAnEvent() {

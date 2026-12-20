@@ -869,13 +869,8 @@ final class AppState {
         fileURL = url
         // `load` (or undo itself) always has a group open here.
         guard before != url, let undoManager, undoManager.groupingLevel > 0 else { return }
-        let isNewForwardEdit = !undoManager.isUndoing && !undoManager.isRedoing
-        undoManager.registerUndo(withTarget: self) { $0.setFileURL(before, actionName: actionName) }
-        if !recordedUndoInCurrentGroup {
-            undoManager.setActionName(actionName)
-        }
-        if isNewForwardEdit {
-            recordForwardUndoHistory(actionName: actionName, manager: undoManager)
+        registerUndoStep(actionName: actionName, setActionNameIfUnrecorded: true) {
+            $0.setFileURL(before, actionName: actionName)
         }
     }
 
@@ -1157,13 +1152,8 @@ final class AppState {
             liveScene.camera = camera
         }
         guard let undoManager, undoManager.groupingLevel > 0 else { return }
-        let isNewForwardEdit = !undoManager.isUndoing && !undoManager.isRedoing
-        undoManager.registerUndo(withTarget: self) { state in
+        registerUndoStep(actionName: actionName) { state in
             state.setMutatedCamera(previous, cameraKeyID: cameraKeyID, actionName: actionName)
-        }
-        undoManager.setActionName(actionName)
-        if isNewForwardEdit {
-            recordForwardUndoHistory(actionName: actionName, manager: undoManager)
         }
     }
 
@@ -1221,32 +1211,51 @@ final class AppState {
         registerUndo(back: before, actionName: actionName)
     }
 
+    /// Discards an in-progress slider/key drag by restoring its pre-drag document so an undo or
+    /// history jump mid-drag never snapshots uncommitted drag state onto the Redo stack.
+    private func discardActiveEditDrag() {
+        guard let before = beforeDrag else { return }
+        beforeDrag = nil
+        dragStartScene = nil
+        isEditingDrag = false
+        document = before.keepingCameras(of: document)
+    }
+
+    /// Single funnel for every `undoManager.registerUndo` call in `AppState`, guaranteeing
+    /// `undoHistory` always stays synchronized with `undoManager` across document, file URL, and
+    /// camera-fallback undo steps.
+    private func registerUndoStep(actionName: String,
+                                  setActionNameIfUnrecorded: Bool = false,
+                                  undoAction: @escaping (AppState) -> Void) {
+        guard let undoManager else { return }
+        let isNewForwardEdit = !undoManager.isUndoing && !undoManager.isRedoing
+        inUndoGroup {
+            undoManager.registerUndo(withTarget: self, handler: undoAction)
+            if !setActionNameIfUnrecorded || !recordedUndoInCurrentGroup {
+                undoManager.setActionName(actionName)
+            }
+            if isNewForwardEdit {
+                undoHistory.record(actionName: actionName, replacingCurrentGroup: recordedUndoInCurrentGroup,
+                                   maxLevels: undoManager.levelsOfUndo)
+                recordedUndoInCurrentGroup = true
+            }
+        }
+    }
+
     /// Records how to return to `before`. Undoing goes back through `set`, which records
     /// the way forward again, and UndoManager files that as the redo.
     private func registerUndo(back before: SceneDocument, actionName: String) {
         // Check against `keepingCameras(of: document)` so camera-only changes on existing Camera
         // keys (which undo intentionally preserves) never push a phantom no-op undo step.
         guard before.keepingCameras(of: document).withoutLiveCamera != document.withoutLiveCamera,
-              let undoManager else { return }
-        let isNewForwardEdit = !undoManager.isUndoing && !undoManager.isRedoing
-        inUndoGroup {
-            undoManager.registerUndo(withTarget: self) { state in
-                state.cancelGroundProbe()
-                state.cancelShapeMutation()
-                state.clearUnkeyedPreview()
-                state.set(before, actionName: actionName)
-            }
-            undoManager.setActionName(actionName)
-            if isNewForwardEdit {
-                recordForwardUndoHistory(actionName: actionName, manager: undoManager)
-            }
+              undoManager != nil else { return }
+        registerUndoStep(actionName: actionName) { state in
+            state.cancelGroundProbe()
+            state.cancelShapeMutation()
+            state.clearUnkeyedPreview()
+            state.discardActiveEditDrag()
+            state.set(before, actionName: actionName)
         }
-    }
-
-    private func recordForwardUndoHistory(actionName: String, manager: UndoManager) {
-        undoHistory.record(actionName: actionName, replacingCurrentGroup: recordedUndoInCurrentGroup,
-                           maxLevels: manager.levelsOfUndo)
-        recordedUndoInCurrentGroup = true
     }
 
     /// Jumps directly to `target` in `undoHistory` by stepping `undoManager` backward or forward
@@ -1260,11 +1269,7 @@ final class AppState {
         cancelGroundProbe()
         cancelShapeMutation()
         clearUnkeyedPreview()
-        if beforeDrag != nil {
-            beforeDrag = nil
-            dragStartScene = nil
-            isEditingDrag = false
-        }
+        discardActiveEditDrag()
         var safety = undoHistory.entries.count
         while undoHistory.currentIndex > target, undoManager.canUndo, safety > 0 {
             safety -= 1
@@ -1273,6 +1278,9 @@ final class AppState {
         while undoHistory.currentIndex < target, undoManager.canRedo, safety > 0 {
             safety -= 1
             undoManager.redo()
+        }
+        if !undoManager.canUndo && !undoManager.canRedo && undoHistory.entries.count > 1 {
+            undoHistory.reset()
         }
     }
 

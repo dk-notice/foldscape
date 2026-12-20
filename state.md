@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-20 (Step 58b done — Batch A finished; next: Batch A end checks, then Batch B Step 59)
+Updated: 2026-12-20 (Batch A finished & end-checked; next: Batch B Step 59)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -26,22 +26,17 @@ Keeping it short without losing anything:
 
 ## Now
 
-Batch A — Feel, Flow & Darkroom Calm is under way (`docs/plan.md`, "Upcoming steps"). The last
-release is `v2.1` (`8dfa4b3`).
+Batch A — Feel, Flow & Darkroom Calm (Steps 56–58b) is finished (`docs/finished.md`). The last
+public release is `v2.1` (`8dfa4b3`).
 
-- **Step 56 (done):** Viewport navigation, timeline camera path & camera slots (`docs/features/camera.md`, `lights.md`, `timeline-and-video.md`).
-- **Step 57a (done):** Timeline usability overhaul, Quick Loops, Auto-Key & Custom Camera (`docs/features/timeline-and-video.md`).
-- **Step 57b (done):** Spline Curve Editor, optional cubic Bézier handles, `Smooth Tangents` & `Init Keys [0,1]` (`docs/features/timeline-and-video.md`).
-- **Step 58a (done):** Inspector darkroom calm, slider dots/double-click reset, inline section switches, status pills & settings pruning (`docs/features/inspector.md`).
-- **Step 58b (done):** Chrome polish (hover-only Studio/Vary badges, active preset highlight, independent toolbar pills), Clean Canvas (`Tab`), Preview resolution (`180p–720p`) & Target fps floor, and Undo History popover (`⌥⌘Z`) (`docs/features/inspector.md`, `studio.md`, `rendering.md`).
-- **Next:** Batch A end checks (Metal validation, fresh-eyes review, `state.md`/`plan.md` trim, tests-still-lean check; optional `/triage`), then Batch B — Expanded Fractal Geometry (Step 59).
-- **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch, review,
-  doc, landing, UI-verification, and hand-check attribution rules for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` holds Step 58b (hover badges, live `Tab`, Preview presets, Undo History), Step 58a (Inspector calm/reset/switches), Step 57b (Curve Editor), Step 57a (Timeline), Step 56 (Navigation/Slots), Step 53 (Smoothness), Batch 1–2 Studio/Preset checks, and optional low-disk video export.
+- **Next:** Batch B — Expanded Fractal Geometry (`docs/plan.md`, "Upcoming steps"), starting with
+  **Step 59** (Menger fold, interleaved mid-fold transforms & per-iteration schedules), or an
+  optional `/triage` pass over `docs/bugs.md`, `docs/tweaks.md`, and `docs/ideas.md` first.
+- **Hand checks waiting:** see `docs/hand-checks.md` (Steps 53, 56, 57a, 57b, 58a, 58b, Studio/Preset checks, and optional low-disk video export).
 
 ## Where things are
 
-- Rules: `CLAUDE.md`. The plan, visual target, backlog and dropped list: `docs/plan.md`. Finished
+- Rules: `CLAUDE.md` (and `.agents/rules/foldscape.md` for Antigravity). The plan, visual target, backlog and dropped list: `docs/plan.md`. Finished
   steps (the key to "step N") and batch-end checks: `docs/finished.md`. How each feature works now and why: `docs/features/`. Terms, layers and one frame:
   `docs/how-it-works.md`. Every control: `docs/controls.md`. What is tested: `docs/testing.md`.
   Maths: `docs/math.md`; sources: `docs/references.md`; research write-ups: `docs/research/`.
@@ -60,7 +55,6 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 ### Project
 - Swift 6, main-actor by default, model types `nonisolated`. Signed with the owner's Apple
   Development certificate (team `T2XFMRXG55`), so macOS keeps its permissions across rebuilds.
-- Git and worktree rules are in `CLAUDE.md`, "How we work"; don't repeat them here.
 - The project is outside iCloud since 2026-12-02 (moved out of the synced Documents folder, where
   "name 2.jpg"-style conflict copies kept appearing). `scripts/docs-pictures.sh` still stops on
   such copies; `.gitignore` no longer hides them (2026-12-05), so a stray one shows in
@@ -92,26 +86,19 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
   they are written out again (`docs/howto.md`, "Adding a scene part").
 - **Viewing choices** (debug view, sample target, `previewResolution`, `previewFrameRateFloor`,
-  Denoise, HDR, render settings, workspace mode, window appearance, `isCleanCanvas`, Viewport
-  Quality popover, `showsUndoHistory` / `undoHistory`, Studio Drawer width and active tab,
-  Inspector width, decoupled Mixer/Timeline/Studio/Inspector visibility, timeline cursor, the
-  selected key row, the open lanes, `showsEmptyLanes`, `showsCurveEditor`, `selectedCurveParameterID`, `autoKey`, transient `unkeyedPreview`, `usesCustomCamera` /
-  `customCamera`, `hoveredTimelineKey`, the inspector's "only animated" switch, the mixer's Tracks line, the Move picker,
-  trackpad/mouse navigation preferences, transient viewport HUD notices, the
-  shown light, the remembered headlight, Solo, variations/shortcuts visibility and ephemeral pinned
-  snapshots) live in `AppState`: not saved in files, not undone (the ruler's zoom and active
-  drawer/Inspector drag widths are each view's own local state: a pinch or divider drag changes them
-  at gesture rate). Tests construct
-  `AppState.forTests()` (injected ephemeral `UserDefaults` suite) so remembered preferences never
-  touch real macOS preferences. Undo covers everything in the scene but the camera (except a camera
-  change that adds a timeline Camera key); one user action is one undo step. Where an edit at the
-  cursor goes and what undo puts back are `SceneDocument`'s rules (`SceneDocumentTests`).
+  Denoise, HDR, render settings, workspace/panel/Clean Canvas/popover/drawer/Inspector layout state,
+  timeline cursor/lanes/Curve Editor/Auto-Key/Custom Camera/`unkeyedPreview`, `undoHistory`,
+  Move/light/Solo/navigation preferences, HUD notices, and ephemeral pinned snapshots — full list in
+  `AppState.swift`) live in `AppState`: not saved in files, not undone (ruler zoom and live
+  divider drag widths are each view's own local state). Tests construct `AppState.forTests()`
+  (ephemeral `UserDefaults` suite) so preferences never touch real macOS defaults. Undo covers
+  `SceneDocument` (scene except the live camera, mixer, timeline including Camera keys, and camera
+  slots; one user action is one undo step; `SceneDocumentTests`).
 - **Inspector:** a section's Reset is listed in the model (`Material` halves, `Fractal.Section`,
   `Lighting.Section`), and `EverySettingTests` checks each setting is in exactly one list: a new
   Shape, Surface or Light setting goes in one. Every checkbox, and every button that changes the scene, goes through `FileMenu.afterEditing`; checkboxes use
   `toggleRow`; every row takes its tooltip as a required, non-optional `help:` (`row` for anything that isn't a slider;
-  `InspectorHelpTests`), in the tone set in `docs/features/inspector.md`, Decisions; every number with a bar goes through `SliderRow`, and a new row's range and curve are chosen on a sheet, its bar defined once in `InspectorBars.swift` (`RangeSheets`; `docs/features/inspector.md`, Decisions). `InspectorCheckboxTests` reads only the `Inspector*` files, so keep inspector
-  sections in them. Which tab a new control goes on: `docs/features/inspector.md`, Decisions. A section heading's `marks:` must name one track (its ◀ ◆ ▶; `InspectorMarkTests.everySectionBelongsToOneTrack`), and a new row must be a labelled row or marked, or the "only animated" filter leaves it showing.
+  `InspectorHelpTests`), in the tone set in `docs/features/inspector.md`, Decisions; every number with a bar goes through `SliderRow`, and a new row's range and curve are chosen on a sheet, its bar defined once in `InspectorBars.swift` (`RangeSheets`; `docs/features/inspector.md`, Decisions). Keep inspector sections in `Inspector+…` files (`InspectorCheckboxTests` reads `Inspector*`; `InspectorHelpTests` and `InspectorMarkTests` read `Inspector+…`). Which tab a new control goes on: `docs/features/inspector.md`, Decisions. A section heading's `marks:` must name one track (its ◀ ◆ ▶; `InspectorMarkTests.everySectionBelongsToOneTrack`), and a new row must be a labelled row or marked, or the "only animated" filter leaves it showing.
 - **Nothing SwiftUI observes may change at frame or mouse-event rate** (`docs/features/rendering.md`).
   Measure window speed with `OrbitBenchmark`, window in front (`docs/howto.md`).
 - **Random numbers come from pixel and sample index only,** so renders repeat exactly.
@@ -184,7 +171,6 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 
 ## Owner's direction
 
-- Visual target, backlog, and dropped ideas: `docs/plan.md`.
 - **The Darkroom window is settled** (owner, 2026-12-18): native SwiftUI with AppKit bridges and
   no third-party UI libraries; the layout and its reasons are in `docs/features/studio.md` and
   `docs/features/inspector.md`, Decisions.
@@ -215,8 +201,5 @@ Changes to how we work that aren't specific to this project, to copy back into
 - The `foldscape-notary` keychain profile for `scripts/release.sh` is set up on this Mac.
 - Xcode 27.2 at `/Applications/Xcode.app` (checked 2026-11-29), Metal Toolchain downloaded.
 - Both the Claude app and Antigravity have macOS Screen Recording permission (verified live with
-  `scripts/control.sh capture-window`). Antigravity lacks Claude Code's `app_click`/`app_ax_find`
-  MCP tools, but has macOS Accessibility permission so live UI checks can use `--control` /
-  `scripts/control.sh` (plus `AXUIElement` / `CGEvent` where available) alongside automated tests
-  and owner checks in `docs/hand-checks.md`.
+  `scripts/control.sh capture-window`), and Antigravity has macOS Accessibility permission.
 - Owner granted standing permission to quit Foldscape automatically before running `scripts/test.sh`.

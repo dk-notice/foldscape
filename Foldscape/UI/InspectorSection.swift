@@ -64,7 +64,10 @@ struct InspectorSection<Content: View>: View {
                 Divider()
                     .opacity(0.55)
                 HStack(spacing: 6) {
-                    Button { isExpanded.toggle() } label: {
+                    Button {
+                        pendingSwitchExpansion = nil
+                        isExpanded.toggle()
+                    } label: {
                         HStack(spacing: 5) {
                             Image(systemName: "chevron.right")
                                 .font(.caption2.weight(.semibold))
@@ -125,6 +128,9 @@ struct InspectorSection<Content: View>: View {
                     isExpanded = target
                 }
             }
+        }
+        .onDisappear {
+            pendingSwitchExpansion = nil
         }
     }
 

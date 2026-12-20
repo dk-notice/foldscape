@@ -17,6 +17,7 @@ in `docs/plan.md`.
 | Creative arc | `v2.0` | 47a, 48–51 | Box and sphere folds, per-plane offsets, structural color and emission, the Studio, 14 curated presets |
 | Darkroom | `v2.1` | 52 | The Darkroom window: four-pill toolbar, Studio Drawer, Pins strip, docked Inspector |
 | Smooth, cut and 4D shapes | none (no release) | 53–55 | Smooth folding, the geode cutout (Slice and Sphere), 4D slices with a looping Unfold |
+| Batch A (Feel, Flow & Darkroom Calm) | none (no release) | 56–58b | Surface-aware navigation & Camera Slots, Timeline Quick Loops / Auto-Key / Custom Camera / Spline Curve Editor, Darkroom Inspector calm & pruning, Clean Canvas (`Tab`), Preview presets & Undo History |
 
 ## Finished steps
 
@@ -225,3 +226,29 @@ One line per check: when, what it covered, how many points came back and where e
 - 2026-12-19, trimming `state.md` and `docs/plan.md` (no helper: only "Now" and the plan's
   finished-batch paragraph were stale): `state.md` 219 lines before, 215 after; `plan.md` 154
   before, 148 after. The note on who checked Steps 54 and 55 moved here.
+- 2026-12-20, Metal validation run (end of Batch A, 851 tests / 822 active): zero Metal faults in
+  either run. API validation (`MTL_DEBUG_LAYER=1`, `Metal API Validation Enabled`, 30 s) passed all
+  822 active tests cleanly. Shader validation (`MTL_SHADER_VALIDATION=1`, `Metal GPU Validation
+  Enabled`, 90 s) reported zero `Invalid Metal usage` faults across all 822 active tests;
+  `ThumbnailRendererTests/yieldsWhileViewportIsBusyAndResumesOnceIdle` hit its timeout under
+  parallel shader-validation contention (passed cleanly when run alone) and `GalleryTests` showed
+  the known shader-validation FMA rounding diff (`0.903 / 255`) on `Bioluminescent Cavern` (normal
+  and API-validation runs pass cleanly).
+- 2026-12-20, fresh-eyes code review (end of Batch A, 1 fresh `research` subagent reading only code,
+  `README.md`, and `CLAUDE.md`): 10 points returned. 6 small fixes applied before closing Batch A
+  (mid-drag undo/history-jump restoring `beforeDrag` before stepping + stronger `UndoTests` redo
+  assertion; centralizing `AppState.registerUndoStep`; clamping `Inspector+Camera` `target(_:)`;
+  clearing `InspectorSection.pendingSwitchExpansion` on manual toggle/`.onDisappear`; stale-scene
+  guard on async `ViewportView` probes + cancelling `pendingZoom` on `mouseDown`; wrapping
+  `resetCamera`/`frameShape`/`getOut`/`setCameraPath` in `FileMenu.afterEditing` and extending
+  `InspectorCheckboxTests`), 3 bigger items parked in `docs/bugs.md` (Auto-Key OFF vs Mutate/Vary,
+  wide-aspect zoom probe `aheadTex`, `CurveParameter` reverse coverage + `material.gradientAmount`),
+  and 1 parked in `docs/ideas.md` (`MetalViewport.updateNSView` observation tuple).
+- 2026-12-20, trimming `state.md` and `docs/plan.md` (end of Batch A, 1 fresh `research` subagent):
+  `state.md` 222 lines (17,892 bytes) before, 205 lines (15,809 bytes) after (moved Batch A summary to Finished
+  batches here, updated "Now" for Batch B Step 59, fixed `SceneDocument` undo and `Inspector+…`
+  rule accuracy, removed duplicate pointers); `docs/plan.md` 188 lines (no finished sections left).
+- 2026-12-20, test time (end of Batch A, measured): 851 tests (822 active, 29 opt-in skipped) in
+  30–41 s including build (up from 811 tests / 23 s at end of Steps 53–55; +40 tests across Batch A
+  for camera slots/probes, timeline actions/curve editor, inspector status, Clean Canvas, preview
+  controls, and Undo History).

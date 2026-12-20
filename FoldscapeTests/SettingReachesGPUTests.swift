@@ -42,6 +42,7 @@ struct SettingReachesGPUTests {
             amount: 0.7)
         scene.fractal.cutout.kind = .sphere
         scene.fractal.slice4D.isEnabled = false
+        scene.fractal.schedule.isEnabled = false
         scene.material.gradientSource = .cavity
         scene.material.gradientSourceMorph = Material.GradientSourceMorph(source: .orbit, amount: 0.4)
         return scene

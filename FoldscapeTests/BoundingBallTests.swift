@@ -168,6 +168,68 @@ struct BoundingBallTests {
         }
     }
 
+    /// Menger Z-fold (offset 0…1), interleaved mid-fold splits/rotations, and two-stage hybrid
+    /// schedules (including mixed Scale 1 and Scale > 1 stages, smooth folding, box/sphere folds,
+    /// and 4D slicing) must stay strictly inside `boundingRadius()`.
+    @Test func mengerMidFoldAndHybridSchedulesStayInsideTheBoundingBall() throws {
+        let gpu = try GPU()
+        var random = SplitMix64(seed: 59)
+        let detailFolds = IterationSchedule.Fold.allCases
+        for trial in 0..<45 {
+            var fractal = Self.randomFractal(using: &random)
+            fractal.mengerFold = trial % 3 != 2
+            fractal.mengerOffset = Double.random(in: Fractal.mengerOffsetRange, using: &random)
+            if trial % 2 == 0 {
+                fractal.foldsTwice = true
+                fractal.midFoldSplit = trial % 4 == 0 ? 0 : Int.random(in: 1..<fractal.planes.count, using: &random)
+                fractal.rotateBetweenFolds = [
+                    Double.random(in: -180...180, using: &random),
+                    Double.random(in: -180...180, using: &random),
+                    Double.random(in: -180...180, using: &random),
+                ]
+            }
+            if trial % 3 != 0 {
+                let detailScale = trial % 6 == 1 ? 1.0 : Double.random(in: Fractal.scaleRange, using: &random)
+                fractal.schedule = IterationSchedule(
+                    isEnabled: true,
+                    startIteration: Int.random(in: 1...max(1, fractal.iterations - 1), using: &random),
+                    fold: detailFolds[trial % detailFolds.count],
+                    scale: detailScale,
+                    centre: [
+                        Double.random(in: Fractal.centreRange, using: &random),
+                        Double.random(in: Fractal.centreRange, using: &random),
+                        Double.random(in: Fractal.centreRange, using: &random),
+                    ],
+                    mengerFold: trial % 2 == 1,
+                    boxFold: trial % 5 == 0,
+                    sphereFold: trial % 7 == 0
+                )
+            }
+            if trial % 4 == 0 { fractal.scale = 1 }
+            if trial % 4 == 1 { fractal.foldSmoothness = Double.random(in: Fractal.foldSmoothnessRange, using: &random) }
+            if trial % 5 == 2 {
+                fractal.slice4D = Slice4D(
+                    isEnabled: true,
+                    foldAngle: Double.random(in: 0...360, using: &random),
+                    sliceW: Double.random(in: -2...2, using: &random),
+                    centreW: Double.random(in: Slice4D.centreWRange, using: &random),
+                    xw: Double.random(in: 0...360, using: &random),
+                    yw: Double.random(in: 0...360, using: &random),
+                    zw: Double.random(in: 0...360, using: &random)
+                )
+            }
+            if fractal.boxFold || fractal.schedule.boxFold {
+                fractal.boxFoldLimit = Double.random(in: Fractal.boxFoldLimitRange, using: &random)
+            }
+            if fractal.sphereFold || fractal.schedule.sphereFold {
+                fractal.sphereOuterRadius = Double.random(in: Fractal.sphereRadiusRange, using: &random)
+                fractal.sphereInnerRadius = Double.random(in: 0...fractal.sphereOuterRadius, using: &random)
+            }
+            let smallest = try Self.smallestEstimate(for: fractal, gpu)
+            #expect(smallest > 0, "trial \(trial): an estimate of \(smallest) on or outside the ball, settings \(fractal)")
+        }
+    }
+
     /// A morph (step 12b) from each shape kind to every kind, at several amounts. Tight on
     /// purpose: no shifts and a small centre, so the ball is the shapes' reach, and one shape small,
     /// the other big (either end), so dropping the second shape's reach fails the test. Half at

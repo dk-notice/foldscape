@@ -191,7 +191,22 @@ struct FractalUniformsLayoutTests {
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.sliceRotation4D) == 1392)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.foldAxis4D) == 1456)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.sliceParams4D) == 1472)
-        #expect(MemoryLayout<FractalUniforms>.stride == 1488)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.mengerFold) == 1488)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.mengerOffset) == 1492)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.midFoldSplit) == 1496)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.hasMidFoldRotation) == 1500)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.midFoldRotation) == 1504)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleEnabled) == 1552)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleStart) == 1556)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.schedulePlaneCount) == 1560)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleFoldPasses) == 1564)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleScale) == 1568)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleMengerFold) == 1572)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleBoxFold) == 1576)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleSphereFold) == 1580)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleCentre) == 1584)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.schedulePlanes) == 1600)
+        #expect(MemoryLayout<FractalUniforms>.stride == 1712)
     }
 
     /// The model's plane limit and the GPU struct's slots must agree.

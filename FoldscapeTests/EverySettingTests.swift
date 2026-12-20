@@ -26,6 +26,10 @@ struct EverySettingTests {
             FoldPlane(normal: [0.8, 0.6, 0], offset: -0.25),
         ]
         scene.fractal.foldPasses = 2
+        scene.fractal.rotateBetweenFolds = [18, -24, 12]
+        scene.fractal.midFoldSplit = 2
+        scene.fractal.mengerFold = true
+        scene.fractal.mengerOffset = 0.35
         scene.fractal.boxFold = true
         scene.fractal.boxFoldLimit = 0.8
         scene.fractal.sphereFold = true
@@ -36,6 +40,9 @@ struct EverySettingTests {
                                       center: [0.3, -0.4, 0.5], radius: 0.8)
         scene.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 45, sliceW: 0.3, centreW: 0.85,
                                         xw: 25, yw: -40, zw: 75)
+        scene.fractal.schedule = IterationSchedule(isEnabled: true, startIteration: 4, fold: .octahedral,
+                                                   scale: 2.2, centre: [0.8, -0.4, 1.2],
+                                                   mengerFold: true, boxFold: true, sphereFold: true)
         scene.lighting.sunFollowsCamera = true
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: 20, elevation: 10, size: 3, brightness: 0.7, colour: [1, 0.8, 0.6],
@@ -81,6 +88,9 @@ struct EverySettingTests {
                                       center: [-0.2, 0.6, -0.3], radius: 1.4)
         scene.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 135, sliceW: -0.25, centreW: 1.25,
                                         xw: 110, yw: 55, zw: -30)
+        scene.fractal.schedule = IterationSchedule(isEnabled: true, startIteration: 2, fold: .tetrahedral,
+                                                   scale: 1.7, centre: [-0.6, 1.1, 0.3],
+                                                   mengerFold: false, boxFold: false, sphereFold: false)
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: -60, elevation: 40, size: 1, brightness: 1.5, colour: [0.9, 1, 0.7],
                   beamWidth: 40, beamEdge: 0.7, falloff: 0.8, distanceAhead: 0.2),
@@ -115,7 +125,7 @@ struct EverySettingTests {
 
     /// Settings that must be alike at both ends for the ones beside them to blend.
     static let sameAtBothEnds: Set<String> = [
-        "fractal.shape.kind", "fractal.cutout.kind", "fractal.slice4D.isEnabled",
+        "fractal.shape.kind", "fractal.cutout.kind", "fractal.slice4D.isEnabled", "fractal.schedule.isEnabled",
         "ground.isShown", "lighting.fog.isShown", "post.glow.isShown",
         "lighting.lights.0.kind", "lighting.lights.1.kind",
     ]

@@ -36,6 +36,9 @@
       "foldSmoothness" : 0,
       "foldsTwice" : false,
       "iterations" : 12,
+      "mengerFold" : false,
+      "mengerOffset" : 0.5,
+      "midFoldSplit" : 0,
       "planes" : [
         {
           "normal" : [
@@ -110,12 +113,31 @@
           0
         ]
       },
+      "rotateBetweenFolds" : [
+        0,
+        0,
+        0
+      ],
       "rotationStep" : [
         0,
         0,
         0
       ],
       "scale" : 2.2,
+      "schedule" : {
+        "boxFold" : false,
+        "centre" : [
+          1,
+          1,
+          1
+        ],
+        "fold" : "same",
+        "isEnabled" : false,
+        "mengerFold" : false,
+        "scale" : 2.5,
+        "sphereFold" : false,
+        "startIteration" : 3
+      },
       "shape" : {
         "cutAxis" : "y",
         "cutRadius" : 0,

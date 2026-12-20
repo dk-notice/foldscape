@@ -199,6 +199,38 @@ struct RangeSheets {
         Row(name: "Slice XW", bar: .slice4DAngle,
             prepare: { $0.fractal.slice4D.isEnabled = true },
             set: { $0.fractal.slice4D.xw = $1 }),
+        // Menger fold, interleaved mid-fold rotation, and Hybrid Schedule detail scale (step 59).
+        Row(name: "Menger split", bar: .mengerOffset,
+            prepare: {
+                $0.fractal = $0.fractal.withSymmetry(.octahedral, centreAt: .vertex)
+                $0.fractal.scale = 3
+                $0.fractal.centre = [1, 1, 1]
+                $0.fractal.shape.size = 1
+                $0.fractal.mengerFold = true
+            },
+            set: { $0.fractal.mengerOffset = $1 }),
+        Row(name: "Rotate between x", bar: .midFoldRotation,
+            prepare: {
+                $0.fractal.foldsTwice = true
+                $0.fractal.midFoldSplit = 0
+            },
+            set: { $0.fractal.rotateBetweenFolds.x = $1 }),
+        Row(name: "Rotate between split x", bar: .midFoldRotation,
+            prepare: {
+                $0.fractal = $0.fractal.withSymmetry(.octahedral, centreAt: .vertex)
+                $0.fractal.scale = 2.4
+                $0.fractal.centre = [1, 1, 1]
+                $0.fractal.shape.size = 0.8
+                $0.fractal.foldsTwice = true
+                $0.fractal.midFoldSplit = 3
+            },
+            set: { $0.fractal.rotateBetweenFolds.x = $1 }),
+        Row(name: "Detail scale", bar: .scheduleScale,
+            prepare: {
+                $0.fractal.schedule = IterationSchedule(isEnabled: true, startIteration: 3, fold: .octahedral,
+                                                        scale: 2.5, centre: [1, 1, 1], mengerFold: true)
+            },
+            set: { $0.fractal.schedule.scale = $1 }),
         // Emissive crevice/core glow in a dim studio setting so both direct glow and bounce light show.
         Row(name: "Gradient emission", bar: .emission,
             prepare: {

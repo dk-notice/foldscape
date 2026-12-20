@@ -14,6 +14,7 @@ struct InspectorStatusTests {
         #expect(InspectorStatus.cutout(scene.fractal.cutout) == nil)
         #expect(InspectorStatus.slice4D(scene.fractal.slice4D) == nil)
         #expect(InspectorStatus.foldPlanes(scene.fractal) == nil)
+        #expect(InspectorStatus.schedule(scene.fractal.schedule) == nil)
         #expect(InspectorStatus.boxAndSphereFolds(scene.fractal) == nil)
         #expect(InspectorStatus.preTransform(scene.fractal) == nil)
         #expect(InspectorStatus.postTransform(scene.fractal) == nil)
@@ -49,9 +50,19 @@ struct InspectorStatusTests {
         var foldTwice = SceneModel().fractal
         foldTwice.foldsTwice = true
         #expect(InspectorStatus.foldPlanes(foldTwice) == "Fold twice")
+        foldTwice.midFoldSplit = 2
+        #expect(InspectorStatus.foldPlanes(foldTwice) == "Split 2")
+        foldTwice.mengerFold = true
+        #expect(InspectorStatus.foldPlanes(foldTwice) == "Menger")
 
         scene.fractal = scene.fractal.withSymmetry(.octahedral, centreAt: .vertex)
         #expect(InspectorStatus.foldPlanes(scene.fractal) == "Octahedral")
+
+        scene.fractal.schedule.isEnabled = true
+        #expect(InspectorStatus.schedule(scene.fractal.schedule) == "@3")
+        scene.fractal.schedule.startIteration = 4
+        scene.fractal.schedule.fold = .octahedral
+        #expect(InspectorStatus.schedule(scene.fractal.schedule) == "@4 · Octahedral")
 
         scene.fractal.boxFold = true
         #expect(InspectorStatus.boxAndSphereFolds(scene.fractal) == "Box")

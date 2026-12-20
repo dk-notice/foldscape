@@ -11,10 +11,6 @@ From the 2026-12-15 fresh-eyes review (low-urgency polish for any light session)
 - **Swift Testing hygiene** (`FoldscapeTests/`): replace ~30 force unwraps (`!`) with
   `try #require(...)`, replace 17 `#expect(!...)` calls with `== false`, and add `.model` / `.gpu`
   `@Tag`s so pure-CPU model tests can be run on their own.
-- **Small UX feedback nits** (`Foldscape/UI/AppState+Framing.swift`,
-  `Foldscape/UI/ViewportView.swift`, `Foldscape/UI/MixerStrip.swift`): show brief visual feedback on
-  framing/probe misses (instead of only a beep or no-op), and attach the disabled-Mixer tooltip
-  outside the disabled `Group` so macOS doesn't suppress it.
 - **Safe shader cleanups** (`Foldscape/Shaders/Render.metal`,
   `Foldscape/Shaders/DistanceEstimate.h`): skip the full multi-bounce path trace in
   `DebugViewAlbedo` and `DebugViewMotion`, and replace one-hot `ColourSources.weights` with an
@@ -22,8 +18,6 @@ From the 2026-12-15 fresh-eyes review (low-urgency polish for any light session)
 
 From the 2026-12-19 independent code review (low-urgency polish):
 
-- **Tile accessibility labels** (`Foldscape/UI/StudioBrowser.swift` lines 287–299, 390–403,
-  `Foldscape/UI/PinsStrip.swift` lines 97–108): add accessibility labels to preset, symmetry, and pin tiles.
 - **Move preset-apply helpers onto `AppState`** (`FoldscapeTests/LightingMoodTests.swift`,
   `FoldscapeTests/MaterialPresetTests.swift`): the "one undo step" tests call `state.set` directly
   instead of the view's apply functions; move those apply functions onto `AppState` and test them directly.

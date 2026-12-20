@@ -30,7 +30,7 @@ toolbar's **Viewport Quality** popover. Every row: [controls.md, Camera tab](../
 - **Lens:** **Aperture** (0 = everything sharp; slider 0–2 %, typed up to 50 %) and **Focus** (a
   multiple of the camera's distance to its target: 1 keeps the target sharp; log slider 0.1–10).
   The **Focus at** row shows what that is in world units. **Double-click** the picture to
-  focus on the surface there (one undo step; nothing happens over the sky).
+  focus on the surface there (one undo step; shows a brief HUD notice over open sky).
 - **Post:** **Exposure** in stops (each +1 doubles the light; default +1.2), **Tone map** (AgX,
   the default; ACES, Filmic, Reinhard, None (clip)), **Vignette**, **Grain**, **Chromatic
   aberration**, and the **Grade**: pick All, R, G or B, then Lift (the shadows), Gamma (the

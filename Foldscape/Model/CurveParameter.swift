@@ -33,6 +33,12 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
 
     static func == (lhs: CurveParameter, rhs: CurveParameter) -> Bool { lhs.id == rhs.id }
 
+    /// True for wrapping-angle parameters that carry whole-turn `turns × 360°` rotation counts on
+    /// their track (`camera.yaw` and `placement.rotation[1]`).
+    var includesTurns: Bool {
+        id == "camera.yaw" || id == "placement.rotation[1]"
+    }
+
     /// Formats a value in the parameter's on-screen units (for Y-axis ticks and drag readouts).
     func format(_ value: Double, locale: Locale = .autoupdatingCurrent) -> String {
         guard value.isFinite else { return "–" }
@@ -90,8 +96,7 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
             let hasTurns = keys.dropLast().contains { $0.turns != 0 }
             let candidates = (standardByTrack[track.name] ?? []) + indexedCandidates(for: track)
             for param in candidates {
-                if hasTurns && ((track.name == .camera && param.id == "camera.yaw")
-                                || (track.name == .placement && param.id == "placement.rotation[1]")) {
+                if hasTurns && param.includesTurns {
                     result.append(param)
                     continue
                 }
@@ -114,31 +119,36 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
             return (0..<lightCount).flatMap(extraLightParameters(index:))
         case .surface:
             let hasPerColorFinish = track.keys.contains { $0.scene.material.finishPerColour }
-            var extras: [CurveParameter] = []
-            if hasPerColorFinish {
-                for i in 0..<Material.planeColourCount {
-                    if let r = indexedParameter(for: "material.planeFinishes[\(i)].roughness") { extras.append(r) }
-                    if let m = indexedParameter(for: "material.planeFinishes[\(i)].metal") { extras.append(m) }
-                }
-                for i in 0..<Material.gradientColourCount {
-                    if let r = indexedParameter(for: "material.gradientFinishes[\(i)].roughness") { extras.append(r) }
-                    if let m = indexedParameter(for: "material.gradientFinishes[\(i)].metal") { extras.append(m) }
-                }
-            }
-            for i in 0..<Material.planeColourCount {
-                if let e = indexedParameter(for: "material.planeEmissions[\(i)]") { extras.append(e) }
-            }
-            for i in 0..<Material.gradientColourCount {
-                if let e = indexedParameter(for: "material.gradientEmissions[\(i)]") { extras.append(e) }
-            }
-            return extras
+            return surfaceIndexedParameters(includePerColorFinish: hasPerColorFinish)
         default:
             return []
         }
     }
 
+    private static func surfaceIndexedParameters(includePerColorFinish: Bool) -> [CurveParameter] {
+        var extras: [CurveParameter] = []
+        if includePerColorFinish {
+            for i in 0..<Material.planeColourCount {
+                if let r = indexedParameter(for: "material.planeFinishes[\(i)].roughness") { extras.append(r) }
+                if let m = indexedParameter(for: "material.planeFinishes[\(i)].metal") { extras.append(m) }
+            }
+            for i in 0..<Material.gradientColourCount {
+                if let r = indexedParameter(for: "material.gradientFinishes[\(i)].roughness") { extras.append(r) }
+                if let m = indexedParameter(for: "material.gradientFinishes[\(i)].metal") { extras.append(m) }
+            }
+        }
+        for i in 0..<Material.planeColourCount {
+            if let e = indexedParameter(for: "material.planeEmissions[\(i)]") { extras.append(e) }
+        }
+        for i in 0..<Material.gradientColourCount {
+            if let e = indexedParameter(for: "material.gradientEmissions[\(i)]") { extras.append(e) }
+        }
+        return extras
+    }
+
     /// All parameters available for selection in the Curve Editor given `timeline` and `live`:
-    /// every standard parameter plus active fold plane offsets and extra lights present in the scene/timeline.
+    /// every standard parameter plus active fold plane offsets, extra lights, and per-color
+    /// finishes/emissions present in the scene or timeline.
     static func available(in timeline: Timeline, live: SceneModel) -> [CurveParameter] {
         var result = standard
         let planeCount = max(
@@ -148,6 +158,9 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
         for index in 0..<planeCount {
             if let p = planeOffsetParameter(index: index) { result.append(p) }
         }
+        let hasPerColorFinish = live.material.finishPerColour
+            || timeline.track(.surface).keys.contains { $0.scene.material.finishPerColour }
+        result += surfaceIndexedParameters(includePerColorFinish: hasPerColorFinish)
         let lightCount = max(
             live.lighting.lights.count,
             timeline.track(.lights).keys.map(\.scene.lighting.lights.count).max() ?? 0
@@ -329,6 +342,7 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
             range: Fractal.rotationStepRange, display: -45...45, \.fractal.rotationStep)
 
     private static let material: [CurveParameter] = [
+        scalar("material.gradientAmount", .surface, "Coloring", range: Material.amountRange, \.material.gradientAmount),
         scalar("material.foldAmount", .surface, "Fold color", range: Material.amountRange, \.material.foldAmount),
         scalar("material.foldDetail", .surface, "Fold detail", range: Material.amountRange, \.material.foldDetail),
         scalar("material.foldBlend", .surface, "Plane blend", range: Material.amountRange, \.material.foldBlend),

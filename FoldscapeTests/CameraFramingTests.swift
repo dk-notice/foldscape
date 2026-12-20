@@ -82,4 +82,24 @@ struct CameraFramingTests {
         #expect(ways.allSatisfy { way in ways.filter { dot($0, way) > 0.999 }.count == 1 })
         #expect(ways.allSatisfy { way in ways.contains { dot($0, way) < -0.999 } })  // each has its opposite
     }
+
+    @MainActor
+    @Test func framingAndGetOutMissesShowViewportNotice() async {
+        let state = AppState.forTests()
+        var beeps = 0
+        state.onBeep = { beeps += 1 }
+        state.measureFraming = { _, _ in nil }
+        state.measureGetOut = { _ in nil }
+
+        state.frameShape()
+        while state.isMeasuringCamera { await Task.yield() }
+        #expect(state.viewportNotice == "No shape in view to frame")
+        #expect(beeps == 1)
+
+        state.viewportNotice = nil
+        state.getOut()
+        while state.isMeasuringCamera { await Task.yield() }
+        #expect(state.viewportNotice == "Already outside the shape")
+        #expect(beeps == 2)
+    }
 }

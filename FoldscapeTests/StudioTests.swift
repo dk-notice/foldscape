@@ -197,13 +197,28 @@ struct StudioTests {
         state.closeVariations()
         #expect(state.showsStudioBrowser && state.studioBrowserTab == .forms && !state.showsVariations)
 
-        // On compact windows (< 1050 pt), opening Variations closes Inspector so the canvas keeps room.
+        // On compact windows (< 1050 pt), opening Variations closes Inspector so the canvas keeps room,
+        // and closing Variations restores the Inspector again.
         state.setCompactWindow(true)
         state.showsInspector = true
         #expect(!state.showsStudioBrowser)
         state.openVariations(scope: .shape)
         #expect(state.showsStudioBrowser && state.studioBrowserTab == .vary)
         #expect(!state.showsInspector)
+        state.closeVariations()
+        #expect(!state.showsStudioBrowser && !state.showsVariations)
+        #expect(state.showsInspector)
+
+        // On wide windows, opening Variations doesn't hide the Inspector; if the user hides it
+        // manually while Variations is open, closing Variations must not unexpectedly reopen it.
+        state.setCompactWindow(false)
+        state.applyWorkspaceMode(.edit)
+        #expect(state.showsInspector && !state.showsStudioBrowser)
+        state.openVariations(scope: .shape)
+        #expect(state.showsInspector && state.showsVariations)
+        state.showsInspector = false
+        state.closeVariations()
+        #expect(!state.showsInspector && !state.showsStudioBrowser)
 
         // Switching workspace mode or tabs manually clears stale pre-Variations drawer state so
         // a later closeVariations() returns to Presets instead of unexpectedly closing the drawer.
@@ -333,5 +348,60 @@ struct StudioTests {
         #expect(!StudioBrowser.presetMatches(preset, scene: state.scene))
         undo.undo()
         #expect(StudioBrowser.presetMatches(preset, scene: state.scene))
+    }
+
+    @Test func mutateAndVaryHonorAutoKeyOffBetweenKeys() {
+        let state = AppState.forTests()
+        let undo = UndoManager.groupedByHand()
+        state.undoManager = undo
+
+        // Two keys on Shape and Surface at 0 s and 4 s; move cursor between keys at 2 s.
+        state.addKey()
+        state.currentTime = 4
+        var second = state.scene
+        second.fractal.scale = 2.4
+        second.material.roughness = 0.35
+        state.set(\.fractal, to: second.fractal, actionName: "Key 2 Shape")
+        state.set(\.material, to: second.material, actionName: "Key 2 Surface")
+        state.addKey()
+        state.currentTime = 2
+        undo.removeAllActions()
+
+        state.autoKey = false
+        let keysBefore = state.timeline.track(.shape).keys.count
+        let surfaceKeysBefore = state.timeline.track(.surface).keys.count
+
+        // Scoped Mutate between keys with Auto-Key OFF must preview without inserting a key or empty undo step.
+        state.mutate(.shape, strength: .wild, seed: 42)
+        #expect(state.timeline.track(.shape).keys.count == keysBefore)
+        #expect(state.unkeyedPreview[.shape] != nil)
+        #expect(!undo.canUndo)
+
+        // Picking a Variation between keys with Auto-Key OFF likewise previews without inserting a key.
+        var varied = state.scene
+        varied.material.roughness = 0.85
+        state.applyVariation(varied, scope: .surface)
+        #expect(state.timeline.track(.surface).keys.count == surfaceKeysBefore)
+        #expect(state.unkeyedPreview[.surface] != nil)
+        #expect(state.scene.material.roughness == 0.85)
+        #expect(!undo.canUndo)
+
+        // A Shape variation with a camera fallback on an unkeyed Camera track while Auto-Key is OFF
+        // previews both shape and live camera without pushing a camera-only undo step.
+        state.clear(.track(.camera))
+        undo.removeAllActions()
+        var fallbackShape = state.scene
+        fallbackShape.fractal.scale = 1.95
+        fallbackShape.camera.distance = 8.5
+        state.applyVariation(fallbackShape, scope: .shape)
+        #expect(state.timeline.track(.shape).keys.count == keysBefore)
+        #expect(state.liveScene.camera.distance == 8.5)
+        #expect(!undo.canUndo)
+
+        // With Auto-Key ON, Mutate between keys inserts a keyframe as before.
+        state.autoKey = true
+        undo.asOneEvent { state.mutate(.shape, strength: .wild, seed: 99) }
+        #expect(state.timeline.track(.shape).keys.count == keysBefore + 1)
+        #expect(undo.canUndo)
     }
 }

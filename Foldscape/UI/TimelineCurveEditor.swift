@@ -643,7 +643,7 @@ struct TimelineCurveEditor: View {
                     if parameter.wrapsAngle {
                         if key.index > 0 {
                             let trackKeys = state.timeline.track(parameter.track).keys
-                            let includesTurns = parameter.id == "camera.yaw" || parameter.id == "placement.rotation[1]"
+                            let includesTurns = parameter.includesTurns
                             let turns = (includesTurns && trackKeys.indices.contains(key.index - 1))
                                 ? Double(trackKeys[key.index - 1].turns) * 360 : 0
                             let base = plot.keys[key.index - 1].value + turns

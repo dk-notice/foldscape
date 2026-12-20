@@ -208,27 +208,33 @@ final class AppState {
         return scene
     }
 
+    /// Updates `unkeyedPreview` for an edit made while Auto-Key is off: tracks keyed elsewhere
+    /// stage the edited value as a transient preview, while tracks no longer differing from the
+    /// document drop their stale preview.
+    func syncUnkeyedPreview(for edited: SceneModel) {
+        guard !autoKey else { return }
+        let base = document.scene(at: currentTime)
+        let skipped = document.tracksThatWouldAutoKey(edited, at: currentTime)
+        let snapped = timeline.moment(at: currentTime)?.time ?? currentTime
+        var updatedPreview = unkeyedPreview
+        for track in skipped {
+            updatedPreview[track] = track.isolated(edited)
+        }
+        for track in Array(updatedPreview.keys) where !skipped.contains(track) {
+            if timeline.track(track).keys.isEmpty || timeline.track(track).keyIndex(at: snapped) != nil
+                || track.settings.allSatisfy({ $0.isEqual(base, edited) }) {
+                updatedPreview.removeValue(forKey: track)
+            }
+        }
+        if updatedPreview != unkeyedPreview { unkeyedPreview = updatedPreview }
+    }
+
     /// Writes `edited` at `currentTime` respecting `autoKey`: tracks with no keys or an existing
     /// key at `currentTime` commit to `document`; tracks with keys elsewhere auto-key when
     /// `autoKey` is on, or stay in `unkeyedPreview` when `autoKey` is off.
     private func applySceneEdit(_ edited: SceneModel, actionName: String?) {
-        let base = document.scene(at: currentTime)
         let next = document.editing(edited, at: currentTime, autoKey: autoKey)
-        if !autoKey {
-            let skipped = document.tracksThatWouldAutoKey(edited, at: currentTime)
-            let snapped = timeline.moment(at: currentTime)?.time ?? currentTime
-            var updatedPreview = unkeyedPreview
-            for track in skipped {
-                updatedPreview[track] = track.isolated(edited)
-            }
-            for track in Array(updatedPreview.keys) where !skipped.contains(track) {
-                if timeline.track(track).keys.isEmpty || timeline.track(track).keyIndex(at: snapped) != nil
-                    || track.settings.allSatisfy({ $0.isEqual(base, edited) }) {
-                    updatedPreview.removeValue(forKey: track)
-                }
-            }
-            if updatedPreview != unkeyedPreview { unkeyedPreview = updatedPreview }
-        }
+        syncUnkeyedPreview(for: edited)
         guard next != document else { return }
         if let actionName {
             set(next, actionName: actionName)
@@ -394,9 +400,9 @@ final class AppState {
     var showsVariations: Bool {
         showsStudioBrowser && studioBrowserTab == .vary
     }
-    /// Remembers the drawer's prior open/tab state before `openVariations` switched it to `.vary`,
-    /// so `closeVariations()` restores it cleanly.
-    @ObservationIgnored var preVariationsDrawerState: (wasOpen: Bool, tab: StudioBrowserTab)?
+    /// Remembers the drawer's prior open/tab state (and whether opening Variations auto-hid the
+    /// Inspector in a compact window) before `openVariations` switched it to `.vary`.
+    @ObservationIgnored var preVariationsDrawerState: (wasOpen: Bool, tab: StudioBrowserTab, hidInspector: Bool)?
     /// 3×3 Variations & Scoped Mutate viewing choices (not saved in scene files).
     var variationsScope = Mutation.Scope.shape
     var mutationStrength = Mutation.Strength.gentle
@@ -851,7 +857,7 @@ final class AppState {
                 document = loaded
                 currentTime = 0
             } else {
-                var next = document.editing(scene, at: currentTime)
+                var next = document.editing(scene, at: currentTime, autoKey: true)
                 if let mixer { next.mixer = mixer }
                 if let cameraSlots { next.cameraSlots = cameraSlots }
                 set(next, actionName: actionName)
@@ -961,7 +967,7 @@ final class AppState {
         mixer.amount = 0
         // Mix from `scene` (never `shownScene`), so an active Custom Camera never leaks into Camera keys.
         let mixed = self.mixer.applied(to: scene).clamped()
-        var next = document.editing(mixed, at: currentTime)
+        var next = document.editing(mixed, at: currentTime, autoKey: true)
         next.mixer = mixer
         clearUnkeyedPreview()
         set(next, actionName: "Keep Mix")
@@ -972,7 +978,7 @@ final class AppState {
     func swapMixerEnds() {
         pause()
         guard mixerApplies, let (edited, mixer) = mixer.swapped(with: scene) else { return }
-        var next = document.editing(edited, at: currentTime)
+        var next = document.editing(edited, at: currentTime, autoKey: true)
         next.mixer = mixer
         clearUnkeyedPreview()
         set(next, actionName: "Swap A and B")

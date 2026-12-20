@@ -69,6 +69,19 @@ struct StudioBrowser: View {
         return lower...upper
     }
 
+    /// Computes the remembered `studioDrawerWidth` after releasing a resize drag. On `Vary`,
+    /// releasing at the `varyIdealWidth` floor preserves a narrower remembered width so switching
+    /// back to `Presets` or `Forms` returns to the user's preferred width.
+    static func updatedUserWidth(afterDragTo proposed: CGFloat, currentUserWidth: CGFloat,
+                                 tab: StudioBrowserTab, isCompactWindow: Bool) -> CGFloat {
+        let allowed = dragWidthRange(tab: tab, isCompactWindow: isCompactWindow)
+        let clamped = proposed.clamped(to: allowed)
+        if tab == .vary && clamped <= varyIdealWidth && currentUserWidth < varyIdealWidth {
+            return currentUserWidth.clamped(to: widthRange)
+        }
+        return clamped.clamped(to: widthRange)
+    }
+
     private var shownWidth: CGFloat {
         let settled = Self.effectiveWidth(
             userWidth: state.studioDrawerWidth,
@@ -214,11 +227,12 @@ struct StudioBrowser: View {
                                     tab: state.studioBrowserTab,
                                     isCompactWindow: state.isCompactWindow
                                 )
-                                let allowed = Self.dragWidthRange(
+                                state.studioDrawerWidth = Self.updatedUserWidth(
+                                    afterDragTo: start + value.translation.width,
+                                    currentUserWidth: state.studioDrawerWidth,
                                     tab: state.studioBrowserTab,
                                     isCompactWindow: state.isCompactWindow
                                 )
-                                state.studioDrawerWidth = (start + value.translation.width).clamped(to: allowed)
                                 dragStartWidth = nil
                                 syncResizeCursor()
                             }
@@ -362,6 +376,8 @@ struct StudioBrowser: View {
                     )
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("\(symmetry.name): \(label)")
+            .accessibilityAddTraits(isCurrent ? .isSelected : [])
             Text(label)
                 .font(.caption)
                 .lineLimit(1)
@@ -400,6 +416,7 @@ private struct PresetTile: View {
                     )
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Load preset \(preset.name)")
             .accessibilityAddTraits(isActive ? .isSelected : [])
             .overlay(alignment: .topTrailing) {
                 Button("B") {

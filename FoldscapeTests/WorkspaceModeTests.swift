@@ -125,6 +125,19 @@ struct WorkspaceModeTests {
         #expect(StudioBrowser.dragWidthRange(tab: .vary, isCompactWindow: true)
                 == StudioBrowser.varyIdealWidth...StudioBrowser.compactMaxWidth)
 
+        // Releasing a divider drag at Vary's minimum width preserves a narrower remembered width,
+        // while dragging wider than Vary's floor (or narrowing from a wider width) updates it.
+        #expect(StudioBrowser.updatedUserWidth(afterDragTo: 336, currentUserWidth: 256,
+                                               tab: .vary, isCompactWindow: false) == 256)
+        #expect(StudioBrowser.updatedUserWidth(afterDragTo: 290, currentUserWidth: 256,
+                                               tab: .vary, isCompactWindow: false) == 256)
+        #expect(StudioBrowser.updatedUserWidth(afterDragTo: 400, currentUserWidth: 256,
+                                               tab: .vary, isCompactWindow: false) == 400)
+        #expect(StudioBrowser.updatedUserWidth(afterDragTo: 336, currentUserWidth: 400,
+                                               tab: .vary, isCompactWindow: false) == 336)
+        #expect(StudioBrowser.updatedUserWidth(afterDragTo: 280, currentUserWidth: 256,
+                                               tab: .presets, isCompactWindow: false) == 280)
+
         // Out-of-range widths clamp cleanly and persist across relaunches.
         state.studioDrawerWidth = 900
         #expect(state.studioDrawerWidth == StudioBrowser.widthRange.upperBound)

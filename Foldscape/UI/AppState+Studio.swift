@@ -82,7 +82,18 @@ extension AppState {
         }
         guard edited != scene else { return }
         let movesCamera = edited.camera != scene.camera
-        let next = document.editing(edited, at: currentTime)
+        let next = document.editing(edited, at: currentTime, autoKey: autoKey)
+        syncUnkeyedPreview(for: edited)
+        let documentChanged = next.keepingCameras(of: document) != document
+        if movesCamera { movingCamera = nil }
+        guard documentChanged else {
+            // Transient unkeyed preview only: step an unkeyed live camera out of an engulfing
+            // fractal without polluting Undo History or altering any committed Camera key.
+            if movesCamera, document.timeline.track(.camera).keys.isEmpty {
+                self.scene.camera = edited.camera
+            }
+            return
+        }
         let existingCameraKeyID: UUID? = {
             guard movesCamera else { return nil }
             let oldKeys = document.timeline.track(.camera).keys
@@ -94,8 +105,6 @@ extension AppState {
         }()
         let needsCameraUndo = movesCamera
             && (document.timeline.track(.camera).keys.isEmpty || existingCameraKeyID != nil)
-        if movesCamera { movingCamera = nil }
-        clearUnkeyedPreview()
         inUndoGroup {
             applyDocument(next, actionName: actionName)
             if needsCameraUndo {
@@ -119,23 +128,30 @@ extension AppState {
             case .camera: break
             }
         }
-        if !showsVariations {
-            let fallbackTab: StudioBrowserTab = studioBrowserTab == .vary ? .presets : studioBrowserTab
-            preVariationsDrawerState = (wasOpen: showsStudioBrowser, tab: fallbackTab)
-        }
+        let prior: (wasOpen: Bool, tab: StudioBrowserTab, inspectorWasOpen: Bool)? = showsVariations
+            ? nil
+            : (showsStudioBrowser, studioBrowserTab == .vary ? .presets : studioBrowserTab, showsInspector)
         rerollVariations()
         studioBrowserTab = .vary
         showsStudioBrowser = true
+        if let prior {
+            preVariationsDrawerState = (wasOpen: prior.wasOpen, tab: prior.tab,
+                                        hidInspector: prior.inspectorWasOpen && !showsInspector)
+        }
     }
 
-    /// Leaves the docked `Vary` tab, restoring the Studio Drawer's prior open state and tab if
-    /// `openVariations` opened it, or switching back to `Presets` otherwise.
+    /// Leaves the docked `Vary` tab, restoring the Studio Drawer's prior open state and tab (and
+    /// reopening the Inspector if opening Variations hid it in a compact window), or switching
+    /// back to `Presets` otherwise.
     func closeVariations() {
         guard showsVariations else { return }
         if let previous = preVariationsDrawerState {
             preVariationsDrawerState = nil
             studioBrowserTab = previous.tab
             showsStudioBrowser = previous.wasOpen
+            if previous.hidInspector && (!previous.wasOpen || !isCompactWindow) {
+                showsInspector = true
+            }
         } else {
             studioBrowserTab = .presets
         }
@@ -185,7 +201,7 @@ extension AppState {
         movingPlacement = nil
         clearUnkeyedPreview()
         let clamped = snapshot.scene.clamped()
-        var next = document.editing(clamped, at: currentTime)
+        var next = document.editing(clamped, at: currentTime, autoKey: true)
         next.mixer.amount = 0
         inUndoGroup {
             applyDocument(next, actionName: "Load Snapshot")
@@ -204,7 +220,7 @@ extension AppState {
         clearUnkeyedPreview()
         let sceneA = a.scene.clamped()
         let sceneB = b.scene.clamped()
-        var next = document.editing(sceneA, at: currentTime)
+        var next = document.editing(sceneA, at: currentTime, autoKey: true)
         next.mixer.b = Mixer.Channel(name: b.name, from: sceneB)
         next.mixer.amount = 0.5
         showsMixer = true

@@ -231,6 +231,38 @@ struct CurveEditorTests {
             #expect(TrackSetting.track(of: basePath) == param.track, "wrong track for \(param.id)")
         }
 
+        // Reverse coverage: every user-editable numeric SettingName must have a CurveParameter.
+        let internalFades: Set<String> = ["fog.amount", "ground.amount"]
+        for entry in SettingName.all where !internalFades.contains(entry.path) {
+            let concretePath = entry.path.replacingOccurrences(of: "#", with: "0")
+            switch entry.style {
+            case .number, .named:
+                #expect(CurveParameter.parameter(id: concretePath) != nil,
+                        "missing CurveParameter for numeric setting \(entry.path)")
+            case .xyz:
+                for axis in 0..<3 {
+                    #expect(CurveParameter.parameter(id: "\(concretePath)[\(axis)]") != nil,
+                            "missing CurveParameter for xyz setting \(entry.path)[\(axis)]")
+                }
+            case .colour, .onOff, .choice, .count, .whole:
+                break
+            }
+        }
+
+        // `available(in:live:)` exposes per-color emissions always and per-color finishes when active.
+        var liveWithFinishes = SceneModel()
+        liveWithFinishes.material.finishPerColour = false
+        let availableDefault = Set(CurveParameter.available(in: Timeline(), live: liveWithFinishes).map(\.id))
+        #expect(availableDefault.contains("material.gradientAmount"))
+        #expect(availableDefault.contains("material.planeEmissions[0]"))
+        #expect(availableDefault.contains("material.gradientEmissions[0]"))
+        #expect(!availableDefault.contains("material.gradientFinishes[0].roughness"))
+
+        liveWithFinishes.material.finishPerColour = true
+        let availablePerColor = Set(CurveParameter.available(in: Timeline(), live: liveWithFinishes).map(\.id))
+        #expect(availablePerColor.contains("material.planeFinishes[0].roughness"))
+        #expect(availablePerColor.contains("material.gradientFinishes[0].metal"))
+
         // Only parameters blended via `Blend.logScale` should plot logarithmically.
         let logIDs = Set(CurveParameter.standard.filter(\.isLogarithmic).map(\.id))
         #expect(logIDs == ["camera.distance", "placement.size", "fog.distance", "ground.rippleSize", "post.glow.size"])

@@ -256,6 +256,51 @@ extension AppState {
             addKey()
             return "ok key at \(format(currentTime, digits: 2))s (keys=\(timeline.moments(in: Track.Name.allCases).count))"
 
+        case .duplicateKey:
+            guard canDuplicateKey else {
+                throw ControlError("cannot duplicate key at \(format(currentTime, digits: 2))s")
+            }
+            duplicateSelectedKey()
+            return "ok duplicate at \(format(currentTime, digits: 2))s (keys=\(timeline.moments.count))"
+
+        case .closeLoop:
+            guard canCloseLoop else {
+                throw ControlError("cannot close loop right now")
+            }
+            closeLoop()
+            return "ok close-loop (keys=\(timeline.moments.count))"
+
+        case .stretchKeys:
+            guard canStretchKeys else {
+                throw ControlError("cannot stretch keys right now")
+            }
+            stretchKeysToLength()
+            return "ok stretch-keys (keys=\(timeline.moments.count))"
+
+        case .quickLoop(let loop):
+            guard canApplyQuickLoop(loop) else {
+                throw ControlError("cannot apply quick loop '\(loop.title)' right now")
+            }
+            applyQuickLoop(loop)
+            return "ok quick-loop \(loop.rawValue) (keys=\(timeline.moments.count))"
+
+        case .time(let seconds):
+            pause()
+            currentTime = seconds
+            return "ok time \(format(currentTime, digits: 2))s"
+
+        case .autoKey(let on):
+            autoKey = on
+            return "ok auto-key \(on ? "on" : "off")"
+
+        case .customCamera(let on):
+            setCustomCamera(on)
+            return "ok custom-camera \(on ? "on" : "off")"
+
+        case .emptyLanes(let on):
+            showsEmptyLanes = on
+            return "ok empty-lanes \(on ? "on" : "off")"
+
         case .lanes(let on):
             showsLanes = on
             return "ok lanes \(on ? "on" : "off")"
@@ -327,6 +372,10 @@ extension AppState {
             "mixer-b=\(quoteIfNeeded(mixer.b?.name ?? "none"))",
             "timeline=\(showsTimeline ? "on" : "off")",
             "lanes=\(showsLanes ? "on" : "off")",
+            "empty-lanes=\(showsEmptyLanes ? "on" : "off")",
+            "auto-key=\(autoKey ? "on" : "off")",
+            "custom-camera=\(usesCustomCamera ? "on" : "off")",
+            "time=\(format(currentTime, digits: 2))",
             "keys=\(keyCount)",
             "variations=\(showsVariations ? "on" : "off")",
             "variations-scope=\(variationsScope.rawValue)",

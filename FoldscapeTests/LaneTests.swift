@@ -131,4 +131,23 @@ struct LaneTests {
         document.addKey(Self.b, at: 2, in: [.camera])
         #expect(document.timeline.moments.map(\.changes) == [true, true, true])
     }
+
+    /// Empty lanes are omitted when `showEmptyLanes` is false, keeping only active lanes (plus
+    /// both tracks of any explicitly opened active lane); enabling `showEmptyLanes` shows all five.
+    @Test func emptyLanesAreHiddenByDefaultAndShownWhenEnabled() {
+        let document = Self.twoSchedules()  // Camera and Surface only
+        let hidden = KeyRow.shown(lanes: true, open: [.shape], timeline: document.timeline, showEmptyLanes: false)
+        #expect(hidden == [.allKeys, .lane(.camera), .lane(.surface)])
+
+        var withShape = document
+        withShape.addKey(Self.a, at: 2, in: [.shape])
+        let openShape = KeyRow.shown(lanes: true, open: [.shape], timeline: withShape.timeline, showEmptyLanes: false)
+        #expect(openShape == [.allKeys, .lane(.camera), .lane(.shape), .track(.placement), .track(.shape), .lane(.surface)])
+
+        let all = KeyRow.shown(lanes: true, open: [], timeline: document.timeline, showEmptyLanes: true)
+        #expect(all == [.allKeys] + Lane.allCases.map { .lane($0) })
+
+        let empty = KeyRow.shown(lanes: true, open: [], timeline: Timeline(), showEmptyLanes: false)
+        #expect(empty == [.allKeys])
+    }
 }

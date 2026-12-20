@@ -33,6 +33,12 @@ struct ContentView: View {
                         }
                         .padding(10)
                     }
+                    // Floating thumbnail preview card above the timeline strip when hovering a key.
+                    .overlay {
+                        if let preview = state.hoveredTimelineKey {
+                            KeyThumbnailPreviewCard(state: state, preview: preview)
+                        }
+                    }
                     // Subtle colored hairline border when Move is Light or Fractal.
                     .overlay {
                         ViewportModeBorder(moveTarget: state.moveTarget)
@@ -47,9 +53,11 @@ struct ContentView: View {
                                 CameraSlotsPill(state: state)
                             }
                             .padding(.top, hasTopRenderStrip ? 0 : 10)
+                            CustomCameraBanner(state: state)
                             ViewportNoticeBanner(message: state.viewportNotice)
                         }
                         .animation(.easeOut(duration: 0.18), value: state.viewportNotice)
+                        .animation(.easeOut(duration: 0.18), value: state.usesCustomCamera)
                     }
                 // Collapsible bottom strips: Pins (auto-opens on Pin), Mixer, and Timeline.
                 if state.showsPinsStrip {

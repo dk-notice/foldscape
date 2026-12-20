@@ -437,6 +437,22 @@ struct ControlDispatchTests {
         #expect(await state.respondToControl("lanes off") == "ok lanes off")
         #expect(!state.showsLanes)
 
+        #expect(await state.respondToControl("empty-lanes on") == "ok empty-lanes on")
+        #expect(state.showsEmptyLanes)
+
+        #expect(await state.respondToControl("auto-key off") == "ok auto-key off")
+        #expect(state.autoKey == false)
+
+        #expect(await state.respondToControl("custom-camera on") == "ok custom-camera on")
+        #expect(state.usesCustomCamera)
+
+        #expect(await state.respondToControl("quick-loop turntable") == "ok quick-loop turntable360 (keys=2)")
+        #expect(state.timeline.track(.camera).keys.count == 2)
+        #expect(state.usesCustomCamera == false)
+
+        #expect(await state.respondToControl("time 2.5") == "ok time 2.50s")
+        #expect(state.currentTime == 2.5)
+
         let summary = await state.respondToControl("state")
         #expect(summary.contains("mode=animate"))
         #expect(summary.contains("appearance=system"))
@@ -454,6 +470,10 @@ struct ControlDispatchTests {
         #expect(summary.contains("move=light"))
         #expect(summary.contains("shortcuts=on"))
         #expect(summary.contains("lanes=off"))
+        #expect(summary.contains("empty-lanes=on"))
+        #expect(summary.contains("auto-key=off"))
+        #expect(summary.contains("custom-camera=off"))
+        #expect(summary.contains("time=2.50"))
     }
 
     @Test func presetMixerKeyPinMutateAndUndoRoundTrip() async throws {

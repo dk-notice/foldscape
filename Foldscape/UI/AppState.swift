@@ -54,6 +54,7 @@ final class AppState {
                 cancelGroundProbe()
                 cancelShapeMutation()
                 selectedRow = .allKeys
+                if !unkeyedPreview.isEmpty { unkeyedPreview.removeAll() }
             }
             cursorTime = time
         }
@@ -68,6 +69,35 @@ final class AppState {
     var playback: Playback?
     /// Whether playback starts again at the end. A viewing choice.
     var loops = true
+    /// Whether editing a keyed track between keys automatically inserts a new key (step 57a).
+    /// ON by default; when OFF, edits between keys stay in `unkeyedPreview` until explicitly keyed.
+    /// Remembered across launches; not saved in scene files.
+    var autoKey: Bool {
+        didSet { userDefaults.set(autoKey, forKey: "timelineAutoKey") }
+    }
+    /// Transient per-track scene tweaks made while `autoKey` is off and the cursor is off a key
+    /// for those tracks. Cleared when moving the cursor, starting playback, loading, or keying.
+    private(set) var unkeyedPreview: [Track.Name: SceneModel] = [:]
+    var hasUnkeyedPreview: Bool { !unkeyedPreview.isEmpty }
+    /// Free-camera preview override (step 57a): orbit/pan/zoom freely during playback or paused
+    /// inspection without pausing or touching the animated Camera track. Viewing choice only.
+    private(set) var usesCustomCamera = false
+    /// The free-roaming preview camera used while `usesCustomCamera` is on.
+    private(set) var customCamera: OrbitCamera?
+    /// Floating hover preview for a timeline key mark (step 57a), set after a short hover dwell
+    /// and rendered over the viewport bottom edge so it is never clipped or focus-stealing.
+    struct HoveredKeyPreview: Equatable {
+        let id: Timeline.Moment.ID
+        let row: KeyRow
+        let time: Double
+        let easing: Timeline.Easing
+        let changes: Bool
+        let scene: SceneModel
+        let summaryLines: [String]
+        /// Horizontal position across the ruler's visible width (`0...1`).
+        let anchorXFraction: CGFloat
+    }
+    var hoveredTimelineKey: HoveredKeyPreview?
     /// The camera while the mouse or trackpad moves it, before it's written into the scene
     /// (`AppState+CameraMove`). Not observed, on purpose: writing the scene at every mouse
     /// event made SwiftUI lay out the whole window each time, which left the renderer too
@@ -144,14 +174,14 @@ final class AppState {
     var scene: SceneModel {
         get {
             var scene = editedScene
-            if let movingCamera { scene.camera = movingCamera }
+            if !usesCustomCamera, let movingCamera { scene.camera = movingCamera }
             if let movingLighting { scene.lighting = movingLighting }
             if let movingPlacement { scene.placement = movingPlacement }
             return scene
         }
         set {
             // The new value was read from `scene`, so it carries the moving camera: written now.
-            movingCamera = nil
+            if !usesCustomCamera { movingCamera = nil }
             // A light or placement still being dragged is written by its own commit, as an undo step.
             var newValue = newValue
             if movingLighting != nil { newValue.lighting = editedScene.lighting }
@@ -159,18 +189,53 @@ final class AppState {
             // The new value was worked out from the scene at the cursor, not the playing picture:
             // stop instead, and let the next move act on the paused picture.
             if isPlaying { pause(); return }
-            let next = document.editing(newValue, at: currentTime)
-            if document.addsKey(next) {
-                set(next, actionName: "Add Key")
-            } else {
-                // Not undone, so written as it is, camera included.
-                document = next
-            }
+            applySceneEdit(newValue, actionName: nil)
         }
     }
 
-    /// The scene the inspector edits as stored, without a camera still being moved.
-    private var editedScene: SceneModel { document.scene(at: currentTime) }
+    /// The scene the inspector edits as stored, with any transient unkeyed preview tweaks overlaid
+    /// (without a camera still being moved).
+    private var editedScene: SceneModel {
+        var scene = document.scene(at: currentTime)
+        if !unkeyedPreview.isEmpty {
+            for (track, preview) in unkeyedPreview {
+                track.copy(from: preview, into: &scene)
+            }
+        }
+        return scene
+    }
+
+    /// Writes `edited` at `currentTime` respecting `autoKey`: tracks with no keys or an existing
+    /// key at `currentTime` commit to `document`; tracks with keys elsewhere auto-key when
+    /// `autoKey` is on, or stay in `unkeyedPreview` when `autoKey` is off.
+    private func applySceneEdit(_ edited: SceneModel, actionName: String?) {
+        let base = document.scene(at: currentTime)
+        let next = document.editing(edited, at: currentTime, autoKey: autoKey)
+        if !autoKey {
+            let skipped = document.tracksThatWouldAutoKey(edited, at: currentTime)
+            let snapped = timeline.moment(at: currentTime)?.time ?? currentTime
+            var updatedPreview = unkeyedPreview
+            for track in skipped {
+                updatedPreview[track] = track.isolated(edited)
+            }
+            for track in Array(updatedPreview.keys) where !skipped.contains(track) {
+                if timeline.track(track).keys.isEmpty || timeline.track(track).keyIndex(at: snapped) != nil
+                    || track.settings.allSatisfy({ $0.isEqual(base, edited) }) {
+                    updatedPreview.removeValue(forKey: track)
+                }
+            }
+            if updatedPreview != unkeyedPreview { unkeyedPreview = updatedPreview }
+        }
+        guard next != document else { return }
+        if let actionName {
+            set(next, actionName: actionName)
+        } else if document.addsKey(next) {
+            set(next, actionName: "Add Key")
+        } else {
+            // Camera-only edit on a key or live scene: not undone, written as is.
+            document = next
+        }
+    }
 
     /// Whether the mixer acts on the picture: not between keys, where the picture is the
     /// timeline's alone (so what plays is what a video will show).
@@ -183,11 +248,23 @@ final class AppState {
     /// Add Key (All keys) or a row's + has something to do at the cursor.
     func canAddKey(in row: KeyRow) -> Bool { document.canAddKey(at: currentTime, in: row.tracks) && !isPlaying }
     /// The picture: `scene` blended towards the mixer's B; while playing, the timeline at the
-    /// clock's time. The window, final renders and the surface probe draw this; with the mixer at A
-    /// it is `scene` itself.
+    /// clock's time; overlaid with `customCamera` when free-camera preview override is active.
+    /// The window, final renders and the surface probe draw this; with the mixer at A it is `scene` itself.
     var shownScene: SceneModel {
-        if isPlaying, !timeline.isEmpty { return document.playingScene(at: time(at: .now)) }
-        return mixerApplies ? mixer.applied(to: scene) : scene
+        var result: SceneModel
+        if isPlaying, !timeline.isEmpty {
+            result = document.playingScene(at: time(at: .now))
+        } else {
+            result = mixerApplies ? mixer.applied(to: scene) : scene
+        }
+        if usesCustomCamera {
+            if let movingCamera {
+                result.camera = movingCamera
+            } else if let customCamera {
+                result.camera = customCamera
+            }
+        }
+        return result
     }
     /// What the window draws: `shownScene`, with only the shown light on while Solo is held.
     var pictureScene: SceneModel {
@@ -353,6 +430,14 @@ final class AppState {
             if !showsLanes { selectedRow = .allKeys }  // a hidden row's key is never the one deleted
         }
     }
+    /// Whether the timeline shows empty lanes alongside active ones (step 57a; false by default
+    /// so active lanes are taller and uncluttered). Remembered like `showsLanes`.
+    var showsEmptyLanes: Bool {
+        didSet {
+            userDefaults.set(showsEmptyLanes, forKey: "showsEmptyTimelineLanes")
+            if !keyRows.contains(selectedRow) { selectedRow = .allKeys }
+        }
+    }
     /// The lanes opened into one row per track (step 40a), remembered like `showsLanes`.
     var openLanes: Set<Lane> {
         didSet {
@@ -364,7 +449,16 @@ final class AppState {
     /// A viewing choice, off at each launch, so the inspector never opens looking half empty.
     var showsOnlyAnimated = false
     /// The strip's rows of keys as shown now.
-    var keyRows: [KeyRow] { KeyRow.shown(lanes: showsLanes, open: openLanes) }
+    var keyRows: [KeyRow] {
+        KeyRow.shown(lanes: showsLanes, open: openLanes, timeline: timeline, showEmptyLanes: showsEmptyLanes)
+    }
+    /// Lanes currently hidden because they have no keys and `showsEmptyLanes` is off.
+    var hiddenLanes: [Lane] {
+        guard showsLanes, !showsEmptyLanes else { return [] }
+        return Lane.allCases.filter { lane in
+            lane.tracks.allSatisfy { timeline.track($0).keys.isEmpty }
+        }
+    }
     /// What the viewport's renderer reports back: samples so far, GPU time.
     let renderProgress = RenderProgress()
 
@@ -489,6 +583,8 @@ final class AppState {
         trackpadScrollZooms = userDefaults.bool(forKey: "trackpadScrollZooms")
         invertMouseScrollZoom = userDefaults.bool(forKey: "invertMouseScrollZoom")
         showsLanes = userDefaults.object(forKey: "showsTimelineLanes") as? Bool ?? true
+        showsEmptyLanes = userDefaults.object(forKey: "showsEmptyTimelineLanes") as? Bool ?? false
+        autoKey = userDefaults.object(forKey: "timelineAutoKey") as? Bool ?? true
         openLanes = Set((userDefaults.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:)))
         reloadPresets()
         presetFolderWatcher = PresetFolderWatcher(folder: presetLibrary.userFolder) { [weak self] in
@@ -588,6 +684,10 @@ final class AppState {
         movingCamera = nil  // the loaded scene brings its own camera
         movingLighting = nil
         movingPlacement = nil
+        usesCustomCamera = false
+        customCamera = nil
+        unkeyedPreview.removeAll()
+        hoveredTimelineKey = nil
         lastHeadlight = nil  // the loaded scene's switch starts from a new headlight, not the old scene's
         let wasSaved = !hasUnsavedChanges
         defer { if countsAsSaved || wasSaved { markSaved() } }
@@ -672,7 +772,7 @@ final class AppState {
         var edited = scene
         change(&edited)
         guard edited != scene else { return }  // between keys an unchanged value adds no key
-        set(document.editing(edited, at: currentTime), actionName: actionName)
+        applySceneEdit(edited, actionName: actionName)
     }
 
     /// Changes one value of the scene the inspector edits (a whole part like `\.fractal`, or one
@@ -729,13 +829,16 @@ final class AppState {
     // MARK: Timeline edits, with undo (step 12d)
 
     /// A key in every track (All keys) or in `row`'s tracks at the cursor, holding the scene
-    /// as it is there (camera included). On a moment those tracks all key already: nothing.
+    /// as it is there (camera included, plus any unkeyed preview tweaks). On a moment those tracks
+    /// all key already: nothing (unless unkeyed preview tweaks are waiting for those tracks).
     func addKey(in row: KeyRow = .allKeys) {
         pause()
-        guard document.canAddKey(at: currentTime, in: row.tracks) else { return }
+        let hasPendingPreview = row.tracks.contains { unkeyedPreview[$0] != nil }
+        guard document.canAddKey(at: currentTime, in: row.tracks) || hasPendingPreview else { return }
         var next = document
         // The picture without the mix: keys hold scenes, the mixer stays a tool (Keep Mix first).
         let time = next.addKey(scene, at: currentTime, in: row.tracks)
+        for track in row.tracks { unkeyedPreview.removeValue(forKey: track) }
         set(next, actionName: row.addKeyName)
         // Right beside a neighbour the key lands a little further on: keep the cursor on it.
         currentTime = time
@@ -889,6 +992,34 @@ final class AppState {
         if beforeDrag == nil { registerUndo(back: before, actionName: actionName) }
     }
 
+    /// Clears transient unkeyed preview tweaks (used on playback start, undo, or discard).
+    func clearUnkeyedPreview() {
+        if !unkeyedPreview.isEmpty { unkeyedPreview.removeAll() }
+    }
+
+    /// Toggles the free-camera preview override (`Custom Camera`, step 57a) without pausing
+    /// playback or touching the animated Camera track.
+    func setCustomCamera(_ on: Bool) {
+        guard usesCustomCamera != on else { return }
+        if on {
+            let current = shownScene.camera
+            if !usesCustomCamera { commitMovingCamera() }
+            customCamera = current
+            usesCustomCamera = true
+        } else {
+            stillWheelCommit?.cancel()
+            movingCamera = nil
+            usesCustomCamera = false
+            customCamera = nil
+        }
+        onViewportNeedsRedraw?()
+    }
+
+    /// Updates the stored custom preview camera directly (called by `commitMovingCamera`).
+    func storeCustomCamera(_ camera: OrbitCamera) {
+        customCamera = camera
+    }
+
     func beginEditDrag() {
         pause()
         cancelShapeMutation()
@@ -913,6 +1044,7 @@ final class AppState {
             undoManager.registerUndo(withTarget: self) { state in
                 state.cancelGroundProbe()
                 state.cancelShapeMutation()
+                state.clearUnkeyedPreview()
                 state.set(before, actionName: actionName)
             }
             undoManager.setActionName(actionName)

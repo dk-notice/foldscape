@@ -1,0 +1,254 @@
+import Foundation
+import Testing
+@testable import Foldscape
+
+/// Step 57a timeline usability features: 1-click Quick Loops, Close Loop, Duplicate Key, Stretch
+/// Keys to Length, Auto-Key OFF preview/commit/discard, Custom Camera playback override, and Go to End.
+@MainActor
+struct TimelineActionsTests {
+    let state = AppState.forTests()
+    let undoManager = UndoManager.groupedByHand()
+
+    init() {
+        state.undoManager = undoManager
+    }
+
+    private func setScale(_ scale: Double) {
+        var fractal = state.scene.fractal
+        fractal.scale = scale
+        undoManager.asOneEvent { state.set(\.fractal, to: fractal, actionName: "Change Scale") }
+    }
+
+    // MARK: Quick Loops
+
+    @Test func quickLoopTurntableSpinsCameraOneFullTurnWithoutTouchingOtherTracks() {
+        state.scene.camera.yaw = 30
+        state.scene.camera.distance = 4.5
+        let startCamera = state.scene.camera
+
+        undoManager.asOneEvent { state.applyQuickLoop(.turntable360) }
+        #expect(state.loops)
+        #expect(state.currentTime == 0)
+        #expect(state.timeline.track(.camera).keys.map(\.time) == [0, state.timeline.length])
+        #expect(state.timeline.track(.camera).keys[0].turns == 1)
+        #expect(state.timeline.track(.camera).keys[0].easing == .steady)
+        #expect(state.timeline.track(.shape).keys.isEmpty)
+        #expect(state.timeline.track(.surface).keys.isEmpty)
+
+        // Halfway through the loop the camera is 180° around from the start; at the end it matches.
+        let half = state.document.playingScene(at: state.timeline.length / 2).camera
+        let delta = abs(remainder(half.yaw - startCamera.yaw, 360))
+        #expect(abs(delta - 180) < 1e-6)
+        let end = state.document.playingScene(at: state.timeline.length).camera
+        #expect(end == startCamera)
+
+        undoManager.undo()
+        #expect(state.timeline.isEmpty)
+    }
+
+    @Test func quickLoopUnfold4DAndColorFlowLayerCleanlyWithTurntable() {
+        undoManager.asOneEvent { state.applyQuickLoop(.turntable360) }
+        undoManager.asOneEvent { state.applyQuickLoop(.unfold4D) }
+        undoManager.asOneEvent { state.applyQuickLoop(.colorFlow) }
+
+        #expect(state.timeline.track(.camera).keys.count == 2)
+        #expect(state.timeline.track(.shape).keys.count == 2)
+        #expect(state.timeline.track(.surface).keys.count == 2)
+
+        let mid = state.document.playingScene(at: state.timeline.length / 2)
+        #expect(mid.fractal.slice4D.isEnabled)
+        #expect(abs(mid.fractal.slice4D.foldAngle - 180) < 1e-6)
+        #expect(mid.material.gradientAmount == 1)
+        #expect(abs(mid.material.gradientOffset - 0.5) < 1e-6)
+        #expect(state.timeline.track(.shape).keys[1].scene.fractal.slice4D.foldAngle == 360)
+        #expect(state.timeline.track(.surface).keys[1].scene.material.gradientOffset == 1)
+    }
+
+    @Test func quickLoopMixerPingPongRequiresMixerBAndMorphsAToBAndBack() {
+        #expect(state.canApplyQuickLoop(.mixerPingPong) == false)
+
+        let sceneA = state.scene
+        let sceneB = SceneModelTests.edited
+        undoManager.asOneEvent { state.fillMixerB(named: "B", from: sceneB, actionName: "Load B") }
+        #expect(state.canApplyQuickLoop(.mixerPingPong))
+
+        undoManager.asOneEvent { state.applyQuickLoop(.mixerPingPong) }
+        #expect(state.mixer.amount == 0)
+        #expect(state.loops)
+        let midTime = state.timeline.length / 2
+        for track in Mixer.Channel.tracks {
+            #expect(state.timeline.track(track).keys.map(\.time) == [0, midTime, state.timeline.length])
+            #expect(state.timeline.track(track).keys.allSatisfy { $0.easing == .ease })
+        }
+        #expect(state.document.playingScene(at: 0).fractal == sceneA.fractal)
+        #expect(state.document.playingScene(at: midTime).fractal == sceneB.fractal)
+        #expect(state.document.playingScene(at: state.timeline.length).fractal == sceneA.fractal)
+
+        undoManager.undo()
+        #expect(state.timeline.isEmpty)
+    }
+
+    // MARK: Close Loop, Duplicate Key & Stretch Keys
+
+    @Test func closeLoopCopiesFirstKeyOfEachKeyedTrackToTheEnd() {
+        #expect(state.canCloseLoop == false)
+        undoManager.asOneEvent { state.addKey(in: .lane(.shape)) }
+        state.currentTime = 4
+        setScale(3.2)
+        #expect(state.canCloseLoop)
+
+        undoManager.asOneEvent { state.closeLoop() }
+        #expect(state.timeline.track(.shape).keys.map(\.time) == [0, 4, state.timeline.length])
+        #expect(state.timeline.track(.shape).keys.last?.scene == state.timeline.track(.shape).keys.first?.scene)
+        #expect(state.timeline.track(.camera).keys.isEmpty)
+        #expect(state.canCloseLoop == false)
+
+        // Modifying the end key re-enables Close Loop and overwrites the end key back to Key 1.
+        state.currentTime = state.timeline.length
+        setScale(2.8)
+        #expect(state.canCloseLoop)
+        undoManager.asOneEvent { state.closeLoop() }
+        #expect(state.timeline.track(.shape).keys.count == 3)
+        #expect(state.timeline.track(.shape).keys.last?.scene == state.timeline.track(.shape).keys.first?.scene)
+    }
+
+    @Test func duplicateKeyPlacesACopyNearbyAndRespectsMinimumGap() throws {
+        undoManager.asOneEvent { state.addKey(in: .lane(.shape)) }
+        state.currentTime = 4
+        setScale(3.0)
+        state.currentTime = 0
+        state.selectedRow = .lane(.shape)
+
+        // Duplicate 0 s with next key at 4 s -> lands at 1 s, selects the new copy.
+        undoManager.asOneEvent { state.duplicateSelectedKey() }
+        #expect(state.timeline.track(.shape).keys.map(\.time) == [0, 1, 4])
+        #expect(state.currentTime == 1)
+        #expect(state.selectedKeyRow == .lane(.shape))
+        #expect(state.timeline.track(.shape).keys[1].scene == state.timeline.track(.shape).keys[0].scene)
+
+        // Duplicate a key right at the end (`length`) -> falls back before it.
+        state.currentTime = state.timeline.length
+        setScale(2.5)
+        state.selectedRow = .lane(.shape)
+        undoManager.asOneEvent { state.duplicateSelectedKey() }
+        #expect(state.timeline.track(.shape).keys.count == 5)
+        let lastTwo = state.timeline.track(.shape).keys.suffix(2)
+        let firstOfLastTwo = try #require(lastTwo.first)
+        let lastKey = try #require(lastTwo.last)
+        #expect(lastKey.time == state.timeline.length)
+        #expect(firstOfLastTwo.time == state.timeline.length - 1)
+        #expect(firstOfLastTwo.scene == lastKey.scene)
+
+        undoManager.undo()
+        #expect(state.timeline.track(.shape).keys.count == 4)
+    }
+
+    @Test func stretchKeysToLengthProportionallyFillsTheClip() {
+        undoManager.asOneEvent { state.setTimelineLength(12) }
+        state.currentTime = 2
+        undoManager.asOneEvent { state.addKey(in: .lane(.shape)) }
+        state.currentTime = 4
+        setScale(2.6)
+        state.currentTime = 6
+        setScale(3.1)
+        #expect(state.canStretchKeys)
+
+        undoManager.asOneEvent { state.stretchKeysToLength() }
+        #expect(state.timeline.track(.shape).keys.map(\.time) == [0, 6, 12])
+        #expect(state.canStretchKeys == false)
+
+        undoManager.undo()
+        #expect(state.timeline.track(.shape).keys.map(\.time) == [2, 4, 6])
+    }
+
+    // MARK: Auto-Key OFF preview
+
+    @Test func autoKeyOffPreviewsBetweenKeysWithoutAddingKeysUntilCommitted() {
+        undoManager.asOneEvent { state.addKey(in: .lane(.shape)) }
+        state.currentTime = 4
+        setScale(3.0)
+        state.markSaved()
+
+        state.autoKey = false
+        state.currentTime = 2
+        let beforeKeys = state.timeline.track(.shape).keys.count
+
+        // Edit a keyed track between keys: updates live preview without adding a key or dirtying doc.
+        setScale(3.8)
+        #expect(state.timeline.track(.shape).keys.count == beforeKeys)
+        #expect(state.hasUnkeyedPreview)
+        #expect(state.scene.fractal.scale == 3.8)
+        #expect(state.shownScene.fractal.scale == 3.8)
+        #expect(state.hasUnsavedChanges == false)
+
+        // Editing an unkeyed track (Surface) still commits to liveScene without losing the Shape preview.
+        var material = state.scene.material
+        material.roughness = 0.25
+        undoManager.asOneEvent { state.set(\.material, to: material, actionName: "Change Roughness") }
+        #expect(state.liveScene.material.roughness == 0.25)
+        #expect(state.timeline.track(.surface).keys.isEmpty)
+        #expect(state.scene.fractal.scale == 3.8)
+
+        // Clicking Add Key commits the previewed scale into a real keyframe.
+        undoManager.asOneEvent { state.addKey(in: .lane(.shape)) }
+        #expect(state.hasUnkeyedPreview == false)
+        #expect(state.timeline.track(.shape).keys.map(\.time) == [0, 2, 4])
+        #expect(state.timeline.track(.shape).keys[1].scene.fractal.scale == 3.8)
+
+        // Moving the cursor discards unkeyed preview tweaks cleanly.
+        state.currentTime = 3
+        setScale(2.1)
+        #expect(state.hasUnkeyedPreview)
+        state.currentTime = 1
+        #expect(state.hasUnkeyedPreview == false)
+    }
+
+    // MARK: Custom Camera Preview Override & Go to End
+
+    @Test func customCameraLetsUserOrbitDuringPlaybackWithoutPausingOrEditingCameraTrack() {
+        undoManager.asOneEvent { state.applyQuickLoop(.turntable360) }
+        state.markSaved()
+        let beforeTimeline = state.timeline
+
+        state.play()
+        #expect(state.isPlaying)
+
+        state.setCustomCamera(true)
+        #expect(state.usesCustomCamera)
+        #expect(state.isPlaying)
+
+        // Orbiting and committing moves only the free preview camera — playback keeps running,
+        // Camera track stays untouched, and unsaved state stays clean.
+        state.moveCamera {
+            $0.yaw = 145
+            $0.pitch = -22
+            $0.distance = 6.5
+        }
+        #expect(state.isPlaying)
+        #expect(abs(state.shownScene.camera.yaw - 145) < 1e-6)
+        #expect(state.hasUnsavedChanges == false)
+
+        state.commitMovingCamera()
+        #expect(state.isPlaying)
+        #expect(state.timeline == beforeTimeline)
+        #expect(state.hasUnsavedChanges == false)
+        #expect(abs(state.shownScene.camera.distance - 6.5) < 1e-6)
+
+        // Video export reads `timeline.scene(at:over:)`, which keeps the animated camera.
+        let exportCam = state.timeline.scene(at: 0, over: state.liveScene).camera
+        #expect(exportCam == beforeTimeline.track(.camera).keys[0].scene.camera)
+
+        // Turning Custom Camera off snaps back to the animated camera without stopping playback.
+        state.setCustomCamera(false)
+        #expect(state.usesCustomCamera == false)
+        #expect(state.isPlaying)
+        state.pause()
+    }
+
+    @Test func goToEndJumpsToTimelineLength() {
+        undoManager.asOneEvent { state.setTimelineLength(15) }
+        state.currentTime = 3
+        state.goToEnd()
+        #expect(state.currentTime == 15)
+    }
+}

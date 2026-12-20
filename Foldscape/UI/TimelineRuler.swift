@@ -19,11 +19,11 @@ struct TimelineRuler: View {
     /// Room at each end, so a key at 0 or at the end isn't cut in half.
     private static let inset: CGFloat = 8
     /// The band of seconds and ticks above the rows.
-    static let rulerHeight: CGFloat = 18
-    static let rowHeight: CGFloat = 18
-    private static let keySize: CGFloat = 10
+    static let rulerHeight: CGFloat = 20
+    static let rowHeight: CGFloat = 24
+    private static let keySize: CGFloat = 11
     /// A key's click target, bigger than the mark itself.
-    private static let hitSize: CGFloat = keySize + 8
+    private static let hitSize: CGFloat = keySize + 10
     private static let snapDistance: CGFloat = 6
 
     static func height(rows: Int) -> CGFloat { rulerHeight + CGFloat(rows) * rowHeight }
@@ -38,6 +38,8 @@ struct TimelineRuler: View {
     @State private var snapped: Double?
     /// Each key's hover list, kept between redraws.
     @State private var changeCache = KeyChangeCache()
+    /// Debounced hover task driving the viewport's floating key thumbnail preview card.
+    @State private var hoverPreviewTask: Task<Void, Never>?
 
     // MARK: Zoom
 
@@ -134,7 +136,7 @@ struct TimelineRuler: View {
                     let selected = state.keyAtCursor?.id, selectedRow = state.selectedKeyRow
                     ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                         ForEach(rowKeys[index]) { key in
-                            keyMark(key, row: row, index: index, scale,
+                            keyMark(key, row: row, index: index, scale, visible: visible,
                                     isSelected: row == selectedRow && key.id == selected)
                         }
                     }
@@ -159,7 +161,10 @@ struct TimelineRuler: View {
         }
         .frame(height: Self.height(rows: rows.count))
         // The strip closing mid-drag gets no end of the gesture either (see `keyMark`).
-        .onDisappear { endKeyDrag() }
+        .onDisappear {
+            clearHoverPreview()
+            endKeyDrag()
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Timeline")
     }
@@ -201,12 +206,12 @@ struct TimelineRuler: View {
                 let x = scale.x(time)
                 let isLabel = abs((time / step).rounded() * step - time) < 1e-6
                 var line = Path()
-                line.move(to: CGPoint(x: x, y: isLabel ? 12 : 15))
-                line.addLine(to: CGPoint(x: x, y: 18))
+                line.move(to: CGPoint(x: x, y: isLabel ? 14 : 17))
+                line.addLine(to: CGPoint(x: x, y: Self.rulerHeight))
                 context.stroke(line, with: .color(.secondary.opacity(isLabel ? 0.8 : 0.4)), lineWidth: 1)
                 if isLabel {
                     context.draw(Text(Self.label(time)).font(.system(size: 9)).foregroundStyle(.secondary),
-                                 at: CGPoint(x: x, y: 5), anchor: time == 0 ? .leading : .center)
+                                 at: CGPoint(x: x, y: 6), anchor: time == 0 ? .leading : .center)
                 }
                 index += 1
                 time = Double(index) * minor
@@ -242,13 +247,16 @@ struct TimelineRuler: View {
             .accessibilityHidden(true)
     }
 
-    private func keyMark(_ key: Timeline.Moment, row: KeyRow, index: Int, _ scale: Scale, isSelected: Bool) -> some View {
+    private func keyMark(_ key: Timeline.Moment, row: KeyRow, index: Int, _ scale: Scale, visible: CGFloat, isSelected: Bool) -> some View {
         let colour = isSelected ? Color.accentColor : Color.primary.opacity(0.75)
         return keyMarkShape(key, colour: colour)
             .frame(width: Self.keySize, height: Self.keySize)
             .frame(width: Self.hitSize, height: Self.hitSize)
             .contentShape(.rect)
             .help(tooltip(key, row: row))
+            .onHover { hovering in
+                updateHoverPreview(hovering: hovering, key: key, row: row, scale: scale, visible: visible)
+            }
             .gesture(drag(key, row: row, scale))
             .contextMenu { keyMenu(key, row: row) }
             // A key that goes mid-drag (Delete Key or ⌘Z with the mouse still down) gets no end
@@ -256,7 +264,10 @@ struct TimelineRuler: View {
             // record none (as `SliderBar` guards its own drag). Its row too: the All keys row
             // shows a moment under its first key's id, so a lane key's id can be on both rows,
             // and the All keys mark goes when the dragged key joins another track's moment.
-            .onDisappear { if let drag = keyDrag, drag.id == key.id, drag.row == row { endKeyDrag() } }
+            .onDisappear {
+                if state.hoveredTimelineKey?.id == key.id { clearHoverPreview() }
+                if let drag = keyDrag, drag.id == key.id, drag.row == row { endKeyDrag() }
+            }
             .accessibilityElement()
             .accessibilityLabel("\(row.keyName) at \(Self.label(key.time)) seconds")
             .accessibilityValue(key.easing.name)
@@ -270,11 +281,46 @@ struct TimelineRuler: View {
                 ForEach(Timeline.Easing.allCases, id: \.self) { easing in
                     Button(easing.name) { FileMenu.afterEditing { state.setEasing(easing, ofKey: key.id, in: row) } }
                 }
+                Button("Duplicate Key") { FileMenu.afterEditing { state.duplicateKey(id: key.id, in: row) } }
                 Button("Delete Key") { FileMenu.afterEditing { state.deleteKey(id: key.id, in: row) } }
             }
             // Offset, not `.position`: a positioned view fills the whole ruler, and so did its
             // accessibility frame (a click anywhere pressed the key).
             .offset(x: scale.x(key.time) - Self.hitSize / 2, y: Self.rowY(index) - Self.hitSize / 2)
+    }
+
+    private func updateHoverPreview(hovering: Bool, key: Timeline.Moment, row: KeyRow, scale: Scale, visible: CGFloat) {
+        hoverPreviewTask?.cancel()
+        hoverPreviewTask = nil
+        guard hovering, keyDrag == nil, !state.isPlaying, !state.isEditingDrag else {
+            if state.hoveredTimelineKey?.id == key.id { state.hoveredTimelineKey = nil }
+            return
+        }
+        let anchorX = ((scale.x(key.time) - scrollX) / max(visible, 1)).clamped(to: 0...1)
+        hoverPreviewTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(220))
+            guard !Task.isCancelled, keyDrag == nil, !state.isPlaying, !state.isEditingDrag else { return }
+            let summary = state.timeline.changeSummary(at: key.time, in: row.tracks) { [changeCache] track, before, k in
+                changeCache.changes(track, before: before, key: k, deferUpdates: false)
+            }
+            let lines = key.changes ? summary : ["Changes nothing from the key before."] + summary
+            state.hoveredTimelineKey = AppState.HoveredKeyPreview(
+                id: key.id,
+                row: row,
+                time: key.time,
+                easing: key.easing,
+                changes: key.changes,
+                scene: state.document.scene(at: key.time),
+                summaryLines: lines,
+                anchorXFraction: anchorX
+            )
+        }
+    }
+
+    private func clearHoverPreview() {
+        hoverPreviewTask?.cancel()
+        hoverPreviewTask = nil
+        if state.hoveredTimelineKey != nil { state.hoveredTimelineKey = nil }
     }
 
     /// Filled, or hollow for a key that changes nothing.
@@ -327,6 +373,9 @@ struct TimelineRuler: View {
             }
         }
         Divider()
+        Button("Duplicate Key") { FileMenu.afterEditing { state.duplicateKey(id: key.id, in: row) } }
+            .disabled(state.timeline.index(of: key.id, in: row.tracks)
+                .flatMap { state.timeline.duplicateTargetTime(forMomentAt: $0, in: row.tracks) } == nil)
         Button("Delete Key") { FileMenu.afterEditing { state.deleteKey(id: key.id, in: row) } }
     }
 
@@ -369,6 +418,7 @@ struct TimelineRuler: View {
                 guard keyDrag != nil || abs(value.translation.width) >= 2 else { return }
                 // The key moves during the drag: measure from where it was when the drag began.
                 if keyDrag == nil {
+                    clearHoverPreview()
                     FileMenu.endTyping()
                     keyDrag = (key.id, row, key.time, Timeline.isSameMoment(state.currentTime, key.time))
                     state.beginEditDrag()
@@ -442,11 +492,11 @@ private struct PlaybackCursor: NSViewRepresentable {
                 // A narrow layer that moves, not one as wide as the ruler: zoomed in, the ruler
                 // can be wider than a layer may be drawn.
                 let path = CGMutablePath()
-                path.move(to: CGPoint(x: 5, y: 10))
+                path.move(to: CGPoint(x: 5, y: 12))
                 path.addLine(to: CGPoint(x: 5, y: height))
-                path.move(to: CGPoint(x: 1, y: 9))
-                path.addLine(to: CGPoint(x: 9, y: 9))
-                path.addLine(to: CGPoint(x: 5, y: 14))
+                path.move(to: CGPoint(x: 1, y: 11))
+                path.addLine(to: CGPoint(x: 9, y: 11))
+                path.addLine(to: CGPoint(x: 5, y: 16))
                 path.closeSubpath()
                 line.frame = CGRect(x: position - 5, y: 0, width: 10, height: height)
                 line.path = path

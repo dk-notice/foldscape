@@ -19,7 +19,7 @@ extension AppState {
     /// differs from what was last opened or saved. Not the cursor: where it is is a viewing choice.
     var hasUnsavedChanges: Bool {
         if document != savedDocument { return true }
-        if movingCamera != nil { return document.editing(scene, at: currentTime) != savedDocument }
+        if movingCamera != nil, !usesCustomCamera { return document.editing(scene, at: currentTime) != savedDocument }
         return false
     }
 
@@ -49,6 +49,8 @@ extension AppState {
         showsPinsStrip = false
         selectedRow = .allKeys
         showsOnlyAnimated = false
+        setCustomCamera(false)
+        clearUnkeyedPreview()
         moveTarget = .camera
         selectedLight = .sun
         solosLight = false

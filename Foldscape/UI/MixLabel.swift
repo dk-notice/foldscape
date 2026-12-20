@@ -24,11 +24,22 @@ struct MixLabel: View {
 
     private var text: String? {
         if state.isPlaying { return nil }
-        if state.isBetweenKeys {
+        if !state.autoKey, state.hasUnkeyedPreview {
             let time = TimelineRuler.label(state.currentTime)
             return compact
-                ? "Off key · edits add key at \(time) s"
-                : "Not on a key · editing an animated part adds a key at \(time) s"
+                ? "Unkeyed at \(time) s · click Add Key"
+                : "Unkeyed preview at \(time) s · click Add Key to keep"
+        }
+        if state.isBetweenKeys {
+            let time = TimelineRuler.label(state.currentTime)
+            if state.autoKey {
+                return compact
+                    ? "Off key · edits add key at \(time) s"
+                    : "Not on a key · editing an animated part adds a key at \(time) s"
+            }
+            return compact
+                ? "Auto-Key off · \(time) s"
+                : "Auto-Key off · edits preview at \(time) s without adding keys"
         }
         let mixer = state.mixer
         guard mixer.isMixing, let b = mixer.b else { return nil }

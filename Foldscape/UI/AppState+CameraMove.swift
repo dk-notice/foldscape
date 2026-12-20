@@ -8,7 +8,21 @@ import simd
 /// show where the move started.
 extension AppState {
     /// Moves the camera by `change`, applied to where it is now (moving or not).
+    /// When `usesCustomCamera` is on, orbits/zooms/pans the free preview camera without pausing
+    /// playback or modifying the animated Camera track.
     func moveCamera(_ change: (inout OrbitCamera) -> Void) {
+        if usesCustomCamera {
+            stillWheelCommit?.cancel()
+            var camera = movingCamera ?? customCamera ?? shownScene.camera
+            let previousTarget = camera.target
+            change(&camera)
+            movingCamera = camera
+            if simd_distance(previousTarget, camera.target) > 1e-9 {
+                onPivotMoved?()
+            }
+            onViewportNeedsRedraw?()
+            return
+        }
         // Like any edit, moving the camera stops playback and acts on the paused picture.
         pause()
         stillWheelCommit?.cancel()  // a wheel click or another move: wait again
@@ -23,10 +37,15 @@ extension AppState {
     }
 
     /// Writes the moving camera into the scene (the live scene, the Camera key at the cursor, or
-    /// a new Camera key, as any camera edit does).
+    /// a new Camera key, as any camera edit does), or into `customCamera` while Custom Camera is on.
     func commitMovingCamera() {
         stillWheelCommit?.cancel()
-        guard movingCamera != nil else { return }
+        guard let moved = movingCamera else { return }
+        if usesCustomCamera {
+            movingCamera = nil
+            storeCustomCamera(moved)
+            return
+        }
         scene = scene  // the getter carries the moving camera; the setter writes it and clears it
     }
 
@@ -48,9 +67,9 @@ extension AppState {
     /// fractal, lights, or materials.
     func saveCameraSlot(_ index: Int) {
         guard (0..<CameraSlots.count).contains(index) else { return }
+        let current = shownScene.camera.clamped()
         pause()
         commitMovingCamera()
-        let current = scene.camera.clamped()
         var next = document
         next.cameraSlots[index] = current
         guard next.cameraSlots != cameraSlots else { return }

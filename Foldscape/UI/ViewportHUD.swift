@@ -121,6 +121,96 @@ struct ViewportNoticeBanner: View {
     }
 }
 
+/// Translucent banner shown while `Custom Camera` preview override is active, making it obvious
+/// that orbiting/zooming is inspecting freely and won't overwrite animated Camera keys.
+struct CustomCameraBanner: View {
+    let state: AppState
+
+    var body: some View {
+        if state.usesCustomCamera {
+            HStack(spacing: 8) {
+                Image(systemName: "camera.viewfinder")
+                    .font(.caption)
+                    .foregroundStyle(.teal)
+                Text("Custom Camera · animated camera preserved")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.primary)
+                Button("Return") {
+                    state.setCustomCamera(false)
+                }
+                .font(.caption.weight(.semibold))
+                .buttonStyle(.plain)
+                .foregroundStyle(.teal)
+                .help("Return to the animated Camera track")
+            }
+            .padding(.horizontal, 11)
+            .padding(.vertical, 5)
+            .background(.regularMaterial, in: .capsule)
+            .overlay(Capsule().strokeBorder(.teal.opacity(0.45), lineWidth: 1))
+            .shadow(color: .black.opacity(0.25), radius: 6, y: 2)
+            .transition(.opacity.combined(with: .move(edge: .top)))
+        }
+    }
+}
+
+/// Non-interactive floating thumbnail + change summary card displayed above the timeline strip
+/// when hovering a key mark (`AppState.hoveredTimelineKey`, step 57a).
+struct KeyThumbnailPreviewCard: View {
+    let state: AppState
+    let preview: AppState.HoveredKeyPreview
+
+    private static let cardWidth: CGFloat = 176
+    private static let thumbnailSize = SIMD2<Int>(160, 100)
+
+    var body: some View {
+        GeometryReader { geometry in
+            let inset: CGFloat = 12
+            let usableWidth = max(geometry.size.width - 2 * inset - Self.cardWidth, 0)
+            let targetX = inset + preview.anchorXFraction * usableWidth
+            VStack(alignment: .leading, spacing: 6) {
+                SceneThumbnail(state: state, scene: preview.scene, size: Self.thumbnailSize, samples: 12)
+                    .frame(width: Self.cardWidth - 16, height: 100)
+                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .strokeBorder(.primary.opacity(0.12), lineWidth: 1)
+                    )
+                HStack(spacing: 5) {
+                    KeyMark(easing: preview.easing)
+                        .fill(Color.accentColor)
+                        .frame(width: 8, height: 8)
+                    Text("\(preview.row.keyName) · \(TimelineRuler.label(preview.time)) s")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                }
+                if !preview.summaryLines.isEmpty {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(Array(preview.summaryLines.prefix(5).enumerated()), id: \.offset) { _, line in
+                            Text(line)
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                    }
+                }
+            }
+            .padding(8)
+            .frame(width: Self.cardWidth, alignment: .leading)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(.primary.opacity(0.16), lineWidth: 1)
+            )
+            .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            .offset(x: targetX, y: -44)
+        }
+        .allowsHitTesting(false)
+        .transition(.opacity)
+    }
+}
+
 /// Compact top canvas HUD pill for Camera Memory Slots `[1–4]`: click an empty slot (or
 /// Option-click / `⌃⌘1–4`) to save the current camera angle, click a filled slot (or press `1–4`)
 /// to jump straight back to that angle without touching the fractal.

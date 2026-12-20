@@ -28,13 +28,25 @@ nonisolated extension Light {
     /// Whether the light shines from behind the scene, towards the camera.
     func isBehindScene(seenFrom camera: OrbitCamera) -> Bool { inView(of: camera).z < 0 }
 
-    /// Swings the light by a drag in the picture, so its spot on a ball in front of the camera
-    /// moves with the hand: right moves it towards the picture's right, up raises it. Behind the
-    /// scene right and left swap, as on the far side of a globe; the caller decides the side once
-    /// per drag, so the light doesn't stall at the edge.
-    mutating func swing(right degreesRight: Double, up degreesUp: Double, fromBehind: Bool) {
-        azimuth = remainder(azimuth + (fromBehind ? -degreesRight : degreesRight), 360)
-        elevation = (elevation + degreesUp).clamped(to: Lighting.sunElevationRange)
+    /// Swings the light in camera view space (matching `LightBall`) so dragging right always moves
+    /// the light right on screen and dragging up always raises it in view, even at steep camera
+    /// pitch. Behind the scene right and left swap, as on the far side of a globe; the caller
+    /// decides `fromBehind` once per drag so the light never stalls at the rim.
+    mutating func swing(right degreesRight: Double, up degreesUp: Double, fromBehind: Bool,
+                        inViewOf camera: OrbitCamera) {
+        guard kind == .directional else { return }
+        let v = inView(of: camera)
+        let currentEl = asin(v.y.clamped(to: -1...1)) * 180 / .pi
+        let horizontal = hypot(v.x, v.z)
+        let currentAz = horizontal > 1e-9
+            ? atan2(v.x, v.z) * 180 / .pi
+            : (fromBehind ? 180 : 0)
+        let newAz = remainder(currentAz + (fromBehind ? -degreesRight : degreesRight), 360)
+        let newEl = (currentEl + degreesUp).clamped(to: Lighting.sunElevationRange)
+        let azRad = newAz * .pi / 180
+        let elRad = newEl * .pi / 180
+        let cosEl = cos(elRad)
+        setInView(SIMD3(cosEl * sin(azRad), sin(elRad), cosEl * cos(azRad)), of: camera)
     }
 
     /// Where the light shines from, in plain words, as the camera sees it: "Upper left, in

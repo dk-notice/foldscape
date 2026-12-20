@@ -86,13 +86,15 @@ extension AppState {
         let fileContents = backup.file.flatMap { try? SceneFile.contents(from: Data(contentsOf: $0)) }
         let file = backup.contents.leftOut.isEmpty && fileContents?.leftOut.isEmpty == true ? backup.file : nil
         if let file, let fileContents {
-            load(fileContents.scene, mixer: fileContents.mixer, timeline: fileContents.timeline, from: file,
+            load(fileContents.scene, mixer: fileContents.mixer, timeline: fileContents.timeline,
+                 cameraSlots: fileContents.cameraSlots, from: file,
                  actionName: "Open Scene", countsAsSaved: true)
         }
         // `load` counts a scene loaded onto a saved one as saved; these changes are not.
         let saved = savedDocument
         let contents = backup.contents
-        load(contents.scene, mixer: contents.mixer, timeline: contents.timeline, from: file,
+        load(contents.scene, mixer: contents.mixer, timeline: contents.timeline,
+             cameraSlots: contents.cameraSlots, from: file,
              actionName: "Restore Unsaved Changes")
         savedDocument = saved
         // The loads above marked saved, which removed the backup: write it again at once, so a

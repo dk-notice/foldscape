@@ -640,16 +640,29 @@ nonisolated extension Light {
 
 nonisolated extension OrbitCamera {
     /// Distance on a log scale: from 0.01 to 10 the camera covers each factor of ten in the same
-    /// time, instead of rushing through the close-up part at the end. Yaw goes the short way round;
-    /// pitch stays inside ±89°, so it blends straight.
+    /// time, instead of rushing through the close-up part at the end. Target progress is coupled
+    /// to `(d(t) − d_a) / (d_b − d_a)` (falling back smoothly to linear `t` when distances match),
+    /// so zooming closely onto a surface point between keys flies straight along the ray instead
+    /// of plunging inside the fractal. Yaw goes the short way round; pitch stays inside ±89°.
     static func blend(_ a: OrbitCamera, _ b: OrbitCamera, _ t: Double) -> OrbitCamera {
         var mix = a
-        mix.target = Blend.vector(a.target, b.target, t)
-        mix.distance = exp(Blend.value(log(a.distance), log(b.distance), t))
+        let distance = Blend.logScale(a.distance, b.distance, t)
+        let targetT = targetProgress(from: a.distance, to: b.distance, t: t)
+        mix.target = Blend.vector(a.target, b.target, targetT)
+        mix.distance = distance
         mix.yaw = Blend.angle(a.yaw, b.yaw, t)
         mix.pitch = Blend.value(a.pitch, b.pitch, t)
         mix.fieldOfView = Blend.value(a.fieldOfView, b.fieldOfView, t)
         return mix
+    }
+
+    /// Normalized log-distance progress `(d(t) − d_a) / (d_b − d_a)` evaluated via `expm1` so
+    /// nearly-equal distances fall back smoothly to linear `t` without cancellation.
+    static func targetProgress(from a: Double, to b: Double, t: Double) -> Double {
+        guard a != b else { return t }
+        let logRatio = log(b / a)
+        guard abs(logRatio) > 1e-7 else { return t }
+        return (expm1(t * logRatio) / expm1(logRatio)).clamped(to: 0...1)
     }
 }
 

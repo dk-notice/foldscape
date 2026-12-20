@@ -13,9 +13,10 @@ struct ShortcutsPopover: View {
                     VStack(alignment: .leading, spacing: 14) {
                         group("Viewport", items: [
                             ("Drag", "Orbit camera (or move light / turn fractal)"),
-                            ("Shift-drag / Right-drag", "Pan camera (or slide fractal)"),
-                            ("Option-drag", "Swing the selected light"),
-                            ("Scroll / Pinch", "Zoom toward surface under pointer"),
+                            ("Shift / Right-drag", "Pan camera (or slide fractal)"),
+                            ("Option-drag", "Swing the selected light in view space"),
+                            ("2-finger drag", "Orbit camera (Shift pans; View → Navigation)"),
+                            ("Pinch / Wheel", "Zoom toward surface (slows near edges)"),
                             ("Option-scroll", "Change field of view"),
                             ("Double-click", "Focus lens on surface"),
                             ("⌘-double-click", "Orbit around surface"),
@@ -42,6 +43,7 @@ struct ShortcutsPopover: View {
                             ("⇧⌘B", "Shuffle Mixer B"),
                         ])
                         group("Camera & View", items: [
+                            ("1–4 / ⌃⌘1–4", "Recall / Save Camera Slot 1–4"),
                             ("⌘0", "Reset Camera"),
                             ("⌘9", "Frame Shape"),
                             ("⇧⌘0", "Get Out (back outside shape)"),
@@ -62,7 +64,7 @@ struct ShortcutsPopover: View {
             }
             .padding(16)
         }
-        .frame(width: 556, height: 420)
+        .frame(width: 576, height: 446)
     }
 
     private func group(_ title: String, items: [(String, String)]) -> some View {
@@ -75,7 +77,7 @@ struct ShortcutsPopover: View {
                     Text(item.0)
                         .font(.caption.monospaced().weight(.medium))
                         .foregroundStyle(.primary)
-                        .frame(minWidth: 108, alignment: .leading)
+                        .frame(width: 112, alignment: .leading)
                     Text(item.1)
                         .font(.caption)
                         .foregroundStyle(.secondary)

@@ -118,6 +118,51 @@ struct OrbitCameraTests {
         #expect(isClose(plain.position, towards.position) && isClose(plain.target, towards.target))
     }
 
+    /// Scaling zoom-in by clearance to the nearest surface ahead prevents a scroll tick over a gap
+    /// or far wall from punching straight through a foreground edge, while leaving normal surface
+    /// zooms untouched when no closer obstacle is in front.
+    @Test func surfaceAwareDollySlowsNearFrontEdge() {
+        let camera = OrbitCamera(target: .zero, distance: 5.0, yaw: 0, pitch: 0)
+        // Over sky/gap (`point == nil`) with a front wall 0.2 ahead: a 15 % wheel tick would travel
+        // 0.75 units raw, punching 0.55 units inside; surface-aware scaling keeps travel ≈ 0.03.
+        let safeSkyFactor = camera.surfaceAwareDollyFactor(0.85, towards: nil, nearestAhead: 0.2)
+        var moved = camera
+        moved.dolly(by: safeSkyFactor)
+        let travel = simd_distance(camera.position, moved.position)
+        #expect(travel < 0.05 && travel > 0.01)
+
+        // Even a huge single swipe (`factor = 0.1`) never jumps more than half the clearance.
+        let safeBigFactor = camera.surfaceAwareDollyFactor(0.1, towards: nil, nearestAhead: 0.2)
+        var movedBig = camera
+        movedBig.dolly(by: safeBigFactor)
+        #expect(simd_distance(camera.position, movedBig.position) <= 0.1001)
+
+        // When zooming straight toward the nearest surface itself, the factor is unchanged.
+        let onFront = camera.position + 0.2 * camera.forward
+        #expect(camera.surfaceAwareDollyFactor(0.85, towards: onFront, nearestAhead: 0.2) == 0.85)
+    }
+
+    /// Zooming out with recentering drifts an off-center target gently back toward the shape's
+    /// middle without jerking a deep close-up off screen, and keeps an already-centered target put.
+    @Test func dollyOutGentlyRecentersWithoutJerkingCloseUps() {
+        let centre = SIMD3<Double>(0.2, -0.1, 0.3)
+        var close = OrbitCamera(target: [1.4, 0.3, -0.1], distance: 0.02, yaw: 0, pitch: 0)
+        let beforeTarget = close.target
+        close.dollyOut(by: 1.1, recenteringToward: centre)
+        // At distance 0.02, one 10 % zoom-out tick shifts target by at most ~0.0007 (keeps framing).
+        #expect(simd_distance(beforeTarget, close.target) < 0.002)
+        #expect(simd_distance(close.target, centre) < simd_distance(beforeTarget, centre))
+
+        // Pulling all the way back out to full-shape distance brings target most of the way back to the middle.
+        for _ in 0..<65 { close.dollyOut(by: 1.1, recenteringToward: centre) }
+        #expect(simd_distance(close.target, centre) < 0.15)
+
+        // Already centered: stays pinned to `centre`.
+        var centered = OrbitCamera(target: centre, distance: 4, yaw: -126, pitch: 24)
+        for _ in 0..<10 { centered.dollyOut(by: 1.15, recenteringToward: centre) }
+        #expect(centered.target == centre)
+    }
+
     /// ⌘-double-click (step 22a): the camera stays put and turns so the point is in the middle
     /// of the picture, and orbits around it from then on.
     @Test func lookAtKeepsThePositionAndCentresThePoint() {

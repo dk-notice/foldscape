@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (batch-end checks for Steps 53–55 done; next: optional /triage, then Step 56)
+Updated: 2026-12-19 (Step 56 done; next: Step 57 in Batch A)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -26,19 +26,22 @@ Keeping it short without losing anything:
 
 ## Now
 
-Steps 53–55 (Smooth folding, Geode cutout, 4D slices) are finished and their batch-end checks are
-done (`docs/finished.md`, "Batch-end checks"). The last release is `v2.1` (`8dfa4b3`).
+Batch A — Feel, Flow & Darkroom Calm is under way (`docs/plan.md`, "Upcoming steps"). The last
+release is `v2.1` (`8dfa4b3`).
 
-- **Next (recommended, owner OK'd, 2026-12-19; `docs/plan.md`, "Upcoming steps"):** optional
-  `/triage`, then Batch A, starting with Step 56 (viewport navigation, timeline camera path, camera
-  slots).
-- **Fresh-eyes review of Steps 52–55** (2026-12-19): 26 points fixed; the 11 lower-priority ones
-  wait in `docs/bugs.md` and `docs/tweaks.md`.
+- **Step 56 (done):** Viewport navigation, timeline camera path & camera slots — coupled log-distance
+  timeline zoom paths, surface-aware zoom + 5 × 5 lacy-gap neighborhood probe + gentle zoom-out
+  recentering + `CALayer` fading orbit pivot reticle, trackpad vs. mouse separation with `View →
+  Navigation` prefs, screen-space `Light.swing`, non-orbiting Headlight drag notice + `Move: Light /
+  Fractal` HUD cues, and file-persisted Camera Memory Slots `[1–4]`.
+- **Next:** Step 57 (Timeline usability overhaul & spline curve editor), or optional `/triage` for
+  the lower-priority items waiting in `docs/bugs.md` and `docs/tweaks.md`.
 - **Antigravity + Claude Code:** `.agents/rules/foldscape.md` mirrors the shared branch, review,
   doc, landing, UI-verification, and hand-check attribution rules for Antigravity sessions.
-- **Hand checks waiting:** `docs/hand-checks.md` holds the Step 53 Smoothness check, the Batch 1
-  duplicate-preset alert and empty-variation/beep checks, the Batch 2 Forms-drag/Iterations-scrub
-  check, plus the optional low-disk-space video export check.
+- **Hand checks waiting:** `docs/hand-checks.md` holds the Step 56 trackpad/mouse/Headlight/slots
+  check, the Step 53 Smoothness check, the Batch 1 duplicate-preset alert and empty-variation/beep
+  checks, the Batch 2 Forms-drag/Iterations-scrub check, plus the optional low-disk-space video
+  export check.
 
 ## Where things are
 
@@ -84,7 +87,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   reason). A setting `DistanceEstimate.h` reads only under `extendedStack` goes in
   `Fractal.usesExtendedStack` (`ExtendedStackTests`). A new uniform built in
   `Renderer.encodeSample` or `encodePresent` is added to `SettingReachesGPUTests.sent` too.
-- **A new document part** (beside the scene, mixer and timeline in `SceneDocument`) is stored
+- **A new document part** (beside the scene, mixer, timeline and camera slots in `SceneDocument`) is stored
   by `AppState.document` and saved through `SceneFile.Contents`; every place it needs a line is in
   `docs/howto.md`, "Adding a scene part" (`EveryDocumentPartTests`).
 - **Files:** a new setting is a new optional key, with no version bump: a missing field takes its
@@ -95,7 +98,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Viewing choices** (debug view, sample target, Denoise, HDR, render settings, workspace mode,
   window appearance, Viewport Quality popover, Studio Drawer width and active tab, Inspector width,
   decoupled Mixer/Timeline/Studio/Inspector visibility, timeline cursor, the selected key row, the
-  open lanes, the inspector's "only animated" switch, the mixer's Tracks line, the Move picker, the
+  open lanes, the inspector's "only animated" switch, the mixer's Tracks line, the Move picker,
+  trackpad/mouse navigation preferences, transient viewport HUD notices, the
   shown light, the remembered headlight, Solo, variations/shortcuts visibility and ephemeral pinned
   snapshots) live in `AppState`: not saved in files, not undone (the ruler's zoom and active
   drawer/Inspector drag widths are each view's own local state: a pinch or divider drag changes them
@@ -153,8 +157,13 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   "Owner's decisions on the shared rules").
 - One window, not a document app; a crash backup every 15 s (27b; `files-and-presets.md`).
 - The Move picker, with no click-to-select (`lights.md`).
-- Zooming out keeps the orbit centre; Frame Shape and Get Out turn the shape about its placed
-  middle (22a, 22b; `camera.md`).
+- Zooming out gently recenters an off-center orbit target toward the shape's placed middle
+  (recommended, owner OK'd, 2026-12-19, revisiting 2026-12-01); Frame Shape and Get Out turn the
+  shape about its placed middle (22a, 22b, 56; `camera.md`).
+- Camera Memory Slots `[1–4]` persist in `.foldscape` scene files (omitted when empty; recommended,
+  owner OK'd, 2026-12-19; `camera.md`, `files-and-presets.md`).
+- Dragging a Headlight in `Move: Light` (or with Option-drag) leaves the camera still and displays a
+  HUD notice instead of silently orbiting (recommended, owner OK'd, 2026-12-19; `lights.md`).
 - The sun stays the main light; at most three extra lights (`lights.md`). The flashlight button
   is an on/off switch for one headlight, which is one of the three (owner asked, 2026-12-02).
 - The headlight is first a low fill light for views from inside a shape (owner, 2026-12-02); its

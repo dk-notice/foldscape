@@ -43,6 +43,37 @@ struct SurfaceProbeTests {
         #expect(await Self.measure(wide, x: 0.5, y: 0.5) == (await Self.measure(Self.box, x: 0.5, y: 0.5)))
     }
 
+    static func measureZoom(_ scene: SceneModel, x: Double, y: Double) async -> SurfaceProbeResult {
+        await withCheckedContinuation { continuation in
+            renderer.probeZoom(scene: scene, imageX: x, y: y, pixelSize: size) {
+                continuation.resume(returning: $0)
+            }
+        }
+    }
+
+    /// Aiming a couple of pixels outside the box's front edge (simulating a lacy gap) still
+    /// catches the adjacent face via the 5×5 neighborhood fallback, while open sky stays nil.
+    @Test func neighborhoodFallbackCatchesAdjacentEdge() async throws {
+        // Box front face is [-1, 1] at z = 1 (distance 4 from camera). Half-height at z = 1 is
+        // 4 * tan(21°), so the right edge x = 1 sits at normalized image x ≈ 0.5 + 1 / (2 * 4 * tan(21°) * aspect).
+        let aspect = Double(Self.size.x) / Double(Self.size.y)
+        let halfWidthAtFace = 4 * Self.box.camera.tanHalfFieldOfView * aspect
+        let rightEdgeX = 0.5 + 1.0 / (2 * halfWidthAtFace)
+        // Step 2 pixels past the right edge into sky: center ray misses, 5×5 neighborhood catches it.
+        let justOutsideX = rightEdgeX + 2.0 / Double(Self.size.x)
+        let point = try #require(await Self.measure(Self.box, x: justOutsideX, y: 0.5))
+        #expect(abs(point.z - 1) < 0.08, "expected box front face near z = 1, got \(point)")
+    }
+
+    /// Zoom probe reports forward surface clearance (`nearestAhead`) even when the pointer sits
+    /// over open sky, so scroll-in slows down near a front edge.
+    @Test func zoomProbeReportsForwardClearanceOverSky() async throws {
+        let result = await Self.measureZoom(Self.box, x: 0.02, y: 0.02)
+        #expect(result.surface == nil)
+        let clearance = try #require(result.nearestAhead)
+        #expect(abs(clearance - 4.0) < 0.1, "expected ~4.0 ahead to box face z = 1, got \(clearance)")
+    }
+
     /// At maximum pitch (89°), a ray near the top edge passes straight down along −y; the probe
     /// must still build valid camera axes and return a finite point on the box's top face (y = 1).
     @Test func verticalRayAtHighPitchReturnsFinitePoint() async throws {

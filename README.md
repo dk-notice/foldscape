@@ -91,7 +91,7 @@ The window opens in **Darkroom** chrome (with **View → Follow System Appearanc
 
 ![The Darkroom window: left Studio Drawer on Presets, default Fractal Dodecahedron viewport with floating HUD, right Inspector on Shape, and the Darkroom toolbar along the top](docs/images/window.jpg)
 
-Toolbar, left to right: the **Studio | Mix | Edit | Animate** independent panel toggles (`⌥⌘B`, `⌥⌘M`, `⌃⌘I`, `⌃⌘T`), the **Viewport Quality** popover pill (View, Samples, Denoise, HDR), **Render…** (`⌘R`), and **Shortcuts & Gestures (`?`)** (`⌘/`). Over the picture sit a floating **Move** pill (Camera, Light, or Fractal) at top center, a status/debug key at bottom left, and a **Pin** pill (`⌘B`, plus a one-click `Pins` strip toggle once pins exist) at bottom right.
+Toolbar, left to right: the **Studio | Mix | Edit | Animate** independent panel toggles (`⌥⌘B`, `⌥⌘M`, `⌃⌘I`, `⌃⌘T`), the **Viewport Quality** popover pill (View, Samples, Denoise, HDR), **Render…** (`⌘R`), and **Shortcuts & Gestures (`?`)** (`⌘/`). Over the picture sit the floating **Move** pill (Camera, Light, or Fractal) paired beside the **Camera Memory Slots** (`[1–4]`) capsule at top center, a status/debug key at bottom left, and a **Pin** pill (`⌘B`, plus a one-click `Pins` strip toggle once pins exist) at bottom right.
 
 The picture starts rough and sharpens over a second or two: it is path traced, so each pass adds one
 more light sample per pixel (32 by default; the Viewport Quality popover sets and remembers the target). While the
@@ -101,9 +101,10 @@ picture moves it is drawn at reduced size and, with Denoise on, cleaned up by Ap
 
 | To do this | Do this in the picture |
 |---|---|
-| Orbit the camera around the shape | Drag |
-| Pan (slide the view) | Right-drag or Shift-drag |
-| Move closer or further, towards what's under the pointer | Scroll, or pinch on a trackpad |
+| Orbit the camera around the shape | Drag, or two-finger drag on a trackpad |
+| Pan (slide the view) | Right-drag, Shift-drag, or Shift + two-finger drag on a trackpad |
+| Move closer or further, towards what's under the pointer | Pinch on a trackpad, or scroll on a mouse wheel (**View → Navigation** switches trackpad scroll or inverts mouse wheel) |
+| Save / recall camera viewpoints (`[1–4]`) | Click the top `[1 2 3 4]` slots, press `⌃⌘1–⌃⌘4` to save, or press `1–4` to recall |
 | Focus the lens on a spot (for depth of field) | Double-click it |
 | Frame the whole shape | View → Frame Shape (⌘9) |
 

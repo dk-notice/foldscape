@@ -43,24 +43,6 @@ controls in tactile instruments last.
 
 ### Batch A — Feel, Flow & Darkroom Calm
 
-- **Step 56: Viewport navigation, timeline camera path & camera slots** *(owner confirmed issues, 2026-12-19)*
-  - **Timeline zoom-path fix:** couple `OrbitCamera.blend` and `CameraPath.smoothCamera` `target`
-    interpolation to normalized log-distance progress `s(t) = (d(t) − d_a) / (d_b − d_a)` (falling
-    back smoothly to linear `t` when distances match), so zooming closely onto a surface between
-    keys flies straight along the ray instead of plunging inside the fractal.
-  - **Surface-aware zoom & visible orbit pivot:** scale scroll dolly speed by distance to the
-    nearest surface ahead so a wheel tick near a front edge doesn't punch inside; add a neighborhood
-    probe fallback for lacy fractal gaps; show a brief fading pivot reticle when the orbit center
-    moves; revisit zoom-out recentering with the owner in Step 56's proposal (note the 2026-12-01
-    decision in `state.md`).
-  - **Trackpad vs. Mouse separation:** on trackpads (`hasPreciseScrollingDeltas`), map Pinch to Zoom
-    (without momentum coasting) and two-finger drag to Orbit / Shift-drag to Pan (using both X and Y
-    deltas, with a preference to keep scroll-zoom); on mice, add an Invert Scroll Zoom preference.
-  - **Screen-space light drag & clear modes:** move canvas light dragging (`Light.swing`) into
-    camera view space (matching `LightBall`), show a clear HUD notice when dragging a Headlight in
-    `Move: Light` instead of silently orbiting the camera, give `Move: Light / Fractal` clearer
-    visual cues, and add **Camera Memory Slots (`[1–4]`)** to bounce between saved angles without
-    touching the fractal.
 - **Step 57: Timeline usability overhaul & spline curve editor**
   - Standard transport cluster on the bar (`⏮ ◀ ▶/❚❚ ▶ ⏭` + direct `Export Video…` button).
   - Show selected-key controls (`Time`, `Easing`, `Turns`, `Delete`) contextually instead of keeping

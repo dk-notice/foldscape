@@ -42,9 +42,12 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   click elsewhere on the ball to move the shown light there, click **Front** or **Rim** directly
   under the ball (or double-click a dot) to flip it front ↔ behind. Under the ball, the light's
   name says where it shines from ("Light 1: right, in front", "Headlight 2: at the camera").
-- **In the picture:** switch the floating **Move** pill at the top center of the picture to **Light**, then drag: the shown light swings (right → lit more
-  from the right, up → higher). **Option-drag** does the same whatever Move says. With a headlight
-  shown, the drag orbits the camera, which carries it. Rows and gestures:
+- **In the picture:** switch the floating **Move** pill at the top center of the picture to **Light**
+  (tinted warm amber with the active light's name and a subtle amber viewport perimeter hairline),
+  then drag: the shown light swings in camera view space, matching the light ball (right → lit more
+  from the right on screen, up → higher on screen, even at steep camera pitch). **Option-drag** does
+  the same whatever Move says. With a headlight shown, dragging leaves the camera still and displays
+  a brief HUD notice instead of silently orbiting the camera. Rows and gestures:
   [The Move picker](../controls.md#the-move-picker).
 - **The rows:** a collapsible **Angles** disclosure (showing a compact `Azimuth° · Elevation°`
   summary in its header, expanding into exact Azimuth and Elevation degree boxes, auto-opening
@@ -162,7 +165,7 @@ about 25–28% per light.
 - The angle boxes update when a drag ends, not during it.
 - A light exactly side-on has no side: rounding decides whether the next ball drag starts in
   front or behind. Typed angles can put it there, and so can a picture drag to straight up or
-  down with a level camera; a ball drag can't.
+  down in view space at any camera pitch; a ball drag can't.
 - Keep Mix halfway between two different kinds keeps a light at (near) brightness 0.
 - The headlight stays on the camera's view: it can be carried ahead, not to the side, and not
   aimed away from the view.
@@ -194,9 +197,10 @@ Not verified:
   from the camera's turn and elevation stays the world's; otherwise tilting the view could drop a
   light below the horizon. Switching it converts the azimuth so the light stays put
   (`withFollowingCamera`). (step 21a)
-- **A picture drag decides front or behind once, at the press.** Behind the scene, left and right
-  swap (the far side of a ball). Deciding it again during the drag made the light stall at the
-  ball's edge. Speed 0.3° per point, the same as orbiting. (step 21a)
+- **A picture drag moves the light in camera view space and decides front or behind once, at the
+  press.** Rotating in view-space spherical angles matches `LightBall` even at steep camera pitch;
+  behind the scene left and right swap (the far side of a ball), and deciding the side once keeps
+  the light from stalling at the rim. Speed 0.3° per point, the same as orbiting (steps 21a, 56).
 - **A dragged light lives in `AppState.movingLighting`, which SwiftUI doesn't observe.** Writing the
   scene on every mouse event makes SwiftUI lay out the whole window each time
   ([Rendering](rendering.md), Decisions). It is written once on release, as one undo step. A camera
@@ -302,8 +306,9 @@ Not verified:
   softens shadows. The same holds for extra directional lights. (step 5)
 - **Solo darkens the sky too, and changes only the window's picture** (`AppState.pictureScene`):
   the scene, undo, final renders, presets and Keep Mix never see it. (step 23b)
-- **A headlight can't be dragged; with one shown, a picture drag orbits the camera,** which is what
-  moves it. (step 23b)
+- **A headlight can't be dragged; trying to drag one in Move: Light (or with Option-drag) leaves the
+  camera still and shows a brief HUD notice** instead of silently orbiting the camera, so an
+  unintended light drag never disturbs a framed view (updated in step 56 from step 23b).
 - **"In front" / "behind" in a name follow the ball's solid or hollow dot,** except within about 3°
   of side-on, where the name says neither. The shown light's white ring has a dark gap so it stays
   apart from a white dot. (step 23b)

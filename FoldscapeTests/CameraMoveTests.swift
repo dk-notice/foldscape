@@ -115,4 +115,147 @@ struct CameraMoveTests {
         state.slideFractal(rightFraction: 0.1, upFraction: 0)
         #expect(wakes == 5)
     }
+
+    /// Trackpad two-finger drag orbits (Shift pans) using both X and Y deltas with no momentum
+    /// coasting, unless `trackpadScrollZooms` is enabled; mouse wheel zooms with optional inversion.
+    @Test func scrollRoutingSeparatesTrackpadAndMouse() {
+        // Default trackpad: two-finger drag orbits on both axes.
+        let orbit = ViewportView.scrollAction(
+            deltaX: 10, deltaY: -20, hasPreciseDeltas: true, modifiers: [], momentumPhase: [],
+            trackpadScrollZooms: false, invertMouseScrollZoom: false)
+        #expect(orbit == .orbit(yawDegrees: -10 * ViewportView.orbitSpeed, pitchDegrees: -20 * ViewportView.orbitSpeed))
+
+        // Trackpad Shift + two-finger drag pans on both axes.
+        let pan = ViewportView.scrollAction(
+            deltaX: 12, deltaY: -8, hasPreciseDeltas: true, modifiers: .shift, momentumPhase: [],
+            trackpadScrollZooms: false, invertMouseScrollZoom: false)
+        #expect(pan == .pan(dx: 12, dy: 8))
+
+        // Trackpad momentum coasting is ignored in every mode.
+        #expect(ViewportView.scrollAction(
+            deltaX: 5, deltaY: 5, hasPreciseDeltas: true, modifiers: [], momentumPhase: .changed,
+            trackpadScrollZooms: false, invertMouseScrollZoom: false) == .ignore)
+        #expect(ViewportView.scrollAction(
+            deltaX: 0, deltaY: 5, hasPreciseDeltas: true, modifiers: [], momentumPhase: .changed,
+            trackpadScrollZooms: true, invertMouseScrollZoom: false) == .ignore)
+
+        // Trackpad with `trackpadScrollZooms`: zooms instead of orbiting.
+        let trackpadZoom = ViewportView.scrollAction(
+            deltaX: 4, deltaY: 10, hasPreciseDeltas: true, modifiers: [], momentumPhase: [],
+            trackpadScrollZooms: true, invertMouseScrollZoom: false)
+        #expect(trackpadZoom == .zoom(factor: exp(-10 * ViewportView.preciseScrollSpeed)))
+
+        // Trackpad Option-scroll still changes field of view.
+        let trackpadFov = ViewportView.scrollAction(
+            deltaX: 0, deltaY: 10, hasPreciseDeltas: true, modifiers: .option, momentumPhase: [],
+            trackpadScrollZooms: false, invertMouseScrollZoom: false)
+        #expect(trackpadFov == .zoomFieldOfView(factor: exp(-10 * ViewportView.preciseScrollSpeed)))
+
+        // Zero-delta events (e.g. trackpad `.mayBegin`/`.ended`, horizontal wheel tilts) are ignored.
+        #expect(ViewportView.scrollAction(
+            deltaX: 0, deltaY: 0, hasPreciseDeltas: true, modifiers: [], momentumPhase: [],
+            trackpadScrollZooms: false, invertMouseScrollZoom: false) == .ignore)
+        #expect(ViewportView.scrollAction(
+            deltaX: 5, deltaY: 0, hasPreciseDeltas: true, modifiers: [], momentumPhase: [],
+            trackpadScrollZooms: true, invertMouseScrollZoom: false) == .ignore)
+        #expect(ViewportView.scrollAction(
+            deltaX: 2, deltaY: 0, hasPreciseDeltas: false, modifiers: [], momentumPhase: [],
+            trackpadScrollZooms: false, invertMouseScrollZoom: false) == .ignore)
+
+        // Mouse wheel zooms, and `invertMouseScrollZoom` flips the direction.
+        let mouseZoom = ViewportView.scrollAction(
+            deltaX: 0, deltaY: 2, hasPreciseDeltas: false, modifiers: [], momentumPhase: [],
+            trackpadScrollZooms: false, invertMouseScrollZoom: false)
+        let mouseInverted = ViewportView.scrollAction(
+            deltaX: 0, deltaY: 2, hasPreciseDeltas: false, modifiers: [], momentumPhase: [],
+            trackpadScrollZooms: false, invertMouseScrollZoom: true)
+        #expect(mouseZoom == .zoom(factor: exp(-2 * ViewportView.lineScrollSpeed)))
+        #expect(mouseInverted == .zoom(factor: exp(2 * ViewportView.lineScrollSpeed)))
+    }
+
+    /// Navigation preferences persist in the injected `UserDefaults` suite across relaunches.
+    @Test func navigationPreferencesPersist() {
+        let suite = "FoldscapeTests.navPrefs.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = AppState.forTests(userDefaults: defaults)
+        #expect(first.trackpadScrollZooms == false)
+        #expect(first.invertMouseScrollZoom == false)
+        first.trackpadScrollZooms = true
+        first.invertMouseScrollZoom = true
+        let second = AppState.forTests(userDefaults: defaults)
+        #expect(second.trackpadScrollZooms == true)
+        #expect(second.invertMouseScrollZoom == true)
+    }
+
+    /// The orbit pivot reticle callback fires whenever `target` moves (pan, lookAt, resetCamera)
+    /// and stays quiet during plain orbit around a fixed target.
+    @Test func pivotCallbackFiresOnlyWhenTargetMoves() {
+        var flashes = 0
+        state.onPivotMoved = { flashes += 1 }
+        state.moveCamera { $0.orbit(yawBy: 20, pitchBy: -10) }
+        #expect(flashes == 0)
+        state.moveCamera { $0.pan(rightFraction: 0.1, upFraction: 0) }
+        #expect(flashes == 1)
+        state.commitMovingCamera()
+        state.resetCamera()
+        #expect(flashes == 2)
+        state.resetCamera()
+        #expect(flashes == 2)  // already at default target
+    }
+
+    /// Camera Memory Slots [1–4] save, recall without altering the fractal or adding undo steps,
+    /// flash the pivot reticle when target moves, undo/redo saves and clears, and show a notice
+    /// when recalling an empty slot.
+    @Test func cameraSlotsSaveRecallClearAndLeaveFractalUntouched() {
+        var pivotFlashes = 0
+        state.onPivotMoved = { pivotFlashes += 1 }
+        let angleA = OrbitCamera(target: [0.4, 0.2, -0.1], distance: 2.5, yaw: 30, pitch: 15, fieldOfView: 48)
+        let angleB = OrbitCamera(target: [-0.3, 0.5, 0.2], distance: 4.1, yaw: -75, pitch: -20, fieldOfView: 36)
+
+        // Recalling an empty slot leaves the camera untouched and posts a notice.
+        state.recallCameraSlot(0)
+        #expect(state.viewportNotice?.contains("Slot 1") == true)
+
+        // Save slot 1, change fractal + camera, save slot 2, then recall slot 1: only camera changes.
+        state.scene.camera = angleA
+        undoManager.asOneEvent { state.saveCameraSlot(0) }
+        #expect(state.cameraSlots[0] == angleA)
+        #expect(state.cameraSlots.matches(angleA, at: 0))
+
+        undoManager.asOneEvent { state.set(\.fractal.scale, to: 2.4, actionName: "Change Scale") }
+        let editedFractal = state.scene.fractal
+        state.scene.camera = angleB
+        undoManager.asOneEvent { state.saveCameraSlot(1) }
+
+        let beforeRecallUndoName = undoManager.undoActionName
+        let flashesBefore = pivotFlashes
+        state.recallCameraSlot(0)
+        #expect(state.scene.camera == angleA)
+        #expect(state.scene.fractal == editedFractal)
+        #expect(undoManager.undoActionName == beforeRecallUndoName)
+        #expect(pivotFlashes == flashesBefore + 1)
+
+        // Clicking an empty slot saves it; clicking a filled slot recalls it; overwrite replaces it.
+        state.clickCameraSlot(2)
+        #expect(state.cameraSlots[2] == angleA)
+        state.scene.camera = angleB
+        state.clickCameraSlot(2, overwrite: true)
+        #expect(state.cameraSlots[2] == angleB)
+
+        // Clear slot and undo restores it.
+        undoManager.asOneEvent { state.clearCameraSlot(0) }
+        #expect(state.cameraSlots[0] == nil)
+        undoManager.undo()
+        #expect(state.cameraSlots[0] == angleA)
+
+        // Deep close-up slot matching scales tolerance with distance so zooming closer clears active state.
+        let macro = OrbitCamera(target: [0.1, 0.2, 0.3], distance: 1e-5, yaw: 10, pitch: 5)
+        var macroZoomed = macro
+        macroZoomed.distance = 2e-6
+        var macroSlots = CameraSlots()
+        macroSlots[0] = macro
+        #expect(macroSlots.matches(macro, at: 0))
+        #expect(macroSlots.matches(macroZoomed, at: 0) == false)
+    }
 }

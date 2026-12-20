@@ -11,34 +11,40 @@ Drags follow "grab the scene and move it".
 
 | To do this | Do this |
 |---|---|
-| Orbit the camera around its target | Drag |
-| Pan (slide the camera and its target sideways) | Right-drag, or Shift-drag |
-| Move closer or further | Scroll, or pinch on a trackpad |
+| Orbit the camera around its target | Drag, or two-finger drag on a trackpad |
+| Pan (slide the camera and its target sideways) | Right-drag, Shift-drag, or Shift + two-finger drag on a trackpad |
+| Move closer or further | Pinch on a trackpad, or scroll on a mouse wheel (or enable **View → Navigation → Trackpad Scroll Zooms**) |
 | Change the field of view | Option-scroll |
 | Focus the lens on a spot (for depth of field) | Double-click it |
 | Turn to a spot and orbit around it from now on | ⌘-double-click it |
-| Swing the light the Light tab shows | Option-drag (whatever **Move** says) |
+| Swing the light the Light tab shows (in camera view space) | Option-drag (whatever **Move** says) |
 
-Scrolling and pinching in move towards the surface under the pointer: the camera and its orbit
-target close in on that spot together, so the spot stays under the pointer. Over the sky they move
-towards the orbit target. Moving out backs straight away from the target and keeps it. Only
-⌘-double-click makes a spot the new orbit target. Double-click and ⌘-double-click do nothing over
-the sky.
+Zooming in moves towards the surface under the pointer (with a small neighborhood fallback for lacy
+fractal gaps) and scales step size by clearance to the nearest surface ahead so a tick near a front
+edge slows smoothly instead of punching inside. Over open sky it moves towards the orbit target.
+Trackpad gestures ignore momentum coasting so framing stops cleanly when fingers lift. Zooming out
+backs away from the target and gently drifts an off-center target back toward the shape's middle.
+Whenever the orbit target moves, a subtle center reticle flashes briefly and fades out. Only
+⌘-double-click turns to face a spot and makes it the new orbit target. Double-click and
+⌘-double-click do nothing over open sky.
 
 ### The Move picker
 
-The floating **Move** pill at the top center of the picture chooses what a plain drag moves:
+The floating **Move** pill at the top center of the picture chooses what a plain drag moves. When
+set to **Light** or **Fractal**, the active segment tints clearly (amber for Light with the active
+light's name, teal for Fractal) and a subtle matching hairline border frames the viewport:
 
 | Move | Drag | Shift-drag | Right-drag |
 |---|---|---|---|
 | **Camera** | orbits the camera | pans | pans |
-| **Light** | swings the light the Light tab shows (a headlight travels with the camera, so the camera orbits instead) | pans | pans |
+| **Light** | swings the light the Light tab shows in camera view space (with a headlight shown, leaves the camera still and displays a HUD notice) | pans | pans |
 | **Fractal** | turns the whole fractal about its middle | slides it | pans |
 
-Scrolling, Option-scroll and ⌘-double-click always act on the camera; a plain double-click always
-sets the lens's focus. Option-drag swings the shown light under every setting (a headlight: the camera
-orbits). A Light or Fractal drag and a focus double-click are one undo step each; camera moves are
-never undone (unless one adds a timeline Camera key).
+Scrolling, two-finger trackpad orbit/pan, pinch, Option-scroll and ⌘-double-click always act on the
+camera; a plain double-click always sets the lens's focus. Option-drag swings the shown light in
+camera view space under every setting (with a headlight shown, it shows a HUD notice instead of
+moving the camera). A Light or Fractal drag and a focus double-click are one undo step each; camera
+moves are never undone (unless one adds a timeline Camera key).
 
 ## Toolbar and viewport HUD
 
@@ -57,7 +63,11 @@ None of these are part of the scene: they aren't saved and aren't undone.
 
 **Viewport HUD overlays:**
 
-- **Top center:** the floating **Move** pill (**Camera / Light / Fractal**), stacked neatly below any active final-render or video-render progress strip.
+- **Top center:** the floating **Move** pill (**Camera / Light / Fractal**) paired beside the
+  compact **Camera Memory Slots** (`[📷 1 2 3 4]`) capsule, stacked neatly below any active
+  final-render or video-render progress strip (with transient HUD notices directly beneath). Click
+  an empty slot (or Option-click / right-click) to save the current viewpoint; click a filled slot
+  to recall it.
 - **Bottom left:** in the Shaded view, a compact progress pill (`312 / 1024 samples · 18.4 ms per sample` while refining, `1024 samples · done · 18.4 ms per sample` when finished, or `preview (40 % size) · 12.5 ms per frame · 60 fps` while moving; shortened on compact windows under 1050 pt). In any debug view, a color-key legend naming the view and explaining its colors ([Rendering](features/rendering.md)).
 - **Bottom right:** a **Mix / off-key note** when active, beside the translucent **Pin** pill (`⌘B`), which adds a snapshot and opens the collapsible bottom **Pins** filmstrip (once pins exist, a count toggle beside **Pin** shows or hides the strip in one click, or `⌥⌘P`).
 
@@ -66,6 +76,7 @@ None of these are part of the scene: they aren't saved and aren't undone.
 | Key | Does |
 |---|---|
 | Space | Play or pause the timeline (when no number box is being typed in) |
+| 1 – 4 | Recall Camera Memory Slot 1–4 (when no number box is being typed in) |
 | Return | In a number box: send the typed number |
 | ⌘Z / ⇧⌘Z | Undo / Redo (Edit menu) |
 
@@ -80,11 +91,11 @@ close button while there are unsaved changes.
 
 | Command | Key | What it does |
 |---|---|---|
-| New Scene | ⌘N | Reset the workspace (scene, camera, mixer, timeline, and transient modes like Move/Solo/debug view) back to a clean Untitled default scene without closing the window, keeping session pins saved (and collapsing the Pins strip). Asks to save unsaved changes first; Undo still steps back if pressed by mistake. |
-| Open… | ⌘O | Open a `.foldscape` scene (or an older `.json` one), or a PNG or HEIC final render made by Foldscape (its scene is inside). Asks to save unsaved changes first. A render's scene loads like a preset: it replaces A (or, with a timeline, goes where an edit at the cursor goes), keeps B and the timeline, and Save then asks where to save. |
+| New Scene | ⌘N | Reset the workspace (scene, camera, mixer, timeline, camera slots, and transient modes like Move/Solo/debug view) back to a clean Untitled default scene without closing the window, keeping session pins saved (and collapsing the Pins strip). Asks to save unsaved changes first; Undo still steps back if pressed by mistake. |
+| Open… | ⌘O | Open a `.foldscape` scene (or an older `.json` one), or a PNG or HEIC final render made by Foldscape (its scene is inside). Asks to save unsaved changes first. A render's scene loads like a preset: it replaces A (or, with a timeline, goes where an edit at the cursor goes), keeps B, the timeline and camera slots, and Save then asks where to save. |
 | Open Recent | | Recent scenes; Clear Menu empties the list. |
 | (in Finder or the Dock) | | Double-clicking a `.foldscape` file, dropping one on the Dock icon or picking one from the Dock's recent list opens it in the window, after "Save changes?". |
-| Save | ⌘S | Save the scene, mixer and timeline to its file (asks for a name the first time). |
+| Save | ⌘S | Save the scene, mixer, timeline and camera slots to its file (asks for a name the first time). |
 | Save As… | ⇧⌘S | Save under a new name. |
 | Render Final Image… | ⌘R | The final render dialog ([below](#render-final-image)). Off while a render runs. |
 | Render Video… | ⇧⌘R | The video dialog ([below](#render-video)). Off while a render runs or with no key on the timeline. |
@@ -145,6 +156,9 @@ While a number box is being typed in, Undo steps back through the typing instead
 | Reset Camera | ⌘0 | Put the camera back where it starts. |
 | Frame Shape | ⌘9 | Keep the viewing direction, orbit the shape's middle and fit the whole shape in the picture. |
 | Get Out | ⇧⌘0 | Keep the direction, make the shape's middle the orbit target, and back out until no orbit can pass through the shape. |
+| Camera Slots | ⌃⌘1–⌃⌘4 (Save) | Recall Slot 1–4 (also bare `1–4` in the window), Save Slot 1–4, or Clear All Slots (right-click a slot in the top HUD pill to clear one slot). Saved with `.foldscape` files without touching the fractal. |
+| Navigation → Trackpad Scroll Zooms | | Off (default): trackpad two-finger drag orbits (Shift pans) and Pinch zooms without coasting. On: trackpad scroll zooms toward the pointer (remembered across launches). |
+| Navigation → Invert Mouse Scroll Zoom | | Flip mouse scroll-wheel zoom direction (remembered across launches). |
 | Shaded, Normals, Steps, Depth, Distance Estimate, Albedo, Motion | ⌘1–⌘7 | What the picture shows ([debug views](how-it-works.md#debug-views)). |
 | Denoise | ⌘D | As in the Viewport Quality popover. |
 | Show / Hide Inspector | ⌃⌘I | The panel on the right (also the toolbar's **Edit** pill). |

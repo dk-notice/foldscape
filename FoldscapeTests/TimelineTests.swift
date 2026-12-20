@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import simd
 @testable import Foldscape
 
 /// The timeline (step 12d): the picture at a time, easing, the 12d blending rules (camera,
@@ -68,6 +69,32 @@ struct TimelineTests {
     @Test func cameraYawGoesTheShortWayRound() {
         let a = OrbitCamera(yaw: 170), b = OrbitCamera(yaw: -170)
         #expect(abs(OrbitCamera.blend(a, b, 0.5).yaw) == 180)
+    }
+
+    /// Zooming closely onto a surface between keys (`dolly(by:towards:)`) couples `target` to
+    /// log-distance progress so the camera flies straight along the ray instead of plunging past
+    /// the surface at mid-blend, and falls back smoothly to linear when distances match.
+    @Test func cameraZoomBlendFliesAlongRayWithoutPlunging() {
+        let start = OrbitCamera(target: [0, 0, 0], distance: 5.6, yaw: -126, pitch: 24, fieldOfView: 42)
+        let ray = start.rayDirection(throughImageX: 0.72, y: 0.35, aspect: 1.5)
+        let surface = start.position + 3.8 * ray
+        var close = start
+        close.dolly(by: 0.01, towards: surface)
+        let expectedDir = normalize(surface - start.position)
+        for t in stride(from: 0.05, through: 0.95, by: 0.05) {
+            let mid = OrbitCamera.blend(start, close, t)
+            let toSurface = surface - mid.position
+            #expect(dot(toSurface, expectedDir) > 0, "camera plunged past surface at t=\(t)")
+            #expect(length(cross(normalize(toSurface), expectedDir)) < 1e-9, "camera drifted off ray at t=\(t)")
+            // Symmetric under swapping A and B.
+            let rev = OrbitCamera.blend(close, start, 1 - t)
+            #expect(isClose(mid.target, rev.target, within: 1e-9))
+            #expect(abs(mid.distance - rev.distance) < 1e-9)
+        }
+        // Equal distances fall back to linear target interpolation.
+        let panned = OrbitCamera(target: [2, -1, 0.5], distance: start.distance, yaw: start.yaw, pitch: start.pitch)
+        let half = OrbitCamera.blend(start, panned, 0.5)
+        #expect(isClose(half.target, [1, -0.5, 0.25], within: 1e-12))
     }
 
     @Test func toneMapSwitchesAtHalfway() {
@@ -180,6 +207,39 @@ struct TimelineTests {
         #expect(abs(before - after) < 1)
         timeline.cameraPath = .straight
         #expect(abs(yawSpeed(timeline, 0.999) - yawSpeed(timeline, 1.001)) > 30)
+    }
+
+    /// Smooth path keeps a deep zoom-in along the ray (never plunging past the surface) while
+    /// preserving smooth target velocity on constant-distance pans.
+    @Test func smoothPathZoomStaysAlongRayAndConstantDistancePanStaysSmooth() {
+        let start = OrbitCamera(target: [0, 0, 0], distance: 5.6, yaw: 0, pitch: 0, fieldOfView: 42)
+        let surface = SIMD3<Double>(0, 0, 1.6)
+        var mid = start
+        mid.dolly(by: 0.1, towards: surface)
+        var close = start
+        close.dolly(by: 0.01, towards: surface)
+        var zoomTimeline = Timeline(cameraPath: .smooth)
+        for (i, cam) in [start, mid, close].enumerated() {
+            var s = SceneModel()
+            s.camera = cam
+            zoomTimeline.addKey(s, at: Double(i) * 2)
+        }
+        for time in stride(from: 0.1, through: 3.9, by: 0.1) {
+            let c = zoomTimeline.scene(at: time)!.camera
+            #expect(c.position.z > surface.z, "smooth path plunged inside surface at t=\(time): z=\(c.position.z)")
+            #expect(abs(c.position.x) < 1e-9 && abs(c.position.y) < 1e-9)
+        }
+
+        // Constant-distance pan across uneven gaps keeps matching target speed across the middle key.
+        var panTimeline = Timeline(cameraPath: .smooth)
+        for (time, x) in [(0.0, 0.0), (1.0, 2.0), (4.0, 4.0)] {
+            var s = SceneModel()
+            s.camera = OrbitCamera(target: [x, 0, 0], distance: 5, yaw: 0, pitch: 0)
+            panTimeline.addKey(s, at: time)
+        }
+        let beforeSpeed = (panTimeline.scene(at: 1.0)!.camera.target.x - panTimeline.scene(at: 0.999)!.camera.target.x) / 0.001
+        let afterSpeed = (panTimeline.scene(at: 1.001)!.camera.target.x - panTimeline.scene(at: 1.0)!.camera.target.x) / 0.001
+        #expect(abs(beforeSpeed - afterSpeed) < 0.05)
     }
 
     /// Yaw from 170° to −170° and on: the curve goes the short way through 180°, never back round.

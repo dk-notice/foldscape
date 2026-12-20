@@ -127,10 +127,11 @@ Not verified:
   first sample) were then sharp where the color was blurred, and the denoiser sharpened the blur
   away until about 100 samples. With lens-sampled guides the blur holds from the first frame
   (step 8).
-- **Double-click focus reuses the main kernel:** one pixel of an internal debug view
-  (`DebugViewFocusProbe`, not in the View menu) through a camera turned onto the clicked ray. Same
-  marcher, no extra pipelines. The distance is converted to "ahead along the view direction",
-  because the plane of focus is perpendicular to it (step 8).
+- **Double-click focus reuses the main kernel:** a tiny 5 × 5 ray grid of an internal debug view
+  (`DebugViewFocusProbe`, not in the View menu) centered on the clicked ray (exact center ray first,
+  falling back to the nearest ring hit for lacy fractal gaps). Same marcher, no extra pipelines. The
+  distance is converted to "ahead along the view direction", because the plane of focus is
+  perpendicular to it (steps 8, 56).
 - **Aperture slider 0–2 %:** 2 % already turns most of the default view into soft patches. The box
   takes up to 50 %. Chromatic aberration slider 0–0.5 % (box to 5 %): 1 % already fringes the
   corners by about 15 pixels (steps 8, 9).

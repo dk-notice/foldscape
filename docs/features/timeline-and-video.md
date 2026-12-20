@@ -211,8 +211,8 @@ an animated one holds; `InspectorRow` hides every other labelled row while it is
 `InspectorSection` hides or opens whole sections. Bare views that aren't rows, like the light
 picker, stay.
 
-**Where an edit goes.** `SceneDocument` (in the model) holds the live scene, the mixer and the
-timeline, and decides what an edit at the cursor does. It compares the edited scene with the scene
+**Where an edit goes.** `SceneDocument` (in the model) holds the live scene, the mixer, the
+timeline and saved camera slots, and decides what an edit at the cursor does. It compares the edited scene with the scene
 there, setting by setting (`TrackSetting.all`), and only the tracks that differ take the edit: a
 track with a key at the cursor changes it, a track with keys elsewhere gets a new key there, a
 track with no keys changes the live scene. A cursor within half a gap (0.01 s) of a mark is on
@@ -236,7 +236,9 @@ adds a key (`SceneDocument.addsKey`): then it is an undo step, "Add Key".
 
 **The picture at a time.** Each track on its own: before its first key it is that key, after its
 last the last, and between two keys their blend: the same rules as the [Mixer](mixer.md), plus the parts the mixer
-leaves alone: the camera (distance on a log scale, the turn the short way round), the fractal's
+leaves alone: the camera (distance on a log scale with `target` progress coupled to
+`(d(t) − d_a) / (d_b − d_a)` so deep zooms fly straight along the view ray without plunging inside
+the fractal, and the turn the short way round), the fractal's
 placement (position straight, the turn as one rotation, size on a log scale), lens and post (the
 tone map switches halfway). A light that follows the camera at one key and not the next takes the
 camera's turn from the Camera track (or the live camera's while that track has no keys). Easing only
@@ -245,7 +247,10 @@ and Hold waits for the next key. Like the mixer, this all happens on the CPU; th
 ordinary scene ([how-it-works.md, Mixer and timeline](../how-it-works.md#mixer-and-timeline)).
 
 **The smooth camera** is a monotone cubic (Fritsch and Carlson's, as in PCHIP) through every
-Camera key's camera, value by value: target, distance (on a log scale), yaw, pitch and field of view. Between two
+Camera key's camera, value by value: target, distance (on a log scale), yaw, pitch and field of view.
+When adjacent keys differ in distance, target interpolation couples to normalized log-distance
+progress `s(t) = (d(t) − d_a) / (d_b − d_a)` (blending smoothly back to the cubic spline when
+distances match so constant-distance pans keep smooth curves). Between two
 keys each value stays between theirs, so the camera never swings wider than the keys, the usual
 trouble with splines. Where a value turns back (yaw swinging left, then right) the camera comes to
 rest at that key. Only the camera follows the curve; every other track blends straight.
@@ -400,9 +405,9 @@ Not verified:
   manager.** Lanes (Batch 4) rewrite where an edit at a time goes and how keys are kept; with the
   rules in the model, that work changes tested code, not the window's. Cursor, playback and undo
   grouping stay in `AppState`: they are the window's, and so is pausing instead of writing a camera
-  set while playing. The live scene, mixer and timeline stay three
+  set while playing. The live scene, mixer, timeline and camera slots stay four
   observed properties there, each written only when it changes, so a view that reads only the
-  timeline doesn't redraw at every slider step (step 35).
+  timeline doesn't redraw at every slider step (steps 35, 56).
 
 - **In the file: `timeline` beside `scene` and `mixer`, not written when empty.** The timeline
   holds `length`, `cameraPath` and `tracks`, each track's keys under its name with `id`, `time`,

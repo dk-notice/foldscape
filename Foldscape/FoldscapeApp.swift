@@ -105,6 +105,39 @@ struct FoldscapeApp: App {
                     .keyboardShortcut("9", modifiers: .command)
                 Button("Get Out") { state.getOut() }
                     .keyboardShortcut("0", modifiers: [.command, .shift])
+                let trackpadScrollZooms = state.trackpadScrollZooms
+                let invertMouseScrollZoom = state.invertMouseScrollZoom
+                let cameraSlots = state.cameraSlots
+                Menu("Camera Slots") {
+                    ForEach(0..<CameraSlots.count, id: \.self) { index in
+                        Button("Recall Slot \(index + 1)") {
+                            FileMenu.afterEditing { state.recallCameraSlot(index) }
+                        }
+                        .disabled(cameraSlots[index] == nil)
+                    }
+                    Divider()
+                    ForEach(0..<CameraSlots.count, id: \.self) { index in
+                        Button("Save Slot \(index + 1)") {
+                            FileMenu.afterEditing { state.saveCameraSlot(index) }
+                        }
+                        .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .control])
+                    }
+                    Divider()
+                    Button("Clear All Slots") {
+                        FileMenu.afterEditing { state.clearAllCameraSlots() }
+                    }
+                    .disabled(cameraSlots.isEmpty)
+                }
+                Menu("Navigation") {
+                    Toggle("Trackpad Scroll Zooms", isOn: Binding(
+                        get: { trackpadScrollZooms },
+                        set: { state.trackpadScrollZooms = $0 }
+                    ))
+                    Toggle("Invert Mouse Scroll Zoom", isOn: Binding(
+                        get: { invertMouseScrollZoom },
+                        set: { state.invertMouseScrollZoom = $0 }
+                    ))
+                }
                 Divider()
                 // ⌘1 onwards, in menu order. Toggles show a checkmark on the current view.
                 // Reading debugView here, in the body, makes the menu rebuild when it changes;
@@ -215,19 +248,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSWindow.allowsAutomaticWindowTabbing = false
     }
 
-    /// Space plays and pauses the timeline, like any video app. Not as a menu shortcut: that
-    /// would also take every space typed into a box. Here it is only taken when no text is being
-    /// typed, in the main window (not a sheet or alert), and when there is something to play.
+    /// Bare keys that only fire when no text field is focused in the main window (not a sheet or
+    /// alert): Space plays/pauses the timeline, and 1–4 recall Camera Memory Slots.
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard event.charactersIgnoringModifiers == " ", !event.isARepeat,
-                  event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
-                  let state = self?.state, state.canPlay,
+            guard !event.isARepeat,
+                  event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
+                  let state = self?.state,
                   let window = NSApp.keyWindow, window.attachedSheet == nil, window.isMainWindow,
                   !(window.firstResponder is NSText) else { return event }
-            // Nothing is being typed here; waiting anyway keeps every move on one path.
-            FileMenu.afterEditing { state.togglePlayback() }
-            return nil
+            if event.charactersIgnoringModifiers == " ", state.canPlay {
+                // Nothing is being typed here; waiting anyway keeps every move on one path.
+                FileMenu.afterEditing { state.togglePlayback() }
+                return nil
+            }
+            if let key = event.charactersIgnoringModifiers, key.count == 1,
+               let digit = Int(key), (1...CameraSlots.count).contains(digit) {
+                FileMenu.afterEditing { state.recallCameraSlot(digit - 1) }
+                return nil
+            }
+            return event
         }
     }
 

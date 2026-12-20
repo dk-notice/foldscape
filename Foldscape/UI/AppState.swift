@@ -2,6 +2,7 @@ import AppKit
 import CoreGraphics
 import Foundation
 import Observation
+import simd
 
 /// The live model the UI edits. SwiftUI views redraw when it changes, and the viewport
 /// hands the renderer a copy each frame.
@@ -23,16 +24,19 @@ final class AppState {
     private(set) var timeline = Timeline()
     /// The crossfader towards a stored B (step 12a).
     private(set) var mixer = Mixer()
-    /// The three above as one, with the rules for where an edit goes and what undo puts back
-    /// (`SceneDocument`, step 35). Saved and undone (but for cameras) as one. Kept as three
+    /// Four saved camera viewpoints (`[1–4]`, step 56), saved beside the scene.
+    private(set) var cameraSlots = CameraSlots()
+    /// The four above as one, with the rules for where an edit goes and what undo puts back
+    /// (`SceneDocument`, step 35). Saved and undone (but for cameras) as one. Kept as separate
     /// observed properties, each written only when it changes, so a view that reads only the
     /// timeline doesn't redraw at every slider step of a scene without keys.
     var document: SceneDocument {
-        get { SceneDocument(liveScene: liveScene, mixer: mixer, timeline: timeline) }
+        get { SceneDocument(liveScene: liveScene, mixer: mixer, timeline: timeline, cameraSlots: cameraSlots) }
         set {
             if newValue.liveScene != liveScene { liveScene = newValue.liveScene }
             if newValue.mixer != mixer { mixer = newValue.mixer }
             if newValue.timeline != timeline { timeline = newValue.timeline }
+            if newValue.cameraSlots != cameraSlots { cameraSlots = newValue.cameraSlots }
         }
     }
     /// Where the timeline's cursor is, in seconds. A viewing choice: not saved, not undone.
@@ -297,6 +301,31 @@ final class AppState {
     /// Whether the collapsible bottom Pins filmstrip is shown. Opens automatically on the first
     /// pin so pinned snapshots are immediately visible, and hides automatically when cleared.
     var showsPinsStrip = false
+    /// Whether a trackpad two-finger drag zooms (legacy) instead of orbiting / Shift-panning.
+    /// Remembered across launches (viewing preference; not saved in scene files).
+    var trackpadScrollZooms: Bool {
+        didSet { userDefaults.set(trackpadScrollZooms, forKey: "trackpadScrollZooms") }
+    }
+    /// Whether mouse scroll-wheel zoom direction is inverted. Remembered across launches.
+    var invertMouseScrollZoom: Bool {
+        didSet { userDefaults.set(invertMouseScrollZoom, forKey: "invertMouseScrollZoom") }
+    }
+    /// Brief HUD notice shown below the top Move pill (e.g. when attempting to drag a Headlight
+    /// in Move: Light or recalling an empty camera slot). Viewing state: not saved, not undone.
+    var viewportNotice: String?
+    @ObservationIgnored private var viewportNoticeTask: Task<Void, Never>?
+
+    /// Displays a transient notice pill in the viewport HUD, auto-clearing after `duration`.
+    func showViewportNotice(_ message: String, duration: Duration = .seconds(2.8)) {
+        viewportNotice = message
+        viewportNoticeTask?.cancel()
+        viewportNoticeTask = Task { [weak self] in
+            try? await Task.sleep(for: duration)
+            guard !Task.isCancelled else { return }
+            self?.viewportNotice = nil
+        }
+    }
+
     /// Toolbar `?` shortcuts & gestures popover (viewing choice; not saved).
     var showsShortcuts = false
     /// Toolbar Viewport Quality popover (View, Samples, Denoise, HDR; viewing choice, not saved).
@@ -382,6 +411,9 @@ final class AppState {
     /// Wakes a converged, paused `MTKView` when an unobserved drag moves the camera, a light
     /// or the fractal placement (`MetalViewport`).
     @ObservationIgnored var onViewportNeedsRedraw: (() -> Void)?
+    /// Flashes the viewport's lightweight `CALayer` orbit pivot reticle when `camera.target` moves
+    /// (wired by `MetalViewport` so drags/scrolls never touch SwiftUI observation).
+    @ObservationIgnored var onPivotMoved: (() -> Void)?
     /// Control-channel hooks wired by `MetalViewport`, `DocumentWindow`, and `AppDelegate`.
     /// All `@ObservationIgnored` so control inspection never touches SwiftUI observation.
     @ObservationIgnored var waitForSamples: ((Int?, Duration) async -> Result<ViewportRenderer.SampleWaitResult, ViewportRenderer.ControlFailure>)?
@@ -454,6 +486,8 @@ final class AppState {
             ? (userDefaults.object(forKey: "showsTimeline") as? Bool ?? mode.defaultShowsTimeline)
             : mode.defaultShowsTimeline
         showsMixerWeights = userDefaults.bool(forKey: "showsMixerWeights")
+        trackpadScrollZooms = userDefaults.bool(forKey: "trackpadScrollZooms")
+        invertMouseScrollZoom = userDefaults.bool(forKey: "invertMouseScrollZoom")
         showsLanes = userDefaults.object(forKey: "showsTimelineLanes") as? Bool ?? true
         openLanes = Set((userDefaults.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:)))
         reloadPresets()
@@ -529,7 +563,10 @@ final class AppState {
         }
     }
 
-    func resetCamera() { scene.camera = OrbitCamera() }
+    func resetCamera() {
+        moveCamera { $0 = OrbitCamera() }
+        commitMovingCamera()
+    }
 
     // MARK: Whole scenes (files and presets)
 
@@ -542,7 +579,8 @@ final class AppState {
     /// `countsAsSaved`: an opened file or picture (asked "Save changes?" first) becomes the saved
     /// state. A preset does only if nothing was unsaved before: edits made before it stay counted
     /// as unsaved (undo can bring them back), so quitting still asks.
-    func load(_ scene: SceneModel, mixer: Mixer? = nil, timeline: Timeline? = nil, from url: URL?,
+    func load(_ scene: SceneModel, mixer: Mixer? = nil, timeline: Timeline? = nil,
+              cameraSlots: CameraSlots? = nil, from url: URL?,
               actionName: String, countsAsSaved: Bool = false) {
         pause()
         cancelGroundProbe()
@@ -557,7 +595,8 @@ final class AppState {
         // group is open (an accessibility menu press).
         inUndoGroup {
             if let timeline {
-                let loaded = SceneDocument(liveScene: scene, mixer: mixer ?? self.mixer, timeline: timeline)
+                let loaded = SceneDocument(liveScene: scene, mixer: mixer ?? self.mixer,
+                                           timeline: timeline, cameraSlots: cameraSlots ?? self.cameraSlots)
                 set(loaded, actionName: actionName)
                 // Not undone: the file brings its views, the live one and every key's, even a
                 // key whose id is already here (reopening the open file after orbiting on it).
@@ -568,6 +607,7 @@ final class AppState {
             } else {
                 var next = document.editing(scene, at: currentTime)
                 if let mixer { next.mixer = mixer }
+                if let cameraSlots { next.cameraSlots = cameraSlots }
                 set(next, actionName: actionName)
                 // Not undone; where the scene went (live scene or a key) it brings its view.
                 self.scene.camera = scene.camera

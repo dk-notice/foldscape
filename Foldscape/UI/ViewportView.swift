@@ -1,4 +1,5 @@
 import MetalKit
+import simd
 
 /// The MTKView the renderer draws into, plus the mouse and trackpad controls that move
 /// the camera. Input is read here, in AppKit, because SwiftUI's gestures on the Mac don't
@@ -6,12 +7,13 @@ import MetalKit
 ///
 /// Controls (drag directions follow "grab the scene and move it"):
 /// - drag: orbit, or with the toolbar's Move picker on Light, swing the light the Light tab shows
-///   (steps 21a, 23b; a headlight travels with the camera, so then the camera orbits), or on Fractal,
-///   turn the fractal about its middle (step 23c)
-/// - Option-drag: swing that light, whatever the picker says
+///   in camera view space (steps 21a, 23b, 56; with a headlight shown, dragging leaves the camera
+///   still and displays a HUD notice), or on Fractal, turn the fractal about its middle (step 23c)
+/// - Option-drag: swing that light in camera view space, whatever the picker says
 /// - right-drag or Shift-drag: pan; on Fractal, Shift-drag slides the fractal instead
-/// - scroll, or pinch on a trackpad: move closer / further, towards the surface under the pointer
-///   (step 22a; over the sky, towards the orbit target)
+/// - on a trackpad: two-finger drag orbits (Shift pans) and pinch zooms without momentum coasting
+///   (unless View → Navigation → Trackpad Scroll Zooms is enabled); on a mouse: scroll wheel zooms
+///   towards the surface under the pointer with surface-aware front-edge slowing (steps 22a, 56)
 /// - Option-scroll: change the field of view
 /// - double-click: focus the lens on the surface under the cursor (one undo step)
 /// - ⌘-double-click: turn to look at the surface under the cursor and orbit around it (step 22a)
@@ -22,13 +24,59 @@ final class ViewportView: MTKView {
     /// Handed in by `MetalViewport`, which owns the renderer, so this view never touches it.
     var probeSurface: ((SceneModel, _ x: Double, _ y: Double, _ pixelSize: SIMD2<Int>,
                         @escaping @MainActor (SIMD3<Double>?) -> Void) -> Void)?
+    /// Probes both the cursor neighborhood and forward clearance (`Renderer.probeZoom`).
+    var probeZoom: ((SceneModel, _ x: Double, _ y: Double, _ pixelSize: SIMD2<Int>,
+                     @escaping @MainActor (SurfaceProbeResult) -> Void) -> Void)?
 
-    /// Degrees of orbit per point of mouse movement.
-    private let orbitSpeed = 0.3
+    /// Degrees of orbit per point of mouse or trackpad two-finger movement.
+    static let orbitSpeed = 0.3
     /// Distance change per unit of scroll: trackpads send many small deltas in points,
     /// mouse wheels send a few whole "lines", so each needs its own scale.
-    private let preciseScrollSpeed = 0.01
-    private let lineScrollSpeed = 0.1
+    static let preciseScrollSpeed = 0.01
+    static let lineScrollSpeed = 0.1
+
+    /// What a scroll-wheel or trackpad two-finger event does (`scrollAction(...)`).
+    enum ScrollAction: Equatable {
+        case ignore
+        case orbit(yawDegrees: Double, pitchDegrees: Double)
+        case pan(dx: Double, dy: Double)
+        case zoom(factor: Double)
+        case zoomFieldOfView(factor: Double)
+    }
+
+    /// Maps a scroll event onto trackpad (two-finger Orbit / Shift-Pan, or optional scroll-zoom,
+    /// with no momentum coasting) vs. mouse wheel (Zoom with optional inversion). Zero-delta
+    /// events (e.g. trackpad `.mayBegin` / `.ended` or horizontal wheel tilts) return `.ignore` so
+    /// they never pause playback, wake a resting viewport, or drop an active zoom anchor.
+    static func scrollAction(deltaX: Double, deltaY: Double, hasPreciseDeltas: Bool,
+                             modifiers: NSEvent.ModifierFlags, momentumPhase: NSEvent.Phase,
+                             trackpadScrollZooms: Bool, invertMouseScrollZoom: Bool) -> ScrollAction {
+        if hasPreciseDeltas {
+            // Drop trackpad momentum coasting so framing stops cleanly when fingers lift.
+            guard momentumPhase.isEmpty else { return .ignore }
+            if modifiers.contains(.option) {
+                guard deltaY != 0 else { return .ignore }
+                return .zoomFieldOfView(factor: exp(-deltaY * preciseScrollSpeed))
+            }
+            if trackpadScrollZooms {
+                guard deltaY != 0 else { return .ignore }
+                return .zoom(factor: exp(-deltaY * preciseScrollSpeed))
+            }
+            guard deltaX != 0 || deltaY != 0 else { return .ignore }
+            // Match `mouseDragged`'s "grab the scene and move it": +deltaX is fingers moving right,
+            // −deltaY is fingers moving up (AppKit's +scrollingDeltaY is downward in natural scroll).
+            let dx = deltaX
+            let dy = -deltaY
+            if modifiers.contains(.shift) {
+                return .pan(dx: dx, dy: dy)
+            }
+            return .orbit(yawDegrees: -dx * orbitSpeed, pitchDegrees: -dy * orbitSpeed)
+        }
+        guard deltaY != 0 else { return .ignore }
+        let signedY = invertMouseScrollZoom ? -deltaY : deltaY
+        let factor = exp(-signedY * lineScrollSpeed)
+        return modifiers.contains(.option) ? .zoomFieldOfView(factor: factor) : .zoom(factor: factor)
+    }
 
     init(state: AppState) {
         self.state = state
@@ -68,6 +116,101 @@ final class ViewportView: MTKView {
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
         isPaused = false
+        updateReticleScale()
+    }
+
+    override func layout() {
+        super.layout()
+        updateReticlePosition()
+    }
+
+    // MARK: Orbit pivot reticle (step 56)
+
+    /// Lightweight `CALayer` crosshair shown briefly at the viewport center (where `camera.target`
+    /// always projects) whenever the orbit pivot moves. Lives in Core Animation so drags and
+    /// scrolls trigger zero SwiftUI observation or layout.
+    private var pivotReticleLayer: CALayer?
+    private var pivotFadeTask: Task<Void, Never>?
+
+    func flashPivotReticle() {
+        let reticle = ensurePivotReticleLayer()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        reticle.removeAnimation(forKey: "fadeOut")
+        reticle.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        reticle.opacity = 0.85
+        CATransaction.commit()
+
+        pivotFadeTask?.cancel()
+        pivotFadeTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(650))
+            guard !Task.isCancelled, let self, let layer = self.pivotReticleLayer else { return }
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = layer.presentation()?.opacity ?? layer.opacity
+            fade.toValue = Float(0)
+            fade.duration = 0.35
+            fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            layer.opacity = 0
+            CATransaction.commit()
+            layer.add(fade, forKey: "fadeOut")
+        }
+    }
+
+    private func ensurePivotReticleLayer() -> CALayer {
+        if let existing = pivotReticleLayer { return existing }
+        wantsLayer = true
+        let container = CALayer()
+        container.bounds = CGRect(x: -16, y: -16, width: 32, height: 32)
+        container.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        container.opacity = 0
+        container.zPosition = 10
+
+        let path = CGMutablePath()
+        let ringRadius: CGFloat = 6.5
+        path.addEllipse(in: CGRect(x: -ringRadius, y: -ringRadius, width: ringRadius * 2, height: ringRadius * 2))
+        let inner: CGFloat = 9.5, outer: CGFloat = 14.5
+        path.move(to: CGPoint(x: -outer, y: 0)); path.addLine(to: CGPoint(x: -inner, y: 0))
+        path.move(to: CGPoint(x: inner, y: 0)); path.addLine(to: CGPoint(x: outer, y: 0))
+        path.move(to: CGPoint(x: 0, y: -outer)); path.addLine(to: CGPoint(x: 0, y: -inner))
+        path.move(to: CGPoint(x: 0, y: inner)); path.addLine(to: CGPoint(x: 0, y: outer))
+        path.addEllipse(in: CGRect(x: -1, y: -1, width: 2, height: 2))
+
+        let halo = CAShapeLayer()
+        halo.path = path
+        halo.fillColor = nil
+        halo.strokeColor = NSColor.black.withAlphaComponent(0.55).cgColor
+        halo.lineWidth = 2.6
+        halo.lineCap = .round
+
+        let stroke = CAShapeLayer()
+        stroke.path = path
+        stroke.fillColor = nil
+        stroke.strokeColor = NSColor.white.withAlphaComponent(0.9).cgColor
+        stroke.lineWidth = 1.1
+        stroke.lineCap = .round
+
+        container.addSublayer(halo)
+        container.addSublayer(stroke)
+        layer?.addSublayer(container)
+        pivotReticleLayer = container
+        updateReticleScale()
+        return container
+    }
+
+    private func updateReticlePosition() {
+        guard let reticle = pivotReticleLayer else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        reticle.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        CATransaction.commit()
+    }
+
+    private func updateReticleScale() {
+        let scale = window?.backingScaleFactor ?? 2
+        pivotReticleLayer?.contentsScale = scale
+        pivotReticleLayer?.sublayers?.forEach { $0.contentsScale = scale }
     }
 
     // Let the first click in an inactive window start a drag straight away.
@@ -88,6 +231,11 @@ final class ViewportView: MTKView {
     /// Set at the press when the drag swings a light: which one, and whether it was behind the
     /// scene then, kept for the whole drag (`Light.swing`). Nil when the drag moves the camera.
     private var lightDrag: (light: LightChoice, fromBehind: Bool)?
+    /// True when the user started a Light drag while a Headlight is picked: suppresses silently
+    /// orbiting the camera and displays a clear HUD notice on drag instead.
+    private var blockedLightDrag = false
+    /// Avoids re-posting the blocked-Headlight notice on every mouse-drag tick.
+    private var warnedBlockedLightDrag = false
     /// Set at the press when the drag moves the fractal (Move: Fractal, no Option): a drag turns
     /// it, Shift-drag slides it.
     private var movesFractal = false
@@ -102,11 +250,18 @@ final class ViewportView: MTKView {
             }
         } else {
             isFocusClick = false  // in case the last focus click's mouseUp never arrived
+            blockedLightDrag = false
+            warnedBlockedLightDrag = false
             lastDragPoint = point(of: event)
             let flags = event.modifierFlags
             let swingsLight = flags.contains(.option) || (state.moveTarget == .light && !flags.contains(.shift))
-            if swingsLight, let light = state.draggableLight {
-                lightDrag = (light, state.isBehindScene(light))
+            if swingsLight {
+                if let light = state.draggableLight {
+                    lightDrag = (light, state.isBehindScene(light))
+                } else {
+                    lightDrag = nil
+                    blockedLightDrag = true
+                }
             } else {
                 lightDrag = nil
             }
@@ -118,6 +273,8 @@ final class ViewportView: MTKView {
         lastDragPoint = nil
         isFocusClick = false
         lightDrag = nil
+        blockedLightDrag = false
+        warnedBlockedLightDrag = false
         movesFractal = false
         state.commitMovingCamera()
         state.commitMovingLight()
@@ -130,9 +287,16 @@ final class ViewportView: MTKView {
 
     override func mouseDragged(with event: NSEvent) {
         guard !isFocusClick else { return }
+        if blockedLightDrag {
+            if !warnedBlockedLightDrag {
+                warnedBlockedLightDrag = true
+                state.showViewportNotice("Headlight moves with the camera — switch to Camera or pick another light")
+            }
+            return
+        }
         let (dx, dy) = dragDelta(of: event)
         if let lightDrag {
-            state.moveLight(lightDrag.light, right: dx * orbitSpeed, up: dy * orbitSpeed,
+            state.moveLight(lightDrag.light, right: dx * Self.orbitSpeed, up: dy * Self.orbitSpeed,
                             fromBehind: lightDrag.fromBehind)
         } else if movesFractal {
             if event.modifierFlags.contains(.shift) {
@@ -140,14 +304,14 @@ final class ViewportView: MTKView {
                 let height = max(bounds.height, 1)
                 state.slideFractal(rightFraction: dx / height, upFraction: dy / height)
             } else {
-                state.turnFractal(right: dx * orbitSpeed, up: dy * orbitSpeed)
+                state.turnFractal(right: dx * Self.orbitSpeed, up: dy * Self.orbitSpeed)
             }
         } else if event.modifierFlags.contains(.shift) {
             pan(dx: dx, dy: dy)
         } else {
             // dy is positive when the cursor moves up: dragging the scene up tips its top
             // away from us, which means the camera sinks.
-            state.moveCamera { $0.orbit(yawBy: -dx * orbitSpeed, pitchBy: -dy * orbitSpeed) }
+            state.moveCamera { $0.orbit(yawBy: -dx * Self.orbitSpeed, pitchBy: -dy * Self.orbitSpeed) }
         }
     }
 
@@ -189,6 +353,26 @@ final class ViewportView: MTKView {
         probeSurface(scene, x, y, size) { completion(scene, $0) }
     }
 
+    /// Probes both the cursor's neighborhood and forward clearance (`Renderer.probeZoom`).
+    private func probeForZoom(at point: CGPoint,
+                              completion: @escaping @MainActor (SceneModel, SurfaceProbeResult) -> Void) {
+        let scene = state.shownScene
+        let size = SIMD2(Int(drawableSize.width), Int(drawableSize.height))
+        guard size.x > 0, size.y > 0, bounds.width > 0, bounds.height > 0 else {
+            completion(scene, SurfaceProbeResult())
+            return
+        }
+        let x = point.x / bounds.width
+        let y = 1 - point.y / bounds.height
+        if let probeZoom {
+            probeZoom(scene, x, y, size) { completion(scene, $0) }
+        } else if let probeSurface {
+            probeSurface(scene, x, y, size) { completion(scene, SurfaceProbeResult(surface: $0, nearestAhead: nil)) }
+        } else {
+            completion(scene, SurfaceProbeResult())
+        }
+    }
+
     /// Sets the lens's focus to the surface under `point`: a multiple of the camera's distance at
     /// the click, measured along its forward axis (the focus plane faces the camera). A dolly while
     /// the probe runs would shift the plane slightly; too short to matter. Sky or inside: nothing.
@@ -214,12 +398,14 @@ final class ViewportView: MTKView {
 
     // MARK: Scrolling towards the pointer (step 22a)
 
-    /// The surface found under the cursor for the scroll under way. It stays right while the
-    /// cursor stays put and only this scroll moves the camera: the camera slides along the ray to
-    /// the point, so the point stays under the cursor. `point` is nil over the sky (or inside).
+    /// The surface and forward clearance found for the zoom under way. Stays valid while the
+    /// cursor stays put, only this zoom moves the camera, and we haven't consumed more than half
+    /// of the measured forward clearance (at which point a fresh probe refreshes clearance).
     private struct ZoomAnchor {
         var cursor: CGPoint
         var point: SIMD3<Double>?
+        var measuredAhead: Double?
+        var remainingAhead: Double?
         var camera: OrbitCamera  // the camera after the last zoom; anything else moving it ends the anchor
     }
     private var zoomAnchor: ZoomAnchor?
@@ -236,12 +422,12 @@ final class ViewportView: MTKView {
     private let anchorSlack = 3.0
 
     private func zoom(by factor: Double, at cursor: CGPoint) {
-        // Zooming out backs straight away from the orbit centre (`OrbitCamera.dolly(by:towards:)`),
-        // so it needs no probe, and the surface found for zooming in is no longer under the cursor:
-        // zooming in again must look afresh (it used to head for that stale point).
+        // Zooming out backs away from the orbit target (gently drifting toward the shape's placed
+        // middle), so it needs no probe, and the surface found for zooming in is no longer under
+        // the cursor: zooming in again looks afresh.
         if factor >= 1, pendingZoom == nil {
             zoomAnchor = nil
-            _ = dolly(by: factor, towards: nil)
+            _ = dolly(by: factor, towards: nil, nearestAhead: nil)
             return
         }
         if let pending = pendingZoom {
@@ -250,26 +436,66 @@ final class ViewportView: MTKView {
         }
         if var anchor = zoomAnchor, anchor.camera == state.scene.camera,
            hypot(cursor.x - anchor.cursor.x, cursor.y - anchor.cursor.y) <= anchorSlack {
-            anchor.camera = dolly(by: factor, towards: anchor.point)
+            let beforePos = anchor.camera.position
+            let after = dolly(by: factor, towards: anchor.point, nearestAhead: anchor.remainingAhead)
+            anchor.camera = after
+            if let remaining = anchor.remainingAhead, let measured = anchor.measuredAhead {
+                let updated = remaining - simd_distance(beforePos, after.position)
+                if updated < 0.5 * measured {
+                    // Refresh clearance on the next tick once we've closed half the gap.
+                    zoomAnchor = nil
+                    return
+                }
+                anchor.remainingAhead = updated
+            }
             zoomAnchor = anchor
             return
         }
         zoomAnchor = nil
         pendingZoom = factor
-        probe(at: cursor) { [weak self] _, surface in
+        probeForZoom(at: cursor) { [weak self] _, result in
             guard let self, let factor = pendingZoom else { return }
             pendingZoom = nil
-            zoomAnchor = ZoomAnchor(cursor: cursor, point: surface, camera: dolly(by: factor, towards: surface))
+            let beforePos = state.scene.camera.position
+            let after = dolly(by: factor, towards: result.surface, nearestAhead: result.nearestAhead)
+            if factor >= 1 {
+                // Zoom reversed outward while the probe was in flight: drop the stale surface anchor.
+                zoomAnchor = nil
+            } else {
+                let remaining = result.nearestAhead.map { max(0, $0 - simd_distance(beforePos, after.position)) }
+                let keepAnchor: Bool
+                if let measured = result.nearestAhead, let remaining, remaining < 0.5 * measured {
+                    keepAnchor = false
+                } else {
+                    keepAnchor = true
+                }
+                zoomAnchor = keepAnchor
+                    ? ZoomAnchor(cursor: cursor, point: result.surface,
+                                 measuredAhead: result.nearestAhead, remainingAhead: remaining, camera: after)
+                    : nil
+            }
             let commit = pendingCommit
             pendingCommit = .none
             finishZoom(commit)
         }
     }
 
-    /// Moves the camera towards `point`, or towards its target when there is none; returns the result.
-    private func dolly(by factor: Double, towards point: SIMD3<Double>?) -> OrbitCamera {
+    /// Moves the camera towards `point` (scaling zoom-in by `nearestAhead` so a wheel tick near a
+    /// front edge slows down smoothly instead of punching through), or backs out gently toward the
+    /// shape's placed middle; returns the resulting camera.
+    private func dolly(by factor: Double, towards point: SIMD3<Double>?, nearestAhead: Double?) -> OrbitCamera {
+        let shapeMiddle = state.shownScene.placement.position
         state.moveCamera { camera in
-            if let point { camera.dolly(by: factor, towards: point) } else { camera.dolly(by: factor) }
+            if factor >= 1 {
+                camera.dollyOut(by: factor, recenteringToward: shapeMiddle)
+            } else {
+                let effective = camera.surfaceAwareDollyFactor(factor, towards: point, nearestAhead: nearestAhead)
+                if let point {
+                    camera.dolly(by: effective, towards: point)
+                } else {
+                    camera.dolly(by: effective)
+                }
+            }
         }
         return state.scene.camera
     }
@@ -289,17 +515,29 @@ final class ViewportView: MTKView {
     }
 
     override func scrollWheel(with event: NSEvent) {
-        let speed = event.hasPreciseScrollingDeltas ? preciseScrollSpeed : lineScrollSpeed
-        // exp turns an additive scroll amount into a multiplicative factor, so every tick feels
-        // the same near or far, and in and back out by the same amount gives the same distance.
-        let factor = exp(-event.scrollingDeltaY * speed)
-        if event.modifierFlags.contains(.option) {
-            state.moveCamera { $0.zoomFieldOfView(by: factor) }
-        } else {
+        let action = Self.scrollAction(
+            deltaX: event.scrollingDeltaX,
+            deltaY: event.scrollingDeltaY,
+            hasPreciseDeltas: event.hasPreciseScrollingDeltas,
+            modifiers: event.modifierFlags,
+            momentumPhase: event.momentumPhase,
+            trackpadScrollZooms: state.trackpadScrollZooms,
+            invertMouseScrollZoom: state.invertMouseScrollZoom
+        )
+        switch action {
+        case .ignore:
+            break
+        case let .orbit(yawDegrees, pitchDegrees):
+            state.moveCamera { $0.orbit(yawBy: yawDegrees, pitchBy: pitchDegrees) }
+        case let .pan(dx, dy):
+            pan(dx: dx, dy: dy)
+        case let .zoom(factor):
             zoom(by: factor, at: point(of: event))
+        case let .zoomFieldOfView(factor):
+            state.moveCamera { $0.zoomFieldOfView(by: factor) }
         }
         if event.phase.isEmpty && event.momentumPhase.isEmpty {
-            finishZoom(.afterStill)  // a mouse wheel
+            if action != .ignore { finishZoom(.afterStill) }  // a mouse wheel
         } else if Self.endsGesture(phase: event.phase, momentumPhase: event.momentumPhase) {
             finishZoom(.now)
         }

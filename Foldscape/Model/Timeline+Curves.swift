@@ -74,6 +74,7 @@ nonisolated extension Timeline {
         let steps = max(2, samplesPerSegment)
         let evaluatesFullCamera = parameter.track == .camera
         let isCameraYaw = parameter.id == "camera.yaw"
+        let isPlacementSpin = parameter.id == "placement.rotation[1]"
         let keyTimes = track.keys.map(\.time)
         for i in 0..<(track.keys.count - 1) {
             let from = track.keys[i]
@@ -103,6 +104,10 @@ nonisolated extension Timeline {
                     } else {
                         value = v0 + (v1 - v0) * shapedT
                     }
+                } else if isPlacementSpin, from.turns != 0 {
+                    // `Rotation.degrees(of:)` folds Euler Y into −90°…90° across ±90° gimbal flips;
+                    // plot the continuous world-Y spin progress directly on turning segments.
+                    value = v0 + (v1 - v0) * shapedT
                 } else {
                     let sampledScene: SceneModel
                     if evaluatesFullCamera {

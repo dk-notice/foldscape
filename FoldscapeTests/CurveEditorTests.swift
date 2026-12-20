@@ -175,9 +175,12 @@ struct CurveEditorTests {
             #expect(v <= 2.8 + 1e-9 && v >= 1.2 - 1e-9)
         }
 
-        // 3. Hold segment is left alone (no outgoing handle on the Hold key).
-        var held = peak
-        held.setEasing(.hold, ofMomentAt: 0, in: [.shape])
+        // 3. Hold segment is left alone (no outgoing handle on the Hold key, no incoming on next)
+        // while subsequent non-Hold segments still get smoothed.
+        var held = Timeline(length: 6)
+        held.addKey(p0, at: 0, in: [.shape], easing: .hold)
+        held.addKey(p1, at: 3, in: [.shape])
+        held.addKey(p2, at: 6, in: [.shape])
         let smoothedHeld = held.smoothTangents(for: scaleParam)
         #expect(smoothedHeld)
         #expect(held.track(.shape).keys[0].outHandle == nil)
@@ -332,14 +335,14 @@ struct CurveEditorTests {
         state.selectedCurveParameterID = distanceParam.id
         undo.asOneEvent { state.initCurveKeys(for: distanceParam) }
         let camKeyID = state.timeline.track(.camera).keys[1].id
-        let undoActionBeforeVerticalCam = undo.undoActionName
+        undo.removeAllActions()
         undo.asOneEvent {
             state.beginEditDrag()
             state.editCurveKey(id: camKeyID, parameter: distanceParam, toTime: nil, value: 3.1, cursorFollows: false)
             state.endEditDrag(actionName: "Edit Curve Key")
         }
         #expect(abs(state.timeline.track(.camera).keys[1].scene.camera.distance - 3.1) < 1e-9)
-        #expect(undo.undoActionName == undoActionBeforeVerticalCam)
+        #expect(!undo.canUndo)
 
         // Combined horizontal + vertical Camera drag persists value and keeps retime undoable.
         undo.asOneEvent {

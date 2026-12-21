@@ -1,4 +1,5 @@
 import Metal
+import simd
 import Testing
 @testable import Foldscape
 
@@ -20,6 +21,7 @@ struct BoundingBallTests {
             #expect(smallest > 0, "trial \(trial): an estimate of \(smallest) on or outside the ball, settings \(fractal)")
         }
     }
+
 
     /// Scale exactly 1 (copies, no shrinking) has its own bound, ρ + n·T. Each base shape, with
     /// big shifts, the second fold and a rotation step, the way the megastructure uses them.
@@ -56,6 +58,7 @@ struct BoundingBallTests {
         }
     }
 
+
     /// Per-plane fold offsets: negative offsets pull points inward by up to 2|offset| per fold
     /// pass (and twice that with Fold twice), positive offsets only push outward.
     @Test func planeOffsetsStayInsideTheBoundingBall() throws {
@@ -72,6 +75,7 @@ struct BoundingBallTests {
             #expect(smallest > 0, "trial \(trial): an estimate of \(smallest) on or outside the ball, settings \(fractal)")
         }
     }
+
 
     /// Smooth folding (step 53): each plane's C² fillet shifts points by at most k/3 per fold pass
     /// (and twice that with Fold twice), so the bounding ball must stay positive across the full range.
@@ -90,6 +94,7 @@ struct BoundingBallTests {
             #expect(smallest > 0, "trial \(trial): an estimate of \(smallest) on or outside the ball, settings \(fractal)")
         }
     }
+
 
     /// Post-iteration cutouts only remove material (`max(d, cut) >= d`), so every shell distance
     /// stays both strictly positive and at least as large as the uncut fractal's distance, while
@@ -168,6 +173,7 @@ struct BoundingBallTests {
         }
     }
 
+
     /// Menger Z-fold (offset 0…1), interleaved mid-fold splits/rotations, and two-stage hybrid
     /// schedules (including mixed Scale 1 and Scale > 1 stages, smooth folding, box/sphere folds,
     /// and 4D slicing) must stay strictly inside `boundingRadius()`.
@@ -229,6 +235,42 @@ struct BoundingBallTests {
             #expect(smallest > 0, "trial \(trial): an estimate of \(smallest) on or outside the ball, settings \(fractal)")
         }
     }
+
+    /// Global Twist & Bend preserve |p| exactly (unchanged bounding ball), and off-center sphere
+    /// inversion whose center lies outside `unwarpedBoundingRadius + 0.05` (with inverted bound
+    /// within `maxMarchDistance`) stays strictly inside its computed `boundingRadius()`.
+    @Test func boundedSpaceWarpsStayInsideTheBoundingBall() throws {
+        let gpu = try GPU()
+        var random = SplitMix64(seed: 60)
+        let axes = SpaceWarp.Axis.allCases
+        for trial in 0..<45 {
+            var fractal = Self.randomFractal(using: &random)
+            if trial % 5 == 0 { fractal.scale = 1 }
+            fractal.warp.twist = Double.random(in: -180...180, using: &random)
+            fractal.warp.bend = Double.random(in: -90...90, using: &random)
+            fractal.warp.warpAxis = axes[trial % axes.count]
+            if trial % 2 == 0 {
+                let b = fractal.unwarpedEstimatedBoundingRadius
+                var rawDir = SIMD3(
+                    Double.random(in: -1...1, using: &random),
+                    Double.random(in: -1...1, using: &random),
+                    Double.random(in: -1...1, using: &random)
+                )
+                if simd_length(rawDir) < 1e-4 { rawDir = [0, -1, 0] }
+                let dir = simd_normalize(rawDir)
+                let dist = b + Double.random(in: 0.4...3.5, using: &random)
+                fractal.warp.inversionEnabled = true
+                fractal.warp.inversionCenter = dir * dist
+                fractal.warp.inversionRadius = Double.random(in: 0.5...3.0, using: &random)
+                fractal.warp.maxMarchDistance = 200
+            }
+            if !fractal.isUnbounded {
+                let smallest = try Self.smallestEstimate(for: fractal, gpu)
+                #expect(smallest > 0, "trial \(trial): an estimate of \(smallest) on or outside the ball, settings \(fractal)")
+            }
+        }
+    }
+
 
     /// A morph (step 12b) from each shape kind to every kind, at several amounts. Tight on
     /// purpose: no shifts and a small centre, so the ball is the shapes' reach, and one shape small,

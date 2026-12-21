@@ -77,6 +77,21 @@ struct SafeDistanceTests {
                                             scale: 2.8, centre: [1, 1, 1], mengerFold: true)
         var hybrid4D = hybrid
         hybrid4D.slice4D = Slice4D(isEnabled: true, foldAngle: 60)
+        var inverted = Fractal()
+        inverted.warp.inversionEnabled = true
+        var invertedClose = Fractal()
+        invertedClose.warp.inversionEnabled = true
+        invertedClose.warp.inversionCenter = [0.2, -1.1, 0.1]
+        invertedClose.warp.inversionRadius = 1.6
+        var twistedBent = Fractal()
+        twistedBent.warp.twist = 45
+        twistedBent.warp.bend = 20
+        var mirrored = Fractal()
+        mirrored.warp.repeatMode = .mirror
+        mirrored.warp.repeatSpacing = [3.0, 3.0, 3.0]
+        var tiled = Fractal()
+        tiled.warp.repeatMode = .tile
+        tiled.warp.repeatSpacing = [4.5, 4.5, 4.5]
         return [("default", Fractal()), ("box", box), ("sphere", sphere), ("both", both),
                 ("mandelbox-like", mandelbox), ("tight", tight),
                 ("positive offsets", positiveOffsets), ("negative offsets", negativeOffsets), ("mixed offsets", mixedOffsets),
@@ -85,7 +100,9 @@ struct SafeDistanceTests {
                 ("4D unfold", slice4DUnfold), ("4D tilt", slice4DTilt),
                 ("4D smooth", slice4DSmooth), ("4D cutout", slice4DCutout),
                 ("menger", menger), ("split mid-fold", splitMidFold),
-                ("hybrid schedule", hybrid), ("hybrid 4D", hybrid4D)]
+                ("hybrid schedule", hybrid), ("hybrid 4D", hybrid4D),
+                ("sphere inversion", inverted), ("interior inversion", invertedClose),
+                ("twist + bend", twistedBent), ("mirror repeat", mirrored), ("tile repeat", tiled)]
     }
 
     /// Shifted fold planes are still exact mirrors, so without a sphere fold random offsets never overshoot.
@@ -102,6 +119,7 @@ struct SafeDistanceTests {
             #expect(overshoots == 0, "trial \(trial): \(overshoots) starts overshot (min \(nearest.min() ?? 1) ×), settings \(fractal)")
         }
     }
+
 
     /// The C² smooth fold is strictly contractive (|dd'/dd| <= 1 everywhere), so without a sphere
     /// fold random smoothness values across the full range never overshoot.
@@ -121,6 +139,7 @@ struct SafeDistanceTests {
             #expect(overshoots == 0, "trial \(trial): \(overshoots) starts overshot (min \(nearest.min() ?? 1) ×), settings \(fractal)")
         }
     }
+
 
     /// Post-iteration Slice and Sphere cutouts (`max(d, cut)`) are exact unit-gradient SDFs, so
     /// without a sphere fold random cutouts across the interactive slider ranges never overshoot.
@@ -144,6 +163,7 @@ struct SafeDistanceTests {
             #expect(overshoots == 0, "trial \(trial): \(overshoots) starts overshot (min \(nearest.min() ?? 1) ×), settings \(fractal)")
         }
     }
+
 
     /// 4D KIFS rotations and mirrors are exact 4D isometries (and smooth 4D mirrors stay strictly
     /// contractive), and a 3D slice distance is a lower bound on the 4D distance, so without a sphere
@@ -175,6 +195,7 @@ struct SafeDistanceTests {
             #expect(overshoots == 0, "trial \(trial): \(overshoots) starts overshot (min \(nearest.min() ?? 1) ×), settings \(fractal)")
         }
     }
+
 
     /// The mirror-form Menger Z-fold, interleaved mid-fold rotations/splits, and two-stage hybrid
     /// schedules (tracking the running product of per-iteration scales) are all 1-Lipschitz in both
@@ -226,6 +247,51 @@ struct SafeDistanceTests {
                     zw: Double.random(in: 0...360, using: &random)
                 )
             }
+            let nearest = try Self.nearestInside(for: fractal, gpu)
+            let overshoots = nearest.count { $0 < 1 }
+            #expect(overshoots == 0, "trial \(trial): \(overshoots) starts overshot (min \(nearest.min() ?? 1) ×), settings \(fractal)")
+        }
+    }
+
+    /// Off-center sphere inversion (exact conformal lower bound + empty hole ball), global Twist
+    /// & Bend (exact local Lipschitz factor), and seamless Mirror domain repetition (1-Lipschitz
+    /// triangle-wave fold at any spacing, even overlapping) must never overshoot on random shapes
+    /// without a sphere fold (including combined with 4D Slice, Menger fold, Smoothness, and Cutout).
+    @Test func randomSpaceWarpsNeverOvershoot() throws {
+        let gpu = try BoundingBallTests.GPU()
+        var random = SplitMix64(seed: 60)
+        let axes = SpaceWarp.Axis.allCases
+        for trial in 0..<30 {
+            var fractal = BoundingBallTests.randomFractal(using: &random)
+            fractal.warp.warpAxis = axes[trial % axes.count]
+            if trial % 3 != 0 {
+                fractal.warp.inversionEnabled = true
+                fractal.warp.inversionCenter = [
+                    Double.random(in: -3...3, using: &random),
+                    Double.random(in: -3...3, using: &random),
+                    Double.random(in: -3...3, using: &random),
+                ]
+                fractal.warp.inversionRadius = Double.random(in: 0.4...3.5, using: &random)
+            }
+            if trial % 2 == 0 {
+                fractal.warp.twist = Double.random(in: -120...120, using: &random)
+            }
+            if trial % 3 != 1 {
+                fractal.warp.bend = Double.random(in: -60...60, using: &random)
+            }
+            if trial % 4 == 0 {
+                fractal.warp.repeatMode = .mirror
+                fractal.warp.repeatX = trial % 8 == 0
+                fractal.warp.repeatY = trial % 12 == 0
+                fractal.warp.repeatZ = true
+                fractal.warp.repeatSpacing = [
+                    Double.random(in: 1.5...6.0, using: &random),
+                    Double.random(in: 1.5...6.0, using: &random),
+                    Double.random(in: 1.5...6.0, using: &random),
+                ]
+            }
+            if trial % 5 == 0 { fractal.mengerFold = true }
+            if trial % 6 == 1 { fractal.foldSmoothness = Double.random(in: 0...0.4, using: &random) }
             let nearest = try Self.nearestInside(for: fractal, gpu)
             let overshoots = nearest.count { $0 < 1 }
             #expect(overshoots == 0, "trial \(trial): \(overshoots) starts overshot (min \(nearest.min() ?? 1) ×), settings \(fractal)")

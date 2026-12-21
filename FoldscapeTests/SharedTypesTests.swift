@@ -161,6 +161,7 @@ struct FractalUniformsLayoutTests {
         #expect(MemoryLayout<FractalTransformUniforms>.stride == 64)
         #expect(MemoryLayout<BaseShapeKind>.size == 4)
         #expect(MemoryLayout<CutoutKind>.size == 4)
+        #expect(MemoryLayout<SpaceWarpRepeatMode>.size == 4)
         #expect(MemoryLayout<BaseShapeUniforms>.offset(of: \.cutAxis) == 20)
         #expect(MemoryLayout<BaseShapeUniforms>.stride == 24)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.planes) == 0)
@@ -206,7 +207,14 @@ struct FractalUniformsLayoutTests {
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleSphereFold) == 1580)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleCentre) == 1584)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.schedulePlanes) == 1600)
-        #expect(MemoryLayout<FractalUniforms>.stride == 1712)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpInversionEnabled) == 1712)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpAxis) == 1716)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpRepeatMode) == 1720)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpRepeatAxes) == 1724)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpInversionSphere) == 1728)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpParams) == 1744)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpRepeatSpacing) == 1760)
+        #expect(MemoryLayout<FractalUniforms>.stride == 1776)
     }
 
     /// The model's plane limit and the GPU struct's slots must agree.
@@ -226,6 +234,12 @@ struct FractalUniformsLayoutTests {
     @Test func cutoutKindsMatchSharedTypes() {
         let kinds = Cutout.Kind.allCases.map { CutoutKind($0).rawValue }
         #expect(kinds == Array(0..<UInt32(Cutout.Kind.allCases.count)))
+    }
+
+    /// The model's space-warp repeat modes reach the GPU as the matching enum values, in order.
+    @Test func spaceWarpRepeatModesMatchSharedTypes() {
+        let modes = SpaceWarp.RepeatMode.allCases.map { SpaceWarpRepeatMode($0).rawValue }
+        #expect(modes == Array(0..<UInt32(SpaceWarp.RepeatMode.allCases.count)))
     }
 
     /// Without a rotation step every iteration gets the pre-transform's own matrix; with one,

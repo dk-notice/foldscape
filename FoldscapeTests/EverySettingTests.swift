@@ -43,6 +43,10 @@ struct EverySettingTests {
         scene.fractal.schedule = IterationSchedule(isEnabled: true, startIteration: 4, fold: .octahedral,
                                                    scale: 2.2, centre: [0.8, -0.4, 1.2],
                                                    mengerFold: true, boxFold: true, sphereFold: true)
+        scene.fractal.warp = SpaceWarp(inversionEnabled: true, inversionCenter: [0.4, -1.5, 0.3],
+                                       inversionRadius: 2.6, twist: 35, bend: -20, warpAxis: .x,
+                                       repeatMode: .mirror, repeatX: false, repeatY: true, repeatZ: false,
+                                       repeatSpacing: [5.5, 3.2, 6.1], maxMarchDistance: 95)
         scene.lighting.sunFollowsCamera = true
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: 20, elevation: 10, size: 3, brightness: 0.7, colour: [1, 0.8, 0.6],
@@ -91,6 +95,10 @@ struct EverySettingTests {
         scene.fractal.schedule = IterationSchedule(isEnabled: true, startIteration: 2, fold: .tetrahedral,
                                                    scale: 1.7, centre: [-0.6, 1.1, 0.3],
                                                    mengerFold: false, boxFold: false, sphereFold: false)
+        scene.fractal.warp = SpaceWarp(inversionEnabled: true, inversionCenter: [-0.3, -2.4, 0.5],
+                                       inversionRadius: 1.7, twist: -25, bend: 15, warpAxis: .z,
+                                       repeatMode: .mirror, repeatX: true, repeatY: false, repeatZ: true,
+                                       repeatSpacing: [3.8, 4.6, 4.2], maxMarchDistance: 45)
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: -60, elevation: 40, size: 1, brightness: 1.5, colour: [0.9, 1, 0.7],
                   beamWidth: 40, beamEdge: 0.7, falloff: 0.8, distanceAhead: 0.2),
@@ -126,6 +134,7 @@ struct EverySettingTests {
     /// Settings that must be alike at both ends for the ones beside them to blend.
     static let sameAtBothEnds: Set<String> = [
         "fractal.shape.kind", "fractal.cutout.kind", "fractal.slice4D.isEnabled", "fractal.schedule.isEnabled",
+        "fractal.warp.inversionEnabled", "fractal.warp.repeatMode",
         "ground.isShown", "lighting.fog.isShown", "post.glow.isShown",
         "lighting.lights.0.kind", "lighting.lights.1.kind",
     ]

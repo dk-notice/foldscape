@@ -187,7 +187,8 @@ the surface color is read from that record at the point where a ray hits:
 
 The ray marcher stops up to a pixel's width short of the surface, and every iteration multiplies that
 gap by the scale. So before reading the gradient driver (Orbit, Cavity, or Creases), the hit point is first stepped onto the surface
-(three distance estimates along the normal); without that the gradient's colors changed with the
+(up to three distance estimates along the normal, exiting early once `|d|` is already inside the
+float32 precision floor `10⁻⁷ × (1 + |p|)`); without that the gradient's colors changed with the
 render size. This costs about 1 ms per sample with Gradient on; Planes doesn't need it.
 
 Colors are stored as linear reflectance (0–1: the share of light reflected) but edited as screen
@@ -236,16 +237,17 @@ These are particular to Foldscape:
   is up and the mirror bounce was off a spot that bends: next point). What the camera sees directly
   is not changed at all. The ground's shine goes through the same code ([Ground](ground.md)).
 - **Glitter smoothing widens a highlight where the surface bends within the pixel.** Four
-  distance readings round the hit, one pixel apart (the same four the normal is made from),
+  distance readings round the hit, one pixel apart (`surfaceGradient()`, shared with the normal so
+  no extra distance evaluations are taken),
   agree on a flat face, and their sum has a known length; across a crease, or over detail
   smaller than the pixel, they pull different ways and the sum is shorter. That shortfall is
-  the "bend" (`surfaceBend()`). The slider turns bend into extra highlight
+  the "bend" (`bendFromGradient()`). The slider turns bend into extra highlight
   width, as if the surface were that much rougher there, for every light's highlight on the
   fractal (the ground is flat, or has its ripples' own roughening). A mirror
   bounce off such a spot also counts as blurred by that much, so the glitter seen in a
   reflection (in a mirror ground, say) is calmed too. The bounce itself keeps the surface's
   own sharpness, so reflections of the sky and the shape don't change. At 0 the bend is not
-  read at all, and every picture keeps every bit.
+  used, and the highlight width is unchanged.
 
 - **A clear coat is a second, colorless shine on top.** Each sample picks one facet of the
   coat. It mirrors Coat × (4 % head on, everything at a grazing angle) of the light, and the
@@ -336,8 +338,9 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   [ground](ground.md) isn't counted.)
 - A metal settles slower than a matte surface: about three to four times the samples for the
   same grain ([Rendering](rendering.md), Decisions). A non-metal's shine costs almost nothing.
-- Glitter smoothing above 0 costs 11 to 15 % more time per sample on a shiny shape: four more
-  distance readings at every hit on the shape.
+- Glitter smoothing above 0 shares the normal's four-tap tetrahedron gradient (`surfaceGradient()`
+  / `bendFromGradient()`, step 61a), removing the four duplicate distance readings that previously
+  added 11 to 15 % per sample.
 - The coat is on the fractal only (the [ground](ground.md) has its own Roughness and Metal),
   is colorless, and is always like glass or lacquer: 4 % head on at Coat 1.
 - A coat over a polished non-metal (Roughness under 0.7, Metal 0) shows two colorless
@@ -488,11 +491,12 @@ Not verified:
   2026-12-03). How much sparkle looks right is a matter of taste, and at 0 every earlier
   scene looks as it did. The slider's value s gives the strength 4 s² per unit of bend
   (`MaterialUniforms.glitterSpread`), so the low end is fine: strengths 0.3, 1 and 3 (the three tried, under "Widening and Glitter
-  smoothing were set from measured shares", below) are the slider at 0.27, 0.5 and 0.87. The bend is read from four distance readings like the normal's
-  (the idea of Toksvig 2005, [references.md](../references.md)). Taking it from the normal's
-  own readings, at no cost, was built first, but it changed the last bits of one matte
-  picture (a placed shape) even with the slider at 0, so `surfaceBend()` takes its own, only
-  when the slider is up. Widening only what the camera sees directly
+  smoothing were set from measured shares", below) are the slider at 0.27, 0.5 and 0.87. The bend is read from the same four-tap tetrahedron gradient as the normal
+  (`surfaceGradient()` → `normalFromGradient()` + `bendFromGradient()` in `Marcher.h`; the idea of
+  Toksvig 2005, [references.md](../references.md)). Step 31c initially took four separate readings
+  (`surfaceBend()`) to avoid moving the last bit of one matte placed-shape picture at slider 0; Step
+  61a unified both onto `surfaceGradient()` while re-approving references, cutting `Glitter (0.5)`
+  time by 15.5 % (`10.76 → 9.09 ms/sample` at `1600 × 1000`). Widening only what the camera sees directly
   left 10.7 % of pixels off at 256 samples in the glittering view; counting the bend into
   the path's blur as well (31b's `blur`) brought that to 3.2 %, because half that view is a
   reflection. Only highlights are widened: widening the bounce too would blur the mirror

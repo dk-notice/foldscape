@@ -111,6 +111,8 @@ straight away from the viewer, so it shows none of its own. Carried ahead they s
 gets a width: a ball that looks Size degrees wide from the camera (so it grows with
 Distance and is a point at the camera). Each sample takes a random point on the ball's surface as the light's place (for the shadow
 ray, the distance and the beam), which softens the shadows' edges as the sun's disc does.
+Point/headlight shadow rays (`reachesPoint()`) pass `tMax = distance` into `march()` so rays stop
+at the light rather than continuing to the far side of the bounding ball.
 
 The **beam** is one more factor: 1 inside the inner cone, 0 outside the outer one, eased between
 (t²(3 − 2t), on the cosine of the angle, at the light, from the way the camera looks). The outer cone is half the Beam

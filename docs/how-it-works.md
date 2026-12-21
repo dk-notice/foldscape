@@ -161,9 +161,9 @@ unopened, so a new formula would change one file.
 
 | File | Holds |
 |---|---|
-| `Render.metal` | The main kernel `renderSample`: camera ray → march → shade (or a debug view) → accumulate; also guide images and the surface probe. |
+| `Render.metal` | The main kernel `renderSample` (camera ray → march → shade or debug view → accumulate; guide images and surface probe) and `beamPrepass` (8 × 8 conservative coarse pinhole prepass). |
 | `CameraRay.h` | Pinhole and thin-lens rays, with random offsets inside each pixel and across the lens. |
-| `Placement.h` | The placed fractal: world point → fractal space, distances scaled back, the moved bounding ball. |
+| `Placement.h` | The placed fractal: world point → fractal space, distances and step limits (`placedStepLength()`) scaled back, the moved bounding ball. |
 | `Marcher.h` | The bounding ball, sphere tracing, surface directions; camera rays also gather the glow. |
 | `PathTracer.h` | The ground or the shape, whichever is nearer; sky, halo, fog; the sun and extra lights (next event estimation); bounces; surface color. |
 | `Gloss.h` | A surface with a shine (Roughness below 1 or Metal above 0), the fractal's or the ground's: mirror facets, highlights, where a bounce goes; and the fractal's clear coat. Matte surfaces without a coat don't use it. |
@@ -197,7 +197,9 @@ Up to 120 times a second, with one frame on the GPU at a time:
      15 ms), denoised when Denoise is on. A debug view restarts at full size instead.
    - Nothing has changed for 0.15 s: restart in **refine**: full size, adding samples up to the
      target.
-2. **Sample.** `Renderer.encodeSample` picks the pipeline for the scene's function constants, fills
+2. **Sample.** For shaded pinhole views where it is safe (`canUseBeamPrepass`), `Renderer.encodeBeamPrepass`
+   first runs `beamPrepass` once per preview frame, still refine, or final render to fill a coarse
+   8 × 8 starting-distance texture (reused across all samples). `Renderer.encodeSample` picks the pipeline for the scene's function constants, fills
    the uniforms, and runs `renderSample` with one GPU thread per pixel (in groups 8 pixels wide, so each 32-thread SIMD group is an 8 × 4 block). Each
    thread makes a camera ray (through the lens, if any), marches it inside the bounding ball, follows
    its bounces and adds the light it found to the pixel's running sum; the glow rides in the sum's

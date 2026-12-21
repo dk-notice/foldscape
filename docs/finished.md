@@ -113,6 +113,7 @@ in `docs/plan.md`.
 | 58b | Clean Canvas (`Tab`), preview resolution and target fps, Undo History popover, hover-only tile badges ([Inspector](features/inspector.md), [Rendering](features/rendering.md)) |
 | 59 | Menger fold, split mid-fold transforms and the two-stage Hybrid Schedule ([Shape](features/shape.md)) |
 | 60 | Space Warp: sphere inversion, twist and bend, and endless Mirror/Tile repetition ([Shape](features/shape.md)) |
+| 61a | Marcher efficiency, Space Warp `Tile` seam fix & shader cleanups: CPU-precomputed bounding ball/`isUnbounded`, shared 4-tap gradient for Glitter smoothing (−15.5 %), `onSurface()` early exit, `reachesPoint()` `tMax`, cell-boundary step clamping for `SpaceWarpRepeatTile`, 8 × 8 conservative coarse beam prepass, and capped diffuse-bounce cone-widening ([Rendering](features/rendering.md), [Shape](features/shape.md)) |
 
 ## Batch-end checks
 

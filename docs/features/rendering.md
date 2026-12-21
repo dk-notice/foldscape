@@ -84,6 +84,11 @@ second on the default scene and Megastructure (30 before step 18b). What got it 
 
 - the window may redraw at 120 Hz, so a frame that misses a refresh waits less;
 - the GPU works on pixels in blocks of 8 × 4 (7–17 % faster samples, identical pictures);
+- a conservative 8 × 8 coarse **beam prepass** (`beamPrepass` in `Render.metal`) advances pinhole
+  primary rays across empty space and culls sky-only blocks (cached once per still, preview, or
+  final render; skipped for debug views, small renders, Glow, depth of field, sphere folds, and
+  Space Warp `Tile`), paired with capped diffuse-bounce cone-widening (`0.012 × blur`, capped at
+  `4 × minTolerance`) in `PathTracer.h` / `Marcher.h`;
 - the adaptive preview size above;
 - the sample pass is sent to the GPU before the denoiser is set up (encoding MetalFX took 1.5–2.3 ms
   of CPU in front of every frame);
@@ -100,13 +105,14 @@ flight were measured and dropped: the numbers are under Decisions, below.
   (which compiled kernel draws a shape),
   `Denoiser.swift`, `GuideImages.swift`, `PreviewSize.swift`, `RenderProgress.swift` (the progress
   line's numbers), `OrbitBenchmark.swift` (an automatic orbit for measuring the frame rate).
-- Shaders: `Foldscape/Shaders/Render.metal` (the main kernel), `PathTracer.h`, `Marcher.h`,
-  `Guides.h`, `Random.h`, `Present.metal`.
+- Shaders: `Foldscape/Shaders/Render.metal` (`renderSample` and `beamPrepass`), `PathTracer.h`,
+  `Marcher.h`, `Guides.h`, `Random.h`, `Present.metal`.
 - Interface: `Foldscape/UI/MetalViewport.swift` (feeds the renderer a snapshot each frame),
   `DebugViewKey.swift` (the line at the bottom left), the toolbar in `ContentView.swift` and
   `ViewportQualityPopover.swift`, `AppState+CameraMove.swift` and `ClockLayerView.swift` (kept out
   of SwiftUI).
 - Tests: `ReferenceImageTests` and `GalleryTests` (stored pictures), `FurnaceTests` (energy),
+  `BeamPrepassTests` (coarse beam prepass conservatism and exclusions),
   `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`,
   `CameraMoveTests`, `SettingReachesGPUTests` (every setting reaches the GPU),
   `ExtendedStackTests` and `GradientAgreementTests`, `SampleSheets` (opt-in).
@@ -352,3 +358,51 @@ What was measured and rejected. Don't try these again without a new reason:
   without `open -g`. (step 18b)
 - **The denoiser's test bar.** One denoised sample measured 6.2 error against 10.2 for one raw
   sample (against a 256-sample render); `DenoiserTests` allows up to 0.75 × the raw error.
+
+### Beam prepass, bounce cones & marcher cleanups (step 61a)
+
+Measured on M4 Max (2026-12-20, Debug build, alternating warm runs against `main` in a detached
+worktree; offscreen `1600 × 1000`, 32 samples, best / median of 5 in ms per sample):
+
+| Scene | `main` (best / med) | Step 61a (best / med) | Change (best / med) |
+|---|---|---|---|
+| Default | 10.28 / 10.85 | 10.19 / 10.30 | −0.9 % / −5.0 % |
+| Brain Coral | 23.82 / 23.85 | 23.16 / 23.17 | −2.8 % / −2.8 % |
+| Megastructure | 6.81 / 6.86 | 6.48 / 6.50 | −4.8 % / −5.2 % |
+| Glitter (0.5) | 10.76 / 10.83 | 9.09 / 9.17 | −15.5 % / −15.3 % |
+| Headlight | 13.07 / 13.16 | 12.57 / 12.71 | −3.8 % / −3.4 % |
+| Warp Inversion | 77.95 / 78.21 | 68.57 / 68.69 | −12.0 % / −12.2 % |
+| DOF (0.04) | 11.01 / 11.12 | 10.97 / 11.07 | −0.4 % / −0.4 % |
+| Tile Landscape | 39.49 / 39.83 *(buggy)* | 47.98 / 48.03 *(exact)* | seam-clamped fix |
+
+Warm back-to-back `OrbitBenchmark` on the default scene: `main` `58.8 fps` (95th-percentile frame
+gap `25.0 ms`, `471 frames`) → Step 61a `59.4 fps` (`16.7 ms`, `476 frames`).
+
+- **Conservative 8 × 8 coarse beam prepass** (`beamPrepass` in `Render.metal`, `Renderer.makeBeamDepth` /
+  `encodeBeamPrepass`, cached once per preview, still refine, or final render): each coarse block
+  computes the exact 4-corner cone half-sine `beamSin` plus a `2 × pixelAngle` tolerance margin
+  (`guardAngle = beamSin + 2 * pixelAngle`) and steps only by `(d - guardRadius) / (1 + guardAngle) * 0.99`
+  (up to 64 steps), writing `1e30` for exact cone-sphere sky misses. Full-res rays start at
+  `max(tEnter, tMin)` with zero overshoots (`BeamPrepassTests`). Skipped (`canUseBeamPrepass`) for
+  debug views, renders under `64 × 64`, Glow (which integrates empty-space steps), depth of field
+  (`lensRadius > 0`), sphere folds (approximate running derivative), and Space Warp `Tile` (jump
+  discontinuities across cell seams). Starting at `tBeam` shifts where rays stop inside the
+  sub-pixel hit shell, so stored reference PNGs were re-approved with the owner after confirming
+  `< 0.65 / 255` converged signed bias at 256 samples.
+- **Capped diffuse-bounce cone-widening** (`bounceCone = fromShinyGround ? pixelAngle : max(pixelAngle, 0.012 * blur)`,
+  with `coneAngle * t` capped at `4 × minTolerance` in `surfaceTolerance()` when `minTolerance > 0`):
+  keeps sharp mirror bounces untouched while trimming diffuse bounce steps. An uncapped `0.025 * blur`
+  bounce cone was rejected: distant unbounded `WarpInversion` rays falsely hit shells ~1 unit away
+  (regressing `68.7 → 82.4 ms/sample`) and `Megastructure` darkened by `−1.90 / 255` at 256 samples
+  (down to `−0.65 / 255` with `0.012 * blur` and the `4×` cap).
+- **Soft-shadow cone-widening was measured and rejected.** Passing a runtime `coneAngle` into
+  `reachesSky()` / `reachesPoint()` broke Metal's compile-time constant folding of `0.0 * t` across
+  the inlined shadow-ray `march()` calls and raised register pressure, slowing `Megastructure` by
+  +5.8 % (`6.35 → 6.72 ms/sample`) and `WarpInversion` by +12.8 % (`68.7 → 77.5 ms/sample`). Both
+  shadow helpers stay at compile-time literal `0.0`.
+- **Shared 4-tap gradient, `onSurface()` early exit, `reachesPoint()` `tMax`, and CPU-precomputed
+  bounds:** `surfaceGradient()` feeds both `normalFromGradient()` and Glitter smoothing's
+  `bendFromGradient()` (`−15.5 %` on Glitter 0.5); `onSurface()` exits immediately once `|d|` is
+  already inside the float32 floor `1e-7 × (1 + |p|)`; `reachesPoint()` passes `tMax = distance` into
+  `march()`; and `(unwarpedBoundingRadius, boundingRadius, isUnbounded)` are computed once per frame
+  on CPU in `FractalUniforms`.

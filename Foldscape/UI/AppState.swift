@@ -316,7 +316,7 @@ final class AppState {
     /// "EDR" in Apple's terms). A viewing choice like Denoise: not saved, not undone. Saved
     /// images and tests are always standard range.
     var hdr = true
-    /// Moving-preview resolution preset (Auto or fixed 720p–180p). Remembered across launches;
+    /// Moving-preview resolution preset (Auto, Full, or fixed 720p–180p). Remembered across launches;
     /// not saved in scene files and not undone.
     var previewResolution: PreviewResolution {
         didSet { userDefaults.set(previewResolution.rawValue, forKey: "previewResolution") }
@@ -611,6 +611,7 @@ final class AppState {
     @ObservationIgnored var waitForSamples: ((Int?, Duration) async -> Result<ViewportRenderer.SampleWaitResult, ViewportRenderer.ControlFailure>)?
     @ObservationIgnored var captureViewport: ((URL) async throws -> SIMD2<Int>)?
     @ObservationIgnored var requestControlQuit: (() -> Void)?
+    @ObservationIgnored var requestBenchmarkQuit: (() -> Void)?
     @ObservationIgnored weak var mainWindow: NSWindow?
     /// The undoable part as it was when a slider drag began; nil when no drag is under way.
     @ObservationIgnored private var beforeDrag: SceneDocument?
@@ -704,25 +705,65 @@ final class AppState {
     }
 
     /// Builds the launch `AppState` (normal launches use `standardDefaults` and Open Recent;
-    /// `--control` launches isolate preferences in an ephemeral suite and skip Open Recent).
+    /// `--control` and `FOLDSCAPE_ORBIT_BENCHMARK` launches isolate preferences in an ephemeral
+    /// suite and skip Open Recent).
     static func forLaunch(controlSocketPath: String? = ControlChannel.launchSocketPath(),
                           presetLibrary: PresetLibrary = .standard,
-                          standardDefaults: UserDefaults = .standard) -> AppState {
-        guard controlSocketPath != nil else {
-            return AppState(presetLibrary: presetLibrary, userDefaults: standardDefaults)
+                          standardDefaults: UserDefaults = .standard,
+                          environment: [String: String] = ProcessInfo.processInfo.environment) -> AppState {
+        let benchmarkRequested = OrbitBenchmark.isRequested(in: environment)
+        let state: AppState
+        if controlSocketPath != nil || benchmarkRequested {
+            let prefix = controlSocketPath != nil ? "control" : "benchmark"
+            let suiteName = "io.github.dk-notice.Foldscape.\(prefix).\(UUID().uuidString)"
+            let defaults = UserDefaults(suiteName: suiteName) ?? UserDefaults()
+            defaults.removePersistentDomain(forName: suiteName)
+            state = AppState(
+                presetLibrary: presetLibrary,
+                userDefaults: defaults,
+                recordsRecentFiles: false,
+                ephemeralDefaultsSuiteName: suiteName
+            )
+        } else {
+            state = AppState(presetLibrary: presetLibrary, userDefaults: standardDefaults)
         }
-        let suiteName = "io.github.dk-notice.Foldscape.control.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName) ?? UserDefaults()
-        defaults.removePersistentDomain(forName: suiteName)
-        return AppState(
-            presetLibrary: presetLibrary,
-            userDefaults: defaults,
-            recordsRecentFiles: false,
-            ephemeralDefaultsSuiteName: suiteName
-        )
+        if benchmarkRequested {
+            state.applyBenchmarkOverrides(OrbitBenchmark.Overrides.fromEnvironment(environment),
+                                          environment: environment)
+        }
+        return state
     }
 
-    /// Removes the temporary `UserDefaults` domain created for a `--control` launch, if any.
+    /// Applies launch-time `FOLDSCAPE_BENCHMARK_*` overrides (preset, preview mode, denoise).
+    /// Only used when `FOLDSCAPE_ORBIT_BENCHMARK` is set, on an isolated `UserDefaults` suite.
+    func applyBenchmarkOverrides(_ overrides: OrbitBenchmark.Overrides,
+                                 environment: [String: String] = [:]) {
+        if let rawPreview = environment["FOLDSCAPE_BENCHMARK_PREVIEW"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !rawPreview.isEmpty, overrides.previewResolution == nil {
+            FileHandle.standardError.write(Data("OrbitBenchmark: invalid preview mode '\(rawPreview)'\n".utf8))
+        }
+        if let rawDenoise = environment["FOLDSCAPE_BENCHMARK_DENOISE"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !rawDenoise.isEmpty, overrides.denoise == nil {
+            FileHandle.standardError.write(Data("OrbitBenchmark: invalid denoise value '\(rawDenoise)'\n".utf8))
+        }
+        if let previewResolution = overrides.previewResolution {
+            self.previewResolution = previewResolution
+        }
+        if let denoise = overrides.denoise {
+            self.denoise = denoise
+        }
+        if let presetName = overrides.preset, presetName.lowercased() != "default" {
+            let needle = presetName.lowercased()
+            if let match = (builtInPresets + userPresets).first(where: { $0.name.lowercased() == needle }) {
+                load(match.scene, from: nil, actionName: "Load \(match.name)", countsAsSaved: true)
+            } else {
+                FileHandle.standardError.write(Data("OrbitBenchmark: unknown preset '\(presetName)' (falling back to Default)\n".utf8))
+            }
+        }
+    }
+
+    /// Removes the temporary `UserDefaults` domain created for a `--control` or
+    /// `FOLDSCAPE_ORBIT_BENCHMARK` launch, if any.
     func cleanupEphemeralDefaults() {
         if let suiteName = ephemeralDefaultsSuiteName {
             userDefaults.removePersistentDomain(forName: suiteName)

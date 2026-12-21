@@ -152,7 +152,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       clean-canvas on|off
       history on|off
       history-jump <index>
-      preview-res auto|720p|540p|360p|180p
+      preview-res auto|full|720p|540p|360p|180p
       fps-floor 30|60|120
       view shaded|normals|steps|depth|distance|albedo|motion
       samples 16|32|64|128|256|512|1024
@@ -510,7 +510,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
 
         case "preview-res":
             guard words.count == 1, let preset = PreviewResolution(rawValue: words[0]) else {
-                return .failure(ControlError("usage: preview-res auto|720p|540p|360p|180p"))
+                return .failure(ControlError("usage: preview-res auto|full|720p|540p|360p|180p"))
             }
             return .success(.previewResolution(preset))
 

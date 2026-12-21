@@ -234,6 +234,9 @@ struct WorkspaceModeTests {
         #expect(state.previewResolution == .auto)
         #expect(state.previewFrameRateFloor == .fps60)
 
+        state.previewResolution = .full
+        #expect(AppState.forTests(userDefaults: defaults).previewResolution == .full)
+
         state.previewResolution = .p360
         state.previewFrameRateFloor = .fps120
 

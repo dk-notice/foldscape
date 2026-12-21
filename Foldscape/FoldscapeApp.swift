@@ -264,24 +264,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     state.startAutosaving(to: .standard)
                 }
                 isReady = true
+                state.requestBenchmarkQuit = { [weak self] in
+                    self?.finishAutomatedQuit()
+                }
                 openPendingFile()
                 startControlChannelIfRequested(for: state)
             }
         }
     }
 
-    /// True for interactive launches; false under `--control` or Xcode's test host so automated
-    /// runs never stall on a crash-backup `NSAlert` or touch a real session's `Autosave/` folder.
+    /// True for interactive launches; false under `--control`, `FOLDSCAPE_ORBIT_BENCHMARK`, or
+    /// Xcode's test host so automated runs never stall on a crash-backup `NSAlert` or touch a
+    /// real session's `Autosave/` folder.
     nonisolated static func shouldStartAutosaving(
         controlSocketPath: String?,
         environment: [String: String]
     ) -> Bool {
-        controlSocketPath == nil && environment["XCTestConfigurationFilePath"] == nil
+        controlSocketPath == nil
+            && environment["XCTestConfigurationFilePath"] == nil
+            && !OrbitBenchmark.isRequested(in: environment)
     }
     private var isReady = false
     private var pendingFile: URL?
     private var controlChannel: ControlChannel?
-    private var isControlQuit = false
+    private var isAutomatedQuit = false
     private var pendingControlQuit = false
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
@@ -370,7 +376,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func finishControlQuitIfPending() {
         guard pendingControlQuit else { return }
         pendingControlQuit = false
-        isControlQuit = true
+        finishAutomatedQuit()
+    }
+
+    private func finishAutomatedQuit() {
+        isAutomatedQuit = true
         state?.stopFinalRender()
         state?.stopVideoRender()
         state?.autosaveTask?.cancel()
@@ -382,7 +392,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if isControlQuit { return .terminateNow }
+        if isAutomatedQuit { return .terminateNow }
         guard let state else { return .terminateNow }
         // A number box still being typed in sends its value only when it loses focus, during
         // SwiftUI's next update: end the typing, then quit again on the next turn, so the

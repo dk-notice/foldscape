@@ -69,7 +69,7 @@ struct ViewportQualityPopover: View {
                     .labelsHidden()
                     .frame(width: 146, alignment: .trailing)
                 }
-                .help("Moving-preview resolution while orbiting or dragging. Auto adapts between 50% and 33%; 720p–180p lock a lighter preview height for heavy scenes.")
+                .help("Moving-preview resolution while orbiting or dragging. Auto adapts between 50% and 33%; Full keeps 100% native resolution; 720p–180p lock a lighter preview height for heavy scenes.")
 
                 LabeledContent("Target fps") {
                     Picker("Target fps", selection: $state.previewFrameRateFloor) {

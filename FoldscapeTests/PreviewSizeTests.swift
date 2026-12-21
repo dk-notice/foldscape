@@ -83,6 +83,13 @@ struct PreviewSizeTests {
         let small720 = size.pixelSize(width: 800, height: 500, resolution: .p720)
         #expect(small720.width == 800 && small720.height == 500)
 
+        // Full mode stays at 100% native viewport resolution for both rendering and MetalFX.
+        let full = size.pixelSize(width: 3400, height: 2200, resolution: .full)
+        #expect(full.width == 3400 && full.height == 2200)
+        let denoisedFull = PreviewSize.denoiserOutputSize(inputWidth: full.width, inputHeight: full.height,
+                                                          viewportWidth: 3400, viewportHeight: 2200)
+        #expect(denoisedFull.width == 3400 && denoisedFull.height == 2200)
+
         // Auto mode stays full viewport output size for MetalFX (within its 3× ceiling).
         let auto = size.pixelSize(width: 2400, height: 1500, resolution: .auto)
         let denoisedAuto = PreviewSize.denoiserOutputSize(inputWidth: auto.width, inputHeight: auto.height,

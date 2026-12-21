@@ -28,7 +28,7 @@ final class RenderProgress {
     private(set) var pixelSize = SIMD2(1, 1)
     /// Window pixels per preview pixel along each axis (`PreviewSize`): 2 is half size.
     private(set) var previewScale = 2.0
-    /// Active moving-preview resolution mode (Auto or fixed 720p–180p).
+    /// Active moving-preview resolution mode (Auto, Full, or fixed 720p–180p).
     private(set) var previewResolution = PreviewResolution.auto
 
     @ObservationIgnored private var lastPublished: CFTimeInterval = 0

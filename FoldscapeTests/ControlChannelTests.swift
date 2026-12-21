@@ -422,6 +422,7 @@ struct ControlCommandTests {
         #expect(try ControlCommand.parse("clean-canvas on").get() == .cleanCanvas(true))
         #expect(try ControlCommand.parse("history on").get() == .history(true))
         #expect(try ControlCommand.parse("history-jump 2").get() == .historyJump(2))
+        #expect(try ControlCommand.parse("preview-res full").get() == .previewResolution(.full))
         #expect(try ControlCommand.parse("preview-res 360p").get() == .previewResolution(.p360))
         #expect(try ControlCommand.parse("fps-floor 120").get() == .fpsFloor(.fps120))
         #expect(try ControlCommand.parse("view normals").get() == .view(.normals))
@@ -565,6 +566,8 @@ struct ControlDispatchTests {
         #expect(await state.respondToControl("history on") == "ok history on")
         #expect(state.showsUndoHistory)
 
+        #expect(await state.respondToControl("preview-res full") == "ok preview-res full")
+        #expect(state.previewResolution == .full)
         #expect(await state.respondToControl("preview-res 360p") == "ok preview-res 360p")
         #expect(state.previewResolution == .p360)
 

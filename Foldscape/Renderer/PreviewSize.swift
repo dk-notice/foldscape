@@ -1,11 +1,13 @@
 import Foundation
 
 /// Moving-preview resolution mode. `auto` uses adaptive stepping (`50% → 33%`) targeting the
-/// chosen frame-rate floor; fixed presets (`720p`–`180p`) lock the moving preview height to that
-/// vertical pixel count (clamped to the viewport height, preserving aspect ratio) for faster
-/// orbiting on heavy scenes. Viewing choice: remembered in preferences, never saved in files.
+/// chosen frame-rate floor; `full` keeps native 100% viewport resolution while moving; fixed
+/// presets (`720p`–`180p`) lock the moving preview height to that vertical pixel count (clamped
+/// to the viewport height, preserving aspect ratio) for faster orbiting on heavy scenes. Viewing
+/// choice: remembered in preferences, never saved in files.
 nonisolated enum PreviewResolution: String, CaseIterable, Equatable, Sendable {
     case auto
+    case full
     case p720 = "720p"
     case p540 = "540p"
     case p360 = "360p"
@@ -14,6 +16,7 @@ nonisolated enum PreviewResolution: String, CaseIterable, Equatable, Sendable {
     var name: String {
         switch self {
         case .auto: "Auto"
+        case .full: "Full"
         case .p720: "720p"
         case .p540: "540p"
         case .p360: "360p"
@@ -23,7 +26,7 @@ nonisolated enum PreviewResolution: String, CaseIterable, Equatable, Sendable {
 
     var fixedHeight: Int? {
         switch self {
-        case .auto: nil
+        case .auto, .full: nil
         case .p720: 720
         case .p540: 540
         case .p360: 360
@@ -97,9 +100,13 @@ nonisolated struct PreviewSize {
         (max(Int((Double(width) / scale).rounded(.up)), 1), max(Int((Double(height) / scale).rounded(.up)), 1))
     }
 
-    /// The preview image's size for `resolution`: adaptive `Auto`, or a fixed vertical pixel
-    /// preset (`720p`–`180p`, clamped to the viewport's native height and preserving aspect ratio).
+    /// The preview image's size for `resolution`: adaptive `Auto`, native `Full`, or a fixed
+    /// vertical pixel preset (`720p`–`180p`, clamped to the viewport's native height and preserving
+    /// aspect ratio).
     func pixelSize(width: Int, height: Int, resolution: PreviewResolution) -> (width: Int, height: Int) {
+        if resolution == .full {
+            return (max(width, 1), max(height, 1))
+        }
         guard let targetHeight = resolution.fixedHeight else {
             return pixelSize(width: width, height: height)
         }

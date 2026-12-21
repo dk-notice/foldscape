@@ -25,9 +25,25 @@ nonisolated struct Fractal: Codable, Equatable {
     /// by pre-rotation + i × step. The folded megastructure's growing twist. Degrees.
     var rotationStep = SIMD3<Double>(0, 0, 0)
     /// Fold through the planes a second time in each iteration, after shifting by
-    /// `shiftBetweenFolds`: the megastructure's abs → shift → abs → shift.
+    /// `shiftBetweenFolds` (and turning by `rotateBetweenFolds`): the megastructure's
+    /// abs → shift → abs → shift, or (when `midFoldSplit > 0`) splitting the plane list into two
+    /// subsets with a full rotation + shift sitting right between them (step 59).
     var foldsTwice = false
     var shiftBetweenFolds = SIMD3<Double>(0, 0, 0)
+    /// Rotation (degrees, applied z → y → x) placed between the two fold passes or subsets when
+    /// `foldsTwice` is on (step 59).
+    var rotateBetweenFolds = SIMD3<Double>(0, 0, 0)
+    /// Where the mid-fold transform sits when `foldsTwice` is on (step 59): 0 repeats the whole
+    /// plane list (`0..<N` → transform → `0..<N`, exact `Fold twice`); `1..<planes.count` splits
+    /// the mirrors into `0..<midFoldSplit` → transform → `midFoldSplit..<N`.
+    var midFoldSplit = 0
+    /// Conditional-Z Menger fold (Knighty's Menger3, step 59): mirror-reflects `z` across the
+    /// scaled split plane `-mengerOffset · (scale − 1) · centre.z` after scaling so cube, bone,
+    /// and cross-cut lattice structures stay continuous and 1-Lipschitz under any rotation or symmetry.
+    var mengerFold = false
+    /// Where the Menger Z-mirror sits along `(scale − 1) · centre.z` (`0…1`, default `0.5` for
+    /// the exact canonical Menger sponge). Lower widens windows/ribs; higher thickens beams.
+    var mengerOffset: Double = 0.5
     var postTransform = FractalTransform()
     /// How much each iteration enlarges the shape. 1 copies the shape without shrinking (with
     /// shifts, the megastructure's repeated pieces); above about 1.1 it's a fractal.
@@ -63,6 +79,9 @@ nonisolated struct Fractal: Codable, Equatable {
     /// Optional 4D KIFS extension and 3D hyperplane slice (step 55). Off by default so 3D scenes
     /// stay bit-identical and compile without 4D code.
     var slice4D = Slice4D()
+    /// Optional two-stage per-iteration fold & scale schedule (hybrid KIFS, step 59). Off by
+    /// default so existing scenes stay bit-identical and compile without schedule code.
+    var schedule = IterationSchedule()
 
     /// 0 is the bare final shape. Past 20 the detail is far below a pixel at any useful distance.
     static let iterationRange: ClosedRange<Int> = 0...20
@@ -86,6 +105,8 @@ nonisolated struct Fractal: Codable, Equatable {
     static let sphereRadiusRange: ClosedRange<Double> = 0...4
     /// 0 is sharp mirror creases; past 2 the shape is already rounded into a soft mass.
     static let foldSmoothnessRange: ClosedRange<Double> = 0...2
+    /// Keeps `|1 − 2·k| ≤ 1`, so the Menger Z-mirror never expands the bounding ball.
+    static let mengerOffsetRange: ClosedRange<Double> = 0...1
 }
 
 // MARK: Loading
@@ -105,6 +126,10 @@ nonisolated extension Fractal {
         rotationStep = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .rotationStep) ?? d.rotationStep
         foldsTwice = try c.decodeIfPresent(Bool.self, forKey: .foldsTwice) ?? d.foldsTwice
         shiftBetweenFolds = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .shiftBetweenFolds) ?? d.shiftBetweenFolds
+        rotateBetweenFolds = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .rotateBetweenFolds) ?? d.rotateBetweenFolds
+        midFoldSplit = try c.decodeIfPresent(Int.self, forKey: .midFoldSplit) ?? d.midFoldSplit
+        mengerFold = try c.decodeIfPresent(Bool.self, forKey: .mengerFold) ?? d.mengerFold
+        mengerOffset = try c.decodeIfPresent(Double.self, forKey: .mengerOffset) ?? d.mengerOffset
         postTransform = try c.decodeIfPresent(FractalTransform.self, forKey: .postTransform) ?? d.postTransform
         scale = try c.decodeIfPresent(Double.self, forKey: .scale) ?? d.scale
         centre = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .centre) ?? d.centre
@@ -125,6 +150,7 @@ nonisolated extension Fractal {
         foldSmoothness = try c.decodeIfPresent(Double.self, forKey: .foldSmoothness) ?? d.foldSmoothness
         cutout = try c.decodeIfPresent(Cutout.self, forKey: .cutout) ?? d.cutout
         slice4D = try c.decodeIfPresent(Slice4D.self, forKey: .slice4D) ?? d.slice4D
+        schedule = try c.decodeIfPresent(IterationSchedule.self, forKey: .schedule) ?? d.schedule
     }
 
     private enum LegacyKeys: String, CodingKey {
@@ -147,6 +173,9 @@ nonisolated extension Fractal {
         fractal.preTransform = preTransform.clamped()
         fractal.rotationStep = rotationStep.clampedComponents(to: Self.rotationStepRange)
         fractal.shiftBetweenFolds = shiftBetweenFolds.clampedComponents(to: FractalTransform.translationRange)
+        fractal.rotateBetweenFolds = rotateBetweenFolds.clampedComponents(to: FractalTransform.rotationRange)
+        fractal.midFoldSplit = midFoldSplit.clamped(to: 0...max(fractal.planes.count - 1, 0))
+        fractal.mengerOffset = mengerOffset.isFinite ? mengerOffset.clamped(to: Self.mengerOffsetRange) : 0.5
         fractal.postTransform = postTransform.clamped()
         fractal.scale = scale.clamped(to: Self.scaleRange)
         fractal.centre = centre.clampedComponents(to: Self.centreRange)
@@ -157,6 +186,7 @@ nonisolated extension Fractal {
         fractal.foldSmoothness = foldSmoothness.clamped(to: Self.foldSmoothnessRange)
         fractal.cutout = cutout.clamped()
         fractal.slice4D = slice4D.clamped()
+        fractal.schedule = schedule.clamped()
         // A morph exists only strictly between its ends: at 0 it is just the shape, at 1 the other.
         if let morph = shapeMorph {
             fractal.shapeMorph = nil
@@ -194,8 +224,10 @@ nonisolated extension Fractal {
         if let morph = shapeMorph, morph.amount > 0 {
             reach = max(reach, reachOf(morph.shape))
         }
-        var shift = simd_length(preTransform.translation) + simd_length(postTransform.translation)
-        if foldsTwice { shift += simd_length(shiftBetweenFolds) }
+        let commonShift = simd_length(preTransform.translation) + simd_length(postTransform.translation)
+        var mainShift = commonShift
+        let repeatsAll = foldsTwice && midFoldSplit == 0
+        if foldsTwice { mainShift += simd_length(shiftBetweenFolds) }
         var foldShift = 0.0
         for plane in planes {
             foldShift += 2 * max(0, -plane.offset)
@@ -205,25 +237,66 @@ nonisolated extension Fractal {
         }
         if foldShift > 0 {
             let passes = Double(max(foldPasses, 1))
-            let foldCalls: Double = slice4D.isEnabled ? (foldsTwice ? 4 : 3) : (foldsTwice ? 2 : 1)
-            shift += foldShift * passes * foldCalls
+            let foldCalls: Double = slice4D.isEnabled ? (repeatsAll ? 4 : 3) : (repeatsAll ? 2 : 1)
+            mainShift += foldShift * passes * foldCalls
         }
         if slice4D.isEnabled, foldSmoothness > 0 {
-            shift += 2 * (foldSmoothness / 3)
+            mainShift += 2 * (foldSmoothness / 3)
+        }
+        if mengerFold, foldSmoothness > 0 {
+            mainShift += foldSmoothness / 3
         }
         if boxFold {
-            shift += (slice4D.isEnabled ? 4.0 : 2 * 3.0.squareRoot()) * boxFoldLimit
+            mainShift += (slice4D.isEnabled ? 4.0 : 2 * 3.0.squareRoot()) * boxFoldLimit
         }
-        let c = slice4D.isEnabled
+        let cMain = slice4D.isEnabled
             ? simd_length(SIMD4(centre.x, centre.y, centre.z, slice4D.centreW))
             : simd_length(centre)
+        if schedule.isEnabled {
+            var detailShift = commonShift
+            if schedule.fold == .same {
+                if foldsTwice { detailShift += simd_length(shiftBetweenFolds) }
+                if foldShift > 0 {
+                    let passes = Double(max(foldPasses, 1))
+                    let foldCalls: Double = slice4D.isEnabled ? (repeatsAll ? 4 : 3) : (repeatsAll ? 2 : 1)
+                    detailShift += foldShift * passes * foldCalls
+                }
+            } else if foldSmoothness > 0 {
+                let detailPlanes = schedule.fold.planes
+                let detailPasses = Double(schedule.fold.foldPasses)
+                let foldCalls: Double = slice4D.isEnabled ? 3 : 1
+                detailShift += Double(detailPlanes.count) * (foldSmoothness / 3) * detailPasses * foldCalls
+            }
+            if slice4D.isEnabled, foldSmoothness > 0 {
+                detailShift += 2 * (foldSmoothness / 3)
+            }
+            if schedule.mengerFold, foldSmoothness > 0 {
+                detailShift += foldSmoothness / 3
+            }
+            if schedule.boxFold {
+                detailShift += (slice4D.isEnabled ? 4.0 : 2 * 3.0.squareRoot()) * boxFoldLimit
+            }
+            let cDetail = slice4D.isEnabled
+                ? simd_length(SIMD4(schedule.centre.x, schedule.centre.y, schedule.centre.z, slice4D.centreW))
+                : simd_length(schedule.centre)
+            let sMain = max(scale, 1), sDetail = max(schedule.scale, 1)
+            var r = reach
+            for i in stride(from: max(iterations, 0) - 1, through: 0, by: -1) {
+                let useDetail = i >= schedule.startIteration
+                let s = useDetail ? sDetail : sMain
+                let c = useDetail ? cDetail : cMain
+                let t = useDetail ? detailShift : mainShift
+                r = (r + (s - 1) * c) / s + t
+            }
+            return max(reach, 1.03 * r)
+        }
         let s = max(scale, 1)
         if s >= 1.1 {
-            let spread = c + shift * s / (s - 1)
+            let spread = cMain + mainShift * s / (s - 1)
             return max(reach, 1.03 * spread)
         }
         var r = reach
-        for _ in 0..<max(iterations, 0) { r = (r + (s - 1) * c) / s + shift }
+        for _ in 0..<max(iterations, 0) { r = (r + (s - 1) * cMain) / s + mainShift }
         return 1.03 * r
     }
 }

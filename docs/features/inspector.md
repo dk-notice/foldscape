@@ -16,7 +16,7 @@ how the number rows, color swatches and checkboxes behave. In short:
 - Drag the Inspector's leading divider (`280–420 pt`, default `310 pt`, remembered across launches)
   to resize the panel, or double-click the divider to reset its width.
 - Click a tab pill (**Shape**, **Surface**, **Light**, **Camera**), or press ⌥⌘1–⌥⌘4. A section's
-  heading opens and closes it; optional sections (**4D Slice**, **Box & Sphere**, **Fog**,
+  heading opens and closes it; optional sections (**4D Slice**, **Hybrid Schedule**, **Box & Sphere**, **Fog**,
   **Ground**, **Glow**) carry an inline enable switch right in the heading (flipping it on expands
   the section; flipping it off collapses it), and collapsed sections show a short monochrome status
   pill only when active or modified from defaults. **Reset** puts an open section's settings back
@@ -101,7 +101,7 @@ All in `Foldscape/UI/`:
   `toggleRow` and `drag`, and the timeline marks it passes to the rows.
 - `SettingMark.swift`: `.marked(…)`, a row's tint and red dot (step 38c). Every row that shows a
   saved value is tagged with its `SettingName` path (`InspectorMarkTests`).
-- `Inspector+Camera.swift`, `Inspector+Fractal.swift`, `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`, `Inspector+Slice4D.swift`, `Inspector+FoldPlanes.swift`, `Inspector+BoxAndSphereFolds.swift`,
+- `Inspector+Camera.swift`, `Inspector+Fractal.swift`, `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`, `Inspector+Slice4D.swift`, `Inspector+FoldPlanes.swift`, `Inspector+HybridSchedule.swift`, `Inspector+BoxAndSphereFolds.swift`,
   `Inspector+Transforms.swift`, `Inspector+Colour.swift`, `Inspector+Finish.swift`, `Inspector+Lights.swift`,
   `Inspector+Sky.swift`, `Inspector+Fog.swift`, `Inspector+Ground.swift`, `Inspector+Lens.swift`,
   `Inspector+Post.swift`, `Inspector+Glow.swift`: the other sections.

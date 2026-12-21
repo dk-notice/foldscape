@@ -46,6 +46,12 @@ constant bool hasCutout = is_function_constant_defined(hasCutoutValue) && hasCut
 // With it off, `boundingRadius()`, `distanceEstimate()`, and `colourSources()` compile identically to pre-step-55 3D code. Unset counts as off.
 constant bool hasSlice4DValue [[function_constant(FunctionConstantSlice4D)]];
 constant bool hasSlice4D = is_function_constant_defined(hasSlice4DValue) && hasSlice4DValue;
+// Whether the conditional-Z Menger fold is on (step 59). Unset counts as off.
+constant bool hasMengerFoldValue [[function_constant(FunctionConstantMengerFold)]];
+constant bool hasMengerFold = is_function_constant_defined(hasMengerFoldValue) && hasMengerFoldValue;
+// Whether the per-iteration hybrid fold & scale schedule is on (step 59). Unset counts as off.
+constant bool hasScheduleValue [[function_constant(FunctionConstantSchedule)]];
+constant bool hasSchedule = is_function_constant_defined(hasScheduleValue) && hasScheduleValue;
 
 // How far the base shape reaches from the origin, with a margin. Rounding and the cut only
 // take material away, so they never make it bigger. The box keeps step 2's 1.8 (√3 + 4%).
@@ -101,8 +107,11 @@ static inline float boundingRadius(constant FractalUniforms& fractal)
         }
         reach = max(reach, morphReach);
     }
-    float shift = length(fractal.preShift) + length(fractal.postTransform.translation);
-    if (extendedStack && fractal.foldsTwice != 0) shift += length(fractal.shiftBetweenFolds);
+    const float commonShift = length(fractal.preShift) + length(fractal.postTransform.translation);
+    float shift = commonShift;
+    const bool hasMidFold = extendedStack && fractal.foldsTwice != 0;
+    const bool repeatsAll = hasMidFold && (!hasSchedule || fractal.midFoldSplit == 0);
+    if (hasMidFold) shift += length(fractal.shiftBetweenFolds);
     // A fold plane at signed distance d < 0 from the origin can pull a point closer to the
     // origin by at most 2|d| per fold pass (a positive offset only ever pushes points outward).
     // Smooth folding adds at most k/3 per plane per pass (smoothFold() below). At offset 0 and
@@ -116,13 +125,15 @@ static inline float boundingRadius(constant FractalUniforms& fractal)
     }
     if (foldShift > 0.0) {
         const float passes = foldsRepeat ? float(fractal.foldPasses) : 1.0;
-        const bool twice = extendedStack && fractal.foldsTwice != 0;
-        const float foldCalls = is4D ? (twice ? 4.0 : 3.0) : (twice ? 2.0 : 1.0);
+        const float foldCalls = is4D ? (repeatsAll ? 4.0 : 3.0) : (repeatsAll ? 2.0 : 1.0);
         shift += foldShift * passes * foldCalls;
     }
     if (is4D && smoothFolds && fractal.foldSmoothness > 0.0) {
         // The two 4D mirrors (w >= 0 and p·u >= w) each add at most k/3 when smooth folding is on.
         shift += 2.0 * (fractal.foldSmoothness * (1.0 / 3.0));
+    }
+    if (hasMengerFold && fractal.mengerFold != 0 && smoothFolds && fractal.foldSmoothness > 0.0) {
+        shift += fractal.foldSmoothness * (1.0 / 3.0);
     }
     // The box fold pulls each coordinate in by at most twice the limit (boxFold() below), so it
     // counts as a shift of up to 2√3 × limit in 3D (4 × limit in 4D). The sphere fold only ever
@@ -131,6 +142,43 @@ static inline float boundingRadius(constant FractalUniforms& fractal)
         shift += (is4D ? 4.0 : 2.0 * 1.7320508) * fractal.boxFoldLimit;
     }
     const float c = is4D ? length(float4(fractal.centre, fractal.foldAxis4D.w)) : length(fractal.centre);
+    if (hasSchedule && fractal.scheduleEnabled != 0) {
+        float detailShift = commonShift;
+        if (fractal.schedulePlaneCount == 0) {
+            if (hasMidFold) detailShift += length(fractal.shiftBetweenFolds);
+            if (foldShift > 0.0) {
+                const float passes = foldsRepeat ? float(fractal.foldPasses) : 1.0;
+                const float foldCalls = is4D ? (repeatsAll ? 4.0 : 3.0) : (repeatsAll ? 2.0 : 1.0);
+                detailShift += foldShift * passes * foldCalls;
+            }
+        } else if (smoothFolds && fractal.foldSmoothness > 0.0) {
+            const float detailFoldCalls = is4D ? 3.0 : 1.0;
+            detailShift += float(fractal.schedulePlaneCount) * (fractal.foldSmoothness * (1.0 / 3.0))
+                * float(fractal.scheduleFoldPasses) * detailFoldCalls;
+        }
+        if (is4D && smoothFolds && fractal.foldSmoothness > 0.0) {
+            detailShift += 2.0 * (fractal.foldSmoothness * (1.0 / 3.0));
+        }
+        if (hasMengerFold && fractal.scheduleMengerFold != 0 && smoothFolds && fractal.foldSmoothness > 0.0) {
+            detailShift += fractal.foldSmoothness * (1.0 / 3.0);
+        }
+        if (boxAndSphereFolds && fractal.scheduleBoxFold != 0) {
+            detailShift += (is4D ? 4.0 : 2.0 * 1.7320508) * fractal.boxFoldLimit;
+        }
+        const float cDetail = is4D
+            ? length(float4(fractal.scheduleCentre, fractal.foldAxis4D.w))
+            : length(fractal.scheduleCentre);
+        const float sDetail = fractal.scheduleScale;
+        float r = reach;
+        for (int i = int(iterations) - 1; i >= 0; i--) {
+            const bool useDetail = uint(i) >= fractal.scheduleStart;
+            const float si = useDetail ? sDetail : s;
+            const float ci = useDetail ? cDetail : c;
+            const float ti = useDetail ? detailShift : shift;
+            r = (r + (si - 1.0) * ci) / si + ti;
+        }
+        return max(reach, 1.03 * r);
+    }
     if (s >= 1.1) {
         const float spread = c + shift * s / (s - 1.0);
         return max(reach, 1.03 * spread);
@@ -246,6 +294,30 @@ static inline float3 sphereFold(float3 p, thread float& stretch, float inner, fl
     return p * k;
 }
 
+// Conditional-Z Menger fold (Knighty's Menger3, step 59): mirror-reflects the post-scale `z`
+// coordinate across `-m` where `m = offset · (scale − 1) · cz`. On canonical octahedral Menger
+// sponges (offset = 0.5, next iteration applies `abs(z)`), this is identical to Knighty's
+// `if (z < -m) z += 2m`, while remaining continuous and 1-Lipschitz under arbitrary rotations,
+// custom mirror planes, smooth folding, and 4D slicing, with zero bounding-ball growth for
+// `offset ∈ [0, 1]`.
+static inline float mengerFoldZ(float z, float scale, float cz, float offset, float smoothness)
+{
+    const float span = (scale - 1.0) * cz;
+    if (span == 0.0) return z;
+    const float dir = span > 0.0 ? 1.0 : -1.0;
+    const float m = offset * span;
+    if (smoothFolds && smoothness > 0.0) {
+        const float d = (z + m) * dir;
+        if (d < smoothness) {
+            const float u = max(1.0 - abs(d) / smoothness, 0.0);
+            const float fillet = (smoothness * (1.0 / 3.0)) * u * u * u;
+            return z + (fillet - 2.0 * min(0.0, d)) * dir;
+        }
+        return z;
+    }
+    return -m + dir * abs(z + m);
+}
+
 // How much of the estimate is safe to step while the sphere fold is on (iterate(), below).
 constant float sphereFoldStepShare = 0.9;
 
@@ -320,6 +392,120 @@ static inline void foldThroughPlanes(thread float3& p, constant FractalUniforms&
     }
 }
 
+// One pass through a contiguous subset `start ..< end` of the main mirror planes, used when
+// interleaved mid-fold transforms split the plane list (`midFoldSplit > 0`, step 59).
+static inline bool foldRangeOnce(thread float3& p, constant FractalUniforms& fractal, uint start, uint end,
+                                 float weight, thread FoldHistory& history)
+{
+    bool moved = false;
+    if (smoothFolds) {
+        const float smoothness = fractal.foldSmoothness;
+        if (smoothness > 0.0) {
+            for (uint j = start; j < end; j++) {
+                const float4 plane = fractal.planes[j];
+                const float d = dot(p, plane.xyz) - plane.w;
+                if (d < 0.0) {
+                    history.reflections[j] += weight;
+                }
+                if (d < smoothness) {
+                    p = smoothFold(p, plane.xyz, d, smoothness);
+                    moved = true;
+                }
+            }
+            return moved;
+        }
+    }
+    for (uint j = start; j < end; j++) {
+        const float4 plane = fractal.planes[j];
+        if (dot(p, plane.xyz) - plane.w < 0.0) {
+            history.reflections[j] += weight;
+            moved = true;
+        }
+        p = fold(p, plane.xyz, plane.w);
+    }
+    return moved;
+}
+
+static inline void foldThroughPlaneRange(thread float3& p, constant FractalUniforms& fractal, uint start, uint end,
+                                         float weight, thread FoldHistory& history)
+{
+    const bool mirrored = foldRangeOnce(p, fractal, start, end, weight, history);
+    if (!foldsRepeat || !mirrored) return;
+    for (uint pass = 1; pass < MaxFoldPasses; pass++) {
+        if (pass >= fractal.foldPasses || !foldRangeOnce(p, fractal, start, end, weight, history)) break;
+    }
+}
+
+// One pass through the hybrid schedule's detail symmetry planes (`schedulePlanes[0..<count]`, step 59).
+// Reflection weights wrap modulo `foldPlaneCount` so every detail plane feeds an active palette slot.
+static inline bool foldDetailOnce(thread float3& p, constant FractalUniforms& fractal, float weight,
+                                  thread FoldHistory& history)
+{
+    const uint count = min(fractal.schedulePlaneCount, uint(MaxFoldPlanes));
+    bool moved = false;
+    if (smoothFolds) {
+        const float smoothness = fractal.foldSmoothness;
+        if (smoothness > 0.0) {
+            for (uint j = 0; j < count; j++) {
+                const float4 plane = fractal.schedulePlanes[j];
+                const float d = dot(p, plane.xyz) - plane.w;
+                if (d < 0.0 && foldPlaneCount > 0) {
+                    history.reflections[j % foldPlaneCount] += weight;
+                }
+                if (d < smoothness) {
+                    p = smoothFold(p, plane.xyz, d, smoothness);
+                    moved = true;
+                }
+            }
+            return moved;
+        }
+    }
+    for (uint j = 0; j < count; j++) {
+        const float4 plane = fractal.schedulePlanes[j];
+        if (dot(p, plane.xyz) - plane.w < 0.0) {
+            if (foldPlaneCount > 0) history.reflections[j % foldPlaneCount] += weight;
+            moved = true;
+        }
+        p = fold(p, plane.xyz, plane.w);
+    }
+    return moved;
+}
+
+static inline void foldThroughDetailPlanes(thread float3& p, constant FractalUniforms& fractal, float weight,
+                                           thread FoldHistory& history)
+{
+    const bool mirrored = foldDetailOnce(p, fractal, weight, history);
+    if (!mirrored || fractal.scheduleFoldPasses <= 1) return;
+    for (uint pass = 1; pass < MaxFoldPasses; pass++) {
+        if (pass >= fractal.scheduleFoldPasses || !foldDetailOnce(p, fractal, weight, history)) break;
+    }
+}
+
+static inline float3 applyMidFoldTransform(float3 p, constant FractalUniforms& fractal)
+{
+    if (hasSchedule && fractal.hasMidFoldRotation != 0) p = fractal.midFoldRotation * p;
+    return p + fractal.shiftBetweenFolds;
+}
+
+static inline void updatePlaneCreaseRange(float3 p, constant FractalUniforms& fractal, uint start, uint end,
+                                          float creaseWeight, thread FoldHistory& history)
+{
+    for (uint j = start; j < end; j++) {
+        const float4 plane = fractal.planes[j];
+        history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
+    }
+}
+
+static inline void updateDetailCrease(float3 p, constant FractalUniforms& fractal,
+                                      float creaseWeight, thread FoldHistory& history)
+{
+    const uint count = min(fractal.schedulePlaneCount, uint(MaxFoldPlanes));
+    for (uint j = 0; j < count; j++) {
+        const float4 plane = fractal.schedulePlanes[j];
+        history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
+    }
+}
+
 // A KIFS with an editable fold stack: the map() in reference/shadertoy/kifs_preview.glsl,
 // minus its slow drift over time, with its fixed folds and twist made settings. Each
 // iteration: pre-transform, fold through each plane in turn (by default the reference's
@@ -355,32 +541,43 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
     history.crease = 1e9;
     for (uint j = 0; j < MaxFoldPlanes; j++) history.reflections[j] = 0.0;
     for (uint i = 0; i < iterations; i++) {
+        const bool useDetail = hasSchedule && fractal.scheduleEnabled != 0 && i >= fractal.scheduleStart;
+        const bool useDetailPlanes = useDetail && fractal.schedulePlaneCount > 0;
         // Without the options every pre-rotation is the same, and reading only the first lets
         // the compiler load it once (reading one per iteration cost 5%).
         p = fractal.preRotations[extendedStack ? i : 0] * p + fractal.preShift;
-        foldThroughPlanes(p, fractal, weight, history);
-        if (trackCrease) {
-            for (uint j = 0; j < foldPlaneCount; j++) {
-                const float4 plane = fractal.planes[j];
-                history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
-            }
-        }
-        if (extendedStack && fractal.foldsTwice != 0) {
-            p += fractal.shiftBetweenFolds;
+        if (useDetailPlanes) {
+            foldThroughDetailPlanes(p, fractal, weight, history);
+            if (trackCrease) updateDetailCrease(p, fractal, creaseWeight, history);
+        } else if (hasSchedule && extendedStack && fractal.foldsTwice != 0 && fractal.midFoldSplit > 0) {
+            const uint split = min(fractal.midFoldSplit, foldPlaneCount);
+            foldThroughPlaneRange(p, fractal, 0, split, weight, history);
+            if (trackCrease) updatePlaneCreaseRange(p, fractal, 0, split, creaseWeight, history);
+            p = applyMidFoldTransform(p, fractal);
+            foldThroughPlaneRange(p, fractal, split, foldPlaneCount, weight, history);
+            if (trackCrease) updatePlaneCreaseRange(p, fractal, split, foldPlaneCount, creaseWeight, history);
+        } else {
             foldThroughPlanes(p, fractal, weight, history);
-            if (trackCrease) {
-                for (uint j = 0; j < foldPlaneCount; j++) {
-                    const float4 plane = fractal.planes[j];
-                    history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
-                }
+            if (trackCrease) updatePlaneCreaseRange(p, fractal, 0, foldPlaneCount, creaseWeight, history);
+            if (extendedStack && fractal.foldsTwice != 0) {
+                p = applyMidFoldTransform(p, fractal);
+                foldThroughPlanes(p, fractal, weight, history);
+                if (trackCrease) updatePlaneCreaseRange(p, fractal, 0, foldPlaneCount, creaseWeight, history);
             }
         }
-        if (boxAndSphereFolds && fractal.boxFold != 0) p = boxFold(p, fractal.boxFoldLimit);
-        if (boxAndSphereFolds && fractal.sphereFold != 0)
-            p = sphereFold(p, stretch, fractal.sphereInnerRadius, fractal.sphereOuterRadius);
+        const bool doBox = boxAndSphereFolds && (useDetail ? fractal.scheduleBoxFold != 0 : fractal.boxFold != 0);
+        const bool doSphere = boxAndSphereFolds && (useDetail ? fractal.scheduleSphereFold != 0 : fractal.sphereFold != 0);
+        if (doBox) p = boxFold(p, fractal.boxFoldLimit);
+        if (doSphere) p = sphereFold(p, stretch, fractal.sphereInnerRadius, fractal.sphereOuterRadius);
         p = fractal.postTransform.rotation * p + fractal.postTransform.translation;
-        p = scale * p - (scale - 1.0) * fractal.centre;
-        stretch *= scale;
+        const float iterScale = useDetail ? fractal.scheduleScale : scale;
+        const float3 iterCentre = useDetail ? fractal.scheduleCentre : fractal.centre;
+        p = iterScale * p - (iterScale - 1.0) * iterCentre;
+        if (hasMengerFold && (useDetail ? fractal.scheduleMengerFold != 0 : fractal.mengerFold != 0)) {
+            p.z = mengerFoldZ(p.z, iterScale, iterCentre.z, fractal.mengerOffset,
+                              smoothFolds ? fractal.foldSmoothness : 0.0);
+        }
+        stretch *= iterScale;
         weight *= falloff;
         history.trap = min(history.trap, dot(p, p));
         history.orbit += orbitWeight * length(p);
@@ -407,7 +604,9 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
     // shapes a point inside the shape sometimes lies nearer than the estimate (SafeDistanceTests,
     // step 47a). Stepping only part of the way trims most of that. Only while the fold can do
     // anything: with the inner radius at the outer one (both 0 as a mix fades it in) k is 1.
-    if (boxAndSphereFolds && fractal.sphereFold != 0 && fractal.sphereInnerRadius < fractal.sphereOuterRadius)
+    const bool anySphere = fractal.sphereFold != 0
+        || (hasSchedule && fractal.scheduleEnabled != 0 && fractal.scheduleSphereFold != 0);
+    if (boxAndSphereFolds && anySphere && fractal.sphereInnerRadius < fractal.sphereOuterRadius)
         d *= sphereFoldStepShare;
     return d / stretch;
 }
@@ -450,8 +649,20 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
     history.crease = 1e9;
     for (uint j = 0; j < MaxFoldPlanes; j++) history.reflections[j] = 0.0;
     for (uint i = 0; i < iterations; i++) {
+        const bool useDetail = hasSchedule && fractal.scheduleEnabled != 0 && i >= fractal.scheduleStart;
+        const bool useDetailPlanes = useDetail && fractal.schedulePlaneCount > 0;
+        const bool useSplitMidFold = hasSchedule && !useDetailPlanes && extendedStack && fractal.foldsTwice != 0 && fractal.midFoldSplit > 0;
         p = fractal.preRotations[extendedStack ? i : 0] * p + fractal.preShift;
-        foldThroughPlanes(p, fractal, weight, history);
+        if (useDetailPlanes) {
+            foldThroughDetailPlanes(p, fractal, weight, history);
+        } else if (useSplitMidFold) {
+            const uint split = min(fractal.midFoldSplit, foldPlaneCount);
+            foldThroughPlaneRange(p, fractal, 0, split, weight, history);
+            p = applyMidFoldTransform(p, fractal);
+            foldThroughPlaneRange(p, fractal, split, foldPlaneCount, weight, history);
+        } else {
+            foldThroughPlanes(p, fractal, weight, history);
+        }
         if (hasFoldRot) {
             const float pu = dot(p, u);
             const float puRot = pu * cosA - w * sinA;
@@ -460,7 +671,11 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
             w = wRot;
         }
         // Unconditional so smooth folds (which aren't idempotent) never jump at foldAngle = 0°/360°.
-        foldThroughPlanes(p, fractal, weight, history);
+        if (useDetailPlanes) {
+            foldThroughDetailPlanes(p, fractal, weight, history);
+        } else {
+            foldThroughPlanes(p, fractal, weight, history);
+        }
         if (smoothFolds && fractal.foldSmoothness > 0.0) {
             const float smoothness = fractal.foldSmoothness;
             if (w < smoothness) {
@@ -483,29 +698,26 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
             }
         }
         // Unconditional so smooth folds never jump across d4 = smoothness (nor under-passed hard folds across diff = 0).
-        foldThroughPlanes(p, fractal, weight, history);
-        if (trackCrease) {
-            for (uint j = 0; j < foldPlaneCount; j++) {
-                const float4 plane = fractal.planes[j];
-                history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
-            }
-        }
-        if (extendedStack && fractal.foldsTwice != 0) {
-            p += fractal.shiftBetweenFolds;
+        if (useDetailPlanes) {
+            foldThroughDetailPlanes(p, fractal, weight, history);
+            if (trackCrease) updateDetailCrease(p, fractal, creaseWeight, history);
+        } else {
             foldThroughPlanes(p, fractal, weight, history);
-            if (trackCrease) {
-                for (uint j = 0; j < foldPlaneCount; j++) {
-                    const float4 plane = fractal.planes[j];
-                    history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
-                }
+            if (trackCrease) updatePlaneCreaseRange(p, fractal, 0, foldPlaneCount, creaseWeight, history);
+            if (extendedStack && fractal.foldsTwice != 0 && (!hasSchedule || fractal.midFoldSplit == 0)) {
+                p = applyMidFoldTransform(p, fractal);
+                foldThroughPlanes(p, fractal, weight, history);
+                if (trackCrease) updatePlaneCreaseRange(p, fractal, 0, foldPlaneCount, creaseWeight, history);
             }
         }
-        if (boxAndSphereFolds && fractal.boxFold != 0) {
+        const bool doBox = boxAndSphereFolds && (useDetail ? fractal.scheduleBoxFold != 0 : fractal.boxFold != 0);
+        const bool doSphere = boxAndSphereFolds && (useDetail ? fractal.scheduleSphereFold != 0 : fractal.sphereFold != 0);
+        if (doBox) {
             const float limit = fractal.boxFoldLimit;
             p = clamp(p, -limit, limit) * 2.0 - p;
             w = clamp(w, -limit, limit) * 2.0 - w;
         }
-        if (boxAndSphereFolds && fractal.sphereFold != 0) {
+        if (doSphere) {
             const float r2 = dot(p, p) + w * w;
             const float outer2 = fractal.sphereOuterRadius * fractal.sphereOuterRadius;
             if (r2 < outer2) {
@@ -517,9 +729,15 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
             }
         }
         p = fractal.postTransform.rotation * p + fractal.postTransform.translation;
-        p = scale * p - (scale - 1.0) * fractal.centre;
-        w = scale * w - (scale - 1.0) * centreW;
-        stretch *= scale;
+        const float iterScale = useDetail ? fractal.scheduleScale : scale;
+        const float3 iterCentre = useDetail ? fractal.scheduleCentre : fractal.centre;
+        p = iterScale * p - (iterScale - 1.0) * iterCentre;
+        w = iterScale * w - (iterScale - 1.0) * centreW;
+        if (hasMengerFold && (useDetail ? fractal.scheduleMengerFold != 0 : fractal.mengerFold != 0)) {
+            p.z = mengerFoldZ(p.z, iterScale, iterCentre.z, fractal.mengerOffset,
+                              smoothFolds ? fractal.foldSmoothness : 0.0);
+        }
+        stretch *= iterScale;
         weight *= falloff;
         const float r2 = dot(p, p) + w * w;
         history.trap = min(history.trap, r2);
@@ -540,7 +758,9 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
     } else {
         d = extrude4D(boxDistance(p, float3(fractal.shape.size)), w, fractal.shape.size);
     }
-    if (boxAndSphereFolds && fractal.sphereFold != 0 && fractal.sphereInnerRadius < fractal.sphereOuterRadius)
+    const bool anySphere = fractal.sphereFold != 0
+        || (hasSchedule && fractal.scheduleEnabled != 0 && fractal.scheduleSphereFold != 0);
+    if (boxAndSphereFolds && anySphere && fractal.sphereInnerRadius < fractal.sphereOuterRadius)
         d *= sphereFoldStepShare;
     return d / stretch;
 }

@@ -21,7 +21,7 @@ renders from older versions keep opening.
 
 ## What it can do
 
-- **Shape:** a stack of fold planes (mirrors), a scale, smooth crease rounding (**Smoothness**), optional geode **Cutout** (flat Slice or concave Sphere cavity to look inside solid specimens), optional **4D Slice** (extends the fold stack into a fourth dimension so animating one angle 0° → 360° unfolds shapes continuously inside-out without losing symmetry), and a few turns, repeated up to 20 times, make
+- **Shape:** a stack of fold planes (mirrors), a scale, smooth crease rounding (**Smoothness**), conditional-Z **Menger fold**, interleaved **Mid-fold** rotations and plane splits, two-stage **Hybrid Schedule** recipes (one macro silhouette, a second fine filigree), optional geode **Cutout** (flat Slice or concave Sphere cavity to look inside solid specimens), optional **4D Slice** (extends the fold stack into a fourth dimension so animating one angle 0° → 360° unfolds shapes continuously inside-out without losing symmetry), and a few turns, repeated up to 20 times, make
   the fractal. Symmetry choices (tetrahedral, octahedral or icosahedral; cube, dodecahedron, football and others)
   set up the mirrors in one click; a base shape (box, bevelled box, cylinder, ring, slab) is what gets copied. Options from a "folded megastructure" shader turn
   the same formula into architecture-like structures. The whole fractal can be moved, turned and sized.
@@ -116,8 +116,9 @@ The floating **Move** pill at the top center of the picture makes a drag move a 
 Four tabs (View menu, ⌥⌘1–4):
 
 - **Shape:** Fractal (iterations, scale, smoothness), Base Shape, Cutout (Slice or Sphere cavity),
-  4D Slice (Unfold, Slice W, Center w, Slice XW/YW/ZW), Fold Planes (symmetry and collapsible
-  Mirror planes), Box & Sphere, Pre- and Post-transform, and Placement (where the fractal stands).
+  4D Slice (Unfold, Slice W, Center w, Slice XW/YW/ZW), Fold Planes (symmetry, Menger fold,
+  interleaved Mid-fold, and collapsible Mirror planes), Hybrid Schedule (macro vs. detail recipes),
+  Box & Sphere, Pre- and Post-transform, and Placement (where the fractal stands).
 - **Surface:** Color (coloring by planes or gradient, colors, slope and top color) and Finish
   (Material quick chips and **More finishes…**, Roughness, Metal (for the whole surface or per
   color), a clear coat, and Glitter smoothing under **Advanced**).

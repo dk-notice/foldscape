@@ -62,13 +62,30 @@ struct SafeDistanceTests {
         var slice4DCutout = Fractal()
         slice4DCutout.slice4D = Slice4D(isEnabled: true, foldAngle: 240)
         slice4DCutout.cutout.kind = .slice
+        var menger = Fractal().withSymmetry(.octahedral, centreAt: .vertex)
+        menger.scale = 3
+        menger.centre = [1, 1, 1]
+        menger.shape.size = 1
+        menger.mengerFold = true
+        var splitMidFold = Fractal().withSymmetry(.octahedral, centreAt: .vertex)
+        splitMidFold.foldsTwice = true
+        splitMidFold.midFoldSplit = 3
+        splitMidFold.rotateBetweenFolds = [18, -12, 8]
+        splitMidFold.shiftBetweenFolds = [0.1, -0.05, 0.08]
+        var hybrid = Fractal()
+        hybrid.schedule = IterationSchedule(isEnabled: true, startIteration: 3, fold: .octahedral,
+                                            scale: 2.8, centre: [1, 1, 1], mengerFold: true)
+        var hybrid4D = hybrid
+        hybrid4D.slice4D = Slice4D(isEnabled: true, foldAngle: 60)
         return [("default", Fractal()), ("box", box), ("sphere", sphere), ("both", both),
                 ("mandelbox-like", mandelbox), ("tight", tight),
                 ("positive offsets", positiveOffsets), ("negative offsets", negativeOffsets), ("mixed offsets", mixedOffsets),
                 ("smooth", smooth), ("smooth + offsets", smoothOffsets),
                 ("slice", sliced), ("sphere cutout", scooped), ("slice + smooth", slicedSmooth),
                 ("4D unfold", slice4DUnfold), ("4D tilt", slice4DTilt),
-                ("4D smooth", slice4DSmooth), ("4D cutout", slice4DCutout)]
+                ("4D smooth", slice4DSmooth), ("4D cutout", slice4DCutout),
+                ("menger", menger), ("split mid-fold", splitMidFold),
+                ("hybrid schedule", hybrid), ("hybrid 4D", hybrid4D)]
     }
 
     /// Shifted fold planes are still exact mirrors, so without a sphere fold random offsets never overshoot.
@@ -152,6 +169,62 @@ struct SafeDistanceTests {
                 for i in fractal.planes.indices {
                     fractal.planes[i].offset = Double.random(in: FoldPlane.offsetRange, using: &random)
                 }
+            }
+            let nearest = try Self.nearestInside(for: fractal, gpu)
+            let overshoots = nearest.count { $0 < 1 }
+            #expect(overshoots == 0, "trial \(trial): \(overshoots) starts overshot (min \(nearest.min() ?? 1) ×), settings \(fractal)")
+        }
+    }
+
+    /// The mirror-form Menger Z-fold, interleaved mid-fold rotations/splits, and two-stage hybrid
+    /// schedules (tracking the running product of per-iteration scales) are all 1-Lipschitz in both
+    /// 3D and 4D, so without a sphere fold random combinations across their full ranges never overshoot.
+    @Test func randomMengerMidFoldAndHybridSchedulesNeverOvershoot() throws {
+        let gpu = try BoundingBallTests.GPU()
+        var random = SplitMix64(seed: 59)
+        let detailFolds = IterationSchedule.Fold.allCases
+        for trial in 0..<30 {
+            var fractal = BoundingBallTests.randomFractal(using: &random)
+            fractal.mengerFold = trial % 3 != 2
+            fractal.mengerOffset = Double.random(in: Fractal.mengerOffsetRange, using: &random)
+            if trial % 2 == 0 {
+                fractal.foldsTwice = true
+                fractal.midFoldSplit = trial % 4 == 0 ? 0 : Int.random(in: 1..<fractal.planes.count, using: &random)
+                fractal.rotateBetweenFolds = [
+                    Double.random(in: -90...90, using: &random),
+                    Double.random(in: -90...90, using: &random),
+                    Double.random(in: -90...90, using: &random),
+                ]
+            }
+            if trial % 3 != 0 {
+                fractal.schedule = IterationSchedule(
+                    isEnabled: true,
+                    startIteration: Int.random(in: 1...max(1, fractal.iterations - 1), using: &random),
+                    fold: detailFolds[trial % detailFolds.count],
+                    scale: Double.random(in: Fractal.scaleRange, using: &random),
+                    centre: [
+                        Double.random(in: Fractal.centreRange, using: &random),
+                        Double.random(in: Fractal.centreRange, using: &random),
+                        Double.random(in: Fractal.centreRange, using: &random),
+                    ],
+                    mengerFold: trial % 2 == 1,
+                    boxFold: trial % 5 == 0,
+                    sphereFold: false
+                )
+            }
+            if trial % 4 == 1 {
+                fractal.foldSmoothness = Double.random(in: Fractal.foldSmoothnessRange, using: &random)
+            }
+            if trial % 5 == 2 {
+                fractal.slice4D = Slice4D(
+                    isEnabled: true,
+                    foldAngle: Double.random(in: 0...360, using: &random),
+                    sliceW: Double.random(in: -1.5...1.5, using: &random),
+                    centreW: Double.random(in: Slice4D.centreWRange, using: &random),
+                    xw: Double.random(in: 0...360, using: &random),
+                    yw: Double.random(in: 0...360, using: &random),
+                    zw: Double.random(in: 0...360, using: &random)
+                )
             }
             let nearest = try Self.nearestInside(for: fractal, gpu)
             let overshoots = nearest.count { $0 < 1 }

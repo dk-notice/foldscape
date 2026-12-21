@@ -94,7 +94,7 @@ timeline all work on plain data and can be tested without a GPU.
 | Part | What it holds |
 |---|---|
 | `OrbitCamera` | Target, distance, yaw, pitch, field of view; the position is worked out from them (as `Double`). `OrbitCamera+Framing` decides where Frame Shape and Get Out put it. |
-| `Fractal` | The fold stack: iterations, scale, center, fold smoothness, fold planes (`FoldPlane`), fold passes, fold twice, the box and sphere folds, pre- and post-transforms (`FractalTransform`), the `BaseShape`, a `ShapeMorph` when a blend left one between two shapes, an optional post-iteration `Cutout` (Slice or Sphere cavity), and an optional 4D KIFS extension and 3D slice (`Slice4D`). `Symmetry` fills in planes for a Platonic symmetry (not stored). |
+| `Fractal` | The fold stack: iterations, scale, center, fold smoothness, fold planes (`FoldPlane`), fold passes, Menger fold and split, interleaved mid-fold transform (repeat all or split planes, rotate + shift between), two-stage hybrid schedule (`IterationSchedule`), the box and sphere folds, pre- and post-transforms (`FractalTransform`), the `BaseShape`, a `ShapeMorph` when a blend left one between two shapes, an optional post-iteration `Cutout` (Slice or Sphere cavity), and an optional 4D KIFS extension and 3D slice (`Slice4D`). `Symmetry` fills in planes for a Platonic symmetry (not stored). |
 | `Placement` | Where the whole fractal stands: position, turn, size. Angles, matrices and quaternions in `Rotation`. |
 | `Lighting` | The sun and up to 3 extra `Light`s (directional, or a headlight with its beam and fall-off), the sky and the sun's halo, `Fog`, bounces. `LightChoice` names one light; `Light+View` places a light in the camera's terms and names it. |
 | `Ground` | A level ground, endless or a disc, matte or with a shine (its own Roughness and Metal), flat or with ripples, off by default. |
@@ -174,12 +174,13 @@ unopened, so a new formula would change one file.
 
 ### Function constants
 
-Eight settings are function constants, because each was measured to make the shader faster when
+Ten settings are function constants, because each was measured to make the shader faster when
 compiled in: iteration count, plane count, folds repeat, the extended stack (any base shape but the
-plain box, a rotation step, Fold twice, or a shape morph), the box and sphere folds (either on),
-smooth folding (`foldSmoothness > 0`), the post-iteration cutout (`cutout.kind != .off`), and 4D Slice (`slice4D.isEnabled`). One
+plain box, a rotation step, Fold twice / Mid-fold, or a shape morph), the box and sphere folds (either on, main or detail),
+smooth folding (`foldSmoothness > 0`), the post-iteration cutout (`cutout.kind != .off`), 4D Slice (`slice4D.isEnabled`),
+Menger fold (main or detail), and Hybrid Schedule / interleaved mid-fold split or rotation (`usesSchedule`). One
 pipeline per combination: the 126 plain ones are built in the background at launch, any other
-combination builds its 21 iteration counts on first use (at most 8064 in all). Everything else (plane directions, transforms, placement, bounces,
+combination builds its 21 iteration counts on first use (at most 32,256 in all). Everything else (plane directions, transforms, placement, bounces,
 lights, …) is an ordinary setting read each frame. A new function constant needs a measured speed
 gain ([howto.md](howto.md#adding-a-function-constant)).
 

@@ -36,7 +36,8 @@ nonisolated enum InspectorStatus {
 
     static func foldPlanes(_ fractal: Fractal) -> String? {
         guard fractal.withDefaults(.foldPlanes) != fractal else { return nil }
-        if fractal.foldsTwice { return "Fold twice" }
+        if fractal.mengerFold { return "Menger" }
+        if fractal.foldsTwice { return fractal.midFoldSplit > 0 ? "Split \(fractal.midFoldSplit)" : "Fold twice" }
         if let symmetry = Symmetry.matching(fractal),
            symmetry != Symmetry.matching(defaultScene.fractal) {
             return symmetry.name
@@ -45,6 +46,14 @@ nonisolated enum InspectorStatus {
             return "Custom (\(fractal.planes.count))"
         }
         return "Modified"
+    }
+
+    static func schedule(_ schedule: IterationSchedule) -> String? {
+        guard schedule.isEnabled else { return nil }
+        if schedule.fold != .same {
+            return "@\(schedule.startIteration) · \(schedule.fold.name)"
+        }
+        return "@\(schedule.startIteration)"
     }
 
     static func boxAndSphereFolds(_ fractal: Fractal) -> String? {

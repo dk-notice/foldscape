@@ -84,6 +84,27 @@ struct DocsPictures {
         var unfold240 = SceneModel()
         unfold240.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 240)
         scenes.append(("feature-shape-4d-unfold-240", unfold240))
+        // Menger fold, interleaved mid-fold split, and Hybrid Schedule (step 59).
+        var mengerSponge = SceneModel()
+        mengerSponge.fractal = mengerSponge.fractal.withSymmetry(.octahedral, centreAt: .vertex)
+        mengerSponge.fractal.scale = 3
+        mengerSponge.fractal.centre = [1, 1, 1]
+        mengerSponge.fractal.shape = BaseShape(size: 1)
+        mengerSponge.fractal.mengerFold = true
+        mengerSponge.camera.distance *= 1.35
+        scenes.append(("feature-shape-menger-fold", mengerSponge))
+        var midFoldSplit = mengerSponge
+        midFoldSplit.fractal.scale = 2.6
+        midFoldSplit.fractal.foldsTwice = true
+        midFoldSplit.fractal.midFoldSplit = 3
+        midFoldSplit.fractal.rotateBetweenFolds = [-18, 12, 0]
+        scenes.append(("feature-shape-mid-fold-split", midFoldSplit))
+        var hybridSchedule = SceneModel()
+        hybridSchedule.fractal.schedule = IterationSchedule(
+            isEnabled: true, startIteration: 3, fold: .octahedral,
+            scale: 2.5, centre: [1, 1, 1], mengerFold: true
+        )
+        scenes.append(("feature-shape-hybrid-schedule", hybridSchedule))
         // Box and sphere folds (step 47a): both on at their starting values on the default shape,
         // and the Mandelbox-like cube (Octahedral planes, scale 2.5, center (1, 1, 1)), pulled back
         // so it fits the frame.

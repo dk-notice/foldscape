@@ -322,8 +322,37 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
         scalar("fractal.slice4D.zw", .shape, "Slice ZW", unit: "°",
                range: Slice4D.angleRange, display: 0...360, \.fractal.slice4D.zw),
         whole("fractal.foldPasses", .shape, "Fold passes", range: Fractal.foldPassRange, \.fractal.foldPasses),
-    ] + xyz("fractal.shiftBetweenFolds", .shape, "Shift between",
+        scalar("fractal.mengerOffset", .shape, "Menger split",
+               range: Fractal.mengerOffsetRange, \.fractal.mengerOffset),
+        CurveParameter(
+            id: "fractal.midFoldSplit",
+            track: .shape,
+            label: "Split after plane",
+            unit: "",
+            isPercent: false,
+            isLogarithmic: false,
+            isWholeNumber: true,
+            wrapsAngle: false,
+            valueRange: 0...Double(Fractal.planeCountRange.upperBound - 1),
+            defaultDisplayRange: 0...Double(Fractal.planeCountRange.upperBound - 1),
+            get: { Double($0.fractal.midFoldSplit) },
+            set: { scene, value in
+                guard value.isFinite else { return }
+                let upper = max(scene.fractal.planes.count - 1, 0)
+                let clamped = value.clamped(to: 0...Double(upper))
+                scene.fractal.midFoldSplit = Int(clamped.rounded()).clamped(to: 0...upper)
+            }
+        ),
+    ] + xyz("fractal.rotateBetweenFolds", .shape, "Rotate between", unit: "°", wrapsAngle: true,
+            range: FractalTransform.rotationRange, display: -45...45, \.fractal.rotateBetweenFolds)
+      + xyz("fractal.shiftBetweenFolds", .shape, "Shift between",
             range: FractalTransform.translationRange, \.fractal.shiftBetweenFolds) + [
+        whole("fractal.schedule.startIteration", .shape, "Switch at iteration",
+              range: IterationSchedule.startIterationRange, \.fractal.schedule.startIteration),
+        scalar("fractal.schedule.scale", .shape, "Detail scale",
+               range: Fractal.scaleRange, \.fractal.schedule.scale),
+    ] + xyz("fractal.schedule.centre", .shape, "Detail center",
+            range: Fractal.centreRange, \.fractal.schedule.centre) + [
         scalar("fractal.boxFoldLimit", .shape, "Box fold limit",
                range: Fractal.boxFoldLimitRange, display: 0.25...2, \.fractal.boxFoldLimit),
         scalar("fractal.sphereInnerRadius", .shape, "Sphere inner radius",

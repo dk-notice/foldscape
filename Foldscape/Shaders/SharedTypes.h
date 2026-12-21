@@ -40,6 +40,8 @@ typedef enum : uint32_t {
     FunctionConstantSmoothFolds = 5,     // smooth mirror creases are on (bool; unset = no)
     FunctionConstantCutout = 6,          // post-iteration slice or sphere cutout is on (bool; unset = no)
     FunctionConstantSlice4D = 7,         // 4D KIFS extension and 3D slice are on (bool; unset = no)
+    FunctionConstantMengerFold = 8,      // conditional-Z Menger fold is on (bool; unset = no)
+    FunctionConstantSchedule = 9,        // per-iteration hybrid fold & scale schedule is on (bool; unset = no)
 } FunctionConstant;
 
 // The most fold planes a fractal can have (Fractal.planeCountRange must agree).
@@ -253,6 +255,23 @@ typedef struct {
     simd_float4x4 sliceRotation4D;  // orthogonal 4x4 matrix R_zw * R_yw * R_xw
     simd_float4 foldAxis4D;         // xyz: unit axis normalize(centre), w: centreW
     simd_float4 sliceParams4D;      // x: sliceW, y: cos(foldAngle), z: sin(foldAngle), w: enabled (0 or 1)
+    // Conditional-Z Menger fold and interleaved mid-fold transforms (step 59).
+    uint32_t mengerFold;            // 1: apply conditional-Z Menger mirror after scaling
+    float mengerOffset;             // 0…1: Z-mirror position along (scale − 1) · centre.z (0.5 = classic Menger3)
+    uint32_t midFoldSplit;          // 0: repeat all planes; 1..<foldPlaneCount: split planes around mid-fold transform
+    uint32_t hasMidFoldRotation;    // 1: apply midFoldRotation before shiftBetweenFolds
+    simd_float3x3 midFoldRotation;  // rotation matrix between fold passes or subsets
+    // Per-iteration fold & scale schedule (Model/IterationSchedule, step 59).
+    uint32_t scheduleEnabled;       // 1: switch to detail recipe at scheduleStart
+    uint32_t scheduleStart;         // first 0-based iteration using the detail recipe
+    uint32_t schedulePlaneCount;    // 0: reuse main planes; 3 or 6: use schedulePlanes[0..<schedulePlaneCount]
+    uint32_t scheduleFoldPasses;    // 1…MaxFoldPasses for detail planes
+    float scheduleScale;            // detail iteration scale factor
+    uint32_t scheduleMengerFold;    // 1: Menger Z-fold in detail iterations
+    uint32_t scheduleBoxFold;       // 1: box fold in detail iterations
+    uint32_t scheduleSphereFold;    // 1: sphere fold in detail iterations
+    simd_float3 scheduleCentre;     // detail iteration scaling centre
+    simd_float4 schedulePlanes[MaxFoldPlanes];  // detail symmetry mirror planes (xyz normal, w = 0)
 } FractalUniforms;
 
 // The most extra lights beside the sun (step 23a). Lighting.maxExtraLights must agree. A plain

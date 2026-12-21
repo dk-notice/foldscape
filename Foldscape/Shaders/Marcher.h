@@ -48,12 +48,12 @@ static bool intersectBounds(Ray ray, constant FractalUniforms& fractal, thread f
 // with |p|; at |p| ≈ 1.4 it is 2.4e-7, two such steps. It was 10× higher until a bug fix
 // after step 22c, and that hid every iteration past 12 at scale 2.75 (iteration 13's detail
 // is about 2e-6 across): IterationDetailTests, docs/features/shape.md.
-static float surfaceTolerance(float t, float3 p, float coneAngle, float minTolerance)
+static float surfaceTolerance(float t, float3 p, float coneAngle, float minTolerance,
+                              float maxCone = 1e30)
 {
-    float cone = coneAngle * t;
-    // Bounce rays (`minTolerance > 0`) cap cone widening so distant unbounded rays never
-    // falsely hit geometry units away instead of escaping to the sky.
-    if (minTolerance > 0.0) cone = min(cone, 4.0 * minTolerance);
+    // Diffuse bounce rays pass `maxCone = 4 * minTolerance` so distant unbounded bounces never
+    // falsely hit shells units away; camera rays and shiny-ground reflections leave it uncapped.
+    float cone = min(coneAngle * t, maxCone);
     return max(max(cone, minTolerance), 1e-7 * (1.0 + length(p)));
 }
 
@@ -107,7 +107,8 @@ constant uint maxBounceSteps = 160;
 // `glowSize` above 0 (camera rays only) also adds up the glow (glowAlong) while t < `glowEnd`
 // (where the ground hides the rest).
 static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, float minTolerance, uint stepLimit,
-                   float glowSize = 0.0, float glowEnd = 0.0, float tMax = 1e30, float tMin = 0.0)
+                   float glowSize = 0.0, float glowEnd = 0.0, float tMax = 1e30, float tMin = 0.0,
+                   float maxCone = 1e30)
 {
     March result = { 0.0, 0, MarchEnd::leftBounds, 0.0 };
     float tEnter, tExit;
@@ -128,7 +129,7 @@ static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, 
             result.end = MarchEnd::startedInside;
             return result;
         }
-        if (d < surfaceTolerance(t, p, coneAngle, minTolerance)) {
+        if (d < surfaceTolerance(t, p, coneAngle, minTolerance, maxCone)) {
             result.t = t;
             result.end = MarchEnd::hitSurface;
             return result;

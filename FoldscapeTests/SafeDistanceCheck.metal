@@ -43,8 +43,8 @@ kernel void safeDistanceCheck(constant FractalUniforms& fractal [[buffer(0)]],
 
 // Multi-cell ray-marching safety check for Space Warp Tile mode: marches each ray with the real
 // `march()` loop and checks densely along `[0, min(marched.t, maxDistance)]` that no step jumped
-// clean through a solid (`placedDistance < -0.02`) in an adjacent tile cell. Writes 1 if the ray
-// skipped through solid geometry, 0 if safe.
+// clean through a solid (`placedDistance < -0.02`) in an adjacent tile cell.
+// Writes: 0 = safe, 1 = skipped through solid geometry, 2 = ran out of steps in open air (stall).
 kernel void multiCellMarchCheck(constant FractalUniforms& fractal [[buffer(0)]],
                                 constant float4* origins [[buffer(1)]],
                                 constant float4* directions [[buffer(2)]],
@@ -62,13 +62,17 @@ kernel void multiCellMarchCheck(constant FractalUniforms& fractal [[buffer(0)]],
     const float endT = (marched.end == MarchEnd::leftBounds) ? maxDistance : marched.t;
     const uint probeCount = 1024;
     const float limitT = max(endT - 0.03, 0.0);
-    uint missed = 0;
+    uint status = 0;
     for (uint k = 1; k <= probeCount; k++) {
         const float t = limitT * (float(k) / float(probeCount));
         if (placedDistance(ray.origin + t * ray.direction, fractal) < -0.02) {
-            missed = 1;
+            status = 1;
             break;
         }
     }
-    skipped[index] = missed;
+    if (status == 0 && marched.end == MarchEnd::ranOutOfSteps
+        && placedDistance(ray.origin + marched.t * ray.direction, fractal) > 0.1) {
+        status = 2;
+    }
+    skipped[index] = status;
 }

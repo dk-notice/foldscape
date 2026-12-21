@@ -335,7 +335,9 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
     for (uint bounce = 0; bounce < bounces; bounce++) {
         if (bounce > 0) {
             float bounceCone = fromShinyGround ? pixelAngle : max(pixelAngle, 0.012 * blur);
-            marched = march(ray, fractal, bounceCone, tolerance, maxBounceSteps);
+            float bounceMaxCone = fromShinyGround ? 1e30 : 4.0 * tolerance;
+            marched = march(ray, fractal, bounceCone, tolerance, maxBounceSteps,
+                            0.0, 0.0, 1e30, 0.0, bounceMaxCone);
         }
         if (marched.end == MarchEnd::startedInside) {
             // Tone mapped with the rest of the picture, so a little brighter than in the debug views.

@@ -248,7 +248,7 @@ closer to the origin by up to 2|d| per fold pass, and twice that when repeating 
 only push points outward), for smooth folding (each plane's C² fillet adds up to `k/3` per fold
 pass, plus `k/3` for a smoothed Menger Z-mirror), for the box fold, which can pull a point in by up to 2√3 × its limit
 (4 × its limit in 4D), as for a shift, and in 4D mode for the 4D base-shape reach, 4D center length,
-and worst-case 4D fold/smoothness shifts. The hard Menger Z-mirror (`offset ∈ [0, 1]`) and sphere fold need no extra radius. When **Hybrid Schedule** is active, `boundingRadius()` runs exact backward induction from iteration `n − 1` down to `0` using each iteration's actual scale, center, and shift.
+and worst-case 4D fold/smoothness shifts. The hard Menger Z-mirror (`offset ∈ [0, 1]`) and sphere fold need no extra radius. When **Hybrid Schedule** is active, `Fractal.unwarpedEstimatedBoundingRadius` runs exact backward induction on the CPU from iteration `n − 1` down to `0` using each iteration's actual scale, center, and shift.
 
 Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distance estimate",
 "Base shapes", "The bounding ball").

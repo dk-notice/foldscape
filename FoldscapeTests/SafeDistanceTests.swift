@@ -454,20 +454,31 @@ struct SafeDistanceTests {
 
         let rotatedPlacement = Placement(position: [1.5, -0.5, 0.8], rotation: [18, 37, -12], size: 1.4)
 
-        let cases: [(String, Fractal, Placement)] = [
-            ("shifted box tile", shiftedBox, Placement()),
-            ("shifted KIFS tile", shiftedKIFS, Placement()),
-            ("bent + offset tile", bentAndOffset, Placement()),
-            ("inverted tile", invertedTiled, Placement()),
-            ("rotated placement tile", shiftedBox, rotatedPlacement),
+        let cases: [(String, Fractal, Placement, Bool)] = [
+            ("shifted box tile", shiftedBox, Placement(), true),
+            ("shifted KIFS tile", shiftedKIFS, Placement(), false),
+            ("bent + offset tile", bentAndOffset, Placement(), false),
+            ("inverted tile", invertedTiled, Placement(), false),
+            ("rotated placement tile", shiftedBox, rotatedPlacement, true),
         ]
 
-        // 512 deterministic rays spanning several tile cells in multiple directions.
+        // 512 deterministic rays spanning several tile cells, including grazing-angle rays right on
+        // cell seams at large coordinates (guarding against float32 ULP rounding stalls).
         var random = SplitMix64(seed: 6101)
         let rayCount = 512
-        var origins: [SIMD4<Float>] = []
-        var directions: [SIMD4<Float>] = []
-        for _ in 0..<rayCount {
+        var origins: [SIMD4<Float>] = [
+            SIMD4(99.0, 2.0, 0.0, 0),
+            SIMD4(-99.0, 2.0, 0.0, 0),
+            SIMD4(3.0, 2.0, 99.0, 0),
+            SIMD4(99.0, 2.0, 99.0, 0),
+        ]
+        var directions: [SIMD4<Float>] = [
+            SIMD4(-1.1e-7, 0.0, 1.0, 0),
+            SIMD4(1.1e-7, 0.0, -1.0, 0),
+            SIMD4(1.0, 0.0, -2.0e-7, 0),
+            SIMD4(-2.0e-7, 0.0, -1.1e-7, 0),
+        ]
+        for _ in origins.count..<rayCount {
             let ox = Float.random(in: -9...9, using: &random)
             let oy = Float.random(in: -2.5...2.5, using: &random)
             let oz = Float.random(in: -9...9, using: &random)
@@ -485,7 +496,7 @@ struct SafeDistanceTests {
         let skippedBuffer = try #require(gpu.device.makeBuffer(
             length: rayCount * MemoryLayout<UInt32>.stride, options: .storageModeShared))
 
-        for (label, fractal, placement) in cases {
+        for (label, fractal, placement, checkStalls) in cases {
             let function = try gpu.library.makeFunction(name: "multiCellMarchCheck",
                                                         constantValues: PipelineKey(for: fractal).constantValues)
             let pipeline = try gpu.device.makeComputePipelineState(function: function)
@@ -506,8 +517,13 @@ struct SafeDistanceTests {
             commandBuffer.waitUntilCompleted()
 
             let pointer = skippedBuffer.contents().bindMemory(to: UInt32.self, capacity: rayCount)
-            let skippedCount = UnsafeBufferPointer(start: pointer, count: rayCount).count { $0 != 0 }
+            let results = UnsafeBufferPointer(start: pointer, count: rayCount)
+            let skippedCount = results.count { $0 == 1 }
+            let stalledCount = results.count { $0 == 2 }
             #expect(skippedCount == 0, "\(label): \(skippedCount) of \(rayCount) rays skipped through an adjacent tile's surface")
+            if checkStalls {
+                #expect(stalledCount == 0, "\(label): \(stalledCount) of \(rayCount) rays stalled on a cell seam")
+            }
         }
     }
 }

@@ -117,20 +117,40 @@ struct GlowRenderTests {
 
     /// The light gathered stays the same with and without glow (glow goes into alpha only, not
     /// RGB): none in the far corner, most along the box's outline, little on faces seen head-on.
-    /// Turning glow on bypasses the coarse beam prepass so empty-space steps integrate glow from
-    /// `tEnter`, which shifts where primary rays stop inside the sub-pixel hit shell; RGB stays
-    /// within tiny sub-pixel noise rather than bit-identical.
+    /// Checked both bit-for-bit on the same unbeamed march path (proving glow itself never touches
+    /// RGB) and on `renderAccumulation` (where glow-off uses the coarse beam prepass while glow-on
+    /// integrates empty-space steps from `tEnter`, keeping sky exact and box RGB within sub-pixel
+    /// hit-shell noise).
     @Test func glowIsGatheredBesideTheLight() throws {
         var lit = Self.scene()
         lit.lighting.skyBrightness = 1
         var unlit = lit
         unlit.post.glow.isShown = false
+
+        // 1. Exact RGB equality when both run without the beam prepass: glow touches alpha only.
+        func unbeamedRGB(_ scene: SceneModel) throws -> [SIMD3<Float>] {
+            let acc = Self.renderer.makeAccumulation(width: Self.width, height: Self.height, storageMode: .shared)
+            let cb = try #require(Self.renderer.commandQueue.makeCommandBuffer())
+            for i in 0..<4 {
+                Self.renderer.encodeSample(into: acc, sampleIndex: i, on: cb, scene: scene,
+                                           debugView: .shaded, warmSiblings: false, beamDepth: nil)
+            }
+            cb.commit()
+            cb.waitUntilCompleted()
+            let v = acc.rgbaFloats()
+            return (0..<Self.width * Self.height).map { SIMD3(v[4 * $0], v[4 * $0 + 1], v[4 * $0 + 2]) }
+        }
+        #expect(try unbeamedRGB(lit) == unbeamedRGB(unlit))
+
+        // 2. Full renderAccumulation path (beamed glow-off vs unbeamed glow-on).
         let with = Self.sums(lit), without = Self.sums(unlit)
-        let meanChannelDiff = zip(with, without).reduce(0.0) { total, pair in
+        let boxPairs = zip(with, without).filter { $0.0.w / Float(Self.samples) > 1e-3 }
+        #expect(!boxPairs.isEmpty)
+        let meanBoxDiff = boxPairs.reduce(0.0) { total, pair in
             let d = simd_abs(SIMD3(pair.0.x, pair.0.y, pair.0.z) - SIMD3(pair.1.x, pair.1.y, pair.1.z))
             return total + Double(d.x + d.y + d.z)
-        } / Double(with.count * 3 * Self.samples)
-        #expect(meanChannelDiff < 0.005, "RGB shifted with glow on: mean per-sample diff \(meanChannelDiff)")
+        } / Double(boxPairs.count * 3 * Self.samples)
+        #expect(meanBoxDiff < 0.005, "box RGB shifted with glow on: mean per-sample diff \(meanBoxDiff)")
         #expect(without.allSatisfy { $0.w == 0 })
 
         let glow = with.map { $0.w / Float(Self.samples) }

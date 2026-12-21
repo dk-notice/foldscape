@@ -206,8 +206,8 @@ nonisolated extension Fractal {
         return fractal
     }
 
-    /// Conservative bounding-ball radius of the core unwarped fractal in fractal space, matching
-    /// `unwarpedBoundingRadius()` in `Shaders/DistanceEstimate.h`.
+    /// Conservative bounding-ball radius of the core unwarped fractal in fractal space, sent to the
+    /// GPU as `FractalUniforms.unwarpedBoundingRadius`.
     var unwarpedEstimatedBoundingRadius: Double {
         func baseReach(_ s: BaseShape) -> Double {
             let a = s.size, h = s.thickness
@@ -230,7 +230,7 @@ nonisolated extension Fractal {
         }
         let commonShift = simd_length(preTransform.translation) + simd_length(postTransform.translation)
         var mainShift = commonShift
-        let repeatsAll = foldsTwice && midFoldSplit == 0
+        let repeatsAll = foldsTwice && midFoldSplit <= 0
         if foldsTwice { mainShift += simd_length(shiftBetweenFolds) }
         var foldShift = 0.0
         let activePlanes = planes.prefix(Self.planeCountRange.upperBound)

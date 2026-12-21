@@ -48,6 +48,8 @@ struct BeamPrepassTests {
         mirrorLandscape.camera.distance *= 2.4
         mirrorLandscape.camera.pitch = 25
 
+        // `focusProbe` reports the nearest of fractal and ground, while `beamPrepass` tracks the
+        // fractal alone, so every test scene below keeps the ground off.
         let scenes: [(String, SceneModel, Int, Int)] = [
             ("reference", ReferenceImageTests.scene, 200, 150),
             ("cavern", try SceneModel.builtInPreset("Bioluminescent Cavern"), 160, 100),
@@ -89,5 +91,24 @@ struct BeamPrepassTests {
             #expect(overshoots == 0, "\(label): \(overshoots) pixels had tBeam > unbeamed hit distance")
             #expect(advancedBlocks > 0, "\(label): beam prepass did not advance any coarse blocks")
         }
+
+        // Camera inside a solid box must leave every block at tBeam == 0 so `startedInside` fires.
+        var insideBox = SceneModel()
+        insideBox.fractal.iterations = 0
+        insideBox.fractal.shape = BaseShape(kind: .box, size: 1.0)
+        insideBox.camera = OrbitCamera(target: [0, 0, 0], distance: 0.2, yaw: 0, pitch: 0, fieldOfView: 45)
+        let blockSize = Renderer.beamBlockSize
+        let bw = (64 + blockSize - 1) / blockSize
+        let bh = (64 + blockSize - 1) / blockSize
+        let insideBeam = try #require(renderer.device.makeTexture2D(
+            .r32Float, width: bw, height: bh, usage: [.shaderRead, .shaderWrite], storageMode: .shared))
+        let cb = try #require(renderer.commandQueue.makeCommandBuffer())
+        renderer.encodeBeamPrepass(into: insideBeam, width: 64, height: 64, on: cb, scene: insideBox)
+        cb.commit()
+        cb.waitUntilCompleted()
+        var insideValues = [Float](repeating: -1, count: bw * bh)
+        insideBeam.getBytes(&insideValues, bytesPerRow: bw * 4,
+                            from: MTLRegionMake2D(0, 0, bw, bh), mipmapLevel: 0)
+        #expect(insideValues.allSatisfy { $0 == 0 }, "camera inside shape must leave beamDepth == 0")
     }
 }

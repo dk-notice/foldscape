@@ -702,6 +702,20 @@ static inline bool formulaNeedsStepClamp()
     return hasSpaceWarp;
 }
 
+// Maximum safe step length along one tiled axis `(px, dx)` with cell spacing `s`.
+// Steps stop at the active cell boundary plus a small float-safe crossing margin (~4 ULPs) so
+// rays enter the adjacent cell immediately without stalling on float32 rounding at grazing angles
+// and without jumping blindly into the new cell at large spacings.
+static inline float tileAxisLimit(float px, float dx, float s)
+{
+    const float adx = abs(dx);
+    if (adx <= 1e-7) return 1e30;
+    const float local = px - s * floor((px + 0.5 * s) / s);
+    const float toWall = max(dx > 0.0 ? (0.5 * s - local) : (0.5 * s + local), 0.0);
+    const float epsX = max(5e-7 * (1.0 + abs(px) + 0.5 * s), 1e-5);
+    return (toWall + epsX) / adx;
+}
+
 // Maximum safe step length along fractal-space ray `(p, dir)` (unit `dir` in fractal space).
 // Returns `1e30` unless `SpaceWarpRepeatTile` is active, where periodic modulo has a jump
 // discontinuity across cell seams: clamping any step that would cross a cell boundary ensures
@@ -713,27 +727,9 @@ static inline float maxSafeStep(float3 p, float3 dir, constant FractalUniforms& 
     }
     float limit = 1e30;
     const float3 spacing = max(fractal.warpRepeatSpacing, float3(0.01));
-    if ((fractal.warpRepeatAxes & 1u) != 0 && abs(dir.x) > 1e-7) {
-        const float s = spacing.x;
-        const float local = p.x - s * floor((p.x + 0.5 * s) / s);
-        const float toWall = max((dir.x > 0.0 ? (0.5 * s - local) : (0.5 * s + local)) / abs(dir.x), 0.0);
-        const float cross = clamp(2e-6 * (1.0 + abs(p.x)) / abs(dir.x), 1e-5 * s, 0.02 * s);
-        limit = min(limit, toWall + cross);
-    }
-    if ((fractal.warpRepeatAxes & 2u) != 0 && abs(dir.y) > 1e-7) {
-        const float s = spacing.y;
-        const float local = p.y - s * floor((p.y + 0.5 * s) / s);
-        const float toWall = max((dir.y > 0.0 ? (0.5 * s - local) : (0.5 * s + local)) / abs(dir.y), 0.0);
-        const float cross = clamp(2e-6 * (1.0 + abs(p.y)) / abs(dir.y), 1e-5 * s, 0.02 * s);
-        limit = min(limit, toWall + cross);
-    }
-    if ((fractal.warpRepeatAxes & 4u) != 0 && abs(dir.z) > 1e-7) {
-        const float s = spacing.z;
-        const float local = p.z - s * floor((p.z + 0.5 * s) / s);
-        const float toWall = max((dir.z > 0.0 ? (0.5 * s - local) : (0.5 * s + local)) / abs(dir.z), 0.0);
-        const float cross = clamp(2e-6 * (1.0 + abs(p.z)) / abs(dir.z), 1e-5 * s, 0.02 * s);
-        limit = min(limit, toWall + cross);
-    }
+    if ((fractal.warpRepeatAxes & 1u) != 0) limit = min(limit, tileAxisLimit(p.x, dir.x, spacing.x));
+    if ((fractal.warpRepeatAxes & 2u) != 0) limit = min(limit, tileAxisLimit(p.y, dir.y, spacing.y));
+    if ((fractal.warpRepeatAxes & 4u) != 0) limit = min(limit, tileAxisLimit(p.z, dir.z, spacing.z));
     return limit;
 }
 

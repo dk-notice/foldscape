@@ -89,10 +89,7 @@ kernel void beamPrepass(texture2d<float, access::write> beamDepth [[texture(0)]]
 
     const float aspect = res.x / res.y;
     const float2 scale = camera.tanHalfFieldOfView * float2(aspect, 1.0);
-    float pixelAngle = 2.0 * camera.tanHalfFieldOfView / res.y;
-    if (frame.detailHeight > 0.0) {
-        pixelAngle = 2.0 * camera.tanHalfFieldOfView / max(res.y, frame.detailHeight);
-    }
+    const float pixelAngle = 2.0 * camera.tanHalfFieldOfView / res.y;
 
     const float3 dir = beamPinholeDir(centerPixel, res, scale, camera);
     const float3 d00 = beamPinholeDir(minPixel, res, scale, camera);
@@ -137,7 +134,8 @@ kernel void beamPrepass(texture2d<float, access::write> beamDepth [[texture(0)]]
 
     // If the camera starts inside or right on the surface, let full-res pixels evaluate t = 0
     // directly so `MarchEnd::startedInside` triggers identically.
-    if (t == 0.0 && placedDistance(camera.position, fractal) <= 1e-4) {
+    const float startMargin = max(1e-4, 2e-7 * (1.0 + length(camera.position)));
+    if (t == 0.0 && placedDistance(camera.position, fractal) <= startMargin) {
         beamDepth.write(float4(0.0), block);
         return;
     }
@@ -146,9 +144,10 @@ kernel void beamPrepass(texture2d<float, access::write> beamDepth [[texture(0)]]
     for (uint step = 0; step < maxBeamSteps; step++) {
         const float3 p = camera.position + t * dir;
         const float guardRadius = t * guardAngle;
+        const float minMargin = max(1e-4, 2e-7 * (1.0 + length(p)));
         if (!unbounded) {
             const float dBall = length(p - centre) - radius;
-            if (dBall > guardRadius + 1e-4) {
+            if (dBall > guardRadius + minMargin) {
                 t += (dBall - guardRadius) * invStepDenom * 0.99;
                 if (t > tExit) {
                     beamDepth.write(float4(1e30), block);
@@ -157,11 +156,12 @@ kernel void beamPrepass(texture2d<float, access::write> beamDepth [[texture(0)]]
                 continue;
             }
         }
+        // Space Warp Tile (discontinuous across seams) is excluded by `canUseBeamPrepass`, so
+        // `placedDistance` is globally conservative inside the cone here.
         const float d = placedDistance(p, fractal);
-        if (d <= guardRadius + 1e-4) break;
-        const float clamped = placedStepLength(p, dir, d, fractal);
-        const float safeStep = (clamped - guardRadius) * invStepDenom;
-        if (safeStep <= 1e-4) break;
+        if (d <= guardRadius + minMargin) break;
+        const float safeStep = (d - guardRadius) * invStepDenom;
+        if (safeStep <= minMargin) break;
         t += safeStep * 0.99;
         if (t > tExit) {
             beamDepth.write(float4(1e30), block);

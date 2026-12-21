@@ -205,15 +205,10 @@ final class Renderer {
     /// empty-space steps), no sphere fold (whose running derivative is approximate), and no
     /// Space Warp `Tile` repeat (whose distance field jumps discontinuously across cell seams,
     /// so a cone spanning a seam cannot bound corner rays from the centre ray alone).
-    func canUseBeamPrepass(scene: SceneModel, debugView: DebugView, width: Int, height: Int,
-                           camera: CameraUniforms? = nil) -> Bool {
+    func canUseBeamPrepass(scene: SceneModel, debugView: DebugView, width: Int, height: Int) -> Bool {
         guard debugView == .shaded, width >= 64, height >= 64 else { return false }
         guard scene.post.glow.sampledSize == 0 else { return false }
-        if let camera {
-            guard camera.lensRadius <= 0 else { return false }
-        } else {
-            guard scene.lens.aperture <= 0 else { return false }
-        }
+        guard scene.lens.aperture <= 0 else { return false }
         let hasSphereFold = scene.fractal.sphereFold
             || (scene.fractal.schedule.isEnabled && scene.fractal.schedule.sphereFold)
         let hasTiledRepeat = scene.fractal.warp.repeatMode == .tile
@@ -231,8 +226,7 @@ final class Renderer {
 
     /// Encodes the conservative coarse beam prepass into `beamDepth` for a `width × height` render.
     func encodeBeamPrepass(into beamDepth: MTLTexture, width: Int, height: Int,
-                           on commandBuffer: MTLCommandBuffer, scene: SceneModel,
-                           camera: CameraUniforms? = nil) {
+                           on commandBuffer: MTLCommandBuffer, scene: SceneModel) {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         var frame = FrameUniforms(
             resolution: simd_uint2(UInt32(width), UInt32(height)),
@@ -247,7 +241,7 @@ final class Renderer {
             beamBlockSize: UInt32(Self.beamBlockSize)
         )
         let aspect = Double(width) / Double(height)
-        var cameraUniforms = camera ?? CameraUniforms(scene.camera, lens: scene.lens, aspect: aspect)
+        var cameraUniforms = CameraUniforms(scene.camera, lens: scene.lens, aspect: aspect)
         var fractalUniforms = FractalUniforms(scene.fractal, placement: scene.placement)
         let pipeline = beamPipeline(PipelineKey(for: scene.fractal))
         encoder.setComputePipelineState(pipeline)

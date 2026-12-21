@@ -85,10 +85,11 @@ second on the default scene and Megastructure (30 before step 18b). What got it 
 - the window may redraw at 120 Hz, so a frame that misses a refresh waits less;
 - the GPU works on pixels in blocks of 8 × 4 (7–17 % faster samples, identical pictures);
 - a conservative 8 × 8 coarse **beam prepass** (`beamPrepass` in `Render.metal`) advances pinhole
-  primary rays across empty space and culls sky-only blocks (cached once per still, preview, or
-  final render; skipped for debug views, small renders, Glow, depth of field, sphere folds, and
-  Space Warp `Tile`), paired with capped diffuse-bounce cone-widening (`0.012 × blur`, capped at
-  `4 × minTolerance`) in `PathTracer.h` / `Marcher.h`;
+  primary rays across empty space and culls sky-only blocks (encoded once per preview frame, and
+  cached once per still refine or final render; skipped for debug views, small renders, Glow, depth
+  of field, sphere folds, and Space Warp `Tile`), paired with capped diffuse-bounce cone-widening
+  (`0.012 × blur`, capped at `4 × minTolerance`, leaving shiny-ground mirror reflections uncapped)
+  in `PathTracer.h` / `Marcher.h`;
 - the adaptive preview size above;
 - the sample pass is sent to the GPU before the denoiser is set up (encoding MetalFX took 1.5–2.3 ms
   of CPU in front of every frame);
@@ -379,10 +380,13 @@ Warm back-to-back `OrbitBenchmark` on the default scene: `main` `58.8 fps` (95th
 gap `25.0 ms`, `471 frames`) → Step 61a `59.4 fps` (`16.7 ms`, `476 frames`).
 
 - **Conservative 8 × 8 coarse beam prepass** (`beamPrepass` in `Render.metal`, `Renderer.makeBeamDepth` /
-  `encodeBeamPrepass`, cached once per preview, still refine, or final render): each coarse block
-  computes the exact 4-corner cone half-sine `beamSin` plus a `2 × pixelAngle` tolerance margin
+  `encodeBeamPrepass`, encoded once per preview frame and cached once per still refine or final
+  render): each coarse block
+  computes the 4-corner chord bound `beamSin` (`max |d_corner − dir|`, a conservative upper bound on
+  the cone half-sine) plus a `2 × pixelAngle` tolerance margin
   (`guardAngle = beamSin + 2 * pixelAngle`) and steps only by `(d - guardRadius) / (1 + guardAngle) * 0.99`
-  (up to 64 steps), writing `1e30` for exact cone-sphere sky misses. Full-res rays start at
+  (up to 64 steps), writing `1e30` for guaranteed cone-sphere sky misses or rays exiting past
+  `tExit`. Full-res rays start at
   `max(tEnter, tMin)` with zero overshoots (`BeamPrepassTests`). Skipped (`canUseBeamPrepass`) for
   debug views, renders under `64 × 64`, Glow (which integrates empty-space steps), depth of field
   (`lensRadius > 0`), sphere folds (approximate running derivative), and Space Warp `Tile` (jump
@@ -390,8 +394,9 @@ gap `25.0 ms`, `471 frames`) → Step 61a `59.4 fps` (`16.7 ms`, `476 frames`).
   sub-pixel hit shell, so stored reference PNGs were re-approved with the owner after confirming
   `< 0.65 / 255` converged signed bias at 256 samples.
 - **Capped diffuse-bounce cone-widening** (`bounceCone = fromShinyGround ? pixelAngle : max(pixelAngle, 0.012 * blur)`,
-  with `coneAngle * t` capped at `4 × minTolerance` in `surfaceTolerance()` when `minTolerance > 0`):
-  keeps sharp mirror bounces untouched while trimming diffuse bounce steps. An uncapped `0.025 * blur`
+  with `bounceMaxCone = fromShinyGround ? 1e30 : 4 * tolerance` in `surfaceTolerance()`):
+  keeps sharp mirror bounces at `pixelAngle` (and leaves shiny-ground mirror reflections uncapped)
+  while trimming diffuse bounce steps. An uncapped `0.025 * blur`
   bounce cone was rejected: distant unbounded `WarpInversion` rays falsely hit shells ~1 unit away
   (regressing `68.7 → 82.4 ms/sample`) and `Megastructure` darkened by `−1.90 / 255` at 256 samples
   (down to `−0.65 / 255` with `0.012 * blur` and the `4×` cap).

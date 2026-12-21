@@ -34,10 +34,6 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Shape
 
-- [ ] **Step 59 — Menger fold, Mid-fold & Hybrid Schedule controls**:
-  1. In **Shape → Fold Planes**, switch **Symmetry** to **Octahedral → Vertex: Cube**, set **Scale** to `3`, **Center** to `(1, 1, 1)`, **Base Shape Size** to `1`, and check **Menger fold** — confirm a crisp Menger sponge appears and dragging **Menger split** (`0…1`) smoothly opens/thickens the lattice.
-  2. Switch **Mid-fold** from **Off** → **Split planes** (confirm **Split after** defaults to `3 of 6`) and drag **Rotate between x/y/z** — confirm the cube bends into carved arches; try **Repeat all** on the default Icosahedral shape and drag **Rotate between x**.
-  3. Toggle the **Hybrid Schedule** header switch on (confirm it expands immediately), set **Detail fold** to **Octahedral**, **Switch at** to `Iter 3`, check **Detail Menger**, and drag **Detail scale** (`1…3`) — confirm fine Menger pores carve across the macro dodecahedron, collapsing the section shows `@3 · Octahedral`, and **Reset** restores defaults in one undo step. → `docs/features/shape.md`
 - [ ] **Step 53 — Smoothness slider, Mixer & Timeline**: in `Inspector → Shape → Fractal`, drag
   the **Smoothness** bar (`0…0.6`), type a value above `0.6` (up to `2`), and click Fractal's
   **Reset** — sharp V-creases should round cleanly into organic curves without artifacts and reset

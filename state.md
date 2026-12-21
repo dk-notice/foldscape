@@ -33,7 +33,7 @@ bug & tweak pass are in `docs/finished.md`; last public release `v2.1`, `8dfa4b3
   (`docs/features/shape.md`).
 - **Next:** **Step 60** (Space warps & infinite spatial mirroring: off-center sphere inversion,
   Global Twist & Bend, and infinite spatial mirroring/tiling) in `docs/plan.md`.
-- **Hand checks waiting:** see `docs/hand-checks.md` (Steps 53, 56, 57a, 57b, 58a, 58b, 59, Studio/Preset checks, and optional low-disk video export).
+- **Hand checks waiting:** see `docs/hand-checks.md` (Steps 53, 56, 57a, 57b, 58a, 58b, Studio/Preset checks, and optional low-disk video export).
 
 ## Where things are
 

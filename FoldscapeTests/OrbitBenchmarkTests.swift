@@ -167,7 +167,7 @@ struct OrbitBenchmarkTests {
 
     @Test func benchmarkLaunchIsolatesDefaultsAndAppliesOverrides() throws {
         let userPresetsDir = FileManager.default.temporaryDirectory
-            .appending(path: "foldscape-bench-presets-\(UUID().uuidString)", isDirectory: true)
+            .appending(path: "foldscape-bench-presets-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: userPresetsDir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: userPresetsDir) }
 

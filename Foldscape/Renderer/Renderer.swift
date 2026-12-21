@@ -11,6 +11,8 @@ final class Renderer {
     let device: MTLDevice
     private let library: MTLLibrary
     let commandQueue: MTLCommandQueue
+    /// Disk-backed `MTLBinaryArchive` cache (nil in tests unless an isolated folder is passed).
+    private let pipelineCache: PipelineCache?
     /// The present pass has no function constants, so one pipeline serves every scene.
     private let presentPipeline: MTLComputePipelineState
     /// One compiled kernel per (plane count, option flags) combination: 6 plain plane-count
@@ -32,7 +34,7 @@ final class Renderer {
     /// 32-bit float per channel: a sum of thousands of samples keeps full precision.
     static let accumulationPixelFormat = MTLPixelFormat.rgba32Float
 
-    init() {
+    init(cacheDirectory: URL? = PipelineCache.defaultDirectory, cacheKey: String? = nil) {
         // No Metal means no app, so failing loudly beats limping on with a blank window.
         guard let device = MTLCreateSystemDefaultDevice() else { fatalError("Metal is not available") }
         guard let queue = device.makeCommandQueue() else { fatalError("Could not create a command queue") }
@@ -41,13 +43,25 @@ final class Renderer {
         self.device = device
         self.library = library
         commandQueue = queue
+        if let cacheDirectory, let key = cacheKey ?? PipelineCache.defaultCacheKey(device: device) {
+            pipelineCache = PipelineCache(device: device, directory: cacheDirectory, cacheKey: key)
+        } else {
+            pipelineCache = nil
+        }
         do {
             guard let present = library.makeFunction(name: "presentImage") else { throw RendererError.missingFunction }
-            presentPipeline = try device.makeComputePipelineState(function: present)
+            presentPipeline = try Self.compileComputePipeline(function: present, device: device, cache: pipelineCache)
         } catch {
             fatalError("Could not build the present pipeline: \(error)")
         }
     }
+
+    var pipelineCacheHits: Int { pipelineCache?.hits ?? 0 }
+    var pipelineCacheMisses: Int { pipelineCache?.misses ?? 0 }
+    var pipelineCacheLoadedFromDisk: Bool { pipelineCache?.loadedFromDisk ?? false }
+    var pipelineCacheArchiveURL: URL? { pipelineCache?.archiveURL }
+
+    func flushPipelineCache() { pipelineCache?.flushNow() }
 
     private enum RendererError: Error { case missingFunction }
 
@@ -69,7 +83,7 @@ final class Renderer {
     /// The kernel compiled for these constants, from the cache or built now.
     private func pipeline(_ key: PipelineKey) -> MTLComputePipelineState {
         if let cached = pipelines[key] { return cached }
-        let built = Self.makePipeline(key, library: library, device: device)
+        let built = Self.makePipeline(key, library: library, device: device, cache: pipelineCache)
         pipelines[key] = built
         return built
     }
@@ -79,7 +93,7 @@ final class Renderer {
     func ensurePipeline(for fractal: Fractal) async {
         let key = PipelineKey(for: fractal)
         guard pipelines[key] == nil else { return }
-        let built = await Self.makePipelineInBackground(key, library: library, device: device)
+        let built = await Self.makePipelineInBackground(key, library: library, device: device, cache: pipelineCache)
         if pipelines[key] == nil { pipelines[key] = built }
     }
 
@@ -112,7 +126,7 @@ final class Renderer {
     /// Builds `keys` in order, each off the main thread; skips any key already in the cache before
     /// compiling so foreground and background work never compile the same pipeline twice.
     private func buildInBackground(_ keys: [PipelineKey]) {
-        let library = library, device = device
+        let library = library, device = device, cache = pipelineCache
         nextBackgroundBuildID += 1
         let id = nextBackgroundBuildID
         let task = Task(priority: .utility) { [weak self] in
@@ -120,7 +134,7 @@ final class Renderer {
             for key in keys {
                 guard let self else { return }
                 if pipelines[key] != nil { continue }
-                let built = await Self.makePipelineInBackground(key, library: library, device: device)
+                let built = await Self.makePipelineInBackground(key, library: library, device: device, cache: cache)
                 if pipelines[key] == nil { pipelines[key] = built }
             }
         }
@@ -129,15 +143,17 @@ final class Renderer {
 
     @concurrent
     nonisolated private static func makePipelineInBackground(_ key: PipelineKey, library: MTLLibrary,
-                                                             device: MTLDevice) async -> MTLComputePipelineState {
-        makePipeline(key, library: library, device: device)
+                                                             device: MTLDevice,
+                                                             cache: PipelineCache?) async -> MTLComputePipelineState {
+        makePipeline(key, library: library, device: device, cache: cache)
     }
 
     nonisolated private static func makePipeline(_ key: PipelineKey, library: MTLLibrary,
-                                                 device: MTLDevice) -> MTLComputePipelineState {
+                                                 device: MTLDevice,
+                                                 cache: PipelineCache?) -> MTLComputePipelineState {
         do {
             let function = try library.makeFunction(name: "renderSample", constantValues: key.constantValues)
-            return try device.makeComputePipelineState(function: function)
+            return try compileComputePipeline(function: function, device: device, cache: cache)
         } catch {
             fatalError("Could not build the render pipeline for \(key): \(error)")
         }
@@ -146,19 +162,28 @@ final class Renderer {
     /// The coarse beam-prepass kernel for these constants, compiled lazily on first use.
     private func beamPipeline(_ key: PipelineKey) -> MTLComputePipelineState {
         if let cached = beamPipelines[key] { return cached }
-        let built = Self.makeBeamPipeline(key, library: library, device: device)
+        let built = Self.makeBeamPipeline(key, library: library, device: device, cache: pipelineCache)
         beamPipelines[key] = built
         return built
     }
 
     nonisolated private static func makeBeamPipeline(_ key: PipelineKey, library: MTLLibrary,
-                                                     device: MTLDevice) -> MTLComputePipelineState {
+                                                     device: MTLDevice,
+                                                     cache: PipelineCache?) -> MTLComputePipelineState {
         do {
             let function = try library.makeFunction(name: "beamPrepass", constantValues: key.constantValues)
-            return try device.makeComputePipelineState(function: function)
+            return try compileComputePipeline(function: function, device: device, cache: cache)
         } catch {
             fatalError("Could not build the beam prepass pipeline for \(key): \(error)")
         }
+    }
+
+    nonisolated private static func compileComputePipeline(function: MTLFunction, device: MTLDevice,
+                                                           cache: PipelineCache?) throws -> MTLComputePipelineState {
+        if let cache {
+            return try cache.makeComputePipelineState(function: function)
+        }
+        return try device.makeComputePipelineState(function: function)
     }
 
     /// True when the conservative coarse beam prepass is safe and worthwhile for this render:

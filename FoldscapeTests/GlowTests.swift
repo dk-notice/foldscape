@@ -115,15 +115,22 @@ struct GlowRenderTests {
         return (0..<width * height).map { SIMD4(values[4 * $0], values[4 * $0 + 1], values[4 * $0 + 2], values[4 * $0 + 3]) }
     }
 
-    /// The light gathered is the same with and without glow; the glow goes into alpha only: none
-    /// in the far corner, most along the box's outline, little on faces seen head-on.
+    /// The light gathered stays the same with and without glow (glow goes into alpha only, not
+    /// RGB): none in the far corner, most along the box's outline, little on faces seen head-on.
+    /// Turning glow on bypasses the coarse beam prepass so empty-space steps integrate glow from
+    /// `tEnter`, which shifts where primary rays stop inside the sub-pixel hit shell; RGB stays
+    /// within tiny sub-pixel noise rather than bit-identical.
     @Test func glowIsGatheredBesideTheLight() throws {
         var lit = Self.scene()
         lit.lighting.skyBrightness = 1
         var unlit = lit
         unlit.post.glow.isShown = false
         let with = Self.sums(lit), without = Self.sums(unlit)
-        #expect(with.map { SIMD3($0.x, $0.y, $0.z) } == without.map { SIMD3($0.x, $0.y, $0.z) })
+        let meanChannelDiff = zip(with, without).reduce(0.0) { total, pair in
+            let d = simd_abs(SIMD3(pair.0.x, pair.0.y, pair.0.z) - SIMD3(pair.1.x, pair.1.y, pair.1.z))
+            return total + Double(d.x + d.y + d.z)
+        } / Double(with.count * 3 * Self.samples)
+        #expect(meanChannelDiff < 0.005, "RGB shifted with glow on: mean per-sample diff \(meanChannelDiff)")
         #expect(without.allSatisfy { $0.w == 0 })
 
         let glow = with.map { $0.w / Float(Self.samples) }

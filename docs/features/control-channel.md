@@ -75,7 +75,7 @@ and `2` on bad invocation):
 | | `shortcuts on\|off` | Shows or hides the `?` Shortcuts & Gestures popover |
 | | `clean-canvas on\|off` | Enters or exits Clean Canvas (`Tab`) without overwriting saved panel preferences |
 | | `history on\|off` / `history-jump <index>` | Shows or hides the Undo History popover (`⌥⌘Z`), or jumps directly to a recorded history state index |
-| | `preview-res auto\|720p\|540p\|360p\|180p` / `fps-floor 30\|60\|120` | Sets the moving-preview resolution preset or adaptive Auto frame-rate floor |
+| | `preview-res auto\|full\|720p\|540p\|360p\|180p` / `fps-floor 30\|60\|120` | Sets the moving-preview resolution preset or adaptive Auto frame-rate floor |
 | | `view shaded\|normals\|steps\|depth\|distance\|albedo\|motion` | Switches the viewport debug view |
 | | `samples 16\|32\|64\|128\|256\|512\|1024` | Sets the viewport sample target to one of the Viewport Quality picker's choices |
 | | `denoise on\|off` / `hdr on\|off` | Toggles MetalFX denoising or HDR highlights |

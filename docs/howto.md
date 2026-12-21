@@ -151,13 +151,17 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   3.2, icosahedron with 5 fold passes 10.6. Full window 2304×1800: default ~44 ms per sample.
 - Measuring the denoiser: warm it up first (it compiles in the background for its first frames), and
   remember its output comes back scaled by `preExposure`.
-- **Window frame rate** (step 18): the key shows fps while the picture moves, from when frames reached
-  the screen. For a repeatable number, `OrbitBenchmark` orbits at 30° a second and appends one line
-  (fps, 95th-percentile frame gap, GPU median) to `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeOrbitBenchmark.txt`:
-  `open -n --env FOLDSCAPE_ORBIT_BENCHMARK=8 --env FOLDSCAPE_BENCHMARK_LABEL=mine build/Build/Products/Debug/Foldscape.app`
-  (add `-a <app> <scene>.foldscape` to orbit a scene; a preset's `.preset.json` copied as `.foldscape` works).
-  Wait ~12 s, then `pkill -x Foldscape`. Run it **without `-g`**: a window behind others is shown less
-  reliably by macOS (18b measured 35–50 fps behind, a steady 60 in front, same build). Only one
+- **Window frame rate** (step 18, upgraded 2026-12-21): the key shows fps while the picture moves, from when frames reached
+  the screen. For repeatable numbers, `OrbitBenchmark` orbits at 30° a second (2 s warm-up, waiting up to 6 s for `Auto`
+  preview scale to settle 0.5 s) and appends one line (`drawable`, `preview`, `denoise`, settled `scale` and `changes`,
+  `fps`, `p95` frame gap, total `GPU`, separate `sample` vs `denoise+present` GPU medians, and `frames`) to
+  `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeOrbitBenchmark.txt`:
+  `open -n --env FOLDSCAPE_ORBIT_BENCHMARK=8 --env FOLDSCAPE_BENCHMARK_LABEL=mine --env FOLDSCAPE_BENCHMARK_PRESET="Obsidian Geode" --env FOLDSCAPE_BENCHMARK_PREVIEW=full --env FOLDSCAPE_BENCHMARK_DENOISE=off --env FOLDSCAPE_BENCHMARK_QUIT=1 build/Build/Products/Debug/Foldscape.app`
+  `FOLDSCAPE_ORBIT_BENCHMARK` isolates `UserDefaults` and skips `Autosave/`, so preview/denoise overrides never change
+  saved preferences or stall on a recovery alert. For the standard 4-scene suite (`Default`, `Obsidian Geode`,
+  `Bioluminescent Cavern`, `Fossil Reliquary`), run `scripts/benchmark.sh` (or `scripts/benchmark.sh --matrix` for
+  `Full/Raw`, `Full/Denoise`, `720p/Denoise`, and `Auto/Denoise`). Run it **without `-g`**: a window behind others is
+  shown less reliably by macOS (18b measured 35–50 fps behind, a steady 60 in front, same build). Only one
   Foldscape may run: the owner quits theirs first. Main's build in the main checkout gives the baseline.
 - Where a frame's time goes: temporary `FileHandle.standardError` lines in `draw` and the completed
   handler (draw start, GPU start/end, `presentedTime`), app opened with `open --stderr <log>`. 18b found

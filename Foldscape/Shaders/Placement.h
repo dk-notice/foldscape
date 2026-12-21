@@ -25,6 +25,16 @@ static inline float placedDistance(float3 p, constant FractalUniforms& fractal)
     return fractal.placement.size * distanceEstimate(toFractalSpace(p, fractal), fractal);
 }
 
+// Clamps a world-space march step `d` by any formula-level domain boundary (e.g. periodic tile
+// cell walls) in fractal space, compiling to plain `d` when the formula needs no clamp.
+static inline float placedStepLength(float3 p, float3 worldDirection, float d, constant FractalUniforms& fractal)
+{
+    if (!formulaNeedsStepClamp()) return d;
+    const float3 fractalDir = (fractal.placement.toFractal * worldDirection) * fractal.placement.size;
+    const float limit = maxSafeStep(toFractalSpace(p, fractal), fractalDir, fractal);
+    return min(d, fractal.placement.size * limit);
+}
+
 static inline float placedBoundingRadius(constant FractalUniforms& fractal)
 {
     return fractal.placement.size * boundingRadius(fractal);

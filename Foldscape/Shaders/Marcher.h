@@ -86,10 +86,10 @@ struct March {
 // (step 25b's option sheet). The step that reaches the surface adds nothing.
 // Source: the glow of distance-estimated fractal renderers (Mikael Hvidtfeldt Christensen,
 // "Distance Estimated 3D Fractals", part II, 2011), here as a fixed-size integral.
-static float glowAlong(float d, float size)
+static float glowAlong(float d, float stepLength, float size)
 {
     float x = d / size;
-    return x * exp(-x * x);
+    return (stepLength == d ? x : stepLength / size) * exp(-x * x);
 }
 
 // Enough for fractal crevices, where rays crawl along close to the surface.
@@ -128,8 +128,9 @@ static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, 
             result.end = MarchEnd::hitSurface;
             return result;
         }
-        if (glowSize > 0.0 && t < glowEnd) result.glow += glowAlong(d, glowSize);
-        t += d;
+        float stepLength = placedStepLength(p, ray.direction, d, fractal);
+        if (glowSize > 0.0 && t < glowEnd) result.glow += glowAlong(d, stepLength, glowSize);
+        t += stepLength;
         if (t > tExit) {
             result.t = t;
             return result;  // leftBounds

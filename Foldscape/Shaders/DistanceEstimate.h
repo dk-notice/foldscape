@@ -696,6 +696,47 @@ static inline float3 applyRepeat(float3 p, constant FractalUniforms& fractal)
     return p;
 }
 
+// Compile-time check so non-SpaceWarp pipelines skip step clamping with zero overhead.
+static inline bool formulaNeedsStepClamp()
+{
+    return hasSpaceWarp;
+}
+
+// Maximum safe step length along fractal-space ray `(p, dir)` (unit `dir` in fractal space).
+// Returns `1e30` unless `SpaceWarpRepeatTile` is active, where periodic modulo has a jump
+// discontinuity across cell seams: clamping any step that would cross a cell boundary ensures
+// asymmetric tiled fractals never march straight through an adjacent cell's surface.
+static inline float maxSafeStep(float3 p, float3 dir, constant FractalUniforms& fractal)
+{
+    if (!hasSpaceWarp || fractal.warpRepeatMode != SpaceWarpRepeatTile || fractal.warpRepeatAxes == 0) {
+        return 1e30;
+    }
+    float limit = 1e30;
+    const float3 spacing = max(fractal.warpRepeatSpacing, float3(0.01));
+    if ((fractal.warpRepeatAxes & 1u) != 0 && abs(dir.x) > 1e-7) {
+        const float s = spacing.x;
+        const float local = p.x - s * floor((p.x + 0.5 * s) / s);
+        const float toWall = max((dir.x > 0.0 ? (0.5 * s - local) : (0.5 * s + local)) / abs(dir.x), 0.0);
+        const float cross = clamp(2e-6 * (1.0 + abs(p.x)) / abs(dir.x), 1e-5 * s, 0.02 * s);
+        limit = min(limit, toWall + cross);
+    }
+    if ((fractal.warpRepeatAxes & 2u) != 0 && abs(dir.y) > 1e-7) {
+        const float s = spacing.y;
+        const float local = p.y - s * floor((p.y + 0.5 * s) / s);
+        const float toWall = max((dir.y > 0.0 ? (0.5 * s - local) : (0.5 * s + local)) / abs(dir.y), 0.0);
+        const float cross = clamp(2e-6 * (1.0 + abs(p.y)) / abs(dir.y), 1e-5 * s, 0.02 * s);
+        limit = min(limit, toWall + cross);
+    }
+    if ((fractal.warpRepeatAxes & 4u) != 0 && abs(dir.z) > 1e-7) {
+        const float s = spacing.z;
+        const float local = p.z - s * floor((p.z + 0.5 * s) / s);
+        const float toWall = max((dir.z > 0.0 ? (0.5 * s - local) : (0.5 * s + local)) / abs(dir.z), 0.0);
+        const float cross = clamp(2e-6 * (1.0 + abs(p.z)) / abs(dir.z), 1e-5 * s, 0.02 * s);
+        limit = min(limit, toWall + cross);
+    }
+    return limit;
+}
+
 // Global Twist & Bend pre-fold warps (step 60): both are 2D rotations driven by the primary axis,
 // so both are C∞ smooth everywhere and preserve |p| exactly (no bounding-ball growth).
 static inline float3 applyTwistBend(float3 p, constant FractalUniforms& fractal)

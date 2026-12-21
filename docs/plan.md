@@ -131,7 +131,22 @@ Built straight into the renderer with no viewport quality toggles (measured per 
 One quiet monochrome hero instrument per Inspector tab, with exact numbers tucked into collapsible
 disclosures (following `LightBall`'s pattern) so zero numeric precision or Timeline marking is lost:
 
-- **Step 68: Shape & Cutout tactile instruments**
+- **Step 68a: UI structure cleanup for the instruments** *(recommended, owner OK'd, 2026-12-20)*
+  Behavior-neutral: the app looks and works exactly the same, and the full test suite and docs
+  pictures don't change. A separate step so a problem in Step 68b can't come from either the
+  reorganizing or the new instrument. Starting point (exact scope is the proposal's call): the
+  `AppState` split sketch and `LightBall` pattern note in [finished.md](finished.md), Batch B
+  end checks.
+  - Split `AppState` by area (`WorkspaceState`, `TimelineViewState`, `ViewportState`,
+    `StudioState`), with `AppState` kept as the document, undo, file and export coordinator and
+    one `cancelTransientWork()` in place of the cleanup now repeated in `load`, `loadSnapshot` and
+    `sendSnapshotsToMixer`.
+  - Building blocks for the instruments, not one big container: reuse `InspectorDisclosure` for
+    the tucked exact numbers, extract a small drag-and-undo modifier (`@GestureState` cancel,
+    `FileMenu.endTyping`, `beginEditDrag`/`endEditDrag`), and share `DirectionBall.Drag` between
+    `LightBall` and Step 68b's Cutout Orientation Sphere.
+  - Split only the Inspector views the instruments replace.
+- **Step 68b: Shape & Cutout tactile instruments**
   - **Symmetry Triangle** (Wythoff wedge pad + `Reach`, collapsible exact `Center x, y, z`) for
     continuous morphing across all Platonic, Archimedean, and intermediate solids.
   - **4D Unfold continuous `0°–360°` rotary dial + `XW × YW` Tilt Pad**, **Cutout Orientation

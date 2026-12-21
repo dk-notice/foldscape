@@ -52,6 +52,7 @@ struct Inspector: View {
     @AppStorage("section.foldPlanes") var showsFoldPlanes = false
     @AppStorage("section.foldPlaneList") var showsFoldPlaneList = false
     @AppStorage("section.schedule") var showsSchedule = false
+    @AppStorage("section.spaceWarp") var showsSpaceWarp = false
     @AppStorage("section.boxAndSphereFolds") var showsBoxAndSphereFolds = false
     @AppStorage("section.preTransform") var showsPreTransform = false
     @AppStorage("section.postTransform") var showsPostTransform = false
@@ -102,6 +103,7 @@ struct Inspector: View {
                             slice4DSection
                             foldPlanesSection
                             hybridScheduleSection
+                            spaceWarpSection
                             boxAndSphereFoldsSection
                             transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)
                             transformSection("Post-transform", \.postTransform, isExpanded: $showsPostTransform)
@@ -357,16 +359,20 @@ struct Inspector: View {
     /// one tooltip. `mark` is the vector's `SettingName` path; each row is marked by its own axis.
     @ViewBuilder func xyzRows(_ label: String, _ vector: WritableKeyPath<SceneModel, SIMD3<Double>>,
                               range: ClosedRange<Double>, slider: ClosedRange<Double>, unit: String = "",
-                              actionName: String? = nil, mark: String, help: String) -> some View {
+                              actionName: String? = nil, mark: String, help: String,
+                              disabled: (Bool, Bool, Bool) = (false, false, false)) -> some View {
         numberRow("\(label) x", vector.appending(path: \.x), range: range, slider: slider, unit: unit,
                   actionName: actionName, help: help)
             .marked("\(mark)[0]")
+            .disabled(disabled.0)
         numberRow("\(label) y", vector.appending(path: \.y), range: range, slider: slider, unit: unit,
                   actionName: actionName, help: help)
             .marked("\(mark)[1]")
+            .disabled(disabled.1)
         numberRow("\(label) z", vector.appending(path: \.z), range: range, slider: slider, unit: unit,
                   actionName: actionName, help: help)
             .marked("\(mark)[2]")
+            .disabled(disabled.2)
     }
 
     /// A row with its label in the left column (`InspectorRow`) and `help` as the tooltip of the

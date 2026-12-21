@@ -54,18 +54,22 @@ extension Renderer {
     /// adds the detail the coarse one missed. Both pictures' points are fitted together.
     func frameShape(scene: SceneModel, aspect: Double) async -> OrbitCamera? {
         let aspect = Self.safeAspect(aspect)
-        let middle = scene.placement.position
-        var wide = scene.camera
+        // Infinite tiling fills every viewport edge out to `maxMarchDistance`, so frame the central
+        // tile instead of backing off to the horizon.
+        var probeScene = scene
+        if probeScene.fractal.warp.isTiled { probeScene.fractal.warp.repeatMode = .off }
+        let middle = probeScene.placement.position
+        var wide = probeScene.camera
         wide.target = middle
         wide.fieldOfView = 60
-        wide.distance = 8 * scene.placement.size
-        let coarse = await wholeShape(scene: scene, seenBy: wide)
+        wide.distance = 8 * probeScene.placement.size
+        let coarse = await wholeShape(scene: probeScene, seenBy: wide)
         guard !Task.isCancelled,
-              let first = scene.camera.framing(coarse.hits, around: middle, aspect: aspect) else { return nil }
+              let first = probeScene.camera.framing(coarse.hits, around: middle, aspect: aspect) else { return nil }
         let width = 160, height = max(Int((Double(width) / aspect).rounded()), 1)
-        let sharp = await probePicture(scene: scene, camera: first, width: width, height: height)
+        let sharp = await probePicture(scene: probeScene, camera: first, width: width, height: height)
         guard !Task.isCancelled else { return nil }
-        return scene.camera.framing(coarse.hits + sharp.hits, around: middle, aspect: aspect)
+        return probeScene.camera.framing(coarse.hits + sharp.hits, around: middle, aspect: aspect)
     }
 
     /// A coarse 96 × 96 probe picture through `camera` (which looks at the shape's middle), backed
@@ -73,11 +77,21 @@ extension Renderer {
     private func wholeShape(scene: SceneModel, seenBy camera: OrbitCamera) async -> ProbePicture {
         var camera = camera
         var picture = ProbePicture()
+        let maxDistance = scene.fractal.isUnbounded
+            ? max(8 * scene.placement.size, scene.fractal.warp.maxMarchDistance * scene.placement.size * 0.45)
+            : Double.infinity
         for _ in 0..<9 {  // 8 · 3⁸ ≈ 52 000: beyond the camera's reach (`OrbitCamera.targetRange`)
             guard !Task.isCancelled else { return ProbePicture() }
-            picture = await probePicture(scene: scene, camera: camera, width: 96, height: 96)
+            var probeScene = scene
+            if probeScene.fractal.isUnbounded {
+                let needed = camera.distance / max(scene.placement.size, 1e-6) + scene.fractal.warp.maxMarchDistance
+                probeScene.fractal.warp.maxMarchDistance = max(probeScene.fractal.warp.maxMarchDistance, needed)
+            }
+            picture = await probePicture(scene: probeScene, camera: camera, width: 96, height: 96)
             if !picture.touchesEdge && !picture.startedInside { break }
-            camera.distance *= 3
+            let next = camera.distance * 3
+            if next > maxDistance { break }
+            camera.distance = next
         }
         return picture
     }
@@ -97,16 +111,37 @@ extension Renderer {
     /// directions around it (`OrbitCamera.aroundTheCentre`, moved and sized with the placement),
     /// about 240 000 rays.
     func getOut(scene: SceneModel) async -> OrbitCamera? {
-        let middle = scene.placement.position
+        // On an infinite tiled scene, measure the central cell so Get Out backs out cleanly around
+        // the origin instead of flying past `maxMarchDistance`; then verify we didn't land inside
+        // a neighboring tile.
+        var probeScene = scene
+        if probeScene.fractal.warp.isTiled { probeScene.fractal.warp.repeatMode = .off }
+        let middle = probeScene.placement.position
         var reach = 0.0
         for var camera in OrbitCamera.aroundTheCentre {
             guard !Task.isCancelled else { return nil }
             camera.target = middle
-            camera.distance *= scene.placement.size
-            for hit in await wholeShape(scene: scene, seenBy: camera).hits { reach = max(reach, length(hit - middle)) }
+            camera.distance *= probeScene.placement.size
+            for hit in await wholeShape(scene: probeScene, seenBy: camera).hits { reach = max(reach, length(hit - middle)) }
         }
         guard !Task.isCancelled, reach > 0 else { return nil }
-        return scene.camera.backedOut(ofShapeReaching: reach, around: middle)
+        var candidate: OrbitCamera
+        if let backed = scene.camera.backedOut(ofShapeReaching: reach, around: middle) {
+            candidate = backed
+        } else if scene.fractal.warp.isTiled, await isCameraInside(scene: scene) {
+            candidate = scene.camera
+        } else {
+            return nil
+        }
+        if scene.fractal.warp.isTiled {
+            var testScene = scene
+            for _ in 0..<6 {
+                testScene.camera = candidate
+                if await !isCameraInside(scene: testScene) { break }
+                candidate.distance = (candidate.distance * 1.25).clamped(to: OrbitCamera.distanceRange)
+            }
+        }
+        return candidate == scene.camera ? nil : candidate
     }
 
     /// The world height of the shape's lowest point, where Show Ground and Touch Shape put the
@@ -117,20 +152,30 @@ extension Renderer {
     /// broad or tilted bottom it can pick the wrong spot: the middle pass (30°, from 2 × size, about
     /// the whole bottom) settles where, the last (12°, from 0.25 × size) how high, to ~0.001 × size.
     func lowestPoint(scene: SceneModel) async -> Double? {
-        let size = scene.placement.size
-        var below = OrbitCamera(target: scene.placement.position, distance: 60 * size, yaw: 0, pitch: -89,
+        var probeScene = scene
+        if probeScene.fractal.warp.isTiled { probeScene.fractal.warp.repeatMode = .off }
+        let size = probeScene.placement.size
+        let baseMarch = probeScene.fractal.warp.maxMarchDistance
+        func sceneForProbe(at distance: Double) -> SceneModel {
+            guard probeScene.fractal.isUnbounded else { return probeScene }
+            var extended = probeScene
+            let needed = distance / max(size, 1e-6) + baseMarch
+            extended.fractal.warp.maxMarchDistance = max(baseMarch, needed)
+            return extended
+        }
+        var below = OrbitCamera(target: probeScene.placement.position, distance: 60 * size, yaw: 0, pitch: -89,
                                 fieldOfView: 12)
-        var picture = await probePicture(scene: scene, camera: below, width: 160, height: 160)
+        var picture = await probePicture(scene: sceneForProbe(at: below.distance), camera: below, width: 160, height: 160)
         for _ in 0..<3 where picture.touchesEdge {  // a shape wider than the view: back off
             below.distance *= 3
-            picture = await probePicture(scene: scene, camera: below, width: 160, height: 160)
+            picture = await probePicture(scene: sceneForProbe(at: below.distance), camera: below, width: 160, height: 160)
         }
         guard var lowest = picture.hits.min(by: { $0.y < $1.y }) else { return nil }
         for (distance, fieldOfView, pixels) in [(2.0, 30.0, 256), (0.25, 12.0, 128)] {
             below.target = lowest
             below.distance = distance * size
             below.fieldOfView = fieldOfView
-            let closer = await probePicture(scene: scene, camera: below, width: pixels, height: pixels)
+            let closer = await probePicture(scene: sceneForProbe(at: below.distance), camera: below, width: pixels, height: pixels)
             // A closer pass replaces the coarser one's answer, which lies short of the surface.
             if let found = closer.hits.min(by: { $0.y < $1.y }) { lowest = found }
         }

@@ -85,4 +85,11 @@ nonisolated extension SliderTravel {
     static let mengerOffset = SliderTravel(range: Fractal.mengerOffsetRange)
     static let midFoldRotation = SliderTravel(range: -45...45)
     static let scheduleScale = SliderTravel(range: Fractal.scaleRange)
+    // Shape tab, Space Warp (step 60; checked on RangeSheets).
+    static let inversionRadius = SliderTravel(range: 0.5...3.5)
+    static let inversionCenter = SliderTravel(range: -3...3)
+    static let warpTwist = SliderTravel(range: -90...90)
+    static let warpBend = SliderTravel(range: -45...45)
+    static let repeatSpacing = SliderTravel(range: 1...10)
+    static let maxMarchDistance = SliderTravel(range: 10...200, scale: .logarithmic)
 }

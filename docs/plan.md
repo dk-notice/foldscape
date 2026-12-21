@@ -44,14 +44,9 @@ wrap the stabilized controls in tactile instruments last.
 
 ### Batch B — Expanded Fractal Geometry
 
-- **Step 60: Space warps & infinite spatial mirroring** *(owner, 2026-12-19)*
-  - **Off-center sphere inversion** (Möbius / stereographic curl around a movable center and
-    radius) to bend rigid KIFS/Menger lattices into sweeping ribs, arches, shells, and coral spires
-    with running-derivative tracking in `DistanceEstimate.h` (`SafeDistanceTests`).
-  - **Global Twist & Bend** (pre-fold space warp with conservative step factor checked in
-    `SafeDistanceTests`).
-  - **Infinite spatial mirroring / tiling** (`mod` / triangle-wave domain repeat along x/y/z for
-    wall-to-wall mirrored fractal landscapes, with a max march distance alongside `boundingRadius()`).
+All planned steps (Steps 59–60) are finished (see [finished.md](finished.md)); awaiting Batch B
+end checks (Metal API + Shader validation, fresh-eyes review, `state.md` trim) before moving to
+Batch C.
 
 ### Batch C — Renderer Performance & Sampling Efficiency
 

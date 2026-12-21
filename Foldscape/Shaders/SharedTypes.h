@@ -42,6 +42,7 @@ typedef enum : uint32_t {
     FunctionConstantSlice4D = 7,         // 4D KIFS extension and 3D slice are on (bool; unset = no)
     FunctionConstantMengerFold = 8,      // conditional-Z Menger fold is on (bool; unset = no)
     FunctionConstantSchedule = 9,        // per-iteration hybrid fold & scale schedule is on (bool; unset = no)
+    FunctionConstantSpaceWarp = 10,      // pre-iteration space warps or infinite repetition are on (bool; unset = no)
 } FunctionConstant;
 
 // The most fold planes a fractal can have (Fractal.planeCountRange must agree).
@@ -190,6 +191,13 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     CutoutSphere,
 } CutoutKind;
 
+// Pre-iteration infinite spatial repetition modes (Model/SpaceWarp.RepeatMode, step 60), in the same order.
+typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
+    SpaceWarpRepeatOff = 0,
+    SpaceWarpRepeatMirror,
+    SpaceWarpRepeatTile,
+} SpaceWarpRepeatMode;
+
 // The solid the folded point is measured against (Model/BaseShape, baseShapeDistance()).
 // Only read with the extendedStack function constant on; without it the shader measures a
 // plain box of `size`, exactly as before step 11b.
@@ -272,6 +280,14 @@ typedef struct {
     uint32_t scheduleSphereFold;    // 1: sphere fold in detail iterations
     simd_float3 scheduleCentre;     // detail iteration scaling centre
     simd_float4 schedulePlanes[MaxFoldPlanes];  // detail symmetry mirror planes (xyz normal, w = 0)
+    // Pre-iteration space warps & infinite spatial mirroring/tiling (Model/SpaceWarp, step 60).
+    uint32_t warpInversionEnabled;       // 1: off-center sphere inversion active
+    uint32_t warpAxis;                   // primary axis for Twist & Bend (0 = x, 1 = y, 2 = z)
+    SpaceWarpRepeatMode warpRepeatMode;  // Off, Mirror (triangle-wave), or Tile (periodic mod)
+    uint32_t warpRepeatAxes;             // bitmask of repeated axes (1 = x, 2 = y, 4 = z)
+    simd_float4 warpInversionSphere;     // xyz: inversion center, w: inversion radius
+    simd_float4 warpParams;              // x: twist (rad/unit), y: bend (rad/unit), z: maxMarchDistance, w: unused
+    simd_float3 warpRepeatSpacing;       // cell spacing along x, y, z
 } FractalUniforms;
 
 // The most extra lights beside the sun (step 23a). Lighting.maxExtraLights must agree. A plain

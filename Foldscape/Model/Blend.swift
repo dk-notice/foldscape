@@ -154,6 +154,7 @@ nonisolated extension Fractal {
                                   boundingRadius: max(a.estimatedBoundingRadius, b.estimatedBoundingRadius))
         mix.slice4D = Slice4D.blend(a.slice4D, b.slice4D, t)
         mix.schedule = IterationSchedule.blend(a.schedule, b.schedule, t, mainA: a, mainB: b)
+        mix.warp = SpaceWarp.blend(a.warp, b.warp, t)
         return mix
     }
 
@@ -448,6 +449,55 @@ nonisolated extension IterationSchedule {
                                 b.isEnabled ? b.scale : mainB.scale, t)
         mix.centre = Blend.vector(a.isEnabled ? a.centre : mainA.centre,
                                   b.isEnabled ? b.centre : mainB.centre, t)
+        return mix
+    }
+}
+
+nonisolated extension SpaceWarp {
+    /// Blends two space warps symmetrically under Swap A and B (step 60):
+    /// - Twist and Bend blend linearly from 0 so turning them on in a mix or clip is seamless.
+    ///   If only one end twists or bends, `warpAxis` stays on the active end's axis.
+    /// - Sphere Inversion and Infinite Repeat switch discretely when one end is off and blend
+    ///   their parameters when both ends share the same mode (or both are off, preserving values
+    ///   for Keep Mix); `maxMarchDistance` blends on a log scale like `Fog.distance`.
+    static func blend(_ a: SpaceWarp, _ b: SpaceWarp, _ t: Double) -> SpaceWarp {
+        if t <= 0 { return a }
+        if t >= 1 { return b }
+        var mix = a
+        mix.inversionEnabled = Blend.choice(a.inversionEnabled, b.inversionEnabled, t)
+        if a.inversionEnabled == b.inversionEnabled {
+            mix.inversionCenter = Blend.vector(a.inversionCenter, b.inversionCenter, t)
+            mix.inversionRadius = Blend.value(a.inversionRadius, b.inversionRadius, t)
+        } else {
+            let active = a.inversionEnabled ? a : b
+            mix.inversionCenter = active.inversionCenter
+            mix.inversionRadius = active.inversionRadius
+        }
+        mix.twist = Blend.value(a.twist, b.twist, t)
+        mix.bend = Blend.value(a.bend, b.bend, t)
+        let aTwistsOrBends = a.twist != 0 || a.bend != 0
+        let bTwistsOrBends = b.twist != 0 || b.bend != 0
+        if aTwistsOrBends == bTwistsOrBends {
+            mix.warpAxis = Blend.choice(a.warpAxis, b.warpAxis, t)
+        } else {
+            mix.warpAxis = aTwistsOrBends ? a.warpAxis : b.warpAxis
+        }
+        mix.repeatMode = Blend.choice(a.repeatMode, b.repeatMode, t)
+        let aRepeats = a.repeatMode != .off
+        let bRepeats = b.repeatMode != .off
+        if aRepeats == bRepeats {
+            mix.repeatX = Blend.choice(a.repeatX, b.repeatX, t)
+            mix.repeatY = Blend.choice(a.repeatY, b.repeatY, t)
+            mix.repeatZ = Blend.choice(a.repeatZ, b.repeatZ, t)
+            mix.repeatSpacing = Blend.vector(a.repeatSpacing, b.repeatSpacing, t)
+        } else {
+            let active = aRepeats ? a : b
+            mix.repeatX = active.repeatX
+            mix.repeatY = active.repeatY
+            mix.repeatZ = active.repeatZ
+            mix.repeatSpacing = active.repeatSpacing
+        }
+        mix.maxMarchDistance = Blend.logScale(a.maxMarchDistance, b.maxMarchDistance, t)
         return mix
     }
 }

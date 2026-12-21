@@ -231,6 +231,31 @@ struct RangeSheets {
                                                         scale: 2.5, centre: [1, 1, 1], mengerFold: true)
             },
             set: { $0.fractal.schedule.scale = $1 }),
+        // Space Warp (step 60): off-center sphere inversion, global twist & bend, and spatial repeat.
+        Row(name: "Inversion radius", bar: .inversionRadius,
+            prepare: { $0.fractal.warp.inversionEnabled = true },
+            set: { $0.fractal.warp.inversionRadius = $1 }),
+        Row(name: "Inversion center y", bar: .inversionCenter,
+            prepare: { $0.fractal.warp.inversionEnabled = true },
+            set: { $0.fractal.warp.inversionCenter.y = $1 }),
+        Row(name: "Global twist", bar: .warpTwist,
+            set: { $0.fractal.warp.twist = $1 }),
+        Row(name: "Global bend", bar: .warpBend,
+            set: { $0.fractal.warp.bend = $1 }),
+        Row(name: "Repeat spacing", bar: .repeatSpacing,
+            prepare: {
+                $0.fractal.warp.repeatMode = .mirror
+                $0.camera.distance *= 2.2
+                $0.camera.pitch = 25
+            },
+            set: { $0.fractal.warp.repeatSpacing = [$1, $1, $1] }),
+        Row(name: "Max march distance", bar: .maxMarchDistance,
+            prepare: {
+                $0.fractal.warp.repeatMode = .mirror
+                $0.camera.distance *= 3.0
+                $0.camera.pitch = 18
+            },
+            set: { $0.fractal.warp.maxMarchDistance = $1 }),
         // Emissive crevice/core glow in a dim studio setting so both direct glow and bounce light show.
         Row(name: "Gradient emission", bar: .emission,
             prepare: {

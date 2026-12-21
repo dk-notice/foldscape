@@ -105,6 +105,24 @@ struct DocsPictures {
             scale: 2.5, centre: [1, 1, 1], mengerFold: true
         )
         scenes.append(("feature-shape-hybrid-schedule", hybridSchedule))
+        // Space Warp (step 60): off-center sphere inversion, global Twist & Bend, and infinite Mirror XZ landscape.
+        var sphereInversion = SceneModel()
+        sphereInversion.fractal.warp.inversionEnabled = true
+        sphereInversion.fractal.warp.inversionCenter = [0, -2.0, 0]
+        sphereInversion.fractal.warp.inversionRadius = 1.5
+        scenes.append(("feature-shape-sphere-inversion", sphereInversion))
+        var twistBend = SceneModel()
+        twistBend.fractal.warp.twist = 50
+        twistBend.fractal.warp.bend = 25
+        scenes.append(("feature-shape-twist-bend", twistBend))
+        var mirrorLandscape = SceneModel()
+        mirrorLandscape.fractal.warp.repeatMode = .mirror
+        mirrorLandscape.fractal.warp.repeatSpacing = [3.6, 3.6, 3.6]
+        mirrorLandscape.fractal.warp.maxMarchDistance = 90
+        mirrorLandscape.camera.distance *= 2.4
+        mirrorLandscape.camera.pitch = 22
+        mirrorLandscape.lighting.fog = Fog(isShown: true, distance: 35, hug: 0, amount: 1)
+        scenes.append(("feature-shape-mirror-tiling", mirrorLandscape))
         // Box and sphere folds (step 47a): both on at their starting values on the default shape,
         // and the Mandelbox-like cube (Octahedral planes, scale 2.5, center (1, 1, 1)), pulled back
         // so it fits the frame.

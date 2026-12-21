@@ -15,6 +15,12 @@ final class Renderer {
     private let pipelineCache: PipelineCache?
     /// The present pass has no function constants, so one pipeline serves every scene.
     private let presentPipeline: MTLComputePipelineState
+    /// Adaptive export sampling helper kernels (no function constants).
+    private let clearAdaptiveBlocksPipeline: MTLComputePipelineState
+    private let evaluateAdaptiveBlocksPipeline: MTLComputePipelineState
+    private let normalizeAdaptivePipeline: MTLComputePipelineState
+    /// Pixel block size of adaptive export convergence checks (8×8 full-res pixels per block).
+    static let adaptiveBlockSize = 8
     /// One compiled kernel per (plane count, option flags) combination: 6 plain plane-count
     /// kernels plus the launch scene's key are warmed in the background at launch; any other
     /// option combination builds on first use (and reloads from the on-disk binary archive).
@@ -49,10 +55,17 @@ final class Renderer {
             pipelineCache = nil
         }
         do {
-            guard let present = library.makeFunction(name: "presentImage") else { throw RendererError.missingFunction }
+            guard let present = library.makeFunction(name: "presentImage"),
+                  let clearAdaptive = library.makeFunction(name: "clearAdaptiveBlocks"),
+                  let evalAdaptive = library.makeFunction(name: "evaluateAdaptiveBlocks"),
+                  let normAdaptive = library.makeFunction(name: "normalizeAdaptiveAccumulation")
+            else { throw RendererError.missingFunction }
             presentPipeline = try Self.compileComputePipeline(function: present, device: device, cache: pipelineCache)
+            clearAdaptiveBlocksPipeline = try Self.compileComputePipeline(function: clearAdaptive, device: device, cache: pipelineCache)
+            evaluateAdaptiveBlocksPipeline = try Self.compileComputePipeline(function: evalAdaptive, device: device, cache: pipelineCache)
+            normalizeAdaptivePipeline = try Self.compileComputePipeline(function: normAdaptive, device: device, cache: pipelineCache)
         } catch {
-            fatalError("Could not build the present pipeline: \(error)")
+            fatalError("Could not build the fixed render pipelines: \(error)")
         }
     }
 
@@ -224,7 +237,8 @@ final class Renderer {
             tileOrigin: simd_uint2(0, 0),
             glowSize: 0,
             detailHeight: 0,
-            beamBlockSize: UInt32(Self.beamBlockSize)
+            beamBlockSize: UInt32(Self.beamBlockSize),
+            adaptiveBlockSize: 0
         )
         let aspect = Double(width) / Double(height)
         var cameraUniforms = CameraUniforms(scene.camera, lens: scene.lens, aspect: aspect)
@@ -251,6 +265,80 @@ final class Renderer {
         }
         return texture
     }()
+    private lazy var placeholderAdaptiveVariance: MTLTexture = {
+        guard let texture = device.makeTexture2D(.r32Float, width: 1, height: 1, usage: [.shaderRead, .shaderWrite]) else {
+            fatalError("Could not create a placeholder adaptive variance texture")
+        }
+        return texture
+    }()
+    private lazy var placeholderAdaptiveBlockCounts: MTLTexture = {
+        guard let texture = device.makeTexture2D(.r16Uint, width: 1, height: 1, usage: .shaderRead) else {
+            fatalError("Could not create a placeholder adaptive block texture")
+        }
+        return texture
+    }()
+
+    /// Allocates the per-pixel Welford M2 texture (`r32Float`, 4 bytes/pixel) and per-8×8-block
+    /// converged-sample texture (`r16Uint`) for an adaptive `FinalRender`.
+    func makeAdaptiveTexturesIfPossible(width: Int, height: Int) -> (variance: MTLTexture, blockCounts: MTLTexture)? {
+        let w = max(width, 1), h = max(height, 1)
+        let bw = max((w + Self.adaptiveBlockSize - 1) / Self.adaptiveBlockSize, 1)
+        let bh = max((h + Self.adaptiveBlockSize - 1) / Self.adaptiveBlockSize, 1)
+        guard let variance = device.makeTexture2D(.r32Float, width: w, height: h,
+                                                  usage: [.shaderRead, .shaderWrite], storageMode: .private),
+              let blockCounts = device.makeTexture2D(.r16Uint, width: bw, height: bh,
+                                                     usage: [.shaderRead, .shaderWrite], storageMode: .private)
+        else { return nil }
+        return (variance, blockCounts)
+    }
+
+    func encodeClearAdaptiveBlocks(_ blockCounts: MTLTexture, on commandBuffer: MTLCommandBuffer) {
+        guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
+        encoder.setComputePipelineState(clearAdaptiveBlocksPipeline)
+        encoder.setTexture(blockCounts, index: 0)
+        Self.dispatch(encoder, clearAdaptiveBlocksPipeline, width: blockCounts.width, height: blockCounts.height)
+        encoder.endEncoding()
+    }
+
+    func encodeEvaluateAdaptiveBlocks(accumulation: MTLTexture, variance: MTLTexture, blockCounts: MTLTexture,
+                                      tileActiveBuffer: MTLBuffer, sampleCount: Int, tileSide: Int,
+                                      tilesWide: Int, totalTiles: Int, exposureScale: Float, noiseThreshold: Float,
+                                      on commandBuffer: MTLCommandBuffer) {
+        guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
+        var params = AdaptiveEvaluateUniforms(
+            resolution: simd_uint2(UInt32(accumulation.width), UInt32(accumulation.height)),
+            sampleCount: UInt32(clamping: sampleCount),
+            blockSize: UInt32(Self.adaptiveBlockSize),
+            tileSide: UInt32(max(tileSide, 1)),
+            tilesWide: UInt32(max(tilesWide, 1)),
+            totalTiles: UInt32(max(totalTiles, 1)),
+            exposureScale: exposureScale,
+            noiseThreshold: noiseThreshold
+        )
+        encoder.setComputePipelineState(evaluateAdaptiveBlocksPipeline)
+        encoder.setTexture(accumulation, index: 0)
+        encoder.setTexture(variance, index: 1)
+        encoder.setTexture(blockCounts, index: 2)
+        encoder.setBuffer(tileActiveBuffer, offset: 0, index: 0)
+        encoder.setBytes(&params, length: MemoryLayout<AdaptiveEvaluateUniforms>.stride, index: 1)
+        Self.dispatch(encoder, evaluateAdaptiveBlocksPipeline, width: blockCounts.width, height: blockCounts.height)
+        encoder.endEncoding()
+    }
+
+    func encodeNormalizeAdaptiveAccumulation(_ accumulation: MTLTexture, blockCounts: MTLTexture,
+                                             fallbackSamples: Int, on commandBuffer: MTLCommandBuffer) {
+        guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
+        var params = AdaptiveNormalizeUniforms(
+            blockSize: UInt32(Self.adaptiveBlockSize),
+            fallbackSamples: UInt32(clamping: max(fallbackSamples, 1))
+        )
+        encoder.setComputePipelineState(normalizeAdaptivePipeline)
+        encoder.setTexture(accumulation, index: 0)
+        encoder.setTexture(blockCounts, index: 1)
+        encoder.setBytes(&params, length: MemoryLayout<AdaptiveNormalizeUniforms>.stride, index: 0)
+        Self.dispatch(encoder, normalizeAdaptivePipeline, width: accumulation.width, height: accumulation.height)
+        encoder.endEncoding()
+    }
 
     private func makePlaceholder(usage: MTLTextureUsage) -> MTLTexture {
         guard let texture = device.makeTexture2D(.rgba16Float, width: 1, height: 1, usage: usage) else {
@@ -278,9 +366,11 @@ final class Renderer {
                       scene: SceneModel, debugView: DebugView, randomOffset: Int = 0,
                       jitter: SIMD2<Float>? = nil, guides: GuideImages? = nil, previousCamera: OrbitCamera? = nil,
                       camera: CameraUniforms? = nil, tile: MTLRegion? = nil, detailHeight: Float = 0,
-                      beamDepth: MTLTexture? = nil) {
+                      beamDepth: MTLTexture? = nil, adaptiveVariance: MTLTexture? = nil,
+                      adaptiveBlockCounts: MTLTexture? = nil) {
         let tile = tile ?? MTLRegionMake2D(0, 0, accumulation.width, accumulation.height)
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
+        let useAdaptive = adaptiveVariance != nil && adaptiveBlockCounts != nil
         var frame = FrameUniforms(
             resolution: simd_uint2(UInt32(accumulation.width), UInt32(accumulation.height)),
             sampleIndex: UInt32(clamping: sampleIndex),
@@ -291,7 +381,8 @@ final class Renderer {
             tileOrigin: simd_uint2(UInt32(tile.origin.x), UInt32(tile.origin.y)),
             glowSize: Float(scene.post.glow.sampledSize),
             detailHeight: detailHeight.isFinite && detailHeight > 0 ? detailHeight : 0,
-            beamBlockSize: beamDepth == nil ? 0 : UInt32(Self.beamBlockSize)
+            beamBlockSize: beamDepth == nil ? 0 : UInt32(Self.beamBlockSize),
+            adaptiveBlockSize: useAdaptive ? UInt32(Self.adaptiveBlockSize) : 0
         )
         // `SettingReachesGPUTests.sent` builds these uniforms the same way: a new one goes there too.
         let aspect = Double(accumulation.width) / Double(accumulation.height)
@@ -312,6 +403,8 @@ final class Renderer {
         encoder.setTexture(guides?.specularAlbedo ?? placeholderGuide, index: 5)
         encoder.setTexture(guides?.roughness ?? placeholderGuide, index: 6)
         encoder.setTexture(beamDepth ?? placeholderBeamDepth, index: 7)
+        encoder.setTexture(adaptiveVariance ?? placeholderAdaptiveVariance, index: 8)
+        encoder.setTexture(adaptiveBlockCounts ?? placeholderAdaptiveBlockCounts, index: 9)
         encoder.setBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)
         encoder.setBytes(&cameraUniforms, length: MemoryLayout<CameraUniforms>.stride, index: 1)
         encoder.setBytes(&fractalUniforms, length: MemoryLayout<FractalUniforms>.stride, index: 2)

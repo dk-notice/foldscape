@@ -89,7 +89,28 @@ typedef struct {
     // Pixel block width of the conservative coarse beam-prepass texture at texture(7).
     // 0: no beam prepass; primary rays march straight from `tEnter`.
     uint32_t beamBlockSize;
+    // Pixel block width of adaptive export sampling (texture(8) variance, texture(9) block counts).
+    // 0: standard uniform accumulation (viewport, offscreen tests, non-adaptive exports).
+    uint32_t adaptiveBlockSize;
 } FrameUniforms;
+
+// Settings for `evaluateAdaptiveBlocks` (AdaptiveExport.metal, step 62).
+typedef struct {
+    simd_uint2 resolution;
+    uint32_t sampleCount;    // samples completed by active blocks so far (at least 2)
+    uint32_t blockSize;      // adaptive block side in pixels (8)
+    uint32_t tileSide;       // FinalRender tile side in pixels (512)
+    uint32_t tilesWide;      // tile grid width
+    uint32_t totalTiles;     // tilesWide * tilesHigh (index of global active block total)
+    float exposureScale;     // 2^exposure so convergence is judged in display-referred brightness
+    float noiseThreshold;    // perceptual standard-error ceiling
+} AdaptiveEvaluateUniforms;
+
+// Settings for `normalizeAdaptiveAccumulation` (AdaptiveExport.metal, step 62).
+typedef struct {
+    uint32_t blockSize;
+    uint32_t fallbackSamples;  // sample count for blocks that stayed active to the end
+} AdaptiveNormalizeUniforms;
 
 // The tone curves of the post stack (Model/Post.ToneMap, Present.metal).
 typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {

@@ -18,6 +18,7 @@ in `docs/plan.md`.
 | Darkroom | `v2.1` | 52 | The Darkroom window: four-pill toolbar, Studio Drawer, Pins strip, docked Inspector |
 | Smooth, cut and 4D shapes | none (no release) | 53–55 | Smooth folding, the geode cutout (Slice and Sphere), 4D slices with a looping Unfold |
 | Batch A (Feel, Flow & Darkroom Calm) | none (no release) | 56–58b | Surface-aware navigation & Camera Slots, Timeline Quick Loops / Auto-Key / Custom Camera / Spline Curve Editor, Darkroom Inspector calm & pruning, Clean Canvas (`Tab`), Preview presets & Undo History |
+| Batch B (Expanded Fractal Geometry) | none (no release) | 59–60 | Menger fold, split mid-fold transforms, two-stage Hybrid Schedule, pre-iteration Space Warp (sphere inversion, Twist & Bend, Mirror/Tile repetition) |
 
 ## Finished steps
 
@@ -262,3 +263,110 @@ One line per check: when, what it covered, how many points came back and where e
   `GalleryTests` showed the same known 4-preset FMA rounding diff (`0.15–0.90 / 255`), and the new
   `PresetFolderWatcher` burst test timed out behind `GalleryTests` on the main queue before
   `PresetFolderWatcher` was moved onto a private serial debounce queue.
+- 2026-12-20, "Is the part done?" check (end of Batch B, Steps 59–60): Step 59 Menger fold,
+  interleaved mid-fold transforms, and two-stage Hybrid Schedule (`MengerAndScheduleTests`,
+  `SafeDistanceTests`, `BoundingBallTests`) and Step 60 pre-iteration Space Warp — off-center sphere
+  inversion, Twist & Bend, infinite Mirror/Tile repetition, and bounded central-tile camera probes
+  (`SpaceWarpModelTests`, `SpaceWarpGPUTests`, `SafeDistanceTests`, `BoundingBallTests`) — all
+  green across normal and Metal validation runs. Live `--control` pass (`agent via --control`,
+  1440 × 930 screenshots inspected) exercised Step 58b (active preset highlight, Clean Canvas
+  hide/restore, Viewport Quality `360p` / `120 fps` popover, Undo History jump `1/4 → 3/4`), Steps
+  57a–57b (`Quick Loops → 4D Unfold`, Curve Editor `Smooth Tangents`, `Init Keys [0,1]` on
+  `camera.distance`, `Auto-Key OFF`, `Custom Camera` banner), and Step 60 (Space Warp Mirror XZ +
+  Twist/Bend + Fog rendered cleanly; `Frame Shape` bounded at `dist=5.185` and `Get Out` exited
+  `0.010 → 1.962`); manual interactive items stay in `docs/hand-checks.md`.
+- 2026-12-20, Metal validation run (end of Batch B, covering Menger fold, schedules, and Space Warp
+  across 888 tests / 859 active, plus 24 geometry tests re-validated after the 2-line
+  `DistanceEstimate.h` bailout fix): zero Metal faults in either run. API validation
+  (`MTL_DEBUG_LAYER=1`, `Metal API Validation Enabled`, 169 s) passed all 859 active tests cleanly
+  (known SwiftUI/MetalFX redundant-setting/unused-binding/launch-empty-encoder warnings only).
+  Shader validation (`MTL_SHADER_VALIDATION=1`, `Metal GPU Validation Enabled`, 899 s full run)
+  reported zero `Invalid Metal usage` faults; `GalleryTests` showed the same known 4-preset FMA
+  rounding diff (`0.15–0.90 / 255`), and 3 `VideoRenderTests` cut off at the 15 min full-run limit
+  passed 15/15 in 7 s when run alone under shader validation; `SpaceWarpGPUTests`,
+  `MengerAndScheduleTests`, and `SafeDistanceTests` also passed 24/24 (224 s) under shader
+  validation after the `DistanceEstimate.h` bailout edit.
+- 2026-12-20, fresh-eyes code reviews (end of Batch B, three read-only `research` subagents):
+  1. *Unsteered whole-codebase review* (code, `README.md`, `CLAUDE.md` only, per `docs/howto.md`):
+     9 points. 4 fixed now: Custom Camera consistency across `Inspector+Camera`, `LightBall`,
+     `Inspector+Lights`, `Inspector+Cutout`, and `loadSnapshot`/`sendSnapshotsToMixer`;
+     `@GestureState` drag-cancellation safety in `SliderBar`, `TimelineRuler`, and
+     `TimelineCurveEditor`; "Only Animated Settings" filter visibility in `Inspector+Colour`,
+     `Inspector+BaseShape`, and `Inspector+Lights`; `FileMenu.afterEditing` on
+     `MixerStrip.sourceMenu` and Toolbar `Render…`. 2 logged in `docs/bugs.md` (absent extra-light
+     `brightness = 1.0` in Curve Editor; ruler/curve drag `endTyping`+`beginEditDrag` race), 1 in
+     `docs/tweaks.md` (expand `InspectorCheckboxTests`), 2 in `docs/ideas.md` (CPU-precomputed
+     bounding radius/`isUnbounded`; compile-time unified `iterate<bool is4D, bool trackCrease>`),
+     and 2 already parked in `docs/ideas.md` (`SettingReachesGPUTests.sent`; `VideoRender` /
+     `MovieWriter` in `UI/`).
+  2. *Initial geometry/whole-repo pass*: 10 points. 8 fixed now: smooth Camera (`cameraPath ==
+     .smooth`, 3+ keys) C¹ continuity in `Timeline.smoothTangents` + test; `ThumbnailRenderer`
+     `isolated deinit`; unknown-enum fallback decoding in `SpaceWarp` & `IterationSchedule` + tests;
+     `ViewportView` `zoomProbeGeneration` guard; finite guard before `remainder` in `OrbitCamera` &
+     `Light` `clamped()` + tests; `t <= 0`/`t >= 1` guards on `Fractal.blend` &
+     `Mixer.Channel.blended` + tests; "Only Animated Settings" filter visibility in
+     `Inspector+Slice4D`/`Cutout`/`Ground`/`Fog`/`Glow`; randomized 40-fractal CPU↔GPU
+     `boundingRadius`/`isUnbounded` parity test (`SpaceWarpGPUTests`) + Menger/Hybrid 3D↔4D-at-zero
+     parity checks (`Slice4DTests`). 1 logged in `docs/bugs.md` (`SpaceWarp` `Tile` seam overshoot
+     on asymmetric fractals); 1 already parked (`SettingReachesGPUTests.sent`).
+  3. *Focused growth & pattern pass* (`AppState.swift`, `DistanceEstimate.h`, `Blend.swift`,
+     `LightBall.swift`): small fixes applied now (`resetToNewScene` `clearViewportNotice()`;
+     `commitMovingLight`/`commitMovingPlacement` before save/prompt; `AppState+Framing` reusing
+     `viewportAspect`; `Blend.swift` `logScale`/`targetProgress` positivity guards, `Blend.fading` +
+     sub-type endpoint guards, `IterationSchedule.sphereFold` smooth ramp, `SpaceWarp.isTiled`, flat
+     `Ground.blend` Swap symmetry; `DistanceEstimate.h` `(boxAndSphereFolds || hasSpaceWarp)`
+     overflow bailout). Remaining cleanups queued in `docs/tweaks.md` (`Blend.swift` `gated` /
+     `activeSide` helpers; `DistanceEstimate.h` `evaluateDistance` / `warpPoint` helpers and 4D
+     split-crease parity) and `docs/ideas.md` (Batch C shader/pipeline notes: CPU bounding ball,
+     `iterate<bool is4D, bool trackCrease>`, re-measuring `FunctionConstantIterations` ahead of Step
+     62 `MTLBinaryArchive`, `renderSample` register pressure and 4 KB `setBytes` headroom;
+     consistent discrete-feature blend policy; Batch E `LightBall`/tactile-instrument building
+     blocks).
+  4. *`AppState.swift` split sketch (for future Step 68a, before Batch E tactile instruments)*: keep
+     core `AppState` as the document/undo/file/autosave/export coordinator holding four immutable
+     `let` `@Observable` area sub-states (no back-pointers, nothing SwiftUI observes changing at
+     frame/mouse rate) plus a single `cancelTransientWork()` funnel replacing duplicated cleanup in
+     `load`/`loadSnapshot`/`sendSnapshotsToMixer`:
+     - **`WorkspaceState`:** `workspaceMode`, `windowAppearance`, `isCompactWindow`,
+       `isCleanCanvas`, panel flags (`showsInspector`, `showsStudioBrowser`, `studioBrowserTab`,
+       `showsMixer`, `showsMixerWeights`, `showsTimeline`, `showsPinsStrip`), persisted widths
+       (`studioDrawerWidth`, `inspectorWidth`), `inspectorTab`, popovers (`showsShortcuts`,
+       `showsViewportQuality`, `showsUndoHistory`, `showsOnlyAnimated`), and `@ObservationIgnored`
+       restore/re-entrancy flags (`prefersInspectorWhenCompact`, `cleanCanvasRestore`,
+       `isUpdatingCleanCanvas`, `preVariationsDrawerState`); notifies viewport HUD via a closure
+       instead of string-matching `viewportNotice`. Never read by `MetalViewport.updateNSView`.
+     - **`TimelineViewState`:** `cursorTime` (private, with side-effect-free clamp for undo while
+       `AppState.setCurrentTime` commits moving buffers & cancels probes), `selectedRow`,
+       `playback`, `loops`, `autoKey`, `unkeyedPreview`, `hoveredTimelineKey`, `showsLanes`,
+       `showsEmptyLanes`, `openLanes`, `showsCurveEditor`, `selectedCurveParameterID`.
+       `MetalViewport.updateNSView` reads only `cursorTime`, `playback`, and `unkeyedPreview`.
+     - **`ViewportState`:** discrete viewing/HUD state (`debugView`, `sampleTarget`, `denoise`,
+       `hdr`, `previewResolution`, `previewFrameRateFloor`, navigation prefs, `moveTarget`,
+       `selectedLight`, `lastHeadlight`, `solosLight`, `usesCustomCamera`, `customCamera`,
+       `viewportNotice`, `isThumbnailRendererReady`, `renderProgress`) plus `@ObservationIgnored`
+       hot-path drag buffers (`movingCamera`, `stillWheelCommit`, `movingLighting`,
+       `movingPlacement`), async probe tasks, and all 13 `MetalViewport`-wired renderer closures,
+       exposing one `touchRenderDependencies()` helper so `MetalViewport.updateNSView` can't drift.
+     - **`StudioState`:** `builtInPresets`, `userPresets`, `snapshots`, `variationsScope`,
+       `mutationStrength`, `variationsSeed`, plus `@ObservationIgnored` `presetLibrary`,
+       `presetFolderWatcher`, retry/mutation tasks, and counters; scene-mutating studio actions stay
+       short coordinators on `AppState` calling `cancelTransientWork()`.
+  5. *`LightBall` pattern note (for Batch E Steps 68–69)*: `LightBall` composes an `Equatable` live
+     canvas + `@GestureState` drag-cancel ritual + already-shared `InspectorDisclosure`
+     (`InspectorSection.swift`, used in 4 places, preserving `.marked(...)` and "Only Animated
+     Settings"). Don't wrap all Batch E instruments in one monolithic container; reuse
+     `InspectorDisclosure` directly, extract a small `TactileDrag` / `DragUndoModifier` (using
+     `beginEditDrag`/`endEditDrag` for inspector-only instruments rather than new unobserved
+     `AppState` drag buffers), and share `DirectionBall.Drag` between `LightBall` and Step 68's
+     Cutout Orientation Sphere.
+- 2026-12-20, test time (end of Batch B, measured): 888 tests (859 active, 29 opt-in skipped) in
+  39 s incl. build before fixes (889 tests / 860 active after adding the 40-trial randomized
+  CPU↔GPU `boundingRadius`/`isUnbounded` parity test); slowest suites in parallel:
+  `VideoRenderTests` (25.3 s), `MutationTests` (19.8 s), `CameraProbeTests` (19.4 s),
+  `SpaceWarpGPUTests` (18.9 s).
+- 2026-12-20, trimming `state.md` and `docs/plan.md` (end of Batch B, 1 fresh `research` subagent):
+  `state.md` 213 lines (15,503 bytes) before, 210 lines (15,413 bytes) after (moved Batch B to
+  Finished batches here, switched "Now" to Batch C Step 61, updated 3 stale rule facts on persisted
+  panel widths, Mutate/Vary camera-fallback undo, and `iterate4D()`/pre-iteration warp stretch; kept
+  all rules intact per `state-rules`); `docs/plan.md` 174 lines (12,718 bytes) before, 164 lines
+  (12,355 bytes) after (removed the finished Batch B stub only; Step 68a left for a follow-up edit).

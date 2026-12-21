@@ -77,9 +77,14 @@ final class OrbitBenchmark {
         self.resultsURL = resultsURL
     }
 
+    private nonisolated static func parseSeconds(in environment: [String: String]) -> Double? {
+        guard let seconds = environment["FOLDSCAPE_ORBIT_BENCHMARK"].flatMap(Double.init),
+              seconds.isFinite, seconds > 0 else { return nil }
+        return seconds
+    }
+
     nonisolated static func isRequested(in environment: [String: String] = ProcessInfo.processInfo.environment) -> Bool {
-        guard let seconds = environment["FOLDSCAPE_ORBIT_BENCHMARK"].flatMap(Double.init) else { return false }
-        return seconds > 0
+        parseSeconds(in: environment) != nil
     }
 
     /// A benchmark if the app was opened with `FOLDSCAPE_ORBIT_BENCHMARK` (seconds of orbiting);
@@ -94,7 +99,7 @@ final class OrbitBenchmark {
     ///
     ///     open -n --env FOLDSCAPE_ORBIT_BENCHMARK=8 --env FOLDSCAPE_BENCHMARK_QUIT=1 build/Build/Products/Debug/Foldscape.app
     static func fromEnvironment(_ environment: [String: String] = ProcessInfo.processInfo.environment) -> OrbitBenchmark? {
-        guard let seconds = environment["FOLDSCAPE_ORBIT_BENCHMARK"].flatMap(Double.init), seconds > 0 else { return nil }
+        guard let seconds = parseSeconds(in: environment) else { return nil }
         let overrides = Overrides.fromEnvironment(environment)
         return OrbitBenchmark(seconds: seconds, label: environment["FOLDSCAPE_BENCHMARK_LABEL"] ?? "",
                               autoQuit: overrides.autoQuit)

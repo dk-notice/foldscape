@@ -287,7 +287,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var isReady = false
     private var pendingFile: URL?
     private var controlChannel: ControlChannel?
-    private var isControlQuit = false
+    private var isAutomatedQuit = false
     private var pendingControlQuit = false
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
@@ -380,7 +380,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func finishAutomatedQuit() {
-        isControlQuit = true
+        isAutomatedQuit = true
         state?.stopFinalRender()
         state?.stopVideoRender()
         state?.autosaveTask?.cancel()
@@ -392,7 +392,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if isControlQuit { return .terminateNow }
+        if isAutomatedQuit { return .terminateNow }
         guard let state else { return .terminateNow }
         // A number box still being typed in sends its value only when it loses focus, during
         // SwiftUI's next update: end the typing, then quit again on the next turn, so the

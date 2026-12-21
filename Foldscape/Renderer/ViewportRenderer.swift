@@ -180,13 +180,40 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         // else is being drawn, `presentAgain`.
         let now = CACurrentMediaTime()
         var scene = sceneSnapshot()
+        let debugView = debugViewSnapshot()
+        let denoise = denoiseSnapshot()
+        let previewResolution = previewResolutionSnapshot()
+        // The drawable is measured in pixels, so on a Retina screen this is twice
+        // the window's size in points. Using it keeps the image sharp.
+        let width = Int(view.drawableSize.width)
+        let height = Int(view.drawableSize.height)
+        let previewPixels = previewSize.pixelSize(width: width, height: height,
+                                                  resolution: previewResolution)
+        // Update benchmark metadata before `camera(_:at:)` evaluates warm-up settle so a scale
+        // step that landed on the previous frame always extends warm-up instead of counting as
+        // a change inside the measurement window.
+        if let benchmark, debugView == .shaded, width > 0, height > 0 {
+            let effectivePreviewScale: Double = switch previewResolution {
+            case .auto: previewSize.scale
+            case .full: 1.0
+            case .p720, .p540, .p360, .p180:
+                Double(max(height, 1)) / Double(max(previewPixels.height, 1))
+            }
+            benchmark.recordFrameMetadata(
+                OrbitBenchmark.Metadata(
+                    drawableSize: SIMD2(width, height),
+                    previewResolution: previewResolution,
+                    denoise: denoise,
+                    previewScale: effectivePreviewScale
+                ),
+                at: now
+            )
+        }
         if let benchmark { scene.camera = benchmark.camera(scene.camera, at: now) }
         let look = Look(post: scene.post, headroom: headroom(of: view))
         scene.post = scene.post.forSamples
-        // The drawable is measured in pixels, so on a Retina screen this is twice
-        // the window's size in points. Using it keeps the image sharp.
-        let inputs = Inputs(scene: scene, debugView: debugViewSnapshot(), denoise: denoiseSnapshot(),
-                            width: Int(view.drawableSize.width), height: Int(view.drawableSize.height))
+        let inputs = Inputs(scene: scene, debugView: debugView, denoise: denoise,
+                            width: width, height: height)
         guard inputs.width > 0, inputs.height > 0 else { return }
         if inputs != lastInputs {
             if let lastInputs, inputs.changedMoreThanCamera(since: lastInputs) { previewHistoryIsValid = false }
@@ -204,7 +231,6 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         // (the denoiser has faded out) and leaves the rest of the GPU to the render. Raising
         // the target afterwards carries on from here: the target isn't part of `Inputs`.
         if finalRenderRunningSnapshot() { target = min(target, Self.samplesDuringFinalRender) }
-        let previewResolution = previewResolutionSnapshot()
         let previewFrameRateFloor = previewFrameRateFloorSnapshot()
         if previewResolution != lastPreviewResolution || previewFrameRateFloor != lastPreviewFrameRateFloor {
             lastPreviewResolution = previewResolution
@@ -231,25 +257,6 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             return
         }
 
-        let previewPixels = previewSize.pixelSize(width: inputs.width, height: inputs.height,
-                                                  resolution: previewResolution)
-        if isPreview, let benchmark {
-            let effectivePreviewScale: Double = switch previewResolution {
-            case .auto: previewSize.scale
-            case .full: 1.0
-            case .p720, .p540, .p360, .p180:
-                Double(max(inputs.height, 1)) / Double(max(previewPixels.height, 1))
-            }
-            benchmark.recordFrameMetadata(
-                OrbitBenchmark.Metadata(
-                    drawableSize: SIMD2(inputs.width, inputs.height),
-                    previewResolution: previewResolution,
-                    denoise: inputs.denoise,
-                    previewScale: effectivePreviewScale
-                ),
-                at: now
-            )
-        }
         let accumulation = isPreview
             ? texture(&previewAccumulation, previewPixels.width, previewPixels.height)
             : texture(&fullAccumulation, inputs.width, inputs.height)

@@ -8,6 +8,8 @@ struct OrbitBenchmarkTests {
     @Test func parsesEnvironmentOverridesAndDefaults() {
         #expect(OrbitBenchmark.isRequested(in: [:]) == false)
         #expect(OrbitBenchmark.isRequested(in: ["FOLDSCAPE_ORBIT_BENCHMARK": "0"]) == false)
+        #expect(OrbitBenchmark.isRequested(in: ["FOLDSCAPE_ORBIT_BENCHMARK": "-5"]) == false)
+        #expect(OrbitBenchmark.isRequested(in: ["FOLDSCAPE_ORBIT_BENCHMARK": "inf"]) == false)
         #expect(OrbitBenchmark.isRequested(in: ["FOLDSCAPE_ORBIT_BENCHMARK": "8"]))
 
         let overrides = OrbitBenchmark.Overrides.fromEnvironment([
@@ -98,7 +100,6 @@ struct OrbitBenchmarkTests {
 
         let bench = OrbitBenchmark(seconds: 1, label: "oscillating", resultsURL: url)
         let camera = OrbitCamera()
-        _ = bench.camera(camera, at: 0)
         // Flip scale every 0.3 s (shorter than scaleSettleWait = 0.5 s) through maxWarmUp = 6.0 s.
         var step = 0
         var t = 0.0
@@ -110,6 +111,10 @@ struct OrbitBenchmarkTests {
                                                               previewScale: scale),
                                       at: t)
             _ = bench.camera(camera, at: t)
+            if step == 7 || step == 19 {
+                bench.recordGPUTime(milliseconds: 99, sampleMilliseconds: 90, denoisePresentMilliseconds: 9)
+                bench.recordPresented(at: t)
+            }
             step += 1
             t += 0.3
         }
@@ -118,7 +123,7 @@ struct OrbitBenchmarkTests {
         bench.recordGPUTime(milliseconds: 14.0, sampleMilliseconds: 12.0, denoisePresentMilliseconds: 2.0)
         _ = bench.camera(camera, at: OrbitBenchmark.maxWarmUp + 1.0)
         #expect(bench.isFinished)
-        #expect(bench.lastResultLine?.contains("GPU 14.0 ms") == true)
+        #expect(bench.lastResultLine?.contains("GPU 14.0 ms (sample 12.0 ms, denoise+present 2.0 ms) | 0 frames") == true)
     }
 
     @Test func writesFormattedLineAndInvokesAutoQuitOnlyWhenEnabled() async throws {
@@ -160,13 +165,19 @@ struct OrbitBenchmarkTests {
         #expect(autoQuitBench.isFinished)
     }
 
-    @Test func benchmarkLaunchIsolatesDefaultsAndAppliesOverrides() {
+    @Test func benchmarkLaunchIsolatesDefaultsAndAppliesOverrides() throws {
+        let userPresetsDir = FileManager.default.temporaryDirectory
+            .appending(path: "foldscape-bench-presets-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: userPresetsDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: userPresetsDir) }
+
         let standardDefaults = UserDefaults.ephemeral()
         standardDefaults.set(PreviewResolution.p360.rawValue, forKey: "previewResolution")
 
         let state = AppState.forLaunch(
             controlSocketPath: nil,
-            presetLibrary: .standard,
+            presetLibrary: PresetLibrary(builtInFolder: PresetLibrary.standard.builtInFolder,
+                                         userFolder: userPresetsDir),
             standardDefaults: standardDefaults,
             environment: [
                 "FOLDSCAPE_ORBIT_BENCHMARK": "8",
@@ -181,8 +192,7 @@ struct OrbitBenchmarkTests {
         #expect(state.denoise == false)
         #expect(state.recordsRecentFiles == false)
         #expect(standardDefaults.string(forKey: "previewResolution") == PreviewResolution.p360.rawValue)
-        let obsidian = state.builtInPresets.first { $0.name == "Obsidian Geode" }
-        #expect(obsidian != nil)
-        #expect(state.scene == obsidian?.scene)
+        let obsidian = try #require(state.builtInPresets.first { $0.name == "Obsidian Geode" })
+        #expect(state.scene == obsidian.scene)
     }
 }

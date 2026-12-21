@@ -106,6 +106,10 @@ case "$denoise" in
 esac
 
 [[ -d "$app" ]] || { echo "No built app at $app: build it first." >&2; exit 1 }
+if [[ -n "$out_file" ]]; then
+    out_dir=$(dirname "$out_file")
+    [[ -d "$out_dir" && -w "$out_dir" ]] || { echo "Output directory is missing or not writable: $out_dir" >&2; exit 2 }
+fi
 if pgrep -x Foldscape >/dev/null; then
     echo "Foldscape is running: quit it first." >&2
     exit 1
@@ -181,9 +185,9 @@ for cfg in "${configs[@]}"; do
             --env "FOLDSCAPE_BENCHMARK_QUIT=1" \
             "$app"
 
-        # Wait briefly for launch, then wait until auto-quit terminates Foldscape.
+        # Wait up to 10 s for launch, then wait until auto-quit terminates Foldscape.
         launched=0
-        for _ in {1..40}; do
+        for _ in {1..100}; do
             if pgrep -x Foldscape >/dev/null; then
                 launched=1
                 break

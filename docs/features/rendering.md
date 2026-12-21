@@ -24,12 +24,12 @@ raw average by 128 samples.
   preview between 50 % and 33 % to meet the **Target fps** floor of `30`, `60` default, or `120`
   fps), **Full** (100 % native resolution while moving, with no preview downscaling), or lock a
   lighter fixed moving-preview height (**720p**, **540p**, **360p**, or **180p**) for fast orbiting
-  on heavy scenes. Both are remembered across launches and never affect still refining, final
+  on heavy scenes. Preview and Target fps are remembered across launches and never affect still refining, final
   renders, or video exports.
 - **Viewport Quality popover → MetalFX Denoise** (View → Denoise, ⌘D): on by default. Off shows the raw samples.
 - **The line at the bottom left of the picture** (Shaded view) says what the window is doing: `312 / 1024
   samples · 18.4 ms per sample` while refining, `1024 samples · done · 18.4 ms per sample` when finished, and `preview
-  (40 % size) · 12.5 ms per frame · 60 fps` (or `preview (360p) · ...` when a fixed preview preset is active) while something moves.
+  (40 % size) · 12.5 ms per frame · 60 fps` (or `preview (Full)` / `preview (360p) · ...` when a non-Auto preview preset is active) while something moves.
 - **View → ⌘1–⌘7:** the shaded picture or a [debug view](../how-it-works.md#debug-views). Debug
   views have no noise: one sample is the finished picture, and they skip the preview.
 - Light bounces (Light tab → Sky → Bounces) set how many surfaces a light path may touch (1 is

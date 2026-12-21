@@ -728,14 +728,24 @@ final class AppState {
             state = AppState(presetLibrary: presetLibrary, userDefaults: standardDefaults)
         }
         if benchmarkRequested {
-            state.applyBenchmarkOverrides(OrbitBenchmark.Overrides.fromEnvironment(environment))
+            state.applyBenchmarkOverrides(OrbitBenchmark.Overrides.fromEnvironment(environment),
+                                          environment: environment)
         }
         return state
     }
 
     /// Applies launch-time `FOLDSCAPE_BENCHMARK_*` overrides (preset, preview mode, denoise).
     /// Only used when `FOLDSCAPE_ORBIT_BENCHMARK` is set, on an isolated `UserDefaults` suite.
-    func applyBenchmarkOverrides(_ overrides: OrbitBenchmark.Overrides) {
+    func applyBenchmarkOverrides(_ overrides: OrbitBenchmark.Overrides,
+                                 environment: [String: String] = [:]) {
+        if let rawPreview = environment["FOLDSCAPE_BENCHMARK_PREVIEW"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !rawPreview.isEmpty, overrides.previewResolution == nil {
+            FileHandle.standardError.write(Data("OrbitBenchmark: invalid preview mode '\(rawPreview)'\n".utf8))
+        }
+        if let rawDenoise = environment["FOLDSCAPE_BENCHMARK_DENOISE"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !rawDenoise.isEmpty, overrides.denoise == nil {
+            FileHandle.standardError.write(Data("OrbitBenchmark: invalid denoise value '\(rawDenoise)'\n".utf8))
+        }
         if let previewResolution = overrides.previewResolution {
             self.previewResolution = previewResolution
         }
@@ -747,12 +757,13 @@ final class AppState {
             if let match = (builtInPresets + userPresets).first(where: { $0.name.lowercased() == needle }) {
                 load(match.scene, from: nil, actionName: "Load \(match.name)", countsAsSaved: true)
             } else {
-                FileHandle.standardError.write(Data("OrbitBenchmark: unknown preset '\(presetName)'\n".utf8))
+                FileHandle.standardError.write(Data("OrbitBenchmark: unknown preset '\(presetName)' (falling back to Default)\n".utf8))
             }
         }
     }
 
-    /// Removes the temporary `UserDefaults` domain created for a `--control` launch, if any.
+    /// Removes the temporary `UserDefaults` domain created for a `--control` or
+    /// `FOLDSCAPE_ORBIT_BENCHMARK` launch, if any.
     func cleanupEphemeralDefaults() {
         if let suiteName = ephemeralDefaultsSuiteName {
             userDefaults.removePersistentDomain(forName: suiteName)

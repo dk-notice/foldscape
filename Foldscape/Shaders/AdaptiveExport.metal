@@ -46,11 +46,12 @@ kernel void evaluateAdaptiveBlocks(texture2d<float, access::read> accumulation [
     for (uint y = blockMin.y; y < blockMax.y; y++) {
         for (uint x = blockMin.x; x < blockMax.x; x++) {
             const uint2 p = uint2(x, y);
-            const float3 meanRGB = accumulation.read(p).rgb * invN;
+            const float4 meanVal = accumulation.read(p) * invN;
             const float m2 = adaptiveVariance.read(p).x;
             const float stdErr = sqrt(max(m2 * invNN1, 0.0));
             const float exposedErr = stdErr * exposure;
-            const float exposedMean = max(meanRGB.r, max(meanRGB.g, meanRGB.b)) * exposure;
+            const float exposedMean = max(meanVal.r, max(meanVal.g, meanVal.b)) * exposure
+                + max(meanVal.a, 0.0) * params.glowLightScale;
             const float denom = max(0.05, sqrt(max(exposedMean, 0.0)) + 0.5 * max(exposedMean, 0.0));
             const float relErr = exposedErr / denom;
             errSqSum += relErr * relErr;

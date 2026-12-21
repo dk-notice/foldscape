@@ -128,10 +128,13 @@ static float3 finishedLight(texture2d<float, access::sample> accumulation,
                             constant PresentUniforms& present, float2 position)
 {
     constexpr sampler smooth(coord::normalized, filter::linear, address::clamp_to_edge);
+    if (present.denoisedWeight >= 1.0) {
+        return denoised.sample(smooth, position).rgb / float(present.denoisedSampleCount);
+    }
     float3 average = accumulation.sample(smooth, position).rgb / float(present.sampleCount);
     if (present.denoisedWeight > 0.0) {
         float3 denoisedAverage = denoised.sample(smooth, position).rgb / float(present.denoisedSampleCount);
-        average = mix(average, denoisedAverage, present.denoisedWeight);
+        average = mix(clamp(average, 0.0, halfFloatCap), denoisedAverage, present.denoisedWeight);
     }
     return average;
 }
@@ -141,10 +144,13 @@ static float3 finishedLight(texture2d<float, access::sample> accumulation,
                             texture2d<float, access::sample> denoised,
                             constant PresentUniforms& present, uint2 pixel)
 {
+    if (present.denoisedWeight >= 1.0) {
+        return denoised.read(pixel).rgb / float(present.denoisedSampleCount);
+    }
     float3 average = accumulation.read(pixel).rgb / float(present.sampleCount);
     if (present.denoisedWeight > 0.0) {
         float3 denoisedAverage = denoised.read(pixel).rgb / float(present.denoisedSampleCount);
-        average = mix(average, denoisedAverage, present.denoisedWeight);
+        average = mix(clamp(average, 0.0, halfFloatCap), denoisedAverage, present.denoisedWeight);
     }
     return average;
 }

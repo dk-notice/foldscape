@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-21 (Batch C Step 62 finished; Batch C end checks next, then Batch D Step 63 — 3D-native palettes & gradient tools)
+Updated: 2026-12-21 (Batch C finished with end checks; next: Batch D Step 63 — 3D-native palettes & gradient tools)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -26,25 +26,11 @@ Keeping it short without losing anything:
 
 ## Now
 
-**Batch C — Renderer Performance & Sampling Efficiency** steps 61a–62 are complete (Batch C end checks running next before Batch D; Batch B Steps 59–60 and their batch-end checks are in `docs/finished.md`; last public release `v2.1`, `8dfa4b3`).
+**Batch D — 3D Color, Materials, Studio Lighting & Optics** is next (`docs/plan.md`; Batch C Steps
+61a–62 and their batch-end checks are in `docs/finished.md`; last public release `v2.1`, `8dfa4b3`).
 
-- **Step 61a (Marcher efficiency, Tile seam fix & shader cleanups):** done (`docs/finished.md`,
-  `docs/features/rendering.md`, `docs/features/shape.md`); Space Warp `Tile` seam bug cleared from
-  `docs/bugs.md`.
-- **Step 61b (Low-discrepancy sampling, Russian Roulette & stochastic indirect lights):** done
-  (`docs/finished.md`, `docs/features/rendering.md`, `docs/features/lights.md`; 21 reference/gallery
-  PNGs re-approved with owner).
-- **Step 62 (Adaptive export sampling & shader cache (`MTLBinaryArchive`)):** done (`docs/finished.md`,
-  `docs/features/rendering.md`, `docs/features/final-render.md`, `docs/features/timeline-and-video.md`);
-  `FunctionConstantIterations` replaced by uniform `FractalUniforms.iterations` (21× fewer pipelines).
-- **Next:** Batch C end checks, then **Batch D Step 63** (3D-native palettes & gradient tools) in
-  `docs/plan.md`. Other open items from Batch B's end reviews are in `docs/tweaks.md` and
-  `docs/ideas.md`.
-- **Later in the plan:** Step 68a (UI structure cleanup, before the Batch E instruments) and a
-  Polish batch placeholder after Batch E (`docs/plan.md`).
-- **Hand checks waiting:** see `docs/hand-checks.md` (Steps 53, 56, 57a, 57b, 58a, 58b, 60, the
-  2026-12-20 type-then-drag undo check, Studio/Preset checks, and optional low-disk video export;
-  `--control`-reachable portions of Steps 57a, 57b, 58b, and 60 were verified in Batch B end checks).
+- **Next:** **Batch D Step 63** (3D-native palettes & gradient tools) in `docs/plan.md`.
+- **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.
 
 ## Where things are
 
@@ -138,16 +124,11 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **No sample may carry on more light than a white surface would** (`GlossTests`, `FurnaceTests`):
   a new material layer splits the light of one sampled facet, as the clear coat does (`coatAt()`,
   step 32); it doesn't add a lobe on top (`docs/features/surface.md`, Decisions).
-- **Function constants** only with a measured speed reason; ten today (`docs/how-it-works.md`).
 - **A new fold or warp that stretches space unevenly** (like the sphere fold or Twist/Bend) multiplies
   the running `stretch` in both `iterate()` and `iterate4D()` (or pre-iteration in `distanceEstimate()` for warps) and gets a case in `SafeDistanceTests`; one read under its own constant
   goes in `PipelineKey` like `boxAndSphereFolds` (`docs/features/shape.md`, Decisions).
-- **Formula boundary:** `DistanceEstimate.h` is the formula's only file; placement wraps it in
-  `Placement.h`. There is one formula today (the megastructure options live on it, so the mixer can
-  morph between both kinds), so the boundary is untested.
 - **Post never restarts the picture,** except glow's Show, Size, or Strength crossing 0
   (`Post.forSamples`; `docs/features/lens-and-post.md`).
-- Tests worked out on the first default shape use `Fractal.reference` / `SceneModel.reference`.
 
 ### Owner decided: ask before changing
 The reasons are on the pages named; the feature pages don't say whose choice it was.
@@ -158,8 +139,6 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 - Skip per-batch version bumps and GitHub Releases while only the owner uses the app (owner,
   2026-12-19; supersedes 2026-12-04's per-batch release rule): keep batch-end checks, and tag /
   notarize a release only when ready for a public milestone (`releases.md`).
-- Batch ends skip the multi-agent read of the docs against the code (2026-12-15; `CLAUDE.md`,
-  "Owner's decisions on the shared rules").
 - One window, not a document app; a crash backup every 15 s (27b; `files-and-presets.md`).
 - The Move picker, with no click-to-select (`lights.md`).
 - Zooming out gently recenters an off-center orbit target toward the shape's placed middle
@@ -183,8 +162,6 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   final renders and video raw, never denoised (steps 15, 16; `rendering.md`).
 - Over-relaxed marching, frame interpolation and two frames in flight stay dropped (2026-12-01;
   `rendering.md`).
-- A reference or gallery picture is re-approved only after the owner has seen it.
-- On-screen text in US spelling (2026-11-29; `CLAUDE.md`).
 - Test speed left as it is (2026-12-06): measured then, a full `scripts/test.sh` run took
   15–33 s (the tests themselves about 10 s, in parallel) and `scripts/docs-pictures.sh` 50 s;
   shrinking the GPU tests would cost coverage for a few seconds.

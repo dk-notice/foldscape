@@ -136,8 +136,8 @@ final class Renderer {
         buildInBackground(keys)
     }
 
-    /// Builds `keys` in order, each off the main thread; skips any key already in the cache before
-    /// compiling so foreground and background work never compile the same pipeline twice.
+    /// Builds `keys` in order, each off the main thread; warms both `renderSample` and `beamPrepass`
+    /// so the first shaded frame never stalls `@MainActor` compiling the beam prepass.
     private func buildInBackground(_ keys: [PipelineKey]) {
         let library = library, device = device, cache = pipelineCache
         nextBackgroundBuildID += 1
@@ -146,12 +146,24 @@ final class Renderer {
             defer { self?.backgroundBuildTasks.removeValue(forKey: id) }
             for key in keys {
                 guard let self else { return }
-                if pipelines[key] != nil { continue }
-                let built = await Self.makePipelineInBackground(key, library: library, device: device, cache: cache)
-                if pipelines[key] == nil { pipelines[key] = built }
+                if pipelines[key] == nil {
+                    let built = await Self.makePipelineInBackground(key, library: library, device: device, cache: cache)
+                    if pipelines[key] == nil { pipelines[key] = built }
+                }
+                if beamPipelines[key] == nil {
+                    let beam = await Self.makeBeamPipelineInBackground(key, library: library, device: device, cache: cache)
+                    if beamPipelines[key] == nil { beamPipelines[key] = beam }
+                }
             }
         }
         backgroundBuildTasks[id] = task
+    }
+
+    @concurrent
+    nonisolated private static func makeBeamPipelineInBackground(_ key: PipelineKey, library: MTLLibrary,
+                                                                 device: MTLDevice,
+                                                                 cache: PipelineCache?) async -> MTLComputePipelineState {
+        makeBeamPipeline(key, library: library, device: device, cache: cache)
     }
 
     @concurrent
@@ -238,7 +250,8 @@ final class Renderer {
             glowSize: 0,
             detailHeight: 0,
             beamBlockSize: UInt32(Self.beamBlockSize),
-            adaptiveBlockSize: 0
+            adaptiveBlockSize: 0,
+            adaptiveGlowScale: 0
         )
         let aspect = Double(width) / Double(height)
         var cameraUniforms = CameraUniforms(scene.camera, lens: scene.lens, aspect: aspect)
@@ -303,7 +316,7 @@ final class Renderer {
     func encodeEvaluateAdaptiveBlocks(accumulation: MTLTexture, variance: MTLTexture, blockCounts: MTLTexture,
                                       tileActiveBuffer: MTLBuffer, sampleCount: Int, tileSide: Int,
                                       tilesWide: Int, totalTiles: Int, exposureScale: Float, noiseThreshold: Float,
-                                      on commandBuffer: MTLCommandBuffer) {
+                                      glowLightScale: Float = 0, on commandBuffer: MTLCommandBuffer) {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         var params = AdaptiveEvaluateUniforms(
             resolution: simd_uint2(UInt32(accumulation.width), UInt32(accumulation.height)),
@@ -313,7 +326,8 @@ final class Renderer {
             tilesWide: UInt32(max(tilesWide, 1)),
             totalTiles: UInt32(max(totalTiles, 1)),
             exposureScale: exposureScale,
-            noiseThreshold: noiseThreshold
+            noiseThreshold: noiseThreshold,
+            glowLightScale: glowLightScale
         )
         encoder.setComputePipelineState(evaluateAdaptiveBlocksPipeline)
         encoder.setTexture(accumulation, index: 0)
@@ -371,6 +385,14 @@ final class Renderer {
         let tile = tile ?? MTLRegionMake2D(0, 0, accumulation.width, accumulation.height)
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         let useAdaptive = adaptiveVariance != nil && adaptiveBlockCounts != nil
+        let adaptiveGlowScale: Float
+        if useAdaptive && scene.post.glow.isShown {
+            let glowLight = scene.post.glow.colour * scene.post.glow.strength
+            let maxGlow = Float(max(glowLight.x, max(glowLight.y, glowLight.z)))
+            adaptiveGlowScale = maxGlow / max(Float(scene.post.exposureScale), 1e-4)
+        } else {
+            adaptiveGlowScale = 0
+        }
         var frame = FrameUniforms(
             resolution: simd_uint2(UInt32(accumulation.width), UInt32(accumulation.height)),
             sampleIndex: UInt32(clamping: sampleIndex),
@@ -382,7 +404,8 @@ final class Renderer {
             glowSize: Float(scene.post.glow.sampledSize),
             detailHeight: detailHeight.isFinite && detailHeight > 0 ? detailHeight : 0,
             beamBlockSize: beamDepth == nil ? 0 : UInt32(Self.beamBlockSize),
-            adaptiveBlockSize: useAdaptive ? UInt32(Self.adaptiveBlockSize) : 0
+            adaptiveBlockSize: useAdaptive ? UInt32(Self.adaptiveBlockSize) : 0,
+            adaptiveGlowScale: adaptiveGlowScale
         )
         // `SettingReachesGPUTests.sent` builds these uniforms the same way: a new one goes there too.
         let aspect = Double(accumulation.width) / Double(accumulation.height)

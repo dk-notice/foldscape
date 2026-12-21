@@ -13,7 +13,7 @@ scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
 The script builds the app, runs the tests and prints one line (`Passed: 908 tests, 879 passed,
-0 failed, 29 skipped (71 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
+0 failed, 29 skipped (35 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
 Testing name without `()` runs nothing (it adds them), and an old result is easy to mistake for a

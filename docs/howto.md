@@ -422,7 +422,7 @@ Only with a measured speed reason (`CLAUDE.md`). Today there are ten (`docs/how-
 3. A `PipelineKey` field (`Renderer/PipelineKey.swift`): in its `init(planeCount:…)`, `hasOptions`,
    and `constantValues`, picked from the model in `init(for:)` (e.g. `Fractal.usesExtendedStack`;
    `ExtendedStackTests` checks that list misses no setting the constant guards).
-4. Each bool doubles the possible pipelines (3,072 today; 6 plain plane-count kernels plus the launch scene's key built at launch and persisted in `PipelineCache`).
+4. Each bool doubles the possible pipelines (3,072 today; 6 plain plane-count kernels plus the launch scene's key when it uses options, built at launch and persisted in `PipelineCache`).
 
 ## The window picture
 

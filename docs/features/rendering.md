@@ -485,9 +485,10 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   `~/Library/Caches/io.github.dk-notice.Foldscape/PipelineCache/pipelines-<key>.binarchive`, where
   `<key>` hashes the bundled `default.metallib` (SHA-256 via `CryptoKit`), `MTLDevice.name`, and
   `ProcessInfo.operatingSystemVersionString`. Lookups try `MTLPipelineOption.failOnBinaryArchiveMiss`
-  first so warm hits avoid redundant writes; misses append behind a lock (capped at `512` entries)
-  and flush atomically after a 1 s debounce and on `NSApplicationWillTerminateNotification`. Stale
-  keys are deleted automatically, corrupt archives rebuild cleanly, and `defaultDirectory` returns
-  `nil` under `xcodebuild test`. Measured across 20 pipelines (4 fixed + 7 launch + 4 Batch B–D
+  first so warm hits avoid redundant writes; cold misses compile outside the archive lock, append
+  serially on a background queue (capped at `64 MB` on disk across launches and `512` new entries
+  per launch), and flush atomically after a 1 s debounce and on `NSApplicationWillTerminateNotification`.
+  Stale keys are deleted automatically, corrupt archives rebuild cleanly, and `defaultDirectory`
+  returns `nil` under `xcodebuild test`. Measured across 20 pipelines (4 fixed + 7 launch + 4 Batch B
   feature options + 5 beam prepasses): `2,860 ms` cold → `81 ms` warm (`35.3×` faster, `7.9 MB` on
   disk). (step 62)

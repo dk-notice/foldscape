@@ -293,8 +293,9 @@ twice). Frame `n`'s random numbers start at sample `n × 65536`: the grain chang
 **Frames first, always.** Each frame is written as `frame_00012.partial.png` and renamed when whole,
 so a frame file that exists is complete, even after a crash. Frame numbers count from the timeline's
 start, so a re-rendered stretch slots in. The folder also holds `video.foldscape` (the timeline and
-the live scene, an ordinary scene file) and `video-render.json` (size, frame rate, samples, adaptive
-sampling flag, format, noise rule; older folders without `adaptiveSampling` decode as non-adaptive). Resume
+the live scene, an ordinary scene file) and `video-render.json` (size, frame rate, samples, whether
+adaptive sampling is active (`usesAdaptiveSampling`, so older draft folders at 16 samples or fewer
+still resume), format, noise rule; older folders without `adaptiveSampling` decode as non-adaptive). Resume
 compares both with the video about to render: the same means its finished frames are kept. Because
 the noise and adaptive convergence checks depend only on pixel, sample and frame, a resumed video is
 identical to one rendered in one go.

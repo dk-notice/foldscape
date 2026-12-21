@@ -194,9 +194,10 @@ struct FinalRenderTests {
         #expect(meanDiff < 1.5, "expected adaptive PNG to closely match uniform 128s, mean diff \(meanDiff)")
     }
 
-    /// Stopping an adaptive render mid-way normalizes every pixel by its actual sample count and
-    /// produces a valid finished picture.
+    /// Stopping an adaptive render after at least one convergence evaluation normalizes mixed
+    /// frozen-and-active blocks accurately and closely matches a uniform render at the stop count.
     @Test func adaptiveSamplingStopAndMinimumFallbackWorkCleanly() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
         // At or below adaptiveMinSamples (16), adaptive falls back to the exact uniform path.
         let uni16 = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 64, height: 48,
                                 samples: 16, tileSide: 32, adaptiveSampling: false)
@@ -206,19 +207,29 @@ struct FinalRenderTests {
         try await ad16.run()
         #expect(try Self.floats(try #require(ad16.accumulation)) == Self.floats(try #require(uni16.accumulation)))
 
-        // Mid-render Stop & Save finishes cleanly with a normalized image.
-        let stopped = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 256, height: 256,
-                                  samples: 64, tileSide: 128, adaptiveSampling: true)
-        var checks = 0
+        // Mid-render Stop & Save after >= 16 samples exercises mixed frozen + active normalization.
+        let scene = SceneModel()
+        let stopped = FinalRender(renderer: Self.renderer, scene: scene, width: 160, height: 100,
+                                  samples: 128, tileSide: 64, adaptiveSampling: true)
         try await stopped.run(shouldPause: {
-            checks += 1
-            if checks == 2 { stopped.stop() }
+            if stopped.samplesDone >= FinalRender.adaptiveMinSamples { stopped.stop() }
             return false
         })
-        #expect(stopped.targetSamples >= 1 && stopped.targetSamples < 64)
+        #expect(stopped.targetSamples >= FinalRender.adaptiveMinSamples && stopped.targetSamples < 128)
         #expect(stopped.samplesDone == stopped.targetSamples)
-        let pics = try #require(await stopped.present(as: .png))
-        #expect(pics.first?.takeImage() != nil)
+        #expect(stopped.activeBlockFraction < 1.0, "expected at least one convergence pass before stopping")
+
+        let stoppedURL = try file("adaptive-stopped.png")
+        try await stopped.save(as: .png, to: stoppedURL)
+        let ref = FinalRender(renderer: Self.renderer, scene: scene, width: 160, height: 100,
+                              samples: stopped.targetSamples, tileSide: 64, adaptiveSampling: false)
+        try await ref.run()
+        let refURL = try file("adaptive-stopped-ref.png")
+        try await ref.save(as: .png, to: refURL)
+        let stoppedImg = try #require(PixelImage(contentsOf: stoppedURL))
+        let refImg = try #require(PixelImage(contentsOf: refURL))
+        let diff = Self.meanDifference(stoppedImg, refImg)
+        #expect(diff < 1.5, "expected stopped adaptive PNG to match uniform \(stopped.targetSamples)s, mean diff \(diff)")
     }
 
     static func largestDifference(_ a: PixelImage, _ b: PixelImage) -> Int {

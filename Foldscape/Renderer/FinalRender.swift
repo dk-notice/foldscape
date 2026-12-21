@@ -164,6 +164,10 @@ final class FinalRender {
                 try await Task.sleep(for: .milliseconds(50))  // throws if cancelled
             }
             isPaused = false
+            if isStopping {
+                targetSamples = max(1, (unit + tiles.count - 1) / tiles.count)
+                if unit >= targetSamples * tiles.count { break }
+            }
 
             guard let commandBuffer = renderer.commandQueue.makeCommandBuffer() else {
                 throw RenderError.gpuFailed("no command buffer")
@@ -215,7 +219,16 @@ final class FinalRender {
         else {
             throw RenderError.tooBig
         }
+        let blockSize = Renderer.adaptiveBlockSize
         let totalBlocks = max(adaptive.blockCounts.width * adaptive.blockCounts.height, 1)
+        let tileBlockCounts: [Int] = tiles.map { tile in
+            let bx0 = tile.origin.x / blockSize
+            let bx1 = (tile.origin.x + tile.size.width - 1) / blockSize
+            let by0 = tile.origin.y / blockSize
+            let by1 = (tile.origin.y + tile.size.height - 1) / blockSize
+            return max((bx1 - bx0 + 1) * (by1 - by0 + 1), 1)
+        }
+        var tileActiveFractions = [Double](repeating: 1.0, count: tiles.count)
         var activeTiles = Array(0..<tiles.count)
         var activeBlocks = totalBlocks
         var totalBlockSamples = 0
@@ -236,6 +249,10 @@ final class FinalRender {
                 try await Task.sleep(for: .milliseconds(50))
             }
             isPaused = false
+            if isStopping {
+                targetSamples = max(1, sample + (tileCursor > 0 ? 1 : 0))
+                if sample >= targetSamples { break }
+            }
 
             guard let commandBuffer = renderer.commandQueue.makeCommandBuffer() else {
                 throw RenderError.gpuFailed("no command buffer")
@@ -252,13 +269,16 @@ final class FinalRender {
             var pixels = 0.0
             var evaluateAtSampleCount: Int?
             repeat {
-                let tile = tiles[activeTiles[tileCursor]]
+                let tileIndex = activeTiles[tileCursor]
+                let tile = tiles[tileIndex]
                 renderer.encodeSample(into: accumulation, sampleIndex: sample, on: commandBuffer,
                                       scene: scene, debugView: .shaded, randomOffset: randomOffset,
                                       tile: tile, beamDepth: beamDepth,
                                       adaptiveVariance: adaptive.variance,
                                       adaptiveBlockCounts: adaptive.blockCounts)
-                pixels += Double(tile.size.width * tile.size.height) * max(activeBlockFraction, 0.1)
+                // Weight by this tile's own active-block share (not the global average) so a few
+                // dense fractal tiles never pack excessive work into one GPU job when sky tiles drop.
+                pixels += Double(tile.size.width * tile.size.height) * max(tileActiveFractions[tileIndex], 0.05)
                 tileCursor += 1
                 if tileCursor == activeTiles.count {
                     tileCursor = 0
@@ -303,6 +323,9 @@ final class FinalRender {
 
             if evaluateAtSampleCount != nil {
                 let counts = tileActiveBuffer.contents().bindMemory(to: UInt32.self, capacity: tiles.count + 1)
+                for index in activeTiles {
+                    tileActiveFractions[index] = min(Double(counts[index]) / Double(tileBlockCounts[index]), 1.0)
+                }
                 activeTiles = activeTiles.filter { counts[$0] > 0 }
                 activeBlocks = Int(counts[tiles.count])
                 activeBlockFraction = Double(activeBlocks) / Double(totalBlocks)
@@ -310,6 +333,7 @@ final class FinalRender {
             samplesDone = sample
         }
 
+        try Task.checkCancellation()
         // Normalize every pixel by its block's actual sample count so Present.metal divides by 1.
         guard let normalizeBuffer = renderer.commandQueue.makeCommandBuffer() else {
             throw RenderError.gpuFailed("no command buffer")
@@ -318,6 +342,7 @@ final class FinalRender {
                                                      fallbackSamples: max(sample, 1), on: normalizeBuffer)
         let normStarted = Date()
         let normGPU = try await Self.commitAndWait(normalizeBuffer)
+        try Task.checkCancellation()
         renderingSeconds += Date().timeIntervalSince(normStarted)
         gpuSeconds += normGPU / 1000
 

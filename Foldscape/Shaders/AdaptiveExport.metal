@@ -1,8 +1,8 @@
 // Adaptive export sampling helpers (step 62):
 // - `clearAdaptiveBlocks`: zeroes the per-8×8-block converged-sample texture before sample 0.
-// - `evaluateAdaptiveBlocks`: checks online Welford RGB variance per 8×8 block (plus a 1-pixel
-//   halo so no converged block borders a noisy pixel), freezes converged blocks at `sampleCount`,
-//   and tallies remaining active blocks per tile so `FinalRender` skips fully converged tiles.
+// - `evaluateAdaptiveBlocks`: checks online Welford RGB variance per 8×8 block (block-RMS with a
+//   2.5× single-pixel spike guard), freezes converged blocks at `sampleCount`, and tallies
+//   remaining active blocks per tile so `FinalRender` skips fully converged tiles.
 // - `normalizeAdaptiveAccumulation`: divides each pixel's accumulated sum by its block's actual
 //   sample count once rendering finishes (or stops early), so `Present.metal` stays untouched.
 

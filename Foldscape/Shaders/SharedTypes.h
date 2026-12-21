@@ -245,10 +245,9 @@ typedef struct {
     float size;
 } PlacementUniforms;
 
-// The fractal's settings other than the two counts (iterations and planes, both function
-// constants), which change values in the formula but not the shape of its loops. Only
-// DistanceEstimate.h reads the fields, and Placement.h `placement`; everything else passes the
-// struct through unopened.
+// The fractal's settings other than the plane count (a function constant), which change values
+// in the formula without changing the fold loop's structure. Only DistanceEstimate.h reads the
+// fields, and Placement.h `placement`; everything else passes the struct through unopened.
 typedef struct {
     simd_float4 planes[MaxFoldPlanes];   // xyz: unit normal, w: signed offset; only the first FoldPlaneCount are used
     // Iteration i's pre-transform rotation: the pre-transform's angles + i × the rotation step,

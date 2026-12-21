@@ -174,8 +174,10 @@ nonisolated struct VideoFolder {
 
 nonisolated extension VideoFolder.Record {
     init(settings: VideoRenderSettings, pixelSize: SIMD2<Int>) {
+        // Record whether adaptive sampling actually runs (`usesAdaptiveSampling`), so pre-Step-62
+        // draft folders (≤ 16 samples, where legacy records decode `false`) still resume cleanly.
         self.init(width: pixelSize.x, height: pixelSize.y, frameRate: settings.frameRate,
                   samples: settings.samples, format: settings.format.frameFormat.rawValue,
-                  adaptiveSampling: settings.adaptiveSampling)
+                  adaptiveSampling: settings.usesAdaptiveSampling)
     }
 }

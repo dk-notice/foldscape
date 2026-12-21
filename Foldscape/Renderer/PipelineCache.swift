@@ -16,17 +16,21 @@ nonisolated final class PipelineCache: @unchecked Sendable {
 
     private let device: MTLDevice
     private let archive: MTLBinaryArchive
-    private let maxEntries: Int
-    private let lock = NSLock()
+    private let maxEntriesPerLaunch: Int
+    private let maxArchiveBytes: Int
+    private let archiveLock = NSLock()
     private let ioQueue = DispatchQueue(label: "io.github.dk-notice.Foldscape.pipeline-cache", qos: .utility)
     private var pendingFlush: DispatchWorkItem?
     private var isDirty = false
     private var addedEntries = 0
+    private var currentArchiveBytes: Int
     private var _hits = 0
     private var _misses = 0
     private var terminateObserver: NSObjectProtocol?
 
-    static let defaultMaxEntries = 512
+    static let defaultMaxEntriesPerLaunch = 512
+    /// Persistent on-disk size ceiling across launches (~160 compiled pipelines at ~400 KB each).
+    static let defaultMaxArchiveBytes = 64 * 1024 * 1024
     private static let flushDebounceSeconds = 1.0
     private static let filePrefix = "pipelines-"
     private static let fileExtension = "binarchive"
@@ -58,11 +62,14 @@ nonisolated final class PipelineCache: @unchecked Sendable {
         return hasher.finalize().prefix(16).map { String(format: "%02x", $0) }.joined()
     }
 
-    init?(device: MTLDevice, directory: URL, cacheKey: String, maxEntries: Int = PipelineCache.defaultMaxEntries) {
+    init?(device: MTLDevice, directory: URL, cacheKey: String,
+          maxEntries: Int = PipelineCache.defaultMaxEntriesPerLaunch,
+          maxArchiveBytes: Int = PipelineCache.defaultMaxArchiveBytes) {
         self.device = device
         self.directory = directory
         self.cacheKey = cacheKey
-        self.maxEntries = max(maxEntries, 1)
+        self.maxEntriesPerLaunch = max(maxEntries, 1)
+        self.maxArchiveBytes = max(maxArchiveBytes, 1)
         self.archiveURL = directory.appending(path: "\(Self.filePrefix)\(cacheKey).\(Self.fileExtension)")
 
         let fileManager = FileManager.default
@@ -86,6 +93,7 @@ nonisolated final class PipelineCache: @unchecked Sendable {
             if let existing = try? device.makeBinaryArchive(descriptor: descriptor) {
                 self.archive = existing
                 self.loadedFromDisk = true
+                self.currentArchiveBytes = (try? archiveURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
             } else {
                 // Corrupt or incompatible with the current Metal driver: wipe and start fresh.
                 try? fileManager.removeItem(at: archiveURL)
@@ -93,11 +101,13 @@ nonisolated final class PipelineCache: @unchecked Sendable {
                 guard let fresh = try? device.makeBinaryArchive(descriptor: descriptor) else { return nil }
                 self.archive = fresh
                 self.loadedFromDisk = false
+                self.currentArchiveBytes = 0
             }
         } else {
             guard let fresh = try? device.makeBinaryArchive(descriptor: descriptor) else { return nil }
             self.archive = fresh
             self.loadedFromDisk = false
+            self.currentArchiveBytes = 0
         }
 
         // Flush any newly compiled pipelines synchronously on clean app exit.
@@ -112,83 +122,101 @@ nonisolated final class PipelineCache: @unchecked Sendable {
 
     deinit {
         if let terminateObserver { NotificationCenter.default.removeObserver(terminateObserver) }
-        lock.lock()
-        pendingFlush?.cancel()
-        pendingFlush = nil
-        lock.unlock()
+        archiveLock.withLock {
+            pendingFlush?.cancel()
+            pendingFlush = nil
+        }
     }
 
-    var hits: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return _hits
-    }
+    var hits: Int { archiveLock.withLock { _hits } }
+    var misses: Int { archiveLock.withLock { _misses } }
 
-    var misses: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return _misses
-    }
-
-    /// Loads the compiled pipeline from the binary archive when present, or compiles it, records
-    /// it into the archive (up to `maxEntries`), and schedules a debounced atomic write to disk.
+    /// Loads the compiled pipeline from the binary archive when present, or compiles it outside
+    /// the archive lock (so background warming never stalls `@MainActor` archive hits), then
+    /// records the new binary asynchronously on `ioQueue` and schedules a debounced atomic write.
     func makeComputePipelineState(function: MTLFunction) throws -> MTLComputePipelineState {
-        let descriptor = MTLComputePipelineDescriptor()
-        descriptor.computeFunction = function
-        descriptor.binaryArchives = [archive]
+        let lookup = MTLComputePipelineDescriptor()
+        lookup.computeFunction = function
+        lookup.binaryArchives = [archive]
 
-        lock.lock()
-        if let cached = try? device.makeComputePipelineState(
-            descriptor: descriptor,
-            options: .failOnBinaryArchiveMiss,
-            reflection: nil
-        ) {
-            _hits += 1
-            lock.unlock()
-            return cached
-        }
-
-        let built = try device.makeComputePipelineState(
-            descriptor: descriptor,
-            options: [],
-            reflection: nil
-        )
-        _misses += 1
-        if addedEntries < maxEntries {
-            if (try? archive.addComputePipelineFunctions(descriptor: descriptor)) != nil {
-                addedEntries += 1
-                isDirty = true
-                scheduleFlushLocked()
+        // Fast archive-hit check under the lock (sub-millisecond).
+        let cached: MTLComputePipelineState? = archiveLock.withLock {
+            if let hit = try? device.makeComputePipelineState(
+                descriptor: lookup,
+                options: .failOnBinaryArchiveMiss,
+                reflection: nil
+            ) {
+                _hits += 1
+                return hit
             }
+            return nil
         }
-        lock.unlock()
+        if let cached { return cached }
+
+        // Cold compile outside `archiveLock` to avoid priority-inverting `@MainActor` hits.
+        let built = try device.makeComputePipelineState(function: function)
+        archiveLock.withLock { _misses += 1 }
+
+        // Record into the archive serially on `ioQueue` (drained synchronously by `flushNow()`).
+        let archiveDescriptor = MTLComputePipelineDescriptor()
+        archiveDescriptor.computeFunction = function
+        ioQueue.async { [weak self] in
+            self?.recordPipelineOnIOQueue(descriptor: archiveDescriptor)
+        }
         return built
     }
 
-    /// Writes any pending additions to disk immediately and atomically. Safe to call from any thread.
+    /// Drains pending archive additions and writes the archive to disk immediately and atomically.
+    /// All serialization and file replacement happen serially on `ioQueue`.
     func flushNow() {
-        lock.lock()
-        pendingFlush?.cancel()
-        pendingFlush = nil
-        guard isDirty else {
-            lock.unlock()
-            return
+        ioQueue.sync {
+            flushOnIOQueue()
         }
-        isDirty = false
-        let tempURL = directory.appending(path: "\(Self.filePrefix)\(cacheKey).\(UUID().uuidString).tmp")
-        let serialized: Bool
-        do {
-            try archive.serialize(to: tempURL)
-            serialized = true
-        } catch {
-            serialized = false
-        }
-        lock.unlock()
+    }
 
+    private func recordPipelineOnIOQueue(descriptor: MTLComputePipelineDescriptor) {
+        guard addedEntries < maxEntriesPerLaunch, currentArchiveBytes < maxArchiveBytes else { return }
+        let added = archiveLock.withLock {
+            (try? archive.addComputePipelineFunctions(descriptor: descriptor)) != nil
+        }
+        guard added else { return }
+        addedEntries += 1
+        isDirty = true
+        scheduleFlushOnIOQueue()
+    }
+
+    private func scheduleFlushOnIOQueue() {
+        let work = DispatchWorkItem { [weak self] in
+            self?.flushOnIOQueue()
+        }
+        archiveLock.withLock {
+            pendingFlush?.cancel()
+            pendingFlush = work
+        }
+        ioQueue.asyncAfter(deadline: .now() + Self.flushDebounceSeconds, execute: work)
+    }
+
+    private func flushOnIOQueue() {
+        archiveLock.withLock {
+            pendingFlush?.cancel()
+            pendingFlush = nil
+        }
+        guard isDirty else { return }
+
+        let tempURL = directory.appending(path: "\(Self.filePrefix)\(cacheKey).\(UUID().uuidString).tmp")
+        let serialized: Bool = archiveLock.withLock {
+            do {
+                try archive.serialize(to: tempURL)
+                return true
+            } catch {
+                return false
+            }
+        }
         guard serialized else {
             try? FileManager.default.removeItem(at: tempURL)
-            return
+            return  // keep `isDirty = true` so a later flush retries
         }
+
         let fileManager = FileManager.default
         do {
             if fileManager.fileExists(atPath: archiveURL.path) {
@@ -196,17 +224,10 @@ nonisolated final class PipelineCache: @unchecked Sendable {
             } else {
                 try fileManager.moveItem(at: tempURL, to: archiveURL)
             }
+            isDirty = false
+            currentArchiveBytes = (try? archiveURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? currentArchiveBytes
         } catch {
             try? fileManager.removeItem(at: tempURL)
         }
-    }
-
-    private func scheduleFlushLocked() {
-        pendingFlush?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            self?.flushNow()
-        }
-        pendingFlush = work
-        ioQueue.asyncAfter(deadline: .now() + Self.flushDebounceSeconds, execute: work)
     }
 }

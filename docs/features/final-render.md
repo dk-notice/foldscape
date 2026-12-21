@@ -61,7 +61,7 @@ pixel), because chromatic aberration reads across tile edges. 8K is about 530 MB
 **Adaptive sampling (default on).** When **Adaptive sampling** is checked and the target exceeds
 `16` samples (`FinalRenderSettings.adaptiveMinSamples`), `renderSample` also maintains Welford's
 online per-pixel RGB(+glow) `M2` variance in a 4-byte-per-pixel `r32Float` texture (~33 MB at 4K,
-~132 MB at 8K, released as soon as the render finishes). After sample 16 (an exact 4 × 4
+~133 MB at 8K, released as soon as the render finishes). After sample 16 (an exact 4 × 4
 Owen-scrambled Sobol prefix) and every 16 samples thereafter, `evaluateAdaptiveBlocks`
 (`AdaptiveExport.metal`) computes each 8 × 8 block's perceptual display-referred relative standard
 error (`exposureScale × stdErr / max(0.05, sqrt(exposedMean) + 0.5 × exposedMean)`). When a block's

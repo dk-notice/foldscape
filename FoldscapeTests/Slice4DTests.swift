@@ -375,7 +375,7 @@ struct Slice4DTests {
     /// (Scenes with under-passed `foldPasses`, an outside-wedge `centre`, or `foldSmoothness > 0`
     /// intentionally step at the 3D boundary — documented in `docs/features/shape.md`.)
     @MainActor
-    @Test(.tags(.gpu)) func threeDAndZeroedFourDMatchOnDefaultScene() {
+    @Test(.tags(.gpu)) func threeDAndZeroedFourDMatchOnDefaultScene() throws {
         func renderNormals(_ scene: SceneModel) -> PixelImage {
             PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
                 width: 96, height: 72, samples: 1, scene: scene, debugView: .normals))
@@ -410,17 +410,13 @@ struct Slice4DTests {
         menger3D.mengerFold = true
         var menger4D = menger3D
         menger4D.slice4D = Slice4D(isEnabled: true, foldAngle: 0, sliceW: 0, centreW: 0)
-        if let gpu = try? BoundingBallTests.GPU() {
-            // `extendedStackCheck` evaluates `distanceEstimate()` at 2,048 points scaled by
-            // `boundingRadius()`; with `shape.size = 0.5`, 3D and 4D share the exact same radius.
-            let d3 = try? ExtendedStackTests.estimates(for: menger3D, key: PipelineKey(for: menger3D), gpu)
-            let d4 = try? ExtendedStackTests.estimates(for: menger4D, key: PipelineKey(for: menger4D), gpu)
-            #expect(d3 != nil && d4 != nil)
-            if let d3, let d4 {
-                let maxDiff = zip(d3, d4).map { abs($0 - $1) }.max() ?? 0
-                #expect(maxDiff < 1e-5, "Menger fold 3D vs 4D-at-all-zeros DE differed (maxDiff=\(maxDiff))")
-            }
-        }
+        let gpu = try BoundingBallTests.GPU()
+        // `extendedStackCheck` evaluates `distanceEstimate()` at 2,048 points scaled by
+        // `boundingRadius()`; with `shape.size = 0.5`, 3D and 4D share the exact same radius.
+        let d3 = try ExtendedStackTests.estimates(for: menger3D, key: PipelineKey(for: menger3D), gpu)
+        let d4 = try ExtendedStackTests.estimates(for: menger4D, key: PipelineKey(for: menger4D), gpu)
+        let maxDiff = zip(d3, d4).map { abs($0 - $1) }.max() ?? 0
+        #expect(maxDiff < 1e-5, "Menger fold 3D vs 4D-at-all-zeros DE differed (maxDiff=\(maxDiff))")
 
         var hybridScene = SceneModel()
         hybridScene.fractal.schedule = IterationSchedule(

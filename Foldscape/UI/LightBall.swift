@@ -428,7 +428,7 @@ struct LightBall: View {
 
     private var accessibilityText: String {
         let lighting = state.scene.lighting
-        let camera = state.scene.camera
+        let camera = state.activeViewportCamera
         return lighting.choices.map { lighting.describe($0, seenFrom: camera) }.joined(separator: "; ")
     }
 }

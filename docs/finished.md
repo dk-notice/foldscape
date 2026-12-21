@@ -288,17 +288,19 @@ One line per check: when, what it covered, how many points came back and where e
   validation after the `DistanceEstimate.h` bailout edit.
 - 2026-12-20, fresh-eyes code reviews (end of Batch B, three read-only `research` subagents):
   1. *Unsteered whole-codebase review* (code, `README.md`, `CLAUDE.md` only, per `docs/howto.md`):
-     9 points. 4 fixed now: Custom Camera consistency across `Inspector+Camera`, `LightBall`,
-     `Inspector+Lights`, `Inspector+Cutout`, and `loadSnapshot`/`sendSnapshotsToMixer`;
-     `@GestureState` drag-cancellation safety in `SliderBar`, `TimelineRuler`, and
-     `TimelineCurveEditor`; "Only Animated Settings" filter visibility in `Inspector+Colour`,
-     `Inspector+BaseShape`, and `Inspector+Lights`; `FileMenu.afterEditing` on
-     `MixerStrip.sourceMenu` and Toolbar `Render…`. 2 logged in `docs/bugs.md` (absent extra-light
-     `brightness = 1.0` in Curve Editor; ruler/curve drag `endTyping`+`beginEditDrag` race), 1 in
-     `docs/tweaks.md` (expand `InspectorCheckboxTests`), 2 in `docs/ideas.md` (CPU-precomputed
-     bounding radius/`isUnbounded`; compile-time unified `iterate<bool is4D, bool trackCrease>`),
-     and 2 already parked in `docs/ideas.md` (`SettingReachesGPUTests.sent`; `VideoRender` /
-     `MovieWriter` in `UI/`).
+     9 points (3 fixed in full, 1 split across a fix + `docs/bugs.md` + `docs/tweaks.md`, 1 logged
+     in `docs/bugs.md`, 2 in `docs/ideas.md`, and 2 already parked in `docs/ideas.md`). Fixed now:
+     Custom Camera consistency across `Inspector+Camera`, `LightBall`, `Inspector+Lights`,
+     `Inspector+Cutout`, and `loadSnapshot`/`sendSnapshotsToMixer`; `@GestureState`
+     drag-cancellation safety in `SliderBar`, `TimelineRuler`, and `TimelineCurveEditor`; "Only
+     Animated Settings" filter visibility in `Inspector+Colour`, `Inspector+BaseShape`, and
+     `Inspector+Lights`; `FileMenu.afterEditing` on `MixerStrip.sourceMenu` and Toolbar `Render…`.
+     Logged in `docs/bugs.md`: absent extra-light `brightness = 1.0` in Curve Editor; ruler/curve
+     drag `endTyping`+`beginEditDrag` race. Logged in `docs/tweaks.md`: expand
+     `InspectorCheckboxTests`. Logged in `docs/ideas.md`: CPU-precomputed bounding
+     radius/`isUnbounded`; compile-time unified `iterate<bool is4D, bool trackCrease>`. Already
+     parked in `docs/ideas.md`: `SettingReachesGPUTests.sent`; `VideoRender` / `MovieWriter` in
+     `UI/`.
   2. *Initial geometry/whole-repo pass*: 10 points. 8 fixed now: smooth Camera (`cameraPath ==
      .smooth`, 3+ keys) C¹ continuity in `Timeline.smoothTangents` + test; `ThumbnailRenderer`
      `isolated deinit`; unknown-enum fallback decoding in `SpaceWarp` & `IterationSchedule` + tests;

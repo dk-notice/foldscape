@@ -232,6 +232,7 @@ struct SpaceWarpGPUTests {
         let baseKinds = BaseShape.Kind.allCases
         let output = try #require(gpu.device.makeBuffer(length: MemoryLayout<SIMD2<Float>>.stride,
                                                         options: .storageModeShared))
+        var pipelines: [PipelineKey: MTLComputePipelineState] = [:]
         for trial in 0..<40 {
             var fractal = BoundingBallTests.randomFractal(using: &random)
             if trial % 4 == 0 { fractal.scale = Double.random(in: 1.0...1.09, using: &random) }
@@ -301,9 +302,16 @@ struct SpaceWarpGPUTests {
             }
             fractal = fractal.clamped()
 
-            let function = try gpu.library.makeFunction(name: "boundingInfoCheck",
-                                                        constantValues: PipelineKey(for: fractal).constantValues)
-            let pipeline = try gpu.device.makeComputePipelineState(function: function)
+            let key = PipelineKey(for: fractal)
+            let pipeline: MTLComputePipelineState
+            if let cached = pipelines[key] {
+                pipeline = cached
+            } else {
+                let function = try gpu.library.makeFunction(name: "boundingInfoCheck",
+                                                            constantValues: key.constantValues)
+                pipeline = try gpu.device.makeComputePipelineState(function: function)
+                pipelines[key] = pipeline
+            }
             let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
             let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
             var uniforms = FractalUniforms(fractal)

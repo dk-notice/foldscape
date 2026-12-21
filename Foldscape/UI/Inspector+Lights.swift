@@ -184,21 +184,25 @@ extension Inspector {
                     state.setFollowsCamera(choice, $0)
                 }
                 .marked(lightMark(choice, "sunFollowsCamera", "lights[#].followsCamera"))
-                lightNumberRow("Size", choice, \.size, noun: noun, bar: .lightSize, unit: "°",
-                               mark: lightMark(choice, "sunSize", "lights[#].size"),
-                               help: "How big the light looks from the shape. Bigger: softer shadow edges, like a hazy sun. 0: crisp shadows.")
+                if light.kind == .directional {
+                    lightNumberRow("Size", choice, \.size, noun: noun, bar: .lightSize, unit: "°",
+                                   mark: lightMark(choice, "sunSize", "lights[#].size"),
+                                   help: "How big the light looks from the shape. Bigger: softer shadow edges, like a hazy sun. 0: crisp shadows.")
+                }
             }
-            if light.kind == .headlight || state.filtersInspector {
+            if !isSun && (light.kind == .headlight || state.filtersInspector) {
                 lightNumberRow("Distance", choice, \.distanceAhead, noun: noun,
                                bar: .headlightDistance,
                                mark: lightMark(choice, extra: "lights[#].distanceAhead"),
                                help: "How far ahead of the camera the headlight sits; 1 is at the target. 0: flat light, no shadows. Further: a lantern among the shapes, casting shadows.")
-                lightNumberRow("Size", choice, \.size, noun: noun, bar: .headlightSize,
-                               unit: "°",
-                               mark: lightMark(choice, "sunSize", "lights[#].size"),
-                               help: "The bulb's size: bigger gives softer shadows. Grayed out at Distance 0, where the headlight casts no shadows to soften.")
-                    .disabled(light.distanceAhead <= 0)
-                    .opacity(light.distanceAhead <= 0 ? 0.5 : 1)
+                if light.kind == .headlight {
+                    lightNumberRow("Size", choice, \.size, noun: noun, bar: .headlightSize,
+                                   unit: "°",
+                                   mark: lightMark(choice, "sunSize", "lights[#].size"),
+                                   help: "The bulb's size: bigger gives softer shadows. Grayed out at Distance 0, where the headlight casts no shadows to soften.")
+                        .disabled(light.distanceAhead <= 0)
+                        .opacity(light.distanceAhead <= 0 ? 0.5 : 1)
+                }
                 lightNumberRow("Beam width", choice, \.beamWidth, noun: noun,
                                bar: .beamWidth, unit: "°",
                                mark: lightMark(choice, extra: "lights[#].beamWidth"),

@@ -1256,8 +1256,12 @@ final class AppState {
         onViewportNeedsRedraw?()
     }
 
-    /// Updates the stored custom preview camera directly (called by `commitMovingCamera`).
+    /// Updates the stored custom preview camera directly (called by `commitMovingCamera` and
+    /// `Inspector+Camera`), cancelling any pending wheel-scroll buffer so it cannot overwrite the edit.
     func storeCustomCamera(_ camera: OrbitCamera) {
+        stillWheelCommit?.cancel()
+        stillWheelCommit = nil
+        movingCamera = nil
         customCamera = camera
     }
 

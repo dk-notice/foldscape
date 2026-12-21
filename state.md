@@ -1,7 +1,7 @@
 # State
 
 Updated: 2026-12-20 (Batch B Step 60 finished: Space warps & infinite spatial mirroring; next: Batch B end checks, then Batch C Step 61)
-Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
+Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -89,20 +89,28 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   (`docs/features/files-and-presets.md`).
 - **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
   they are written out again (`docs/howto.md`, "Adding a scene part").
-- **Viewing choices** (debug view, sample target, `previewResolution`, `previewFrameRateFloor`,
-  Denoise, HDR, render settings, workspace/panel/Clean Canvas/popover/drawer/Inspector layout state,
-  timeline cursor/lanes/Curve Editor/Auto-Key/Custom Camera/`unkeyedPreview`, `undoHistory`,
-  Move/light/Solo/navigation preferences, HUD notices, and ephemeral pinned snapshots — full list in
-  `AppState.swift`) live in `AppState`: not saved in files, not undone (ruler zoom and live
-  divider drag widths are each view's own local state). Tests construct `AppState.forTests()`
-  (ephemeral `UserDefaults` suite) so preferences never touch real macOS defaults. Undo covers
-  `SceneDocument` (scene except the live camera, mixer, timeline including Camera keys, and camera
-  slots; one user action is one undo step; `SceneDocumentTests`).
-- **Inspector:** a section's Reset is listed in the model (`Material` halves, `Fractal.Section`,
-  `Lighting.Section`), and `EverySettingTests` checks each setting is in exactly one list: a new
-  Shape, Surface or Light setting goes in one. Every checkbox, and every button that changes the scene, goes through `FileMenu.afterEditing`; checkboxes use
-  `toggleRow`; every row takes its tooltip as a required, non-optional `help:` (`row` for anything that isn't a slider;
-  `InspectorHelpTests`), in the tone set in `docs/features/inspector.md`, Decisions; every number with a bar goes through `SliderRow`, and a new row's range and curve are chosen on a sheet, its bar defined once in `InspectorBars.swift` (`RangeSheets`; `docs/features/inspector.md`, Decisions). Keep inspector sections in `Inspector+…` files (`InspectorCheckboxTests` reads `Inspector*`; `InspectorHelpTests` and `InspectorMarkTests` read `Inspector+…`). Which tab a new control goes on: `docs/features/inspector.md`, Decisions. A section heading's `marks:` must name one track (its ◀ ◆ ▶; `InspectorMarkTests.everySectionBelongsToOneTrack`), and a new row must be a labelled row or marked, or the "only animated" filter leaves it showing.
+- **Viewing choices** (debug view, samples, preview size, Denoise, HDR, panel and timeline layout,
+  navigation preferences, HUD notices, pins, Undo History: the full list is `AppState.swift`) live
+  in `AppState`: not saved in files, not undone (ruler zoom and divider widths are each view's
+  own state). Tests build `AppState.forTests()`, so preferences
+  never touch real macOS defaults. Undo covers `SceneDocument` (scene except the live camera,
+  mixer, timeline with its Camera keys, camera slots); one user action is one undo step
+  (`SceneDocumentTests`).
+- **Inspector** (reasons: `docs/features/inspector.md`, Decisions):
+  - A section's Reset is listed in the model (`Material` halves, `Fractal.Section`,
+    `Lighting.Section`); a new Shape, Surface or Light setting goes in exactly one list
+    (`EverySettingTests`).
+  - Every checkbox, and every button that changes the scene, goes through
+    `FileMenu.afterEditing`; checkboxes use `toggleRow` (`InspectorCheckboxTests`).
+  - Every row takes a required `help:` tooltip (`row` for anything that isn't a slider;
+    `InspectorHelpTests`), in the tone set in the Decisions.
+  - Every number with a bar goes through `SliderRow`; its range and curve are chosen on a sheet
+    (`RangeSheets`) and its bar defined once in `InspectorBars.swift`.
+  - Sections live in `Inspector+…` files: `InspectorHelpTests` and `InspectorMarkTests` read
+    `Inspector+…`, `InspectorCheckboxTests` reads `Inspector*`. Which tab a
+    new control goes on: the Decisions.
+  - A section heading's `marks:` names one track (`InspectorMarkTests.everySectionBelongsToOneTrack`),
+    and a new row is a labelled row or marked, or the "only animated" filter leaves it showing.
 - **Nothing SwiftUI observes may change at frame or mouse-event rate** (`docs/features/rendering.md`).
   Measure window speed with `OrbitBenchmark`, window in front (`docs/howto.md`).
 - **Random numbers come from pixel and sample index only,** so renders repeat exactly.

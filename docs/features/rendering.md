@@ -407,16 +407,18 @@ gap `25.0 ms`, `471 frames`) → Step 61a `59.4 fps` (`16.7 ms`, `476 frames`).
   (regressing `68.7 → 82.4 ms/sample`) and `Megastructure` darkened by `−1.90 / 255` at 256 samples
   (down to `−0.65 / 255` with `0.012 * blur` and the `4×` cap).
 - **Soft-shadow cone-widening was measured and rejected.** Passing a runtime `coneAngle` into
-  `reachesSky()` / `reachesPoint()` broke Metal's compile-time constant folding of `0.0 * t` across
-  the inlined shadow-ray `march()` calls and raised register pressure, slowing `Megastructure` by
-  +5.8 % (`6.35 → 6.72 ms/sample`) and `WarpInversion` by +12.8 % (`68.7 → 77.5 ms/sample`). Both
-  shadow helpers stay at compile-time literal `0.0`.
-- **Shared 4-tap gradient, `onSurface()` early exit, `reachesPoint()` `tMax`, and CPU-precomputed
+  `reachesSky()` / `reachesPoint()` (later unified into `shadowUnoccluded()` in step 61b) broke
+  Metal's compile-time constant folding of `0.0 * t` across the inlined shadow-ray `march()` calls
+  and raised register pressure, slowing `Megastructure` by +5.8 % (`6.35 → 6.72 ms/sample`) and
+  `WarpInversion` by +12.8 % (`68.7 → 77.5 ms/sample`). Both shadow helpers (`reachesSky()` and
+  `shadowUnoccluded()`) stay at compile-time literal `0.0`.
+- **Shared 4-tap gradient, `onSurface()` early exit, point-shadow `tMax`, and CPU-precomputed
   bounds:** `surfaceGradient()` feeds both `normalFromGradient()` and Glitter smoothing's
   `bendFromGradient()` (`−15.5 %` on Glitter 0.5); `onSurface()` exits immediately once `|d|` is
-  already inside the float32 floor `1e-7 × (1 + |p|)`; `reachesPoint()` passes `tMax = distance` into
-  `march()`; and `(unwarpedBoundingRadius, boundingRadius, isUnbounded)` are computed once per frame
-  on CPU in `FractalUniforms`.
+  already inside the float32 floor `1e-7 × (1 + |p|)`; point-light shadow rays (originally
+  `reachesPoint()`, now `shadowUnoccluded()`) pass `tMax = distance` into `march()`; and
+  `(unwarpedBoundingRadius, boundingRadius, isUnbounded)` are computed once per frame on CPU in
+  `FractalUniforms`.
 
 ### Owen-scrambled Sobol, Russian Roulette & stochastic indirect lights (step 61b)
 
@@ -454,7 +456,7 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   White paths have `p = 1` (never terminated or scaled, keeping `FurnaceTests` exact) and
   `max3(throughput / p) ≤ 1` for all albedos. Starting at bounce 2 was measured and rejected:
   although it cut 5–6 bounce time further, it raised `Default` 32-sample RMSE by +43 %
-  (`1.87 → 2.68`, cutting net efficiency from `2.19×` to `1.23×`).
+  (`1.87 → 2.68`, cutting net efficiency from the Sobol-only `2.19×` down to `1.23×`).
 - **Stochastic indirect light sampling starts uniformly at `bounce ≥ 2`** for multi-light scenes
   (`lightCount > 0`), after local back-face and point-headlight beam culling, picking one eligible
   light with a defensive 80 % power-weighted + 20 % uniform PDF through a single unified

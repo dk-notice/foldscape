@@ -408,10 +408,11 @@ light reflected n times scales as albedo^n, so at 0.86 crevices filled with ligh
 
 - **Low-discrepancy sampling (`Shaders/Random.h`):** instead of independent white noise, each
   pixel draws from hash-based Owen-scrambled Sobol-Burley sequences (Burley 2020) keyed solely on
-  pixel, sample index, and fixed per-bounce dimension slots (subpixel, lens, coat, gloss, light
-  selection, light disc/bulb, diffuse bounce, lobe choice, Russian Roulette). Every power-of-2
-  sample prefix (including `VideoRender`'s `65536`-aligned frame offsets) forms an exact `(0, 2)`
-  net, cutting DOF, soft-shadow, and bounce variance without lookup tables.
+  pixel, sample index, and fixed dimension slots (camera `subpixel` and `lens`, plus 10 per-bounce
+  slots: coat, gloss, light selection, up to 4 direct-light disc/bulb slots, diffuse bounce, lobe
+  choice, Russian Roulette). Every power-of-2 sample prefix (including `VideoRender`'s
+  `65536`-aligned frame offsets) forms an exact `(0, 2)` net, cutting DOF, soft-shadow, and bounce
+  variance without lookup tables.
 - Start rays at the camera. At each hit, bounce in a cosine-weighted direction (Malley's method:
   `concentricDisc()` lifted onto the hemisphere) and multiply the path's throughput by the surface
   colour. (A surface with a shine: "A surface with a shine", below.)

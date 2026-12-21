@@ -262,20 +262,24 @@ static float extraLightWeight(constant ExtraLightUniforms& extra, float3 p, floa
     if (power <= 0.0) return 0.0;
     float3 offset = extra.direction - origin;
     float ndo = dot(normal, offset);
+    if (extra.bulbRadius <= 0.0) {
+        if (ndo <= 0.0) return 0.0;
+    } else if (ndo <= -extra.bulbRadius - 1e-4) {
+        return 0.0;
+    }
     float3 fromSurface = extra.direction - p;
     float distSurface2 = dot(fromSurface, fromSurface);
-    float reference2 = extra.referenceDistance * extra.referenceDistance;
-    float nearness = reference2 / max(distSurface2, 0.01 * reference2);
-    if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
     float beam = saturate((dot(-fromSurface, extra.axis) / max(sqrt(distSurface2), 1e-20) - extra.beamCosOuter)
                           / max(extra.beamCosInner - extra.beamCosOuter, 1e-5));
     beam = beam * beam * (3.0 - 2.0 * beam);
+    if (extra.bulbRadius <= 0.0 && beam <= 0.0) return 0.0;
+    float reference2 = extra.referenceDistance * extra.referenceDistance;
+    float nearness = reference2 / max(distSurface2, 0.01 * reference2);
+    if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
     if (extra.bulbRadius <= 0.0) {
-        if (ndo <= 0.0 || beam <= 0.0) return 0.0;
         float facing = ndo / max(length(offset), 1e-20);
         return power * facing * beam * nearness;
     }
-    if (ndo <= -extra.bulbRadius - 1e-4) return 0.0;
     float dist = max(length(offset), 1e-4);
     float cosEst = clamp((ndo + 0.5 * extra.bulbRadius) / dist, 0.05, 1.0);
     // Keep a small floor on beam estimate for finite bulbs so a bulb straddling the cone edge is never culled.
@@ -581,8 +585,8 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
                 float uniformShare = 0.2 / float(eligible);
                 float invTotal = 0.8 / totalWeight;
                 float cumulative = 0.0;
-                uint picked = eligible - 1u;
-                float pickedPdf = weights[picked] * invTotal + uniformShare;
+                uint picked = 0u;
+                float pickedPdf = 1.0;
                 for (uint k = 0u; k < eligible; k++) {
                     float pdf = weights[k] * invTotal + uniformShare;
                     cumulative += pdf;

@@ -31,8 +31,9 @@ happens each time the picture is drawn. The maths of the fractals and the render
 - **Sample:** one path per pixel. The picture **accumulates** samples: each pass adds one more to
   every pixel and the average gets less grainy. "256 samples" means 256 paths averaged per pixel.
 - **Bounce:** one change of direction of a path at the surface (up to 8; a mirror bounce off a shiny ground isn't counted).
-- **Next event estimation:** at each bounce, also aim one **shadow ray** straight at each light to see
-  if it is in shadow. It finds small lights far sooner than random bounces would.
+- **Next event estimation:** aim a **shadow ray** straight at each active light on bounces 0–1 (and
+  at one sampled eligible light from bounce 2 onward on multi-light scenes) to see if it is in
+  shadow. It finds small lights far sooner than random bounces would.
 - **Denoiser:** Apple's MetalFX turns a grainy picture with few samples into a clean one, guided by
   **guide images** (each pixel's depth, movement, surface direction, color and shine). Used only in the window.
 - **Preview and refine:** while anything moves, the window draws a quick, smaller, denoised

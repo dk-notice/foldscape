@@ -4,20 +4,13 @@
 
 #include "../Foldscape/Shaders/Random.h"
 
-struct SamplingCheckParams {
-    uint2 pixel;
-    uint sampleOffset;
-    uint dim;
-    uint count;
-};
-
-kernel void sobolNetCheck(constant SamplingCheckParams& params [[buffer(0)]],
+// params = (pixel.x, pixel.y, sampleOffset, dim); dispatchThreads runs exact count threads.
+kernel void sobolNetCheck(constant uint4& params [[buffer(0)]],
                           device float4* output [[buffer(1)]],
                           uint i [[thread_position_in_grid]])
 {
-    if (i >= params.count) return;
-    RandomStream stream(params.pixel, params.sampleOffset + i);
-    float2 s2 = stream.sample2D(params.dim);
+    RandomStream stream(params.xy, params.z + i);
+    float2 s2 = stream.sample2D(params.w);
     float2 disc = concentricDisc(s2);
     output[i] = float4(s2.x, s2.y, disc.x, disc.y);
 }

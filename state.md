@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-21 (Batch C Step 61a finished; next: Batch C Step 61b — Low-discrepancy sampling, Russian Roulette & stochastic lights)
+Updated: 2026-12-21 (Batch C Step 61b finished; next: Batch C Step 62 — Adaptive export sampling & shader cache)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -32,7 +32,10 @@ Keeping it short without losing anything:
 - **Step 61a (Marcher efficiency, Tile seam fix & shader cleanups):** done (`docs/finished.md`,
   `docs/features/rendering.md`, `docs/features/shape.md`); Space Warp `Tile` seam bug cleared from
   `docs/bugs.md`.
-- **Next:** **Batch C Step 61b** (Low-discrepancy sampling, Russian Roulette & stochastic lights) in
+- **Step 61b (Low-discrepancy sampling, Russian Roulette & stochastic indirect lights):** done
+  (`docs/finished.md`, `docs/features/rendering.md`, `docs/features/lights.md`; 21 reference/gallery
+  PNGs re-approved with owner).
+- **Next:** **Batch C Step 62** (Adaptive export sampling & shader cache (`MTLBinaryArchive`)) in
   `docs/plan.md`. Other open items from Batch B's end reviews are in `docs/tweaks.md` and
   `docs/ideas.md`.
 - **Later in the plan:** Step 68a (UI structure cleanup, before the Batch E instruments) and a

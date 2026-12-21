@@ -95,11 +95,12 @@ pops. Ends that differ in Follows camera blend in the world and switch at halfwa
 ## How it works
 
 The renderer is a path tracer (see [math.md, "Path tracing, briefly"](../math.md#path-tracing-briefly)).
-A small bright light is almost never hit by a randomly bounced ray, so at every hit point it also
-sends one **shadow ray** straight at each light (next event estimation): if nothing is in the way, the
-light's contribution is added. Each directional light, like the sun, aims its shadow ray at a random
-point of its disc, so one sample has a hard shadow and the average has soft edges as wide as the
-light's Size.
+A small bright light is almost never hit by a randomly bounced ray, so on primary hits and 1st-bounce
+indirect hits (`bounce < 2`) it sends one **shadow ray** straight at each active light (next event
+estimation), and on deeper indirect bounces (`bounce ≥ 2`) with multiple lights it samples one
+eligible light: if nothing is in the way, the light's contribution is added. Each directional light,
+like the sun, aims its shadow ray at a Sobol point on its disc, so one sample has a hard shadow and
+the average has soft edges as wide as the light's Size.
 
 A **headlight** is a point at the camera, or, with Distance above 0, that share of the camera's
 orbit distance ahead of it along the view. Its Brightness is what a surface facing it receives one
@@ -136,8 +137,10 @@ The ball and the names use the light's direction in the camera's terms (right, u
 viewer), including the camera's tilt, so the ball matches the picture. Left, right, upper and lower
 count past about 22°.
 
-**Cost** (M4 Max, 1600 × 1000, milliseconds per sample): each light adds one shadow ray per bounce,
-about 25–28% per light.
+**Cost** (step 23a all-bounces baseline on M4 Max, 1600 × 1000, milliseconds per sample; since
+step 61b extra lights trace one shadow ray per active light only on bounces 0–1 and one sampled
+eligible light from bounce 2 onward—see [Rendering](rendering.md), Decisions for current multi-light
+timings):
 
 | Scene | none | 1 directional | 2 | 3 | headlight |
 |---|---|---|---|---|---|

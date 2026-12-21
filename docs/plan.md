@@ -43,26 +43,16 @@ Three remaining themed batches, in order (Batch A and Batch B are finished; see 
 Built straight into the renderer with no viewport quality toggles (measured per item with
 `OrbitBenchmark` and offscreen timings before keeping each change):
 
-- **Step 61: Sampling & ray-marching efficiency** *(owner, 2026-12-19)*
-  - **Space Warp Tile seam bug** (`docs/bugs.md`; moved here from a light session, recommended,
-    owner OK'd, 2026-12-20): fix it with the marcher work, keeping fractal-specific code out of
-    the marcher, plus a test that marches rays across several tile cells.
+- **Step 61b: Low-discrepancy sampling, Russian Roulette & stochastic lights** *(owner, 2026-12-20;
+  Step 61a marcher efficiency, Tile seam fix, and shader cleanups finished in [finished.md](finished.md))*
   - **Low-discrepancy / blue-noise sampling:** replace white-noise PCG in `Random.h` with
     Owen-scrambled Sobol (or blue-noise-dithered low-discrepancy sampling) for faster DOF, soft
     shadow, and glossy convergence and cleaner MetalFX input (re-approve stored reference baselines
     once with the owner).
-  - **Beam / coarse-to-fine primary march:** run a tiny conservative coarse prepass (`Marcher.h` /
-    `Render.metal`) so full-res primary rays skip empty bounding-ball steps without bias.
-  - **Conservative cone-widening on diffuse bounce & soft-shadow rays:** widen hit tolerance with
-    distance proportional to roughness or light angular radius (keeping sharp mirror bounces
-    untouched; verified on render sheets).
   - **Russian Roulette & stochastic light sampling:** unbiased path termination from bounce 2–3
-    onward for dark/low-throughput paths, and unbiased importance-weighted light selection when 3+
+    onward for dark/low-throughput paths (with `p = clamp(max3(throughput), 0.05, 1.0)` so white
+    `FurnaceTests` never create light), and unbiased importance-weighted light selection when 3+
     lights are active (or on indirect bounces), preparing for Batch D's multi-light studio rigs.
-  - **Zero-change shader cleanups:** share the 4-tap tetrahedron between `surfaceNormal` and
-    `surfaceBend` on shiny/coated hits (removing Glitter smoothing's 11–15% duplicate DE cost),
-    early-exit `onSurface()` when `|d|` is already on the surface, and pass `tMax = distance` into
-    `reachesPoint()` so point/headlight shadow rays stop at the light.
 - **Step 62: Adaptive export sampling & shader cache (`MTLBinaryArchive`)** *(owner, 2026-12-19)*
   - **Adaptive sampling for Final Render & Video:** stop shooting samples on converged backdrop and
     flat tiles while focusing GPU time on noisy crevices, metals, and DOF edges, exposed as a single

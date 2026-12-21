@@ -62,6 +62,115 @@ static float3 focusProbe(Ray ray, March marched, constant GroundUniforms& ground
     }
 }
 
+static inline float3 beamPinholeDir(float2 p, float2 res, float2 scale, constant CameraUniforms& camera)
+{
+    float2 ndc = (p / res) * 2.0 - 1.0;
+    ndc.y = -ndc.y;
+    return normalize(camera.forward + (ndc.x * scale.x) * camera.right + (ndc.y * scale.y) * camera.up);
+}
+
+// Conservative coarse beam prepass (Step 61a): one thread per `beamBlockSize × beamBlockSize`
+// pixel block marches a pinhole cone wide enough to enclose every subpixel ray inside the block.
+// Each step advances only while the empty sphere around the beam centre strictly encloses the
+// whole cone cross-section (`|(t + step)·dir_any − t·dir| ≤ t·beamSin + step < d`), so full-res
+// primary rays can start at `max(tEnter, tBeam)` without bias or missed silhouettes. Guaranteed
+// misses write `1e30` so empty sky blocks skip primary marching altogether.
+kernel void beamPrepass(texture2d<float, access::write> beamDepth [[texture(0)]],
+                        constant FrameUniforms& frame [[buffer(0)]],
+                        constant CameraUniforms& camera [[buffer(1)]],
+                        constant FractalUniforms& fractal [[buffer(2)]],
+                        uint2 block [[thread_position_in_grid]])
+{
+    const float blockSize = float(frame.beamBlockSize);
+    const float2 res = float2(frame.resolution);
+    const float2 centerPixel = (float2(block) + 0.5) * blockSize;
+    const float2 minPixel = float2(block) * blockSize;
+    const float2 maxPixel = min(minPixel + blockSize, res);
+
+    const float aspect = res.x / res.y;
+    const float2 scale = camera.tanHalfFieldOfView * float2(aspect, 1.0);
+    const float pixelAngle = 2.0 * camera.tanHalfFieldOfView / res.y;
+
+    const float3 dir = beamPinholeDir(centerPixel, res, scale, camera);
+    const float3 d00 = beamPinholeDir(minPixel, res, scale, camera);
+    const float3 d10 = beamPinholeDir(float2(maxPixel.x, minPixel.y), res, scale, camera);
+    const float3 d01 = beamPinholeDir(float2(minPixel.x, maxPixel.y), res, scale, camera);
+    const float3 d11 = beamPinholeDir(maxPixel, res, scale, camera);
+    // Exact upper bound on `|dir_any − dir|` over every subpixel ray in the block, plus a 2-pixel
+    // tolerance margin so every full-res ray starts strictly outside `surfaceTolerance()` (never
+    // clipping sub-pixel filaments or landing inside the hit shell along block borders).
+    const float beamSin = max(max(length(d00 - dir), length(d10 - dir)),
+                              max(length(d01 - dir), length(d11 - dir)));
+    const float beamCos = sqrt(max(1.0 - beamSin * beamSin, 0.0));
+    const float guardAngle = beamSin + 2.0 * pixelAngle;
+    const float invStepDenom = 1.0 / (1.0 + guardAngle);
+
+    const bool unbounded = isUnbounded(fractal);
+    const float3 centre = fractal.placement.position;
+    const float radius = placedBoundingRadius(fractal);
+    float t = 0.0;
+    float tExit;
+    if (unbounded) {
+        tExit = placedMaxMarchDistance(fractal);
+        if (tExit <= 0.0) {
+            beamDepth.write(float4(1e30), block);
+            return;
+        }
+    } else {
+        const float3 toCentre = centre - camera.position;
+        const float dist = length(toCentre);
+        const float proj = dot(toCentre, dir);
+        const float perp = length(toCentre - proj * dir);
+        if (dist > radius) {
+            // Exact cone-sphere miss test: sphere strictly behind cone or outside cone flank.
+            if (proj * beamCos + perp * beamSin < -radius || perp * beamCos - proj * beamSin > radius) {
+                beamDepth.write(float4(1e30), block);
+                return;
+            }
+            t = max(dist - radius, 0.0);
+        }
+        tExit = dist + radius;
+    }
+
+    // If the camera starts inside or right on the surface, let full-res pixels evaluate t = 0
+    // directly so `MarchEnd::startedInside` triggers identically.
+    const float startMargin = max(1e-4, 2e-7 * (1.0 + length(camera.position)));
+    if (t == 0.0 && placedDistance(camera.position, fractal) <= startMargin) {
+        beamDepth.write(float4(0.0), block);
+        return;
+    }
+
+    const uint maxBeamSteps = 64;
+    for (uint step = 0; step < maxBeamSteps; step++) {
+        const float3 p = camera.position + t * dir;
+        const float guardRadius = t * guardAngle;
+        const float minMargin = max(1e-4, 2e-7 * (1.0 + length(p)));
+        if (!unbounded) {
+            const float dBall = length(p - centre) - radius;
+            if (dBall > guardRadius + minMargin) {
+                t += (dBall - guardRadius) * invStepDenom * 0.99;
+                if (t > tExit) {
+                    beamDepth.write(float4(1e30), block);
+                    return;
+                }
+                continue;
+            }
+        }
+        // Space Warp Tile (discontinuous across seams) is excluded by `canUseBeamPrepass`, so
+        // `placedDistance` is globally conservative inside the cone here.
+        const float d = placedDistance(p, fractal);
+        if (d <= guardRadius + minMargin) break;
+        const float safeStep = (d - guardRadius) * invStepDenom;
+        if (safeStep <= minMargin) break;
+        t += safeStep * 0.99;
+        if (t > tExit) {
+            beamDepth.write(float4(1e30), block);
+            return;
+        }
+    }
+    beamDepth.write(float4(t), block);
+}
+
 kernel void renderSample(texture2d<float, access::read_write> accumulation [[texture(0)]],
                          constant FrameUniforms& frame [[buffer(0)]],
                          constant CameraUniforms& camera [[buffer(1)]],
@@ -75,6 +184,7 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
                          texture2d<float, access::write> albedoGuide [[texture(4)]],
                          texture2d<float, access::write> specularGuide [[texture(5)]],
                          texture2d<float, access::write> roughnessGuide [[texture(6)]],
+                         texture2d<float, access::read> beamDepth [[texture(7)]],
                          uint2 inTile [[thread_position_in_grid]])
 {
     // dispatchThreads never runs threads past the tile's edge, and tiles lie inside the
@@ -97,7 +207,8 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
         // Glow in the shaded picture only, in world units, and not through the ground.
         float glowSize = frame.debugView == DebugViewShaded ? frame.glowSize * placedBoundingRadius(fractal) : 0.0;
         float glowEnd = glowSize > 0.0 ? groundSeen(ray.origin, ray.direction, lighting.ground) : 0.0;
-        March marched = march(ray, fractal, pixelAngle, 0.0, maxSteps, glowSize, glowEnd);
+        float tMin = frame.beamBlockSize > 0 ? beamDepth.read(pixel / frame.beamBlockSize).x : 0.0;
+        March marched = march(ray, fractal, pixelAngle, 0.0, maxSteps, glowSize, glowEnd, 1e30, tMin);
         glow = marched.glow;
         switch (frame.debugView) {
             case DebugViewNormals: colour = normalsView(ray, marched, fractal, lighting.ground, pixelAngle); break;

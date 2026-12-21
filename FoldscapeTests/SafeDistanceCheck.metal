@@ -3,6 +3,7 @@
 // Compiled into the test bundle's own library, not the app's.
 
 #include "../Foldscape/Shaders/DistanceEstimate.h"
+#include "../Foldscape/Shaders/Marcher.h"
 
 // The points tried around each start: `directions` evenly over the sphere (a Fibonacci spiral)
 // at each of these distances, as shares of the estimate, nearest first.
@@ -38,4 +39,40 @@ kernel void safeDistanceCheck(constant FractalUniforms& fractal [[buffer(0)]],
         }
     }
     nearestInside[index] = nearest;
+}
+
+// Multi-cell ray-marching safety check for Space Warp Tile mode: marches each ray with the real
+// `march()` loop and checks densely along `[0, min(marched.t, maxDistance)]` that no step jumped
+// clean through a solid (`placedDistance < -0.02`) in an adjacent tile cell.
+// Writes: 0 = safe, 1 = skipped through solid geometry, 2 = ran out of steps in open air (stall).
+kernel void multiCellMarchCheck(constant FractalUniforms& fractal [[buffer(0)]],
+                                constant float4* origins [[buffer(1)]],
+                                constant float4* directions [[buffer(2)]],
+                                constant float& maxDistance [[buffer(3)]],
+                                device uint* skipped [[buffer(4)]],
+                                uint index [[thread_position_in_grid]])
+{
+    Ray ray = { origins[index].xyz, normalize(directions[index].xyz) };
+    // Ignore rays starting inside the fractal.
+    if (placedDistance(ray.origin, fractal) <= 0.01) {
+        skipped[index] = 0;
+        return;
+    }
+    March marched = march(ray, fractal, 0.0, 1e-4, maxSteps, 0.0, 0.0, maxDistance);
+    const float endT = (marched.end == MarchEnd::leftBounds) ? maxDistance : marched.t;
+    const uint probeCount = 1024;
+    const float limitT = max(endT - 0.03, 0.0);
+    uint status = 0;
+    for (uint k = 1; k <= probeCount; k++) {
+        const float t = limitT * (float(k) / float(probeCount));
+        if (placedDistance(ray.origin + t * ray.direction, fractal) < -0.02) {
+            status = 1;
+            break;
+        }
+    }
+    if (status == 0 && marched.end == MarchEnd::ranOutOfSteps
+        && placedDistance(ray.origin + marched.t * ray.direction, fractal) > 0.1) {
+        status = 2;
+    }
+    skipped[index] = status;
 }

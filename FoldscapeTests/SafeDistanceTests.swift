@@ -388,4 +388,142 @@ struct SafeDistanceTests {
         let values = output.contents().bindMemory(to: Float.self, capacity: count)
         return Array(UnsafeBufferPointer(start: values, count: count))
     }
+
+    /// Space Warp `Tile` mode uses periodic modulo across cell walls, so marching rays across
+    /// several cells of an asymmetric fractal (shifted, bent, plane-offset, sphere-inverted, or
+    /// rotated via Placement) must never leap straight through an adjacent tile's solid surface.
+    @Test func tiledAsymmetricFractalsNeverSkipAcrossCellSeams() throws {
+        let gpu = try BoundingBallTests.GPU()
+
+        // Exact asymmetric box sitting near the +x wall of each [-3, +3) tile cell:
+        // a ray heading -x from near x = -2.5 sees d ≈ 3.7 in cell 0 and leaps clean over
+        // cell -1's box at [-4.8, -3.2] unless steps are clamped at tile seams.
+        var shiftedBox = Fractal()
+        shiftedBox.iterations = 1
+        shiftedBox.scale = 1.0
+        shiftedBox.foldPasses = 1
+        shiftedBox.planes = [
+            FoldPlane(normal: [1, 0, 0], offset: -10),
+            FoldPlane(normal: [0, 1, 0], offset: -10),
+        ]
+        shiftedBox.preTransform.translation = [-2.0, 0, 0]
+        shiftedBox.postTransform.rotation = .zero
+        shiftedBox.shape = BaseShape(kind: .box, size: 0.7)
+        shiftedBox.warp.repeatMode = .tile
+        shiftedBox.warp.repeatX = true
+        shiftedBox.warp.repeatY = false
+        shiftedBox.warp.repeatZ = true
+        shiftedBox.warp.repeatSpacing = [6.0, 6.0, 6.0]
+        shiftedBox.warp.maxMarchDistance = 40
+
+        var shiftedKIFS = Fractal()
+        shiftedKIFS.iterations = 5
+        shiftedKIFS.scale = 2.0
+        shiftedKIFS.preTransform.translation = [-1.6, 0, 0]
+        shiftedKIFS.warp.repeatMode = .tile
+        shiftedKIFS.warp.repeatX = true
+        shiftedKIFS.warp.repeatY = false
+        shiftedKIFS.warp.repeatZ = true
+        shiftedKIFS.warp.repeatSpacing = [6.5, 6.5, 6.5]
+        shiftedKIFS.warp.maxMarchDistance = 40
+
+        var bentAndOffset = Fractal()
+        bentAndOffset.iterations = 6
+        bentAndOffset.planes[0].offset = -0.3
+        bentAndOffset.planes[1].offset = 0.25
+        bentAndOffset.preTransform.translation = [0.6, 0, -0.8]
+        bentAndOffset.warp.bend = 25
+        bentAndOffset.warp.repeatMode = .tile
+        bentAndOffset.warp.repeatX = true
+        bentAndOffset.warp.repeatY = true
+        bentAndOffset.warp.repeatZ = true
+        bentAndOffset.warp.repeatSpacing = [5.5, 5.5, 5.5]
+        bentAndOffset.warp.maxMarchDistance = 40
+
+        var invertedTiled = Fractal()
+        invertedTiled.iterations = 6
+        invertedTiled.warp.inversionEnabled = true
+        invertedTiled.warp.inversionCenter = [1.2, -1.5, 0.4]
+        invertedTiled.warp.inversionRadius = 1.4
+        invertedTiled.warp.repeatMode = .tile
+        invertedTiled.warp.repeatX = true
+        invertedTiled.warp.repeatY = false
+        invertedTiled.warp.repeatZ = true
+        invertedTiled.warp.repeatSpacing = [6.5, 6.5, 6.5]
+        invertedTiled.warp.maxMarchDistance = 40
+
+        let rotatedPlacement = Placement(position: [1.5, -0.5, 0.8], rotation: [18, 37, -12], size: 1.4)
+
+        let cases: [(String, Fractal, Placement, Bool)] = [
+            ("shifted box tile", shiftedBox, Placement(), true),
+            ("shifted KIFS tile", shiftedKIFS, Placement(), false),
+            ("bent + offset tile", bentAndOffset, Placement(), false),
+            ("inverted tile", invertedTiled, Placement(), false),
+            ("rotated placement tile", shiftedBox, rotatedPlacement, true),
+        ]
+
+        // 512 deterministic rays spanning several tile cells, including grazing-angle rays right on
+        // cell seams at large coordinates (guarding against float32 ULP rounding stalls).
+        var random = SplitMix64(seed: 6101)
+        let rayCount = 512
+        var origins: [SIMD4<Float>] = [
+            SIMD4(99.0, 2.0, 0.0, 0),
+            SIMD4(-99.0, 2.0, 0.0, 0),
+            SIMD4(3.0, 2.0, 99.0, 0),
+            SIMD4(99.0, 2.0, 99.0, 0),
+        ]
+        var directions: [SIMD4<Float>] = [
+            SIMD4(-1.1e-7, 0.0, 1.0, 0),
+            SIMD4(1.1e-7, 0.0, -1.0, 0),
+            SIMD4(1.0, 0.0, -2.0e-7, 0),
+            SIMD4(-2.0e-7, 0.0, -1.1e-7, 0),
+        ]
+        for _ in origins.count..<rayCount {
+            let ox = Float.random(in: -9...9, using: &random)
+            let oy = Float.random(in: -2.5...2.5, using: &random)
+            let oz = Float.random(in: -9...9, using: &random)
+            origins.append(SIMD4(ox, oy, oz, 0))
+            let dx = Float.random(in: -1...1, using: &random)
+            let dy = Float.random(in: -0.35...0.35, using: &random)
+            let dz = Float.random(in: -1...1, using: &random)
+            let dir = simd_normalize(SIMD3(abs(dx) < 0.05 ? 0.5 : dx, dy, dz))
+            directions.append(SIMD4(dir.x, dir.y, dir.z, 0))
+        }
+        let originsBuffer = try #require(gpu.device.makeBuffer(
+            bytes: origins, length: rayCount * MemoryLayout<SIMD4<Float>>.stride, options: .storageModeShared))
+        let directionsBuffer = try #require(gpu.device.makeBuffer(
+            bytes: directions, length: rayCount * MemoryLayout<SIMD4<Float>>.stride, options: .storageModeShared))
+        let skippedBuffer = try #require(gpu.device.makeBuffer(
+            length: rayCount * MemoryLayout<UInt32>.stride, options: .storageModeShared))
+
+        for (label, fractal, placement, checkStalls) in cases {
+            let function = try gpu.library.makeFunction(name: "multiCellMarchCheck",
+                                                        constantValues: PipelineKey(for: fractal).constantValues)
+            let pipeline = try gpu.device.makeComputePipelineState(function: function)
+            let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
+            let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
+            var uniforms = FractalUniforms(fractal, placement: placement)
+            var maxDistance: Float = 24.0
+            encoder.setComputePipelineState(pipeline)
+            encoder.setBytes(&uniforms, length: MemoryLayout<FractalUniforms>.stride, index: 0)
+            encoder.setBuffer(originsBuffer, offset: 0, index: 1)
+            encoder.setBuffer(directionsBuffer, offset: 0, index: 2)
+            encoder.setBytes(&maxDistance, length: MemoryLayout<Float>.stride, index: 3)
+            encoder.setBuffer(skippedBuffer, offset: 0, index: 4)
+            encoder.dispatchThreads(MTLSize(width: rayCount, height: 1, depth: 1),
+                                    threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
+            encoder.endEncoding()
+            commandBuffer.commit()
+            commandBuffer.waitUntilCompleted()
+
+            let pointer = skippedBuffer.contents().bindMemory(to: UInt32.self, capacity: rayCount)
+            let results = UnsafeBufferPointer(start: pointer, count: rayCount)
+            let skippedCount = results.count { $0 == 1 }
+            let stalledCount = results.count { $0 == 2 }
+            #expect(skippedCount == 0, "\(label): \(skippedCount) of \(rayCount) rays skipped through an adjacent tile's surface")
+            if checkStalls {
+                #expect(stalledCount == 0, "\(label): \(stalledCount) of \(rayCount) rays stalled on a cell seam")
+            }
+        }
+    }
 }

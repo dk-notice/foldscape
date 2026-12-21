@@ -2,7 +2,7 @@
 // ray from surface to surface. A port of radiance() in reference/shadertoy/kifs_pt_bufferA.glsl.
 //
 // Like the marcher, it knows nothing about the formula: it only calls distanceEstimate()
-// (through march(), surfaceNormal() and surfaceBend()) and colourSources() (for colour), both through Placement.h.
+// (through march(), surfaceGradient() and onSurface()) and colourSources() (for colour), both through Placement.h.
 
 #ifndef PathTracer_h
 #define PathTracer_h
@@ -230,8 +230,8 @@ static float3 surfaceColour(float3 p, float3 normal, constant FractalUniforms& f
 // A shadow ray: does anything (the ground, or the shape before it leaves the bounding ball)
 // block the way from `origin` to the sky? Hard-edged, but each sample aims at a different
 // point on the sun, so the average is soft.
-static bool reachesSky(Ray ray, constant FractalUniforms& fractal, constant GroundUniforms& ground, float tolerance,
-                       thread RandomStream& random)
+static bool reachesSky(Ray ray, constant FractalUniforms& fractal, constant GroundUniforms& ground,
+                       float tolerance, thread RandomStream& random)
 {
     if (groundBlocks(ray.origin, ray.direction, noGround, ground, random)) return false;
     return march(ray, fractal, 0.0, tolerance, maxBounceSteps).end == MarchEnd::leftBounds;
@@ -242,7 +242,7 @@ static bool reachesPoint(Ray ray, float distance, constant FractalUniforms& frac
                          float tolerance, thread RandomStream& random)
 {
     if (groundBlocks(ray.origin, ray.direction, distance, ground, random)) return false;
-    March marched = march(ray, fractal, 0.0, tolerance, maxBounceSteps);
+    March marched = march(ray, fractal, 0.0, tolerance, maxBounceSteps, 0.0, 0.0, distance);
     switch (marched.end) {
         case MarchEnd::leftBounds: return true;
         case MarchEnd::startedInside: return false;
@@ -328,15 +328,16 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
     // How blurred the path is so far, as a facet spread α: 0 from the camera, 1 once it has
     // made a matte bounce, otherwise the largest spread of its mirror bounces (their α, widened
     // by Glitter smoothing where the surface bends within the pixel). Lights' highlights met
-    // later are at least that wide (Gloss.h, highlightAlphaAfterMatte).
+    // later are at least that wide (Gloss.h, highlightAlphaAfterMatte), and rough/diffuse bounce
+    // rays widen their march cone proportionally to `blur` (keeping sharp mirror bounces sharp).
     float blur = 0.0;
     uint bounces = min(lighting.bounces, uint(MaxBounces));
     for (uint bounce = 0; bounce < bounces; bounce++) {
         if (bounce > 0) {
-            // Two statements on purpose (like `if (glossy)` below): a ternary changes fast-math
-            // scheduling on matte placed shapes (`state.md`).
-            if (fromShinyGround) marched = march(ray, fractal, pixelAngle, tolerance, maxBounceSteps);
-            else marched = march(ray, fractal, 0.0, tolerance, maxBounceSteps);
+            float bounceCone = fromShinyGround ? pixelAngle : max(pixelAngle, 0.012 * blur);
+            float bounceMaxCone = fromShinyGround ? 1e30 : 4.0 * tolerance;
+            marched = march(ray, fractal, bounceCone, tolerance, maxBounceSteps,
+                            0.0, 0.0, 1e30, 0.0, bounceMaxCone);
         }
         if (marched.end == MarchEnd::startedInside) {
             // Tone mapped with the rest of the picture, so a little brighter than in the debug views.
@@ -358,7 +359,15 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         float3 p = ray.origin + t * ray.direction;
         if (bounce == 0) tolerance = normalOffset(t, p, pixelAngle);
         else if (fromShinyGround && !onGround) tolerance = normalOffset(pathDistance + t, p, pixelAngle);
-        float3 normal = onGround ? groundNormal : surfaceNormal(p, fractal, tolerance);
+        float3 normal = groundNormal;
+        float precomputedBend = 0.0;
+        if (!onGround) {
+            float3 gradient = surfaceGradient(p, fractal, tolerance);
+            normal = normalFromGradient(gradient);
+            if (!firstHitOnly && material.glitterSpread > 0.0) {
+                precomputedBend = bendFromGradient(p, gradient, tolerance);
+            }
+        }
         float2 finish = float2(material.roughness, material.metal);
         float3 emission = 0.0;
         float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, fractal, material, finish, emission);
@@ -444,7 +453,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         // lights' highlights and for `blur`; the bounce keeps the surface's own sharpness.
         float widening = 0.0;
         if ((glossy || coated) && !onGround && material.glitterSpread > 0.0) {
-            widening = material.glitterSpread * surfaceBend(p, fractal, tolerance);
+            widening = material.glitterSpread * precomputedBend;
         }
         if (coated) {
             // The coat first: its facet takes its share, the surface below gets the rest.

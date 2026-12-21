@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-20, evening (Batch B end checks finished; next: Batch C Step 61 — Sampling & ray-marching efficiency)
+Updated: 2026-12-21 (Batch C Step 61a finished; next: Batch C Step 61b — Low-discrepancy sampling, Russian Roulette & stochastic lights)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -26,12 +26,15 @@ Keeping it short without losing anything:
 
 ## Now
 
-**Batch C — Renderer Performance & Sampling Efficiency** is next (`docs/plan.md`; Batch B Steps
+**Batch C — Renderer Performance & Sampling Efficiency** is underway (`docs/plan.md`; Batch B Steps
 59–60 and their batch-end checks are in `docs/finished.md`; last public release `v2.1`, `8dfa4b3`).
 
-- **Next:** **Batch C Step 61** (Sampling & ray-marching efficiency) in `docs/plan.md`. It now
-  includes the Space Warp Tile seam bug (`docs/bugs.md`). Other open items from Batch B's end
-  reviews are in `docs/tweaks.md` and `docs/ideas.md`.
+- **Step 61a (Marcher efficiency, Tile seam fix & shader cleanups):** done (`docs/finished.md`,
+  `docs/features/rendering.md`, `docs/features/shape.md`); Space Warp `Tile` seam bug cleared from
+  `docs/bugs.md`.
+- **Next:** **Batch C Step 61b** (Low-discrepancy sampling, Russian Roulette & stochastic lights) in
+  `docs/plan.md`. Other open items from Batch B's end reviews are in `docs/tweaks.md` and
+  `docs/ideas.md`.
 - **Later in the plan:** Step 68a (UI structure cleanup, before the Batch E instruments) and a
   Polish batch placeholder after Batch E (`docs/plan.md`).
 - **Hand checks waiting:** see `docs/hand-checks.md` (Steps 53, 56, 57a, 57b, 58a, 58b, 60, the
@@ -122,8 +125,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   path's `blur` (step 31b): a new shiny layer must use it for its own
   highlight and set `blur` after its bounce, as the clear coat does (step 32), or the speckles come back
   (`GlossRenderTests.aShortRenderOfAShinyGroundHasFewSpeckles` covers the ground only). The
-  same lines add Glitter smoothing's widening (`surfaceBend()`, step 31c; never fold it into `surfaceNormal()`: that changed a matte picture's bits): a new
-  shiny layer on the fractal should take it too.
+  same lines add Glitter smoothing's widening (`bendFromGradient()`, sharing `surfaceGradient()`
+  with `normalFromGradient()`, step 61a): a new shiny layer on the fractal should take it too.
 - **The fractal's Roughness and Metal at a hit come from `surfaceColour()`'s `finish`**, not
   straight from `material.roughness`/`metal`, which are only the banding's while per-color
   finishes are on (step 33b). A new shiny layer or guide reads the per-hit values.

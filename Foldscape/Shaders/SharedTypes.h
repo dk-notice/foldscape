@@ -85,6 +85,9 @@ typedef struct {
     // Above 0 (thumbnails): uses `max(resolution.y, detailHeight)` so small thumbnails march
     // into fine cavities and creases just like a Retina viewport.
     float detailHeight;
+    // Pixel block width of the conservative coarse beam-prepass texture at texture(7).
+    // 0: no beam prepass; primary rays march straight from `tEnter`.
+    uint32_t beamBlockSize;
 } FrameUniforms;
 
 // The tone curves of the post stack (Model/Post.ToneMap, Present.metal).
@@ -288,6 +291,11 @@ typedef struct {
     simd_float4 warpInversionSphere;     // xyz: inversion center, w: inversion radius
     simd_float4 warpParams;              // x: twist (rad/unit), y: bend (rad/unit), z: maxMarchDistance, w: unused
     simd_float3 warpRepeatSpacing;       // cell spacing along x, y, z
+    // Precomputed on the CPU once per frame (Model/Fractal): single source of truth for bounds,
+    // eliminating per-step GPU bounding loops under Space Warp.
+    float unwarpedBoundingRadius;        // finite core radius before Space Warp
+    float boundingRadius;                // finite bounding sphere radius (single-cell radius when unbounded)
+    uint32_t isUnbounded;                // 1: infinite repetition or unbounded sphere inversion
 } FractalUniforms;
 
 // The most extra lights beside the sun (step 23a). Lighting.maxExtraLights must agree. A plain

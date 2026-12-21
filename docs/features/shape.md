@@ -207,7 +207,9 @@ follow the warped structure, while post-iteration `applyCutout()` still operates
 fractal point):
 
 1. **Infinite spatial repetition** (`Mirror` triangle-wave fold onto `[−s/2, +s/2]`, exact identity on
-   the central cell and 1-Lipschitz at any spacing; or `Tile` periodic modulo onto `[−s/2, +s/2)`),
+   the central cell and 1-Lipschitz at any spacing; or `Tile` periodic modulo onto `[−s/2, +s/2)`,
+   with `maxSafeStep()` / `placedStepLength()` clamping march steps at active cell seams so
+   asymmetric tiled fractals never jump across a cell boundary through an adjacent tile's surface),
 2. **Global Twist & Bend** (2D rotations driven by the primary axis: both C∞ smooth everywhere and
    norm-preserving, with conservative local Jacobian stretch bound `((aₜ + √(4 + aₜ²))/2) · (1 + |k_b|·r)`
    where `aₜ = |kₜ|·r`, dividing the returned distance so marching stays overshoot-free),
@@ -228,9 +230,11 @@ base shapes (another kind, or cuts along different axes when both ends have a cu
 shape (a **morph**, shown as "Morphing N % towards …"); it is saved with the scene, and choosing
 another Shape or the Base Shape section's Reset ends it; the Fractal section's Reset leaves it.
 
-The marcher only looks inside a **bounding ball**. Its radius comes from the base shape's reach, the
-center, the shifts and the scale (below scale 1.1 by running the bound backwards over the
-iterations), so no setting can clip the shape.
+The marcher only looks inside a **bounding ball**. Its radius (`unwarpedBoundingRadius`,
+`boundingRadius`, and `isUnbounded`) is precomputed once per frame on the CPU in `Fractal.swift`
+and packed into `FractalUniforms` from the base shape's reach, the center, the shifts and the scale
+(below scale 1.1 or under a Hybrid Schedule by running the bound backwards over the iterations), so
+no setting can clip the shape and the GPU never repeats the per-iteration bound loop.
 
 The iteration count, the plane count, whether folds repeat, whether any megastructure option is
 on (which also counts any base shape but a plain box, and a morph), whether the box or sphere fold is on (in main or detail iterations), whether smooth folding is on, whether a cutout is on, whether 4D Slice is on, whether Menger fold is on (main or detail), whether Hybrid Schedule or interleaved mid-fold split/rotation is on, and whether any Space Warp option is on are **function constants**: each combination is its own compiled shader. A fixed iteration count
@@ -244,7 +248,7 @@ closer to the origin by up to 2|d| per fold pass, and twice that when repeating 
 only push points outward), for smooth folding (each plane's C² fillet adds up to `k/3` per fold
 pass, plus `k/3` for a smoothed Menger Z-mirror), for the box fold, which can pull a point in by up to 2√3 × its limit
 (4 × its limit in 4D), as for a shift, and in 4D mode for the 4D base-shape reach, 4D center length,
-and worst-case 4D fold/smoothness shifts. The hard Menger Z-mirror (`offset ∈ [0, 1]`) and sphere fold need no extra radius. When **Hybrid Schedule** is active, `boundingRadius()` runs exact backward induction from iteration `n − 1` down to `0` using each iteration's actual scale, center, and shift.
+and worst-case 4D fold/smoothness shifts. The hard Menger Z-mirror (`offset ∈ [0, 1]`) and sphere fold need no extra radius. When **Hybrid Schedule** is active, `Fractal.unwarpedEstimatedBoundingRadius` runs exact backward induction on the CPU from iteration `n − 1` down to `0` using each iteration's actual scale, center, and shift.
 
 Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distance estimate",
 "Base shapes", "The bounding ball").
@@ -261,9 +265,11 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   framing for unbounded scenes); the pipelines in `Renderer.swift`.
 - Shader: `Foldscape/Shaders/DistanceEstimate.h`: `iterate()`, `iterate4D()`, `foldThroughPlanes()`,
   `foldThroughPlaneRange()`, `foldThroughDetailPlanes()`, `mengerFoldZ()`, `applyRepeat()`,
+  `formulaNeedsStepClamp()`, `maxSafeStep()`,
   `applyTwistBend()`, `twistBendStretch()`, `isUnbounded()`,
   `baseShapeDistance()`, `extrude4D()`, `applyCutout()`, `boundingRadius()`, `distanceEstimate()`. This is the only file that knows
-  the formula.
+  the formula (`Placement.h`'s `placedStepLength()` forwards `maxSafeStep()` in fractal space so
+  `Marcher.h` stays formula-agnostic).
 - Interface: `Foldscape/UI/Inspector+Fractal.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`,
   `Inspector+Slice4D.swift`, `Inspector+FoldPlanes.swift`, `Inspector+HybridSchedule.swift`,
   `Inspector+SpaceWarp.swift`, `Inspector+BoxAndSphereFolds.swift`, `Inspector+Transforms.swift`.
@@ -298,10 +304,11 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   Unfold loop, but a preset whose camera starts inside an interior hollow (such as `Bioluminescent
   Cavern`) can have the unfolding wall sweep across the camera at intermediate angles (e.g. 90° and
   270°), showing the red inside-shape screen until you pull back with **Get Out** or **Frame Shape**.
-- **Overlapping cells in `Tile` (`mod`) repeat mode:** periodic modulo repetition (`Tile`) is exact
-  when cells don't overlap (`spacing ≥ 2 × boundingRadius`) or on symmetric shapes, but an asymmetric
-  or rotated fractal crossing a cell wall can show flat cut seams; use **Mirror** (triangle-wave
-  repeat) for seamless overlapping landscapes and arches.
+- **Overlapping cells in `Tile` (`mod`) repeat mode:** `maxSafeStep()` clamps march steps to active
+  cell seams so non-overlapping asymmetric tiles render cleanly without skipping adjacent cells, but
+  an asymmetric or rotated fractal that physically crosses its own cell wall (`spacing < 2 × boundingRadius`)
+  still clips flat at the cell seam; use **Mirror** (triangle-wave repeat) for seamless overlapping
+  landscapes and arches.
 - **Interior sphere inversion center:** placing Sphere inversion's **Center** inside the solid fractal itself
   inverts its exterior into the cavity around the center (turning distant space solid); move the
   camera inside the cavity or move the center outside the solid (the default `(0, −2, 0)` sits just
@@ -503,6 +510,16 @@ Not verified:
   full speed and keeps untouched scenes at full accuracy. Slider bars (`Inversion radius` 0.5…3.5 with
   default 1.5, `Inversion center` −3…3, `Twist` −90°…90°, `Bend` −45°…45°, `Repeat spacing` 1…10,
   `Max distance` 10…200 logarithmic) were chosen on `RangeSheets`.
+- **CPU-precomputed bounding ball and formula-agnostic `Tile` seam clamping** (step 61a).
+  `FractalUniforms` carries `unwarpedBoundingRadius`, `boundingRadius`, and `isUnbounded` computed
+  once per frame by `Fractal.swift`, deleting the ~135-line duplicated Metal calculation in
+  `DistanceEstimate.h` (eliminating per-DE-call bound loops under Space Warp sphere inversion /
+  Twist & Bend and eliminating any CPU/GPU edge mismatch at tiny inversion radii). For
+  `SpaceWarpRepeatTile`, `DistanceEstimate.h` exposes `formulaNeedsStepClamp()` (compile-time
+  `hasSpaceWarp`, zero overhead when Space Warp is off) and `maxSafeStep()` (forwarded through
+  `Placement.h`'s `placedStepLength()`), clamping steps to active cell boundaries plus a tiny
+  float-safe crossing epsilon and scaling `glowAlong()` by the actual `stepLength` while keeping
+  `Marcher.h` completely formula-agnostic (`SafeDistanceTests.tiledAsymmetricFractalsNeverSkipAcrossCellSeams`).
 - **Tests worked out on the first default shape keep it.** The default became the Fractal
   Dodecahedron's shape in step 17b; tests whose numbers come from the old one (six planes, scale 2,
   camera distance 2.3) start from `Fractal.reference`, `OrbitCamera.reference` and

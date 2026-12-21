@@ -18,6 +18,10 @@ final class Renderer {
     /// megastructure options, box/sphere folds, smooth folding, cutout, and 4D slice, built only once used. Built the first time a combination is drawn (a short
     /// pause), or ahead of time by `buildAllPipelinesInBackground`, then reused.
     private var pipelines: [PipelineKey: MTLComputePipelineState] = [:]
+    /// Coarse beam-prepass pipelines compiled lazily on demand (small kernel, no path tracer).
+    private var beamPipelines: [PipelineKey: MTLComputePipelineState] = [:]
+    /// Pixel block size of the conservative coarse beam prepass (8×8 full-res pixels per beam).
+    static let beamBlockSize = 8
 
     /// Offscreen pictures (tests, 8-bit PNGs): 8-bit sRGB. The shader writes linear light and
     /// the GPU encodes it.
@@ -178,10 +182,95 @@ final class Renderer {
         }
     }
 
+    /// The coarse beam-prepass kernel for these constants, compiled lazily on first use.
+    private func beamPipeline(_ key: PipelineKey) -> MTLComputePipelineState {
+        if let cached = beamPipelines[key] { return cached }
+        let built = Self.makeBeamPipeline(key, library: library, device: device)
+        beamPipelines[key] = built
+        return built
+    }
+
+    nonisolated private static func makeBeamPipeline(_ key: PipelineKey, library: MTLLibrary,
+                                                     device: MTLDevice) -> MTLComputePipelineState {
+        do {
+            let function = try library.makeFunction(name: "beamPrepass", constantValues: key.constantValues)
+            return try device.makeComputePipelineState(function: function)
+        } catch {
+            fatalError("Could not build the beam prepass pipeline for \(key): \(error)")
+        }
+    }
+
+    /// True when the conservative coarse beam prepass is safe and worthwhile for this render:
+    /// shaded pinhole views large enough to amortize the pass, with no glow (which integrates
+    /// empty-space steps), no sphere fold (whose running derivative is approximate), and no
+    /// Space Warp `Tile` repeat (whose distance field jumps discontinuously across cell seams,
+    /// so a cone spanning a seam cannot bound corner rays from the centre ray alone).
+    func canUseBeamPrepass(scene: SceneModel, debugView: DebugView, width: Int, height: Int,
+                           camera: CameraUniforms? = nil) -> Bool {
+        guard debugView == .shaded, width >= 64, height >= 64 else { return false }
+        guard scene.post.glow.sampledSize == 0 else { return false }
+        if let camera {
+            guard camera.lensRadius <= 0 else { return false }
+        } else {
+            guard scene.lens.aperture <= 0 else { return false }
+        }
+        let hasSphereFold = scene.fractal.sphereFold
+            || (scene.fractal.schedule.isEnabled && scene.fractal.schedule.sphereFold)
+        let hasTiledRepeat = scene.fractal.warp.repeatMode == .tile
+            && scene.fractal.warp.repeatAxisMask != 0
+        return !hasSphereFold && !hasTiledRepeat
+    }
+
+    /// Allocates a coarse beam-depth texture sized for a `width × height` render.
+    func makeBeamDepth(width: Int, height: Int) -> MTLTexture? {
+        let bw = max((width + Self.beamBlockSize - 1) / Self.beamBlockSize, 1)
+        let bh = max((height + Self.beamBlockSize - 1) / Self.beamBlockSize, 1)
+        return device.makeTexture2D(.r32Float, width: bw, height: bh,
+                                    usage: [.shaderRead, .shaderWrite], storageMode: .private)
+    }
+
+    /// Encodes the conservative coarse beam prepass into `beamDepth` for a `width × height` render.
+    func encodeBeamPrepass(into beamDepth: MTLTexture, width: Int, height: Int,
+                           on commandBuffer: MTLCommandBuffer, scene: SceneModel,
+                           camera: CameraUniforms? = nil) {
+        guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
+        var frame = FrameUniforms(
+            resolution: simd_uint2(UInt32(width), UInt32(height)),
+            sampleIndex: 0,
+            randomOffset: 0,
+            jitter: SIMD2(-1, -1),
+            debugView: .shaded,
+            writesGuides: 0,
+            tileOrigin: simd_uint2(0, 0),
+            glowSize: 0,
+            detailHeight: 0,
+            beamBlockSize: UInt32(Self.beamBlockSize)
+        )
+        let aspect = Double(width) / Double(height)
+        var cameraUniforms = camera ?? CameraUniforms(scene.camera, lens: scene.lens, aspect: aspect)
+        var fractalUniforms = FractalUniforms(scene.fractal, placement: scene.placement)
+        let pipeline = beamPipeline(PipelineKey(for: scene.fractal))
+        encoder.setComputePipelineState(pipeline)
+        encoder.setTexture(beamDepth, index: 0)
+        encoder.setBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)
+        encoder.setBytes(&cameraUniforms, length: MemoryLayout<CameraUniforms>.stride, index: 1)
+        encoder.setBytes(&fractalUniforms, length: MemoryLayout<FractalUniforms>.stride, index: 2)
+        Self.dispatch(encoder, pipeline, width: beamDepth.width, height: beamDepth.height,
+                      groupWidth: Self.sampleGroupWidth)
+        encoder.endEncoding()
+    }
+
     /// Bound in place of the guide images when there are none (the kernel doesn't write them),
-    /// and of the denoised image when there's none (the present pass doesn't read it).
+    /// of the denoised image when there's none (the present pass doesn't read it), and of the
+    /// beam-depth texture when the beam prepass is not active.
     private lazy var placeholderGuide = makePlaceholder(usage: .shaderWrite)
     private lazy var placeholderDenoised = makePlaceholder(usage: .shaderRead)
+    private lazy var placeholderBeamDepth: MTLTexture = {
+        guard let texture = device.makeTexture2D(.r32Float, width: 1, height: 1, usage: .shaderRead) else {
+            fatalError("Could not create a placeholder beam texture")
+        }
+        return texture
+    }()
 
     private func makePlaceholder(usage: MTLTextureUsage) -> MTLTexture {
         guard let texture = device.makeTexture2D(.rgba16Float, width: 1, height: 1, usage: usage) else {
@@ -209,7 +298,7 @@ final class Renderer {
                       scene: SceneModel, debugView: DebugView, randomOffset: Int = 0,
                       jitter: SIMD2<Float>? = nil, guides: GuideImages? = nil, previousCamera: OrbitCamera? = nil,
                       camera: CameraUniforms? = nil, tile: MTLRegion? = nil, detailHeight: Float = 0,
-                      warmSiblings: Bool = true) {
+                      warmSiblings: Bool = true, beamDepth: MTLTexture? = nil) {
         let tile = tile ?? MTLRegionMake2D(0, 0, accumulation.width, accumulation.height)
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         var frame = FrameUniforms(
@@ -221,7 +310,8 @@ final class Renderer {
             writesGuides: guides == nil ? 0 : 1,
             tileOrigin: simd_uint2(UInt32(tile.origin.x), UInt32(tile.origin.y)),
             glowSize: Float(scene.post.glow.sampledSize),
-            detailHeight: detailHeight.isFinite && detailHeight > 0 ? detailHeight : 0
+            detailHeight: detailHeight.isFinite && detailHeight > 0 ? detailHeight : 0,
+            beamBlockSize: beamDepth == nil ? 0 : UInt32(Self.beamBlockSize)
         )
         // `SettingReachesGPUTests.sent` builds these uniforms the same way: a new one goes there too.
         let aspect = Double(accumulation.width) / Double(accumulation.height)
@@ -241,6 +331,7 @@ final class Renderer {
         encoder.setTexture(guides?.albedo ?? placeholderGuide, index: 4)
         encoder.setTexture(guides?.specularAlbedo ?? placeholderGuide, index: 5)
         encoder.setTexture(guides?.roughness ?? placeholderGuide, index: 6)
+        encoder.setTexture(beamDepth ?? placeholderBeamDepth, index: 7)
         encoder.setBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)
         encoder.setBytes(&cameraUniforms, length: MemoryLayout<CameraUniforms>.stride, index: 1)
         encoder.setBytes(&fractalUniforms, length: MemoryLayout<FractalUniforms>.stride, index: 2)
@@ -307,6 +398,11 @@ final class Renderer {
                             warmSiblings: Bool = true) -> MTLTexture {
         let samples = max(samples, 1)  // zero would return a texture nothing ever wrote
         let accumulation = makeAccumulation(width: width, height: height, storageMode: .shared)
+        let beamDepth: MTLTexture? = canUseBeamPrepass(scene: scene, debugView: debugView,
+                                                       width: width, height: height)
+            ? makeBeamDepth(width: width, height: height)
+            : nil
+        var encodedBeam = false
         // A few samples per command buffer, so no single GPU job runs long enough to trip
         // macOS's GPU watchdog, which cancels work that hogs the GPU for seconds.
         let samplesPerBuffer = 8
@@ -315,10 +411,15 @@ final class Renderer {
             guard let commandBuffer = commandQueue.makeCommandBuffer() else {
                 fatalError("Could not create a command buffer")
             }
+            if let beamDepth, !encodedBeam {
+                encodeBeamPrepass(into: beamDepth, width: width, height: height,
+                                  on: commandBuffer, scene: scene)
+                encodedBeam = true
+            }
             for index in first..<min(first + samplesPerBuffer, samples) {
                 encodeSample(into: accumulation, sampleIndex: index, on: commandBuffer,
                              scene: scene, debugView: debugView, detailHeight: detailHeight,
-                             warmSiblings: warmSiblings)
+                             warmSiblings: warmSiblings, beamDepth: beamDepth)
             }
             commandBuffer.commit()
             lastBuffer = commandBuffer

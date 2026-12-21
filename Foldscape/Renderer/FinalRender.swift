@@ -104,6 +104,11 @@ final class FinalRender {
         guard let accumulation = renderer.makeAccumulationIfPossible(width: width, height: height) else {
             throw RenderError.tooBig
         }
+        let beamDepth: MTLTexture? = renderer.canUseBeamPrepass(scene: scene, debugView: .shaded,
+                                                                width: width, height: height)
+            ? renderer.makeBeamDepth(width: width, height: height)
+            : nil
+        var encodedBeam = false
         // Work comes in units of one tile for one sample, in order: all tiles of sample 0, then sample 1…
         var unit = 0
         while unit < targetSamples * tiles.count {
@@ -122,13 +127,18 @@ final class FinalRender {
             guard let commandBuffer = renderer.commandQueue.makeCommandBuffer() else {
                 throw RenderError.gpuFailed("no command buffer")
             }
+            if let beamDepth, !encodedBeam {
+                renderer.encodeBeamPrepass(into: beamDepth, width: width, height: height,
+                                           on: commandBuffer, scene: scene)
+                encodedBeam = true
+            }
             var pixels = 0.0
             let end = targetSamples * tiles.count
             repeat {
                 let tile = tiles[unit % tiles.count]
                 renderer.encodeSample(into: accumulation, sampleIndex: unit / tiles.count, on: commandBuffer,
                                       scene: scene, debugView: .shaded, randomOffset: randomOffset,
-                                      tile: tile)
+                                      tile: tile, beamDepth: beamDepth)
                 pixels += Double(tile.size.width * tile.size.height)
                 unit += 1
             } while unit < end && pixels < jobPixels

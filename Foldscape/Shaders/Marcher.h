@@ -50,7 +50,11 @@ static bool intersectBounds(Ray ray, constant FractalUniforms& fractal, thread f
 // is about 2e-6 across): IterationDetailTests, docs/features/shape.md.
 static float surfaceTolerance(float t, float3 p, float coneAngle, float minTolerance)
 {
-    return max(max(coneAngle * t, minTolerance), 1e-7 * (1.0 + length(p)));
+    float cone = coneAngle * t;
+    // Bounce rays (`minTolerance > 0`) cap cone widening so distant unbounded rays never
+    // falsely hit geometry units away instead of escaping to the sky.
+    if (minTolerance > 0.0) cone = min(cone, 4.0 * minTolerance);
+    return max(max(cone, minTolerance), 1e-7 * (1.0 + length(p)));
 }
 
 // Size of the tetrahedron used for the normal: one pixel, like the hit tolerance, but with
@@ -103,11 +107,12 @@ constant uint maxBounceSteps = 160;
 // `glowSize` above 0 (camera rays only) also adds up the glow (glowAlong) while t < `glowEnd`
 // (where the ground hides the rest).
 static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, float minTolerance, uint stepLimit,
-                   float glowSize = 0.0, float glowEnd = 0.0, float tMax = 1e30)
+                   float glowSize = 0.0, float glowEnd = 0.0, float tMax = 1e30, float tMin = 0.0)
 {
     March result = { 0.0, 0, MarchEnd::leftBounds, 0.0 };
     float tEnter, tExit;
     if (!intersectBounds(ray, fractal, tEnter, tExit)) return result;
+    tEnter = max(tEnter, tMin);
     tExit = min(tExit, tMax);
     if (tEnter >= tExit) return result;
 
@@ -116,10 +121,10 @@ static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, 
         float3 p = ray.origin + t * ray.direction;
         float d = placedDistance(p, fractal);
         result.steps = step;
-        // Inside on the first sample: there is no surface in front to find. (If the camera is
-        // outside the bounding ball this would mean the ball doesn't hold the whole shape;
-        // for a bounce ray, that its start point is in a crack thinner than its offset.)
-        if (step == 1 && d < 0.0) {
+        // Inside on the first sample: there is no surface in front to find. (Skipped when a
+        // conservative beam prepass already advanced `tMin` past 0, where the camera was verified
+        // outside at t = 0.)
+        if (tMin == 0.0 && step == 1 && d < 0.0) {
             result.end = MarchEnd::startedInside;
             return result;
         }

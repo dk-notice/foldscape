@@ -230,8 +230,8 @@ static float3 surfaceColour(float3 p, float3 normal, constant FractalUniforms& f
 // A shadow ray: does anything (the ground, or the shape before it leaves the bounding ball)
 // block the way from `origin` to the sky? Hard-edged, but each sample aims at a different
 // point on the sun, so the average is soft.
-static bool reachesSky(Ray ray, constant FractalUniforms& fractal, constant GroundUniforms& ground, float tolerance,
-                       thread RandomStream& random)
+static bool reachesSky(Ray ray, constant FractalUniforms& fractal, constant GroundUniforms& ground,
+                       float tolerance, thread RandomStream& random)
 {
     if (groundBlocks(ray.origin, ray.direction, noGround, ground, random)) return false;
     return march(ray, fractal, 0.0, tolerance, maxBounceSteps).end == MarchEnd::leftBounds;
@@ -328,15 +328,14 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
     // How blurred the path is so far, as a facet spread α: 0 from the camera, 1 once it has
     // made a matte bounce, otherwise the largest spread of its mirror bounces (their α, widened
     // by Glitter smoothing where the surface bends within the pixel). Lights' highlights met
-    // later are at least that wide (Gloss.h, highlightAlphaAfterMatte).
+    // later are at least that wide (Gloss.h, highlightAlphaAfterMatte), and rough/diffuse bounce
+    // rays widen their march cone proportionally to `blur` (keeping sharp mirror bounces sharp).
     float blur = 0.0;
     uint bounces = min(lighting.bounces, uint(MaxBounces));
     for (uint bounce = 0; bounce < bounces; bounce++) {
         if (bounce > 0) {
-            // Two statements on purpose (like `if (glossy)` below): a ternary changes fast-math
-            // scheduling on matte placed shapes (`state.md`).
-            if (fromShinyGround) marched = march(ray, fractal, pixelAngle, tolerance, maxBounceSteps);
-            else marched = march(ray, fractal, 0.0, tolerance, maxBounceSteps);
+            float bounceCone = fromShinyGround ? pixelAngle : max(pixelAngle, 0.012 * blur);
+            marched = march(ray, fractal, bounceCone, tolerance, maxBounceSteps);
         }
         if (marched.end == MarchEnd::startedInside) {
             // Tone mapped with the rest of the picture, so a little brighter than in the debug views.

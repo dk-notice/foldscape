@@ -85,6 +85,9 @@ typedef struct {
     // Above 0 (thumbnails): uses `max(resolution.y, detailHeight)` so small thumbnails march
     // into fine cavities and creases just like a Retina viewport.
     float detailHeight;
+    // Pixel block width of the conservative coarse beam-prepass texture at texture(7).
+    // 0: no beam prepass; primary rays march straight from `tEnter`.
+    uint32_t beamBlockSize;
 } FrameUniforms;
 
 // The tone curves of the post stack (Model/Post.ToneMap, Present.metal).

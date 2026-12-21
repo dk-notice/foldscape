@@ -78,6 +78,9 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// Kept between restarts, so going between preview and refine doesn't reallocate.
     private var fullAccumulation: MTLTexture?
     private var previewAccumulation: MTLTexture?
+    private var fullBeamDepth: MTLTexture?
+    private var previewBeamDepth: MTLTexture?
+    private var fullBeamValid = false
     private var sampleCount = 0
     /// Frames committed whose GPU work hasn't finished. One at a time by default: a heavy scene
     /// takes ~90 ms a sample, and with the usual three frames queued, the first preview after a
@@ -256,6 +259,28 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             return self.previewDenoiser.denoiser(renderer, from: accumulation,
                                                  toWidth: output.width, height: output.height)
         }()
+        let activeBeamDepth: MTLTexture?
+        if renderer.canUseBeamPrepass(scene: inputs.scene, debugView: inputs.debugView,
+                                      width: accumulation.width, height: accumulation.height) {
+            if isPreview {
+                let tex = beamTexture(&previewBeamDepth, accumulation.width, accumulation.height)
+                if let tex {
+                    renderer.encodeBeamPrepass(into: tex, width: accumulation.width, height: accumulation.height,
+                                               on: samplePass, scene: inputs.scene)
+                }
+                activeBeamDepth = tex
+            } else {
+                let tex = beamTexture(&fullBeamDepth, accumulation.width, accumulation.height)
+                if let tex, !fullBeamValid {
+                    renderer.encodeBeamPrepass(into: tex, width: accumulation.width, height: accumulation.height,
+                                               on: samplePass, scene: inputs.scene)
+                    fullBeamValid = true
+                }
+                activeBeamDepth = tex
+            }
+        } else {
+            activeBeamDepth = nil
+        }
         var presented = Presented(accumulation: accumulation, sampleCount: sampleCount + 1,
                                   debugView: inputs.debugView, look: look)
         if let previewDenoiser {
@@ -263,7 +288,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             let jitter = Denoiser.jitter(frame: frameCounter)
             renderer.encodeSample(into: accumulation, sampleIndex: 0, on: samplePass,
                                   scene: inputs.scene, debugView: inputs.debugView, randomOffset: frameCounter,
-                                  jitter: jitter, guides: previewDenoiser.guides, previousCamera: previousCamera)
+                                  jitter: jitter, guides: previewDenoiser.guides, previousCamera: previousCamera,
+                                  beamDepth: activeBeamDepth)
             samplePass.commit()
             previewDenoiser.encode(colour: accumulation, sampleCount: 1, camera: inputs.scene.camera, jitter: jitter,
                                    resetHistory: !previewHistoryIsValid || self.previewDenoiser.isNew,
@@ -287,7 +313,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             renderer.encodeSample(into: accumulation, sampleIndex: sampleCount, on: samplePass,
                                   scene: inputs.scene, debugView: inputs.debugView,
                                   guides: writesGuides ? stillDenoiser?.guides : nil,
-                                  previousCamera: writesGuides ? nil : previousCamera)
+                                  previousCamera: writesGuides ? nil : previousCamera,
+                                  beamDepth: activeBeamDepth)
             samplePass.commit()
             if let stillDenoiser {
                 stillDenoiser.encode(colour: accumulation, sampleCount: sampleCount + 1, camera: inputs.scene.camera,
@@ -430,6 +457,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         isPreview = preview
         sampleCount = 0
         lastPresented = nil
+        fullBeamValid = false
     }
 
     /// How much of the still picture is the denoised image after `samples` samples; the rest
@@ -450,6 +478,16 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         let width = max(width, 1), height = max(height, 1)
         if let texture = cached, texture.width == width, texture.height == height { return texture }
         let texture = renderer.makeAccumulation(width: width, height: height)
+        cached = texture
+        return texture
+    }
+
+    /// Cached coarse beam-depth texture matching an accumulation texture of `width × height`.
+    private func beamTexture(_ cached: inout MTLTexture?, _ width: Int, _ height: Int) -> MTLTexture? {
+        let bw = max((width + Renderer.beamBlockSize - 1) / Renderer.beamBlockSize, 1)
+        let bh = max((height + Renderer.beamBlockSize - 1) / Renderer.beamBlockSize, 1)
+        if let texture = cached, texture.width == bw, texture.height == bh { return texture }
+        let texture = renderer.makeBeamDepth(width: width, height: height)
         cached = texture
         return texture
     }

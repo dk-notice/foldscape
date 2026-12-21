@@ -251,6 +251,44 @@ struct CurveEditorTests {
 
     // MARK: CurveParameter & CurvePlot
 
+    /// An extra light on one key only fades in from nothing when played (`Lighting.blend`), so the
+    /// curve must start from brightness 0 at the key without it, hold the light's other values there
+    /// at the nearest real key's, mark that key absent, and smooth from those values, not from
+    /// `Light()`'s defaults (Batch B fresh-eyes review bug).
+    @Test func absentExtraLightPlotsAsFadedAndHeldNotAsDefaultLight() throws {
+        let brightness = try #require(CurveParameter.parameter(id: "lights[0].brightness"))
+        let azimuth = try #require(CurveParameter.parameter(id: "lights[0].azimuth"))
+
+        var timeline = Timeline(length: 4)
+        var lit = SceneModel()
+        var light = Light()
+        light.brightness = 2
+        light.azimuth = 70
+        lit.lighting.lights = [light]
+        timeline.addKey(SceneModel(), at: 0, in: [.lights])
+        timeline.addKey(lit, at: 2, in: [.lights])
+        timeline.addKey(lit, at: 4, in: [.lights])
+
+        let brightnessPlot = timeline.curvePlot(for: brightness, over: SceneModel())
+        #expect(brightnessPlot.keys.map(\.value) == [0, 2, 2])
+        #expect(brightnessPlot.keys.map(\.isAbsent) == [true, false, false])
+        // The plotted curve rises from 0 without first dropping from a phantom full brightness.
+        let firstSegment = brightnessPlot.samples.filter { $0.time <= 2 }
+        for (before, after) in zip(firstSegment, firstSegment.dropFirst()) {
+            #expect(after.value >= before.value - 1e-9, "curve dips at t=\(after.time)")
+        }
+
+        let azimuthPlot = timeline.curvePlot(for: azimuth, over: SceneModel())
+        #expect(azimuthPlot.keys.map(\.value) == [70, 70, 70])
+
+        // Smooth Tangents computes its slopes from these values.
+        #expect(timeline.unrolledValues(for: brightness, in: timeline.track(.lights)) == [0, 2, 2])
+
+        // Dragging the absent key's dot changes nothing: there is no light to edit.
+        let absentID = timeline.track(.lights).keys[0].id
+        #expect(timeline.setKeyValue(5, of: brightness, keyID: absentID) == false)
+    }
+
     @Test func curveParametersMatchSettingNamesAndDiscoverAnimatedTracks() throws {
         // Every standard parameter must match its TrackSetting track and have a SettingName entry.
         for param in CurveParameter.standard {

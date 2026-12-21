@@ -18,6 +18,9 @@ nonisolated extension Timeline {
         let easing: Easing
         let inHandle: CurveHandle?
         let outHandle: CurveHandle?
+        /// True when this key doesn't have the setting (`CurveParameter.isPresent`): `value` is what
+        /// playback shows there, and the dot moves in time only.
+        let isAbsent: Bool
         /// Effective handles used for drawing the tangent stems even when no custom handle is set.
         var effectiveInHandle: CurveHandle { inHandle ?? CurveHandle.defaultIn(for: easing) }
         var effectiveOutHandle: CurveHandle { outHandle ?? CurveHandle.defaultOut(for: easing) }
@@ -60,7 +63,8 @@ nonisolated extension Timeline {
                 value: unrolledKeyValues[index],
                 easing: key.easing,
                 inHandle: (index > 0 && !precededByHold) ? key.inHandle : nil,
-                outHandle: (index + 1 < track.keys.count && key.easing != .hold) ? key.outHandle : nil
+                outHandle: (index + 1 < track.keys.count && key.easing != .hold) ? key.outHandle : nil,
+                isAbsent: parameter.isPresent.map { !$0(key.scene) } ?? false
             )
         }
 
@@ -143,6 +147,17 @@ nonisolated extension Timeline {
     func unrolledValues(for parameter: CurveParameter, in track: Track) -> [Double] {
         guard !track.keys.isEmpty else { return [] }
         var values = track.keys.map { parameter.get($0.scene) }
+        if let isPresent = parameter.isPresent {
+            // A key without the setting takes what playback shows there, not the getter's stand-in.
+            let present = track.keys.map { isPresent($0.scene) }
+            for i in values.indices where !present[i] {
+                if let faded = parameter.valueWhenAbsent {
+                    values[i] = faded
+                } else if let real = present[..<i].lastIndex(of: true) ?? present[i...].firstIndex(of: true) {
+                    values[i] = values[real]
+                }
+            }
+        }
         guard parameter.wrapsAngle else { return values }
         let includesTurns = parameter.includesTurns
         for i in 1..<values.count {

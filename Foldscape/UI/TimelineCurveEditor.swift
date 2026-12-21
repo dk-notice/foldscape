@@ -622,7 +622,10 @@ struct TimelineCurveEditor: View {
         }
         .frame(width: Self.keyHitSize, height: Self.keyHitSize)
         .contentShape(.rect)
-        .help("\(parameter.label): \(parameter.format(key.value)) at \(TimelineRuler.label(key.time)) s · \(key.easing.name). Drag to move time and value (Shift locks axis, Option disables time snap).")
+        .opacity(key.isAbsent ? 0.45 : 1)
+        .help(key.isAbsent
+              ? "\(parameter.label): not on this key, shown as \(parameter.format(key.value)) as it plays at \(TimelineRuler.label(key.time)) s · \(key.easing.name). Drag to move it in time (Option disables time snap)."
+              : "\(parameter.label): \(parameter.format(key.value)) at \(TimelineRuler.label(key.time)) s · \(key.easing.name). Drag to move time and value (Shift locks axis, Option disables time snap).")
         .gesture(keyDragGesture(key, plot: plot, parameter: parameter, timeScale: timeScale, yScale: yScale))
         .contextMenu { keyContextMenu(key, parameter: parameter, row: row) }
         .onDisappear {
@@ -680,8 +683,9 @@ struct TimelineCurveEditor: View {
                 }
                 guard var drag = keyDrag else { return }
                 let constrainAxis = NSEvent.modifierFlags.contains(.shift)
-                let lockVertical = constrainAxis && abs(value.translation.height) > abs(value.translation.width)
-                let lockHorizontal = constrainAxis && abs(value.translation.width) >= abs(value.translation.height)
+                // A key without the setting (an extra light it doesn't have) has no value to drag.
+                let lockVertical = !key.isAbsent && constrainAxis && abs(value.translation.height) > abs(value.translation.width)
+                let lockHorizontal = key.isAbsent || (constrainAxis && abs(value.translation.width) >= abs(value.translation.height))
 
                 var targetTime: Double? = nil
                 if lockVertical {

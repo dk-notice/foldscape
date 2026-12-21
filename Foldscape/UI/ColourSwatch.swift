@@ -22,9 +22,21 @@ struct ColourSwatch: View {
     var finish: FinishEditing? = nil
     /// This color's own Emission brightness (step 50), shown under the color when given.
     var emission: EmissionEditing? = nil
+    /// Reorder and remove actions for a gradient stop (shown in the popover header and context menu).
+    var stopActions: StopActions? = nil
     /// The swatch's tooltip; nil shows its label ("Plane 2 Color"), to tell apart the swatches
     /// of a row that has several.
     var help: String? = nil
+
+    /// Move and remove controls for an individual gradient stop.
+    struct StopActions {
+        let canMoveLeft: Bool
+        let canMoveRight: Bool
+        let canRemove: Bool
+        let moveLeft: () -> Void
+        let moveRight: () -> Void
+        let remove: () -> Void
+    }
 
     /// A color's finish and how to change it: `set(finish, name)` records the undo step for
     /// the slider called `name` ("Roughness", "Metal"), `onDrag(name)` brackets its drag.
@@ -72,12 +84,59 @@ struct ColourSwatch: View {
         .popover(isPresented: $isEditing, arrowEdge: .leading) {
             editor.preferredColorScheme(colorScheme)
         }
+        .contextMenu {
+            if let stopActions {
+                Button("Move Left") { stopActions.moveLeft() }
+                    .disabled(!stopActions.canMoveLeft)
+                Button("Move Right") { stopActions.moveRight() }
+                    .disabled(!stopActions.canMoveRight)
+                Divider()
+                Button("Remove Stop", role: .destructive) { stopActions.remove() }
+                    .disabled(!stopActions.canRemove)
+            }
+        }
     }
 
     private var editor: some View {
         VStack(spacing: 10) {
-            Text(label).font(.headline)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 6) {
+                Text(label).font(.headline)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let stopActions {
+                    HStack(spacing: 3) {
+                        Button {
+                            stopActions.moveLeft()
+                            isEditing = false
+                        } label: {
+                            Image(systemName: "arrow.left")
+                        }
+                        .disabled(!stopActions.canMoveLeft)
+                        .help("Move this color stop left (keeps its finish and emission paired).")
+                        .accessibilityLabel("Move Left")
+
+                        Button {
+                            stopActions.moveRight()
+                            isEditing = false
+                        } label: {
+                            Image(systemName: "arrow.right")
+                        }
+                        .disabled(!stopActions.canMoveRight)
+                        .help("Move this color stop right (keeps its finish and emission paired).")
+                        .accessibilityLabel("Move Right")
+
+                        Button(role: .destructive) {
+                            stopActions.remove()
+                            isEditing = false
+                        } label: {
+                            Image(systemName: "trash")
+                        }
+                        .disabled(!stopActions.canRemove)
+                        .help("Remove this color stop (minimum 2 colors).")
+                        .accessibilityLabel("Remove Stop")
+                    }
+                    .controlSize(.small)
+                }
+            }
             ColourWheel(hsb: Binding(get: { hsb }, set: { hsb = $0; set($0.linear) }), onDrag: onDrag)
             Slider(value: component(\.brightness, scale: 1), in: 0...1,
                    label: { Text("Brightness") },

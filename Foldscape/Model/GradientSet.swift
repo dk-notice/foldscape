@@ -1,57 +1,161 @@
 import simd
 
-/// A named set of gradient colours (step 13b). Applying one writes its colours and count into the
-/// material (`Material.applyGradient`), so files store the colours themselves, never the name: a set can
-/// be tweaked after applying it, and two scenes blend colour by colour.
+/// A curated 3D-native gradient palette, grouped by mood. Applying one writes its colours,
+/// count, emissions, and optional per-stop finishes into `Material` (`Material.applyGradientSet`),
+/// so files store the material values themselves, never the palette's name: a palette can be
+/// tweaked after applying it, and two scenes blend colour by colour.
 ///
-/// Geode, Kaleido and Orchid were matched by eye to three fractal videos the owner liked
-/// (2026-11-30): a geode's pink → navy → ochre, a five-colour kaleidoscope, and orchid cream,
-/// magenta, purple and gold. Earth is the first four default plane colours. These four are kept
-/// in the 0.2–0.6 reflectance range of real materials. The rest (`more`) are adapted from
-/// FractalSet with a wider range (the rule is on `aurora`). All are written as screen colours and
-/// converted, like every default (step 13a).
+/// Every palette is written as screen (sRGB) colours and converted to linear reflectance via
+/// `ScreenColour.linear`, kept within restrained 3D reflectance bounds (avoiding crushed black
+/// holes and blown-out >0.85 white that floods path-traced crevices with bounced light).
+/// `deepPastels` holds the exact default launch gradient (`Material.defaultGradientColours`).
 nonisolated struct GradientSet: Equatable {
+    enum Mood: String, CaseIterable, Equatable {
+        case mineral
+        case ceramic
+        case organic
+        case luminous
+        case vivid
+
+        var name: String {
+            switch self {
+            case .mineral: "Mineral & Stone"
+            case .ceramic: "Ceramic & Patina"
+            case .organic: "Organic & Reef"
+            case .luminous: "Luminous / Emissive"
+            case .vivid: "Vivid"
+            }
+        }
+    }
+
     var name: String
+    var mood: Mood
     var colours: [SIMD3<Double>]
+    /// Optional per-stop emission brightnesses (0 = non-emissive). Plain palettes leave this nil
+    /// and clear active gradient emissions when applied so glow never leaks across palettes.
+    var emissions: [Double]?
+    /// Optional per-stop Roughness/Metal finishes (e.g. metallic veins in matte stone). When
+    /// present, applying the palette enables `finishPerColour` and writes these stop finishes.
+    var finishes: [Finish]?
 
-    static let geode = GradientSet(name: "Geode", screen: [[0.72, 0.36, 0.56], [0.12, 0.20, 0.36], [0.80, 0.58, 0.20]])
-    static let kaleido = GradientSet(name: "Kaleido", screen: [[0.70, 0.12, 0.45], [0.12, 0.55, 0.52], [0.82, 0.60, 0.16],
-                                                               [0.14, 0.18, 0.44], [0.84, 0.78, 0.64]])
-    static let orchid = GradientSet(name: "Orchid", screen: [[0.86, 0.80, 0.78], [0.70, 0.20, 0.56], [0.28, 0.12, 0.40],
-                                                             [0.76, 0.56, 0.24]])
-    static let earth = GradientSet(name: "Earth", screen: Array(Material.earthTones.prefix(4)))
-    /// Twelve of FractalSet's built-in palettes (fractalset.com/assets, read 2026-11-30), made for 2D
-    /// escape-time images: most run from near-black to white. On a lit surface black reads as a hole
-    /// and white fills crevices with light, so each was remapped in Oklab (the owner asked): lightness
-    /// squeezed into 0.36–0.86 (deep colour … cream), chroma kept relative to lightness so lifted darks
-    /// stay colourful, hue-less blacks and whites given the next colour's hue, channels capped at 0.85
-    /// reflectance, and the darker of two near-identical stops dropped to fit five.
-    static let aurora = GradientSet(name: "Aurora", screen: [[0.10, 0.24, 0.62], [0.12, 0.35, 0.72], [0.03, 0.75, 0.71], [0.93, 0.50, 0.52], [0.77, 0.82, 0.93]])
-    static let copper = GradientSet(name: "Copper", screen: [[0.53, 0.16, 0.01], [0.55, 0.30, 0.22], [0.75, 0.40, 0.23], [0.86, 0.59, 0.35], [0.84, 0.79, 0.70]])
-    static let deepSea = GradientSet(name: "Deep Sea", screen: [[0.11, 0.34, 0.51], [0.11, 0.43, 0.63], [0.08, 0.59, 0.67], [0.20, 0.77, 0.67], [0.70, 0.82, 0.93]])
-    static let fall = GradientSet(name: "Fall", screen: [[0.54, 0.07, 0.00], [0.50, 0.24, 0.20], [0.77, 0.29, 0.21], [0.93, 0.52, 0.19], [0.87, 0.75, 0.48]])
-    static let gold = GradientSet(name: "Gold", screen: [[0.46, 0.24, 0.00], [0.55, 0.32, 0.13], [0.72, 0.48, 0.16], [0.85, 0.69, 0.32], [0.91, 0.78, 0.69]])
-    static let ice = GradientSet(name: "Ice", screen: [[0.18, 0.31, 0.60], [0.16, 0.42, 0.78], [0.23, 0.61, 0.91], [0.54, 0.79, 0.89], [0.77, 0.82, 0.93]])
-    static let jewelry = GradientSet(name: "Jewelry", screen: [[0.13, 0.28, 0.65], [0.19, 0.48, 0.93], [0.00, 0.59, 0.57], [0.93, 0.55, 0.25], [0.74, 0.80, 0.93]])
-    static let plasma = GradientSet(name: "Plasma", screen: [[0.41, 0.27, 0.68], [0.60, 0.30, 0.89], [0.91, 0.36, 0.64], [0.93, 0.64, 0.22], [0.83, 0.81, 0.70]])
-    static let sunset = GradientSet(name: "Sunset", screen: [[0.49, 0.17, 0.53], [0.65, 0.24, 0.52], [0.88, 0.33, 0.42], [0.93, 0.59, 0.32], [0.83, 0.80, 0.71]])
-    static let tropical = GradientSet(name: "Tropical", screen: [[0.01, 0.33, 0.46], [0.00, 0.47, 0.65], [0.07, 0.73, 0.62], [0.65, 0.86, 0.22], [0.84, 0.80, 0.69]])
-    static let twilight = GradientSet(name: "Twilight", screen: [[0.40, 0.21, 0.59], [0.50, 0.28, 0.68], [0.68, 0.36, 0.73], [0.89, 0.55, 0.50], [0.83, 0.78, 0.92]])
-    /// Pastels made darker and more colourful (owner chose it for the default, step 17b): in Oklab,
-    /// lightness × 0.72 and chroma × 2.2, channels capped at 0.85 reflectance, rounded.
-    static let deepPastels = GradientSet(name: "Deep Pastels", screen: [[0.41, 0.00, 0.47], [0.66, 0.36, 0.48], [0.30, 0.59, 0.29],
-                                                                       [0.44, 0.47, 0.69], [0.64, 0.44, 0.68]])
-    static let pastels = GradientSet(name: "Pastels", screen: [[0.49, 0.34, 0.52], [0.84, 0.69, 0.74], [0.71, 0.84, 0.70], [0.74, 0.76, 0.87], [0.88, 0.78, 0.90]])
+    var hasEmission: Bool { emissions?.contains { $0 > 0 } ?? false }
+    var hasMetallicVeins: Bool { finishes?.contains { $0 != .matte } ?? false }
 
-    /// The inspector's buttons, in order.
-    static let featured = [geode, kaleido, orchid, earth]
-    /// The inspector's More menu, alphabetical. FractalSet calls Jewelry "Jewellery"; US spelling on screen.
-    static let more = [aurora, copper, deepPastels, deepSea, fall, gold, ice, jewelry, pastels, plasma, sunset, tropical, twilight]
-    static let all = featured + more
+    // MARK: Mineral & Stone
 
-    init(name: String, screen: [SIMD3<Double>]) {
+    static let travertine = GradientSet(
+        name: "Travertine", mood: .mineral,
+        screen: [[0.34, 0.28, 0.23], [0.58, 0.49, 0.39], [0.78, 0.72, 0.62], [0.64, 0.56, 0.46]])
+    static let basaltGold = GradientSet(
+        name: "Basalt & Gold", mood: .mineral,
+        screen: [[0.18, 0.20, 0.22], [0.30, 0.33, 0.36], [0.82, 0.66, 0.28], [0.24, 0.26, 0.29]],
+        finishes: [Finish(roughness: 0.90, metal: 0), Finish(roughness: 0.85, metal: 0),
+                   Finish(roughness: 0.22, metal: 1), Finish(roughness: 0.90, metal: 0)])
+    static let jadeite = GradientSet(
+        name: "Jadeite", mood: .mineral,
+        screen: [[0.14, 0.30, 0.26], [0.26, 0.52, 0.44], [0.58, 0.72, 0.63], [0.20, 0.40, 0.35]])
+    static let redrock = GradientSet(
+        name: "Redrock", mood: .mineral,
+        screen: [[0.36, 0.16, 0.12], [0.66, 0.32, 0.20], [0.80, 0.56, 0.36], [0.50, 0.26, 0.18]])
+    static let earth = GradientSet(
+        name: "Earth", mood: .mineral,
+        screen: Array(Material.earthTones.prefix(4)))
+
+    // MARK: Ceramic & Patina
+
+    static let celadon = GradientSet(
+        name: "Celadon", mood: .ceramic,
+        screen: [[0.46, 0.56, 0.52], [0.68, 0.76, 0.71], [0.82, 0.84, 0.79], [0.58, 0.66, 0.61]])
+    static let kintsugi = GradientSet(
+        name: "Kintsugi", mood: .ceramic,
+        screen: [[0.16, 0.18, 0.24], [0.24, 0.27, 0.34], [0.86, 0.70, 0.30], [0.78, 0.76, 0.72]],
+        finishes: [Finish(roughness: 0.45, metal: 0), Finish(roughness: 0.55, metal: 0),
+                   Finish(roughness: 0.18, metal: 1), Finish(roughness: 0.40, metal: 0)])
+    static let verdigris = GradientSet(
+        name: "Verdigris", mood: .ceramic,
+        screen: [[0.28, 0.19, 0.14], [0.22, 0.48, 0.44], [0.46, 0.68, 0.62], [0.44, 0.28, 0.18]],
+        finishes: [Finish(roughness: 0.45, metal: 0.85), Finish(roughness: 0.85, metal: 0),
+                   Finish(roughness: 0.90, metal: 0), Finish(roughness: 0.40, metal: 0.85)])
+    static let terracotta = GradientSet(
+        name: "Terracotta", mood: .ceramic,
+        screen: [[0.42, 0.20, 0.14], [0.70, 0.36, 0.24], [0.82, 0.64, 0.48], [0.58, 0.32, 0.22]])
+
+    // MARK: Organic & Reef
+
+    static let brainCoral = GradientSet(
+        name: "Brain Coral", mood: .organic,
+        screen: [[0.32, 0.24, 0.28], [0.76, 0.42, 0.36], [0.86, 0.74, 0.62], [0.56, 0.36, 0.34]])
+    static let deepKelp = GradientSet(
+        name: "Deep Kelp", mood: .organic,
+        screen: [[0.14, 0.24, 0.26], [0.22, 0.44, 0.38], [0.52, 0.62, 0.34], [0.20, 0.34, 0.32]])
+    static let nacre = GradientSet(
+        name: "Nacre", mood: .organic,
+        screen: [[0.56, 0.62, 0.68], [0.78, 0.74, 0.78], [0.72, 0.80, 0.76], [0.84, 0.80, 0.74]])
+    static let lichenBone = GradientSet(
+        name: "Lichen & Bone", mood: .organic,
+        screen: [[0.28, 0.30, 0.24], [0.54, 0.60, 0.42], [0.82, 0.79, 0.72], [0.66, 0.66, 0.56]])
+
+    // MARK: Luminous / Emissive
+
+    static let magmaCore = GradientSet(
+        name: "Magma Core", mood: .luminous,
+        screen: [[0.90, 0.44, 0.14], [0.52, 0.18, 0.12], [0.20, 0.19, 0.21], [0.30, 0.26, 0.26]],
+        emissions: [6.0, 1.2, 0, 0])
+    static let bioluminescence = GradientSet(
+        name: "Bioluminescence", mood: .luminous,
+        screen: [[0.20, 0.82, 0.76], [0.14, 0.36, 0.46], [0.16, 0.20, 0.28], [0.22, 0.28, 0.38]],
+        emissions: [5.5, 0.8, 0, 0])
+    static let amberCavity = GradientSet(
+        name: "Amber Cavity", mood: .luminous,
+        screen: [[0.88, 0.64, 0.22], [0.46, 0.30, 0.18], [0.24, 0.22, 0.22], [0.62, 0.54, 0.44]],
+        emissions: [4.5, 0.5, 0, 0])
+    static let violetForge = GradientSet(
+        name: "Violet Forge", mood: .luminous,
+        screen: [[0.78, 0.34, 0.84], [0.34, 0.20, 0.44], [0.18, 0.19, 0.24], [0.32, 0.30, 0.38]],
+        emissions: [5.0, 0.6, 0, 0])
+
+    // MARK: Vivid
+
+    /// The default launch look (`Material.defaultGradientColours`); numbers kept exact.
+    static let deepPastels = GradientSet(
+        name: "Deep Pastels", mood: .vivid,
+        screen: [[0.41, 0.00, 0.47], [0.66, 0.36, 0.48], [0.30, 0.59, 0.29],
+                 [0.44, 0.47, 0.69], [0.64, 0.44, 0.68]])
+    static let geode = GradientSet(
+        name: "Geode", mood: .vivid,
+        screen: [[0.72, 0.36, 0.56], [0.12, 0.20, 0.36], [0.80, 0.58, 0.20]])
+    static let kaleido = GradientSet(
+        name: "Kaleido", mood: .vivid,
+        screen: [[0.70, 0.12, 0.45], [0.12, 0.55, 0.52], [0.82, 0.60, 0.16],
+                 [0.14, 0.18, 0.44], [0.84, 0.78, 0.64]])
+    static let orchid = GradientSet(
+        name: "Orchid", mood: .vivid,
+        screen: [[0.86, 0.80, 0.78], [0.70, 0.20, 0.56], [0.28, 0.12, 0.40], [0.76, 0.56, 0.24]])
+
+    static let all: [GradientSet] = [
+        // Mineral & Stone
+        travertine, basaltGold, jadeite, redrock, earth,
+        // Ceramic & Patina
+        celadon, kintsugi, verdigris, terracotta,
+        // Organic & Reef
+        brainCoral, deepKelp, nacre, lichenBone,
+        // Luminous / Emissive
+        magmaCore, bioluminescence, amberCavity, violetForge,
+        // Vivid
+        deepPastels, geode, kaleido, orchid,
+    ]
+
+    static func sets(in mood: Mood) -> [GradientSet] {
+        all.filter { $0.mood == mood }
+    }
+
+    init(name: String, mood: Mood, screen: [SIMD3<Double>],
+         emissions: [Double]? = nil, finishes: [Finish]? = nil) {
         self.name = name
+        self.mood = mood
         colours = screen.map(ScreenColour.linear)
+        self.emissions = emissions
+        self.finishes = finishes
     }
 }
 
@@ -61,9 +165,34 @@ nonisolated extension Material {
     mutating func applyGradient(_ colours: [SIMD3<Double>]) {
         guard colours.count >= Self.gradientCountRange.lowerBound else { return }
         var list = clamped().gradientColours
-        for (index, colour) in colours.prefix(Self.gradientColourCount).enumerated() { list[index] = colour }
+        for (index, colour) in colours.prefix(Self.gradientColourCount).enumerated() {
+            list[index] = colour.clampedComponents(to: Self.colourRange)
+        }
         gradientColours = list
         gradientCount = min(colours.count, Self.gradientCountRange.upperBound)
+    }
+
+    /// Applies a curated `GradientSet`: writes its colours and count, sets or clears gradient
+    /// emissions (so glow never leaks onto a plain palette), and enables per-colour finishes when
+    /// the palette includes metallic or glossy veins.
+    mutating func applyGradientSet(_ set: GradientSet) {
+        applyGradient(set.colours)
+        var emissions = Array(repeating: 0.0, count: Self.gradientColourCount)
+        if let setEmissions = set.emissions {
+            for (index, value) in setEmissions.prefix(Self.gradientColourCount).enumerated() {
+                emissions[index] = value.clamped(to: Self.emissionRange)
+            }
+        }
+        gradientEmissions = emissions
+
+        if let setFinishes = set.finishes {
+            self = withFinishPerColour(true)
+            var finishes = clamped().gradientFinishes
+            for (index, finish) in setFinishes.prefix(Self.gradientColourCount).enumerated() {
+                finishes[index] = finish.clamped()
+            }
+            gradientFinishes = finishes
+        }
     }
 
     /// The plane colours in use (one per fold plane) as the gradient: a preset keeps its own

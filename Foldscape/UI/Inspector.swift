@@ -71,6 +71,10 @@ struct Inspector: View {
     @AppStorage("section.lens") var showsLens = true
     /// Which channel the post section's lift / gamma / gain sliders edit.
     @State var gradeChannel = GradeChannel.all
+    /// Gradient popovers and photo-drop highlight in `Inspector+Colour.swift`.
+    @State var showsPalettes = false
+    @State var showsGradientTune = false
+    @State var isDroppingPhoto = false
     /// Each key's changed paths, for the marks (`SettingMark`): worked out again only for keys
     /// that changed, since the inspector redraws at drag rate.
     @State private var changeCache = KeyChangeCache()

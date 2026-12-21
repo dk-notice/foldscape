@@ -187,6 +187,40 @@ struct UndoTests {
         #expect(undoManager.canUndo == false)
     }
 
+    /// Reversing, moving, and removing a gradient stop are one undo step each and restore paired
+    /// finishes and emissions cleanly.
+    @Test func gradientStopToolsAreOneUndoStep() {
+        undoManager.asOneEvent {
+            var material = state.scene.material
+            material.applyGradientSet(.basaltGold)
+            material.gradientEmissions[2] = 4.0
+            state.set(\.material, to: material, actionName: "Basalt & Gold Gradient")
+        }
+        let afterSet = state.scene.material
+
+        undoManager.asOneEvent {
+            var material = state.scene.material
+            _ = material.moveGradientStop(from: 2, by: -1)
+            state.set(\.material, to: material, actionName: "Move Gradient Color Left")
+        }
+        #expect(state.scene.material.gradientEmissions[1] == 4.0)
+        #expect(state.scene.material.gradientFinishes[1].metal == 1)
+
+        undoManager.asOneEvent {
+            var material = state.scene.material
+            _ = material.removeGradientStop(at: 1)
+            state.set(\.material, to: material, actionName: "Remove Gradient Color 2")
+        }
+        #expect(state.scene.material.gradientCount == 3)
+
+        undoManager.undo()
+        #expect(state.scene.material.gradientCount == 4)
+        #expect(state.scene.material.gradientEmissions[1] == 4.0)
+
+        undoManager.undo()
+        #expect(state.scene.material == afterSet)
+    }
+
     @Test func lensDragIsOneUndoStepAndKeepsTheCamera() {
         state.beginEditDrag()
         for aperture in [0.01, 0.02, 0.03] {

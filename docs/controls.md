@@ -352,6 +352,7 @@ trial render: "measuring time…" for a moment) and the memory it needs.
 |---|---|
 | Size | Window size, Window × 2, × 3, × 4, HD (1920 × 1080), 4K (3840 × 2160), 8K (7680 × 4320), Custom (width × height, 16 to 16384 pixels a side) |
 | Samples | 32 to 2048 (default 128; 256–1024 looks cleaner on emissive cavities or a wide-open lens). Below 128 it notes the result will be a little grainy: final renders are never denoised. |
+| Adaptive sampling | On by default. Stops shooting samples on clean backdrop and flat areas while keeping full samples on noisy crevices, metals, and out-of-focus edges (the estimate reads `up to about …` while on). Uncheck for fixed uniform sampling. |
 | Format | PNG, PNG 16-bit, HDR (HEIC), OpenEXR |
 
 **Render…** asks where to save, suggesting a dated name (the scene file's name, or "Foldscape 2026-12-01 at 19.42.07.png" before the scene is saved). The
@@ -370,6 +371,7 @@ short trial render of frames spread over the chosen seconds ([Timeline and video
 | Size | Window size, Window × 2, 720p (1280 × 720), HD (1920 × 1080, the default), 4K, Custom; **Draft: half size** for a quick look |
 | Frame rate | 24, 25, 30 (default) or 60 fps |
 | Samples | 8 to 512 (default 32; 8, 12 and 16 are drafts) |
+| Adaptive sampling | On by default (active above 16 samples). Stops shooting samples on clean backdrop and flat areas while keeping full samples on noisy crevices, metals, and out-of-focus edges. |
 | Seconds | From … to … (typing the timeline's length means "to the end") |
 | Format | PNG sequence, PNG 16-bit sequence, H.264 movie, HEVC 10-bit movie, ProRes 422 HQ movie; for movies, **Keep frames** keeps the PNG frames after the movie is made. Render… is off when a side is over 4096 pixels for H.264 or 8192 for HEVC |
 

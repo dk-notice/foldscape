@@ -133,7 +133,7 @@ struct GlowRenderTests {
             let cb = try #require(Self.renderer.commandQueue.makeCommandBuffer())
             for i in 0..<4 {
                 Self.renderer.encodeSample(into: acc, sampleIndex: i, on: cb, scene: scene,
-                                           debugView: .shaded, warmSiblings: false, beamDepth: nil)
+                                           debugView: .shaded, beamDepth: nil)
             }
             cb.commit()
             cb.waitUntilCompleted()

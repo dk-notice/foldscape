@@ -57,9 +57,9 @@ struct MetalViewport: NSViewRepresentable {
             return try await viewportRenderer.captureViewport(to: url)
         }
         // Final renders share the window's renderer, so its compiled pipelines are reused.
-        state.makeFinalRender = { [renderer] scene, size, samples, randomOffset in
+        state.makeFinalRender = { [renderer] scene, size, samples, randomOffset, adaptiveSampling in
             FinalRender(renderer: renderer, scene: scene, width: size.x, height: size.y, samples: samples,
-                        randomOffset: randomOffset)
+                        randomOffset: randomOffset, adaptiveSampling: adaptiveSampling)
         }
         state.measureExportCost = { [renderer] scenes, aspect in
             try? await ExportTrial.secondsPerPixelSample(renderer: renderer, scenes: scenes, aspect: aspect)

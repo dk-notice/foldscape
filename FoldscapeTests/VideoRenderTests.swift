@@ -89,6 +89,19 @@ struct VideoRenderTests {
         var other = record
         other.samples = 8
         #expect(folder.contents(comparedWith: other, timeline: Self.timeline) == .otherVideo)
+        // Draft settings (≤ 16 samples) record `adaptiveSampling = false` so legacy draft folders resume.
+        #expect(record.adaptiveSampling == false)
+        var adaptive32 = Self.settings
+        adaptive32.samples = 32
+        let adaptiveRecord = VideoFolder.Record(settings: adaptive32, pixelSize: SIMD2(48, 32))
+        #expect(adaptiveRecord.adaptiveSampling == true)
+        var uniform32 = adaptiveRecord
+        uniform32.adaptiveSampling = false
+        #expect(adaptiveRecord != uniform32)
+        // Older video-render.json files without `adaptiveSampling` decode as false (non-adaptive).
+        let legacyJSON = #"{"format":"png","frameRate":4,"height":32,"noise":"per-frame-v1","samples":4,"width":48}"#
+        let legacy = try JSONDecoder().decode(VideoFolder.Record.self, from: Data(legacyJSON.utf8))
+        #expect(legacy == record)
         var edited = Self.timeline
         edited.length = 2
         #expect(folder.contents(comparedWith: record, timeline: edited) == .otherVideo)

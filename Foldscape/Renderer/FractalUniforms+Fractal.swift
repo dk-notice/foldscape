@@ -3,10 +3,10 @@ import simd
 
 extension FractalUniforms {
     /// The GPU's float copy of the fractal settings, rotations turned into matrices.
-    /// The two counts (iterations, planes) aren't here: they're function constants, chosen
-    /// with the pipeline. Unused plane slots stay zero; all `MaxIterations` pre-rotations are
-    /// filled, so any iteration count finds its matrices. `placement` stands the shape in the
-    /// world (step 23c); the default leaves it where the formula puts it.
+    /// Plane count is a function constant chosen with the pipeline (iteration count is stored in
+    /// `iterations`). Unused plane slots stay zero; all `MaxIterations` pre-rotations are filled,
+    /// so any iteration count finds its matrices. `placement` stands the shape in the world
+    /// (step 23c); the default leaves it where the formula puts it.
     nonisolated init(_ fractal: Fractal, placement: Placement = Placement()) {
         self.init()
         withUnsafeMutableBytes(of: &planes) { slots in
@@ -88,6 +88,7 @@ extension FractalUniforms {
         unwarpedBoundingRadius = Float(fractal.unwarpedEstimatedBoundingRadius)
         boundingRadius = Float(fractal.estimatedBoundingRadius)
         isUnbounded = fractal.isUnbounded ? 1 : 0
+        iterations = UInt32(fractal.iterations.clamped(to: 0...Int(MaxIterations)))
     }
 }
 

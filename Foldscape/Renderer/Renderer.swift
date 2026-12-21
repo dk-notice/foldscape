@@ -11,12 +11,19 @@ final class Renderer {
     let device: MTLDevice
     private let library: MTLLibrary
     let commandQueue: MTLCommandQueue
+    /// Disk-backed `MTLBinaryArchive` cache (nil in tests unless an isolated folder is passed).
+    private let pipelineCache: PipelineCache?
     /// The present pass has no function constants, so one pipeline serves every scene.
     private let presentPipeline: MTLComputePipelineState
-    /// One compiled kernel per (iteration count, plane count), because both are function
-    /// constants: 21 × 6 = 126 of them, and as many again for each of fold repeats, the
-    /// megastructure options, box/sphere folds, smooth folding, cutout, and 4D slice, built only once used. Built the first time a combination is drawn (a short
-    /// pause), or ahead of time by `buildAllPipelinesInBackground`, then reused.
+    /// Adaptive export sampling helper kernels (no function constants).
+    private let clearAdaptiveBlocksPipeline: MTLComputePipelineState
+    private let evaluateAdaptiveBlocksPipeline: MTLComputePipelineState
+    private let normalizeAdaptivePipeline: MTLComputePipelineState
+    /// Pixel block size of adaptive export convergence checks (8×8 full-res pixels per block).
+    static let adaptiveBlockSize = 8
+    /// One compiled kernel per (plane count, option flags) combination: 6 plain plane-count
+    /// kernels plus the launch scene's key are warmed in the background at launch; any other
+    /// option combination builds on first use (and reloads from the on-disk binary archive).
     private var pipelines: [PipelineKey: MTLComputePipelineState] = [:]
     /// Coarse beam-prepass pipelines compiled lazily on demand (small kernel, no path tracer).
     private var beamPipelines: [PipelineKey: MTLComputePipelineState] = [:]
@@ -33,7 +40,7 @@ final class Renderer {
     /// 32-bit float per channel: a sum of thousands of samples keeps full precision.
     static let accumulationPixelFormat = MTLPixelFormat.rgba32Float
 
-    init() {
+    init(cacheDirectory: URL? = PipelineCache.defaultDirectory, cacheKey: String? = nil) {
         // No Metal means no app, so failing loudly beats limping on with a blank window.
         guard let device = MTLCreateSystemDefaultDevice() else { fatalError("Metal is not available") }
         guard let queue = device.makeCommandQueue() else { fatalError("Could not create a command queue") }
@@ -42,13 +49,32 @@ final class Renderer {
         self.device = device
         self.library = library
         commandQueue = queue
+        if let cacheDirectory, let key = cacheKey ?? PipelineCache.defaultCacheKey(device: device) {
+            pipelineCache = PipelineCache(device: device, directory: cacheDirectory, cacheKey: key)
+        } else {
+            pipelineCache = nil
+        }
         do {
-            guard let present = library.makeFunction(name: "presentImage") else { throw RendererError.missingFunction }
-            presentPipeline = try device.makeComputePipelineState(function: present)
+            guard let present = library.makeFunction(name: "presentImage"),
+                  let clearAdaptive = library.makeFunction(name: "clearAdaptiveBlocks"),
+                  let evalAdaptive = library.makeFunction(name: "evaluateAdaptiveBlocks"),
+                  let normAdaptive = library.makeFunction(name: "normalizeAdaptiveAccumulation")
+            else { throw RendererError.missingFunction }
+            presentPipeline = try Self.compileComputePipeline(function: present, device: device, cache: pipelineCache)
+            clearAdaptiveBlocksPipeline = try Self.compileComputePipeline(function: clearAdaptive, device: device, cache: pipelineCache)
+            evaluateAdaptiveBlocksPipeline = try Self.compileComputePipeline(function: evalAdaptive, device: device, cache: pipelineCache)
+            normalizeAdaptivePipeline = try Self.compileComputePipeline(function: normAdaptive, device: device, cache: pipelineCache)
         } catch {
-            fatalError("Could not build the present pipeline: \(error)")
+            fatalError("Could not build the fixed render pipelines: \(error)")
         }
     }
+
+    var pipelineCacheHits: Int { pipelineCache?.hits ?? 0 }
+    var pipelineCacheMisses: Int { pipelineCache?.misses ?? 0 }
+    var pipelineCacheLoadedFromDisk: Bool { pipelineCache?.loadedFromDisk ?? false }
+    var pipelineCacheArchiveURL: URL? { pipelineCache?.archiveURL }
+
+    func flushPipelineCache() { pipelineCache?.flushNow() }
 
     private enum RendererError: Error { case missingFunction }
 
@@ -67,11 +93,10 @@ final class Renderer {
                              usage: [.shaderRead, .shaderWrite], storageMode: storageMode)
     }
 
-    /// The kernel compiled for these counts, from the cache or built now.
-    private func pipeline(_ key: PipelineKey, warmSiblings: Bool = true) -> MTLComputePipelineState {
-        if warmSiblings && key.hasOptions { buildSiblingsInBackground(of: key) }
+    /// The kernel compiled for these constants, from the cache or built now.
+    private func pipeline(_ key: PipelineKey) -> MTLComputePipelineState {
         if let cached = pipelines[key] { return cached }
-        let built = Self.makePipeline(key, library: library, device: device)
+        let built = Self.makePipeline(key, library: library, device: device, cache: pipelineCache)
         pipelines[key] = built
         return built
     }
@@ -81,35 +106,12 @@ final class Renderer {
     func ensurePipeline(for fractal: Fractal) async {
         let key = PipelineKey(for: fractal)
         guard pipelines[key] == nil else { return }
-        let built = await Self.makePipelineInBackground(key, library: library, device: device)
+        let built = await Self.makePipelineInBackground(key, library: library, device: device, cache: pipelineCache)
         if pipelines[key] == nil { pipelines[key] = built }
     }
 
-    /// Option sets (plane count, repeat, extended, box/sphere folds, smooth folding, cutout, 4D slice) whose 21 iteration kernels are built or being built.
-    private var builtSiblings: Set<PipelineKey> = []
     private var backgroundBuildTasks: [Int: Task<Void, Never>] = [:]
     private var nextBackgroundBuildID = 0
-
-    /// The kernels for one plane count and set of options, every iteration count, off the main
-    /// thread: started the first time a shape with fold passes above 1, a megastructure
-    /// option, a box or sphere fold, smooth folding, a cutout, or 4D slice is drawn. Few shapes use those, so they aren't built at launch: each option
-    /// would double the 126.
-    private func buildSiblingsInBackground(of key: PipelineKey) {
-        var family = key
-        family.iterations = 0
-        guard builtSiblings.insert(family).inserted else { return }
-        let ordered = key.siblings.sorted {
-            abs($0.iterations - key.iterations) < abs($1.iterations - key.iterations)
-        }
-        buildInBackground(ordered)
-    }
-
-    /// True when sibling iteration kernels have been queued for `fractal`'s option family (for tests).
-    func hasStartedSiblings(for fractal: Fractal) -> Bool {
-        var family = PipelineKey(for: fractal)
-        family.iterations = 0
-        return builtSiblings.contains(family)
-    }
 
     /// True when the exact compiled kernel for `fractal` is already in cache (for tests).
     func hasCachedPipeline(for fractal: Fractal) -> Bool {
@@ -124,34 +126,20 @@ final class Renderer {
         }
     }
 
-    /// Builds the kernel for every plain combination the model allows, off the main thread,
-    /// starting with the launch scene's own sibling family (e.g. `foldsRepeat = true` for the
-    /// default icosahedral scene) ordered nearest to its iteration count, then the plain 1-pass
-    /// plane counts nearest to it. Already-compiled keys are skipped before compiling.
+    /// Builds the launch scene's key (if it has options) and the 6 plain plane-count kernels off
+    /// the main thread, ordered nearest to `current.planeCount`. Already-compiled keys are skipped.
     func buildAllPipelinesInBackground(startingWith current: PipelineKey) {
         var keys: [PipelineKey] = []
-        if current.hasOptions {
-            var family = current
-            family.iterations = 0
-            if builtSiblings.insert(family).inserted {
-                keys.append(contentsOf: current.siblings.sorted {
-                    abs($0.iterations - current.iterations) < abs($1.iterations - current.iterations)
-                })
-            }
-        }
+        if current.hasOptions { keys.append(current) }
         let planeCounts = Fractal.planeCountRange.sorted { abs($0 - current.planeCount) < abs($1 - current.planeCount) }
-        for planeCount in planeCounts {
-            keys.append(contentsOf: Fractal.iterationRange.sorted {
-                abs($0 - current.iterations) < abs($1 - current.iterations)
-            }.map { PipelineKey(iterations: $0, planeCount: planeCount) })
-        }
+        keys.append(contentsOf: planeCounts.map { PipelineKey(planeCount: $0) })
         buildInBackground(keys)
     }
 
     /// Builds `keys` in order, each off the main thread; skips any key already in the cache before
     /// compiling so foreground and background work never compile the same pipeline twice.
     private func buildInBackground(_ keys: [PipelineKey]) {
-        let library = library, device = device
+        let library = library, device = device, cache = pipelineCache
         nextBackgroundBuildID += 1
         let id = nextBackgroundBuildID
         let task = Task(priority: .utility) { [weak self] in
@@ -159,7 +147,7 @@ final class Renderer {
             for key in keys {
                 guard let self else { return }
                 if pipelines[key] != nil { continue }
-                let built = await Self.makePipelineInBackground(key, library: library, device: device)
+                let built = await Self.makePipelineInBackground(key, library: library, device: device, cache: cache)
                 if pipelines[key] == nil { pipelines[key] = built }
             }
         }
@@ -168,15 +156,17 @@ final class Renderer {
 
     @concurrent
     nonisolated private static func makePipelineInBackground(_ key: PipelineKey, library: MTLLibrary,
-                                                             device: MTLDevice) async -> MTLComputePipelineState {
-        makePipeline(key, library: library, device: device)
+                                                             device: MTLDevice,
+                                                             cache: PipelineCache?) async -> MTLComputePipelineState {
+        makePipeline(key, library: library, device: device, cache: cache)
     }
 
     nonisolated private static func makePipeline(_ key: PipelineKey, library: MTLLibrary,
-                                                 device: MTLDevice) -> MTLComputePipelineState {
+                                                 device: MTLDevice,
+                                                 cache: PipelineCache?) -> MTLComputePipelineState {
         do {
             let function = try library.makeFunction(name: "renderSample", constantValues: key.constantValues)
-            return try device.makeComputePipelineState(function: function)
+            return try compileComputePipeline(function: function, device: device, cache: cache)
         } catch {
             fatalError("Could not build the render pipeline for \(key): \(error)")
         }
@@ -185,19 +175,28 @@ final class Renderer {
     /// The coarse beam-prepass kernel for these constants, compiled lazily on first use.
     private func beamPipeline(_ key: PipelineKey) -> MTLComputePipelineState {
         if let cached = beamPipelines[key] { return cached }
-        let built = Self.makeBeamPipeline(key, library: library, device: device)
+        let built = Self.makeBeamPipeline(key, library: library, device: device, cache: pipelineCache)
         beamPipelines[key] = built
         return built
     }
 
     nonisolated private static func makeBeamPipeline(_ key: PipelineKey, library: MTLLibrary,
-                                                     device: MTLDevice) -> MTLComputePipelineState {
+                                                     device: MTLDevice,
+                                                     cache: PipelineCache?) -> MTLComputePipelineState {
         do {
             let function = try library.makeFunction(name: "beamPrepass", constantValues: key.constantValues)
-            return try device.makeComputePipelineState(function: function)
+            return try compileComputePipeline(function: function, device: device, cache: cache)
         } catch {
             fatalError("Could not build the beam prepass pipeline for \(key): \(error)")
         }
+    }
+
+    nonisolated private static func compileComputePipeline(function: MTLFunction, device: MTLDevice,
+                                                           cache: PipelineCache?) throws -> MTLComputePipelineState {
+        if let cache {
+            return try cache.makeComputePipelineState(function: function)
+        }
+        return try device.makeComputePipelineState(function: function)
     }
 
     /// True when the conservative coarse beam prepass is safe and worthwhile for this render:
@@ -238,7 +237,8 @@ final class Renderer {
             tileOrigin: simd_uint2(0, 0),
             glowSize: 0,
             detailHeight: 0,
-            beamBlockSize: UInt32(Self.beamBlockSize)
+            beamBlockSize: UInt32(Self.beamBlockSize),
+            adaptiveBlockSize: 0
         )
         let aspect = Double(width) / Double(height)
         var cameraUniforms = CameraUniforms(scene.camera, lens: scene.lens, aspect: aspect)
@@ -265,6 +265,80 @@ final class Renderer {
         }
         return texture
     }()
+    private lazy var placeholderAdaptiveVariance: MTLTexture = {
+        guard let texture = device.makeTexture2D(.r32Float, width: 1, height: 1, usage: [.shaderRead, .shaderWrite]) else {
+            fatalError("Could not create a placeholder adaptive variance texture")
+        }
+        return texture
+    }()
+    private lazy var placeholderAdaptiveBlockCounts: MTLTexture = {
+        guard let texture = device.makeTexture2D(.r16Uint, width: 1, height: 1, usage: .shaderRead) else {
+            fatalError("Could not create a placeholder adaptive block texture")
+        }
+        return texture
+    }()
+
+    /// Allocates the per-pixel Welford M2 texture (`r32Float`, 4 bytes/pixel) and per-8×8-block
+    /// converged-sample texture (`r16Uint`) for an adaptive `FinalRender`.
+    func makeAdaptiveTexturesIfPossible(width: Int, height: Int) -> (variance: MTLTexture, blockCounts: MTLTexture)? {
+        let w = max(width, 1), h = max(height, 1)
+        let bw = max((w + Self.adaptiveBlockSize - 1) / Self.adaptiveBlockSize, 1)
+        let bh = max((h + Self.adaptiveBlockSize - 1) / Self.adaptiveBlockSize, 1)
+        guard let variance = device.makeTexture2D(.r32Float, width: w, height: h,
+                                                  usage: [.shaderRead, .shaderWrite], storageMode: .private),
+              let blockCounts = device.makeTexture2D(.r16Uint, width: bw, height: bh,
+                                                     usage: [.shaderRead, .shaderWrite], storageMode: .private)
+        else { return nil }
+        return (variance, blockCounts)
+    }
+
+    func encodeClearAdaptiveBlocks(_ blockCounts: MTLTexture, on commandBuffer: MTLCommandBuffer) {
+        guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
+        encoder.setComputePipelineState(clearAdaptiveBlocksPipeline)
+        encoder.setTexture(blockCounts, index: 0)
+        Self.dispatch(encoder, clearAdaptiveBlocksPipeline, width: blockCounts.width, height: blockCounts.height)
+        encoder.endEncoding()
+    }
+
+    func encodeEvaluateAdaptiveBlocks(accumulation: MTLTexture, variance: MTLTexture, blockCounts: MTLTexture,
+                                      tileActiveBuffer: MTLBuffer, sampleCount: Int, tileSide: Int,
+                                      tilesWide: Int, totalTiles: Int, exposureScale: Float, noiseThreshold: Float,
+                                      on commandBuffer: MTLCommandBuffer) {
+        guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
+        var params = AdaptiveEvaluateUniforms(
+            resolution: simd_uint2(UInt32(accumulation.width), UInt32(accumulation.height)),
+            sampleCount: UInt32(clamping: sampleCount),
+            blockSize: UInt32(Self.adaptiveBlockSize),
+            tileSide: UInt32(max(tileSide, 1)),
+            tilesWide: UInt32(max(tilesWide, 1)),
+            totalTiles: UInt32(max(totalTiles, 1)),
+            exposureScale: exposureScale,
+            noiseThreshold: noiseThreshold
+        )
+        encoder.setComputePipelineState(evaluateAdaptiveBlocksPipeline)
+        encoder.setTexture(accumulation, index: 0)
+        encoder.setTexture(variance, index: 1)
+        encoder.setTexture(blockCounts, index: 2)
+        encoder.setBuffer(tileActiveBuffer, offset: 0, index: 0)
+        encoder.setBytes(&params, length: MemoryLayout<AdaptiveEvaluateUniforms>.stride, index: 1)
+        Self.dispatch(encoder, evaluateAdaptiveBlocksPipeline, width: blockCounts.width, height: blockCounts.height)
+        encoder.endEncoding()
+    }
+
+    func encodeNormalizeAdaptiveAccumulation(_ accumulation: MTLTexture, blockCounts: MTLTexture,
+                                             fallbackSamples: Int, on commandBuffer: MTLCommandBuffer) {
+        guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
+        var params = AdaptiveNormalizeUniforms(
+            blockSize: UInt32(Self.adaptiveBlockSize),
+            fallbackSamples: UInt32(clamping: max(fallbackSamples, 1))
+        )
+        encoder.setComputePipelineState(normalizeAdaptivePipeline)
+        encoder.setTexture(accumulation, index: 0)
+        encoder.setTexture(blockCounts, index: 1)
+        encoder.setBytes(&params, length: MemoryLayout<AdaptiveNormalizeUniforms>.stride, index: 0)
+        Self.dispatch(encoder, normalizeAdaptivePipeline, width: accumulation.width, height: accumulation.height)
+        encoder.endEncoding()
+    }
 
     private func makePlaceholder(usage: MTLTextureUsage) -> MTLTexture {
         guard let texture = device.makeTexture2D(.rgba16Float, width: 1, height: 1, usage: usage) else {
@@ -292,9 +366,11 @@ final class Renderer {
                       scene: SceneModel, debugView: DebugView, randomOffset: Int = 0,
                       jitter: SIMD2<Float>? = nil, guides: GuideImages? = nil, previousCamera: OrbitCamera? = nil,
                       camera: CameraUniforms? = nil, tile: MTLRegion? = nil, detailHeight: Float = 0,
-                      warmSiblings: Bool = true, beamDepth: MTLTexture? = nil) {
+                      beamDepth: MTLTexture? = nil, adaptiveVariance: MTLTexture? = nil,
+                      adaptiveBlockCounts: MTLTexture? = nil) {
         let tile = tile ?? MTLRegionMake2D(0, 0, accumulation.width, accumulation.height)
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
+        let useAdaptive = adaptiveVariance != nil && adaptiveBlockCounts != nil
         var frame = FrameUniforms(
             resolution: simd_uint2(UInt32(accumulation.width), UInt32(accumulation.height)),
             sampleIndex: UInt32(clamping: sampleIndex),
@@ -305,7 +381,8 @@ final class Renderer {
             tileOrigin: simd_uint2(UInt32(tile.origin.x), UInt32(tile.origin.y)),
             glowSize: Float(scene.post.glow.sampledSize),
             detailHeight: detailHeight.isFinite && detailHeight > 0 ? detailHeight : 0,
-            beamBlockSize: beamDepth == nil ? 0 : UInt32(Self.beamBlockSize)
+            beamBlockSize: beamDepth == nil ? 0 : UInt32(Self.beamBlockSize),
+            adaptiveBlockSize: useAdaptive ? UInt32(Self.adaptiveBlockSize) : 0
         )
         // `SettingReachesGPUTests.sent` builds these uniforms the same way: a new one goes there too.
         let aspect = Double(accumulation.width) / Double(accumulation.height)
@@ -316,7 +393,7 @@ final class Renderer {
         var lightingUniforms = LightingUniforms(scene)
         var materialUniforms = MaterialUniforms(scene.material)
 
-        let renderPipeline = pipeline(PipelineKey(for: scene.fractal), warmSiblings: warmSiblings)
+        let renderPipeline = pipeline(PipelineKey(for: scene.fractal))
         encoder.setComputePipelineState(renderPipeline)
         encoder.setTexture(accumulation, index: 0)
         encoder.setTexture(guides?.depth ?? placeholderGuide, index: 1)
@@ -326,6 +403,8 @@ final class Renderer {
         encoder.setTexture(guides?.specularAlbedo ?? placeholderGuide, index: 5)
         encoder.setTexture(guides?.roughness ?? placeholderGuide, index: 6)
         encoder.setTexture(beamDepth ?? placeholderBeamDepth, index: 7)
+        encoder.setTexture(adaptiveVariance ?? placeholderAdaptiveVariance, index: 8)
+        encoder.setTexture(adaptiveBlockCounts ?? placeholderAdaptiveBlockCounts, index: 9)
         encoder.setBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)
         encoder.setBytes(&cameraUniforms, length: MemoryLayout<CameraUniforms>.stride, index: 1)
         encoder.setBytes(&fractalUniforms, length: MemoryLayout<FractalUniforms>.stride, index: 2)
@@ -388,8 +467,7 @@ final class Renderer {
     /// for the GPU. The furnace tests read it directly; `renderOffscreen` presents it.
     /// The same scene and sample count always give the same values.
     func renderAccumulation(width: Int, height: Int, samples: Int,
-                            scene: SceneModel, debugView: DebugView, detailHeight: Float = 0,
-                            warmSiblings: Bool = true) -> MTLTexture {
+                            scene: SceneModel, debugView: DebugView, detailHeight: Float = 0) -> MTLTexture {
         let samples = max(samples, 1)  // zero would return a texture nothing ever wrote
         let accumulation = makeAccumulation(width: width, height: height, storageMode: .shared)
         let beamDepth: MTLTexture? = canUseBeamPrepass(scene: scene, debugView: debugView,
@@ -413,7 +491,7 @@ final class Renderer {
             for index in first..<min(first + samplesPerBuffer, samples) {
                 encodeSample(into: accumulation, sampleIndex: index, on: commandBuffer,
                              scene: scene, debugView: debugView, detailHeight: detailHeight,
-                             warmSiblings: warmSiblings, beamDepth: beamDepth)
+                             beamDepth: beamDepth)
             }
             commandBuffer.commit()
             lastBuffer = commandBuffer
@@ -427,12 +505,10 @@ final class Renderer {
     /// GPU to finish. The result is in `pixelFormat` (8-bit BGRA, sRGB-encoded) and readable
     /// by the CPU. The same scene and sample count always give the same image.
     func renderOffscreen(width: Int, height: Int, samples: Int = 1,
-                         scene: SceneModel, debugView: DebugView, detailHeight: Float = 0,
-                         warmSiblings: Bool = true) -> MTLTexture {
+                         scene: SceneModel, debugView: DebugView, detailHeight: Float = 0) -> MTLTexture {
         let samples = max(samples, 1)
         let accumulation = renderAccumulation(width: width, height: height, samples: samples,
-                                              scene: scene, debugView: debugView, detailHeight: detailHeight,
-                                              warmSiblings: warmSiblings)
+                                              scene: scene, debugView: debugView, detailHeight: detailHeight)
         // Shared: Apple Silicon shares memory, so the CPU can read it back.
         guard let output = device.makeTexture2D(Self.pixelFormat, width: width, height: height,
                                                 usage: [.shaderWrite], storageMode: .shared),

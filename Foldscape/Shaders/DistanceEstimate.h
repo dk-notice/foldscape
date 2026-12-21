@@ -11,10 +11,8 @@
 #include "SharedTypes.h"
 using namespace metal;
 
-// How many times the iteration is applied: each one adds a level of detail. And how many
-// fold planes each iteration uses. Function constants, so both loops below have fixed
-// lengths the compiler can unroll; the renderer keeps one pipeline per combination.
-constant uint iterations [[function_constant(FunctionConstantIterations)]];
+// How many fold planes each iteration uses: a function constant so the fold loop has a fixed
+// length the compiler can unroll; the renderer keeps one pipeline per combination.
 constant uint foldPlaneCount [[function_constant(FunctionConstantFoldPlaneCount)]];
 // Whether the folds may repeat (FractalUniforms.foldPasses above 1). A function constant
 // because even an unused repeat loop made 1-pass shapes 6–19% slower (step 11a; docs/features/shape.md); with
@@ -426,7 +424,8 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
     history.orbit = 0.0;
     history.crease = 1e9;
     for (uint j = 0; j < MaxFoldPlanes; j++) history.reflections[j] = 0.0;
-    for (uint i = 0; i < iterations; i++) {
+    const uint iterCount = min(fractal.iterations, uint(MaxIterations));
+    for (uint i = 0; i < iterCount; i++) {
         const bool useDetail = hasSchedule && fractal.scheduleEnabled != 0 && i >= fractal.scheduleStart;
         const bool useDetailPlanes = useDetail && fractal.schedulePlaneCount > 0;
         // Without the options every pre-rotation is the same, and reading only the first lets
@@ -534,7 +533,8 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
     history.orbit = 0.0;
     history.crease = 1e9;
     for (uint j = 0; j < MaxFoldPlanes; j++) history.reflections[j] = 0.0;
-    for (uint i = 0; i < iterations; i++) {
+    const uint iterCount = min(fractal.iterations, uint(MaxIterations));
+    for (uint i = 0; i < iterCount; i++) {
         const bool useDetail = hasSchedule && fractal.scheduleEnabled != 0 && i >= fractal.scheduleStart;
         const bool useDetailPlanes = useDetail && fractal.schedulePlaneCount > 0;
         const bool useSplitMidFold = hasSchedule && !useDetailPlanes && extendedStack && fractal.foldsTwice != 0 && fractal.midFoldSplit > 0;

@@ -16,10 +16,12 @@ render unless a caption says otherwise (`scripts/docs-pictures.sh`).
 
 - **File → Render Final Image… (⌘R)**, or the toolbar's **Render…** button, opens the
   dialog. Its rows are in [controls.md, Render Final Image](../controls.md#render-final-image):
-  **Size** (Window size and × 2 to × 4, HD, 4K, 8K, Custom), **Samples** (32 to 2048, default 128)
-  and **Format**.
-- Below the choices, an estimate: `5760 × 3600 · about 4 min · 0.5 GB of memory`
-  (for a PNG; 16-bit formats need more). While the dialog opens it times a short trial render, so
+  **Size** (Window size and × 2 to × 4, HD, 4K, 8K, Custom), **Samples** (32 to 2048, default 128),
+  **Adaptive sampling** (on by default: stops shooting samples on clean backdrop and flat areas while
+  keeping full samples on noisy crevices, metals, and out-of-focus edges) and **Format**.
+- Below the choices, an estimate: `5760 × 3600 · up to about 4 min · 0.6 GB of memory`
+  (for an adaptive PNG; turning Adaptive sampling off shows `about 4 min` and 4 bytes per pixel less
+  memory; 16-bit formats need more). While the dialog opens it times a short trial render, so
   for a moment the time reads "measuring time…" (see How it works). If the size isn't the
   window's shape, it adds that the height shows the same and the sides show more (or less).
 - Below 128 samples the dialog adds: "Draft: a little grainy. The window looks cleaner below 128
@@ -52,9 +54,24 @@ GPU texture immediately after copying pixels to CPU memory so GPU textures aren'
 ImageIO compression.
 
 **Tiles never show.** Each pixel's random numbers come from its place in the whole picture and the
-sample number, never from the tile. A tiled render is exactly what one untiled pass would give, bit
-for bit. The whole picture's sum of samples is kept in GPU memory (16 bytes a pixel), because
-chromatic aberration reads across tile edges. 8K is about 530 MB for that alone.
+sample number, never from the tile. A non-adaptive tiled render is exactly what one untiled pass
+would give, bit for bit. The whole picture's sum of samples is kept in GPU memory (16 bytes a
+pixel), because chromatic aberration reads across tile edges. 8K is about 530 MB for that alone.
+
+**Adaptive sampling (default on).** When **Adaptive sampling** is checked and the target exceeds
+`16` samples (`FinalRenderSettings.adaptiveMinSamples`), `renderSample` also maintains Welford's
+online per-pixel RGB(+glow) `M2` variance in a 4-byte-per-pixel `r32Float` texture (~33 MB at 4K,
+~133 MB at 8K, released as soon as the render finishes). After sample 16 (an exact 4 × 4
+Owen-scrambled Sobol prefix) and every 16 samples thereafter, `evaluateAdaptiveBlocks`
+(`AdaptiveExport.metal`) computes each 8 × 8 block's perceptual display-referred relative standard
+error (`exposureScale × stdErr / max(0.05, sqrt(exposedMean) + 0.5 × exposedMean)`). When a block's
+RMS error is at most `0.018` and its worst pixel is within `2.5 ×` that ceiling, the block freezes
+at its current sample count in an `r16Uint` block-count texture so every thread in that 8 × 4 SIMD
+group skips future samples together, and `FinalRender` stops dispatching tiles with zero active
+blocks left. Once finished (or on **Stop & Save**), `normalizeAdaptiveAccumulation` divides every
+pixel's sum by its block's actual sample count so `Present.metal` stays unchanged (`sampleCount = 1`)
+for chromatic aberration, glow, PNG 8/16-bit, HDR HEIC, and OpenEXR. Unchecking **Adaptive sampling**
+(or choosing 16 samples or fewer) runs the exact uniform path bit for bit.
 
 **Raw, never denoised.** From 128 samples the window shows the raw average too
 ([Rendering](rendering.md)), so a final render at the window's size and sample count is exactly the
@@ -101,8 +118,8 @@ both are seen at the same size.
 - Model: `Foldscape/Model/FinalRenderSettings.swift` (sizes, samples, formats, the draft rule),
   `ExportEstimate.swift` (the time estimate's arithmetic and measured save costs),
   `RenderFileName.swift` (the dated name), `SceneFile+Image.swift` (the scene inside a picture).
-- Renderer: `Foldscape/Renderer/FinalRender.swift` (tiles, jobs, stop; `present` hands a video frame's picture to be written while the next renders), `FinalImage.swift` (the
-  formats), `ExportTrial.swift` (the estimate's trial render); the kernel itself is the window's ([Rendering](rendering.md)). Grain:
+- Renderer: `Foldscape/Renderer/FinalRender.swift` (tiles, adaptive convergence loop, jobs, stop; `present` hands a video frame's picture to be written while the next renders), `FinalImage.swift` (the
+  formats), `ExportTrial.swift` (the estimate's trial render); the kernel itself is the window's ([Rendering](rendering.md)). Adaptive helpers: `Foldscape/Shaders/AdaptiveExport.metal`. Grain:
   `Foldscape/Shaders/Present.metal`.
 - Interface: `Foldscape/UI/FinalRenderDialog.swift`, `AppState+FinalRender.swift` (start, stop,
   save, notifications), `FinalRenderStrip.swift`, `DockProgress.swift`.
@@ -176,6 +193,7 @@ Not verified:
 - **Final renders get a dated name; videos keep the scene's name.** The date (macOS screenshot
   style) stops a second render asking "Replace?". Videos don't get one, because choosing the same
   movie again is how a stopped video resumes. (step 27a)
+- **Adaptive export sampling threshold (`0.018` block-RMS with `2.5×` single-pixel spike guard, `16`-sample minimum/interval).** Measured on M4 Max (2026-12-21, `1280 × 800` GPU time at 128s / 256s; `400 × 250` 128s RMSE vs. 1024s reference in 8-bit steps): `Default` `1.27×` / `1.76×` (`0.83 → 1.02` RMSE), `Megastructure` `1.82×` / `3.51×` (`1.36 → 1.79`), `Gold Metal` `1.25×` / `1.55×` (`2.21 → 2.31`), `DOF 0.04` `1.12×` / `1.40×` (`1.09 → 1.26`), while noisy emissive scenes (`Obsidian Geode` `7.42 → 7.42`, `Bioluminescent Cavern` `12.97 → 12.97`) keep full samples on active crevices with `0.97–1.01×` runtime. Strict single-pixel max over a `10 × 10` halo was measured and rejected: variance-of-variance kept smooth fractal faces running to 128 samples and only froze sky blocks already skipped by the beam prepass. Never exposed as a viewport quality toggle. (step 62)
 - **Small traps in the image code:** a `CGImage` with 32-bit float components and `noneSkipLast`
   fails to create (use `premultipliedLast` with alpha 1); XMP written with a custom prefix reads
   back by the same `prefix:name` path without registering the namespace again; `thread` is a Metal

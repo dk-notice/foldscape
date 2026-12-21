@@ -13,6 +13,9 @@ nonisolated struct FinalRenderSettings: Equatable {
     var customHeight = 2160
     /// 128: clean raw still for standard scenes and the exact threshold where `isDraft` turns off.
     var samples = 128
+    /// Stop shooting samples on converged backdrop and flat areas while keeping full samples on
+    /// noisy crevices, metals, and DOF edges (step 62).
+    var adaptiveSampling = true
     var format = Format.png
 
     enum Size: Hashable {
@@ -49,6 +52,10 @@ nonisolated struct FinalRenderSettings: Equatable {
     /// (128 is where `ViewportRenderer.denoisedWeight` reaches 0; a test keeps them together.)
     var isDraft: Bool { samples < Self.windowRawFromSamples }
     static let windowRawFromSamples = 128
+    /// Minimum samples before the first adaptive convergence check (exact 4×4 Sobol prefix).
+    static let adaptiveMinSamples = 16
+    /// True when adaptive sampling is enabled and the target exceeds the minimum check count.
+    var usesAdaptiveSampling: Bool { adaptiveSampling && samples > Self.adaptiveMinSamples }
     /// Either side, in pixels. 16384 is the largest texture Apple Silicon GPUs make.
     static let sideRange = 16...16384
 

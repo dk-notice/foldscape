@@ -114,8 +114,9 @@ and [Timeline menu](../controls.md#timeline).
 - **File → Render Video… (⇧⌘R)**, greyed out with no keys or while a render runs, opens the video
   dialog ([controls.md, Render Video](../controls.md#render-video)): **Size** (HD by default),
   **Draft: half size**, **Frame rate** (30 by default), **Samples** (32 by default; below 32 or at half
-  size it's a draft), **Seconds** from and to, **Format**, and for movies **Keep frames**. Its estimate
-  line shows the size, frame count, time and disk space. The time reads "measuring time…" for a
+  size it's a draft), **Adaptive sampling** (on by default; stops clean backdrop and flat areas early
+  above 16 samples), **Seconds** from and to, **Format**, and for movies **Keep frames**. Its estimate
+  line shows the size, frame count, time (`up to about …` when Adaptive sampling is active) and disk space. The time reads "measuring time…" for a
   moment while it times up to eight frames spread over the chosen seconds. When the seconds, frame
   rate or shape change it times them again, and the old time stays until the new one is ready.
 - **Render…** asks for a folder (a PNG sequence) or a movie file. A movie's frames go in a folder
@@ -292,10 +293,12 @@ twice). Frame `n`'s random numbers start at sample `n × 65536`: the grain chang
 **Frames first, always.** Each frame is written as `frame_00012.partial.png` and renamed when whole,
 so a frame file that exists is complete, even after a crash. Frame numbers count from the timeline's
 start, so a re-rendered stretch slots in. The folder also holds `video.foldscape` (the timeline and
-the live scene, an ordinary scene file) and `video-render.json` (size, frame rate, samples, format, noise rule). Resume
+the live scene, an ordinary scene file) and `video-render.json` (size, frame rate, samples, whether
+adaptive sampling is active (`usesAdaptiveSampling`, so older draft folders at 16 samples or fewer
+still resume), format, noise rule; older folders without `adaptiveSampling` decode as non-adaptive). Resume
 compares both with the video about to render: the same means its finished frames are kept. Because
-the noise depends only on pixel, sample and frame, a resumed video is identical to one rendered in
-one go.
+the noise and adaptive convergence checks depend only on pixel, sample and frame, a resumed video is
+identical to one rendered in one go.
 
 **Saving while the next frame renders.** Once a frame's last sample is done, its picture is made
 on the GPU (a fraction of a second), and then it is compressed and written on a CPU core while the

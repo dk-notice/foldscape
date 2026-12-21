@@ -16,6 +16,9 @@ nonisolated struct VideoRenderSettings: Equatable {
     var frameRate = 30
     /// 32: at 60 fps the grain changes every frame and mostly averages out (step 15's clips).
     var samples = 32
+    /// Stop shooting samples on converged backdrop and flat areas while keeping full samples on
+    /// noisy crevices, metals, and DOF edges (step 62).
+    var adaptiveSampling = true
     var format = Format.png
     /// Movies: keep the PNG frames after the movie is saved (otherwise they're removed).
     var keepFrames = false
@@ -37,6 +40,8 @@ nonisolated struct VideoRenderSettings: Equatable {
 
     /// A quick look at the motion before a long render: few samples or half size.
     var isDraft: Bool { samples < 32 || halfSize }
+    /// True when adaptive sampling is enabled and the target exceeds the minimum check count.
+    var usesAdaptiveSampling: Bool { adaptiveSampling && samples > FinalRenderSettings.adaptiveMinSamples }
 
     /// What the video is saved as: a PNG sequence (14a), or a movie made from PNG frames at
     /// the end (14b; the frames are the safe copy, so movie renders resume the same way).

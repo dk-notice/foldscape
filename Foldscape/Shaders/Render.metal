@@ -29,6 +29,38 @@ static void accumulate(texture2d<float, access::read_write> accumulation, uint2 
     accumulation.write(sampleIndex == 0 ? sample : accumulation.read(pixel) + sample, pixel);
 }
 
+// Adaptive export accumulation (step 62): updates the running sum and Welford's online M2
+// variance across RGB (plus glow when active) so `evaluateAdaptiveBlocks` can freeze converged
+// 8×8 blocks without float32 cancellation.
+static void accumulateAdaptive(texture2d<float, access::read_write> accumulation,
+                               texture2d<float, access::read_write> adaptiveVariance,
+                               uint2 pixel, float3 colour, float glow, uint sampleIndex,
+                               bool trackGlow)
+{
+    float4 sampleVal = float4(colour, glow);
+    if (sampleIndex == 0u) {
+        accumulation.write(sampleVal, pixel);
+        adaptiveVariance.write(float4(0.0), pixel);
+        return;
+    }
+    float4 prevSum = accumulation.read(pixel);
+    float4 newSum = prevSum + sampleVal;
+    accumulation.write(newSum, pixel);
+    float n = float(sampleIndex);
+    float3 oldMean = prevSum.rgb / n;
+    float3 newMean = newSum.rgb / (n + 1.0);
+    float3 d1 = colour - oldMean;
+    float3 d2 = colour - newMean;
+    float m2Delta = (d1.r * d2.r + d1.g * d2.g + d1.b * d2.b) * (1.0 / 3.0);
+    if (trackGlow) {
+        float gd1 = glow - prevSum.a / n;
+        float gd2 = glow - newSum.a / (n + 1.0);
+        m2Delta += 0.25 * max(gd1 * gd2, 0.0);
+    }
+    float prevM2 = adaptiveVariance.read(pixel).x;
+    adaptiveVariance.write(float4(prevM2 + max(m2Delta, 0.0), 0.0, 0.0, 0.0), pixel);
+}
+
 // The denoiser's guide images for this pixel (Guides.h). The sky gets the camera-facing
 // "normal" −direction, so every pixel has a unit normal. Motion is written in pixels (what
 // MetalFX reads with a motion scale of 1). A surface with a shine splits its colour as Gloss.h
@@ -185,11 +217,18 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
                          texture2d<float, access::write> specularGuide [[texture(5)]],
                          texture2d<float, access::write> roughnessGuide [[texture(6)]],
                          texture2d<float, access::read> beamDepth [[texture(7)]],
+                         texture2d<float, access::read_write> adaptiveVariance [[texture(8)]],
+                         texture2d<uint, access::read> adaptiveBlockCounts [[texture(9)]],
                          uint2 inTile [[thread_position_in_grid]])
 {
     // dispatchThreads never runs threads past the tile's edge, and tiles lie inside the
     // image, so no bounds check.
     uint2 pixel = inTile + frame.tileOrigin;
+    if (frame.adaptiveBlockSize > 0u) {
+        if (adaptiveBlockCounts.read(pixel / frame.adaptiveBlockSize).x != 0u) {
+            return;
+        }
+    }
     RandomStream random(pixel, frame.sampleIndex + frame.randomOffset);
     float2 subpixel = subpixelOffset(frame, random);
     float2 lens = lensOffset(frame, camera, random);
@@ -229,5 +268,10 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
             }
         }
     }
-    accumulate(accumulation, pixel, colour, glow, frame.sampleIndex);
+    if (frame.adaptiveBlockSize > 0u) {
+        accumulateAdaptive(accumulation, adaptiveVariance, pixel, colour, glow,
+                           frame.sampleIndex, frame.glowSize > 0.0);
+    } else {
+        accumulate(accumulation, pixel, colour, glow, frame.sampleIndex);
+    }
 }

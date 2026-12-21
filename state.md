@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-21 (Batch C Step 61b finished; next: Batch C Step 62 — Adaptive export sampling & shader cache)
+Updated: 2026-12-21 (Batch C Step 62 finished; Batch C end checks next, then Batch D Step 63 — 3D-native palettes & gradient tools)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -26,8 +26,7 @@ Keeping it short without losing anything:
 
 ## Now
 
-**Batch C — Renderer Performance & Sampling Efficiency** is underway (`docs/plan.md`; Batch B Steps
-59–60 and their batch-end checks are in `docs/finished.md`; last public release `v2.1`, `8dfa4b3`).
+**Batch C — Renderer Performance & Sampling Efficiency** steps 61a–62 are complete (Batch C end checks running next before Batch D; Batch B Steps 59–60 and their batch-end checks are in `docs/finished.md`; last public release `v2.1`, `8dfa4b3`).
 
 - **Step 61a (Marcher efficiency, Tile seam fix & shader cleanups):** done (`docs/finished.md`,
   `docs/features/rendering.md`, `docs/features/shape.md`); Space Warp `Tile` seam bug cleared from
@@ -35,7 +34,10 @@ Keeping it short without losing anything:
 - **Step 61b (Low-discrepancy sampling, Russian Roulette & stochastic indirect lights):** done
   (`docs/finished.md`, `docs/features/rendering.md`, `docs/features/lights.md`; 21 reference/gallery
   PNGs re-approved with owner).
-- **Next:** **Batch C Step 62** (Adaptive export sampling & shader cache (`MTLBinaryArchive`)) in
+- **Step 62 (Adaptive export sampling & shader cache (`MTLBinaryArchive`)):** done (`docs/finished.md`,
+  `docs/features/rendering.md`, `docs/features/final-render.md`, `docs/features/timeline-and-video.md`);
+  `FunctionConstantIterations` replaced by uniform `FractalUniforms.iterations` (21× fewer pipelines).
+- **Next:** Batch C end checks, then **Batch D Step 63** (3D-native palettes & gradient tools) in
   `docs/plan.md`. Other open items from Batch B's end reviews are in `docs/tweaks.md` and
   `docs/ideas.md`.
 - **Later in the plan:** Step 68a (UI structure cleanup, before the Batch E instruments) and a
@@ -136,7 +138,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **No sample may carry on more light than a white surface would** (`GlossTests`, `FurnaceTests`):
   a new material layer splits the light of one sampled facet, as the clear coat does (`coatAt()`,
   step 32); it doesn't add a lobe on top (`docs/features/surface.md`, Decisions).
-- **Function constants** only with a measured speed reason; eleven today (`docs/how-it-works.md`).
+- **Function constants** only with a measured speed reason; ten today (`docs/how-it-works.md`).
 - **A new fold or warp that stretches space unevenly** (like the sphere fold or Twist/Bend) multiplies
   the running `stretch` in both `iterate()` and `iterate4D()` (or pre-iteration in `distanceEstimate()` for warps) and gets a case in `SafeDistanceTests`; one read under its own constant
   goes in `PipelineKey` like `boxAndSphereFolds` (`docs/features/shape.md`, Decisions).

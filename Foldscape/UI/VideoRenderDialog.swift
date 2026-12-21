@@ -43,6 +43,8 @@ struct VideoRenderDialog: View {
                 Picker("Samples", selection: $state.videoRenderSettings.samples) {
                     ForEach(VideoRenderSettings.sampleChoices, id: \.self) { Text("\($0)").tag($0) }
                 }
+                Toggle("Adaptive sampling", isOn: $state.videoRenderSettings.adaptiveSampling)
+                    .help("Stop shooting samples on clean backdrop and flat areas while keeping full samples on noisy crevices, metals, and out-of-focus edges.")
                 LabeledContent("Seconds") {
                     HStack(spacing: 4) {
                         NumberField(label: "From", value: start)
@@ -166,7 +168,8 @@ struct VideoRenderDialog: View {
         var parts = ["\(size.x) × \(size.y)",
                      "\(frames.count) frames (\(seconds.formatted(.number.precision(.fractionLength(0...2)))) s at \(frames.frameRate) fps)"]
         if let secondsPerPixelSample {
-            parts.append("about " + RenderText.duration(ExportEstimate.seconds(
+            let prefix = settings.usesAdaptiveSampling ? "up to about " : "about "
+            parts.append(prefix + RenderText.duration(ExportEstimate.seconds(
                 secondsPerPixelSample: secondsPerPixelSample, pixels: size, samples: settings.samples,
                 frames: frames.count, sixteenBit: settings.format.frameFormat != .png,
                 movie: settings.format.isMovie, savesAtOnce: VideoRender.savesAtOnce)))

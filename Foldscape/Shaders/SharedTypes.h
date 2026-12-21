@@ -30,19 +30,20 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
 } DebugView;
 
 // Indices of the Metal function constants: values baked in when a pipeline is compiled,
-// for settings that change a loop's length. The renderer caches one pipeline per combination.
+// for settings that change a loop's structure or register footprint. The renderer caches
+// one pipeline per combination. (Iteration count is a plain uniform in FractalUniforms:
+// measured within ±2.4 % on Apple Silicon while cutting pipeline combinations 21×, step 62.)
 typedef enum : uint32_t {
-    FunctionConstantIterations = 0,      // fractal iterations (uint)
-    FunctionConstantFoldPlaneCount = 1,  // how many of FractalUniforms.planes are used (uint)
-    FunctionConstantFoldsRepeat = 2,     // FractalUniforms.foldPasses can be above 1 (bool; unset = no)
-    FunctionConstantExtendedStack = 3,   // the megastructure options are in use (bool; unset = no)
-    FunctionConstantBoxAndSphereFolds = 4,  // the box or sphere fold is on (bool; unset = no)
-    FunctionConstantSmoothFolds = 5,     // smooth mirror creases are on (bool; unset = no)
-    FunctionConstantCutout = 6,          // post-iteration slice or sphere cutout is on (bool; unset = no)
-    FunctionConstantSlice4D = 7,         // 4D KIFS extension and 3D slice are on (bool; unset = no)
-    FunctionConstantMengerFold = 8,      // conditional-Z Menger fold is on (bool; unset = no)
-    FunctionConstantSchedule = 9,        // per-iteration hybrid fold & scale schedule is on (bool; unset = no)
-    FunctionConstantSpaceWarp = 10,      // pre-iteration space warps or infinite repetition are on (bool; unset = no)
+    FunctionConstantFoldPlaneCount = 0,  // how many of FractalUniforms.planes are used (uint)
+    FunctionConstantFoldsRepeat = 1,     // FractalUniforms.foldPasses can be above 1 (bool; unset = no)
+    FunctionConstantExtendedStack = 2,   // the megastructure options are in use (bool; unset = no)
+    FunctionConstantBoxAndSphereFolds = 3,  // the box or sphere fold is on (bool; unset = no)
+    FunctionConstantSmoothFolds = 4,     // smooth mirror creases are on (bool; unset = no)
+    FunctionConstantCutout = 5,          // post-iteration slice or sphere cutout is on (bool; unset = no)
+    FunctionConstantSlice4D = 6,         // 4D KIFS extension and 3D slice are on (bool; unset = no)
+    FunctionConstantMengerFold = 7,      // conditional-Z Menger fold is on (bool; unset = no)
+    FunctionConstantSchedule = 8,        // per-iteration hybrid fold & scale schedule is on (bool; unset = no)
+    FunctionConstantSpaceWarp = 9,       // pre-iteration space warps or infinite repetition are on (bool; unset = no)
 } FunctionConstant;
 
 // The most fold planes a fractal can have (Fractal.planeCountRange must agree).
@@ -88,7 +89,28 @@ typedef struct {
     // Pixel block width of the conservative coarse beam-prepass texture at texture(7).
     // 0: no beam prepass; primary rays march straight from `tEnter`.
     uint32_t beamBlockSize;
+    // Pixel block width of adaptive export sampling (texture(8) variance, texture(9) block counts).
+    // 0: standard uniform accumulation (viewport, offscreen tests, non-adaptive exports).
+    uint32_t adaptiveBlockSize;
 } FrameUniforms;
+
+// Settings for `evaluateAdaptiveBlocks` (AdaptiveExport.metal, step 62).
+typedef struct {
+    simd_uint2 resolution;
+    uint32_t sampleCount;    // samples completed by active blocks so far (at least 2)
+    uint32_t blockSize;      // adaptive block side in pixels (8)
+    uint32_t tileSide;       // FinalRender tile side in pixels (512)
+    uint32_t tilesWide;      // tile grid width
+    uint32_t totalTiles;     // tilesWide * tilesHigh (index of global active block total)
+    float exposureScale;     // 2^exposure so convergence is judged in display-referred brightness
+    float noiseThreshold;    // perceptual standard-error ceiling
+} AdaptiveEvaluateUniforms;
+
+// Settings for `normalizeAdaptiveAccumulation` (AdaptiveExport.metal, step 62).
+typedef struct {
+    uint32_t blockSize;
+    uint32_t fallbackSamples;  // sample count for blocks that stayed active to the end
+} AdaptiveNormalizeUniforms;
 
 // The tone curves of the post stack (Model/Post.ToneMap, Present.metal).
 typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
@@ -223,10 +245,9 @@ typedef struct {
     float size;
 } PlacementUniforms;
 
-// The fractal's settings other than the two counts (iterations and planes, both function
-// constants), which change values in the formula but not the shape of its loops. Only
-// DistanceEstimate.h reads the fields, and Placement.h `placement`; everything else passes the
-// struct through unopened.
+// The fractal's settings other than the plane count (a function constant), which change values
+// in the formula without changing the fold loop's structure. Only DistanceEstimate.h reads the
+// fields, and Placement.h `placement`; everything else passes the struct through unopened.
 typedef struct {
     simd_float4 planes[MaxFoldPlanes];   // xyz: unit normal, w: signed offset; only the first FoldPlaneCount are used
     // Iteration i's pre-transform rotation: the pre-transform's angles + i × the rotation step,
@@ -296,6 +317,7 @@ typedef struct {
     float unwarpedBoundingRadius;        // finite core radius before Space Warp
     float boundingRadius;                // finite bounding sphere radius (single-cell radius when unbounded)
     uint32_t isUnbounded;                // 1: infinite repetition or unbounded sphere inversion
+    uint32_t iterations;                 // 0…MaxIterations fractal fold iterations
 } FractalUniforms;
 
 // The most extra lights beside the sun (step 23a). Lighting.maxExtraLights must agree. A plain

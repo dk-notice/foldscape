@@ -167,7 +167,7 @@ static Gloss facetsAt(float3 normal, float3 view, float roughness)
 // (Dupuy and Benyoub, "Sampling Visible GGX Normals with Spherical Caps", 2023). Sets where it
 // mirrors the view to, and returns the cosine between the view and the facet; `leaves` is the
 // share of the mirrored light that gets out past the other facets.
-static float pickFacet(thread Gloss& gloss, thread RandomStream& random, thread float& leaves)
+static float pickFacet(thread Gloss& gloss, float2 r, thread float& leaves)
 {
     float3 normal = gloss.normal, view = gloss.view;
     float3 u, v;
@@ -176,7 +176,6 @@ static float pickFacet(thread Gloss& gloss, thread RandomStream& random, thread 
     // Stretch so the facets become a hemisphere, pick a point on the cap the viewer sees, and
     // squash back.
     float3 stretched = normalize(float3(local.xy * gloss.alpha, local.z));
-    float2 r = random.next2();
     float angle = 2.0 * M_PI_F * r.x;
     float z = (1.0 - r.y) * (1.0 + stretched.z) - stretched.z;
     float s = sqrt(saturate(1.0 - z * z));
@@ -196,14 +195,14 @@ static float pickFacet(thread Gloss& gloss, thread RandomStream& random, thread 
 // Prepares the shine at a hit: picks this sample's facet and splits the light between mirror
 // and matte for it.
 static Gloss glossAt(float3 normal, float3 view, float3 colour, float roughness, float metal,
-                     thread RandomStream& random)
+                     float2 sample)
 {
     Gloss gloss = facetsAt(normal, view, roughness);
     gloss.metal = metal;
     gloss.shine = 1.0 - smoothstep(shineFadeStart, 1.0, roughness);
     gloss.colour = colour;
     float leaves;
-    float cosine = pickFacet(gloss, random, leaves);
+    float cosine = pickFacet(gloss, sample, leaves);
 
     float3 intoMatte;
     float3 share = mirrorShare(colour, gloss.metal, gloss.shine, cosine, intoMatte);
@@ -211,6 +210,12 @@ static Gloss glossAt(float3 normal, float3 view, float3 colour, float roughness,
     // The rest is caught between facets and leaves evenly, tinted by its further bounces.
     gloss.matte = intoMatte + (1.0 - leaves) * share * caught(colour, gloss.metal, gloss.shine, gloss.alpha);
     return gloss;
+}
+
+static Gloss glossAt(float3 normal, float3 view, float3 colour, float roughness, float metal,
+                     thread RandomStream& random)
+{
+    return glossAt(normal, view, colour, roughness, metal, random.next2());
 }
 
 // A clear coat (step 32): a colourless glossy layer over the surface, like lacquer, glaze or a
@@ -224,17 +229,22 @@ static Gloss glossAt(float3 normal, float3 view, float3 colour, float roughness,
 // The result is a Gloss with no colour and no matte share, so reflected() gives the coat's
 // highlight alone. `mirrored.x` is the share this sample's facet mirrors; PathTracer.h gives
 // the surface below the rest.
-static Gloss coatAt(float3 normal, float3 view, float strength, float roughness, thread RandomStream& random)
+static Gloss coatAt(float3 normal, float3 view, float strength, float roughness, float2 sample)
 {
     Gloss coat = facetsAt(normal, view, roughness);
     coat.metal = 0.0;
     coat.shine = strength;  // no fade towards Roughness 1: a dull coat is still a coat
     coat.colour = 0.0;
     float leaves;
-    float cosine = pickFacet(coat, random, leaves);
+    float cosine = pickFacet(coat, sample, leaves);
     coat.mirrored = leaves * strength * fresnel(nonMetalReflectance, cosine).x;
     coat.matte = 0.0;
     return coat;
+}
+
+static Gloss coatAt(float3 normal, float3 view, float strength, float roughness, thread RandomStream& random)
+{
+    return coatAt(normal, view, strength, roughness, random.next2());
 }
 
 // The colour of a surface seen through a coat: darker and richer, as a wet stone is. Light
@@ -279,7 +289,7 @@ static float3 reflected(Gloss gloss, float3 towards)
 // matte surface scatters), chosen by how much light each carries. `weight` is what the path's
 // light is multiplied by; zero ends the path (a black surface: nothing is reflected at all).
 // `offMirror` reports which was chosen (the ground's mirror bounces are not counted: PathTracer.h).
-static float3 glossBounce(Gloss gloss, float3 evenDirection, thread RandomStream& random, thread float3& weight,
+static float3 glossBounce(Gloss gloss, float3 evenDirection, float choice, thread float3& weight,
                           thread bool& offMirror)
 {
     // Each share is measured by its strongest channel, not its brightness to the eye: brightness
@@ -294,13 +304,19 @@ static float3 glossBounce(Gloss gloss, float3 evenDirection, thread RandomStream
     // Each weight is its share over its chance (mirror / both, matte / both). Not 1 − chance
     // for the second: next to 1 that loses digits, and a white surface came out 1.0005.
     // (`matte > 0` so that no rounding can ever divide by a share of nothing.)
-    if (matte > 0.0 && random.next() * both >= mirror) {
+    if (matte > 0.0 && choice * both >= mirror) {
         weight = gloss.matte * (both / matte);
         return evenDirection;
     }
     weight = gloss.mirrored * (both / mirror);
     offMirror = true;
     return gloss.mirrorDirection;
+}
+
+static float3 glossBounce(Gloss gloss, float3 evenDirection, thread RandomStream& random, thread float3& weight,
+                          thread bool& offMirror)
+{
+    return glossBounce(gloss, evenDirection, random.next(), weight, offMirror);
 }
 
 #endif

@@ -22,24 +22,21 @@ using namespace metal;
 static float2 subpixelOffset(constant FrameUniforms& frame, thread RandomStream& random)
 {
     if (frame.jitter.x >= 0.0) return frame.jitter;
-    return frame.sampleIndex == 0 ? float2(0.5) : random.next2();
+    return frame.sampleIndex == 0 ? float2(0.5) : random.sample2D(DimSubpixel);
 }
 
 // Where on the lens this sample's ray starts, in the unit disc (scaled by the lens radius
 // in generateRay). Debug views always look through the centre: they show the shape itself,
-// sharp. The shaded view uses a random lens point from the very first sample, unlike the
+// sharp. The shaded view uses a lens sample from the very first sample, unlike the
 // pixel's centre-first rule: the denoiser's guide images come from sample 0, and guides
 // through the lens centre are sharp where the colour is blurred, so the denoiser
-// re-sharpens the blur (measured, step 8; docs/features/lens-and-post.md). With no lens, no random number is drawn
-// at all: the path tracer then gets the same random numbers as before step 8, and the same
-// picture. Uniform over the disc: radius √u, because the area within radius r grows as r².
+// re-sharpens the blur (measured, step 8; docs/features/lens-and-post.md). Concentric disc
+// mapping keeps 2D Owen-Sobol strata contiguous over the aperture for faster DOF convergence.
 static float2 lensOffset(constant FrameUniforms& frame, constant CameraUniforms& camera,
                          thread RandomStream& random)
 {
     if (camera.lensRadius <= 0.0 || frame.debugView != DebugViewShaded) return 0.0;
-    float2 u = random.next2();
-    float angle = 2.0 * M_PI_F * u.y;
-    return sqrt(u.x) * float2(cos(angle), sin(angle));
+    return concentricDisc(random.sample2D(DimLens));
 }
 
 // The image is a rectangle one unit in front of the camera, spanning ±tan(fov/2) vertically

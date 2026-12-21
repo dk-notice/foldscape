@@ -77,8 +77,10 @@ static float3 toneCurve(float3 x, ToneCurve curve)
 // One random value in −0.5…0.5 per point of a grid.
 static float grainAt(int2 point)
 {
-    // Seeded like a sample's random stream, with a "sample" no real render reaches.
-    return float(RandomStream(uint2(point), 0x9e3779b9u).state) / 4294967296.0 - 0.5;
+    // Static per-pixel PCG hash (independent of path-tracing Sobol samples) so film grain stays
+    // fixed while the picture refines and bit-identical across sampler changes.
+    uint h = pcgHash(uint(point.x) + pcgHash(uint(point.y) + pcgHash(0x9e3779b9u)));
+    return float(h) / 4294967296.0 - 0.5;
 }
 
 // Film grain at `pixel`, `size` pixels per grain (at least 1). At size 1 every pixel gets its

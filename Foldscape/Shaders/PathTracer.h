@@ -33,41 +33,25 @@ static float3 sky(float3 direction, constant LightingUniforms& lighting, bool wi
     return colour;
 }
 
-// A direction picked uniformly over the whole sphere (Archimedes: height z is uniform).
-static float3 randomUnitVector(thread RandomStream& random)
+// A direction in the hemisphere around n, distributed in proportion to cos θ (Malley's method:
+// concentric disc lifted onto the hemisphere). Preserves 2D Owen-Sobol stratification cleanly
+// across bounces without pinching at the normal.
+static float3 cosineDirection(float3 n, float2 sample)
 {
-    float2 u = random.next2();
-    float z = 2.0 * u.x - 1.0;
-    float r = sqrt(max(1.0 - z * z, 0.0));
-    float angle = 2.0 * M_PI_F * u.y;
-    return float3(r * cos(angle), r * sin(angle), z);
-}
-
-// A direction in the hemisphere around n, more likely near n in proportion to cos θ: the
-// way a matte surface scatters light. Adding a random unit vector to n and normalizing gives
-// exactly that distribution (the reference's cosineDir; Peter Shirley, "Ray Tracing in One
-// Weekend"). The near-impossible case of the two cancelling falls back to n.
-static float3 cosineDirection(float3 n, thread RandomStream& random)
-{
-    float3 d = n + randomUnitVector(random);
-    float length2 = dot(d, d);
-    return length2 > 1e-12 ? d * rsqrt(length2) : n;
+    float3 u, v;
+    perpendiculars(n, u, v);
+    float2 d = concentricDisc(sample);
+    float z = sqrt(max(1.0 - dot(d, d), 0.0));
+    return d.x * u + d.y * v + z * n;
 }
 
 // A direction picked uniformly within a far light's disc (a cone of cos radius `cosRadius`
 // around its centre `w`), so shadows get soft edges as wide as the light looks from the surface.
 // On a sphere the cap within angle θmax has uniform cos θ between cos θmax and 1.
-static float3 towardsLight(float3 w, float cosRadius, thread RandomStream& random)
+static float3 towardsLight(float3 w, float cosRadius, float2 r)
 {
-    // Any two unit vectors perpendicular to w and each other (Duff et al., "Building an
-    // Orthonormal Basis, Revisited", JCGT 2017): branch-free and stable for every w.
-    float sign = w.z >= 0.0 ? 1.0 : -1.0;
-    float a = -1.0 / (sign + w.z);
-    float b = w.x * w.y * a;
-    float3 u = float3(1.0 + sign * w.x * w.x * a, sign * b, -sign * w.x);
-    float3 v = float3(b, sign + w.y * w.y * a, -w.y);
-
-    float2 r = random.next2();
+    float3 u, v;
+    perpendiculars(w, u, v);
     float cosTheta = 1.0 - r.x * (1.0 - cosRadius);
     float sinTheta = sqrt(max(1.0 - cosTheta * cosTheta, 0.0));
     float angle = 2.0 * M_PI_F * r.y;
@@ -260,21 +244,20 @@ static bool reachesPoint(Ray ray, float distance, constant FractalUniforms& frac
 // light came from, for a surface with a shine (Gloss.h).
 static float3 extraLight(constant ExtraLightUniforms& extra, float3 p, float3 origin, float3 normal,
                          constant FractalUniforms& fractal, constant GroundUniforms& ground, float tolerance,
-                         thread RandomStream& random, thread float3& towards)
+                         float2 lightSample, thread RandomStream& random, thread float3& towards)
 {
     if (extra.kind == LightKindDirectional) {
-        towards = towardsLight(extra.direction, extra.cosRadius, random);
+        towards = towardsLight(extra.direction, extra.cosRadius, lightSample);
         float facing = dot(normal, towards);
         if (facing > 0.0 && reachesSky(Ray{origin, towards}, fractal, ground, tolerance, random)) return extra.light * facing;
         return 0.0;
     }
     // A bulb with a width (a headlight carried ahead of the camera, step 29b): each sample aims
     // at a random point of its ball, so the shadows' edges soften, as towardsLight() does for a
-    // far light. A point draws no random numbers, so its pictures keep every bit.
+    // far light.
     float3 position = extra.direction;
     if (extra.bulbRadius > 0.0) {
-        float2 r = random.next2();
-        float z = 1.0 - 2.0 * r.x, s = sqrt(max(1.0 - z * z, 0.0)), angle = 2.0 * M_PI_F * r.y;
+        float z = 1.0 - 2.0 * lightSample.x, s = sqrt(max(1.0 - z * z, 0.0)), angle = 2.0 * M_PI_F * lightSample.y;
         position += extra.bulbRadius * float3(s * cos(angle), s * sin(angle), z);
     }
     float3 offset = position - origin;
@@ -455,15 +438,18 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         if ((glossy || coated) && !onGround && material.glitterSpread > 0.0) {
             widening = material.glitterSpread * precomputedBend;
         }
+        uint dimBase = DimBounceBase + bounce * DimPerBounce;
         if (coated) {
             // The coat first: its facet takes its share, the surface below gets the rest.
-            coat = coatAt(normal, -ray.direction, material.coat, material.coatRoughness, random);
+            coat = coatAt(normal, -ray.direction, material.coat, material.coatRoughness,
+                          random.sample2D(dimBase + DimCoatFacet));
             coatSpread = coat.alpha;
             if (widening > 0.0) coatSpread = sqrt(min(coat.alpha * coat.alpha + widening, 1.0));
             coat.lightAlpha = max(max(coat.lightAlpha, coatSpread), highlightAlphaAfterMatte * blur);
         }
         if (glossy) {
-            gloss = glossAt(normal, -ray.direction, albedo, roughness, metal, random);
+            gloss = glossAt(normal, -ray.direction, albedo, roughness, metal,
+                            random.sample2D(dimBase + DimGlossFacet));
             spread = gloss.alpha;
             if (widening > 0.0) spread = sqrt(min(gloss.alpha * gloss.alpha + widening, 1.0));
             gloss.lightAlpha = max(max(gloss.lightAlpha, spread), highlightAlphaAfterMatte * blur);
@@ -471,9 +457,12 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         // What the coat's facet let through to the surface below (1 without a coat).
         float through = coated ? 1.0 - coat.mirrored.x : 1.0;
 
+        uint lightSlot = 0u;
         // (No shadow ray when the sun is off: it would march only to be multiplied by zero.)
         if (any(lighting.sunLight > 0.0)) {
-            float3 sunward = towardsLight(lighting.sunDirection, lighting.sunCosRadius, random);
+            float3 sunward = towardsLight(lighting.sunDirection, lighting.sunCosRadius,
+                                          random.sample2D(dimBase + DimLightSample0 + lightSlot));
+            lightSlot += 1u;
             float facing = dot(normal, sunward);
             if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, lighting.ground, tolerance, random)) {
                 // Two statements on purpose, here and below, with the matte one as it always was.
@@ -492,9 +481,11 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         uint lightCount = min(lighting.lightCount, uint(MaxExtraLights));
         for (uint i = 0; i < lightCount; i++) {
             if (all(lighting.lights[i].light <= 0.0)) continue;
+            float2 lightSample = random.sample2D(dimBase + DimLightSample0 + lightSlot);
+            lightSlot += 1u;
             float3 towards;
             float3 arriving = extraLight(lighting.lights[i], p, origin, normal, fractal, lighting.ground,
-                                         tolerance, random, towards);
+                                         tolerance, lightSample, random, towards);
             if (coated) {
                 if (any(arriving > 0.0)) {
                     float3 below = glossy ? reflected(gloss, towards) : albedo;
@@ -508,13 +499,18 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         // Off the coat's facet, as often as its share of the light: the path's light is then
         // carried on whole, and whole to the surface below otherwise (the two chances are the
         // two shares, so neither needs a weight).
-        if (coated && random.next() < coat.mirrored.x) {
+        float lobeChoice = (coated || glossy) ? random.sample1D(dimBase + DimLobeChoice) : 0.0;
+        if (coated && lobeChoice < coat.mirrored.x) {
             blur = max(blur, coatSpread);
             ray = Ray{origin, coat.mirrorDirection};
         } else if (glossy) {
+            // Rescale the conditional 1D choice to [0, 1) when the coat branch was not taken so
+            // coated glossy bounces stay stratified on a single 1D Sobol dimension.
+            float glossChoice = coated ? min(max((lobeChoice - coat.mirrored.x) / max(1.0 - coat.mirrored.x, 1e-6), 0.0), 0.99999994f) : lobeChoice;
             float3 carried;
             bool offMirror;
-            float3 direction = glossBounce(gloss, cosineDirection(normal, random), random, carried, offMirror);
+            float3 direction = glossBounce(gloss, cosineDirection(normal, random.sample2D(dimBase + DimDiffuseDir)),
+                                           glossChoice, carried, offMirror);
             if (all(carried <= 0.0)) break;
             throughput *= carried;
             // A mirror bounce off the ground doesn't use up one of the path's bounces (step 30b):
@@ -528,7 +524,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         } else {
             throughput *= albedo;
             blur = 1.0;
-            ray = Ray{origin, cosineDirection(normal, random)};
+            ray = Ray{origin, cosineDirection(normal, random.sample2D(dimBase + DimDiffuseDir))};
         }
         // Off a tilted ripple a ray can leave downwards, into the flat plane. On real water it
         // would meet the next wave and be sent up again: turn it up here, with no light lost

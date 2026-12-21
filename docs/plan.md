@@ -36,7 +36,7 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 ## Upcoming steps (owner, 2026-12-19)
 
-Three remaining themed batches, in order (Batch A and Batch B are finished; see [finished.md](finished.md)): speed up sampling and ray marching next (so every heavier look feature runs fast from day one), settle the 3D color/material/lighting/optics engine after that, and wrap the stabilized controls in tactile instruments last.
+Three remaining themed batches, in order (Batch A and Batch B are finished; see [finished.md](finished.md)): speed up sampling and ray marching next (so every heavier look feature runs fast from day one), settle the 3D color/material/lighting/optics engine after that, and wrap the stabilized controls in tactile instruments last. A Polish batch follows once building is done.
 
 ### Batch C — Renderer Performance & Sampling Efficiency
 
@@ -166,6 +166,38 @@ disclosures (following `LightBall`'s pattern) so zero numeric precision or Timel
   - **Latch & Experiment** wet/dry sandbox (built on the existing Mixer blend engine),
     **Hold-to-Bypass** module auditioning, full-window **Darkroom Light Table** contact sheet for
     Pins and `Vary`, and native macOS **USB MIDI / Gamepad** (`CoreMIDI` / `GCController`) control.
+
+### Polish batch (placeholder; recommended, owner OK'd, 2026-12-20)
+
+Starts when the owner says building is done. Steps are written then, from the audit's findings.
+
+- **Feature freeze:** recorded in `state.md` as the owner's decision, so no session (Claude Code
+  or Antigravity) builds a new feature until the batch is done.
+- **Audit (read-only):** one reviewer per factor below, given the code and the factor only, each
+  reporting ranked findings with a concrete failure case; a second, independent audit from the
+  other agent (Claude Code or Antigravity). Nothing is fixed during the audit.
+- **Triage:** findings go to `docs/bugs.md`, `docs/tweaks.md` and `docs/ideas.md`; the owner
+  picks fix / keep / drop with `/triage`.
+- **Fix in priority order** (factors 1–3 first), each fix a normal step or light session with a
+  test written first; then hand-check sittings through `docs/hand-checks.md`.
+- **Re-score** with a fresh reviewer that isn't shown earlier scores, then a public release.
+
+Factors, with scores from a Claude review on 2026-12-20 and the targets (done when every factor
+meets its target):
+
+| # | Factor | 2026-12-20 | Target |
+|---|---|---|---|
+| 1 | Correctness and silent failure modes | 6 | 8 |
+| 2 | Security, trust boundaries and data integrity | 8 | 9 |
+| 3 | State ownership, concurrency and lifecycle | 6 | 8 |
+| 4 | Architecture, layer boundaries, single source of truth | 7 | 9 |
+| 5 | Failure handling, recovery and debuggability | 7 | 8 |
+| 6 | Test signal and blind spots | 7 | 8 |
+| 7 | Structural performance and resource ceilings | 6 | 8 |
+| 8 | Changeability and future-edit safety | 7 | 8 |
+| 9 | Simplicity vs. premature abstraction | 8 | 9 |
+| 10 | Readability, naming and doc truthfulness | 7 | 9 |
+| | Overall | about 7 | about 8.5 |
 
 ---
 

@@ -202,11 +202,7 @@ Each feature page lists its own. Cross-cutting:
 Changes to how we work that aren't specific to this project, to copy back into
 `dk-notice/claude-project-template`. Delete a line once it's been copied.
 
-- `/triage` (`.claude/skills/triage/`, 2026-12-06): lists bugs, tweaks and ideas, gives the owner
-  a checklist page (fix now / keep / drop, with notes) and applies the choices. Uses only the
-  shared lists; the artifact URL in its SKILL.md is Foldscape's own, so the template copy needs a
-  "first run creates the page" step instead. Its hook in the batch-end procedure is under
-  howto's "Project additions" here; in the template it belongs in "Batch-end checks" itself.
+None waiting. `/triage` stays Foldscape-only, not copied to the template (owner, 2026-12-20).
 
 ## Machine setup
 

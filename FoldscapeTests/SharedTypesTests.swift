@@ -214,7 +214,10 @@ struct FractalUniformsLayoutTests {
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpInversionSphere) == 1728)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpParams) == 1744)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpRepeatSpacing) == 1760)
-        #expect(MemoryLayout<FractalUniforms>.stride == 1776)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.unwarpedBoundingRadius) == 1776)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.boundingRadius) == 1780)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.isUnbounded) == 1784)
+        #expect(MemoryLayout<FractalUniforms>.stride == 1792)
     }
 
     /// The model's plane limit and the GPU struct's slots must agree.

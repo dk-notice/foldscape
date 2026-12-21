@@ -56,176 +56,22 @@ constant bool hasSchedule = is_function_constant_defined(hasScheduleValue) && ha
 constant bool hasSpaceWarpValue [[function_constant(FunctionConstantSpaceWarp)]];
 constant bool hasSpaceWarp = is_function_constant_defined(hasSpaceWarpValue) && hasSpaceWarpValue;
 
-// How far the base shape reaches from the origin, with a margin. Rounding and the cut only
-// take material away, so they never make it bigger. The box keeps step 2's 1.8 (√3 + 4%).
-static inline float baseShapeReach(constant BaseShapeUniforms& shape)
-{
-    const float a = shape.size, h = shape.thickness;
-    switch (shape.kind) {
-        case BaseShapeBox:
-        case BaseShapeBevelledBox: return 1.8 * a;
-        case BaseShapeCylinder:    return 1.04 * sqrt(a * a + h * h);
-        case BaseShapeRing:        return 1.04 * (a + h);
-        case BaseShapeSlab:        return 1.04 * sqrt(2.0 * a * a + h * h);
-    }
-    return 1.8 * a;
-}
-
-// Radius of a ball centred on the origin that contains the whole shape. Rays that miss
-// it are sky without marching; rays that hit it are only marched while inside it.
-//
-// Why the shape fits. Folds and rotations keep a point's distance from the origin; each shift
-// t moves it by at most |t|; scaling by s about c gives |s·q − (s − 1)c| ≥ s|q| − (s − 1)|c|.
-// So with T = the total length of the shifts in one iteration, one iteration takes radius r
-// to at least
-//     s(r − T) − (s − 1)|c|.
-// Scale 1.1 and up (all scales before step 11b): that is more than r whenever
-// r > R = |c| + T·s/(s − 1). A point outside both R and the base shape's reach ρ therefore
-// moves outward every iteration and ends outside the shape. The 3% on R keeps the estimate on
-// the ball clearly positive. For the reference shape (the six planes the project started
-// from: no shifts, |c| ≈ 1.746, box of size 1) this is exactly 1.8, the radius measured in step 2.
-// Below 1.1 R grows without limit (it divides by s − 1), so run the bound backwards over the
-// actual iterations instead: a point that ends within ρ started within r₀, where
-//     rₙ = ρ,  r_{k−1} = (r_k + (s − 1)|c|)/s + T.
-// At scale 1 that is ρ + n·T: n iterations of shifts can carry a point at most n·T.
-// (It is also valid above 1.1 and never larger, but switching there would move the default
-// scene's ball and with it the reference images.)
-// Keep `Fractal.unwarpedEstimatedBoundingRadius` in `Model/Fractal.swift` in step if this bound changes.
+// Conservative bounding-ball radii and unboundedness, precomputed once per frame on the CPU
+// (`Model/Fractal.swift` → `FractalUniforms`) so the GPU never recomputes the bound per ray or
+// per Space Warp step and CPU/GPU bounds stay identical by construction.
 static inline float unwarpedBoundingRadius(constant FractalUniforms& fractal)
 {
-    const bool is4D = hasSlice4D && fractal.sliceParams4D.w != 0.0;
-    const float s = fractal.scale;
-    float reach = extendedStack ? baseShapeReach(fractal.shape) : 1.8 * fractal.shape.size;
-    if (is4D) {
-        const float wReach = 1.04 * fractal.shape.size;
-        reach = sqrt(reach * reach + wReach * wReach);
-    }
-    // A morph's solid lies inside the two shapes together: where both distances are positive,
-    // so is any blend of them.
-    if (extendedStack && fractal.morphAmount > 0.0) {
-        float morphReach = baseShapeReach(fractal.morphShape);
-        if (is4D) {
-            const float wMorph = 1.04 * fractal.morphShape.size;
-            morphReach = sqrt(morphReach * morphReach + wMorph * wMorph);
-        }
-        reach = max(reach, morphReach);
-    }
-    const float commonShift = length(fractal.preShift) + length(fractal.postTransform.translation);
-    float shift = commonShift;
-    const bool hasMidFold = extendedStack && fractal.foldsTwice != 0;
-    const bool repeatsAll = hasMidFold && (!hasSchedule || fractal.midFoldSplit == 0);
-    if (hasMidFold) shift += length(fractal.shiftBetweenFolds);
-    // A fold plane at signed distance d < 0 from the origin can pull a point closer to the
-    // origin by at most 2|d| per fold pass (a positive offset only ever pushes points outward).
-    // Smooth folding adds at most k/3 per plane per pass (smoothFold() below). At offset 0 and
-    // smoothness 0 this adds nothing, keeping the bounding ball bit-identical.
-    float foldShift = 0.0;
-    for (uint j = 0; j < foldPlaneCount; j++) {
-        foldShift += 2.0 * max(0.0, -fractal.planes[j].w);
-    }
-    if (smoothFolds && fractal.foldSmoothness > 0.0) {
-        foldShift += float(foldPlaneCount) * (fractal.foldSmoothness * (1.0 / 3.0));
-    }
-    if (foldShift > 0.0) {
-        const float passes = foldsRepeat ? float(fractal.foldPasses) : 1.0;
-        const float foldCalls = is4D ? (repeatsAll ? 4.0 : 3.0) : (repeatsAll ? 2.0 : 1.0);
-        shift += foldShift * passes * foldCalls;
-    }
-    if (is4D && smoothFolds && fractal.foldSmoothness > 0.0) {
-        // The two 4D mirrors (w >= 0 and p·u >= w) each add at most k/3 when smooth folding is on.
-        shift += 2.0 * (fractal.foldSmoothness * (1.0 / 3.0));
-    }
-    if (hasMengerFold && fractal.mengerFold != 0 && smoothFolds && fractal.foldSmoothness > 0.0) {
-        shift += fractal.foldSmoothness * (1.0 / 3.0);
-    }
-    // The box fold pulls each coordinate in by at most twice the limit (boxFold() below), so it
-    // counts as a shift of up to 2√3 × limit in 3D (4 × limit in 4D). The sphere fold only ever
-    // pushes points outward, which can't bring a far point back, so it needs nothing here.
-    if (boxAndSphereFolds && fractal.boxFold != 0) {
-        shift += (is4D ? 4.0 : 2.0 * 1.7320508) * fractal.boxFoldLimit;
-    }
-    const float c = is4D ? length(float4(fractal.centre, fractal.foldAxis4D.w)) : length(fractal.centre);
-    if (hasSchedule && fractal.scheduleEnabled != 0) {
-        float detailShift = commonShift;
-        if (fractal.schedulePlaneCount == 0) {
-            if (hasMidFold) detailShift += length(fractal.shiftBetweenFolds);
-            if (foldShift > 0.0) {
-                const float passes = foldsRepeat ? float(fractal.foldPasses) : 1.0;
-                const float foldCalls = is4D ? (repeatsAll ? 4.0 : 3.0) : (repeatsAll ? 2.0 : 1.0);
-                detailShift += foldShift * passes * foldCalls;
-            }
-        } else if (smoothFolds && fractal.foldSmoothness > 0.0) {
-            const float detailFoldCalls = is4D ? 3.0 : 1.0;
-            detailShift += float(fractal.schedulePlaneCount) * (fractal.foldSmoothness * (1.0 / 3.0))
-                * float(fractal.scheduleFoldPasses) * detailFoldCalls;
-        }
-        if (is4D && smoothFolds && fractal.foldSmoothness > 0.0) {
-            detailShift += 2.0 * (fractal.foldSmoothness * (1.0 / 3.0));
-        }
-        if (hasMengerFold && fractal.scheduleMengerFold != 0 && smoothFolds && fractal.foldSmoothness > 0.0) {
-            detailShift += fractal.foldSmoothness * (1.0 / 3.0);
-        }
-        if (boxAndSphereFolds && fractal.scheduleBoxFold != 0) {
-            detailShift += (is4D ? 4.0 : 2.0 * 1.7320508) * fractal.boxFoldLimit;
-        }
-        const float cDetail = is4D
-            ? length(float4(fractal.scheduleCentre, fractal.foldAxis4D.w))
-            : length(fractal.scheduleCentre);
-        const float sDetail = fractal.scheduleScale;
-        float r = reach;
-        for (int i = int(iterations) - 1; i >= 0; i--) {
-            const bool useDetail = uint(i) >= fractal.scheduleStart;
-            const float si = useDetail ? sDetail : s;
-            const float ci = useDetail ? cDetail : c;
-            const float ti = useDetail ? detailShift : shift;
-            r = (r + (si - 1.0) * ci) / si + ti;
-        }
-        return max(reach, 1.03 * r);
-    }
-    if (s >= 1.1) {
-        const float spread = c + shift * s / (s - 1.0);
-        return max(reach, 1.03 * spread);
-    }
-    float r = reach;
-    for (uint i = 0; i < iterations; i++) r = (r + (s - 1.0) * c) / s + shift;
-    return 1.03 * r;
+    return fractal.unwarpedBoundingRadius;
 }
 
-// True when the warped shape has no tight finite bounding sphere (infinite repetition along at
-// least one axis, or an off-center sphere inversion whose center sits inside or near the unwarped
-// bounding ball so its inverted reach exceeds maxMarchDistance).
 static inline bool isUnbounded(constant FractalUniforms& fractal)
 {
-    if (!hasSpaceWarp) return false;
-    if (fractal.warpRepeatMode != SpaceWarpRepeatOff && fractal.warpRepeatAxes != 0) return true;
-    if (fractal.warpInversionEnabled != 0) {
-        const float b = unwarpedBoundingRadius(fractal);
-        const float cLen = length(fractal.warpInversionSphere.xyz);
-        if (cLen <= b + 0.05) return true;
-        const float invR = max(fractal.warpInversionSphere.w, 1e-4);
-        const float invBound = 1.03 * (cLen + (invR * invR) / (cLen - b));
-        if (invBound > fractal.warpParams.z) return true;
-    }
-    return false;
+    return hasSpaceWarp && fractal.isUnbounded != 0;
 }
 
-// Bounding-ball radius of the fractal (including bounded off-center sphere inversion; returns the
-// finite single-cell radius when unbounded so Glow and sampling helpers stay well-scaled).
-// Keep `Fractal.estimatedBoundingRadius` in `Model/Fractal.swift` in step if this bound changes.
 static inline float boundingRadius(constant FractalUniforms& fractal)
 {
-    const float b = unwarpedBoundingRadius(fractal);
-    if (!hasSpaceWarp) return b;
-    if (fractal.warpRepeatMode != SpaceWarpRepeatOff && fractal.warpRepeatAxes != 0) return b;
-    if (fractal.warpInversionEnabled != 0) {
-        const float cLen = length(fractal.warpInversionSphere.xyz);
-        if (cLen > b + 0.05) {
-            const float invR = max(fractal.warpInversionSphere.w, 1e-4);
-            const float invBound = 1.03 * (cLen + (invR * invR) / (cLen - b));
-            if (invBound <= fractal.warpParams.z) return invBound;
-        }
-    }
-    return b;
+    return fractal.boundingRadius;
 }
 
 // Exact distance to an axis-aligned box with half-size b (Inigo Quilez, "distance functions").

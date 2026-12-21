@@ -288,6 +288,11 @@ typedef struct {
     simd_float4 warpInversionSphere;     // xyz: inversion center, w: inversion radius
     simd_float4 warpParams;              // x: twist (rad/unit), y: bend (rad/unit), z: maxMarchDistance, w: unused
     simd_float3 warpRepeatSpacing;       // cell spacing along x, y, z
+    // Precomputed on the CPU once per frame (Model/Fractal): single source of truth for bounds,
+    // eliminating per-step GPU bounding loops under Space Warp.
+    float unwarpedBoundingRadius;        // finite core radius before Space Warp
+    float boundingRadius;                // finite bounding sphere radius (single-cell radius when unbounded)
+    uint32_t isUnbounded;                // 1: infinite repetition or unbounded sphere inversion
 } FractalUniforms;
 
 // The most extra lights beside the sun (step 23a). Lighting.maxExtraLights must agree. A plain

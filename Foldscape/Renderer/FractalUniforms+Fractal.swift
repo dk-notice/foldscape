@@ -85,6 +85,9 @@ extension FractalUniforms {
         warpParams = simd_float4(Float(warp.twist * .pi / 180), Float(warp.bend * .pi / 180),
                                  Float(warp.maxMarchDistance), 0)
         warpRepeatSpacing = simd_float3(warp.repeatSpacing)
+        unwarpedBoundingRadius = Float(fractal.unwarpedEstimatedBoundingRadius)
+        boundingRadius = Float(fractal.estimatedBoundingRadius)
+        isUnbounded = fractal.isUnbounded ? 1 : 0
     }
 }
 

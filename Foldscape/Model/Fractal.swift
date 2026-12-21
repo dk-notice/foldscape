@@ -233,14 +233,15 @@ nonisolated extension Fractal {
         let repeatsAll = foldsTwice && midFoldSplit == 0
         if foldsTwice { mainShift += simd_length(shiftBetweenFolds) }
         var foldShift = 0.0
-        for plane in planes {
+        let activePlanes = planes.prefix(Self.planeCountRange.upperBound)
+        for plane in activePlanes {
             foldShift += 2 * max(0, -plane.offset)
         }
         if foldSmoothness > 0 {
-            foldShift += Double(planes.count) * (foldSmoothness / 3)
+            foldShift += Double(activePlanes.count) * (foldSmoothness / 3)
         }
         if foldShift > 0 {
-            let passes = Double(max(foldPasses, 1))
+            let passes = Double(foldPasses.clamped(to: Self.foldPassRange))
             let foldCalls: Double = slice4D.isEnabled ? (repeatsAll ? 4 : 3) : (repeatsAll ? 2 : 1)
             mainShift += foldShift * passes * foldCalls
         }
@@ -256,12 +257,13 @@ nonisolated extension Fractal {
         let cMain = slice4D.isEnabled
             ? simd_length(SIMD4(centre.x, centre.y, centre.z, slice4D.centreW))
             : simd_length(centre)
+        let activeIterations = iterations.clamped(to: Self.iterationRange)
         if schedule.isEnabled {
             var detailShift = commonShift
             if schedule.fold == .same {
                 if foldsTwice { detailShift += simd_length(shiftBetweenFolds) }
                 if foldShift > 0 {
-                    let passes = Double(max(foldPasses, 1))
+                    let passes = Double(foldPasses.clamped(to: Self.foldPassRange))
                     let foldCalls: Double = slice4D.isEnabled ? (repeatsAll ? 4 : 3) : (repeatsAll ? 2 : 1)
                     detailShift += foldShift * passes * foldCalls
                 }
@@ -284,9 +286,10 @@ nonisolated extension Fractal {
                 ? simd_length(SIMD4(schedule.centre.x, schedule.centre.y, schedule.centre.z, slice4D.centreW))
                 : simd_length(schedule.centre)
             let sMain = max(scale, 1), sDetail = max(schedule.scale, 1)
+            let startIter = schedule.startIteration.clamped(to: IterationSchedule.startIterationRange)
             var r = reach
-            for i in stride(from: max(iterations, 0) - 1, through: 0, by: -1) {
-                let useDetail = i >= schedule.startIteration
+            for i in stride(from: activeIterations - 1, through: 0, by: -1) {
+                let useDetail = i >= startIter
                 let s = useDetail ? sDetail : sMain
                 let c = useDetail ? cDetail : cMain
                 let t = useDetail ? detailShift : mainShift
@@ -300,7 +303,7 @@ nonisolated extension Fractal {
             return max(reach, 1.03 * spread)
         }
         var r = reach
-        for _ in 0..<max(iterations, 0) { r = (r + (s - 1) * cMain) / s + mainShift }
+        for _ in 0..<activeIterations { r = (r + (s - 1) * cMain) / s + mainShift }
         return 1.03 * r
     }
 
@@ -312,19 +315,20 @@ nonisolated extension Fractal {
         let b = unwarpedEstimatedBoundingRadius
         let cLen = simd_length(warp.inversionCenter)
         if cLen <= b + 0.05 { return true }
-        let invBound = cLen + (warp.inversionRadius * warp.inversionRadius) / (cLen - b)
+        let invR = max(warp.inversionRadius, 1e-4)
+        let invBound = cLen + (invR * invR) / (cLen - b)
         return 1.03 * invBound > warp.maxMarchDistance
     }
 
-    /// Conservative bounding-ball radius around the origin in fractal space, matching
-    /// `boundingRadius()` in `Shaders/DistanceEstimate.h`. Used by `Cutout` blending and
-    /// Scoop Front so the CPU stays in step with the shader without a GPU round trip.
+    /// Conservative bounding-ball radius around the origin in fractal space, sent to the GPU in
+    /// `FractalUniforms` and used by `Cutout` blending and Scoop Front so CPU and GPU share one source of truth.
     var estimatedBoundingRadius: Double {
         let b = unwarpedEstimatedBoundingRadius
         guard warp.inversionEnabled, !warp.isTiled else { return b }
         let cLen = simd_length(warp.inversionCenter)
         guard cLen > b + 0.05 else { return b }
-        let invBound = 1.03 * (cLen + (warp.inversionRadius * warp.inversionRadius) / (cLen - b))
+        let invR = max(warp.inversionRadius, 1e-4)
+        let invBound = 1.03 * (cLen + (invR * invR) / (cLen - b))
         return invBound <= warp.maxMarchDistance ? invBound : b
     }
 }

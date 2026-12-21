@@ -103,11 +103,13 @@ constant uint maxBounceSteps = 160;
 // `glowSize` above 0 (camera rays only) also adds up the glow (glowAlong) while t < `glowEnd`
 // (where the ground hides the rest).
 static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, float minTolerance, uint stepLimit,
-                   float glowSize = 0.0, float glowEnd = 0.0)
+                   float glowSize = 0.0, float glowEnd = 0.0, float tMax = 1e30)
 {
     March result = { 0.0, 0, MarchEnd::leftBounds, 0.0 };
     float tEnter, tExit;
     if (!intersectBounds(ray, fractal, tEnter, tExit)) return result;
+    tExit = min(tExit, tMax);
+    if (tEnter >= tExit) return result;
 
     float t = tEnter;
     for (uint step = 1; step <= stepLimit; step++) {
@@ -138,48 +140,42 @@ static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, 
     return result;
 }
 
-// The surface normal is the direction in which the distance grows fastest (its gradient).
-// The "tetrahedron" finite difference samples the distance at four corners of a tiny
-// tetrahedron instead of six axis points: same accuracy, two fewer evaluations.
-// Source: Inigo Quilez, "Normals for an SDF" (iquilezles.org/articles/normalsSDF).
-static float3 surfaceNormal(float3 p, constant FractalUniforms& fractal, float offset)
+// Four-corner tetrahedron finite-difference gradient (Inigo Quilez, "Normals for an SDF",
+// iquilezles.org/articles/normalsSDF): same accuracy as six axis samples with two fewer
+// evaluations. Shared between the surface normal and Glitter smoothing's Toksvig bend measure
+// (`bendFromGradient()`), avoiding four duplicate distance evaluations on shiny/coated hits.
+static float3 surfaceGradient(float3 p, constant FractalUniforms& fractal, float offset)
 {
     const float2 k = float2(1.0, -1.0);
-    float3 gradient = k.xyy * placedDistance(p + k.xyy * offset, fractal) +
-                      k.yyx * placedDistance(p + k.yyx * offset, fractal) +
-                      k.yxy * placedDistance(p + k.yxy * offset, fractal) +
-                      k.xxx * placedDistance(p + k.xxx * offset, fractal);
+    return k.xyy * placedDistance(p + k.xyy * offset, fractal) +
+           k.yyx * placedDistance(p + k.yyx * offset, fractal) +
+           k.yxy * placedDistance(p + k.yxy * offset, fractal) +
+           k.xxx * placedDistance(p + k.xxx * offset, fractal);
+}
+
+static float3 normalFromGradient(float3 gradient)
+{
     // On flat ties/plateaus all four samples agree and `gradient` is zero; avoid normalize(0) -> NaN.
     bool zero = max(abs(gradient.x), max(abs(gradient.y), abs(gradient.z))) < 1e-18;
     return normalize(select(gradient, float3(0.0, 1.0, 0.0), zero));
 }
 
+static float3 surfaceNormal(float3 p, constant FractalUniforms& fractal, float offset)
+{
+    return normalFromGradient(surfaceGradient(p, fractal, offset));
+}
+
 // How much the surface bends within the normal's tetrahedron (one pixel wide at a camera
 // ray's hit): 0 on a flat face, growing where the four readings disagree. On a flat face they
-// agree on one direction and their sum is 4 · offset long (the distance grows by 1 per unit:
-// the folds only mirror and scale). Across a crease, or over detail smaller than the
-// tetrahedron, they pull different ways and the sum comes out shorter. With L that length as
-// a share of the flat one, bend = (1 − L) / L. That is Toksvig's measure of how widely normals
-// are spread, which he takes from the length of an averaged normal ("Mipmapping Normal Maps",
-// 2005), here from a gradient the finite difference has already averaged. Glitter smoothing
-// uses it (PathTracer.h).
-// It takes its own four readings, the same as surfaceNormal()'s. Having surfaceNormal() report
-// it, or choosing between two versions of surfaceNormal(), changed a few pixels' last bits in
-// one matte picture (a placed shape; most likely the compiler's fast maths grouped the sums
-// differently), and matte pictures keep every bit. So it is read only when the slider is up.
-static float surfaceBend(float3 p, constant FractalUniforms& fractal, float offset)
+// agree on one direction and their sum is 4 · offset long (the distance grows by 1 per unit).
+// Across a crease, or over detail smaller than the tetrahedron, they pull different ways and the
+// sum comes out shorter. With L that length as a share of the flat one, bend = (1 − L) / L
+// (Toksvig, "Mipmapping Normal Maps", 2005). Computed from the gradient `surfaceGradient()`
+// already evaluated for the normal, at zero extra distance evaluations.
+static float bendFromGradient(float3 p, float3 gradient, float offset)
 {
-    const float2 k = float2(1.0, -1.0);
-    float3 gradient = k.xyy * placedDistance(p + k.xyy * offset, fractal) +
-                      k.yyx * placedDistance(p + k.yyx * offset, fractal) +
-                      k.yxy * placedDistance(p + k.yxy * offset, fractal) +
-                      k.xxx * placedDistance(p + k.xxx * offset, fractal);
     float agreement = min(length(gradient) / (4.0 * offset), 1.0);
-    // Less what rounding alone can make of a flat face, so that reads exactly 0. A reading is
-    // good to about 1e-7 of the point's size (surfaceTolerance(), above), which is a tenth of
-    // the tetrahedron in the deepest zoom, where the offset sits on its floor, and nothing to
-    // speak of in an ordinary view (measured on a flat box face there: about 1e-6).
-    // The floor on the divisor: no division by nothing.
+    // Less what rounding alone can make of a flat face, so that reads exactly 0.
     float rounding = 0.001 + 2e-7 * (1.0 + length(p)) / offset;
     return max((1.0 - agreement) / max(agreement, 0.05) - rounding, 0.0);
 }
@@ -187,16 +183,17 @@ static float surfaceBend(float3 p, constant FractalUniforms& fractal, float offs
 // The hit point moved onto the surface itself. A march stops up to a pixel's width short of
 // the surface, and the formula magnifies that gap by the scale every iteration (12 iterations
 // at scale 2.75: about 190 000 times), so in the last iterations the point is far outside the
-// shape by an amount set by the pixel size. Anything read from those iterations (the gradient's
-// orbit) then changes with the render size. Stepping against the normal by the distance
-// estimate closes the gap: the estimate is close to the true distance near the surface, and
-// three steps leave the colour the same at 240 and 960 pixels wide (GradientSizeTests;
-// one or two steps weren't enough, five were no better). Each step is at most the distance
-// left, so after a normal hit the point stays within about a pixel of where the ray stopped
-// (after a march that ran out of steps, within a few times its last distance).
+// shape by an amount set by the pixel size. Stepping against the normal by the distance
+// estimate closes the gap (GradientSizeTests); exits early once |d| is already at the float32
+// precision floor so converged hits skip extra distance evaluations.
 static float3 onSurface(float3 p, float3 normal, constant FractalUniforms& fractal)
 {
-    for (uint step = 0; step < 3; step++) p -= placedDistance(p, fractal) * normal;
+    const float eps = 1e-7 * (1.0 + length(p));
+    for (uint step = 0; step < 3; step++) {
+        float d = placedDistance(p, fractal);
+        p -= d * normal;
+        if (abs(d) <= eps) break;
+    }
     return p;
 }
 

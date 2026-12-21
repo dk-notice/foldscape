@@ -415,16 +415,14 @@ computed property over a private stored one (`currentTime`).
 
 ## Adding a function constant
 
-Only with a measured speed reason (`CLAUDE.md`). Today there are eleven (`docs/how-it-works.md`).
+Only with a measured speed reason (`CLAUDE.md`). Today there are ten (`docs/how-it-works.md`).
 1. An index in the `FunctionConstant` enum in `SharedTypes.h`.
 2. In the shader: `constant bool xValue [[function_constant(...)]]` plus
    `constant bool x = is_function_constant_defined(xValue) && xValue;` so unset (test kernels that don't call `distanceEstimate()`, e.g. `GradientCheck`) is off.
-3. A `PipelineKey` field (`Renderer/PipelineKey.swift`): in its `init(iterations:…)`, `siblings`
+3. A `PipelineKey` field (`Renderer/PipelineKey.swift`): in its `init(planeCount:…)`, `hasOptions`,
    and `constantValues`, picked from the model in `init(for:)` (e.g. `Fractal.usesExtendedStack`;
-   `ExtendedStackTests` checks that list misses no setting the constant guards), and in the
-   non-default check in `Renderer.pipeline`. Non-default keys build their 21 iteration counts in the background
-   on first use (`siblings`).
-4. Each bool doubles the possible pipelines (64,512 today; 126 built at launch).
+   `ExtendedStackTests` checks that list misses no setting the constant guards).
+4. Each bool doubles the possible pipelines (3,072 today; 6 plain plane-count kernels plus the launch scene's key built at launch and persisted in `PipelineCache`).
 
 ## The window picture
 

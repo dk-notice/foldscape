@@ -109,11 +109,11 @@ flight were measured and dropped: the numbers are under Decisions, below.
 
 - Renderer: `Foldscape/Renderer/ViewportRenderer.swift` (preview and refine, the fade, showing the
   kept picture again), `Renderer.swift` (`encodeSample`, `encodePresent`, `renderOffscreen`), `PipelineKey.swift`
-  (which compiled kernel draws a shape),
+  (which compiled kernel draws a shape), `PipelineCache.swift` (disk-backed `MTLBinaryArchive` cache),
   `Denoiser.swift`, `GuideImages.swift`, `PreviewSize.swift`, `RenderProgress.swift` (the progress
   line's numbers), `OrbitBenchmark.swift` (an automatic orbit for measuring the frame rate, run via `scripts/benchmark.sh`).
-- Shaders: `Foldscape/Shaders/Render.metal` (`renderSample` and `beamPrepass`), `PathTracer.h`,
-  `Marcher.h`, `Guides.h`, `Random.h`, `Present.metal`.
+- Shaders: `Foldscape/Shaders/Render.metal` (`renderSample` and `beamPrepass`), `AdaptiveExport.metal`,
+  `PathTracer.h`, `Marcher.h`, `Guides.h`, `Random.h`, `Present.metal`.
 - Interface: `Foldscape/UI/MetalViewport.swift` (feeds the renderer a snapshot each frame),
   `DebugViewKey.swift` (the line at the bottom left), the toolbar in `ContentView.swift` and
   `ViewportQualityPopover.swift`, `AppState+CameraMove.swift` and `ClockLayerView.swift` (kept out
@@ -122,6 +122,7 @@ flight were measured and dropped: the numbers are under Decisions, below.
   `BeamPrepassTests` (coarse beam prepass conservatism and exclusions),
   `SamplingTests` (Owen-scrambled Sobol `(0, 2)`-net stratification, Russian Roulette dark
   multi-bounce boundedness, and 4-light stochastic indirect transport linearity; `SamplingCheck.metal`),
+  `PipelineCacheTests` (`MTLBinaryArchive` round-trip, key invalidation, corruption recovery, test isolation),
   `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`,
   `CameraMoveTests`, `SettingReachesGPUTests` (every setting reaches the GPU),
   `ExtendedStackTests` and `GradientAgreementTests`, `SampleSheets` (opt-in).
@@ -467,3 +468,26 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   direct / 1st-bounce GI variance and SIMD divergence (`Fractal Dodecahedron` efficiency dropped to
   `1.04×` / `1.34×`, `4-Light Satin` to `0.86×` / `1.78×`), and removing the 20 % defensive floor
   on matte bounces worsened shadowed crevices (`Fractal Dodecahedron` RMSE `3.59 → 3.67`).
+
+### Uniform iterations & `MTLBinaryArchive` pipeline cache (step 62)
+
+- **Iteration count is a uniform (`FractalUniforms.iterations`), no longer a function constant.**
+  Benchmarked on M4 Max (2026-12-21, Debug build, `1600 × 1000`, 32 samples, best of 5 in ms/sample):
+  `Default` `9.763 → 9.786` (`+0.2 %`), `Megastructure` `6.496 → 6.341` (`−2.4 %` faster),
+  `Brain Coral` `21.412 → 21.917` (`+2.4 %`), `Obsidian Geode` `17.364 → 17.593` (`+1.3 %`),
+  `Bioluminescent Cavern` `38.802 → 38.384` (`−1.1 %` faster), `Warp Inversion` `49.967 → 50.572`
+  (`+1.2 %`), mean `+0.27 %`. Dropping `FunctionConstantIterations` cuts the pipeline ceiling 21×
+  (`64,512 → 3,072`, ten function constants), drops launch background compiles from `147 → 7`,
+  eliminates pipeline switches while dragging or animating Iterations, and keeps the on-disk archive
+  21× smaller. (step 62)
+- **Disk-backed `MTLBinaryArchive` (`PipelineCache.swift`):** persists compiled `presentImage`,
+  adaptive-export, `renderSample`, and `beamPrepass` pipelines under
+  `~/Library/Caches/io.github.dk-notice.Foldscape/PipelineCache/pipelines-<key>.binarchive`, where
+  `<key>` hashes the bundled `default.metallib` (SHA-256 via `CryptoKit`), `MTLDevice.name`, and
+  `ProcessInfo.operatingSystemVersionString`. Lookups try `MTLPipelineOption.failOnBinaryArchiveMiss`
+  first so warm hits avoid redundant writes; misses append behind a lock (capped at `512` entries)
+  and flush atomically after a 1 s debounce and on `NSApplicationWillTerminateNotification`. Stale
+  keys are deleted automatically, corrupt archives rebuild cleanly, and `defaultDirectory` returns
+  `nil` under `xcodebuild test`. Measured across 20 pipelines (4 fixed + 7 launch + 4 Batch B–D
+  feature options + 5 beam prepasses): `2,860 ms` cold → `81 ms` warm (`35.3×` faster, `7.9 MB` on
+  disk). (step 62)

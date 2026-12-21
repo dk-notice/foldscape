@@ -36,22 +36,7 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 ## Upcoming steps (owner, 2026-12-19)
 
-Three remaining themed batches, in order (Batch A and Batch B are finished; see [finished.md](finished.md)): speed up sampling and ray marching next (so every heavier look feature runs fast from day one), settle the 3D color/material/lighting/optics engine after that, and wrap the stabilized controls in tactile instruments last. A Polish batch follows once building is done.
-
-### Batch C — Renderer Performance & Sampling Efficiency
-
-Built straight into the renderer with no viewport quality toggles (measured per item with
-`OrbitBenchmark` and offscreen timings before keeping each change; Steps 61a and 61b finished in
-[finished.md](finished.md)):
-
-- **Step 62: Adaptive export sampling & shader cache (`MTLBinaryArchive`)** *(owner, 2026-12-19)*
-  - **Adaptive sampling for Final Render & Video:** stop shooting samples on converged backdrop and
-    flat tiles while focusing GPU time on noisy crevices, metals, and DOF edges, exposed as a single
-    optional **Adaptive sampling** checkbox in the Final Render and Video dialogs (on by default;
-    never a viewport quality switch).
-  - **`MTLBinaryArchive` pipeline cache:** persist compiled Metal pipelines on disk (keyed to the
-    build's shader library so new builds invalidate cleanly) to eliminate launch compile work and
-    first-toggle stalls across Batch B–D function constants.
+Two remaining themed batches, in order (Batches A, B, and C are finished; see [finished.md](finished.md)): settle the 3D color/material/lighting/optics engine next, and wrap the stabilized controls in tactile instruments last. A Polish batch follows once building is done.
 
 ### Batch D — 3D Color, Materials, Studio Lighting & Optics
 

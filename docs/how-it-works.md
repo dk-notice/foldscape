@@ -121,7 +121,7 @@ post as the look older files had, `forOlderFiles`), so any file opens.
 | File | Job |
 |---|---|
 | `Renderer` | Builds the pipelines; `encodeSample` (one sample for every pixel) and `encodePresent` (to the screen); offscreen renders for tests. |
-| `PipelineKey` | Which compiled kernel draws a shape (its function constants), for the renderer and the GPU test kernels that call `distanceEstimate()`. |
+| `PipelineKey`, `PipelineCache` | Which compiled kernel draws a shape (its function constants), for the renderer and the GPU test kernels that call `distanceEstimate()`, plus the disk-backed `MTLBinaryArchive` cache under `~/Library/Caches/` keyed to the build's shader library. |
 | `ViewportRenderer` | The window's drawing: when to restart, preview or refine, the denoiser, HDR. |
 | `PreviewSize` | The moving preview's size: half, or down to a third when frames take too long. |
 | `Denoiser`, `GuideImages` | MetalFX and the guide images it needs. |
@@ -163,6 +163,7 @@ unopened, so a new formula would change one file.
 | File | Holds |
 |---|---|
 | `Render.metal` | The main kernel `renderSample` (camera ray → march → shade or debug view → accumulate; guide images and surface probe) and `beamPrepass` (8 × 8 conservative coarse pinhole prepass). |
+| `AdaptiveExport.metal` | Adaptive export helpers (`clearAdaptiveBlocks`, `evaluateAdaptiveBlocks`, `normalizeAdaptiveAccumulation`) for Final Render and Video. |
 | `CameraRay.h` | Pinhole and thin-lens rays, with random offsets inside each pixel and across the lens. |
 | `Placement.h` | The placed fractal: world point → fractal space, distances and step limits (`placedStepLength()`) scaled back, the moved bounding ball. |
 | `Marcher.h` | The bounding ball, sphere tracing, surface directions; camera rays also gather the glow. |
@@ -175,14 +176,14 @@ unopened, so a new formula would change one file.
 
 ### Function constants
 
-Eleven settings are function constants, because each was measured to make the shader faster when
-compiled in: iteration count, plane count, folds repeat, the extended stack (any base shape but the
+Ten settings are function constants, because each was measured to make the shader faster when
+compiled in: plane count, folds repeat, the extended stack (any base shape but the
 plain box, a rotation step, Fold twice / Mid-fold, or a shape morph), the box and sphere folds (either on, main or detail),
 smooth folding (`foldSmoothness > 0`), the post-iteration cutout (`cutout.kind != .off`), 4D Slice (`slice4D.isEnabled`),
 Menger fold (main or detail), Hybrid Schedule / interleaved mid-fold split or rotation (`usesSchedule`), and Space Warp (`warp.isActive`). One
-pipeline per combination: the 126 plain ones are built in the background at launch, any other
-combination builds its 21 iteration counts on first use (at most 64,512 in all). Everything else (plane directions, transforms, placement, bounces,
-lights, …) is an ordinary setting read each frame. A new function constant needs a measured speed
+pipeline per combination: the 6 plain plane-count kernels (plus the launch scene's key when it uses options) are built in the background at launch, any other
+combination builds on first use (at most 3,072 in all), and compiled pipelines persist across launches in an on-disk `MTLBinaryArchive` (`PipelineCache`). Iteration count and everything else (plane directions, transforms, placement, bounces,
+lights, …) are ordinary uniforms read each frame. A new function constant needs a measured speed
 gain ([howto.md](howto.md#adding-a-function-constant)).
 
 ## One frame

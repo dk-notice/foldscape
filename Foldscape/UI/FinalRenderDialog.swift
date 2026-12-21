@@ -37,6 +37,8 @@ struct FinalRenderDialog: View {
                 Picker("Samples", selection: $state.finalRenderSettings.samples) {
                     ForEach(FinalRenderSettings.sampleChoices, id: \.self) { Text("\($0)").tag($0) }
                 }
+                Toggle("Adaptive sampling", isOn: $state.finalRenderSettings.adaptiveSampling)
+                    .help("Stop shooting samples on clean backdrop and flat areas while keeping full samples on noisy crevices, metals, and out-of-focus edges.")
                 if state.finalRenderSettings.isDraft {
                     Text("Draft: a little grainy. The window looks cleaner below 128 samples because it's denoised; the file isn't.")
                         .font(.callout).foregroundStyle(.secondary)
@@ -104,14 +106,17 @@ struct FinalRenderDialog: View {
         let window = state.renderProgress.pixelSize
         var parts = ["\(size.x) × \(size.y)"]
         if let secondsPerPixelSample {
-            parts.append("about " + RenderText.duration(ExportEstimate.seconds(
+            let prefix = settings.usesAdaptiveSampling ? "up to about " : "about "
+            parts.append(prefix + RenderText.duration(ExportEstimate.seconds(
                 secondsPerPixelSample: secondsPerPixelSample, pixels: size, samples: settings.samples,
                 sixteenBit: settings.format != .png)))
         } else if !trialFailed {
             parts.append("measuring time…")
         }
-        // The GPU's sum and finished picture, plus the picture's copy in CPU memory while saving.
-        let bytes = Int64(size.x) * Int64(size.y) * Int64(16 + 2 * settings.format.bytesPerPixel)
+        // The GPU's sum (plus 4 B/px adaptive variance when active) and finished picture, plus
+        // the picture's copy in CPU memory while saving.
+        let adaptiveBytes = settings.usesAdaptiveSampling ? 4 : 0
+        let bytes = Int64(size.x) * Int64(size.y) * Int64(16 + adaptiveBytes + 2 * settings.format.bytesPerPixel)
         parts.append(RenderText.gigabytes(bytes) + " of memory")
         var text = parts.joined(separator: " · ")
         let aspect = Double(size.x) / Double(size.y), windowAspect = Double(window.x) / Double(max(window.y, 1))

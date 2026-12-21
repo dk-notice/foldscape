@@ -17,6 +17,7 @@ extension AppState {
         pause()  // the render waits while the window previews, and playing previews non-stop
         guard !isRendering, !timeline.isEmpty, let makeFinalRender else { return }
         let size = videoPixelSize, samples = videoRenderSettings.samples
+        let adaptive = videoRenderSettings.adaptiveSampling
         let video = VideoRender(timeline: timeline, live: liveScene, settings: videoRenderSettings, pixelSize: size,
                                 folder: folder, movie: movie, keepFinished: keepFinished)
         videoRender = video
@@ -33,8 +34,9 @@ extension AppState {
             }
             var failure: Error?
             do {
-                try await video.run(makeFrame: { scene, randomOffset in makeFinalRender(scene, size, samples, randomOffset) },
-                                    shouldPause: { [renderProgress] in renderProgress.isFollowingTheMouse })
+                try await video.run(makeFrame: { scene, randomOffset in
+                    makeFinalRender(scene, size, samples, randomOffset, adaptive)
+                }, shouldPause: { [renderProgress] in renderProgress.isFollowingTheMouse })
             } catch is CancellationError {
                 // Stop Now (or Stop while making the movie): finished frames stay; reported like a stop.
             } catch {

@@ -70,7 +70,7 @@ final class FinalRender {
     /// Tiles are squares this big (smaller at the right and bottom edges).
     static let tileSide = 512
     /// Minimum samples before the first adaptive convergence check (exact 4×4 Sobol prefix).
-    static let adaptiveMinSamples = 16
+    static let adaptiveMinSamples = FinalRenderSettings.adaptiveMinSamples
     /// Interval in samples between adaptive convergence checks.
     static let adaptiveCheckInterval = 16
     /// Perceptual standard-error ceiling for freezing an 8×8 block (tuned on 6 scenes, step 62).

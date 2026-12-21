@@ -110,9 +110,9 @@ struct FinalRenderTests {
         #expect(state.finalRender == nil)
         state.isSavingFinalRender = false
 
-        state.makeFinalRender = { scene, size, samples, offset in
+        state.makeFinalRender = { scene, size, samples, offset, adaptive in
             FinalRender(renderer: Self.renderer, scene: scene, width: size.x, height: size.y,
-                        samples: samples, randomOffset: offset)
+                        samples: samples, randomOffset: offset, adaptiveSampling: adaptive)
         }
         state.finalRenderSettings.size = .custom
         state.finalRenderSettings.customWidth = 32
@@ -168,6 +168,57 @@ struct FinalRenderTests {
         #expect(pictures.count == 1)
         #expect(pictures[0].takeImage() != nil)
         #expect(pictures[0].takeImage() == nil)
+    }
+
+    /// Adaptive export sampling stops converged sky and flat blocks early while matching a full
+    /// uniform render closely across the whole image, and saves cleanly through `FinalImage`.
+    @Test func adaptiveSamplingSkipsConvergedBlocksAndMatchesFullRender() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let scene = SceneModel()
+        let uniform = FinalRender(renderer: Self.renderer, scene: scene, width: 160, height: 100,
+                                  samples: 128, tileSide: 64, adaptiveSampling: false)
+        let adaptive = FinalRender(renderer: Self.renderer, scene: scene, width: 160, height: 100,
+                                   samples: 128, tileSide: 64, adaptiveSampling: true)
+        try await uniform.run()
+        try await adaptive.run()
+        #expect(adaptive.averageSamplesPerPixel < 80,
+                "expected converged blocks to stop well below 128, got \(adaptive.averageSamplesPerPixel)")
+
+        let uniformURL = try file("uniform.png")
+        let adaptiveURL = try file("adaptive.png")
+        try await uniform.save(as: .png, to: uniformURL)
+        try await adaptive.save(as: .png, to: adaptiveURL)
+        let uniformImg = try #require(PixelImage(contentsOf: uniformURL))
+        let adaptiveImg = try #require(PixelImage(contentsOf: adaptiveURL))
+        let meanDiff = Self.meanDifference(uniformImg, adaptiveImg)
+        #expect(meanDiff < 1.5, "expected adaptive PNG to closely match uniform 128s, mean diff \(meanDiff)")
+    }
+
+    /// Stopping an adaptive render mid-way normalizes every pixel by its actual sample count and
+    /// produces a valid finished picture.
+    @Test func adaptiveSamplingStopAndMinimumFallbackWorkCleanly() async throws {
+        // At or below adaptiveMinSamples (16), adaptive falls back to the exact uniform path.
+        let uni16 = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 64, height: 48,
+                                samples: 16, tileSide: 32, adaptiveSampling: false)
+        let ad16 = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 64, height: 48,
+                               samples: 16, tileSide: 32, adaptiveSampling: true)
+        try await uni16.run()
+        try await ad16.run()
+        #expect(try Self.floats(try #require(ad16.accumulation)) == Self.floats(try #require(uni16.accumulation)))
+
+        // Mid-render Stop & Save finishes cleanly with a normalized image.
+        let stopped = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 256, height: 256,
+                                  samples: 64, tileSide: 128, adaptiveSampling: true)
+        var checks = 0
+        try await stopped.run(shouldPause: {
+            checks += 1
+            if checks == 2 { stopped.stop() }
+            return false
+        })
+        #expect(stopped.targetSamples >= 1 && stopped.targetSamples < 64)
+        #expect(stopped.samplesDone == stopped.targetSamples)
+        let pics = try #require(await stopped.present(as: .png))
+        #expect(pics.first?.takeImage() != nil)
     }
 
     static func largestDifference(_ a: PixelImage, _ b: PixelImage) -> Int {

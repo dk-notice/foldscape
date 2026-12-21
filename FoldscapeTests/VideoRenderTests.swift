@@ -89,6 +89,13 @@ struct VideoRenderTests {
         var other = record
         other.samples = 8
         #expect(folder.contents(comparedWith: other, timeline: Self.timeline) == .otherVideo)
+        var flippedAdaptive = record
+        flippedAdaptive.adaptiveSampling.toggle()
+        #expect(folder.contents(comparedWith: flippedAdaptive, timeline: Self.timeline) == .otherVideo)
+        // Older video-render.json files without `adaptiveSampling` decode as false (non-adaptive).
+        let legacyJSON = #"{"format":"png","frameRate":4,"height":32,"noise":"per-frame-v1","samples":4,"width":48}"#
+        let legacy = try JSONDecoder().decode(VideoFolder.Record.self, from: Data(legacyJSON.utf8))
+        #expect(legacy.adaptiveSampling == false)
         var edited = Self.timeline
         edited.length = 2
         #expect(folder.contents(comparedWith: record, timeline: edited) == .otherVideo)

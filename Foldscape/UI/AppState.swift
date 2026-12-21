@@ -561,7 +561,7 @@ final class AppState {
     var unsavedFinalRender: FinalRender?
     /// Makes a final render on the window's renderer (set by `MetalViewport`, the only UI
     /// that holds the renderer): scene, size in pixels, samples, random offset (0 for a still).
-    @ObservationIgnored var makeFinalRender: ((SceneModel, SIMD2<Int>, Int, Int) -> FinalRender)?
+    @ObservationIgnored var makeFinalRender: ((SceneModel, SIMD2<Int>, Int, Int, Bool) -> FinalRender)?
     /// Times a short trial render of these scenes (each with its random offset) at this aspect,
     /// for the export dialogs' estimate: seconds per pixel per sample (`ExportTrial`), or nil
     /// if it failed, was cancelled or had no scenes. Set by `MetalViewport`.

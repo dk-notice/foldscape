@@ -27,8 +27,32 @@ nonisolated struct VideoFolder {
         /// How the random numbers change from frame to frame (`VideoRender.randomOffset`).
         /// Named so a later change of rule can't be mistaken for the same video.
         var noise = Record.perFrameNoise
+        /// Whether adaptive export sampling was enabled (step 62). Missing in older folders → false.
+        var adaptiveSampling = false
 
         static let perFrameNoise = "per-frame-v1"
+
+        init(width: Int, height: Int, frameRate: Int, samples: Int, format: String,
+             noise: String = Record.perFrameNoise, adaptiveSampling: Bool = false) {
+            self.width = width
+            self.height = height
+            self.frameRate = frameRate
+            self.samples = samples
+            self.format = format
+            self.noise = noise
+            self.adaptiveSampling = adaptiveSampling
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            width = try c.decode(Int.self, forKey: .width)
+            height = try c.decode(Int.self, forKey: .height)
+            frameRate = try c.decode(Int.self, forKey: .frameRate)
+            samples = try c.decode(Int.self, forKey: .samples)
+            format = try c.decode(String.self, forKey: .format)
+            noise = try c.decodeIfPresent(String.self, forKey: .noise) ?? Record.perFrameNoise
+            adaptiveSampling = try c.decodeIfPresent(Bool.self, forKey: .adaptiveSampling) ?? false
+        }
     }
 
     /// What the folder already holds, compared with the video about to render.
@@ -151,6 +175,7 @@ nonisolated struct VideoFolder {
 nonisolated extension VideoFolder.Record {
     init(settings: VideoRenderSettings, pixelSize: SIMD2<Int>) {
         self.init(width: pixelSize.x, height: pixelSize.y, frameRate: settings.frameRate,
-                  samples: settings.samples, format: settings.format.frameFormat.rawValue)
+                  samples: settings.samples, format: settings.format.frameFormat.rawValue,
+                  adaptiveSampling: settings.adaptiveSampling)
     }
 }

@@ -56,6 +56,19 @@ nonisolated enum InspectorStatus {
         return "@\(schedule.startIteration)"
     }
 
+    static func spaceWarp(_ warp: SpaceWarp) -> String? {
+        guard warp != defaultScene.fractal.warp else { return nil }
+        var parts: [String] = []
+        if warp.inversionEnabled { parts.append("Invert") }
+        if abs(warp.twist) > 0.5 { parts.append("Twist") }
+        if abs(warp.bend) > 0.5 { parts.append("Bend") }
+        if warp.isTiled {
+            let axes = (warp.repeatX ? "X" : "") + (warp.repeatY ? "Y" : "") + (warp.repeatZ ? "Z" : "")
+            parts.append("\(warp.repeatMode.name) \(axes)")
+        }
+        return parts.isEmpty ? "Modified" : parts.joined(separator: " · ")
+    }
+
     static func boxAndSphereFolds(_ fractal: Fractal) -> String? {
         switch (fractal.boxFold, fractal.sphereFold) {
         case (true, true): "Box · Sphere"

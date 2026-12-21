@@ -353,6 +353,18 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
                range: Fractal.scaleRange, \.fractal.schedule.scale),
     ] + xyz("fractal.schedule.centre", .shape, "Detail center",
             range: Fractal.centreRange, \.fractal.schedule.centre) + [
+        scalar("fractal.warp.inversionRadius", .shape, "Inversion radius",
+               range: SpaceWarp.inversionRadiusRange, display: 0.5...3.5, \.fractal.warp.inversionRadius),
+    ] + xyz("fractal.warp.inversionCenter", .shape, "Inversion center",
+            range: SpaceWarp.inversionCenterRange, display: -3...3, \.fractal.warp.inversionCenter) + [
+        scalar("fractal.warp.twist", .shape, "Global twist", unit: "°",
+               range: SpaceWarp.twistRange, display: -90...90, \.fractal.warp.twist),
+        scalar("fractal.warp.bend", .shape, "Global bend", unit: "°",
+               range: SpaceWarp.bendRange, display: -45...45, \.fractal.warp.bend),
+    ] + xyz("fractal.warp.repeatSpacing", .shape, "Repeat spacing",
+            range: SpaceWarp.repeatSpacingRange, display: 1...10, \.fractal.warp.repeatSpacing) + [
+        scalar("fractal.warp.maxMarchDistance", .shape, "Max march distance", isLogarithmic: true,
+               range: SpaceWarp.maxMarchDistanceRange, display: 10...200, \.fractal.warp.maxMarchDistance),
         scalar("fractal.boxFoldLimit", .shape, "Box fold limit",
                range: Fractal.boxFoldLimitRange, display: 0.25...2, \.fractal.boxFoldLimit),
         scalar("fractal.sphereInnerRadius", .shape, "Sphere inner radius",

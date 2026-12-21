@@ -76,6 +76,25 @@ extension FractalUniforms {
                 packed[index] = simd_float4(simd_float3(plane.normal), Float(plane.offset))
             }
         }
+        let warp = fractal.warp
+        warpInversionEnabled = warp.inversionEnabled ? 1 : 0
+        warpAxis = warp.warpAxis.index
+        warpRepeatMode = SpaceWarpRepeatMode(warp.repeatMode)
+        warpRepeatAxes = warp.repeatAxisMask
+        warpInversionSphere = simd_float4(simd_float3(warp.inversionCenter), Float(warp.inversionRadius))
+        warpParams = simd_float4(Float(warp.twist * .pi / 180), Float(warp.bend * .pi / 180),
+                                 Float(warp.maxMarchDistance), 0)
+        warpRepeatSpacing = simd_float3(warp.repeatSpacing)
+    }
+}
+
+extension SpaceWarpRepeatMode {
+    nonisolated init(_ mode: SpaceWarp.RepeatMode) {
+        switch mode {
+        case .off: self = .off
+        case .mirror: self = .mirror
+        case .tile: self = .tile
+        }
     }
 }
 
@@ -148,4 +167,7 @@ nonisolated extension Fractal {
     var usesSchedule: Bool {
         schedule.isEnabled || (foldsTwice && (midFoldSplit > 0 || rotateBetweenFolds != .zero))
     }
+
+    /// Whether any pre-iteration space warp or infinite spatial repetition is active (step 60).
+    var usesSpaceWarp: Bool { warp.isActive }
 }

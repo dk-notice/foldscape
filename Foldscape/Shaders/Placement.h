@@ -30,6 +30,11 @@ static inline float placedBoundingRadius(constant FractalUniforms& fractal)
     return fractal.placement.size * boundingRadius(fractal);
 }
 
+static inline float placedMaxMarchDistance(constant FractalUniforms& fractal)
+{
+    return fractal.placement.size * fractal.warpParams.z;
+}
+
 // Colours are read in the fractal's own space, so they stay on the shape as it turns.
 static inline ColourSources placedColourSources(float3 p, constant FractalUniforms& fractal,
                                                 float falloff, float foldBlend = 0.0, bool trackCrease = false)

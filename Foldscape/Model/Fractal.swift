@@ -82,6 +82,9 @@ nonisolated struct Fractal: Codable, Equatable {
     /// Optional two-stage per-iteration fold & scale schedule (hybrid KIFS, step 59). Off by
     /// default so existing scenes stay bit-identical and compile without schedule code.
     var schedule = IterationSchedule()
+    /// Optional pre-iteration space warps: off-center sphere inversion, global twist/bend, and
+    /// infinite spatial mirroring or periodic tiling (step 60). Off by default.
+    var warp = SpaceWarp()
 
     /// 0 is the bare final shape. Past 20 the detail is far below a pixel at any useful distance.
     static let iterationRange: ClosedRange<Int> = 0...20
@@ -151,6 +154,7 @@ nonisolated extension Fractal {
         cutout = try c.decodeIfPresent(Cutout.self, forKey: .cutout) ?? d.cutout
         slice4D = try c.decodeIfPresent(Slice4D.self, forKey: .slice4D) ?? d.slice4D
         schedule = try c.decodeIfPresent(IterationSchedule.self, forKey: .schedule) ?? d.schedule
+        warp = try c.decodeIfPresent(SpaceWarp.self, forKey: .warp) ?? d.warp
     }
 
     private enum LegacyKeys: String, CodingKey {
@@ -187,6 +191,7 @@ nonisolated extension Fractal {
         fractal.cutout = cutout.clamped()
         fractal.slice4D = slice4D.clamped()
         fractal.schedule = schedule.clamped()
+        fractal.warp = warp.clamped()
         // A morph exists only strictly between its ends: at 0 it is just the shape, at 1 the other.
         if let morph = shapeMorph {
             fractal.shapeMorph = nil
@@ -201,10 +206,9 @@ nonisolated extension Fractal {
         return fractal
     }
 
-    /// Conservative bounding-ball radius around the origin in fractal space, matching
-    /// `boundingRadius()` in `Shaders/DistanceEstimate.h`. Used by `Cutout` blending and
-    /// Scoop Front so the CPU stays in step with the shader without a GPU round trip.
-    var estimatedBoundingRadius: Double {
+    /// Conservative bounding-ball radius of the core unwarped fractal in fractal space, matching
+    /// `unwarpedBoundingRadius()` in `Shaders/DistanceEstimate.h`.
+    var unwarpedEstimatedBoundingRadius: Double {
         func baseReach(_ s: BaseShape) -> Double {
             let a = s.size, h = s.thickness
             switch s.kind {
@@ -298,5 +302,29 @@ nonisolated extension Fractal {
         var r = reach
         for _ in 0..<max(iterations, 0) { r = (r + (s - 1) * cMain) / s + mainShift }
         return 1.03 * r
+    }
+
+    /// True when the warped shape has no tight finite bounding sphere (infinite tiling, or an
+    /// off-center sphere inversion whose center sits inside or close to the unwarped bounding ball).
+    var isUnbounded: Bool {
+        if warp.isTiled { return true }
+        guard warp.inversionEnabled else { return false }
+        let b = unwarpedEstimatedBoundingRadius
+        let cLen = simd_length(warp.inversionCenter)
+        if cLen <= b + 0.05 { return true }
+        let invBound = cLen + (warp.inversionRadius * warp.inversionRadius) / (cLen - b)
+        return 1.03 * invBound > warp.maxMarchDistance
+    }
+
+    /// Conservative bounding-ball radius around the origin in fractal space, matching
+    /// `boundingRadius()` in `Shaders/DistanceEstimate.h`. Used by `Cutout` blending and
+    /// Scoop Front so the CPU stays in step with the shader without a GPU round trip.
+    var estimatedBoundingRadius: Double {
+        let b = unwarpedEstimatedBoundingRadius
+        guard warp.inversionEnabled, !warp.isTiled else { return b }
+        let cLen = simd_length(warp.inversionCenter)
+        guard cLen > b + 0.05 else { return b }
+        let invBound = 1.03 * (cLen + (warp.inversionRadius * warp.inversionRadius) / (cLen - b))
+        return invBound <= warp.maxMarchDistance ? invBound : b
     }
 }

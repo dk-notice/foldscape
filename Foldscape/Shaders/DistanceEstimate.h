@@ -52,6 +52,9 @@ constant bool hasMengerFold = is_function_constant_defined(hasMengerFoldValue) &
 // Whether the per-iteration hybrid fold & scale schedule is on (step 59). Unset counts as off.
 constant bool hasScheduleValue [[function_constant(FunctionConstantSchedule)]];
 constant bool hasSchedule = is_function_constant_defined(hasScheduleValue) && hasScheduleValue;
+// Whether pre-iteration space warps or infinite spatial repetition are on (step 60). Unset counts as off.
+constant bool hasSpaceWarpValue [[function_constant(FunctionConstantSpaceWarp)]];
+constant bool hasSpaceWarp = is_function_constant_defined(hasSpaceWarpValue) && hasSpaceWarpValue;
 
 // How far the base shape reaches from the origin, with a margin. Rounding and the cut only
 // take material away, so they never make it bigger. The box keeps step 2's 1.8 (√3 + 4%).
@@ -87,8 +90,8 @@ static inline float baseShapeReach(constant BaseShapeUniforms& shape)
 // At scale 1 that is ρ + n·T: n iterations of shifts can carry a point at most n·T.
 // (It is also valid above 1.1 and never larger, but switching there would move the default
 // scene's ball and with it the reference images.)
-// Keep `Fractal.estimatedBoundingRadius` in `Model/Fractal.swift` in step if this bound changes.
-static inline float boundingRadius(constant FractalUniforms& fractal)
+// Keep `Fractal.unwarpedEstimatedBoundingRadius` in `Model/Fractal.swift` in step if this bound changes.
+static inline float unwarpedBoundingRadius(constant FractalUniforms& fractal)
 {
     const bool is4D = hasSlice4D && fractal.sliceParams4D.w != 0.0;
     const float s = fractal.scale;
@@ -186,6 +189,43 @@ static inline float boundingRadius(constant FractalUniforms& fractal)
     float r = reach;
     for (uint i = 0; i < iterations; i++) r = (r + (s - 1.0) * c) / s + shift;
     return 1.03 * r;
+}
+
+// True when the warped shape has no tight finite bounding sphere (infinite repetition along at
+// least one axis, or an off-center sphere inversion whose center sits inside or near the unwarped
+// bounding ball so its inverted reach exceeds maxMarchDistance).
+static inline bool isUnbounded(constant FractalUniforms& fractal)
+{
+    if (!hasSpaceWarp) return false;
+    if (fractal.warpRepeatMode != SpaceWarpRepeatOff && fractal.warpRepeatAxes != 0) return true;
+    if (fractal.warpInversionEnabled != 0) {
+        const float b = unwarpedBoundingRadius(fractal);
+        const float cLen = length(fractal.warpInversionSphere.xyz);
+        if (cLen <= b + 0.05) return true;
+        const float invR = max(fractal.warpInversionSphere.w, 1e-4);
+        const float invBound = 1.03 * (cLen + (invR * invR) / (cLen - b));
+        if (invBound > fractal.warpParams.z) return true;
+    }
+    return false;
+}
+
+// Bounding-ball radius of the fractal (including bounded off-center sphere inversion; returns the
+// finite single-cell radius when unbounded so Glow and sampling helpers stay well-scaled).
+// Keep `Fractal.estimatedBoundingRadius` in `Model/Fractal.swift` in step if this bound changes.
+static inline float boundingRadius(constant FractalUniforms& fractal)
+{
+    const float b = unwarpedBoundingRadius(fractal);
+    if (!hasSpaceWarp) return b;
+    if (fractal.warpRepeatMode != SpaceWarpRepeatOff && fractal.warpRepeatAxes != 0) return b;
+    if (fractal.warpInversionEnabled != 0) {
+        const float cLen = length(fractal.warpInversionSphere.xyz);
+        if (cLen > b + 0.05) {
+            const float invR = max(fractal.warpInversionSphere.w, 1e-4);
+            const float invBound = 1.03 * (cLen + (invR * invR) / (cLen - b));
+            if (invBound <= fractal.warpParams.z) return invBound;
+        }
+    }
+    return b;
 }
 
 // Exact distance to an axis-aligned box with half-size b (Inigo Quilez, "distance functions").
@@ -779,13 +819,147 @@ static inline float applyCutout(float3 p, float d, constant FractalUniforms& fra
     return max(d, cut);
 }
 
+// Pre-iteration infinite spatial repetition along one axis (step 60):
+// - Mirror: seamless triangle-wave fold onto [-s/2, +s/2] (exact identity on central cell,
+//   1-Lipschitz at any spacing even when cells overlap).
+// - Tile: periodic modulo onto [-s/2, +s/2) (identical non-mirrored copies).
+static inline float repeatCoordinate(float x, float spacing, SpaceWarpRepeatMode mode)
+{
+    const float s = max(spacing, 0.01);
+    if (mode == SpaceWarpRepeatMirror) {
+        const float u = (x + 0.5 * s) / (2.0 * s);
+        const float f = u - floor(u);
+        const float tri = 1.0 - abs(2.0 * f - 1.0);
+        return (tri - 0.5) * s;
+    }
+    return x - s * floor((x + 0.5 * s) / s);
+}
+
+static inline float3 applyRepeat(float3 p, constant FractalUniforms& fractal)
+{
+    if (fractal.warpRepeatMode == SpaceWarpRepeatOff || fractal.warpRepeatAxes == 0) return p;
+    if ((fractal.warpRepeatAxes & 1u) != 0) {
+        p.x = repeatCoordinate(p.x, fractal.warpRepeatSpacing.x, fractal.warpRepeatMode);
+    }
+    if ((fractal.warpRepeatAxes & 2u) != 0) {
+        p.y = repeatCoordinate(p.y, fractal.warpRepeatSpacing.y, fractal.warpRepeatMode);
+    }
+    if ((fractal.warpRepeatAxes & 4u) != 0) {
+        p.z = repeatCoordinate(p.z, fractal.warpRepeatSpacing.z, fractal.warpRepeatMode);
+    }
+    return p;
+}
+
+// Global Twist & Bend pre-fold warps (step 60): both are 2D rotations driven by the primary axis,
+// so both are C∞ smooth everywhere and preserve |p| exactly (no bounding-ball growth).
+static inline float3 applyTwistBend(float3 p, constant FractalUniforms& fractal)
+{
+    const float twist = fractal.warpParams.x;
+    const float bend = fractal.warpParams.y;
+    if (twist == 0.0 && bend == 0.0) return p;
+    float a, u, v;
+    if (fractal.warpAxis == 0) {
+        a = p.x; u = p.y; v = p.z;
+    } else if (fractal.warpAxis == 2) {
+        a = p.z; u = p.x; v = p.y;
+    } else {
+        a = p.y; u = p.x; v = p.z;
+    }
+    if (twist != 0.0) {
+        const float angle = twist * a;
+        const float c = cos(angle), s = sin(angle);
+        const float nu = c * u - s * v;
+        const float nv = s * u + c * v;
+        u = nu; v = nv;
+    }
+    if (bend != 0.0) {
+        const float angle = bend * a;
+        const float c = cos(angle), s = sin(angle);
+        const float nu = c * u - s * a;
+        const float na = s * u + c * a;
+        u = nu; a = na;
+    }
+    if (fractal.warpAxis == 0) return float3(a, u, v);
+    if (fractal.warpAxis == 2) return float3(u, v, a);
+    return float3(u, a, v);
+}
+
+// Conservative upper bound on the local Jacobian operator norm of Twist followed by Bend on a ball
+// of radius `r`: Twist's exact largest singular value is (a + sqrt(4 + a²)) / 2 where a = |kt|·r,
+// and Bend's operator norm is at most 1 + |kb|·r.
+static inline float twistBendStretch(float r, constant FractalUniforms& fractal)
+{
+    float stretch = 1.0;
+    const float kt = abs(fractal.warpParams.x);
+    if (kt > 0.0) {
+        const float at = kt * r;
+        stretch *= 0.5 * (at + sqrt(4.0 + at * at));
+    }
+    const float kb = abs(fractal.warpParams.y);
+    if (kb > 0.0) {
+        stretch *= 1.0 + kb * r;
+    }
+    return stretch;
+}
+
 // How far the nearest surface is from p (never more than the true distance).
 static inline float distanceEstimate(float3 p, constant FractalUniforms& fractal)
 {
     FoldHistory unused;
-    float d = (hasSlice4D && fractal.sliceParams4D.w != 0.0)
-        ? iterate4D<false>(p, fractal, 1.0, unused)
-        : iterate<false>(p, fractal, 1.0, unused);
+    float d;
+    if (hasSpaceWarp) {
+        float3 q = applyRepeat(p, fractal);
+        const float rPreWarp = length(q);
+        const bool hasTwistOrBend = fractal.warpParams.x != 0.0 || fractal.warpParams.y != 0.0;
+        if (hasTwistOrBend) q = applyTwistBend(q, fractal);
+        if (fractal.warpInversionEnabled != 0) {
+            const float3 invCenter = fractal.warpInversionSphere.xyz;
+            const float invR = max(fractal.warpInversionSphere.w, 1e-4);
+            const float invR2 = invR * invR;
+            const float3 delta = q - invCenter;
+            const float r2 = dot(delta, delta);
+            const float r = sqrt(r2);
+            const float b = unwarpedBoundingRadius(fractal);
+            // Every unwarped fractal point satisfies |x' - c| <= b + |c|, so every inverted point
+            // lies outside the empty hole ball |x - c| < R² / (b + |c|).
+            const float rMin = invR2 / (b + length(invCenter));
+            if (r < 0.25 * rMin || r2 < 1e-10) {
+                d = max(rMin - r, 0.0);
+            } else {
+                const float3 pInv = invCenter + delta * (invR2 / r2);
+                const float dRaw = (hasSlice4D && fractal.sliceParams4D.w != 0.0)
+                    ? iterate4D<false>(pInv, fractal, 1.0, unused)
+                    : iterate<false>(pInv, fractal, 1.0, unused);
+                if (dRaw > 0.0) {
+                    // Exact conformal lower bound for sphere inversion: r²·d' / (R² + r·d').
+                    d = (r2 * dRaw) / (invR2 + r * dRaw);
+                    if (r < rMin) d = max(d, rMin - r);
+                } else {
+                    d = (r2 / invR2) * dRaw;
+                }
+            }
+        } else {
+            d = (hasSlice4D && fractal.sliceParams4D.w != 0.0)
+                ? iterate4D<false>(q, fractal, 1.0, unused)
+                : iterate<false>(q, fractal, 1.0, unused);
+        }
+        if (hasTwistOrBend) {
+            float rEff = rPreWarp;
+            if (d > 0.0) {
+                if (fractal.warpInversionEnabled != 0) {
+                    rEff = rPreWarp + d;
+                } else {
+                    const float b = unwarpedBoundingRadius(fractal);
+                    rEff = min(rPreWarp + d, max(rPreWarp, b));
+                }
+            }
+            d /= twistBendStretch(rEff, fractal);
+        }
+    } else {
+        d = (hasSlice4D && fractal.sliceParams4D.w != 0.0)
+            ? iterate4D<false>(p, fractal, 1.0, unused)
+            : iterate<false>(p, fractal, 1.0, unused);
+    }
     if (hasCutout && fractal.cutoutKind != CutoutOff) {
         d = applyCutout(p, d, fractal);
     }
@@ -814,13 +988,25 @@ static_assert(MaxFoldPlanes <= MaxPaletteColours, "one palette colour per fold p
 static inline ColourSources colourSources(float3 p, constant FractalUniforms& fractal,
                                           float falloff, float foldBlend = 0.0, bool trackCrease = true)
 {
+    float3 q = p;
+    if (hasSpaceWarp) {
+        q = applyRepeat(q, fractal);
+        if (fractal.warpParams.x != 0.0 || fractal.warpParams.y != 0.0) q = applyTwistBend(q, fractal);
+        if (fractal.warpInversionEnabled != 0) {
+            const float3 invCenter = fractal.warpInversionSphere.xyz;
+            const float invR = max(fractal.warpInversionSphere.w, 1e-4);
+            const float3 delta = q - invCenter;
+            const float r2 = max(dot(delta, delta), 1e-10);
+            q = invCenter + delta * ((invR * invR) / r2);
+        }
+    }
     FoldHistory history;
     if (hasSlice4D && fractal.sliceParams4D.w != 0.0) {
-        if (trackCrease) iterate4D<true>(p, fractal, falloff, history);
-        else iterate4D<false>(p, fractal, falloff, history);
+        if (trackCrease) iterate4D<true>(q, fractal, falloff, history);
+        else iterate4D<false>(q, fractal, falloff, history);
     } else {
-        if (trackCrease) iterate<true>(p, fractal, falloff, history);
-        else iterate<false>(p, fractal, falloff, history);
+        if (trackCrease) iterate<true>(q, fractal, falloff, history);
+        else iterate<false>(q, fractal, falloff, history);
     }
 
     ColourSources sources;

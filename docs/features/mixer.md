@@ -94,8 +94,8 @@ in the setting's range. The rules:
   round, so 170° to −170° passes 180°. The rotation step is a rate (degrees per iteration), so it
   blends straight. The 4D Slice angles (**Unfold**, **Slice XW/YW/ZW**) also blend straight so
   keying 0° to 360° on the timeline sweeps one complete seamless loop instead of standing still.
-- **Five sizes and distances on a log scale**, so ½ to 2 passes 1 halfway: the camera's distance,
-  the placement's size, the fog's distance, the glow's size, the ground's ripple size. Other sizes (base shape, light, ground
+- **Six sizes and distances on a log scale**, so ½ to 2 passes 1 halfway: the camera's distance,
+  the placement's size, Space Warp's max march distance, the fog's distance, the glow's size, the ground's ripple size. Other sizes (base shape, light, ground
   radius, halo) blend straight.
 - **Placement:** position straight, the turn as one rotation the shortest way (quaternions), size on
   a log scale.
@@ -120,6 +120,11 @@ in the setting's range. The rules:
   and center so `.same`-fold hybrids enter continuously and Swap A and B stays symmetric. Shared
   Menger split, Box fold limit, and Sphere radii check whether each end uses that fold in either
   main or active detail iterations (so a detail-only sphere fold fades in smoothly from radii 0).
+- **Space Warp:** **Twist** and **Bend** blend straight from `0` (if only one end twists or bends,
+  **Warp axis** stays on the active end's axis; otherwise switches at 50 %). **Sphere inversion** and
+  **Repeat** switch at 50 % when only one end has them on (keeping the active end's parameters) and
+  blend their center, radius, and spacing straight when both ends share the same on/off state (or
+  both are off, preserving stored values for Keep Mix). **Max distance** blends on a log scale.
 - **Box and sphere folds:** Box fold is on if either end has it, at the limit of the end that has it
   (both on or both off: the limits blend), so it jumps on as soon as the mix leaves the end without it.
   Sphere fold is on if either end has it, the other end's radii starting at 0, which turns nothing inside

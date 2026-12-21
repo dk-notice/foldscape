@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-20 (Batch B Step 59 finished: Menger fold, interleaved mid-fold transforms & Hybrid Schedule; next: Batch B Step 60)
+Updated: 2026-12-20 (Batch B Step 60 finished: Space warps & infinite spatial mirroring; next: Batch B end checks, then Batch C Step 61)
 Last workflow retro: 2026-12-06 (`/workflow-retro`, after step 47a)
 
 <!-- template:start state-rules -->
@@ -31,9 +31,12 @@ bug & tweak pass are in `docs/finished.md`; last public release `v2.1`, `8dfa4b3
 
 - **Step 59 (done):** Menger fold, interleaved mid-fold transforms, and two-stage Hybrid Schedule
   (`docs/features/shape.md`).
-- **Next:** **Step 60** (Space warps & infinite spatial mirroring: off-center sphere inversion,
-  Global Twist & Bend, and infinite spatial mirroring/tiling) in `docs/plan.md`.
-- **Hand checks waiting:** see `docs/hand-checks.md` (Steps 53, 56, 57a, 57b, 58a, 58b, Studio/Preset checks, and optional low-disk video export).
+- **Step 60 (done):** Pre-iteration Space Warp (off-center sphere inversion, Global Twist & Bend,
+  and infinite Mirror/Tile repetition with max march distance; `docs/features/shape.md`).
+- **Next:** Batch B end checks (`docs/howto.md`, "Batch-end checks": Metal API + Shader validation,
+  fresh-eyes review, `state.md` trim), then **Batch C Step 61** (Sampling & ray-marching efficiency)
+  in `docs/plan.md`.
+- **Hand checks waiting:** see `docs/hand-checks.md` (Steps 53, 56, 57a, 57b, 58a, 58b, 60, Studio/Preset checks, and optional low-disk video export).
 
 ## Where things are
 
@@ -119,7 +122,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **No sample may carry on more light than a white surface would** (`GlossTests`, `FurnaceTests`):
   a new material layer splits the light of one sampled facet, as the clear coat does (`coatAt()`,
   step 32); it doesn't add a lobe on top (`docs/features/surface.md`, Decisions).
-- **Function constants** only with a measured speed reason; ten today (`docs/how-it-works.md`).
+- **Function constants** only with a measured speed reason; eleven today (`docs/how-it-works.md`).
 - **A new fold that stretches space unevenly** (like the sphere fold) multiplies the running
   `stretch` in `iterate()` and gets a case in `SafeDistanceTests`; one read under its own constant
   goes in `PipelineKey` like `boxAndSphereFolds` (`docs/features/shape.md`, Decisions).

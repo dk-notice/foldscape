@@ -197,6 +197,31 @@ intersection of solids is at most the largest of their distances (exact inside),
 The **cut** removes a cylinder of radius c along an axis: `max(d, c − |p across the axis|)`, safe for
 the same reason. Example: a cylinder of radius 1.4, thickness 0.14 with a cut of 1.3 is a ring band.
 
+## Space warps & infinite spatial mirroring
+
+Code: `Model/SpaceWarp.swift`, `applyRepeat()`, `applyTwistBend()`, `twistBendStretch()`, and
+`distanceEstimate()` in `Shaders/DistanceEstimate.h`, `isUnbounded()` in `Marcher.h` (step 60).
+Applied in fractal space before `iterate()` / `iterate4D()` in three stages:
+
+1. **Infinite spatial repetition** along active axes `x, y, z` with spacing `s`:
+   - **Mirror (triangle-wave):** `u = (x + s/2)/(2s)`, `f = u − ⌊u⌋`, `x' = (1 − |2f − 1| − 1/2)·s`.
+     Exact identity on `[−s/2, +s/2]`, C⁰ continuous across cell walls, `|dx'/dx| = 1` everywhere
+     (1-Lipschitz even for overlapping tiles).
+   - **Tile (periodic mod):** `x' = x − s·⌊(x + s/2)/s⌋` onto `[−s/2, +s/2)`.
+2. **Global Twist & Bend** along primary axis `a` with transverse plane `(u, v)`:
+   - Twist rotates `(u, v)` by `θ = kₜ·a`; Bend rotates `(u, a)` by `φ = k_b·a`. Both preserve `|p|`
+     and are C∞ smooth everywhere. On a ball of radius `r`, Twist's exact largest singular value is
+     `Lₜ(r) = (|kₜ|r + √(4 + (kₜr)²)) / 2`, and Bend's operator norm is bounded by
+     `L_b(r) = 1 + |k_b|r`. Dividing `d > 0` by `Lₜ(r_eff)·L_b(r_eff)` with
+     `r_eff = |p| + d` (or `min(|p| + d, max(|p|, B))` without sphere inversion) guarantees no
+     overshoot.
+3. **Off-center Sphere Inversion** around center **c** and radius `R`:
+   - `p' = c + R²·(p − c) / |p − c|²`, with `r = |p − c|`. For `d' = d_fractal(p') > 0`, the exact
+     conformal chord identity yields the strict lower bound `d ≥ r²·d' / (R² + r·d')`. Because the
+     unwarped fractal fits inside `|x'| ≤ B`, every inverted point satisfies
+     `|x − c| ≥ r_min = R² / (B + |c|)`, giving the additional hole-ball bound `d ≥ r_min − r` and
+     eliminating singularities near **c**.
+
 ## The bounding ball
 
 The marcher only looks inside a ball of radius R around the shape's middle: the origin in the fractal's own space (Placement moves the ball and scales it by its size). Rotations, origin folds, and the hard Menger Z-mirror (`mengerOffset ∈ [0, 1]`) keep the bound's inequality; a fold plane at negative offset d < 0 can pull a point closer to the origin by at most 2|d| per fold pass (a positive offset only ever pushes points outward);
@@ -215,6 +240,11 @@ it adds nothing; scaling gives
   a point that ends within ρ started within r₀, with `rₙ = ρ`, `r_{k−1} = (r_k + (s−1)|c|)/s + T`,
   and `R = 1.03·r₀`. At s = 1 this is ρ + n·T. Example: the Megastructure preset (T ≈ 5.8, n = 4,
   slab ρ ≈ 1.29) gets R ≈ 25.
+- **Space warps (step 60):** Global Twist and Bend preserve `|p|` and leave `R` unchanged. Bounded
+  off-center sphere inversion (`|c| > B + 0.05` and `1.03·(|c| + R²/(|c| − B)) ≤ maxMarchDistance`)
+  uses `1.03·(|c| + R²/(|c| − B))`. Infinite repetition and interior/large sphere inversions set
+  `isUnbounded()`, marching `t ∈ [0, placement.size · maxMarchDistance]` while keeping the finite
+  unwarped radius `B` for Glow scaling.
 
 `BoundingBallTests` checks both on the GPU, for every shape.
 

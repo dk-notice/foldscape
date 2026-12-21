@@ -34,6 +34,10 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Shape
 
+- [ ] **Step 60 — Space Warp (Sphere Inversion, Twist & Bend, Mirror / Tile repetition)**:
+  1. Open `Inspector → Shape → Space Warp`, turn on **Sphere inversion**, and drag **Radius** (`0.5…3.5`) and **Center x, y, z** (`−3…3`) — the fractal should curl smoothly into sweeping arches and shells with no dark hole artifacts or phantom dots near the center.
+  2. Drag **Twist** (`−90°…90°`) and **Bend** (`−45°…45°`) and switch **Warp axis** (`X / Y / Z`) — the shape should spiral and bow cleanly with smooth Mixer/Timeline blending from `0`.
+  3. Switch **Repeat** to **Mirror** (default `X` and `Z` chips lit), adjust **Spacing x, y, z** and **Max distance** (try pairing with Fog), toggle `Y` on for 3D corridors, switch to **Tile** on a rotated shape to verify non-mirrored copies, and press **Frame Shape (`⌘9`)** and **Get Out (`⇧⌘0`)** — both should frame the central tile instead of backing off to the horizon. → `docs/features/shape.md`
 - [ ] **Step 53 — Smoothness slider, Mixer & Timeline**: in `Inspector → Shape → Fractal`, drag
   the **Smoothness** bar (`0…0.6`), type a value above `0.6` (up to `2`), and click Fractal's
   **Reset** — sharp V-creases should round cleanly into organic curves without artifacts and reset

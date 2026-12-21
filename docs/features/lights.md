@@ -111,8 +111,15 @@ straight away from the viewer, so it shows none of its own. Carried ahead they s
 gets a width: a ball that looks Size degrees wide from the camera (so it grows with
 Distance and is a point at the camera). Each sample takes a random point on the ball's surface as the light's place (for the shadow
 ray, the distance and the beam), which softens the shadows' edges as the sun's disc does.
-Point/headlight shadow rays (`reachesPoint()`) pass `tMax = distance` into `march()` so rays stop
-at the light rather than continuing to the far side of the bounding ball.
+Point/headlight shadow rays (`shadowUnoccluded()`) pass `tMax = distance` into `march()` so rays
+stop at the light rather than continuing to the far side of the bounding ball.
+
+On primary hits and 1st-bounce indirect hits (`bounce < 2`), every active light is evaluated in
+uniform order for coherent SIMD shadow marching and zero light-selection noise. From `bounce ≥ 2`
+onward on multi-light scenes, lights strictly behind the surface tangent plane or outside a point
+headlight's beam are culled locally, and one eligible light is sampled using a defensive 80 %
+power-weighted + 20 % uniform PDF (`evaluateLight()`, `directionalLightWeight()`,
+`extraLightWeight()`), keeping multi-light transport unbiased (`SamplingTests`).
 
 The **beam** is one more factor: 1 inside the inner cone, 0 outside the outer one, eased between
 (t²(3 − 2t), on the cosine of the angle, at the light, from the way the camera looks). The outer cone is half the Beam
@@ -144,23 +151,27 @@ about 25–28% per light.
   maths, swinging, names), `LightChoice.swift`, `LightingMood.swift` (camera-relative studio and
   outdoor lighting moods); blending in `Blend.swift`.
 - Renderer: `LightingUniforms+Lighting.swift` (world directions, a headlight's place, bulb radius and the beam's two cones for the GPU).
-- Shaders: in `Foldscape/Shaders/PathTracer.h`, `radiance()` (the loop over the lights),
-  `extraLight()` (one extra light's shadow ray), `towardsLight()` (a random point of a light's disc).
+- Shaders: in `Foldscape/Shaders/PathTracer.h`, `radiance()` (the direct and stochastic light
+  loops), `evaluateLight()` and `shadowUnoccluded()` (unified shadow march),
+  `directionalLightWeight()` and `extraLightWeight()` (unbiased local culling and importance
+  weights), `towardsLight()` (a Sobol point on a light's disc).
 - Interface: `Foldscape/UI/Inspector+Lights.swift`, `LightBall.swift`, `SoloButton.swift`,
   `AppState+Lights.swift` (adding, removing, the headlight's switch), `AppState+LightMove.swift`
   (the drags), `MoveTarget.swift`.
 - Sheets: `FoldscapeTests/HeadlightSheets.swift` (the headlight's settings in five views from
   inside hollows).
 - Tests: `ExtraLightTests` (extra lights, the headlight's beam, fall-off, switch and carried
-  distance, on the GPU too), `SunControlTests` (Follows camera, sun drags), `LightBallTests` (the
+  distance, on the GPU too), `SamplingTests` (4-light indirect transport linearity),
+  `SunControlTests` (Follows camera, sun drags), `LightBallTests` (the
   ball, its sides, live shading), `LightingMoodTests` (the four moods), `LightHandlingTests`
   (Move → Light, Solo, names), `HeadlightSheets` (opt-in sheet); `GalleryTests` and
   `ReferenceImageTests` cover the sun and sky in warm, neutral and orange colors.
 
 ## Known limits
 
-- Each extra light makes a sample 25–28% slower. If that hurts, the standard fix is one light picked
-  at random per bounce; not done.
+- Primary hits and 1st-bounce indirect hits (`bounce < 2`) still trace one shadow ray per active
+  light (for noise-free direct lighting and 1st-bounce GI); deeper bounces (`bounce ≥ 2`) trace one
+  stochastically chosen eligible light per bounce.
 - While mixing, the ball and drags show and move end A's lights.
 - Lights straight on overlap the headlight's diamond in the middle of the ball; a press there picks
   the shown light first.
@@ -250,9 +261,13 @@ Not verified:
   5.84 against 5.77 on Megastructure (M4 Max, 1600 × 1000, 32 samples, best of 5, 2026-12-01). A
   light at brightness 0 is skipped before it draws random numbers, so it changes neither the time
   nor the picture. (step 23a)
-- **One random light per bounce was not built.** It would hold the cost at one shadow ray for a
-  little more grain early on. Left out because the window already shrinks its preview to keep up
-  and most scenes use one or two lights. (step 23a)
+- **Stochastic single-light selection runs from `bounce ≥ 2` onward, not on bounces 0–1.**
+  Originally skipped in step 23a; benchmarked in step 61b ([Rendering](rendering.md), Decisions).
+  Selecting one light on bounce 0 or bounce 1 added direct / 1st-bounce GI variance and SIMD
+  divergence, lowering net efficiency (`1.04×` / `1.34×` on `Fractal Dodecahedron`, `0.86×` /
+  `1.78×` on a 4-light satin scene). Keeping bounces 0–1 coherent and switching uniformly at
+  `bounce ≥ 2` (with back-face/beam culling and an 80/20 defensive power PDF) improves both GPU
+  time and efficiency (`2.19×` on 4-Light Satin, `1.41×` on `Obsidian Geode`). (steps 23a, 61b)
 - **Headlight brightness is defined at the camera's orbit distance,** so zooming in keeps the
   subject equally lit. The fall-off is measured from the surface point, not from the shadow ray's start a few tolerances off the surface:
   that made it 7 % too bright, caught by

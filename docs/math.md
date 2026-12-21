@@ -301,8 +301,10 @@ direction d = forward + x·right + y·up (its forward part is 1):
     origin    = camera + R·(u·right + v·up)      (u, v) uniform in the unit disc
     direction = normalize(inFocus − origin)
 
-(u, v) = √a·(cos 2πb, sin 2πb) for a, b uniform in [0, 1): the √ makes it uniform by area.
-Points on the focus plane land in one spot whatever (u, v) is: sharp. A point at distance D spreads
+`(u, v)` is mapped from a 2D Owen-scrambled Sobol sample in `[0, 1)²` via Shirley–Chiu concentric
+disc mapping (`concentricDisc()` in `Shaders/Random.h`), which preserves area like polar mapping
+while keeping 2D low-discrepancy strata contiguous without pinching at the center.
+Points on the focus plane land in one spot whatever `(u, v)` is: sharp. A point at distance D spreads
 over a disc about 2·R·|1/D − 1/F| radians wide.
 
 **Relative settings**, so a picture looks the same at any zoom:
@@ -404,12 +406,24 @@ light reflected n times scales as albedo^n, so at 0.86 crevices filled with ligh
 
 ## Path tracing, briefly
 
-- Start rays at the camera. At each hit, bounce in a random direction (cosine-weighted for matte
-  surfaces) and multiply the path's throughput by the surface colour. (A surface with a shine:
-  "A surface with a shine", below.)
-- **Next event estimation:** at every hit, also send a shadow ray straight at the sun and at each extra
-  light that is on. Without it, a
-  small bright light is almost never hit by chance, and the image stays noisy.
+- **Low-discrepancy sampling (`Shaders/Random.h`):** instead of independent white noise, each
+  pixel draws from hash-based Owen-scrambled Sobol-Burley sequences (Burley 2020) keyed solely on
+  pixel, sample index, and fixed per-bounce dimension slots (subpixel, lens, coat, gloss, light
+  selection, light disc/bulb, diffuse bounce, lobe choice, Russian Roulette). Every power-of-2
+  sample prefix (including `VideoRender`'s `65536`-aligned frame offsets) forms an exact `(0, 2)`
+  net, cutting DOF, soft-shadow, and bounce variance without lookup tables.
+- Start rays at the camera. At each hit, bounce in a cosine-weighted direction (Malley's method:
+  `concentricDisc()` lifted onto the hemisphere) and multiply the path's throughput by the surface
+  colour. (A surface with a shine: "A surface with a shine", below.)
+- **Next event estimation:** on bounces 0–1, aim a shadow ray straight at the sun and each active
+  extra light so direct lighting and 1st-bounce GI stay noise-free and SIMD-coherent. From
+  `bounce ≥ 2` onward on multi-light scenes, cull back-facing lights and out-of-beam point
+  headlights locally, sample one eligible light with a defensive 80 % power-weighted + 20 % uniform
+  PDF, and divide its contribution by that PDF.
+- **Russian Roulette:** once 3 non-mirror-ground bounces complete (`pathDepth ≥ 3`), dim paths are
+  retired with survival probability `p = clamp(max3(throughput), 0.05, 1.0)` and surviving paths
+  divide `throughput` by `p`. White surfaces have `p = 1` (never terminated or scaled), and
+  `max3(throughput / p) ≤ 1` always.
 - **A sun with a size:** each shadow ray aims at a random point in the sun's disc (uniform over the
   cone: cos θ uniform between cos θmax and 1). One sample's shadow is hard; the average has soft
   edges exactly as wide as the sun looks.

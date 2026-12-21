@@ -93,7 +93,9 @@ struct PaletteBrowserPopover: View {
 struct GradientTunePopover: View {
     let state: AppState
 
-    @State private var baseMaterial: Material?
+    @State private var baseColours: [SIMD3<Double>]?
+    @State private var baseCount: Int = Material.gradientColourCount
+    @State private var lastWrittenColours: [SIMD3<Double>]?
     @State private var tune = GradientTune()
 
     var body: some View {
@@ -103,9 +105,12 @@ struct GradientTunePopover: View {
                 Spacer(minLength: 0)
                 Button("Reset") {
                     FileMenu.afterEditing {
-                        guard let base = baseMaterial, !tune.isIdentity else { return }
+                        guard let baseColours, !tune.isIdentity else { return }
                         tune = GradientTune()
-                        state.set(\.material, to: base, actionName: "Reset Gradient Tune")
+                        var material = state.scene.material.clamped()
+                        material.gradientColours = baseColours
+                        lastWrittenColours = baseColours
+                        state.set(\.material, to: material, actionName: "Reset Gradient Tune")
                     }
                 }
                 .controlSize(.small)
@@ -115,21 +120,30 @@ struct GradientTunePopover: View {
 
             tuneRow(
                 label: "Hue",
-                value: Binding(get: { tune.hueDegrees }, set: { tune.hueDegrees = $0; applyTune() }),
+                value: Binding(
+                    get: { tune.hueDegrees },
+                    set: { tune.hueDegrees = $0.clamped(to: -180...180); applyTune() }
+                ),
                 range: -180...180,
                 unit: "°",
                 help: "Rotates every active gradient color's hue in Oklab while keeping perceived lightness steady."
             )
             tuneRow(
                 label: "Saturation",
-                value: Binding(get: { tune.chromaScale * 100 }, set: { tune.chromaScale = $0 / 100; applyTune() }),
+                value: Binding(
+                    get: { tune.chromaScale * 100 },
+                    set: { tune.chromaScale = $0.clamped(to: -100...100) / 100; applyTune() }
+                ),
                 range: -100...100,
                 unit: "%",
                 help: "Scales chroma across all active gradient colors. -100% is neutral grey; positive values enrich hues."
             )
             tuneRow(
                 label: "Lightness",
-                value: Binding(get: { tune.lightnessOffset * 100 }, set: { tune.lightnessOffset = $0 / 100; applyTune() }),
+                value: Binding(
+                    get: { tune.lightnessOffset * 100 },
+                    set: { tune.lightnessOffset = $0.clamped(to: -40...40) / 100; applyTune() }
+                ),
                 range: -40...40,
                 unit: "%",
                 help: "Shifts Oklab lightness up or down across all active gradient colors."
@@ -137,13 +151,29 @@ struct GradientTunePopover: View {
         }
         .padding(12)
         .frame(width: 260)
-        .onAppear {
-            baseMaterial = state.scene.material.clamped()
-            tune = GradientTune()
-        }
+        .onAppear { captureBase() }
         .onDisappear {
             state.endEditDrag(actionName: "Tune Gradient")
         }
+        .onChange(of: state.scene.material.gradientColours) {
+            let current = state.scene.material.clamped().gradientColours
+            if lastWrittenColours != current {
+                captureBase()
+            }
+        }
+        .onChange(of: state.scene.material.gradientCount) {
+            if state.scene.material.clamped().gradientCount != baseCount {
+                captureBase()
+            }
+        }
+    }
+
+    private func captureBase() {
+        let material = state.scene.material.clamped()
+        baseColours = material.gradientColours
+        baseCount = material.gradientCount
+        lastWrittenColours = material.gradientColours
+        tune = GradientTune()
     }
 
     private func tuneRow(label: String, value: Binding<Double>, range: ClosedRange<Double>,
@@ -157,7 +187,7 @@ struct GradientTunePopover: View {
             defaultValue: 0,
             onDrag: { dragging in
                 if dragging {
-                    if baseMaterial == nil { baseMaterial = state.scene.material.clamped() }
+                    if baseColours == nil { captureBase() }
                     state.beginEditDrag()
                 } else {
                     state.endEditDrag(actionName: "Tune Gradient")
@@ -167,7 +197,12 @@ struct GradientTunePopover: View {
     }
 
     private func applyTune() {
-        let base = baseMaterial ?? state.scene.material.clamped()
-        state.set(\.material, to: base.tuningGradient(tune), actionName: "Tune Gradient")
+        var material = state.scene.material.clamped()
+        if let baseColours {
+            material.gradientColours = baseColours
+        }
+        let tuned = material.tuningGradient(tune)
+        lastWrittenColours = tuned.gradientColours
+        state.set(\.material, to: tuned, actionName: "Tune Gradient")
     }
 }

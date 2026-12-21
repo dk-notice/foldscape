@@ -446,7 +446,8 @@ Not verified:
   *Luminous / Emissive*, *Vivid*) with restrained 3D reflectance, keeping `Deep Pastels` exact for
   `Material.defaultGradientColours`. Applying any palette writes its emissions (clearing stray glow
   on plain palettes); palettes with metallic-vein stops enable `finishPerColour` and write per-stop
-  finishes, while plain palettes leave `finishPerColour` untouched.
+  finishes, while plain palettes reset `gradientFinishes` to the surface's finish so veins never
+  leak across palettes (keeping `finishPerColour` intact).
 - **Stay-open `Palettes…` popover with Harmonize, `Tune…` in Oklab LCH, and ImageIO Photo Palette
   Drop (step 63).** A popover shows live Oklab mini ramps and stays open on click so palettes can be
   auditioned on the live fractal; `Tune…` shifts Hue, Saturation, and Lightness across all active

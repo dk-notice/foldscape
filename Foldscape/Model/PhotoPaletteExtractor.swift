@@ -10,12 +10,18 @@ import simd
 nonisolated enum PhotoPaletteExtractor {
     /// Maximum thumbnail dimension decoded from a dropped image.
     static let maxThumbnailSize = 64
+    /// Upper bounds on source image headers before decoding, guarding against decompression bombs.
+    static let maxSourceDimension = 20_000
+    static let maxSourcePixels = 200_000_000
     static let defaultStopCount = 4
 
-    /// Extracts `count` (clamped to `Material.gradientCountRange`) linear RGB colours from an image
-    /// file URL (`.png`, `.jpg`, `.heic`, `.tiff`, `.webp`, etc.). Returns `nil` if the file cannot
-    /// be decoded as an image or contains no opaque pixels.
+    /// Extracts `count` (clamped to `Material.gradientCountRange`) linear RGB colours from a local
+    /// image file URL (`.png`, `.jpg`, `.heic`, `.tiff`, `.webp`, etc.). Rejects non-file URLs and
+    /// returns `nil` if the file cannot be decoded safely or contains no opaque pixels.
     static func extract(from url: URL, count: Int = defaultStopCount) -> [SIMD3<Double>]? {
+        guard url.isFileURL else { return nil }
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
         let options: CFDictionary = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithURL(url as CFURL, options) else { return nil }
         return extract(from: source, count: count)
@@ -29,6 +35,14 @@ nonisolated enum PhotoPaletteExtractor {
     }
 
     private static func extract(from source: CGImageSource, count: Int) -> [SIMD3<Double>]? {
+        // Inspect header dimensions before decoding to reject decompression bombs.
+        if let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+           let pxW = props[kCGImagePropertyPixelWidth] as? Int,
+           let pxH = props[kCGImagePropertyPixelHeight] as? Int {
+            guard pxW > 0, pxH > 0,
+                  pxW <= maxSourceDimension, pxH <= maxSourceDimension,
+                  pxW * pxH <= maxSourcePixels else { return nil }
+        }
         let thumbOptions: CFDictionary = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceThumbnailMaxPixelSize: maxThumbnailSize,
@@ -40,7 +54,9 @@ nonisolated enum PhotoPaletteExtractor {
         }
         let width = cgImage.width
         let height = cgImage.height
-        guard width > 0, height > 0 else { return nil }
+        guard width > 0, height > 0, width <= maxThumbnailSize, height <= maxThumbnailSize else {
+            return nil
+        }
 
         let bytesPerRow = width * 4
         var rgba = [UInt8](repeating: 0, count: height * bytesPerRow)

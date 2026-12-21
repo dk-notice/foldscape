@@ -173,8 +173,8 @@ nonisolated extension Material {
     }
 
     /// Applies a curated `GradientSet`: writes its colours and count, sets or clears gradient
-    /// emissions (so glow never leaks onto a plain palette), and enables per-colour finishes when
-    /// the palette includes metallic or glossy veins.
+    /// emissions (so glow never leaks onto a plain palette), and sets metallic-vein stop finishes
+    /// (or resets gradient stop finishes to the surface finish on plain palettes so veins don't leak).
     mutating func applyGradientSet(_ set: GradientSet) {
         applyGradient(set.colours)
         var emissions = Array(repeating: 0.0, count: Self.gradientColourCount)
@@ -187,11 +187,13 @@ nonisolated extension Material {
 
         if let setFinishes = set.finishes {
             self = withFinishPerColour(true)
-            var finishes = clamped().gradientFinishes
+            var finishes = Array(repeating: surfaceFinish, count: Self.gradientColourCount)
             for (index, finish) in setFinishes.prefix(Self.gradientColourCount).enumerated() {
                 finishes[index] = finish.clamped()
             }
             gradientFinishes = finishes
+        } else {
+            gradientFinishes = Array(repeating: surfaceFinish, count: Self.gradientColourCount)
         }
     }
 

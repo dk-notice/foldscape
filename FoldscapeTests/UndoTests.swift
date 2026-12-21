@@ -213,6 +213,17 @@ struct UndoTests {
         }
         #expect(state.scene.material.gradientCount == 3)
 
+        undoManager.asOneEvent {
+            var material = state.scene.material
+            material.reverseGradient()
+            state.set(\.material, to: material, actionName: "Reverse Gradient")
+        }
+        #expect(state.scene.material.gradientCount == 3)
+        #expect(state.scene.material.gradientEmissions[1] == 0)
+
+        undoManager.undo()
+        #expect(state.scene.material.gradientCount == 3)
+
         undoManager.undo()
         #expect(state.scene.material.gradientCount == 4)
         #expect(state.scene.material.gradientEmissions[1] == 4.0)

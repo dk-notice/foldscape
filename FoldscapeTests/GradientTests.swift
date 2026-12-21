@@ -132,9 +132,10 @@ struct GradientTests {
         #expect(material.finishPerColour)
         #expect(material.gradientFinishes[2].metal == 1)
 
-        // Switching to a plain palette keeps the user's finishPerColour state intact.
+        // Switching to a plain palette keeps finishPerColour intact but clears metallic stop veins.
         material.applyGradientSet(.jadeite)
         #expect(material.finishPerColour)
+        #expect(material.gradientFinishes.allSatisfy { $0 == material.surfaceFinish })
     }
 
     /// Reverse, move, and remove keep each stop's paired Finish and Emission attached.
@@ -224,6 +225,7 @@ struct GradientTests {
     @Test func photoPaletteExtractorDecodesPNGAndRejectsGarbage() throws {
         #expect(PhotoPaletteExtractor.extract(from: Data("not an image".utf8)) == nil)
         #expect(PhotoPaletteExtractor.extract(from: URL(filePath: "/nonexistent/foldscape-missing.png")) == nil)
+        #expect(PhotoPaletteExtractor.extract(from: try #require(URL(string: "https://example.com/image.png"))) == nil)
 
         // Synthesize a 4-quadrant PNG (deep navy, terracotta, sage, warm cream).
         let pngData = try makeFourQuadrantPNG()

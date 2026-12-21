@@ -73,7 +73,9 @@ nonisolated extension Material {
             let lab = Oklab.fromLinear(material.gradientColours[index])
             let chroma = hypot(lab.y, lab.z) * chromaFactor
             let hue = atan2(lab.z, lab.y) + angle
-            let lightness = (lab.x + tune.lightnessOffset).clamped(to: 0.12...0.94)
+            let lightness = tune.lightnessOffset == 0
+                ? lab.x
+                : (lab.x + tune.lightnessOffset).clamped(to: 0.12...0.94)
             let shifted = SIMD3(lightness, cos(hue) * chroma, sin(hue) * chroma)
             material.gradientColours[index] = Oklab.toLinear(shifted).clampedComponents(to: Self.colourRange)
         }

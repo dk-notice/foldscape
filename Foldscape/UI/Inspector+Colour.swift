@@ -189,9 +189,10 @@ extension Inspector {
     }
 
     private func applyHarmonizedGradient() {
-        var material = state.scene.material
+        var material = state.scene.material.clamped()
         material.applyGradient(Material.harmonizedGradient())
         material.gradientEmissions = Array(repeating: 0, count: Material.gradientColourCount)
+        material.gradientFinishes = Array(repeating: material.surfaceFinish, count: Material.gradientColourCount)
         state.set(\.material, to: material, actionName: "Harmonize Gradient")
     }
 
@@ -214,18 +215,35 @@ extension Inspector {
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        applyPhotoPalette(from: url)
+        extractAndApplyPhotoPalette(from: url)
     }
 
-    private func applyPhotoPalette(from url: URL) {
-        guard let colours = PhotoPaletteExtractor.extract(from: url) else {
+    private func extractAndApplyPhotoPalette(from url: URL) {
+        guard url.isFileURL else {
             state.showViewportNotice("Could not read image for palette", duration: .seconds(2.2))
             return
         }
-        var material = state.scene.material
-        material.applyGradient(colours)
-        material.gradientEmissions = Array(repeating: 0, count: Material.gradientColourCount)
-        state.set(\.material, to: material, actionName: "Palette from Photo")
+        Task.detached(priority: .userInitiated) {
+            let colours = PhotoPaletteExtractor.extract(from: url)
+            await MainActor.run {
+                applyPhotoColours(colours)
+            }
+        }
+    }
+
+    @MainActor
+    private func applyPhotoColours(_ colours: [SIMD3<Double>]?) {
+        guard let colours else {
+            state.showViewportNotice("Could not read image for palette", duration: .seconds(2.2))
+            return
+        }
+        FileMenu.afterEditing {
+            var material = state.scene.material.clamped()
+            material.applyGradient(colours)
+            material.gradientEmissions = Array(repeating: 0, count: Material.gradientColourCount)
+            material.gradientFinishes = Array(repeating: material.surfaceFinish, count: Material.gradientColourCount)
+            state.set(\.material, to: material, actionName: "Palette from Photo")
+        }
     }
 
     private func handlePhotoDrop(_ providers: [NSItemProvider]) -> Bool {
@@ -237,26 +255,18 @@ extension Inspector {
                 } else {
                     url = item as? URL
                 }
-                guard let url else { return }
+                let colours = url.flatMap { PhotoPaletteExtractor.extract(from: $0) }
                 Task { @MainActor in
-                    applyPhotoPalette(from: url)
+                    applyPhotoColours(colours)
                 }
             }
             return true
         }
         if let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }) {
             provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
-                guard let data else { return }
-                let colours = PhotoPaletteExtractor.extract(from: data)
+                let colours = data.flatMap { PhotoPaletteExtractor.extract(from: $0) }
                 Task { @MainActor in
-                    guard let colours else {
-                        state.showViewportNotice("Could not read image for palette", duration: .seconds(2.2))
-                        return
-                    }
-                    var material = state.scene.material
-                    material.applyGradient(colours)
-                    material.gradientEmissions = Array(repeating: 0, count: Material.gradientColourCount)
-                    state.set(\.material, to: material, actionName: "Palette from Photo")
+                    applyPhotoColours(colours)
                 }
             }
             return true

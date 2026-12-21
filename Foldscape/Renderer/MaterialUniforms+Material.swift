@@ -63,6 +63,33 @@ extension MaterialUniforms {
             for (index, e) in material.gradientEmissions.prefix(emissions.count).enumerated() { emissions[index] = Float(e) }
         }
         foldBlend = Float(material.foldBlend)
-        gradientSourceWeights = simd_float3(material.gradientSourceWeights)
+        gradientSourceA = GradientDriver(material.gradientSource)
+        if let morph = material.gradientSourceMorph {
+            gradientSourceB = GradientDriver(morph.source)
+            gradientSourceMix = Float(morph.amount.clamped(to: Material.amountRange))
+        } else {
+            gradientSourceB = gradientSourceA
+            gradientSourceMix = 0
+        }
+        gradientClamp = material.gradientClamp ? 1 : 0
+        gradientMin = Float(material.gradientMin)
+        gradientMax = Float(material.gradientMax)
+    }
+}
+
+extension GradientDriver {
+    nonisolated init(_ source: Material.GradientSource) {
+        switch source {
+        case .orbit: self = .orbit
+        case .cavity: self = .cavity
+        case .crease: self = .crease
+        case .curvature: self = .curvature
+        case .rim: self = .rim
+        case .strata: self = .strata
+        case .radial: self = .radial
+        case .planeTrap: self = .planeTrap
+        case .iteration: self = .iteration
+        case .veining: self = .veining
+        }
     }
 }

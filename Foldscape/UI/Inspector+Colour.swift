@@ -17,6 +17,7 @@ extension Inspector {
                    "material.foldAmount", "material.foldDetail", "material.foldBlend", "material.dark", "material.light",
                    "material.gradientColours", "material.gradientEmissions", "material.gradientFinishes",
                    "material.gradientCount", "material.gradientSource", "material.gradientSourceMorph",
+                   "material.gradientClamp", "material.gradientMin", "material.gradientMax",
                    "material.gradientRepeat", "material.gradientOffset",
                    "material.top", "material.topFinish", "material.slopeAmount", "material.slopeAngle"]) {
             row("Coloring", help: "Planes: patches colored by which of the shape's mirrors (its fold planes) made them. Gradient: smooth bands of color that follow the form.") {
@@ -89,8 +90,8 @@ extension Inspector {
         .controlSize(.small)
     }
 
-    /// Which structural value drives the gradient: Orbit, Cavity, or Creases (or Mixed part-way
-    /// through a Mixer/Timeline crossfade between two different sources).
+    /// Which structural value drives the gradient (or Mixed part-way through a Mixer/Timeline
+    /// crossfade between two different sources).
     private var gradientSourcePicker: some View {
         Picker("Gradient source", selection: Binding<Material.GradientSource?>(
             get: { state.scene.material.gradientSourceMorph == nil ? state.scene.material.gradientSource : nil },
@@ -107,6 +108,21 @@ extension Inspector {
             if state.scene.material.gradientSourceMorph != nil {
                 Text("Mixed").tag(Material.GradientSource?.none)
             }
+        }
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .controlSize(.small)
+    }
+
+    /// Wrap (looping ramp with Repeat & Offset) vs. Clamp (pinned Min…Max window without looping).
+    private var gradientRangePicker: some View {
+        Picker("Gradient range", selection: Binding<Bool>(
+            get: { state.scene.material.gradientClamp },
+            set: { newValue in
+                state.set(\.material.gradientClamp, to: newValue, actionName: newValue ? "Clamp Gradient" : "Wrap Gradient")
+            })) {
+            Text("Wrap").tag(false)
+            Text("Clamp").tag(true)
         }
         .pickerStyle(.segmented)
         .labelsHidden()
@@ -169,16 +185,30 @@ extension Inspector {
             }
             .controlSize(.small)
         }
-        row("Source", help: "What part of the shape drives the gradient. Orbit: smooth bands along the form. Cavity: deep hollows to outer tips. Creases: symmetry seams and veins.") {
+        row("Source", help: "What part of the shape drives the gradient: Orbit, Cavity, Creases, Curvature (crevices to worn edges), Fresnel Rim, Strata, Radial, Plane Trap, Iteration, or 3D Veining.") {
             gradientSourcePicker
         }
         .marked("material.gradientSource", "material.gradientSourceMorph")
-        numberRow("Repeat", \.material.gradientRepeat, range: Material.gradientRepeatRange, bar: .gradientRepeat,
-                  help: "How often the colors repeat. Higher: narrower, busier bands.")
-            .marked("material.gradientRepeat")
-        numberRow("Offset", \.material.gradientOffset, range: Material.gradientOffsetRange, slider: Material.gradientOffsetRange,
-                  help: "Slides the colors along the bands; 1 is a whole loop. Changed between timeline keys, it makes the colors flow over the shape.")
-            .marked("material.gradientOffset")
+        row("Range", help: "Wrap loops the gradient seamlessly with Repeat and Offset. Clamp pins the first color at Min and the last at Max so outer faces stay solid without wrapping.") {
+            gradientRangePicker
+        }
+        .marked("material.gradientClamp")
+        if !material.gradientClamp || state.filtersInspector {
+            numberRow("Repeat", \.material.gradientRepeat, range: Material.gradientRepeatRange, bar: .gradientRepeat,
+                      help: "How often the colors repeat. Higher: narrower, busier bands.")
+                .marked("material.gradientRepeat")
+            numberRow("Offset", \.material.gradientOffset, range: Material.gradientOffsetRange, slider: Material.gradientOffsetRange,
+                      help: "Slides the colors along the bands; 1 is a whole loop. Changed between timeline keys, it makes the colors flow over the shape.")
+                .marked("material.gradientOffset")
+        }
+        if material.gradientClamp || state.filtersInspector {
+            numberRow("Min", \.material.gradientMin, range: Material.gradientBoundRange, bar: .gradientBound,
+                      help: "Driver value where the first gradient color starts; values below it hold the first color solid.")
+                .marked("material.gradientMin")
+            numberRow("Max", \.material.gradientMax, range: Material.gradientBoundRange, bar: .gradientBound,
+                      help: "Driver value where the last gradient color ends; values above it hold the last color solid. Set below Min to invert.")
+                .marked("material.gradientMax")
+        }
     }
 
     /// Writes a curated 3D palette's colours, emissions, and optional metallic veins as one undo step.

@@ -219,6 +219,8 @@ struct FoldHistory {
     float trap;
     float orbit;
     float crease;
+    float planeTrap;
+    uint trapIteration;
     float reflections[MaxFoldPlanes];
 };
 
@@ -423,6 +425,8 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
     history.trap = 1e9;
     history.orbit = 0.0;
     history.crease = 1e9;
+    history.planeTrap = 1e9;
+    history.trapIteration = 0u;
     for (uint j = 0; j < MaxFoldPlanes; j++) history.reflections[j] = 0.0;
     const uint iterCount = min(fractal.iterations, uint(MaxIterations));
     for (uint i = 0; i < iterCount; i++) {
@@ -464,7 +468,12 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
         }
         stretch *= iterScale;
         weight *= falloff;
-        history.trap = min(history.trap, dot(p, p));
+        const float r2 = dot(p, p);
+        if (r2 < history.trap) {
+            history.trap = r2;
+            history.trapIteration = i;
+        }
+        history.planeTrap = min(history.planeTrap, min(abs(p.x), min(abs(p.y), abs(p.z))));
         history.orbit += orbitWeight * length(p);
         orbitWeights += orbitWeight;
         orbitWeight *= orbitFalloff;
@@ -532,6 +541,8 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
     history.trap = 1e9;
     history.orbit = 0.0;
     history.crease = 1e9;
+    history.planeTrap = 1e9;
+    history.trapIteration = 0u;
     for (uint j = 0; j < MaxFoldPlanes; j++) history.reflections[j] = 0.0;
     const uint iterCount = min(fractal.iterations, uint(MaxIterations));
     for (uint i = 0; i < iterCount; i++) {
@@ -628,7 +639,11 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
         stretch *= iterScale;
         weight *= falloff;
         const float r2 = dot(p, p) + w * w;
-        history.trap = min(history.trap, r2);
+        if (r2 < history.trap) {
+            history.trap = r2;
+            history.trapIteration = i;
+        }
+        history.planeTrap = min(history.planeTrap, min(abs(p.x), min(abs(p.y), abs(p.z))));
         history.orbit += orbitWeight * sqrt(r2);
         orbitWeights += orbitWeight;
         orbitWeight *= orbitFalloff;
@@ -861,6 +876,8 @@ struct ColourSources {
     float orbit;
     float cavity;
     float crease;
+    float planeTrap;
+    float iteration;
     float weights[MaxPaletteColours];
 };
 
@@ -894,11 +911,14 @@ static inline ColourSources colourSources(float3 p, constant FractalUniforms& fr
         else iterate<false>(q, fractal, falloff, history);
     }
 
+    const uint iterCount = min(fractal.iterations, uint(MaxIterations));
     ColourSources sources;
     sources.trap = saturate(log(1.0 + history.trap) * 0.11);  // the reference's log scale
     sources.orbit = history.orbit;
     sources.cavity = log(1.0 + history.trap) * 0.85;
     sources.crease = (trackCrease && foldPlaneCount > 0) ? (1.0 - exp(-20.0 * history.crease)) : 0.0;
+    sources.planeTrap = 1.0 - exp(-min(14.0 * history.planeTrap, 60.0));
+    sources.iteration = iterCount > 1u ? float(history.trapIteration) / float(iterCount - 1u) : 0.0;
     for (uint j = 0; j < MaxPaletteColours; j++) sources.weights[j] = 0.0;
 
     int strongest = -1;  // stays −1 for a point no plane ever mirrored: no palette colour

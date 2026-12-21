@@ -96,9 +96,10 @@ struct StructuralColorSheets {
             ("Octahedron", oct),
             ("Brain Coral", coral),
         ]
-        let grid = TileGrid(columns: 3, rows: bases.count, tileWidth: 280, tileHeight: 186)
+        let coreSources: [Material.GradientSource] = [.orbit, .cavity, .crease]
+        let grid = TileGrid(columns: coreSources.count, rows: bases.count, tileWidth: 280, tileHeight: 186)
         for (row, (name, base)) in bases.enumerated() {
-            for (col, source) in Material.GradientSource.allCases.enumerated() {
+            for (col, source) in coreSources.enumerated() {
                 var scene = base
                 scene.material.gradientAmount = 1
                 scene.material.gradientSource = source
@@ -112,6 +113,49 @@ struct StructuralColorSheets {
             }
         }
         try grid.write("gradient-sources", into: Self.output)
+        print("STRUCTURAL SHEETS: \(Self.output.path)")
+    }
+
+    @Test func expandedDriversAndClampSheet() throws {
+        let base = SceneModel()
+        let sources = Material.GradientSource.allCases
+        let grid = TileGrid(columns: 5, rows: 3, tileWidth: 260, tileHeight: 174)
+        for (index, source) in sources.enumerated() {
+            var scene = base
+            scene.material.gradientAmount = 1
+            scene.material.gradientSource = source
+            scene.material.slopeAmount = 0
+            scene.material.gradientCount = 3
+            scene.material.gradientRepeat = (source == .strata || source == .radial) ? 2.0 : 1.0
+            scene.material.gradientColours[0] = ScreenColour.linear([0.92, 0.32, 0.10])
+            scene.material.gradientColours[1] = ScreenColour.linear([0.16, 0.24, 0.36])
+            scene.material.gradientColours[2] = ScreenColour.linear([0.88, 0.85, 0.78])
+            grid.render(scene.clamped(), samples: 48, caption: source.name, column: index % 5, row: index / 5)
+        }
+        // Row 2: Wrap vs Clamp windowing on Cavity & Curvature (pure chalk-white outer faces).
+        let clampCases: [(String, Material.GradientSource, Bool, Double, Double)] = [
+            ("Cavity Wrap (×2)", .cavity, false, 0.0, 1.0),
+            ("Cavity Clamp [0.3, 0.85]", .cavity, true, 0.3, 0.85),
+            ("Cavity Clamp [0.5, 1.2]", .cavity, true, 0.5, 1.2),
+            ("Curvature Clamp [0.25, 0.75]", .curvature, true, 0.25, 0.75),
+            ("Curvature Inverted [0.75, 0.25]", .curvature, true, 0.75, 0.25),
+        ]
+        for (col, (caption, source, clamp, lo, hi)) in clampCases.enumerated() {
+            var scene = base
+            scene.material.gradientAmount = 1
+            scene.material.gradientSource = source
+            scene.material.slopeAmount = 0
+            scene.material.gradientCount = 3
+            scene.material.gradientRepeat = 2.0
+            scene.material.gradientClamp = clamp
+            scene.material.gradientMin = lo
+            scene.material.gradientMax = hi
+            scene.material.gradientColours[0] = ScreenColour.linear([0.88, 0.28, 0.08])
+            scene.material.gradientColours[1] = ScreenColour.linear([0.18, 0.26, 0.38])
+            scene.material.gradientColours[2] = ScreenColour.linear([0.90, 0.88, 0.84])
+            grid.render(scene.clamped(), samples: 48, caption: caption, column: col, row: 2)
+        }
+        try grid.write("expanded-drivers", into: Self.output)
         print("STRUCTURAL SHEETS: \(Self.output.path)")
     }
 

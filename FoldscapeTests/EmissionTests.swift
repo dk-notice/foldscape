@@ -158,14 +158,69 @@ struct EmissionTests {
         #expect(meanDiff(cavity, crease) > 0.01, "Cavity and Creases should differ visibly from each other")
 
         // Smooth source crossfade is exact at both ends and Swap-symmetric at every t (including 0.5).
-        var a = Material(); a.gradientSource = .cavity
-        var b = Material(); b.gradientSource = .crease
-        for t in [0.25, 0.5, 0.75] {
-            let forward = Material.blend(a, b, t)
-            let reverse = Material.blend(b, a, 1 - t)
-            #expect(forward.gradientSource == reverse.gradientSource)
-            #expect(forward.gradientSourceMorph?.source == reverse.gradientSourceMorph?.source)
-            #expect(abs((forward.gradientSourceMorph?.amount ?? 0) - (reverse.gradientSourceMorph?.amount ?? 0)) < 1e-9)
+        for (sourceA, sourceB) in [(Material.GradientSource.cavity, Material.GradientSource.crease),
+                                   (.curvature, .strata), (.rim, .veining)] {
+            var a = Material(); a.gradientSource = sourceA
+            var b = Material(); b.gradientSource = sourceB
+            for t in [0.25, 0.5, 0.75] {
+                let forward = Material.blend(a, b, t)
+                let reverse = Material.blend(b, a, 1 - t)
+                #expect(forward.gradientSource == reverse.gradientSource)
+                #expect(forward.gradientSourceMorph?.source == reverse.gradientSourceMorph?.source)
+                #expect(abs((forward.gradientSourceMorph?.amount ?? 0) - (reverse.gradientSourceMorph?.amount ?? 0)) < 1e-9)
+            }
         }
+    }
+
+    /// All 7 expanded 3D coloring drivers render distinctly on the GPU, and Clamp mode pins outer
+    /// values to the last stop instead of wrapping back to the first.
+    @Test func expandedDriversRenderDistinctlyAndClampPinsEnds() {
+        func render(_ configure: (inout Material) -> Void) -> [Float] {
+            var scene = SceneModel()
+            scene.material.gradientAmount = 1
+            scene.material.gradientRepeat = 1.0
+            scene.material.slopeAmount = 0
+            scene.material.gradientCount = 3
+            scene.material.gradientColours[0] = [0.95, 0.25, 0.05]
+            scene.material.gradientColours[1] = [0.08, 0.12, 0.22]
+            scene.material.gradientColours[2] = [0.85, 0.82, 0.75]
+            configure(&scene.material)
+            return Self.brightness(scene, width: 96, height: 72, samples: 8)
+        }
+        func meanDiff(_ a: [Float], _ b: [Float]) -> Float {
+            zip(a, b).map { abs($0 - $1) }.reduce(0, +) / Float(a.count)
+        }
+
+        let orbit = render { $0.gradientSource = .orbit }
+        let expanded: [Material.GradientSource] = [.curvature, .rim, .strata, .radial, .planeTrap, .iteration, .veining]
+        var rendered: [Material.GradientSource: [Float]] = [:]
+        for source in expanded {
+            let img = render { $0.gradientSource = source }
+            rendered[source] = img
+            let allFinite = img.allSatisfy(\.isFinite)
+            #expect(allFinite, "\(source) produced non-finite pixels")
+            #expect(meanDiff(img, orbit) > 0.005, "\(source) should differ visibly from Orbit")
+        }
+        #expect(meanDiff(rendered[.curvature]!, rendered[.rim]!) > 0.005)
+        #expect(meanDiff(rendered[.strata]!, rendered[.radial]!) > 0.005)
+        #expect(meanDiff(rendered[.planeTrap]!, rendered[.iteration]!) > 0.005)
+        #expect(meanDiff(rendered[.veining]!, rendered[.strata]!) > 0.005)
+
+        // Clamp mode with [0.0, 0.25] pushes almost all outer faces to the bright last stop (0.85),
+        // making the shape visibly brighter than the same ramp wrapped with Repeat 3.
+        let wrapped = render {
+            $0.gradientSource = .cavity
+            $0.gradientRepeat = 3.0
+            $0.gradientClamp = false
+        }
+        let clamped = render {
+            $0.gradientSource = .cavity
+            $0.gradientClamp = true
+            $0.gradientMin = 0.0
+            $0.gradientMax = 0.25
+        }
+        let meanWrapped = wrapped.reduce(0, +) / Float(wrapped.count)
+        let meanClamped = clamped.reduce(0, +) / Float(clamped.count)
+        #expect(meanClamped > meanWrapped + 0.02, "Clamping Cavity to [0, 0.25] should hold bright outer stop")
     }
 }

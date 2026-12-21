@@ -240,6 +240,7 @@
       "foldDetail" : 0.55,
       "glitterSmoothing" : 0,
       "gradientAmount" : 1,
+      "gradientClamp" : false,
       "gradientColours" : [
         [
           0.00598105957261676,
@@ -297,6 +298,8 @@
           "roughness" : 1
         }
       ],
+      "gradientMax" : 1,
+      "gradientMin" : 0,
       "gradientOffset" : 0,
       "gradientRepeat" : 0.88,
       "gradientSource" : "cavity",

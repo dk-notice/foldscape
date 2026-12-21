@@ -131,8 +131,20 @@ struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.paletteEmission) == 420)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientEmission) == 448)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.foldBlend) == 468)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientSourceWeights) == 480)
+        #expect(MemoryLayout<GradientDriver>.size == 4)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientSourceA) == 472)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientSourceB) == 476)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientSourceMix) == 480)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientClamp) == 484)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientMin) == 488)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientMax) == 492)
         #expect(MemoryLayout<MaterialUniforms>.stride == 496)
+    }
+
+    /// The model's gradient sources reach the GPU as the matching enum values, in order.
+    @Test func gradientDriversMatchSharedTypes() {
+        let drivers = Material.GradientSource.allCases.map { GradientDriver($0).rawValue }
+        #expect(drivers == Array(0..<UInt32(Material.GradientSource.allCases.count)))
     }
 
     /// One model colour per palette slot on the GPU.

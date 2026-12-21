@@ -120,17 +120,32 @@ static float3 linearFromOklab(float3 c)
 // unit of u runs colour 1 → 2 → … → last → back to 1, so repeats join without a seam, and each
 // step eases in and out (smoothstep). Model/GradientRamp.swift is the same on the CPU.
 // With per-colour finishes (step 33b) `finish` is eased between the same two stops.
-// Samples the gradient ramp at scalar `driver` (u = driver · repeat + offset).
+// Samples the gradient ramp at scalar `driver`: in Wrap mode (`gradientClamp == 0`), loops
+// seamlessly via `u = driver · repeat + offset`; in Clamp mode (`gradientClamp != 0`), remaps
+// `[gradientMin, gradientMax]` to 0…1 across the stops without looping back to stop 0.
 // Model/GradientRamp.swift is the same colour ramp on the CPU.
 static float3 gradientSample(float driver, constant MaterialUniforms& material,
                              thread float2& finish, thread float3& emission)
 {
     const int count = clamp(material.gradientCount, 2, MaxGradientColours);
-    const float u = driver * material.gradientRepeat + material.gradientOffset;
-    const float x = fract(u) * float(count);
-    const int i = min(int(x), count - 1);
-    const int j = (i + 1) % count;
-    const float f = smoothstep(0.0, 1.0, x - float(i));
+    int i, j;
+    float f;
+    if (material.gradientClamp != 0u) {
+        const float span = material.gradientMax - material.gradientMin;
+        const float w = (abs(span) < 1e-4)
+            ? (driver >= material.gradientMin ? 1.0 : 0.0)
+            : saturate((driver - material.gradientMin) / span);
+        const float x = w * float(count - 1);
+        i = min(int(x), count - 2);
+        j = i + 1;
+        f = smoothstep(0.0, 1.0, saturate(x - float(i)));
+    } else {
+        const float u = driver * material.gradientRepeat + material.gradientOffset;
+        const float x = fract(u) * float(count);
+        i = min(int(x), count - 1);
+        j = (i + 1) % count;
+        f = smoothstep(0.0, 1.0, x - float(i));
+    }
     if (material.finishPerColour != 0) finish = mix(material.gradientFinish[i], material.gradientFinish[j], f);
     if (material.hasEmission != 0) {
         const float eI = material.gradientEmission[i];
@@ -144,38 +159,122 @@ static float3 gradientSample(float driver, constant MaterialUniforms& material,
     return saturate(linearFromOklab(mix(material.gradient[i], material.gradient[j], f)));
 }
 
-// The gradient (steps 13b, 50): evaluates the active structural driver(s) in `ColourSources`
-// (orbit, cavity-to-tip, or fold-plane creases) and crossfades smoothly during a blend.
-static float3 gradientColour(thread const ColourSources& sources, constant MaterialUniforms& material,
-                             thread float2& finish, thread float3& emission)
+// Evaluates one or two gradient drivers and crossfades smoothly during a Mixer or Timeline blend.
+static float3 gradientBlend(float driverA, float driverB, constant MaterialUniforms& material,
+                            thread float2& finish, thread float3& emission)
 {
-    const float3 w = material.gradientSourceWeights;
-    if (w.y <= 0.0 && w.z <= 0.0) return gradientSample(sources.orbit, material, finish, emission);
-    if (w.x <= 0.0 && w.z <= 0.0) return gradientSample(sources.cavity, material, finish, emission);
-    if (w.x <= 0.0 && w.y <= 0.0) return gradientSample(sources.crease, material, finish, emission);
+    const float t = material.gradientSourceMix;
+    if (t <= 0.0) return gradientSample(driverA, material, finish, emission);
+    if (t >= 1.0) return gradientSample(driverB, material, finish, emission);
+    float2 fA = finish, fB = finish;
+    float3 eA = 0.0, eB = 0.0;
+    const float3 cA = gradientSample(driverA, material, fA, eA);
+    const float3 cB = gradientSample(driverB, material, fB, eB);
+    if (material.finishPerColour != 0) finish = mix(fA, fB, t);
+    if (material.hasEmission != 0) emission = mix(eA, eB, t);
+    return mix(cA, cB, t);
+}
 
-    float3 colour = 0.0;
-    float2 mixedFinish = 0.0;
-    float3 mixedEmission = 0.0;
-    const float drivers[3] = { sources.orbit, sources.cavity, sources.crease };
-    const float weights[3] = { w.x, w.y, w.z };
-    float total = 0.0;
-    for (int k = 0; k < 3; k++) {
-        if (weights[k] > 0.0) {
-            float2 f = finish;
-            float3 e = 0.0;
-            colour += weights[k] * gradientSample(drivers[k], material, f, e);
-            if (material.finishPerColour != 0) mixedFinish += weights[k] * f;
-            if (material.hasEmission != 0) mixedEmission += weights[k] * e;
-            total += weights[k];
+// Fast, deterministic 3D lattice value noise in [0, 1] for procedural Strata and Veining drivers.
+static float hash31(float3 p)
+{
+    p = fract(p * 0.1031);
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x + p.y) * p.z);
+}
+
+static float valueNoise3D(float3 p)
+{
+    const float3 i = floor(p);
+    float3 f = p - i;
+    f = f * f * (3.0 - 2.0 * f);
+    const float n000 = hash31(i + float3(0, 0, 0));
+    const float n100 = hash31(i + float3(1, 0, 0));
+    const float n010 = hash31(i + float3(0, 1, 0));
+    const float n110 = hash31(i + float3(1, 1, 0));
+    const float n001 = hash31(i + float3(0, 0, 1));
+    const float n101 = hash31(i + float3(1, 0, 1));
+    const float n011 = hash31(i + float3(0, 1, 1));
+    const float n111 = hash31(i + float3(1, 1, 1));
+    const float nx00 = mix(n000, n100, f.x);
+    const float nx10 = mix(n010, n110, f.x);
+    const float nx01 = mix(n001, n101, f.x);
+    const float nx11 = mix(n011, n111, f.x);
+    const float nxy0 = mix(nx00, nx10, f.y);
+    const float nxy1 = mix(nx01, nx11, f.y);
+    return mix(nxy0, nxy1, f.z);
+}
+
+static float fbm3D(float3 p)
+{
+    float value = 0.0;
+    float amp = 0.5;
+    for (int k = 0; k < 4; k++) {
+        value += amp * valueNoise3D(p);
+        p = p * 2.03 + float3(13.7, 29.1, 47.3);
+        amp *= 0.5;
+    }
+    return value;
+}
+
+// Resolution-independent object-space SDF mean curvature via a 4-tap regular tetrahedron
+// Laplacian in fractal space (`sum(d(q + h·e_i)) - 4·d(q)`): independent of pixel-width normals
+// and residual marching distance, mapping concave crevices → 0, flat faces → 0.5, convex edges → 1.
+static float surfaceCurvature(float3 pSurf, constant FractalUniforms& fractal)
+{
+    const float3 q = toFractalSpace(pSurf, fractal);
+    const float h = clamp(unwarpedBoundingRadius(fractal) * 0.015, 0.005, 0.045);
+    const float s = h * 0.57735027;
+    const float d0 = distanceEstimate(q, fractal);
+    const float sum = distanceEstimate(q + float3( s, -s, -s), fractal)
+                    + distanceEstimate(q + float3(-s, -s,  s), fractal)
+                    + distanceEstimate(q + float3(-s,  s, -s), fractal)
+                    + distanceEstimate(q + float3( s,  s,  s), fractal)
+                    - 4.0 * d0;
+    const float c = sum / h;
+    return saturate(0.5 + 0.5 * (c / (abs(c) + 0.55)));
+}
+
+static bool driverNeedsFormula(GradientDriver driver)
+{
+    return driver == GradientDriverOrbit
+        || driver == GradientDriverCavity
+        || driver == GradientDriverCrease
+        || driver == GradientDriverPlaneTrap
+        || driver == GradientDriverIteration;
+}
+
+static float evaluateDriver(GradientDriver driver, thread const ColourSources& sources,
+                            float3 pSurf, float3 normal, float3 viewDir,
+                            constant FractalUniforms& fractal)
+{
+    switch (driver) {
+        case GradientDriverOrbit:     return sources.orbit;
+        case GradientDriverCavity:    return sources.cavity;
+        case GradientDriverCrease:    return sources.crease;
+        case GradientDriverCurvature: return surfaceCurvature(pSurf, fractal);
+        case GradientDriverRim:       return saturate(1.0 - abs(dot(normal, viewDir)));
+        case GradientDriverStrata: {
+            const float3 q = toFractalSpace(pSurf, fractal);
+            const float rBound = max(unwarpedBoundingRadius(fractal), 0.5);
+            const float warp = 0.14 * valueNoise3D(q * 2.5) + 0.05 * valueNoise3D(q * 6.0);
+            return (q.y / (2.0 * rBound) + 0.5) + warp;
+        }
+        case GradientDriverRadial: {
+            const float3 q = toFractalSpace(pSurf, fractal);
+            return length(q) / max(unwarpedBoundingRadius(fractal), 0.5);
+        }
+        case GradientDriverPlaneTrap: return sources.planeTrap;
+        case GradientDriverIteration: return sources.iteration;
+        case GradientDriverVeining: {
+            const float3 q = toFractalSpace(pSurf, fractal);
+            const float3 w = float3(
+                fbm3D(q * 2.5),
+                fbm3D(q * 2.5 + float3(5.2, 1.3, 2.8)),
+                fbm3D(q * 2.5 + float3(1.7, 9.2, 4.1)));
+            return saturate(fbm3D(q * 3.5 + 1.8 * w));
         }
     }
-    if (total > 0.0) {
-        colour /= total;
-        if (material.finishPerColour != 0) finish = mixedFinish / total;
-        if (material.hasEmission != 0) emission = mixedEmission / total;
-    }
-    return colour;
 }
 
 // The surface's reflectance, 0…1 per channel: the fold colours or the gradient (crossfaded by
@@ -184,7 +283,7 @@ static float3 gradientColour(thread const ColourSources& sources, constant Mater
 // `finish` comes in as the whole surface's (roughness, metal); with per-colour finishes (step
 // 33b) it goes out as this point's, from the same weights as the colour. `emission` goes out as
 // this point's emitted radiance (0 when non-emissive).
-static float3 surfaceColour(float3 p, float3 normal, constant FractalUniforms& fractal,
+static float3 surfaceColour(float3 p, float3 normal, float3 viewDir, constant FractalUniforms& fractal,
                             constant MaterialUniforms& material, thread float2& finish,
                             thread float3& emission)
 {
@@ -196,11 +295,23 @@ static float3 surfaceColour(float3 p, float3 normal, constant FractalUniforms& f
         // The gradient drivers, unlike the fold colour, need the point on the surface itself (onSurface()).
         // Measured from the plain hit point they followed the pixel size: small renders came out
         // in different colours from large ones.
-        ColourSources sources = placedColourSources(onSurface(p, normal, fractal), fractal, material.foldFalloff,
-                                                    material.foldBlend, material.gradientSourceWeights.z > 0.0);
+        const float3 pSurf = onSurface(p, normal, fractal);
+        const bool hasMix = material.gradientSourceMix > 0.0 && material.gradientSourceB != material.gradientSourceA;
+        const bool needsFormula = driverNeedsFormula(material.gradientSourceA)
+            || (hasMix && driverNeedsFormula(material.gradientSourceB));
+        const bool needsCrease = material.gradientSourceA == GradientDriverCrease
+            || (hasMix && material.gradientSourceB == GradientDriverCrease);
+        ColourSources sources = {};
+        if (needsFormula) {
+            sources = placedColourSources(pSurf, fractal, material.foldFalloff, material.foldBlend, needsCrease);
+        }
+        const float driverA = evaluateDriver(material.gradientSourceA, sources, pSurf, normal, viewDir, fractal);
+        const float driverB = hasMix
+            ? evaluateDriver(material.gradientSourceB, sources, pSurf, normal, viewDir, fractal)
+            : driverA;
         float2 foldFinish = finish, gradientFinish = surfaceFinish;
         float3 foldEmit = emission, gradientEmit = 0.0;
-        colour = mix(colour, gradientColour(sources, material, gradientFinish, gradientEmit), amount);
+        colour = mix(colour, gradientBlend(driverA, driverB, material, gradientFinish, gradientEmit), amount);
         if (material.finishPerColour != 0) finish = mix(foldFinish, gradientFinish, amount);
         if (material.hasEmission != 0) emission = mix(foldEmit, gradientEmit, amount);
     }
@@ -413,7 +524,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         }
         float2 finish = float2(material.roughness, material.metal);
         float3 emission = 0.0;
-        float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, fractal, material, finish, emission);
+        float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, -ray.direction, fractal, material, finish, emission);
         // The shine (Gloss.h): the fractal's own, or the ground's (step 30b).
         bool glossy = onGround ? lighting.ground.mode == GroundModeShiny : hasGloss(material);
         float roughness = onGround ? lighting.ground.roughness : material.roughness;

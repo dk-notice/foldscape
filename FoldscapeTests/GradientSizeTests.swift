@@ -48,6 +48,28 @@ struct GradientSizeTests {
             """)
     }
 
+    /// Object-space Curvature uses a fixed fractal-space probe step, so edge wear and crevice patina
+    /// stay consistent across render sizes rather than shifting with pixel width.
+    @Test func curvatureDoesntDependOnRenderSize() throws {
+        var scene = try Self.scene("Old v1.0 default")
+        scene.material.gradientAmount = 1
+        scene.material.gradientSource = .curvature
+        scene.material.gradientClamp = true
+        scene.material.gradientMin = 0.2
+        scene.material.gradientMax = 0.8
+        scene.material.gradientCount = 3
+
+        let renderer = ReferenceImageTests.renderer
+        let small = PixelImage(texture: renderer.renderOffscreen(
+            width: Self.small.width, height: Self.small.height, samples: Self.samples, scene: scene, debugView: .albedo))
+        let large = PixelImage(texture: renderer.renderOffscreen(
+            width: Self.small.width * Self.factor, height: Self.small.height * Self.factor,
+            samples: Self.samples, scene: scene, debugView: .albedo))
+        let shrunk = large.shrunk(by: Self.factor)
+        let difference = averageShapeColourDifference(small, shrunk)
+        #expect(difference < 4.0, "Curvature average colour shifted by \(difference) of 255 across render sizes")
+    }
+
     static func scene(_ file: String) throws -> SceneModel {
         let url = ReferenceImageTests.referenceFolder.appending(path: "\(file).foldscape")
         return try SceneFile.contents(from: Data(contentsOf: url)).scene

@@ -106,7 +106,9 @@ struct DenoiserTests {
         #expect(exrHalfs.allSatisfy { $0.isFinite }, "EXR output contained non-finite half-floats")
 
         let sdrImage = PixelImage(texture: sdr)
-        // Bright highlights must tone-map bright (not black NaN).
+        // Bright highlights — specifically the extreme spike at pixel (0, 0) — must tone-map bright (not black NaN).
+        let spikeMaxChannel = max(sdrImage.bytes[0], max(sdrImage.bytes[1], sdrImage.bytes[2]))
+        #expect(spikeMaxChannel > 200, "denoised spike pixel (0, 0) turned dark: \(spikeMaxChannel)")
         let brightest = stride(from: 0, to: sdrImage.bytes.count, by: 4).map { sdrImage.bytes[$0] }.max() ?? 0
         #expect(brightest > 200, "denoised bright highlight turned dark: max \(brightest)")
     }

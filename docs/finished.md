@@ -19,6 +19,7 @@ in `docs/plan.md`.
 | Smooth, cut and 4D shapes | none (no release) | 53–55 | Smooth folding, the geode cutout (Slice and Sphere), 4D slices with a looping Unfold |
 | Batch A (Feel, Flow & Darkroom Calm) | none (no release) | 56–58b | Surface-aware navigation & Camera Slots, Timeline Quick Loops / Auto-Key / Custom Camera / Spline Curve Editor, Darkroom Inspector calm & pruning, Clean Canvas (`Tab`), Preview presets & Undo History |
 | Batch B (Expanded Fractal Geometry) | none (no release) | 59–60 | Menger fold, split mid-fold transforms, two-stage Hybrid Schedule, pre-iteration Space Warp (sphere inversion, Twist & Bend, Mirror/Tile repetition) |
+| Batch C (Renderer Performance & Sampling Efficiency) | none (no release) | 61a–62 | Conservative 8 × 8 beam prepass, capped bounce cones, Space Warp `Tile` seam fix, Owen-scrambled Sobol-Burley sampling, unbiased Russian Roulette, stochastic indirect light selection, uniform iterations (21× fewer pipelines), disk-backed `MTLBinaryArchive` cache, adaptive export sampling |
 
 ## Finished steps
 
@@ -375,3 +376,34 @@ One line per check: when, what it covered, how many points came back and where e
   panel widths, Mutate/Vary camera-fallback undo, and `iterate4D()`/pre-iteration warp stretch; kept
   all rules intact per `state-rules`); `docs/plan.md` 174 lines (12,718 bytes) before, 164 lines
   (12,355 bytes) after (removed the finished Batch B stub only; Step 68a left for a follow-up edit).
+- 2026-12-21, Metal validation run (end of Batch C, whole suite, 908 tests / 879 active): API
+  validation clean (`77 s`, zero errors; warnings only of the known MetalFX/SwiftUI kinds in
+  `docs/howto.md`). Shader validation (`401 s`, `Metal GPU Validation Enabled`) reported zero
+  `Invalid Metal usage` GPU memory/bounds faults across all 908 tests (4 tests differed only under
+  shader instrumentation: `PipelineCacheTests`'s two hit assertions because `MTL_SHADER_VALIDATION=1`
+  forces re-instrumentation past `failOnBinaryArchiveMiss`, plus slight fast-math FMA rounding shifts
+  on 4 emissive presets in `GalleryTests` and `0.00014` mean diff in
+  `Slice4DTests/threeDAndZeroedFourDMatchOnDefaultScene`).
+- 2026-12-21, fresh-eyes code review (end of Batch C, 1 fresh `research` subagent, code + `README.md`
+  + `CLAUDE.md` only): 10 points returned. Seven small fixes applied directly: (1) reset
+  `sampleCount` / `lastPresented` in `ViewportRenderer.texture` on reallocation so preview scale or
+  preset changes with Denoise off never read uninitialized VRAM; (2) split `PipelineCache` into an
+  immutable lock-free `loadedArchive` plus an `ioQueue`-owned `mutableArchive` to eliminate
+  `.utility`-QoS contention with `@MainActor` archive hits; (3) scale adaptive export glow variance
+  and `exposedMean` consistently with `Present.metal`'s post-exposure glow addition; (4) add missing
+  `updatePlaneCreaseRange` calls to `iterate4D`'s `useSplitMidFold` branch; (5) warm `beamPipelines`
+  alongside `pipelines` in `Renderer.buildInBackground`; (6) short-circuit `finishedLight` in
+  `Present.metal` when `denoisedWeight >= 1.0`, clamp `average` before `mix`, and assert pixel
+  `(0, 0)` directly in `DenoiserTests.brightHighlightsStayFiniteInDenoiserAndEXR`; (7) derive
+  `Random.h`'s per-bounce Sobol offsets (`DimDiffuseDir`…`DimPerBounce`) from `MaxExtraLights`.
+  One point (`SettingReachesGPUTests.sent`) was already parked in `docs/ideas.md`; two larger points
+  (CPU/GPU bounding-formula duplication & echo tests; cross-layer `Renderer`/`UI` types) were parked
+  in `docs/ideas.md` (the `iterate`/`iterate4D` template unification was already parked there).
+- 2026-12-21, test time (end of Batch C, measured): 908 tests (879 active, 29 opt-in skipped) in
+  35–36 s incl. build (up from 903 tests / 32 s before Step 62).
+- 2026-12-21, trimming `state.md` and `docs/plan.md` (end of Batch C, 1 fresh `research` subagent):
+  `state.md` 221 lines (16,429 bytes) before, 198 lines (14,419 bytes) after (rolled "Now" over to
+  Batch D Step 63, added Batch C to Finished batches here, pointed to `docs/bugs.md` and trimmed
+  duplicated plan/hand-checks lists, and removed 6 rules already carried verbatim with dates in
+  `CLAUDE.md`); `docs/plan.md` 195 lines before, 180 lines (12,911 bytes) after (Batch C section
+  deleted).

@@ -35,7 +35,7 @@ static void accumulate(texture2d<float, access::read_write> accumulation, uint2 
 static void accumulateAdaptive(texture2d<float, access::read_write> accumulation,
                                texture2d<float, access::read_write> adaptiveVariance,
                                uint2 pixel, float3 colour, float glow, uint sampleIndex,
-                               bool trackGlow)
+                               float glowWeight)
 {
     float4 sampleVal = float4(colour, glow);
     if (sampleIndex == 0u) {
@@ -52,10 +52,10 @@ static void accumulateAdaptive(texture2d<float, access::read_write> accumulation
     float3 d1 = colour - oldMean;
     float3 d2 = colour - newMean;
     float m2Delta = (d1.r * d2.r + d1.g * d2.g + d1.b * d2.b) * (1.0 / 3.0);
-    if (trackGlow) {
-        float gd1 = glow - prevSum.a / n;
-        float gd2 = glow - newSum.a / (n + 1.0);
-        m2Delta += 0.25 * max(gd1 * gd2, 0.0);
+    if (glowWeight > 0.0) {
+        float gd1 = (glow - prevSum.a / n) * glowWeight;
+        float gd2 = (glow - newSum.a / (n + 1.0)) * glowWeight;
+        m2Delta += max(gd1 * gd2, 0.0);
     }
     float prevM2 = adaptiveVariance.read(pixel).x;
     adaptiveVariance.write(float4(prevM2 + max(m2Delta, 0.0), 0.0, 0.0, 0.0), pixel);
@@ -270,7 +270,7 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
     }
     if (frame.adaptiveBlockSize > 0u) {
         accumulateAdaptive(accumulation, adaptiveVariance, pixel, colour, glow,
-                           frame.sampleIndex, frame.glowSize > 0.0);
+                           frame.sampleIndex, frame.adaptiveGlowScale);
     } else {
         accumulate(accumulation, pixel, colour, glow, frame.sampleIndex);
     }

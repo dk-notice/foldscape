@@ -544,8 +544,10 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
         } else if (useSplitMidFold) {
             const uint split = min(fractal.midFoldSplit, foldPlaneCount);
             foldThroughPlaneRange(p, fractal, 0, split, weight, history);
+            if (trackCrease) updatePlaneCreaseRange(p, fractal, 0, split, creaseWeight, history);
             p = applyMidFoldTransform(p, fractal);
             foldThroughPlaneRange(p, fractal, split, foldPlaneCount, weight, history);
+            if (trackCrease) updatePlaneCreaseRange(p, fractal, split, foldPlaneCount, creaseWeight, history);
         } else {
             foldThroughPlanes(p, fractal, weight, history);
         }

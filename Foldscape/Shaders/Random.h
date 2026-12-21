@@ -9,6 +9,7 @@
 #define Random_h
 
 #include <metal_stdlib>
+#include "SharedTypes.h"
 using namespace metal;
 
 // The "PCG hash": one step of a permuted congruential generator, a fast integer hash with
@@ -59,14 +60,14 @@ static inline uint sobolDim1(uint index)
 constant uint DimSubpixel = 0u;
 constant uint DimLens = 1u;
 constant uint DimBounceBase = 2u;
-constant uint DimPerBounce = 10u;
 constant uint DimCoatFacet = 0u;     // 2D: clear-coat GGX visible normal
 constant uint DimGlossFacet = 1u;    // 2D: base-layer GGX visible normal
 constant uint DimLightPick = 2u;     // 1D: stochastic light selection
-constant uint DimLightSample0 = 3u;  // 2D: slots 3..6 reserved for 1 + MaxExtraLights direct lights
-constant uint DimDiffuseDir = 7u;    // 2D: cosine-weighted hemisphere bounce
-constant uint DimLobeChoice = 8u;    // 1D: coat / gloss mirror-vs-matte branch
-constant uint DimRoulette = 9u;      // 1D: Russian Roulette survival
+constant uint DimLightSample0 = 3u;  // 2D: slots 3 ..< 3 + 1 + MaxExtraLights direct lights
+constant uint DimDiffuseDir = DimLightSample0 + 1u + uint(MaxExtraLights);  // 2D: cosine-weighted hemisphere bounce
+constant uint DimLobeChoice = DimDiffuseDir + 1u;  // 1D: coat / gloss mirror-vs-matte branch
+constant uint DimRoulette = DimLobeChoice + 1u;    // 1D: Russian Roulette survival
+constant uint DimPerBounce = DimRoulette + 1u;
 
 // Concentric mapping from [0, 1)^2 to the unit disc (Shirley & Chiu, 1997; PBRT).
 // Area-preserving like polar mapping, but keeps 2D Sobol strata contiguous without pinching at r = 0.

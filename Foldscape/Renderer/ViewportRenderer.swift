@@ -512,11 +512,15 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     static let samplesDuringFinalRender = 1 << fadeOutSamplesLog2
 
     /// The cached accumulation image at this size, made anew if the size changed.
+    /// Resets `sampleCount` and `lastPresented` on reallocation so a preview scale or preset
+    /// change mid-preview never accumulates onto uninitialized GPU memory.
     private func texture(_ cached: inout MTLTexture?, _ width: Int, _ height: Int) -> MTLTexture {
         let width = max(width, 1), height = max(height, 1)
         if let texture = cached, texture.width == width, texture.height == height { return texture }
         let texture = renderer.makeAccumulation(width: width, height: height)
         cached = texture
+        sampleCount = 0
+        lastPresented = nil
         return texture
     }
 

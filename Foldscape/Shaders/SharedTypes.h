@@ -92,6 +92,10 @@ typedef struct {
     // Pixel block width of adaptive export sampling (texture(8) variance, texture(9) block counts).
     // 0: standard uniform accumulation (viewport, offscreen tests, non-adaptive exports).
     uint32_t adaptiveBlockSize;
+    // Glow variance weight in pre-exposure units: max3(glowLight) / max(exposureScale, 1e-4)
+    // when glow is shown during adaptive export, 0 otherwise. Matches Present.metal adding glow
+    // after exposure so adaptive convergence weights glow noise accurately at any exposure.
+    float adaptiveGlowScale;
 } FrameUniforms;
 
 // Settings for `evaluateAdaptiveBlocks` (AdaptiveExport.metal, step 62).
@@ -104,6 +108,7 @@ typedef struct {
     uint32_t totalTiles;     // tilesWide * tilesHigh (index of global active block total)
     float exposureScale;     // 2^exposure so convergence is judged in display-referred brightness
     float noiseThreshold;    // perceptual standard-error ceiling
+    float glowLightScale;    // max3(glowLight) when glow is shown, else 0 (added post-exposure)
 } AdaptiveEvaluateUniforms;
 
 // Settings for `normalizeAdaptiveAccumulation` (AdaptiveExport.metal, step 62).

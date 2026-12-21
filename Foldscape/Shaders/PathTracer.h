@@ -315,6 +315,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
     // rays widen their march cone proportionally to `blur` (keeping sharp mirror bounces sharp).
     float blur = 0.0;
     uint bounces = min(lighting.bounces, uint(MaxBounces));
+    uint pathDepth = 0u;  // non-mirror-ground bounces completed (for Russian Roulette)
     for (uint bounce = 0; bounce < bounces; bounce++) {
         if (bounce > 0) {
             float bounceCone = fromShinyGround ? pixelAngle : max(pixelAngle, 0.012 * blur);
@@ -499,6 +500,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         // Off the coat's facet, as often as its share of the light: the path's light is then
         // carried on whole, and whole to the surface below otherwise (the two chances are the
         // two shares, so neither needs a weight).
+        bool countedBounce = true;
         float lobeChoice = (coated || glossy) ? random.sample1D(dimBase + DimLobeChoice) : 0.0;
         if (coated && lobeChoice < coat.mirrored.x) {
             blur = max(blur, coatSpread);
@@ -518,13 +520,29 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             // directly. Counted, the reflection got one bounce of light fewer than the shape
             // beside it and looked too dark. The ray leaves upwards, so the next hit is the shape or the
             // sky, never the ground again: a path grows by at most as many rays as it had.
-            if (onGround && offMirror && bounces < 2 * MaxBounces) bounces += 1;
+            if (onGround && offMirror && bounces < 2 * MaxBounces) {
+                bounces += 1;
+                countedBounce = false;
+            }
             blur = offMirror ? max(blur, spread) : 1.0;
             ray = Ray{origin, direction};
         } else {
             throughput *= albedo;
             blur = 1.0;
             ray = Ray{origin, cosineDirection(normal, random.sample2D(dimBase + DimDiffuseDir))};
+        }
+        if (countedBounce) pathDepth += 1u;
+        // Unbiased Russian Roulette: retire dim deep paths while dividing survivors by their
+        // survival probability `p = clamp(max3(throughput), 0.05, 1.0)`. White paths have p = 1
+        // and never terminate or scale, so FurnaceTests stay exact.
+        if (bounce + 1u < bounces && pathDepth >= 3u) {
+            float maxThroughput = max3(throughput.x, throughput.y, throughput.z);
+            if (maxThroughput <= 0.0) break;
+            if (maxThroughput < 1.0) {
+                float survive = max(maxThroughput, 0.05);
+                if (random.sample1D(dimBase + DimRoulette) >= survive) break;
+                throughput /= survive;
+            }
         }
         // Off a tilted ripple a ray can leave downwards, into the flat plane. On real water it
         // would meet the next wave and be sent up again: turn it up here, with no light lost

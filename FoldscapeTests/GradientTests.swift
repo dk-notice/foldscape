@@ -1,5 +1,9 @@
+import CoreGraphics
+import Foundation
+import ImageIO
 import simd
 import Testing
+import UniformTypeIdentifiers
 @testable import Foldscape
 
 /// The gradient colouring's model side (step 13b): the ramp, the named sets, blending.
@@ -92,5 +96,188 @@ struct GradientTests {
         #expect(simd_distance(mix.gradientColours[0], Blend.vector(a.gradientColours[0], b.gradientColours[0], 0.25)) < 1e-6)
         a.gradientAmount = 1
         #expect(Material.blend(a, b, 0.5).gradientAmount == 1)
+    }
+
+    /// Every mood has curated palettes, and optional emissions/finishes match stop counts.
+    @Test func curatedPalettesCoverAllMoodsAndValidMetadata() {
+        for mood in GradientSet.Mood.allCases {
+            #expect(!GradientSet.sets(in: mood).isEmpty, "\(mood.name) should have palettes")
+        }
+        for set in GradientSet.all {
+            if let emissions = set.emissions {
+                #expect(emissions.count == set.colours.count, "\(set.name) emissions length")
+                #expect(emissions.allSatisfy { Material.emissionRange.contains($0) }, "\(set.name) emissions range")
+            }
+            if let finishes = set.finishes {
+                #expect(finishes.count == set.colours.count, "\(set.name) finishes length")
+            }
+        }
+    }
+
+    /// Applying an emissive palette enables glow; switching to a plain palette clears it.
+    /// Applying a metallic-vein palette enables per-colour finishes; plain palettes leave it alone.
+    @Test func applyingCuratedSetsHandlesEmissionsAndMetallicVeins() {
+        var material = Material()
+        material.applyGradientSet(.magmaCore)
+        #expect(material.gradientCount == GradientSet.magmaCore.colours.count)
+        #expect(material.gradientEmissions[0] > 0)
+        #expect(!material.finishPerColour)
+
+        // Switching to a plain palette clears stray emissions.
+        material.applyGradientSet(.travertine)
+        #expect(material.gradientEmissions.allSatisfy { $0 == 0 })
+
+        // Applying a metallic-vein palette turns finishPerColour on and writes stop finishes.
+        material.applyGradientSet(.basaltGold)
+        #expect(material.finishPerColour)
+        #expect(material.gradientFinishes[2].metal == 1)
+
+        // Switching to a plain palette keeps finishPerColour intact but clears metallic stop veins.
+        material.applyGradientSet(.jadeite)
+        #expect(material.finishPerColour)
+        #expect(material.gradientFinishes.allSatisfy { $0 == material.surfaceFinish })
+    }
+
+    /// Reverse, move, and remove keep each stop's paired Finish and Emission attached.
+    @Test func stopOperationsKeepPairedFinishAndEmissionTogether() {
+        var material = Material()
+        material.gradientCount = 3
+        material.gradientColours[0] = [0.1, 0.2, 0.3]
+        material.gradientColours[1] = [0.4, 0.5, 0.6]
+        material.gradientColours[2] = [0.7, 0.8, 0.9]
+        material.gradientColours[3] = [0.2, 0.2, 0.2]
+        material.gradientFinishes[0] = Finish(roughness: 0.2, metal: 1.0)
+        material.gradientFinishes[1] = Finish(roughness: 0.5, metal: 0.0)
+        material.gradientFinishes[2] = Finish(roughness: 0.9, metal: 0.3)
+        material.gradientEmissions[0] = 3.0
+        material.gradientEmissions[1] = 0.0
+        material.gradientEmissions[2] = 6.0
+
+        // Reverse flips only the active 3 stops; tail slot 3 stays untouched.
+        material.reverseGradient()
+        #expect(material.gradientColours[0] == [0.7, 0.8, 0.9])
+        #expect(material.gradientFinishes[0] == Finish(roughness: 0.9, metal: 0.3))
+        #expect(material.gradientEmissions[0] == 6.0)
+        #expect(material.gradientColours[2] == [0.1, 0.2, 0.3])
+        #expect(material.gradientFinishes[2] == Finish(roughness: 0.2, metal: 1.0))
+        #expect(material.gradientEmissions[2] == 3.0)
+        #expect(material.gradientColours[3] == [0.2, 0.2, 0.2])
+
+        // Move stop 0 right swaps with stop 1 (and rejects moving left from 0).
+        let movedLeft = material.moveGradientStop(from: 0, by: -1)
+        #expect(!movedLeft)
+        let movedRight = material.moveGradientStop(from: 0, by: 1)
+        #expect(movedRight)
+        #expect(material.gradientColours[1] == [0.7, 0.8, 0.9])
+        #expect(material.gradientFinishes[1] == Finish(roughness: 0.9, metal: 0.3))
+        #expect(material.gradientEmissions[1] == 6.0)
+
+        // Remove stop 1 shifts stop 2 into slot 1, drops count to 2, and refuses below 2.
+        let removedFirst = material.removeGradientStop(at: 1)
+        #expect(removedFirst)
+        #expect(material.gradientCount == 2)
+        #expect(material.gradientColours[1] == [0.1, 0.2, 0.3])
+        #expect(material.gradientFinishes[1] == Finish(roughness: 0.2, metal: 1.0))
+        #expect(material.gradientEmissions[1] == 3.0)
+        let removedBelowMin = material.removeGradientStop(at: 0)
+        #expect(!removedBelowMin)
+    }
+
+    /// Oklab LCH tuning preserves identity, neutralizes chroma at -1, and keeps colours valid.
+    @Test func gradientTuneTransformsInOklabAndClamps() {
+        var material = Material()
+        material.applyGradientSet(.redrock)
+
+        #expect(material.tuningGradient(GradientTune()) == material)
+
+        let grey = material.tuningGradient(GradientTune(chromaScale: -1.0))
+        for index in 0..<grey.gradientCount {
+            let lab = Oklab.fromLinear(grey.gradientColours[index])
+            #expect(hypot(lab.y, lab.z) < 1e-3)
+        }
+
+        let shifted = material.tuningGradient(GradientTune(hueDegrees: 120, chromaScale: 0.2, lightnessOffset: 0.1))
+        for index in 0..<shifted.gradientCount {
+            let c = shifted.gradientColours[index]
+            #expect(c.clampedComponents(to: Material.colourRange) == c)
+            #expect(simd_distance(c, material.gradientColours[index]) > 0.01)
+        }
+    }
+
+    /// Harmonized random palettes are deterministic per seed and stay within 3D-safe reflectance.
+    @Test func harmonizedGradientIsDeterministicAndReflectanceSafe() {
+        let first = Material.harmonizedGradient(seed: 42)
+        let repeatFirst = Material.harmonizedGradient(seed: 42)
+        let second = Material.harmonizedGradient(seed: 99)
+        #expect(first == repeatFirst)
+        #expect(first != second)
+        for seed in UInt64(1)...20 {
+            let stops = Material.harmonizedGradient(seed: seed)
+            #expect(Material.gradientCountRange.contains(stops.count))
+            for colour in stops {
+                #expect(colour.clampedComponents(to: 0.01...0.82) == colour)
+            }
+        }
+    }
+
+    /// PhotoPaletteExtractor extracts deterministic, lightness-sorted, 3D-safe stops from a PNG
+    /// and rejects invalid data cleanly.
+    @Test func photoPaletteExtractorDecodesPNGAndRejectsGarbage() throws {
+        #expect(PhotoPaletteExtractor.extract(from: Data("not an image".utf8)) == nil)
+        #expect(PhotoPaletteExtractor.extract(from: URL(filePath: "/nonexistent/foldscape-missing.png")) == nil)
+        #expect(PhotoPaletteExtractor.extract(from: try #require(URL(string: "https://example.com/image.png"))) == nil)
+
+        // Synthesize a 4-quadrant PNG (deep navy, terracotta, sage, warm cream).
+        let pngData = try makeFourQuadrantPNG()
+        let stops = try #require(PhotoPaletteExtractor.extract(from: pngData, count: 4))
+        let repeatStops = try #require(PhotoPaletteExtractor.extract(from: pngData, count: 4))
+        #expect(stops == repeatStops)
+        #expect(stops.count == 4)
+        for stop in stops {
+            #expect(stop.clampedComponents(to: 0.01...0.82) == stop)
+        }
+        // Stops are sorted dark-to-light in Oklab.
+        let lightnesses = stops.map { Oklab.fromLinear($0).x }
+        #expect(lightnesses == lightnesses.sorted())
+
+        // Also works via file URL in temp directory.
+        let tempURL = FileManager.default.temporaryDirectory.appending(path: "foldscape-palette-test-\(UUID().uuidString).png")
+        defer { try? FileManager.default.removeItem(at: tempURL) }
+        try pngData.write(to: tempURL)
+        let fromURL = try #require(PhotoPaletteExtractor.extract(from: tempURL, count: 4))
+        #expect(fromURL == stops)
+    }
+
+    private func makeFourQuadrantPNG() throws -> Data {
+        let size = 32
+        var rgba = [UInt8](repeating: 255, count: size * size * 4)
+        let quads: [(UInt8, UInt8, UInt8)] = [
+            (30, 50, 110),   // deep navy
+            (190, 85, 50),   // terracotta
+            (75, 145, 115),  // sage
+            (225, 210, 180), // warm cream
+        ]
+        for y in 0..<size {
+            for x in 0..<size {
+                let q = (y < size / 2 ? 0 : 2) + (x < size / 2 ? 0 : 1)
+                let offset = (y * size + x) * 4
+                rgba[offset] = quads[q].0
+                rgba[offset + 1] = quads[q].1
+                rgba[offset + 2] = quads[q].2
+                rgba[offset + 3] = 255
+            }
+        }
+        let colorSpace = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try #require(CGContext(
+            data: &rgba, width: size, height: size, bitsPerComponent: 8, bytesPerRow: size * 4,
+            space: colorSpace,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        ))
+        let image = try #require(context.makeImage())
+        let data = NSMutableData()
+        let dest = try #require(CGImageDestinationCreateWithData(data as CFMutableData, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(dest, image, nil)
+        #expect(CGImageDestinationFinalize(dest))
+        return data as Data
     }
 }

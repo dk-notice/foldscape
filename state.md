@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-21 (Batch C finished with end checks; next: Batch D Step 63 — 3D-native palettes & gradient tools)
+Updated: 2026-12-21 (Batch D Step 63 finished — 3D-native palettes & gradient tools; next: Step 64)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -26,10 +26,11 @@ Keeping it short without losing anything:
 
 ## Now
 
-**Batch D — 3D Color, Materials, Studio Lighting & Optics** is next (`docs/plan.md`; Batch C Steps
+**Batch D — 3D Color, Materials, Studio Lighting & Optics** is in progress (`docs/plan.md`; Batch C Steps
 61a–62 and their batch-end checks are in `docs/finished.md`; last public release `v2.1`, `8dfa4b3`).
 
-- **Next:** **Batch D Step 63** (3D-native palettes & gradient tools) in `docs/plan.md`.
+- **Step 63 (3D-native palettes & gradient tools):** done (`docs/features/surface.md`; hand-check queued in `docs/hand-checks.md`).
+- **Next:** **Batch D Step 64** (Expanded 3D coloring drivers, clamped range, decoupled finish masks & true Geode Cutout) in `docs/plan.md`.
 - **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.
 
 ## Where things are

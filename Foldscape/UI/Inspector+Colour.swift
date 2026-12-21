@@ -1,4 +1,6 @@
+import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The Surface tab's Color section: the colour sources of `Material` (fold planes and trap
 /// banding, or the gradient; then slope), each with its colours (`ColourSwatch`) and amounts.
@@ -111,16 +113,27 @@ extension Inspector {
         .controlSize(.small)
     }
 
-    /// The gradient: a preview of the ramp, its colours and how many, the named sets, repeat and offset.
+    /// The gradient: a preview of the ramp (also a Photo Palette Drop target), its colours and
+    /// how many, the curated palette browser and gradient tools, source, repeat and offset.
     @ViewBuilder private var gradientRows: some View {
         let material = state.scene.material.clamped()
-        row("Gradient", help: "A preview of the gradient. On the shape, these colors run in bands that follow the form, over and over.") {
+        row("Gradient", help: "A preview of the gradient. Drop any image file onto this bar to extract a 3D-safe Oklab palette.") {
             GradientStrip(material: material)
+                .overlay {
+                    if isDroppingPhoto {
+                        RoundedRectangle(cornerRadius: 4)
+                            .strokeBorder(Color.accentColor, lineWidth: 2)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(Color.accentColor.opacity(0.25)))
+                    }
+                }
+                .onDrop(of: [.fileURL, .image], isTargeted: $isDroppingPhoto) { providers in
+                    handlePhotoDrop(providers)
+                }
         }
-        row("Colors", help: "The gradient's colors, in order. Click one to change it; the arrows add or remove colors.") {
+        row("Colors", help: "The gradient's colors, in order. Click a swatch to edit, reorder, or remove it (or right-click); the arrows add or remove colors at the end.") {
             HStack(spacing: 4) {
                 ForEach(0..<material.gradientCount, id: \.self) { index in
-                    gradientSwatch(index, colour: material.gradientColours[index])
+                    gradientSwatch(index, colour: material.gradientColours[index], count: material.gradientCount)
                 }
                 Spacer(minLength: 0)
                 Stepper("Number of gradient colors", value: gradientCount, in: Material.gradientCountRange)
@@ -128,28 +141,31 @@ extension Inspector {
             }
         }
         .marked("material.gradientColours", "material.gradientEmissions", "material.gradientFinishes", "material.gradientCount")
-        row("Sets", help: "Ready-made gradients: click one to use its colors. From planes copies the plane colors; More sets holds the rest.") {
+        row("Palettes", help: "Curated 3D-native Oklab palettes by mood, Reverse stop order, Tune Hue/Saturation/Lightness in Oklab, From planes, or extract a palette from a photo.") {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 4) {
-                    ForEach(GradientSet.featured.prefix(3), id: \.name) { gradientSetButton($0) }
+                    Button("Palettes…") { FileMenu.afterEditing { showsPalettes = true } }
+                        .popover(isPresented: $showsPalettes, arrowEdge: .leading) {
+                            PaletteBrowserPopover(
+                                onApplySet: { applyGradientSet($0) },
+                                onHarmonize: { applyHarmonizedGradient() },
+                                onFromPhoto: { showsPalettes = false; pickPhotoForPalette() }
+                            )
+                        }
+                    Button("Reverse") { FileMenu.afterEditing { reverseGradient() } }
+                        .help("Reverse the gradient stops, keeping each stop's finish and emission paired.")
+                    Button("Tune…") { FileMenu.afterEditing { showsGradientTune = true } }
+                        .popover(isPresented: $showsGradientTune, arrowEdge: .leading) {
+                            GradientTunePopover(state: state)
+                        }
+                        .help("Nudge Hue, Saturation, and Lightness across all active gradient colors in Oklab.")
                 }
                 HStack(spacing: 4) {
-                    ForEach(GradientSet.featured.dropFirst(3), id: \.name) { gradientSetButton($0) }
-                    Button("From planes") {
-                        FileMenu.afterEditing {
-                            var material = state.scene.material
-                            material.applyPlaneColoursToGradient(planeCount: state.scene.fractal.planes.count)
-                            state.set(\.material, to: material, actionName: "Gradient from Plane Colors")
-                        }
-                    }
+                    Button("From planes") { FileMenu.afterEditing { applyPlanesToGradient() } }
+                        .help("Copy the active fold-plane colors into the gradient.")
+                    Button("From Photo…") { FileMenu.afterEditing { pickPhotoForPalette() } }
+                        .help("Choose an image file to extract an Oklab-balanced 3D palette.")
                 }
-                // Its own row, so the rows above keep the width they had.
-                Menu("More sets") {
-                    ForEach(GradientSet.more, id: \.name) { set in
-                        Button(set.name) { FileMenu.afterEditing { applyGradientSet(set) } }
-                    }
-                }
-                .fixedSize()
             }
             .controlSize(.small)
         }
@@ -165,15 +181,97 @@ extension Inspector {
             .marked("material.gradientOffset")
     }
 
-    private func gradientSetButton(_ set: GradientSet) -> some View {
-        Button(set.name) { FileMenu.afterEditing { applyGradientSet(set) } }
-    }
-
-    /// Writes a named set's colours into the gradient, as one undo step.
+    /// Writes a curated 3D palette's colours, emissions, and optional metallic veins as one undo step.
     private func applyGradientSet(_ set: GradientSet) {
         var material = state.scene.material
-        material.applyGradient(set.colours)
+        material.applyGradientSet(set)
         state.set(\.material, to: material, actionName: "\(set.name) Gradient")
+    }
+
+    private func applyHarmonizedGradient() {
+        var material = state.scene.material.clamped()
+        material.applyGradient(Material.harmonizedGradient())
+        material.gradientEmissions = Array(repeating: 0, count: Material.gradientColourCount)
+        material.gradientFinishes = Array(repeating: material.surfaceFinish, count: Material.gradientColourCount)
+        state.set(\.material, to: material, actionName: "Harmonize Gradient")
+    }
+
+    private func reverseGradient() {
+        var material = state.scene.material
+        material.reverseGradient()
+        state.set(\.material, to: material, actionName: "Reverse Gradient")
+    }
+
+    private func applyPlanesToGradient() {
+        var material = state.scene.material
+        material.applyPlaneColoursToGradient(planeCount: state.scene.fractal.planes.count)
+        state.set(\.material, to: material, actionName: "Gradient from Plane Colors")
+    }
+
+    private func pickPhotoForPalette() {
+        let panel = NSOpenPanel()
+        panel.title = "Choose Image for Palette"
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        extractAndApplyPhotoPalette(from: url)
+    }
+
+    private func extractAndApplyPhotoPalette(from url: URL) {
+        guard url.isFileURL else {
+            state.showViewportNotice("Could not read image for palette", duration: .seconds(2.2))
+            return
+        }
+        Task.detached(priority: .userInitiated) {
+            let colours = PhotoPaletteExtractor.extract(from: url)
+            await MainActor.run {
+                applyPhotoColours(colours)
+            }
+        }
+    }
+
+    @MainActor
+    private func applyPhotoColours(_ colours: [SIMD3<Double>]?) {
+        guard let colours else {
+            state.showViewportNotice("Could not read image for palette", duration: .seconds(2.2))
+            return
+        }
+        FileMenu.afterEditing {
+            var material = state.scene.material.clamped()
+            material.applyGradient(colours)
+            material.gradientEmissions = Array(repeating: 0, count: Material.gradientColourCount)
+            material.gradientFinishes = Array(repeating: material.surfaceFinish, count: Material.gradientColourCount)
+            state.set(\.material, to: material, actionName: "Palette from Photo")
+        }
+    }
+
+    private func handlePhotoDrop(_ providers: [NSItemProvider]) -> Bool {
+        if let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }) {
+            provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
+                let url: URL?
+                if let data = item as? Data {
+                    url = URL(dataRepresentation: data, relativeTo: nil)
+                } else {
+                    url = item as? URL
+                }
+                let colours = url.flatMap { PhotoPaletteExtractor.extract(from: $0) }
+                Task { @MainActor in
+                    applyPhotoColours(colours)
+                }
+            }
+            return true
+        }
+        if let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }) {
+            provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
+                let colours = data.flatMap { PhotoPaletteExtractor.extract(from: $0) }
+                Task { @MainActor in
+                    applyPhotoColours(colours)
+                }
+            }
+            return true
+        }
+        return false
     }
 
     private var gradientCount: Binding<Int> {
@@ -186,8 +284,8 @@ extension Inspector {
     }
 
     /// Gradient colour `index`'s swatch, showing `colour` (from the clamped material, whose list
-    /// is always full length).
-    private func gradientSwatch(_ index: Int, colour: SIMD3<Double>) -> some View {
+    /// is always full length), with reorder and remove controls.
+    private func gradientSwatch(_ index: Int, colour: SIMD3<Double>, count: Int) -> some View {
         let title = "Gradient Color \(index + 1)"
         let actionName = "Change \(title)"
         return ColourSwatch(
@@ -200,7 +298,36 @@ extension Inspector {
             },
             onDrag: drag(actionName),
             finish: finishEditing(\.gradientFinishes[index], title: title),
-            emission: gradientEmissionEditing(index, title: title))
+            emission: gradientEmissionEditing(index, title: title),
+            stopActions: ColourSwatch.StopActions(
+                canMoveLeft: index > 0,
+                canMoveRight: index + 1 < count,
+                canRemove: count > Material.gradientCountRange.lowerBound,
+                moveLeft: {
+                    FileMenu.afterEditing {
+                        var material = state.scene.material
+                        if material.moveGradientStop(from: index, by: -1) {
+                            state.set(\.material, to: material, actionName: "Move Gradient Color Left")
+                        }
+                    }
+                },
+                moveRight: {
+                    FileMenu.afterEditing {
+                        var material = state.scene.material
+                        if material.moveGradientStop(from: index, by: 1) {
+                            state.set(\.material, to: material, actionName: "Move Gradient Color Right")
+                        }
+                    }
+                },
+                remove: {
+                    FileMenu.afterEditing {
+                        var material = state.scene.material
+                        if material.removeGradientStop(at: index) {
+                            state.set(\.material, to: material, actionName: "Remove \(title)")
+                        }
+                    }
+                }
+            ))
     }
 
     static let emissionHelp = "Light this color gives off on its own, illuminating nearby surfaces. 0: none. Higher: a brighter glow."

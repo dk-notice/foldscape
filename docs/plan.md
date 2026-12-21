@@ -40,18 +40,6 @@ Two remaining themed batches, in order (Batches A, B, and C are finished; see [f
 
 ### Batch D — 3D Color, Materials, Studio Lighting & Optics
 
-- **Step 63: 3D-native palettes & gradient tools** *(owner, 2026-12-19)*
-  - Replace the 2D FractalSet ramps in `GradientSet` with ~20 curated 3D-native Oklab palettes
-    grouped by mood (*Mineral & Stone*, *Ceramic & Patina*, *Organic & Reef*, *Luminous / Emissive*,
-    *Vivid*) with restrained reflectance, smooth cyclic wraps, live mini color ramps in the UI, and
-    optional emissive or metallic-vein stop support.
-  - Add **Reverse**, palette-wide Hue/Saturation/Lightness nudge, and **Photo Palette Drop**
-    (extract an Oklab-balanced 3D palette from a dropped image via Apple's ImageIO; confirm Exposure
-    note in `CLAUDE.md` before building).
-  - **Delete & reorder individual gradient stops** *(owner, 2026-12-19)*: remove a specific color
-    stop (down to the 2-color minimum) and reorder stops while moving each stop's paired per-color
-    `Finish` and `Emission` together as one undo step (still to settle in Step 63's proposal:
-    drag-to-reorder vs. move buttons, and Remove in the swatch popover vs. context menu).
 - **Step 64: Expanded 3D coloring drivers, clamped range, decoupled finish masks & true Geode Cutout** *(owner, 2026-12-19)*
   - **Cutout Interior / Cut Face** color, finish, and emission override whenever the ray hits the
     cutout surface (`dCutout > dFractal` in `DistanceEstimate.h`), turning Step 54's Cutout into

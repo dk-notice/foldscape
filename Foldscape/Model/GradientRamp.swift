@@ -14,6 +14,12 @@ nonisolated struct GradientRamp {
         stops = material.gradientColours.prefix(material.gradientCount).map(Oklab.fromLinear)
     }
 
+    /// Builds a ramp directly from linear RGB colours (at least one, clamped to `Material.colourRange`).
+    init(colours: [SIMD3<Double>]) {
+        let valid = colours.isEmpty ? Material.defaultGradientColours : colours
+        stops = valid.map { Oklab.fromLinear($0.clampedComponents(to: Material.colourRange)) }
+    }
+
     /// The linear colour at `u`.
     func colour(at u: Double) -> SIMD3<Double> {
         let count = stops.count

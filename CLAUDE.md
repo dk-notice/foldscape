@@ -199,6 +199,10 @@ Where Foldscape meets the outside world (recommended, owner OK'd, 2026-12-19):
 - **Scene files and presets other people made** (`.foldscape`, `.json`, and a scene stored in a PNG
   or HEIC's metadata): decoded by Apple's `JSONDecoder` and ImageIO, never a parser of our own;
   every loaded value is clamped (`SceneFile`).
+- **Photo Palette Drop** (user-dropped or picked `.png`, `.jpg`, `.heic`, `.tiff`, `.webp` images
+  for gradient extraction): decoded and downsampled to a small thumbnail by Apple's ImageIO
+  (`CGImageSource`), never a decoder of our own; extracted colors are clamped to
+  `Material.colourRange` (`PhotoPaletteExtractor`; owner OK'd, 2026-12-21).
 - **Control channel:** a local UNIX-domain socket, opened only when launched with `--control`,
   readable and writable by this user only (mode `0600`). No network listener
   (`docs/features/control-channel.md`).

@@ -38,6 +38,8 @@ struct TimelineCurveEditor: View {
     /// so `AppState.beforeDrag` never stays open when `.onEnded` does not fire.
     @GestureState private var keyGestureIsLive = false
     @GestureState private var handleGestureIsLive = false
+    /// A key or handle drag started while typing waits for the typed value to commit first.
+    @State private var typingHandoff = TypingHandoff()
 
     private struct KeyDragState {
         let id: UUID
@@ -555,7 +557,7 @@ struct TimelineCurveEditor: View {
                         // into a custom handle or records an undo step.
                         guard handleDrag != nil || hypot(value.translation.width, value.translation.height) >= 1 else { return }
                         if handleDrag == nil {
-                            FileMenu.endTyping()
+                            guard startDragAfterTyping() else { return }
                             state.beginEditDrag()
                             handleDrag = HandleDragState(
                                 id: keyID,
@@ -622,7 +624,10 @@ struct TimelineCurveEditor: View {
         }
         .frame(width: Self.keyHitSize, height: Self.keyHitSize)
         .contentShape(.rect)
-        .help("\(parameter.label): \(parameter.format(key.value)) at \(TimelineRuler.label(key.time)) s · \(key.easing.name). Drag to move time and value (Shift locks axis, Option disables time snap).")
+        .opacity(key.isAbsent ? 0.45 : 1)
+        .help(key.isAbsent
+              ? "\(parameter.label): not on this key, shown as \(parameter.format(key.value)) as it plays at \(TimelineRuler.label(key.time)) s · \(key.easing.name). Drag to move it in time (Option disables time snap)."
+              : "\(parameter.label): \(parameter.format(key.value)) at \(TimelineRuler.label(key.time)) s · \(key.easing.name). Drag to move time and value (Shift locks axis, Option disables time snap).")
         .gesture(keyDragGesture(key, plot: plot, parameter: parameter, timeScale: timeScale, yScale: yScale))
         .contextMenu { keyContextMenu(key, parameter: parameter, row: row) }
         .onDisappear {
@@ -634,6 +639,20 @@ struct TimelineCurveEditor: View {
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { selectKey(key, track: parameter.track) }
         .offset(x: x - Self.keyHitSize / 2, y: y - Self.keyHitSize / 2)
+    }
+
+    /// True when a drag may begin now; while a number box is being typed in, ends the typing and
+    /// returns false until its value has committed, so it keeps its own undo step.
+    private func startDragAfterTyping() -> Bool {
+        switch typingHandoff.request(isTyping: FileMenu.isTyping) {
+        case .start:
+            return true
+        case .waitAndRelease:
+            FileMenu.afterEditing { typingHandoff.release() }
+            return false
+        case .wait:
+            return false
+        }
     }
 
     private func keyDragGesture(
@@ -648,7 +667,7 @@ struct TimelineCurveEditor: View {
             .onChanged { value in
                 guard keyDrag != nil || hypot(value.translation.width, value.translation.height) >= 2 else { return }
                 if keyDrag == nil {
-                    FileMenu.endTyping()
+                    guard startDragAfterTyping() else { return }
                     state.beginEditDrag()
                     let movesCursor = Timeline.isSameMoment(state.currentTime, key.time)
                     let angleClamp: ClosedRange<Double>?
@@ -680,8 +699,9 @@ struct TimelineCurveEditor: View {
                 }
                 guard var drag = keyDrag else { return }
                 let constrainAxis = NSEvent.modifierFlags.contains(.shift)
-                let lockVertical = constrainAxis && abs(value.translation.height) > abs(value.translation.width)
-                let lockHorizontal = constrainAxis && abs(value.translation.width) >= abs(value.translation.height)
+                // A key without the setting (an extra light it doesn't have) has no value to drag.
+                let lockVertical = !key.isAbsent && constrainAxis && abs(value.translation.height) > abs(value.translation.width)
+                let lockHorizontal = key.isAbsent || (constrainAxis && abs(value.translation.width) >= abs(value.translation.height))
 
                 var targetTime: Double? = nil
                 if lockVertical {

@@ -44,6 +44,9 @@ Built straight into the renderer with no viewport quality toggles (measured per 
 `OrbitBenchmark` and offscreen timings before keeping each change):
 
 - **Step 61: Sampling & ray-marching efficiency** *(owner, 2026-12-19)*
+  - **Space Warp Tile seam bug** (`docs/bugs.md`; moved here from a light session, recommended,
+    owner OK'd, 2026-12-20): fix it with the marcher work, keeping fractal-specific code out of
+    the marcher, plus a test that marches rays across several tile cells.
   - **Low-discrepancy / blue-noise sampling:** replace white-noise PCG in `Random.h` with
     Owen-scrambled Sobol (or blue-noise-dithered low-discrepancy sampling) for faster DOF, soft
     shadow, and glossy convergence and cleaner MetalFX input (re-approve stored reference baselines

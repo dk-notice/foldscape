@@ -30,6 +30,15 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
     let defaultDisplayRange: ClosedRange<Double>
     let get: @Sendable (SceneModel) -> Double
     let set: @Sendable (inout SceneModel, Double) -> Void
+    /// For a setting that can be missing from a key (an extra light the key doesn't have): whether
+    /// `scene` has it. A missing key's value isn't real, so the curve shows what playback does there
+    /// instead (`valueWhenAbsent`, or the nearest real key's value) and the dot can't be dragged
+    /// up or down. Nil for settings every scene has.
+    var isPresent: (@Sendable (SceneModel) -> Bool)? = nil
+    /// The value a missing key plots at when playback fades the setting from nothing (an extra
+    /// light's brightness: `Lighting.blend` dims a one-sided light to 0). Nil holds the nearest real
+    /// key's value, as playback holds the light's other settings.
+    var valueWhenAbsent: Double? = nil
 
     static func == (lhs: CurveParameter, rhs: CurveParameter) -> Bool { lhs.id == rhs.id }
 
@@ -538,7 +547,9 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
                 set: { scene, value in
                     guard value.isFinite, scene.lighting.lights.indices.contains(index) else { return }
                     scene.lighting.lights[index][keyPath: path] = wrapsAngle ? remainder(value, 360) : value.clamped(to: range)
-                }
+                },
+                isPresent: { $0.lighting.lights.indices.contains(index) },
+                valueWhenAbsent: field == "brightness" ? 0 : nil
             )
         }
         return [

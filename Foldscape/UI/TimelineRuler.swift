@@ -37,6 +37,8 @@ struct TimelineRuler: View {
     /// Resets automatically to `false` if SwiftUI cancels a key drag (e.g. app switch mid-drag),
     /// ensuring `AppState.beforeDrag` is always closed even when `.onEnded` never fires.
     @GestureState private var keyGestureIsLive = false
+    /// A key drag started while typing waits for the typed value to commit first.
+    @State private var typingHandoff = TypingHandoff()
     /// What the cursor or key last snapped to: the trackpad ticks when it catches a new one.
     @State private var snapped: Double?
     /// Each key's hover list, kept between redraws.
@@ -436,8 +438,16 @@ struct TimelineRuler: View {
                 guard keyDrag != nil || abs(value.translation.width) >= 2 else { return }
                 // The key moves during the drag: measure from where it was when the drag began.
                 if keyDrag == nil {
+                    switch typingHandoff.request(isTyping: FileMenu.isTyping) {
+                    case .waitAndRelease:
+                        FileMenu.afterEditing { typingHandoff.release() }
+                        return
+                    case .wait:
+                        return
+                    case .start:
+                        break
+                    }
                     clearHoverPreview()
-                    FileMenu.endTyping()
                     keyDrag = (key.id, row, key.time, Timeline.isSameMoment(state.currentTime, key.time))
                     state.beginEditDrag()
                 }

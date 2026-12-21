@@ -21,7 +21,7 @@ struct Ray {
 // which loses all precision in float when the camera is far away (b² − c cancels).
 static bool intersectBounds(Ray ray, constant FractalUniforms& fractal, thread float& tEnter, thread float& tExit)
 {
-    if (hasSpaceWarp && isUnbounded(fractal)) {
+    if (isUnbounded(fractal)) {
         tEnter = 0.0;
         tExit = placedMaxMarchDistance(fractal);
         return tExit > 0.0;

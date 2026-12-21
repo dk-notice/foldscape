@@ -82,7 +82,12 @@ extension Renderer {
             : Double.infinity
         for _ in 0..<9 {  // 8 · 3⁸ ≈ 52 000: beyond the camera's reach (`OrbitCamera.targetRange`)
             guard !Task.isCancelled else { return ProbePicture() }
-            picture = await probePicture(scene: scene, camera: camera, width: 96, height: 96)
+            var probeScene = scene
+            if probeScene.fractal.isUnbounded {
+                let needed = camera.distance / max(scene.placement.size, 1e-6) + scene.fractal.warp.maxMarchDistance
+                probeScene.fractal.warp.maxMarchDistance = max(probeScene.fractal.warp.maxMarchDistance, needed)
+            }
+            picture = await probePicture(scene: probeScene, camera: camera, width: 96, height: 96)
             if !picture.touchesEdge && !picture.startedInside { break }
             let next = camera.distance * 3
             if next > maxDistance { break }
@@ -120,7 +125,14 @@ extension Renderer {
             for hit in await wholeShape(scene: probeScene, seenBy: camera).hits { reach = max(reach, length(hit - middle)) }
         }
         guard !Task.isCancelled, reach > 0 else { return nil }
-        guard var candidate = scene.camera.backedOut(ofShapeReaching: reach, around: middle) else { return nil }
+        var candidate: OrbitCamera
+        if let backed = scene.camera.backedOut(ofShapeReaching: reach, around: middle) {
+            candidate = backed
+        } else if scene.fractal.warp.isTiled, await isCameraInside(scene: scene) {
+            candidate = scene.camera
+        } else {
+            return nil
+        }
         if scene.fractal.warp.isTiled {
             var testScene = scene
             for _ in 0..<6 {
@@ -129,7 +141,7 @@ extension Renderer {
                 candidate.distance = (candidate.distance * 1.25).clamped(to: OrbitCamera.distanceRange)
             }
         }
-        return candidate
+        return candidate == scene.camera ? nil : candidate
     }
 
     /// The world height of the shape's lowest point, where Show Ground and Touch Shape put the
@@ -143,19 +155,27 @@ extension Renderer {
         var probeScene = scene
         if probeScene.fractal.warp.isTiled { probeScene.fractal.warp.repeatMode = .off }
         let size = probeScene.placement.size
+        let baseMarch = probeScene.fractal.warp.maxMarchDistance
+        func sceneForProbe(at distance: Double) -> SceneModel {
+            guard probeScene.fractal.isUnbounded else { return probeScene }
+            var extended = probeScene
+            let needed = distance / max(size, 1e-6) + baseMarch
+            extended.fractal.warp.maxMarchDistance = max(baseMarch, needed)
+            return extended
+        }
         var below = OrbitCamera(target: probeScene.placement.position, distance: 60 * size, yaw: 0, pitch: -89,
                                 fieldOfView: 12)
-        var picture = await probePicture(scene: probeScene, camera: below, width: 160, height: 160)
+        var picture = await probePicture(scene: sceneForProbe(at: below.distance), camera: below, width: 160, height: 160)
         for _ in 0..<3 where picture.touchesEdge {  // a shape wider than the view: back off
             below.distance *= 3
-            picture = await probePicture(scene: probeScene, camera: below, width: 160, height: 160)
+            picture = await probePicture(scene: sceneForProbe(at: below.distance), camera: below, width: 160, height: 160)
         }
         guard var lowest = picture.hits.min(by: { $0.y < $1.y }) else { return nil }
         for (distance, fieldOfView, pixels) in [(2.0, 30.0, 256), (0.25, 12.0, 128)] {
             below.target = lowest
             below.distance = distance * size
             below.fieldOfView = fieldOfView
-            let closer = await probePicture(scene: probeScene, camera: below, width: pixels, height: pixels)
+            let closer = await probePicture(scene: sceneForProbe(at: below.distance), camera: below, width: pixels, height: pixels)
             // A closer pass replaces the coarser one's answer, which lies short of the surface.
             if let found = closer.hits.min(by: { $0.y < $1.y }) { lowest = found }
         }

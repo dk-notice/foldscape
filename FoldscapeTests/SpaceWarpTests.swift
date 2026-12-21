@@ -97,6 +97,12 @@ struct SpaceWarpGPUTests {
         let baseImage = PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
             width: 96, height: 64, samples: 4, scene: base, debugView: .shaded))
 
+        var pulledBackBase = base
+        pulledBackBase.camera.distance *= 2.5
+        pulledBackBase.camera.pitch = 25
+        let pulledBackImage = PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
+            width: 96, height: 64, samples: 4, scene: pulledBackBase, debugView: .shaded))
+
         var inverted = base
         inverted.fractal.warp.inversionEnabled = true
 
@@ -106,27 +112,23 @@ struct SpaceWarpGPUTests {
         var bent = base
         bent.fractal.warp.bend = 30
 
-        var mirrored = base
+        var mirrored = pulledBackBase
         mirrored.fractal.warp.repeatMode = .mirror
-        mirrored.camera.distance *= 2.5
-        mirrored.camera.pitch = 25
 
-        var tiled = mirrored
+        var tiled = pulledBackBase
         tiled.fractal.warp.repeatMode = .tile
-        tiled.fractal.preTransform.rotation = [20, 15, 0]
 
-        for (label, scene) in [("inversion", inverted), ("twist", twisted), ("bend", bent),
-                               ("mirror", mirrored), ("tile", tiled)] {
+        for (label, scene, reference) in [
+            ("inversion", inverted, baseImage),
+            ("twist", twisted, baseImage),
+            ("bend", bent, baseImage),
+            ("mirror", mirrored, pulledBackImage),
+            ("tile", tiled, pulledBackImage),
+        ] {
             let rendered = PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
                 width: 96, height: 64, samples: 4, scene: scene, debugView: .shaded))
-            let values = ReferenceImageTests.renderer.renderAccumulation(
-                width: 64, height: 48, samples: 1, scene: scene, debugView: .shaded).rgbaFloats()
-            let nonFinite = values.count { !$0.isFinite }
-            #expect(nonFinite == 0, "\(label) produced \(nonFinite) non-finite floats")
-            if label != "mirror" && label != "tile" {
-                let diff = ImageComparison(baseImage, rendered).meanDifference
-                #expect(diff > 2.0, "\(label) should visibly change the default scene (diff \(diff))")
-            }
+            let diff = ImageComparison(reference, rendered).meanDifference
+            #expect(diff > 2.0, "\(label) should visibly change the rendered scene (diff \(diff))")
         }
     }
 
@@ -150,21 +152,55 @@ struct SpaceWarpGPUTests {
     }
 
     @Test func rayAimedThroughInversionCenterDoesNotHitPhantomSingularity() async {
-        // Place camera looking straight through the inversion center (0, -2, 0) from outside,
-        // with the default dodecahedron shifted aside via pre-transform or small radius so the ray
-        // passes cleanly through the empty hole around inversionCenter without hitting a phantom dot.
+        // Aim a camera ray straight through inversionCenter = (0, 0, 0) from inside the empty hole
+        // ball (`rMin = R² / B ≈ 4 / 1.78 ≈ 2.24`). The ray must pass cleanly through the center at
+        // t = 0.4 without hitting a phantom singularity dot (any hit must lie beyond the hole ball).
         var scene = SceneModel()
         scene.fractal.warp.inversionEnabled = true
         scene.fractal.warp.inversionCenter = [0, 0, 0]
         scene.fractal.warp.inversionRadius = 2.0
         scene.camera = OrbitCamera(target: [0, 0, 0], distance: 0.4, yaw: 0, pitch: 0, fieldOfView: 45)
-        // Camera is inside the empty hole ball r_min = 4 / 1.8 ≈ 2.22 around the inversion center!
         let inside = await ReferenceImageTests.renderer.isCameraInside(scene: scene)
         #expect(!inside, "Camera inside the empty hole ball around inversionCenter should be outside the fractal")
+        let probe = await ReferenceImageTests.renderer.probePicture(scene: scene, camera: scene.camera, width: 1, height: 1)
+        #expect(!probe.startedInside && !probe.probeFailed)
+        if let hit = probe.hits.first {
+            let hitDistance = simd_length(hit - scene.camera.position)
+            let rMin = 4.0 / scene.fractal.unwarpedEstimatedBoundingRadius
+            #expect(hitDistance > scene.camera.distance + rMin * 0.9,
+                    "Center ray hit phantom singularity at t = \(hitDistance) (expected > \(scene.camera.distance + rMin * 0.9))")
+        }
         let values = ReferenceImageTests.renderer.renderAccumulation(
             width: 64, height: 64, samples: 1, scene: scene, debugView: .shaded).rgbaFloats()
         let nonFinite = values.count { !$0.isFinite }
         #expect(nonFinite == 0, "Rendering from near inversionCenter produced \(nonFinite) non-finite floats")
+    }
+
+    @Test func boundedSphereInversionCPUBoundingRadiusMatchesGPU() throws {
+        let gpu = try BoundingBallTests.GPU()
+        var fractal = Fractal()
+        fractal.warp.inversionEnabled = true
+        fractal.warp.inversionCenter = [0, -2.5, 0]
+        fractal.warp.inversionRadius = 1.6
+        #expect(!fractal.isUnbounded)
+        let function = try gpu.library.makeFunction(name: "boundingRadiusCheck",
+                                                    constantValues: PipelineKey(for: fractal).constantValues)
+        let pipeline = try gpu.device.makeComputePipelineState(function: function)
+        let output = try #require(gpu.device.makeBuffer(length: MemoryLayout<Float>.stride, options: .storageModeShared))
+        let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
+        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
+        var uniforms = FractalUniforms(fractal)
+        encoder.setComputePipelineState(pipeline)
+        encoder.setBytes(&uniforms, length: MemoryLayout<FractalUniforms>.stride, index: 0)
+        encoder.setBuffer(output, offset: 0, index: 1)
+        encoder.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1),
+                                threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
+        encoder.endEncoding()
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        let gpuRadius = Double(output.contents().bindMemory(to: Float.self, capacity: 1).pointee)
+        #expect(abs(fractal.estimatedBoundingRadius - gpuRadius) < 1e-4,
+                "CPU estimatedBoundingRadius (\(fractal.estimatedBoundingRadius)) != GPU boundingRadius (\(gpuRadius))")
     }
 
     @Test func frameShapeAndGetOutStayBoundedOnInfiniteTiledLandscapes() async {

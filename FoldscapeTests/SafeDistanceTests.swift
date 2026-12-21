@@ -292,6 +292,22 @@ struct SafeDistanceTests {
             }
             if trial % 5 == 0 { fractal.mengerFold = true }
             if trial % 6 == 1 { fractal.foldSmoothness = Double.random(in: 0...0.4, using: &random) }
+            if trial % 5 == 2 {
+                fractal.slice4D = Slice4D(
+                    isEnabled: true,
+                    foldAngle: Double.random(in: 0...360, using: &random),
+                    sliceW: Double.random(in: -1.5...1.5, using: &random),
+                    centreW: Double.random(in: Slice4D.centreWRange, using: &random),
+                    xw: Double.random(in: 0...360, using: &random),
+                    yw: Double.random(in: 0...360, using: &random),
+                    zw: Double.random(in: 0...360, using: &random)
+                )
+            }
+            if trial % 6 == 3 {
+                fractal.cutout.kind = trial % 12 == 3 ? .slice : .sphere
+                fractal.cutout.offset = Double.random(in: -1.5...1.5, using: &random)
+                fractal.cutout.radius = Double.random(in: 0.3...1.8, using: &random)
+            }
             let nearest = try Self.nearestInside(for: fractal, gpu)
             let overshoots = nearest.count { $0 < 1 }
             #expect(overshoots == 0, "trial \(trial): \(overshoots) starts overshot (min \(nearest.min() ?? 1) ×), settings \(fractal)")

@@ -66,24 +66,9 @@ extension Inspector {
             if warp.repeatMode != .off || state.filtersInspector {
                 row("Axes", help: "Which axes repeat infinitely. X and Z together build a wall-to-wall landscape; adding Y fills all 3D space.") {
                     HStack(spacing: 4) {
-                        Button { FileMenu.afterEditing { state.set(\.fractal.warp.repeatX, to: !warp.repeatX, actionName: warp.repeatX ? "Disable Repeat X" : "Enable Repeat X") } } label: {
-                            quickChipLabel("X", isSelected: warp.repeatX)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Repeat X")
-                        .accessibilityAddTraits(warp.repeatX ? .isSelected : [])
-                        Button { FileMenu.afterEditing { state.set(\.fractal.warp.repeatY, to: !warp.repeatY, actionName: warp.repeatY ? "Disable Repeat Y" : "Enable Repeat Y") } } label: {
-                            quickChipLabel("Y", isSelected: warp.repeatY)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Repeat Y")
-                        .accessibilityAddTraits(warp.repeatY ? .isSelected : [])
-                        Button { FileMenu.afterEditing { state.set(\.fractal.warp.repeatZ, to: !warp.repeatZ, actionName: warp.repeatZ ? "Disable Repeat Z" : "Enable Repeat Z") } } label: {
-                            quickChipLabel("Z", isSelected: warp.repeatZ)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Repeat Z")
-                        .accessibilityAddTraits(warp.repeatZ ? .isSelected : [])
+                        repeatAxisChip("X", \.fractal.warp.repeatX, isOn: warp.repeatX)
+                        repeatAxisChip("Y", \.fractal.warp.repeatY, isOn: warp.repeatY)
+                        repeatAxisChip("Z", \.fractal.warp.repeatZ, isOn: warp.repeatZ)
                     }
                     .frame(maxWidth: 120)
                 }
@@ -104,5 +89,14 @@ extension Inspector {
                     .marked("fractal.warp.maxMarchDistance")
             }
         }
+    }
+
+    private func repeatAxisChip(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Bool>, isOn: Bool) -> some View {
+        Button { FileMenu.afterEditing { state.set(keyPath, to: !isOn, actionName: isOn ? "Disable Repeat \(label)" : "Enable Repeat \(label)") } } label: {
+            quickChipLabel(label, isSelected: isOn)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Repeat \(label)")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

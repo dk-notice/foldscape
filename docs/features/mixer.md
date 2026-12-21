@@ -121,10 +121,13 @@ in the setting's range. The rules:
   Menger split, Box fold limit, and Sphere radii check whether each end uses that fold in either
   main or active detail iterations (so a detail-only sphere fold fades in smoothly from radii 0).
 - **Space Warp:** **Twist** and **Bend** blend straight from `0` (if only one end twists or bends,
-  **Warp axis** stays on the active end's axis; otherwise switches at 50 %). **Sphere inversion** and
-  **Repeat** switch at 50 % when only one end has them on (keeping the active end's parameters) and
-  blend their center, radius, and spacing straight when both ends share the same on/off state (or
-  both are off, preserving stored values for Keep Mix). **Max distance** blends on a log scale.
+  **Warp axis** stays on the active end's axis; otherwise switches at 50 %). **Sphere inversion**
+  switches at 50 % when only one end has it on (keeping the active end's center and radius) and
+  blends center and radius straight when both ends share the same on/off state. **Repeat** mode
+  (`Off` / `Mirror` / `Tile`) and **Axes** switch at 50 % when both ends share the same on/off state
+  while spacing blends straight; when only one end repeats, **Repeat** switches at 50 % while keeping
+  the active end's axes and spacing (when both are off, stored values still blend for Keep Mix).
+  **Max distance** blends on a log scale.
 - **Box and sphere folds:** Box fold is on if either end has it, at the limit of the end that has it
   (both on or both off: the limits blend), so it jumps on as soon as the mix leaves the end without it.
   Sphere fold is on if either end has it, the other end's radii starting at 0, which turns nothing inside

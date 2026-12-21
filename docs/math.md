@@ -199,8 +199,9 @@ the same reason. Example: a cylinder of radius 1.4, thickness 0.14 with a cut of
 
 ## Space warps & infinite spatial mirroring
 
-Code: `Model/SpaceWarp.swift`, `applyRepeat()`, `applyTwistBend()`, `twistBendStretch()`, and
-`distanceEstimate()` in `Shaders/DistanceEstimate.h`, `isUnbounded()` in `Marcher.h` (step 60).
+Code: `Model/SpaceWarp.swift`, `applyRepeat()`, `applyTwistBend()`, `twistBendStretch()`,
+`isUnbounded()`, and `distanceEstimate()` in `Shaders/DistanceEstimate.h`, `placedMaxMarchDistance()`
+in `Shaders/Placement.h`, and `intersectBounds()` in `Shaders/Marcher.h` (step 60).
 Applied in fractal space before `iterate()` / `iterate4D()` in three stages:
 
 1. **Infinite spatial repetition** along active axes `x, y, z` with spacing `s`:

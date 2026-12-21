@@ -209,8 +209,8 @@ fractal point):
 1. **Infinite spatial repetition** (`Mirror` triangle-wave fold onto `[−s/2, +s/2]`, exact identity on
    the central cell and 1-Lipschitz at any spacing; or `Tile` periodic modulo onto `[−s/2, +s/2)`),
 2. **Global Twist & Bend** (2D rotations driven by the primary axis: both C∞ smooth everywhere and
-   norm-preserving, with exact local Jacobian stretch `((at + √(4 + at²))/2) · (1 + kb·r)` dividing the
-   returned distance so marching stays overshoot-free),
+   norm-preserving, with conservative local Jacobian stretch bound `((aₜ + √(4 + aₜ²))/2) · (1 + |k_b|·r)`
+   where `aₜ = |kₜ|·r`, dividing the returned distance so marching stays overshoot-free),
 3. **Off-center Sphere Inversion** (`p' = c + R²·(p − c) / |p − c|²`), returning the exact conformal
    lower bound `r²·d' / (R² + r·d')` for `d' > 0` combined with the empty hole-ball lower bound
    `R² / (B + |c|) − r` so rays step cleanly across the inversion center without hitting a singularity
@@ -302,7 +302,7 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   when cells don't overlap (`spacing ≥ 2 × boundingRadius`) or on symmetric shapes, but an asymmetric
   or rotated fractal crossing a cell wall can show flat cut seams; use **Mirror** (triangle-wave
   repeat) for seamless overlapping landscapes and arches.
-- **Interior sphere inversion center:** placing **Inversion center** inside the solid fractal itself
+- **Interior sphere inversion center:** placing Sphere inversion's **Center** inside the solid fractal itself
   inverts its exterior into the cavity around the center (turning distant space solid); move the
   camera inside the cavity or move the center outside the solid (the default `(0, −2, 0)` sits just
   outside the default dodecahedron).
@@ -492,8 +492,8 @@ Not verified:
   self-overlap at infinity; post-iteration `Cutout` still reads the unwarped fractal point so flat
   slices stay flat. Global Twist and Bend use norm-preserving 2D rotations (`|p'| = |p|`, C∞ smooth
   with zero branch cuts — preferred over polar circular bend, which introduces a discontinuous shear
-  cut when an asymmetric shape wraps past ±π) with proven local Jacobian bounds `((at + √(4 + at²))/2) · (1 + kb·r)`
-  and zero bounding-ball growth. Off-center Sphere Inversion combines the exact conformal lower bound
+  cut when an asymmetric shape wraps past ±π) with conservative local Jacobian stretch bound
+  `((aₜ + √(4 + aₜ²))/2) · (1 + |k_b|·r)` (with `aₜ = |kₜ|·r`) and zero bounding-ball growth. Off-center Sphere Inversion combines the exact conformal lower bound
   `r²·d' / (R² + r·d')` with the empty hole-ball bound `R² / (B + |c|) − r` so rays step cleanly
   across `inversionCenter` with zero phantom singularity dot and zero float32 overflow. Measured on
   M4 Max (1600 × 1000, 64 samples, best of 5): leaving Space Warp checks un-gated slowed `Default` by

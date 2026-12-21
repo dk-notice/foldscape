@@ -243,6 +243,7 @@ struct BoundingBallTests {
         let gpu = try GPU()
         var random = SplitMix64(seed: 60)
         let axes = SpaceWarp.Axis.allCases
+        var checkedInversion = 0
         for trial in 0..<45 {
             var fractal = Self.randomFractal(using: &random)
             if trial % 5 == 0 { fractal.scale = 1 }
@@ -265,10 +266,12 @@ struct BoundingBallTests {
                 fractal.warp.maxMarchDistance = 200
             }
             if !fractal.isUnbounded {
+                if fractal.warp.inversionEnabled { checkedInversion += 1 }
                 let smallest = try Self.smallestEstimate(for: fractal, gpu)
                 #expect(smallest > 0, "trial \(trial): an estimate of \(smallest) on or outside the ball, settings \(fractal)")
             }
         }
+        #expect(checkedInversion > 10, "expected bounded sphere inversion trials to run (only \(checkedInversion))")
     }
 
 

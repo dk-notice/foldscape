@@ -164,5 +164,9 @@ struct AutosaveTests {
             controlSocketPath: nil,
             environment: ["XCTestConfigurationFilePath": "/tmp/Foldscape.xctestconfiguration"]
         ) == false)
+        #expect(AppDelegate.shouldStartAutosaving(
+            controlSocketPath: nil,
+            environment: ["FOLDSCAPE_ORBIT_BENCHMARK": "8"]
+        ) == false)
     }
 }

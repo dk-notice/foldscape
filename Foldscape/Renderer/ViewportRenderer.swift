@@ -135,7 +135,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
          finalRenderRunningSnapshot: @escaping () -> Bool,
          isPlayingSnapshot: @escaping () -> Bool = { false },
          previewResolutionSnapshot: @escaping () -> PreviewResolution = { .auto },
-         previewFrameRateFloorSnapshot: @escaping () -> PreviewFrameRateFloor = { .fps60 }) {
+         previewFrameRateFloorSnapshot: @escaping () -> PreviewFrameRateFloor = { .fps60 },
+         onBenchmarkFinished: (() -> Void)? = nil) {
         self.renderer = renderer
         self.view = view
         self.progress = progress
@@ -148,6 +149,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         self.isPlayingSnapshot = isPlayingSnapshot
         self.previewResolutionSnapshot = previewResolutionSnapshot
         self.previewFrameRateFloorSnapshot = previewFrameRateFloorSnapshot
+        self.benchmark?.onFinish = onBenchmarkFinished
 
         view.device = renderer.device
         view.colorPixelFormat = Renderer.windowPixelFormat
@@ -231,6 +233,23 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
 
         let previewPixels = previewSize.pixelSize(width: inputs.width, height: inputs.height,
                                                   resolution: previewResolution)
+        if isPreview, let benchmark {
+            let effectivePreviewScale: Double = switch previewResolution {
+            case .auto: previewSize.scale
+            case .full: 1.0
+            case .p720, .p540, .p360, .p180:
+                Double(max(inputs.height, 1)) / Double(max(previewPixels.height, 1))
+            }
+            benchmark.recordFrameMetadata(
+                OrbitBenchmark.Metadata(
+                    drawableSize: SIMD2(inputs.width, inputs.height),
+                    previewResolution: previewResolution,
+                    denoise: inputs.denoise,
+                    previewScale: effectivePreviewScale
+                ),
+                at: now
+            )
+        }
         let accumulation = isPreview
             ? texture(&previewAccumulation, previewPixels.width, previewPixels.height)
             : texture(&fullAccumulation, inputs.width, inputs.height)
@@ -418,6 +437,16 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             let end = buffer.gpuEndTime
             let validTiming = !failed && start > 0 && end >= start
             let milliseconds = validTiming ? (end - start) * 1000 : 0
+            let sampleStart = first?.gpuStartTime ?? 0
+            let sampleEnd = first?.gpuEndTime ?? 0
+            let sampleMilliseconds: Double? = !failed && first != nil && sampleStart > 0 && sampleEnd >= sampleStart
+                ? (sampleEnd - sampleStart) * 1000
+                : nil
+            let tailStart = buffer.gpuStartTime
+            let tailEnd = buffer.gpuEndTime
+            let denoisePresentMilliseconds: Double? = !failed && tailStart > 0 && tailEnd >= tailStart
+                ? (tailEnd - tailStart) * 1000
+                : nil
             let frameMilliseconds = validTiming && startedAt > 0 ? max((end - startedAt) * 1000, 0) : 0
             Task { @MainActor in
                 self?.frameInFlight = false
@@ -427,7 +456,9 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                 switch timed {
                 case .preview(let scale, let adaptiveBudget):
                     progress.recordGPUTime(milliseconds: milliseconds, isPreview: true)
-                    benchmark?.recordGPUTime(milliseconds: milliseconds)
+                    benchmark?.recordGPUTime(milliseconds: milliseconds,
+                                             sampleMilliseconds: sampleMilliseconds,
+                                             denoisePresentMilliseconds: denoisePresentMilliseconds)
                     if let adaptiveBudget {
                         self?.previewSize.record(frameMilliseconds: frameMilliseconds, gpuMilliseconds: milliseconds,
                                                  scale: scale, budgetMilliseconds: adaptiveBudget)

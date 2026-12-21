@@ -40,7 +40,8 @@ struct MetalViewport: NSViewRepresentable {
             finalRenderRunningSnapshot: { [state] in state.isRendering },
             isPlayingSnapshot: { [state] in state.isPlaying },
             previewResolutionSnapshot: { [state] in state.previewResolution },
-            previewFrameRateFloorSnapshot: { [state] in state.previewFrameRateFloor }
+            previewFrameRateFloorSnapshot: { [state] in state.previewFrameRateFloor },
+            onBenchmarkFinished: { [state] in state.requestBenchmarkQuit?() }
         )
         context.coordinator.viewportRenderer = viewportRenderer
         state.waitForSamples = { [weak viewportRenderer] requested, timeout in

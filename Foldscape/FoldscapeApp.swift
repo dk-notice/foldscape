@@ -264,19 +264,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     state.startAutosaving(to: .standard)
                 }
                 isReady = true
+                state.requestBenchmarkQuit = { [weak self] in
+                    self?.finishAutomatedQuit()
+                }
                 openPendingFile()
                 startControlChannelIfRequested(for: state)
             }
         }
     }
 
-    /// True for interactive launches; false under `--control` or Xcode's test host so automated
-    /// runs never stall on a crash-backup `NSAlert` or touch a real session's `Autosave/` folder.
+    /// True for interactive launches; false under `--control`, `FOLDSCAPE_ORBIT_BENCHMARK`, or
+    /// Xcode's test host so automated runs never stall on a crash-backup `NSAlert` or touch a
+    /// real session's `Autosave/` folder.
     nonisolated static func shouldStartAutosaving(
         controlSocketPath: String?,
         environment: [String: String]
     ) -> Bool {
-        controlSocketPath == nil && environment["XCTestConfigurationFilePath"] == nil
+        controlSocketPath == nil
+            && environment["XCTestConfigurationFilePath"] == nil
+            && !OrbitBenchmark.isRequested(in: environment)
     }
     private var isReady = false
     private var pendingFile: URL?
@@ -370,6 +376,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func finishControlQuitIfPending() {
         guard pendingControlQuit else { return }
         pendingControlQuit = false
+        finishAutomatedQuit()
+    }
+
+    private func finishAutomatedQuit() {
         isControlQuit = true
         state?.stopFinalRender()
         state?.stopVideoRender()

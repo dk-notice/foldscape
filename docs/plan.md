@@ -40,21 +40,14 @@ Two remaining themed batches, in order (Batches A, B, and C are finished; see [f
 
 ### Batch D — 3D Color, Materials, Studio Lighting & Optics
 
-- **Step 64: Expanded 3D coloring drivers, clamped range, decoupled finish masks & true Geode Cutout** *(owner, 2026-12-19)*
+- **Step 64b: True Geode Cutout & decoupled material drivers** *(split from Step 64; 64a finished 2026-12-21)*
   - **Cutout Interior / Cut Face** color, finish, and emission override whenever the ray hits the
     cutout surface (`dCutout > dFractal` in `DistanceEstimate.h`), turning Step 54's Cutout into
     true geodes and banded agates.
-  - New `Gradient Source` drivers in `PathTracer.h` (and `DistanceEstimate.h`): **Curvature / Edge
-    Wear & Crevice Patina**, **Fresnel Rim Iridescence** (`dot(normal, viewDir)`), **Geological
-    Strata** (3D height + subtle noise warp), **Radial (Core→Tip)**, **Iteration Level & Alternate
-    Orbit Traps** (plane/axis/ring), and **Fine Surface Speckle / Veining** (3D noise / cellular /
-    Kaliset in folded or object space).
-  - **Clamped Min/Max gradient windowing** (`Wrap` vs. `Clamp` mode with `Min` / `Max` range remap,
-    like Kaleo's `DiffSMin`/`DiffSMax`) so outer faces can hold pure chalk-white while color bands
-    concentrate tightly in crevices or ridges without wrapping around.
   - **Decoupled material drivers:** allow Roughness, Metal, Coat, and Emission to read an
-    independent structural driver from base Color (e.g., Orbit/Strata driving color while
-    Curvature/Creases separately drive worn edges or metallic dust).
+    independent structural driver from base Color (reusing Step 64a's 10 drivers and range
+    windowing — e.g., Orbit/Strata driving color while Curvature/Creases separately drive worn
+    edges or metallic dust).
 - **Step 65: Studio lighting, decoupled background & HDRI environment** *(owner, 2026-12-19)*
   - **Decoupled background vs. sky illumination** (`Affect Background` / independent backdrop color
     and brightness so bright ambient fill never forces a washed-out backdrop, and luminous bokeh

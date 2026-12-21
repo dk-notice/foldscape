@@ -14,6 +14,9 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 64a — Expanded 3D coloring drivers & Clamp gradient range**:
+  1. In **Inspector → Surface → Color**, open the **Source** pop-up menu and step through the 7 new drivers (*Curvature*, *Rim*, *Strata*, *Radial*, *Plane Trap*, *Iteration*, *Veining*) — each should update the fractal live with a distinct look.
+  2. Switch **Range** from **Wrap** to **Clamp**: confirm `Repeat`/`Offset` swap to `Min`/`Max` bars, the **Gradient** preview strip stops looping back to the first color, and setting a tight window (e.g. `Cavity` with `Min 0.3`, `Max 0.85`) holds the last stop solid across outer faces; drag `Max` below `Min` to verify inverted mapping. → `docs/features/surface.md`
 - [ ] **Step 63 — 3D-native palettes, Tune, Photo Palette Drop & swatch stop reorder/remove**:
   1. In **Inspector → Surface → Color**, open **Palettes…** and click through several moods (*Basalt & Gold*, *Kintsugi*, *Magma Core*, *Travertine*) — the popover should stay open while updating the live fractal, clearing stray glow when switching from an emissive palette to a matte one, and enabling metallic veins on *Basalt & Gold* / *Kintsugi*. Click **Harmonize** a few times to audition generated 3D-safe palettes.
   2. Drag a real photo (`.png`, `.jpg`, or `.heic`) from Finder onto the **Gradient** preview strip (and try **From Photo…**) — an Oklab-balanced 3D palette should extract and apply as one undo step.

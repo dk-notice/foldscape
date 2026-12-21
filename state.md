@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-20 (Batch B end checks finished; next: Batch C Step 61 — Sampling & ray-marching efficiency)
+Updated: 2026-12-20, evening (Batch B end checks finished; next: Batch C Step 61 — Sampling & ray-marching efficiency)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -29,11 +29,14 @@ Keeping it short without losing anything:
 **Batch C — Renderer Performance & Sampling Efficiency** is next (`docs/plan.md`; Batch B Steps
 59–60 and their batch-end checks are in `docs/finished.md`; last public release `v2.1`, `8dfa4b3`).
 
-- **Next:** **Batch C Step 61** (Sampling & ray-marching efficiency) in `docs/plan.md` (with open
-  items from Batch B's end reviews queued in `docs/bugs.md`, `docs/tweaks.md`, and `docs/ideas.md`).
-- **Hand checks waiting:** see `docs/hand-checks.md` (Steps 53, 56, 57a, 57b, 58a, 58b, 60,
-  Studio/Preset checks, and optional low-disk video export; `--control`-reachable portions of Steps
-  57a, 57b, 58b, and 60 were verified in Batch B end checks).
+- **Next:** **Batch C Step 61** (Sampling & ray-marching efficiency) in `docs/plan.md`. It now
+  includes the Space Warp Tile seam bug (`docs/bugs.md`). Other open items from Batch B's end
+  reviews are in `docs/tweaks.md` and `docs/ideas.md`.
+- **Later in the plan:** Step 68a (UI structure cleanup, before the Batch E instruments) and a
+  Polish batch placeholder after Batch E (`docs/plan.md`).
+- **Hand checks waiting:** see `docs/hand-checks.md` (Steps 53, 56, 57a, 57b, 58a, 58b, 60, the
+  2026-12-20 type-then-drag undo check, Studio/Preset checks, and optional low-disk video export;
+  `--control`-reachable portions of Steps 57a, 57b, 58b, and 60 were verified in Batch B end checks).
 
 ## Where things are
 

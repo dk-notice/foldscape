@@ -128,7 +128,9 @@ struct MixerStrip: View {
     /// What can go into B: the current scene, any preset, or nothing.
     @ViewBuilder private var sourceMenu: some View {
         Button("Current Scene") {
-            state.fillMixerB(named: "Copy of A", from: state.scene, actionName: "Put Current Scene in B")
+            FileMenu.afterEditing {
+                state.fillMixerB(named: "Copy of A", from: state.scene, actionName: "Put Current Scene in B")
+            }
         }
         Divider()
         presetButtons(state.builtInPresets)
@@ -140,19 +142,23 @@ struct MixerStrip: View {
             Divider()
             ForEach(state.snapshots) { snapshot in
                 Button(snapshot.name) {
-                    state.fillMixerB(named: snapshot.name, from: snapshot.scene, actionName: "Put Snapshot in B")
+                    FileMenu.afterEditing {
+                        state.fillMixerB(named: snapshot.name, from: snapshot.scene, actionName: "Put Snapshot in B")
+                    }
                 }
             }
         }
         Divider()
-        Button("Empty") { state.setMixer(Mixer(), actionName: "Empty B") }
+        Button("Empty") { FileMenu.afterEditing { state.setMixer(Mixer(), actionName: "Empty B") } }
             .disabled(state.mixer.b == nil)
     }
 
     private func presetButtons(_ presets: [Preset]) -> some View {
         ForEach(presets, id: \.name) { preset in
             Button(preset.name) {
-                state.fillMixerB(named: preset.name, from: preset.scene, actionName: "Put Preset in B")
+                FileMenu.afterEditing {
+                    state.fillMixerB(named: preset.name, from: preset.scene, actionName: "Put Preset in B")
+                }
             }
         }
     }

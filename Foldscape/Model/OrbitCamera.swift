@@ -181,7 +181,7 @@ nonisolated extension OrbitCamera {
         var camera = self
         camera.target = target.clampedComponents(to: Self.targetRange)
         camera.distance = distance.clamped(to: Self.distanceRange)
-        camera.yaw = remainder(yaw, 360)
+        camera.yaw = yaw.isFinite ? remainder(yaw, 360) : 0
         camera.pitch = pitch.clamped(to: Self.pitchRange)
         camera.fieldOfView = fieldOfView.clamped(to: Self.fieldOfViewRange)
         return camera

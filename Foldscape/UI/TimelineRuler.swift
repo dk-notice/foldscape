@@ -34,6 +34,9 @@ struct TimelineRuler: View {
     /// The dragged key and its row, its time when its drag began, and whether the cursor sat on it then (then
     /// it moves with it); nil while no key is being dragged.
     @State private var keyDrag: (id: Timeline.Moment.ID, row: KeyRow, start: Double, movesCursor: Bool)?
+    /// Resets automatically to `false` if SwiftUI cancels a key drag (e.g. app switch mid-drag),
+    /// ensuring `AppState.beforeDrag` is always closed even when `.onEnded` never fires.
+    @GestureState private var keyGestureIsLive = false
     /// What the cursor or key last snapped to: the trackpad ticks when it catches a new one.
     @State private var snapped: Double?
     /// Each key's hover list, kept between redraws.
@@ -161,6 +164,9 @@ struct TimelineRuler: View {
                 await followWhilePlaying(scale, visible: visible)
             }
             .sensoryFeedback(.alignment, trigger: snapped) { _, new in new != nil }
+        }
+        .onChange(of: keyGestureIsLive) { _, live in
+            if !live { endKeyDrag() }
         }
         .frame(height: Self.height(rows: rows.count))
         // The strip closing mid-drag gets no end of the gesture either (see `keyMark`).
@@ -425,6 +431,7 @@ struct TimelineRuler: View {
         // In window coordinates: the key moves under the mouse, so in its own coordinates the
         // drag would seem to shrink as it goes.
         DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .updating($keyGestureIsLive) { _, live, _ in live = true }
             .onChanged { value in
                 guard keyDrag != nil || abs(value.translation.width) >= 2 else { return }
                 // The key moves during the drag: measure from where it was when the drag began.

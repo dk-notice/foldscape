@@ -18,7 +18,7 @@ extension Inspector {
             ),
             marks: ["fog"]
         ) {
-            if fog.isShown {
+            if fog.isShown || state.filtersInspector {
                 numberRow("Distance", \.lighting.fog.distance, range: Fog.distanceRange, bar: .fogDistance,
                           actionName: "Change Fog Distance",
                           help: "How far away things are half hidden. Smaller: thicker fog.")

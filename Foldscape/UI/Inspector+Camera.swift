@@ -5,7 +5,7 @@ import SwiftUI
 /// rows don't report drags.
 extension Inspector {
     var cameraSection: some View {
-        let cam = state.scene.camera
+        let cam = state.activeViewportCamera
         return InspectorSection(title: "Camera", isExpanded: $showsCamera, reset: state.resetCamera,
                          status: InspectorStatus.camera(cam),
                          marks: ["camera"]) {
@@ -72,25 +72,38 @@ extension Inspector {
     /// A camera value, made safe by the camera's own `clamped()`: a typed yaw wraps round
     /// (270 → −90, the same direction) as dragging the picture does; the rest stop at their ends.
     private func camera(_ keyPath: WritableKeyPath<OrbitCamera, Double>) -> Binding<Double> {
-        Binding(get: { state.scene.camera[keyPath: keyPath] },
+        Binding(get: { state.activeViewportCamera[keyPath: keyPath] },
                 set: {
-                    var camera = state.scene.camera
-                    camera[keyPath: keyPath] = $0
-                    state.scene.camera = camera.clamped()
+                    if state.usesCustomCamera {
+                        var camera = state.activeViewportCamera
+                        camera[keyPath: keyPath] = $0
+                        state.storeCustomCamera(camera.clamped())
+                    } else {
+                        var camera = state.scene.camera
+                        camera[keyPath: keyPath] = $0
+                        state.scene.camera = camera.clamped()
+                    }
                 })
     }
 
     private func target(_ axis: Int) -> Binding<Double> {
-        Binding(get: { state.scene.camera.target[axis] },
+        Binding(get: { state.activeViewportCamera.target[axis] },
                 set: {
-                    var camera = state.scene.camera
-                    camera.target[axis] = $0
-                    state.scene.camera = camera.clamped()
+                    if state.usesCustomCamera {
+                        var camera = state.activeViewportCamera
+                        camera.target[axis] = $0
+                        state.storeCustomCamera(camera.clamped())
+                    } else {
+                        var camera = state.scene.camera
+                        camera.target[axis] = $0
+                        state.scene.camera = camera.clamped()
+                    }
                 })
     }
 
-    /// Auto-pauses timeline playback when touching a Camera slider (no undo step for camera moves).
+    /// Auto-pauses timeline playback when touching a Camera slider (no undo step for camera moves),
+    /// unless Custom Camera preview is active (which orbits freely without pausing playback).
     private func pauseOnTouch(_ began: Bool) {
-        if began { state.pause() }
+        if began && !state.usesCustomCamera { state.pause() }
     }
 }

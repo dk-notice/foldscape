@@ -202,7 +202,7 @@ struct LightBall: View {
     /// Every light's dot, the shown light's last so it's drawn on top.
     private var dots: [Dot] {
         let lighting = state.scene.lighting
-        let camera = state.scene.camera
+        let camera = state.activeViewportCamera
         let shown = state.shownLight
         let dots = lighting.choices.compactMap { choice -> Dot? in
             guard let light = lighting.light(choice) else { return nil }
@@ -217,7 +217,7 @@ struct LightBall: View {
     /// `@Observable` writes during drags.
     private var shading: Shading {
         let lighting = state.scene.lighting
-        let camera = state.scene.camera
+        let camera = state.activeViewportCamera
         let shown = state.shownLight
         let soloing = state.solosLight
         let inputs: [Shading.LightInput] = lighting.choices.compactMap { choice in
@@ -403,7 +403,7 @@ struct LightBall: View {
                 pressIsUsedUp = true
                 return
             }
-            dragged = Drag(shown, from: light.inView(of: state.scene.camera))
+            dragged = Drag(shown, from: light.inView(of: state.activeViewportCamera))
             grabOffset = .zero
         }
         guard var current = dragged else { return }

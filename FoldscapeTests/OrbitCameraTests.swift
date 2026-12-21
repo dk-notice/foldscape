@@ -14,6 +14,10 @@ struct OrbitCameraTests {
         camera.yaw = -200
         #expect(camera.clamped().yaw == 160)
         #expect(isClose(camera.clamped().position, camera.position))
+        for bad in [Double.nan, .infinity, -.infinity] {
+            camera.yaw = bad
+            #expect(camera.clamped().yaw == 0)
+        }
     }
 
     @Test func positionAtZeroAnglesIsOnPlusZ() {

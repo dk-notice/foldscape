@@ -34,6 +34,10 @@ struct TimelineCurveEditor: View {
     @State private var keyDrag: KeyDragState?
     /// Active cubic Bézier handle drag state.
     @State private var handleDrag: HandleDragState?
+    /// Reset automatically to `false` if SwiftUI cancels a drag mid-flight (app switch, alert)
+    /// so `AppState.beforeDrag` never stays open when `.onEnded` does not fire.
+    @GestureState private var keyGestureIsLive = false
+    @GestureState private var handleGestureIsLive = false
 
     private struct KeyDragState {
         let id: UUID
@@ -76,6 +80,12 @@ struct TimelineCurveEditor: View {
 
             graphArea(parameter: param, plot: plot, yScale: yScale)
                 .frame(minWidth: 160, minHeight: Self.totalHeight, maxHeight: Self.totalHeight)
+        }
+        .onChange(of: keyGestureIsLive) { _, live in
+            if !live { endKeyDrag() }
+        }
+        .onChange(of: handleGestureIsLive) { _, live in
+            if !live { endHandleDrag() }
         }
         .onDisappear {
             endKeyDrag()
@@ -539,6 +549,7 @@ struct TimelineCurveEditor: View {
                   : "Incoming cubic Bézier timing handle: drag to reshape deceleration arriving at this key.")
             .gesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                    .updating($handleGestureIsLive) { _, live, _ in live = true }
                     .onChanged { value in
                         // Require real movement so a plain click on a default handle never converts it
                         // into a custom handle or records an undo step.
@@ -633,6 +644,7 @@ struct TimelineCurveEditor: View {
         yScale: YScale
     ) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .updating($keyGestureIsLive) { _, live, _ in live = true }
             .onChanged { value in
                 guard keyDrag != nil || hypot(value.translation.width, value.translation.height) >= 2 else { return }
                 if keyDrag == nil {

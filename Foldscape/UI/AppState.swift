@@ -458,6 +458,13 @@ final class AppState {
         }
     }
 
+    /// Cancels any pending notice timer and clears the HUD notice immediately.
+    func clearViewportNotice() {
+        viewportNoticeTask?.cancel()
+        viewportNoticeTask = nil
+        viewportNotice = nil
+    }
+
     /// Toolbar `?` shortcuts & gestures popover (viewing choice; not saved).
     var showsShortcuts = false
     /// Toolbar Viewport Quality popover (View, Samples, Preview, Denoise, HDR; viewing choice, not saved).

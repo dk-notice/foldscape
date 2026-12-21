@@ -19,7 +19,7 @@ extension Inspector {
                 VStack(alignment: .center, spacing: 6) {
                     LightBall(state: state)
                     if let light = state.scene.lighting.light(state.shownLight), light.kind == .directional {
-                        lightSidePicker(for: state.shownLight, isBehind: light.isBehindScene(seenFrom: state.scene.camera))
+                        lightSidePicker(for: state.shownLight, isBehind: light.isBehindScene(seenFrom: state.activeViewportCamera))
                     }
                 }
                 // The ball has no text, so without this the label would sit at its bottom edge.
@@ -49,7 +49,7 @@ extension Inspector {
             Picker("Light", selection: Binding(get: { state.shownLight }, set: { state.selectedLight = $0 })) {
                 ForEach(state.scene.lighting.choices, id: \.self) { choice in
                     Text(choice.shortName)
-                        .help(state.scene.lighting.describe(choice, seenFrom: state.scene.camera))
+                        .help(state.scene.lighting.describe(choice, seenFrom: state.activeViewportCamera))
                         .tag(choice)
                 }
             }
@@ -93,7 +93,7 @@ extension Inspector {
     }
 
     private var shownLightName: String {
-        state.scene.lighting.describe(state.shownLight, seenFrom: state.scene.camera)
+        state.scene.lighting.describe(state.shownLight, seenFrom: state.activeViewportCamera)
     }
 
     /// Explicit Front / Rim toggle directly under the light ball for directional lights.
@@ -161,7 +161,7 @@ extension Inspector {
                 }
                 .marked(lightMark(choice, extra: "lights[#].kind"))
             }
-            if light.kind == .directional {
+            if light.kind == .directional || state.filtersInspector {
                 LightAnglesDisclosure(
                     azimuth: light.azimuth,
                     elevation: light.elevation,
@@ -188,7 +188,7 @@ extension Inspector {
                                mark: lightMark(choice, "sunSize", "lights[#].size"),
                                help: "How big the light looks from the shape. Bigger: softer shadow edges, like a hazy sun. 0: crisp shadows.")
             }
-            if light.kind == .headlight {
+            if light.kind == .headlight || state.filtersInspector {
                 lightNumberRow("Distance", choice, \.distanceAhead, noun: noun,
                                bar: .headlightDistance,
                                mark: lightMark(choice, extra: "lights[#].distanceAhead"),

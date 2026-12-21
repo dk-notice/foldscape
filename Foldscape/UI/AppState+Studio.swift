@@ -233,9 +233,12 @@ extension AppState {
         pause()
         cancelGroundProbe()
         cancelShapeMutation()
+        stillWheelCommit?.cancel()
+        stillWheelCommit = nil
         movingCamera = nil
         movingLighting = nil
         movingPlacement = nil
+        setCustomCamera(false)
         clearUnkeyedPreview()
         let clamped = snapshot.scene.clamped()
         var next = document.editing(clamped, at: currentTime, autoKey: true)
@@ -251,9 +254,12 @@ extension AppState {
         pause()
         cancelGroundProbe()
         cancelShapeMutation()
+        stillWheelCommit?.cancel()
+        stillWheelCommit = nil
         movingCamera = nil
         movingLighting = nil
         movingPlacement = nil
+        setCustomCamera(false)
         clearUnkeyedPreview()
         let sceneA = a.scene.clamped()
         let sceneB = b.scene.clamped()

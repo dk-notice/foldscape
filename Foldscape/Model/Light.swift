@@ -118,8 +118,8 @@ nonisolated extension Light {
     /// through this too.
     func clamped() -> Light {
         var light = self
-        // Wrapped like the camera's yaw: 270° is the same direction as −90°.
-        light.azimuth = remainder(azimuth, 360)
+        // Wrapped like the camera's yaw: 270° is the same direction as −90°; non-finite becomes 0.
+        light.azimuth = azimuth.isFinite ? remainder(azimuth, 360) : 0
         light.elevation = elevation.clamped(to: Lighting.sunElevationRange)
         light.size = size.clamped(to: Lighting.sunSizeRange)
         light.brightness = brightness.clamped(to: Self.brightnessRange)

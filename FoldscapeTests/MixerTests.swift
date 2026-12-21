@@ -25,6 +25,29 @@ struct MixerTests {
         let mixed = Self.mixer(towards: b, 1).applied(to: a)
         #expect(mixed.fractal == b.fractal && mixed.material == b.material && mixed.lighting == b.lighting)
         #expect(mixed.camera == a.camera && mixed.lens == a.lens && mixed.post == a.post)
+
+        // Direct `Fractal.blend` and `Mixer.Channel.blended` also preserve exact endpoints even
+        // when plane counts, fold passes, or discrete fold switches differ between A and B.
+        var richB = b.fractal
+        richB.mengerFold = true
+        richB.boxFold = true
+        richB.sphereFold = true
+        #expect(Fractal.blend(a.fractal, richB, 0) == a.fractal)
+        #expect(Fractal.blend(a.fractal, richB, 1) == richB)
+        let channel = Mixer.Channel(name: "B", from: b)
+        #expect(channel.blended(into: a, 0) == a)
+        #expect(channel.blended(into: a, 1) == channel.written(into: a))
+
+        // Flat grounds (`ripples == 0` on both ends) blend stored ripple settings symmetrically.
+        var flatA = Ground(isShown: true, ripples: 0, rippleSize: 1, ripplePattern: .waves)
+        var flatB = Ground(isShown: true, ripples: 0, rippleSize: 4, ripplePattern: .choppy)
+        let flatMid = Ground.blend(flatA, flatB, 0.5)
+        let flatSwap = Ground.blend(flatB, flatA, 0.5)
+        #expect(abs(flatMid.rippleSize - 2.0) < 1e-9)
+        #expect(abs(flatSwap.rippleSize - 2.0) < 1e-9)
+        flatA.isShown = false; flatB.isShown = true
+        #expect(Ground.blend(flatA, flatB, 0) == flatA)
+        #expect(Ground.blend(flatA, flatB, 1) == flatB)
     }
 
     // MARK: Rules

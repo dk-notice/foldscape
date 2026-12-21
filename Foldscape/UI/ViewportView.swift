@@ -243,6 +243,7 @@ final class ViewportView: MTKView {
     override func mouseDown(with event: NSEvent) {
         pendingZoom = nil
         pendingCommit = .none
+        zoomProbeGeneration &+= 1
         if event.clickCount == 2 {
             isFocusClick = true
             if event.modifierFlags.contains(.command) {
@@ -428,6 +429,9 @@ final class ViewportView: MTKView {
     private var pendingZoom: Double?
     /// How the scroll that is waiting for the probe wants its move written into the scene.
     private var pendingCommit = ZoomCommit.none
+    /// Monotonic token invalidated by `mouseDown` and each new zoom probe so a late callback from
+    /// an abandoned gesture cannot consume a newer gesture's `pendingZoom`.
+    private var zoomProbeGeneration: UInt64 = 0
 
     /// When a scroll or pinch writes its camera into the scene (`AppState+CameraMove`).
     private enum ZoomCommit: Comparable { case none, afterStill, now }
@@ -467,8 +471,10 @@ final class ViewportView: MTKView {
         }
         zoomAnchor = nil
         pendingZoom = factor
+        zoomProbeGeneration &+= 1
+        let generation = zoomProbeGeneration
         probeForZoom(at: cursor) { [weak self] scene, result in
-            guard let self, let factor = pendingZoom else { return }
+            guard let self, generation == zoomProbeGeneration, let factor = pendingZoom else { return }
             pendingZoom = nil
             let commit = pendingCommit
             pendingCommit = .none

@@ -20,7 +20,7 @@ extension Inspector {
             },
             marks: ["post.glow"]
         ) {
-            if glow.isShown {
+            if glow.isShown || state.filtersInspector {
                 postRow("Strength", \.post.glow.strength, range: Glow.strengthRange, bar: .glowStrength,
                         help: "How bright the glow is. Strong glow with a dark sky gives a neon look.")
                     .marked("post.glow.strength")

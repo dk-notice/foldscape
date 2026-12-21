@@ -75,9 +75,13 @@ detail, so its error levels off while the raw average's keeps falling. Measured 
 4096-sample render (800 × 600), the fade was the best blend at every count: error 10.7 / 7.3 / 3.3
 / 1.2 at 1 / 4 / 32 / 256 samples, against raw's 20.8 / 9.6 / 3.3 / 1.2.
 
-**Pictures repeat exactly.** Random numbers come from the pixel and the sample number (plus the window's
-frame count for the denoised preview, and the frame number for a video's frames), never the clock, so the same scene at the same size and sample count gives the same picture every time.
-The reference-image tests depend on this.
+**Pictures repeat exactly.** Path-tracing samples come from hash-based Owen-scrambled Sobol-Burley
+sequences keyed solely on pixel, sample number (plus the window's frame count for the denoised
+preview, and the frame number × 65,536 for a video's frames), and fixed per-bounce dimension slots,
+never the clock, so the same scene at the same size and sample count gives the same picture every
+time. Unbiased Russian Roulette retires dim paths after 3 completed non-mirror-ground bounces, and
+multi-light scenes switch to single-light defensive importance sampling on deeper indirect bounces
+(`bounce ≥ 2`). The reference-image tests depend on this determinism.
 
 **Fast enough to orbit.** Orbiting a nearly full-screen window on an M4 Max runs at 60 frames a
 second on the default scene and Megastructure (30 before step 18b). What got it there:
@@ -114,6 +118,8 @@ flight were measured and dropped: the numbers are under Decisions, below.
   of SwiftUI).
 - Tests: `ReferenceImageTests` and `GalleryTests` (stored pictures), `FurnaceTests` (energy),
   `BeamPrepassTests` (coarse beam prepass conservatism and exclusions),
+  `SamplingTests` (Owen-scrambled Sobol `(0, 2)`-net stratification, Russian Roulette dark
+  multi-bounce boundedness, and 4-light stochastic indirect transport linearity; `SamplingCheck.metal`),
   `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`,
   `CameraMoveTests`, `SettingReachesGPUTests` (every setting reaches the GPU),
   `ExtendedStackTests` and `GradientAgreementTests`, `SampleSheets` (opt-in).
@@ -401,13 +407,61 @@ gap `25.0 ms`, `471 frames`) → Step 61a `59.4 fps` (`16.7 ms`, `476 frames`).
   (regressing `68.7 → 82.4 ms/sample`) and `Megastructure` darkened by `−1.90 / 255` at 256 samples
   (down to `−0.65 / 255` with `0.012 * blur` and the `4×` cap).
 - **Soft-shadow cone-widening was measured and rejected.** Passing a runtime `coneAngle` into
-  `reachesSky()` / `reachesPoint()` broke Metal's compile-time constant folding of `0.0 * t` across
-  the inlined shadow-ray `march()` calls and raised register pressure, slowing `Megastructure` by
-  +5.8 % (`6.35 → 6.72 ms/sample`) and `WarpInversion` by +12.8 % (`68.7 → 77.5 ms/sample`). Both
-  shadow helpers stay at compile-time literal `0.0`.
-- **Shared 4-tap gradient, `onSurface()` early exit, `reachesPoint()` `tMax`, and CPU-precomputed
+  `reachesSky()` / `reachesPoint()` (later unified into `shadowUnoccluded()` in step 61b) broke
+  Metal's compile-time constant folding of `0.0 * t` across the inlined shadow-ray `march()` calls
+  and raised register pressure, slowing `Megastructure` by +5.8 % (`6.35 → 6.72 ms/sample`) and
+  `WarpInversion` by +12.8 % (`68.7 → 77.5 ms/sample`). Both shadow helpers (`reachesSky()` and
+  `shadowUnoccluded()`) stay at compile-time literal `0.0`.
+- **Shared 4-tap gradient, `onSurface()` early exit, point-shadow `tMax`, and CPU-precomputed
   bounds:** `surfaceGradient()` feeds both `normalFromGradient()` and Glitter smoothing's
   `bendFromGradient()` (`−15.5 %` on Glitter 0.5); `onSurface()` exits immediately once `|d|` is
-  already inside the float32 floor `1e-7 × (1 + |p|)`; `reachesPoint()` passes `tMax = distance` into
-  `march()`; and `(unwarpedBoundingRadius, boundingRadius, isUnbounded)` are computed once per frame
-  on CPU in `FractalUniforms`.
+  already inside the float32 floor `1e-7 × (1 + |p|)`; point-light shadow rays (originally
+  `reachesPoint()`, now `shadowUnoccluded()`) pass `tMax = distance` into `march()`; and
+  `(unwarpedBoundingRadius, boundingRadius, isUnbounded)` are computed once per frame on CPU in
+  `FractalUniforms`.
+
+### Owen-scrambled Sobol, Russian Roulette & stochastic indirect lights (step 61b)
+
+Measured on M4 Max (2026-12-21, Debug build; offscreen GPU time at `1600 × 1000`, 32 samples, best
+of 5 in ms per sample; 32-sample RMSE at `400 × 250` against a 2048-sample `main` reference, in
+8-bit steps; relative efficiency = `(ms_main × RMSE²_main) / (ms_new × RMSE²_new)`):
+
+| Scene | `main` ms/s | Step 61b ms/s | `main` RMSE 32 | Step 61b RMSE 32 | Efficiency | 1s MetalFX RMSE |
+|---|---|---|---|---|---|---|
+| Default | 9.23 | 9.45 | 2.79 | 1.87 | 2.17× | 7.78 → 7.71 |
+| DOF (0.04) | 11.01 | 11.13 | 3.15 | 2.45 | 1.64× | 8.79 → 8.94 |
+| Gold Metal | 8.24 | 8.43 | 4.72 | 4.52 | 1.07× | 10.54 → 10.37 |
+| Fractal Dodecahedron (3L, 4B) | 21.46 | 19.00 (−11.5 %) | 3.83 | 3.25 | 1.57× | 10.39 → 10.63 |
+| Obsidian Geode (3L, 6B) | 24.18 | 17.38 (−28.1 %) | 11.55 | 11.48 | 1.41× | 15.08 → 15.02 |
+| Bioluminescent Cavern (5B) | 58.25 | 38.69 (−33.6 %) | 27.60 | 26.61 | 1.62× | 52.84 → 52.58 |
+| 4-Light Satin (4L, 4B) | 23.28 | 18.22 (−21.7 %) | 1.44 | 1.10 | 2.19× | 4.40 → 4.57 |
+| Dark 6-Bounce (6B) | 13.40 | 8.89 (−33.7 %) | 2.41 | 1.64 | 3.25× | 7.07 → 7.08 |
+
+Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, GPU median
+`13.3 ms`, `475 frames`, matching Step 61a's `59.4 fps` / `13.5 ms`); `Obsidian Geode` `59.1 fps`
+(`25.0 ms`, `12.1 ms`, `472 frames`).
+
+- **Pure hash-based Owen-scrambled Sobol-Burley (Burley 2020) with fixed per-bounce dimension slots**
+  in `Random.h` (`sample1D()`, `sample2D()`, `sobolDim1()` via 5-op branchless parallel prefix):
+  zero lookup tables or extra memory, exact `(0, 2)`-net stratification over every power-of-2
+  prefix (including `VideoRender`'s `65536`-aligned frame offsets), and fixed per-bounce slots so
+  skipped branches never shift later dimensions (`SamplingTests`). Shirley–Chiu `concentricDisc()`
+  replaces polar mapping for thin-lens DOF (`CameraRay.h`) and Malley's cosine hemisphere
+  (`PathTracer.h`). Static film grain in `Present.metal` keeps `pcgHash()` directly so post grain
+  stays bit-identical; `RandomStream.next()` keeps a PCG fallback for dissolving grounds and
+  `GlossCheck.metal`. Stored `kifs-shaded.png` (`−0.001 / 255` signed bias) and 20 `gallery-*.png`
+  baselines were re-approved with the owner; `kifs-normals.png` stayed bit-identical.
+- **Unbiased Russian Roulette starts after 3 completed non-mirror-ground bounces (`pathDepth >= 3`)**
+  with survival probability `p = clamp(max3(throughput), 0.05, 1.0)` on its dedicated Sobol slot.
+  White paths have `p = 1` (never terminated or scaled, keeping `FurnaceTests` exact) and
+  `max3(throughput / p) ≤ 1` for all albedos. Starting at bounce 2 was measured and rejected:
+  although it cut 5–6 bounce time further, it raised `Default` 32-sample RMSE by +43 %
+  (`1.87 → 2.68`, cutting net efficiency from the Sobol-only `2.19×` down to `1.23×`).
+- **Stochastic indirect light sampling starts uniformly at `bounce ≥ 2`** for multi-light scenes
+  (`lightCount > 0`), after local back-face and point-headlight beam culling, picking one eligible
+  light with a defensive 80 % power-weighted + 20 % uniform PDF through a single unified
+  `shadowUnoccluded()` march (keeping the `lightCount == 0` `reachesSky()` fast path intact).
+  Stochastic selection on `bounce == 0` or `bounce == 1` was measured and rejected: both added
+  direct / 1st-bounce GI variance and SIMD divergence (`Fractal Dodecahedron` efficiency dropped to
+  `1.04×` / `1.34×`, `4-Light Satin` to `0.86×` / `1.78×`), and removing the 20 % defensive floor
+  on matte bounces worsened shadowed crevices (`Fractal Dodecahedron` RMSE `3.59 → 3.67`).

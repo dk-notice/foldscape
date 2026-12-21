@@ -31,8 +31,9 @@ happens each time the picture is drawn. The maths of the fractals and the render
 - **Sample:** one path per pixel. The picture **accumulates** samples: each pass adds one more to
   every pixel and the average gets less grainy. "256 samples" means 256 paths averaged per pixel.
 - **Bounce:** one change of direction of a path at the surface (up to 8; a mirror bounce off a shiny ground isn't counted).
-- **Next event estimation:** at each bounce, also aim one **shadow ray** straight at each light to see
-  if it is in shadow. It finds small lights far sooner than random bounces would.
+- **Next event estimation:** aim a **shadow ray** straight at each active light on bounces 0–1 (and
+  at one sampled eligible light from bounce 2 onward on multi-light scenes) to see if it is in
+  shadow. It finds small lights far sooner than random bounces would.
 - **Denoiser:** Apple's MetalFX turns a grainy picture with few samples into a clean one, guided by
   **guide images** (each pixel's depth, movement, surface direction, color and shine). Used only in the window.
 - **Preview and refine:** while anything moves, the window draws a quick, smaller, denoised
@@ -165,11 +166,11 @@ unopened, so a new formula would change one file.
 | `CameraRay.h` | Pinhole and thin-lens rays, with random offsets inside each pixel and across the lens. |
 | `Placement.h` | The placed fractal: world point → fractal space, distances and step limits (`placedStepLength()`) scaled back, the moved bounding ball. |
 | `Marcher.h` | The bounding ball, sphere tracing, surface directions; camera rays also gather the glow. |
-| `PathTracer.h` | The ground or the shape, whichever is nearer; sky, halo, fog; the sun and extra lights (next event estimation); bounces; surface color. |
+| `PathTracer.h` | The ground or the shape, whichever is nearer; sky, halo, fog; the sun and extra lights (next event estimation, with stochastic indirect light selection from bounce 2 onward); bounces with unbiased Russian Roulette from bounce 3 onward; surface color. |
 | `Gloss.h` | A surface with a shine (Roughness below 1 or Metal above 0), the fractal's or the ground's: mirror facets, highlights, where a bounce goes; and the fractal's clear coat. Matte surfaces without a coat don't use it. |
 | `Ground.h` | The ground: a level plane met exactly by one division per ray, not marched. Its ripples: wave patterns that tilt the way it faces. |
 | `Fog.h` | Height fog: how much of a surface shows through along a camera ray. |
-| `Guides.h`, `DebugViews.h`, `Random.h`, `SRGB.h` | Denoiser guides; the debug views; random numbers from pixel and sample number only; the sRGB curve. |
+| `Guides.h`, `DebugViews.h`, `Random.h`, `SRGB.h` | Denoiser guides; the debug views; Owen-scrambled Sobol-Burley low-discrepancy sampler and PCG hash from pixel and sample number only; the sRGB curve. |
 | `Present.metal` | Sum ÷ samples, the denoised blend, the post stack, HDR, the output format. |
 
 ### Function constants

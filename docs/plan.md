@@ -41,18 +41,9 @@ Three remaining themed batches, in order (Batch A and Batch B are finished; see 
 ### Batch C — Renderer Performance & Sampling Efficiency
 
 Built straight into the renderer with no viewport quality toggles (measured per item with
-`OrbitBenchmark` and offscreen timings before keeping each change):
+`OrbitBenchmark` and offscreen timings before keeping each change; Steps 61a and 61b finished in
+[finished.md](finished.md)):
 
-- **Step 61b: Low-discrepancy sampling, Russian Roulette & stochastic lights** *(owner, 2026-12-20;
-  Step 61a marcher efficiency, Tile seam fix, and shader cleanups finished in [finished.md](finished.md))*
-  - **Low-discrepancy / blue-noise sampling:** replace white-noise PCG in `Random.h` with
-    Owen-scrambled Sobol (or blue-noise-dithered low-discrepancy sampling) for faster DOF, soft
-    shadow, and glossy convergence and cleaner MetalFX input (re-approve stored reference baselines
-    once with the owner).
-  - **Russian Roulette & stochastic light sampling:** unbiased path termination from bounce 2–3
-    onward for dark/low-throughput paths (with `p = clamp(max3(throughput), 0.05, 1.0)` so white
-    `FurnaceTests` never create light), and unbiased importance-weighted light selection when 3+
-    lights are active (or on indirect bounces), preparing for Batch D's multi-light studio rigs.
 - **Step 62: Adaptive export sampling & shader cache (`MTLBinaryArchive`)** *(owner, 2026-12-19)*
   - **Adaptive sampling for Final Render & Video:** stop shooting samples on converged backdrop and
     flat tiles while focusing GPU time on noisy crevices, metals, and DOF edges, exposed as a single

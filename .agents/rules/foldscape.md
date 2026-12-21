@@ -9,11 +9,38 @@ Before proposing or making changes in this repository, read:
 1. [CLAUDE.md](../../CLAUDE.md) — architecture boundaries, coding conventions, git flow, and testing rules.
 2. [state.md](../../state.md) — current step, invariants, and owner decisions.
 
-## Operating rules (shared with Claude Code)
-- **Start from GitHub's latest:** `.claude/settings.json` hooks do not auto-run in Antigravity, so check repo status (`python3 scripts/session-start.py` or `git fetch` + `git status`) at session start.
-- **One step per branch and session:** create a dedicated branch off `main`, explain the plain-language plan and wait for the owner's OK before editing code, keep commits small, and delete the branch after merging (`git branch -d`).
-- **A step is done when:** it works the way a user would use it (live check or automated coverage + queued hand checks), the full test suite and doc/test scripts pass, it has had a pre-merge review and doc fact-check with real findings fixed, and the docs (affected feature pages, `docs/testing.md`, `docs/finished.md`, `docs/plan.md`, and `state.md`) are current. Then report what changed, what to try, and explicitly which checks ran vs. didn't.
-- **Review before merging:** no human reviews the code, so every step's branch diff (`main..HEAD`) gets a fresh-context subagent review for bugs, messy or duplicated code, redundant/slow tests, and Exposure boundaries (`CLAUDE.md`, "Exposure"), plus a doc fact-check against the code (`docs/howto.md`, "Docs for a step", item 7). Fix every real finding (and re-run tests if non-doc files changed) before landing.
-- **Tests, guards, and landing:** always run `scripts/test.sh` (never raw `xcodebuild test`), `python3 scripts/check-tests.py`, and `python3 scripts/check-docs.py`. Never force-push, use `git branch -D`, pass `--no-verify`, or push `main` without a full `scripts/test.sh` pass that covers that commit (`docs/howto.md`, "Guards"). Land with `python3 scripts/land.py <branch> "Step NN: …"`, carrying what was built/changed and how it was tested in the merge commit message.
-- **UI verification and attribution:** Antigravity lacks Claude Code's `app_click`/`app_ax_find` MCP tools. Use automated unit/GPU/reference tests plus live window checks via `--control` / `scripts/control.sh` (with Screen Recording for `capture-window`, and macOS Accessibility / `AXUIElement` / `CGEvent` where available and needed), and queue anything only a person can check in [docs/hand-checks.md](../../docs/hand-checks.md). Whenever recording a live or hand check in commits or docs, state **who** checked (`owner`, `agent via --control`, or `agent via AXUIElement`) and **what** was exercised—never an unattributed "checked by hand".
-- **Never hand-edit `template:start` / `template:end` blocks:** `scripts/check-docs.py` verifies them against `.template-lock.json`.
+## How to run a session
+
+The process lives in one place, shared with Claude Code. Its skills are plain Markdown: read the
+whole file at the start of the session and follow it.
+
+- A step from `docs/plan.md`: [.claude/skills/next-step/SKILL.md](../../.claude/skills/next-step/SKILL.md)
+- Small work (tweaks, small bugs): [.claude/skills/light-step/SKILL.md](../../.claude/skills/light-step/SKILL.md)
+- Going through bugs, tweaks and ideas between batches: [.claude/skills/triage/SKILL.md](../../.claude/skills/triage/SKILL.md)
+
+After the proposal, stop and wait for the owner's reply; don't start code in the same turn.
+
+## Where Antigravity differs from Claude Code
+
+- **Start from GitHub's latest:** `.claude/settings.json` hooks don't run here, so run
+  `python3 scripts/session-start.py` at session start and act on it as `CLAUDE.md` says.
+- **The guard doesn't run here.** `scripts/guard.py` only checks Claude Code's commands; the
+  portable `.githooks/pre-push` hook covers pushing `main` (`docs/howto.md`, "Project-specific
+  checks"). The rest of what the guard blocks is still the rule: never force-push, use
+  `git branch -D`, pass `--no-verify`, or run `xcodebuild test` instead of `scripts/test.sh`;
+  merge into `main` only with `python3 scripts/land.py`, which runs `check-docs.py` and
+  `check-tests.py` first.
+- **Review:** where a skill says `/code-review` or `/simplify`, give the branch diff
+  (`main..HEAD`) to a fresh-context subagent and ask for bugs, messy or duplicated code,
+  redundant or slow tests, and Exposure boundaries (`CLAUDE.md`, "Exposure").
+- **Choices:** where a skill says to use the question tool, ask in plain text with numbered
+  options, the recommended one first.
+- **Checking it works on screen:** no `app_click` / `app_ax_find` here. Use `--control` /
+  `scripts/control.sh` (Screen Recording for `capture-window`; Accessibility / `AXUIElement` /
+  `CGEvent` where needed), and queue what only a person can check in
+  [docs/hand-checks.md](../../docs/hand-checks.md). When recording a check, say **who** checked
+  (`owner`, `agent via --control`, or `agent via AXUIElement`) and **what** was exercised.
+- **Commit subjects** under about 72 characters; what was built and how it was verified goes in
+  the body.
+- **Never hand-edit `template:start` / `template:end` blocks:** `scripts/check-docs.py` verifies
+  them against `.template-lock.json`.

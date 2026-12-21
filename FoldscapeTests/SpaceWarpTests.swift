@@ -162,7 +162,9 @@ struct SpaceWarpGPUTests {
         scene.camera = OrbitCamera(target: [0, 0, 0], distance: 0.4, yaw: 0, pitch: 0, fieldOfView: 45)
         let inside = await ReferenceImageTests.renderer.isCameraInside(scene: scene)
         #expect(!inside, "Camera inside the empty hole ball around inversionCenter should be outside the fractal")
-        let probe = await ReferenceImageTests.renderer.probePicture(scene: scene, camera: scene.camera, width: 1, height: 1)
+        let probe = await ReferenceImageTests.renderer.probePicture(
+            scene: scene, camera: scene.camera, width: 1, height: 1,
+            detailHeight: ThumbnailRenderer.detailHeight)
         #expect(!probe.startedInside && !probe.probeFailed)
         if let hit = probe.hits.first {
             let hitDistance = simd_length(hit - scene.camera.position)

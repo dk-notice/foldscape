@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-20 (Batch B Step 60 finished: Space warps & infinite spatial mirroring; next: Batch B end checks, then Batch C Step 61)
+Updated: 2026-12-20 (Batch B end checks finished; next: Batch C Step 61 — Sampling & ray-marching efficiency)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -26,17 +26,14 @@ Keeping it short without losing anything:
 
 ## Now
 
-**Batch B — Expanded Fractal Geometry** is under way (`docs/plan.md`; Batch A and the Pre-Batch B
-bug & tweak pass are in `docs/finished.md`; last public release `v2.1`, `8dfa4b3`).
+**Batch C — Renderer Performance & Sampling Efficiency** is next (`docs/plan.md`; Batch B Steps
+59–60 and their batch-end checks are in `docs/finished.md`; last public release `v2.1`, `8dfa4b3`).
 
-- **Step 59 (done):** Menger fold, interleaved mid-fold transforms, and two-stage Hybrid Schedule
-  (`docs/features/shape.md`).
-- **Step 60 (done):** Pre-iteration Space Warp (off-center sphere inversion, Global Twist & Bend,
-  and infinite Mirror/Tile repetition with max march distance; `docs/features/shape.md`).
-- **Next:** Batch B end checks (`docs/howto.md`, "Batch-end checks": Metal API + Shader validation,
-  fresh-eyes review, `state.md` trim), then **Batch C Step 61** (Sampling & ray-marching efficiency)
-  in `docs/plan.md`.
-- **Hand checks waiting:** see `docs/hand-checks.md` (Steps 53, 56, 57a, 57b, 58a, 58b, 60, Studio/Preset checks, and optional low-disk video export).
+- **Next:** **Batch C Step 61** (Sampling & ray-marching efficiency) in `docs/plan.md` (with open
+  items from Batch B's end reviews queued in `docs/bugs.md`, `docs/tweaks.md`, and `docs/ideas.md`).
+- **Hand checks waiting:** see `docs/hand-checks.md` (Steps 53, 56, 57a, 57b, 58a, 58b, 60,
+  Studio/Preset checks, and optional low-disk video export; `--control`-reachable portions of Steps
+  57a, 57b, 58b, and 60 were verified in Batch B end checks).
 
 ## Where things are
 
@@ -91,11 +88,11 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   they are written out again (`docs/howto.md`, "Adding a scene part").
 - **Viewing choices** (debug view, samples, preview size, Denoise, HDR, panel and timeline layout,
   navigation preferences, HUD notices, pins, Undo History: the full list is `AppState.swift`) live
-  in `AppState`: not saved in files, not undone (ruler zoom and divider widths are each view's
+  in `AppState`: not saved in files, not undone (ruler zoom and live panel-resize drags are each view's
   own state). Tests build `AppState.forTests()`, so preferences
   never touch real macOS defaults. Undo covers `SceneDocument` (scene except the live camera,
-  mixer, timeline with its Camera keys, camera slots); one user action is one undo step
-  (`SceneDocumentTests`).
+  mixer, timeline with its Camera keys, camera slots, plus Mutate/Vary camera fallbacks); one user action is one undo step
+  (`SceneDocumentTests`, `UndoTests`).
 - **Inspector** (reasons: `docs/features/inspector.md`, Decisions):
   - A section's Reset is listed in the model (`Material` halves, `Fractal.Section`,
     `Lighting.Section`); a new Shape, Surface or Light setting goes in exactly one list
@@ -131,8 +128,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   a new material layer splits the light of one sampled facet, as the clear coat does (`coatAt()`,
   step 32); it doesn't add a lobe on top (`docs/features/surface.md`, Decisions).
 - **Function constants** only with a measured speed reason; eleven today (`docs/how-it-works.md`).
-- **A new fold that stretches space unevenly** (like the sphere fold) multiplies the running
-  `stretch` in `iterate()` and gets a case in `SafeDistanceTests`; one read under its own constant
+- **A new fold or warp that stretches space unevenly** (like the sphere fold or Twist/Bend) multiplies
+  the running `stretch` in both `iterate()` and `iterate4D()` (or pre-iteration in `distanceEstimate()` for warps) and gets a case in `SafeDistanceTests`; one read under its own constant
   goes in `PipelineKey` like `boxAndSphereFolds` (`docs/features/shape.md`, Decisions).
 - **Formula boundary:** `DistanceEstimate.h` is the formula's only file; placement wraps it in
   `Placement.h`. There is one formula today (the megastructure options live on it, so the mixer can

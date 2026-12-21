@@ -19,10 +19,7 @@ extension Inspector {
             }
             .marked("fractal.cutout.kind")
 
-            switch cutout.kind {
-            case .off:
-                EmptyView()
-            case .slice:
+            if cutout.kind == .slice || state.filtersInspector {
                 numberRow("Offset", \.fractal.cutout.offset, range: Cutout.offsetRange, bar: .cutoutOffset,
                           actionName: "Change Cutout Offset",
                           help: "Slides the cutting plane forward or back along its facing direction. 0 slices right through the middle; higher leaves more of the front.")
@@ -42,7 +39,7 @@ extension Inspector {
                         Button("Face Camera") {
                             FileMenu.afterEditing {
                                 let aimed = state.scene.fractal.cutout.facingCamera(
-                                    state.scene.camera, placement: state.scene.placement)
+                                    state.activeViewportCamera, placement: state.scene.placement)
                                 state.set(\.fractal.cutout, to: aimed, actionName: "Aim Cutout at Camera")
                             }
                         }
@@ -55,7 +52,8 @@ extension Inspector {
                     }
                     .controlSize(.small)
                 }
-            case .sphere:
+            }
+            if cutout.kind == .sphere || state.filtersInspector {
                 numberRow("Radius", \.fractal.cutout.radius, range: Cutout.radiusRange, bar: .cutoutRadius,
                           actionName: "Change Cutout Radius",
                           help: "How wide a spherical cavity to scoop out of the fractal. 0 removes nothing.")
@@ -69,7 +67,7 @@ extension Inspector {
                         Button("Scoop Front") {
                             FileMenu.afterEditing {
                                 let scooped = state.scene.fractal.cutout.scoopingFront(
-                                    of: state.scene.fractal, camera: state.scene.camera, placement: state.scene.placement)
+                                    of: state.scene.fractal, camera: state.activeViewportCamera, placement: state.scene.placement)
                                 state.set(\.fractal.cutout, to: scooped, actionName: "Scoop Front")
                             }
                         }

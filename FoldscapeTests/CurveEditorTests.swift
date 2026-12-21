@@ -187,6 +187,33 @@ struct CurveEditorTests {
         #expect(held.track(.shape).keys[0].outHandle == nil)
         #expect(held.track(.shape).keys[1].inHandle == nil)
         #expect(held.track(.shape).keys[1].outHandle != nil)
+
+        // 4. Smooth Camera track (3+ keys, `cameraPath == .smooth`): `smoothTangents` must preserve
+        // `MonotoneCubic`'s C1 slope continuity across interior keys with unequal segment speeds
+        // instead of double-easing and creating a velocity kink.
+        let distParam = try #require(CurveParameter.parameter(id: "camera.distance"))
+        var camRamp = Timeline(length: 6)
+        camRamp.cameraPath = .smooth
+        var c0 = SceneModel(); c0.camera.distance = 2.0; c0.camera.yaw = 0
+        var c1 = SceneModel(); c1.camera.distance = 3.0; c1.camera.yaw = 20
+        var c2 = SceneModel(); c2.camera.distance = 9.0; c2.camera.yaw = 140
+        camRamp.addKey(c0, at: 0, in: [.camera])
+        camRamp.addKey(c1, at: 2, in: [.camera])
+        camRamp.addKey(c2, at: 6, in: [.camera])
+
+        let didSmoothCam = camRamp.smoothTangents(for: distParam)
+        #expect(didSmoothCam)
+        let camBefore = camRamp.scene(at: 2 - eps, over: SceneModel()).camera
+        let camAt = camRamp.scene(at: 2, over: SceneModel()).camera
+        let camAfter = camRamp.scene(at: 2 + eps, over: SceneModel()).camera
+        let distLeft = (camAt.distance - camBefore.distance) / eps
+        let distRight = (camAfter.distance - camAt.distance) / eps
+        #expect(abs(distLeft - distRight) < 1e-2,
+                "smooth Camera distance kinked at middle key: left=\(distLeft), right=\(distRight)")
+        let yawLeft = (camAt.yaw - camBefore.yaw) / eps
+        let yawRight = (camAfter.yaw - camAt.yaw) / eps
+        #expect(abs(yawLeft - yawRight) < 1e-1,
+                "smooth Camera yaw kinked at middle key: left=\(yawLeft), right=\(yawRight)")
     }
 
     // MARK: Init Keys [0,1]

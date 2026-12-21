@@ -30,3 +30,10 @@ kernel void boundingRadiusCheck(constant FractalUniforms& fractal [[buffer(0)]],
 {
     outRadius[0] = boundingRadius(fractal);
 }
+
+// Writes `(boundingRadius(fractal), isUnbounded(fractal) ? 1 : 0)` for randomized CPU↔GPU parity checks.
+kernel void boundingInfoCheck(constant FractalUniforms& fractal [[buffer(0)]],
+                              device float2* outInfo [[buffer(1)]])
+{
+    outInfo[0] = float2(boundingRadius(fractal), isUnbounded(fractal) ? 1.0 : 0.0);
+}

@@ -31,13 +31,20 @@ struct StudioTests {
         #expect(pin.name == "Pin 1")
         #expect(pin.scene == expectedShown)
 
-        // Mutate away, then jump back to the pinned snapshot.
+        // Mutate away and enable Custom Camera, then jump back to the pinned snapshot:
+        // Custom Camera must clear so the snapshot's camera shows immediately.
         state.mutate(.shape, strength: .wild, seed: 55)
         let mutatedFractal = state.scene.fractal
         #expect(mutatedFractal != expectedShown.fractal)
+        state.setCustomCamera(true)
+        state.moveCamera { $0.orbit(yawBy: 75, pitchBy: 15) }
+        state.commitMovingCamera()
+        #expect(state.usesCustomCamera)
 
         undo.asOneEvent { state.loadSnapshot(pin) }
+        #expect(state.usesCustomCamera == false)
         #expect(state.scene.fractal == expectedShown.fractal)
+        #expect(state.shownScene.camera == expectedShown.camera)
         #expect(state.mixer.amount == 0)
         #expect(state.fileURL == fakeURL)
         #expect(undo.undoActionName == "Load Snapshot")

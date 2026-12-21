@@ -21,7 +21,7 @@ extension Inspector {
             },
             marks: ["fractal.slice4D"]
         ) {
-            if slice.isEnabled {
+            if slice.isEnabled || state.filtersInspector {
                 numberRow("Unfold", \.fractal.slice4D.foldAngle, range: Slice4D.angleRange, bar: .slice4DAngle,
                           unit: "°", actionName: "Change 4D Unfold",
                           help: "Turns the fractal inside-out through the fourth dimension while keeping its 3D symmetry. Keying 0° to 360° makes a seamless loop.")

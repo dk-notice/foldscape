@@ -458,6 +458,13 @@ final class AppState {
         }
     }
 
+    /// Cancels any pending notice timer and clears the HUD notice immediately.
+    func clearViewportNotice() {
+        viewportNoticeTask?.cancel()
+        viewportNoticeTask = nil
+        viewportNotice = nil
+    }
+
     /// Toolbar `?` shortcuts & gestures popover (viewing choice; not saved).
     var showsShortcuts = false
     /// Toolbar Viewport Quality popover (View, Samples, Preview, Denoise, HDR; viewing choice, not saved).
@@ -1249,8 +1256,12 @@ final class AppState {
         onViewportNeedsRedraw?()
     }
 
-    /// Updates the stored custom preview camera directly (called by `commitMovingCamera`).
+    /// Updates the stored custom preview camera directly (called by `commitMovingCamera` and
+    /// `Inspector+Camera`), cancelling any pending wheel-scroll buffer so it cannot overwrite the edit.
     func storeCustomCamera(_ camera: OrbitCamera) {
+        stillWheelCommit?.cancel()
+        stillWheelCommit = nil
+        movingCamera = nil
         customCamera = camera
     }
 

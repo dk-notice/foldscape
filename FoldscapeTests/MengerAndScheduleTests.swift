@@ -178,6 +178,11 @@ struct MengerAndScheduleTests {
         #expect(clamped.schedule.startIteration == IterationSchedule.startIterationRange.upperBound)
         #expect(clamped.schedule.scale == Fractal.scaleRange.lowerBound)
         #expect(clamped.schedule.centre == [2, -2, 2])
+
+        let unknownFoldJSON = Data(#"{"schedule": {"isEnabled": true, "fold": "dodecahedral"}}"#.utf8)
+        let unknownFold = try JSONDecoder().decode(Fractal.self, from: unknownFoldJSON).clamped()
+        #expect(unknownFold.schedule.isEnabled == true)
+        #expect(unknownFold.schedule.fold == .same)
     }
 
     /// Blending an unscheduled fractal toward a scheduled one eases detail scale and center from
@@ -221,6 +226,15 @@ struct MengerAndScheduleTests {
         #expect(abs(quarterAB.mengerOffset - threeQuarterBA.mengerOffset) < 1e-9)
         #expect(quarterAB.schedule.startIteration == threeQuarterBA.schedule.startIteration)
         #expect(quarterAB.schedule.fold == threeQuarterBA.schedule.fold)
+
+        // When both schedules are enabled and only one enables detail `sphereFold`, it stays on
+        // from t > 0 so radii ramp smoothly from 0 instead of popping on at 50 %.
+        var sA = a
+        sA.schedule = IterationSchedule(isEnabled: true, startIteration: 3, fold: .same,
+                                        scale: 2.0, centre: [0.5, 0.5, 0.5], sphereFold: false)
+        let earlyBoth = Fractal.blend(sA, b, 0.25)
+        #expect(earlyBoth.schedule.sphereFold == true)
+        #expect(abs(earlyBoth.sphereOuterRadius - 0.3) < 1e-9)
     }
 
     /// Evaluates GPU `boundingRadius(fractal)` via `boundingRadiusCheck`.

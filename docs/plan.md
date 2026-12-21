@@ -36,17 +36,7 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 ## Upcoming steps (owner, 2026-12-19)
 
-Four remaining themed batches, in order (Batch A — Feel, Flow & Darkroom Calm finished in Steps
-56–58b, followed by the Pre-Batch B bug & tweak pass; see [finished.md](finished.md)): expand the
-KIFS fractal geometry first, speed up sampling and ray marching second (so every heavier look
-feature runs fast from day one), settle the 3D color/material/lighting/optics engine third, and
-wrap the stabilized controls in tactile instruments last.
-
-### Batch B — Expanded Fractal Geometry
-
-All planned steps (Steps 59–60) are finished (see [finished.md](finished.md)); awaiting Batch B
-end checks (Metal API + Shader validation, fresh-eyes review, `state.md` trim) before moving to
-Batch C.
+Three remaining themed batches, in order (Batch A and Batch B are finished; see [finished.md](finished.md)): speed up sampling and ray marching next (so every heavier look feature runs fast from day one), settle the 3D color/material/lighting/optics engine after that, and wrap the stabilized controls in tactile instruments last.
 
 ### Batch C — Renderer Performance & Sampling Efficiency
 

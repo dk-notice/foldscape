@@ -272,6 +272,14 @@ nonisolated extension Timeline {
         }
 
         let reach = CurveHandle.defaultReach
+        // When `cameraPath == .smooth` on 3+ Camera keys, `Timeline.camera(at:)` already evaluates
+        // Fritsch–Butland monotone C¹ slopes (`MonotoneCubic`) after time warping. Composing a
+        // second Fritsch–Butland slope factor in the timing curve would square the interior slope
+        // ratio (`m_k² / secant_i`) and kink velocity whenever adjacent segments differ in speed.
+        // Passing through interior non-Hold keys with unit timing slope (`dy = reach`) preserves
+        // `MonotoneCubic`'s exact C¹ continuity across every camera channel while easing smoothly
+        // at endpoints and Hold boundaries.
+        let usesSmoothCamera = parameter.track == .camera && cameraPath == .smooth && n > 2
         var changed = false
         updateTrack(parameter.track) { track in
             for i in 0..<(n - 1) {
@@ -286,15 +294,22 @@ nonisolated extension Timeline {
                     }
                     continue
                 }
-                let secant = secants[i]
                 let outDy: Double
                 let inDy: Double
-                if abs(secant) > 1e-12 {
-                    outDy = (reach * (slopes[i] / secant)).clamped(to: CurveHandle.range)
-                    inDy = (reach * (slopes[i + 1] / secant)).clamped(to: CurveHandle.range)
+                if usesSmoothCamera {
+                    let easeStart = i == 0 || track.keys[i - 1].easing == .hold
+                    let easeEnd = i + 1 == n - 1 || track.keys[i + 1].easing == .hold
+                    outDy = easeStart ? 0 : reach
+                    inDy = easeEnd ? 0 : reach
                 } else {
-                    outDy = 0
-                    inDy = 0
+                    let secant = secants[i]
+                    if abs(secant) > 1e-12 {
+                        outDy = (reach * (slopes[i] / secant)).clamped(to: CurveHandle.range)
+                        inDy = (reach * (slopes[i + 1] / secant)).clamped(to: CurveHandle.range)
+                    } else {
+                        outDy = 0
+                        inDy = 0
+                    }
                 }
                 let nextOut = CurveHandle(dx: reach, dy: outDy)
                 let nextIn = CurveHandle(dx: reach, dy: inDy)

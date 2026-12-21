@@ -38,6 +38,9 @@ struct SliderBar: View {
     /// mouse-move pixel (`docs/features/rendering.md`).
     @State private var isHovering = false
     @State private var isDragging = false
+    /// Resets automatically to `false` if SwiftUI cancels the drag mid-flight (app switch, alert)
+    /// so `onDrag(false)` always closes the undo step even when `.onEnded` never fires.
+    @GestureState private var gestureIsLive = false
     /// The drag in progress. Kept out of SwiftUI's sight (a plain object, never replaced): only
     /// the value itself should redraw anything at mouse rate (`docs/features/rendering.md`).
     @State private var drag = Drag()
@@ -102,6 +105,16 @@ struct SliderBar: View {
             .allowsHitTesting(false)
         }
         .opacity(isEnabled ? 1 : 0.45)
+        .onChange(of: gestureIsLive) { _, live in
+            if !live {
+                if drag.waitingForTyping {
+                    drag.endedWhileWaiting = true
+                } else {
+                    endDrag()
+                }
+                DispatchQueue.main.async { drag.didDrag = false }
+            }
+        }
         // A row that goes away mid-drag (its tab switched by a shortcut, its section closed)
         // gets no end of the gesture; without this the undo step would stay open.
         .onDisappear {
@@ -154,6 +167,7 @@ struct SliderBar: View {
     /// while bare clicks and double-clicks resolve cleanly in `tapGesture`.
     private func dragGesture(width: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 2)
+            .updating($gestureIsLive) { _, live, _ in live = true }
             .onChanged { gesture in
                 let fineKey = NSEvent.modifierFlags.contains(.option)
                 if !drag.isActive && !drag.waitingForTyping {

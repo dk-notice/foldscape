@@ -22,7 +22,7 @@ extension Inspector {
             }
             .marked("material.gradientAmount")
             // A blend between the two (mixer, timeline, Keep Mix) shows both sets of rows.
-            if material.gradientAmount < 1 {
+            if material.gradientAmount < 1 || state.filtersInspector {
                 row("Plane colors", help: "One color for each fold plane, the mirrors that build the shape. Each patch takes the color of the plane that shaped it most.") {
                     HStack(spacing: 4) {
                         ForEach(0..<min(state.scene.fractal.planes.count, Material.planeColourCount), id: \.self) { index in
@@ -53,7 +53,7 @@ extension Inspector {
                 }
                 .marked("material.dark", "material.light")
             }
-            if material.gradientAmount > 0 { gradientRows }
+            if material.gradientAmount > 0 || state.filtersInspector { gradientRows }
             numberRow("Slope amount", \.material.slopeAmount, range: Material.amountRange, bar: .slopeAmount,
                       help: "How much of the top color covers surfaces that face up. 0: none.")
                 .marked("material.slopeAmount")

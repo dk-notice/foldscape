@@ -114,8 +114,8 @@ nonisolated extension SpaceWarp {
         inversionRadius = try c.decodeIfPresent(Double.self, forKey: .inversionRadius) ?? d.inversionRadius
         twist = try c.decodeIfPresent(Double.self, forKey: .twist) ?? d.twist
         bend = try c.decodeIfPresent(Double.self, forKey: .bend) ?? d.bend
-        warpAxis = try c.decodeIfPresent(Axis.self, forKey: .warpAxis) ?? d.warpAxis
-        repeatMode = try c.decodeIfPresent(RepeatMode.self, forKey: .repeatMode) ?? d.repeatMode
+        warpAxis = (try? c.decodeIfPresent(Axis.self, forKey: .warpAxis)) ?? d.warpAxis
+        repeatMode = (try? c.decodeIfPresent(RepeatMode.self, forKey: .repeatMode)) ?? d.repeatMode
         repeatX = try c.decodeIfPresent(Bool.self, forKey: .repeatX) ?? d.repeatX
         repeatY = try c.decodeIfPresent(Bool.self, forKey: .repeatY) ?? d.repeatY
         repeatZ = try c.decodeIfPresent(Bool.self, forKey: .repeatZ) ?? d.repeatZ

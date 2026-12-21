@@ -81,7 +81,7 @@ nonisolated extension IterationSchedule {
         let d = IterationSchedule()
         isEnabled = try c.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? d.isEnabled
         startIteration = try c.decodeIfPresent(Int.self, forKey: .startIteration) ?? d.startIteration
-        fold = try c.decodeIfPresent(Fold.self, forKey: .fold) ?? d.fold
+        fold = (try? c.decodeIfPresent(Fold.self, forKey: .fold)) ?? d.fold
         scale = try c.decodeIfPresent(Double.self, forKey: .scale) ?? d.scale
         centre = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .centre) ?? d.centre
         mengerFold = try c.decodeIfPresent(Bool.self, forKey: .mengerFold) ?? d.mengerFold

@@ -42,6 +42,11 @@ struct SpaceWarpModelTests {
         let olderJSON = #"{"iterations": 8}"#
         let older = try JSONDecoder().decode(Fractal.self, from: Data(olderJSON.utf8)).clamped()
         #expect(older.warp == SpaceWarp())
+
+        let unknownEnumJSON = #"{"warp": {"warpAxis": "w", "repeatMode": "hexagonal"}}"#
+        let unknownEnum = try JSONDecoder().decode(Fractal.self, from: Data(unknownEnumJSON.utf8)).clamped()
+        #expect(unknownEnum.warp.warpAxis == .y)
+        #expect(unknownEnum.warp.repeatMode == .off)
     }
 
     @Test func repeatWithNoAxesCheckedStaysInactiveAndBounded() {
@@ -73,6 +78,17 @@ struct SpaceWarpModelTests {
         #expect(abs(swapped.twist - mid.twist) < 1e-9)
         #expect(abs(swapped.bend - mid.bend) < 1e-9)
         #expect(abs(swapped.maxMarchDistance - mid.maxMarchDistance) < 1e-9)
+
+        // A side with `repeatMode != .off` but all axis checkboxes off (`!isTiled`) must not
+        // pollute an actually tiled end's spacing.
+        var inactiveRepeat = SpaceWarp()
+        inactiveRepeat.repeatMode = .mirror
+        inactiveRepeat.repeatX = false; inactiveRepeat.repeatY = false; inactiveRepeat.repeatZ = false
+        inactiveRepeat.repeatSpacing = [10, 10, 10]
+        var activeRepeat = SpaceWarp()
+        activeRepeat.repeatMode = .mirror
+        activeRepeat.repeatSpacing = [3, 3, 3]
+        #expect(SpaceWarp.blend(inactiveRepeat, activeRepeat, 0.5).repeatSpacing == [3, 3, 3])
     }
 
     @Test func inspectorStatusSummarizesActiveWarpsQuietly() {
@@ -203,6 +219,119 @@ struct SpaceWarpGPUTests {
         let gpuRadius = Double(output.contents().bindMemory(to: Float.self, capacity: 1).pointee)
         #expect(abs(fractal.estimatedBoundingRadius - gpuRadius) < 1e-4,
                 "CPU estimatedBoundingRadius (\(fractal.estimatedBoundingRadius)) != GPU boundingRadius (\(gpuRadius))")
+    }
+
+    /// Randomized CPU↔GPU parity check for `Fractal.estimatedBoundingRadius` and `isUnbounded`
+    /// across morphs, negative plane offsets, smooth folds, box/sphere folds, low scales, 4D Slice,
+    /// Menger fold, split/rotated mid-fold, Hybrid Schedule, and bounded/unbounded Space Warps.
+    @Test func randomFractalsMatchGPUBoundingRadiusAndUnbounded() throws {
+        let gpu = try BoundingBallTests.GPU()
+        var random = SplitMix64(seed: 6001)
+        let detailFolds = IterationSchedule.Fold.allCases
+        let repeatModes = SpaceWarp.RepeatMode.allCases
+        let baseKinds = BaseShape.Kind.allCases
+        let output = try #require(gpu.device.makeBuffer(length: MemoryLayout<SIMD2<Float>>.stride,
+                                                        options: .storageModeShared))
+        var pipelines: [PipelineKey: MTLComputePipelineState] = [:]
+        for trial in 0..<40 {
+            var fractal = BoundingBallTests.randomFractal(using: &random)
+            if trial % 4 == 0 { fractal.scale = Double.random(in: 1.0...1.09, using: &random) }
+            if trial % 3 == 0 {
+                for i in fractal.planes.indices {
+                    fractal.planes[i].offset = Double.random(in: -0.5...0.3, using: &random)
+                }
+            }
+            if trial % 5 == 0 {
+                var other = BaseShape(kind: baseKinds[(trial / 5) % baseKinds.count])
+                other.size = Double.random(in: 0.4...1.5, using: &random)
+                other.thickness = Double.random(in: 0.1...0.8, using: &random)
+                fractal.shapeMorph = ShapeMorph(shape: other, amount: 0.4)
+            }
+            if trial % 3 == 1 { fractal.foldSmoothness = Double.random(in: 0.05...0.5, using: &random) }
+            if trial % 4 == 1 {
+                fractal.boxFold = true
+                fractal.boxFoldLimit = Double.random(in: 0.5...1.5, using: &random)
+            }
+            if trial % 5 == 1 { fractal.mengerFold = true }
+            if trial % 4 == 2 {
+                fractal.foldsTwice = true
+                fractal.midFoldSplit = trial % 8 == 2 ? 0 : Int.random(in: 1..<fractal.planes.count, using: &random)
+                fractal.shiftBetweenFolds = [
+                    Double.random(in: -0.3...0.3, using: &random),
+                    Double.random(in: -0.3...0.3, using: &random),
+                    Double.random(in: -0.3...0.3, using: &random),
+                ]
+            }
+            if trial % 3 == 2 {
+                fractal.slice4D = Slice4D(
+                    isEnabled: true,
+                    foldAngle: Double.random(in: 0...360, using: &random),
+                    sliceW: Double.random(in: -1...1, using: &random),
+                    centreW: Double.random(in: 0...1.5, using: &random)
+                )
+            }
+            if trial % 2 == 0 {
+                fractal.schedule = IterationSchedule(
+                    isEnabled: true,
+                    startIteration: Int.random(in: 1...max(1, fractal.iterations - 1), using: &random),
+                    fold: detailFolds[trial % detailFolds.count],
+                    scale: Double.random(in: 1.0...3.0, using: &random),
+                    centre: [
+                        Double.random(in: -1.5...1.5, using: &random),
+                        Double.random(in: -1.5...1.5, using: &random),
+                        Double.random(in: -1.5...1.5, using: &random),
+                    ],
+                    mengerFold: trial % 4 == 0,
+                    boxFold: trial % 6 == 0,
+                    sphereFold: false
+                )
+            }
+            if trial % 2 == 1 {
+                fractal.warp.inversionEnabled = trial % 4 == 1
+                fractal.warp.inversionCenter = [
+                    Double.random(in: -4...4, using: &random),
+                    Double.random(in: -4...4, using: &random),
+                    Double.random(in: -4...4, using: &random),
+                ]
+                fractal.warp.inversionRadius = Double.random(in: 0.5...3.0, using: &random)
+                fractal.warp.repeatMode = repeatModes[(trial / 2) % repeatModes.count]
+                fractal.warp.repeatX = trial % 6 != 1
+                fractal.warp.repeatY = trial % 10 == 1
+                fractal.warp.repeatZ = trial % 8 != 3
+                fractal.warp.maxMarchDistance = Double.random(in: 10...120, using: &random)
+            }
+            fractal = fractal.clamped()
+
+            let key = PipelineKey(for: fractal)
+            let pipeline: MTLComputePipelineState
+            if let cached = pipelines[key] {
+                pipeline = cached
+            } else {
+                let function = try gpu.library.makeFunction(name: "boundingInfoCheck",
+                                                            constantValues: key.constantValues)
+                pipeline = try gpu.device.makeComputePipelineState(function: function)
+                pipelines[key] = pipeline
+            }
+            let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
+            let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
+            var uniforms = FractalUniforms(fractal)
+            encoder.setComputePipelineState(pipeline)
+            encoder.setBytes(&uniforms, length: MemoryLayout<FractalUniforms>.stride, index: 0)
+            encoder.setBuffer(output, offset: 0, index: 1)
+            encoder.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1),
+                                    threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
+            encoder.endEncoding()
+            commandBuffer.commit()
+            commandBuffer.waitUntilCompleted()
+
+            let info = output.contents().bindMemory(to: SIMD2<Float>.self, capacity: 1).pointee
+            let gpuRadius = Double(info.x)
+            let gpuUnbounded = info.y > 0.5
+            #expect(fractal.isUnbounded == gpuUnbounded,
+                    "trial \(trial): CPU isUnbounded (\(fractal.isUnbounded)) != GPU (\(gpuUnbounded))")
+            #expect(abs(fractal.estimatedBoundingRadius - gpuRadius) < 1e-3 * max(1, gpuRadius),
+                    "trial \(trial): CPU estimatedBoundingRadius (\(fractal.estimatedBoundingRadius)) != GPU (\(gpuRadius))")
+        }
     }
 
     @Test func frameShapeAndGetOutStayBoundedOnInfiniteTiledLandscapes() async {

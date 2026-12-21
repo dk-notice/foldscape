@@ -29,9 +29,10 @@ nonisolated enum Blend {
     }
 
     /// A size or distance on a log scale, so ½ to 2 passes 1 at halfway. Equal ends stay exactly as
-    /// they are (exp(log(x)) can miss x by a bit).
+    /// they are (exp(log(x)) can miss x by a bit). Non-positive inputs fall back to linear blending.
     static func logScale(_ a: Double, _ b: Double, _ t: Double) -> Double {
-        a == b ? a : exp(value(log(a), log(b), t))
+        guard a > 0, b > 0 else { return value(a, b, t) }
+        return a == b ? a : exp(value(log(a), log(b), t))
     }
 
     /// A part that can be off (fog, ground, glow): shown at both ends, `bothShown` blends it. Shown
@@ -39,6 +40,8 @@ nonisolated enum Blend {
     /// or strength) scaled towards 0 at the other end, so it never pops. Off at both: A's.
     static func fading<T>(_ a: T, _ b: T, _ t: Double, isShown: KeyPath<T, Bool>,
                           fade: WritableKeyPath<T, Double>, bothShown: () -> T) -> T {
+        if t <= 0 { return a }
+        if t >= 1 { return b }
         switch (a[keyPath: isShown], b[keyPath: isShown]) {
         case (true, true):
             return bothShown()
@@ -75,6 +78,8 @@ nonisolated extension Placement {
     /// angles one by one can tumble through turns neither end has); size on a log scale, so ½ to 2
     /// passes 1 at halfway. Equal ends stay exactly as they are.
     static func blend(_ a: Placement, _ b: Placement, _ t: Double) -> Placement {
+        if t <= 0 { return a }
+        if t >= 1 { return b }
         var mix = a
         mix.position = Blend.vector(a.position, b.position, t)
         if a.rotation != b.rotation {
@@ -88,6 +93,8 @@ nonisolated extension Placement {
 
 nonisolated extension Fractal {
     static func blend(_ a: Fractal, _ b: Fractal, _ t: Double) -> Fractal {
+        if t <= 0 { return a }
+        if t >= 1 { return b }
         var mix = a
         mix.iterations = Blend.whole(a.iterations, b.iterations, t)
         mix.planes = Self.blendPlanes(a.planes, b.planes, t)
@@ -355,6 +362,8 @@ nonisolated extension Cutout {
     ///   ball to the active end's offset.
     /// - Slice ↔ Sphere: retracts A smoothly to intact at t = 0.5, then opens B from t = 0.5 to 1.
     static func blend(_ a: Cutout, _ b: Cutout, _ t: Double, boundingRadius: Double) -> Cutout {
+        if t <= 0 { return a }
+        if t >= 1 { return b }
         func blendAllFields() -> Cutout {
             var mix = a
             mix.azimuth = Blend.angle(a.azimuth, b.azimuth, t)
@@ -440,7 +449,9 @@ nonisolated extension IterationSchedule {
             mix.centre = Blend.vector(a.centre, b.centre, t)
             mix.mengerFold = Blend.choice(a.mengerFold, b.mengerFold, t)
             mix.boxFold = Blend.choice(a.boxFold, b.boxFold, t)
-            mix.sphereFold = Blend.choice(a.sphereFold, b.sphereFold, t)
+            // Sphere fold grows smoothly from radii 0 in `Fractal.blend`, so keep it active
+            // whenever either end enables it instead of popping on at 50 %.
+            mix.sphereFold = a.sphereFold || b.sphereFold
             return mix
         }
         var mix = a.isEnabled ? a : b
@@ -483,8 +494,8 @@ nonisolated extension SpaceWarp {
             mix.warpAxis = aTwistsOrBends ? a.warpAxis : b.warpAxis
         }
         mix.repeatMode = Blend.choice(a.repeatMode, b.repeatMode, t)
-        let aRepeats = a.repeatMode != .off
-        let bRepeats = b.repeatMode != .off
+        let aRepeats = a.isTiled
+        let bRepeats = b.isTiled
         if aRepeats == bRepeats {
             mix.repeatX = Blend.choice(a.repeatX, b.repeatX, t)
             mix.repeatY = Blend.choice(a.repeatY, b.repeatY, t)
@@ -528,6 +539,8 @@ nonisolated extension BaseShape {
 
 nonisolated extension Material {
     static func blend(_ a: Material, _ b: Material, _ t: Double) -> Material {
+        if t <= 0 { return a }
+        if t >= 1 { return b }
         // Clamped first so both colour lists have every plane's (and gradient step's) colour.
         let a = a.clamped(), b = b.clamped()
         var mix = a
@@ -628,6 +641,8 @@ nonisolated extension Lighting {
     /// camera for both ends.
     static func blend(_ a: Lighting, _ b: Lighting, _ t: Double,
                       cameraYaws: (a: Double, b: Double, mix: Double)) -> Lighting {
+        if t <= 0 { return a }
+        if t >= 1 { return b }
         var mix = a
         mix.sun = Light.blend(a.sun, b.sun, t, cameraYaws: cameraYaws)
         mix.skyBrightness = Blend.value(a.skyBrightness, b.skyBrightness, t)
@@ -687,13 +702,14 @@ nonisolated extension Ground {
             mix.radius = Blend.value(a.radius, b.radius, t)
             mix.amount = Blend.value(a.amount, b.amount, t)
             mix.ripples = Blend.value(a.ripples, b.ripples, t)
-            if a.ripples == 0 || b.ripples == 0 {
-                let rippled = a.ripples == 0 ? b : a
-                mix.rippleSize = rippled.rippleSize
-                mix.ripplePattern = rippled.ripplePattern
-            } else {
+            let aRippled = a.ripples > 0, bRippled = b.ripples > 0
+            if aRippled == bRippled {
                 mix.rippleSize = Blend.logScale(a.rippleSize, b.rippleSize, t)
                 mix.ripplePattern = Blend.choice(a.ripplePattern, b.ripplePattern, t)
+            } else {
+                let rippled = aRippled ? a : b
+                mix.rippleSize = rippled.rippleSize
+                mix.ripplePattern = rippled.ripplePattern
             }
             return mix
         }
@@ -706,6 +722,8 @@ nonisolated extension Light {
     /// halfway point with the light kept where it is, so it never jumps.
     static func blend(_ a: Light, _ b: Light, _ t: Double,
                       cameraYaws: (a: Double, b: Double, mix: Double)) -> Light {
+        if t <= 0 { return a }
+        if t >= 1 { return b }
         var mix = a
         if a.followsCamera == b.followsCamera {
             mix.azimuth = Blend.angle(a.azimuth, b.azimuth, t)
@@ -744,6 +762,8 @@ nonisolated extension OrbitCamera {
     /// so zooming closely onto a surface point between keys flies straight along the ray instead
     /// of plunging inside the fractal. Yaw goes the short way round; pitch stays inside ±89°.
     static func blend(_ a: OrbitCamera, _ b: OrbitCamera, _ t: Double) -> OrbitCamera {
+        if t <= 0 { return a }
+        if t >= 1 { return b }
         var mix = a
         let distance = Blend.logScale(a.distance, b.distance, t)
         let targetT = targetProgress(from: a.distance, to: b.distance, t: t)
@@ -758,7 +778,7 @@ nonisolated extension OrbitCamera {
     /// Normalized log-distance progress `(d(t) − d_a) / (d_b − d_a)` evaluated via `expm1` so
     /// nearly-equal distances fall back smoothly to linear `t` without cancellation.
     static func targetProgress(from a: Double, to b: Double, t: Double) -> Double {
-        guard a != b else { return t }
+        guard a > 0, b > 0, a != b else { return t }
         let logRatio = log(b / a)
         guard abs(logRatio) > 1e-7 else { return t }
         return (expm1(t * logRatio) / expm1(logRatio)).clamped(to: 0...1)

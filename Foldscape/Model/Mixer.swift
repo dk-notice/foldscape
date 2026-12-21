@@ -45,6 +45,8 @@ nonisolated struct Mixer: Codable, Equatable {
 
         /// This end blended from `scene`'s own parts towards B's; the view is `scene`'s at both ends.
         func blended(into scene: SceneModel, _ amount: Double) -> SceneModel {
+            if amount <= 0 { return scene }
+            if amount >= 1 { return written(into: scene) }
             var mixed = scene
             mixed.fractal = .blend(scene.fractal, fractal, amount)
             mixed.material = .blend(scene.material, material, amount)

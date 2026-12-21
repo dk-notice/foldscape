@@ -20,7 +20,7 @@ extension Inspector {
             ),
             marks: ["ground"]
         ) {
-            if ground.isShown {
+            if ground.isShown || state.filtersInspector {
                 numberRow("Height", \.ground.height, range: Ground.heightRange, bar: .groundHeight,
                           actionName: "Change Ground Height",
                           help: "Raises or lowers the ground. Touch Shape puts it just under the shape.")
@@ -75,7 +75,7 @@ extension Inspector {
                     .controlSize(.small)
                 }
                 .marked("ground.shape")
-                if ground.shape == .disc {
+                if ground.shape == .disc || state.filtersInspector {
                     numberRow("Radius", \.ground.radius, range: Ground.radiusRange, bar: .groundRadius,
                               actionName: "Change Ground Radius",
                               help: "How far the disc reaches from its middle, under the fractal.")

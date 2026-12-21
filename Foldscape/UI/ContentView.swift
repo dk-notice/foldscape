@@ -165,7 +165,7 @@ struct ContentView: View {
         ToolbarSpacer(.fixed, placement: .primaryAction)
 
         ToolbarItemGroup(placement: .primaryAction) {
-            Button { state.showsFinalRenderDialog = true } label: {
+            Button { FileMenu.afterEditing { state.showsFinalRenderDialog = true } } label: {
                 Label("Render…", systemImage: "camera.aperture")
             }
             .disabled(state.isRendering)

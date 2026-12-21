@@ -71,6 +71,13 @@ final class ThumbnailRenderer {
         self.shouldYield = shouldYield
     }
 
+    isolated deinit {
+        for waiter in waiters {
+            waiter.continuation.resume(returning: false)
+        }
+        waiters.removeAll()
+    }
+
     /// Synchronous cache lookup so views can display already-rendered thumbnails immediately
     /// without flickering, and clear stale images when a new uncached scene is queued.
     func cached(scene: SceneModel, size: SIMD2<Int> = defaultSize,

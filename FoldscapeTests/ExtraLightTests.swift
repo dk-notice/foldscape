@@ -272,6 +272,9 @@ struct ExtraLightTests {
     @Test(.tags(.model)) func aTypedAzimuthWrapsRound() {
         #expect(Light(azimuth: 270).clamped().azimuth == -90)
         #expect(Light(azimuth: -200).clamped().azimuth == 160)
+        for bad in [Double.nan, .infinity, -.infinity] {
+            #expect(Light(azimuth: bad).clamped().azimuth == 0)
+        }
     }
 
     @Test(.tags(.model)) func beamAndFalloffAreClamped() {

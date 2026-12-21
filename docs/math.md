@@ -79,23 +79,25 @@ For iteration i = 0, 1, 2, …:
 
 1. Pre-transform: `p ← R₁(θ + i·Δ)·p + t₁` (a rotation and a shift; none by default). Δ is the
    rotation step: each iteration turns further than the one before (the megastructure's growing twist).
-2. Fold through the active iteration's mirror planes (2–7 main planes, up to `foldPasses` passes;
-   when **Hybrid Schedule** is active and `i ≥ startIteration`, uses the detail fold's symmetry
-   planes instead).
-3. Only with **Mid-fold** (`foldsTwice`, on main planes):
-   - **Repeat all** (`midFoldSplit = 0`): `p ← R_m·p + t_m`, then fold through all planes again.
-   - **Split planes** (`1 ≤ midFoldSplit < N`): fold planes `0..<split`, apply `p ← R_m·p + t_m`,
-     then fold planes `split..<N`.
-4. Only with Box fold (main or detail): `p ← clamp(p, −L, L)·2 − p`: each coordinate beyond ±L is mirrored back at
+2. Mirror planes and optional **Mid-fold**:
+   - When **Hybrid Schedule** is active with `i ≥ startIteration` and a symmetry **Detail fold**
+     (anything other than `Same as main`), fold through that symmetry's planes (up to its required passes).
+   - Otherwise, fold through the main planes (2–7 planes, up to `foldPasses` passes):
+     - **Off:** fold all planes once.
+     - **Repeat all** (`foldsTwice`, `midFoldSplit = 0`): fold all planes, apply `p ← R_m·p + t_m`,
+       then fold all planes again.
+     - **Split planes** (`foldsTwice`, `1 ≤ midFoldSplit < N`): fold planes `0..<split`, apply
+       `p ← R_m·p + t_m`, then fold planes `split..<N` (replaces folding all planes at once).
+3. Only with Box fold (main or detail): `p ← clamp(p, −L, L)·2 − p`: each coordinate beyond ±L is mirrored back at
    that face of the cube (L is the fold limit). Only with Sphere fold (main or detail): with r = |p|, R the outer and
    m the inner radius, `p ← k·p` where k = R²/max(r², m²) if r < R, else k = 1 (inside R space is
    turned inside out; inside m it is only scaled). Box fold, sphere fold, scale and offset is the
    Mandelbox's loop (Tom Lowe, 2010); here the offset is the fixed −(s−1)·c, the "Julia" kind.
-5. Post-transform: `p ← R₂·p + t₂` (by default nothing: no turn, no shift).
-6. Scale away from the active iteration's centre **cᵢ**: `p ← sᵢ·p − (sᵢ−1)·cᵢ`, with sᵢ ≥ 1,
+4. Post-transform: `p ← R₂·p + t₂` (by default nothing: no turn, no shift).
+5. Scale away from the active iteration's centre **cᵢ**: `p ← sᵢ·p − (sᵢ−1)·cᵢ`, with sᵢ ≥ 1,
    multiplying the running scale product `stretch` by sᵢ. At s = 1 nothing shrinks and the
    centre does nothing: the shifts alone spread copies of the base shape around.
-7. Only with **Menger fold** (main or detail, step 59): with `span = (sᵢ − 1)·cᵢ.z` (skipped if 0),
+6. Only with **Menger fold** (main or detail, step 59): with `span = (sᵢ − 1)·cᵢ.z` (skipped if 0),
    `dir = sign(span)`, and `m = mengerOffset · span` (`mengerOffset ∈ [0, 1]`, default `0.5`):
 
        p.z ← −m + dir · |p.z + m|
@@ -107,7 +109,7 @@ For iteration i = 0, 1, 2, …:
    creases, and 4D slices. For `mengerOffset ∈ [0, 1]`, the reflected branch satisfies
    `|p_new| ≥ sᵢ|p| − (sᵢ − 1)|cᵢ|`, so the hard Menger Z-mirror adds zero bounding-ball growth.
 
-With the three axis planes, Fold twice and s = 1 this is exactly the folded megastructure's loop
+With the three axis planes, Mid-fold → Repeat all (`foldsTwice`) and s = 1 this is exactly the folded megastructure's loop
 (`abs(p) − a`, `abs(p) − b`, rotations growing with i).
 
 Code: `iterate()` in `Shaders/DistanceEstimate.h`; settings in `Model/Fractal.swift`.
@@ -121,17 +123,17 @@ Folds and rotations don't change distances, and a shift moves every point alike.
 them, by exactly s per iteration. After n iterations, measure the folded point against the base shape
 (a box by default, see "Base shapes") and undo the stretch:
 
-    d = baseShapeDistance(p) / sⁿ
+    d = baseShapeDistance(p) / ∏ sᵢ   (equal to baseShapeDistance(p) / sⁿ when scale is uniform)
 
 This is a safe lower bound on the distance to the surface. That's why KIFS is cheap and stable
 compared with the Mandelbulb or Mandelbox, which need a running derivative.
 
-The box fold is a mirror too, so it changes nothing here. The **sphere fold** is not: it stretches
+The box fold and mirror-form Menger Z-fold are mirrors too, so they change nothing here. The **sphere fold** is not: it stretches
 space by k, the same in every direction but different from point to point. So the stretch is kept per
 point, the "running derivative" (Buddhi's, as Syntopia's part VI explains it): start at 1, multiply by
-s every iteration and by k at every sphere fold, and divide by that instead of sⁿ:
+sᵢ every iteration and by k at every sphere fold, and divide by that instead of ∏ sᵢ:
 
-    d = baseShapeDistance(p) / (sⁿ · k₁ · k₂ · …) × 0.9   (the 0.9 only while the sphere fold is on, inner radius below outer)
+    d = baseShapeDistance(p) / ((∏ sᵢ) · k₁ · k₂ · …) × 0.9   (the 0.9 only while the sphere fold is on in main or detail, inner radius below outer)
 
 This is an approximation, not a bound: the stretch at one point says nothing exact about the stretch
 next to it. `SafeDistanceTests` measured it on random shapes; the 0.9 trims most of the overshoot

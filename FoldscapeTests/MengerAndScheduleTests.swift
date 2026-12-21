@@ -181,16 +181,24 @@ struct MengerAndScheduleTests {
     }
 
     /// Blending an unscheduled fractal toward a scheduled one eases detail scale and center from
-    /// the off end's main scale and center and stays symmetric under Swap A and B.
+    /// the off end's main scale and center, grows a detail-only sphere fold smoothly from radii 0
+    /// (never popping with the off end's unused defaults), and stays symmetric under Swap A and B.
     @Test func hybridScheduleBlendIsContinuousAndSwapSymmetric() {
         var a = Fractal()
         a.scale = 2.0
         a.centre = [0.5, 0.5, 0.5]
         a.schedule.isEnabled = false
+        a.sphereFold = false
+        a.sphereInnerRadius = 0.5
+        a.sphereOuterRadius = 1.0
 
         var b = a
+        b.sphereInnerRadius = 0.4
+        b.sphereOuterRadius = 1.2
+        b.mengerOffset = 0.3
         b.schedule = IterationSchedule(isEnabled: true, startIteration: 4, fold: .same,
-                                       scale: 3.0, centre: [1.5, 1.5, 1.5], mengerFold: true)
+                                       scale: 3.0, centre: [1.5, 1.5, 1.5], mengerFold: true,
+                                       boxFold: false, sphereFold: true)
 
         #expect(Fractal.blend(a, b, 0).schedule.isEnabled == false)
         #expect(Fractal.blend(a, b, 1).schedule == b.schedule)
@@ -200,27 +208,101 @@ struct MengerAndScheduleTests {
         #expect(quarterAB.schedule.isEnabled == true)
         #expect(abs(quarterAB.schedule.scale - 2.25) < 1e-9)
         #expect(simd_distance(quarterAB.schedule.centre, [0.75, 0.75, 0.75]) < 1e-9)
+        // Detail-only sphere fold fades in from 0 rather than A's unused defaults (0.5, 1.0).
+        #expect(abs(quarterAB.sphereInnerRadius - 0.1) < 1e-9)
+        #expect(abs(quarterAB.sphereOuterRadius - 0.3) < 1e-9)
+        // Detail-only Menger fold takes B's split rather than blending with A's unused default.
+        #expect(abs(quarterAB.mengerOffset - 0.3) < 1e-9)
         #expect(quarterAB.schedule.isEnabled == threeQuarterBA.schedule.isEnabled)
         #expect(abs(quarterAB.schedule.scale - threeQuarterBA.schedule.scale) < 1e-9)
         #expect(simd_distance(quarterAB.schedule.centre, threeQuarterBA.schedule.centre) < 1e-9)
+        #expect(abs(quarterAB.sphereInnerRadius - threeQuarterBA.sphereInnerRadius) < 1e-9)
+        #expect(abs(quarterAB.sphereOuterRadius - threeQuarterBA.sphereOuterRadius) < 1e-9)
+        #expect(abs(quarterAB.mengerOffset - threeQuarterBA.mengerOffset) < 1e-9)
         #expect(quarterAB.schedule.startIteration == threeQuarterBA.schedule.startIteration)
         #expect(quarterAB.schedule.fold == threeQuarterBA.schedule.fold)
     }
 
-    /// `Fractal.estimatedBoundingRadius` on the CPU stays in step with GPU `boundingRadius()`
-    /// across Menger fold, split mid-fold, smooth folding, 4D Slice, and Hybrid Schedule.
-    @Test func cpuEstimatedBoundingRadiusCoversScheduledShapes() throws {
-        var hybrid = Fractal().withSymmetry(.octahedral, centreAt: .vertex)
-        hybrid.scale = 1.0
-        hybrid.foldsTwice = true
-        hybrid.midFoldSplit = 3
-        hybrid.shiftBetweenFolds = [0.2, -0.1, 0.15]
-        hybrid.foldSmoothness = 0.2
-        hybrid.mengerFold = true
-        hybrid.schedule = IterationSchedule(isEnabled: true, startIteration: 3, fold: .icosahedral,
-                                            scale: 2.6, centre: [1.2, 0.4, 0.9], mengerFold: true, boxFold: true)
-        hybrid.slice4D = Slice4D(isEnabled: true, foldAngle: 45, sliceW: 0.2, centreW: 0.6)
-        let r = hybrid.estimatedBoundingRadius
-        #expect(r.isFinite && r > 1.5)
+    /// Evaluates GPU `boundingRadius(fractal)` via `boundingRadiusCheck`.
+    private static func gpuBoundingRadius(for fractal: Fractal, _ gpu: BoundingBallTests.GPU) throws -> Float {
+        let key = PipelineKey(for: fractal)
+        let function = try gpu.library.makeFunction(name: "boundingRadiusCheck", constantValues: key.constantValues)
+        let pipeline = try gpu.device.makeComputePipelineState(function: function)
+        let output = try #require(gpu.device.makeBuffer(length: MemoryLayout<Float>.stride, options: .storageModeShared))
+        let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
+        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
+        var uniforms = FractalUniforms(fractal)
+        encoder.setComputePipelineState(pipeline)
+        encoder.setBytes(&uniforms, length: MemoryLayout<FractalUniforms>.stride, index: 0)
+        encoder.setBuffer(output, offset: 0, index: 1)
+        encoder.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1),
+                                threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
+        encoder.endEncoding()
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        return output.contents().bindMemory(to: Float.self, capacity: 1).pointee
+    }
+
+    /// `Fractal.estimatedBoundingRadius` on the CPU must match GPU `boundingRadius()` across
+    /// Menger fold, split mid-fold, smooth folding, 4D Slice, Scale 1, `iterations == 0`, and Hybrid Schedule.
+    @Test func cpuEstimatedBoundingRadiusMatchesGPU() throws {
+        let gpu = try BoundingBallTests.GPU()
+        var hybrid3D = Fractal().withSymmetry(.octahedral, centreAt: .vertex)
+        hybrid3D.scale = 1.0
+        hybrid3D.foldsTwice = true
+        hybrid3D.midFoldSplit = 3
+        hybrid3D.shiftBetweenFolds = [0.2, -0.1, 0.15]
+        hybrid3D.foldSmoothness = 0.2
+        hybrid3D.mengerFold = true
+        hybrid3D.schedule = IterationSchedule(isEnabled: true, startIteration: 3, fold: .icosahedral,
+                                              scale: 2.6, centre: [1.2, 0.4, 0.9], mengerFold: true, boxFold: true)
+        var hybrid4D = hybrid3D
+        hybrid4D.slice4D = Slice4D(isEnabled: true, foldAngle: 45, sliceW: 0.2, centreW: 0.6)
+        var hybridSameFold = hybrid3D
+        hybridSameFold.schedule.fold = .same
+        var zeroIterations = hybrid3D
+        zeroIterations.iterations = 0
+        var mengerSmooth = Fractal().withSymmetry(.octahedral, centreAt: .vertex)
+        mengerSmooth.mengerFold = true
+        mengerSmooth.foldSmoothness = 0.3
+
+        for (label, fractal) in [("hybrid3D", hybrid3D), ("hybrid4D", hybrid4D),
+                                 ("hybridSameFold", hybridSameFold), ("zeroIterations", zeroIterations),
+                                 ("mengerSmooth", mengerSmooth)] {
+            let gpuR = try Self.gpuBoundingRadius(for: fractal, gpu)
+            let cpuR = Float(fractal.estimatedBoundingRadius)
+            #expect(abs(cpuR - gpuR) < 1e-4 * max(1, gpuR),
+                    "\(label): CPU estimatedBoundingRadius (\(cpuR)) disagreed with GPU boundingRadius (\(gpuR))")
+        }
+    }
+
+    /// Shaded renders with `Creases` gradient and `Planes` coloring exercise `trackCrease = true`
+    /// and `foldDetailOnce()` reflection wrapping (6-plane Octahedral detail over 3-plane Icosahedral
+    /// main) in both 3D and 4D, producing finite pixels distinct from the base scene.
+    @Test func shadedCreaseAndPlaneColoringWorkIn3DAnd4D() {
+        let renderer = ReferenceImageTests.renderer
+        var base = SceneModel()
+        base.material.gradientSource = .crease
+        let baseImg = PixelImage(texture: renderer.renderOffscreen(width: 32, height: 32, samples: 1,
+                                                                   scene: base, debugView: .shaded))
+
+        var hybridCrease = base
+        hybridCrease.fractal.foldsTwice = true
+        hybridCrease.fractal.midFoldSplit = 1
+        hybridCrease.fractal.rotateBetweenFolds = [-15, 10, 0]
+        hybridCrease.fractal.mengerFold = true
+        hybridCrease.fractal.schedule = IterationSchedule(isEnabled: true, startIteration: 3, fold: .octahedral,
+                                                          scale: 2.4, centre: [1, 1, 1], mengerFold: true)
+
+        var hybridPlanes4D = hybridCrease
+        hybridPlanes4D.material.gradientAmount = 0
+        hybridPlanes4D.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 60)
+
+        for (label, scene) in [("3D hybrid crease", hybridCrease), ("4D hybrid planes", hybridPlanes4D)] {
+            let img = PixelImage(texture: renderer.renderOffscreen(width: 32, height: 32, samples: 1,
+                                                                   scene: scene, debugView: .shaded))
+            let diff = zip(baseImg.bytes, img.bytes).count { abs(Int($0) - Int($1)) > 2 }
+            #expect(diff > 100, "\(label) should render visibly distinct from base scene (only \(diff) bytes differed)")
+        }
     }
 }

@@ -97,9 +97,9 @@ nonisolated extension Fractal {
         mix.preTransform = .blend(a.preTransform, b.preTransform, t)
         // A rate (degrees per iteration), not an orientation: straight, never wrapped.
         mix.rotationStep = Blend.vector(a.rotationStep, b.rotationStep, t)
-        // A side without Fold twice counts as folding twice with no shift or rotation: for planes
-        // that sort every point in one go (all the symmetries) the second fold then does nothing.
-        // With neither folding twice the stored shifts and rotations blend as they are, so Keep Mix doesn't lose them.
+        // A side without Mid-fold (`foldsTwice`) counts as Repeat-all with no shift or rotation
+        // (for Repeat-all on symmetric planes the second fold is a no-op; Split planes is a discrete
+        // topology change like Box/Menger fold). With neither on, stored values blend so Keep Mix preserves them.
         mix.foldsTwice = a.foldsTwice || b.foldsTwice
         let usesShift = mix.foldsTwice
         mix.shiftBetweenFolds = Blend.vector(a.foldsTwice || !usesShift ? a.shiftBetweenFolds : .zero,
@@ -110,26 +110,32 @@ nonisolated extension Fractal {
             ? Blend.whole(a.midFoldSplit, b.midFoldSplit, t)
             : (a.foldsTwice ? a.midFoldSplit : b.midFoldSplit)
         mix.midFoldSplit = rawSplit.clamped(to: 0...max(mix.planes.count - 1, 0))
-        // The Menger Z-mirror has no setting that does nothing, so it is on if either end has it,
-        // at the split of the end(s) that do, matching Box fold below.
+        // Shared Menger/Box/Sphere parameters also serve active Hybrid Schedule detail iterations,
+        // so check whether each end actually runs each fold in either stage.
+        let aUsesMenger = a.mengerFold || (a.schedule.isEnabled && a.schedule.mengerFold)
+        let bUsesMenger = b.mengerFold || (b.schedule.isEnabled && b.schedule.mengerFold)
         mix.mengerFold = a.mengerFold || b.mengerFold
-        mix.mengerOffset = a.mengerFold == b.mengerFold
+        mix.mengerOffset = aUsesMenger == bUsesMenger
             ? Blend.value(a.mengerOffset, b.mengerOffset, t)
-            : (a.mengerFold ? a.mengerOffset : b.mengerOffset)
+            : (aUsesMenger ? a.mengerOffset : b.mengerOffset)
         // The box fold has no setting that does nothing, so it is on if either end has it, at the
-        // limit of the end(s) that do, as Fold twice is.
+        // limit of the end(s) that use it, as Menger fold is.
+        let aUsesBox = a.boxFold || (a.schedule.isEnabled && a.schedule.boxFold)
+        let bUsesBox = b.boxFold || (b.schedule.isEnabled && b.schedule.boxFold)
         mix.boxFold = a.boxFold || b.boxFold
-        mix.boxFoldLimit = a.boxFold == b.boxFold ? Blend.value(a.boxFoldLimit, b.boxFoldLimit, t)
-            : (a.boxFold ? a.boxFoldLimit : b.boxFoldLimit)
-        // A side without the sphere fold counts as one with both radii 0, which turns nothing
-        // inside out: the fold grows in smoothly from nothing. With neither on, the stored radii
-        // blend as they are, so Keep Mix doesn't lose them.
+        mix.boxFoldLimit = aUsesBox == bUsesBox ? Blend.value(a.boxFoldLimit, b.boxFoldLimit, t)
+            : (aUsesBox ? a.boxFoldLimit : b.boxFoldLimit)
+        // A side without the sphere fold (main or detail) counts as one with both radii 0, which
+        // turns nothing inside out: the fold grows in smoothly from nothing. With neither using it,
+        // the stored radii blend as they are, so Keep Mix doesn't lose them.
+        let aUsesSphere = a.sphereFold || (a.schedule.isEnabled && a.schedule.sphereFold)
+        let bUsesSphere = b.sphereFold || (b.schedule.isEnabled && b.schedule.sphereFold)
         mix.sphereFold = a.sphereFold || b.sphereFold
-        let usesSphere = mix.sphereFold
-        mix.sphereInnerRadius = Blend.value(a.sphereFold || !usesSphere ? a.sphereInnerRadius : 0,
-                                            b.sphereFold || !usesSphere ? b.sphereInnerRadius : 0, t)
-        mix.sphereOuterRadius = Blend.value(a.sphereFold || !usesSphere ? a.sphereOuterRadius : 0,
-                                            b.sphereFold || !usesSphere ? b.sphereOuterRadius : 0, t)
+        let usesSphere = aUsesSphere || bUsesSphere
+        mix.sphereInnerRadius = Blend.value(aUsesSphere || !usesSphere ? a.sphereInnerRadius : 0,
+                                            bUsesSphere || !usesSphere ? b.sphereInnerRadius : 0, t)
+        mix.sphereOuterRadius = Blend.value(aUsesSphere || !usesSphere ? a.sphereOuterRadius : 0,
+                                            bUsesSphere || !usesSphere ? b.sphereOuterRadius : 0, t)
         mix.postTransform = .blend(a.postTransform, b.postTransform, t)
         mix.scale = Blend.value(a.scale, b.scale, t)
         mix.foldSmoothness = Blend.value(a.foldSmoothness, b.foldSmoothness, t)

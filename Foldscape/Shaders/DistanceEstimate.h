@@ -449,7 +449,7 @@ static inline bool foldDetailOnce(thread float3& p, constant FractalUniforms& fr
             for (uint j = 0; j < count; j++) {
                 const float4 plane = fractal.schedulePlanes[j];
                 const float d = dot(p, plane.xyz) - plane.w;
-                if (d < 0.0) {
+                if (d < 0.0 && foldPlaneCount > 0) {
                     history.reflections[j % foldPlaneCount] += weight;
                 }
                 if (d < smoothness) {
@@ -463,7 +463,7 @@ static inline bool foldDetailOnce(thread float3& p, constant FractalUniforms& fr
     for (uint j = 0; j < count; j++) {
         const float4 plane = fractal.schedulePlanes[j];
         if (dot(p, plane.xyz) - plane.w < 0.0) {
-            history.reflections[j % foldPlaneCount] += weight;
+            if (foldPlaneCount > 0) history.reflections[j % foldPlaneCount] += weight;
             moved = true;
         }
         p = fold(p, plane.xyz, plane.w);
@@ -485,6 +485,25 @@ static inline float3 applyMidFoldTransform(float3 p, constant FractalUniforms& f
 {
     if (hasSchedule && fractal.hasMidFoldRotation != 0) p = fractal.midFoldRotation * p;
     return p + fractal.shiftBetweenFolds;
+}
+
+static inline void updatePlaneCreaseRange(float3 p, constant FractalUniforms& fractal, uint start, uint end,
+                                          float creaseWeight, thread FoldHistory& history)
+{
+    for (uint j = start; j < end; j++) {
+        const float4 plane = fractal.planes[j];
+        history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
+    }
+}
+
+static inline void updateDetailCrease(float3 p, constant FractalUniforms& fractal,
+                                      float creaseWeight, thread FoldHistory& history)
+{
+    const uint count = min(fractal.schedulePlaneCount, uint(MaxFoldPlanes));
+    for (uint j = 0; j < count; j++) {
+        const float4 plane = fractal.schedulePlanes[j];
+        history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
+    }
 }
 
 // A KIFS with an editable fold stack: the map() in reference/shadertoy/kifs_preview.glsl,
@@ -529,47 +548,21 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
         p = fractal.preRotations[extendedStack ? i : 0] * p + fractal.preShift;
         if (useDetailPlanes) {
             foldThroughDetailPlanes(p, fractal, weight, history);
-            if (trackCrease) {
-                const uint count = min(fractal.schedulePlaneCount, uint(MaxFoldPlanes));
-                for (uint j = 0; j < count; j++) {
-                    const float4 plane = fractal.schedulePlanes[j];
-                    history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
-                }
-            }
+            if (trackCrease) updateDetailCrease(p, fractal, creaseWeight, history);
         } else if (hasSchedule && extendedStack && fractal.foldsTwice != 0 && fractal.midFoldSplit > 0) {
             const uint split = min(fractal.midFoldSplit, foldPlaneCount);
             foldThroughPlaneRange(p, fractal, 0, split, weight, history);
-            if (trackCrease) {
-                for (uint j = 0; j < split; j++) {
-                    const float4 plane = fractal.planes[j];
-                    history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
-                }
-            }
+            if (trackCrease) updatePlaneCreaseRange(p, fractal, 0, split, creaseWeight, history);
             p = applyMidFoldTransform(p, fractal);
             foldThroughPlaneRange(p, fractal, split, foldPlaneCount, weight, history);
-            if (trackCrease) {
-                for (uint j = split; j < foldPlaneCount; j++) {
-                    const float4 plane = fractal.planes[j];
-                    history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
-                }
-            }
+            if (trackCrease) updatePlaneCreaseRange(p, fractal, split, foldPlaneCount, creaseWeight, history);
         } else {
             foldThroughPlanes(p, fractal, weight, history);
-            if (trackCrease) {
-                for (uint j = 0; j < foldPlaneCount; j++) {
-                    const float4 plane = fractal.planes[j];
-                    history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
-                }
-            }
+            if (trackCrease) updatePlaneCreaseRange(p, fractal, 0, foldPlaneCount, creaseWeight, history);
             if (extendedStack && fractal.foldsTwice != 0) {
                 p = applyMidFoldTransform(p, fractal);
                 foldThroughPlanes(p, fractal, weight, history);
-                if (trackCrease) {
-                    for (uint j = 0; j < foldPlaneCount; j++) {
-                        const float4 plane = fractal.planes[j];
-                        history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
-                    }
-                }
+                if (trackCrease) updatePlaneCreaseRange(p, fractal, 0, foldPlaneCount, creaseWeight, history);
             }
         }
         const bool doBox = boxAndSphereFolds && (useDetail ? fractal.scheduleBoxFold != 0 : fractal.boxFold != 0);
@@ -707,30 +700,14 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
         // Unconditional so smooth folds never jump across d4 = smoothness (nor under-passed hard folds across diff = 0).
         if (useDetailPlanes) {
             foldThroughDetailPlanes(p, fractal, weight, history);
-            if (trackCrease) {
-                const uint count = min(fractal.schedulePlaneCount, uint(MaxFoldPlanes));
-                for (uint j = 0; j < count; j++) {
-                    const float4 plane = fractal.schedulePlanes[j];
-                    history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
-                }
-            }
+            if (trackCrease) updateDetailCrease(p, fractal, creaseWeight, history);
         } else {
             foldThroughPlanes(p, fractal, weight, history);
-            if (trackCrease) {
-                for (uint j = 0; j < foldPlaneCount; j++) {
-                    const float4 plane = fractal.planes[j];
-                    history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
-                }
-            }
+            if (trackCrease) updatePlaneCreaseRange(p, fractal, 0, foldPlaneCount, creaseWeight, history);
             if (extendedStack && fractal.foldsTwice != 0 && (!hasSchedule || fractal.midFoldSplit == 0)) {
                 p = applyMidFoldTransform(p, fractal);
                 foldThroughPlanes(p, fractal, weight, history);
-                if (trackCrease) {
-                    for (uint j = 0; j < foldPlaneCount; j++) {
-                        const float4 plane = fractal.planes[j];
-                        history.crease = min(history.crease, abs(dot(p, plane.xyz) - plane.w) * creaseWeight);
-                    }
-                }
+                if (trackCrease) updatePlaneCreaseRange(p, fractal, 0, foldPlaneCount, creaseWeight, history);
             }
         }
         const bool doBox = boxAndSphereFolds && (useDetail ? fractal.scheduleBoxFold != 0 : fractal.boxFold != 0);

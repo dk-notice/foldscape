@@ -34,7 +34,8 @@ extension Inspector {
                           actionName: "Change Center w",
                           help: "Where each copy shrinks along the fourth dimension. Gives the 4D shape thickness so slices stay solid; does nothing at Scale 1.")
                     .marked("fractal.slice4D.centreW")
-                    .disabled(state.scene.fractal.scale == 1)
+                    .disabled(state.scene.fractal.scale == 1
+                              && !(state.scene.fractal.schedule.isEnabled && state.scene.fractal.schedule.scale != 1))
                 numberRow("Slice XW", \.fractal.slice4D.xw, range: Slice4D.angleRange, bar: .slice4DAngle,
                           unit: "°", actionName: "Change Slice XW",
                           help: "Tilts the 3D slice between x and the fourth dimension. Keying 0° to 360° tumbles the 4D shape through a full loop.")

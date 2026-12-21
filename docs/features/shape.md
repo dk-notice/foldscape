@@ -181,7 +181,7 @@ the 4D distance, so the estimate stays strictly safe (`|∇d| ≤ 1`).
 Post-iteration Cutout still runs on the 3D slice point, so 4D slices can be cut open like geodes too.
 
 **Mixer and timeline.** Both blend the shape setting by setting (fold passes take the larger end's,
-and Fold twice is on if either end has it). When the two ends have different
+and Mid-fold is on if either end has it). When the two ends have different
 base shapes (another kind, or cuts along different axes when both ends have a cut), the distance is the weighted average
 (1 − t)·d₁ + t·d₂, which melts one shape into the other. Keep Mix part-way keeps that in-between
 shape (a **morph**, shown as "Morphing N % towards …"); it is saved with the scene, and choosing
@@ -234,7 +234,7 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   backlog: double-float deep zoom in [plan.md](../plan.md).)
 - A morph holds two base shapes at most; blending towards a third keeps the two heaviest, so the
   picture jumps where the newcomer outweighs one of them.
-- Dense architectural Scale-1 shapes (`Fold twice`) are meant to be seen from outside: from inside
+- Dense architectural Scale-1 shapes (**Mid-fold → Repeat all**) are meant to be seen from outside: from inside
   they are nearly black without a headlight.
 - With the sphere fold on, the distance estimate can overshoot: a point inside the shape can lie nearer
   than the estimate says, so a thin part may be stepped through (a speck or a gap). On 300 random

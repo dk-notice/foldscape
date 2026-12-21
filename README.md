@@ -116,8 +116,9 @@ The floating **Move** pill at the top center of the picture makes a drag move a 
 Four tabs (View menu, ⌥⌘1–4):
 
 - **Shape:** Fractal (iterations, scale, smoothness), Base Shape, Cutout (Slice or Sphere cavity),
-  4D Slice (Unfold, Slice W, Center w, Slice XW/YW/ZW), Fold Planes (symmetry and collapsible
-  Mirror planes), Box & Sphere, Pre- and Post-transform, and Placement (where the fractal stands).
+  4D Slice (Unfold, Slice W, Center w, Slice XW/YW/ZW), Fold Planes (symmetry, Menger fold,
+  interleaved Mid-fold, and collapsible Mirror planes), Hybrid Schedule (macro vs. detail recipes),
+  Box & Sphere, Pre- and Post-transform, and Placement (where the fractal stands).
 - **Surface:** Color (coloring by planes or gradient, colors, slope and top color) and Finish
   (Material quick chips and **More finishes…**, Roughness, Metal (for the whole surface or per
   color), a clear coat, and Glitter smoothing under **Advanced**).

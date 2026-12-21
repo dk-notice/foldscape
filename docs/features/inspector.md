@@ -16,7 +16,7 @@ how the number rows, color swatches and checkboxes behave. In short:
 - Drag the Inspector's leading divider (`280–420 pt`, default `310 pt`, remembered across launches)
   to resize the panel, or double-click the divider to reset its width.
 - Click a tab pill (**Shape**, **Surface**, **Light**, **Camera**), or press ⌥⌘1–⌥⌘4. A section's
-  heading opens and closes it; optional sections (**4D Slice**, **Box & Sphere**, **Fog**,
+  heading opens and closes it; optional sections (**4D Slice**, **Hybrid Schedule**, **Box & Sphere**, **Fog**,
   **Ground**, **Glow**) carry an inline enable switch right in the heading (flipping it on expands
   the section; flipping it off collapses it), and collapsed sections show a short monochrome status
   pill only when active or modified from defaults. **Reset** puts an open section's settings back

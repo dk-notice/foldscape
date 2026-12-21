@@ -23,3 +23,10 @@ kernel void boundingBallCheck(constant FractalUniforms& fractal [[buffer(0)]],
     const float radius = boundingRadius(fractal) * shellFactors[shell];
     estimates[index] = distanceEstimate(direction * radius, fractal);
 }
+
+// Writes `boundingRadius(fractal)` so tests can check CPU `Fractal.estimatedBoundingRadius` parity.
+kernel void boundingRadiusCheck(constant FractalUniforms& fractal [[buffer(0)]],
+                                device float* outRadius [[buffer(1)]])
+{
+    outRadius[0] = boundingRadius(fractal);
+}

@@ -123,17 +123,18 @@ extension Inspector {
             }
             .fixedSize()
         }
-        .marked("fractal.foldsTwice")
+        .marked("fractal.foldsTwice", "fractal.midFoldSplit")
         if fractal.foldsTwice || state.filtersInspector {
             if fractal.midFoldSplit > 0 || state.filtersInspector {
-                let split = fractal.midFoldSplit.clamped(to: 1...maxSplit)
+                let lower = state.filtersInspector ? 0 : 1
+                let split = fractal.midFoldSplit.clamped(to: lower...maxSplit)
                 row("Split after", help: "Runs planes 1 through this number, applies Rotate and Shift between, then runs the remaining mirrors.") {
                     Stepper(value: Binding(get: { split }, set: { newValue in
                         var updated = state.scene.fractal
-                        updated.midFoldSplit = newValue.clamped(to: 1...max(updated.planes.count - 1, 1))
+                        updated.midFoldSplit = newValue.clamped(to: lower...max(updated.planes.count - 1, 1))
                         state.set(\.fractal, to: updated, actionName: "Change Mid-Fold Split")
-                    }), in: 1...maxSplit) {
-                        Text("\(split) of \(fractal.planes.count)").monospacedDigit()
+                    }), in: lower...maxSplit) {
+                        Text(split == 0 ? "Repeat all" : "\(split) of \(fractal.planes.count)").monospacedDigit()
                     }
                     .accessibilityLabel("Split after plane")
                 }

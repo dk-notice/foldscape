@@ -218,6 +218,7 @@ struct FractalUniformsLayoutTests {
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.unwarpedBoundingRadius) == 1776)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.boundingRadius) == 1780)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.isUnbounded) == 1784)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.iterations) == 1788)
         #expect(MemoryLayout<FractalUniforms>.stride == 1792)
     }
 

@@ -30,19 +30,20 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
 } DebugView;
 
 // Indices of the Metal function constants: values baked in when a pipeline is compiled,
-// for settings that change a loop's length. The renderer caches one pipeline per combination.
+// for settings that change a loop's structure or register footprint. The renderer caches
+// one pipeline per combination. (Iteration count is a plain uniform in FractalUniforms:
+// measured within ±2.4 % on Apple Silicon while cutting pipeline combinations 21×, step 62.)
 typedef enum : uint32_t {
-    FunctionConstantIterations = 0,      // fractal iterations (uint)
-    FunctionConstantFoldPlaneCount = 1,  // how many of FractalUniforms.planes are used (uint)
-    FunctionConstantFoldsRepeat = 2,     // FractalUniforms.foldPasses can be above 1 (bool; unset = no)
-    FunctionConstantExtendedStack = 3,   // the megastructure options are in use (bool; unset = no)
-    FunctionConstantBoxAndSphereFolds = 4,  // the box or sphere fold is on (bool; unset = no)
-    FunctionConstantSmoothFolds = 5,     // smooth mirror creases are on (bool; unset = no)
-    FunctionConstantCutout = 6,          // post-iteration slice or sphere cutout is on (bool; unset = no)
-    FunctionConstantSlice4D = 7,         // 4D KIFS extension and 3D slice are on (bool; unset = no)
-    FunctionConstantMengerFold = 8,      // conditional-Z Menger fold is on (bool; unset = no)
-    FunctionConstantSchedule = 9,        // per-iteration hybrid fold & scale schedule is on (bool; unset = no)
-    FunctionConstantSpaceWarp = 10,      // pre-iteration space warps or infinite repetition are on (bool; unset = no)
+    FunctionConstantFoldPlaneCount = 0,  // how many of FractalUniforms.planes are used (uint)
+    FunctionConstantFoldsRepeat = 1,     // FractalUniforms.foldPasses can be above 1 (bool; unset = no)
+    FunctionConstantExtendedStack = 2,   // the megastructure options are in use (bool; unset = no)
+    FunctionConstantBoxAndSphereFolds = 3,  // the box or sphere fold is on (bool; unset = no)
+    FunctionConstantSmoothFolds = 4,     // smooth mirror creases are on (bool; unset = no)
+    FunctionConstantCutout = 5,          // post-iteration slice or sphere cutout is on (bool; unset = no)
+    FunctionConstantSlice4D = 6,         // 4D KIFS extension and 3D slice are on (bool; unset = no)
+    FunctionConstantMengerFold = 7,      // conditional-Z Menger fold is on (bool; unset = no)
+    FunctionConstantSchedule = 8,        // per-iteration hybrid fold & scale schedule is on (bool; unset = no)
+    FunctionConstantSpaceWarp = 9,       // pre-iteration space warps or infinite repetition are on (bool; unset = no)
 } FunctionConstant;
 
 // The most fold planes a fractal can have (Fractal.planeCountRange must agree).
@@ -296,6 +297,7 @@ typedef struct {
     float unwarpedBoundingRadius;        // finite core radius before Space Warp
     float boundingRadius;                // finite bounding sphere radius (single-cell radius when unbounded)
     uint32_t isUnbounded;                // 1: infinite repetition or unbounded sphere inversion
+    uint32_t iterations;                 // 0…MaxIterations fractal fold iterations
 } FractalUniforms;
 
 // The most extra lights beside the sun (step 23a). Lighting.maxExtraLights must agree. A plain

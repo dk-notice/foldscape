@@ -119,8 +119,7 @@ final class ThumbnailRenderer {
             let end = min(first + Self.samplesPerChunk, clampedSamples)
             for sampleIndex in first..<end {
                 renderer.encodeSample(into: accum, sampleIndex: sampleIndex, on: commandBuffer,
-                                      scene: scene, debugView: .shaded, detailHeight: Self.detailHeight,
-                                      warmSiblings: false)
+                                      scene: scene, debugView: .shaded, detailHeight: Self.detailHeight)
             }
             if end == clampedSamples {
                 renderer.encodePresent(from: accum, sampleCount: clampedSamples, into: out,

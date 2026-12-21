@@ -5,20 +5,19 @@ import Metal
 /// the GPU test kernels that include `DistanceEstimate.h` compile theirs from the same key, so
 /// a test checks the version the window would draw.
 nonisolated struct PipelineKey: Hashable {
-    var iterations: Int
     var planeCount: Int
-    /// Fold passes above 1 (a third function constant, step 11a).
+    /// Fold passes above 1 (a function constant, step 11a).
     var foldsRepeat = false
     /// The megastructure options: a base shape other than the plain box, a rotation step,
-    /// the second fold or a shape morph (`Fractal.usesExtendedStack`, a fourth function constant, step 11b).
+    /// the second fold or a shape morph (`Fractal.usesExtendedStack`, step 11b).
     var extendedStack = false
-    /// The box or sphere fold (`Fractal.usesBoxAndSphereFolds`, a fifth function constant, step 47a).
+    /// The box or sphere fold (`Fractal.usesBoxAndSphereFolds`, step 47a).
     var boxAndSphereFolds = false
-    /// Smooth mirror creases (`Fractal.usesSmoothFolds`, a sixth function constant, step 53).
+    /// Smooth mirror creases (`Fractal.usesSmoothFolds`, step 53).
     var smoothFolds = false
-    /// Post-iteration Slice or Sphere cutout (`Fractal.usesCutout`, a seventh function constant, step 54).
+    /// Post-iteration Slice or Sphere cutout (`Fractal.usesCutout`, step 54).
     var cutout = false
-    /// 4D KIFS extension and 3D slice (`Fractal.usesSlice4D`, an eighth function constant, step 55).
+    /// 4D KIFS extension and 3D slice (`Fractal.usesSlice4D`, step 55).
     var slice4D = false
     /// Conditional-Z Menger fold (`Fractal.usesMengerFold`, step 59).
     var mengerFold = false
@@ -27,11 +26,10 @@ nonisolated struct PipelineKey: Hashable {
     /// Pre-iteration space warps or infinite spatial repetition (`Fractal.usesSpaceWarp`, step 60).
     var spaceWarp = false
 
-    init(iterations: Int, planeCount: Int, foldsRepeat: Bool = false, extendedStack: Bool = false,
+    init(planeCount: Int, foldsRepeat: Bool = false, extendedStack: Bool = false,
          boxAndSphereFolds: Bool = false, smoothFolds: Bool = false, cutout: Bool = false,
          slice4D: Bool = false, mengerFold: Bool = false, schedule: Bool = false,
          spaceWarp: Bool = false) {
-        self.iterations = iterations
         self.planeCount = planeCount
         self.foldsRepeat = foldsRepeat
         self.extendedStack = extendedStack
@@ -44,11 +42,10 @@ nonisolated struct PipelineKey: Hashable {
         self.spaceWarp = spaceWarp
     }
 
-    /// The version that draws `fractal`. Never more than the uniforms hold, whatever the model
-    /// says: past MaxIterations the shader would read the bytes after `preRotations` as rotations.
+    /// The version that draws `fractal`. Iteration count is passed as a uniform (`FractalUniforms.iterations`),
+    /// so dragging the Iterations slider or animating iterations never switches pipelines.
     init(for fractal: Fractal) {
-        self.init(iterations: fractal.iterations.clamped(to: 0...Int(MaxIterations)),
-                  planeCount: min(fractal.planes.count, Int(MaxFoldPlanes)),
+        self.init(planeCount: min(fractal.planes.count, Int(MaxFoldPlanes)),
                   foldsRepeat: fractal.foldPasses > 1,
                   extendedStack: fractal.usesExtendedStack,
                   boxAndSphereFolds: fractal.usesBoxAndSphereFolds,
@@ -60,27 +57,16 @@ nonisolated struct PipelineKey: Hashable {
                   spaceWarp: fractal.usesSpaceWarp)
     }
 
-    /// True when any optional function constant is active (its 21 iteration counts are not prebuilt
-    /// at launch and are warmed on demand as a family when first drawn in the viewport).
+    /// True when any optional function constant is active beyond the 6 plain plane-count kernels
+    /// warmed at launch.
     var hasOptions: Bool {
         foldsRepeat || extendedStack || boxAndSphereFolds || smoothFolds || cutout || slice4D
             || mengerFold || schedule || spaceWarp
     }
 
-    /// Every iteration count for the same planes and options: built together in the
-    /// background, so dragging the iterations slider doesn't stall.
-    var siblings: [PipelineKey] {
-        Fractal.iterationRange.map {
-            PipelineKey(iterations: $0, planeCount: planeCount, foldsRepeat: foldsRepeat, extendedStack: extendedStack,
-                        boxAndSphereFolds: boxAndSphereFolds, smoothFolds: smoothFolds, cutout: cutout,
-                        slice4D: slice4D, mengerFold: mengerFold, schedule: schedule, spaceWarp: spaceWarp)
-        }
-    }
-
     /// The function constants' values, to compile a kernel with.
     var constantValues: MTLFunctionConstantValues {
         let constants = MTLFunctionConstantValues()
-        var iterations = UInt32(iterations)
         var planeCount = UInt32(planeCount)
         var foldsRepeat = foldsRepeat
         var extendedStack = extendedStack
@@ -91,7 +77,6 @@ nonisolated struct PipelineKey: Hashable {
         var mengerFold = mengerFold
         var schedule = schedule
         var spaceWarp = spaceWarp
-        constants.setConstantValue(&iterations, type: .uint, index: Int(FunctionConstantIterations.rawValue))
         constants.setConstantValue(&planeCount, type: .uint, index: Int(FunctionConstantFoldPlaneCount.rawValue))
         constants.setConstantValue(&foldsRepeat, type: .bool, index: Int(FunctionConstantFoldsRepeat.rawValue))
         constants.setConstantValue(&extendedStack, type: .bool, index: Int(FunctionConstantExtendedStack.rawValue))

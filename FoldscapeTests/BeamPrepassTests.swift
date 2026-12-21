@@ -66,7 +66,7 @@ struct BeamPrepassTests {
             let cb = try #require(renderer.commandQueue.makeCommandBuffer())
             renderer.encodeBeamPrepass(into: beam, width: width, height: height, on: cb, scene: scene)
             renderer.encodeSample(into: unbeamed, sampleIndex: 0, on: cb, scene: scene,
-                                  debugView: .focusProbe, warmSiblings: false, beamDepth: nil)
+                                  debugView: .focusProbe, beamDepth: nil)
             cb.commit()
             cb.waitUntilCompleted()
 

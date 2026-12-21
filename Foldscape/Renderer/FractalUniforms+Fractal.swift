@@ -88,6 +88,7 @@ extension FractalUniforms {
         unwarpedBoundingRadius = Float(fractal.unwarpedEstimatedBoundingRadius)
         boundingRadius = Float(fractal.estimatedBoundingRadius)
         isUnbounded = fractal.isUnbounded ? 1 : 0
+        iterations = UInt32(fractal.iterations.clamped(to: 0...Int(MaxIterations)))
     }
 }
 

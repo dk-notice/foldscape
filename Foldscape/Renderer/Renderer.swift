@@ -13,10 +13,9 @@ final class Renderer {
     let commandQueue: MTLCommandQueue
     /// The present pass has no function constants, so one pipeline serves every scene.
     private let presentPipeline: MTLComputePipelineState
-    /// One compiled kernel per (iteration count, plane count), because both are function
-    /// constants: 21 × 6 = 126 of them, and as many again for each of fold repeats, the
-    /// megastructure options, box/sphere folds, smooth folding, cutout, and 4D slice, built only once used. Built the first time a combination is drawn (a short
-    /// pause), or ahead of time by `buildAllPipelinesInBackground`, then reused.
+    /// One compiled kernel per (plane count, option flags) combination: 6 plain plane-count
+    /// kernels plus the launch scene's key are warmed in the background at launch; any other
+    /// option combination builds on first use (and reloads from the on-disk binary archive).
     private var pipelines: [PipelineKey: MTLComputePipelineState] = [:]
     /// Coarse beam-prepass pipelines compiled lazily on demand (small kernel, no path tracer).
     private var beamPipelines: [PipelineKey: MTLComputePipelineState] = [:]
@@ -67,9 +66,8 @@ final class Renderer {
                              usage: [.shaderRead, .shaderWrite], storageMode: storageMode)
     }
 
-    /// The kernel compiled for these counts, from the cache or built now.
-    private func pipeline(_ key: PipelineKey, warmSiblings: Bool = true) -> MTLComputePipelineState {
-        if warmSiblings && key.hasOptions { buildSiblingsInBackground(of: key) }
+    /// The kernel compiled for these constants, from the cache or built now.
+    private func pipeline(_ key: PipelineKey) -> MTLComputePipelineState {
         if let cached = pipelines[key] { return cached }
         let built = Self.makePipeline(key, library: library, device: device)
         pipelines[key] = built
@@ -85,31 +83,8 @@ final class Renderer {
         if pipelines[key] == nil { pipelines[key] = built }
     }
 
-    /// Option sets (plane count, repeat, extended, box/sphere folds, smooth folding, cutout, 4D slice) whose 21 iteration kernels are built or being built.
-    private var builtSiblings: Set<PipelineKey> = []
     private var backgroundBuildTasks: [Int: Task<Void, Never>] = [:]
     private var nextBackgroundBuildID = 0
-
-    /// The kernels for one plane count and set of options, every iteration count, off the main
-    /// thread: started the first time a shape with fold passes above 1, a megastructure
-    /// option, a box or sphere fold, smooth folding, a cutout, or 4D slice is drawn. Few shapes use those, so they aren't built at launch: each option
-    /// would double the 126.
-    private func buildSiblingsInBackground(of key: PipelineKey) {
-        var family = key
-        family.iterations = 0
-        guard builtSiblings.insert(family).inserted else { return }
-        let ordered = key.siblings.sorted {
-            abs($0.iterations - key.iterations) < abs($1.iterations - key.iterations)
-        }
-        buildInBackground(ordered)
-    }
-
-    /// True when sibling iteration kernels have been queued for `fractal`'s option family (for tests).
-    func hasStartedSiblings(for fractal: Fractal) -> Bool {
-        var family = PipelineKey(for: fractal)
-        family.iterations = 0
-        return builtSiblings.contains(family)
-    }
 
     /// True when the exact compiled kernel for `fractal` is already in cache (for tests).
     func hasCachedPipeline(for fractal: Fractal) -> Bool {
@@ -124,27 +99,13 @@ final class Renderer {
         }
     }
 
-    /// Builds the kernel for every plain combination the model allows, off the main thread,
-    /// starting with the launch scene's own sibling family (e.g. `foldsRepeat = true` for the
-    /// default icosahedral scene) ordered nearest to its iteration count, then the plain 1-pass
-    /// plane counts nearest to it. Already-compiled keys are skipped before compiling.
+    /// Builds the launch scene's key (if it has options) and the 6 plain plane-count kernels off
+    /// the main thread, ordered nearest to `current.planeCount`. Already-compiled keys are skipped.
     func buildAllPipelinesInBackground(startingWith current: PipelineKey) {
         var keys: [PipelineKey] = []
-        if current.hasOptions {
-            var family = current
-            family.iterations = 0
-            if builtSiblings.insert(family).inserted {
-                keys.append(contentsOf: current.siblings.sorted {
-                    abs($0.iterations - current.iterations) < abs($1.iterations - current.iterations)
-                })
-            }
-        }
+        if current.hasOptions { keys.append(current) }
         let planeCounts = Fractal.planeCountRange.sorted { abs($0 - current.planeCount) < abs($1 - current.planeCount) }
-        for planeCount in planeCounts {
-            keys.append(contentsOf: Fractal.iterationRange.sorted {
-                abs($0 - current.iterations) < abs($1 - current.iterations)
-            }.map { PipelineKey(iterations: $0, planeCount: planeCount) })
-        }
+        keys.append(contentsOf: planeCounts.map { PipelineKey(planeCount: $0) })
         buildInBackground(keys)
     }
 
@@ -292,7 +253,7 @@ final class Renderer {
                       scene: SceneModel, debugView: DebugView, randomOffset: Int = 0,
                       jitter: SIMD2<Float>? = nil, guides: GuideImages? = nil, previousCamera: OrbitCamera? = nil,
                       camera: CameraUniforms? = nil, tile: MTLRegion? = nil, detailHeight: Float = 0,
-                      warmSiblings: Bool = true, beamDepth: MTLTexture? = nil) {
+                      beamDepth: MTLTexture? = nil) {
         let tile = tile ?? MTLRegionMake2D(0, 0, accumulation.width, accumulation.height)
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         var frame = FrameUniforms(
@@ -316,7 +277,7 @@ final class Renderer {
         var lightingUniforms = LightingUniforms(scene)
         var materialUniforms = MaterialUniforms(scene.material)
 
-        let renderPipeline = pipeline(PipelineKey(for: scene.fractal), warmSiblings: warmSiblings)
+        let renderPipeline = pipeline(PipelineKey(for: scene.fractal))
         encoder.setComputePipelineState(renderPipeline)
         encoder.setTexture(accumulation, index: 0)
         encoder.setTexture(guides?.depth ?? placeholderGuide, index: 1)
@@ -388,8 +349,7 @@ final class Renderer {
     /// for the GPU. The furnace tests read it directly; `renderOffscreen` presents it.
     /// The same scene and sample count always give the same values.
     func renderAccumulation(width: Int, height: Int, samples: Int,
-                            scene: SceneModel, debugView: DebugView, detailHeight: Float = 0,
-                            warmSiblings: Bool = true) -> MTLTexture {
+                            scene: SceneModel, debugView: DebugView, detailHeight: Float = 0) -> MTLTexture {
         let samples = max(samples, 1)  // zero would return a texture nothing ever wrote
         let accumulation = makeAccumulation(width: width, height: height, storageMode: .shared)
         let beamDepth: MTLTexture? = canUseBeamPrepass(scene: scene, debugView: debugView,
@@ -413,7 +373,7 @@ final class Renderer {
             for index in first..<min(first + samplesPerBuffer, samples) {
                 encodeSample(into: accumulation, sampleIndex: index, on: commandBuffer,
                              scene: scene, debugView: debugView, detailHeight: detailHeight,
-                             warmSiblings: warmSiblings, beamDepth: beamDepth)
+                             beamDepth: beamDepth)
             }
             commandBuffer.commit()
             lastBuffer = commandBuffer
@@ -427,12 +387,10 @@ final class Renderer {
     /// GPU to finish. The result is in `pixelFormat` (8-bit BGRA, sRGB-encoded) and readable
     /// by the CPU. The same scene and sample count always give the same image.
     func renderOffscreen(width: Int, height: Int, samples: Int = 1,
-                         scene: SceneModel, debugView: DebugView, detailHeight: Float = 0,
-                         warmSiblings: Bool = true) -> MTLTexture {
+                         scene: SceneModel, debugView: DebugView, detailHeight: Float = 0) -> MTLTexture {
         let samples = max(samples, 1)
         let accumulation = renderAccumulation(width: width, height: height, samples: samples,
-                                              scene: scene, debugView: debugView, detailHeight: detailHeight,
-                                              warmSiblings: warmSiblings)
+                                              scene: scene, debugView: debugView, detailHeight: detailHeight)
         // Shared: Apple Silicon shares memory, so the CPU can read it back.
         guard let output = device.makeTexture2D(Self.pixelFormat, width: width, height: height,
                                                 usage: [.shaderWrite], storageMode: .shared),

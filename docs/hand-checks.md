@@ -14,6 +14,10 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 63 — 3D-native palettes, Tune, Photo Palette Drop & swatch stop reorder/remove**:
+  1. In **Inspector → Surface → Color**, open **Palettes…** and click through several moods (*Basalt & Gold*, *Kintsugi*, *Magma Core*, *Travertine*) — the popover should stay open while updating the live fractal, clearing stray glow when switching from an emissive palette to a matte one, and enabling metallic veins on *Basalt & Gold* / *Kintsugi*. Click **Harmonize** a few times to audition generated 3D-safe palettes.
+  2. Drag a real photo (`.png`, `.jpg`, or `.heic`) from Finder onto the **Gradient** preview strip (and try **From Photo…**) — an Oklab-balanced 3D palette should extract and apply as one undo step.
+  3. Open **Tune…**, drag Hue, Saturation, and Lightness, and undo (`⌘Z`). Click **Reverse**, click a swatch to test `←` / `→` / trash in the popover, and right-click a swatch to test **Move Left**, **Move Right**, and **Remove Stop** (stopping at 2 colors). → `docs/features/surface.md`
 - [ ] **Step 58b — Hover-only Studio/Vary badges, live `Tab` Clean Canvas, Preview presets & Undo History**:
   1. In **Studio → Presets** and **Vary**, verify `B` and `Pin` badges stay hidden until hovered, appear smoothly on hover, and clicking a preset highlights it with the `2 pt` accent border (keeping the highlight when you orbit, clearing it when you edit a slider).
   2. Press bare `Tab` in the main window — every docked panel and floating HUD pill should disappear with a brief `"Clean Canvas · press Tab to restore"` toast, and pressing `Tab` again should restore your exact layout. Click inside any Inspector number box and press `Tab` — focus should move between number fields instead of toggling Clean Canvas.

@@ -81,10 +81,22 @@ only its own settings. Every row: [controls.md, Surface tab](../controls.md#surf
 - **Coloring:** Planes or Gradient. A third choice, Mixed, shows when the scene is part-way between
   the two: after Keep Mix part-way through a mix, or with the timeline's cursor between keys that
   differ.
-- **Gradient:** the strip shows one loop of the ramp. Click a swatch to change a color (or set
-  its **Emission**); the stepper sets how many are used. The set buttons (Geode, Kaleido, Orchid,
-  Earth, **From planes** to copy the plane colors, and **More sets** with thirteen more) fill in
-  the colors; you can then change them. **Source** chooses what drives the ramp: **Orbit** (the
+- **Gradient:** the strip shows one loop of the ramp and doubles as a **Photo Palette Drop**
+  target (drop any `.png`, `.jpg`, `.heic`, `.tiff`, or `.webp` image onto it to extract an
+  Oklab-balanced 3D palette via Apple's ImageIO). Click a swatch to change its color, set its
+  **Emission**, move it left/right (`←`/`→`), or remove it (down to the 2-color minimum; right-click
+  a swatch for the same move/remove actions, always keeping its paired per-color `Finish` and
+  `Emission` attached); the stepper sets how many stops are used. The **Palettes** row holds:
+  - **Palettes…**: opens a stay-open popover with curated 3D-native Oklab palettes grouped into five
+    moods (*Mineral & Stone*, *Ceramic & Patina*, *Organic & Reef*, *Luminous / Emissive*, *Vivid*),
+    each with a live mini ramp and `☀`/`✦` indicators for emissive or metallic-vein stops, plus a
+    1-click **Harmonize** generator and **From Photo…** picker.
+  - **Reverse**: flips the active stops along with their paired finishes and emissions in one undo
+    step.
+  - **Tune…**: opens a popover with whole-palette **Hue**, **Saturation**, and **Lightness** bars
+    in Oklab LCH, previewing live on the fractal.
+  - **From planes** copies the active fold-plane colors; **From Photo…** opens an image picker.
+  **Source** chooses what drives the ramp: **Orbit** (the
   default), **Cavity** (deep hollows to outer tips) or **Creases** (symmetry seams and veins;
   **Mixed** appears part-way through a Mixer or Timeline crossfade between two different sources).
   **Repeat** (0.1–10) makes the bands narrower; **Offset** (0–1) slides the colors along them (1 is
@@ -283,8 +295,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 ## Files
 
 - Model: `Foldscape/Model/Material.swift` (settings, ranges, defaults), `Finish.swift` (one
-  color's Roughness and Metal, switching per color on, the finishes each color uses, what counts as shiny), `GradientSet.swift` (the
-  named sets), `MaterialPreset.swift` (the named materials, `quickChips`/`chipName`, `Material.applying(_:)` and `Material.matches(_:)`), `GradientRamp.swift` (the ramp on the CPU, for the strip and tests), `Oklab.swift`,
+  color's Roughness and Metal, switching per color on, the finishes each color uses, what counts as shiny), `GradientSet.swift` (curated 3D-native palettes by mood, optional emissions and metallic-vein finishes), `GradientTools.swift` (Reverse, individual stop move/remove with paired finish and emission, Oklab LCH `GradientTune`, `harmonizedGradient`), `PhotoPaletteExtractor.swift` (ImageIO downsampled thumbnail + deterministic Oklab k-means extraction), `MaterialPreset.swift` (the named materials, `quickChips`/`chipName`, `Material.applying(_:)` and `Material.matches(_:)`), `GradientRamp.swift` (the ramp on the CPU, for the strip and tests), `Oklab.swift`,
   `ScreenColour.swift`; blending in `Blend.swift`.
 - Renderer: `MaterialUniforms+Material.swift` (sends the gradient colors in Oklab, per-color
   finishes, emissions, `foldBlend`, and `gradientSourceWeights`).
@@ -294,7 +305,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   `coatAt()` and `underCoat()`), used by
   `radiance()` in `PathTracer.h` for the fractal and for a shiny ground.
 - Interface: `Foldscape/UI/Inspector+Colour.swift` (the Color section, Source picker, Plane blend,
-  and the swatches' own Emission, Roughness and Metal), `Inspector+Finish.swift` (the Finish section), `GradientStrip.swift`, `ColourSwatch.swift`,
+  Photo Palette Drop, and the swatches' own Emission, Roughness, Metal, and stop move/remove), `GradientPopovers.swift` (`PaletteBrowserPopover`, `GradientTunePopover`), `Inspector+Finish.swift` (the Finish section), `GradientStrip.swift`, `ColourSwatch.swift`,
   `ColourWheel.swift`, `HSBColour.swift`.
 - Tests: `ColourSourcesTests` (plane weights, creases), `EmissionTests` (glow and bounce light),
   `GradientTests`, `GradientAgreementTests` (shader and strip ramp agree), `GradientSizeTests`
@@ -366,8 +377,6 @@ Not verified:
 
 - No test checks that the Fold detail slider's looks (patches → veins) stay as described; only the
   gallery pictures would catch a change.
-- The twelve sets adapted from FractalSet (under More sets) were made by a recipe (lightness and
-  color limits in Oklab, in the comment on `GradientSet.aurora`), not chosen from pictures.
 - The shine is not compared with another renderer's pictures. The tests hold its energy, where a
   highlight falls and that lights and bounces agree; that a given Roughness looks like the same
   number elsewhere (Blender, say) is not checked.
@@ -432,9 +441,21 @@ Not verified:
 - **Planes ↔ Gradient crossfades: the shader mixes the two finished colors** by `gradientAmount`.
   When two ramps of different lengths blend, the shorter is resampled at the longer one's steps;
   rounding the count instead made colors pop in twice (step 13b).
-- **The More sets were remapped, not copied.** FractalSet's palettes run from near black to white,
-  for 2D images; on a lit surface black reads as a hole and white floods crevices with light. Hence
-  the recipe: lightness into 0.36–0.86, channels at most 0.85 (step 13b).
+- **Curated 3D-native Oklab palettes replace the 2D FractalSet ramps (step 63).** `GradientSet`
+  holds palettes grouped by five moods (*Mineral & Stone*, *Ceramic & Patina*, *Organic & Reef*,
+  *Luminous / Emissive*, *Vivid*) with restrained 3D reflectance, keeping `Deep Pastels` exact for
+  `Material.defaultGradientColours`. Applying any palette writes its emissions (clearing stray glow
+  on plain palettes); palettes with metallic-vein stops enable `finishPerColour` and write per-stop
+  finishes, while plain palettes leave `finishPerColour` untouched.
+- **Stay-open `Palettes…` popover with Harmonize, `Tune…` in Oklab LCH, and ImageIO Photo Palette
+  Drop (step 63).** A popover shows live Oklab mini ramps and stays open on click so palettes can be
+  auditioned on the live fractal; `Tune…` shifts Hue, Saturation, and Lightness across all active
+  stops in Oklab LCH; Photo Palette Drop downsamples images to a 64 px thumbnail via Apple's ImageIO
+  and clusters deterministically in Oklab, clamping reflectance to `0.01…0.82`.
+- **Individual stop Move Left / Move Right and Remove in the swatch popover and context menu (step
+  63).** Moving, removing, or reversing gradient stops keeps each stop's paired `Finish` and
+  `Emission` attached as one undo step; removing tucks the removed stop at the end of the
+  fixed-length array and stops at the 2-color minimum.
 - **`onSurface()` runs at every hit, bounces included, with three steps.** Correcting only the
   camera's hit cost 0.3 ms instead of 1 but left bounced light a little size-dependent. Capping |p|
   at the bounding radius was tried and was not enough; one or two steps were not enough, five no

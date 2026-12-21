@@ -47,6 +47,11 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Timeline and video
 
+- [ ] **Light 2026-12-20 — Typing, then dragging a key keeps two undo steps**: type a new value in
+  an Inspector number box (e.g. `Scale`) and, without pressing Return, drag a key on the timeline
+  ruler; press ⌘Z once. You should see: the key move undone and the typed value kept; a second ⌘Z
+  undoes the typed value. Repeat with a key dot and a Bézier handle in the Curve Editor
+  (**Curves**). Records in `docs/features/timeline-and-video.md`.
 - [ ] **Step 57b — Spline Curve Editor 2D key drag, Bézier handle feel & double-click insert**:
   1. Open **Animate** (Timeline), toggle **Curves** on, pick `Scale` (or run **Quick Loops → 4D Unfold 0°→360°**), and click **Init Keys [0,1]** on an unkeyed parameter — two key dots at `0 s` and `Length` should appear on the graph with exact Y-axis ticks.
   2. Drag a key dot horizontally and vertically (and try holding `Shift` to constrain to one axis, `Option` to turn off time snapping) — the curve and viewport should update smoothly, with `⌘Z` undoing the whole drag in one step. Double-click on the curve canvas to insert a middle key.

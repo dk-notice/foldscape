@@ -38,6 +38,8 @@ struct TimelineCurveEditor: View {
     /// so `AppState.beforeDrag` never stays open when `.onEnded` does not fire.
     @GestureState private var keyGestureIsLive = false
     @GestureState private var handleGestureIsLive = false
+    /// A key or handle drag started while typing waits for the typed value to commit first.
+    @State private var typingHandoff = TypingHandoff()
 
     private struct KeyDragState {
         let id: UUID
@@ -555,7 +557,7 @@ struct TimelineCurveEditor: View {
                         // into a custom handle or records an undo step.
                         guard handleDrag != nil || hypot(value.translation.width, value.translation.height) >= 1 else { return }
                         if handleDrag == nil {
-                            FileMenu.endTyping()
+                            guard startDragAfterTyping() else { return }
                             state.beginEditDrag()
                             handleDrag = HandleDragState(
                                 id: keyID,
@@ -639,6 +641,20 @@ struct TimelineCurveEditor: View {
         .offset(x: x - Self.keyHitSize / 2, y: y - Self.keyHitSize / 2)
     }
 
+    /// True when a drag may begin now; while a number box is being typed in, ends the typing and
+    /// returns false until its value has committed, so it keeps its own undo step.
+    private func startDragAfterTyping() -> Bool {
+        switch typingHandoff.request(isTyping: FileMenu.isTyping) {
+        case .start:
+            return true
+        case .waitAndRelease:
+            FileMenu.afterEditing { typingHandoff.release() }
+            return false
+        case .wait:
+            return false
+        }
+    }
+
     private func keyDragGesture(
         _ key: Timeline.CurveKeyPoint,
         plot: Timeline.CurvePlot,
@@ -651,7 +667,7 @@ struct TimelineCurveEditor: View {
             .onChanged { value in
                 guard keyDrag != nil || hypot(value.translation.width, value.translation.height) >= 2 else { return }
                 if keyDrag == nil {
-                    FileMenu.endTyping()
+                    guard startDragAfterTyping() else { return }
                     state.beginEditDrag()
                     let movesCursor = Timeline.isSameMoment(state.currentTime, key.time)
                     let angleClamp: ClosedRange<Double>?

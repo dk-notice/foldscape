@@ -411,6 +411,20 @@ typedef struct {
 // The most colours a gradient can loop through (step 13b). Material.gradientColourCount must agree.
 #define MaxGradientColours 5
 
+// Structural gradient drivers (Model/Material.GradientSource, steps 50, 64a), in the same order.
+typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
+    GradientDriverOrbit = 0,
+    GradientDriverCavity,
+    GradientDriverCrease,
+    GradientDriverCurvature,
+    GradientDriverRim,
+    GradientDriverStrata,
+    GradientDriverRadial,
+    GradientDriverPlaneTrap,
+    GradientDriverIteration,
+    GradientDriverVeining,
+} GradientDriver;
+
 // The surface (Model/Material): colours are reflectance, 0…1 per channel.
 // surfaceColour() in PathTracer.h layers trap banding, palette, slope; Gloss.h reflects.
 typedef struct {
@@ -447,8 +461,14 @@ typedef struct {
     float gradientEmission[MaxGradientColours];
     // Soft fold-plane colour blending in Planes mode (step 50): 0 is exact winner-take-all.
     float foldBlend;
-    // Structural gradient source weights (step 50): (orbit, cavity, crease), summing to 1.
-    simd_float3 gradientSourceWeights;
+    // Structural gradient driver(s) and Clamp range windowing (steps 50, 64a).
+    // Two driver slots support smooth crossfades between any pair of drivers (`gradientSourceMix` in 0…1).
+    GradientDriver gradientSourceA;
+    GradientDriver gradientSourceB;
+    float gradientSourceMix;
+    uint32_t gradientClamp;  // 0: Wrap (Repeat & Offset), 1: Clamp (Min…Max window without looping)
+    float gradientMin;
+    float gradientMax;
 } MaterialUniforms;
 
 #endif

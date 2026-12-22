@@ -63,6 +63,9 @@ struct EverySettingTests {
         scene.material.gradientAmount = 0.4
         scene.material.gradientSource = .crease
         scene.material.gradientSourceMorph = Material.GradientSourceMorph(source: .cavity, amount: 0.3)
+        scene.material.gradientClamp = true
+        scene.material.gradientMin = 0.2
+        scene.material.gradientMax = 0.75
         scene.material.roughness = 0.3
         scene.material.metal = 0.8
         scene.material.glitterSmoothing = 0.6

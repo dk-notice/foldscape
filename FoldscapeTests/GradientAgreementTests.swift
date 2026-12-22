@@ -56,6 +56,24 @@ struct GradientAgreementTests {
         }
     }
 
+    /// In Clamp mode (normal window, inverted window where min > max, and degenerate min == max),
+    /// the GPU ramp and CPU `GradientRamp` agree across values inside and outside `[min, max]`.
+    @Test(arguments: [(0.15, 0.75), (0.8, 0.2), (0.4, 0.4)])
+    func clampedWindowMatchesTheStrip(minBound: Double, maxBound: Double) throws {
+        var material = Material()
+        material.gradientClamp = true
+        material.gradientMin = minBound
+        material.gradientMax = maxBound
+        let gpu = try Self.gpuColours(material)
+        let ramp = GradientRamp(material)
+        let far = zip(Self.points, gpu).count { driver, colour in
+            let u = GradientRamp.mappedDriver(Double(driver), material: material)
+            let cpu = simd_clamp(ramp.colour(at: u), .zero, .one)
+            return simd_distance(SIMD3<Float>(cpu), colour) > 1e-4
+        }
+        #expect(far == 0, "Clamp [\(minBound), \(maxBound)]: \(far) of \(Self.points.count) points differ")
+    }
+
     /// The shader's colour at each of `points`, for `material` with repeat 1 and offset 0.
     static func gpuColours(_ material: Material) throws -> [SIMD3<Float>] {
         let device = try #require(MTLCreateSystemDefaultDevice())

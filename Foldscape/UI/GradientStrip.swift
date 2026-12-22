@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// A thin bar showing one loop of a gradient as it will blend (`GradientRamp`, the shader's ramp
-/// worked out on the CPU), so stops can be judged as a whole. The left and right ends meet: the
-/// ramp loops from the last colour back to the first.
+/// A thin bar showing a gradient as it will blend (`GradientRamp`, the shader's ramp worked out
+/// on the CPU), so stops can be judged as a whole. In Wrap mode the left and right ends meet; in
+/// Clamp mode the strip runs from the first color to the last without looping.
 struct GradientStrip: View {
     private let ramp: GradientRamp
     private let height: CGFloat

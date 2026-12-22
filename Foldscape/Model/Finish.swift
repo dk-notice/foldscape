@@ -56,6 +56,15 @@ nonisolated extension Material {
         let finishes = effectiveGradientFinishes
         let used = gradientCount.clamped(to: Self.gradientCountRange)
         if count == used { return Array(finishes.prefix(count)) }
+        if gradientClamp {
+            return (0..<count).map { step in
+                let w = Double(step) / Double(max(count - 1, 1))
+                let x = w * Double(used - 1)
+                let i = min(Int(x.rounded(.down)), used - 2), j = i + 1
+                let f = (x - Double(i)).clamped(to: 0...1)
+                return Finish.blend(finishes[i], finishes[j], f * f * (3 - 2 * f))
+            }
+        }
         return (0..<count).map { step in
             let x = Double(step) / Double(count) * Double(used)
             let i = Int(x.rounded(.down)) % used, j = (i + 1) % used
@@ -149,5 +158,8 @@ nonisolated extension Material {
         gradientOffset = other.gradientOffset
         gradientSource = other.gradientSource
         gradientSourceMorph = other.gradientSourceMorph
+        gradientClamp = other.gradientClamp
+        gradientMin = other.gradientMin
+        gradientMax = other.gradientMax
     }
 }

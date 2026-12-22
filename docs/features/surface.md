@@ -10,10 +10,15 @@ There are two ways to color it:
 |---|---|---|
 | ![Gradient coloring](../images/feature-surface-gradient.jpg) | ![Gradient repeated four times as often](../images/feature-surface-gradient-repeat-4.jpg) | ![Planes coloring](../images/feature-surface-planes.jpg) |
 
-- **Gradient:** a looping ramp of 2–5 colors laid along the form, driven by one of three
-  structural **Source** modes: **Orbit** (smooth bands following the form's layers, the default),
-  **Cavity** (deep hollows/cores to outer tips), or **Creases** (crisp veins along symmetry fold
-  planes).
+- **Gradient:** a ramp of 2–5 colors laid along the form (looping seamlessly in **Wrap** mode, or
+  pinned to a **Min**–**Max** window in **Clamp** mode), driven by one of ten structural and
+  spatial **Source** modes: **Orbit** (smooth bands following the form's layers, the default),
+  **Cavity** (deep hollows/cores to outer tips), **Creases** (crisp veins along symmetry fold
+  planes), **Curvature** (concave crevices through flat faces to convex worn edges), **Rim**
+  (Fresnel grazing-angle iridescence), **Strata** (3D geological height layers with subtle noise
+  warp), **Radial** (distance from fractal core to tips), **Plane Trap** (alternate orbit trap
+  along coordinate planes for crystalline grid veins), **Iteration** (terraced bands by which
+  iteration came closest to the origin), or **Veining** (3D procedural mineral marbling).
 - **Planes:** each patch takes the color of the fold plane that mirrored it most, so colors come in
   blocks along the mirror planes (or feathered transitions with **Plane blend**), over a banding
   that follows the fractal's structure.
@@ -96,11 +101,13 @@ only its own settings. Every row: [controls.md, Surface tab](../controls.md#surf
   - **Tune…**: opens a popover with whole-palette **Hue**, **Saturation**, and **Lightness** bars
     in Oklab LCH, previewing live on the fractal.
   - **From planes** copies the active fold-plane colors; **From Photo…** opens an image picker.
-  **Source** chooses what drives the ramp: **Orbit** (the
-  default), **Cavity** (deep hollows to outer tips) or **Creases** (symmetry seams and veins;
-  **Mixed** appears part-way through a Mixer or Timeline crossfade between two different sources).
-  **Repeat** (0.1–10) makes the bands narrower; **Offset** (0–1) slides the colors along them (1 is
-  a whole loop).
+  **Source** chooses what drives the ramp from the ten modes above (**Mixed** appears part-way
+  through a Mixer or Timeline crossfade between two different sources). **Range** switches between
+  **Wrap** (the default: loops seamlessly using **Repeat** `0.1–10` and **Offset** `0–1`, where 1
+  is a whole loop) and **Clamp** (pins the first stop at or below **Min** and the last stop at or
+  above **Max**, bar `0–1.5` / typed `−2…4`, so outer faces can hold pure chalk-white without
+  wrapping around; setting **Max** below **Min** inverts the ramp, and the preview strip updates
+  to non-looping).
 - **Planes:** one swatch per fold plane in use. **Fold color** (0–1) is how much the plane colors
   replace the banding's own hue (at 1 only the banding's light and dark remain). **Fold detail**
   (0–1): 0 lets the first, biggest folds choose the color (large patches with straight edges), 1 the
@@ -174,7 +181,8 @@ the surface color is read from that record at the point where a ray hits:
   brightness so the terraces still show. Above 0, planes that mirrored the point share weights by
   `exp((reflections[j] / most − 1) / (0.35 · foldBlend))` (normalized), softening seams where
   competing planes nearly tie while suppressing weak distant planes so the color stays clean.
-- **Gradient** reads one of three structural values in `ColourSources`:
+- **Gradient** reads one of ten structural or spatial drivers in `evaluateDriver()` (`PathTracer.h`),
+  using `ColourSources` only when a formula driver is active:
   - **Orbit** (default): the average distance from the origin over the iterations, iteration i
     weighted ½^i, so the first, biggest copies set broad bands and later ones add ripples.
   - **Cavity**: `log(1 + trap) · 0.85` from the orbit trap, placing deep cavities/cores near 0 and
@@ -182,11 +190,27 @@ the surface color is read from that record at the point where a ray hits:
   - **Creases**: `1 − exp(−20 · min_i(1.5^i · min_j |p · n_j − d_j|))`, measuring proximity to the
     nearest fold plane right after each iteration's folds sort `p` into the symmetry wedge (0 on
     every symmetry seam, tapering cleanly on deeper iterations and rising toward 1 on open faces).
-  That value times Repeat, plus Offset, picks a place on the looping ramp. Neighbouring colors are
-  blended in **Oklab**, a color space where equal steps look equal, so teal to magenta stays bright
-  halfway instead of passing through grey. During a Mixer or Timeline blend between two different
-  sources, `gradientSourceWeights` crossfades the finished gradient outputs smoothly (color,
-  per-color finish, and emission).
+  - **Curvature**: a 4-tap regular tetrahedron SDF Laplacian in fractal space (`sum(d(q + h·e_i)) − 4·d(q)`
+    at a fixed fractal-space probe step `h = clamp(0.015 · unwarpedBoundingRadius, 0.005, 0.045)`),
+    independent of pixel-width normals and residual marching distance, mapping concave crevices
+    toward 0, flat faces to 0.5, and convex edges toward 1.
+  - **Rim**: Fresnel grazing angle `1 − |normal · viewDir|` (0 facing the viewer, 1 on silhouettes).
+  - **Strata**: normalized fractal-space height `(q.y / (2 · R) + 0.5)` plus a 2-octave 3D lattice
+    value-noise warp.
+  - **Radial**: normalized fractal-space radius `|q| / max(R, 0.5)` from core (0) to tips (~1).
+  - **Plane Trap**: `1 − exp(−min(14 · min_i min(|p_x|, |p_y|, |p_z|), 60))` tracked during
+    iteration for crisp crystalline grid veins along coordinate planes.
+  - **Iteration**: normalized 0-based iteration index `trapIteration / (iterations − 1)` at which
+    the orbit trap achieved its minimum, producing terraced fractal-depth bands.
+  - **Veining**: 3D domain-warped 4-octave FBM lattice noise in fractal space, independent of fold
+    symmetry.
+  In **Wrap** mode (`gradientClamp == 0`), `driver · Repeat + Offset` picks a place on the looping
+  ramp; in **Clamp** mode (`gradientClamp != 0`), `(driver − Min) / (Max − Min)` is clamped to
+  `0…1` and mapped across the stops without looping back to stop 0. Neighbouring colors are blended
+  in **Oklab**, a color space where equal steps look equal, so teal to magenta stays bright halfway
+  instead of passing through grey. During a Mixer or Timeline blend between two different sources,
+  `gradientSourceA`, `gradientSourceB`, and `gradientSourceMix` crossfade the finished gradient
+  outputs smoothly (color, per-color finish, and emission).
 - **Emission** is carried alongside reflectance (`planeEmissions`, `gradientEmissions`): in Planes
   mode, `palette[j] · paletteEmission[j]` weighted by the plane weights and `foldAmount` (not
   dimmed by dark trap banding, so crevices glow cleanly); in Gradient mode, linear emitted radiance
@@ -298,9 +322,10 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   color's Roughness and Metal, switching per color on, the finishes each color uses, what counts as shiny), `GradientSet.swift` (curated 3D-native palettes by mood, optional emissions and metallic-vein finishes), `GradientTools.swift` (Reverse, individual stop move/remove with paired finish and emission, Oklab LCH `GradientTune`, `harmonizedGradient`), `PhotoPaletteExtractor.swift` (ImageIO downsampled thumbnail + deterministic Oklab k-means extraction), `MaterialPreset.swift` (the named materials, `quickChips`/`chipName`, `Material.applying(_:)` and `Material.matches(_:)`), `GradientRamp.swift` (the ramp on the CPU, for the strip and tests), `Oklab.swift`,
   `ScreenColour.swift`; blending in `Blend.swift`.
 - Renderer: `MaterialUniforms+Material.swift` (sends the gradient colors in Oklab, per-color
-  finishes, emissions, `foldBlend`, and `gradientSourceWeights`).
+  finishes, emissions, `foldBlend`, `gradientSourceA`/`B`/`Mix`, and `gradientClamp`/`Min`/`Max`).
 - Shaders: `colourSources()` in `Foldscape/Shaders/DistanceEstimate.h` (the record);
-  `surfaceColour()`, `foldColour()`, `gradientColour()`, `gradientSample()` in `PathTracer.h`; `onSurface()` in
+  `surfaceColour()`, `foldColour()`, `gradientBlend()`, `gradientSample()`, `evaluateDriver()`,
+  `surfaceCurvature()` in `PathTracer.h`; `onSurface()` in
   `Marcher.h`; the shine in `Gloss.h` (`glossAt()`, `reflected()`, `glossBounce()`; the coat's
   `coatAt()` and `underCoat()`), used by
   `radiance()` in `PathTracer.h` for the fractal and for a shiny ground.
@@ -457,6 +482,15 @@ Not verified:
   63).** Moving, removing, or reversing gradient stops keeps each stop's paired `Finish` and
   `Emission` attached as one undo step; removing tucks the removed stop at the end of the
   fixed-length array and stops at the 2-color minimum.
+- **Expanded 3D coloring drivers and Clamp range windowing (step 64a).** Expanded `GradientSource`
+  to 10 drivers in a menu picker and replaced `gradientSourceWeights` (`simd_float3`) with
+  `(gradientSourceA, gradientSourceB, gradientSourceMix)` plus `(gradientClamp, gradientMin,
+  gradientMax)` in the exact same 496-byte `MaterialUniforms` footprint, keeping existing
+  Wrap-mode Orbit/Cavity/Creases renders bit-identical and skipping `placedColourSources()` when a
+  spatial/surface driver alone is active. **Curvature** uses a 4-tap regular tetrahedron Laplacian
+  minus `4·d(q)` at a fixed fractal-space step so it is independent of pixel-width normals and
+  passes `GradientSizeTests`. **Clamp** mode hides `Repeat`/`Offset` and shows `Min`/`Max` bars
+  (`0–1.5`, typed `−2…4`, allowing `Max < Min` to invert) so there are no inert sliders.
 - **`onSurface()` runs at every hit, bounces included, with three steps.** Correcting only the
   camera's hit cost 0.3 ms instead of 1 but left bounced light a little size-dependent. Capping |p|
   at the bounding radius was tried and was not enough; one or two steps were not enough, five no

@@ -97,6 +97,7 @@ nonisolated enum InspectorStatus {
         if material.gradientSource != defaultScene.material.gradientSource {
             return material.gradientSource.name
         }
+        if material.gradientClamp { return "Clamped" }
         return "Modified"
     }
 

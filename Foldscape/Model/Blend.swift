@@ -575,6 +575,9 @@ nonisolated extension Material {
         // run the colours one whole loop, not stand still. (So 0.9 → 0.1 sweeps back most of a loop.)
         mix.gradientOffset = Blend.value(a.gradientOffset, b.gradientOffset, t)
         (mix.gradientSource, mix.gradientSourceMorph) = Self.blendGradientSources(a, b, t)
+        mix.gradientClamp = Blend.choice(a.gradientClamp, b.gradientClamp, t)
+        mix.gradientMin = Blend.value(a.gradientMin, b.gradientMin, t)
+        mix.gradientMax = Blend.value(a.gradientMax, b.gradientMax, t)
         mix.roughness = Blend.value(a.roughness, b.roughness, t)
         mix.metal = Blend.value(a.metal, b.metal, t)
         mix.glitterSmoothing = Blend.value(a.glitterSmoothing, b.glitterSmoothing, t)
@@ -600,21 +603,24 @@ nonisolated extension Material {
         return mix
     }
 
-    /// Smoothly blends gradient sources by combining their `(orbit, cavity, crease)` weights and
-    /// keeping the two heaviest sources in canonical order (heavier first, enum order on a tie),
-    /// so Swap A and B (`blend(b, a, 1 − t)`) always yields the exact same model fields.
+    /// Smoothly blends gradient sources by combining their weights and keeping the two heaviest
+    /// sources in canonical order (heavier first, enum order on a tie), so Swap A and B
+    /// (`blend(b, a, 1 − t)`) always yields the exact same model fields.
     private static func blendGradientSources(_ a: Material, _ b: Material, _ t: Double)
         -> (GradientSource, GradientSourceMorph?)
     {
-        let w = Blend.vector(a.gradientSourceWeights, b.gradientSourceWeights, t)
-        let ranked: [(source: GradientSource, order: Int, weight: Double)] = [
-            (.orbit, 0, w.x), (.cavity, 1, w.y), (.crease, 2, w.z),
-        ]
-        .filter { $0.weight > 1e-12 }
-        .sorted { lhs, rhs in
-            if abs(lhs.weight - rhs.weight) > 1e-12 { return lhs.weight > rhs.weight }
-            return lhs.order < rhs.order
-        }
+        var totals: [GradientSource: Double] = [:]
+        for part in a.gradientSourceParts { totals[part.source, default: 0] += part.weight * (1 - t) }
+        for part in b.gradientSourceParts { totals[part.source, default: 0] += part.weight * t }
+        let ranked: [(source: GradientSource, order: Int, weight: Double)] = GradientSource.allCases.enumerated()
+            .compactMap { order, source in
+                guard let weight = totals[source], weight > 1e-12 else { return nil }
+                return (source, order, weight)
+            }
+            .sorted { lhs, rhs in
+                if abs(lhs.weight - rhs.weight) > 1e-12 { return lhs.weight > rhs.weight }
+                return lhs.order < rhs.order
+            }
         guard let first = ranked.first else { return (.orbit, nil) }
         guard ranked.count >= 2 else { return (first.source, nil) }
         let second = ranked[1]

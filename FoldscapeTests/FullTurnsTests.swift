@@ -129,6 +129,39 @@ struct FullTurnsTests {
         }
     }
 
+    /// On the smooth path the yaw doesn't grow evenly between keys: here it is up to 213° ahead of
+    /// an even spin. A key added there must still keep the turns before and after it as played.
+    /// At the key the count is exact. Around it the curve through one more key bends differently
+    /// (51° at most here, over four turns), so there it only has to stay well inside a turn: a turn
+    /// on the wrong side of the key would show as 360°.
+    @Test(arguments: [4, -4])
+    func aKeyAddedInsideASmoothSpinKeepsTheMotion(turns: Int) throws {
+        var before = Timeline(length: 10)
+        for time in [0.0, 5, 10] { before.addKey(SceneModel(), at: time) }
+        before.setTurns(turns, ofMomentAt: 0, in: [.camera])
+        #expect(before.cameraPath == .smooth)
+        /// Degrees turned since the start, every 0.05 s, followed across ±180°.
+        func turnedSoFar(_ timeline: Timeline) throws -> [Double] {
+            var total = 0.0, previous = try Self.yaw(timeline, at: 0)
+            return try (1...200).map { step in
+                let yaw = try Self.yaw(timeline, at: Double(step) * 0.05)
+                total += Self.turned(from: previous, to: yaw)
+                previous = yaw
+                return total
+            }
+        }
+        let played = try turnedSoFar(before)
+        for step in [20, 50, 67, 84] {
+            let time = Double(step) * 0.05
+            var after = before
+            after.addKey(try #require(before.scene(at: time)), at: time, in: [.camera])
+            let now = try turnedSoFar(after)
+            #expect(abs(now[step - 1] - played[step - 1]) < 1e-6, "key added at \(time) s")
+            let furthest = zip(played, now).map { abs($0 - $1) }.max() ?? 0
+            #expect(furthest < 90, "key added at \(time) s: \(furthest)° off")
+        }
+    }
+
     /// Between differently tilted keys the new stretches can't follow the old path exactly, but
     /// they must keep spinning the same way: halfway along each, the shape stays near where it was.
     @Test func aKeyAddedBetweenTiltedKeysKeepsTheSpinsWay() throws {

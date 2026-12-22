@@ -54,7 +54,8 @@ nonisolated enum SceneFile {
     /// The parts of a file that couldn't be read and were left out, rather than refusing the
     /// whole file. Only the timeline, mixer and camera slots can be: a damaged scene refuses the file.
     struct LeftOut: Equatable {
-        /// Keys skipped one by one; the rest of the timeline loaded.
+        /// Keys skipped one by one, damaged or with no room before the longest length
+        /// (`Timeline.clamped()`); the rest of the timeline loaded.
         var timelineKeys = 0
         /// The timeline as a whole wouldn't read.
         var timeline = false
@@ -113,10 +114,14 @@ nonisolated enum SceneFile {
         // Header is valid, so a decode failure now means the scene data itself is corrupted:
         // preserve `DecodingError` rather than misreporting the file as not a Foldscape scene.
         let envelope = try decoder.decode(Envelope.self, from: data)
+        let timeline = envelope.timeline?.clamped() ?? Timeline()
+        // Keys clamping found no room for (crammed past the longest length) are lost like damaged ones.
+        var leftOut = envelope.leftOut
+        leftOut.timelineKeys += (envelope.timeline?.keyCount ?? 0) - timeline.keyCount
         return Contents(scene: envelope.scene.clamped(), mixer: envelope.mixer?.clamped() ?? Mixer(),
-                        timeline: envelope.timeline?.clamped() ?? Timeline(),
+                        timeline: timeline,
                         cameraSlots: envelope.cameraSlots?.clamped() ?? CameraSlots(),
-                        leftOut: envelope.leftOut)
+                        leftOut: leftOut)
     }
 
     private struct Header: Decodable {

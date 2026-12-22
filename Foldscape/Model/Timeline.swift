@@ -242,7 +242,7 @@ nonisolated struct Timeline: Equatable {
                 tracks[t].keys[k].scene = value
             } else {
                 let previous = tracks[t].keys.last { $0.time < time }?.easing ?? .steady
-                tracks[t].insert(Track.Key(time: time, easing: easing ?? momentEasing ?? previous, scene: value))
+                insertKey(Track.Key(time: time, easing: easing ?? momentEasing ?? previous, scene: value), into: tracks[t].name)
             }
         }
         return time
@@ -266,7 +266,7 @@ nonisolated struct Timeline: Equatable {
 
     /// Inserts `key` into track `name` in time order, splitting any surrounding turns (`Track.insert`).
     mutating func insertKey(_ key: Track.Key, into name: Track.Name) {
-        tracks[Self.place(of: name)].insert(key)
+        tracks[Self.place(of: name)].insert(key, yawTurned: name == .camera ? smoothYawTurned(at: key.time) : nil)
     }
 
     /// Updates the keys of track `name` in place.
@@ -494,7 +494,8 @@ nonisolated extension Timeline: Codable {
     /// Every key's settings made safe to draw; in each track times inside the allowed range and
     /// in order, at least `minimumGap` apart (two keys at one time would divide by zero on the
     /// smooth camera path); the length long enough for the last key. Keys pushed past the end are
-    /// dropped: only a hand-edited file holds thousands of keys crammed at the end.
+    /// dropped: only a hand-edited file has keys crammed there (`SceneFile` counts them, so the
+    /// window can say so). Every key's id is its own (`giveCopiedKeysNewIDs`).
     func clamped() -> Timeline {
         var timeline = self
         for t in tracks.indices {
@@ -525,6 +526,33 @@ nonisolated extension Timeline: Codable {
         // `lengthRange` and long enough for the last key. The keys have just changed, so it has
         // to run again here.
         timeline.length = length
+        timeline.giveCopiedKeysNewIDs()
         return timeline
+    }
+
+    /// A key whose id an earlier key already has (a key copied by hand in a file) gets a new one:
+    /// edits and undo find a key by its id, so two sharing one would both act on the first. Across
+    /// all tracks, as a mark is looked up among all of them (`index(of:in:)`). The new id is worked
+    /// out from the old one, not random, so a file loaded twice gives equal timelines
+    /// (`VideoFolder.asSaved`).
+    private mutating func giveCopiedKeysNewIDs() {
+        var used = Set(tracks.flatMap { $0.keys.map(\.id) })
+        guard used.count < keyCount else { return }
+        var seen = Set<UUID>()
+        // Counts on across the whole timeline: starting again at each key would take minutes on a
+        // file made of thousands of copies.
+        var copy: UInt32 = 0
+        for t in tracks.indices {
+            for k in tracks[t].keys.indices {
+                let original = tracks[t].keys[k].id
+                guard !seen.insert(original).inserted else { continue }
+                var id = original
+                repeat {
+                    copy += 1
+                    id = UUID(copy: copy, of: original)
+                } while !used.insert(id).inserted
+                tracks[t].keys[k].id = id
+            }
+        }
     }
 }

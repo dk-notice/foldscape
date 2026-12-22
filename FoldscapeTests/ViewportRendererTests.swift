@@ -55,8 +55,9 @@ struct ViewportRendererTests {
         /// Draws one frame and waits until the GPU is done with it. Paused around it: awake, the
         /// view may draw frames of its own.
         /// Asks again until a frame goes out: the view has no drawable to give now and then, and
-        /// `draw` returns without drawing (it also does while a frame is on the GPU, so this
-        /// never draws two). Gives up after 30 s instead of hanging the run.
+        /// `draw` returns without drawing. Once one is on the GPU it only waits: another `draw`
+        /// then would count as a tick with the camera still, which restarts the Motion view.
+        /// Gives up after 30 s instead of hanging the run.
         func drawOneFrame() async {
             view.isPaused = true
             var done = false
@@ -67,7 +68,7 @@ struct ViewportRendererTests {
             }
             let deadline = ContinuousClock.now + .seconds(30)
             while !done, ContinuousClock.now < deadline {
-                renderer.draw(in: view)
+                if !renderer.frameInFlight { renderer.draw(in: view) }
                 try? await Task.sleep(for: .milliseconds(5))
             }
             #expect(done, "no frame was drawn in 30 s")

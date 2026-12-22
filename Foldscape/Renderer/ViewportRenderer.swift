@@ -91,7 +91,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// takes ~90 ms a sample, and with the usual three frames queued, the first preview after a
     /// change would wait behind a quarter of a second of stale samples. Two at a time measured
     /// faster on the default scene only, with the picture a frame further behind the mouse (18a).
-    private var frameInFlight = false
+    private(set) var frameInFlight = false
 
     /// The camera of the last frame drawn, for the motion guide (kept here, never in the model).
     private var previousCamera: OrbitCamera?

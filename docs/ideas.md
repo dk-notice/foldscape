@@ -225,6 +225,14 @@ worth keeping goes in the feature page's "Decisions".
   picker or the shape editor. **Candidate for step 44b.**
 - Shape inversions (Gregg Helt, Bridges 2018; reading list): replace the sphere fold's inversion with a cube or
   blended shape → after the sphere fold.
+- **Non-symmetric Branching (Similarity) IFS** (owner asked, 2026-12-22): 2–4 independent child
+  similarity transforms (position, rotation, uniform scale—no shear, so distance bounds stay tight)
+  evaluated inside `distanceEstimate()` via a small thread-local stack with bounding-sphere
+  branch-and-bound pruning (practical depth ~6–8). Unlocks truly asymmetric branching trees, ferns,
+  shells, and coiled bone curls (like Tamas Melykuti's `lLbvV` / `NERng`) while keeping every
+  existing renderer, material, cutout, DoF, and probe feature intact; expect ~3–8× slower GPU time
+  from thread divergence and a dedicated Inspector UI for per-branch transforms → future batch after
+  Batch E (full unconstrained affine IFS with shear/BVH stays out of scope).
 
 
 ## From gpucaster-mac
@@ -242,6 +250,37 @@ as proposals to show the owner. Owner agreed to park these, 2026-11-30. The ligh
 
 ## Working on Foldscape
 
+- **Headless `--render` CLI mode & `--control` live co-creation commands** (owner OK'd parking,
+  2026-12-22): for fast agent-assisted scene/preset creation without writing temporary Swift test
+  files or recompiling via `xcodebuild test`:
+  1. `Foldscape --render <scene.foldscape> --out <pic.png> --size WxH --samples N` (or a batch
+     JSON manifest), reusing the existing offscreen `Renderer`, with optional `--auto-frame`,
+     `--focus-center`, and `--touch-ground` flags so `.foldscape` scenes and contact sheets render
+     directly from JSON in seconds.
+  2. Two small additions to `--control` (`docs/features/control-channel.md`): `probe-center`
+     (returns the exact surface hit distance and whether the camera is inside, for live DoF focus
+     and framing) and `patch <json>` (merges a partial scene edit onto the live window as one undo
+     step without touching camera or timeline). Prefer these over embedding an MCP server inside
+     the app; if a shell-less chat client ever needs MCP, wrap `scripts/control.sh` / `--render`
+     externally.
+  3. A small report beside each render (owner OK'd parking, 2026-12-22): share of pixels that hit
+     the shape vs sky, clipped-white and crushed-black shares, mean brightness, camera started
+     inside, rough noise estimate. Lets a session reject black, empty, blown-out or camera-in-wall
+     drafts before looking (about a third of the 2026-12-22 showcase fix rounds were these).
+  4. Scene input as a base plus a few changes: start from a built-in preset, a file or the default
+     scene and apply a sparse JSON edit. A hand-written partial scene file is a trap: missing
+     material, light and post fields take `forOlderFiles`, not today's defaults.
+  5. `--sheet` (several scenes in one captioned grid), `--sweep <setting>=<from>:<to>:<steps>`
+     (one setting across values, what `RangeSheets` does through test code), and
+     `--vary N --seed S` (the app's existing Mutate/Vary search with its camera-inside and
+     empty-frame checks) for hunting shapes from the command line.
+  6. A generated list of every setting with its range, default and one-line meaning (from the
+     model, so it can't drift), and a warning when a passed value is clamped (clamping is silent
+     today).
+  7. Smaller: an optional denoised draft mode for judging low-sample drafts, and a command that
+     writes a scene into `Foldscape/Presets/` in the canonical format (today the
+     `writePresetsOut` test). None of 1–7 adds exposure: scene input is decoded and clamped by
+     `SceneFile` as now, and output goes only to paths the caller names.
 - **Profile the GPU, not only time it** (2026-12-02): so far speed work (18a) timed whole frames.
   Apple's command-line tools, installed with Xcode, show where the time goes: `metalperftrace`
   (performance traces and summaries), `gpucapture` (capture a running app's frame) and `gpudebug`

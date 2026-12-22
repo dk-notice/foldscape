@@ -37,6 +37,11 @@ Keeping it short without losing anything:
   2026-12-22 (owner; record: `docs/finished.md`, "Batch-end checks"). Not looked at on screen: the new alerts and question wording, and the two "Not taken"
   lines of that date in `docs/ideas.md` still need the owner's yes or no.
 - **Next:** **Batch D Step 65b** (Free-standing local lights) in `docs/plan.md`.
+- **Preset showcase (2026-12-22, Antigravity session):** 91 candidate scenes rendered outside the
+  repo (`.foldscape` files and PNGs in that session's artifact folder, `showcase/`); the owner
+  is to pick new Museum Specimens, Macros & Environments, gallery test scenes and presets to
+  retire. Tooling it asked for (`--render`, render reports, sweeps, `--control` additions) is
+  parked in `docs/ideas.md`, "Working on Foldscape".
 - **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.
 
 ## Where things are

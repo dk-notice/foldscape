@@ -90,8 +90,9 @@ struct InspectorCheckboxTests {
     /// (load a preset or snapshot, fill or keep the mixer, mutate, add or delete a key, a camera
     /// slot, an undo jump) or to start an export (the Render dialogs): a half-typed number must
     /// land first, or the preset is loaded and the typed value written onto it afterwards. Such a
-    /// call sits inside a `FileMenu.afterEditing { }` that opens at most three lines above it. A
-    /// new scene-changing `AppState` method called from a button gets its name added here.
+    /// call sits inside a `FileMenu.afterEditing { }` opened at most six lines above it: the nearest
+    /// `afterEditing` before the call must still have a brace open there, so a neighbouring
+    /// button's doesn't count. A new scene-changing `AppState` method called from a button gets its name added here.
     /// Not listed, because they run at drag or typing rate and have no box to wait for: sliders
     /// and number boxes (`set`, `setMixer`, `retimeKey`, `beginEditDrag`…) and viewport drags.
     @Test func everySceneChangeFromAButtonOrMenuWaitsForTyping() throws {
@@ -102,12 +103,17 @@ struct InspectorCheckboxTests {
         var filesWithChanges = Set<String>()
         for file in files {
             let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
-            for (i, line) in lines.enumerated() where line.contains(change) {
+            for (i, line) in lines.enumerated() {
+                guard let call = line.firstMatch(of: change) else { continue }
                 // PresetsMenu's `choose(_:)` holds the load; both of its callers wait.
                 if line.contains("state.load(") && i > 0 && lines[i - 1].contains("isn't the user's to overwrite") { continue }
                 changesSeen += 1
                 filesWithChanges.insert(file.lastPathComponent)
-                let waits = lines[max(0, i - 3)...i].contains { $0.contains("afterEditing") }
+                let before = lines[max(0, i - 6)..<i].joined(separator: "\n") + "\n" + line[..<call.range.lowerBound]
+                let waits = before.range(of: "afterEditing", options: .backwards).map { found in
+                    let inside = before[found.upperBound...]
+                    return inside.count(where: { $0 == "{" }) > inside.count(where: { $0 == "}" })
+                } ?? false
                 #expect(waits, "\(file.lastPathComponent):\(i + 1) changes the scene or starts an export without FileMenu.afterEditing")
             }
         }

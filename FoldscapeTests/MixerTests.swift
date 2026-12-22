@@ -225,7 +225,9 @@ struct MixerTests {
     /// Swap A and B keeps the mixed scene (`EverySettingTests.swappingTheEndsKeepsTheMixedScene`)
     /// also in the values that show nowhere just then, which that test's two scenes don't reach:
     /// a fog, ground or glow hidden at both ends, and the cut axis of two shapes without a cut.
-    /// They used to stay A's, so Swap, then Show fog, gave a different fog than before the Swap.
+    /// They used to stay A's, so Swap, then Show fog, gave a different fog than before the Swap,
+    /// and a fog hugging a hidden ground (it reads the ground's height) held A's height until the
+    /// mix reached B, then jumped.
     @Test(.tags(.model)) func swapKeepsTheStoredValuesOfPartsHiddenAtBothEnds() {
         var fogA = Fog(), fogB = Fog()
         fogA.hug = 0; fogB.hug = 2
